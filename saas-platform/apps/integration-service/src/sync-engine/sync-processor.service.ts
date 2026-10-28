@@ -26,6 +26,7 @@ import {
 import { CollectionRuleResolverService } from '../collection-rules/collection-rule-resolver.service';
 import { FieldMappingFilterService } from './field-mapping-filter.service';
 import { TwoStageSyncOrchestratorService } from '../sync-orchestrator/two-stage-sync-orchestrator.service';
+import { ConnectionCredentialsService } from '../providers/connection-credentials.service';
 
 /**
  * SyncProcessorService
@@ -49,6 +50,7 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
   private deadLetterWorker: Worker;
 
   constructor(
+    private readonly connectionCredentials: ConnectionCredentialsService,
     private readonly prisma: PrismaService,
     private readonly mappingService: MappingService,
     private readonly providerRegistry: ProviderRegistry,
@@ -207,9 +209,12 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
       return;
     }
 
-    // Process sync for each active connection
+    // Process sync for each active connection (credentials decrypted once, here)
     for (const connection of connections) {
-      await this.syncToProvider(event, connection);
+      await this.syncToProvider(event, {
+        ...connection,
+        credentials: this.connectionCredentials.read(connection),
+      });
     }
   }
 

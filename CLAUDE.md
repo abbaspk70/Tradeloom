@@ -132,6 +132,7 @@ These are hard rules. Code that breaks one is a bug, even if it works.
 8. **No `any`.** ESLint enforces `@typescript-eslint/no-explicit-any` in the backend. Use Prisma's generated `WhereInput`/`UpdateInput`/`GetPayload` types, `unknown` + narrowing, or a precise local type. In `catch`, use `getErrorMessage(error)` from `@app/shared`.
 9. **Shared code lives in `@app/shared`.** request schemas and types in `@saas/contracts` (`packages/contracts`, re-exported here), event types in `events/`, constants in `constants/`, helpers in `utils/`. Apps never import from another app's `src/`.
 10. **Secrets never have code defaults.** Read them from config and fail loudly when missing (`JWT_SECRET` in compose uses `${JWT_SECRET:?}`).
+11. **Connection credentials go through `ConnectionCredentialsService`** (integration-service): `read()` to use them, `seal()` before every write. Never read or write `ExternalConnection.credentials` directly — secret fields are encrypted at rest and a direct write would store them in plaintext.
 
 ## Layering
 
@@ -253,7 +254,7 @@ Larger refactors have their own design notes in [`docs/tech-debt/`](docs/tech-de
 |---|---|---|
 | Queue stats | `/integrations/queues/stats` returns aggregate job counts across all tenants (no job data). Job lists/actions are tenant-scoped; pause/resume/clean are super-admin only | 2 |
 | Pagination | API list endpoints are capped (`take: MAX_LIST_RESULTS` = 1000 via `capped()`, warns when hit) but not paginated; tree endpoints (`/entities/tree`, `/nodes/tree`) load the whole tenant — see [pagination.md](docs/tech-debt/pagination.md) | Bounded work |
-| Data at rest | Store credentials and user email/name are stored in plaintext (passwords are bcrypt-hashed; refresh/reset tokens are SHA-256 hashed). API responses already omit credential secrets — see [data-encryption.md](docs/tech-debt/data-encryption.md) | 10 |
+| Data at rest | User email and names are stored in plaintext (passwords bcrypt-hashed, tokens SHA-256-hashed, store secrets encrypted) — see [data-encryption.md](docs/tech-debt/data-encryption.md) | 10 |
 | Password reset email | `forgot-password` creates a token but no email service sends it, so users cannot complete a reset in production (outside production the token is logged by auth-service) | — |
 | Response includes | Generated records cover each model's columns; relation shapes per endpoint (includes, computed fields like `Entity.variants`) are still declared by hand in the frontend, and responses are not parsed at runtime — see [response-contracts.md](docs/tech-debt/response-contracts.md) | 4, 9 |
 | Lint baseline | Backend is Prettier-formatted; ~340 type-safety findings remain (mostly `no-unsafe-*` from untyped `ClientProxy.send` results in the gateway) — see [typed-tcp-contracts.md](docs/tech-debt/typed-tcp-contracts.md) | DoD |

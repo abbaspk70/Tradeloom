@@ -1,6 +1,6 @@
 # Protect sensitive data at rest
 
-**Status:** Phases 0–1 done (2026-10-28); phases 2–4 planned · **Effort:** L
+**Status:** Phases 0–2 done (2026-10-28); phases 3–4 planned · **Effort:** L
 
 ## What is stored today
 
@@ -9,14 +9,14 @@
 | Passwords | `User.password` | bcrypt hash, cost 10 | Keep (hashing, not encryption, is correct). Optionally raise cost to 12 on next login |
 | Refresh tokens | `RefreshToken.token` | SHA-256 hex digest (phase 0 ✓) | — |
 | Password reset tokens | `PasswordResetToken.token` | SHA-256 hex digest (phase 0 ✓) | — |
-| Store credentials | `ExternalConnection.credentials` (JSON) | **plaintext** (API responses already omit secret fields) | Encrypted (phase 2) |
+| Store credentials | `ExternalConnection.credentials` (JSON) | Secret fields encrypted (phase 2 ✓); API responses omit them | — |
 | Email | `User.email` (unique, login lookup) | **plaintext**, case-sensitive match | Encrypted + blind index (phase 3) |
 | First / last name | `User.firstName`, `User.lastName` | **plaintext** | Encrypted (phase 3) |
 | Tenant name, slug, domain | `Tenant` | plaintext | Keep: business identifiers; slug is used in URLs and lookups |
 | Integration log payloads | `IntegrationLog.payload` | plaintext | Review: must not contain credentials or personal data (phase 4) |
 
-A database dump or backup today exposes every store's access token and every user's
-name and email. (Refresh/reset tokens are no longer usable from a dump — phase 0.)
+A database dump or backup today exposes every user's name and email. (Tokens are
+hashed — phase 0; store secrets are encrypted — phase 2.)
 
 Fixed already: `forgot-password` no longer returns the reset token to the caller
 (it allowed resetting any account by email).
@@ -51,7 +51,7 @@ yet, so no service needs keys until phase 2. 12 unit tests (round trip, unique I
 tampered data/tag, context binding, legacy plaintext, rotation, unknown key, malformed
 values, config validation without leaking key material).
 
-## Phase 2 — connection credentials (M)
+## Phase 2 — connection credentials (M) — done
 
 - Encrypt the secret fields (credential schema type `password`) inside
   `ExternalConnection.credentials`; non-secret values (shop domain, sales-channel
@@ -61,6 +61,18 @@ values, config validation without leaking key material).
   (provider metadata, Shopify service, menu sync, manual unsync, sync engine,
   sync processor, relationship builder, connection service).
 - Backfill script encrypts existing rows; run once per environment.
+
+Done: `ConnectionCredentialsService` (integration-service `providers/`) is the only
+read/write path — `read()` at the 13 call sites that hand credentials to provider APIs
+(the sync processor decrypts once where it loads connections), `seal()` on every write
+(create, update merge, Shopify config update, which previously would have written
+decrypted secrets back). Context is `ExternalConnection.credentials.<key>:<tenantId>`,
+so ciphertext cannot be moved to another tenant. Instead of a manual backfill,
+`CredentialsEncryptionMigration` re-seals plaintext and old-key secrets on every start
+(idempotent; logs a count). integration-service and docker-compose require
+`DATA_ENCRYPTION_KEYS` / `DATA_ENCRYPTION_ACTIVE_KEY`. Verified in a compose stack
+(13 checks incl. independent decryption, tenant binding, update paths, startup
+migration) and locally (dev keys from `.env`; the dev connection was migrated).
 
 ## Phase 3 — user personal data (M)
 

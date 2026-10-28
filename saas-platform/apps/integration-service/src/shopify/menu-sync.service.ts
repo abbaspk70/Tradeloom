@@ -7,6 +7,7 @@ import {
   ShopifyMenuResult,
 } from '../providers/shopify/shopify-api.service';
 import { SyncResourceService } from '../sync-resources/sync-resource.service';
+import { ConnectionCredentialsService } from '../providers/connection-credentials.service';
 
 interface NodeForMenu {
   id: string;
@@ -63,6 +64,7 @@ export class MenuSyncService {
   private readonly logger = new Logger(MenuSyncService.name);
 
   constructor(
+    private readonly connectionCredentials: ConnectionCredentialsService,
     private readonly prisma: PrismaService,
     private readonly shopifyApiService: ShopifyApiService,
     private readonly syncResourceService: SyncResourceService,
@@ -83,7 +85,8 @@ export class MenuSyncService {
       throw new NotFoundException('No active Shopify connection found');
     }
 
-    const credentials = connection.credentials as unknown as ShopifyCredentials;
+    const credentials =
+      this.connectionCredentials.read<ShopifyCredentials>(connection);
     return this.shopifyApiService.findMenuByHandle(credentials, menuHandle);
   }
 
@@ -112,7 +115,8 @@ export class MenuSyncService {
       throw new NotFoundException('No active Shopify connection found');
     }
 
-    const credentials = connection.credentials as unknown as ShopifyCredentials;
+    const credentials =
+      this.connectionCredentials.read<ShopifyCredentials>(connection);
 
     // 2. Fetch menu-eligible nodes
     const whereClause: Record<string, unknown> = {

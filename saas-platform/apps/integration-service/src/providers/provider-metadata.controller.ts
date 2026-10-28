@@ -8,10 +8,12 @@ import {
 } from './shopify/shopify-api.service';
 import { RESOURCE_TYPES, getSourceFields } from './source-fields.constants';
 import { SHOPIFY_PROVIDER_KEY } from './shopify/shopify.constants';
+import { ConnectionCredentialsService } from './connection-credentials.service';
 
 @Controller()
 export class ProviderMetadataController {
   constructor(
+    private readonly connectionCredentials: ConnectionCredentialsService,
     private readonly providerRegistry: ProviderRegistry,
     private readonly shopifyApiService: ShopifyApiService,
     private readonly prisma: PrismaService,
@@ -78,7 +80,7 @@ export class ProviderMetadataController {
       data.targetType === 'metaobject'
     ) {
       const credentials =
-        connection.credentials as unknown as ShopifyCredentials;
+        this.connectionCredentials.read<ShopifyCredentials>(connection);
       return this.shopifyApiService.getMetaobjectDefinitions(credentials);
     }
 
@@ -111,7 +113,8 @@ export class ProviderMetadataController {
       throw new NotFoundException('External connection not found');
     }
 
-    const credentials = connection.credentials as unknown as ShopifyCredentials;
+    const credentials =
+      this.connectionCredentials.read<ShopifyCredentials>(connection);
 
     // Handle Shopify metaobjects (dynamic fields from metaobject definition)
     if (

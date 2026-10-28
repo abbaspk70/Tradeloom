@@ -20,7 +20,7 @@ One NestJS module per feature folder; `integration.module.ts` only imports them 
 | Folder / module | Owns | Exports | Imports |
 |---|---|---|---|
 | `sync-resources/` `SyncResourcesModule` | SyncResource CRUD | `SyncResourceService` | — |
-| `providers/` `ProvidersModule` | `ProviderRegistry`, adapters (shopify/, woocommerce/), `ShopifyApiService`, provider metadata endpoints | `ProviderRegistry`, `ShopifyApiService` | SyncResources |
+| `providers/` `ProvidersModule` | `ProviderRegistry`, adapters (shopify/, woocommerce/), `ShopifyApiService`, provider metadata endpoints, `ConnectionCredentialsService` (encrypted credential access) + startup re-encryption | `ProviderRegistry`, `ShopifyApiService`, `ConnectionCredentialsService` | SyncResources |
 | `connections/` `ConnectionsModule` | ExternalConnection CRUD (secrets masked in responses) | — | Providers |
 | `logs/` `LogsModule` | IntegrationLog | `IntegrationLogService` | — |
 | `sync-jobs/` `SyncJobsModule` | SyncJob records | — | — |
@@ -320,6 +320,7 @@ Key env vars for this service:
 ```
 INTEGRATION_SERVICE_HOST / PORT  — TCP binding (default: 4007)
 SYNC_WORKER_CONCURRENCY          — BullMQ worker concurrency (default: 2)
+DATA_ENCRYPTION_KEYS / _ACTIVE_KEY — required; encrypt connection secrets (see root CLAUDE.md rule 11)
 REDIS_HOST / REDIS_PORT          — BullMQ queue broker
 DATABASE_URL                     — PostgreSQL via Prisma
 ```

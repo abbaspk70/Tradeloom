@@ -198,6 +198,9 @@ services:
       INTEGRATION_SERVICE_HOST: 0.0.0.0
       INTEGRATION_SERVICE_PORT: '4007'
       SYNC_WORKER_CONCURRENCY: ${SYNC_WORKER_CONCURRENCY:-2}
+      # Encrypts connection secrets at rest; the service refuses to start without them
+      DATA_ENCRYPTION_KEYS: ${DATA_ENCRYPTION_KEYS:?Set DATA_ENCRYPTION_KEYS (npm run crypto:generate-key)}
+      DATA_ENCRYPTION_ACTIVE_KEY: ${DATA_ENCRYPTION_ACTIVE_KEY:?Set DATA_ENCRYPTION_ACTIVE_KEY}
     depends_on: *needs-db-redis
 
   # API Gateway

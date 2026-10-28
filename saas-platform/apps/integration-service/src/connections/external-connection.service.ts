@@ -10,6 +10,7 @@ import type {
 } from '@app/shared';
 import { ExternalConnection, Prisma } from '@prisma/client';
 import { ProviderRegistry } from '../providers/provider.registry';
+import { ConnectionCredentialsService } from '../providers/connection-credentials.service';
 
 // Connection as returned by the API: secret credential fields removed
 export type PublicExternalConnection = Omit<
@@ -24,6 +25,7 @@ export class ExternalConnectionService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly providerRegistry: ProviderRegistry,
+    private readonly connectionCredentials: ConnectionCredentialsService,
   ) {}
 
   /**
@@ -92,7 +94,11 @@ export class ExternalConnectionService {
         tenantId,
         provider: dto.provider,
         name: dto.name,
-        credentials: dto.credentials as Prisma.InputJsonValue,
+        credentials: this.connectionCredentials.seal(
+          tenantId,
+          dto.provider,
+          dto.credentials,
+        ) as Prisma.InputJsonValue,
         isActive: dto.isActive ?? true,
       },
     });
@@ -158,7 +164,11 @@ export class ExternalConnectionService {
       data: {
         ...rest,
         ...(mergedCredentials && {
-          credentials: mergedCredentials as Prisma.InputJsonValue,
+          credentials: this.connectionCredentials.seal(
+            tenantId,
+            existing.provider,
+            mergedCredentials,
+          ) as Prisma.InputJsonValue,
         }),
       },
     });

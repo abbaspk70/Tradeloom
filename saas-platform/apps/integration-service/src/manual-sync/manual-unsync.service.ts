@@ -10,6 +10,7 @@ import {
   ShopifyCredentials,
 } from '../providers/shopify/shopify-api.service';
 import { IntegrationLogService } from '../logs/integration-log.service';
+import { ConnectionCredentialsService } from '../providers/connection-credentials.service';
 
 export interface UnsyncResult {
   success: boolean;
@@ -51,6 +52,7 @@ export class ManualUnsyncService {
   private readonly logger = new Logger(ManualUnsyncService.name);
 
   constructor(
+    private readonly connectionCredentials: ConnectionCredentialsService,
     private readonly prisma: PrismaService,
     private readonly shopifyApiService: ShopifyApiService,
     private readonly integrationLogService: IntegrationLogService,
@@ -284,7 +286,7 @@ export class ManualUnsyncService {
           // Delete from external provider
           await this.deleteFromProvider(
             syncResource.provider,
-            connection.credentials as Record<string, unknown>,
+            this.connectionCredentials.read(connection),
             syncResource.targetType,
             syncResource.externalId,
           );

@@ -2,6 +2,8 @@ import { PrismaService, UpdateExternalConnectionSchema } from '@app/shared';
 import { ExternalConnection } from '@prisma/client';
 import type { ProviderRegistry } from '../providers/provider.registry';
 import { SHOPIFY_CREDENTIAL_SCHEMA } from '../providers/shopify/shopify.constants';
+import { ConnectionCredentialsService } from '../providers/connection-credentials.service';
+import { randomBytes } from 'crypto';
 import { ExternalConnectionService } from './external-connection.service';
 
 // The service imports ProviderRegistry for DI, which pulls in jsdom (ESM-only deps)
@@ -38,6 +40,7 @@ describe('ExternalConnectionService', () => {
     };
   };
   let service: ExternalConnectionService;
+  let credentials: ConnectionCredentialsService;
   const lastUpdateData = () =>
     (
       prisma.externalConnection.update.mock.calls as Array<
@@ -62,13 +65,18 @@ describe('ExternalConnectionService', () => {
         ),
       },
     };
+    // Real Shopify credential schema; other providers unknown
+    const registry = {
+      getCredentialSchema: (provider: string) =>
+        provider === 'shopify' ? SHOPIFY_CREDENTIAL_SCHEMA : null,
+    } as unknown as ProviderRegistry;
+    process.env.DATA_ENCRYPTION_KEYS = `test:${randomBytes(32).toString('base64')}`;
+    process.env.DATA_ENCRYPTION_ACTIVE_KEY = 'test';
+    credentials = new ConnectionCredentialsService(registry);
     service = new ExternalConnectionService(
       prisma as unknown as PrismaService,
-      // Real Shopify credential schema; other providers unknown
-      {
-        getCredentialSchema: (provider: string) =>
-          provider === 'shopify' ? SHOPIFY_CREDENTIAL_SCHEMA : null,
-      } as unknown as ProviderRegistry,
+      registry,
+      credentials,
     );
   });
 
@@ -93,7 +101,15 @@ describe('ExternalConnectionService', () => {
       }),
     );
 
-    expect(lastUpdateData().credentials).toEqual({
+    const saved = lastUpdateData().credentials as Record<string, unknown>;
+    expect(saved.access_token).toMatch(/^enc:v1:/); // stored encrypted
+    expect(
+      credentials.read({
+        tenantId: 't1',
+        provider: 'shopify',
+        credentials: saved as never,
+      }),
+    ).toEqual({
       shop_domain: 'new.myshopify.com',
       access_token: 'shpat_secret',
       sales_channel_ids: ['gid://shopify/Publication/1'],
@@ -109,9 +125,15 @@ describe('ExternalConnectionService', () => {
       }),
     );
     const data = lastUpdateData();
-    expect((data.credentials as Record<string, unknown>).access_token).toBe(
-      'shpat_new',
-    );
+    const saved = data.credentials as Record<string, unknown>;
+    expect(saved.access_token).not.toBe('shpat_new');
+    expect(
+      credentials.read<{ access_token: string }>({
+        tenantId: 't1',
+        provider: 'shopify',
+        credentials: saved as never,
+      }).access_token,
+    ).toBe('shpat_new');
   });
 
   it('does not touch credentials when none are sent', async () => {

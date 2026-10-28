@@ -1,11 +1,12 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { ExternalConnection, Prisma } from '@prisma/client';
 import { PrismaService } from '@app/shared';
 import {
   ShopifyApiService,
   ShopifyCredentials,
   ShopifySalesChannel,
 } from '../providers/shopify/shopify-api.service';
+import { ConnectionCredentialsService } from '../providers/connection-credentials.service';
 
 export interface ShopifyConfig {
   salesChannelIds: string[];
@@ -34,6 +35,7 @@ export class ShopifyService {
   private readonly logger = new Logger(ShopifyService.name);
 
   constructor(
+    private readonly connectionCredentials: ConnectionCredentialsService,
     private readonly prisma: PrismaService,
     private readonly shopifyApiService: ShopifyApiService,
   ) {}
@@ -62,10 +64,8 @@ export class ShopifyService {
   /**
    * Get credentials from connection
    */
-  private getCredentials(connection: {
-    credentials: unknown;
-  }): ShopifyCredentials {
-    return connection.credentials as ShopifyCredentials;
+  private getCredentials(connection: ExternalConnection): ShopifyCredentials {
+    return this.connectionCredentials.read<ShopifyCredentials>(connection);
   }
 
   /**
@@ -124,7 +124,11 @@ export class ShopifyService {
     await this.prisma.externalConnection.update({
       where: { id: connectionId },
       data: {
-        credentials: updatedCredentials as unknown as Prisma.InputJsonValue,
+        credentials: this.connectionCredentials.seal(
+          tenantId,
+          connection.provider,
+          updatedCredentials as unknown as Record<string, unknown>,
+        ) as Prisma.InputJsonValue,
       },
     });
 

@@ -8,6 +8,7 @@ import {
 import { SyncResourceService } from '../sync-resources/sync-resource.service';
 import { ProviderRegistry } from '../providers/provider.registry';
 import { FieldMappingFilterService } from './field-mapping-filter.service';
+import { ConnectionCredentialsService } from '../providers/connection-credentials.service';
 
 /**
  * Relationship Builder Service
@@ -24,6 +25,7 @@ export class RelationshipBuilderService {
   private readonly logger = new Logger(RelationshipBuilderService.name);
 
   constructor(
+    private readonly connectionCredentials: ConnectionCredentialsService,
     private readonly prisma: PrismaService,
     private readonly shopifyApiService: ShopifyApiService,
     private readonly syncResourceService: SyncResourceService,
@@ -366,7 +368,8 @@ export class RelationshipBuilderService {
       );
     }
 
-    const credentials = connection.credentials as unknown as ShopifyCredentials;
+    const credentials =
+      this.connectionCredentials.read<ShopifyCredentials>(connection);
 
     // Get ALL mapping sets for reference fields (there may be multiple, e.g., collection + metaobject)
     const mappingSets = await this.prisma.mappingSet.findMany({
@@ -808,7 +811,8 @@ export class RelationshipBuilderService {
       );
     }
 
-    const credentials = connection.credentials as unknown as ShopifyCredentials;
+    const credentials =
+      this.connectionCredentials.read<ShopifyCredentials>(connection);
 
     // Get ALL sync resources for this resource (one per targetType)
     const syncResources = await this.prisma.syncResource.findMany({
@@ -945,7 +949,8 @@ export class RelationshipBuilderService {
       );
     }
 
-    const credentials = connection.credentials as unknown as ShopifyCredentials;
+    const credentials =
+      this.connectionCredentials.read<ShopifyCredentials>(connection);
 
     let succeeded = 0;
     let stillPending = 0;
@@ -1127,7 +1132,8 @@ export class RelationshipBuilderService {
       );
     }
 
-    const credentials = connection.credentials as unknown as ShopifyCredentials;
+    const credentials =
+      this.connectionCredentials.read<ShopifyCredentials>(connection);
 
     let succeeded = 0;
     let stillPending = 0;

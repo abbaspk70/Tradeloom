@@ -3,7 +3,10 @@
  * Handles Error instances and plain objects with a string `message`
  * (e.g. Cloudinary rejects with `{ message, http_code }`).
  */
-export function getErrorMessage(error: unknown, fallback = 'Unknown error'): string {
+export function getErrorMessage(
+  error: unknown,
+  fallback = 'Unknown error',
+): string {
   if (error instanceof Error && error.message) {
     return error.message;
   }

@@ -1,12 +1,16 @@
 import { Injectable, BadRequestException, Logger } from '@nestjs/common';
-import { EventBusService, PrismaService, ServiceSyncEvent } from '@app/shared';
+import {
+  EventBusService,
+  PrismaService,
+  ServiceSyncEvent,
+  toSlug,
+} from '@app/shared';
 import type {
   BulkImportServicesDto,
   CreateServiceDto,
   GenerateServiceRequestDto,
   UpdateServiceDto,
 } from '@app/shared';
-import { slugifyWithLocale } from 'simply-slugy';
 import { Prisma, Service, ServiceTemplate } from '@prisma/client';
 
 interface VariantSchemaOption {
@@ -51,10 +55,6 @@ export class ServiceService {
     private readonly eventBusService: EventBusService,
   ) {}
 
-  private generateSlug(name: string): string {
-    return slugifyWithLocale(name, 'sv');
-  }
-
   private getValidVariantKeys(variantSchema: unknown): string[] {
     if (!variantSchema || typeof variantSchema !== 'object') {
       return [];
@@ -69,7 +69,7 @@ export class ServiceService {
   }
 
   async create(tenantId: string, dto: CreateServiceDto) {
-    const slug = dto.slug || this.generateSlug(dto.name);
+    const slug = dto.slug || toSlug(dto.name);
 
     // Validate variantKey against template's variant schema
     if (dto.variantKey) {
@@ -277,7 +277,7 @@ export class ServiceService {
 
     for (const service of dto.services) {
       try {
-        const slug = service.slug || this.generateSlug(service.name);
+        const slug = service.slug || toSlug(service.name);
 
         // Find service template by name (primary) or key (fallback for backwards compatibility)
         let template = await this.prisma.serviceTemplate.findFirst({
@@ -624,7 +624,7 @@ export class ServiceService {
     }
 
     const name = nameParts.join(' ');
-    const slug = this.generateSlug(name);
+    const slug = toSlug(name);
 
     // Check if service already exists
     const existing = await this.prisma.service.findUnique({

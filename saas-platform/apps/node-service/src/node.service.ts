@@ -15,6 +15,7 @@ import {
   PrismaService,
   SERVICES,
   getErrorMessage,
+  toSlug,
 } from '@app/shared';
 import type {
   BulkImportNodesDto,
@@ -26,7 +27,6 @@ import type {
   UpdateNodeDto,
 } from '@app/shared';
 import { Node, NodeGroup, Prisma } from '@prisma/client';
-import * as slugy from 'simply-slugy';
 
 // Relations loaded for nodes before emitting sync events
 const nodeEventInclude = {
@@ -165,9 +165,6 @@ export class NodeService {
   }
 
   // Generate slug from name using Swedish transliteration
-  private generateSlug(name: string): string {
-    return slugy.slugifyWithLocale(name, 'sv');
-  }
 
   // Get next position for siblings
   private async getNextPosition(
@@ -183,7 +180,7 @@ export class NodeService {
   }
 
   async create(tenantId: string, dto: CreateNodeDto): Promise<Node> {
-    const slug = dto.slug || this.generateSlug(dto.name);
+    const slug = dto.slug || toSlug(dto.name);
 
     // Check if slug already exists for this tenant
     const existingNode = await this.prisma.node.findUnique({
@@ -610,7 +607,7 @@ export class NodeService {
 
       try {
         // Generate or use provided slug
-        const slug = nodeData.slug?.trim() || this.generateSlug(nodeData.name);
+        const slug = nodeData.slug?.trim() || toSlug(nodeData.name);
 
         // Resolve parentId from parentName
         let parentId: string | null = null;

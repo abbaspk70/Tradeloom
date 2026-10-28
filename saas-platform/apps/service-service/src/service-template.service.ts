@@ -1,24 +1,19 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from '@app/shared';
+import { PrismaService, toSlug } from '@app/shared';
 import type {
   BulkImportServiceTemplatesDto,
   CreateServiceTemplateDto,
   ReorderServiceTemplatesDto,
   UpdateServiceTemplateDto,
 } from '@app/shared';
-import { slugifyWithLocale } from 'simply-slugy';
 import { Prisma } from '@prisma/client';
 
 @Injectable()
 export class ServiceTemplateService {
   constructor(private readonly prisma: PrismaService) {}
 
-  private generateSlug(name: string): string {
-    return slugifyWithLocale(name, 'sv');
-  }
-
   async create(tenantId: string, dto: CreateServiceTemplateDto) {
-    const slug = dto.slug || this.generateSlug(dto.name);
+    const slug = dto.slug || toSlug(dto.name);
 
     // Get max position
     const maxPosition = await this.prisma.serviceTemplate.aggregate({
@@ -143,7 +138,7 @@ export class ServiceTemplateService {
 
     for (const template of dto.templates) {
       try {
-        const slug = template.slug || this.generateSlug(template.name);
+        const slug = template.slug || toSlug(template.name);
         const existing = await this.prisma.serviceTemplate.findUnique({
           where: { tenantId_slug: { tenantId, slug } },
         });

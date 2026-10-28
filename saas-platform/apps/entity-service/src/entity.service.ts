@@ -16,6 +16,7 @@ import {
   PrismaService,
   SERVICES,
   getErrorMessage,
+  toSlug,
 } from '@app/shared';
 import type {
   BulkCreateEntityDto,
@@ -27,7 +28,6 @@ import type {
   UpdateEntityDto,
 } from '@app/shared';
 import { Entity, EntityVariant, Prisma } from '@prisma/client';
-import * as slugy from 'simply-slugy';
 
 @Injectable()
 export class EntityService {
@@ -141,9 +141,6 @@ export class EntityService {
   }
 
   // Generate slug from name using Swedish transliteration
-  private generateSlug(name: string): string {
-    return slugy.slugifyWithLocale(name, 'sv');
-  }
 
   // Get next position for siblings
   private async getNextPosition(
@@ -159,7 +156,7 @@ export class EntityService {
   }
 
   async create(tenantId: string, dto: CreateEntityDto): Promise<Entity> {
-    const slug = dto.slug || this.generateSlug(dto.name);
+    const slug = dto.slug || toSlug(dto.name);
 
     // Check if slug already exists for this tenant
     const existingEntity = await this.prisma.entity.findUnique({
@@ -585,7 +582,7 @@ export class EntityService {
           continue;
         }
 
-        const slug = entity.slug || this.generateSlug(entity.name);
+        const slug = entity.slug || toSlug(entity.name);
 
         // Resolve parentId from parentName if provided
         let parentId: string | null = null;

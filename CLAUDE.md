@@ -152,6 +152,7 @@ New feature code in integration-service goes into a feature folder (`connections
 - **Separation of concerns / SRP** — one service per domain concept; a method over ~40 lines is a signal to extract a private helper. A domain service never calls another domain's service; cross-domain effects go through events.
 - **DRY** — before adding a third copy, extract. Established helpers to reuse, never re-implement:
   - `getErrorMessage(error, fallback?)` — `@app/shared` utils
+  - `toSlug(name)` — `@app/shared` utils (Swedish transliteration); never call `simply-slugy` directly
   - `DEFAULT_JOB_OPTIONS`, `REDIS_CONFIG`, queue name constants — `@app/shared` events
   - `EventBusService.publishEntityEvent / publishNodeEvent / publishServiceEvent`
   - `FieldMappingFilterService` for Stage 1/Stage 2 field splits
@@ -241,7 +242,6 @@ Rules above describe the target. These areas do not comply yet — fix them when
 |---|---|---|
 | Queue stats | `/integrations/queues/stats` returns aggregate job counts across all tenants (no job data). Job lists/actions are tenant-scoped; pause/resume/clean are super-admin only | 2 |
 | Unbounded lists | ~82 of 86 `findMany` have no `take`; only one service paginates | Bounded work |
-| Duplicated slug helper | 5 private `generateSlug` copies (entity, entity-variant, node, service, service-template) | DRY |
 | Credentials at rest | `ExternalConnection.credentials` is stored unencrypted. API responses already omit secret fields (`password` type in the provider's credential schema) | 10 |
 | Response includes | Generated records cover each model's columns; relation shapes per endpoint (includes, computed fields like `Entity.variants`) are still declared by hand in the frontend, and responses are not parsed at runtime | 4, 9 |
 | Lint baseline | ~1,750 pre-existing problems (1,462 Prettier). `npm run lint` would reformat everything — do that as one formatting-only commit | DoD |

@@ -10,15 +10,11 @@ import type {
   ReorderEntityVariantsDto,
   UpdateEntityVariantDto,
 } from '@app/shared';
-import { slugifyWithLocale } from 'simply-slugy';
+import { toSlug } from '@app/shared';
 
 @Injectable()
 export class EntityVariantService {
   constructor(private readonly prisma: PrismaService) {}
-
-  private generateSlug(name: string): string {
-    return slugifyWithLocale(name, 'sv');
-  }
 
   private async getNextPosition(tenantId: string): Promise<number> {
     const maxPosition = await this.prisma.entityVariant.aggregate({
@@ -32,7 +28,7 @@ export class EntityVariantService {
     tenantId: string,
     dto: CreateEntityVariantDto,
   ): Promise<EntityVariant> {
-    const slug = dto.slug || this.generateSlug(dto.name);
+    const slug = dto.slug || toSlug(dto.name);
 
     const existing = await this.prisma.entityVariant.findUnique({
       where: { tenantId_slug: { tenantId, slug } },

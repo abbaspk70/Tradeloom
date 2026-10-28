@@ -222,6 +222,8 @@ Key models: Tenant, User, EntityType, Entity, EntityAttribute, AttributeValue, E
 
 - Every tenant-owned model has `tenantId`; unique constraints are scoped per tenant (e.g. `@@unique([tenantId, slug])`).
 - Schema change workflow: edit `schema.prisma` → `npm run prisma:migrate` (creates + applies the migration) → services pick up the regenerated client. Migrations must be backwards-compatible: remove code using a column before dropping the column.
+- Applying migrations someone else wrote (after a pull): `npm run db:deploy` (`prisma migrate deploy`) — applies pending migrations without the drift check.
+- Never use `npm run db:push` on a database you keep: it changes the schema outside migration history, and `prisma migrate dev` then reports drift and offers to **reset (wipe) the database**. Always decline that prompt; fix drift with a migration (use `IF NOT EXISTS` when the change already exists in some databases) and apply it with `db:deploy`.
 - After any `schema.prisma` change also run `npm run contracts:generate`: it regenerates the wire-format record schemas (`XRecordSchema` / `XRecord`) the frontend's response types are built on. `records.generated.spec.ts` fails while the file is stale.
 - `prisma generate` needs `DATABASE_URL` set (any value) because `prisma.config.ts` reads it.
 

@@ -13,6 +13,7 @@
     "build": "npm run build:all -w saas-platform && npm run build -w saas-frontend",
     "lint": "npm run lint -w saas-platform && npm run lint -w saas-frontend",
     "db:migrate": "npm run prisma:migrate -w saas-platform",
+    "db:deploy": "npm run prisma:migrate:prod -w saas-platform",
     "db:studio": "npm run prisma:studio -w saas-platform",
     "test": "npm run test -w saas-platform",
     "contracts:generate": "npm run generate:records -w @saas/contracts"

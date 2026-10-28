@@ -5,6 +5,7 @@ import { ConfigService } from '@nestjs/config';
 import * as bcrypt from 'bcryptjs';
 import { v4 as uuidv4 } from 'uuid';
 import { PrismaService } from '@app/shared';
+import { UserRole as SharedUserRole } from '@app/shared';
 import type { JwtPayload } from '@app/shared';
 import {
   LoginDto,
@@ -306,7 +307,8 @@ export class AuthService {
       sub: user.id,
       email: user.email,
       tenantId: user.tenantId,
-      role: user.role as any, // Map Prisma enum to shared enum
+      // Prisma enum values (TENANT_ADMIN) are the shared enum's keys; its values (tenant_admin) are what @Roles checks
+      role: SharedUserRole[user.role],
     };
 
     const accessToken = this.jwtService.sign(payload);

@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import {
   BaseProviderAdapter,
   CredentialSchema,
@@ -20,6 +21,8 @@ import { SyncResourceService } from '../../sync-resources/sync-resource.service'
 import { createHash } from 'crypto';
 
 export class ShopifyAdapter extends BaseProviderAdapter {
+  private readonly logger = new Logger(ShopifyAdapter.name);
+
   constructor(
     private readonly shopifyApiService?: ShopifyApiService,
     private readonly syncResourceService?: SyncResourceService,
@@ -429,14 +432,14 @@ export class ShopifyAdapter extends BaseProviderAdapter {
         const sourceValue = this.getNestedValue(sourceData, internalField, sourceData);
 
         // Debug log the extracted value
-        console.log(
+        this.logger.debug(
           `[shopify_reference_gid] Field: ${internalField} -> ${externalField}, ` +
           `Extracted value: ${JSON.stringify(sourceValue)} (type: ${typeof sourceValue})`,
         );
 
         // Handle empty values
         if (sourceValue == null || sourceValue === '') {
-          console.log(`[shopify_reference_gid] Empty value for ${internalField}, skipping`);
+          this.logger.debug(`[shopify_reference_gid] Empty value for ${internalField}, skipping`);
           return { field: externalField, value: '' };
         }
 
@@ -482,7 +485,7 @@ export class ShopifyAdapter extends BaseProviderAdapter {
             }
             if (!resourceId) continue;
 
-            console.log(
+            this.logger.debug(
               `[shopify_reference_gid] Looking up (array): resourceType=${config.resourceType}, resourceId=${resourceId}, targetType=${config.targetType}`,
             );
 
@@ -495,12 +498,12 @@ export class ShopifyAdapter extends BaseProviderAdapter {
             );
 
             if (syncResource?.externalId) {
-              console.log(
+              this.logger.debug(
                 `[shopify_reference_gid] FOUND (array): ${config.resourceType}:${resourceId} -> ${syncResource.externalId}`,
               );
               gids.push(syncResource.externalId);
             } else {
-              console.log(
+              this.logger.debug(
                 `[shopify_reference_gid] NOT FOUND (array): ${config.resourceType}:${resourceId} with targetType=${config.targetType}`,
               );
               errors.push(`${config.resourceType}:${resourceId}`);
@@ -525,7 +528,7 @@ export class ShopifyAdapter extends BaseProviderAdapter {
 
         // Look up the sync resource to get Shopify GID
         // Debug log the lookup parameters
-        console.log(
+        this.logger.debug(
           `[shopify_reference_gid] Looking up: resourceType=${config.resourceType}, resourceId=${resourceId}, targetType=${config.targetType}`,
         );
 
@@ -541,7 +544,7 @@ export class ShopifyAdapter extends BaseProviderAdapter {
           // Resource hasn't been synced yet - log warning but don't fail
           // This can happen if the referenced resource hasn't been synced yet
           // Also log helpful debug info about what targetTypes exist for this resource
-          console.log(
+          this.logger.debug(
             `[shopify_reference_gid] NOT FOUND: ${config.resourceType}:${resourceId} with targetType=${config.targetType}. ` +
             `Make sure the targetType in your field mapping config matches the actual targetType used when syncing the ${config.resourceType}.`,
           );
@@ -553,7 +556,7 @@ export class ShopifyAdapter extends BaseProviderAdapter {
           };
         }
 
-        console.log(
+        this.logger.debug(
           `[shopify_reference_gid] FOUND: ${config.resourceType}:${resourceId} -> ${syncResource.externalId}`,
         );
 

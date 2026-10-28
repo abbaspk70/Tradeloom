@@ -5,6 +5,10 @@
  */
 
 import { JSDOM } from 'jsdom';
+import { Logger } from '@nestjs/common';
+import { getErrorMessage } from '@app/shared';
+
+const logger = new Logger('HtmlToRichText');
 
 export interface RichTextNode {
   type: string;
@@ -53,7 +57,7 @@ export function htmlToShopifyRichText(html: string): RichTextNode {
     // Post-process to ensure valid Shopify rich text structure
     return postProcessRichText(result);
   } catch (error) {
-    console.error('Error converting HTML to Shopify rich text:', error);
+    logger.warn(`Error converting HTML to Shopify rich text: ${getErrorMessage(error)}`);
     // Fallback: return plain text
     return {
       type: 'root',

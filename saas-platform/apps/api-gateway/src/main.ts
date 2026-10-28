@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { json, urlencoded } from 'express';
 import { AppModule } from './app.module';
@@ -23,8 +24,7 @@ async function bootstrap() {
 
   const port = process.env.API_GATEWAY_PORT || 4000;
   await app.listen(port);
-  console.log(`API Gateway is running on port ${port}`);
+  new Logger('Bootstrap').log(`API Gateway is running on port ${port}`);
 }
 
 bootstrap();
-

@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { MicroserviceOptions, Transport } from '@nestjs/microservices';
 import { EntityModule } from './entity.module';
@@ -19,7 +20,7 @@ async function bootstrap() {
   app.useGlobalFilters(new RpcExceptionsFilter());
 
   await app.listen();
-  console.log(
+  new Logger('Bootstrap').log(
     'Entity Service is running on port',
     process.env.ENTITY_SERVICE_PORT || 4003,
   );

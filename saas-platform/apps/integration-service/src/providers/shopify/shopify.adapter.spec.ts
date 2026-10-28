@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { ShopifyAdapter } from './shopify.adapter';
 import { ShopifyCredentials } from './shopify-api.service';
 import { SyncResourceService } from '../../sync-resources/sync-resource.service';
@@ -173,7 +174,7 @@ describe('ShopifyAdapter', () => {
       );
 
     beforeEach(() => {
-      jest.spyOn(console, 'log').mockImplementation(() => undefined);
+      jest.spyOn(Logger.prototype, 'debug').mockImplementation(() => undefined);
       findByResource = jest.fn(
         (_t: string, _p: string, _rt: string, id: string) =>
           Promise.resolve(gids[id] ? { externalId: gids[id] } : null),

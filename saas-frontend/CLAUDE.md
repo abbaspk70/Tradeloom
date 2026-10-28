@@ -115,9 +115,24 @@ src/
 - Auto refresh: `fetchApi` intercepts 401 responses and attempts token refresh via `/api/auth/refresh`
 - All protected API calls pass `Authorization: Bearer <token>` and `x-tenant-id: <tenantId>` headers
 
-## API Layer (`src/lib/api.ts`)
+## API Layer (`src/lib/api/`)
 
-Single file exports typed API objects. Each object groups methods for a domain:
+One module per feature, all re-exported from `src/lib/api/index.ts`, so always import from `@/lib/api`:
+
+```
+client.ts            fetchApi (auth header, x-tenant-id, token refresh) + ApiError
+auth.ts              authApi
+entities.ts          entityApi, entityTypeApi, entityVariantApi, entityAttributeApi, entityAttributeValueApi
+nodes.ts             nodeApi, nodeTypeApi, nodeGroupApi
+services.ts          serviceApi, serviceTemplateApi
+connections.ts       externalConnectionApi, providerMetadataApi, resourceTypeApi
+mappings.ts          mappingSetApi, fieldMappingApi, syncTargetConfigApi
+sync.ts              syncResourceApi, syncJobApi, integrationLogApi, queueMonitorApi, manualSyncApi, manualUnsyncApi
+collection-rules.ts  collectionRuleSetTemplateApi, collectionRuleOverrideApi
+shopify.ts           shopifyApi
+```
+
+Each object groups methods for a domain:
 
 ```typescript
 // Usage pattern:

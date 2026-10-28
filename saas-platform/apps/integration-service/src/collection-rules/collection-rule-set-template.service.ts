@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { PrismaService } from '@app/shared';
+import { PrismaService, capped, MAX_LIST_RESULTS } from '@app/shared';
 import { Prisma } from '@prisma/client';
 
 export interface CreateCollectionRuleSetTemplateDto {
@@ -22,14 +22,22 @@ export class CollectionRuleSetTemplateService {
   constructor(private readonly prisma: PrismaService) {}
 
   async findAll(tenantId: string, provider?: string, resourceType?: string) {
-    return this.prisma.collectionRuleSetTemplate.findMany({
-      where: {
-        tenantId,
-        ...(provider && { provider }),
-        ...(resourceType && { resourceType }),
-      },
-      orderBy: [{ provider: 'asc' }, { resourceType: 'asc' }, { resourceTypeKey: 'asc' }],
-    });
+    return capped(
+      await this.prisma.collectionRuleSetTemplate.findMany({
+        where: {
+          tenantId,
+          ...(provider && { provider }),
+          ...(resourceType && { resourceType }),
+        },
+        orderBy: [
+          { provider: 'asc' },
+          { resourceType: 'asc' },
+          { resourceTypeKey: 'asc' },
+        ],
+        take: MAX_LIST_RESULTS,
+      }),
+      'collection-rule-set-template.findAll',
+    );
   }
 
   async findOne(tenantId: string, id: string) {
@@ -72,7 +80,11 @@ export class CollectionRuleSetTemplateService {
     });
   }
 
-  async update(tenantId: string, id: string, dto: UpdateCollectionRuleSetTemplateDto) {
+  async update(
+    tenantId: string,
+    id: string,
+    dto: UpdateCollectionRuleSetTemplateDto,
+  ) {
     await this.findOne(tenantId, id);
     return this.prisma.collectionRuleSetTemplate.update({
       where: { id },
@@ -114,4 +126,3 @@ export class CollectionRuleSetTemplateService {
     });
   }
 }
-

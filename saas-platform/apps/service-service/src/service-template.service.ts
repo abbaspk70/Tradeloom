@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaService, toSlug } from '@app/shared';
+import { PrismaService, toSlug, capped, MAX_LIST_RESULTS } from '@app/shared';
 import type {
   BulkImportServiceTemplatesDto,
   CreateServiceTemplateDto,
@@ -43,10 +43,14 @@ export class ServiceTemplateService {
   }
 
   async findAll(tenantId: string) {
-    return this.prisma.serviceTemplate.findMany({
-      where: { tenantId },
-      orderBy: { position: 'desc' },
-    });
+    return capped(
+      await this.prisma.serviceTemplate.findMany({
+        where: { tenantId },
+        orderBy: { position: 'desc' },
+        take: MAX_LIST_RESULTS,
+      }),
+      'service-template.findAll',
+    );
   }
 
   async findOne(tenantId: string, id: string) {

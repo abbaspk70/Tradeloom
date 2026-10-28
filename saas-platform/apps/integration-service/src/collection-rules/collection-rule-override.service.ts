@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { PrismaService } from '@app/shared';
+import { PrismaService, capped, MAX_LIST_RESULTS } from '@app/shared';
 import { Prisma } from '@prisma/client';
 
 export interface CreateCollectionRuleOverrideDto {
@@ -21,17 +21,21 @@ export class CollectionRuleOverrideService {
   constructor(private readonly prisma: PrismaService) {}
 
   async findAll(tenantId: string, provider?: string, syncResourceId?: string) {
-    return this.prisma.collectionRuleOverride.findMany({
-      where: {
-        tenantId,
-        ...(provider && { provider }),
-        ...(syncResourceId && { syncResourceId }),
-      },
-      include: {
-        syncResource: true,
-      },
-      orderBy: [{ createdAt: 'desc' }],
-    });
+    return capped(
+      await this.prisma.collectionRuleOverride.findMany({
+        where: {
+          tenantId,
+          ...(provider && { provider }),
+          ...(syncResourceId && { syncResourceId }),
+        },
+        include: {
+          syncResource: true,
+        },
+        orderBy: [{ createdAt: 'desc' }],
+        take: MAX_LIST_RESULTS,
+      }),
+      'collection-rule-override.findAll',
+    );
   }
 
   async findOne(tenantId: string, id: string) {
@@ -47,7 +51,11 @@ export class CollectionRuleOverrideService {
     return override;
   }
 
-  async findBySyncResource(tenantId: string, provider: string, syncResourceId: string) {
+  async findBySyncResource(
+    tenantId: string,
+    provider: string,
+    syncResourceId: string,
+  ) {
     return this.prisma.collectionRuleOverride.findFirst({
       where: {
         tenantId,
@@ -76,7 +84,11 @@ export class CollectionRuleOverrideService {
     });
   }
 
-  async update(tenantId: string, id: string, dto: UpdateCollectionRuleOverrideDto) {
+  async update(
+    tenantId: string,
+    id: string,
+    dto: UpdateCollectionRuleOverrideDto,
+  ) {
     await this.findOne(tenantId, id);
     return this.prisma.collectionRuleOverride.update({
       where: { id },
@@ -122,4 +134,3 @@ export class CollectionRuleOverrideService {
     });
   }
 }
-

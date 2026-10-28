@@ -4,6 +4,8 @@ import {
   PrismaService,
   ServiceSyncEvent,
   toSlug,
+  capped,
+  MAX_LIST_RESULTS,
 } from '@app/shared';
 import type {
   BulkImportServicesDto,
@@ -116,15 +118,19 @@ export class ServiceService {
   }
 
   async findAll(tenantId: string) {
-    return this.prisma.service.findMany({
-      where: { tenantId },
-      include: {
-        serviceTemplate: true,
-        entity: true,
-        entityVariant: true,
-      },
-      orderBy: { createdAt: 'desc' },
-    });
+    return capped(
+      await this.prisma.service.findMany({
+        where: { tenantId },
+        include: {
+          serviceTemplate: true,
+          entity: true,
+          entityVariant: true,
+        },
+        orderBy: { createdAt: 'desc' },
+        take: MAX_LIST_RESULTS,
+      }),
+      'service.findAll',
+    );
   }
 
   async findOne(tenantId: string, id: string) {
@@ -150,27 +156,35 @@ export class ServiceService {
   }
 
   async findByEntity(tenantId: string, entityId: string) {
-    return this.prisma.service.findMany({
-      where: { tenantId, entityId },
-      include: {
-        serviceTemplate: true,
-        entity: true,
-        entityVariant: true,
-      },
-      orderBy: { createdAt: 'desc' },
-    });
+    return capped(
+      await this.prisma.service.findMany({
+        where: { tenantId, entityId },
+        include: {
+          serviceTemplate: true,
+          entity: true,
+          entityVariant: true,
+        },
+        orderBy: { createdAt: 'desc' },
+        take: MAX_LIST_RESULTS,
+      }),
+      'service.findByEntity',
+    );
   }
 
   async findByTemplate(tenantId: string, serviceTemplateId: string) {
-    return this.prisma.service.findMany({
-      where: { tenantId, serviceTemplateId },
-      include: {
-        serviceTemplate: true,
-        entity: true,
-        entityVariant: true,
-      },
-      orderBy: { createdAt: 'desc' },
-    });
+    return capped(
+      await this.prisma.service.findMany({
+        where: { tenantId, serviceTemplateId },
+        include: {
+          serviceTemplate: true,
+          entity: true,
+          entityVariant: true,
+        },
+        orderBy: { createdAt: 'desc' },
+        take: MAX_LIST_RESULTS,
+      }),
+      'service.findByTemplate',
+    );
   }
 
   async update(tenantId: string, id: string, dto: UpdateServiceDto) {

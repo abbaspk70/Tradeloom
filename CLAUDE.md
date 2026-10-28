@@ -158,7 +158,7 @@ New feature code in integration-service goes into a feature folder (`connections
   - `FieldMappingFilterService` for Stage 1/Stage 2 field splits
 - **KISS / YAGNI** — no abstractions until a second call site needs them; no optional parameters "for later"; no base classes for a hierarchy of one.
 - **Fire-and-forget boundary** — `.catch()` that swallows is allowed only for best-effort observability (integration logs, metrics). Domain writes, sync-resource status updates and mapping upserts are always awaited. When a bulk loop tolerates item failures, log each failure with context and count them.
-- **Bounded work** — new `findMany` calls on tenant data take `take` (max 100) unless the caller provably needs the full set (e.g. building a tree for one tenant). Independent awaits in a loop use `Promise.all`.
+- **Bounded work** — `findMany` results returned by an API list endpoint use `take: MAX_LIST_RESULTS` and are wrapped in `capped(rows, 'service.method')` (`@app/shared`), which logs when the cap is hit. Never cap internal processing (bulk sync, imports, tree building) — it would silently drop rows. Independent awaits in a loop use `Promise.all`.
 - **Readability** — names describe intent (`existingMapping`, not `m`); comments explain *why*, not *what*; no magic strings — use `MESSAGE_PATTERNS`, queue constants, enums.
 - **Consistency** — `findOne(tenantId, id)` throws `NotFoundException` when missing; `findAll(tenantId)` lists; reorder methods take `(tenantId, ids)` and write positions descending (`totalItems - 1 - index`).
 
@@ -247,7 +247,7 @@ Rules above describe the target. These areas do not comply yet — fix them when
 | Area | State | Rule |
 |---|---|---|
 | Queue stats | `/integrations/queues/stats` returns aggregate job counts across all tenants (no job data). Job lists/actions are tenant-scoped; pause/resume/clean are super-admin only | 2 |
-| Unbounded lists | ~82 of 86 `findMany` have no `take`; only one service paginates | Bounded work |
+| Pagination | API list endpoints are capped (`take: MAX_LIST_RESULTS` = 1000 via `capped()`, warns when hit) but not paginated; tree endpoints (`/entities/tree`, `/nodes/tree`) load the whole tenant | Bounded work |
 | Credentials at rest | `ExternalConnection.credentials` is stored unencrypted. API responses already omit secret fields (`password` type in the provider's credential schema) | 10 |
 | Response includes | Generated records cover each model's columns; relation shapes per endpoint (includes, computed fields like `Entity.variants`) are still declared by hand in the frontend, and responses are not parsed at runtime | 4, 9 |
 | Lint baseline | ~1,750 pre-existing problems (1,462 Prettier). `npm run lint` would reformat everything — do that as one formatting-only commit | DoD |

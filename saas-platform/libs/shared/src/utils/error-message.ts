@@ -11,7 +11,7 @@ export function getErrorMessage(
     return error.message;
   }
   if (typeof error === 'object' && error !== null && 'message' in error) {
-    const { message } = error as { message: unknown };
+    const { message } = error;
     if (typeof message === 'string' && message) {
       return message;
     }

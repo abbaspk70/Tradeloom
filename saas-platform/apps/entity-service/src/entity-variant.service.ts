@@ -10,7 +10,7 @@ import type {
   ReorderEntityVariantsDto,
   UpdateEntityVariantDto,
 } from '@app/shared';
-import { toSlug } from '@app/shared';
+import { toSlug, capped, MAX_LIST_RESULTS } from '@app/shared';
 
 @Injectable()
 export class EntityVariantService {
@@ -53,10 +53,14 @@ export class EntityVariantService {
   }
 
   async findAll(tenantId: string): Promise<EntityVariant[]> {
-    return this.prisma.entityVariant.findMany({
-      where: { tenantId },
-      orderBy: { position: 'desc' },
-    });
+    return capped(
+      await this.prisma.entityVariant.findMany({
+        where: { tenantId },
+        orderBy: { position: 'desc' },
+        take: MAX_LIST_RESULTS,
+      }),
+      'entity-variant.findAll',
+    );
   }
 
   async findOne(tenantId: string, id: string): Promise<EntityVariant> {

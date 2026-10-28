@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from '@app/shared';
+import { PrismaService, capped, MAX_LIST_RESULTS } from '@app/shared';
 import { FieldMapping, Prisma } from '@prisma/client';
 
 @Injectable()
@@ -30,10 +30,14 @@ export class FieldMappingService {
   }
 
   async findAllByMappingSet(mappingSetId: string): Promise<FieldMapping[]> {
-    return this.prisma.fieldMapping.findMany({
-      where: { mappingSetId },
-      orderBy: { position: 'asc' },
-    });
+    return capped(
+      await this.prisma.fieldMapping.findMany({
+        where: { mappingSetId },
+        orderBy: { position: 'asc' },
+        take: MAX_LIST_RESULTS,
+      }),
+      'field-mapping.findAllByMappingSet',
+    );
   }
 
   async findOne(id: string): Promise<FieldMapping | null> {
@@ -75,7 +79,10 @@ export class FieldMappingService {
     return true;
   }
 
-  async reorder(mappingSetId: string, fieldMappingIds: string[]): Promise<FieldMapping[]> {
+  async reorder(
+    mappingSetId: string,
+    fieldMappingIds: string[],
+  ): Promise<FieldMapping[]> {
     // Update positions based on the order in the array
     const updates = fieldMappingIds.map((id, index) =>
       this.prisma.fieldMapping.updateMany({
@@ -90,7 +97,10 @@ export class FieldMappingService {
   }
 
   // Verify that field mapping belongs to a mapping set owned by the tenant
-  async verifyOwnership(fieldMappingId: string, tenantId: string): Promise<boolean> {
+  async verifyOwnership(
+    fieldMappingId: string,
+    tenantId: string,
+  ): Promise<boolean> {
     const fieldMapping = await this.prisma.fieldMapping.findUnique({
       where: { id: fieldMappingId },
       include: { mappingSet: true },
@@ -99,7 +109,10 @@ export class FieldMappingService {
     return fieldMapping?.mappingSet?.tenantId === tenantId;
   }
 
-  async verifyMappingSetOwnership(mappingSetId: string, tenantId: string): Promise<boolean> {
+  async verifyMappingSetOwnership(
+    mappingSetId: string,
+    tenantId: string,
+  ): Promise<boolean> {
     const mappingSet = await this.prisma.mappingSet.findFirst({
       where: { id: mappingSetId, tenantId },
     });
@@ -107,4 +120,3 @@ export class FieldMappingService {
     return !!mappingSet;
   }
 }
-

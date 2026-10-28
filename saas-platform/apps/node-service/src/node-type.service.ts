@@ -4,7 +4,7 @@ import {
   ConflictException,
   Logger,
 } from '@nestjs/common';
-import { PrismaService } from '@app/shared';
+import { PrismaService, capped, MAX_LIST_RESULTS } from '@app/shared';
 import type { CreateNodeTypeDto, UpdateNodeTypeDto } from '@app/shared';
 import { NodeType } from '@prisma/client';
 
@@ -49,10 +49,14 @@ export class NodeTypeService {
   }
 
   async findAll(tenantId: string): Promise<NodeType[]> {
-    return this.prisma.nodeType.findMany({
-      where: { tenantId },
-      orderBy: { position: 'desc' },
-    });
+    return capped(
+      await this.prisma.nodeType.findMany({
+        where: { tenantId },
+        orderBy: { position: 'desc' },
+        take: MAX_LIST_RESULTS,
+      }),
+      'node-type.findAll',
+    );
   }
 
   async findOne(tenantId: string, id: string): Promise<NodeType> {

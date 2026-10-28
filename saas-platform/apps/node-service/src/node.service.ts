@@ -16,6 +16,8 @@ import {
   SERVICES,
   getErrorMessage,
   toSlug,
+  capped,
+  MAX_LIST_RESULTS,
 } from '@app/shared';
 import type {
   BulkImportNodesDto,
@@ -266,10 +268,14 @@ export class NodeService {
   }
 
   async findAll(tenantId: string): Promise<Node[]> {
-    return this.prisma.node.findMany({
-      where: { tenantId },
-      orderBy: [{ parentId: 'asc' }, { position: 'desc' }],
-    });
+    return capped(
+      await this.prisma.node.findMany({
+        where: { tenantId },
+        orderBy: [{ parentId: 'asc' }, { position: 'desc' }],
+        take: MAX_LIST_RESULTS,
+      }),
+      'node.findAll',
+    );
   }
 
   async findOne(tenantId: string, id: string): Promise<Node> {
@@ -300,27 +306,39 @@ export class NodeService {
     tenantId: string,
     parentId: string | null,
   ): Promise<Node[]> {
-    return this.prisma.node.findMany({
-      where: { tenantId, parentId },
-      orderBy: { position: 'desc' },
-    });
+    return capped(
+      await this.prisma.node.findMany({
+        where: { tenantId, parentId },
+        orderBy: { position: 'desc' },
+        take: MAX_LIST_RESULTS,
+      }),
+      'node.findChildren',
+    );
   }
 
   async findByEntity(tenantId: string, entityId: string): Promise<Node[]> {
-    return this.prisma.node.findMany({
-      where: { tenantId, entityId },
-      orderBy: { position: 'desc' },
-    });
+    return capped(
+      await this.prisma.node.findMany({
+        where: { tenantId, entityId },
+        orderBy: { position: 'desc' },
+        take: MAX_LIST_RESULTS,
+      }),
+      'node.findByEntity',
+    );
   }
 
   async findByNodeGroup(
     tenantId: string,
     nodeGroupId: string,
   ): Promise<Node[]> {
-    return this.prisma.node.findMany({
-      where: { tenantId, nodeGroupId },
-      orderBy: { position: 'desc' },
-    });
+    return capped(
+      await this.prisma.node.findMany({
+        where: { tenantId, nodeGroupId },
+        orderBy: { position: 'desc' },
+        take: MAX_LIST_RESULTS,
+      }),
+      'node.findByNodeGroup',
+    );
   }
 
   // Find related nodes (same nodeGroupId and entityId)

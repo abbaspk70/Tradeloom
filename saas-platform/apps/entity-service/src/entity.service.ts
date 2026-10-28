@@ -17,6 +17,8 @@ import {
   SERVICES,
   getErrorMessage,
   toSlug,
+  capped,
+  MAX_LIST_RESULTS,
 } from '@app/shared';
 import type {
   BulkCreateEntityDto,
@@ -216,17 +218,21 @@ export class EntityService {
   }
 
   async findAll(tenantId: string) {
-    const entities = await this.prisma.entity.findMany({
-      where: { tenantId },
-      orderBy: [{ parentId: 'asc' }, { position: 'desc' }],
-      include: {
-        entityVariants: {
-          include: {
-            entityVariant: true,
+    const entities = capped(
+      await this.prisma.entity.findMany({
+        where: { tenantId },
+        orderBy: [{ parentId: 'asc' }, { position: 'desc' }],
+        include: {
+          entityVariants: {
+            include: {
+              entityVariant: true,
+            },
           },
         },
-      },
-    });
+        take: MAX_LIST_RESULTS,
+      }),
+      'entity.findAll',
+    );
 
     // Transform to flatten variants
     return entities.map((entity) => ({
@@ -264,10 +270,14 @@ export class EntityService {
     tenantId: string,
     parentId: string | null,
   ): Promise<Entity[]> {
-    return this.prisma.entity.findMany({
-      where: { tenantId, parentId },
-      orderBy: { position: 'desc' },
-    });
+    return capped(
+      await this.prisma.entity.findMany({
+        where: { tenantId, parentId },
+        orderBy: { position: 'desc' },
+        take: MAX_LIST_RESULTS,
+      }),
+      'entity.findChildren',
+    );
   }
 
   async findTree(

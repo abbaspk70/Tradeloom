@@ -1,5 +1,10 @@
-import { Injectable, NotFoundException, ConflictException, Logger } from '@nestjs/common';
-import { PrismaService } from '@app/shared';
+import {
+  Injectable,
+  NotFoundException,
+  ConflictException,
+  Logger,
+} from '@nestjs/common';
+import { PrismaService, capped, MAX_LIST_RESULTS } from '@app/shared';
 import { EntityAttributeValue } from '@prisma/client';
 
 type EntityAttributeValueWithDetails = EntityAttributeValue & {
@@ -17,7 +22,10 @@ export class EntityAttributeValueService {
 
   constructor(private readonly prisma: PrismaService) {}
 
-  private async verifyEntityBelongsToTenant(tenantId: string, entityId: string): Promise<void> {
+  private async verifyEntityBelongsToTenant(
+    tenantId: string,
+    entityId: string,
+  ): Promise<void> {
     const entity = await this.prisma.entity.findFirst({
       where: { id: entityId, tenantId },
     });
@@ -29,19 +37,28 @@ export class EntityAttributeValueService {
   /**
    * Get all attribute values for an entity
    */
-  async getEntityAttributes(tenantId: string, entityId: string): Promise<EntityAttributeValueWithDetails[]> {
+  async getEntityAttributes(
+    tenantId: string,
+    entityId: string,
+  ): Promise<EntityAttributeValueWithDetails[]> {
     await this.verifyEntityBelongsToTenant(tenantId, entityId);
 
-    return this.prisma.entityAttributeValue.findMany({
-      where: { entityId },
-      include: {
-        attributeValue: {
-          include: {
-            attribute: { select: { id: true, key: true, name: true, unit: true } },
+    return capped(
+      await this.prisma.entityAttributeValue.findMany({
+        where: { entityId },
+        include: {
+          attributeValue: {
+            include: {
+              attribute: {
+                select: { id: true, key: true, name: true, unit: true },
+              },
+            },
           },
         },
-      },
-    });
+        take: MAX_LIST_RESULTS,
+      }),
+      'entity-attribute-value.getEntityAttributes',
+    );
   }
 
   /**
@@ -92,7 +109,9 @@ export class EntityAttributeValueService {
     });
 
     if (existing) {
-      throw new ConflictException('This attribute value is already assigned to this entity');
+      throw new ConflictException(
+        'This attribute value is already assigned to this entity',
+      );
     }
 
     return this.prisma.entityAttributeValue.create({
@@ -104,7 +123,9 @@ export class EntityAttributeValueService {
       include: {
         attributeValue: {
           include: {
-            attribute: { select: { id: true, key: true, name: true, unit: true } },
+            attribute: {
+              select: { id: true, key: true, name: true, unit: true },
+            },
           },
         },
       },
@@ -126,7 +147,9 @@ export class EntityAttributeValueService {
     });
 
     if (!existing) {
-      throw new NotFoundException('This attribute value is not assigned to this entity');
+      throw new NotFoundException(
+        'This attribute value is not assigned to this entity',
+      );
     }
 
     await this.prisma.entityAttributeValue.delete({
@@ -136,4 +159,3 @@ export class EntityAttributeValueService {
     return { success: true };
   }
 }
-

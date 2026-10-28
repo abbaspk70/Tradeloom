@@ -3,7 +3,7 @@ import {
   NotFoundException,
   ConflictException,
 } from '@nestjs/common';
-import { PrismaService } from '@app/shared';
+import { PrismaService, capped, MAX_LIST_RESULTS } from '@app/shared';
 import type { CreateTenantDto, UpdateTenantDto } from '@app/shared';
 import { Tenant, Prisma } from '@prisma/client';
 
@@ -34,9 +34,13 @@ export class TenantService {
   }
 
   async findAll(): Promise<Tenant[]> {
-    return this.prisma.tenant.findMany({
-      orderBy: { createdAt: 'desc' },
-    });
+    return capped(
+      await this.prisma.tenant.findMany({
+        orderBy: { createdAt: 'desc' },
+        take: MAX_LIST_RESULTS,
+      }),
+      'tenant.findAll',
+    );
   }
 
   async findOne(id: string): Promise<Tenant> {

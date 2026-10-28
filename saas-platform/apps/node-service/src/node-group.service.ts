@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { PrismaService } from '@app/shared';
+import { PrismaService, capped, MAX_LIST_RESULTS } from '@app/shared';
 import type {
   CreateNodeGroupDto,
   ReorderNodeGroupsDto,
@@ -35,10 +35,14 @@ export class NodeGroupService {
   }
 
   async findAll(tenantId: string): Promise<NodeGroup[]> {
-    return this.prisma.nodeGroup.findMany({
-      where: { tenantId },
-      orderBy: { position: 'asc' },
-    });
+    return capped(
+      await this.prisma.nodeGroup.findMany({
+        where: { tenantId },
+        orderBy: { position: 'asc' },
+        take: MAX_LIST_RESULTS,
+      }),
+      'node-group.findAll',
+    );
   }
 
   async findOne(tenantId: string, id: string): Promise<NodeGroup> {

@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from '@app/shared';
+import { PrismaService, capped, MAX_LIST_RESULTS } from '@app/shared';
 import { MappingSet, Prisma } from '@prisma/client';
 
 @Injectable()
@@ -29,15 +29,23 @@ export class MappingSetService {
       ...(provider && { provider }),
     };
 
-    return this.prisma.mappingSet.findMany({
-      where,
-      include: {
-        fieldMappings: {
-          orderBy: { position: 'asc' },
+    return capped(
+      await this.prisma.mappingSet.findMany({
+        where,
+        include: {
+          fieldMappings: {
+            orderBy: { position: 'asc' },
+          },
         },
-      },
-      orderBy: [{ provider: 'asc' }, { resourceType: 'asc' }, { targetType: 'asc' }],
-    });
+        orderBy: [
+          { provider: 'asc' },
+          { resourceType: 'asc' },
+          { targetType: 'asc' },
+        ],
+        take: MAX_LIST_RESULTS,
+      }),
+      'mapping-set.findAll',
+    );
   }
 
   async findOne(tenantId: string, id: string): Promise<MappingSet | null> {
@@ -112,4 +120,3 @@ export class MappingSetService {
     return true;
   }
 }
-

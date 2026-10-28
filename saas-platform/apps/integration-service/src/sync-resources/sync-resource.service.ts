@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { PrismaService } from '@app/shared';
+import { PrismaService, capped, MAX_LIST_RESULTS } from '@app/shared';
 import type { CreateSyncResourceDto, UpdateSyncResourceDto } from '@app/shared';
 import { SyncResource } from '@prisma/client';
 
@@ -32,14 +32,18 @@ export class SyncResourceService {
     provider?: string,
     syncStatus?: string,
   ): Promise<SyncResource[]> {
-    return this.prisma.syncResource.findMany({
-      where: {
-        tenantId,
-        ...(provider && { provider }),
-        ...(syncStatus && { syncStatus }),
-      },
-      orderBy: { createdAt: 'desc' },
-    });
+    return capped(
+      await this.prisma.syncResource.findMany({
+        where: {
+          tenantId,
+          ...(provider && { provider }),
+          ...(syncStatus && { syncStatus }),
+        },
+        orderBy: { createdAt: 'desc' },
+        take: MAX_LIST_RESULTS,
+      }),
+      'sync-resource.findAll',
+    );
   }
 
   async findOne(tenantId: string, id: string): Promise<SyncResource> {
@@ -109,14 +113,18 @@ export class SyncResourceService {
     resourceType: string,
     resourceId: string,
   ): Promise<SyncResource[]> {
-    return this.prisma.syncResource.findMany({
-      where: {
-        tenantId,
-        resourceType,
-        resourceId,
-      },
-      orderBy: { createdAt: 'desc' },
-    });
+    return capped(
+      await this.prisma.syncResource.findMany({
+        where: {
+          tenantId,
+          resourceType,
+          resourceId,
+        },
+        orderBy: { createdAt: 'desc' },
+        take: MAX_LIST_RESULTS,
+      }),
+      'sync-resource.findAllByResource',
+    );
   }
 
   /**

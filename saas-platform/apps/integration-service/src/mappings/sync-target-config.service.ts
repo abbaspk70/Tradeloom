@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { PrismaService } from '@app/shared';
+import { PrismaService, capped, MAX_LIST_RESULTS } from '@app/shared';
 
 export interface CreateSyncTargetConfigDto {
   provider: string;
@@ -19,14 +19,22 @@ export class SyncTargetConfigService {
   constructor(private readonly prisma: PrismaService) {}
 
   async findAll(tenantId: string, provider?: string, resourceType?: string) {
-    return this.prisma.syncTargetConfig.findMany({
-      where: {
-        tenantId,
-        ...(provider && { provider }),
-        ...(resourceType && { resourceType }),
-      },
-      orderBy: [{ provider: 'asc' }, { resourceType: 'asc' }, { resourceTypeKey: 'asc' }],
-    });
+    return capped(
+      await this.prisma.syncTargetConfig.findMany({
+        where: {
+          tenantId,
+          ...(provider && { provider }),
+          ...(resourceType && { resourceType }),
+        },
+        orderBy: [
+          { provider: 'asc' },
+          { resourceType: 'asc' },
+          { resourceTypeKey: 'asc' },
+        ],
+        take: MAX_LIST_RESULTS,
+      }),
+      'sync-target-config.findAll',
+    );
   }
 
   async findOne(tenantId: string, id: string) {
@@ -108,4 +116,3 @@ export class SyncTargetConfigService {
     });
   }
 }
-

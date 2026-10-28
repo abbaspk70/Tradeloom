@@ -4,7 +4,7 @@ import {
   ConflictException,
   Logger,
 } from '@nestjs/common';
-import { PrismaService } from '@app/shared';
+import { PrismaService, capped, MAX_LIST_RESULTS } from '@app/shared';
 import type {
   CreateAttributeValueDto,
   CreateEntityAttributeDto,
@@ -71,11 +71,15 @@ export class EntityAttributeService {
   }
 
   async findAllAttributes(tenantId: string): Promise<EntityAttribute[]> {
-    return this.prisma.entityAttribute.findMany({
-      where: { tenantId },
-      orderBy: { position: 'desc' },
-      include: { values: { orderBy: { position: 'desc' } } },
-    });
+    return capped(
+      await this.prisma.entityAttribute.findMany({
+        where: { tenantId },
+        orderBy: { position: 'desc' },
+        include: { values: { orderBy: { position: 'desc' } } },
+        take: MAX_LIST_RESULTS,
+      }),
+      'entity-attribute.findAllAttributes',
+    );
   }
 
   async findOneAttribute(
@@ -204,10 +208,14 @@ export class EntityAttributeService {
     attributeId: string,
   ): Promise<AttributeValue[]> {
     await this.findOneAttribute(tenantId, attributeId);
-    return this.prisma.attributeValue.findMany({
-      where: { attributeId },
-      orderBy: { position: 'desc' },
-    });
+    return capped(
+      await this.prisma.attributeValue.findMany({
+        where: { attributeId },
+        orderBy: { position: 'desc' },
+        take: MAX_LIST_RESULTS,
+      }),
+      'entity-attribute.findAllValues',
+    );
   }
 
   async findOneValue(

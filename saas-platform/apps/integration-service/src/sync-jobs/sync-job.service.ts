@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { PrismaService } from '@app/shared';
+import { PrismaService, capped, MAX_LIST_RESULTS } from '@app/shared';
 import type { CreateSyncJobDto, UpdateSyncJobDto } from '@app/shared';
 import { SyncJob } from '@prisma/client';
 
@@ -26,14 +26,18 @@ export class SyncJobService {
     provider?: string,
     status?: string,
   ): Promise<SyncJob[]> {
-    return this.prisma.syncJob.findMany({
-      where: {
-        tenantId,
-        ...(provider && { provider }),
-        ...(status && { status }),
-      },
-      orderBy: { createdAt: 'desc' },
-    });
+    return capped(
+      await this.prisma.syncJob.findMany({
+        where: {
+          tenantId,
+          ...(provider && { provider }),
+          ...(status && { status }),
+        },
+        orderBy: { createdAt: 'desc' },
+        take: MAX_LIST_RESULTS,
+      }),
+      'sync-job.findAll',
+    );
   }
 
   async findOne(tenantId: string, id: string): Promise<SyncJob> {
@@ -49,14 +53,18 @@ export class SyncJobService {
   }
 
   async findPending(tenantId: string, provider?: string): Promise<SyncJob[]> {
-    return this.prisma.syncJob.findMany({
-      where: {
-        tenantId,
-        status: 'pending',
-        ...(provider && { provider }),
-      },
-      orderBy: { createdAt: 'asc' },
-    });
+    return capped(
+      await this.prisma.syncJob.findMany({
+        where: {
+          tenantId,
+          status: 'pending',
+          ...(provider && { provider }),
+        },
+        orderBy: { createdAt: 'asc' },
+        take: MAX_LIST_RESULTS,
+      }),
+      'sync-job.findPending',
+    );
   }
 
   async update(

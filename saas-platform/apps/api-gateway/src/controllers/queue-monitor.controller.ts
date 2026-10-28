@@ -62,10 +62,7 @@ export class QueueMonitorController {
    * Get a specific job by ID
    */
   @Get(':queueName/jobs/:jobId')
-  getJob(
-    @Param('queueName') queueName: string,
-    @Param('jobId') jobId: string,
-  ) {
+  getJob(@Param('queueName') queueName: string, @Param('jobId') jobId: string) {
     return firstValueFrom(
       this.integrationClient.send(MESSAGE_PATTERNS.QUEUE_GET_JOB, {
         queueName,
@@ -164,10 +161,13 @@ export class QueueMonitorController {
     @ZodQuery(JobRangeQuerySchema) query: JobRangeQuery,
   ) {
     return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.QUEUE_GET_DEAD_LETTER_BY_TENANT, {
-        tenantId,
-        ...query,
-      }),
+      this.integrationClient.send(
+        MESSAGE_PATTERNS.QUEUE_GET_DEAD_LETTER_BY_TENANT,
+        {
+          tenantId,
+          ...query,
+        },
+      ),
     );
   }
 
@@ -177,10 +177,12 @@ export class QueueMonitorController {
   @Post('dead-letter/jobs/:jobId/reprocess')
   reprocessDeadLetterJob(@Param('jobId') jobId: string) {
     return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.QUEUE_REPROCESS_DEAD_LETTER, {
-        jobId,
-      }),
+      this.integrationClient.send(
+        MESSAGE_PATTERNS.QUEUE_REPROCESS_DEAD_LETTER,
+        {
+          jobId,
+        },
+      ),
     );
   }
 }
-

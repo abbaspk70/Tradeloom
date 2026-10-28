@@ -20,26 +20,24 @@ import {
   SERVICES,
 } from '@app/shared';
 import { ZodQuery } from '../decorators/zod.decorator';
-import {
-  ProviderQuerySchema,
-  SyncJobQuerySchema,
-} from '@app/shared';
-import type {
-  ProviderQuery,
-  SyncJobQuery,
-} from '@app/shared';
+import { ProviderQuerySchema, SyncJobQuerySchema } from '@app/shared';
+import type { ProviderQuery, SyncJobQuery } from '@app/shared';
 
 @Controller('integrations/sync-jobs')
 @UseGuards(JwtAuthGuard, TenantGuard)
 export class SyncJobController {
   constructor(
-    @Inject(SERVICES.INTEGRATION) private readonly integrationClient: ClientProxy,
+    @Inject(SERVICES.INTEGRATION)
+    private readonly integrationClient: ClientProxy,
   ) {}
 
   @Post()
   create(@TenantId() tenantId: string, @Body() dto: CreateSyncJobDto) {
     return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.SYNC_JOB_CREATE, { tenantId, dto }),
+      this.integrationClient.send(MESSAGE_PATTERNS.SYNC_JOB_CREATE, {
+        tenantId,
+        dto,
+      }),
     );
   }
 
@@ -49,21 +47,33 @@ export class SyncJobController {
     @ZodQuery(SyncJobQuerySchema) query: SyncJobQuery,
   ) {
     return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.SYNC_JOB_FIND_ALL, { tenantId, ...query }),
+      this.integrationClient.send(MESSAGE_PATTERNS.SYNC_JOB_FIND_ALL, {
+        tenantId,
+        ...query,
+      }),
     );
   }
 
   @Get('pending')
-  findPending(@TenantId() tenantId: string, @ZodQuery(ProviderQuerySchema) query: ProviderQuery) {
+  findPending(
+    @TenantId() tenantId: string,
+    @ZodQuery(ProviderQuerySchema) query: ProviderQuery,
+  ) {
     return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.SYNC_JOB_FIND_PENDING, { tenantId, ...query }),
+      this.integrationClient.send(MESSAGE_PATTERNS.SYNC_JOB_FIND_PENDING, {
+        tenantId,
+        ...query,
+      }),
     );
   }
 
   @Get(':id')
   findOne(@TenantId() tenantId: string, @Param('id') id: string) {
     return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.SYNC_JOB_FIND_ONE, { tenantId, id }),
+      this.integrationClient.send(MESSAGE_PATTERNS.SYNC_JOB_FIND_ONE, {
+        tenantId,
+        id,
+      }),
     );
   }
 
@@ -74,15 +84,21 @@ export class SyncJobController {
     @Body() dto: UpdateSyncJobDto,
   ) {
     return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.SYNC_JOB_UPDATE, { tenantId, id, dto }),
+      this.integrationClient.send(MESSAGE_PATTERNS.SYNC_JOB_UPDATE, {
+        tenantId,
+        id,
+        dto,
+      }),
     );
   }
 
   @Delete(':id')
   delete(@TenantId() tenantId: string, @Param('id') id: string) {
     return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.SYNC_JOB_DELETE, { tenantId, id }),
+      this.integrationClient.send(MESSAGE_PATTERNS.SYNC_JOB_DELETE, {
+        tenantId,
+        id,
+      }),
     );
   }
 }
-

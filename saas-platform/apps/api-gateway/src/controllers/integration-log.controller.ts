@@ -33,13 +33,17 @@ import type {
 @UseGuards(JwtAuthGuard, TenantGuard)
 export class IntegrationLogController {
   constructor(
-    @Inject(SERVICES.INTEGRATION) private readonly integrationClient: ClientProxy,
+    @Inject(SERVICES.INTEGRATION)
+    private readonly integrationClient: ClientProxy,
   ) {}
 
   @Post()
   create(@TenantId() tenantId: string, @Body() dto: CreateIntegrationLogDto) {
     return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.INTEGRATION_LOG_CREATE, { tenantId, dto }),
+      this.integrationClient.send(MESSAGE_PATTERNS.INTEGRATION_LOG_CREATE, {
+        tenantId,
+        dto,
+      }),
     );
   }
 
@@ -64,12 +68,15 @@ export class IntegrationLogController {
     @ZodQuery(LimitQuerySchema) query: LimitQuery,
   ) {
     return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.INTEGRATION_LOG_FIND_BY_RESOURCE, {
-        tenantId,
-        resourceType,
-        resourceId,
-        limit: query.limit,
-      }),
+      this.integrationClient.send(
+        MESSAGE_PATTERNS.INTEGRATION_LOG_FIND_BY_RESOURCE,
+        {
+          tenantId,
+          resourceType,
+          resourceId,
+          limit: query.limit,
+        },
+      ),
     );
   }
 
@@ -86,4 +93,3 @@ export class IntegrationLogController {
     );
   }
 }
-

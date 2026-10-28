@@ -40,7 +40,8 @@ import type {
 @UseGuards(JwtAuthGuard, TenantGuard)
 export class ShopifyController {
   constructor(
-    @Inject(SERVICES.INTEGRATION) private readonly integrationClient: ClientProxy,
+    @Inject(SERVICES.INTEGRATION)
+    private readonly integrationClient: ClientProxy,
   ) {}
 
   /**
@@ -127,12 +128,15 @@ export class ShopifyController {
     @ZodBody(UnpublishCollectionBodySchema) body: UnpublishCollectionBody,
   ) {
     return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.SHOPIFY_UNPUBLISH_COLLECTION, {
-        tenantId,
-        connectionId,
-        syncResourceId: body.syncResourceId,
-        publicationIds: body.publicationIds,
-      }),
+      this.integrationClient.send(
+        MESSAGE_PATTERNS.SHOPIFY_UNPUBLISH_COLLECTION,
+        {
+          tenantId,
+          connectionId,
+          syncResourceId: body.syncResourceId,
+          publicationIds: body.publicationIds,
+        },
+      ),
     );
   }
 
@@ -147,11 +151,14 @@ export class ShopifyController {
     @ZodBody(BulkPublishCollectionsBodySchema) body: BulkPublishCollectionsBody,
   ) {
     return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.SHOPIFY_BULK_PUBLISH_COLLECTIONS, {
-        tenantId,
-        connectionId,
-        syncResourceIds: body.syncResourceIds,
-      }),
+      this.integrationClient.send(
+        MESSAGE_PATTERNS.SHOPIFY_BULK_PUBLISH_COLLECTIONS,
+        {
+          tenantId,
+          connectionId,
+          syncResourceIds: body.syncResourceIds,
+        },
+      ),
     );
   }
 
@@ -166,11 +173,14 @@ export class ShopifyController {
     @Param('syncResourceId') syncResourceId: string,
   ) {
     return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.SHOPIFY_GET_COLLECTION_PUBLICATION_STATUS, {
-        tenantId,
-        connectionId,
-        syncResourceId,
-      }),
+      this.integrationClient.send(
+        MESSAGE_PATTERNS.SHOPIFY_GET_COLLECTION_PUBLICATION_STATUS,
+        {
+          tenantId,
+          connectionId,
+          syncResourceId,
+        },
+      ),
     );
   }
 

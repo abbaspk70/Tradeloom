@@ -12,12 +12,8 @@ import { JwtAuthGuard, TenantGuard } from '../guards';
 import { TenantId } from '../decorators/tenant.decorator';
 import { MESSAGE_PATTERNS, SERVICES } from '@app/shared';
 import { ZodQuery } from '../decorators/zod.decorator';
-import {
-  UnsyncQuerySchema,
-} from '@app/shared';
-import type {
-  UnsyncQuery,
-} from '@app/shared';
+import { UnsyncQuerySchema } from '@app/shared';
+import type { UnsyncQuery } from '@app/shared';
 
 /**
  * Manual Unsync Controller
@@ -34,7 +30,8 @@ import type {
 @UseGuards(JwtAuthGuard, TenantGuard)
 export class ManualUnsyncController {
   constructor(
-    @Inject(SERVICES.INTEGRATION) private readonly integrationClient: ClientProxy,
+    @Inject(SERVICES.INTEGRATION)
+    private readonly integrationClient: ClientProxy,
   ) {}
 
   /**
@@ -159,11 +156,14 @@ export class ManualUnsyncController {
     },
   ) {
     return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.MANUAL_UNSYNC_CLEAR_BY_TYPE, {
-        tenantId,
-        resourceType: body.resourceType,
-        provider: body.provider,
-      }),
+      this.integrationClient.send(
+        MESSAGE_PATTERNS.MANUAL_UNSYNC_CLEAR_BY_TYPE,
+        {
+          tenantId,
+          resourceType: body.resourceType,
+          provider: body.provider,
+        },
+      ),
     );
   }
 }

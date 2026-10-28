@@ -20,24 +20,24 @@ import {
   SERVICES,
 } from '@app/shared';
 import { ZodQuery } from '../decorators/zod.decorator';
-import {
-  SyncResourceQuerySchema,
-} from '@app/shared';
-import type {
-  SyncResourceQuery,
-} from '@app/shared';
+import { SyncResourceQuerySchema } from '@app/shared';
+import type { SyncResourceQuery } from '@app/shared';
 
 @Controller('integrations/sync-resources')
 @UseGuards(JwtAuthGuard, TenantGuard)
 export class SyncResourceController {
   constructor(
-    @Inject(SERVICES.INTEGRATION) private readonly integrationClient: ClientProxy,
+    @Inject(SERVICES.INTEGRATION)
+    private readonly integrationClient: ClientProxy,
   ) {}
 
   @Post()
   create(@TenantId() tenantId: string, @Body() dto: CreateSyncResourceDto) {
     return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.SYNC_RESOURCE_CREATE, { tenantId, dto }),
+      this.integrationClient.send(MESSAGE_PATTERNS.SYNC_RESOURCE_CREATE, {
+        tenantId,
+        dto,
+      }),
     );
   }
 
@@ -47,14 +47,20 @@ export class SyncResourceController {
     @ZodQuery(SyncResourceQuerySchema) query: SyncResourceQuery,
   ) {
     return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.SYNC_RESOURCE_FIND_ALL, { tenantId, ...query }),
+      this.integrationClient.send(MESSAGE_PATTERNS.SYNC_RESOURCE_FIND_ALL, {
+        tenantId,
+        ...query,
+      }),
     );
   }
 
   @Get(':id')
   findOne(@TenantId() tenantId: string, @Param('id') id: string) {
     return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.SYNC_RESOURCE_FIND_ONE, { tenantId, id }),
+      this.integrationClient.send(MESSAGE_PATTERNS.SYNC_RESOURCE_FIND_ONE, {
+        tenantId,
+        id,
+      }),
     );
   }
 
@@ -67,13 +73,16 @@ export class SyncResourceController {
     @Param('targetType') targetType: string,
   ) {
     return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.SYNC_RESOURCE_FIND_BY_RESOURCE, {
-        tenantId,
-        provider,
-        resourceType,
-        resourceId,
-        targetType,
-      }),
+      this.integrationClient.send(
+        MESSAGE_PATTERNS.SYNC_RESOURCE_FIND_BY_RESOURCE,
+        {
+          tenantId,
+          provider,
+          resourceType,
+          resourceId,
+          targetType,
+        },
+      ),
     );
   }
 
@@ -84,15 +93,21 @@ export class SyncResourceController {
     @Body() dto: UpdateSyncResourceDto,
   ) {
     return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.SYNC_RESOURCE_UPDATE, { tenantId, id, dto }),
+      this.integrationClient.send(MESSAGE_PATTERNS.SYNC_RESOURCE_UPDATE, {
+        tenantId,
+        id,
+        dto,
+      }),
     );
   }
 
   @Delete(':id')
   delete(@TenantId() tenantId: string, @Param('id') id: string) {
     return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.SYNC_RESOURCE_DELETE, { tenantId, id }),
+      this.integrationClient.send(MESSAGE_PATTERNS.SYNC_RESOURCE_DELETE, {
+        tenantId,
+        id,
+      }),
     );
   }
 }
-

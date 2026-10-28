@@ -1,10 +1,4 @@
-import {
-  Controller,
-  Post,
-  Param,
-  UseGuards,
-  Inject,
-} from '@nestjs/common';
+import { Controller, Post, Param, UseGuards, Inject } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom } from 'rxjs';
 import { JwtAuthGuard, TenantGuard } from '../guards';
@@ -32,7 +26,8 @@ import type {
 @UseGuards(JwtAuthGuard, TenantGuard)
 export class ManualSyncController {
   constructor(
-    @Inject(SERVICES.INTEGRATION) private readonly integrationClient: ClientProxy,
+    @Inject(SERVICES.INTEGRATION)
+    private readonly integrationClient: ClientProxy,
   ) {}
 
   /**
@@ -42,7 +37,10 @@ export class ManualSyncController {
   @Post('entity/:id')
   syncEntity(@TenantId() tenantId: string, @Param('id') entityId: string) {
     return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.MANUAL_SYNC_ENTITY, { tenantId, entityId }),
+      this.integrationClient.send(MESSAGE_PATTERNS.MANUAL_SYNC_ENTITY, {
+        tenantId,
+        entityId,
+      }),
     );
   }
 
@@ -53,7 +51,10 @@ export class ManualSyncController {
   @Post('node/:id')
   syncNode(@TenantId() tenantId: string, @Param('id') nodeId: string) {
     return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.MANUAL_SYNC_NODE, { tenantId, nodeId }),
+      this.integrationClient.send(MESSAGE_PATTERNS.MANUAL_SYNC_NODE, {
+        tenantId,
+        nodeId,
+      }),
     );
   }
 
@@ -64,7 +65,10 @@ export class ManualSyncController {
   @Post('service/:id')
   syncService(@TenantId() tenantId: string, @Param('id') serviceId: string) {
     return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.MANUAL_SYNC_SERVICE, { tenantId, serviceId }),
+      this.integrationClient.send(MESSAGE_PATTERNS.MANUAL_SYNC_SERVICE, {
+        tenantId,
+        serviceId,
+      }),
     );
   }
 
@@ -153,10 +157,13 @@ export class ManualSyncController {
     @ZodBody(RetryRelationshipsBodySchema) body: RetryRelationshipsBody,
   ) {
     return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.MANUAL_SYNC_RETRY_RELATIONSHIPS, {
-        tenantId,
-        provider: body.provider,
-      }),
+      this.integrationClient.send(
+        MESSAGE_PATTERNS.MANUAL_SYNC_RETRY_RELATIONSHIPS,
+        {
+          tenantId,
+          provider: body.provider,
+        },
+      ),
     );
   }
 
@@ -178,16 +185,19 @@ export class ManualSyncController {
   @Post('force-rebuild-relationships')
   forceRebuildRelationships(
     @TenantId() tenantId: string,
-    @ZodBody(ForceRebuildRelationshipsBodySchema) body: ForceRebuildRelationshipsBody,
+    @ZodBody(ForceRebuildRelationshipsBodySchema)
+    body: ForceRebuildRelationshipsBody,
   ) {
     return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.MANUAL_SYNC_FORCE_REBUILD_RELATIONSHIPS, {
-        tenantId,
-        provider: body.provider,
-        resourceType: body.resourceType,
-        clearFirst: body.clearFirst,
-      }),
+      this.integrationClient.send(
+        MESSAGE_PATTERNS.MANUAL_SYNC_FORCE_REBUILD_RELATIONSHIPS,
+        {
+          tenantId,
+          provider: body.provider,
+          resourceType: body.resourceType,
+          clearFirst: body.clearFirst,
+        },
+      ),
     );
   }
 }
-

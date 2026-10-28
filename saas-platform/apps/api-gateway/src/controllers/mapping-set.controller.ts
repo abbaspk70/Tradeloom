@@ -24,36 +24,46 @@ import {
   MappingSetByProviderQuerySchema,
   ProviderQuerySchema,
 } from '@app/shared';
-import type {
-  MappingSetByProviderQuery,
-  ProviderQuery,
-} from '@app/shared';
+import type { MappingSetByProviderQuery, ProviderQuery } from '@app/shared';
 
 @Controller('integrations/mapping-sets')
 @UseGuards(JwtAuthGuard, TenantGuard)
 export class MappingSetController {
   constructor(
-    @Inject(SERVICES.INTEGRATION) private readonly integrationClient: ClientProxy,
+    @Inject(SERVICES.INTEGRATION)
+    private readonly integrationClient: ClientProxy,
   ) {}
 
   @Post()
   create(@TenantId() tenantId: string, @Body() data: CreateMappingSetDto) {
     return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.MAPPING_SET_CREATE, { tenantId, data }),
+      this.integrationClient.send(MESSAGE_PATTERNS.MAPPING_SET_CREATE, {
+        tenantId,
+        data,
+      }),
     );
   }
 
   @Get()
-  findAll(@TenantId() tenantId: string, @ZodQuery(ProviderQuerySchema) query: ProviderQuery) {
+  findAll(
+    @TenantId() tenantId: string,
+    @ZodQuery(ProviderQuerySchema) query: ProviderQuery,
+  ) {
     return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.MAPPING_SET_FIND_ALL, { tenantId, ...query }),
+      this.integrationClient.send(MESSAGE_PATTERNS.MAPPING_SET_FIND_ALL, {
+        tenantId,
+        ...query,
+      }),
     );
   }
 
   @Get(':id')
   findOne(@TenantId() tenantId: string, @Param('id') id: string) {
     return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.MAPPING_SET_FIND_ONE, { tenantId, id }),
+      this.integrationClient.send(MESSAGE_PATTERNS.MAPPING_SET_FIND_ONE, {
+        tenantId,
+        id,
+      }),
     );
   }
 
@@ -64,11 +74,14 @@ export class MappingSetController {
     @ZodQuery(MappingSetByProviderQuerySchema) query: MappingSetByProviderQuery,
   ) {
     return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.MAPPING_SET_FIND_BY_PROVIDER, {
-        tenantId,
-        provider,
-        ...query,
-      }),
+      this.integrationClient.send(
+        MESSAGE_PATTERNS.MAPPING_SET_FIND_BY_PROVIDER,
+        {
+          tenantId,
+          provider,
+          ...query,
+        },
+      ),
     );
   }
 
@@ -79,15 +92,21 @@ export class MappingSetController {
     @Body() data: UpdateMappingSetDto,
   ) {
     return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.MAPPING_SET_UPDATE, { tenantId, id, data }),
+      this.integrationClient.send(MESSAGE_PATTERNS.MAPPING_SET_UPDATE, {
+        tenantId,
+        id,
+        data,
+      }),
     );
   }
 
   @Delete(':id')
   delete(@TenantId() tenantId: string, @Param('id') id: string) {
     return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.MAPPING_SET_DELETE, { tenantId, id }),
+      this.integrationClient.send(MESSAGE_PATTERNS.MAPPING_SET_DELETE, {
+        tenantId,
+        id,
+      }),
     );
   }
 }
-

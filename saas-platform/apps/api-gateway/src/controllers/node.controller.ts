@@ -23,12 +23,8 @@ import {
 import type { AuthenticatedUser } from '@app/shared';
 import { CurrentUser } from '../decorators/current-user.decorator';
 import { ZodQuery } from '../decorators/zod.decorator';
-import {
-  TreeQuerySchema,
-} from '@app/shared';
-import type {
-  TreeQuery,
-} from '@app/shared';
+import { TreeQuerySchema } from '@app/shared';
+import type { TreeQuery } from '@app/shared';
 
 @Controller('nodes')
 export class NodeController {
@@ -233,4 +229,3 @@ export class NodeController {
     );
   }
 }
-

@@ -15,12 +15,8 @@ import { JwtAuthGuard, TenantGuard } from '../guards';
 import { TenantId } from '../decorators/tenant.decorator';
 import { MESSAGE_PATTERNS, SERVICES } from '@app/shared';
 import { ZodQuery } from '../decorators/zod.decorator';
-import {
-  ProviderResourceTypeQuerySchema,
-} from '@app/shared';
-import type {
-  ProviderResourceTypeQuery,
-} from '@app/shared';
+import { ProviderResourceTypeQuerySchema } from '@app/shared';
+import type { ProviderResourceTypeQuery } from '@app/shared';
 
 interface CreateSyncTargetConfigDto {
   provider: string;
@@ -39,7 +35,8 @@ interface UpdateSyncTargetConfigDto {
 @UseGuards(JwtAuthGuard, TenantGuard)
 export class SyncTargetConfigController {
   constructor(
-    @Inject(SERVICES.INTEGRATION) private readonly integrationClient: ClientProxy,
+    @Inject(SERVICES.INTEGRATION)
+    private readonly integrationClient: ClientProxy,
   ) {}
 
   @Post()
@@ -58,20 +55,26 @@ export class SyncTargetConfigController {
     @ZodQuery(ProviderResourceTypeQuerySchema) query: ProviderResourceTypeQuery,
   ) {
     return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.SYNC_TARGET_CONFIG.FIND_ALL, {
-        tenantId,
-        ...query,
-      }),
+      this.integrationClient.send(
+        MESSAGE_PATTERNS.SYNC_TARGET_CONFIG.FIND_ALL,
+        {
+          tenantId,
+          ...query,
+        },
+      ),
     );
   }
 
   @Get(':id')
   findOne(@TenantId() tenantId: string, @Param('id') id: string) {
     return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.SYNC_TARGET_CONFIG.FIND_ONE, {
-        tenantId,
-        id,
-      }),
+      this.integrationClient.send(
+        MESSAGE_PATTERNS.SYNC_TARGET_CONFIG.FIND_ONE,
+        {
+          tenantId,
+          id,
+        },
+      ),
     );
   }
 
@@ -83,12 +86,15 @@ export class SyncTargetConfigController {
     @Param('resourceTypeKey') resourceTypeKey: string,
   ) {
     return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.SYNC_TARGET_CONFIG.FIND_BY_RESOURCE_TYPE_KEY, {
-        tenantId,
-        provider,
-        resourceType,
-        resourceTypeKey,
-      }),
+      this.integrationClient.send(
+        MESSAGE_PATTERNS.SYNC_TARGET_CONFIG.FIND_BY_RESOURCE_TYPE_KEY,
+        {
+          tenantId,
+          provider,
+          resourceType,
+          resourceTypeKey,
+        },
+      ),
     );
   }
 
@@ -127,4 +133,3 @@ export class SyncTargetConfigController {
     );
   }
 }
-

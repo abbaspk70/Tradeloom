@@ -20,6 +20,15 @@ export interface BaseSyncEvent {
   resourceId: string;
   action: EventAction;
   timestamp: Date;
+  // Set only for events published by a two-stage bulk sync
+  metadata?: SyncEventMetadata;
+}
+
+export type BulkSyncStage = 'stage1_creation' | 'stage2_relationships';
+
+export interface SyncEventMetadata {
+  bulkOperationId?: string;
+  syncStage?: BulkSyncStage;
 }
 
 /**

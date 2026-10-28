@@ -2,7 +2,7 @@ import { Injectable, Logger, OnModuleInit, OnModuleDestroy } from '@nestjs/commo
 import { ClientProxy, ClientProxyFactory, Transport } from '@nestjs/microservices';
 import { ConfigService } from '@nestjs/config';
 import { Worker, Queue } from 'bullmq';
-import { IMAGE_UPLOAD_QUEUE, REDIS_CONFIG, DEFAULT_JOB_OPTIONS, MESSAGE_PATTERNS } from '@app/shared';
+import { IMAGE_UPLOAD_QUEUE, REDIS_CONFIG, DEFAULT_JOB_OPTIONS, MESSAGE_PATTERNS, getErrorMessage } from '@app/shared';
 import type { ImageUploadJob } from '@app/shared';
 import { ImageService } from './image.service';
 import { firstValueFrom, timeout, catchError } from 'rxjs';
@@ -117,8 +117,8 @@ export class ImageQueueService implements OnModuleInit, OnModuleDestroy {
       await this.updateResourceImage(tenantId, resourceType, resourceId, result.url);
 
       this.logger.log(`Successfully uploaded image for ${resourceType}:${resourceId}`);
-    } catch (error: any) {
-      this.logger.error(`Failed to upload image for ${resourceType}:${resourceId}: ${error.message}`);
+    } catch (error) {
+      this.logger.error(`Failed to upload image for ${resourceType}:${resourceId}: ${getErrorMessage(error)}`);
       throw error; // Re-throw to trigger retry
     }
   }

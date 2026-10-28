@@ -2,7 +2,7 @@ import { Injectable, Logger, NotFoundException, BadRequestException } from '@nes
 import { PrismaService, EventBusService } from '@app/shared';
 import { TwoStageSyncOrchestratorService } from '../sync-orchestrator/two-stage-sync-orchestrator.service';
 import { RelationshipBuilderService } from '../sync-engine/relationship-builder.service';
-import { BulkSyncOperation } from '@prisma/client';
+import { BulkSyncOperation, Prisma } from '@prisma/client';
 
 /**
  * ManualSyncService
@@ -358,7 +358,7 @@ export class ManualSyncService {
    * Get all bulk sync operations for a tenant
    */
   async getBulkSyncOperations(tenantId: string, provider?: string): Promise<BulkSyncOperation[]> {
-    const where: any = { tenantId };
+    const where: Prisma.BulkSyncOperationWhereInput = { tenantId };
     if (provider) {
       where.provider = provider;
     }
@@ -371,7 +371,7 @@ export class ManualSyncService {
   }
 
   private async syncAllEntities(tenantId: string, entityTypeKey?: string): Promise<number> {
-    const whereClause: any = { tenantId };
+    const whereClause: Prisma.EntityWhereInput = { tenantId };
     if (entityTypeKey) {
       const entityType = await this.prisma.entityType.findFirst({ where: { tenantId, key: entityTypeKey } });
       if (entityType) whereClause.entityTypeId = entityType.id;
@@ -387,7 +387,7 @@ export class ManualSyncService {
   }
 
   private async syncAllNodes(tenantId: string, nodeTypeKey?: string): Promise<number> {
-    const whereClause: any = { tenantId };
+    const whereClause: Prisma.NodeWhereInput = { tenantId };
     if (nodeTypeKey) {
       const nodeType = await this.prisma.nodeType.findFirst({ where: { tenantId, key: nodeTypeKey } });
       if (nodeType) whereClause.nodeTypeId = nodeType.id;
@@ -463,7 +463,7 @@ export class ManualSyncService {
   }
 
   private async syncAllServices(tenantId: string, serviceTemplateKey?: string): Promise<number> {
-    const whereClause: any = { tenantId };
+    const whereClause: Prisma.ServiceWhereInput = { tenantId };
     if (serviceTemplateKey) {
       const template = await this.prisma.serviceTemplate.findFirst({ where: { tenantId, key: serviceTemplateKey } });
       if (template) whereClause.serviceTemplateId = template.id;

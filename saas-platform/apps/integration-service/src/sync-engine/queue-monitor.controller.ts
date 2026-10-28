@@ -1,5 +1,6 @@
 import { Controller } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
+import type { JobType } from 'bullmq';
 import { MESSAGE_PATTERNS } from '@app/shared';
 import { QueueMonitorService } from './queue-monitor.service';
 
@@ -25,7 +26,7 @@ export class QueueMonitorController {
     const types = payload.type || ['failed', 'waiting', 'active'];
     return this.queueMonitorService.getJobs(
       payload.queueName,
-      types as any,
+      types as JobType | JobType[],
       payload.start,
       payload.end,
     );

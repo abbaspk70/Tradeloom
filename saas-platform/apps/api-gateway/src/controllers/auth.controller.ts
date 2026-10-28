@@ -17,10 +17,15 @@ import { Public } from '../decorators/public.decorator';
 import { CurrentUser } from '../decorators/current-user.decorator';
 
 // Helper to convert microservice errors to HTTP exceptions
-function handleMicroserviceError(error: any): never {
+function handleMicroserviceError(error: unknown): never {
   // Handle RpcException format { status: number, message: string }
-  const status = error?.status || error?.statusCode;
-  const message = error?.message || 'An error occurred';
+  const rpcError = (typeof error === 'object' && error !== null ? error : {}) as {
+    status?: number;
+    statusCode?: number;
+    message?: string;
+  };
+  const status = rpcError.status || rpcError.statusCode;
+  const message = rpcError.message || 'An error occurred';
 
   if (status === 401) {
     throw new UnauthorizedException(message);
@@ -49,7 +54,7 @@ export class AuthController {
     @Inject(SERVICES.AUTH) private readonly authClient: ClientProxy,
   ) {}
 
-  private sendToAuth<T>(pattern: string, data: any): Promise<T> {
+  private sendToAuth<T>(pattern: string, data: unknown): Promise<T> {
     return firstValueFrom(
       this.authClient.send<T>(pattern, data).pipe(
         catchError((error) => throwError(() => error)),

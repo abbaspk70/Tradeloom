@@ -1,5 +1,6 @@
 import { Injectable, Logger, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
 import { Worker, Job } from 'bullmq';
+import { Prisma } from '@prisma/client';
 import {
   SYNC_QUEUES,
   DEAD_LETTER_QUEUE,
@@ -24,6 +25,12 @@ import { TwoStageSyncOrchestratorService } from '../sync-orchestrator/two-stage-
  * BullMQ worker that consumes sync events from queues.
  * Processes entity, service, and node sync events in real-time.
  */
+// Fields read when ordering services inside node event data
+type SortableService = {
+  variantKey?: string | null;
+  serviceTemplate?: { position?: number; variantSchema?: unknown } | null;
+};
+
 @Injectable()
 export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(SyncProcessorService.name);
@@ -257,9 +264,7 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
     // orchestrator ONCE per resource.  This lives outside every try/catch so it
     // ALWAYS runs — even when individual mapping sets fail — ensuring bulk
     // operations are never permanently stalled by a partial failure.
-    const metadata = (event as any).metadata as
-      | { bulkOperationId?: string; syncStage?: string }
-      | undefined;
+    const metadata = event.metadata;
     if (metadata?.bulkOperationId && metadata?.syncStage === 'stage1_creation') {
       await this.twoStageSyncOrchestrator.onStage1ResourceComplete(
         metadata.bulkOperationId,
@@ -454,7 +459,7 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
     if (preparedData.entity && typeof preparedData.entity === 'object') {
       const entity = preparedData.entity as Record<string, unknown>;
       if (Array.isArray(entity.services) && entity.services.length > 0) {
-        entity.services.sort((a: any, b: any) => {
+        (entity.services as SortableService[]).sort((a, b) => {
           // Primary sort: serviceTemplate.position
           const templatePosA = a?.serviceTemplate?.position ?? 0;
           const templatePosB = b?.serviceTemplate?.position ?? 0;
@@ -503,7 +508,7 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
     const preparedData = this.prepareNodeDataForSync(event, mappingSet.nodeTypeFilter);
 
     // Check if this is part of a two-stage sync operation
-    const metadata = (event as any).metadata as { bulkOperationId?: string; syncStage?: string } | undefined;
+    const metadata = event.metadata;
     const syncStage = metadata?.syncStage || null;
     const bulkOperationId = metadata?.bulkOperationId || null;
 
@@ -657,7 +662,7 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
     });
 
     // Update sync resource status with external ID, handle, and stage tracking
-    const updateData: any = {
+    const updateData: Prisma.SyncResourceUpdateInput = {
       syncStatus: 'synced',
       lastSyncedAt: new Date(),
       externalId: syncResult.externalId || syncResource.externalId,

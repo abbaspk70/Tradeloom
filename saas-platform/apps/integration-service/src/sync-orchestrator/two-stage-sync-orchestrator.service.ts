@@ -1,6 +1,13 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { PrismaService, EventBusService } from '@app/shared';
-import { BulkSyncOperation } from '@prisma/client';
+import {
+  PrismaService,
+  EventBusService,
+  BulkSyncStage,
+  EntitySyncEvent,
+  NodeSyncEvent,
+  ServiceSyncEvent,
+} from '@app/shared';
+import { BulkSyncOperation, Prisma } from '@prisma/client';
 import { RelationshipBuilderService } from '../sync-engine/relationship-builder.service';
 import { FieldMappingFilterService } from '../sync-engine/field-mapping-filter.service';
 
@@ -320,7 +327,7 @@ export class TwoStageSyncOrchestratorService {
     },
   ): Promise<Array<{ id: string }>> {
     if (resourceType === 'entity') {
-      const whereClause: any = { tenantId };
+      const whereClause: Prisma.EntityWhereInput = { tenantId };
       if (options?.entityTypeKey) {
         const entityType = await this.prisma.entityType.findFirst({
           where: { tenantId, key: options.entityTypeKey },
@@ -334,7 +341,7 @@ export class TwoStageSyncOrchestratorService {
         select: { id: true },
       });
     } else if (resourceType === 'node') {
-      const whereClause: any = { tenantId };
+      const whereClause: Prisma.NodeWhereInput = { tenantId };
       if (options?.nodeTypeKey) {
         const nodeType = await this.prisma.nodeType.findFirst({
           where: { tenantId, key: options.nodeTypeKey },
@@ -348,7 +355,7 @@ export class TwoStageSyncOrchestratorService {
         select: { id: true },
       });
     } else if (resourceType === 'service') {
-      const whereClause: any = { tenantId };
+      const whereClause: Prisma.ServiceWhereInput = { tenantId };
       if (options?.serviceTemplateKey) {
         const template = await this.prisma.serviceTemplate.findFirst({
           where: { tenantId, key: options.serviceTemplateKey },
@@ -374,7 +381,7 @@ export class TwoStageSyncOrchestratorService {
     resourceType: 'entity' | 'node' | 'service',
     resourceId: string,
     bulkOperationId: string,
-    syncStage: string,
+    syncStage: BulkSyncStage,
   ): Promise<void> {
     // Fetch full resource data with relationships
     let data: Record<string, unknown>;
@@ -596,9 +603,7 @@ export class TwoStageSyncOrchestratorService {
     }
 
     // Publish event with stage metadata
-    // Note: metadata is not in the event type definition but is supported
-    // at runtime. The sync processor reads it via (event as any).metadata.
-    // Using 'as any' to bypass type checking while maintaining runtime functionality.
+    // data is assembled from Prisma includes above; it matches each event's data shape.
     if (resourceType === 'entity') {
       await this.eventBusService.publishEntityEvent({
         tenantId,
@@ -606,12 +611,12 @@ export class TwoStageSyncOrchestratorService {
         resourceId,
         action: 'updated' as const,
         timestamp: new Date(),
-        data: data as any,
+        data: data as EntitySyncEvent['data'],
         metadata: {
           bulkOperationId,
           syncStage,
         },
-      } as any);
+      });
     } else if (resourceType === 'node') {
       await this.eventBusService.publishNodeEvent({
         tenantId,
@@ -619,12 +624,12 @@ export class TwoStageSyncOrchestratorService {
         resourceId,
         action: 'updated' as const,
         timestamp: new Date(),
-        data: data as any,
+        data: data as NodeSyncEvent['data'],
         metadata: {
           bulkOperationId,
           syncStage,
         },
-      } as any);
+      });
     } else if (resourceType === 'service') {
       await this.eventBusService.publishServiceEvent({
         tenantId,
@@ -632,12 +637,12 @@ export class TwoStageSyncOrchestratorService {
         resourceId,
         action: 'updated' as const,
         timestamp: new Date(),
-        data: data as any,
+        data: data as ServiceSyncEvent['data'],
         metadata: {
           bulkOperationId,
           syncStage,
         },
-      } as any);
+      });
     }
   }
 

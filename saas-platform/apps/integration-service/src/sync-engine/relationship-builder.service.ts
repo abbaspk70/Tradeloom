@@ -1011,7 +1011,7 @@ export class RelationshipBuilderService {
     );
 
     // Build where clause - include ALL synced resources (not just pending)
-    const whereClause: any = {
+    const whereClause: Prisma.SyncResourceWhereInput = {
       tenantId,
       provider,
       syncStatus: { notIn: ['deleted', 'unsyncing'] },

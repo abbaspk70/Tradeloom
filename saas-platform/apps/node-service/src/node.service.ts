@@ -2,11 +2,33 @@ import { Injectable, Inject, NotFoundException, ConflictException, Logger } from
 import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom, timeout, catchError } from 'rxjs';
 import { of } from 'rxjs';
-import { PrismaService, SERVICES, MESSAGE_PATTERNS, EventBusService, NodeSyncEvent } from '@app/shared';
+import { PrismaService, SERVICES, MESSAGE_PATTERNS, EventBusService, NodeSyncEvent, getErrorMessage } from '@app/shared';
 import type { ImageUploadJob } from '@app/shared';
 import { CreateNodeDto, UpdateNodeDto, ReorderNodesDto, NodeTreeNodeDto, NodeResponseDto, BulkImportNodesDto } from '@app/shared';
-import { Node } from '@prisma/client';
+import { Node, NodeGroup, Prisma } from '@prisma/client';
 import * as slugy from 'simply-slugy';
+
+// Relations loaded for nodes before emitting sync events
+const nodeEventInclude = {
+  entity: {
+    include: {
+      entityType: true,
+      services: {
+        include: {
+          serviceTemplate: true,
+          entityVariant: true,
+        },
+      },
+    },
+  },
+  nodeGroup: true,
+  parent: { select: { id: true, name: true, slug: true } },
+} satisfies Prisma.NodeInclude;
+
+// Event emission only reads id/name/iconUrl from nodeGroup, so callers may select just those
+type NodeWithEventRelations = Omit<Prisma.NodeGetPayload<{ include: typeof nodeEventInclude }>, 'nodeGroup'> & {
+  nodeGroup: Pick<NodeGroup, 'id' | 'name' | 'iconUrl'> | null;
+};
 
 @Injectable()
 export class NodeService {
@@ -188,21 +210,7 @@ export class NodeService {
         image: dto.image || null,
         tenantId,
       },
-      include: {
-        entity: {
-          include: {
-            entityType: true,
-            services: {
-              include: {
-                serviceTemplate: true,
-                entityVariant: true,
-              },
-            },
-          },
-        },
-        nodeGroup: true,
-        parent: { select: { id: true, name: true, slug: true } },
-      },
+      include: nodeEventInclude,
     });
 
     // Emit sync event
@@ -401,21 +409,7 @@ export class NodeService {
         ...(dto.image !== undefined && { image: dto.image }),
         ...(dto.position !== undefined && { position: dto.position }),
       },
-      include: {
-        entity: {
-          include: {
-            entityType: true,
-            services: {
-              include: {
-                serviceTemplate: true,
-                entityVariant: true,
-              },
-            },
-          },
-        },
-        nodeGroup: true,
-        parent: { select: { id: true, name: true, slug: true } },
-      },
+      include: nodeEventInclude,
     });
 
     // Emit sync event
@@ -630,8 +624,8 @@ export class NodeService {
           nodesWithPendingImageUpload.add(nodeId);
           this.queueImageUpload(originalImageUrl, tenantId, nodeId, slug);
         }
-      } catch (error: any) {
-        errors.push({ row: rowNumber, error: error.message || 'Unknown error' });
+      } catch (error) {
+        errors.push({ row: rowNumber, error: getErrorMessage(error) });
       }
     }
 
@@ -663,21 +657,7 @@ export class NodeService {
 
     const nodesWithRelations = await this.prisma.node.findMany({
       where: { id: { in: allNodeIds } },
-      include: {
-        entity: {
-          include: {
-            entityType: true,
-            services: {
-              include: {
-                serviceTemplate: true,
-                entityVariant: true,
-              },
-            },
-          },
-        },
-        nodeGroup: true,
-        parent: { select: { id: true, name: true, slug: true } },
-      },
+      include: nodeEventInclude,
     });
 
     const createdNodeIds = new Set(createdNodes.map((n) => n.id));
@@ -695,7 +675,7 @@ export class NodeService {
    */
   private async emitNodeEvent(
     tenantId: string,
-    node: any,
+    node: NodeWithEventRelations,
     action: 'created' | 'updated',
   ): Promise<void> {
     try {
@@ -717,7 +697,7 @@ export class NodeService {
    */
   private async emitSingleNodeEvent(
     tenantId: string,
-    node: any,
+    node: NodeWithEventRelations,
     action: 'created' | 'updated',
   ): Promise<string[]> {
     // Fetch nodeType if nodeTypeId exists
@@ -813,7 +793,7 @@ export class NodeService {
                     label: node.entity.entityType.label,
                   }
                 : null,
-              services: (node.entity.services || []).map((s: any) => ({
+              services: (node.entity.services || []).map((s) => ({
                 id: s.id,
                 name: s.name,
                 slug: s.slug,
@@ -968,7 +948,7 @@ export class NodeService {
                         label: relatedNode.entity.entityType.label,
                       }
                     : null,
-                  services: ((relatedNode.entity as any).services || []).map((s: any) => ({
+                  services: (relatedNode.entity.services || []).map((s) => ({
                     id: s.id,
                     name: s.name,
                     slug: s.slug,
@@ -1040,8 +1020,8 @@ export class NodeService {
       });
 
       return { success: true };
-    } catch (error: any) {
-      this.logger.error(`Failed to update image for node ${id}: ${error.message}`);
+    } catch (error) {
+      this.logger.error(`Failed to update image for node ${id}: ${getErrorMessage(error)}`);
       return { success: false };
     }
   }

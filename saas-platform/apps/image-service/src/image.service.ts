@@ -1,6 +1,7 @@
 import { Injectable, Logger, BadRequestException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { v2 as CloudinaryAPI, UploadApiResponse, UploadApiErrorResponse } from 'cloudinary';
+import { v2 as CloudinaryAPI, UploadApiOptions, UploadApiResponse, UploadApiErrorResponse } from 'cloudinary';
+import { getErrorMessage } from '@app/shared';
 
 export interface UploadResult {
   url: string;
@@ -49,7 +50,7 @@ export class ImageService {
         throw new BadRequestException('Source URL is required');
       }
 
-      const uploadOptions: Record<string, any> = {
+      const uploadOptions: UploadApiOptions = {
         resource_type: 'image',
         overwrite: true, // Allow overwriting if same publicId is used
       };
@@ -90,10 +91,10 @@ export class ImageService {
         format: result.format,
         bytes: result.bytes,
       };
-    } catch (error: any) {
+    } catch (error) {
       this.logger.error(`Failed to upload image from URL: ${sourceUrl}`, error);
       throw new BadRequestException(
-        error.message || `Failed to upload image from URL: ${sourceUrl}`,
+        getErrorMessage(error, `Failed to upload image from URL: ${sourceUrl}`),
       );
     }
   }
@@ -168,10 +169,10 @@ export class ImageService {
         const itemTenantId = item.tenantId || tenantId;
         const result = await this.uploadFromUrl(item.sourceUrl, item.folder, item.publicId, itemTenantId);
         success.push(result);
-      } catch (error: any) {
+      } catch (error) {
         errors.push({
           sourceUrl: item.sourceUrl,
-          error: error.message || 'Unknown error',
+          error: getErrorMessage(error),
         });
       }
     }
@@ -186,10 +187,10 @@ export class ImageService {
     try {
       const result = await CloudinaryAPI.uploader.destroy(publicId);
       return result.result === 'ok';
-    } catch (error: any) {
+    } catch (error) {
       this.logger.error(`Failed to delete image: ${publicId}`, error);
       throw new BadRequestException(
-        error.message || `Failed to delete image: ${publicId}`,
+        getErrorMessage(error, `Failed to delete image: ${publicId}`),
       );
     }
   }
@@ -208,7 +209,7 @@ export class ImageService {
         format: result.format,
         bytes: result.bytes,
       };
-    } catch (error: any) {
+    } catch (error) {
       this.logger.error(`Failed to get image info: ${publicId}`, error);
       return null;
     }

@@ -24,7 +24,7 @@ export class CreateEntityDto {
 
   @IsObject()
   @IsOptional()
-  metadata?: Record<string, any>;
+  metadata?: Record<string, unknown>;
 
   @IsInt()
   @Min(0)
@@ -55,7 +55,7 @@ export class UpdateEntityDto {
 
   @IsObject()
   @IsOptional()
-  metadata?: Record<string, any>;
+  metadata?: Record<string, unknown>;
 
   @IsInt()
   @Min(0)
@@ -92,7 +92,7 @@ export class BulkCreateEntityDto {
 
   @IsObject()
   @IsOptional()
-  metadata?: Record<string, any>;
+  metadata?: Record<string, unknown>;
 
   @IsObject()
   @IsOptional()
@@ -114,7 +114,7 @@ export class EntityResponseDto {
   slug: string;
   image: string | null;
   parentId: string | null;
-  metadata: Record<string, any> | null;
+  metadata: Record<string, unknown> | null;
   position: number;
   tenantId: string;
   createdAt: Date;

@@ -2,10 +2,10 @@ import { Injectable, Inject, NotFoundException, ConflictException, BadRequestExc
 import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom, timeout, catchError } from 'rxjs';
 import { of } from 'rxjs';
-import { PrismaService, SERVICES, MESSAGE_PATTERNS, EventBusService, EntitySyncEvent } from '@app/shared';
+import { PrismaService, SERVICES, MESSAGE_PATTERNS, EventBusService, EntitySyncEvent, getErrorMessage } from '@app/shared';
 import type { ImageUploadJob } from '@app/shared';
 import { CreateEntityDto, UpdateEntityDto, ReorderEntitiesDto, EntityTreeNodeDto, BulkImportEntitiesDto, BulkCreateEntityDto } from '@app/shared';
-import { Entity, Prisma } from '@prisma/client';
+import { Entity, EntityVariant, Prisma } from '@prisma/client';
 import * as slugy from 'simply-slugy';
 
 @Injectable()
@@ -171,7 +171,7 @@ export class EntityService {
     return entity;
   }
 
-  async findAll(tenantId: string): Promise<any[]> {
+  async findAll(tenantId: string) {
     const entities = await this.prisma.entity.findMany({
       where: { tenantId },
       orderBy: [{ parentId: 'asc' }, { position: 'desc' }],
@@ -238,16 +238,16 @@ export class EntityService {
     });
 
     // Build tree structure
-    const entityMap = new Map<string, any>();
-    const roots: any[] = [];
+    type TreeNode = EntityTreeNodeDto & { variants: EntityVariant[] };
+    const entityMap = new Map<string, TreeNode>();
+    const roots: TreeNode[] = [];
 
     // Initialize all nodes with flattened variants
-    for (const entity of entities) {
+    for (const { entityVariants, ...entity } of entities) {
       entityMap.set(entity.id, {
         ...entity,
-        metadata: entity.metadata as Record<string, any>,
-        variants: entity.entityVariants.map(ev => ev.entityVariant),
-        entityVariants: undefined,
+        metadata: entity.metadata as Record<string, unknown> | null,
+        variants: entityVariants.map(ev => ev.entityVariant),
         children: [],
       });
     }
@@ -381,7 +381,7 @@ export class EntityService {
     return { success: true };
   }
 
-  async setVariants(tenantId: string, entityId: string, variantIds: string[]): Promise<any> {
+  async setVariants(tenantId: string, entityId: string, variantIds: string[]) {
     // Verify entity exists
     await this.findOne(tenantId, entityId);
 
@@ -626,8 +626,8 @@ export class EntityService {
                   });
                   attributeValueId = newValue.id;
                   valueLabelMap.set(valueLabelLower, attributeValueId);
-                } catch (createError: any) {
-                  errors.push({ row: rowNumber, error: `Failed to create value '${valueLabel}' for attribute '${attrKey}': ${createError.message}` });
+                } catch (createError) {
+                  errors.push({ row: rowNumber, error: `Failed to create value '${valueLabel}' for attribute '${attrKey}': ${getErrorMessage(createError)}` });
                   continue;
                 }
               }
@@ -656,8 +656,8 @@ export class EntityService {
             entityVariantAssignments.push({ entityId, variantIds, rowNumber });
           }
         }
-      } catch (error: any) {
-        errors.push({ row: rowNumber, error: error.message || 'Unknown error' });
+      } catch (error) {
+        errors.push({ row: rowNumber, error: getErrorMessage(error) });
       }
     }
 
@@ -677,8 +677,8 @@ export class EntityService {
             tenantId,
           })),
         });
-      } catch (error: any) {
-        errors.push({ row: assignment.rowNumber, error: `Failed to assign attributes: ${error.message}` });
+      } catch (error) {
+        errors.push({ row: assignment.rowNumber, error: `Failed to assign attributes: ${getErrorMessage(error)}` });
       }
     }
 
@@ -698,8 +698,8 @@ export class EntityService {
             tenantId,
           })),
         });
-      } catch (error: any) {
-        errors.push({ row: assignment.rowNumber, error: `Failed to assign variants: ${error.message}` });
+      } catch (error) {
+        errors.push({ row: assignment.rowNumber, error: `Failed to assign variants: ${getErrorMessage(error)}` });
       }
     }
 
@@ -848,8 +848,8 @@ export class EntityService {
       });
 
       return { success: true };
-    } catch (error: any) {
-      this.logger.error(`Failed to update image for entity ${id}: ${error.message}`);
+    } catch (error) {
+      this.logger.error(`Failed to update image for entity ${id}: ${getErrorMessage(error)}`);
       return { success: false };
     }
   }

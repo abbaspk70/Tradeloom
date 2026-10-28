@@ -7,7 +7,7 @@ import {
   GenerateServiceRequestDto,
 } from '@app/shared';
 import { slugifyWithLocale } from 'simply-slugy';
-import { Service } from '@prisma/client';
+import { Prisma, Service, ServiceTemplate } from '@prisma/client';
 
 interface VariantSchemaOption {
   key: string;
@@ -21,6 +21,24 @@ interface VariantSchema {
   label?: string;
   options?: VariantSchemaOption[];
 }
+
+// Relations loaded for services before emitting sync events
+const serviceEventInclude = {
+  serviceTemplate: true,
+  entity: {
+    include: {
+      entityType: true,
+      parent: { select: { id: true, name: true, slug: true, image: true } },
+    },
+  },
+  entityVariant: true,
+} satisfies Prisma.ServiceInclude;
+
+type ServiceWithEventRelations = Prisma.ServiceGetPayload<{ include: typeof serviceEventInclude }>;
+
+type EntityWithVariants = Prisma.EntityGetPayload<{
+  include: { entityVariants: { include: { entityVariant: true } } };
+}>;
 
 @Injectable()
 export class ServiceService {
@@ -86,16 +104,7 @@ export class ServiceService {
           entityVariant: { connect: { id: dto.entityVariantId } },
         }),
       },
-      include: {
-        serviceTemplate: true,
-        entity: {
-          include: {
-            entityType: true,
-            parent: { select: { id: true, name: true, slug: true, image: true } },
-          },
-        },
-        entityVariant: true,
-      },
+      include: serviceEventInclude,
     });
 
     // Emit sync event
@@ -210,16 +219,7 @@ export class ServiceService {
             : { disconnect: true },
         }),
       },
-      include: {
-        serviceTemplate: true,
-        entity: {
-          include: {
-            entityType: true,
-            parent: { select: { id: true, name: true, slug: true, image: true } },
-          },
-        },
-        entityVariant: true,
-      },
+      include: serviceEventInclude,
     });
 
     // Emit sync event
@@ -423,16 +423,7 @@ export class ServiceService {
 
     const servicesWithRelations = await this.prisma.service.findMany({
       where: { id: { in: allServiceIds } },
-      include: {
-        serviceTemplate: true,
-        entity: {
-          include: {
-            entityType: true,
-            parent: { select: { id: true, name: true, slug: true, image: true } },
-          },
-        },
-        entityVariant: true,
-      },
+      include: serviceEventInclude,
     });
 
     const createdServiceIdSet = new Set(createdServiceIds);
@@ -570,8 +561,8 @@ export class ServiceService {
 
   private async createGeneratedService(
     tenantId: string,
-    entity: any,
-    template: any,
+    entity: EntityWithVariants,
+    template: ServiceTemplate,
     variantOption: VariantSchemaOption | null,
     entityVariantId?: string,
     price?: number,
@@ -583,7 +574,7 @@ export class ServiceService {
     // Add entity variant name if provided
     if (entityVariantId) {
       const entityVariant = entity.entityVariants.find(
-        (ev: any) => ev.entityVariant.id === entityVariantId
+        (ev) => ev.entityVariant.id === entityVariantId
       );
       if (entityVariant) {
         nameParts.push(entityVariant.entityVariant.name);
@@ -624,16 +615,7 @@ export class ServiceService {
         entity: { connect: { id: entity.id } },
         ...(entityVariantId && { entityVariant: { connect: { id: entityVariantId } } }),
       },
-      include: {
-        serviceTemplate: true,
-        entity: {
-          include: {
-            entityType: true,
-            parent: { select: { id: true, name: true, slug: true, image: true } },
-          },
-        },
-        entityVariant: true,
-      },
+      include: serviceEventInclude,
     });
 
     // Emit sync event for generated service
@@ -679,7 +661,7 @@ export class ServiceService {
    */
   private async emitServiceEvent(
     tenantId: string,
-    service: any,
+    service: ServiceWithEventRelations,
     action: 'created' | 'updated',
   ): Promise<void> {
     try {
@@ -705,7 +687,7 @@ export class ServiceService {
           sku: service.sku,
           variantKey: service.variantKey,
           variantLabel,
-          price: service.price,
+          price: service.price != null ? Number(service.price) : null,
           currency: service.currency,
           seoTitle: service.seoTitle,
           seoDescription: service.seoDescription,

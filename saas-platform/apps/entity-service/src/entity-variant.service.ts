@@ -1,6 +1,6 @@
 import { Injectable, ConflictException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '@app/shared/prisma/prisma.service';
-import { EntityVariant, Entity } from '@prisma/client';
+import { EntityVariant, Entity, EntityEntityVariant } from '@prisma/client';
 import {
   CreateEntityVariantDto,
   UpdateEntityVariantDto,
@@ -108,7 +108,7 @@ export class EntityVariantService {
     return { success: true };
   }
 
-  async linkEntity(tenantId: string, entityId: string, entityVariantId: string): Promise<any> {
+  async linkEntity(tenantId: string, entityId: string, entityVariantId: string): Promise<EntityEntityVariant> {
     // Verify entity exists
     const entity = await this.prisma.entity.findFirst({
       where: { id: entityId, tenantId },

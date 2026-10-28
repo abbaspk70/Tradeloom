@@ -1,12 +1,7 @@
 import { Controller } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
-import {
-  MESSAGE_PATTERNS,
-} from '@app/shared';
-import type {
-  CreateEntityTypeDto,
-  UpdateEntityTypeDto,
-} from '@app/shared';
+import { MESSAGE_PATTERNS } from '@app/shared';
+import type { CreateEntityTypeDto, UpdateEntityTypeDto } from '@app/shared';
 import { EntityTypeService } from './entity-type.service';
 
 @Controller()
@@ -38,9 +33,7 @@ export class EntityTypeController {
   }
 
   @MessagePattern(MESSAGE_PATTERNS.ENTITY_TYPE_REORDER)
-  async reorder(
-    @Payload() data: { tenantId: string; typeIds: string[] },
-  ) {
+  async reorder(@Payload() data: { tenantId: string; typeIds: string[] }) {
     return this.entityTypeService.reorder(data.tenantId, data.typeIds);
   }
 
@@ -49,4 +42,3 @@ export class EntityTypeController {
     return this.entityTypeService.delete(data.tenantId, data.id);
   }
 }
-

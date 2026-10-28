@@ -26,8 +26,6 @@ import type {
 } from '@app/shared';
 import { ZodBody, ZodQuery } from '../decorators/zod.decorator';
 
-
-
 @Controller('integrations/collection-rule-set-templates')
 @UseGuards(JwtAuthGuard, TenantGuard)
 export class CollectionRuleSetTemplateController {
@@ -39,7 +37,8 @@ export class CollectionRuleSetTemplateController {
   @Post()
   create(
     @TenantId() tenantId: string,
-    @ZodBody(CreateCollectionRuleSetTemplateSchema) dto: CreateCollectionRuleSetTemplateBody,
+    @ZodBody(CreateCollectionRuleSetTemplateSchema)
+    dto: CreateCollectionRuleSetTemplateBody,
   ) {
     return firstValueFrom(
       this.integrationClient.send(
@@ -105,7 +104,8 @@ export class CollectionRuleSetTemplateController {
   update(
     @TenantId() tenantId: string,
     @Param('id') id: string,
-    @ZodBody(UpdateCollectionRuleSetTemplateSchema) dto: UpdateCollectionRuleSetTemplateBody,
+    @ZodBody(UpdateCollectionRuleSetTemplateSchema)
+    dto: UpdateCollectionRuleSetTemplateBody,
   ) {
     return firstValueFrom(
       this.integrationClient.send(
@@ -135,7 +135,8 @@ export class CollectionRuleSetTemplateController {
   @Post('upsert')
   upsert(
     @TenantId() tenantId: string,
-    @ZodBody(CreateCollectionRuleSetTemplateSchema) dto: CreateCollectionRuleSetTemplateBody,
+    @ZodBody(CreateCollectionRuleSetTemplateSchema)
+    dto: CreateCollectionRuleSetTemplateBody,
   ) {
     return firstValueFrom(
       this.integrationClient.send(

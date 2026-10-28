@@ -1,11 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import {
-  PrismaService,
-} from '@app/shared';
-import type {
-  CreateSyncJobDto,
-  UpdateSyncJobDto,
-} from '@app/shared';
+import { PrismaService } from '@app/shared';
+import type { CreateSyncJobDto, UpdateSyncJobDto } from '@app/shared';
 import { SyncJob } from '@prisma/client';
 
 @Injectable()
@@ -26,7 +21,11 @@ export class SyncJobService {
     });
   }
 
-  async findAll(tenantId: string, provider?: string, status?: string): Promise<SyncJob[]> {
+  async findAll(
+    tenantId: string,
+    provider?: string,
+    status?: string,
+  ): Promise<SyncJob[]> {
     return this.prisma.syncJob.findMany({
       where: {
         tenantId,
@@ -60,7 +59,11 @@ export class SyncJobService {
     });
   }
 
-  async update(tenantId: string, id: string, dto: UpdateSyncJobDto): Promise<SyncJob> {
+  async update(
+    tenantId: string,
+    id: string,
+    dto: UpdateSyncJobDto,
+  ): Promise<SyncJob> {
     await this.findOne(tenantId, id);
 
     return this.prisma.syncJob.update({
@@ -79,4 +82,3 @@ export class SyncJobService {
     return { deleted: true };
   }
 }
-

@@ -28,34 +28,53 @@ import { ZodBody } from '../decorators/zod.decorator';
 @UseGuards(JwtAuthGuard, TenantGuard)
 export class ExternalConnectionController {
   constructor(
-    @Inject(SERVICES.INTEGRATION) private readonly integrationClient: ClientProxy,
+    @Inject(SERVICES.INTEGRATION)
+    private readonly integrationClient: ClientProxy,
   ) {}
 
   @Post()
-  create(@TenantId() tenantId: string, @ZodBody(CreateExternalConnectionSchema) dto: CreateExternalConnectionDto) {
+  create(
+    @TenantId() tenantId: string,
+    @ZodBody(CreateExternalConnectionSchema) dto: CreateExternalConnectionDto,
+  ) {
     return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.EXTERNAL_CONNECTION_CREATE, { tenantId, dto }),
+      this.integrationClient.send(MESSAGE_PATTERNS.EXTERNAL_CONNECTION_CREATE, {
+        tenantId,
+        dto,
+      }),
     );
   }
 
   @Get()
   findAll(@TenantId() tenantId: string) {
     return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.EXTERNAL_CONNECTION_FIND_ALL, { tenantId }),
+      this.integrationClient.send(
+        MESSAGE_PATTERNS.EXTERNAL_CONNECTION_FIND_ALL,
+        { tenantId },
+      ),
     );
   }
 
   @Get(':id')
   findOne(@TenantId() tenantId: string, @Param('id') id: string) {
     return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.EXTERNAL_CONNECTION_FIND_ONE, { tenantId, id }),
+      this.integrationClient.send(
+        MESSAGE_PATTERNS.EXTERNAL_CONNECTION_FIND_ONE,
+        { tenantId, id },
+      ),
     );
   }
 
   @Get('provider/:provider')
-  findByProvider(@TenantId() tenantId: string, @Param('provider') provider: string) {
+  findByProvider(
+    @TenantId() tenantId: string,
+    @Param('provider') provider: string,
+  ) {
     return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.EXTERNAL_CONNECTION_FIND_BY_PROVIDER, { tenantId, provider }),
+      this.integrationClient.send(
+        MESSAGE_PATTERNS.EXTERNAL_CONNECTION_FIND_BY_PROVIDER,
+        { tenantId, provider },
+      ),
     );
   }
 
@@ -66,15 +85,21 @@ export class ExternalConnectionController {
     @ZodBody(UpdateExternalConnectionSchema) dto: UpdateExternalConnectionDto,
   ) {
     return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.EXTERNAL_CONNECTION_UPDATE, { tenantId, id, dto }),
+      this.integrationClient.send(MESSAGE_PATTERNS.EXTERNAL_CONNECTION_UPDATE, {
+        tenantId,
+        id,
+        dto,
+      }),
     );
   }
 
   @Delete(':id')
   delete(@TenantId() tenantId: string, @Param('id') id: string) {
     return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.EXTERNAL_CONNECTION_DELETE, { tenantId, id }),
+      this.integrationClient.send(MESSAGE_PATTERNS.EXTERNAL_CONNECTION_DELETE, {
+        tenantId,
+        id,
+      }),
     );
   }
 }
-

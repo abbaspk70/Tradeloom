@@ -1,4 +1,11 @@
-import { Injectable, Inject, NotFoundException, ConflictException, BadRequestException, Logger } from '@nestjs/common';
+import {
+  Injectable,
+  Inject,
+  NotFoundException,
+  ConflictException,
+  BadRequestException,
+  Logger,
+} from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom, timeout, catchError } from 'rxjs';
 import { of } from 'rxjs';
@@ -38,34 +45,48 @@ export class EntityService {
    * @param tenantId - Tenant ID for multi-tenancy isolation
    * @param slug - Optional slug to use as the image name in Cloudinary
    */
-  private async uploadImageIfNeeded(imageUrl: string | null | undefined, tenantId: string, slug?: string): Promise<string | null> {
+  private async uploadImageIfNeeded(
+    imageUrl: string | null | undefined,
+    tenantId: string,
+    slug?: string,
+  ): Promise<string | null> {
     if (!imageUrl || imageUrl.trim() === '') {
       return null;
     }
 
     // If it's already a Cloudinary URL, don't re-upload
-    if (imageUrl.includes('cloudinary.com') || imageUrl.includes('res.cloudinary')) {
+    if (
+      imageUrl.includes('cloudinary.com') ||
+      imageUrl.includes('res.cloudinary')
+    ) {
       return imageUrl;
     }
 
     try {
       const result = await firstValueFrom(
-        this.imageClient.send(MESSAGE_PATTERNS.IMAGE_UPLOAD_FROM_URL, {
-          sourceUrl: imageUrl,
-          folder: 'entities',
-          publicId: slug, // Use slug as the image name if provided
-          tenantId, // Include tenant ID for isolation
-        }).pipe(
-          timeout(30000), // 30 second timeout for image upload
-          catchError(err => {
-            this.logger.warn(`Failed to upload image from URL: ${imageUrl}`, err);
-            throw err;
-          }),
-        ),
+        this.imageClient
+          .send(MESSAGE_PATTERNS.IMAGE_UPLOAD_FROM_URL, {
+            sourceUrl: imageUrl,
+            folder: 'entities',
+            publicId: slug, // Use slug as the image name if provided
+            tenantId, // Include tenant ID for isolation
+          })
+          .pipe(
+            timeout(30000), // 30 second timeout for image upload
+            catchError((err) => {
+              this.logger.warn(
+                `Failed to upload image from URL: ${imageUrl}`,
+                err,
+              );
+              throw err;
+            }),
+          ),
       );
       return result.url;
     } catch (error) {
-      this.logger.warn(`Could not upload image from URL: ${imageUrl}, using original URL`);
+      this.logger.warn(
+        `Could not upload image from URL: ${imageUrl}, using original URL`,
+      );
       return imageUrl; // Fall back to original URL if upload fails
     }
   }
@@ -85,7 +106,10 @@ export class EntityService {
     }
 
     // If it's already a Cloudinary URL, don't re-upload
-    if (imageUrl.includes('cloudinary.com') || imageUrl.includes('res.cloudinary')) {
+    if (
+      imageUrl.includes('cloudinary.com') ||
+      imageUrl.includes('res.cloudinary')
+    ) {
       return;
     }
 
@@ -103,12 +127,16 @@ export class EntityService {
       this.imageClient.send(MESSAGE_PATTERNS.IMAGE_QUEUE_UPLOAD, job).pipe(
         timeout(5000),
         catchError((err) => {
-          this.logger.warn(`Failed to queue image upload for entity ${entityId}: ${err.message}`);
+          this.logger.warn(
+            `Failed to queue image upload for entity ${entityId}: ${err.message}`,
+          );
           return of(null);
         }),
       ),
     ).catch((err) => {
-      this.logger.warn(`Failed to queue image upload for entity ${entityId}: ${err.message}`);
+      this.logger.warn(
+        `Failed to queue image upload for entity ${entityId}: ${err.message}`,
+      );
     });
   }
 
@@ -118,7 +146,10 @@ export class EntityService {
   }
 
   // Get next position for siblings
-  private async getNextPosition(tenantId: string, parentId: string | null): Promise<number> {
+  private async getNextPosition(
+    tenantId: string,
+    parentId: string | null,
+  ): Promise<number> {
     const maxEntity = await this.prisma.entity.findFirst({
       where: { tenantId, parentId },
       orderBy: { position: 'desc' },
@@ -149,7 +180,9 @@ export class EntityService {
       }
     }
 
-    const position = dto.position ?? await this.getNextPosition(tenantId, dto.parentId || null);
+    const position =
+      dto.position ??
+      (await this.getNextPosition(tenantId, dto.parentId || null));
 
     // Validate entityTypeId if provided
     if (dto.entityTypeId) {
@@ -199,9 +232,9 @@ export class EntityService {
     });
 
     // Transform to flatten variants
-    return entities.map(entity => ({
+    return entities.map((entity) => ({
       ...entity,
-      variants: entity.entityVariants.map(ev => ev.entityVariant),
+      variants: entity.entityVariants.map((ev) => ev.entityVariant),
       entityVariants: undefined,
     }));
   }
@@ -230,14 +263,20 @@ export class EntityService {
     return entity;
   }
 
-  async findChildren(tenantId: string, parentId: string | null): Promise<Entity[]> {
+  async findChildren(
+    tenantId: string,
+    parentId: string | null,
+  ): Promise<Entity[]> {
     return this.prisma.entity.findMany({
       where: { tenantId, parentId },
       orderBy: { position: 'desc' },
     });
   }
 
-  async findTree(tenantId: string, rootId?: string): Promise<EntityTreeNodeDto[]> {
+  async findTree(
+    tenantId: string,
+    rootId?: string,
+  ): Promise<EntityTreeNodeDto[]> {
     // Get all entities for the tenant with variants
     const entities = await this.prisma.entity.findMany({
       where: { tenantId },
@@ -261,7 +300,7 @@ export class EntityService {
       entityMap.set(entity.id, {
         ...entity,
         metadata: entity.metadata as Record<string, unknown> | null,
-        variants: entityVariants.map(ev => ev.entityVariant),
+        variants: entityVariants.map((ev) => ev.entityVariant),
         children: [],
       });
     }
@@ -285,7 +324,11 @@ export class EntityService {
     return roots;
   }
 
-  async update(tenantId: string, id: string, dto: UpdateEntityDto): Promise<Entity> {
+  async update(
+    tenantId: string,
+    id: string,
+    dto: UpdateEntityDto,
+  ): Promise<Entity> {
     const existingEntity = await this.findOne(tenantId, id);
 
     // Check slug uniqueness if changing
@@ -294,12 +337,17 @@ export class EntityService {
         where: { tenantId_slug: { tenantId, slug: dto.slug } },
       });
       if (existing) {
-        throw new ConflictException(`Entity with slug '${dto.slug}' already exists`);
+        throw new ConflictException(
+          `Entity with slug '${dto.slug}' already exists`,
+        );
       }
     }
 
     // Validate new parentId if provided
-    if (dto.parentId !== undefined && dto.parentId !== existingEntity.parentId) {
+    if (
+      dto.parentId !== undefined &&
+      dto.parentId !== existingEntity.parentId
+    ) {
       if (dto.parentId) {
         // Prevent circular reference
         if (dto.parentId === id) {
@@ -331,8 +379,12 @@ export class EntityService {
         ...(dto.slug && { slug: dto.slug }),
         ...(dto.image !== undefined && { image: dto.image }),
         ...(dto.parentId !== undefined && { parentId: dto.parentId }),
-        ...(dto.entityTypeId !== undefined && { entityTypeId: dto.entityTypeId }),
-        ...(dto.metadata && { metadata: dto.metadata as Prisma.InputJsonValue }),
+        ...(dto.entityTypeId !== undefined && {
+          entityTypeId: dto.entityTypeId,
+        }),
+        ...(dto.metadata && {
+          metadata: dto.metadata as Prisma.InputJsonValue,
+        }),
         ...(dto.position !== undefined && { position: dto.position }),
       },
       include: {
@@ -347,7 +399,11 @@ export class EntityService {
     return entity;
   }
 
-  async reorder(tenantId: string, parentId: string | null, dto: ReorderEntitiesDto): Promise<Entity[]> {
+  async reorder(
+    tenantId: string,
+    parentId: string | null,
+    dto: ReorderEntitiesDto,
+  ): Promise<Entity[]> {
     // Update positions based on order in the array (reverse order: first item gets highest position)
     const totalItems = dto.entityIds.length;
     const updates = dto.entityIds.map((entityId, index) =>
@@ -434,7 +490,7 @@ export class EntityService {
 
     return {
       ...entity,
-      variants: entity?.entityVariants.map(ev => ev.entityVariant) || [],
+      variants: entity?.entityVariants.map((ev) => ev.entityVariant) || [],
       entityVariants: undefined,
     };
   }
@@ -442,7 +498,11 @@ export class EntityService {
   async bulkImport(
     tenantId: string,
     dto: BulkImportEntitiesDto,
-  ): Promise<{ created: number; updated: number; errors: Array<{ row: number; error: string }> }> {
+  ): Promise<{
+    created: number;
+    updated: number;
+    errors: Array<{ row: number; error: string }>;
+  }> {
     const errors: Array<{ row: number; error: string }> = [];
     const createdEntities: Entity[] = [];
     const updatedEntities: Entity[] = [];
@@ -455,8 +515,10 @@ export class EntityService {
       where: { tenantId },
       select: { id: true, name: true, slug: true },
     });
-    const slugToIdMap = new Map(existingEntities.map(e => [e.slug, e.id]));
-    const nameToIdMap = new Map(existingEntities.map(e => [e.name.toLowerCase(), e.id]));
+    const slugToIdMap = new Map(existingEntities.map((e) => [e.slug, e.id]));
+    const nameToIdMap = new Map(
+      existingEntities.map((e) => [e.name.toLowerCase(), e.id]),
+    );
 
     // Track newly created entities for parent references within the same import
     const newNameToIdMap = new Map<string, string>();
@@ -467,14 +529,18 @@ export class EntityService {
       where: { tenantId },
       select: { id: true, key: true },
     });
-    const entityTypeKeyToId = new Map(entityTypes.map(et => [et.key.toLowerCase(), et.id]));
+    const entityTypeKeyToId = new Map(
+      entityTypes.map((et) => [et.key.toLowerCase(), et.id]),
+    );
 
     // Fetch all entity variants for variant name lookup
     const entityVariants = await this.prisma.entityVariant.findMany({
       where: { tenantId },
       select: { id: true, name: true },
     });
-    const variantNameToId = new Map(entityVariants.map(ev => [ev.name.toLowerCase(), ev.id]));
+    const variantNameToId = new Map(
+      entityVariants.map((ev) => [ev.name.toLowerCase(), ev.id]),
+    );
 
     // Fetch all entity attributes with their values for attribute assignment
     const entityAttributes = await this.prisma.entityAttribute.findMany({
@@ -497,9 +563,17 @@ export class EntityService {
     }
 
     // Track entity IDs and their attributes for batch assignment
-    const entityAttributeAssignments: Array<{ entityId: string; attributeValueIds: string[]; rowNumber: number }> = [];
+    const entityAttributeAssignments: Array<{
+      entityId: string;
+      attributeValueIds: string[];
+      rowNumber: number;
+    }> = [];
     // Track entity IDs and their variants for batch assignment
-    const entityVariantAssignments: Array<{ entityId: string; variantIds: string[]; rowNumber: number }> = [];
+    const entityVariantAssignments: Array<{
+      entityId: string;
+      variantIds: string[];
+      rowNumber: number;
+    }> = [];
 
     for (let i = 0; i < dto.entities.length; i++) {
       const entity = dto.entities[i];
@@ -517,9 +591,15 @@ export class EntityService {
         let parentId: string | null = null;
         if (entity.parentName) {
           const parentNameLower = entity.parentName.trim().toLowerCase();
-          parentId = nameToIdMap.get(parentNameLower) || newNameToIdMap.get(parentNameLower) || null;
+          parentId =
+            nameToIdMap.get(parentNameLower) ||
+            newNameToIdMap.get(parentNameLower) ||
+            null;
           if (!parentId) {
-            errors.push({ row: rowNumber, error: `Parent with name '${entity.parentName}' not found` });
+            errors.push({
+              row: rowNumber,
+              error: `Parent with name '${entity.parentName}' not found`,
+            });
             continue;
           }
         }
@@ -530,7 +610,10 @@ export class EntityService {
           const entityTypeKeyLower = entity.entityType.trim().toLowerCase();
           entityTypeId = entityTypeKeyToId.get(entityTypeKeyLower) || null;
           if (!entityTypeId) {
-            errors.push({ row: rowNumber, error: `Entity type '${entity.entityType}' not found` });
+            errors.push({
+              row: rowNumber,
+              error: `Entity type '${entity.entityType}' not found`,
+            });
             continue;
           }
         }
@@ -551,13 +634,16 @@ export class EntityService {
               ...(entity.image !== undefined && { image: originalImageUrl }),
               ...(entity.parentName !== undefined && { parentId }),
               ...(entity.entityType !== undefined && { entityTypeId }),
-              ...(entity.metadata !== undefined && { metadata: (entity.metadata as Prisma.InputJsonValue) || {} }),
+              ...(entity.metadata !== undefined && {
+                metadata: (entity.metadata as Prisma.InputJsonValue) || {},
+              }),
             },
           });
           updatedEntities.push(updated);
           entityId = updated.id;
           // Queue image upload if image was provided and is not already a Cloudinary URL
-          shouldQueueImageUpload = !!originalImageUrl && !originalImageUrl.includes('cloudinary.com');
+          shouldQueueImageUpload =
+            !!originalImageUrl && !originalImageUrl.includes('cloudinary.com');
         } else {
           // Create new entity
           const position = await this.getNextPosition(tenantId, parentId);
@@ -582,7 +668,8 @@ export class EntityService {
           slugToIdMap.set(slug, created.id);
           entityId = created.id;
           // Queue image upload if image was provided and is not already a Cloudinary URL
-          shouldQueueImageUpload = !!originalImageUrl && !originalImageUrl.includes('cloudinary.com');
+          shouldQueueImageUpload =
+            !!originalImageUrl && !originalImageUrl.includes('cloudinary.com');
         }
 
         // Queue async image upload (non-blocking)
@@ -595,11 +682,16 @@ export class EntityService {
         // Process attributes if provided (supports comma-separated multiple values)
         if (entity.attributes && Object.keys(entity.attributes).length > 0) {
           const attributeValueIds: string[] = [];
-          for (const [attrKey, valueLabelStr] of Object.entries(entity.attributes)) {
+          for (const [attrKey, valueLabelStr] of Object.entries(
+            entity.attributes,
+          )) {
             const attrKeyLower = attrKey.toLowerCase();
             const attributeId = attrKeyToId.get(attrKeyLower);
             if (!attributeId) {
-              errors.push({ row: rowNumber, error: `Attribute '${attrKey}' not found` });
+              errors.push({
+                row: rowNumber,
+                error: `Attribute '${attrKey}' not found`,
+              });
               continue;
             }
 
@@ -610,7 +702,10 @@ export class EntityService {
             }
 
             // Split by comma to support multiple values per attribute
-            const valueLabels = valueLabelStr.split(',').map(v => v.trim()).filter(v => v);
+            const valueLabels = valueLabelStr
+              .split(',')
+              .map((v) => v.trim())
+              .filter((v) => v);
 
             for (const valueLabel of valueLabels) {
               const valueLabelLower = valueLabel.toLowerCase();
@@ -620,13 +715,17 @@ export class EntityService {
               if (!attributeValueId) {
                 try {
                   // Get next position for the new value
-                  const existingValues = await this.prisma.attributeValue.findMany({
-                    where: { attributeId },
-                    select: { position: true },
-                    orderBy: { position: 'desc' },
-                    take: 1,
-                  });
-                  const nextPosition = existingValues.length > 0 ? existingValues[0].position + 1 : 0;
+                  const existingValues =
+                    await this.prisma.attributeValue.findMany({
+                      where: { attributeId },
+                      select: { position: true },
+                      orderBy: { position: 'desc' },
+                      take: 1,
+                    });
+                  const nextPosition =
+                    existingValues.length > 0
+                      ? existingValues[0].position + 1
+                      : 0;
 
                   // Create the value with label as both value and label
                   const newValue = await this.prisma.attributeValue.create({
@@ -641,7 +740,10 @@ export class EntityService {
                   attributeValueId = newValue.id;
                   valueLabelMap.set(valueLabelLower, attributeValueId);
                 } catch (createError) {
-                  errors.push({ row: rowNumber, error: `Failed to create value '${valueLabel}' for attribute '${attrKey}': ${getErrorMessage(createError)}` });
+                  errors.push({
+                    row: rowNumber,
+                    error: `Failed to create value '${valueLabel}' for attribute '${attrKey}': ${getErrorMessage(createError)}`,
+                  });
                   continue;
                 }
               }
@@ -650,18 +752,28 @@ export class EntityService {
             }
           }
           if (attributeValueIds.length > 0) {
-            entityAttributeAssignments.push({ entityId, attributeValueIds, rowNumber });
+            entityAttributeAssignments.push({
+              entityId,
+              attributeValueIds,
+              rowNumber,
+            });
           }
         }
 
         // Process variants if provided (comma-separated names)
         if (entity.variants && entity.variants.trim()) {
-          const variantNames = entity.variants.split(',').map(v => v.trim()).filter(v => v);
+          const variantNames = entity.variants
+            .split(',')
+            .map((v) => v.trim())
+            .filter((v) => v);
           const variantIds: string[] = [];
           for (const variantName of variantNames) {
             const variantId = variantNameToId.get(variantName.toLowerCase());
             if (!variantId) {
-              errors.push({ row: rowNumber, error: `Variant '${variantName}' not found` });
+              errors.push({
+                row: rowNumber,
+                error: `Variant '${variantName}' not found`,
+              });
               continue;
             }
             variantIds.push(variantId);
@@ -685,14 +797,17 @@ export class EntityService {
 
         // Create new attribute value assignments
         await this.prisma.entityAttributeValue.createMany({
-          data: assignment.attributeValueIds.map(attributeValueId => ({
+          data: assignment.attributeValueIds.map((attributeValueId) => ({
             entityId: assignment.entityId,
             attributeValueId,
             tenantId,
           })),
         });
       } catch (error) {
-        errors.push({ row: assignment.rowNumber, error: `Failed to assign attributes: ${getErrorMessage(error)}` });
+        errors.push({
+          row: assignment.rowNumber,
+          error: `Failed to assign attributes: ${getErrorMessage(error)}`,
+        });
       }
     }
 
@@ -706,22 +821,34 @@ export class EntityService {
 
         // Create new variant links
         await this.prisma.entityEntityVariant.createMany({
-          data: assignment.variantIds.map(entityVariantId => ({
+          data: assignment.variantIds.map((entityVariantId) => ({
             entityId: assignment.entityId,
             entityVariantId,
             tenantId,
           })),
         });
       } catch (error) {
-        errors.push({ row: assignment.rowNumber, error: `Failed to assign variants: ${getErrorMessage(error)}` });
+        errors.push({
+          row: assignment.rowNumber,
+          error: `Failed to assign variants: ${getErrorMessage(error)}`,
+        });
       }
     }
 
     // Emit events for created/updated entities asynchronously
     // Skip entities with pending image uploads - they will emit events after image upload
-    this.emitBulkEntityEvents(tenantId, createdEntities, updatedEntities, entitiesWithPendingImageUpload);
+    this.emitBulkEntityEvents(
+      tenantId,
+      createdEntities,
+      updatedEntities,
+      entitiesWithPendingImageUpload,
+    );
 
-    return { created: createdEntities.length, updated: updatedEntities.length, errors };
+    return {
+      created: createdEntities.length,
+      updated: updatedEntities.length,
+      errors,
+    };
   }
 
   /**
@@ -756,7 +883,10 @@ export class EntityService {
     for (const entity of entitiesWithRelations) {
       const action = createdEntityIds.has(entity.id) ? 'created' : 'updated';
       await this.emitEntityEvent(tenantId, entity, action).catch((err) => {
-        this.logger.warn(`Failed to emit bulk ${action} event for entity ${entity.id}`, err);
+        this.logger.warn(
+          `Failed to emit bulk ${action} event for entity ${entity.id}`,
+          err,
+        );
       });
     }
   }
@@ -768,7 +898,12 @@ export class EntityService {
     tenantId: string,
     entity: Entity & {
       entityType?: { id: string; key: string; label: string } | null;
-      parent?: { id: string; name: string; slug: string; image: string | null } | null;
+      parent?: {
+        id: string;
+        name: string;
+        slug: string;
+        image: string | null;
+      } | null;
     },
     action: 'created' | 'updated',
   ): Promise<void> {
@@ -834,7 +969,10 @@ export class EntityService {
         },
       });
     } catch (error) {
-      this.logger.error(`Failed to emit entity ${action} event for ${entity.id}`, error);
+      this.logger.error(
+        `Failed to emit entity ${action} event for ${entity.id}`,
+        error,
+      );
       // Don't throw - event emission failure shouldn't fail the main operation
     }
   }
@@ -844,7 +982,11 @@ export class EntityService {
    * This is a lightweight update that only changes the image field
    * and emits a sync event so the integration service can sync the updated image
    */
-  async updateImage(tenantId: string, id: string, image: string): Promise<{ success: boolean }> {
+  async updateImage(
+    tenantId: string,
+    id: string,
+    image: string,
+  ): Promise<{ success: boolean }> {
     try {
       const entity = await this.prisma.entity.update({
         where: { id, tenantId },
@@ -858,12 +1000,17 @@ export class EntityService {
 
       // Emit sync event so integration service can sync the updated image
       await this.emitEntityEvent(tenantId, entity, 'updated').catch((err) => {
-        this.logger.warn(`Failed to emit image update event for entity ${id}`, err);
+        this.logger.warn(
+          `Failed to emit image update event for entity ${id}`,
+          err,
+        );
       });
 
       return { success: true };
     } catch (error) {
-      this.logger.error(`Failed to update image for entity ${id}: ${getErrorMessage(error)}`);
+      this.logger.error(
+        `Failed to update image for entity ${id}: ${getErrorMessage(error)}`,
+      );
       return { success: false };
     }
   }

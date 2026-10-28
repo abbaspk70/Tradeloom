@@ -1,11 +1,10 @@
-import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
 import {
-  PrismaService,
-} from '@app/shared';
-import type {
-  CreateTenantDto,
-  UpdateTenantDto,
-} from '@app/shared';
+  Injectable,
+  NotFoundException,
+  ConflictException,
+} from '@nestjs/common';
+import { PrismaService } from '@app/shared';
+import type { CreateTenantDto, UpdateTenantDto } from '@app/shared';
 import { Tenant, Prisma } from '@prisma/client';
 
 @Injectable()
@@ -19,7 +18,9 @@ export class TenantService {
     });
 
     if (existingTenant) {
-      throw new ConflictException(`Tenant with slug '${createTenantDto.slug}' already exists`);
+      throw new ConflictException(
+        `Tenant with slug '${createTenantDto.slug}' already exists`,
+      );
     }
 
     return this.prisma.tenant.create({
@@ -72,7 +73,9 @@ export class TenantService {
       where: { id },
       data: {
         ...rest,
-        ...(settings !== undefined && { settings: settings as Prisma.InputJsonValue }),
+        ...(settings !== undefined && {
+          settings: settings as Prisma.InputJsonValue,
+        }),
       },
     });
   }
@@ -88,4 +91,3 @@ export class TenantService {
     return { deleted: true };
   }
 }
-

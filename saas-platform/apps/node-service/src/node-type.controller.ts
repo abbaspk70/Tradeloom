@@ -1,12 +1,7 @@
 import { Controller } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
-import {
-  MESSAGE_PATTERNS,
-} from '@app/shared';
-import type {
-  CreateNodeTypeDto,
-  UpdateNodeTypeDto,
-} from '@app/shared';
+import { MESSAGE_PATTERNS } from '@app/shared';
+import type { CreateNodeTypeDto, UpdateNodeTypeDto } from '@app/shared';
 import { NodeTypeService } from './node-type.service';
 
 @Controller()
@@ -14,9 +9,7 @@ export class NodeTypeController {
   constructor(private readonly nodeTypeService: NodeTypeService) {}
 
   @MessagePattern(MESSAGE_PATTERNS.NODE_TYPE_CREATE)
-  async create(
-    @Payload() data: { tenantId: string; dto: CreateNodeTypeDto },
-  ) {
+  async create(@Payload() data: { tenantId: string; dto: CreateNodeTypeDto }) {
     return this.nodeTypeService.create(data.tenantId, data.dto);
   }
 
@@ -38,9 +31,7 @@ export class NodeTypeController {
   }
 
   @MessagePattern(MESSAGE_PATTERNS.NODE_TYPE_REORDER)
-  async reorder(
-    @Payload() data: { tenantId: string; typeIds: string[] },
-  ) {
+  async reorder(@Payload() data: { tenantId: string; typeIds: string[] }) {
     return this.nodeTypeService.reorder(data.tenantId, data.typeIds);
   }
 
@@ -49,4 +40,3 @@ export class NodeTypeController {
     return this.nodeTypeService.delete(data.tenantId, data.id);
   }
 }
-

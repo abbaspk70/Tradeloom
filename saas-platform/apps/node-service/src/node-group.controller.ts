@@ -1,9 +1,7 @@
 import { Controller } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
 import { NodeGroupService } from './node-group.service';
-import {
-  MESSAGE_PATTERNS,
-} from '@app/shared';
+import { MESSAGE_PATTERNS } from '@app/shared';
 import type {
   CreateNodeGroupDto,
   ReorderNodeGroupsDto,
@@ -30,7 +28,9 @@ export class NodeGroupController {
   }
 
   @MessagePattern(MESSAGE_PATTERNS.NODE_GROUP_UPDATE)
-  update(@Payload() data: { tenantId: string; id: string; dto: UpdateNodeGroupDto }) {
+  update(
+    @Payload() data: { tenantId: string; id: string; dto: UpdateNodeGroupDto },
+  ) {
     return this.nodeGroupService.update(data.tenantId, data.id, data.dto);
   }
 
@@ -44,4 +44,3 @@ export class NodeGroupController {
     return this.nodeGroupService.delete(data.tenantId, data.id);
   }
 }
-

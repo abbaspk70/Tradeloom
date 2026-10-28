@@ -1,8 +1,6 @@
 import { Controller } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
-import {
-  MESSAGE_PATTERNS,
-} from '@app/shared';
+import { MESSAGE_PATTERNS } from '@app/shared';
 import type {
   CreateAttributeValueDto,
   CreateEntityAttributeDto,
@@ -13,7 +11,9 @@ import { EntityAttributeService } from './entity-attribute.service';
 
 @Controller()
 export class EntityAttributeController {
-  constructor(private readonly entityAttributeService: EntityAttributeService) {}
+  constructor(
+    private readonly entityAttributeService: EntityAttributeService,
+  ) {}
 
   // ==================== EntityAttribute Handlers ====================
 
@@ -36,16 +36,28 @@ export class EntityAttributeController {
 
   @MessagePattern(MESSAGE_PATTERNS.ENTITY_ATTRIBUTE_UPDATE)
   async updateAttribute(
-    @Payload() data: { tenantId: string; id: string; dto: UpdateEntityAttributeDto },
+    @Payload()
+    data: {
+      tenantId: string;
+      id: string;
+      dto: UpdateEntityAttributeDto;
+    },
   ) {
-    return this.entityAttributeService.updateAttribute(data.tenantId, data.id, data.dto);
+    return this.entityAttributeService.updateAttribute(
+      data.tenantId,
+      data.id,
+      data.dto,
+    );
   }
 
   @MessagePattern(MESSAGE_PATTERNS.ENTITY_ATTRIBUTE_REORDER)
   async reorderAttributes(
     @Payload() data: { tenantId: string; attributeIds: string[] },
   ) {
-    return this.entityAttributeService.reorderAttributes(data.tenantId, data.attributeIds);
+    return this.entityAttributeService.reorderAttributes(
+      data.tenantId,
+      data.attributeIds,
+    );
   }
 
   @MessagePattern(MESSAGE_PATTERNS.ENTITY_ATTRIBUTE_DELETE)
@@ -57,42 +69,83 @@ export class EntityAttributeController {
 
   @MessagePattern(MESSAGE_PATTERNS.ATTRIBUTE_VALUE_CREATE)
   async createValue(
-    @Payload() data: { tenantId: string; attributeId: string; dto: CreateAttributeValueDto },
+    @Payload()
+    data: {
+      tenantId: string;
+      attributeId: string;
+      dto: CreateAttributeValueDto;
+    },
   ) {
-    return this.entityAttributeService.createValue(data.tenantId, data.attributeId, data.dto);
+    return this.entityAttributeService.createValue(
+      data.tenantId,
+      data.attributeId,
+      data.dto,
+    );
   }
 
   @MessagePattern(MESSAGE_PATTERNS.ATTRIBUTE_VALUE_FIND_ALL)
-  async findAllValues(@Payload() data: { tenantId: string; attributeId: string }) {
-    return this.entityAttributeService.findAllValues(data.tenantId, data.attributeId);
+  async findAllValues(
+    @Payload() data: { tenantId: string; attributeId: string },
+  ) {
+    return this.entityAttributeService.findAllValues(
+      data.tenantId,
+      data.attributeId,
+    );
   }
 
   @MessagePattern(MESSAGE_PATTERNS.ATTRIBUTE_VALUE_FIND_ONE)
   async findOneValue(
     @Payload() data: { tenantId: string; attributeId: string; id: string },
   ) {
-    return this.entityAttributeService.findOneValue(data.tenantId, data.attributeId, data.id);
+    return this.entityAttributeService.findOneValue(
+      data.tenantId,
+      data.attributeId,
+      data.id,
+    );
   }
 
   @MessagePattern(MESSAGE_PATTERNS.ATTRIBUTE_VALUE_UPDATE)
   async updateValue(
-    @Payload() data: { tenantId: string; attributeId: string; id: string; dto: UpdateAttributeValueDto },
+    @Payload()
+    data: {
+      tenantId: string;
+      attributeId: string;
+      id: string;
+      dto: UpdateAttributeValueDto;
+    },
   ) {
-    return this.entityAttributeService.updateValue(data.tenantId, data.attributeId, data.id, data.dto);
+    return this.entityAttributeService.updateValue(
+      data.tenantId,
+      data.attributeId,
+      data.id,
+      data.dto,
+    );
   }
 
   @MessagePattern(MESSAGE_PATTERNS.ATTRIBUTE_VALUE_REORDER)
   async reorderValues(
-    @Payload() data: { tenantId: string; attributeId: string; valueIds: string[] },
+    @Payload()
+    data: {
+      tenantId: string;
+      attributeId: string;
+      valueIds: string[];
+    },
   ) {
-    return this.entityAttributeService.reorderValues(data.tenantId, data.attributeId, data.valueIds);
+    return this.entityAttributeService.reorderValues(
+      data.tenantId,
+      data.attributeId,
+      data.valueIds,
+    );
   }
 
   @MessagePattern(MESSAGE_PATTERNS.ATTRIBUTE_VALUE_DELETE)
   async deleteValue(
     @Payload() data: { tenantId: string; attributeId: string; id: string },
   ) {
-    return this.entityAttributeService.deleteValue(data.tenantId, data.attributeId, data.id);
+    return this.entityAttributeService.deleteValue(
+      data.tenantId,
+      data.attributeId,
+      data.id,
+    );
   }
 }
-

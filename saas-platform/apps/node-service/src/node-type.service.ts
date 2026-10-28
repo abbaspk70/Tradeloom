@@ -1,11 +1,11 @@
-import { Injectable, NotFoundException, ConflictException, Logger } from '@nestjs/common';
 import {
-  PrismaService,
-} from '@app/shared';
-import type {
-  CreateNodeTypeDto,
-  UpdateNodeTypeDto,
-} from '@app/shared';
+  Injectable,
+  NotFoundException,
+  ConflictException,
+  Logger,
+} from '@nestjs/common';
+import { PrismaService } from '@app/shared';
+import type { CreateNodeTypeDto, UpdateNodeTypeDto } from '@app/shared';
 import { NodeType } from '@prisma/client';
 
 @Injectable()
@@ -30,10 +30,12 @@ export class NodeTypeService {
     });
 
     if (existing) {
-      throw new ConflictException(`Node type with key '${dto.key}' already exists`);
+      throw new ConflictException(
+        `Node type with key '${dto.key}' already exists`,
+      );
     }
 
-    const position = dto.position ?? await this.getNextPosition(tenantId);
+    const position = dto.position ?? (await this.getNextPosition(tenantId));
 
     return this.prisma.nodeType.create({
       data: {
@@ -71,7 +73,11 @@ export class NodeTypeService {
     });
   }
 
-  async update(tenantId: string, id: string, dto: UpdateNodeTypeDto): Promise<NodeType> {
+  async update(
+    tenantId: string,
+    id: string,
+    dto: UpdateNodeTypeDto,
+  ): Promise<NodeType> {
     await this.findOne(tenantId, id);
 
     // Check for key uniqueness if updating key
@@ -80,7 +86,9 @@ export class NodeTypeService {
         where: { tenantId, key: dto.key, NOT: { id } },
       });
       if (existing) {
-        throw new ConflictException(`Node type with key '${dto.key}' already exists`);
+        throw new ConflictException(
+          `Node type with key '${dto.key}' already exists`,
+        );
       }
     }
 
@@ -115,4 +123,3 @@ export class NodeTypeService {
     return { success: true };
   }
 }
-

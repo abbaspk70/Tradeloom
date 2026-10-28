@@ -15,14 +15,10 @@ import {
   SERVICES,
   UploadFromUrlSchema,
 } from '@app/shared';
-import type {
-  BulkUploadFromUrlsBody,
-  UploadFromUrlBody,
-} from '@app/shared';
+import type { BulkUploadFromUrlsBody, UploadFromUrlBody } from '@app/shared';
 import { TenantGuard } from '../guards';
 import { TenantId } from '../decorators/tenant.decorator';
 import { ZodBody } from '../decorators/zod.decorator';
-
 
 interface BulkUploadFromUrlsDto {
   items: Array<{ sourceUrl: string; folder?: string; publicId?: string }>;
@@ -36,7 +32,10 @@ export class ImageController {
   ) {}
 
   @Post('upload-from-url')
-  async uploadFromUrl(@TenantId() tenantId: string, @ZodBody(UploadFromUrlSchema) dto: UploadFromUrlBody) {
+  async uploadFromUrl(
+    @TenantId() tenantId: string,
+    @ZodBody(UploadFromUrlSchema) dto: UploadFromUrlBody,
+  ) {
     return firstValueFrom(
       this.imageClient.send(MESSAGE_PATTERNS.IMAGE_UPLOAD_FROM_URL, {
         sourceUrl: dto.sourceUrl,
@@ -48,7 +47,10 @@ export class ImageController {
   }
 
   @Post('bulk-upload-from-urls')
-  async bulkUploadFromUrls(@TenantId() tenantId: string, @ZodBody(BulkUploadFromUrlsSchema) dto: BulkUploadFromUrlsBody) {
+  async bulkUploadFromUrls(
+    @TenantId() tenantId: string,
+    @ZodBody(BulkUploadFromUrlsSchema) dto: BulkUploadFromUrlsBody,
+  ) {
     return firstValueFrom(
       this.imageClient.send(MESSAGE_PATTERNS.IMAGE_BULK_UPLOAD_FROM_URLS, {
         items: dto.items,
@@ -71,4 +73,3 @@ export class ImageController {
     );
   }
 }
-

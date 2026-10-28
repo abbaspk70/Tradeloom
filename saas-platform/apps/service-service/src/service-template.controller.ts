@@ -1,9 +1,7 @@
 import { Controller } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
 import { ServiceTemplateService } from './service-template.service';
-import {
-  MESSAGE_PATTERNS,
-} from '@app/shared';
+import { MESSAGE_PATTERNS } from '@app/shared';
 import type {
   BulkImportServiceTemplatesDto,
   CreateServiceTemplateDto,
@@ -13,7 +11,9 @@ import type {
 
 @Controller()
 export class ServiceTemplateController {
-  constructor(private readonly serviceTemplateService: ServiceTemplateService) {}
+  constructor(
+    private readonly serviceTemplateService: ServiceTemplateService,
+  ) {}
 
   @MessagePattern(MESSAGE_PATTERNS.SERVICE_TEMPLATE_CREATE)
   create(@Payload() data: { tenantId: string; dto: CreateServiceTemplateDto }) {
@@ -36,12 +36,21 @@ export class ServiceTemplateController {
   }
 
   @MessagePattern(MESSAGE_PATTERNS.SERVICE_TEMPLATE_UPDATE)
-  update(@Payload() data: { tenantId: string; id: string; dto: UpdateServiceTemplateDto }) {
+  update(
+    @Payload()
+    data: {
+      tenantId: string;
+      id: string;
+      dto: UpdateServiceTemplateDto;
+    },
+  ) {
     return this.serviceTemplateService.update(data.tenantId, data.id, data.dto);
   }
 
   @MessagePattern(MESSAGE_PATTERNS.SERVICE_TEMPLATE_REORDER)
-  reorder(@Payload() data: { tenantId: string; dto: ReorderServiceTemplatesDto }) {
+  reorder(
+    @Payload() data: { tenantId: string; dto: ReorderServiceTemplatesDto },
+  ) {
     return this.serviceTemplateService.reorder(data.tenantId, data.dto);
   }
 
@@ -51,8 +60,9 @@ export class ServiceTemplateController {
   }
 
   @MessagePattern(MESSAGE_PATTERNS.SERVICE_TEMPLATE_BULK_IMPORT)
-  bulkImport(@Payload() data: { tenantId: string; dto: BulkImportServiceTemplatesDto }) {
+  bulkImport(
+    @Payload() data: { tenantId: string; dto: BulkImportServiceTemplatesDto },
+  ) {
     return this.serviceTemplateService.bulkImport(data.tenantId, data.dto);
   }
 }
-

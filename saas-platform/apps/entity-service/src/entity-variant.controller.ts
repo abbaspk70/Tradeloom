@@ -1,8 +1,6 @@
 import { Controller } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
-import {
-  MESSAGE_PATTERNS,
-} from '@app/shared';
+import { MESSAGE_PATTERNS } from '@app/shared';
 import type {
   CreateEntityVariantDto,
   ReorderEntityVariantsDto,
@@ -15,7 +13,9 @@ export class EntityVariantController {
   constructor(private readonly entityVariantService: EntityVariantService) {}
 
   @MessagePattern(MESSAGE_PATTERNS.ENTITY_VARIANT_CREATE)
-  async create(@Payload() data: { tenantId: string; dto: CreateEntityVariantDto }) {
+  async create(
+    @Payload() data: { tenantId: string; dto: CreateEntityVariantDto },
+  ) {
     return this.entityVariantService.create(data.tenantId, data.dto);
   }
 
@@ -30,12 +30,21 @@ export class EntityVariantController {
   }
 
   @MessagePattern(MESSAGE_PATTERNS.ENTITY_VARIANT_UPDATE)
-  async update(@Payload() data: { tenantId: string; id: string; dto: UpdateEntityVariantDto }) {
+  async update(
+    @Payload()
+    data: {
+      tenantId: string;
+      id: string;
+      dto: UpdateEntityVariantDto;
+    },
+  ) {
     return this.entityVariantService.update(data.tenantId, data.id, data.dto);
   }
 
   @MessagePattern(MESSAGE_PATTERNS.ENTITY_VARIANT_REORDER)
-  async reorder(@Payload() data: { tenantId: string; dto: ReorderEntityVariantsDto }) {
+  async reorder(
+    @Payload() data: { tenantId: string; dto: ReorderEntityVariantsDto },
+  ) {
     return this.entityVariantService.reorder(data.tenantId, data.dto);
   }
 
@@ -45,23 +54,54 @@ export class EntityVariantController {
   }
 
   @MessagePattern(MESSAGE_PATTERNS.ENTITY_VARIANT_LINK_ENTITY)
-  async linkEntity(@Payload() data: { tenantId: string; entityId: string; entityVariantId: string }) {
-    return this.entityVariantService.linkEntity(data.tenantId, data.entityId, data.entityVariantId);
+  async linkEntity(
+    @Payload()
+    data: {
+      tenantId: string;
+      entityId: string;
+      entityVariantId: string;
+    },
+  ) {
+    return this.entityVariantService.linkEntity(
+      data.tenantId,
+      data.entityId,
+      data.entityVariantId,
+    );
   }
 
   @MessagePattern(MESSAGE_PATTERNS.ENTITY_VARIANT_UNLINK_ENTITY)
-  async unlinkEntity(@Payload() data: { tenantId: string; entityId: string; entityVariantId: string }) {
-    return this.entityVariantService.unlinkEntity(data.tenantId, data.entityId, data.entityVariantId);
+  async unlinkEntity(
+    @Payload()
+    data: {
+      tenantId: string;
+      entityId: string;
+      entityVariantId: string;
+    },
+  ) {
+    return this.entityVariantService.unlinkEntity(
+      data.tenantId,
+      data.entityId,
+      data.entityVariantId,
+    );
   }
 
   @MessagePattern(MESSAGE_PATTERNS.ENTITY_VARIANT_GET_ENTITIES)
-  async getEntitiesForVariant(@Payload() data: { tenantId: string; entityVariantId: string }) {
-    return this.entityVariantService.getEntitiesForVariant(data.tenantId, data.entityVariantId);
+  async getEntitiesForVariant(
+    @Payload() data: { tenantId: string; entityVariantId: string },
+  ) {
+    return this.entityVariantService.getEntitiesForVariant(
+      data.tenantId,
+      data.entityVariantId,
+    );
   }
 
   @MessagePattern(MESSAGE_PATTERNS.ENTITY_GET_VARIANTS)
-  async getVariantsForEntity(@Payload() data: { tenantId: string; entityId: string }) {
-    return this.entityVariantService.getVariantsForEntity(data.tenantId, data.entityId);
+  async getVariantsForEntity(
+    @Payload() data: { tenantId: string; entityId: string },
+  ) {
+    return this.entityVariantService.getVariantsForEntity(
+      data.tenantId,
+      data.entityId,
+    );
   }
 }
-

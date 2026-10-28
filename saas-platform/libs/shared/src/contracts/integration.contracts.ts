@@ -8,7 +8,9 @@ import {
   QueryLimitSchema,
   SYNC_JOB_STATUSES,
   SYNC_RESOURCE_STATUSES,
-  SYNCABLE_RESOURCE_TYPES, optionalNotNull } from './common.contracts';
+  SYNCABLE_RESOURCE_TYPES,
+  optionalNotNull,
+} from './common.contracts';
 
 // Request bodies use strictObject (unknown keys → 400, as the global
 // ValidationPipe's forbidNonWhitelisted does). Query schemas strip unknown keys.
@@ -227,14 +229,18 @@ export const CreateExternalConnectionSchema = z.strictObject({
   credentials: jsonObject(),
   isActive: optionalNotNull(z.boolean()),
 });
-export type CreateExternalConnectionDto = z.infer<typeof CreateExternalConnectionSchema>;
+export type CreateExternalConnectionDto = z.infer<
+  typeof CreateExternalConnectionSchema
+>;
 
 export const UpdateExternalConnectionSchema = z.strictObject({
   name: z.string().nullish(),
   credentials: optionalNotNull(jsonObject()),
   isActive: optionalNotNull(z.boolean()),
 });
-export type UpdateExternalConnectionDto = z.infer<typeof UpdateExternalConnectionSchema>;
+export type UpdateExternalConnectionDto = z.infer<
+  typeof UpdateExternalConnectionSchema
+>;
 
 // SyncResource
 const SyncResourceStateShape = {
@@ -273,7 +279,9 @@ export const ClearSyncRecordsByTypeSchema = z.strictObject({
   resourceType: z.enum(SYNCABLE_RESOURCE_TYPES),
   provider: ProviderSchema.nullish(),
 });
-export type ClearSyncRecordsByTypeDto = z.infer<typeof ClearSyncRecordsByTypeSchema>;
+export type ClearSyncRecordsByTypeDto = z.infer<
+  typeof ClearSyncRecordsByTypeSchema
+>;
 
 // SyncJob
 export const CreateSyncJobSchema = z.strictObject({
@@ -325,8 +333,12 @@ export const CreateFieldMappingSchema = z.strictObject({
 export type CreateFieldMappingDto = z.infer<typeof CreateFieldMappingSchema>;
 
 // POST /mapping-sets/:mappingSetId/field-mappings — mappingSetId comes from the path
-export const CreateFieldMappingInSetSchema = CreateFieldMappingSchema.omit({ mappingSetId: true });
-export type CreateFieldMappingInSetDto = z.infer<typeof CreateFieldMappingInSetSchema>;
+export const CreateFieldMappingInSetSchema = CreateFieldMappingSchema.omit({
+  mappingSetId: true,
+});
+export type CreateFieldMappingInSetDto = z.infer<
+  typeof CreateFieldMappingInSetSchema
+>;
 
 export const UpdateFieldMappingSchema = z.strictObject({
   internalField: optionalNotNull(z.string()),
@@ -339,7 +351,9 @@ export type UpdateFieldMappingDto = z.infer<typeof UpdateFieldMappingSchema>;
 export const ReorderFieldMappingsSchema = z.strictObject({
   fieldMappingIds: z.array(z.guid()),
 });
-export type ReorderFieldMappingsDto = z.infer<typeof ReorderFieldMappingsSchema>;
+export type ReorderFieldMappingsDto = z.infer<
+  typeof ReorderFieldMappingsSchema
+>;
 
 // IntegrationLog
 export const CreateIntegrationLogSchema = z.strictObject({
@@ -350,7 +364,9 @@ export const CreateIntegrationLogSchema = z.strictObject({
   message: z.string().min(1),
   payload: jsonObject().nullish(),
 });
-export type CreateIntegrationLogDto = z.infer<typeof CreateIntegrationLogSchema>;
+export type CreateIntegrationLogDto = z.infer<
+  typeof CreateIntegrationLogSchema
+>;
 
 // ── Collection rules and sync target configs (previously unvalidated) ──
 
@@ -382,14 +398,18 @@ export const CreateCollectionRuleSetTemplateSchema = z.strictObject({
   rules: z.array(CollectionRuleTemplateRuleSchema).max(100),
   isActive: optionalNotNull(z.boolean()),
 });
-export type CreateCollectionRuleSetTemplateBody = z.infer<typeof CreateCollectionRuleSetTemplateSchema>;
+export type CreateCollectionRuleSetTemplateBody = z.infer<
+  typeof CreateCollectionRuleSetTemplateSchema
+>;
 
 export const UpdateCollectionRuleSetTemplateSchema = z.strictObject({
   matchPolicy: optionalNotNull(MatchPolicySchema),
   rules: optionalNotNull(z.array(CollectionRuleTemplateRuleSchema).max(100)),
   isActive: optionalNotNull(z.boolean()),
 });
-export type UpdateCollectionRuleSetTemplateBody = z.infer<typeof UpdateCollectionRuleSetTemplateSchema>;
+export type UpdateCollectionRuleSetTemplateBody = z.infer<
+  typeof UpdateCollectionRuleSetTemplateSchema
+>;
 
 export const CreateCollectionRuleOverrideSchema = z.strictObject({
   provider: ProviderSchema,
@@ -398,14 +418,18 @@ export const CreateCollectionRuleOverrideSchema = z.strictObject({
   rules: z.array(CollectionRuleOverrideRuleSchema).max(100),
   isActive: optionalNotNull(z.boolean()),
 });
-export type CreateCollectionRuleOverrideBody = z.infer<typeof CreateCollectionRuleOverrideSchema>;
+export type CreateCollectionRuleOverrideBody = z.infer<
+  typeof CreateCollectionRuleOverrideSchema
+>;
 
 export const UpdateCollectionRuleOverrideSchema = z.strictObject({
   matchPolicy: MatchPolicySchema.nullish(),
   rules: optionalNotNull(z.array(CollectionRuleOverrideRuleSchema).max(100)),
   isActive: optionalNotNull(z.boolean()),
 });
-export type UpdateCollectionRuleOverrideBody = z.infer<typeof UpdateCollectionRuleOverrideSchema>;
+export type UpdateCollectionRuleOverrideBody = z.infer<
+  typeof UpdateCollectionRuleOverrideSchema
+>;
 
 export const CreateSyncTargetConfigSchema = z.strictObject({
   provider: ProviderSchema,
@@ -414,10 +438,14 @@ export const CreateSyncTargetConfigSchema = z.strictObject({
   targetType: KeySchema,
   templateSuffix: z.string().max(100).nullish(),
 });
-export type CreateSyncTargetConfigBody = z.infer<typeof CreateSyncTargetConfigSchema>;
+export type CreateSyncTargetConfigBody = z.infer<
+  typeof CreateSyncTargetConfigSchema
+>;
 
 export const UpdateSyncTargetConfigSchema = z.strictObject({
   targetType: optionalNotNull(KeySchema),
   templateSuffix: z.string().max(100).nullish(),
 });
-export type UpdateSyncTargetConfigBody = z.infer<typeof UpdateSyncTargetConfigSchema>;
+export type UpdateSyncTargetConfigBody = z.infer<
+  typeof UpdateSyncTargetConfigSchema
+>;

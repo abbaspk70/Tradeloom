@@ -35,7 +35,10 @@ export class SyncResourceController {
   ) {}
 
   @Post()
-  create(@TenantId() tenantId: string, @ZodBody(CreateSyncResourceSchema) dto: CreateSyncResourceDto) {
+  create(
+    @TenantId() tenantId: string,
+    @ZodBody(CreateSyncResourceSchema) dto: CreateSyncResourceDto,
+  ) {
     return firstValueFrom(
       this.integrationClient.send(MESSAGE_PATTERNS.SYNC_RESOURCE_CREATE, {
         tenantId,

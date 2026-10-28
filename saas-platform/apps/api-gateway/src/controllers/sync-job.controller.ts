@@ -37,7 +37,10 @@ export class SyncJobController {
   ) {}
 
   @Post()
-  create(@TenantId() tenantId: string, @ZodBody(CreateSyncJobSchema) dto: CreateSyncJobDto) {
+  create(
+    @TenantId() tenantId: string,
+    @ZodBody(CreateSyncJobSchema) dto: CreateSyncJobDto,
+  ) {
     return firstValueFrom(
       this.integrationClient.send(MESSAGE_PATTERNS.SYNC_JOB_CREATE, {
         tenantId,

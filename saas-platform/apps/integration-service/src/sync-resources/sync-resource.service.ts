@@ -1,18 +1,16 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import {
-  PrismaService,
-} from '@app/shared';
-import type {
-  CreateSyncResourceDto,
-  UpdateSyncResourceDto,
-} from '@app/shared';
+import { PrismaService } from '@app/shared';
+import type { CreateSyncResourceDto, UpdateSyncResourceDto } from '@app/shared';
 import { SyncResource } from '@prisma/client';
 
 @Injectable()
 export class SyncResourceService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async create(tenantId: string, dto: CreateSyncResourceDto): Promise<SyncResource> {
+  async create(
+    tenantId: string,
+    dto: CreateSyncResourceDto,
+  ): Promise<SyncResource> {
     return this.prisma.syncResource.create({
       data: {
         tenantId,
@@ -29,7 +27,11 @@ export class SyncResourceService {
     });
   }
 
-  async findAll(tenantId: string, provider?: string, syncStatus?: string): Promise<SyncResource[]> {
+  async findAll(
+    tenantId: string,
+    provider?: string,
+    syncStatus?: string,
+  ): Promise<SyncResource[]> {
     return this.prisma.syncResource.findMany({
       where: {
         tenantId,
@@ -72,7 +74,11 @@ export class SyncResourceService {
     });
   }
 
-  async update(tenantId: string, id: string, dto: UpdateSyncResourceDto): Promise<SyncResource> {
+  async update(
+    tenantId: string,
+    id: string,
+    dto: UpdateSyncResourceDto,
+  ): Promise<SyncResource> {
     await this.findOne(tenantId, id);
 
     return this.prisma.syncResource.update({
@@ -147,7 +153,10 @@ export class SyncResourceService {
    * Create or update a sync resource atomically
    * Uses Prisma upsert to prevent race conditions with unique constraint
    */
-  async upsert(tenantId: string, dto: CreateSyncResourceDto): Promise<SyncResource> {
+  async upsert(
+    tenantId: string,
+    dto: CreateSyncResourceDto,
+  ): Promise<SyncResource> {
     return this.prisma.syncResource.upsert({
       where: {
         tenantId_provider_resourceType_resourceId_targetType: {
@@ -182,4 +191,3 @@ export class SyncResourceService {
     });
   }
 }
-

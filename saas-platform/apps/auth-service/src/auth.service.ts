@@ -4,10 +4,7 @@ import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import * as bcrypt from 'bcryptjs';
 import { v4 as uuidv4 } from 'uuid';
-import {
-  PrismaService,
-  UserRole as SharedUserRole,
-} from '@app/shared';
+import { PrismaService, UserRole as SharedUserRole } from '@app/shared';
 import type {
   ChangePasswordDto,
   ForgotPasswordDto,
@@ -105,7 +102,10 @@ export class AuthService {
       return throwUnauthorized('Invalid credentials');
     }
 
-    const isPasswordValid = await bcrypt.compare(loginDto.password, user.password);
+    const isPasswordValid = await bcrypt.compare(
+      loginDto.password,
+      user.password,
+    );
     if (!isPasswordValid) {
       return throwUnauthorized('Invalid credentials');
     }
@@ -152,7 +152,10 @@ export class AuthService {
     return this.generateTokens(refreshToken.user);
   }
 
-  async getUser(userId: string, tenantId: string): Promise<Omit<User, 'password'>> {
+  async getUser(
+    userId: string,
+    tenantId: string,
+  ): Promise<Omit<User, 'password'>> {
     const user = await this.prisma.user.findFirst({
       where: { id: userId, tenantId },
     });
@@ -166,14 +169,19 @@ export class AuthService {
   }
 
   // Password Reset: Generate reset token
-  async forgotPassword(dto: ForgotPasswordDto): Promise<{ message: string; resetToken?: string }> {
+  async forgotPassword(
+    dto: ForgotPasswordDto,
+  ): Promise<{ message: string; resetToken?: string }> {
     const user = await this.prisma.user.findUnique({
       where: { email: dto.email },
     });
 
     // Always return success message to prevent email enumeration
     if (!user) {
-      return { message: 'If an account exists with this email, a reset link will be sent' };
+      return {
+        message:
+          'If an account exists with this email, a reset link will be sent',
+      };
     }
 
     // Invalidate any existing reset tokens
@@ -195,7 +203,8 @@ export class AuthService {
     // In production, send email here. For now, return token for testing.
     // TODO: Integrate email service (e.g., SendGrid, Mailgun)
     return {
-      message: 'If an account exists with this email, a reset link will be sent',
+      message:
+        'If an account exists with this email, a reset link will be sent',
       resetToken, // Remove this in production - only for testing
     };
   }
@@ -241,7 +250,10 @@ export class AuthService {
   }
 
   // Profile Update
-  async updateProfile(userId: string, dto: UpdateProfileDto): Promise<Omit<User, 'password'>> {
+  async updateProfile(
+    userId: string,
+    dto: UpdateProfileDto,
+  ): Promise<Omit<User, 'password'>> {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
     });
@@ -275,7 +287,10 @@ export class AuthService {
   }
 
   // Change Password (requires current password)
-  async changePassword(userId: string, dto: ChangePasswordDto): Promise<{ message: string }> {
+  async changePassword(
+    userId: string,
+    dto: ChangePasswordDto,
+  ): Promise<{ message: string }> {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
     });
@@ -284,7 +299,10 @@ export class AuthService {
       return throwNotFound('User not found');
     }
 
-    const isCurrentPasswordValid = await bcrypt.compare(dto.currentPassword, user.password);
+    const isCurrentPasswordValid = await bcrypt.compare(
+      dto.currentPassword,
+      user.password,
+    );
     if (!isCurrentPasswordValid) {
       throwUnauthorized('Current password is incorrect');
     }
@@ -332,4 +350,3 @@ export class AuthService {
     };
   }
 }
-

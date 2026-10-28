@@ -1,7 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import {
-  PrismaService,
-} from '@app/shared';
+import { PrismaService } from '@app/shared';
 import type {
   CreateNodeGroupDto,
   ReorderNodeGroupsDto,
@@ -24,7 +22,7 @@ export class NodeGroupService {
   }
 
   async create(tenantId: string, dto: CreateNodeGroupDto): Promise<NodeGroup> {
-    const position = dto.position ?? await this.getNextPosition(tenantId);
+    const position = dto.position ?? (await this.getNextPosition(tenantId));
 
     return this.prisma.nodeGroup.create({
       data: {
@@ -55,7 +53,11 @@ export class NodeGroupService {
     return group;
   }
 
-  async update(tenantId: string, id: string, dto: UpdateNodeGroupDto): Promise<NodeGroup> {
+  async update(
+    tenantId: string,
+    id: string,
+    dto: UpdateNodeGroupDto,
+  ): Promise<NodeGroup> {
     await this.findOne(tenantId, id);
 
     return this.prisma.nodeGroup.update({
@@ -68,7 +70,10 @@ export class NodeGroupService {
     });
   }
 
-  async reorder(tenantId: string, dto: ReorderNodeGroupsDto): Promise<NodeGroup[]> {
+  async reorder(
+    tenantId: string,
+    dto: ReorderNodeGroupsDto,
+  ): Promise<NodeGroup[]> {
     const updates = dto.nodeGroupIds.map((groupId, index) =>
       this.prisma.nodeGroup.updateMany({
         where: { id: groupId, tenantId },
@@ -91,4 +96,3 @@ export class NodeGroupService {
     return { success: true };
   }
 }
-

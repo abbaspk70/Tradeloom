@@ -1,13 +1,8 @@
 import { Controller } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
 import { SyncResourceService } from './sync-resource.service';
-import {
-  MESSAGE_PATTERNS,
-} from '@app/shared';
-import type {
-  CreateSyncResourceDto,
-  UpdateSyncResourceDto,
-} from '@app/shared';
+import { MESSAGE_PATTERNS } from '@app/shared';
+import type { CreateSyncResourceDto, UpdateSyncResourceDto } from '@app/shared';
 
 @Controller()
 export class SyncResourceController {
@@ -19,8 +14,19 @@ export class SyncResourceController {
   }
 
   @MessagePattern(MESSAGE_PATTERNS.SYNC_RESOURCE_FIND_ALL)
-  findAll(@Payload() data: { tenantId: string; provider?: string; syncStatus?: string }) {
-    return this.syncResourceService.findAll(data.tenantId, data.provider, data.syncStatus);
+  findAll(
+    @Payload()
+    data: {
+      tenantId: string;
+      provider?: string;
+      syncStatus?: string;
+    },
+  ) {
+    return this.syncResourceService.findAll(
+      data.tenantId,
+      data.provider,
+      data.syncStatus,
+    );
   }
 
   @MessagePattern(MESSAGE_PATTERNS.SYNC_RESOURCE_FIND_ONE)
@@ -29,13 +35,16 @@ export class SyncResourceController {
   }
 
   @MessagePattern(MESSAGE_PATTERNS.SYNC_RESOURCE_FIND_BY_RESOURCE)
-  findByResource(@Payload() data: {
-    tenantId: string;
-    provider: string;
-    resourceType: string;
-    resourceId: string;
-    targetType: string;
-  }) {
+  findByResource(
+    @Payload()
+    data: {
+      tenantId: string;
+      provider: string;
+      resourceType: string;
+      resourceId: string;
+      targetType: string;
+    },
+  ) {
     return this.syncResourceService.findByResource(
       data.tenantId,
       data.provider,
@@ -46,7 +55,14 @@ export class SyncResourceController {
   }
 
   @MessagePattern(MESSAGE_PATTERNS.SYNC_RESOURCE_UPDATE)
-  update(@Payload() data: { tenantId: string; id: string; dto: UpdateSyncResourceDto }) {
+  update(
+    @Payload()
+    data: {
+      tenantId: string;
+      id: string;
+      dto: UpdateSyncResourceDto;
+    },
+  ) {
     return this.syncResourceService.update(data.tenantId, data.id, data.dto);
   }
 
@@ -55,4 +71,3 @@ export class SyncResourceController {
     return this.syncResourceService.remove(data.tenantId, data.id);
   }
 }
-

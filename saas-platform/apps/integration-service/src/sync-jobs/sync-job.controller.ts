@@ -1,13 +1,8 @@
 import { Controller } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
 import { SyncJobService } from './sync-job.service';
-import {
-  MESSAGE_PATTERNS,
-} from '@app/shared';
-import type {
-  CreateSyncJobDto,
-  UpdateSyncJobDto,
-} from '@app/shared';
+import { MESSAGE_PATTERNS } from '@app/shared';
+import type { CreateSyncJobDto, UpdateSyncJobDto } from '@app/shared';
 
 @Controller()
 export class SyncJobController {
@@ -19,8 +14,14 @@ export class SyncJobController {
   }
 
   @MessagePattern(MESSAGE_PATTERNS.SYNC_JOB_FIND_ALL)
-  findAll(@Payload() data: { tenantId: string; provider?: string; status?: string }) {
-    return this.syncJobService.findAll(data.tenantId, data.provider, data.status);
+  findAll(
+    @Payload() data: { tenantId: string; provider?: string; status?: string },
+  ) {
+    return this.syncJobService.findAll(
+      data.tenantId,
+      data.provider,
+      data.status,
+    );
   }
 
   @MessagePattern(MESSAGE_PATTERNS.SYNC_JOB_FIND_ONE)
@@ -34,7 +35,9 @@ export class SyncJobController {
   }
 
   @MessagePattern(MESSAGE_PATTERNS.SYNC_JOB_UPDATE)
-  update(@Payload() data: { tenantId: string; id: string; dto: UpdateSyncJobDto }) {
+  update(
+    @Payload() data: { tenantId: string; id: string; dto: UpdateSyncJobDto },
+  ) {
     return this.syncJobService.update(data.tenantId, data.id, data.dto);
   }
 
@@ -43,4 +46,3 @@ export class SyncJobController {
     return this.syncJobService.remove(data.tenantId, data.id);
   }
 }
-

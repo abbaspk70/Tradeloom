@@ -26,8 +26,6 @@ import type {
 } from '@app/shared';
 import { ZodBody, ZodQuery } from '../decorators/zod.decorator';
 
-
-
 @Controller('integrations/sync-target-configs')
 @UseGuards(JwtAuthGuard, TenantGuard)
 export class SyncTargetConfigController {
@@ -37,7 +35,10 @@ export class SyncTargetConfigController {
   ) {}
 
   @Post()
-  create(@TenantId() tenantId: string, @ZodBody(CreateSyncTargetConfigSchema) dto: CreateSyncTargetConfigBody) {
+  create(
+    @TenantId() tenantId: string,
+    @ZodBody(CreateSyncTargetConfigSchema) dto: CreateSyncTargetConfigBody,
+  ) {
     return firstValueFrom(
       this.integrationClient.send(MESSAGE_PATTERNS.SYNC_TARGET_CONFIG.CREATE, {
         tenantId,
@@ -121,7 +122,10 @@ export class SyncTargetConfigController {
   }
 
   @Post('upsert')
-  upsert(@TenantId() tenantId: string, @ZodBody(CreateSyncTargetConfigSchema) dto: CreateSyncTargetConfigBody) {
+  upsert(
+    @TenantId() tenantId: string,
+    @ZodBody(CreateSyncTargetConfigSchema) dto: CreateSyncTargetConfigBody,
+  ) {
     return firstValueFrom(
       this.integrationClient.send(MESSAGE_PATTERNS.SYNC_TARGET_CONFIG.UPSERT, {
         tenantId,

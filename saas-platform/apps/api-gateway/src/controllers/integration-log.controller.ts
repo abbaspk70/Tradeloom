@@ -36,7 +36,10 @@ export class IntegrationLogController {
   ) {}
 
   @Post()
-  create(@TenantId() tenantId: string, @ZodBody(CreateIntegrationLogSchema) dto: CreateIntegrationLogDto) {
+  create(
+    @TenantId() tenantId: string,
+    @ZodBody(CreateIntegrationLogSchema) dto: CreateIntegrationLogDto,
+  ) {
     return firstValueFrom(
       this.integrationClient.send(MESSAGE_PATTERNS.INTEGRATION_LOG_CREATE, {
         tenantId,

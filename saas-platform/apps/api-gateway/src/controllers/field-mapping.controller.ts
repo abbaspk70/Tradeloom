@@ -31,7 +31,8 @@ import { ZodBody } from '../decorators/zod.decorator';
 @UseGuards(JwtAuthGuard, TenantGuard)
 export class FieldMappingController {
   constructor(
-    @Inject(SERVICES.INTEGRATION) private readonly integrationClient: ClientProxy,
+    @Inject(SERVICES.INTEGRATION)
+    private readonly integrationClient: ClientProxy,
   ) {}
 
   @Post()
@@ -64,7 +65,10 @@ export class FieldMappingController {
   @Get(':id')
   findOne(@TenantId() tenantId: string, @Param('id') id: string) {
     return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.FIELD_MAPPING_FIND_ONE, { tenantId, id }),
+      this.integrationClient.send(MESSAGE_PATTERNS.FIELD_MAPPING_FIND_ONE, {
+        tenantId,
+        id,
+      }),
     );
   }
 
@@ -90,15 +94,21 @@ export class FieldMappingController {
     @ZodBody(UpdateFieldMappingSchema) data: UpdateFieldMappingDto,
   ) {
     return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.FIELD_MAPPING_UPDATE, { tenantId, id, data }),
+      this.integrationClient.send(MESSAGE_PATTERNS.FIELD_MAPPING_UPDATE, {
+        tenantId,
+        id,
+        data,
+      }),
     );
   }
 
   @Delete(':id')
   delete(@TenantId() tenantId: string, @Param('id') id: string) {
     return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.FIELD_MAPPING_DELETE, { tenantId, id }),
+      this.integrationClient.send(MESSAGE_PATTERNS.FIELD_MAPPING_DELETE, {
+        tenantId,
+        id,
+      }),
     );
   }
 }
-

@@ -1,9 +1,7 @@
 import { Controller } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
 import { AuthService } from './auth.service';
-import {
-  MESSAGE_PATTERNS,
-} from '@app/shared';
+import { MESSAGE_PATTERNS } from '@app/shared';
 import type {
   ChangePasswordDto,
   ForgotPasswordDto,
@@ -64,4 +62,3 @@ export class AuthController {
     return this.authService.changePassword(data.userId, data.dto);
   }
 }
-

@@ -1,9 +1,7 @@
 import { Controller } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
 import { ServiceService } from './service.service';
-import {
-  MESSAGE_PATTERNS,
-} from '@app/shared';
+import { MESSAGE_PATTERNS } from '@app/shared';
 import type {
   BulkImportServicesDto,
   CreateServiceDto,
@@ -41,13 +39,24 @@ export class ServiceController {
   }
 
   @MessagePattern(MESSAGE_PATTERNS.SERVICE_FIND_BY_TEMPLATE)
-  findByTemplate(@Payload() payload: { tenantId: string; serviceTemplateId: string }) {
-    return this.serviceService.findByTemplate(payload.tenantId, payload.serviceTemplateId);
+  findByTemplate(
+    @Payload() payload: { tenantId: string; serviceTemplateId: string },
+  ) {
+    return this.serviceService.findByTemplate(
+      payload.tenantId,
+      payload.serviceTemplateId,
+    );
   }
 
   @MessagePattern(MESSAGE_PATTERNS.SERVICE_UPDATE)
-  update(@Payload() payload: { tenantId: string; id: string; dto: UpdateServiceDto }) {
-    return this.serviceService.update(payload.tenantId, payload.id, payload.dto);
+  update(
+    @Payload() payload: { tenantId: string; id: string; dto: UpdateServiceDto },
+  ) {
+    return this.serviceService.update(
+      payload.tenantId,
+      payload.id,
+      payload.dto,
+    );
   }
 
   @MessagePattern(MESSAGE_PATTERNS.SERVICE_DELETE)
@@ -56,13 +65,16 @@ export class ServiceController {
   }
 
   @MessagePattern(MESSAGE_PATTERNS.SERVICE_BULK_IMPORT)
-  bulkImport(@Payload() payload: { tenantId: string; dto: BulkImportServicesDto }) {
+  bulkImport(
+    @Payload() payload: { tenantId: string; dto: BulkImportServicesDto },
+  ) {
     return this.serviceService.bulkImport(payload.tenantId, payload.dto);
   }
 
   @MessagePattern(MESSAGE_PATTERNS.SERVICE_GENERATE)
-  generate(@Payload() payload: { tenantId: string; dto: GenerateServiceRequestDto }) {
+  generate(
+    @Payload() payload: { tenantId: string; dto: GenerateServiceRequestDto },
+  ) {
     return this.serviceService.generate(payload.tenantId, payload.dto);
   }
 }
-

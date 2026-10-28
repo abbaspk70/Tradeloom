@@ -1,7 +1,9 @@
-import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
 import {
-  PrismaService,
-} from '@app/shared';
+  Injectable,
+  NotFoundException,
+  ConflictException,
+} from '@nestjs/common';
+import { PrismaService } from '@app/shared';
 import type {
   CreateExternalConnectionDto,
   UpdateExternalConnectionDto,
@@ -12,7 +14,10 @@ import { ExternalConnection, Prisma } from '@prisma/client';
 export class ExternalConnectionService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async create(tenantId: string, dto: CreateExternalConnectionDto): Promise<ExternalConnection> {
+  async create(
+    tenantId: string,
+    dto: CreateExternalConnectionDto,
+  ): Promise<ExternalConnection> {
     // Check if connection for this provider already exists
     const existing = await this.prisma.externalConnection.findUnique({
       where: {
@@ -24,7 +29,9 @@ export class ExternalConnectionService {
     });
 
     if (existing) {
-      throw new ConflictException(`External connection for provider '${dto.provider}' already exists`);
+      throw new ConflictException(
+        `External connection for provider '${dto.provider}' already exists`,
+      );
     }
 
     return this.prisma.externalConnection.create({
@@ -51,13 +58,18 @@ export class ExternalConnectionService {
     });
 
     if (!connection) {
-      throw new NotFoundException(`External connection with ID '${id}' not found`);
+      throw new NotFoundException(
+        `External connection with ID '${id}' not found`,
+      );
     }
 
     return connection;
   }
 
-  async findByProvider(tenantId: string, provider: string): Promise<ExternalConnection | null> {
+  async findByProvider(
+    tenantId: string,
+    provider: string,
+  ): Promise<ExternalConnection | null> {
     return this.prisma.externalConnection.findUnique({
       where: {
         tenantId_provider: {
@@ -68,7 +80,11 @@ export class ExternalConnectionService {
     });
   }
 
-  async update(tenantId: string, id: string, dto: UpdateExternalConnectionDto): Promise<ExternalConnection> {
+  async update(
+    tenantId: string,
+    id: string,
+    dto: UpdateExternalConnectionDto,
+  ): Promise<ExternalConnection> {
     await this.findOne(tenantId, id);
 
     const { credentials, ...rest } = dto;
@@ -77,7 +93,9 @@ export class ExternalConnectionService {
       where: { id },
       data: {
         ...rest,
-        ...(credentials !== undefined && { credentials: credentials as Prisma.InputJsonValue }),
+        ...(credentials !== undefined && {
+          credentials: credentials as Prisma.InputJsonValue,
+        }),
       },
     });
   }
@@ -92,4 +110,3 @@ export class ExternalConnectionService {
     return { deleted: true };
   }
 }
-

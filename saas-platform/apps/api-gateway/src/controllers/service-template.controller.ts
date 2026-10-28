@@ -128,7 +128,8 @@ export class ServiceTemplateController {
   @Post('bulk-import')
   async bulkImport(
     @CurrentUser() user: AuthenticatedUser,
-    @ZodBody(BulkImportServiceTemplatesSchema) dto: BulkImportServiceTemplatesDto,
+    @ZodBody(BulkImportServiceTemplatesSchema)
+    dto: BulkImportServiceTemplatesDto,
   ) {
     return firstValueFrom(
       this.serviceClient.send(MESSAGE_PATTERNS.SERVICE_TEMPLATE_BULK_IMPORT, {
@@ -138,4 +139,3 @@ export class ServiceTemplateController {
     );
   }
 }
-

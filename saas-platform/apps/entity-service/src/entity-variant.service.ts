@@ -1,4 +1,8 @@
-import { Injectable, ConflictException, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '@app/shared/prisma/prisma.service';
 import { EntityVariant, Entity, EntityEntityVariant } from '@prisma/client';
 import type {
@@ -24,7 +28,10 @@ export class EntityVariantService {
     return (maxPosition._max.position ?? -1) + 1;
   }
 
-  async create(tenantId: string, dto: CreateEntityVariantDto): Promise<EntityVariant> {
+  async create(
+    tenantId: string,
+    dto: CreateEntityVariantDto,
+  ): Promise<EntityVariant> {
     const slug = dto.slug || this.generateSlug(dto.name);
 
     const existing = await this.prisma.entityVariant.findUnique({
@@ -32,10 +39,12 @@ export class EntityVariantService {
     });
 
     if (existing) {
-      throw new ConflictException(`Entity variant with slug '${slug}' already exists`);
+      throw new ConflictException(
+        `Entity variant with slug '${slug}' already exists`,
+      );
     }
 
-    const position = dto.position ?? await this.getNextPosition(tenantId);
+    const position = dto.position ?? (await this.getNextPosition(tenantId));
 
     return this.prisma.entityVariant.create({
       data: {
@@ -66,7 +75,11 @@ export class EntityVariantService {
     return variant;
   }
 
-  async update(tenantId: string, id: string, dto: UpdateEntityVariantDto): Promise<EntityVariant> {
+  async update(
+    tenantId: string,
+    id: string,
+    dto: UpdateEntityVariantDto,
+  ): Promise<EntityVariant> {
     const variant = await this.findOne(tenantId, id);
 
     if (dto.slug && dto.slug !== variant.slug) {
@@ -74,7 +87,9 @@ export class EntityVariantService {
         where: { tenantId_slug: { tenantId, slug: dto.slug } },
       });
       if (existing) {
-        throw new ConflictException(`Entity variant with slug '${dto.slug}' already exists`);
+        throw new ConflictException(
+          `Entity variant with slug '${dto.slug}' already exists`,
+        );
       }
     }
 
@@ -88,7 +103,10 @@ export class EntityVariantService {
     });
   }
 
-  async reorder(tenantId: string, dto: ReorderEntityVariantsDto): Promise<EntityVariant[]> {
+  async reorder(
+    tenantId: string,
+    dto: ReorderEntityVariantsDto,
+  ): Promise<EntityVariant[]> {
     const totalItems = dto.variantIds.length;
     const updates = dto.variantIds.map((variantId, index) =>
       this.prisma.entityVariant.updateMany({
@@ -108,7 +126,11 @@ export class EntityVariantService {
     return { success: true };
   }
 
-  async linkEntity(tenantId: string, entityId: string, entityVariantId: string): Promise<EntityEntityVariant> {
+  async linkEntity(
+    tenantId: string,
+    entityId: string,
+    entityVariantId: string,
+  ): Promise<EntityEntityVariant> {
     // Verify entity exists
     const entity = await this.prisma.entity.findFirst({
       where: { id: entityId, tenantId },
@@ -138,7 +160,11 @@ export class EntityVariantService {
     });
   }
 
-  async unlinkEntity(tenantId: string, entityId: string, entityVariantId: string): Promise<{ success: boolean }> {
+  async unlinkEntity(
+    tenantId: string,
+    entityId: string,
+    entityVariantId: string,
+  ): Promise<{ success: boolean }> {
     const link = await this.prisma.entityEntityVariant.findFirst({
       where: { entityId, entityVariantId, tenantId },
     });
@@ -150,7 +176,10 @@ export class EntityVariantService {
     return { success: true };
   }
 
-  async getEntitiesForVariant(tenantId: string, entityVariantId: string): Promise<Entity[]> {
+  async getEntitiesForVariant(
+    tenantId: string,
+    entityVariantId: string,
+  ): Promise<Entity[]> {
     await this.findOne(tenantId, entityVariantId);
 
     const links = await this.prisma.entityEntityVariant.findMany({
@@ -158,10 +187,13 @@ export class EntityVariantService {
       include: { entity: true },
     });
 
-    return links.map(link => link.entity);
+    return links.map((link) => link.entity);
   }
 
-  async getVariantsForEntity(tenantId: string, entityId: string): Promise<EntityVariant[]> {
+  async getVariantsForEntity(
+    tenantId: string,
+    entityId: string,
+  ): Promise<EntityVariant[]> {
     const entity = await this.prisma.entity.findFirst({
       where: { id: entityId, tenantId },
     });
@@ -174,7 +206,6 @@ export class EntityVariantService {
       include: { entityVariant: true },
     });
 
-    return links.map(link => link.entityVariant);
+    return links.map((link) => link.entityVariant);
   }
 }
-

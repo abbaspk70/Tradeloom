@@ -1,4 +1,17 @@
-import { Controller, Post, Inject, HttpCode, HttpStatus, Get, Put, HttpException, UnauthorizedException, BadRequestException, NotFoundException, InternalServerErrorException } from '@nestjs/common';
+import {
+  Controller,
+  Post,
+  Inject,
+  HttpCode,
+  HttpStatus,
+  Get,
+  Put,
+  HttpException,
+  UnauthorizedException,
+  BadRequestException,
+  NotFoundException,
+  InternalServerErrorException,
+} from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom, catchError, throwError } from 'rxjs';
 import {
@@ -29,7 +42,9 @@ import { ZodBody } from '../decorators/zod.decorator';
 // Helper to convert microservice errors to HTTP exceptions
 function handleMicroserviceError(error: unknown): never {
   // Handle RpcException format { status: number, message: string }
-  const rpcError = (typeof error === 'object' && error !== null ? error : {}) as {
+  const rpcError = (
+    typeof error === 'object' && error !== null ? error : {}
+  ) as {
     status?: number;
     statusCode?: number;
     message?: string;
@@ -66,9 +81,9 @@ export class AuthController {
 
   private sendToAuth<T>(pattern: string, data: unknown): Promise<T> {
     return firstValueFrom(
-      this.authClient.send<T>(pattern, data).pipe(
-        catchError((error) => throwError(() => error)),
-      ),
+      this.authClient
+        .send<T>(pattern, data)
+        .pipe(catchError((error) => throwError(() => error))),
     ).catch(handleMicroserviceError);
   }
 
@@ -90,8 +105,13 @@ export class AuthController {
   @Public()
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
-  async refreshToken(@ZodBody(RefreshTokenSchema) refreshTokenDto: RefreshTokenDto) {
-    return this.sendToAuth(MESSAGE_PATTERNS.AUTH_REFRESH_TOKEN, refreshTokenDto);
+  async refreshToken(
+    @ZodBody(RefreshTokenSchema) refreshTokenDto: RefreshTokenDto,
+  ) {
+    return this.sendToAuth(
+      MESSAGE_PATTERNS.AUTH_REFRESH_TOKEN,
+      refreshTokenDto,
+    );
   }
 
   @Get('me')
@@ -119,7 +139,10 @@ export class AuthController {
 
   // Profile Management Endpoints
   @Put('profile')
-  async updateProfile(@CurrentUser() user: AuthenticatedUser, @ZodBody(UpdateProfileSchema) dto: UpdateProfileDto) {
+  async updateProfile(
+    @CurrentUser() user: AuthenticatedUser,
+    @ZodBody(UpdateProfileSchema) dto: UpdateProfileDto,
+  ) {
     return this.sendToAuth(MESSAGE_PATTERNS.AUTH_UPDATE_PROFILE, {
       userId: user.userId,
       dto,
@@ -128,11 +151,13 @@ export class AuthController {
 
   @Put('password')
   @HttpCode(HttpStatus.OK)
-  async changePassword(@CurrentUser() user: AuthenticatedUser, @ZodBody(ChangePasswordSchema) dto: ChangePasswordDto) {
+  async changePassword(
+    @CurrentUser() user: AuthenticatedUser,
+    @ZodBody(ChangePasswordSchema) dto: ChangePasswordDto,
+  ) {
     return this.sendToAuth(MESSAGE_PATTERNS.AUTH_CHANGE_PASSWORD, {
       userId: user.userId,
       dto,
     });
   }
 }
-

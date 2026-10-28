@@ -1,14 +1,22 @@
-import { Injectable, NotFoundException, ConflictException, Logger } from '@nestjs/common';
 import {
-  PrismaService,
-} from '@app/shared';
+  Injectable,
+  NotFoundException,
+  ConflictException,
+  Logger,
+} from '@nestjs/common';
+import { PrismaService } from '@app/shared';
 import type {
   CreateAttributeValueDto,
   CreateEntityAttributeDto,
   UpdateAttributeValueDto,
   UpdateEntityAttributeDto,
 } from '@app/shared';
-import { EntityAttribute, AttributeValue, AttributeDataType as PrismaAttributeDataType, Prisma } from '@prisma/client';
+import {
+  EntityAttribute,
+  AttributeValue,
+  AttributeDataType as PrismaAttributeDataType,
+  Prisma,
+} from '@prisma/client';
 
 @Injectable()
 export class EntityAttributeService {
@@ -27,23 +35,31 @@ export class EntityAttributeService {
     return (maxAttr?.position ?? -1) + 1;
   }
 
-  async createAttribute(tenantId: string, dto: CreateEntityAttributeDto): Promise<EntityAttribute> {
+  async createAttribute(
+    tenantId: string,
+    dto: CreateEntityAttributeDto,
+  ): Promise<EntityAttribute> {
     // Check if key already exists for this tenant
     const existing = await this.prisma.entityAttribute.findUnique({
       where: { tenantId_key: { tenantId, key: dto.key } },
     });
 
     if (existing) {
-      throw new ConflictException(`Attribute with key '${dto.key}' already exists`);
+      throw new ConflictException(
+        `Attribute with key '${dto.key}' already exists`,
+      );
     }
 
-    const position = dto.position ?? await this.getNextAttributePosition(tenantId);
+    const position =
+      dto.position ?? (await this.getNextAttributePosition(tenantId));
 
     return this.prisma.entityAttribute.create({
       data: {
         key: dto.key,
         name: dto.name,
-        dataType: (dto.dataType as PrismaAttributeDataType) ?? PrismaAttributeDataType.STRING,
+        dataType:
+          (dto.dataType as PrismaAttributeDataType) ??
+          PrismaAttributeDataType.STRING,
         unit: dto.unit,
         isFilterable: dto.isFilterable ?? true,
         isTradeinKey: dto.isTradeinKey ?? false,
@@ -62,7 +78,10 @@ export class EntityAttributeService {
     });
   }
 
-  async findOneAttribute(tenantId: string, id: string): Promise<EntityAttribute> {
+  async findOneAttribute(
+    tenantId: string,
+    id: string,
+  ): Promise<EntityAttribute> {
     const attribute = await this.prisma.entityAttribute.findFirst({
       where: { id, tenantId },
       include: { values: { orderBy: { position: 'desc' } } },
@@ -75,7 +94,11 @@ export class EntityAttributeService {
     return attribute;
   }
 
-  async updateAttribute(tenantId: string, id: string, dto: UpdateEntityAttributeDto): Promise<EntityAttribute> {
+  async updateAttribute(
+    tenantId: string,
+    id: string,
+    dto: UpdateEntityAttributeDto,
+  ): Promise<EntityAttribute> {
     await this.findOneAttribute(tenantId, id);
 
     // Check for key uniqueness if updating key
@@ -84,7 +107,9 @@ export class EntityAttributeService {
         where: { tenantId, key: dto.key, NOT: { id } },
       });
       if (existing) {
-        throw new ConflictException(`Attribute with key '${dto.key}' already exists`);
+        throw new ConflictException(
+          `Attribute with key '${dto.key}' already exists`,
+        );
       }
     }
 
@@ -103,7 +128,10 @@ export class EntityAttributeService {
     });
   }
 
-  async reorderAttributes(tenantId: string, attributeIds: string[]): Promise<EntityAttribute[]> {
+  async reorderAttributes(
+    tenantId: string,
+    attributeIds: string[],
+  ): Promise<EntityAttribute[]> {
     const totalItems = attributeIds.length;
     await Promise.all(
       attributeIds.map((id, index) =>
@@ -117,7 +145,10 @@ export class EntityAttributeService {
     return this.findAllAttributes(tenantId);
   }
 
-  async deleteAttribute(tenantId: string, id: string): Promise<{ success: boolean }> {
+  async deleteAttribute(
+    tenantId: string,
+    id: string,
+  ): Promise<{ success: boolean }> {
     await this.findOneAttribute(tenantId, id);
     await this.prisma.entityAttribute.delete({ where: { id } });
     return { success: true };
@@ -134,7 +165,11 @@ export class EntityAttributeService {
     return (maxValue?.position ?? -1) + 1;
   }
 
-  async createValue(tenantId: string, attributeId: string, dto: CreateAttributeValueDto): Promise<AttributeValue> {
+  async createValue(
+    tenantId: string,
+    attributeId: string,
+    dto: CreateAttributeValueDto,
+  ): Promise<AttributeValue> {
     // Verify attribute belongs to tenant
     await this.findOneAttribute(tenantId, attributeId);
 
@@ -144,10 +179,13 @@ export class EntityAttributeService {
     });
 
     if (existing) {
-      throw new ConflictException(`Value '${dto.value}' already exists for this attribute`);
+      throw new ConflictException(
+        `Value '${dto.value}' already exists for this attribute`,
+      );
     }
 
-    const position = dto.position ?? await this.getNextValuePosition(attributeId);
+    const position =
+      dto.position ?? (await this.getNextValuePosition(attributeId));
 
     return this.prisma.attributeValue.create({
       data: {
@@ -161,7 +199,10 @@ export class EntityAttributeService {
     });
   }
 
-  async findAllValues(tenantId: string, attributeId: string): Promise<AttributeValue[]> {
+  async findAllValues(
+    tenantId: string,
+    attributeId: string,
+  ): Promise<AttributeValue[]> {
     await this.findOneAttribute(tenantId, attributeId);
     return this.prisma.attributeValue.findMany({
       where: { attributeId },
@@ -169,7 +210,11 @@ export class EntityAttributeService {
     });
   }
 
-  async findOneValue(tenantId: string, attributeId: string, id: string): Promise<AttributeValue> {
+  async findOneValue(
+    tenantId: string,
+    attributeId: string,
+    id: string,
+  ): Promise<AttributeValue> {
     await this.findOneAttribute(tenantId, attributeId);
 
     const value = await this.prisma.attributeValue.findFirst({
@@ -183,7 +228,12 @@ export class EntityAttributeService {
     return value;
   }
 
-  async updateValue(tenantId: string, attributeId: string, id: string, dto: UpdateAttributeValueDto): Promise<AttributeValue> {
+  async updateValue(
+    tenantId: string,
+    attributeId: string,
+    id: string,
+    dto: UpdateAttributeValueDto,
+  ): Promise<AttributeValue> {
     await this.findOneValue(tenantId, attributeId, id);
 
     // Check for value uniqueness if updating value
@@ -192,7 +242,9 @@ export class EntityAttributeService {
         where: { attributeId, value: dto.value, NOT: { id } },
       });
       if (existing) {
-        throw new ConflictException(`Value '${dto.value}' already exists for this attribute`);
+        throw new ConflictException(
+          `Value '${dto.value}' already exists for this attribute`,
+        );
       }
     }
 
@@ -207,7 +259,11 @@ export class EntityAttributeService {
     });
   }
 
-  async reorderValues(tenantId: string, attributeId: string, valueIds: string[]): Promise<AttributeValue[]> {
+  async reorderValues(
+    tenantId: string,
+    attributeId: string,
+    valueIds: string[],
+  ): Promise<AttributeValue[]> {
     await this.findOneAttribute(tenantId, attributeId);
 
     const totalItems = valueIds.length;
@@ -223,10 +279,13 @@ export class EntityAttributeService {
     return this.findAllValues(tenantId, attributeId);
   }
 
-  async deleteValue(tenantId: string, attributeId: string, id: string): Promise<{ success: boolean }> {
+  async deleteValue(
+    tenantId: string,
+    attributeId: string,
+    id: string,
+  ): Promise<{ success: boolean }> {
     await this.findOneValue(tenantId, attributeId, id);
     await this.prisma.attributeValue.delete({ where: { id } });
     return { success: true };
   }
 }
-

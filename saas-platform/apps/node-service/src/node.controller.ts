@@ -1,9 +1,7 @@
 import { Controller } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
 import { NodeService } from './node.service';
-import {
-  MESSAGE_PATTERNS,
-} from '@app/shared';
+import { MESSAGE_PATTERNS } from '@app/shared';
 import type {
   BulkImportNodesDto,
   CreateNodeDto,
@@ -61,12 +59,21 @@ export class NodeController {
   }
 
   @MessagePattern(MESSAGE_PATTERNS.NODE_UPDATE)
-  update(@Payload() data: { tenantId: string; id: string; dto: UpdateNodeDto }) {
+  update(
+    @Payload() data: { tenantId: string; id: string; dto: UpdateNodeDto },
+  ) {
     return this.nodeService.update(data.tenantId, data.id, data.dto);
   }
 
   @MessagePattern(MESSAGE_PATTERNS.NODE_REORDER)
-  reorder(@Payload() data: { tenantId: string; parentId: string | null; dto: ReorderNodesDto }) {
+  reorder(
+    @Payload()
+    data: {
+      tenantId: string;
+      parentId: string | null;
+      dto: ReorderNodesDto;
+    },
+  ) {
     return this.nodeService.reorder(data.tenantId, data.parentId, data.dto);
   }
 
@@ -84,7 +91,9 @@ export class NodeController {
    * Update node image (used by async image upload queue)
    */
   @MessagePattern(MESSAGE_PATTERNS.NODE_UPDATE_IMAGE)
-  updateImage(@Payload() data: { tenantId: string; id: string; image: string }) {
+  updateImage(
+    @Payload() data: { tenantId: string; id: string; image: string },
+  ) {
     return this.nodeService.updateImage(data.tenantId, data.id, data.image);
   }
 }

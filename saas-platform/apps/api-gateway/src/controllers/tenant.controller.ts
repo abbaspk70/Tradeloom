@@ -1,4 +1,13 @@
-import { Controller, Get, Post, Put, Delete, Param, Inject, ForbiddenException } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Put,
+  Delete,
+  Param,
+  Inject,
+  ForbiddenException,
+} from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom } from 'rxjs';
 import {
@@ -19,7 +28,10 @@ import { CurrentUser } from '../decorators/current-user.decorator';
 import { ZodBody } from '../decorators/zod.decorator';
 
 // Tenant admins may only act on their own tenant; super admins on any
-function assertCanAccessTenant(user: AuthenticatedUser | undefined, tenantId: string): void {
+function assertCanAccessTenant(
+  user: AuthenticatedUser | undefined,
+  tenantId: string,
+): void {
   if (user?.role === UserRole.SUPER_ADMIN) return;
   if (!user || user.tenantId !== tenantId) {
     throw new ForbiddenException('Access to this tenant is not allowed');
@@ -50,7 +62,10 @@ export class TenantController {
 
   @Get(':id')
   @Roles(UserRole.SUPER_ADMIN, UserRole.TENANT_ADMIN)
-  async findOne(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser | undefined) {
+  async findOne(
+    @Param('id') id: string,
+    @CurrentUser() user: AuthenticatedUser | undefined,
+  ) {
     assertCanAccessTenant(user, id);
     return firstValueFrom(
       this.tenantClient.send(MESSAGE_PATTERNS.TENANT_FIND_ONE, { id }),
@@ -74,7 +89,10 @@ export class TenantController {
   ) {
     assertCanAccessTenant(user, id);
     return firstValueFrom(
-      this.tenantClient.send(MESSAGE_PATTERNS.TENANT_UPDATE, { id, updateTenantDto }),
+      this.tenantClient.send(MESSAGE_PATTERNS.TENANT_UPDATE, {
+        id,
+        updateTenantDto,
+      }),
     );
   }
 
@@ -86,4 +104,3 @@ export class TenantController {
     );
   }
 }
-

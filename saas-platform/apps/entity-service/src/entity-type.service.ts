@@ -1,11 +1,11 @@
-import { Injectable, NotFoundException, ConflictException, Logger } from '@nestjs/common';
 import {
-  PrismaService,
-} from '@app/shared';
-import type {
-  CreateEntityTypeDto,
-  UpdateEntityTypeDto,
-} from '@app/shared';
+  Injectable,
+  NotFoundException,
+  ConflictException,
+  Logger,
+} from '@nestjs/common';
+import { PrismaService } from '@app/shared';
+import type { CreateEntityTypeDto, UpdateEntityTypeDto } from '@app/shared';
 import { EntityType } from '@prisma/client';
 
 @Injectable()
@@ -23,17 +23,22 @@ export class EntityTypeService {
     return (maxType?.position ?? -1) + 1;
   }
 
-  async create(tenantId: string, dto: CreateEntityTypeDto): Promise<EntityType> {
+  async create(
+    tenantId: string,
+    dto: CreateEntityTypeDto,
+  ): Promise<EntityType> {
     // Check if key already exists for this tenant
     const existing = await this.prisma.entityType.findUnique({
       where: { tenantId_key: { tenantId, key: dto.key } },
     });
 
     if (existing) {
-      throw new ConflictException(`Entity type with key '${dto.key}' already exists`);
+      throw new ConflictException(
+        `Entity type with key '${dto.key}' already exists`,
+      );
     }
 
-    const position = dto.position ?? await this.getNextPosition(tenantId);
+    const position = dto.position ?? (await this.getNextPosition(tenantId));
 
     return this.prisma.entityType.create({
       data: {
@@ -71,7 +76,11 @@ export class EntityTypeService {
     });
   }
 
-  async update(tenantId: string, id: string, dto: UpdateEntityTypeDto): Promise<EntityType> {
+  async update(
+    tenantId: string,
+    id: string,
+    dto: UpdateEntityTypeDto,
+  ): Promise<EntityType> {
     await this.findOne(tenantId, id);
 
     // Check for key uniqueness if updating key
@@ -80,7 +89,9 @@ export class EntityTypeService {
         where: { tenantId, key: dto.key, NOT: { id } },
       });
       if (existing) {
-        throw new ConflictException(`Entity type with key '${dto.key}' already exists`);
+        throw new ConflictException(
+          `Entity type with key '${dto.key}' already exists`,
+        );
       }
     }
 
@@ -115,4 +126,3 @@ export class EntityTypeService {
     return { success: true };
   }
 }
-

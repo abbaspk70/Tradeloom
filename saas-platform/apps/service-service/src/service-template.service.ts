@@ -1,7 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import {
-  PrismaService,
-} from '@app/shared';
+import { PrismaService } from '@app/shared';
 import type {
   BulkImportServiceTemplatesDto,
   CreateServiceTemplateDto,
@@ -152,12 +150,20 @@ export class ServiceTemplateService {
 
         const parseJson = (str?: string) => {
           if (!str) return {};
-          try { return JSON.parse(str); } catch { return {}; }
+          try {
+            return JSON.parse(str);
+          } catch {
+            return {};
+          }
         };
 
         const parseJsonOrNull = (str?: string) => {
           if (!str) return null;
-          try { return JSON.parse(str); } catch { return null; }
+          try {
+            return JSON.parse(str);
+          } catch {
+            return null;
+          }
         };
 
         const hasVariants = template.hasVariants ?? false;
@@ -169,23 +175,31 @@ export class ServiceTemplateService {
           isPrimary: template.isPrimary ?? false,
           hasVariants,
           description: parseJson(template.description),
-          variantSchema: hasVariants ? parseJsonOrNull(template.variantSchema) : null,
+          variantSchema: hasVariants
+            ? parseJsonOrNull(template.variantSchema)
+            : null,
           ui: parseJson(template.ui),
           metadata: parseJson(template.metadata),
         };
 
         if (existing) {
-          await this.prisma.serviceTemplate.update({ where: { id: existing.id }, data });
+          await this.prisma.serviceTemplate.update({
+            where: { id: existing.id },
+            data,
+          });
           results.updated++;
         } else {
-          await this.prisma.serviceTemplate.create({ data: { ...data, tenantId, position: nextPosition++ } });
+          await this.prisma.serviceTemplate.create({
+            data: { ...data, tenantId, position: nextPosition++ },
+          });
           results.created++;
         }
       } catch (err) {
-        results.errors.push(`Template "${template.name}": ${err instanceof Error ? err.message : 'Unknown error'}`);
+        results.errors.push(
+          `Template "${template.name}": ${err instanceof Error ? err.message : 'Unknown error'}`,
+        );
       }
     }
     return results;
   }
 }
-

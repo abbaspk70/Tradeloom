@@ -1,9 +1,5 @@
 import { Injectable, BadRequestException, Logger } from '@nestjs/common';
-import {
-  EventBusService,
-  PrismaService,
-  ServiceSyncEvent,
-} from '@app/shared';
+import { EventBusService, PrismaService, ServiceSyncEvent } from '@app/shared';
 import type {
   BulkImportServicesDto,
   CreateServiceDto,
@@ -38,7 +34,9 @@ const serviceEventInclude = {
   entityVariant: true,
 } satisfies Prisma.ServiceInclude;
 
-type ServiceWithEventRelations = Prisma.ServiceGetPayload<{ include: typeof serviceEventInclude }>;
+type ServiceWithEventRelations = Prisma.ServiceGetPayload<{
+  include: typeof serviceEventInclude;
+}>;
 
 type EntityWithVariants = Prisma.EntityGetPayload<{
   include: { entityVariants: { include: { entityVariant: true } } };
@@ -82,7 +80,7 @@ export class ServiceService {
         const validKeys = this.getValidVariantKeys(template.variantSchema);
         if (validKeys.length > 0 && !validKeys.includes(dto.variantKey)) {
           throw new BadRequestException(
-            `Invalid variantKey "${dto.variantKey}". Valid options: ${validKeys.join(', ')}`
+            `Invalid variantKey "${dto.variantKey}". Valid options: ${validKeys.join(', ')}`,
           );
         }
       }
@@ -188,14 +186,20 @@ export class ServiceService {
     if (dto.variantKey !== undefined) {
       const templateId = dto.serviceTemplateId || existing.serviceTemplateId;
       const template = dto.serviceTemplateId
-        ? await this.prisma.serviceTemplate.findUnique({ where: { id: templateId } })
+        ? await this.prisma.serviceTemplate.findUnique({
+            where: { id: templateId },
+          })
         : existing.serviceTemplate;
 
       if (template && template.hasVariants && template.variantSchema) {
         const validKeys = this.getValidVariantKeys(template.variantSchema);
-        if (dto.variantKey && validKeys.length > 0 && !validKeys.includes(dto.variantKey)) {
+        if (
+          dto.variantKey &&
+          validKeys.length > 0 &&
+          !validKeys.includes(dto.variantKey)
+        ) {
           throw new BadRequestException(
-            `Invalid variantKey "${dto.variantKey}". Valid options: ${validKeys.join(', ')}`
+            `Invalid variantKey "${dto.variantKey}". Valid options: ${validKeys.join(', ')}`,
           );
         }
       }
@@ -211,11 +215,15 @@ export class ServiceService {
         ...(dto.price !== undefined && { price: dto.price }),
         ...(dto.currency !== undefined && { currency: dto.currency }),
         ...(dto.seoTitle !== undefined && { seoTitle: dto.seoTitle }),
-        ...(dto.seoDescription !== undefined && { seoDescription: dto.seoDescription }),
+        ...(dto.seoDescription !== undefined && {
+          seoDescription: dto.seoDescription,
+        }),
         ...(dto.image !== undefined && { image: dto.image }),
         ...(dto.icon !== undefined && { icon: dto.icon }),
         ...(dto.isActive !== undefined && { isActive: dto.isActive }),
-        ...(dto.serviceTemplateId && { serviceTemplate: { connect: { id: dto.serviceTemplateId } } }),
+        ...(dto.serviceTemplateId && {
+          serviceTemplate: { connect: { id: dto.serviceTemplateId } },
+        }),
         ...(dto.entityId && { entity: { connect: { id: dto.entityId } } }),
         ...(dto.entityVariantId !== undefined && {
           entityVariant: dto.entityVariantId
@@ -288,21 +296,29 @@ export class ServiceService {
           });
         }
         if (!template) {
-          results.errors.push(`Service "${service.name}": Template "${service.serviceTemplate}" not found`);
+          results.errors.push(
+            `Service "${service.name}": Template "${service.serviceTemplate}" not found`,
+          );
           continue;
         }
 
         // Resolve service variant (label) to variantKey
         let variantKey: string | undefined;
-        if (service.serviceVariant && template.hasVariants && template.variantSchema) {
+        if (
+          service.serviceVariant &&
+          template.hasVariants &&
+          template.variantSchema
+        ) {
           const schema = template.variantSchema as VariantSchema;
           if (schema.options && Array.isArray(schema.options)) {
             // Find variant option by label or key (case-insensitive)
             const option = schema.options.find(
               (opt) =>
                 opt.active !== false &&
-                (opt.label?.toLowerCase() === service.serviceVariant?.toLowerCase() ||
-                  opt.key.toLowerCase() === service.serviceVariant?.toLowerCase())
+                (opt.label?.toLowerCase() ===
+                  service.serviceVariant?.toLowerCase() ||
+                  opt.key.toLowerCase() ===
+                    service.serviceVariant?.toLowerCase()),
             );
             if (option) {
               variantKey = option.key;
@@ -311,7 +327,7 @@ export class ServiceService {
                 .filter((opt) => opt.active !== false)
                 .map((opt) => opt.label || opt.key);
               results.errors.push(
-                `Service "${service.name}": Invalid service variant "${service.serviceVariant}". Valid options: ${validLabels.join(', ')}`
+                `Service "${service.name}": Invalid service variant "${service.serviceVariant}". Valid options: ${validLabels.join(', ')}`,
               );
               continue;
             }
@@ -326,7 +342,9 @@ export class ServiceService {
           },
         });
         if (!entity) {
-          results.errors.push(`Service "${service.name}": Entity "${service.entity}" not found`);
+          results.errors.push(
+            `Service "${service.name}": Entity "${service.entity}" not found`,
+          );
           continue;
         }
 
@@ -340,7 +358,9 @@ export class ServiceService {
             },
           });
           if (!entityVariant) {
-            results.errors.push(`Service "${service.name}": Entity variant "${service.entityVariant}" not found`);
+            results.errors.push(
+              `Service "${service.name}": Entity variant "${service.entityVariant}" not found`,
+            );
             continue;
           }
           entityVariantId = entityVariant.id;
@@ -403,7 +423,9 @@ export class ServiceService {
           results.created++;
         }
       } catch (err) {
-        results.errors.push(`Service "${service.name}": ${err instanceof Error ? err.message : 'Unknown error'}`);
+        results.errors.push(
+          `Service "${service.name}": ${err instanceof Error ? err.message : 'Unknown error'}`,
+        );
       }
     }
 
@@ -433,9 +455,14 @@ export class ServiceService {
     const createdServiceIdSet = new Set(createdServiceIds);
 
     for (const service of servicesWithRelations) {
-      const action = createdServiceIdSet.has(service.id) ? 'created' : 'updated';
+      const action = createdServiceIdSet.has(service.id)
+        ? 'created'
+        : 'updated';
       await this.emitServiceEvent(tenantId, service, action).catch((err) => {
-        this.logger.warn(`Failed to emit bulk ${action} event for service ${service.id}`, err);
+        this.logger.warn(
+          `Failed to emit bulk ${action} event for service ${service.id}`,
+          err,
+        );
       });
     }
   }
@@ -469,25 +496,28 @@ export class ServiceService {
     // Generate services for each combination
     for (const entity of entities) {
       // Get selected entity variants for this entity
-      const selectedEntityVariantIds = dto.entityVariantSelections?.[entity.id] || [];
+      const selectedEntityVariantIds =
+        dto.entityVariantSelections?.[entity.id] || [];
 
       for (const template of templates) {
         try {
           // If template has variants, generate one service per selected variant option
           if (template.hasVariants && template.variantSchema) {
             const schema = template.variantSchema as VariantSchema;
-            const selectedVariantKeys = dto.variantSelections?.[template.id] || [];
+            const selectedVariantKeys =
+              dto.variantSelections?.[template.id] || [];
 
             if (selectedVariantKeys.length === 0) {
               results.errors.push(
-                `Template "${template.name}" has variants but no variant options selected`
+                `Template "${template.name}" has variants but no variant options selected`,
               );
               continue;
             }
 
             // Get valid variant options
             const validOptions = (schema.options || []).filter(
-              (opt) => opt.active !== false && selectedVariantKeys.includes(opt.key)
+              (opt) =>
+                opt.active !== false && selectedVariantKeys.includes(opt.key),
             );
 
             // If entity has selected variants, create one service per entity variant + template variant combination
@@ -501,7 +531,7 @@ export class ServiceService {
                     option,
                     entityVariantId,
                     dto.price,
-                    dto.currency
+                    dto.currency,
                   );
                   results.created++;
                 }
@@ -516,7 +546,7 @@ export class ServiceService {
                   option,
                   undefined,
                   dto.price,
-                  dto.currency
+                  dto.currency,
                 );
                 results.created++;
               }
@@ -532,7 +562,7 @@ export class ServiceService {
                   null,
                   entityVariantId,
                   dto.price,
-                  dto.currency
+                  dto.currency,
                 );
                 results.created++;
               }
@@ -545,7 +575,7 @@ export class ServiceService {
                 null,
                 undefined,
                 dto.price,
-                dto.currency
+                dto.currency,
               );
               results.created++;
             }
@@ -554,7 +584,7 @@ export class ServiceService {
           results.errors.push(
             `Entity "${entity.name}" + Template "${template.name}": ${
               err instanceof Error ? err.message : 'Unknown error'
-            }`
+            }`,
           );
         }
       }
@@ -570,7 +600,7 @@ export class ServiceService {
     variantOption: VariantSchemaOption | null,
     entityVariantId?: string,
     price?: number | null,
-    currency?: string
+    currency?: string,
   ) {
     // Build service name: entity.name entity_variant.name (if any) template.name variant_option.label
     const nameParts = [entity.name];
@@ -578,7 +608,7 @@ export class ServiceService {
     // Add entity variant name if provided
     if (entityVariantId) {
       const entityVariant = entity.entityVariants.find(
-        (ev) => ev.entityVariant.id === entityVariantId
+        (ev) => ev.entityVariant.id === entityVariantId,
       );
       if (entityVariant) {
         nameParts.push(entityVariant.entityVariant.name);
@@ -602,7 +632,9 @@ export class ServiceService {
     });
 
     if (existing) {
-      throw new BadRequestException(`Service with slug "${slug}" already exists`);
+      throw new BadRequestException(
+        `Service with slug "${slug}" already exists`,
+      );
     }
 
     // Create the service
@@ -617,7 +649,9 @@ export class ServiceService {
         tenant: { connect: { id: tenantId } },
         serviceTemplate: { connect: { id: template.id } },
         entity: { connect: { id: entity.id } },
-        ...(entityVariantId && { entityVariant: { connect: { id: entityVariantId } } }),
+        ...(entityVariantId && {
+          entityVariant: { connect: { id: entityVariantId } },
+        }),
       },
       include: serviceEventInclude,
     });
@@ -639,15 +673,20 @@ export class ServiceService {
   ): string {
     if (!variantKey) return '';
 
-    const schema = variantSchema as {
-      options?: Array<{ key: string; label?: string }> | Record<string, { label?: string; Label?: string }>;
-    } | null | undefined;
+    const schema = variantSchema as
+      | {
+          options?:
+            | Array<{ key: string; label?: string }>
+            | Record<string, { label?: string; Label?: string }>;
+        }
+      | null
+      | undefined;
 
     if (!schema?.options) return variantKey;
 
     // Handle array format: [{ key: "k1", label: "L1" }]
     if (Array.isArray(schema.options)) {
-      const option = schema.options.find(opt => opt.key === variantKey);
+      const option = schema.options.find((opt) => opt.key === variantKey);
       return option?.label || variantKey;
     }
 
@@ -676,7 +715,12 @@ export class ServiceService {
       );
 
       // Fetch related services (same entity + same entityVariant, excluding current)
-      const relatedServices = await this.getRelatedServices(tenantId, service.id, service.entityId, service.entityVariantId);
+      const relatedServices = await this.getRelatedServices(
+        tenantId,
+        service.id,
+        service.entityId,
+        service.entityVariantId,
+      );
 
       await this.eventBusService.publishServiceEvent({
         tenantId,
@@ -733,16 +777,28 @@ export class ServiceService {
             slug: service.serviceTemplate.slug,
             isPrimary: service.serviceTemplate.isPrimary,
             hasVariants: service.serviceTemplate.hasVariants,
-            description: service.serviceTemplate.description as Record<string, unknown>,
-            variantSchema: service.serviceTemplate.variantSchema as Record<string, unknown> | null,
+            description: service.serviceTemplate.description as Record<
+              string,
+              unknown
+            >,
+            variantSchema: service.serviceTemplate.variantSchema as Record<
+              string,
+              unknown
+            > | null,
             ui: service.serviceTemplate.ui as Record<string, unknown>,
-            metadata: service.serviceTemplate.metadata as Record<string, unknown>,
+            metadata: service.serviceTemplate.metadata as Record<
+              string,
+              unknown
+            >,
           },
           relatedServices,
         },
       });
     } catch (error) {
-      this.logger.error(`Failed to emit service ${action} event for ${service.id}`, error);
+      this.logger.error(
+        `Failed to emit service ${action} event for ${service.id}`,
+        error,
+      );
       // Don't throw - event emission failure shouldn't fail the main operation
     }
   }
@@ -775,7 +831,13 @@ export class ServiceService {
         image: true,
         isActive: true,
         serviceTemplate: {
-          select: { id: true, key: true, name: true, position: true, variantSchema: true },
+          select: {
+            id: true,
+            key: true,
+            name: true,
+            position: true,
+            variantSchema: true,
+          },
         },
       },
     });
@@ -787,8 +849,14 @@ export class ServiceService {
       if (templatePosB !== templatePosA) {
         return templatePosB - templatePosA;
       }
-      const variantPosA = this.getVariantOptionPosition(a.variantKey, a.serviceTemplate?.variantSchema);
-      const variantPosB = this.getVariantOptionPosition(b.variantKey, b.serviceTemplate?.variantSchema);
+      const variantPosA = this.getVariantOptionPosition(
+        a.variantKey,
+        a.serviceTemplate?.variantSchema,
+      );
+      const variantPosB = this.getVariantOptionPosition(
+        b.variantKey,
+        b.serviceTemplate?.variantSchema,
+      );
       return variantPosB - variantPosA;
     });
 
@@ -807,14 +875,19 @@ export class ServiceService {
   ): number {
     if (!variantKey) return 0;
 
-    const schema = variantSchema as {
-      options?: Array<{ key: string; position?: number }> | Record<string, { position?: number }>;
-    } | null | undefined;
+    const schema = variantSchema as
+      | {
+          options?:
+            | Array<{ key: string; position?: number }>
+            | Record<string, { position?: number }>;
+        }
+      | null
+      | undefined;
 
     if (!schema?.options) return 0;
 
     if (Array.isArray(schema.options)) {
-      const option = schema.options.find(opt => opt.key === variantKey);
+      const option = schema.options.find((opt) => opt.key === variantKey);
       return option?.position ?? 0;
     }
 
@@ -826,4 +899,3 @@ export class ServiceService {
     return 0;
   }
 }
-

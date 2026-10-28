@@ -1,8 +1,6 @@
 import { Controller } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
-import {
-  MESSAGE_PATTERNS,
-} from '@app/shared';
+import { MESSAGE_PATTERNS } from '@app/shared';
 import type {
   CreateFieldMappingDto,
   ReorderFieldMappingsDto,
@@ -55,9 +53,7 @@ export class FieldMappingController {
   }
 
   @MessagePattern(MESSAGE_PATTERNS.FIELD_MAPPING_FIND_ONE)
-  async findOne(
-    @Payload() payload: { tenantId: string; id: string },
-  ) {
+  async findOne(@Payload() payload: { tenantId: string; id: string }) {
     const isOwner = await this.fieldMappingService.verifyOwnership(
       payload.id,
       payload.tenantId,
@@ -72,7 +68,12 @@ export class FieldMappingController {
 
   @MessagePattern(MESSAGE_PATTERNS.FIELD_MAPPING_UPDATE)
   async update(
-    @Payload() payload: { tenantId: string; id: string; data: UpdateFieldMappingDto },
+    @Payload()
+    payload: {
+      tenantId: string;
+      id: string;
+      data: UpdateFieldMappingDto;
+    },
   ) {
     const isOwner = await this.fieldMappingService.verifyOwnership(
       payload.id,
@@ -91,9 +92,7 @@ export class FieldMappingController {
   }
 
   @MessagePattern(MESSAGE_PATTERNS.FIELD_MAPPING_DELETE)
-  async delete(
-    @Payload() payload: { tenantId: string; id: string },
-  ) {
+  async delete(@Payload() payload: { tenantId: string; id: string }) {
     const isOwner = await this.fieldMappingService.verifyOwnership(
       payload.id,
       payload.tenantId,
@@ -108,7 +107,8 @@ export class FieldMappingController {
 
   @MessagePattern(MESSAGE_PATTERNS.FIELD_MAPPING_REORDER)
   async reorder(
-    @Payload() payload: {
+    @Payload()
+    payload: {
       tenantId: string;
       mappingSetId: string;
       data: ReorderFieldMappingsDto;
@@ -129,4 +129,3 @@ export class FieldMappingController {
     );
   }
 }
-

@@ -1,9 +1,7 @@
 import { Controller } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
 import { EntityService } from './entity.service';
-import {
-  MESSAGE_PATTERNS,
-} from '@app/shared';
+import { MESSAGE_PATTERNS } from '@app/shared';
 import type {
   BulkImportEntitiesDto,
   CreateEntityDto,
@@ -46,12 +44,21 @@ export class EntityController {
   }
 
   @MessagePattern(MESSAGE_PATTERNS.ENTITY_UPDATE)
-  update(@Payload() data: { tenantId: string; id: string; dto: UpdateEntityDto }) {
+  update(
+    @Payload() data: { tenantId: string; id: string; dto: UpdateEntityDto },
+  ) {
     return this.entityService.update(data.tenantId, data.id, data.dto);
   }
 
   @MessagePattern(MESSAGE_PATTERNS.ENTITY_REORDER)
-  reorder(@Payload() data: { tenantId: string; parentId: string | null; dto: ReorderEntitiesDto }) {
+  reorder(
+    @Payload()
+    data: {
+      tenantId: string;
+      parentId: string | null;
+      dto: ReorderEntitiesDto;
+    },
+  ) {
     return this.entityService.reorder(data.tenantId, data.parentId, data.dto);
   }
 
@@ -61,21 +68,35 @@ export class EntityController {
   }
 
   @MessagePattern(MESSAGE_PATTERNS.ENTITY_BULK_IMPORT)
-  bulkImport(@Payload() data: { tenantId: string; dto: BulkImportEntitiesDto }) {
+  bulkImport(
+    @Payload() data: { tenantId: string; dto: BulkImportEntitiesDto },
+  ) {
     return this.entityService.bulkImport(data.tenantId, data.dto);
   }
 
   @MessagePattern(MESSAGE_PATTERNS.ENTITY_SET_VARIANTS)
-  setVariants(@Payload() data: { tenantId: string; entityId: string; variantIds: string[] }) {
-    return this.entityService.setVariants(data.tenantId, data.entityId, data.variantIds);
+  setVariants(
+    @Payload()
+    data: {
+      tenantId: string;
+      entityId: string;
+      variantIds: string[];
+    },
+  ) {
+    return this.entityService.setVariants(
+      data.tenantId,
+      data.entityId,
+      data.variantIds,
+    );
   }
 
   /**
    * Update entity image (used by async image upload queue)
    */
   @MessagePattern(MESSAGE_PATTERNS.ENTITY_UPDATE_IMAGE)
-  updateImage(@Payload() data: { tenantId: string; id: string; image: string }) {
+  updateImage(
+    @Payload() data: { tenantId: string; id: string; image: string },
+  ) {
     return this.entityService.updateImage(data.tenantId, data.id, data.image);
   }
 }
-

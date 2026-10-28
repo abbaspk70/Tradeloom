@@ -26,8 +26,6 @@ import type {
 } from '@app/shared';
 import { ZodBody, ZodQuery } from '../decorators/zod.decorator';
 
-
-
 @Controller('integrations/collection-rule-overrides')
 @UseGuards(JwtAuthGuard, TenantGuard)
 export class CollectionRuleOverrideController {
@@ -39,7 +37,8 @@ export class CollectionRuleOverrideController {
   @Post()
   create(
     @TenantId() tenantId: string,
-    @ZodBody(CreateCollectionRuleOverrideSchema) dto: CreateCollectionRuleOverrideBody,
+    @ZodBody(CreateCollectionRuleOverrideSchema)
+    dto: CreateCollectionRuleOverrideBody,
   ) {
     return firstValueFrom(
       this.integrationClient.send(
@@ -104,7 +103,8 @@ export class CollectionRuleOverrideController {
   update(
     @TenantId() tenantId: string,
     @Param('id') id: string,
-    @ZodBody(UpdateCollectionRuleOverrideSchema) dto: UpdateCollectionRuleOverrideBody,
+    @ZodBody(UpdateCollectionRuleOverrideSchema)
+    dto: UpdateCollectionRuleOverrideBody,
   ) {
     return firstValueFrom(
       this.integrationClient.send(
@@ -134,7 +134,8 @@ export class CollectionRuleOverrideController {
   @Post('upsert')
   upsert(
     @TenantId() tenantId: string,
-    @ZodBody(CreateCollectionRuleOverrideSchema) dto: CreateCollectionRuleOverrideBody,
+    @ZodBody(CreateCollectionRuleOverrideSchema)
+    dto: CreateCollectionRuleOverrideBody,
   ) {
     return firstValueFrom(
       this.integrationClient.send(

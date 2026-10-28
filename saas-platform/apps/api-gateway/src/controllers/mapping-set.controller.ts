@@ -37,7 +37,10 @@ export class MappingSetController {
   ) {}
 
   @Post()
-  create(@TenantId() tenantId: string, @ZodBody(CreateMappingSetSchema) data: CreateMappingSetDto) {
+  create(
+    @TenantId() tenantId: string,
+    @ZodBody(CreateMappingSetSchema) data: CreateMappingSetDto,
+  ) {
     return firstValueFrom(
       this.integrationClient.send(MESSAGE_PATTERNS.MAPPING_SET_CREATE, {
         tenantId,

@@ -1,10 +1,4 @@
-import {
-  Controller,
-  Post,
-  Param,
-  UseGuards,
-  Inject,
-} from '@nestjs/common';
+import { Controller, Post, Param, UseGuards, Inject } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom } from 'rxjs';
 import { JwtAuthGuard, TenantGuard } from '../guards';

@@ -1,0 +1,54 @@
+/**
+ * Event Bus Constants
+ *
+ * Queue names, event types, and configuration for BullMQ
+ */
+
+// Queue names for different sync operations
+export const SYNC_QUEUES = {
+  ENTITY: 'sync-entity',
+  SERVICE: 'sync-service',
+  NODE: 'sync-node',
+} as const;
+
+// Queue for async image uploads
+export const IMAGE_UPLOAD_QUEUE = 'image-upload' as const;
+
+// Dead letter queue for failed jobs
+export const DEAD_LETTER_QUEUE = 'sync-dead-letter';
+
+// Event action types
+export const EVENT_ACTIONS = {
+  CREATED: 'created',
+  UPDATED: 'updated',
+  DELETED: 'deleted',
+} as const;
+
+// Resource types (matches source-fields.constants.ts)
+export const RESOURCE_TYPES = {
+  ENTITY: 'entity',
+  SERVICE: 'service',
+  NODE: 'node',
+} as const;
+
+// Default job options with retry and backoff
+export const DEFAULT_JOB_OPTIONS = {
+  attempts: 5,
+  backoff: {
+    type: 'exponential' as const,
+    delay: 1000, // Start with 1 second, doubles each retry
+  },
+  removeOnComplete: {
+    count: 100, // Keep last 100 completed jobs
+    age: 24 * 60 * 60, // Keep for 24 hours
+  },
+  removeOnFail: false, // Don't remove failed jobs (for debugging/retry)
+};
+
+// Redis connection configuration
+export const REDIS_CONFIG = {
+  host: process.env.REDIS_HOST || 'localhost',
+  port: parseInt(process.env.REDIS_PORT || '6379', 10),
+  password: process.env.REDIS_PASSWORD || undefined,
+};
+

@@ -1,0 +1,14 @@
+get http://localhost:4000/api/tenants/slug/acme
+
+###
+
+post http://localhost:4000/api/auth/register
+content-type: application/json
+
+{
+  "email": "anothertest@example.com",
+  "password": "password",
+  "firstName": "John",
+  "lastName": "Doe",
+  "tenantId": "1"
+}

@@ -1,0 +1,47 @@
+@import "tailwindcss";
+
+:root {
+  --background: #ffffff;
+  --foreground: #171717;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0a0a0a;
+    --foreground: #ededed;
+  }
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+/* Rich text editor (TipTap / ProseMirror) */
+.rte-content .ProseMirror {
+  min-height: var(--rte-min-height, 120px);
+  padding: 8px 12px;
+  outline: none;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: #111827;
+}
+.rte-content .ProseMirror p { margin: 0 0 0.4em; }
+.rte-content .ProseMirror p:last-child { margin-bottom: 0; }
+.rte-content .ProseMirror h2 { font-size: 1.05em; font-weight: 600; margin: 0.6em 0 0.2em; }
+.rte-content .ProseMirror h3 { font-size: 0.95em; font-weight: 600; margin: 0.4em 0 0.2em; }
+.rte-content .ProseMirror ul { list-style-type: disc; padding-left: 1.4em; margin: 0.25em 0; }
+.rte-content .ProseMirror ol { list-style-type: decimal; padding-left: 1.4em; margin: 0.25em 0; }
+.rte-content .ProseMirror li { margin: 0.1em 0; }
+.rte-content .ProseMirror strong { font-weight: 600; }
+.rte-content .ProseMirror em { font-style: italic; }
+.rte-content .ProseMirror s { text-decoration: line-through; }
+.rte-content .ProseMirror u { text-decoration: underline; }

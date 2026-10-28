@@ -1,0 +1,248 @@
+'use client';
+
+import { useState, useEffect, useCallback } from 'react';
+import { Modal, Button } from '@/components/ui';
+import { useAuth } from '@/contexts/AuthContext';
+import {
+  providerMetadataApi,
+  ProviderMetadataResponse,
+  CredentialFieldResponse,
+} from '@/lib/api';
+import type {
+  ExternalConnection,
+  CreateExternalConnectionData,
+  UpdateExternalConnectionData,
+  IntegrationProvider,
+} from '@/types';
+
+interface ConnectionFormProps {
+  connection?: ExternalConnection | null;
+  isOpen: boolean;
+  onClose: () => void;
+  onSubmit: (data: CreateExternalConnectionData | UpdateExternalConnectionData) => Promise<void>;
+}
+
+export function ConnectionForm({ connection, isOpen, onClose, onSubmit }: ConnectionFormProps) {
+  const { getToken } = useAuth();
+  const [isLoading, setIsLoading] = useState(false);
+  const [isLoadingSchema, setIsLoadingSchema] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // Provider list from API
+  const [providers, setProviders] = useState<ProviderMetadataResponse[]>([]);
+  // Credential schema for selected provider
+  const [credentialFields, setCredentialFields] = useState<CredentialFieldResponse[]>([]);
+
+  const [formData, setFormData] = useState<{
+    provider: IntegrationProvider;
+    name: string;
+    credentials: Record<string, string>;
+    isActive: boolean;
+  }>({
+    provider: connection?.provider || 'shopify',
+    name: connection?.name || '',
+    credentials: {},
+    isActive: connection?.isActive ?? true,
+  });
+
+  // Fetch providers on mount
+  useEffect(() => {
+    const fetchProviders = async () => {
+      try {
+        const token = await getToken();
+        if (!token) return;
+        const data = await providerMetadataApi.getAllProviders(token);
+        setProviders(data);
+      } catch (err) {
+        console.error('Failed to fetch providers:', err);
+      }
+    };
+    if (isOpen) {
+      fetchProviders();
+    }
+  }, [isOpen, getToken]);
+
+  // Fetch credential schema when provider changes
+  const fetchCredentialSchema = useCallback(async (provider: string) => {
+    setIsLoadingSchema(true);
+    try {
+      const token = await getToken();
+      if (!token) return;
+      const schema = await providerMetadataApi.getCredentialSchema(token, provider);
+      if (schema && schema.fields) {
+        setCredentialFields(schema.fields);
+        // Initialize credentials with empty values for all fields
+        const initialCredentials: Record<string, string> = {};
+        schema.fields.forEach((field) => {
+          initialCredentials[field.key] = '';
+        });
+        setFormData((prev) => ({
+          ...prev,
+          credentials: initialCredentials,
+        }));
+      }
+    } catch (err) {
+      console.error('Failed to fetch credential schema:', err);
+      setCredentialFields([]);
+    } finally {
+      setIsLoadingSchema(false);
+    }
+  }, [getToken]);
+
+  useEffect(() => {
+    if (isOpen && formData.provider) {
+      fetchCredentialSchema(formData.provider);
+    }
+  }, [isOpen, formData.provider, fetchCredentialSchema]);
+
+  const handleProviderChange = (provider: IntegrationProvider) => {
+    setFormData((prev) => ({
+      ...prev,
+      provider,
+      credentials: {},
+    }));
+  };
+
+  const handleCredentialChange = (key: string, value: string) => {
+    setFormData((prev) => ({
+      ...prev,
+      credentials: {
+        ...prev.credentials,
+        [key]: value,
+      },
+    }));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      if (connection) {
+        // Update - only send changed fields
+        const updateData: UpdateExternalConnectionData = {
+          name: formData.name || undefined,
+          isActive: formData.isActive,
+        };
+        // Only include credentials if any field has a value
+        const hasCredentials = Object.values(formData.credentials).some((v) => v);
+        if (hasCredentials) {
+          updateData.credentials = formData.credentials;
+        }
+        await onSubmit(updateData);
+      } else {
+        // Create
+        await onSubmit({
+          provider: formData.provider,
+          name: formData.name || undefined,
+          credentials: formData.credentials,
+          isActive: formData.isActive,
+        });
+      }
+      onClose();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'An error occurred');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const getInputType = (fieldType: string): string => {
+    switch (fieldType) {
+      case 'password':
+        return 'password';
+      case 'url':
+        return 'url';
+      default:
+        return 'text';
+    }
+  };
+
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={connection ? 'Edit Connection' : 'Add Connection'}
+    >
+      <form onSubmit={handleSubmit} className="space-y-4">
+        {error && (
+          <div className="bg-red-50 text-red-700 px-4 py-3 rounded-lg text-sm">{error}</div>
+        )}
+
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">Provider</label>
+          <select
+            value={formData.provider}
+            onChange={(e) => handleProviderChange(e.target.value as IntegrationProvider)}
+            disabled={!!connection}
+            className="block w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm disabled:bg-gray-100"
+          >
+            {providers.map((p) => (
+              <option key={p.key} value={p.key}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">Connection Name</label>
+          <input
+            type="text"
+            value={formData.name}
+            onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+            placeholder="e.g., My Store"
+            className="block w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
+          />
+        </div>
+
+        {/* Dynamic Credential Fields */}
+        {isLoadingSchema ? (
+          <div className="flex justify-center py-4">
+            <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-600"></div>
+          </div>
+        ) : (
+          credentialFields.map((field) => (
+            <div key={field.key}>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                {field.label}
+                {field.required && !connection && <span className="text-red-500 ml-1">*</span>}
+              </label>
+              <input
+                type={getInputType(field.type)}
+                value={formData.credentials[field.key] || ''}
+                onChange={(e) => handleCredentialChange(field.key, e.target.value)}
+                placeholder={connection ? 'Leave empty to keep current' : field.placeholder}
+                required={field.required && !connection}
+                className="block w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
+              />
+              {field.description && (
+                <p className="mt-1 text-xs text-gray-500">{field.description}</p>
+              )}
+            </div>
+          ))
+        )}
+
+        <div className="flex items-center gap-2">
+          <input
+            type="checkbox"
+            id="isActive"
+            checked={formData.isActive}
+            onChange={(e) => setFormData({ ...formData, isActive: e.target.checked })}
+            className="h-4 w-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+          />
+          <label htmlFor="isActive" className="text-sm text-gray-700">Active</label>
+        </div>
+
+        <div className="flex justify-end gap-3 pt-4">
+          <Button variant="secondary" onClick={onClose} type="button">Cancel</Button>
+          <Button type="submit" isLoading={isLoading}>
+            {connection ? 'Update' : 'Create'} Connection
+          </Button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+

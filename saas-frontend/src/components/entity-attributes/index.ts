@@ -1,0 +1,2 @@
+export { AttributeValueManager } from './AttributeValueManager';
+

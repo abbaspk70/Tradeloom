@@ -1,0 +1,351 @@
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { PrismaService } from '@app/shared';
+import { ShopifyApiService, ShopifyCredentials, ShopifyMenuItemInput, ShopifyMenuResult } from './providers/shopify/shopify-api.service';
+import { SyncResourceService } from './sync-resource.service';
+
+interface NodeForMenu {
+  id: string;
+  name: string;
+  slug: string;
+  title: string | null;
+  shortDescription: string | null;
+  seoTitle: string | null;
+  imageAltText: string | null;
+  position: number;
+  isActive: boolean;
+  isMenuItem: boolean;
+  parentId: string | null;
+  entity: { name: string; slug: string } | null;
+  nodeType: { key: string; label: string } | null;
+  nodeGroup: { name: string } | null;
+  parent: { name: string; slug: string } | null;
+}
+
+interface MenuTreeNode extends NodeForMenu {
+  children: MenuTreeNode[];
+}
+
+/**
+ * Valid dot-notation field paths that can be used as the menu item title.
+ * All resolve to a single string scalar from the node or its linked tables.
+ */
+export const MENU_TITLE_FIELDS = [
+  'name',
+  'slug',
+  'title',
+  'shortDescription',
+  'seoTitle',
+  'imageAltText',
+  'entity.name',
+  'entity.slug',
+  'nodeType.key',
+  'nodeType.label',
+  'nodeGroup.name',
+  'parent.name',
+  'parent.slug',
+] as const;
+
+export type MenuTitleField = (typeof MENU_TITLE_FIELDS)[number];
+
+/**
+ * MenuSyncService
+ *
+ * Builds Shopify navigation menus from nodes marked with isMenuItem: true.
+ * Looks up existing Shopify GIDs from SyncResource and creates/updates menus.
+ */
+@Injectable()
+export class MenuSyncService {
+  private readonly logger = new Logger(MenuSyncService.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly shopifyApiService: ShopifyApiService,
+    private readonly syncResourceService: SyncResourceService,
+  ) {}
+
+  /**
+   * Get an existing Shopify menu by handle, including its items.
+   */
+  async getMenu(
+    tenantId: string,
+    menuHandle: string,
+  ): Promise<ShopifyMenuResult | null> {
+    const connection = await this.prisma.externalConnection.findFirst({
+      where: { tenantId, provider: 'shopify', isActive: true },
+    });
+
+    if (!connection) {
+      throw new NotFoundException('No active Shopify connection found');
+    }
+
+    const credentials = connection.credentials as unknown as ShopifyCredentials;
+    return this.shopifyApiService.findMenuByHandle(credentials, menuHandle);
+  }
+
+  /**
+   * Sync a Shopify navigation menu from nodes.
+   */
+  async syncMenu(
+    tenantId: string,
+    menuHandle: string,
+    menuTitle: string,
+    nodeGroupId?: string,
+    titleField: string = 'name',
+  ): Promise<{
+    success: boolean;
+    message: string;
+    menuId?: string;
+    itemCount: number;
+    skippedCount: number;
+  }> {
+    // 1. Get Shopify connection credentials
+    const connection = await this.prisma.externalConnection.findFirst({
+      where: { tenantId, provider: 'shopify', isActive: true },
+    });
+
+    if (!connection) {
+      throw new NotFoundException('No active Shopify connection found');
+    }
+
+    const credentials = connection.credentials as unknown as ShopifyCredentials;
+
+    // 2. Fetch menu-eligible nodes
+    const whereClause: Record<string, unknown> = {
+      tenantId,
+      isMenuItem: true,
+      isActive: true,
+    };
+
+    if (nodeGroupId) {
+      whereClause.nodeGroupId = nodeGroupId;
+    }
+
+    const nodes = await this.prisma.node.findMany({
+      where: whereClause,
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        title: true,
+        shortDescription: true,
+        seoTitle: true,
+        imageAltText: true,
+        position: true,
+        isActive: true,
+        isMenuItem: true,
+        parentId: true,
+        entity: { select: { name: true, slug: true } },
+        nodeType: { select: { key: true, label: true } },
+        nodeGroup: { select: { name: true } },
+        parent: { select: { name: true, slug: true } },
+      },
+      orderBy: { position: 'desc' },
+    });
+
+    if (nodes.length === 0) {
+      return {
+        success: true,
+        message: 'No menu-eligible nodes found',
+        itemCount: 0,
+        skippedCount: 0,
+      };
+    }
+
+    this.logger.log(`Found ${nodes.length} menu-eligible nodes for tenant ${tenantId}`);
+
+    // 3. Look up Shopify GIDs for all nodes
+    const gidMap = new Map<string, string>();
+    let skippedCount = 0;
+
+    for (const node of nodes) {
+      const sr = await this.syncResourceService.findByResource(
+        tenantId,
+        'shopify',
+        'node',
+        node.id,
+        'metaobject',
+      );
+
+      if (sr?.externalId) {
+        gidMap.set(node.id, sr.externalId);
+      } else {
+        this.logger.warn(`Node "${node.name}" (${node.id}) has no synced Shopify GID, skipping`);
+        skippedCount++;
+      }
+    }
+
+    // 4. Build hierarchy tree
+    const tree = this.buildTree(nodes);
+
+    // 5. Transform tree to Shopify menu items
+    const menuItems = this.treeToMenuItems(tree, gidMap, 1, titleField);
+
+    if (menuItems.length === 0) {
+      return {
+        success: true,
+        message: 'No menu items could be built (all nodes missing GIDs)',
+        itemCount: 0,
+        skippedCount,
+      };
+    }
+
+    this.logger.log(`Built ${menuItems.length} top-level menu items`);
+
+    // 6. Upsert the menu in Shopify
+    const existingMenu = await this.shopifyApiService.findMenuByHandle(credentials, menuHandle);
+
+    let menuId: string;
+    if (existingMenu) {
+      this.logger.log(`Updating existing menu: ${existingMenu.id}`);
+      const result = await this.shopifyApiService.updateMenu(
+        credentials,
+        existingMenu.id,
+        menuTitle,
+        menuItems,
+      );
+      menuId = result.id;
+    } else {
+      this.logger.log(`Creating new menu with handle: ${menuHandle}`);
+      const result = await this.shopifyApiService.createMenu(
+        credentials,
+        menuTitle,
+        menuHandle,
+        menuItems,
+      );
+      menuId = result.id;
+    }
+
+    // 7. Store the menu GID in SyncResource
+    await this.syncResourceService.upsert(tenantId, {
+      provider: 'shopify',
+      resourceType: 'menu',
+      resourceId: menuHandle,
+      targetType: 'menu',
+      externalId: menuId,
+      externalHandle: menuHandle,
+      syncStatus: 'synced',
+    });
+
+    const totalItems = this.countMenuItems(menuItems);
+
+    return {
+      success: true,
+      message: `Menu "${menuTitle}" synced with ${totalItems} items${skippedCount > 0 ? ` (${skippedCount} nodes skipped — no GID)` : ''}`,
+      menuId,
+      itemCount: totalItems,
+      skippedCount,
+    };
+  }
+
+  /**
+   * Resolve a dot-notation titleField path against a node.
+   * Falls back to node.name if the resolved value is empty.
+   */
+  private resolveTitleField(node: NodeForMenu, titleField: string): string {
+    const parts = titleField.split('.');
+    let value: unknown = node;
+    for (const part of parts) {
+      if (value == null || typeof value !== 'object') {
+        value = null;
+        break;
+      }
+      value = (value as Record<string, unknown>)[part];
+    }
+    return typeof value === 'string' && value.trim() ? value : node.name;
+  }
+
+  /**
+   * Build a hierarchy tree from flat nodes.
+   * Only includes nodes that have a Shopify GID or whose descendants have GIDs.
+   */
+  private buildTree(nodes: NodeForMenu[]): MenuTreeNode[] {
+    const nodeMap = new Map<string, MenuTreeNode>();
+    const nodeIds = new Set(nodes.map((n) => n.id));
+
+    // Create tree nodes
+    for (const node of nodes) {
+      nodeMap.set(node.id, { ...node, children: [] });
+    }
+
+    // Link children to parents
+    const roots: MenuTreeNode[] = [];
+    for (const node of nodes) {
+      const treeNode = nodeMap.get(node.id)!;
+
+      if (node.parentId && nodeIds.has(node.parentId)) {
+        // Parent is also a menu node — attach as child
+        const parent = nodeMap.get(node.parentId)!;
+        parent.children.push(treeNode);
+      } else {
+        // Root-level node (parent is null or parent isn't a menu node)
+        roots.push(treeNode);
+      }
+    }
+
+    // Sort children by position descending at each level
+    const sortChildren = (nodes: MenuTreeNode[]) => {
+      nodes.sort((a, b) => b.position - a.position);
+      for (const node of nodes) {
+        sortChildren(node.children);
+      }
+    };
+
+    sortChildren(roots);
+
+    return roots;
+  }
+
+  /**
+   * Convert tree nodes to Shopify MenuItemInput recursively.
+   * Enforces max 3 levels of nesting (Shopify limit).
+   */
+  private treeToMenuItems(
+    nodes: MenuTreeNode[],
+    gidMap: Map<string, string>,
+    depth: number,
+    titleField: string,
+  ): ShopifyMenuItemInput[] {
+    const items: ShopifyMenuItemInput[] = [];
+
+    for (const node of nodes) {
+      const gid = gidMap.get(node.id);
+      if (!gid) continue; // Skip nodes without GID
+
+      const item: ShopifyMenuItemInput = {
+        title: this.resolveTitleField(node, titleField),
+        type: 'METAOBJECT',
+        resourceId: gid,
+      };
+
+      // Shopify allows max 3 levels of nesting
+      if (depth < 3 && node.children.length > 0) {
+        const childItems = this.treeToMenuItems(node.children, gidMap, depth + 1, titleField);
+        if (childItems.length > 0) {
+          item.items = childItems;
+        }
+      } else if (depth >= 3 && node.children.length > 0) {
+        this.logger.warn(
+          `Node "${node.name}" has children at depth ${depth + 1} which exceeds Shopify's 3-level limit, skipping children`,
+        );
+      }
+
+      items.push(item);
+    }
+
+    return items;
+  }
+
+  /**
+   * Count total menu items including nested children.
+   */
+  private countMenuItems(items: ShopifyMenuItemInput[]): number {
+    let count = 0;
+    for (const item of items) {
+      count++;
+      if (item.items) {
+        count += this.countMenuItems(item.items);
+      }
+    }
+    return count;
+  }
+}

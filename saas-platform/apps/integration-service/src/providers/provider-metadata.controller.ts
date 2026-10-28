@@ -1,0 +1,144 @@
+import { Controller, NotFoundException } from '@nestjs/common';
+import { MessagePattern, Payload } from '@nestjs/microservices';
+import { MESSAGE_PATTERNS, PrismaService } from '@app/shared';
+import { ProviderRegistry } from './provider.registry';
+import { ShopifyApiService, ShopifyCredentials } from './shopify/shopify-api.service';
+import { RESOURCE_TYPES, getSourceFields } from './source-fields.constants';
+import { SHOPIFY_PROVIDER_KEY } from './shopify/shopify.constants';
+
+@Controller()
+export class ProviderMetadataController {
+  constructor(
+    private readonly providerRegistry: ProviderRegistry,
+    private readonly shopifyApiService: ShopifyApiService,
+    private readonly prisma: PrismaService,
+  ) {}
+
+  @MessagePattern(MESSAGE_PATTERNS.PROVIDER_GET_ALL)
+  async getAllProviders() {
+    return this.providerRegistry.getAllProviders();
+  }
+
+  @MessagePattern(MESSAGE_PATTERNS.PROVIDER_GET_TARGET_TYPES)
+  async getTargetTypes(@Payload() data: { provider: string }) {
+    return this.providerRegistry.getTargetTypes(data.provider);
+  }
+
+  @MessagePattern(MESSAGE_PATTERNS.PROVIDER_GET_TARGET_FIELDS)
+  async getTargetFields(@Payload() data: { provider: string; targetType: string }) {
+    return this.providerRegistry.getFieldsForTargetType(data.provider, data.targetType);
+  }
+
+  @MessagePattern(MESSAGE_PATTERNS.PROVIDER_GET_TRANSFORMERS)
+  async getTransformers(@Payload() data: { provider: string }) {
+    return this.providerRegistry.getTransformers(data.provider);
+  }
+
+  @MessagePattern(MESSAGE_PATTERNS.PROVIDER_GET_CREDENTIAL_SCHEMA)
+  async getCredentialSchema(@Payload() data: { provider: string }) {
+    return this.providerRegistry.getCredentialSchema(data.provider);
+  }
+
+  /**
+   * Get dynamic subtypes for a target type (e.g., metaobject types from Shopify)
+   * Requires connectionId to access credentials for API calls
+   */
+  @MessagePattern(MESSAGE_PATTERNS.PROVIDER_GET_TARGET_SUBTYPES)
+  async getTargetSubtypes(
+    @Payload() data: { tenantId: string; connectionId: string; targetType: string },
+  ) {
+    const connection = await this.prisma.externalConnection.findUnique({
+      where: { id: data.connectionId },
+    });
+
+    if (!connection) {
+      throw new NotFoundException('External connection not found');
+    }
+
+    if (connection.tenantId !== data.tenantId) {
+      throw new NotFoundException('External connection not found');
+    }
+
+    // Currently only Shopify metaobjects support dynamic subtypes
+    if (connection.provider === SHOPIFY_PROVIDER_KEY && data.targetType === 'metaobject') {
+      const credentials = connection.credentials as unknown as ShopifyCredentials;
+      return this.shopifyApiService.getMetaobjectDefinitions(credentials);
+    }
+
+    return [];
+  }
+
+  /**
+   * Get fields for a dynamic subtype (e.g., fields for a specific metaobject type)
+   * Requires connectionId to access credentials for API calls
+   */
+  @MessagePattern(MESSAGE_PATTERNS.PROVIDER_GET_TARGET_SUBTYPE_FIELDS)
+  async getTargetSubtypeFields(
+    @Payload() data: { tenantId: string; connectionId: string; targetType: string; subtype: string },
+  ) {
+    const connection = await this.prisma.externalConnection.findUnique({
+      where: { id: data.connectionId },
+    });
+
+    if (!connection) {
+      throw new NotFoundException('External connection not found');
+    }
+
+    if (connection.tenantId !== data.tenantId) {
+      throw new NotFoundException('External connection not found');
+    }
+
+    const credentials = connection.credentials as unknown as ShopifyCredentials;
+
+    // Handle Shopify metaobjects (dynamic fields from metaobject definition)
+    if (connection.provider === SHOPIFY_PROVIDER_KEY && data.targetType === 'metaobject') {
+      // Get base fields from the static definition
+      const baseFields = this.providerRegistry.getFieldsForTargetType(connection.provider, data.targetType);
+
+      // Get dynamic fields from Shopify metaobject definition
+      const dynamicFields = await this.shopifyApiService.getMetaobjectFieldDefinitions(credentials, data.subtype);
+
+      return [...baseFields, ...dynamicFields];
+    }
+
+    // Handle Shopify collections (dynamic metafield definitions)
+    if (connection.provider === SHOPIFY_PROVIDER_KEY && data.targetType === 'collection') {
+      // Get base fields from the static definition
+      const baseFields = this.providerRegistry.getFieldsForTargetType(connection.provider, data.targetType);
+
+      // Get dynamic metafield definitions from Shopify
+      const metafieldDefinitions = await this.shopifyApiService.getMetafieldDefinitions(credentials, 'COLLECTION');
+
+      return [...baseFields, ...metafieldDefinitions];
+    }
+
+    // Handle Shopify products (dynamic metafield definitions)
+    if (connection.provider === SHOPIFY_PROVIDER_KEY && data.targetType === 'product') {
+      // Get base fields from the static definition
+      const baseFields = this.providerRegistry.getFieldsForTargetType(connection.provider, data.targetType);
+
+      // Get dynamic metafield definitions from Shopify
+      const metafieldDefinitions = await this.shopifyApiService.getMetafieldDefinitions(credentials, 'PRODUCT');
+
+      return [...baseFields, ...metafieldDefinitions];
+    }
+
+    // Fall back to static fields
+    return this.providerRegistry.getFieldsForTargetType(connection.provider, data.targetType);
+  }
+
+  @MessagePattern(MESSAGE_PATTERNS.RESOURCE_TYPE_GET_ALL)
+  async getAllResourceTypes() {
+    return RESOURCE_TYPES.map((rt) => ({
+      key: rt.key,
+      label: rt.label,
+      description: rt.description,
+    }));
+  }
+
+  @MessagePattern(MESSAGE_PATTERNS.RESOURCE_TYPE_GET_FIELDS)
+  async getSourceFields(@Payload() data: { resourceType: string }) {
+    return getSourceFields(data.resourceType);
+  }
+}
+

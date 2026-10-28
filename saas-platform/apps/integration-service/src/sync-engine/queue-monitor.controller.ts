@@ -1,0 +1,99 @@
+import { Controller } from '@nestjs/common';
+import { MessagePattern, Payload } from '@nestjs/microservices';
+import { MESSAGE_PATTERNS } from '@app/shared';
+import { QueueMonitorService } from './queue-monitor.service';
+
+@Controller()
+export class QueueMonitorController {
+  constructor(private readonly queueMonitorService: QueueMonitorService) {}
+
+  @MessagePattern(MESSAGE_PATTERNS.QUEUE_GET_ALL_STATS)
+  async getAllQueueStats() {
+    return this.queueMonitorService.getAllQueueStats();
+  }
+
+  @MessagePattern(MESSAGE_PATTERNS.QUEUE_GET_JOBS)
+  async getJobs(
+    @Payload()
+    payload: {
+      queueName: string;
+      type?: string | string[];
+      start?: number;
+      end?: number;
+    },
+  ) {
+    const types = payload.type || ['failed', 'waiting', 'active'];
+    return this.queueMonitorService.getJobs(
+      payload.queueName,
+      types as any,
+      payload.start,
+      payload.end,
+    );
+  }
+
+  @MessagePattern(MESSAGE_PATTERNS.QUEUE_GET_JOB)
+  async getJob(@Payload() payload: { queueName: string; jobId: string }) {
+    return this.queueMonitorService.getJob(payload.queueName, payload.jobId);
+  }
+
+  @MessagePattern(MESSAGE_PATTERNS.QUEUE_RETRY_JOB)
+  async retryJob(@Payload() payload: { queueName: string; jobId: string }) {
+    return this.queueMonitorService.retryJob(payload.queueName, payload.jobId);
+  }
+
+  @MessagePattern(MESSAGE_PATTERNS.QUEUE_RETRY_ALL_FAILED)
+  async retryAllFailed(@Payload() payload: { queueName: string }) {
+    return this.queueMonitorService.retryAllFailed(payload.queueName);
+  }
+
+  @MessagePattern(MESSAGE_PATTERNS.QUEUE_REMOVE_JOB)
+  async removeJob(@Payload() payload: { queueName: string; jobId: string }) {
+    await this.queueMonitorService.removeJob(payload.queueName, payload.jobId);
+    return { success: true };
+  }
+
+  @MessagePattern(MESSAGE_PATTERNS.QUEUE_CLEAN)
+  async cleanQueue(
+    @Payload()
+    payload: {
+      queueName: string;
+      status: 'completed' | 'failed';
+      olderThanMs?: number;
+    },
+  ) {
+    return this.queueMonitorService.cleanQueue(
+      payload.queueName,
+      payload.status,
+      payload.olderThanMs,
+    );
+  }
+
+  @MessagePattern(MESSAGE_PATTERNS.QUEUE_PAUSE)
+  async pauseQueue(@Payload() payload: { queueName: string }) {
+    await this.queueMonitorService.pauseQueue(payload.queueName);
+    return { success: true };
+  }
+
+  @MessagePattern(MESSAGE_PATTERNS.QUEUE_RESUME)
+  async resumeQueue(@Payload() payload: { queueName: string }) {
+    await this.queueMonitorService.resumeQueue(payload.queueName);
+    return { success: true };
+  }
+
+  @MessagePattern(MESSAGE_PATTERNS.QUEUE_GET_DEAD_LETTER_BY_TENANT)
+  async getDeadLetterJobsByTenant(
+    @Payload() payload: { tenantId: string; start?: number; end?: number },
+  ) {
+    return this.queueMonitorService.getDeadLetterJobsByTenant(
+      payload.tenantId,
+      payload.start,
+      payload.end,
+    );
+  }
+
+  @MessagePattern(MESSAGE_PATTERNS.QUEUE_REPROCESS_DEAD_LETTER)
+  async reprocessDeadLetterJob(@Payload() payload: { jobId: string }) {
+    return this.queueMonitorService.reprocessDeadLetterJob(payload.jobId);
+  }
+}
+

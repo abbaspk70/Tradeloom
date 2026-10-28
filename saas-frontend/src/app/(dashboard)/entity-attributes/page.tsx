@@ -1,0 +1,259 @@
+'use client';
+
+import { useState, useEffect, useCallback } from 'react';
+import { useAuth } from '@/contexts/AuthContext';
+import { entityAttributeApi } from '@/lib/api';
+import type { EntityAttribute, CreateEntityAttributeData, UpdateEntityAttributeData, AttributeDataType } from '@/types';
+import { PageHeader, Card, Button, Modal } from '@/components/ui';
+import { AttributeValueManager } from '@/components/entity-attributes';
+
+export default function EntityAttributesPage() {
+  const { getToken } = useAuth();
+  const [attributes, setAttributes] = useState<EntityAttribute[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [showForm, setShowForm] = useState(false);
+  const [editingAttribute, setEditingAttribute] = useState<EntityAttribute | null>(null);
+  const [draggedId, setDraggedId] = useState<string | null>(null);
+  const [managingValuesFor, setManagingValuesFor] = useState<EntityAttribute | null>(null);
+
+  const [formData, setFormData] = useState({
+    key: '',
+    name: '',
+    dataType: 'STRING' as AttributeDataType,
+    unit: '',
+    isFilterable: true,
+    isTradeinKey: false,
+  });
+
+  const loadAttributes = useCallback(async () => {
+    const token = getToken();
+    if (!token) return;
+    try {
+      setIsLoading(true);
+      const data = await entityAttributeApi.getAll(token);
+      setAttributes(data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to load attributes');
+    } finally {
+      setIsLoading(false);
+    }
+  }, [getToken]);
+
+  useEffect(() => {
+    loadAttributes();
+  }, [loadAttributes]);
+
+  const resetForm = () => {
+    setFormData({
+      key: '',
+      name: '',
+      dataType: 'STRING' as AttributeDataType,
+      unit: '',
+      isFilterable: true,
+      isTradeinKey: false,
+    });
+  };
+
+  const handleEdit = (attr: EntityAttribute) => {
+    setEditingAttribute(attr);
+    setFormData({
+      key: attr.key,
+      name: attr.name,
+      dataType: attr.dataType,
+      unit: attr.unit || '',
+      isFilterable: attr.isFilterable,
+      isTradeinKey: attr.isTradeinKey,
+    });
+    setShowForm(true);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const token = getToken();
+    if (!token) return;
+
+    const data: CreateEntityAttributeData | UpdateEntityAttributeData = {
+      key: formData.key,
+      name: formData.name,
+      dataType: formData.dataType,
+      unit: formData.unit || undefined,
+      isFilterable: formData.isFilterable,
+      isTradeinKey: formData.isTradeinKey,
+    };
+
+    try {
+      setIsSaving(true);
+      if (editingAttribute) {
+        const updated = await entityAttributeApi.update(token, editingAttribute.id, data);
+        setAttributes(attributes.map((a) => (a.id === updated.id ? updated : a)));
+      } else {
+        const created = await entityAttributeApi.create(token, data as CreateEntityAttributeData);
+        setAttributes([created, ...attributes]);
+      }
+      setShowForm(false);
+      setEditingAttribute(null);
+      resetForm();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to save attribute');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    const token = getToken();
+    if (!token) return;
+    if (!confirm('Are you sure you want to delete this attribute? This will also delete all its values.')) return;
+    try {
+      await entityAttributeApi.delete(token, id);
+      setAttributes(attributes.filter((a) => a.id !== id));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to delete attribute');
+    }
+  };
+
+  const handleDragStart = (e: React.DragEvent, id: string) => {
+    setDraggedId(id);
+    e.dataTransfer.effectAllowed = 'move';
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+  };
+
+  const handleDrop = async (e: React.DragEvent, targetId: string) => {
+    e.preventDefault();
+    const token = getToken();
+    if (!draggedId || draggedId === targetId || !token) return;
+
+    const currentIds = attributes.map((a) => a.id);
+    const draggedIndex = currentIds.indexOf(draggedId);
+    const targetIndex = currentIds.indexOf(targetId);
+
+    const newIds = [...currentIds];
+    newIds.splice(draggedIndex, 1);
+    newIds.splice(targetIndex, 0, draggedId);
+
+    try {
+      await entityAttributeApi.reorder(token, newIds);
+      const reordered = newIds.map((id) => attributes.find((a) => a.id === id)!);
+      setAttributes(reordered);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to reorder');
+    }
+    setDraggedId(null);
+  };
+
+  if (managingValuesFor) {
+    return (
+      <AttributeValueManager
+        attribute={managingValuesFor}
+        onBack={() => setManagingValuesFor(null)}
+      />
+    );
+  }
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600"></div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Entity Attributes"
+        description="Define custom attributes for entity variants (e.g., Color, Storage, Size)"
+        actions={
+          <Button onClick={() => { setEditingAttribute(null); resetForm(); setShowForm(true); }}>
+            Add Attribute
+          </Button>
+        }
+      />
+
+      {error && (
+        <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">
+          {error}
+          <button onClick={() => setError(null)} className="ml-2 text-red-500 hover:text-red-700">×</button>
+        </div>
+      )}
+
+      <Modal isOpen={showForm} onClose={() => { setShowForm(false); setEditingAttribute(null); resetForm(); }} title={editingAttribute ? 'Edit Attribute' : 'Create Attribute'}>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Key *</label>
+              <input type="text" value={formData.key} onChange={(e) => setFormData({ ...formData, key: e.target.value })} placeholder="e.g., color, storage" className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" required />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Name *</label>
+              <input type="text" value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} placeholder="e.g., Color, Storage" className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" required />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Data Type</label>
+              <select value={formData.dataType} onChange={(e) => setFormData({ ...formData, dataType: e.target.value as AttributeDataType })} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                <option value="STRING">String</option>
+                <option value="NUMBER">Number</option>
+                <option value="BOOLEAN">Boolean</option>
+                <option value="ENUM">Enum</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Unit (optional)</label>
+              <input type="text" value={formData.unit} onChange={(e) => setFormData({ ...formData, unit: e.target.value })} placeholder="e.g., GB, mm, kg" className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" />
+            </div>
+          </div>
+          <div className="flex gap-6">
+            <label className="flex items-center gap-2">
+              <input type="checkbox" checked={formData.isFilterable} onChange={(e) => setFormData({ ...formData, isFilterable: e.target.checked })} className="w-4 h-4 text-indigo-600 rounded" />
+              <span className="text-sm">Filterable</span>
+            </label>
+            <label className="flex items-center gap-2">
+              <input type="checkbox" checked={formData.isTradeinKey} onChange={(e) => setFormData({ ...formData, isTradeinKey: e.target.checked })} className="w-4 h-4 text-indigo-600 rounded" />
+              <span className="text-sm">Trade-in Key</span>
+            </label>
+          </div>
+          <div className="flex justify-end gap-3 pt-4">
+            <Button type="button" variant="secondary" onClick={() => { setShowForm(false); setEditingAttribute(null); resetForm(); }}>Cancel</Button>
+            <Button type="submit" disabled={isSaving || !formData.key || !formData.name}>{isSaving ? 'Saving...' : editingAttribute ? 'Update' : 'Create'}</Button>
+          </div>
+        </form>
+      </Modal>
+
+      <Card>
+        {attributes.length === 0 ? (
+          <div className="text-center py-12 text-gray-500">No attributes defined yet. Create your first attribute.</div>
+        ) : (
+          <div className="divide-y divide-gray-200">
+            {attributes.map((attr) => (
+              <div key={attr.id} draggable onDragStart={(e) => handleDragStart(e, attr.id)} onDragOver={handleDragOver} onDrop={(e) => handleDrop(e, attr.id)} className={`p-4 flex items-center justify-between hover:bg-gray-50 ${draggedId === attr.id ? 'opacity-50' : ''}`}>
+                <div className="flex items-center gap-4">
+                  <svg className="w-5 h-5 text-gray-400 cursor-grab" fill="currentColor" viewBox="0 0 20 20"><path d="M7 2a2 2 0 1 0 .001 4.001A2 2 0 0 0 7 2zm0 6a2 2 0 1 0 .001 4.001A2 2 0 0 0 7 8zm0 6a2 2 0 1 0 .001 4.001A2 2 0 0 0 7 14zm6-8a2 2 0 1 0-.001-4.001A2 2 0 0 0 13 6zm0 2a2 2 0 1 0 .001 4.001A2 2 0 0 0 13 8zm0 6a2 2 0 1 0 .001 4.001A2 2 0 0 0 13 14z" /></svg>
+                  <div>
+                    <h3 className="font-medium text-gray-900">{attr.name}</h3>
+                    <p className="text-sm text-gray-500">Key: {attr.key} • Type: {attr.dataType}{attr.unit ? ` • Unit: ${attr.unit}` : ''}</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-3">
+                  {attr.isFilterable && <span className="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded">Filterable</span>}
+                  {attr.isTradeinKey && <span className="text-xs bg-amber-100 text-amber-700 px-2 py-0.5 rounded">Trade-in Key</span>}
+                  <span className="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded">{attr.values?.length || 0} values</span>
+                  <button onClick={() => setManagingValuesFor(attr)} className="text-indigo-600 hover:text-indigo-800 text-sm">Values</button>
+                  <button onClick={() => handleEdit(attr)} className="text-indigo-600 hover:text-indigo-800 text-sm">Edit</button>
+                  <button onClick={() => handleDelete(attr.id)} className="text-red-600 hover:text-red-800 text-sm">Delete</button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
+    </div>
+  );
+}

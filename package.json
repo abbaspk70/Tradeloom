@@ -1,0 +1,22 @@
+{
+  "name": "saas-monorepo",
+  "version": "0.0.1",
+  "private": true,
+  "scripts": {
+    "predev": "npm run infra:up",
+    "dev": "concurrently --kill-others-on-fail --names \"api,web\" --prefix-colors \"blue,magenta\" \"npm run start:all --prefix saas-platform\" \"npm run dev --prefix saas-frontend\"",
+    "dev:api": "npm run infra:up && npm run start:all --prefix saas-platform",
+    "dev:web": "npm run dev --prefix saas-frontend",
+    "infra:up": "docker compose -f saas-platform/docker-compose.dev.yml up -d --wait",
+    "infra:down": "docker compose -f saas-platform/docker-compose.dev.yml down",
+    "infra:logs": "docker compose -f saas-platform/docker-compose.dev.yml logs -f",
+    "install:all": "npm install && npm install --prefix saas-platform && npm install --prefix saas-frontend",
+    "build": "npm run build:all --prefix saas-platform && npm run build --prefix saas-frontend",
+    "lint": "npm run lint --prefix saas-platform && npm run lint --prefix saas-frontend",
+    "db:migrate": "npm run prisma:migrate --prefix saas-platform",
+    "db:studio": "npm run prisma:studio --prefix saas-platform"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1"
+  }
+}

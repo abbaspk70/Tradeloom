@@ -1,0 +1,304 @@
+# Integration Service — CLAUDE.md
+
+## Purpose
+
+The integration service (`apps/integration-service/`) is responsible for all external platform sync. It runs on **port 4007** and communicates with the API gateway via NestJS TCP transport. It handles:
+
+- Syncing entities, nodes, and services to external providers (Shopify, WooCommerce)
+- Field mapping and data transformation
+- Two-stage bulk sync orchestration
+- Navigation menu sync from nodes
+- Collection rule management
+- External connection credential management
+
+---
+
+## Architecture Overview
+
+```
+API Gateway (TCP) → Integration Controllers → Services
+                                             ├─ Core Sync Pipeline
+                                             │   ├─ EventBusService       (BullMQ publish)
+                                             │   ├─ SyncProcessorService   (BullMQ workers)
+                                             │   ├─ TwoStageSyncOrchestrator
+                                             │   └─ RelationshipBuilderService
+                                             ├─ Provider Layer
+                                             │   ├─ ProviderRegistry
+                                             │   ├─ ShopifyAdapter         (transformers)
+                                             │   └─ ShopifyApiService      (GraphQL client)
+                                             └─ Domain Services
+                                                 ├─ ManualSyncService
+                                                 ├─ MappingSetService
+                                                 ├─ SyncResourceService
+                                                 └─ MenuSyncService
+```
+
+---
+
+## Two-Stage Sync — Core Design
+
+This is the most important concept in the service. Bulk sync is split into two stages to solve the **circular reference problem**: when syncing 100 nodes, a node cannot link to a related node's Shopify GID until that other node has been synced first.
+
+### Stage 1 — Creation (`stage1_creation`)
+
+- Syncs **data fields only** (excludes `shopify_reference_gid` transformer)
+- Creates/updates the Shopify resource (metaobject, collection, product)
+- Sets `SyncResource.syncStage = 'created'`
+- All resources are processed in parallel via BullMQ queues
+
+### Stage 2 — Relationships (`stage2_relationships`)
+
+- Runs after ALL Stage 1 resources are complete
+- Syncs **reference fields only** (`shopify_reference_gid` transformer)
+- Looks up Shopify GIDs from the `SyncResource` table for related internal IDs
+- Updates the Shopify resource with relationship data (e.g., related nodes, related services)
+- Sets `SyncResource.syncStage = 'complete'`
+
+### Event Metadata
+
+Both stages are distinguished via event metadata:
+```typescript
+metadata: { bulkOperationId: string; syncStage: 'stage1_creation' | 'stage2_relationships' }
+```
+
+Non-bulk (individual) syncs have no metadata — all fields are processed in a single pass.
+
+### Critical: Stage 1 Completion Counter
+
+`TwoStageSyncOrchestratorService.onStage1ResourceComplete()` is called **once per resource** (after ALL mapping sets finish), NOT once per mapping set. `totalResources` counts resources, not SyncResources. If a resourceType has multiple targetTypes (e.g., `metaobject` + `collection`), calling the counter inside the per-mapping-set loop would trigger Stage 2 prematurely.
+
+The counter call lives in `syncToProvider()` (after the mapping set loop), not inside `executeMappingSync()`.
+
+---
+
+## Key Files
+
+### Sync Pipeline
+
+| File | Responsibility |
+|------|---------------|
+| `sync-engine/sync-processor.service.ts` | BullMQ worker (~40KB). Consumes sync events, finds connections, loops mapping sets, transforms data, calls provider API, updates SyncResource. |
+| `sync-orchestrator/two-stage-sync-orchestrator.service.ts` | Bulk sync lifecycle. Creates BulkSyncOperation, tracks Stage 1 progress atomically, triggers Stage 2. |
+| `sync-engine/relationship-builder.service.ts` | Stage 2 executor (~40KB). Loops SyncResources, fetches source data, transforms reference fields, updates Shopify. |
+| `sync-engine/field-mapping-filter.service.ts` | Splits field mappings into `dataFields` (Stage 1) and `referenceFields` (Stage 2). Reference = `shopify_reference_gid` transformer. |
+
+### Provider Layer
+
+| File | Responsibility |
+|------|---------------|
+| `providers/shopify/shopify-api.service.ts` | Low-level Shopify GraphQL client (~41KB). Rate limited, retry logic. All GQL mutations/queries here. |
+| `providers/shopify/shopify.adapter.ts` | Field transformation logic (~22KB). All transformers: string, html, richtext, image, shopify_reference_gid, etc. |
+| `providers/base.adapter.ts` | Abstract interface all providers implement. Defines `transformRecordAsync()`, `getTargetTypes()`, etc. |
+| `providers/source-fields.constants.ts` | Defines ALL available internal source fields for entity/node/service resources. Referenced in field mapping UI. |
+
+### Domain Services
+
+| File | Responsibility |
+|------|---------------|
+| `manual-sync.service.ts` | Trigger sync for a single resource. Fetches full resource data and publishes to queue. |
+| `sync-resource.service.ts` | CRUD on SyncResource. Primary method: `findByResource(tenantId, provider, resourceType, resourceId, targetType)`. |
+| `menu-sync.service.ts` | Syncs Shopify navigation menus from nodes marked `isMenuItem: true`. Builds hierarchy tree, looks up GIDs from SyncResource, upserts menu. |
+| `external-connection.service.ts` | CRUD for provider credentials. One connection per provider per tenant. |
+| `mapping-set.service.ts` | CRUD for MappingSet. One mapping set per (provider, resourceType, targetType) combination. |
+| `event-bus.service.ts` | BullMQ publisher. Publishes sync events to `ENTITY`, `NODE`, `SERVICE` queues. |
+
+---
+
+## Data Models (Prisma)
+
+### SyncResource
+Tracks the state of every synced object. Unique constraint: `(tenantId, provider, resourceType, resourceId, targetType)`.
+
+```
+resourceType   - 'entity' | 'node' | 'service' | 'menu'
+resourceId     - internal UUID
+targetType     - 'metaobject' | 'collection' | 'product' | 'menu'
+externalId     - Shopify GID (e.g., gid://shopify/Metaobject/123)
+externalHandle - Shopify handle
+
+syncStatus     - 'pending' | 'syncing' | 'synced' | 'failed'
+syncStage      - 'created' (Stage 1 done) | 'relationships_pending' | 'complete'
+relationshipErrors - JSON array of error strings if Stage 2 had issues
+```
+
+One resource can have multiple SyncResource rows — one per targetType. Example: a node synced as both a metaobject AND a collection has two rows.
+
+### MappingSet
+One per (tenantId, provider, resourceType, targetType) combination. Contains ordered FieldMapping records.
+
+```
+resourceType   - 'entity' | 'node' | 'service'
+targetType     - 'metaobject' | 'collection' | 'product'
+targetSubtype  - For metaobjects: the metaobject type key (e.g., 'treatment')
+nodeTypeFilter - Optional string[] to restrict which node types use this mapping
+```
+
+### FieldMapping
+Individual field mapping within a MappingSet.
+
+```
+internalField  - Source field path (e.g., 'relatedNodes[].id', 'entity.services[].price')
+externalField  - Shopify field path (e.g., 'fields.related_nodes', 'metafields.custom.price')
+transformer    - 'string' | 'html' | 'richtext' | 'shopify_reference_gid' | 'shopify_image_gid' | etc.
+config         - JSON config for the transformer (resourceType, targetType for GID lookups)
+```
+
+### BulkSyncOperation
+Tracks a two-stage bulk sync run.
+
+```
+resourceType     - The resource type being synced
+currentStage     - 'stage1_creation' | 'stage2_relationships' | 'complete'
+totalResources   - Count of resources (NOT SyncResources — one per internal entity/node/service)
+stage1Completed  - Atomically incremented counter
+```
+
+### CollectionRuleSetTemplate + CollectionRuleOverride
+Templates define smart collection rules with placeholders (e.g., `{slug}`, `{entity_type}`). Overrides provide fully-resolved rules for specific resources.
+
+### SyncTargetConfig
+Maps a resourceTypeKey (e.g., `'treatment'`) to a targetType and templateSuffix. Used by the sync processor to determine which Shopify target to create for a given resource.
+
+---
+
+## Source Fields
+
+Defined in `providers/source-fields.constants.ts`. Three resource types:
+
+### Entity fields
+Basic: `name`, `slug`, `image`, `isActive`, `isPrimary`, `position`, `metadata`
+Relations: `entityType.key`, `parent.id`, `children[].id`, `nodes[].id`
+
+### Node fields
+Basic: `name`, `slug`, `title`, `shortDescription`, `descriptionHtml`, `image`, `isActive`
+SEO: `seoTitle`, `seoDescription`, `canonicalUrl`
+Path: `pathSlugs` (computed — array of ancestor slugs from root to current node)
+Relations: `nodeType.key`, `nodeGroup.name`, `parent.id`, `children[].id`
+Entity: `entity.name`, `entity.slug`, `entity.services[].id`, `entity.services[].price`
+Related nodes: `relatedNodes[].id`, `relatedNodes[].slug` (same entityId + nodeGroupId)
+
+### Service fields
+Basic: `name`, `slug`, `sku`, `price`, `currency`, `image`, `isActive`, `variantKey`, `variantLabel`
+Relations: `serviceTemplate.key`, `entity.name`, `entityVariant.label`
+Related services: `relatedServices[].id`, `relatedServices[].price` (same entityId + entityVariantId)
+
+---
+
+## Field Transformers
+
+### `shopify_reference_gid` (Stage 2 only)
+Looks up Shopify GID for an internal resource ID via SyncResource table.
+
+**Required config on FieldMapping:**
+```json
+{ "resourceType": "node", "targetType": "metaobject" }
+```
+
+**Supports arrays:** If the source field returns `["id1", "id2"]` (via `[]` accessor), returns `["gid://...", "gid://..."]`.
+
+**Pending behavior:** If a referenced resource hasn't been synced yet, the SyncResource is marked `syncStage: 'relationships_pending'` for retry later.
+
+### `shopify_image_gid`
+Uploads an image URL to Shopify's file storage and returns the resulting GID. Runs in Stage 1 (it's a data field, not a reference field).
+
+### `getNestedValue` — Array accessor syntax
+Source field paths support `[]` to iterate arrays:
+```
+entity.services[].id        → [id1, id2, id3]
+relatedNodes[].slug         → [slug1, slug2]
+children[].nodeGroup.name   → [name1, name2]
+```
+
+---
+
+## Multiple targetTypes per resourceType
+
+A single resourceType (e.g., `node`) can have multiple active MappingSets with different targetTypes (e.g., both `metaobject` and `collection`). This means:
+
+- One node sync event → `executeMappingSync` called twice → two SyncResource rows created
+- Stage 2 `buildBulkRelationships` queries ALL SyncResources for the operation's resourceType
+- Reference fields are grouped in a `Map<targetType, referenceFields[]>` before the loop
+- Each SyncResource is processed with its own targetType's reference fields
+- `buildRelationships` for `collection` targetType skips the Shopify API update (collections don't use reference field updates via metaobject API)
+
+---
+
+## Relationship Building — `fetchSourceData`
+
+`RelationshipBuilderService.fetchSourceData()` fetches fresh DB data for Stage 2. It must include all fields that reference field mappings need. Current inclusions:
+
+**Entity:** entityType, parent, children, nodes (with nodeGroup)
+**Node:** nodeType, nodeGroup, parent, children, entity (with services + templates), **relatedNodes** (same entityId + nodeGroupId)
+**Service:** serviceTemplate, entity, entityVariant, **relatedServices** (same entityId + entityVariantId)
+
+> **Important:** If you add a new source field that is computed (not a direct Prisma relation), you must add it to `fetchSourceData` for Stage 2 to work. Event-based sync gets the data from the published event; Stage 2 re-fetches independently.
+
+---
+
+## Retry & Rebuild Flows
+
+### `retryAllPendingRelationships(tenantId, provider)`
+Processes all SyncResources with `syncStage = 'relationships_pending'`. Called automatically after each Stage 2 completes (to resolve cross-resource dependency chains). Also exposed via API for manual trigger.
+
+### `forceRebuildRelationships(tenantId, provider, resourceType?)`
+Re-runs Stage 2 for ALL synced resources regardless of `syncStage`. Groups by resourceType for efficient mapping set lookup. Supports optional `clearFirst` flag to zero out reference fields before rebuilding (useful for reordering).
+
+### `retryRelationships(tenantId, provider, resourceType, resourceId)`
+Retries a single resource. Fetches ALL SyncResources for that (resourceType, resourceId) — one per targetType — and processes each independently with its own mapping set.
+
+---
+
+## Shopify Menu Sync
+
+`MenuSyncService` creates/updates Shopify navigation menus from internal nodes.
+
+**Trigger:** `POST /integrations/shopify/menu-sync` → `SHOPIFY_SYNC_MENU` → `MenuSyncService.syncMenu()`
+
+**Process:**
+1. Find nodes with `isMenuItem: true` and `isActive: true` (optionally filtered by nodeGroupId)
+2. Look up each node's Shopify GID from SyncResource (`resourceType: 'node'`, `targetType: 'metaobject'`)
+3. Build hierarchy tree using `parentId` links
+4. Convert tree to Shopify `MenuItemInput[]` with `type: 'METAOBJECT'` and `resourceId: gid`
+5. Shopify enforces max 3 levels of nesting
+6. Find existing menu by listing all menus and matching by handle (Shopify API requires ID for direct fetch)
+7. Create or update menu, store resulting GID in SyncResource (`resourceType: 'menu'`)
+
+---
+
+## Common Patterns
+
+### Adding a new source field
+1. Add definition in `providers/source-fields.constants.ts`
+2. If computed (not a direct DB relation), add the computation to:
+   - `node-service/src/node.service.ts` → `emitSingleNodeEvent()` and `emitRelatedNodesEvents()` for event-based sync
+   - `manual-sync.service.ts` → the resource-specific sync method
+   - `sync-orchestrator/two-stage-sync-orchestrator.service.ts` → `publishSyncEvent()`
+   - `sync-engine/relationship-builder.service.ts` → `fetchSourceData()` for Stage 2
+
+### Adding a new message pattern (TCP endpoint)
+1. Add constant to `libs/shared/src/constants/index.ts` under `MESSAGE_PATTERNS`
+2. Add `@MessagePattern()` handler in `shopify.controller.ts` (integration service)
+3. Add `@Post()` or `@Get()` route in `apps/api-gateway/src/controllers/shopify.controller.ts`
+4. Add API method in `saas-frontend/src/lib/api.ts`
+
+### Debugging relationship building
+Check logs for these DEBUG lines:
+- `Reference field mappings: ...` — which fields are being processed
+- `Extracted value: undefined (type: undefined)` — source field not in fetchSourceData
+- `[shopify_reference_gid] Field: X → Y, Extracted value: ...` — GID lookup detail
+- `Transformed reference fields for ...: {...}` — result of transformation
+
+If `relatedServices[].id` or `relatedNodes[].id` returns `undefined`, the computed field is missing from `fetchSourceData`.
+
+---
+
+## Environment Variables
+
+Key env vars for this service:
+
+```
+INTEGRATION_SERVICE_HOST / PORT  — TCP binding (default: 4007)
+SYNC_WORKER_CONCURRENCY          — BullMQ worker concurrency (default: 2)
+REDIS_HOST / REDIS_PORT          — BullMQ queue broker
+DATABASE_URL                     — PostgreSQL via Prisma
+```

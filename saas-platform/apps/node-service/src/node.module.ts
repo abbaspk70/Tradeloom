@@ -1,0 +1,38 @@
+import { Module } from '@nestjs/common';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { ClientsModule, Transport } from '@nestjs/microservices';
+import { PrismaModule, SERVICES, EventBusModule } from '@app/shared';
+import { NodeController } from './node.controller';
+import { NodeService } from './node.service';
+import { NodeGroupController } from './node-group.controller';
+import { NodeGroupService } from './node-group.service';
+import { NodeTypeController } from './node-type.controller';
+import { NodeTypeService } from './node-type.service';
+
+@Module({
+  imports: [
+    ConfigModule.forRoot({
+      isGlobal: true,
+    }),
+    PrismaModule,
+    EventBusModule,
+    ClientsModule.registerAsync([
+      {
+        name: SERVICES.IMAGE,
+        imports: [ConfigModule],
+        useFactory: (configService: ConfigService) => ({
+          transport: Transport.TCP,
+          options: {
+            host: configService.get('IMAGE_SERVICE_HOST') || 'localhost',
+            port: parseInt(configService.get('IMAGE_SERVICE_PORT') || '4005', 10),
+          },
+        }),
+        inject: [ConfigService],
+      },
+    ]),
+  ],
+  controllers: [NodeController, NodeGroupController, NodeTypeController],
+  providers: [NodeService, NodeGroupService, NodeTypeService],
+})
+export class NodeModule {}
+

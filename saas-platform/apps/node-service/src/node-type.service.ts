@@ -1,0 +1,113 @@
+import { Injectable, NotFoundException, ConflictException, Logger } from '@nestjs/common';
+import { PrismaService } from '@app/shared';
+import { CreateNodeTypeDto, UpdateNodeTypeDto } from '@app/shared';
+import { NodeType } from '@prisma/client';
+
+@Injectable()
+export class NodeTypeService {
+  private readonly logger = new Logger(NodeTypeService.name);
+
+  constructor(private readonly prisma: PrismaService) {}
+
+  private async getNextPosition(tenantId: string): Promise<number> {
+    const maxType = await this.prisma.nodeType.findFirst({
+      where: { tenantId },
+      orderBy: { position: 'desc' },
+      select: { position: true },
+    });
+    return (maxType?.position ?? -1) + 1;
+  }
+
+  async create(tenantId: string, dto: CreateNodeTypeDto): Promise<NodeType> {
+    // Check if key already exists for this tenant
+    const existing = await this.prisma.nodeType.findUnique({
+      where: { tenantId_key: { tenantId, key: dto.key } },
+    });
+
+    if (existing) {
+      throw new ConflictException(`Node type with key '${dto.key}' already exists`);
+    }
+
+    const position = dto.position ?? await this.getNextPosition(tenantId);
+
+    return this.prisma.nodeType.create({
+      data: {
+        key: dto.key,
+        label: dto.label,
+        description: dto.description,
+        position,
+        tenantId,
+      },
+    });
+  }
+
+  async findAll(tenantId: string): Promise<NodeType[]> {
+    return this.prisma.nodeType.findMany({
+      where: { tenantId },
+      orderBy: { position: 'desc' },
+    });
+  }
+
+  async findOne(tenantId: string, id: string): Promise<NodeType> {
+    const nodeType = await this.prisma.nodeType.findFirst({
+      where: { id, tenantId },
+    });
+
+    if (!nodeType) {
+      throw new NotFoundException(`Node type with ID '${id}' not found`);
+    }
+
+    return nodeType;
+  }
+
+  async findByKey(tenantId: string, key: string): Promise<NodeType | null> {
+    return this.prisma.nodeType.findUnique({
+      where: { tenantId_key: { tenantId, key } },
+    });
+  }
+
+  async update(tenantId: string, id: string, dto: UpdateNodeTypeDto): Promise<NodeType> {
+    await this.findOne(tenantId, id);
+
+    // Check for key uniqueness if updating key
+    if (dto.key) {
+      const existing = await this.prisma.nodeType.findFirst({
+        where: { tenantId, key: dto.key, NOT: { id } },
+      });
+      if (existing) {
+        throw new ConflictException(`Node type with key '${dto.key}' already exists`);
+      }
+    }
+
+    return this.prisma.nodeType.update({
+      where: { id },
+      data: {
+        key: dto.key,
+        label: dto.label,
+        description: dto.description,
+        position: dto.position,
+      },
+    });
+  }
+
+  async reorder(tenantId: string, typeIds: string[]): Promise<NodeType[]> {
+    const totalItems = typeIds.length;
+    await Promise.all(
+      typeIds.map((id, index) =>
+        this.prisma.nodeType.update({
+          where: { id },
+          data: { position: totalItems - 1 - index },
+        }),
+      ),
+    );
+
+    return this.findAll(tenantId);
+  }
+
+  async delete(tenantId: string, id: string): Promise<{ success: boolean }> {
+    await this.findOne(tenantId, id);
+    await this.prisma.nodeType.delete({ where: { id } });
+    return { success: true };
+  }
+}
+

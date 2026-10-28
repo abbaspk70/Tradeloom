@@ -1,0 +1,11 @@
+# Root level gitignore
+.DS_Store
+.npm/
+node_modules/
+dist/
+.next/
+.env
+.env*.local
+.env.production
+*.log
+.claude/settings.local.json

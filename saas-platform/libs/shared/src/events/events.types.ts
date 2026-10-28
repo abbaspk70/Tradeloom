@@ -1,0 +1,282 @@
+/**
+ * Event Types and Payloads
+ *
+ * Defines the structure of events published to the message broker
+ */
+
+import { EVENT_ACTIONS, RESOURCE_TYPES } from './events.constants';
+
+// Type helpers
+export type EventAction = (typeof EVENT_ACTIONS)[keyof typeof EVENT_ACTIONS];
+export type ResourceType = (typeof RESOURCE_TYPES)[keyof typeof RESOURCE_TYPES];
+
+/**
+ * Base event payload interface
+ * All sync events must include these fields
+ */
+export interface BaseSyncEvent {
+  tenantId: string;
+  resourceType: ResourceType;
+  resourceId: string;
+  action: EventAction;
+  timestamp: Date;
+}
+
+/**
+ * Entity sync event payload
+ */
+export interface EntitySyncEvent extends BaseSyncEvent {
+  resourceType: 'entity';
+  data: {
+    id: string;
+    name: string;
+    slug: string;
+    image?: string | null;
+    metadata?: Record<string, unknown> | null;
+    position: number;
+    entityTypeId?: string | null;
+    parentId?: string | null;
+    // Include related data for mapping
+    entityType?: {
+      id: string;
+      key: string;
+      label: string;
+    } | null;
+    parent?: {
+      id: string;
+      name: string;
+      slug: string;
+      image?: string | null;
+    } | null;
+    // Children entities
+    children?: Array<{
+      id: string;
+      name: string;
+      slug: string;
+      image?: string | null;
+    }>;
+    // Nodes linked to this entity
+    nodes?: Array<{
+      id: string;
+      name: string;
+      slug: string;
+      title?: string | null;
+      shortDescription?: string | null;
+      descriptionHtml?: string | null;
+      image?: string | null;
+      seoTitle?: string | null;
+      seoDescription?: string | null;
+      isActive: boolean;
+      isPrimary: boolean;
+      isMenuItem: boolean;
+      nodeType?: {
+        key: string;
+        label: string;
+      } | null;
+      nodeGroup?: {
+        name: string;
+      } | null;
+    }>;
+  } | null; // null for delete events
+}
+
+/**
+ * Service sync event payload
+ */
+export interface ServiceSyncEvent extends BaseSyncEvent {
+  resourceType: 'service';
+  data: {
+    id: string;
+    name: string;
+    slug: string;
+    sku?: string | null;
+    variantKey?: string | null;
+    variantLabel?: string | null;
+    price?: number | null;
+    currency: string;
+    seoTitle?: string | null;
+    seoDescription?: string | null;
+    image?: string | null;
+    icon?: string | null;
+    isActive: boolean;
+    // Related data
+    entity: {
+      id: string;
+      name: string;
+      slug: string;
+      image?: string | null;
+      entityType?: {
+        id: string;
+        key: string;
+        label: string;
+      } | null;
+      parent?: {
+        id: string;
+        name: string;
+        slug: string;
+        image?: string | null;
+      } | null;
+    };
+    entityVariant?: {
+      id: string;
+      name: string;
+      slug: string;
+    } | null;
+    serviceTemplate: {
+      id: string;
+      key: string;
+      name: string;
+      slug: string;
+      isPrimary: boolean;
+      hasVariants: boolean;
+      description?: Record<string, unknown>;
+      variantSchema?: Record<string, unknown> | null;
+      ui?: Record<string, unknown>;
+      metadata?: Record<string, unknown>;
+    };
+    // Related services (same entity + same entityVariant, excluding current)
+    relatedServices?: {
+      id: string;
+      name: string;
+      slug: string;
+      sku?: string | null;
+      variantKey?: string | null;
+      price?: number | null;
+      currency: string;
+      image?: string | null;
+      isActive: boolean;
+      serviceTemplate?: {
+        id: string;
+        key: string;
+        name: string;
+      } | null;
+    }[] | null;
+  } | null; // null for delete events
+}
+
+/**
+ * Node sync event payload
+ */
+export interface NodeSyncEvent extends BaseSyncEvent {
+  resourceType: 'node';
+  data: {
+    id: string;
+    name: string;
+    slug: string;
+    position: number;
+    isActive: boolean;
+    isMenuItem: boolean;
+    isPrimary: boolean;
+    title?: string | null;
+    shortDescription?: string | null;
+    descriptionHtml?: string | null;
+    seoTitle?: string | null;
+    seoDescription?: string | null;
+    imageAltText?: string | null;
+    image?: string | null;
+    parentId?: string | null;
+    nodeTypeId?: string | null;
+    // Related data
+    entity?: {
+      id: string;
+      name: string;
+      slug: string;
+      image?: string | null;
+      entityType?: {
+        id: string;
+        key: string;
+        label: string;
+      } | null;
+      // Services linked to this entity
+      services?: Array<{
+        id: string;
+        name: string;
+        slug: string;
+        sku?: string | null;
+        price?: number | null;
+        currency: string;
+        variantKey?: string | null;
+        image?: string | null;
+        isActive: boolean;
+        serviceTemplate?: {
+          id: string;
+          key: string;
+          name: string;
+          position?: number;
+        } | null;
+        entityVariant?: {
+          id: string;
+          name: string;
+        } | null;
+      }>;
+    } | null;
+    nodeGroup?: {
+      id: string;
+      name: string;
+      iconUrl?: string | null;
+    } | null;
+    nodeType?: {
+      id: string;
+      key: string;
+      label: string;
+      description?: string | null;
+    } | null;
+    parent?: {
+      id: string;
+      name: string;
+      slug: string;
+    } | null;
+    // Full slug path from root to current node (e.g. ["services", "wellness", "massage"])
+    pathSlugs?: string[] | null;
+    // Children nodes
+    children?: Array<{
+      id: string;
+      name: string;
+      slug: string;
+    }>;
+    // Related nodes (nodes with same entityId and nodeGroupId)
+    relatedNodes?: Array<{
+      id: string;
+      name: string;
+      slug: string;
+      title?: string | null;
+      shortDescription?: string | null;
+      descriptionHtml?: string | null;
+      image?: string | null;
+      isActive: boolean;
+      isPrimary: boolean;
+      nodeType?: {
+        key: string;
+        label: string;
+      } | null;
+    }>;
+  } | null; // null for delete events
+}
+
+// Union type for all sync events
+export type SyncEvent = EntitySyncEvent | ServiceSyncEvent | NodeSyncEvent;
+
+// Job name type
+export type SyncJobName = `${ResourceType}.${EventAction}`;
+
+/**
+ * Image upload job payload for async image processing
+ */
+export interface ImageUploadJob {
+  tenantId: string;
+  resourceType: 'entity' | 'node' | 'service';
+  resourceId: string;
+  sourceUrl: string;
+  folder: string;
+  publicId?: string;
+}
+
+/**
+ * Image upload result
+ */
+export interface ImageUploadResult {
+  success: boolean;
+  resourceId: string;
+  url?: string;
+  error?: string;
+}

@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json.schemastore.org/nest-cli",
+  "collection": "@nestjs/schematics",
+  "sourceRoot": "apps/api-gateway/src",
+  "monorepo": true,
+  "root": "apps/api-gateway",
+  "compilerOptions": {
+    "webpack": true,
+    "tsConfigPath": "apps/api-gateway/tsconfig.app.json"
+  },
+  "projects": {
+    "api-gateway": {
+      "type": "application",
+      "root": "apps/api-gateway",
+      "entryFile": "main",
+      "sourceRoot": "apps/api-gateway/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/api-gateway/tsconfig.app.json"
+      }
+    },
+    "auth-service": {
+      "type": "application",
+      "root": "apps/auth-service",
+      "entryFile": "main",
+      "sourceRoot": "apps/auth-service/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/auth-service/tsconfig.app.json"
+      }
+    },
+    "tenant-service": {
+      "type": "application",
+      "root": "apps/tenant-service",
+      "entryFile": "main",
+      "sourceRoot": "apps/tenant-service/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/tenant-service/tsconfig.app.json"
+      }
+    },
+    "entity-service": {
+      "type": "application",
+      "root": "apps/entity-service",
+      "entryFile": "main",
+      "sourceRoot": "apps/entity-service/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/entity-service/tsconfig.app.json"
+      }
+    },
+    "node-service": {
+      "type": "application",
+      "root": "apps/node-service",
+      "entryFile": "main",
+      "sourceRoot": "apps/node-service/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/node-service/tsconfig.app.json"
+      }
+    },
+    "image-service": {
+      "type": "application",
+      "root": "apps/image-service",
+      "entryFile": "main",
+      "sourceRoot": "apps/image-service/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/image-service/tsconfig.app.json"
+      }
+    },
+    "service-service": {
+      "type": "application",
+      "root": "apps/service-service",
+      "entryFile": "main",
+      "sourceRoot": "apps/service-service/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/service-service/tsconfig.app.json"
+      }
+    },
+    "integration-service": {
+      "type": "application",
+      "root": "apps/integration-service",
+      "entryFile": "main",
+      "sourceRoot": "apps/integration-service/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/integration-service/tsconfig.app.json"
+      }
+    },
+    "shared": {
+      "type": "library",
+      "root": "libs/shared",
+      "entryFile": "index",
+      "sourceRoot": "libs/shared/src",
+      "compilerOptions": {
+        "tsConfigPath": "libs/shared/tsconfig.lib.json"
+      }
+    }
+  }
+}

@@ -1,0 +1,856 @@
+import { Injectable, Inject, NotFoundException, ConflictException, BadRequestException, Logger } from '@nestjs/common';
+import { ClientProxy } from '@nestjs/microservices';
+import { firstValueFrom, timeout, catchError } from 'rxjs';
+import { of } from 'rxjs';
+import { PrismaService, SERVICES, MESSAGE_PATTERNS, EventBusService, EntitySyncEvent } from '@app/shared';
+import type { ImageUploadJob } from '@app/shared';
+import { CreateEntityDto, UpdateEntityDto, ReorderEntitiesDto, EntityTreeNodeDto, BulkImportEntitiesDto, BulkCreateEntityDto } from '@app/shared';
+import { Entity, Prisma } from '@prisma/client';
+import * as slugy from 'simply-slugy';
+
+@Injectable()
+export class EntityService {
+  private readonly logger = new Logger(EntityService.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    @Inject(SERVICES.IMAGE) private readonly imageClient: ClientProxy,
+    private readonly eventBusService: EventBusService,
+  ) {}
+
+  /**
+   * Upload image from URL to Cloudinary if it's an external URL
+   * @param imageUrl - The source URL of the image
+   * @param tenantId - Tenant ID for multi-tenancy isolation
+   * @param slug - Optional slug to use as the image name in Cloudinary
+   */
+  private async uploadImageIfNeeded(imageUrl: string | null | undefined, tenantId: string, slug?: string): Promise<string | null> {
+    if (!imageUrl || imageUrl.trim() === '') {
+      return null;
+    }
+
+    // If it's already a Cloudinary URL, don't re-upload
+    if (imageUrl.includes('cloudinary.com') || imageUrl.includes('res.cloudinary')) {
+      return imageUrl;
+    }
+
+    try {
+      const result = await firstValueFrom(
+        this.imageClient.send(MESSAGE_PATTERNS.IMAGE_UPLOAD_FROM_URL, {
+          sourceUrl: imageUrl,
+          folder: 'entities',
+          publicId: slug, // Use slug as the image name if provided
+          tenantId, // Include tenant ID for isolation
+        }).pipe(
+          timeout(30000), // 30 second timeout for image upload
+          catchError(err => {
+            this.logger.warn(`Failed to upload image from URL: ${imageUrl}`, err);
+            throw err;
+          }),
+        ),
+      );
+      return result.url;
+    } catch (error) {
+      this.logger.warn(`Could not upload image from URL: ${imageUrl}, using original URL`);
+      return imageUrl; // Fall back to original URL if upload fails
+    }
+  }
+
+  /**
+   * Queue image upload for async processing (non-blocking)
+   * The image will be uploaded in the background and the entity will be updated when complete
+   */
+  private async queueImageUpload(
+    imageUrl: string | null | undefined,
+    tenantId: string,
+    entityId: string,
+    slug: string,
+  ): Promise<void> {
+    if (!imageUrl || imageUrl.trim() === '') {
+      return;
+    }
+
+    // If it's already a Cloudinary URL, don't re-upload
+    if (imageUrl.includes('cloudinary.com') || imageUrl.includes('res.cloudinary')) {
+      return;
+    }
+
+    const job: ImageUploadJob = {
+      tenantId,
+      resourceType: 'entity',
+      resourceId: entityId,
+      sourceUrl: imageUrl,
+      folder: 'entities',
+      publicId: slug,
+    };
+
+    // Queue the image upload (fire and forget)
+    firstValueFrom(
+      this.imageClient.send(MESSAGE_PATTERNS.IMAGE_QUEUE_UPLOAD, job).pipe(
+        timeout(5000),
+        catchError((err) => {
+          this.logger.warn(`Failed to queue image upload for entity ${entityId}: ${err.message}`);
+          return of(null);
+        }),
+      ),
+    ).catch((err) => {
+      this.logger.warn(`Failed to queue image upload for entity ${entityId}: ${err.message}`);
+    });
+  }
+
+  // Generate slug from name using Swedish transliteration
+  private generateSlug(name: string): string {
+    return slugy.slugifyWithLocale(name, 'sv');
+  }
+
+  // Get next position for siblings
+  private async getNextPosition(tenantId: string, parentId: string | null): Promise<number> {
+    const maxEntity = await this.prisma.entity.findFirst({
+      where: { tenantId, parentId },
+      orderBy: { position: 'desc' },
+      select: { position: true },
+    });
+    return (maxEntity?.position ?? -1) + 1;
+  }
+
+  async create(tenantId: string, dto: CreateEntityDto): Promise<Entity> {
+    const slug = dto.slug || this.generateSlug(dto.name);
+
+    // Check if slug already exists for this tenant
+    const existingEntity = await this.prisma.entity.findUnique({
+      where: { tenantId_slug: { tenantId, slug } },
+    });
+
+    if (existingEntity) {
+      throw new ConflictException(`Entity with slug '${slug}' already exists`);
+    }
+
+    // Validate parentId if provided
+    if (dto.parentId) {
+      const parent = await this.prisma.entity.findFirst({
+        where: { id: dto.parentId, tenantId },
+      });
+      if (!parent) {
+        throw new NotFoundException('Parent entity not found');
+      }
+    }
+
+    const position = dto.position ?? await this.getNextPosition(tenantId, dto.parentId || null);
+
+    // Validate entityTypeId if provided
+    if (dto.entityTypeId) {
+      const entityType = await this.prisma.entityType.findFirst({
+        where: { id: dto.entityTypeId, tenantId },
+      });
+      if (!entityType) {
+        throw new NotFoundException('Entity type not found');
+      }
+    }
+
+    // Create entity with relations for event
+    const entity = await this.prisma.entity.create({
+      data: {
+        name: dto.name,
+        slug,
+        image: dto.image,
+        parentId: dto.parentId || null,
+        entityTypeId: dto.entityTypeId || null,
+        metadata: (dto.metadata as Prisma.InputJsonValue) || {},
+        position,
+        tenantId,
+      },
+      include: {
+        entityType: true,
+        parent: { select: { id: true, name: true, slug: true, image: true } },
+      },
+    });
+
+    // Emit sync event
+    await this.emitEntityEvent(tenantId, entity, 'created');
+
+    return entity;
+  }
+
+  async findAll(tenantId: string): Promise<any[]> {
+    const entities = await this.prisma.entity.findMany({
+      where: { tenantId },
+      orderBy: [{ parentId: 'asc' }, { position: 'desc' }],
+      include: {
+        entityVariants: {
+          include: {
+            entityVariant: true,
+          },
+        },
+      },
+    });
+
+    // Transform to flatten variants
+    return entities.map(entity => ({
+      ...entity,
+      variants: entity.entityVariants.map(ev => ev.entityVariant),
+      entityVariants: undefined,
+    }));
+  }
+
+  async findOne(tenantId: string, id: string): Promise<Entity> {
+    const entity = await this.prisma.entity.findFirst({
+      where: { id, tenantId },
+    });
+
+    if (!entity) {
+      throw new NotFoundException('Entity not found');
+    }
+
+    return entity;
+  }
+
+  async findBySlug(tenantId: string, slug: string): Promise<Entity> {
+    const entity = await this.prisma.entity.findUnique({
+      where: { tenantId_slug: { tenantId, slug } },
+    });
+
+    if (!entity) {
+      throw new NotFoundException('Entity not found');
+    }
+
+    return entity;
+  }
+
+  async findChildren(tenantId: string, parentId: string | null): Promise<Entity[]> {
+    return this.prisma.entity.findMany({
+      where: { tenantId, parentId },
+      orderBy: { position: 'desc' },
+    });
+  }
+
+  async findTree(tenantId: string, rootId?: string): Promise<EntityTreeNodeDto[]> {
+    // Get all entities for the tenant with variants
+    const entities = await this.prisma.entity.findMany({
+      where: { tenantId },
+      orderBy: { position: 'desc' },
+      include: {
+        entityVariants: {
+          include: {
+            entityVariant: true,
+          },
+        },
+      },
+    });
+
+    // Build tree structure
+    const entityMap = new Map<string, any>();
+    const roots: any[] = [];
+
+    // Initialize all nodes with flattened variants
+    for (const entity of entities) {
+      entityMap.set(entity.id, {
+        ...entity,
+        metadata: entity.metadata as Record<string, any>,
+        variants: entity.entityVariants.map(ev => ev.entityVariant),
+        entityVariants: undefined,
+        children: [],
+      });
+    }
+
+    // Build hierarchy
+    for (const entity of entities) {
+      const node = entityMap.get(entity.id)!;
+      if (entity.parentId && entityMap.has(entity.parentId)) {
+        entityMap.get(entity.parentId)!.children.push(node);
+      } else if (!entity.parentId) {
+        roots.push(node);
+      }
+    }
+
+    // If rootId specified, return only that subtree
+    if (rootId) {
+      const rootNode = entityMap.get(rootId);
+      return rootNode ? [rootNode] : [];
+    }
+
+    return roots;
+  }
+
+  async update(tenantId: string, id: string, dto: UpdateEntityDto): Promise<Entity> {
+    const existingEntity = await this.findOne(tenantId, id);
+
+    // Check slug uniqueness if changing
+    if (dto.slug && dto.slug !== existingEntity.slug) {
+      const existing = await this.prisma.entity.findUnique({
+        where: { tenantId_slug: { tenantId, slug: dto.slug } },
+      });
+      if (existing) {
+        throw new ConflictException(`Entity with slug '${dto.slug}' already exists`);
+      }
+    }
+
+    // Validate new parentId if provided
+    if (dto.parentId !== undefined && dto.parentId !== existingEntity.parentId) {
+      if (dto.parentId) {
+        // Prevent circular reference
+        if (dto.parentId === id) {
+          throw new ConflictException('Entity cannot be its own parent');
+        }
+        const parent = await this.prisma.entity.findFirst({
+          where: { id: dto.parentId, tenantId },
+        });
+        if (!parent) {
+          throw new NotFoundException('Parent entity not found');
+        }
+      }
+    }
+
+    // Validate entityTypeId if provided and not null
+    if (dto.entityTypeId !== undefined && dto.entityTypeId !== null) {
+      const entityType = await this.prisma.entityType.findFirst({
+        where: { id: dto.entityTypeId, tenantId },
+      });
+      if (!entityType) {
+        throw new NotFoundException('Entity type not found');
+      }
+    }
+
+    const entity = await this.prisma.entity.update({
+      where: { id },
+      data: {
+        ...(dto.name && { name: dto.name }),
+        ...(dto.slug && { slug: dto.slug }),
+        ...(dto.image !== undefined && { image: dto.image }),
+        ...(dto.parentId !== undefined && { parentId: dto.parentId }),
+        ...(dto.entityTypeId !== undefined && { entityTypeId: dto.entityTypeId }),
+        ...(dto.metadata && { metadata: dto.metadata as Prisma.InputJsonValue }),
+        ...(dto.position !== undefined && { position: dto.position }),
+      },
+      include: {
+        entityType: true,
+        parent: { select: { id: true, name: true, slug: true, image: true } },
+      },
+    });
+
+    // Emit sync event
+    await this.emitEntityEvent(tenantId, entity, 'updated');
+
+    return entity;
+  }
+
+  async reorder(tenantId: string, parentId: string | null, dto: ReorderEntitiesDto): Promise<Entity[]> {
+    // Update positions based on order in the array (reverse order: first item gets highest position)
+    const totalItems = dto.entityIds.length;
+    const updates = dto.entityIds.map((entityId, index) =>
+      this.prisma.entity.updateMany({
+        where: { id: entityId, tenantId, parentId },
+        data: { position: totalItems - 1 - index },
+      }),
+    );
+
+    await this.prisma.$transaction(updates);
+
+    // Return updated entities
+    return this.findChildren(tenantId, parentId);
+  }
+
+  async delete(tenantId: string, id: string): Promise<{ success: boolean }> {
+    // Fetch entity with relations before deleting for the event
+    const entity = await this.prisma.entity.findFirst({
+      where: { id, tenantId },
+      include: {
+        entityType: true,
+        parent: { select: { id: true, name: true, slug: true, image: true } },
+      },
+    });
+
+    if (!entity) {
+      throw new NotFoundException('Entity not found');
+    }
+
+    // Delete will cascade to children due to onDelete: Cascade
+    await this.prisma.entity.delete({
+      where: { id: entity.id },
+    });
+
+    // Emit delete event (data is null for deletes)
+    await this.eventBusService.publishEntityEvent({
+      tenantId,
+      resourceType: 'entity',
+      resourceId: id,
+      action: 'deleted',
+      timestamp: new Date(),
+      data: null,
+    });
+
+    return { success: true };
+  }
+
+  async setVariants(tenantId: string, entityId: string, variantIds: string[]): Promise<any> {
+    // Verify entity exists
+    await this.findOne(tenantId, entityId);
+
+    // Verify all variants exist
+    for (const variantId of variantIds) {
+      const variant = await this.prisma.entityVariant.findFirst({
+        where: { id: variantId, tenantId },
+      });
+      if (!variant) {
+        throw new NotFoundException(`Entity variant '${variantId}' not found`);
+      }
+    }
+
+    // Delete existing links and create new ones in a transaction
+    await this.prisma.$transaction(async (tx) => {
+      await tx.entityEntityVariant.deleteMany({
+        where: { entityId, tenantId },
+      });
+
+      for (const variantId of variantIds) {
+        await tx.entityEntityVariant.create({
+          data: { tenantId, entityId, entityVariantId: variantId },
+        });
+      }
+    });
+
+    // Return entity with updated variants
+    const entity = await this.prisma.entity.findUnique({
+      where: { id: entityId },
+      include: {
+        entityVariants: {
+          include: { entityVariant: true },
+        },
+      },
+    });
+
+    return {
+      ...entity,
+      variants: entity?.entityVariants.map(ev => ev.entityVariant) || [],
+      entityVariants: undefined,
+    };
+  }
+
+  async bulkImport(
+    tenantId: string,
+    dto: BulkImportEntitiesDto,
+  ): Promise<{ created: number; updated: number; errors: Array<{ row: number; error: string }> }> {
+    const errors: Array<{ row: number; error: string }> = [];
+    const createdEntities: Entity[] = [];
+    const updatedEntities: Entity[] = [];
+    // Track entities with pending image uploads - we'll skip emitting sync events for these
+    // The sync event will be emitted after the image is uploaded
+    const entitiesWithPendingImageUpload = new Set<string>();
+
+    // Get existing entities for name and slug lookups
+    const existingEntities = await this.prisma.entity.findMany({
+      where: { tenantId },
+      select: { id: true, name: true, slug: true },
+    });
+    const slugToIdMap = new Map(existingEntities.map(e => [e.slug, e.id]));
+    const nameToIdMap = new Map(existingEntities.map(e => [e.name.toLowerCase(), e.id]));
+
+    // Track newly created entities for parent references within the same import
+    const newNameToIdMap = new Map<string, string>();
+    const newSlugToIdMap = new Map<string, string>();
+
+    // Fetch all entity types for entityType key lookup
+    const entityTypes = await this.prisma.entityType.findMany({
+      where: { tenantId },
+      select: { id: true, key: true },
+    });
+    const entityTypeKeyToId = new Map(entityTypes.map(et => [et.key.toLowerCase(), et.id]));
+
+    // Fetch all entity variants for variant name lookup
+    const entityVariants = await this.prisma.entityVariant.findMany({
+      where: { tenantId },
+      select: { id: true, name: true },
+    });
+    const variantNameToId = new Map(entityVariants.map(ev => [ev.name.toLowerCase(), ev.id]));
+
+    // Fetch all entity attributes with their values for attribute assignment
+    const entityAttributes = await this.prisma.entityAttribute.findMany({
+      where: { tenantId },
+      include: { values: true },
+    });
+
+    // Build lookup maps:
+    // - attrKeyToId: attributeKey -> attributeId (for creating new values)
+    // - attrKeyToValueMap: attributeKey -> { valueLabel -> attributeValueId }
+    const attrKeyToId = new Map<string, string>();
+    const attrKeyToValueMap = new Map<string, Map<string, string>>();
+    for (const attr of entityAttributes) {
+      attrKeyToId.set(attr.key.toLowerCase(), attr.id);
+      const valueLabelMap = new Map<string, string>();
+      for (const val of attr.values) {
+        valueLabelMap.set(val.label.toLowerCase(), val.id);
+      }
+      attrKeyToValueMap.set(attr.key.toLowerCase(), valueLabelMap);
+    }
+
+    // Track entity IDs and their attributes for batch assignment
+    const entityAttributeAssignments: Array<{ entityId: string; attributeValueIds: string[]; rowNumber: number }> = [];
+    // Track entity IDs and their variants for batch assignment
+    const entityVariantAssignments: Array<{ entityId: string; variantIds: string[]; rowNumber: number }> = [];
+
+    for (let i = 0; i < dto.entities.length; i++) {
+      const entity = dto.entities[i];
+      const rowNumber = i + 1;
+
+      try {
+        if (!entity.name || entity.name.trim() === '') {
+          errors.push({ row: rowNumber, error: 'Name is required' });
+          continue;
+        }
+
+        const slug = entity.slug || this.generateSlug(entity.name);
+
+        // Resolve parentId from parentName if provided
+        let parentId: string | null = null;
+        if (entity.parentName) {
+          const parentNameLower = entity.parentName.trim().toLowerCase();
+          parentId = nameToIdMap.get(parentNameLower) || newNameToIdMap.get(parentNameLower) || null;
+          if (!parentId) {
+            errors.push({ row: rowNumber, error: `Parent with name '${entity.parentName}' not found` });
+            continue;
+          }
+        }
+
+        // Resolve entityTypeId from entityType key if provided
+        let entityTypeId: string | null = null;
+        if (entity.entityType) {
+          const entityTypeKeyLower = entity.entityType.trim().toLowerCase();
+          entityTypeId = entityTypeKeyToId.get(entityTypeKeyLower) || null;
+          if (!entityTypeId) {
+            errors.push({ row: rowNumber, error: `Entity type '${entity.entityType}' not found` });
+            continue;
+          }
+        }
+
+        // Store original image URL - we'll queue async upload after entity is created
+        const originalImageUrl = entity.image?.trim() || null;
+
+        let entityId: string;
+        let shouldQueueImageUpload = false;
+
+        // Check if entity with this slug already exists - if so, update it
+        const existingId = slugToIdMap.get(slug);
+        if (existingId) {
+          const updated = await this.prisma.entity.update({
+            where: { id: existingId },
+            data: {
+              name: entity.name.trim(),
+              ...(entity.image !== undefined && { image: originalImageUrl }),
+              ...(entity.parentName !== undefined && { parentId }),
+              ...(entity.entityType !== undefined && { entityTypeId }),
+              ...(entity.metadata !== undefined && { metadata: (entity.metadata as Prisma.InputJsonValue) || {} }),
+            },
+          });
+          updatedEntities.push(updated);
+          entityId = updated.id;
+          // Queue image upload if image was provided and is not already a Cloudinary URL
+          shouldQueueImageUpload = !!originalImageUrl && !originalImageUrl.includes('cloudinary.com');
+        } else {
+          // Create new entity
+          const position = await this.getNextPosition(tenantId, parentId);
+
+          const created = await this.prisma.entity.create({
+            data: {
+              name: entity.name.trim(),
+              slug,
+              image: originalImageUrl,
+              parentId,
+              entityTypeId,
+              metadata: (entity.metadata as Prisma.InputJsonValue) || {},
+              position,
+              tenantId,
+            },
+          });
+
+          createdEntities.push(created);
+          newNameToIdMap.set(entity.name.trim().toLowerCase(), created.id);
+          newSlugToIdMap.set(slug, created.id);
+          nameToIdMap.set(entity.name.trim().toLowerCase(), created.id);
+          slugToIdMap.set(slug, created.id);
+          entityId = created.id;
+          // Queue image upload if image was provided and is not already a Cloudinary URL
+          shouldQueueImageUpload = !!originalImageUrl && !originalImageUrl.includes('cloudinary.com');
+        }
+
+        // Queue async image upload (non-blocking)
+        // Skip sync event for this entity - it will be emitted after image upload
+        if (shouldQueueImageUpload) {
+          entitiesWithPendingImageUpload.add(entityId);
+          this.queueImageUpload(originalImageUrl, tenantId, entityId, slug);
+        }
+
+        // Process attributes if provided (supports comma-separated multiple values)
+        if (entity.attributes && Object.keys(entity.attributes).length > 0) {
+          const attributeValueIds: string[] = [];
+          for (const [attrKey, valueLabelStr] of Object.entries(entity.attributes)) {
+            const attrKeyLower = attrKey.toLowerCase();
+            const attributeId = attrKeyToId.get(attrKeyLower);
+            if (!attributeId) {
+              errors.push({ row: rowNumber, error: `Attribute '${attrKey}' not found` });
+              continue;
+            }
+
+            let valueLabelMap = attrKeyToValueMap.get(attrKeyLower);
+            if (!valueLabelMap) {
+              valueLabelMap = new Map<string, string>();
+              attrKeyToValueMap.set(attrKeyLower, valueLabelMap);
+            }
+
+            // Split by comma to support multiple values per attribute
+            const valueLabels = valueLabelStr.split(',').map(v => v.trim()).filter(v => v);
+
+            for (const valueLabel of valueLabels) {
+              const valueLabelLower = valueLabel.toLowerCase();
+              let attributeValueId = valueLabelMap.get(valueLabelLower);
+
+              // Auto-create missing attribute value
+              if (!attributeValueId) {
+                try {
+                  // Get next position for the new value
+                  const existingValues = await this.prisma.attributeValue.findMany({
+                    where: { attributeId },
+                    select: { position: true },
+                    orderBy: { position: 'desc' },
+                    take: 1,
+                  });
+                  const nextPosition = existingValues.length > 0 ? existingValues[0].position + 1 : 0;
+
+                  // Create the value with label as both value and label
+                  const newValue = await this.prisma.attributeValue.create({
+                    data: {
+                      value: valueLabel.toLowerCase().replace(/\s+/g, '-'),
+                      label: valueLabel,
+                      position: nextPosition,
+                      attributeId,
+                      tenantId,
+                    },
+                  });
+                  attributeValueId = newValue.id;
+                  valueLabelMap.set(valueLabelLower, attributeValueId);
+                } catch (createError: any) {
+                  errors.push({ row: rowNumber, error: `Failed to create value '${valueLabel}' for attribute '${attrKey}': ${createError.message}` });
+                  continue;
+                }
+              }
+
+              attributeValueIds.push(attributeValueId);
+            }
+          }
+          if (attributeValueIds.length > 0) {
+            entityAttributeAssignments.push({ entityId, attributeValueIds, rowNumber });
+          }
+        }
+
+        // Process variants if provided (comma-separated names)
+        if (entity.variants && entity.variants.trim()) {
+          const variantNames = entity.variants.split(',').map(v => v.trim()).filter(v => v);
+          const variantIds: string[] = [];
+          for (const variantName of variantNames) {
+            const variantId = variantNameToId.get(variantName.toLowerCase());
+            if (!variantId) {
+              errors.push({ row: rowNumber, error: `Variant '${variantName}' not found` });
+              continue;
+            }
+            variantIds.push(variantId);
+          }
+          if (variantIds.length > 0) {
+            entityVariantAssignments.push({ entityId, variantIds, rowNumber });
+          }
+        }
+      } catch (error: any) {
+        errors.push({ row: rowNumber, error: error.message || 'Unknown error' });
+      }
+    }
+
+    // Assign attributes to entities (replace existing)
+    for (const assignment of entityAttributeAssignments) {
+      try {
+        // Delete existing attribute values for this entity
+        await this.prisma.entityAttributeValue.deleteMany({
+          where: { entityId: assignment.entityId },
+        });
+
+        // Create new attribute value assignments
+        await this.prisma.entityAttributeValue.createMany({
+          data: assignment.attributeValueIds.map(attributeValueId => ({
+            entityId: assignment.entityId,
+            attributeValueId,
+            tenantId,
+          })),
+        });
+      } catch (error: any) {
+        errors.push({ row: assignment.rowNumber, error: `Failed to assign attributes: ${error.message}` });
+      }
+    }
+
+    // Assign variants to entities (replace existing)
+    for (const assignment of entityVariantAssignments) {
+      try {
+        // Delete existing variant links for this entity
+        await this.prisma.entityEntityVariant.deleteMany({
+          where: { entityId: assignment.entityId },
+        });
+
+        // Create new variant links
+        await this.prisma.entityEntityVariant.createMany({
+          data: assignment.variantIds.map(entityVariantId => ({
+            entityId: assignment.entityId,
+            entityVariantId,
+            tenantId,
+          })),
+        });
+      } catch (error: any) {
+        errors.push({ row: assignment.rowNumber, error: `Failed to assign variants: ${error.message}` });
+      }
+    }
+
+    // Emit events for created/updated entities asynchronously
+    // Skip entities with pending image uploads - they will emit events after image upload
+    this.emitBulkEntityEvents(tenantId, createdEntities, updatedEntities, entitiesWithPendingImageUpload);
+
+    return { created: createdEntities.length, updated: updatedEntities.length, errors };
+  }
+
+  /**
+   * Emit events for bulk imported entities (async, non-blocking)
+   * Skips entities with pending image uploads - they will emit events after image upload
+   */
+  private async emitBulkEntityEvents(
+    tenantId: string,
+    createdEntities: Entity[],
+    updatedEntities: Entity[],
+    skipEntityIds: Set<string> = new Set(),
+  ): Promise<void> {
+    // Fetch full entity data with relations for all created/updated entities
+    // Exclude entities with pending image uploads
+    const allEntityIds = [
+      ...createdEntities.map((e) => e.id),
+      ...updatedEntities.map((e) => e.id),
+    ].filter((id) => !skipEntityIds.has(id));
+
+    if (allEntityIds.length === 0) return;
+
+    const entitiesWithRelations = await this.prisma.entity.findMany({
+      where: { id: { in: allEntityIds } },
+      include: {
+        entityType: true,
+        parent: { select: { id: true, name: true, slug: true, image: true } },
+      },
+    });
+
+    const createdEntityIds = new Set(createdEntities.map((e) => e.id));
+
+    for (const entity of entitiesWithRelations) {
+      const action = createdEntityIds.has(entity.id) ? 'created' : 'updated';
+      await this.emitEntityEvent(tenantId, entity, action).catch((err) => {
+        this.logger.warn(`Failed to emit bulk ${action} event for entity ${entity.id}`, err);
+      });
+    }
+  }
+
+  /**
+   * Helper method to emit entity sync events
+   */
+  private async emitEntityEvent(
+    tenantId: string,
+    entity: Entity & {
+      entityType?: { id: string; key: string; label: string } | null;
+      parent?: { id: string; name: string; slug: string; image: string | null } | null;
+    },
+    action: 'created' | 'updated',
+  ): Promise<void> {
+    try {
+      // Fetch children for this entity
+      const children = await this.prisma.entity.findMany({
+        where: { tenantId, parentId: entity.id },
+        select: { id: true, name: true, slug: true, image: true },
+        orderBy: { position: 'desc' },
+      });
+
+      // Fetch nodes linked to this entity
+      const nodes = await this.prisma.node.findMany({
+        where: { tenantId, entityId: entity.id },
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          title: true,
+          shortDescription: true,
+          descriptionHtml: true,
+          image: true,
+          seoTitle: true,
+          seoDescription: true,
+          isActive: true,
+          isPrimary: true,
+          isMenuItem: true,
+          nodeType: {
+            select: { key: true, label: true },
+          },
+          nodeGroup: {
+            select: { name: true },
+          },
+        },
+        orderBy: { position: 'desc' },
+      });
+
+      await this.eventBusService.publishEntityEvent({
+        tenantId,
+        resourceType: 'entity',
+        resourceId: entity.id,
+        action,
+        timestamp: new Date(),
+        data: {
+          id: entity.id,
+          name: entity.name,
+          slug: entity.slug,
+          image: entity.image,
+          metadata: entity.metadata as Record<string, unknown> | null,
+          position: entity.position,
+          entityTypeId: entity.entityTypeId,
+          parentId: entity.parentId,
+          entityType: entity.entityType
+            ? {
+                id: entity.entityType.id,
+                key: entity.entityType.key,
+                label: entity.entityType.label,
+              }
+            : null,
+          parent: entity.parent || null,
+          children: children.length > 0 ? children : [],
+          nodes: nodes.length > 0 ? nodes : [],
+        },
+      });
+    } catch (error) {
+      this.logger.error(`Failed to emit entity ${action} event for ${entity.id}`, error);
+      // Don't throw - event emission failure shouldn't fail the main operation
+    }
+  }
+
+  /**
+   * Update entity image (used by async image upload queue)
+   * This is a lightweight update that only changes the image field
+   * and emits a sync event so the integration service can sync the updated image
+   */
+  async updateImage(tenantId: string, id: string, image: string): Promise<{ success: boolean }> {
+    try {
+      const entity = await this.prisma.entity.update({
+        where: { id, tenantId },
+        data: { image },
+        include: {
+          entityType: true,
+          parent: { select: { id: true, name: true, slug: true, image: true } },
+        },
+      });
+      this.logger.log(`Updated image for entity ${id}`);
+
+      // Emit sync event so integration service can sync the updated image
+      await this.emitEntityEvent(tenantId, entity, 'updated').catch((err) => {
+        this.logger.warn(`Failed to emit image update event for entity ${id}`, err);
+      });
+
+      return { success: true };
+    } catch (error: any) {
+      this.logger.error(`Failed to update image for entity ${id}: ${error.message}`);
+      return { success: false };
+    }
+  }
+}

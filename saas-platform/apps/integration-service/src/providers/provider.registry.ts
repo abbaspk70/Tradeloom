@@ -1,0 +1,135 @@
+import { Injectable } from '@nestjs/common';
+import { BaseProviderAdapter, CredentialSchema, ProviderMetadata, TargetTypeDefinition, TransformerDefinition } from './base.adapter';
+import { ShopifyAdapter } from './shopify/shopify.adapter';
+import { WooCommerceAdapter } from './woocommerce/woocommerce.adapter';
+import { ShopifyApiService, ShopifyCredentials } from './shopify/shopify-api.service';
+import { SyncResourceService } from '../sync-resource.service';
+
+/**
+ * Provider Registry Service
+ *
+ * Central registry for all provider adapters.
+ * Provides methods to get provider metadata, target types, and fields.
+ */
+@Injectable()
+export class ProviderRegistry {
+  private readonly adapters: Map<string, BaseProviderAdapter> = new Map();
+
+  constructor(
+    private readonly shopifyApiService: ShopifyApiService,
+    private readonly syncResourceService: SyncResourceService,
+  ) {
+    // Register all providers with their dependencies
+    this.registerAdapter(new ShopifyAdapter(this.shopifyApiService, this.syncResourceService));
+    this.registerAdapter(new WooCommerceAdapter());
+  }
+
+  private registerAdapter(adapter: BaseProviderAdapter): void {
+    this.adapters.set(adapter.providerKey, adapter);
+  }
+
+  /**
+   * Get all registered providers
+   */
+  getAllProviders(): ProviderMetadata[] {
+    return Array.from(this.adapters.values()).map((adapter) => adapter.metadata);
+  }
+
+  /**
+   * Get a specific provider adapter
+   */
+  getAdapter(providerKey: string): BaseProviderAdapter | undefined {
+    return this.adapters.get(providerKey);
+  }
+
+  /**
+   * Check if a provider is registered
+   */
+  hasProvider(providerKey: string): boolean {
+    return this.adapters.has(providerKey);
+  }
+
+  /**
+   * Get target types for a provider
+   */
+  getTargetTypes(providerKey: string): TargetTypeDefinition[] {
+    const adapter = this.adapters.get(providerKey);
+    return adapter ? adapter.getTargetTypes() : [];
+  }
+
+  /**
+   * Get fields for a specific provider and target type
+   */
+  getFieldsForTargetType(providerKey: string, targetType: string): { key: string; label: string; type: string; required?: boolean; description?: string }[] {
+    const adapter = this.adapters.get(providerKey);
+    return adapter ? adapter.getFieldsForTargetType(targetType) : [];
+  }
+
+  /**
+   * Get transformers for a provider
+   */
+  getTransformers(providerKey: string): TransformerDefinition[] {
+    const adapter = this.adapters.get(providerKey);
+    return adapter ? adapter.getTransformers() : [];
+  }
+
+  /**
+   * Get credential schema for a provider
+   */
+  getCredentialSchema(providerKey: string): CredentialSchema | null {
+    const adapter = this.adapters.get(providerKey);
+    return adapter ? adapter.getCredentialSchema() : null;
+  }
+
+  /**
+   * Transform a record using a provider's adapter (synchronous)
+   */
+  transformRecord(
+    providerKey: string,
+    sourceData: Record<string, unknown>,
+    fieldMappings: Array<{
+      internalField: string;
+      externalField: string;
+      transformer: string;
+      config?: Record<string, unknown>;
+      enabled: boolean;
+    }>,
+  ): { data: Record<string, unknown>; errors: string[] } {
+    const adapter = this.adapters.get(providerKey);
+    if (!adapter) {
+      return { data: {}, errors: [`Provider "${providerKey}" not found`] };
+    }
+    return adapter.transformRecord(sourceData, fieldMappings);
+  }
+
+  /**
+   * Transform a record using a provider's adapter (async - supports image upload and other async operations)
+   */
+  async transformRecordAsync(
+    providerKey: string,
+    sourceData: Record<string, unknown>,
+    fieldMappings: Array<{
+      internalField: string;
+      externalField: string;
+      transformer: string;
+      config?: Record<string, unknown>;
+      enabled: boolean;
+    }>,
+    tenantId: string,
+    credentials: ShopifyCredentials,
+  ): Promise<{ data: Record<string, unknown>; errors: string[] }> {
+    const adapter = this.adapters.get(providerKey);
+    if (!adapter) {
+      return { data: {}, errors: [`Provider "${providerKey}" not found`] };
+    }
+
+    // Check if adapter supports async transformations (currently only ShopifyAdapter)
+    if (adapter instanceof ShopifyAdapter) {
+      return adapter.transformRecordAsync(sourceData, fieldMappings, tenantId, credentials);
+    }
+
+    // Fall back to synchronous transformation for adapters that don't support async
+    return adapter.transformRecord(sourceData, fieldMappings);
+  }
+}
+

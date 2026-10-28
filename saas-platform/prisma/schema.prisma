@@ -1,0 +1,700 @@
+// Prisma schema for Multi-Tenant SaaS Platform
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// Tenant model - represents each organization/company (1 tenant = 1 user)
+model Tenant {
+  id        String   @id @default(uuid())
+  name      String
+  slug      String   @unique
+  domain    String?
+  isActive  Boolean  @default(true)
+  settings  Json?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations - exactly one owner user per tenant
+  owner              User?
+  entities           Entity[]
+  entityTypes        EntityType[]
+  nodes              Node[]
+  nodeGroups         NodeGroup[]
+  nodeTypes          NodeType[]
+  entityAttributes   EntityAttribute[]
+
+  // Additional relations for junction tables with tenant isolation
+  attributeValues        AttributeValue[]        @relation("TenantAttributeValues")
+  entityAttributeValues  EntityAttributeValue[]  @relation("TenantEntityAttributeValues")
+  entityVariants         EntityVariant[]
+  entityEntityVariants   EntityEntityVariant[]   @relation("TenantEntityEntityVariants")
+  serviceTemplates       ServiceTemplate[]
+  services               Service[]
+
+  // Integration service relations
+  externalConnections          ExternalConnection[]
+  syncResources                SyncResource[]
+  syncJobs                     SyncJob[]
+  bulkSyncOperations           BulkSyncOperation[]
+  mappingSets                  MappingSet[]
+  integrationLogs              IntegrationLog[]
+  syncTargetConfigs            SyncTargetConfig[]
+  collectionRuleSetTemplates   CollectionRuleSetTemplate[]
+  collectionRuleOverrides      CollectionRuleOverride[]
+}
+
+// User model - each user owns exactly one tenant
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique // Globally unique since 1 tenant = 1 user
+  password  String
+  firstName String
+  lastName  String
+  role      UserRole @default(TENANT_ADMIN) // Owner is always admin
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Tenant relation - user owns exactly one tenant
+  tenantId String   @unique // One-to-one: each user has exactly one tenant
+  tenant   Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  // Refresh tokens
+  refreshTokens RefreshToken[]
+
+  // Password reset tokens
+  passwordResetTokens PasswordResetToken[]
+}
+
+// Refresh token model for JWT refresh tokens
+model RefreshToken {
+  id        String   @id @default(uuid())
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  // User relation
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// Password reset token model
+model PasswordResetToken {
+  id        String   @id @default(uuid())
+  token     String   @unique
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  // User relation
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// EntityType model - categorizes entities (device, brand, series, etc.)
+model EntityType {
+  id          String   @id @default(uuid())
+  key         String   // "device", "brand", "series", "service", "category"
+  label       String   // Human-readable label
+  description String?
+  position    Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  // Tenant relation - multi-tenant isolation
+  tenantId String
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  // Entities of this type
+  entities Entity[]
+
+  // Unique key per tenant
+  @@unique([tenantId, key])
+  @@index([tenantId])
+}
+
+// Entity model - hierarchical entities belonging to a tenant
+model Entity {
+  id        String   @id @default(uuid())
+  name      String
+  slug      String
+  image     String?
+  metadata  Json?
+  position  Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Tenant relation - multi-tenant isolation
+  tenantId String
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  // Entity type (optional)
+  entityTypeId String?
+  entityType   EntityType? @relation(fields: [entityTypeId], references: [id], onDelete: SetNull)
+
+  // Self-referential relation for hierarchy
+  parentId String?
+  parent   Entity?  @relation("EntityHierarchy", fields: [parentId], references: [id], onDelete: Cascade)
+  children Entity[] @relation("EntityHierarchy")
+
+  // Nodes linked to this entity
+  nodes Node[]
+
+  // Entity attribute values (e.g., Color: Black, Storage: 128GB)
+  attributeValues EntityAttributeValue[]
+
+  // Entity variants (many-to-many)
+  entityVariants EntityEntityVariant[]
+
+  // Services linked to this entity
+  services Service[]
+
+  // Unique slug per tenant
+  @@unique([tenantId, slug])
+  // Index for efficient parent lookups
+  @@index([tenantId, parentId])
+  @@index([entityTypeId])
+}
+
+// EntityAttribute model - defines attribute schema for entities (e.g., Color, Storage, Size)
+enum AttributeDataType {
+  STRING
+  NUMBER
+  BOOLEAN
+  ENUM
+}
+
+model EntityAttribute {
+  id           String            @id @default(uuid())
+  key          String            // "color", "storage", "size"
+  name         String            // "Color", "Storage", "Size"
+  dataType     AttributeDataType @default(STRING)
+  unit         String?           // optional: "GB", "mm"
+  isFilterable Boolean           @default(true)
+  isTradeinKey Boolean           @default(false)
+  position     Int               @default(0)
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+
+  // Tenant relation - multi-tenant isolation
+  tenantId String
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  // Predefined values for this attribute
+  values AttributeValue[]
+
+  // Unique key per tenant
+  @@unique([tenantId, key])
+  @@index([tenantId])
+}
+
+// AttributeValue model - predefined values for an attribute (e.g., "Black", "128 GB")
+model AttributeValue {
+  id          String   @id @default(uuid())
+  value       String   // "black", "128", "40"
+  label       String   // "Black", "128 GB", "40 mm"
+  meta        Json?    // optional metadata (e.g., hex color code)
+  position    Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Tenant relation - multi-tenant isolation
+  tenantId String
+  tenant   Tenant @relation("TenantAttributeValues", fields: [tenantId], references: [id], onDelete: Cascade)
+
+  // Attribute relation
+  attributeId String
+  attribute   EntityAttribute @relation(fields: [attributeId], references: [id], onDelete: Cascade)
+
+  // Links to entities
+  entityAttributeValues EntityAttributeValue[]
+
+  // Unique value per attribute
+  @@unique([attributeId, value])
+  @@index([tenantId])
+  @@index([attributeId])
+}
+
+// EntityAttributeValue model - links an entity to its attribute values
+model EntityAttributeValue {
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
+
+  // Tenant relation - multi-tenant isolation
+  tenantId String
+  tenant   Tenant @relation("TenantEntityAttributeValues", fields: [tenantId], references: [id], onDelete: Cascade)
+
+  // Entity relation
+  entityId String
+  entity   Entity @relation(fields: [entityId], references: [id], onDelete: Cascade)
+
+  // Attribute value relation
+  attributeValueId String
+  attributeValue   AttributeValue @relation(fields: [attributeValueId], references: [id], onDelete: Cascade)
+
+  // Unique attribute per entity (one value per attribute per entity)
+  @@unique([entityId, attributeValueId])
+  @@index([tenantId])
+  @@index([entityId])
+  @@index([attributeValueId])
+}
+
+// EntityVariant model - variants that can be linked to multiple entities
+model EntityVariant {
+  id        String   @id @default(uuid())
+  name      String
+  slug      String
+  position  Int      @default(0)
+  createdAt DateTime @default(now())
+
+  // Tenant relation - multi-tenant isolation
+  tenantId String
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  // Entities linked to this variant (many-to-many)
+  entities EntityEntityVariant[]
+
+  // Services linked to this entity variant
+  services Service[]
+
+  // Unique slug per tenant
+  @@unique([tenantId, slug])
+  @@index([tenantId])
+}
+
+// EntityEntityVariant model - junction table for Entity <-> EntityVariant many-to-many
+model EntityEntityVariant {
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
+
+  // Tenant relation - multi-tenant isolation
+  tenantId String
+  tenant   Tenant @relation("TenantEntityEntityVariants", fields: [tenantId], references: [id], onDelete: Cascade)
+
+  // Entity relation
+  entityId String
+  entity   Entity @relation(fields: [entityId], references: [id], onDelete: Cascade)
+
+  // EntityVariant relation
+  entityVariantId String
+  entityVariant   EntityVariant @relation(fields: [entityVariantId], references: [id], onDelete: Cascade)
+
+  // Unique entity-variant pair
+  @@unique([entityId, entityVariantId])
+  @@index([tenantId])
+  @@index([entityId])
+  @@index([entityVariantId])
+}
+
+// NodeGroup model - groups of related nodes
+model NodeGroup {
+  id        String   @id @default(uuid())
+  name      String
+  iconUrl   String?
+  position  Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Tenant relation - multi-tenant isolation
+  tenantId String
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  // Nodes in this group
+  nodes Node[]
+
+  @@index([tenantId])
+}
+
+// NodeType model - categorizes nodes (content_page, faq, guide, etc.)
+model NodeType {
+  id          String   @id @default(uuid())
+  key         String   // "content_page", "faq", "guide", "landing_page"
+  label       String   // Human-readable label
+  description String?
+  position    Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  // Tenant relation - multi-tenant isolation
+  tenantId String
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  // Nodes of this type
+  nodes Node[]
+
+  // Unique key per tenant
+  @@unique([tenantId, key])
+  @@index([tenantId])
+}
+
+// Node model - hierarchical nodes belonging to a tenant
+model Node {
+  id               String   @id @default(uuid())
+  name             String
+  slug             String
+  position         Int      @default(0)
+  isActive         Boolean  @default(true)
+  isMenuItem       Boolean  @default(false)
+  isPrimary        Boolean  @default(false)
+  title            String?
+  shortDescription String?
+  descriptionHtml  String?
+  seoTitle         String?
+  seoDescription   String?
+  imageAltText     String?
+  image            String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  // Tenant relation - multi-tenant isolation
+  tenantId String
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  // Entity relation
+  entityId String?
+  entity   Entity? @relation(fields: [entityId], references: [id], onDelete: SetNull)
+
+  // NodeGroup relation
+  nodeGroupId String?
+  nodeGroup   NodeGroup? @relation(fields: [nodeGroupId], references: [id], onDelete: SetNull)
+
+  // NodeType relation
+  nodeTypeId String?
+  nodeType   NodeType? @relation(fields: [nodeTypeId], references: [id], onDelete: SetNull)
+
+  // Self-referential relation for hierarchy
+  parentId String?
+  parent   Node?  @relation("NodeHierarchy", fields: [parentId], references: [id], onDelete: Cascade)
+  children Node[] @relation("NodeHierarchy")
+
+  // Related nodes (same node_group and entity_id)
+  // This is computed dynamically, not stored
+
+  // Unique slug per tenant
+  @@unique([tenantId, slug])
+  // Index for efficient parent and entity lookups
+  @@index([tenantId, parentId])
+  @@index([tenantId, entityId])
+  @@index([tenantId, nodeGroupId])
+  @@index([tenantId, nodeTypeId])
+}
+
+enum UserRole {
+  SUPER_ADMIN
+  TENANT_ADMIN
+  USER
+}
+
+// ServiceTemplate model - templates for services
+model ServiceTemplate {
+  id            String   @id @default(uuid())
+  key           String
+  slug          String
+  name          String
+  isActive      Boolean  @default(true)
+  isPrimary     Boolean  @default(false)
+  hasVariants   Boolean  @default(false)
+  position      Int      @default(0)
+  description   Json     @default("{}")
+  variantSchema Json?
+  ui            Json     @default("{}")
+  metadata      Json     @default("{}")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  // Tenant relation - multi-tenant isolation
+  tenantId String
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  // Services using this template
+  services Service[]
+
+  // Unique key and slug per tenant
+  @@unique([tenantId, key])
+  @@unique([tenantId, slug])
+  @@index([tenantId])
+}
+
+// Service model - actual services linked to templates, entities, and optionally entity variants
+model Service {
+  id               String   @id @default(uuid())
+  name             String
+  slug             String
+  sku              String?
+  variantKey       String?
+  price            Decimal? @db.Decimal(10, 2)
+  currency         String   @default("SEK")
+  seoTitle         String?
+  seoDescription   String?
+  image            String?
+  icon             String?
+  isActive         Boolean  @default(true)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  // Foreign keys
+  serviceTemplateId String
+  serviceTemplate   ServiceTemplate @relation(fields: [serviceTemplateId], references: [id], onDelete: Cascade)
+
+  entityId String
+  entity   Entity @relation(fields: [entityId], references: [id], onDelete: Cascade)
+
+  entityVariantId String?
+  entityVariant   EntityVariant? @relation(fields: [entityVariantId], references: [id], onDelete: SetNull)
+
+  // Tenant relation - multi-tenant isolation
+  tenantId String
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  // Unique slug per tenant
+  @@unique([tenantId, slug])
+  @@index([tenantId])
+  @@index([serviceTemplateId])
+  @@index([entityId])
+  @@index([entityVariantId])
+}
+
+// ============================================================================
+// Integration Microservice Models
+// ============================================================================
+
+// ExternalConnection model - stores credentials for external integrations (Shopify, WooCommerce, etc.)
+model ExternalConnection {
+  id          String   @id @default(uuid())
+  provider    String   // shopify, woocommerce
+  name        String?
+  credentials Json     // encrypted credentials
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Tenant relation - multi-tenant isolation
+  tenantId String
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  // Unique provider per tenant
+  @@unique([tenantId, provider])
+  @@index([tenantId])
+}
+
+// SyncResource model - tracks sync status of resources to external platforms
+model SyncResource {
+  id             String    @id @default(uuid())
+  provider       String    // shopify
+  resourceType   String    // category | entity | service
+  resourceId     String    // UUID of the local resource
+  targetType     String    // metaobject | collection | product
+  externalId     String?   // Shopify GID
+  externalHandle String?
+  syncStatus     String    // pending | synced | failed
+  syncHash       String?
+  lastSyncedAt   DateTime?
+  errorMessage   String?
+
+  // Two-stage sync tracking
+  creationSyncedAt      DateTime? // When Stage 1 (resource creation) completed
+  relationshipsSyncedAt DateTime? // When Stage 2 (relationship building) completed
+  syncStage             String?   // 'created' | 'relationships_pending' | 'complete'
+  pendingRelationships  Json?     // List of fields needing relationship updates
+  relationshipErrors    Json?     // Errors during Stage 2
+
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  // Tenant relation - multi-tenant isolation
+  tenantId String
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  // Collection rule overrides for this sync resource
+  collectionRuleOverrides CollectionRuleOverride[]
+
+  // Unique resource sync per tenant/provider/resource/target
+  @@unique([tenantId, provider, resourceType, resourceId, targetType])
+  @@index([tenantId])
+  @@index([tenantId, provider])
+  @@index([syncStatus])
+  @@index([tenantId, syncStage])
+}
+
+// SyncJob model - queued sync jobs for processing
+model SyncJob {
+  id           String   @id @default(uuid())
+  provider     String
+  resourceType String
+  resourceId   String
+  targetType   String
+  action       String   // create | update | delete
+  status       String   // pending | processing | completed | failed
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  // Tenant relation - multi-tenant isolation
+  tenantId String
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([tenantId, provider])
+  @@index([status])
+}
+
+// BulkSyncOperation model - tracks bulk sync operations across both stages
+model BulkSyncOperation {
+  id           String   @id @default(uuid())
+  provider     String   // shopify, woocommerce
+  resourceType String   // entity | node | service
+
+  // Stage tracking
+  currentStage String   // 'stage1_creation' | 'stage2_relationships' | 'complete'
+  stage1Status String   // 'in_progress' | 'completed' | 'failed'
+  stage2Status String?  // 'in_progress' | 'completed' | 'failed'
+
+  // Resource counts
+  totalResources  Int @default(0)
+  stage1Completed Int @default(0)
+  stage2Completed Int @default(0)
+
+  // Timestamps
+  startedAt         DateTime?
+  stage1CompletedAt DateTime?
+  stage2CompletedAt DateTime?
+  completedAt       DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Tenant relation - multi-tenant isolation
+  tenantId String
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([tenantId, currentStage])
+  @@index([tenantId, provider])
+}
+
+// MappingSet model - defines a mapping configuration for a resource type to external target
+model MappingSet {
+  id            String   @id @default(uuid())
+  provider      String   // shopify, woocommerce
+  resourceType  String   // service | category
+  targetType    String   // collection | metaobject
+  targetSubtype String?  // optional subtype for dynamic target types (e.g., metaobject type handle)
+  nodeTypeFilter String[] // optional filter: only apply this mapping when entity has nodes with these nodeType keys
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  // Tenant relation - multi-tenant isolation
+  tenantId String
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  // Field mappings relation
+  fieldMappings FieldMapping[]
+
+  @@unique([tenantId, provider, resourceType, targetType, targetSubtype])
+  @@index([tenantId])
+  @@index([tenantId, provider])
+}
+
+// FieldMapping model - individual field mappings within a mapping set
+model FieldMapping {
+  id            String   @id @default(uuid())
+  internalField String   // seo.title
+  externalField String   // title | description_html
+  transformer   String   // string | html | image | template
+  config        Json?    // transformer options
+  position      Int      @default(0)
+  enabled       Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  // MappingSet relation
+  mappingSetId String
+  mappingSet   MappingSet @relation(fields: [mappingSetId], references: [id], onDelete: Cascade)
+
+  @@index([mappingSetId])
+  @@index([mappingSetId, position])
+}
+
+// IntegrationLog model - logs for integration events and errors
+model IntegrationLog {
+  id           String   @id @default(uuid())
+  provider     String?
+  resourceType String?
+  resourceId   String?
+  level        String   // info | warning | error
+  message      String
+  payload      Json?
+  createdAt    DateTime @default(now())
+
+  // Tenant relation - multi-tenant isolation
+  tenantId String
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([tenantId, provider])
+  @@index([level])
+  @@index([createdAt])
+}
+
+// SyncTargetConfig model - maps resource type + key to a target type/subtype
+model SyncTargetConfig {
+  id              String   @id @default(uuid())
+  provider        String   // shopify, woocommerce
+  resourceType    String   // entity | category | service
+  resourceTypeKey String   // device | brand | repair_category | ...
+  targetType      String   // metaobject | collection | product
+  templateSuffix  String?  // optional suffix for templates
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  tenantId String
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, provider, resourceType, resourceTypeKey, targetType])
+  @@index([tenantId])
+  @@index([tenantId, provider])
+  @@index([tenantId, provider, resourceType])
+}
+
+// CollectionRuleSetTemplate model - template rules for generating Shopify collection rules
+model CollectionRuleSetTemplate {
+  id              String   @id @default(uuid())
+  provider        String   // shopify
+  resourceType    String   // entity | category | service | node
+  resourceTypeKey String   // device | repair | accessory
+  matchPolicy     String   // all | any
+  rules           Json     // template rules with placeholders
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  tenantId String
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, provider, resourceType, resourceTypeKey])
+  @@index([tenantId])
+  @@index([tenantId, provider])
+}
+
+// CollectionRuleOverride model - override rules for specific sync resources
+model CollectionRuleOverride {
+  id             String   @id @default(uuid())
+  provider       String   // shopify
+  matchPolicy    String?  // optional override for match policy
+  rules          Json     // fully resolved rules (no templates)
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  tenantId       String
+  tenant         Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  syncResourceId String
+  syncResource   SyncResource @relation(fields: [syncResourceId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, provider, syncResourceId])
+  @@index([tenantId])
+  @@index([syncResourceId])
+}

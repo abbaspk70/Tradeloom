@@ -1,0 +1,93 @@
+# Node Service — CLAUDE.md
+
+## Overview
+
+Manages content nodes — the CMS/catalogue layer of the platform. Nodes represent publishable content items (e.g. product pages, collection pages) that belong to entities. They can be grouped and have typed classifications.
+
+## Port
+
+```
+4004 (TCP — internal only)
+```
+
+## Responsibilities
+
+- CRUD for `Node`, `NodeType`, `NodeGroup`
+- Hierarchical node trees (parent/child via `parentId`)
+- SEO and content metadata per node
+- Node grouping and classification by `NodeType`
+- Emits domain events via `EventBusService` on create/update/delete
+
+## Source Structure
+
+```
+src/
+  node.module.ts          # Imports PrismaModule, EventBusModule, ClientsModule (IMAGE)
+  node.controller.ts      # TCP handlers for Node CRUD
+  node.service.ts
+  node-type.controller.ts # TCP handlers for NodeType CRUD
+  node-type.service.ts
+  node-group.controller.ts # TCP handlers for NodeGroup CRUD
+  node-group.service.ts
+  main.ts
+```
+
+## Key Models (Prisma)
+
+### NodeType
+Classifies nodes (e.g. `collection`, `page`, `product`).
+
+| Field   | Notes             |
+|---------|-------------------|
+| `key`   | Unique per tenant |
+| `label` | Display name      |
+
+### NodeGroup
+Organises related nodes into named groups.
+
+| Field     | Notes                  |
+|-----------|------------------------|
+| `name`    |                        |
+| `iconUrl` | Optional display icon  |
+| `position`| Sort order             |
+
+### Node
+The core content record.
+
+| Field         | Notes                                    |
+|---------------|------------------------------------------|
+| `name`        | Display name                             |
+| `slug`        | Unique per tenant                        |
+| `handle`      | URL-friendly identifier (e.g. Shopify)  |
+| `nodeTypeId`  | FK → NodeType                            |
+| `nodeGroupId` | FK → NodeGroup                           |
+| `entityId`    | FK → Entity (links content to product)  |
+| `parentId`    | Self-referential hierarchy               |
+| `seoTitle`    | SEO metadata                             |
+| `seoDescription` | SEO metadata                          |
+| `metadata`    | Arbitrary JSON                           |
+
+## Node ↔ Entity Relationship
+
+Each node can be linked to an entity via `entityId`. This is the key bridge between the catalogue (entity-service) and the content/sync layer (node-service + integration-service).
+
+The `node.id` is used as `resourceId` in `SyncResource` when the resource type is `node`.
+
+## Events Emitted
+
+Node create/update/delete events are published via `EventBusService` for downstream sync triggers.
+
+## Image Integration
+
+Node images are managed via the image-service. `SERVICES.IMAGE` TCP client is injected for this purpose.
+
+## Multi-Tenancy
+
+All queries filter by `tenantId`. `@@unique([tenantId, slug])` on Node.
+
+## Development
+
+```bash
+# From saas-platform/
+npm run start:node:dev
+```

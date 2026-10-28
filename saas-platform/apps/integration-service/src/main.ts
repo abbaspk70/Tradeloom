@@ -1,0 +1,22 @@
+import { NestFactory } from '@nestjs/core';
+import { MicroserviceOptions, Transport } from '@nestjs/microservices';
+import { IntegrationModule } from './integration.module';
+
+async function bootstrap() {
+  const app = await NestFactory.createMicroservice<MicroserviceOptions>(
+    IntegrationModule,
+    {
+      transport: Transport.TCP,
+      options: {
+        host: process.env.INTEGRATION_SERVICE_HOST || 'localhost',
+        port: parseInt(process.env.INTEGRATION_SERVICE_PORT || '4007', 10),
+      },
+    },
+  );
+
+  await app.listen();
+  console.log('Integration Service is running on port', process.env.INTEGRATION_SERVICE_PORT || 4007);
+}
+
+bootstrap();
+

@@ -1,0 +1,151 @@
+import { Injectable, Logger, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
+import { ClientProxy, ClientProxyFactory, Transport } from '@nestjs/microservices';
+import { ConfigService } from '@nestjs/config';
+import { Worker, Queue } from 'bullmq';
+import { IMAGE_UPLOAD_QUEUE, REDIS_CONFIG, DEFAULT_JOB_OPTIONS, MESSAGE_PATTERNS } from '@app/shared';
+import type { ImageUploadJob } from '@app/shared';
+import { ImageService } from './image.service';
+import { firstValueFrom, timeout, catchError } from 'rxjs';
+import { of } from 'rxjs';
+
+/**
+ * ImageQueueService
+ * 
+ * Processes async image upload jobs from the queue.
+ * When an image is uploaded successfully, it updates the corresponding resource.
+ */
+@Injectable()
+export class ImageQueueService implements OnModuleInit, OnModuleDestroy {
+  private readonly logger = new Logger(ImageQueueService.name);
+  private worker: Worker;
+  private queue: Queue;
+  private entityClient: ClientProxy;
+  private nodeClient: ClientProxy;
+
+  constructor(
+    private readonly imageService: ImageService,
+    private readonly configService: ConfigService,
+  ) {
+    const connection = {
+      host: REDIS_CONFIG.host,
+      port: REDIS_CONFIG.port,
+      password: REDIS_CONFIG.password,
+    };
+
+    this.queue = new Queue(IMAGE_UPLOAD_QUEUE, { connection });
+
+    // Create clients for entity and node services
+    this.entityClient = ClientProxyFactory.create({
+      transport: Transport.TCP,
+      options: {
+        host: this.configService.get('ENTITY_SERVICE_HOST') || 'localhost',
+        port: parseInt(this.configService.get('ENTITY_SERVICE_PORT') || '4002', 10),
+      },
+    });
+
+    this.nodeClient = ClientProxyFactory.create({
+      transport: Transport.TCP,
+      options: {
+        host: this.configService.get('NODE_SERVICE_HOST') || 'localhost',
+        port: parseInt(this.configService.get('NODE_SERVICE_PORT') || '4004', 10),
+      },
+    });
+  }
+
+  async onModuleInit() {
+    const connection = {
+      host: REDIS_CONFIG.host,
+      port: REDIS_CONFIG.port,
+      password: REDIS_CONFIG.password,
+    };
+
+    this.worker = new Worker(
+      IMAGE_UPLOAD_QUEUE,
+      async (job) => this.processImageUploadJob(job.data as ImageUploadJob),
+      { connection, concurrency: 3 }, // Process 3 images at a time
+    );
+
+    this.worker.on('completed', (job) => {
+      this.logger.log(`Image upload job ${job.id} completed for ${job.data.resourceType}:${job.data.resourceId}`);
+    });
+
+    this.worker.on('failed', (job, err) => {
+      this.logger.error(`Image upload job ${job?.id} failed: ${err.message}`, err.stack);
+    });
+
+    this.logger.log('ImageQueueService worker initialized');
+  }
+
+  async onModuleDestroy() {
+    await this.worker?.close();
+    await this.queue?.close();
+    await this.entityClient?.close();
+    await this.nodeClient?.close();
+    this.logger.log('ImageQueueService closed');
+  }
+
+  /**
+   * Queue an image upload job for async processing
+   */
+  async queueImageUpload(job: ImageUploadJob): Promise<void> {
+    await this.queue.add(
+      `${job.resourceType}.image-upload`,
+      job,
+      {
+        ...DEFAULT_JOB_OPTIONS,
+        attempts: 3, // Fewer retries for image uploads
+        backoff: {
+          type: 'exponential',
+          delay: 2000, // Start with 2 seconds
+        },
+      },
+    );
+    this.logger.debug(`Queued image upload for ${job.resourceType}:${job.resourceId}`);
+  }
+
+  /**
+   * Process an image upload job
+   */
+  private async processImageUploadJob(job: ImageUploadJob): Promise<void> {
+    const { tenantId, resourceType, resourceId, sourceUrl, folder, publicId } = job;
+
+    try {
+      // Upload the image to Cloudinary
+      const result = await this.imageService.uploadFromUrl(sourceUrl, folder, publicId, tenantId);
+
+      // Update the resource with the new image URL
+      await this.updateResourceImage(tenantId, resourceType, resourceId, result.url);
+
+      this.logger.log(`Successfully uploaded image for ${resourceType}:${resourceId}`);
+    } catch (error: any) {
+      this.logger.error(`Failed to upload image for ${resourceType}:${resourceId}: ${error.message}`);
+      throw error; // Re-throw to trigger retry
+    }
+  }
+
+  /**
+   * Update the resource with the uploaded image URL
+   */
+  private async updateResourceImage(
+    tenantId: string,
+    resourceType: 'entity' | 'node' | 'service',
+    resourceId: string,
+    imageUrl: string,
+  ): Promise<void> {
+    const client = resourceType === 'entity' ? this.entityClient : this.nodeClient;
+    const pattern = resourceType === 'entity' 
+      ? MESSAGE_PATTERNS.ENTITY_UPDATE_IMAGE 
+      : MESSAGE_PATTERNS.NODE_UPDATE_IMAGE;
+
+    await firstValueFrom(
+      client.send(pattern, { tenantId, id: resourceId, image: imageUrl }).pipe(
+        timeout(10000),
+        catchError((err) => {
+          this.logger.error(`Failed to update ${resourceType} image: ${err.message}`);
+          return of(null);
+        }),
+      ),
+    );
+  }
+}
+

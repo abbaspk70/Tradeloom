@@ -1,0 +1,294 @@
+export const SERVICES = {
+  AUTH: 'AUTH_SERVICE',
+  TENANT: 'TENANT_SERVICE',
+  ENTITY: 'ENTITY_SERVICE',
+  NODE: 'NODE_SERVICE',
+  IMAGE: 'IMAGE_SERVICE',
+  SERVICE: 'SERVICE_SERVICE',
+  INTEGRATION: 'INTEGRATION_SERVICE',
+} as const;
+
+export const MESSAGE_PATTERNS = {
+  // Auth patterns
+  AUTH_LOGIN: 'auth.login',
+  AUTH_SIGNUP: 'auth.signup', // Combined tenant + user signup
+  AUTH_VALIDATE_TOKEN: 'auth.validate_token',
+  AUTH_REFRESH_TOKEN: 'auth.refresh_token',
+  AUTH_GET_USER: 'auth.get_user',
+  AUTH_FORGOT_PASSWORD: 'auth.forgot_password',
+  AUTH_RESET_PASSWORD: 'auth.reset_password',
+  AUTH_UPDATE_PROFILE: 'auth.update_profile',
+  AUTH_CHANGE_PASSWORD: 'auth.change_password',
+
+  // Tenant patterns
+  TENANT_CREATE: 'tenant.create',
+  TENANT_FIND_ALL: 'tenant.find_all',
+  TENANT_FIND_ONE: 'tenant.find_one',
+  TENANT_FIND_BY_SLUG: 'tenant.find_by_slug',
+  TENANT_UPDATE: 'tenant.update',
+  TENANT_DELETE: 'tenant.delete',
+
+  // Entity patterns
+  ENTITY_CREATE: 'entity.create',
+  ENTITY_BULK_IMPORT: 'entity.bulk_import',
+  ENTITY_FIND_ALL: 'entity.find_all',
+  ENTITY_FIND_ONE: 'entity.find_one',
+  ENTITY_FIND_BY_SLUG: 'entity.find_by_slug',
+  ENTITY_FIND_CHILDREN: 'entity.find_children',
+  ENTITY_FIND_TREE: 'entity.find_tree',
+  ENTITY_UPDATE: 'entity.update',
+  ENTITY_UPDATE_IMAGE: 'entity.update_image',
+  ENTITY_REORDER: 'entity.reorder',
+  ENTITY_DELETE: 'entity.delete',
+
+  // EntityType patterns
+  ENTITY_TYPE_CREATE: 'entity_type.create',
+  ENTITY_TYPE_FIND_ALL: 'entity_type.find_all',
+  ENTITY_TYPE_FIND_ONE: 'entity_type.find_one',
+  ENTITY_TYPE_UPDATE: 'entity_type.update',
+  ENTITY_TYPE_REORDER: 'entity_type.reorder',
+  ENTITY_TYPE_DELETE: 'entity_type.delete',
+
+  // EntityAttribute patterns
+  ENTITY_ATTRIBUTE_CREATE: 'entity_attribute.create',
+  ENTITY_ATTRIBUTE_FIND_ALL: 'entity_attribute.find_all',
+  ENTITY_ATTRIBUTE_FIND_ONE: 'entity_attribute.find_one',
+  ENTITY_ATTRIBUTE_UPDATE: 'entity_attribute.update',
+  ENTITY_ATTRIBUTE_REORDER: 'entity_attribute.reorder',
+  ENTITY_ATTRIBUTE_DELETE: 'entity_attribute.delete',
+
+  // AttributeValue patterns
+  ATTRIBUTE_VALUE_CREATE: 'attribute_value.create',
+  ATTRIBUTE_VALUE_FIND_ALL: 'attribute_value.find_all',
+  ATTRIBUTE_VALUE_FIND_ONE: 'attribute_value.find_one',
+  ATTRIBUTE_VALUE_UPDATE: 'attribute_value.update',
+  ATTRIBUTE_VALUE_REORDER: 'attribute_value.reorder',
+  ATTRIBUTE_VALUE_DELETE: 'attribute_value.delete',
+
+  // EntityAttributeValue patterns
+  ENTITY_ATTRIBUTE_VALUE_GET: 'entity_attribute_value.get',
+  ENTITY_ATTRIBUTE_VALUE_SET: 'entity_attribute_value.set',
+  ENTITY_ATTRIBUTE_VALUE_ADD: 'entity_attribute_value.add',
+  ENTITY_ATTRIBUTE_VALUE_REMOVE: 'entity_attribute_value.remove',
+
+  // EntityVariant patterns
+  ENTITY_VARIANT_CREATE: 'entity_variant.create',
+  ENTITY_VARIANT_FIND_ALL: 'entity_variant.find_all',
+  ENTITY_VARIANT_FIND_ONE: 'entity_variant.find_one',
+  ENTITY_VARIANT_UPDATE: 'entity_variant.update',
+  ENTITY_VARIANT_REORDER: 'entity_variant.reorder',
+  ENTITY_VARIANT_DELETE: 'entity_variant.delete',
+  ENTITY_VARIANT_LINK_ENTITY: 'entity_variant.link_entity',
+  ENTITY_VARIANT_UNLINK_ENTITY: 'entity_variant.unlink_entity',
+  ENTITY_VARIANT_GET_ENTITIES: 'entity_variant.get_entities',
+  ENTITY_GET_VARIANTS: 'entity.get_variants',
+  ENTITY_SET_VARIANTS: 'entity.set_variants',
+
+  // NodeGroup patterns
+  NODE_GROUP_CREATE: 'node_group.create',
+  NODE_GROUP_FIND_ALL: 'node_group.find_all',
+  NODE_GROUP_FIND_ONE: 'node_group.find_one',
+  NODE_GROUP_UPDATE: 'node_group.update',
+  NODE_GROUP_REORDER: 'node_group.reorder',
+  NODE_GROUP_DELETE: 'node_group.delete',
+
+  // NodeType patterns
+  NODE_TYPE_CREATE: 'node_type.create',
+  NODE_TYPE_FIND_ALL: 'node_type.find_all',
+  NODE_TYPE_FIND_ONE: 'node_type.find_one',
+  NODE_TYPE_UPDATE: 'node_type.update',
+  NODE_TYPE_REORDER: 'node_type.reorder',
+  NODE_TYPE_DELETE: 'node_type.delete',
+
+  // Node patterns
+  NODE_CREATE: 'node.create',
+  NODE_FIND_ALL: 'node.find_all',
+  NODE_FIND_ONE: 'node.find_one',
+  NODE_FIND_BY_SLUG: 'node.find_by_slug',
+  NODE_FIND_CHILDREN: 'node.find_children',
+  NODE_FIND_TREE: 'node.find_tree',
+  NODE_FIND_BY_ENTITY: 'node.find_by_entity',
+  NODE_FIND_BY_NODE_GROUP: 'node.find_by_node_group',
+  NODE_FIND_RELATED: 'node.find_related',
+  NODE_UPDATE: 'node.update',
+  NODE_UPDATE_IMAGE: 'node.update_image',
+  NODE_REORDER: 'node.reorder',
+  NODE_DELETE: 'node.delete',
+  NODE_BULK_IMPORT: 'node.bulk_import',
+
+  // Image patterns
+  IMAGE_UPLOAD_FROM_URL: 'image.upload_from_url',
+  IMAGE_BULK_UPLOAD_FROM_URLS: 'image.bulk_upload_from_urls',
+  IMAGE_QUEUE_UPLOAD: 'image.queue_upload',
+  IMAGE_QUEUE_BULK_UPLOAD: 'image.queue_bulk_upload',
+  IMAGE_DELETE: 'image.delete',
+  IMAGE_GET_INFO: 'image.get_info',
+
+  // ServiceTemplate patterns
+  SERVICE_TEMPLATE_CREATE: 'service_template.create',
+  SERVICE_TEMPLATE_FIND_ALL: 'service_template.find_all',
+  SERVICE_TEMPLATE_FIND_ONE: 'service_template.find_one',
+  SERVICE_TEMPLATE_FIND_BY_SLUG: 'service_template.find_by_slug',
+  SERVICE_TEMPLATE_UPDATE: 'service_template.update',
+  SERVICE_TEMPLATE_REORDER: 'service_template.reorder',
+  SERVICE_TEMPLATE_DELETE: 'service_template.delete',
+  SERVICE_TEMPLATE_BULK_IMPORT: 'service_template.bulk_import',
+
+  // Service patterns
+  SERVICE_CREATE: 'service.create',
+  SERVICE_FIND_ALL: 'service.find_all',
+  SERVICE_FIND_ONE: 'service.find_one',
+  SERVICE_FIND_BY_SLUG: 'service.find_by_slug',
+  SERVICE_FIND_BY_ENTITY: 'service.find_by_entity',
+  SERVICE_FIND_BY_TEMPLATE: 'service.find_by_template',
+  SERVICE_UPDATE: 'service.update',
+  SERVICE_DELETE: 'service.delete',
+  SERVICE_BULK_IMPORT: 'service.bulk_import',
+  SERVICE_GENERATE: 'service.generate',
+
+  // ExternalConnection patterns
+  EXTERNAL_CONNECTION_CREATE: 'external_connection.create',
+  EXTERNAL_CONNECTION_FIND_ALL: 'external_connection.find_all',
+  EXTERNAL_CONNECTION_FIND_ONE: 'external_connection.find_one',
+  EXTERNAL_CONNECTION_FIND_BY_PROVIDER: 'external_connection.find_by_provider',
+  EXTERNAL_CONNECTION_UPDATE: 'external_connection.update',
+  EXTERNAL_CONNECTION_DELETE: 'external_connection.delete',
+
+  // SyncResource patterns
+  SYNC_RESOURCE_CREATE: 'sync_resource.create',
+  SYNC_RESOURCE_FIND_ALL: 'sync_resource.find_all',
+  SYNC_RESOURCE_FIND_ONE: 'sync_resource.find_one',
+  SYNC_RESOURCE_FIND_BY_RESOURCE: 'sync_resource.find_by_resource',
+  SYNC_RESOURCE_UPDATE: 'sync_resource.update',
+  SYNC_RESOURCE_DELETE: 'sync_resource.delete',
+
+  // SyncJob patterns
+  SYNC_JOB_CREATE: 'sync_job.create',
+  SYNC_JOB_FIND_ALL: 'sync_job.find_all',
+  SYNC_JOB_FIND_ONE: 'sync_job.find_one',
+  SYNC_JOB_FIND_PENDING: 'sync_job.find_pending',
+  SYNC_JOB_UPDATE: 'sync_job.update',
+  SYNC_JOB_DELETE: 'sync_job.delete',
+
+  // MappingSet patterns
+  MAPPING_SET_CREATE: 'mapping_set.create',
+  MAPPING_SET_FIND_ALL: 'mapping_set.find_all',
+  MAPPING_SET_FIND_ONE: 'mapping_set.find_one',
+  MAPPING_SET_FIND_BY_PROVIDER: 'mapping_set.find_by_provider',
+  MAPPING_SET_UPDATE: 'mapping_set.update',
+  MAPPING_SET_DELETE: 'mapping_set.delete',
+
+  // FieldMapping patterns
+  FIELD_MAPPING_CREATE: 'field_mapping.create',
+  FIELD_MAPPING_FIND_ALL: 'field_mapping.find_all',
+  FIELD_MAPPING_FIND_ONE: 'field_mapping.find_one',
+  FIELD_MAPPING_UPDATE: 'field_mapping.update',
+  FIELD_MAPPING_DELETE: 'field_mapping.delete',
+  FIELD_MAPPING_REORDER: 'field_mapping.reorder',
+
+  // Provider metadata patterns
+  PROVIDER_GET_ALL: 'provider.get_all',
+  PROVIDER_GET_TARGET_TYPES: 'provider.get_target_types',
+  PROVIDER_GET_TARGET_FIELDS: 'provider.get_target_fields',
+  PROVIDER_GET_TRANSFORMERS: 'provider.get_transformers',
+  PROVIDER_GET_CREDENTIAL_SCHEMA: 'provider.get_credential_schema',
+  PROVIDER_GET_TARGET_SUBTYPES: 'provider.get_target_subtypes',
+  PROVIDER_GET_TARGET_SUBTYPE_FIELDS: 'provider.get_target_subtype_fields',
+
+  // Resource type patterns
+  RESOURCE_TYPE_GET_ALL: 'resource_type.get_all',
+  RESOURCE_TYPE_GET_FIELDS: 'resource_type.get_fields',
+
+  // Sync engine patterns
+  SYNC_ENGINE_PROCESS_JOB: 'sync_engine.process_job',
+
+  // IntegrationLog patterns
+  INTEGRATION_LOG_CREATE: 'integration_log.create',
+  INTEGRATION_LOG_FIND_ALL: 'integration_log.find_all',
+  INTEGRATION_LOG_FIND_BY_RESOURCE: 'integration_log.find_by_resource',
+  INTEGRATION_LOG_DELETE_OLD: 'integration_log.delete_old',
+
+  // Queue monitoring patterns
+  QUEUE_GET_ALL_STATS: 'queue.get_all_stats',
+  QUEUE_GET_JOBS: 'queue.get_jobs',
+  QUEUE_GET_JOB: 'queue.get_job',
+  QUEUE_RETRY_JOB: 'queue.retry_job',
+  QUEUE_RETRY_ALL_FAILED: 'queue.retry_all_failed',
+  QUEUE_REMOVE_JOB: 'queue.remove_job',
+  QUEUE_CLEAN: 'queue.clean',
+  QUEUE_PAUSE: 'queue.pause',
+  QUEUE_RESUME: 'queue.resume',
+  QUEUE_GET_DEAD_LETTER_BY_TENANT: 'queue.get_dead_letter_by_tenant',
+  QUEUE_REPROCESS_DEAD_LETTER: 'queue.reprocess_dead_letter',
+
+  // SyncTargetConfig patterns
+  SYNC_TARGET_CONFIG: {
+    FIND_ALL: 'sync_target_config.find_all',
+    FIND_ONE: 'sync_target_config.find_one',
+    FIND_BY_RESOURCE_TYPE_KEY: 'sync_target_config.find_by_resource_type_key',
+    CREATE: 'sync_target_config.create',
+    UPDATE: 'sync_target_config.update',
+    DELETE: 'sync_target_config.delete',
+    UPSERT: 'sync_target_config.upsert',
+  },
+
+  // Manual Sync patterns
+  MANUAL_SYNC_ENTITY: 'manual_sync.entity',
+  MANUAL_SYNC_NODE: 'manual_sync.node',
+  MANUAL_SYNC_SERVICE: 'manual_sync.service',
+  MANUAL_SYNC_BULK: 'manual_sync.bulk',
+  MANUAL_SYNC_ALL_ENTITIES: 'manual_sync.all_entities',
+  MANUAL_SYNC_ALL_NODES: 'manual_sync.all_nodes',
+  MANUAL_SYNC_ALL_SERVICES: 'manual_sync.all_services',
+  MANUAL_SYNC_RETRY_RELATIONSHIPS: 'manual_sync.retry_relationships',
+  MANUAL_SYNC_FORCE_REBUILD_RELATIONSHIPS: 'manual_sync.force_rebuild_relationships',
+
+  // Manual Unsync patterns (remove from external system and clear sync record)
+  MANUAL_UNSYNC_ENTITY: 'manual_unsync.entity',
+  MANUAL_UNSYNC_NODE: 'manual_unsync.node',
+  MANUAL_UNSYNC_SERVICE: 'manual_unsync.service',
+  MANUAL_UNSYNC_BULK: 'manual_unsync.bulk',
+  MANUAL_UNSYNC_CLEAR_BY_TYPE: 'manual_unsync.clear_by_type',
+
+  // Shopify-specific patterns (provider-specific configuration)
+  SHOPIFY_GET_SALES_CHANNELS: 'shopify.get_sales_channels',
+  SHOPIFY_GET_CONFIG: 'shopify.get_config',
+  SHOPIFY_UPDATE_CONFIG: 'shopify.update_config',
+  SHOPIFY_PUBLISH_COLLECTION: 'shopify.publish_collection',
+  SHOPIFY_UNPUBLISH_COLLECTION: 'shopify.unpublish_collection',
+  SHOPIFY_BULK_PUBLISH_COLLECTIONS: 'shopify.bulk_publish_collections',
+  SHOPIFY_GET_COLLECTION_PUBLICATION_STATUS: 'shopify.get_collection_publication_status',
+  SHOPIFY_GET_MENU: 'shopify.get_menu',
+  SHOPIFY_SYNC_MENU: 'shopify.sync_menu',
+
+  // CollectionRuleSetTemplate patterns
+  COLLECTION_RULE_SET_TEMPLATE: {
+    FIND_ALL: 'collection_rule_set_template.find_all',
+    FIND_ONE: 'collection_rule_set_template.find_one',
+    FIND_BY_RESOURCE_TYPE_KEY: 'collection_rule_set_template.find_by_resource_type_key',
+    CREATE: 'collection_rule_set_template.create',
+    UPDATE: 'collection_rule_set_template.update',
+    DELETE: 'collection_rule_set_template.delete',
+    UPSERT: 'collection_rule_set_template.upsert',
+  },
+
+  // CollectionRuleOverride patterns
+  COLLECTION_RULE_OVERRIDE: {
+    FIND_ALL: 'collection_rule_override.find_all',
+    FIND_ONE: 'collection_rule_override.find_one',
+    FIND_BY_SYNC_RESOURCE: 'collection_rule_override.find_by_sync_resource',
+    CREATE: 'collection_rule_override.create',
+    UPDATE: 'collection_rule_override.update',
+    DELETE: 'collection_rule_override.delete',
+    UPSERT: 'collection_rule_override.upsert',
+  },
+} as const;
+
+export const TENANT_HEADER = 'x-tenant-id';
+export const TENANT_SLUG_HEADER = 'x-tenant-slug';
+
+export const JWT_CONSTANTS = {
+  ACCESS_TOKEN_EXPIRY: '15m',
+  REFRESH_TOKEN_EXPIRY: '7d',
+} as const;
+

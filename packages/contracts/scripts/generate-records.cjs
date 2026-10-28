@@ -6,7 +6,10 @@
 const fs = require('fs');
 const path = require('path');
 
-const DEFAULT_SCHEMA = path.resolve(__dirname, '../../../saas-platform/prisma/schema.prisma');
+const DEFAULT_SCHEMA = path.resolve(
+  __dirname,
+  '../../../saas-platform/prisma/schema.prisma',
+);
 const OUTPUT = path.resolve(__dirname, '../src/records.generated.ts');
 
 // Never expose these over the API
@@ -42,7 +45,12 @@ function parseSchema(text) {
       if (!f) continue;
       const [, name, type, list, optional] = f;
       if (!(type in SCALARS) && !(type in enums)) continue; // relation field
-      fields.push({ name, type, isList: Boolean(list), isOptional: Boolean(optional) });
+      fields.push({
+        name,
+        type,
+        isList: Boolean(list),
+        isOptional: Boolean(optional),
+      });
     }
     models.push({ name: m[1], fields });
   }
@@ -62,7 +70,10 @@ function generateRecords(schemaText) {
     '',
   ];
   for (const [name, values] of Object.entries(enums)) {
-    out.push(`export const ${name}Values = [${values.map((v) => `'${v}'`).join(', ')}] as const;`, '');
+    out.push(
+      `export const ${name}Values = [${values.map((v) => `'${v}'`).join(', ')}] as const;`,
+      '',
+    );
   }
   for (const model of models) {
     if (EXCLUDED_MODELS.has(model.name)) continue;
@@ -70,12 +81,17 @@ function generateRecords(schemaText) {
     out.push(`export const ${model.name}RecordSchema = z.object({`);
     for (const f of model.fields) {
       if (excluded.has(f.name)) continue;
-      let expr = f.type in SCALARS ? SCALARS[f.type] : `z.enum(${f.type}Values)`;
+      let expr =
+        f.type in SCALARS ? SCALARS[f.type] : `z.enum(${f.type}Values)`;
       if (f.isList) expr = `z.array(${expr})`;
       if (f.isOptional) expr += '.nullable()';
       out.push(`  ${f.name}: ${expr},`);
     }
-    out.push('});', `export type ${model.name}Record = z.infer<typeof ${model.name}RecordSchema>;`, '');
+    out.push(
+      '});',
+      `export type ${model.name}Record = z.infer<typeof ${model.name}RecordSchema>;`,
+      '',
+    );
   }
   return out.join('\n');
 }
@@ -83,7 +99,14 @@ function generateRecords(schemaText) {
 module.exports = { generateRecords, DEFAULT_SCHEMA, OUTPUT };
 
 if (require.main === module) {
-  const schemaPath = process.argv[2] ? path.resolve(process.argv[2]) : DEFAULT_SCHEMA;
-  fs.writeFileSync(OUTPUT, generateRecords(fs.readFileSync(schemaPath, 'utf8')));
-  console.log(`Wrote ${path.relative(process.cwd(), OUTPUT)} from ${path.relative(process.cwd(), schemaPath)}`);
+  const schemaPath = process.argv[2]
+    ? path.resolve(process.argv[2])
+    : DEFAULT_SCHEMA;
+  fs.writeFileSync(
+    OUTPUT,
+    generateRecords(fs.readFileSync(schemaPath, 'utf8')),
+  );
+  console.log(
+    `Wrote ${path.relative(process.cwd(), OUTPUT)} from ${path.relative(process.cwd(), schemaPath)}`,
+  );
 }

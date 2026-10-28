@@ -1,0 +1,2 @@
+# Written by scripts/generate-records.cjs; formatting it would fail records.generated.spec.ts
+src/records.generated.ts

@@ -4,6 +4,7 @@ import { ImageController } from './image.controller';
 import { ImageService } from './image.service';
 import { ImageQueueService } from './image-queue.service';
 import { CloudinaryProvider } from './cloudinary.provider';
+import { HealthController } from '@app/shared';
 
 @Module({
   imports: [
@@ -11,7 +12,7 @@ import { CloudinaryProvider } from './cloudinary.provider';
       isGlobal: true,
     }),
   ],
-  controllers: [ImageController],
+  controllers: [HealthController, ImageController],
   providers: [ImageService, ImageQueueService, CloudinaryProvider],
 })
 export class ImageModule {}

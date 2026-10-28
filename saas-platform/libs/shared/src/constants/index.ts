@@ -9,6 +9,9 @@ export const SERVICES = {
 } as const;
 
 export const MESSAGE_PATTERNS = {
+  // Health probe answered by every TCP service
+  HEALTH_CHECK: 'health.check',
+
   // Auth patterns
   AUTH_LOGIN: 'auth.login',
   AUTH_SIGNUP: 'auth.signup', // Combined tenant + user signup

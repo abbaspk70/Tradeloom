@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
-import { PrismaModule, EventBusService } from '@app/shared';
+import { PrismaModule, EventBusService, HealthController } from '@app/shared';
 import { ExternalConnectionController } from './connections/external-connection.controller';
 import { ExternalConnectionService } from './connections/external-connection.service';
 import { SyncResourceController } from './sync-resources/sync-resource.controller';
@@ -47,7 +47,7 @@ import { MenuSyncService } from './shopify/menu-sync.service';
     }),
     PrismaModule,
   ],
-  controllers: [
+  controllers: [HealthController, 
     ExternalConnectionController,
     SyncResourceController,
     SyncJobController,

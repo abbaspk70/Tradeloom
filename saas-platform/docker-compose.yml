@@ -228,6 +228,13 @@ services:
       CORS_ORIGINS: http://localhost:4010,http://127.0.0.1:4010,http://localhost:4000,http://localhost:4200
     ports:
       - "${API_GATEWAY_HOST_PORT:-4000}:4000"
+    healthcheck:
+      # 200 only when every service and its database answer (see /api/health)
+      test: ["CMD", "wget", "-qO-", "http://localhost:4000/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
     depends_on:
       - tenant-service
       - auth-service

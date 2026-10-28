@@ -186,6 +186,12 @@ New feature code in integration-service goes into a feature folder (`connections
 - Event `data` must match its type exactly — e.g. `price` is a `number`, never a Prisma `Decimal` (it serialises to a string).
 - Adding a computed source field requires updating every publisher listed in `integration-service/CLAUDE.md` → "Adding a new source field".
 
+## Health & Logging
+
+- `GET /api/health` (public) probes every service over TCP (`MESSAGE_PATTERNS.HEALTH_CHECK`, 2 s timeout); services with a database run `SELECT 1`. 200 when all answer, 503 with per-service detail otherwise. The compose gateway healthcheck uses it.
+- New services register `HealthController` from `@app/shared` and `RpcExceptionsFilter` in `main.ts`.
+- Log with Nest `Logger` (`private readonly logger = new Logger(X.name)`), never `console.*`. Per-record detail goes to `logger.debug`.
+
 ## Testing
 
 | Layer | Test type | Mock |
@@ -246,7 +252,7 @@ Rules above describe the target. These areas do not comply yet — fix them when
 | Response includes | Generated records cover each model's columns; relation shapes per endpoint (includes, computed fields like `Entity.variants`) are still declared by hand in the frontend, and responses are not parsed at runtime | 4, 9 |
 | Lint baseline | ~1,750 pre-existing problems (1,462 Prettier). `npm run lint` would reformat everything — do that as one formatting-only commit | DoD |
 | Frontend `any` | 38 `no-explicit-any` errors in `saas-frontend` | 8 |
-| Observability | 16 `console.log` in services; no `/health` endpoints; no correlation ids | — |
+| Observability | No correlation ids across gateway → service calls; logs are unstructured strings | — |
 | Integration module | One module with 32 providers | Modularity |
 
 ## Environment

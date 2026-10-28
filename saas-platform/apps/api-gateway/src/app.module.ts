@@ -5,6 +5,7 @@ import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { MicroserviceErrorsFilter } from './filters/microservice-errors.filter';
 import { SERVICES } from '@app/shared';
 import { AuthController } from './controllers/auth.controller';
+import { HealthController } from './controllers/health.controller';
 import { TenantController } from './controllers/tenant.controller';
 import { EntityController } from './controllers/entity.controller';
 import { NodeController } from './controllers/node.controller';
@@ -150,6 +151,7 @@ import { TenantGuard } from './guards/tenant.guard';
     ]),
   ],
   controllers: [
+    HealthController,
     AuthController,
     TenantController,
     EntityController,

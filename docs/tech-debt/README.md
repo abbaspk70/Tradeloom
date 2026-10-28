@@ -11,7 +11,7 @@ debt lives in the Known Debt table in the root `CLAUDE.md`.
 | [Response contracts and runtime parsing](response-contracts.md) | Planned | M |
 | [Correlation ids and structured logs](correlation-ids.md) | Planned | M |
 | [Pagination for list endpoints](pagination.md) | Planned | L |
-| [Encrypt connection credentials at rest](credentials-encryption.md) | Deferred (decision: keep unencrypted for now) | M |
+| [Protect sensitive data at rest](data-encryption.md) — tokens, store credentials, user email/name | Planned (phase 0 first) | L |
 
 Effort: S ≈ under a day, M ≈ 1–3 days, L ≈ a week or more.
 

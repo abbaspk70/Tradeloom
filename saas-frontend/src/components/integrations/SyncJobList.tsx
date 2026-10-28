@@ -8,18 +8,11 @@ interface SyncJobListProps {
   isLoading: boolean;
 }
 
-const statusColors: Record<string, string> = {
+const statusColors: Record<SyncJob['status'], string> = {
   pending: 'bg-yellow-100 text-yellow-800',
-  running: 'bg-blue-100 text-blue-800',
+  processing: 'bg-blue-100 text-blue-800',
   completed: 'bg-green-100 text-green-800',
   failed: 'bg-red-100 text-red-800',
-  cancelled: 'bg-gray-100 text-gray-800',
-};
-
-const directionIcons: Record<string, string> = {
-  inbound: '↓',
-  outbound: '↑',
-  bidirectional: '↕',
 };
 
 function formatDate(dateString: string | null): string {
@@ -27,11 +20,6 @@ function formatDate(dateString: string | null): string {
   return new Date(dateString).toLocaleString();
 }
 
-function formatProgress(job: SyncJob): string {
-  if (job.totalItems === 0) return '-';
-  const percent = Math.round((job.processedItems / job.totalItems) * 100);
-  return `${job.processedItems}/${job.totalItems} (${percent}%)`;
-}
 
 export function SyncJobList({ jobs, isLoading }: SyncJobListProps) {
   if (isLoading) {
@@ -71,12 +59,12 @@ export function SyncJobList({ jobs, isLoading }: SyncJobListProps) {
           <thead className="bg-gray-50">
             <tr>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Provider</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Job Type</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Direction</th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Resource</th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Target</th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Action</th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Progress</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Started</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Completed</th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Created</th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Updated</th>
             </tr>
           </thead>
           <tbody className="bg-white divide-y divide-gray-200">
@@ -86,29 +74,27 @@ export function SyncJobList({ jobs, isLoading }: SyncJobListProps) {
                   {job.provider}
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
-                  {job.jobType}
+                  <span className="capitalize">{job.resourceType}</span>{' '}
+                  <span className="font-mono text-xs text-gray-400" title={job.resourceId}>
+                    {job.resourceId.slice(0, 8)}
+                  </span>
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
-                  <span className="inline-flex items-center gap-1">
-                    {directionIcons[job.direction] || '?'} {job.direction}
-                  </span>
+                  {job.targetType}
+                </td>
+                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600 capitalize">
+                  {job.action}
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap">
                   <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${statusColors[job.status] || 'bg-gray-100 text-gray-800'}`}>
                     {job.status}
                   </span>
                 </td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
-                  {formatProgress(job)}
-                  {job.failedItems > 0 && (
-                    <span className="ml-2 text-red-600">({job.failedItems} failed)</span>
-                  )}
+                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                  {formatDate(job.createdAt)}
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                  {formatDate(job.startedAt)}
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                  {formatDate(job.completedAt)}
+                  {formatDate(job.updatedAt)}
                 </td>
               </tr>
             ))}

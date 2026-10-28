@@ -1,35 +1,32 @@
 import { fetchApi } from './client';
-import type { CreateNodeData, CreateNodeGroupData, CreateNodeTypeData, UpdateNodeData, UpdateNodeGroupData, UpdateNodeTypeData } from '@/types';
+import type {
+  CreateNodeData,
+  CreateNodeGroupData,
+  CreateNodeTypeData,
+  NodeGroup,
+  NodeType,
+  UpdateNodeData,
+  UpdateNodeGroupData,
+  UpdateNodeTypeData,
+} from '@/types';
 
 // NodeType API
 export const nodeTypeApi = {
   getAll: (token: string) =>
-    fetchApi<Array<{
-      id: string;
-      key: string;
-      label: string;
-      description: string | null;
-      position: number;
-    }>>('/node-types', { token }),
+    fetchApi<NodeType[]>('/node-types', { token }),
 
   getOne: (token: string, id: string) =>
-    fetchApi<{
-      id: string;
-      key: string;
-      label: string;
-      description: string | null;
-      position: number;
-    }>(`/node-types/${id}`, { token }),
+    fetchApi<NodeType>(`/node-types/${id}`, { token }),
 
   create: (token: string, data: CreateNodeTypeData) =>
-    fetchApi<any>('/node-types', {
+    fetchApi<NodeType>('/node-types', {
       method: 'POST',
       token,
       body: JSON.stringify(data),
     }),
 
   update: (token: string, id: string, data: UpdateNodeTypeData) =>
-    fetchApi<any>(`/node-types/${id}`, {
+    fetchApi<NodeType>(`/node-types/${id}`, {
       method: 'PUT',
       token,
       body: JSON.stringify(data),
@@ -52,25 +49,20 @@ export const nodeTypeApi = {
 // NodeGroup API
 export const nodeGroupApi = {
   getAll: (token: string) =>
-    fetchApi<Array<{
-      id: string;
-      name: string;
-      iconUrl: string | null;
-      position: number;
-    }>>('/node-groups', { token }),
+    fetchApi<NodeGroup[]>('/node-groups', { token }),
 
   getOne: (token: string, id: string) =>
-    fetchApi<any>(`/node-groups/${id}`, { token }),
+    fetchApi<NodeGroup>(`/node-groups/${id}`, { token }),
 
   create: (token: string, data: CreateNodeGroupData) =>
-    fetchApi<any>('/node-groups', {
+    fetchApi<NodeGroup>('/node-groups', {
       method: 'POST',
       token,
       body: JSON.stringify(data),
     }),
 
   update: (token: string, id: string, data: UpdateNodeGroupData) =>
-    fetchApi<any>(`/node-groups/${id}`, {
+    fetchApi<NodeGroup>(`/node-groups/${id}`, {
       method: 'PUT',
       token,
       body: JSON.stringify(data),

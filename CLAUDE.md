@@ -52,6 +52,7 @@ npm run dev                    # Dev Postgres/Redis containers + all 8 services 
 npm run dev:api | dev:web      # Backend only / frontend only
 npm run infra:up | infra:down  # Dev containers only
 npm run test | build | lint    # Across workspaces
+npm run contracts:generate     # Regenerate packages/contracts/src/records.generated.ts after schema.prisma changes
 npm install <pkg> -w saas-platform   # Add a dependency to one workspace
 ```
 
@@ -212,6 +213,7 @@ Key models: Tenant, User, EntityType, Entity, EntityAttribute, AttributeValue, E
 
 - Every tenant-owned model has `tenantId`; unique constraints are scoped per tenant (e.g. `@@unique([tenantId, slug])`).
 - Schema change workflow: edit `schema.prisma` → `npm run prisma:migrate` (creates + applies the migration) → services pick up the regenerated client. Migrations must be backwards-compatible: remove code using a column before dropping the column.
+- After any `schema.prisma` change also run `npm run contracts:generate`: it regenerates the wire-format record schemas (`XRecordSchema` / `XRecord`) the frontend's response types are built on. `records.generated.spec.ts` fails while the file is stale.
 - `prisma generate` needs `DATABASE_URL` set (any value) because `prisma.config.ts` reads it.
 
 ## Other Architecture Notes
@@ -240,7 +242,7 @@ Rules above describe the target. These areas do not comply yet — fix them when
 | Unbounded lists | ~82 of 86 `findMany` have no `take`; only one service paginates | Bounded work |
 | Duplicated slug helper | 5 private `generateSlug` copies (entity, entity-variant, node, service, service-template) | DRY |
 | Credentials in API responses | `ExternalConnection.credentials` (e.g. Shopify access token) returned in plaintext and stored unencrypted | 10 |
-| Response types | frontend response types are still hand-written (backend response interfaces use `Date`, the wire format is ISO strings) | 4, 9 |
+| Response includes | Generated records cover each model's columns; relation shapes per endpoint (includes, computed fields like `Entity.variants`) are still declared by hand in the frontend, and responses are not parsed at runtime | 4, 9 |
 | Path params | `@Param()` values (e.g. `manual-sync/bulk/:resourceType`) are not validated | 4 |
 | Lint baseline | ~1,750 pre-existing problems (1,462 Prettier). `npm run lint` would reformat everything — do that as one formatting-only commit | DoD |
 | Frontend `any` | 38 `no-explicit-any` errors in `saas-frontend` | 8 |

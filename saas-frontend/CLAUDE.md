@@ -129,7 +129,8 @@ export type CreateEntityData = z.input<typeof Contracts.CreateEntitySchema>;
 - Use `z.input` (what the client sends), not `z.infer` (after server-side transforms).
 - API functions in `src/lib/api/` take these types — never re-declare request shapes inline.
 - `next.config.ts` lists `@saas/contracts` in `transpilePackages` (it ships TypeScript) and sets `turbopack.root` to the repo root.
-- Response types in `src/types/index.ts` are still hand-written: the backend's response interfaces use `Date`, but JSON carries ISO strings.
+- Response types extend the generated wire-format records: `interface Entity extends Omit<Contracts.EntityRecord, 'metadata'> { metadata: …; variants?: … }`. Column types (dates and Decimals as strings, nullability) come from `schema.prisma`; only JSON columns, narrowed unions (`IntegrationProvider`, `FieldTransformer`, …) and relations are declared here.
+- Status unions (`SyncStatus`, `SyncJobStatus`, `LogLevel`) are derived from the contract constants the API validates against.
 
 ## API Layer (`src/lib/api/`)
 

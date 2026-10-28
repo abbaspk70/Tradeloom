@@ -3,17 +3,7 @@ import type * as Contracts from '@saas/contracts';
 
 // Request shapes come from the shared Zod contracts (what the gateway validates).
 // Auth types
-export interface User {
-  id: string;
-  email: string;
-  firstName: string;
-  lastName: string;
-  role: 'SUPER_ADMIN' | 'TENANT_ADMIN' | 'USER';
-  tenantId: string;
-  isActive: boolean;
-  createdAt: string;
-  updatedAt: string;
-}
+export type User = Contracts.UserRecord;
 
 export interface AuthTokens {
   accessToken: string;
@@ -36,49 +26,23 @@ export interface SignupData {
 }
 
 // EntityType types
-export interface EntityType {
-  id: string;
-  key: string;
-  label: string;
-  description: string | null;
-  position: number;
-  tenantId?: string;
-  createdAt?: string;
-}
+export type EntityType = Contracts.EntityTypeRecord;
 
 export type CreateEntityTypeData = z.input<typeof Contracts.CreateEntityTypeSchema>;
 
 export type UpdateEntityTypeData = z.input<typeof Contracts.UpdateEntityTypeSchema>;
 
 // NodeType types
-export interface NodeType {
-  id: string;
-  key: string;
-  label: string;
-  description: string | null;
-  position: number;
-  tenantId?: string;
-  createdAt?: string;
-}
+export type NodeType = Contracts.NodeTypeRecord;
 
 export type CreateNodeTypeData = z.input<typeof Contracts.CreateNodeTypeSchema>;
 
 export type UpdateNodeTypeData = z.input<typeof Contracts.UpdateNodeTypeSchema>;
 
 // Entity types
-export interface Entity {
-  id: string;
-  name: string;
-  slug: string;
-  image: string | null;
-  parentId: string | null;
-  entityTypeId?: string | null;
+export interface Entity extends Omit<Contracts.EntityRecord, 'metadata'> {
   entityType?: EntityType | null;
   metadata: Record<string, any> | null;
-  position: number;
-  tenantId?: string;
-  createdAt?: string;
-  updatedAt?: string;
   variants?: EntityVariant[];
 }
 
@@ -91,58 +55,21 @@ export type CreateEntityData = z.input<typeof Contracts.CreateEntitySchema>;
 export type UpdateEntityData = z.input<typeof Contracts.UpdateEntitySchema>;
 
 // EntityVariant types
-export interface EntityVariant {
-  id: string;
-  name: string;
-  slug: string;
-  position: number;
-  tenantId?: string;
-  createdAt?: string;
-}
+export type EntityVariant = Contracts.EntityVariantRecord;
 
 export type CreateEntityVariantData = z.input<typeof Contracts.CreateEntityVariantSchema>;
 
 export type UpdateEntityVariantData = z.input<typeof Contracts.UpdateEntityVariantSchema>;
 
 // NodeGroup types
-export interface NodeGroup {
-  id: string;
-  name: string;
-  iconUrl: string | null;
-  position: number;
-  tenantId?: string;
-  createdAt?: string;
-  updatedAt?: string;
-}
+export type NodeGroup = Contracts.NodeGroupRecord;
 
 export type CreateNodeGroupData = z.input<typeof Contracts.CreateNodeGroupSchema>;
 
 export type UpdateNodeGroupData = z.input<typeof Contracts.UpdateNodeGroupSchema>;
 
 // Node types
-export interface Node {
-  id: string;
-  name: string;
-  slug: string;
-  position: number;
-  isActive: boolean;
-  isMenuItem: boolean;
-  isPrimary: boolean;
-  entityId: string | null;
-  nodeGroupId: string | null;
-  nodeTypeId: string | null;
-  parentId: string | null;
-  title: string | null;
-  shortDescription: string | null;
-  descriptionHtml: string | null;
-  seoTitle: string | null;
-  seoDescription: string | null;
-  imageAltText: string | null;
-  image: string | null;
-  tenantId?: string;
-  createdAt?: string;
-  updatedAt?: string;
-}
+export type Node = Contracts.NodeRecord;
 
 export interface NodeTreeNode extends Node {
   children: NodeTreeNode[];
@@ -172,22 +99,11 @@ export enum UiComponent {
 
 // ==================== ServiceTemplate Types ====================
 
-export interface ServiceTemplate {
-  id: string;
-  key: string;
-  slug: string;
-  name: string;
-  isActive: boolean;
-  isPrimary: boolean;
-  hasVariants: boolean;
-  position: number;
+export interface ServiceTemplate extends Omit<Contracts.ServiceTemplateRecord, 'description' | 'variantSchema' | 'ui' | 'metadata'> {
   description: Record<string, unknown>;
   variantSchema: Record<string, unknown> | null;
   ui: Record<string, unknown>;
   metadata: Record<string, unknown>;
-  tenantId?: string;
-  createdAt?: string;
-  updatedAt?: string;
 }
 
 export type CreateServiceTemplateData = z.input<typeof Contracts.CreateServiceTemplateSchema>;
@@ -196,28 +112,10 @@ export type UpdateServiceTemplateData = z.input<typeof Contracts.UpdateServiceTe
 
 // ==================== Service Types ====================
 
-export interface Service {
-  id: string;
-  name: string;
-  slug: string;
-  sku: string | null;
-  variantKey: string | null;
-  price: number | null;
-  currency: string;
-  seoTitle: string | null;
-  seoDescription: string | null;
-  image: string | null;
-  icon: string | null;
-  isActive: boolean;
-  serviceTemplateId: string;
+export interface Service extends Contracts.ServiceRecord {
   serviceTemplate?: ServiceTemplate;
-  entityId: string;
   entity?: Entity;
-  entityVariantId: string | null;
   entityVariant?: EntityVariant | null;
-  tenantId?: string;
-  createdAt?: string;
-  updatedAt?: string;
 }
 
 export type CreateServiceData = z.input<typeof Contracts.CreateServiceSchema>;
@@ -233,18 +131,8 @@ export enum AttributeDataType {
   ENUM = 'ENUM',
 }
 
-export interface EntityAttribute {
-  id: string;
-  key: string;
-  name: string;
+export interface EntityAttribute extends Omit<Contracts.EntityAttributeRecord, 'dataType'> {
   dataType: AttributeDataType;
-  unit: string | null;
-  isFilterable: boolean;
-  isTradeinKey: boolean;
-  position: number;
-  tenantId?: string;
-  createdAt?: string;
-  updatedAt?: string;
   values?: AttributeValue[];
 }
 
@@ -254,15 +142,8 @@ export type UpdateEntityAttributeData = z.input<typeof Contracts.UpdateEntityAtt
 
 // ==================== Attribute Value Types ====================
 
-export interface AttributeValue {
-  id: string;
-  value: string;
-  label: string;
+export interface AttributeValue extends Omit<Contracts.AttributeValueRecord, 'meta'> {
   meta: Record<string, unknown> | null;
-  position: number;
-  attributeId: string;
-  createdAt?: string;
-  updatedAt?: string;
 }
 
 export type CreateAttributeValueData = z.input<typeof Contracts.CreateAttributeValueSchema>;
@@ -271,17 +152,12 @@ export type UpdateAttributeValueData = z.input<typeof Contracts.UpdateAttributeV
 
 // ==================== Entity Attribute Value Types ====================
 
-export interface EntityAttributeValue {
-  id: string;
-  entityId: string;
-  attributeValueId: string;
+export interface EntityAttributeValue extends Contracts.EntityAttributeValueRecord {
   attributeValue: {
-    id: string;
     value: string;
     label: string;
     attribute: { id: string; key: string; name: string; unit: string | null };
   };
-  createdAt?: string;
 }
 
 // ==================== Integration Types ====================
@@ -291,15 +167,9 @@ export interface EntityAttributeValue {
 export type IntegrationProvider = Contracts.Provider;
 
 // External Connection types
-export interface ExternalConnection {
-  id: string;
+export interface ExternalConnection extends Omit<Contracts.ExternalConnectionRecord, 'credentials' | 'provider'> {
   provider: IntegrationProvider;
-  name: string | null;
   credentials: Record<string, unknown>;
-  isActive: boolean;
-  tenantId?: string;
-  createdAt?: string;
-  updatedAt?: string;
 }
 
 export type CreateExternalConnectionData = z.input<typeof Contracts.CreateExternalConnectionSchema>;
@@ -307,28 +177,11 @@ export type CreateExternalConnectionData = z.input<typeof Contracts.CreateExtern
 export type UpdateExternalConnectionData = z.input<typeof Contracts.UpdateExternalConnectionSchema>;
 
 // Sync Resource types
-export type SyncStatus = 'pending' | 'syncing' | 'synced' | 'failed' | 'unsyncing' | 'deleted';
+export type SyncStatus = (typeof Contracts.SYNC_RESOURCE_STATUSES)[number];
 
-export interface SyncResource {
-  id: string;
-  provider: IntegrationProvider;
-  resourceType: string;
-  resourceId: string;
-  targetType: string;
-  /** External ID from the provider (e.g., Shopify GID) */
-  externalId: string | null;
-  externalHandle: string | null;
+export interface SyncResource extends Omit<Contracts.SyncResourceRecord, 'provider' | 'syncStatus'> {
   syncStatus: SyncStatus;
-  syncHash: string | null;
-  lastSyncedAt: string | null;
-  errorMessage: string | null;
-  /** Two-stage sync tracking */
-  creationSyncedAt: string | null;
-  relationshipsSyncedAt: string | null;
-  syncStage: string | null;
-  tenantId?: string;
-  createdAt?: string;
-  updatedAt?: string;
+  provider: IntegrationProvider;
 }
 
 export type CreateSyncResourceData = z.input<typeof Contracts.CreateSyncResourceSchema>;
@@ -336,25 +189,11 @@ export type CreateSyncResourceData = z.input<typeof Contracts.CreateSyncResource
 export type UpdateSyncResourceData = z.input<typeof Contracts.UpdateSyncResourceSchema>;
 
 // Sync Job types
-export type SyncJobStatus = 'pending' | 'running' | 'completed' | 'failed' | 'cancelled';
-export type SyncDirection = 'inbound' | 'outbound' | 'bidirectional';
+export type SyncJobStatus = (typeof Contracts.SYNC_JOB_STATUSES)[number];
 
-export interface SyncJob {
-  id: string;
-  provider: IntegrationProvider;
-  jobType: string;
+export interface SyncJob extends Omit<Contracts.SyncJobRecord, 'provider' | 'status'> {
   status: SyncJobStatus;
-  direction: SyncDirection;
-  startedAt: string | null;
-  completedAt: string | null;
-  totalItems: number;
-  processedItems: number;
-  failedItems: number;
-  errors: Record<string, unknown> | null;
-  metadata: Record<string, unknown> | null;
-  tenantId?: string;
-  createdAt?: string;
-  updatedAt?: string;
+  provider: IntegrationProvider;
 }
 
 export type CreateSyncJobData = z.input<typeof Contracts.CreateSyncJobSchema>;
@@ -365,17 +204,9 @@ export type UpdateSyncJobData = z.input<typeof Contracts.UpdateSyncJobSchema>;
 export type FieldTransformer = 'string' | 'html' | 'image' | 'template' | 'number' | 'boolean' | 'json';
 
 // Field Mapping types
-export interface FieldMapping {
-  id: string;
-  mappingSetId: string;
-  internalField: string;
-  externalField: string;
+export interface FieldMapping extends Omit<Contracts.FieldMappingRecord, 'config' | 'transformer'> {
   transformer: FieldTransformer;
   config: Record<string, unknown> | null;
-  position: number;
-  enabled: boolean;
-  createdAt?: string;
-  updatedAt?: string;
 }
 
 export type CreateFieldMappingData = z.input<typeof Contracts.CreateFieldMappingSchema>;
@@ -383,19 +214,8 @@ export type CreateFieldMappingData = z.input<typeof Contracts.CreateFieldMapping
 export type UpdateFieldMappingData = z.input<typeof Contracts.UpdateFieldMappingSchema>;
 
 // Mapping Set types
-export interface MappingSet {
-  id: string;
+export interface MappingSet extends Omit<Contracts.MappingSetRecord, 'provider'> {
   provider: IntegrationProvider;
-  resourceType: string;
-  targetType: string;
-  /** Optional subtype for dynamic target types (e.g., metaobject type handle) */
-  targetSubtype?: string | null;
-  /** Optional filter: only apply this mapping when entity has nodes with these nodeType keys */
-  nodeTypeFilter?: string[];
-  isActive: boolean;
-  tenantId?: string;
-  createdAt?: string;
-  updatedAt?: string;
   fieldMappings?: FieldMapping[];
 }
 
@@ -404,33 +224,19 @@ export type CreateMappingSetData = z.input<typeof Contracts.CreateMappingSetSche
 export type UpdateMappingSetData = z.input<typeof Contracts.UpdateMappingSetSchema>;
 
 // Integration Log types
-export type LogLevel = 'info' | 'warning' | 'error';
+export type LogLevel = (typeof Contracts.LOG_LEVELS)[number];
 
-export interface IntegrationLog {
-  id: string;
-  provider: IntegrationProvider;
-  resourceType: string | null;
-  resourceId: string | null;
+export interface IntegrationLog extends Omit<Contracts.IntegrationLogRecord, 'payload' | 'provider' | 'level'> {
   level: LogLevel;
-  message: string;
+  provider: IntegrationProvider | null;
   payload: Record<string, unknown> | null;
-  tenantId?: string;
-  createdAt?: string;
 }
 
 export type CreateIntegrationLogData = z.input<typeof Contracts.CreateIntegrationLogSchema>;
 
 // Sync Target Config types
-export interface SyncTargetConfig {
-  id: string;
+export interface SyncTargetConfig extends Omit<Contracts.SyncTargetConfigRecord, 'provider'> {
   provider: IntegrationProvider;
-  resourceType: string;
-  resourceTypeKey: string;
-  targetType: string;
-  templateSuffix: string | null;
-  tenantId?: string;
-  createdAt?: string;
-  updatedAt?: string;
 }
 
 export type CreateSyncTargetConfigData = z.input<typeof Contracts.CreateSyncTargetConfigSchema>;

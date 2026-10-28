@@ -1,10 +1,10 @@
-import { Injectable, CanActivate, ExecutionContext, UnauthorizedException, Inject } from '@nestjs/common';
+import { Injectable, CanActivate, ExecutionContext, UnauthorizedException, ForbiddenException, Inject } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom } from 'rxjs';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator';
 import { ROLES_KEY } from '../decorators/roles.decorator';
-import { SERVICES, MESSAGE_PATTERNS, UserRole } from '@app/shared';
+import { SERVICES, MESSAGE_PATTERNS, UserRole, TENANT_HEADER } from '@app/shared';
 import type { JwtPayload, AuthenticatedUser } from '@app/shared';
 import type { Request } from 'express';
 
@@ -50,6 +50,12 @@ export class JwtAuthGuard implements CanActivate {
       };
       request.user = user;
 
+      // The tenant always comes from the token; a client-supplied header may only repeat it
+      const headerTenantId = request.headers[TENANT_HEADER];
+      if (headerTenantId && headerTenantId !== payload.tenantId) {
+        throw new ForbiddenException('Tenant header does not match the authenticated user');
+      }
+
       // Check roles if specified
       const requiredRoles = this.reflector.getAllAndOverride<UserRole[]>(ROLES_KEY, [
         context.getHandler(),
@@ -64,7 +70,7 @@ export class JwtAuthGuard implements CanActivate {
 
       return true;
     } catch (error) {
-      if (error instanceof UnauthorizedException) {
+      if (error instanceof UnauthorizedException || error instanceof ForbiddenException) {
         throw error;
       }
       throw new UnauthorizedException('Authentication failed');

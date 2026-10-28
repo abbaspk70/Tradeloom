@@ -115,6 +115,22 @@ src/
 - Auto refresh: `fetchApi` intercepts 401 responses and attempts token refresh via `/api/auth/refresh`
 - All protected API calls pass `Authorization: Bearer <token>` and `x-tenant-id: <tenantId>` headers
 
+## Shared Contracts (`@saas/contracts`)
+
+Request bodies sent to the API are typed from the backend's Zod schemas (npm workspace package `packages/contracts`):
+
+```typescript
+// src/types/index.ts
+import type { z } from 'zod';
+import type * as Contracts from '@saas/contracts';
+export type CreateEntityData = z.input<typeof Contracts.CreateEntitySchema>;
+```
+
+- Use `z.input` (what the client sends), not `z.infer` (after server-side transforms).
+- API functions in `src/lib/api/` take these types — never re-declare request shapes inline.
+- `next.config.ts` lists `@saas/contracts` in `transpilePackages` (it ships TypeScript) and sets `turbopack.root` to the repo root.
+- Response types in `src/types/index.ts` are still hand-written: the backend's response interfaces use `Date`, but JSON carries ISO strings.
+
 ## API Layer (`src/lib/api/`)
 
 One module per feature, all re-exported from `src/lib/api/index.ts`, so always import from `@/lib/api`:

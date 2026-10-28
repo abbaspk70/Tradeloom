@@ -1,3 +1,5 @@
+import type { z } from 'zod';
+import type * as Contracts from '@saas/contracts';
 import { fetchApi } from './client';
 import type {
   SyncResource,
@@ -27,20 +29,9 @@ export interface CollectionRuleSetTemplateResponse {
   updatedAt: string;
 }
 
-export interface CreateCollectionRuleSetTemplateDto {
-  provider: string;
-  resourceType: string;
-  resourceTypeKey: string;
-  matchPolicy: string;
-  rules: CollectionRuleSetTemplateRule[];
-  isActive?: boolean;
-}
+export type CreateCollectionRuleSetTemplateDto = z.input<typeof Contracts.CreateCollectionRuleSetTemplateSchema>;
 
-export interface UpdateCollectionRuleSetTemplateDto {
-  matchPolicy?: string;
-  rules?: CollectionRuleSetTemplateRule[];
-  isActive?: boolean;
-}
+export type UpdateCollectionRuleSetTemplateDto = z.input<typeof Contracts.UpdateCollectionRuleSetTemplateSchema>;
 
 export const collectionRuleSetTemplateApi = {
   getAll: (token: string, provider?: string, resourceType?: string) => {
@@ -115,19 +106,9 @@ export interface CollectionRuleOverrideResponse {
   syncResource?: SyncResource;
 }
 
-export interface CreateCollectionRuleOverrideDto {
-  provider: string;
-  syncResourceId: string;
-  matchPolicy?: string | null;
-  rules: CollectionRuleOverrideRule[];
-  isActive?: boolean;
-}
+export type CreateCollectionRuleOverrideDto = z.input<typeof Contracts.CreateCollectionRuleOverrideSchema>;
 
-export interface UpdateCollectionRuleOverrideDto {
-  matchPolicy?: string | null;
-  rules?: CollectionRuleOverrideRule[];
-  isActive?: boolean;
-}
+export type UpdateCollectionRuleOverrideDto = z.input<typeof Contracts.UpdateCollectionRuleOverrideSchema>;
 
 export const collectionRuleOverrideApi = {
   getAll: (token: string, provider?: string, syncResourceId?: string) => {

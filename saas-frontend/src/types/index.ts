@@ -1,3 +1,7 @@
+import type { z } from 'zod';
+import type * as Contracts from '@saas/contracts';
+
+// Request shapes come from the shared Zod contracts (what the gateway validates).
 // Auth types
 export interface User {
   id: string;
@@ -42,19 +46,9 @@ export interface EntityType {
   createdAt?: string;
 }
 
-export interface CreateEntityTypeData {
-  key: string;
-  label: string;
-  description?: string;
-  position?: number;
-}
+export type CreateEntityTypeData = z.input<typeof Contracts.CreateEntityTypeSchema>;
 
-export interface UpdateEntityTypeData {
-  key?: string;
-  label?: string;
-  description?: string;
-  position?: number;
-}
+export type UpdateEntityTypeData = z.input<typeof Contracts.UpdateEntityTypeSchema>;
 
 // NodeType types
 export interface NodeType {
@@ -67,19 +61,9 @@ export interface NodeType {
   createdAt?: string;
 }
 
-export interface CreateNodeTypeData {
-  key: string;
-  label: string;
-  description?: string;
-  position?: number;
-}
+export type CreateNodeTypeData = z.input<typeof Contracts.CreateNodeTypeSchema>;
 
-export interface UpdateNodeTypeData {
-  key?: string;
-  label?: string;
-  description?: string;
-  position?: number;
-}
+export type UpdateNodeTypeData = z.input<typeof Contracts.UpdateNodeTypeSchema>;
 
 // Entity types
 export interface Entity {
@@ -102,25 +86,9 @@ export interface EntityTreeNode extends Entity {
   children: EntityTreeNode[];
 }
 
-export interface CreateEntityData {
-  name: string;
-  slug?: string;
-  image?: string;
-  parentId?: string;
-  entityTypeId?: string;
-  metadata?: Record<string, any>;
-  position?: number;
-}
+export type CreateEntityData = z.input<typeof Contracts.CreateEntitySchema>;
 
-export interface UpdateEntityData {
-  name?: string;
-  slug?: string;
-  image?: string;
-  parentId?: string | null;
-  entityTypeId?: string | null;
-  metadata?: Record<string, any>;
-  position?: number;
-}
+export type UpdateEntityData = z.input<typeof Contracts.UpdateEntitySchema>;
 
 // EntityVariant types
 export interface EntityVariant {
@@ -132,17 +100,9 @@ export interface EntityVariant {
   createdAt?: string;
 }
 
-export interface CreateEntityVariantData {
-  name: string;
-  slug?: string;
-  position?: number;
-}
+export type CreateEntityVariantData = z.input<typeof Contracts.CreateEntityVariantSchema>;
 
-export interface UpdateEntityVariantData {
-  name?: string;
-  slug?: string;
-  position?: number;
-}
+export type UpdateEntityVariantData = z.input<typeof Contracts.UpdateEntityVariantSchema>;
 
 // NodeGroup types
 export interface NodeGroup {
@@ -155,17 +115,9 @@ export interface NodeGroup {
   updatedAt?: string;
 }
 
-export interface CreateNodeGroupData {
-  name: string;
-  iconUrl?: string;
-  position?: number;
-}
+export type CreateNodeGroupData = z.input<typeof Contracts.CreateNodeGroupSchema>;
 
-export interface UpdateNodeGroupData {
-  name?: string;
-  iconUrl?: string;
-  position?: number;
-}
+export type UpdateNodeGroupData = z.input<typeof Contracts.UpdateNodeGroupSchema>;
 
 // Node types
 export interface Node {
@@ -197,45 +149,9 @@ export interface NodeTreeNode extends Node {
   relatedNodes?: Node[];
 }
 
-export interface CreateNodeData {
-  name: string;
-  slug?: string;
-  parentId?: string;
-  isActive?: boolean;
-  isMenuItem?: boolean;
-  isPrimary?: boolean;
-  entityId?: string;
-  nodeGroupId?: string;
-  nodeTypeId?: string;
-  title?: string;
-  shortDescription?: string;
-  descriptionHtml?: string;
-  seoTitle?: string;
-  seoDescription?: string;
-  imageAltText?: string;
-  image?: string;
-  position?: number;
-}
+export type CreateNodeData = z.input<typeof Contracts.CreateNodeSchema>;
 
-export interface UpdateNodeData {
-  name?: string;
-  slug?: string;
-  parentId?: string | null;
-  isActive?: boolean;
-  isMenuItem?: boolean;
-  isPrimary?: boolean;
-  entityId?: string | null;
-  nodeGroupId?: string | null;
-  nodeTypeId?: string | null;
-  title?: string;
-  shortDescription?: string;
-  descriptionHtml?: string;
-  seoTitle?: string;
-  seoDescription?: string;
-  imageAltText?: string;
-  image?: string;
-  position?: number;
-}
+export type UpdateNodeData = z.input<typeof Contracts.UpdateNodeSchema>;
 
 // Service types
 export enum AttributeType {
@@ -274,31 +190,9 @@ export interface ServiceTemplate {
   updatedAt?: string;
 }
 
-export interface CreateServiceTemplateData {
-  key: string;
-  slug?: string;
-  name: string;
-  isActive?: boolean;
-  isPrimary?: boolean;
-  hasVariants?: boolean;
-  description?: Record<string, unknown>;
-  variantSchema?: Record<string, unknown> | null;
-  ui?: Record<string, unknown>;
-  metadata?: Record<string, unknown>;
-}
+export type CreateServiceTemplateData = z.input<typeof Contracts.CreateServiceTemplateSchema>;
 
-export interface UpdateServiceTemplateData {
-  key?: string;
-  slug?: string;
-  name?: string;
-  isActive?: boolean;
-  isPrimary?: boolean;
-  hasVariants?: boolean;
-  description?: Record<string, unknown>;
-  variantSchema?: Record<string, unknown> | null;
-  ui?: Record<string, unknown>;
-  metadata?: Record<string, unknown>;
-}
+export type UpdateServiceTemplateData = z.input<typeof Contracts.UpdateServiceTemplateSchema>;
 
 // ==================== Service Types ====================
 
@@ -326,39 +220,9 @@ export interface Service {
   updatedAt?: string;
 }
 
-export interface CreateServiceData {
-  name: string;
-  slug?: string;
-  sku?: string;
-  variantKey?: string;
-  price?: number;
-  currency?: string;
-  seoTitle?: string;
-  seoDescription?: string;
-  image?: string;
-  icon?: string;
-  isActive?: boolean;
-  serviceTemplateId: string;
-  entityId: string;
-  entityVariantId?: string;
-}
+export type CreateServiceData = z.input<typeof Contracts.CreateServiceSchema>;
 
-export interface UpdateServiceData {
-  name?: string;
-  slug?: string;
-  sku?: string;
-  variantKey?: string;
-  price?: number;
-  currency?: string;
-  seoTitle?: string;
-  seoDescription?: string;
-  image?: string;
-  icon?: string;
-  isActive?: boolean;
-  serviceTemplateId?: string;
-  entityId?: string;
-  entityVariantId?: string | null;
-}
+export type UpdateServiceData = z.input<typeof Contracts.UpdateServiceSchema>;
 
 // ==================== Entity Attribute Types ====================
 
@@ -384,25 +248,9 @@ export interface EntityAttribute {
   values?: AttributeValue[];
 }
 
-export interface CreateEntityAttributeData {
-  key: string;
-  name: string;
-  dataType?: AttributeDataType;
-  unit?: string;
-  isFilterable?: boolean;
-  isTradeinKey?: boolean;
-  position?: number;
-}
+export type CreateEntityAttributeData = z.input<typeof Contracts.CreateEntityAttributeSchema>;
 
-export interface UpdateEntityAttributeData {
-  key?: string;
-  name?: string;
-  dataType?: AttributeDataType;
-  unit?: string;
-  isFilterable?: boolean;
-  isTradeinKey?: boolean;
-  position?: number;
-}
+export type UpdateEntityAttributeData = z.input<typeof Contracts.UpdateEntityAttributeSchema>;
 
 // ==================== Attribute Value Types ====================
 
@@ -417,19 +265,9 @@ export interface AttributeValue {
   updatedAt?: string;
 }
 
-export interface CreateAttributeValueData {
-  value: string;
-  label: string;
-  meta?: Record<string, unknown>;
-  position?: number;
-}
+export type CreateAttributeValueData = z.input<typeof Contracts.CreateAttributeValueSchema>;
 
-export interface UpdateAttributeValueData {
-  value?: string;
-  label?: string;
-  meta?: Record<string, unknown>;
-  position?: number;
-}
+export type UpdateAttributeValueData = z.input<typeof Contracts.UpdateAttributeValueSchema>;
 
 // ==================== Entity Attribute Value Types ====================
 
@@ -449,7 +287,8 @@ export interface EntityAttributeValue {
 // ==================== Integration Types ====================
 
 // Integration Provider types
-export type IntegrationProvider = 'shopify' | 'woocommerce' | 'magento' | 'bigcommerce' | 'custom';
+// Providers the backend has adapters for (ProviderRegistry)
+export type IntegrationProvider = Contracts.Provider;
 
 // External Connection types
 export interface ExternalConnection {
@@ -463,19 +302,9 @@ export interface ExternalConnection {
   updatedAt?: string;
 }
 
-export interface CreateExternalConnectionData {
-  provider: IntegrationProvider;
-  name?: string;
-  credentials: Record<string, unknown>;
-  isActive?: boolean;
-}
+export type CreateExternalConnectionData = z.input<typeof Contracts.CreateExternalConnectionSchema>;
 
-export interface UpdateExternalConnectionData {
-  provider?: IntegrationProvider;
-  name?: string;
-  credentials?: Record<string, unknown>;
-  isActive?: boolean;
-}
+export type UpdateExternalConnectionData = z.input<typeof Contracts.UpdateExternalConnectionSchema>;
 
 // Sync Resource types
 export type SyncStatus = 'pending' | 'syncing' | 'synced' | 'failed' | 'unsyncing' | 'deleted';
@@ -502,25 +331,9 @@ export interface SyncResource {
   updatedAt?: string;
 }
 
-export interface CreateSyncResourceData {
-  provider: IntegrationProvider;
-  resourceType: string;
-  resourceId: string;
-  targetType: string;
-  externalId?: string;
-  externalHandle?: string;
-  syncStatus: SyncStatus;
-  syncHash?: string;
-  errorMessage?: string;
-}
+export type CreateSyncResourceData = z.input<typeof Contracts.CreateSyncResourceSchema>;
 
-export interface UpdateSyncResourceData {
-  externalId?: string;
-  externalHandle?: string;
-  syncStatus?: SyncStatus;
-  syncHash?: string;
-  errorMessage?: string;
-}
+export type UpdateSyncResourceData = z.input<typeof Contracts.UpdateSyncResourceSchema>;
 
 // Sync Job types
 export type SyncJobStatus = 'pending' | 'running' | 'completed' | 'failed' | 'cancelled';
@@ -544,23 +357,9 @@ export interface SyncJob {
   updatedAt?: string;
 }
 
-export interface CreateSyncJobData {
-  provider: IntegrationProvider;
-  jobType: string;
-  direction?: SyncDirection;
-  metadata?: Record<string, unknown>;
-}
+export type CreateSyncJobData = z.input<typeof Contracts.CreateSyncJobSchema>;
 
-export interface UpdateSyncJobData {
-  status?: SyncJobStatus;
-  startedAt?: string;
-  completedAt?: string;
-  totalItems?: number;
-  processedItems?: number;
-  failedItems?: number;
-  errors?: Record<string, unknown>;
-  metadata?: Record<string, unknown>;
-}
+export type UpdateSyncJobData = z.input<typeof Contracts.UpdateSyncJobSchema>;
 
 // Transformer types for field mappings
 export type FieldTransformer = 'string' | 'html' | 'image' | 'template' | 'number' | 'boolean' | 'json';
@@ -579,24 +378,9 @@ export interface FieldMapping {
   updatedAt?: string;
 }
 
-export interface CreateFieldMappingData {
-  mappingSetId: string;
-  internalField: string;
-  externalField: string;
-  transformer: FieldTransformer;
-  config?: Record<string, unknown>;
-  position?: number;
-  enabled?: boolean;
-}
+export type CreateFieldMappingData = z.input<typeof Contracts.CreateFieldMappingSchema>;
 
-export interface UpdateFieldMappingData {
-  internalField?: string;
-  externalField?: string;
-  transformer?: FieldTransformer;
-  config?: Record<string, unknown>;
-  position?: number;
-  enabled?: boolean;
-}
+export type UpdateFieldMappingData = z.input<typeof Contracts.UpdateFieldMappingSchema>;
 
 // Mapping Set types
 export interface MappingSet {
@@ -615,22 +399,9 @@ export interface MappingSet {
   fieldMappings?: FieldMapping[];
 }
 
-export interface CreateMappingSetData {
-  provider: IntegrationProvider;
-  resourceType: string;
-  targetType: string;
-  /** Optional subtype for dynamic target types (e.g., metaobject type handle) */
-  targetSubtype?: string;
-  /** Optional filter: only apply this mapping when entity has nodes with these nodeType keys */
-  nodeTypeFilter?: string[];
-  isActive?: boolean;
-}
+export type CreateMappingSetData = z.input<typeof Contracts.CreateMappingSetSchema>;
 
-export interface UpdateMappingSetData {
-  /** Optional filter: only apply this mapping when entity has nodes with these nodeType keys */
-  nodeTypeFilter?: string[];
-  isActive?: boolean;
-}
+export type UpdateMappingSetData = z.input<typeof Contracts.UpdateMappingSetSchema>;
 
 // Integration Log types
 export type LogLevel = 'info' | 'warning' | 'error';
@@ -647,14 +418,7 @@ export interface IntegrationLog {
   createdAt?: string;
 }
 
-export interface CreateIntegrationLogData {
-  provider: IntegrationProvider;
-  resourceType?: string;
-  resourceId?: string;
-  level: LogLevel;
-  message: string;
-  payload?: Record<string, unknown>;
-}
+export type CreateIntegrationLogData = z.input<typeof Contracts.CreateIntegrationLogSchema>;
 
 // Sync Target Config types
 export interface SyncTargetConfig {
@@ -669,18 +433,9 @@ export interface SyncTargetConfig {
   updatedAt?: string;
 }
 
-export interface CreateSyncTargetConfigData {
-  provider: IntegrationProvider;
-  resourceType: string;
-  resourceTypeKey: string;
-  targetType: string;
-  templateSuffix?: string | null;
-}
+export type CreateSyncTargetConfigData = z.input<typeof Contracts.CreateSyncTargetConfigSchema>;
 
-export interface UpdateSyncTargetConfigData {
-  targetType?: string;
-  templateSuffix?: string | null;
-}
+export type UpdateSyncTargetConfigData = z.input<typeof Contracts.UpdateSyncTargetConfigSchema>;
 
 // ==================== Shopify-Specific Types ====================
 
@@ -754,3 +509,6 @@ export interface ShopifyMenu {
   handle: string;
   items: ShopifyMenuItem[];
 }
+
+export type UpdateProfileData = z.input<typeof Contracts.UpdateProfileSchema>;
+export type GenerateServicesData = z.input<typeof Contracts.GenerateServiceRequestSchema>;

@@ -1,12 +1,18 @@
 import { fetchApi } from './client';
 import type {
-  EntityAttribute,
-  CreateEntityAttributeData,
-  UpdateEntityAttributeData,
   AttributeValue,
   CreateAttributeValueData,
-  UpdateAttributeValueData,
+  CreateEntityAttributeData,
+  CreateEntityData,
+  CreateEntityTypeData,
+  CreateEntityVariantData,
+  EntityAttribute,
   EntityAttributeValue,
+  UpdateAttributeValueData,
+  UpdateEntityAttributeData,
+  UpdateEntityData,
+  UpdateEntityTypeData,
+  UpdateEntityVariantData,
 } from '@/types';
 
 // Entity API
@@ -40,28 +46,14 @@ export const entityApi = {
   getBySlug: (token: string, slug: string) =>
     fetchApi<any>(`/entities/slug/${slug}`, { token }),
 
-  create: (token: string, data: {
-    name: string;
-    slug?: string;
-    image?: string;
-    parentId?: string;
-    entityTypeId?: string;
-    metadata?: Record<string, any>;
-  }) =>
+  create: (token: string, data: CreateEntityData) =>
     fetchApi<any>('/entities', {
       method: 'POST',
       token,
       body: JSON.stringify(data),
     }),
 
-  update: (token: string, id: string, data: {
-    name?: string;
-    slug?: string;
-    image?: string;
-    parentId?: string | null;
-    entityTypeId?: string | null;
-    metadata?: Record<string, any>;
-  }) =>
+  update: (token: string, id: string, data: UpdateEntityData) =>
     fetchApi<any>(`/entities/${id}`, {
       method: 'PUT',
       token,
@@ -125,22 +117,14 @@ export const entityTypeApi = {
       position: number;
     }>(`/entity-types/${id}`, { token }),
 
-  create: (token: string, data: {
-    key: string;
-    label: string;
-    description?: string;
-  }) =>
+  create: (token: string, data: CreateEntityTypeData) =>
     fetchApi<any>('/entity-types', {
       method: 'POST',
       token,
       body: JSON.stringify(data),
     }),
 
-  update: (token: string, id: string, data: {
-    key?: string;
-    label?: string;
-    description?: string;
-  }) =>
+  update: (token: string, id: string, data: UpdateEntityTypeData) =>
     fetchApi<any>(`/entity-types/${id}`, {
       method: 'PUT',
       token,
@@ -179,20 +163,14 @@ export const entityVariantApi = {
       position: number;
     }>(`/entity-variants/${id}`, { token }),
 
-  create: (token: string, data: {
-    name: string;
-    slug?: string;
-  }) =>
+  create: (token: string, data: CreateEntityVariantData) =>
     fetchApi<any>('/entity-variants', {
       method: 'POST',
       token,
       body: JSON.stringify(data),
     }),
 
-  update: (token: string, id: string, data: {
-    name?: string;
-    slug?: string;
-  }) =>
+  update: (token: string, id: string, data: UpdateEntityVariantData) =>
     fetchApi<any>(`/entity-variants/${id}`, {
       method: 'PUT',
       token,

@@ -1,4 +1,5 @@
 import { fetchApi } from './client';
+import type { CreateNodeData, CreateNodeGroupData, CreateNodeTypeData, UpdateNodeData, UpdateNodeGroupData, UpdateNodeTypeData } from '@/types';
 
 // NodeType API
 export const nodeTypeApi = {
@@ -20,22 +21,14 @@ export const nodeTypeApi = {
       position: number;
     }>(`/node-types/${id}`, { token }),
 
-  create: (token: string, data: {
-    key: string;
-    label: string;
-    description?: string;
-  }) =>
+  create: (token: string, data: CreateNodeTypeData) =>
     fetchApi<any>('/node-types', {
       method: 'POST',
       token,
       body: JSON.stringify(data),
     }),
 
-  update: (token: string, id: string, data: {
-    key?: string;
-    label?: string;
-    description?: string;
-  }) =>
+  update: (token: string, id: string, data: UpdateNodeTypeData) =>
     fetchApi<any>(`/node-types/${id}`, {
       method: 'PUT',
       token,
@@ -69,22 +62,14 @@ export const nodeGroupApi = {
   getOne: (token: string, id: string) =>
     fetchApi<any>(`/node-groups/${id}`, { token }),
 
-  create: (token: string, data: {
-    name: string;
-    iconUrl?: string;
-    position?: number;
-  }) =>
+  create: (token: string, data: CreateNodeGroupData) =>
     fetchApi<any>('/node-groups', {
       method: 'POST',
       token,
       body: JSON.stringify(data),
     }),
 
-  update: (token: string, id: string, data: {
-    name?: string;
-    iconUrl?: string;
-    position?: number;
-  }) =>
+  update: (token: string, id: string, data: UpdateNodeGroupData) =>
     fetchApi<any>(`/node-groups/${id}`, {
       method: 'PUT',
       token,
@@ -131,50 +116,14 @@ export const nodeApi = {
   getRelated: (token: string, nodeId: string) =>
     fetchApi<Array<any>>(`/nodes/related/${nodeId}`, { token }),
 
-  create: (token: string, data: {
-    name: string;
-    slug?: string;
-    parentId?: string;
-    usageType?: string;
-    isActive?: boolean;
-    isMenuItem?: boolean;
-    isPrimary?: boolean;
-    entityId?: string;
-    nodeGroupId?: string;
-    title?: string;
-    shortDescription?: string;
-    descriptionHtml?: string;
-    seoTitle?: string;
-    seoDescription?: string;
-    imageAltText?: string;
-    image?: string;
-    position?: number;
-  }) =>
+  create: (token: string, data: CreateNodeData) =>
     fetchApi<any>('/nodes', {
       method: 'POST',
       token,
       body: JSON.stringify(data),
     }),
 
-  update: (token: string, id: string, data: {
-    name?: string;
-    slug?: string;
-    parentId?: string | null;
-    usageType?: string;
-    isActive?: boolean;
-    isMenuItem?: boolean;
-    isPrimary?: boolean;
-    entityId?: string | null;
-    nodeGroupId?: string | null;
-    title?: string;
-    shortDescription?: string;
-    descriptionHtml?: string;
-    seoTitle?: string;
-    seoDescription?: string;
-    imageAltText?: string;
-    image?: string;
-    position?: number;
-  }) =>
+  update: (token: string, id: string, data: UpdateNodeData) =>
     fetchApi<any>(`/nodes/${id}`, {
       method: 'PUT',
       token,

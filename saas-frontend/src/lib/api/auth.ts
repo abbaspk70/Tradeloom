@@ -1,4 +1,5 @@
 import { fetchApi } from './client';
+import type { UpdateProfileData } from '@/types';
 
 // Auth API
 export const authApi = {
@@ -48,7 +49,7 @@ export const authApi = {
       body: JSON.stringify({ token, newPassword }),
     }),
 
-  updateProfile: (token: string, data: { firstName?: string; lastName?: string; email?: string }) =>
+  updateProfile: (token: string, data: UpdateProfileData) =>
     fetchApi('/auth/profile', {
       method: 'PUT',
       token,

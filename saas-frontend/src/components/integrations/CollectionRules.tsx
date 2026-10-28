@@ -3,11 +3,12 @@
 import { useState } from 'react';
 import { CollectionRuleTemplateList } from './CollectionRuleTemplateList';
 import { CollectionRuleOverrideList } from './CollectionRuleOverrideList';
+import type { IntegrationProvider } from '@/types';
 
 type SubTab = 'templates' | 'overrides';
 
 interface CollectionRulesProps {
-  provider?: string;
+  provider?: IntegrationProvider;
 }
 
 export function CollectionRules({ provider = 'shopify' }: CollectionRulesProps) {

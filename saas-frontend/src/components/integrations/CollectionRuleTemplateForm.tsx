@@ -12,6 +12,7 @@ import {
   entityTypeApi,
   nodeTypeApi,
 } from '@/lib/api';
+import type { IntegrationProvider } from '@/types';
 import { Button } from '@/components/ui';
 
 interface TypeOption {
@@ -24,7 +25,7 @@ interface CollectionRuleTemplateFormProps {
   onClose: () => void;
   onSave: (dto: CreateCollectionRuleSetTemplateDto | UpdateCollectionRuleSetTemplateDto) => Promise<void>;
   template: CollectionRuleSetTemplateResponse | null;
-  provider?: string;
+  provider?: IntegrationProvider;
 }
 
 const defaultRule: CollectionRuleSetTemplateRule = {

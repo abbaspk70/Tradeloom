@@ -11,7 +11,7 @@ import {
   nodeApi,
   manualSyncApi,
 } from '@/lib/api';
-import type { SyncResource } from '@/types';
+import type { IntegrationProvider, SyncResource } from '@/types';
 import { Button, Modal, SearchableSelect } from '@/components/ui';
 import type { SearchableSelectOption } from '@/components/ui';
 
@@ -20,7 +20,7 @@ interface CollectionRuleOverrideFormProps {
   onClose: () => void;
   onSave: (dto: CreateCollectionRuleOverrideDto | UpdateCollectionRuleOverrideDto) => Promise<void>;
   override: CollectionRuleOverrideResponse | null;
-  provider?: string;
+  provider?: IntegrationProvider;
 }
 
 const defaultRule: CollectionRuleOverrideRule = {

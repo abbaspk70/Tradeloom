@@ -1,11 +1,12 @@
 import { fetchApi } from './client';
 import type {
-  ServiceTemplate,
-  CreateServiceTemplateData,
-  UpdateServiceTemplateData,
-  Service,
   CreateServiceData,
+  CreateServiceTemplateData,
+  GenerateServicesData,
+  Service,
+  ServiceTemplate,
   UpdateServiceData,
+  UpdateServiceTemplateData,
 } from '@/types';
 
 // ==================== ServiceTemplate API ====================
@@ -131,14 +132,7 @@ export const serviceApi = {
       }
     ),
 
-  generate: (token: string, data: {
-    entityIds: string[];
-    templateIds: string[];
-    variantSelections?: Record<string, string[]>;
-    entityVariantSelections?: Record<string, string[]>;
-    price?: number;
-    currency?: string;
-  }) =>
+  generate: (token: string, data: GenerateServicesData) =>
     fetchApi<{ created: number; errors: string[] }>(
       '/services/generate',
       {

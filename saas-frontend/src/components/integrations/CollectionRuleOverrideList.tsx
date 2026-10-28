@@ -11,6 +11,7 @@ import {
 } from '@/lib/api';
 import { Button, Card } from '@/components/ui';
 import { CollectionRuleOverrideForm } from './CollectionRuleOverrideForm';
+import type { IntegrationProvider } from '@/types';
 
 const PlusIcon = () => (
   <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -31,7 +32,7 @@ const TrashIcon = () => (
 );
 
 interface CollectionRuleOverrideListProps {
-  provider?: string;
+  provider?: IntegrationProvider;
 }
 
 export function CollectionRuleOverrideList({ provider = 'shopify' }: CollectionRuleOverrideListProps) {

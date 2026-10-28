@@ -8,7 +8,7 @@ Multi-tenant SaaS platform — a monorepo with a NestJS microservices backend (`
 
 - **Backend**: NestJS 11, TypeScript 5.7, Prisma 7 (PostgreSQL), BullMQ (Redis), Cloudinary
 - **Frontend**: Next.js 16, React 19, Tailwind CSS 4, TypeScript 5
-- **Infrastructure**: Docker Compose, multi-stage Dockerfiles
+- **Infrastructure**: Docker Compose, one shared multi-stage Dockerfile (`--build-arg APP=<service>`)
 
 ## Repository Structure
 
@@ -49,7 +49,7 @@ npm run prisma:migrate         # Run database migrations
 npm run db:push                # Push schema to DB without migration
 npm run prisma:studio          # Open Prisma Studio GUI
 npm run docker:dev             # Dev compose (DB + Redis)
-npm run docker:up              # Full production stack
+npm run docker:up              # Full stack: DB, Redis, migrations, all 8 services (gateway on 4000; needs JWT_SECRET)
 ```
 
 ### Frontend (`saas-frontend/`)

@@ -1,5 +1,38 @@
 version: '3.8'
 
+# Full stack: Postgres, Redis, migrations and all eight services.
+# Only the API gateway is published to the host; services talk over saas-network.
+# Values like ${JWT_SECRET} are read from the shell or from .env next to this file.
+
+x-service-build: &service-build
+  context: .
+  dockerfile: Dockerfile
+  target: runtime
+
+x-db-env: &db-env
+  DATABASE_URL: postgresql://postgres:postgres@postgres:5432/saas_platform?schema=public
+
+x-redis-env: &redis-env
+  REDIS_HOST: redis
+  REDIS_PORT: '6379'
+  REDIS_PASSWORD: ${REDIS_PASSWORD:-redis}
+
+x-service-defaults: &service-defaults
+  networks:
+    - saas-network
+  restart: unless-stopped
+
+x-needs-db: &needs-db
+  postgres:
+    condition: service_healthy
+  migrate:
+    condition: service_completed_successfully
+
+x-needs-db-redis: &needs-db-redis
+  <<: *needs-db
+  redis:
+    condition: service_healthy
+
 services:
   # PostgreSQL Database
   postgres:
@@ -38,70 +71,170 @@ services:
     networks:
       - saas-network
 
-  # Tenant Service
-  tenant-service:
+  # Applies Prisma migrations once, then exits
+  migrate:
     build:
-      context: .
-      dockerfile: apps/tenant-service/Dockerfile
-    container_name: saas-tenant-service
+      <<: *service-build
+      target: builder
+    container_name: saas-migrate
+    command: npx prisma migrate deploy
     environment:
-      - NODE_ENV=production
-      - DATABASE_URL=postgresql://postgres:postgres@postgres:5432/saas_platform?schema=public
-      - TENANT_SERVICE_HOST=0.0.0.0
-      - TENANT_SERVICE_PORT=4001
-    ports:
-      - "4001:4001"
+      <<: *db-env
     depends_on:
       postgres:
         condition: service_healthy
     networks:
       - saas-network
-    restart: unless-stopped
+
+  # Tenant Service
+  tenant-service:
+    <<: *service-defaults
+    build:
+      <<: *service-build
+      args:
+        APP: tenant-service
+    container_name: saas-tenant-service
+    environment:
+      <<: *db-env
+      TENANT_SERVICE_HOST: 0.0.0.0
+      TENANT_SERVICE_PORT: '4001'
+    depends_on: *needs-db
 
   # Auth Service
   auth-service:
+    <<: *service-defaults
     build:
-      context: .
-      dockerfile: apps/auth-service/Dockerfile
+      <<: *service-build
+      args:
+        APP: auth-service
     container_name: saas-auth-service
     environment:
-      - NODE_ENV=production
-      - DATABASE_URL=postgresql://postgres:postgres@postgres:5432/saas_platform?schema=public
-      - AUTH_SERVICE_HOST=0.0.0.0
-      - AUTH_SERVICE_PORT=4002
-      - JWT_SECRET=your-super-secret-key-change-in-production
-    ports:
-      - "4002:4002"
+      <<: *db-env
+      AUTH_SERVICE_HOST: 0.0.0.0
+      AUTH_SERVICE_PORT: '4002'
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in the shell or .env}
+    depends_on: *needs-db
+
+  # Entity Service
+  entity-service:
+    <<: *service-defaults
+    build:
+      <<: *service-build
+      args:
+        APP: entity-service
+    container_name: saas-entity-service
+    environment:
+      <<: [*db-env, *redis-env]
+      ENTITY_SERVICE_HOST: 0.0.0.0
+      ENTITY_SERVICE_PORT: '4003'
+      IMAGE_SERVICE_HOST: image-service
+      IMAGE_SERVICE_PORT: '4005'
+    depends_on: *needs-db-redis
+
+  # Node Service
+  node-service:
+    <<: *service-defaults
+    build:
+      <<: *service-build
+      args:
+        APP: node-service
+    container_name: saas-node-service
+    environment:
+      <<: [*db-env, *redis-env]
+      NODE_SERVICE_HOST: 0.0.0.0
+      NODE_SERVICE_PORT: '4004'
+      IMAGE_SERVICE_HOST: image-service
+      IMAGE_SERVICE_PORT: '4005'
+    depends_on: *needs-db-redis
+
+  # Image Service (Cloudinary)
+  image-service:
+    <<: *service-defaults
+    build:
+      <<: *service-build
+      args:
+        APP: image-service
+    container_name: saas-image-service
+    environment:
+      <<: *redis-env
+      IMAGE_SERVICE_HOST: 0.0.0.0
+      IMAGE_SERVICE_PORT: '4005'
+      ENTITY_SERVICE_HOST: entity-service
+      ENTITY_SERVICE_PORT: '4003'
+      NODE_SERVICE_HOST: node-service
+      NODE_SERVICE_PORT: '4004'
+      CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:-}
+      CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:-}
+      CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:-}
     depends_on:
-      postgres:
+      redis:
         condition: service_healthy
-    networks:
-      - saas-network
-    restart: unless-stopped
+
+  # Service Service (service templates and instances)
+  service-service:
+    <<: *service-defaults
+    build:
+      <<: *service-build
+      args:
+        APP: service-service
+    container_name: saas-service-service
+    environment:
+      <<: [*db-env, *redis-env]
+      SERVICE_SERVICE_HOST: 0.0.0.0
+      SERVICE_SERVICE_PORT: '4006'
+    depends_on: *needs-db-redis
+
+  # Integration Service (external platform sync)
+  integration-service:
+    <<: *service-defaults
+    build:
+      <<: *service-build
+      args:
+        APP: integration-service
+    container_name: saas-integration-service
+    environment:
+      <<: [*db-env, *redis-env]
+      INTEGRATION_SERVICE_HOST: 0.0.0.0
+      INTEGRATION_SERVICE_PORT: '4007'
+      SYNC_WORKER_CONCURRENCY: ${SYNC_WORKER_CONCURRENCY:-2}
+    depends_on: *needs-db-redis
 
   # API Gateway
   api-gateway:
+    <<: *service-defaults
     build:
-      context: .
-      dockerfile: apps/api-gateway/Dockerfile
+      <<: *service-build
+      args:
+        APP: api-gateway
     container_name: saas-api-gateway
     environment:
-      - NODE_ENV=production
-      - API_GATEWAY_PORT=4000
-      - TENANT_SERVICE_HOST=tenant-service
-      - TENANT_SERVICE_PORT=4001
-      - AUTH_SERVICE_HOST=auth-service
-      - AUTH_SERVICE_PORT=4002
-      - JWT_SECRET=your-super-secret-key-change-in-production
-      - CORS_ORIGINS=http://localhost:4010,http://127.0.0.1:4010,http://localhost:4000,http://localhost:4200
+      API_GATEWAY_PORT: '4000'
+      TENANT_SERVICE_HOST: tenant-service
+      TENANT_SERVICE_PORT: '4001'
+      AUTH_SERVICE_HOST: auth-service
+      AUTH_SERVICE_PORT: '4002'
+      ENTITY_SERVICE_HOST: entity-service
+      ENTITY_SERVICE_PORT: '4003'
+      NODE_SERVICE_HOST: node-service
+      NODE_SERVICE_PORT: '4004'
+      IMAGE_SERVICE_HOST: image-service
+      IMAGE_SERVICE_PORT: '4005'
+      SERVICE_SERVICE_HOST: service-service
+      SERVICE_SERVICE_PORT: '4006'
+      INTEGRATION_SERVICE_HOST: integration-service
+      INTEGRATION_SERVICE_PORT: '4007'
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in the shell or .env}
+      CORS_ORIGINS: http://localhost:4010,http://127.0.0.1:4010,http://localhost:4000,http://localhost:4200
     ports:
-      - "4000:4000"
+      - "${API_GATEWAY_HOST_PORT:-4000}:4000"
     depends_on:
       - tenant-service
       - auth-service
-    networks:
-      - saas-network
-    restart: unless-stopped
+      - entity-service
+      - node-service
+      - image-service
+      - service-service
+      - integration-service
 
 volumes:
   postgres_data:
@@ -110,4 +243,3 @@ volumes:
 networks:
   saas-network:
     driver: bridge
-

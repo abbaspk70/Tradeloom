@@ -7,3 +7,4 @@ export * from './node.contracts';
 export * from './service.contracts';
 export * from './image.contracts';
 export * from './integration.contracts';
+export * from './records.generated';

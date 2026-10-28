@@ -13,5 +13,8 @@
   },
   "dependencies": {
     "zod": "^4.6.7"
+  },
+  "scripts": {
+    "generate:records": "node scripts/generate-records.cjs"
   }
 }

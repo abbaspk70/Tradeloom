@@ -66,7 +66,7 @@ npm run test                   # Jest unit tests (*.spec.ts next to the code)
 npm run lint                   # ESLint WITH auto-fix — reformats every file; see Known Debt
 npm run format                 # Prettier
 npm run prisma:migrate         # Run database migrations
-npm run db:push                # Push schema to DB without migration
+npm run db:push                # Push schema without a migration — throwaway DBs only (causes drift)
 npm run prisma:studio          # Open Prisma Studio GUI
 npm run docker:dev             # Dev compose (DB + Redis)
 npm run docker:up              # Full stack: DB, Redis, migrations, all 8 services (gateway on 4000; needs JWT_SECRET)

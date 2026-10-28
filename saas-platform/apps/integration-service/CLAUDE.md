@@ -13,6 +13,24 @@ The integration service (`apps/integration-service/`) is responsible for all ext
 
 ---
 
+## Source Layout
+
+```
+src/
+  main.ts, integration.module.ts
+  connections/        ExternalConnection CRUD (provider credentials)
+  mappings/           MappingSet, FieldMapping, SyncTargetConfig CRUD + MappingService
+  collection-rules/   Rule set templates, per-resource overrides, resolver
+  sync-resources/     SyncResource CRUD
+  sync-jobs/          SyncJob CRUD
+  logs/               IntegrationLog
+  manual-sync/        Single-resource sync and unsync
+  shopify/            Shopify-specific ops: config, publications, menu sync
+  providers/          Provider adapters + registry (shopify/, woocommerce/)
+  sync-engine/        BullMQ workers, Stage 2 relationship builder, queue monitor
+  sync-orchestrator/  Two-stage bulk sync lifecycle
+```
+
 ## Architecture Overview
 
 ```
@@ -95,11 +113,11 @@ The counter call lives in `syncToProvider()` (after the mapping set loop), not i
 
 | File | Responsibility |
 |------|---------------|
-| `manual-sync.service.ts` | Trigger sync for a single resource. Fetches full resource data and publishes to queue. |
-| `sync-resource.service.ts` | CRUD on SyncResource. Primary method: `findByResource(tenantId, provider, resourceType, resourceId, targetType)`. |
-| `menu-sync.service.ts` | Syncs Shopify navigation menus from nodes marked `isMenuItem: true`. Builds hierarchy tree, looks up GIDs from SyncResource, upserts menu. |
-| `external-connection.service.ts` | CRUD for provider credentials. One connection per provider per tenant. |
-| `mapping-set.service.ts` | CRUD for MappingSet. One mapping set per (provider, resourceType, targetType) combination. |
+| `manual-sync/manual-sync.service.ts` | Trigger sync for a single resource. Fetches full resource data and publishes to queue. |
+| `sync-resources/sync-resource.service.ts` | CRUD on SyncResource. Primary method: `findByResource(tenantId, provider, resourceType, resourceId, targetType)`. |
+| `shopify/menu-sync.service.ts` | Syncs Shopify navigation menus from nodes marked `isMenuItem: true`. Builds hierarchy tree, looks up GIDs from SyncResource, upserts menu. |
+| `connections/external-connection.service.ts` | CRUD for provider credentials. One connection per provider per tenant. |
+| `mappings/mapping-set.service.ts` | CRUD for MappingSet. One mapping set per (provider, resourceType, targetType) combination. |
 | `event-bus.service.ts` | BullMQ publisher. Publishes sync events to `ENTITY`, `NODE`, `SERVICE` queues. |
 
 ---
@@ -271,13 +289,13 @@ Retries a single resource. Fetches ALL SyncResources for that (resourceType, res
 1. Add definition in `providers/source-fields.constants.ts`
 2. If computed (not a direct DB relation), add the computation to:
    - `node-service/src/node.service.ts` → `emitSingleNodeEvent()` and `emitRelatedNodesEvents()` for event-based sync
-   - `manual-sync.service.ts` → the resource-specific sync method
+   - `manual-sync/manual-sync.service.ts` → the resource-specific sync method
    - `sync-orchestrator/two-stage-sync-orchestrator.service.ts` → `publishSyncEvent()`
    - `sync-engine/relationship-builder.service.ts` → `fetchSourceData()` for Stage 2
 
 ### Adding a new message pattern (TCP endpoint)
 1. Add constant to `libs/shared/src/constants/index.ts` under `MESSAGE_PATTERNS`
-2. Add `@MessagePattern()` handler in `shopify.controller.ts` (integration service)
+2. Add `@MessagePattern()` handler in `shopify/shopify.controller.ts` (integration service)
 3. Add `@Post()` or `@Get()` route in `apps/api-gateway/src/controllers/shopify.controller.ts`
 4. Add API method in `saas-frontend/src/lib/api.ts`
 

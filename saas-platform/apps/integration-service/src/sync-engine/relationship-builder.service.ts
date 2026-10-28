@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '@app/shared';
 import { Prisma } from '@prisma/client';
 import { ShopifyApiService, ShopifyCredentials } from '../providers/shopify/shopify-api.service';
-import { SyncResourceService } from '../sync-resource.service';
+import { SyncResourceService } from '../sync-resources/sync-resource.service';
 import { ProviderRegistry } from '../providers/provider.registry';
 import { FieldMappingFilterService } from './field-mapping-filter.service';
 

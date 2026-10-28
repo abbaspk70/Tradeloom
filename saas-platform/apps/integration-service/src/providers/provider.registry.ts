@@ -3,7 +3,7 @@ import { BaseProviderAdapter, CredentialSchema, ProviderMetadata, TargetTypeDefi
 import { ShopifyAdapter } from './shopify/shopify.adapter';
 import { WooCommerceAdapter } from './woocommerce/woocommerce.adapter';
 import { ShopifyApiService, ShopifyCredentials } from './shopify/shopify-api.service';
-import { SyncResourceService } from '../sync-resource.service';
+import { SyncResourceService } from '../sync-resources/sync-resource.service';
 
 /**
  * Provider Registry Service

@@ -1,7 +1,7 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '@app/shared';
-import { ShopifyApiService, ShopifyCredentials, ShopifyMenuItemInput, ShopifyMenuResult } from './providers/shopify/shopify-api.service';
-import { SyncResourceService } from './sync-resource.service';
+import { ShopifyApiService, ShopifyCredentials, ShopifyMenuItemInput, ShopifyMenuResult } from '../providers/shopify/shopify-api.service';
+import { SyncResourceService } from '../sync-resources/sync-resource.service';
 
 interface NodeForMenu {
   id: string;

@@ -10,11 +10,11 @@ import {
   NodeSyncEvent,
 } from '@app/shared';
 import { PrismaService } from '@app/shared';
-import { MappingService } from '../mapping/mapping.service';
+import { MappingService } from '../mappings/mapping.service';
 import { ProviderRegistry } from '../providers/provider.registry';
-import { IntegrationLogService } from '../integration-log.service';
+import { IntegrationLogService } from '../logs/integration-log.service';
 import { ShopifyApiService, ShopifyCredentials } from '../providers/shopify/shopify-api.service';
-import { CollectionRuleResolverService } from '../collection-rule-resolver.service';
+import { CollectionRuleResolverService } from '../collection-rules/collection-rule-resolver.service';
 import { FieldMappingFilterService } from './field-mapping-filter.service';
 import { TwoStageSyncOrchestratorService } from '../sync-orchestrator/two-stage-sync-orchestrator.service';
 

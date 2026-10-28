@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '@app/shared';
-import { MappingService, MappingResult } from '../mapping/mapping.service';
+import { MappingService, MappingResult } from '../mappings/mapping.service';
 import { ProviderRegistry } from '../providers/provider.registry';
 import { SyncJob, SyncResource } from '@prisma/client';
 

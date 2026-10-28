@@ -16,7 +16,7 @@ import {
 } from './shopify.constants';
 import { htmlToShopifyRichText } from './html-to-richtext.util';
 import { ShopifyApiService, ShopifyCredentials } from './shopify-api.service';
-import { SyncResourceService } from '../../sync-resource.service';
+import { SyncResourceService } from '../../sync-resources/sync-resource.service';
 import { createHash } from 'crypto';
 
 export class ShopifyAdapter extends BaseProviderAdapter {

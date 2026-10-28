@@ -1,7 +1,7 @@
 import { Injectable, Logger, NotFoundException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '@app/shared';
-import { ShopifyApiService, ShopifyCredentials } from './providers/shopify/shopify-api.service';
-import { IntegrationLogService } from './integration-log.service';
+import { ShopifyApiService, ShopifyCredentials } from '../providers/shopify/shopify-api.service';
+import { IntegrationLogService } from '../logs/integration-log.service';
 
 export interface UnsyncResult {
   success: boolean;

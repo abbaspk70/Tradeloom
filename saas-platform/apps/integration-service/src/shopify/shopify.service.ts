@@ -1,7 +1,7 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '@app/shared';
-import { ShopifyApiService, ShopifyCredentials, ShopifySalesChannel } from './providers/shopify/shopify-api.service';
+import { ShopifyApiService, ShopifyCredentials, ShopifySalesChannel } from '../providers/shopify/shopify-api.service';
 
 export interface ShopifyConfig {
   salesChannelIds: string[];

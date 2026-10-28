@@ -1,7 +1,7 @@
 import { Injectable, Logger, NotFoundException, BadRequestException } from '@nestjs/common';
 import { PrismaService, EventBusService } from '@app/shared';
-import { TwoStageSyncOrchestratorService } from './sync-orchestrator/two-stage-sync-orchestrator.service';
-import { RelationshipBuilderService } from './sync-engine/relationship-builder.service';
+import { TwoStageSyncOrchestratorService } from '../sync-orchestrator/two-stage-sync-orchestrator.service';
+import { RelationshipBuilderService } from '../sync-engine/relationship-builder.service';
 import { BulkSyncOperation } from '@prisma/client';
 
 /**

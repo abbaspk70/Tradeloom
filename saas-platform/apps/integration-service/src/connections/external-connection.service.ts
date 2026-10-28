@@ -9,15 +9,68 @@ import type {
   UpdateExternalConnectionDto,
 } from '@app/shared';
 import { ExternalConnection, Prisma } from '@prisma/client';
+import { ProviderRegistry } from '../providers/provider.registry';
+
+// Connection as returned by the API: secret credential fields removed
+export type PublicExternalConnection = Omit<
+  ExternalConnection,
+  'credentials'
+> & {
+  credentials: Record<string, unknown>;
+};
 
 @Injectable()
 export class ExternalConnectionService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly providerRegistry: ProviderRegistry,
+  ) {}
+
+  /**
+   * Strips fields the provider's credential schema marks as secret ('password').
+   * Non-secret values (shop domain, stored sales-channel config) are kept for the UI.
+   * Unknown providers expose no credentials.
+   */
+  private toPublic(connection: ExternalConnection): PublicExternalConnection {
+    const schema = this.providerRegistry.getCredentialSchema(
+      connection.provider,
+    );
+    const stored = (connection.credentials ?? {}) as Record<string, unknown>;
+    if (!schema) {
+      return { ...connection, credentials: {} };
+    }
+    const secretKeys = new Set(
+      schema.fields.filter((f) => f.type === 'password').map((f) => f.key),
+    );
+    return {
+      ...connection,
+      credentials: Object.fromEntries(
+        Object.entries(stored).filter(([key]) => !secretKeys.has(key)),
+      ),
+    };
+  }
+
+  private async findOwned(
+    tenantId: string,
+    id: string,
+  ): Promise<ExternalConnection> {
+    const connection = await this.prisma.externalConnection.findFirst({
+      where: { id, tenantId },
+    });
+
+    if (!connection) {
+      throw new NotFoundException(
+        `External connection with ID '${id}' not found`,
+      );
+    }
+
+    return connection;
+  }
 
   async create(
     tenantId: string,
     dto: CreateExternalConnectionDto,
-  ): Promise<ExternalConnection> {
+  ): Promise<PublicExternalConnection> {
     // Check if connection for this provider already exists
     const existing = await this.prisma.externalConnection.findUnique({
       where: {
@@ -34,7 +87,7 @@ export class ExternalConnectionService {
       );
     }
 
-    return this.prisma.externalConnection.create({
+    const connection = await this.prisma.externalConnection.create({
       data: {
         tenantId,
         provider: dto.provider,
@@ -43,34 +96,29 @@ export class ExternalConnectionService {
         isActive: dto.isActive ?? true,
       },
     });
+    return this.toPublic(connection);
   }
 
-  async findAll(tenantId: string): Promise<ExternalConnection[]> {
-    return this.prisma.externalConnection.findMany({
+  async findAll(tenantId: string): Promise<PublicExternalConnection[]> {
+    const connections = await this.prisma.externalConnection.findMany({
       where: { tenantId },
       orderBy: { createdAt: 'desc' },
     });
+    return connections.map((c) => this.toPublic(c));
   }
 
-  async findOne(tenantId: string, id: string): Promise<ExternalConnection> {
-    const connection = await this.prisma.externalConnection.findFirst({
-      where: { id, tenantId },
-    });
-
-    if (!connection) {
-      throw new NotFoundException(
-        `External connection with ID '${id}' not found`,
-      );
-    }
-
-    return connection;
+  async findOne(
+    tenantId: string,
+    id: string,
+  ): Promise<PublicExternalConnection> {
+    return this.toPublic(await this.findOwned(tenantId, id));
   }
 
   async findByProvider(
     tenantId: string,
     provider: string,
-  ): Promise<ExternalConnection | null> {
-    return this.prisma.externalConnection.findUnique({
+  ): Promise<PublicExternalConnection | null> {
+    const connection = await this.prisma.externalConnection.findUnique({
       where: {
         tenantId_provider: {
           tenantId,
@@ -78,30 +126,47 @@ export class ExternalConnectionService {
         },
       },
     });
+    return connection ? this.toPublic(connection) : null;
   }
 
   async update(
     tenantId: string,
     id: string,
     dto: UpdateExternalConnectionDto,
-  ): Promise<ExternalConnection> {
-    await this.findOne(tenantId, id);
+  ): Promise<PublicExternalConnection> {
+    const existing = await this.findOwned(tenantId, id);
 
     const { credentials, ...rest } = dto;
 
-    return this.prisma.externalConnection.update({
+    // Merge: secrets are never sent back to the client, so a blank field means
+    // "keep the stored value". Settings stored alongside (e.g. Shopify sales
+    // channels) are preserved too.
+    const mergedCredentials =
+      credentials == null
+        ? undefined
+        : {
+            ...((existing.credentials ?? {}) as Record<string, unknown>),
+            ...Object.fromEntries(
+              Object.entries(credentials).filter(
+                ([, value]) => value !== '' && value != null,
+              ),
+            ),
+          };
+
+    const updated = await this.prisma.externalConnection.update({
       where: { id },
       data: {
         ...rest,
-        ...(credentials !== undefined && {
-          credentials: credentials as Prisma.InputJsonValue,
+        ...(mergedCredentials && {
+          credentials: mergedCredentials as Prisma.InputJsonValue,
         }),
       },
     });
+    return this.toPublic(updated);
   }
 
   async remove(tenantId: string, id: string): Promise<{ deleted: boolean }> {
-    await this.findOne(tenantId, id);
+    await this.findOwned(tenantId, id);
 
     await this.prisma.externalConnection.delete({
       where: { id },

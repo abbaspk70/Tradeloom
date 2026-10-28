@@ -1,0 +1,126 @@
+import { PrismaService, UpdateExternalConnectionSchema } from '@app/shared';
+import { ExternalConnection } from '@prisma/client';
+import type { ProviderRegistry } from '../providers/provider.registry';
+import { SHOPIFY_CREDENTIAL_SCHEMA } from '../providers/shopify/shopify.constants';
+import { ExternalConnectionService } from './external-connection.service';
+
+// The service imports ProviderRegistry for DI, which pulls in jsdom (ESM-only deps)
+jest.mock('../providers/shopify/html-to-richtext.util', () => ({
+  htmlToShopifyRichText: jest.fn(),
+}));
+
+const stored = (
+  credentials: Record<string, unknown>,
+  provider = 'shopify',
+): ExternalConnection =>
+  ({
+    id: 'c1',
+    tenantId: 't1',
+    provider,
+    name: 'Store',
+    credentials,
+    isActive: true,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  }) as unknown as ExternalConnection;
+
+describe('ExternalConnectionService', () => {
+  const shopify = {
+    shop_domain: 'x.myshopify.com',
+    access_token: 'shpat_secret',
+    sales_channel_ids: ['gid://shopify/Publication/1'],
+  };
+  let prisma: {
+    externalConnection: {
+      findFirst: jest.Mock;
+      findMany: jest.Mock;
+      update: jest.Mock;
+    };
+  };
+  let service: ExternalConnectionService;
+  const lastUpdateData = () =>
+    (
+      prisma.externalConnection.update.mock.calls as Array<
+        [{ data: Record<string, unknown> }]
+      >
+    )[0][0].data;
+
+  beforeEach(() => {
+    prisma = {
+      externalConnection: {
+        findFirst: jest.fn().mockResolvedValue(stored(shopify)),
+        findMany: jest
+          .fn()
+          .mockResolvedValue([
+            stored(shopify),
+            stored({ api_key: 'k' }, 'unknown'),
+          ]),
+        update: jest.fn(({ data }: { data: { credentials?: unknown } }) =>
+          Promise.resolve(
+            stored((data.credentials ?? shopify) as Record<string, unknown>),
+          ),
+        ),
+      },
+    };
+    service = new ExternalConnectionService(
+      prisma as unknown as PrismaService,
+      // Real Shopify credential schema; other providers unknown
+      {
+        getCredentialSchema: (provider: string) =>
+          provider === 'shopify' ? SHOPIFY_CREDENTIAL_SCHEMA : null,
+      } as unknown as ProviderRegistry,
+    );
+  });
+
+  it('never returns secret credential fields', async () => {
+    const [shop, unknown] = await service.findAll('t1');
+    expect(shop.credentials).toEqual({
+      shop_domain: 'x.myshopify.com',
+      sales_channel_ids: ['gid://shopify/Publication/1'],
+    });
+    expect(unknown.credentials).toEqual({}); // no schema → expose nothing
+    expect((await service.findOne('t1', 'c1')).credentials).not.toHaveProperty(
+      'access_token',
+    );
+  });
+
+  it('keeps stored secrets and settings when the form leaves fields blank', async () => {
+    await service.update(
+      't1',
+      'c1',
+      UpdateExternalConnectionSchema.parse({
+        credentials: { shop_domain: 'new.myshopify.com', access_token: '' },
+      }),
+    );
+
+    expect(lastUpdateData().credentials).toEqual({
+      shop_domain: 'new.myshopify.com',
+      access_token: 'shpat_secret',
+      sales_channel_ids: ['gid://shopify/Publication/1'],
+    });
+  });
+
+  it('replaces a secret when a new value is provided', async () => {
+    await service.update(
+      't1',
+      'c1',
+      UpdateExternalConnectionSchema.parse({
+        credentials: { access_token: 'shpat_new' },
+      }),
+    );
+    const data = lastUpdateData();
+    expect((data.credentials as Record<string, unknown>).access_token).toBe(
+      'shpat_new',
+    );
+  });
+
+  it('does not touch credentials when none are sent', async () => {
+    await service.update(
+      't1',
+      'c1',
+      UpdateExternalConnectionSchema.parse({ isActive: false }),
+    );
+    const data = lastUpdateData();
+    expect(data).not.toHaveProperty('credentials');
+  });
+});

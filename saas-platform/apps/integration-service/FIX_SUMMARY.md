@@ -20,7 +20,7 @@ Field mappings for `shopify_reference_gid` transformer were **missing the requir
 ## Solution Applied
 
 ### 1. Created SQL Fix Script
-Created `fix-field-mapping-config.sql` that updates all `shopify_reference_gid` field mappings to include proper config:
+Created `scripts/data-fixes/fix-field-mapping-config.sql` that updates all `shopify_reference_gid` field mappings to include proper config:
 
 ```sql
 UPDATE "FieldMapping" fm
@@ -41,7 +41,7 @@ WHERE fm."mappingSetId" = ms.id
 ### 2. Executed Fix
 ```bash
 cd saas-platform
-cat fix-field-mapping-config.sql | npx prisma db execute --stdin
+cat scripts/data-fixes/fix-field-mapping-config.sql | npx prisma db execute --stdin
 ```
 
 ### 3. Restarted Service
@@ -78,8 +78,8 @@ Added comprehensive debug logging to identify the issue, then removed it after v
 1. `TRANSFORMER_REFERENCE.md` - Complete guide to all transformers
 2. `SHOPIFY_GID_TRANSFORMERS.md` - Deep dive into GID transformers
 3. `FIX_SUMMARY.md` - This file
-4. `fix-field-mapping-config.sql` - SQL fix script
-5. `fix-field-mapping-config.js` - Node.js fix script (not used)
+4. `scripts/data-fixes/fix-field-mapping-config.sql` - SQL fix script
+5. ~~`fix-field-mapping-config.js`~~ - removed (was unused)
 
 ### Modified:
 1. `shopify.adapter.ts` - Added/removed debug logging
@@ -144,7 +144,7 @@ To verify the fix is working:
 ## Support Files
 - `TRANSFORMER_REFERENCE.md` - All transformer types
 - `SHOPIFY_GID_TRANSFORMERS.md` - GID transformers guide
-- `fix-field-mapping-config.sql` - Reusable fix script
+- `scripts/data-fixes/fix-field-mapping-config.sql` - Reusable fix script
 
 ## Environment Variables
 No changes needed - using existing configuration:

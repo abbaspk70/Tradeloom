@@ -273,7 +273,7 @@ WHERE transformer = 'shopify_reference_gid'
   AND "internalField" = 'children[].id';
 ```
 
-Or use the provided SQL script: `fix-field-mapping-config.sql`
+Or use the provided SQL script: `scripts/data-fixes/fix-field-mapping-config.sql`
 
 ### Issue: "Referenced resource has not been synced to Shopify yet"
 

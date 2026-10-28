@@ -42,9 +42,12 @@ export type UpdateNodeTypeData = z.input<typeof Contracts.UpdateNodeTypeSchema>;
 // Entity types
 export interface Entity extends Omit<Contracts.EntityRecord, 'metadata'> {
   entityType?: EntityType | null;
-  metadata: Record<string, any> | null;
+  metadata: Record<string, unknown> | null;
   variants?: EntityVariant[];
 }
+
+// Link between an entity and an entity variant
+export type EntityEntityVariant = Contracts.EntityEntityVariantRecord;
 
 export interface EntityTreeNode extends Entity {
   children: EntityTreeNode[];

@@ -3,7 +3,9 @@ import type {
   CreateNodeData,
   CreateNodeGroupData,
   CreateNodeTypeData,
+  Node,
   NodeGroup,
+  NodeTreeNode,
   NodeType,
   UpdateNodeData,
   UpdateNodeGroupData,
@@ -33,7 +35,7 @@ export const nodeTypeApi = {
     }),
 
   reorder: (token: string, typeIds: string[]) =>
-    fetchApi<any>('/node-types/reorder', {
+    fetchApi<NodeType[]>('/node-types/reorder', {
       method: 'PUT',
       token,
       body: JSON.stringify({ typeIds }),
@@ -69,7 +71,7 @@ export const nodeGroupApi = {
     }),
 
   reorder: (token: string, nodeGroupIds: string[]) =>
-    fetchApi<any>('/node-groups/reorder', {
+    fetchApi<NodeGroup[]>('/node-groups/reorder', {
       method: 'PUT',
       token,
       body: JSON.stringify({ nodeGroupIds }),
@@ -85,45 +87,45 @@ export const nodeGroupApi = {
 // Node API
 export const nodeApi = {
   getAll: (token: string) =>
-    fetchApi<Array<any>>('/nodes', { token }),
+    fetchApi<Node[]>('/nodes', { token }),
 
   getTree: (token: string, rootId?: string) =>
-    fetchApi<Array<any>>(`/nodes/tree${rootId ? `?rootId=${rootId}` : ''}`, { token }),
+    fetchApi<NodeTreeNode[]>(`/nodes/tree${rootId ? `?rootId=${rootId}` : ''}`, { token }),
 
   getChildren: (token: string, parentId?: string) =>
-    fetchApi<Array<any>>(parentId ? `/nodes/children/${parentId}` : '/nodes/children', { token }),
+    fetchApi<Node[]>(parentId ? `/nodes/children/${parentId}` : '/nodes/children', { token }),
 
   getOne: (token: string, id: string) =>
-    fetchApi<any>(`/nodes/${id}`, { token }),
+    fetchApi<Node>(`/nodes/${id}`, { token }),
 
   getBySlug: (token: string, slug: string) =>
-    fetchApi<any>(`/nodes/slug/${slug}`, { token }),
+    fetchApi<Node>(`/nodes/slug/${slug}`, { token }),
 
   getByEntity: (token: string, entityId: string) =>
-    fetchApi<Array<any>>(`/nodes/by-entity/${entityId}`, { token }),
+    fetchApi<Node[]>(`/nodes/by-entity/${entityId}`, { token }),
 
   getByNodeGroup: (token: string, nodeGroupId: string) =>
-    fetchApi<Array<any>>(`/nodes/by-node-group/${nodeGroupId}`, { token }),
+    fetchApi<Node[]>(`/nodes/by-node-group/${nodeGroupId}`, { token }),
 
   getRelated: (token: string, nodeId: string) =>
-    fetchApi<Array<any>>(`/nodes/related/${nodeId}`, { token }),
+    fetchApi<Node[]>(`/nodes/related/${nodeId}`, { token }),
 
   create: (token: string, data: CreateNodeData) =>
-    fetchApi<any>('/nodes', {
+    fetchApi<Node>('/nodes', {
       method: 'POST',
       token,
       body: JSON.stringify(data),
     }),
 
   update: (token: string, id: string, data: UpdateNodeData) =>
-    fetchApi<any>(`/nodes/${id}`, {
+    fetchApi<Node>(`/nodes/${id}`, {
       method: 'PUT',
       token,
       body: JSON.stringify(data),
     }),
 
   reorder: (token: string, nodeIds: string[], parentId?: string) =>
-    fetchApi<any>(parentId ? `/nodes/reorder/${parentId}` : '/nodes/reorder', {
+    fetchApi<Node[]>(parentId ? `/nodes/reorder/${parentId}` : '/nodes/reorder', {
       method: 'PUT',
       token,
       body: JSON.stringify({ nodeIds }),

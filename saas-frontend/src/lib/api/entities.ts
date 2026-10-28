@@ -9,6 +9,8 @@ import type {
   Entity,
   EntityAttribute,
   EntityAttributeValue,
+  EntityEntityVariant,
+  EntityTreeNode,
   EntityType,
   EntityVariant,
   UpdateAttributeValueData,
@@ -24,33 +26,33 @@ export const entityApi = {
     fetchApi<Entity[]>('/entities', { token }),
 
   getTree: (token: string, rootId?: string) =>
-    fetchApi<Array<any>>(`/entities/tree${rootId ? `?rootId=${rootId}` : ''}`, { token }),
+    fetchApi<EntityTreeNode[]>(`/entities/tree${rootId ? `?rootId=${rootId}` : ''}`, { token }),
 
   getChildren: (token: string, parentId?: string) =>
-    fetchApi<Array<any>>(parentId ? `/entities/children/${parentId}` : '/entities/children', { token }),
+    fetchApi<Entity[]>(parentId ? `/entities/children/${parentId}` : '/entities/children', { token }),
 
   getOne: (token: string, id: string) =>
-    fetchApi<any>(`/entities/${id}`, { token }),
+    fetchApi<Entity>(`/entities/${id}`, { token }),
 
   getBySlug: (token: string, slug: string) =>
-    fetchApi<any>(`/entities/slug/${slug}`, { token }),
+    fetchApi<Entity>(`/entities/slug/${slug}`, { token }),
 
   create: (token: string, data: CreateEntityData) =>
-    fetchApi<any>('/entities', {
+    fetchApi<Entity>('/entities', {
       method: 'POST',
       token,
       body: JSON.stringify(data),
     }),
 
   update: (token: string, id: string, data: UpdateEntityData) =>
-    fetchApi<any>(`/entities/${id}`, {
+    fetchApi<Entity>(`/entities/${id}`, {
       method: 'PUT',
       token,
       body: JSON.stringify(data),
     }),
 
   reorder: (token: string, entityIds: string[], parentId?: string) =>
-    fetchApi<any>(parentId ? `/entities/reorder/${parentId}` : '/entities/reorder', {
+    fetchApi<Entity[]>(parentId ? `/entities/reorder/${parentId}` : '/entities/reorder', {
       method: 'PUT',
       token,
       body: JSON.stringify({ entityIds }),
@@ -68,7 +70,7 @@ export const entityApi = {
     image?: string;
     parentName?: string;
     entityType?: string;
-    metadata?: Record<string, any>;
+    metadata?: Record<string, unknown>;
     attributes?: Record<string, string>;
     variants?: string;
   }>) =>
@@ -79,7 +81,7 @@ export const entityApi = {
     }),
 
   setVariants: (token: string, entityId: string, variantIds: string[]) =>
-    fetchApi<any>(`/entities/${entityId}/variants`, {
+    fetchApi<Entity>(`/entities/${entityId}/variants`, {
       method: 'PUT',
       token,
       body: JSON.stringify({ variantIds }),
@@ -109,7 +111,7 @@ export const entityTypeApi = {
     }),
 
   reorder: (token: string, typeIds: string[]) =>
-    fetchApi<any>('/entity-types/reorder', {
+    fetchApi<EntityType[]>('/entity-types/reorder', {
       method: 'PUT',
       token,
       body: JSON.stringify({ typeIds }),
@@ -145,7 +147,7 @@ export const entityVariantApi = {
     }),
 
   reorder: (token: string, variantIds: string[]) =>
-    fetchApi<any>('/entity-variants/reorder', {
+    fetchApi<EntityVariant[]>('/entity-variants/reorder', {
       method: 'PUT',
       token,
       body: JSON.stringify({ variantIds }),
@@ -158,7 +160,7 @@ export const entityVariantApi = {
     }),
 
   linkEntity: (token: string, variantId: string, entityId: string) =>
-    fetchApi<any>(`/entity-variants/${variantId}/entities/${entityId}`, {
+    fetchApi<EntityEntityVariant>(`/entity-variants/${variantId}/entities/${entityId}`, {
       method: 'POST',
       token,
     }),
@@ -170,7 +172,7 @@ export const entityVariantApi = {
     }),
 
   getEntitiesForVariant: (token: string, variantId: string) =>
-    fetchApi<any[]>(`/entity-variants/${variantId}/entities`, { token }),
+    fetchApi<Entity[]>(`/entity-variants/${variantId}/entities`, { token }),
 };
 
 // ==================== Entity Attribute API ====================

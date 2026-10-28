@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { authApi, ApiError } from '@/lib/api';
+import type { User } from '@/types';
 import { PageHeader, Card, CardHeader, Button } from '@/components/ui';
 
 // Icons
@@ -74,7 +75,7 @@ export default function SettingsPage() {
 }
 
 // Profile Tab Component
-function ProfileTab({ user, getToken }: { user: any; getToken: () => string | null }) {
+function ProfileTab({ user, getToken }: { user: User | null; getToken: () => string | null }) {
   const [formData, setFormData] = useState({
     firstName: user?.firstName || '',
     lastName: user?.lastName || '',

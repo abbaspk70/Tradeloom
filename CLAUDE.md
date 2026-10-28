@@ -251,7 +251,6 @@ Rules above describe the target. These areas do not comply yet — fix them when
 | Credentials at rest | `ExternalConnection.credentials` is stored unencrypted. API responses already omit secret fields (`password` type in the provider's credential schema) | 10 |
 | Response includes | Generated records cover each model's columns; relation shapes per endpoint (includes, computed fields like `Entity.variants`) are still declared by hand in the frontend, and responses are not parsed at runtime | 4, 9 |
 | Lint baseline | Backend is Prettier-formatted; ~340 type-safety findings remain (mostly `no-unsafe-*` from untyped `ClientProxy.send` results in the gateway) | DoD |
-| Frontend `any` | 38 `no-explicit-any` errors in `saas-frontend` | 8 |
 | Observability | No correlation ids across gateway → service calls; logs are unstructured strings | — |
 | Integration module | One module with 32 providers | Modularity |
 

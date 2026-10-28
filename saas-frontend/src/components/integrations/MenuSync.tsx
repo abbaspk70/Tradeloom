@@ -26,7 +26,7 @@ function MenuItemTree({ items, depth = 0 }: { items: ShopifyMenuItem[]; depth?: 
         <li key={item.id}>
           <div className="flex items-center gap-2 py-1 px-2 rounded text-sm hover:bg-gray-50">
             <span className="text-gray-400">
-              {item.items?.length > 0 ? (
+              {item.items && item.items.length > 0 ? (
                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
                 </svg>
@@ -39,7 +39,7 @@ function MenuItemTree({ items, depth = 0 }: { items: ShopifyMenuItem[]; depth?: 
             <span className="font-medium text-gray-900">{item.title}</span>
             <span className="text-xs text-gray-400">{item.type}</span>
           </div>
-          {item.items?.length > 0 && (
+          {item.items && item.items.length > 0 && (
             <MenuItemTree items={item.items} depth={depth + 1} />
           )}
         </li>

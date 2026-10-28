@@ -74,7 +74,7 @@ model User {
 // Refresh token model for JWT refresh tokens
 model RefreshToken {
   id        String   @id @default(uuid())
-  token     String   @unique
+  token     String   @unique // SHA-256 hex of the token given to the client
   expiresAt DateTime
   createdAt DateTime @default(now())
 
@@ -86,7 +86,7 @@ model RefreshToken {
 // Password reset token model
 model PasswordResetToken {
   id        String   @id @default(uuid())
-  token     String   @unique
+  token     String   @unique // SHA-256 hex of the token given to the client
   expiresAt DateTime
   used      Boolean  @default(false)
   createdAt DateTime @default(now())

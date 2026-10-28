@@ -1,32 +1,35 @@
 # Protect sensitive data at rest
 
-**Status:** Planned · **Effort:** L (in phases; phase 0 is S)
+**Status:** Phase 0 done (2026-10-28); phases 1–4 planned · **Effort:** L
 
 ## What is stored today
 
 | Data | Where | Today | Target |
 |---|---|---|---|
 | Passwords | `User.password` | bcrypt hash, cost 10 | Keep (hashing, not encryption, is correct). Optionally raise cost to 12 on next login |
-| Refresh tokens | `RefreshToken.token` | **plaintext**, looked up by value | SHA-256 hash (phase 0) |
-| Password reset tokens | `PasswordResetToken.token` | **plaintext**, looked up by value | SHA-256 hash (phase 0) |
+| Refresh tokens | `RefreshToken.token` | SHA-256 hex digest (phase 0 ✓) | — |
+| Password reset tokens | `PasswordResetToken.token` | SHA-256 hex digest (phase 0 ✓) | — |
 | Store credentials | `ExternalConnection.credentials` (JSON) | **plaintext** (API responses already omit secret fields) | Encrypted (phase 2) |
 | Email | `User.email` (unique, login lookup) | **plaintext**, case-sensitive match | Encrypted + blind index (phase 3) |
 | First / last name | `User.firstName`, `User.lastName` | **plaintext** | Encrypted (phase 3) |
 | Tenant name, slug, domain | `Tenant` | plaintext | Keep: business identifiers; slug is used in URLs and lookups |
 | Integration log payloads | `IntegrationLog.payload` | plaintext | Review: must not contain credentials or personal data (phase 4) |
 
-A database dump or backup today exposes every store's access token, every user's
-name and email, and live refresh/reset tokens (enough to take over sessions).
+A database dump or backup today exposes every store's access token and every user's
+name and email. (Refresh/reset tokens are no longer usable from a dump — phase 0.)
 
 Fixed already: `forgot-password` no longer returns the reset token to the caller
 (it allowed resetting any account by email).
 
-## Phase 0 — hash tokens (S, no key needed)
+## Phase 0 — hash tokens (S, no key needed) — done
 
 Refresh and reset tokens are only ever compared, never read back, so they should be
 hashed, not encrypted: store `sha256(token)` and look up by `sha256(input)`.
-Migration: new tokens hashed; existing rows invalidated (users sign in once more,
-pending reset links expire). No key management.
+Done: `hashToken()` in auth-service (`token-hash.ts`) at all four create/lookup
+sites; migration `20261028170000_hash_auth_tokens` hashes existing rows in place with
+Postgres `sha256()` (same digest), so current sessions and pending reset links keep
+working. Verified: DB holds only digests, a DB value is not a usable token, migrated
+legacy session and reset link still work, re-running the migration is a no-op.
 
 ## Phase 1 — encryption building block (S)
 

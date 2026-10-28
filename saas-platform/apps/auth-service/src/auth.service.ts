@@ -4,6 +4,7 @@ import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import * as bcrypt from 'bcryptjs';
 import { v4 as uuidv4 } from 'uuid';
+import { hashToken } from './token-hash';
 import { PrismaService, UserRole as SharedUserRole } from '@app/shared';
 import type {
   ChangePasswordDto,
@@ -130,7 +131,7 @@ export class AuthService {
 
   async refreshToken(refreshTokenValue: string): Promise<TokenResponseDto> {
     const refreshToken = await this.prisma.refreshToken.findUnique({
-      where: { token: refreshTokenValue },
+      where: { token: hashToken(refreshTokenValue) },
       include: { user: true },
     });
 
@@ -194,7 +195,7 @@ export class AuthService {
     const resetToken = uuidv4();
     await this.prisma.passwordResetToken.create({
       data: {
-        token: resetToken,
+        token: hashToken(resetToken),
         userId: user.id,
         expiresAt: new Date(Date.now() + 60 * 60 * 1000), // 1 hour
       },
@@ -217,7 +218,7 @@ export class AuthService {
   // Password Reset: Verify token and set new password
   async resetPassword(dto: ResetPasswordDto): Promise<{ message: string }> {
     const resetToken = await this.prisma.passwordResetToken.findUnique({
-      where: { token: dto.token },
+      where: { token: hashToken(dto.token) },
       include: { user: true },
     });
 
@@ -342,7 +343,7 @@ export class AuthService {
     // Store refresh token in database (expires in 7 days)
     await this.prisma.refreshToken.create({
       data: {
-        token: refreshTokenValue,
+        token: hashToken(refreshTokenValue),
         userId: user.id,
         expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
       },

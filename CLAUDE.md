@@ -86,7 +86,7 @@ Browser (saas-frontend :4010)
         │  HTTP  /api/*   Authorization: Bearer <JWT>   x-tenant-id (must equal JWT tenant)
         ▼
   ┌─────────────┐
-  │ api-gateway │ :4000  JwtAuthGuard (validates via auth-service) + TenantGuard, ValidationPipe
+  │ api-gateway │ :4000  JwtAuthGuard (validates via auth-service) + TenantGuard, @ZodBody/@ZodQuery
   └──────┬──────┘
          │  NestJS TCP  client.send(MESSAGE_PATTERNS.X, payload)   (request/response)
    ┌─────┼────────┬─────────┬──────────┬─────────┬──────────────┐
@@ -225,7 +225,7 @@ Key models: Tenant, User, EntityType, Entity, EntityAttribute, AttributeValue, E
 
 - **TypeScript strict null checks**; single quotes, trailing commas (Prettier)
 - **NestJS**: Module → Controller → Service per feature
-- **Request validation**: Zod contracts in `packages/contracts` (`@saas/contracts`); class-validator is no longer used. The frontend derives request types with `z.input<typeof Contracts.XSchema>` (input, not infer: requests are pre-transform)
+- **Request validation**: Zod contracts in `packages/contracts` (`@saas/contracts`); class-validator, class-transformer and the global ValidationPipe were removed. The frontend derives request types with `z.input<typeof Contracts.XSchema>` (input, not infer: requests are pre-transform)
 - **Frontend**: App Router, feature-based component folders, Context API for auth; API calls only through `@/lib/api`
 - **Naming**: kebab-case files, PascalCase classes/components, camelCase variables/functions
 
@@ -240,7 +240,7 @@ Rules above describe the target. These areas do not comply yet — fix them when
 | Unbounded lists | ~82 of 86 `findMany` have no `take`; only one service paginates | Bounded work |
 | Duplicated slug helper | 5 private `generateSlug` copies (entity, entity-variant, node, service, service-template) | DRY |
 | Credentials in API responses | `ExternalConnection.credentials` (e.g. Shopify access token) returned in plaintext and stored unencrypted | 10 |
-| Validation follow-ups | Migration to Zod done. Still to do: remove `class-validator`/`class-transformer` and the now no-op global `ValidationPipe`; frontend response types are still hand-written (backend response interfaces use `Date`, the wire format is ISO strings) | 4, 9 |
+| Response types | frontend response types are still hand-written (backend response interfaces use `Date`, the wire format is ISO strings) | 4, 9 |
 | Path params | `@Param()` values (e.g. `manual-sync/bulk/:resourceType`) are not validated | 4 |
 | Lint baseline | ~1,750 pre-existing problems (1,462 Prettier). `npm run lint` would reformat everything — do that as one formatting-only commit | DoD |
 | Frontend `any` | 38 `no-explicit-any` errors in `saas-frontend` | 8 |

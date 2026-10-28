@@ -8,7 +8,8 @@ import { CurrentUser } from '../decorators/current-user.decorator';
 @Controller('integrations/resource-types')
 export class ResourceTypeController {
   constructor(
-    @Inject(SERVICES.INTEGRATION) private readonly integrationClient: ClientProxy,
+    @Inject(SERVICES.INTEGRATION)
+    private readonly integrationClient: ClientProxy,
     @Inject(SERVICES.ENTITY) private readonly entityClient: ClientProxy,
     @Inject(SERVICES.NODE) private readonly nodeClient: ClientProxy,
   ) {}
@@ -31,7 +32,9 @@ export class ResourceTypeController {
   @Get(':resourceType/fields')
   async getSourceFields(@Param('resourceType') resourceType: string) {
     return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.RESOURCE_TYPE_GET_FIELDS, { resourceType }),
+      this.integrationClient.send(MESSAGE_PATTERNS.RESOURCE_TYPE_GET_FIELDS, {
+        resourceType,
+      }),
     );
   }
 
@@ -80,4 +83,3 @@ export class ResourceTypeController {
     }
   }
 }
-

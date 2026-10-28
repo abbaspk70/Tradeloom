@@ -1,4 +1,9 @@
-import { Injectable, Logger, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  OnModuleInit,
+  OnModuleDestroy,
+} from '@nestjs/common';
 import { Worker, Job } from 'bullmq';
 import { Prisma } from '@prisma/client';
 import {
@@ -14,7 +19,10 @@ import { PrismaService } from '@app/shared';
 import { MappingService } from '../mappings/mapping.service';
 import { ProviderRegistry } from '../providers/provider.registry';
 import { IntegrationLogService } from '../logs/integration-log.service';
-import { ShopifyApiService, ShopifyCredentials } from '../providers/shopify/shopify-api.service';
+import {
+  ShopifyApiService,
+  ShopifyCredentials,
+} from '../providers/shopify/shopify-api.service';
 import { CollectionRuleResolverService } from '../collection-rules/collection-rule-resolver.service';
 import { FieldMappingFilterService } from './field-mapping-filter.service';
 import { TwoStageSyncOrchestratorService } from '../sync-orchestrator/two-stage-sync-orchestrator.service';
@@ -60,7 +68,9 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
 
     // Configurable concurrency to prevent Shopify API rate limit errors during bulk syncs
     const concurrency = parseInt(process.env.SYNC_WORKER_CONCURRENCY || '2');
-    this.logger.log(`Initializing sync workers with concurrency: ${concurrency}`);
+    this.logger.log(
+      `Initializing sync workers with concurrency: ${concurrency}`,
+    );
 
     // Create workers for each queue
     this.entityWorker = new Worker(
@@ -112,7 +122,9 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
     });
 
     worker.on('failed', (job, error) => {
-      this.logger.error(`[${queueName}] Job ${job?.id} failed: ${error.message}`);
+      this.logger.error(
+        `[${queueName}] Job ${job?.id} failed: ${error.message}`,
+      );
     });
 
     worker.on('error', (error) => {
@@ -189,7 +201,9 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
     });
 
     if (connections.length === 0) {
-      this.logger.debug(`No active connections for tenant ${event.tenantId}, skipping sync`);
+      this.logger.debug(
+        `No active connections for tenant ${event.tenantId}, skipping sync`,
+      );
       return;
     }
 
@@ -249,11 +263,12 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
       try {
         await this.executeMappingSync(event, connection, mappingSet);
       } catch (error) {
-        const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+        const errorMessage =
+          error instanceof Error ? error.message : 'Unknown error';
         this.logger.error(
           `Mapping set sync failed for ${event.resourceType}/${event.resourceId} ` +
-          `→ ${mappingSet.targetType}${mappingSet.targetSubtype ? `/${mappingSet.targetSubtype}` : ''}: ` +
-          `${errorMessage}. Continuing with remaining mapping sets.`,
+            `→ ${mappingSet.targetType}${mappingSet.targetSubtype ? `/${mappingSet.targetSubtype}` : ''}: ` +
+            `${errorMessage}. Continuing with remaining mapping sets.`,
         );
         // Do NOT re-throw.  The failure is already recorded in the SyncResource and
         // in integration logs inside executeMappingSync.  Other mapping sets proceed.
@@ -265,7 +280,10 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
     // ALWAYS runs — even when individual mapping sets fail — ensuring bulk
     // operations are never permanently stalled by a partial failure.
     const metadata = event.metadata;
-    if (metadata?.bulkOperationId && metadata?.syncStage === 'stage1_creation') {
+    if (
+      metadata?.bulkOperationId &&
+      metadata?.syncStage === 'stage1_creation'
+    ) {
       await this.twoStageSyncOrchestrator.onStage1ResourceComplete(
         metadata.bulkOperationId,
       );
@@ -288,7 +306,12 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
       config?: Record<string, unknown>;
     }>,
   ): Array<{ namespace: string; key: string; type: string; value: string }> {
-    const metafields: Array<{ namespace: string; key: string; type: string; value: string }> = [];
+    const metafields: Array<{
+      namespace: string;
+      key: string;
+      type: string;
+      value: string;
+    }> = [];
 
     // Check if there's a nested 'metafields' object in the transformed data
     const metafieldsObj = transformedData['metafields'];
@@ -297,15 +320,23 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
     }
 
     // Iterate through namespaces
-    for (const [namespace, namespaceObj] of Object.entries(metafieldsObj as Record<string, unknown>)) {
+    for (const [namespace, namespaceObj] of Object.entries(
+      metafieldsObj as Record<string, unknown>,
+    )) {
       if (!namespaceObj || typeof namespaceObj !== 'object') {
         continue;
       }
 
       // Iterate through keys within the namespace
-      for (const [key, fieldValue] of Object.entries(namespaceObj as Record<string, unknown>)) {
+      for (const [key, fieldValue] of Object.entries(
+        namespaceObj as Record<string, unknown>,
+      )) {
         // Skip if value is null/undefined/empty
-        if (fieldValue === null || fieldValue === undefined || fieldValue === '') {
+        if (
+          fieldValue === null ||
+          fieldValue === undefined ||
+          fieldValue === ''
+        ) {
           continue;
         }
 
@@ -313,7 +344,9 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
         const externalFieldPath = `metafields.${namespace}.${key}`;
 
         // Find the corresponding field mapping to determine the correct type
-        const fieldMapping = fieldMappings?.find(fm => fm.externalField === externalFieldPath);
+        const fieldMapping = fieldMappings?.find(
+          (fm) => fm.externalField === externalFieldPath,
+        );
 
         // Determine type based on transformer or value type
         let type: string;
@@ -321,7 +354,8 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
 
         // Check if this is a reference field (shopify_reference_gid transformer)
         if (fieldMapping?.transformer === 'shopify_reference_gid') {
-          const config = fieldMapping.config as { targetType?: string } | undefined;
+          const config = fieldMapping.config as
+            { targetType?: string } | undefined;
           const targetType = config?.targetType;
           const isArray = Array.isArray(fieldValue);
 
@@ -339,7 +373,9 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
               break;
             default:
               // Fallback: try to detect from GID format
-              const gidStr = isArray ? String(fieldValue[0] || '') : String(fieldValue);
+              const gidStr = isArray
+                ? String(fieldValue[0] || '')
+                : String(fieldValue);
               if (gidStr.includes('Metaobject')) {
                 baseType = 'metaobject_reference';
               } else if (gidStr.includes('Collection')) {
@@ -368,7 +404,9 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
           type = 'boolean';
           value = fieldValue.toString();
         } else if (typeof fieldValue === 'number') {
-          type = Number.isInteger(fieldValue) ? 'number_integer' : 'number_decimal';
+          type = Number.isInteger(fieldValue)
+            ? 'number_integer'
+            : 'number_decimal';
           value = fieldValue.toString();
         } else if (typeof fieldValue === 'object') {
           type = 'json';
@@ -380,7 +418,9 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
         }
 
         metafields.push({ namespace, key, type, value });
-        this.logger.debug(`Extracted metafield: ${namespace}.${key} = ${value} (type: ${type})`);
+        this.logger.debug(
+          `Extracted metafield: ${namespace}.${key} = ${value} (type: ${type})`,
+        );
       }
     }
 
@@ -435,11 +475,15 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
     const nodeTypeKey = nodeData?.nodeType?.key;
 
     // Deep clone the data to avoid mutating the original
-    const preparedData = JSON.parse(JSON.stringify(data)) as Record<string, unknown>;
+    const preparedData = JSON.parse(JSON.stringify(data)) as Record<
+      string,
+      unknown
+    >;
 
     // Check if we should include services based on nodeTypeFilter
     const hasFilter = nodeTypeFilter && nodeTypeFilter.length > 0;
-    const shouldIncludeServices = !hasFilter || (nodeTypeKey && nodeTypeFilter.includes(nodeTypeKey));
+    const shouldIncludeServices =
+      !hasFilter || (nodeTypeKey && nodeTypeFilter.includes(nodeTypeKey));
 
     if (!shouldIncludeServices) {
       // Node type doesn't match filter - remove services from entity data
@@ -468,8 +512,14 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
           }
 
           // Secondary sort: variant option position
-          const variantPosA = this.getVariantOptionPosition(a?.variantKey, a?.serviceTemplate?.variantSchema);
-          const variantPosB = this.getVariantOptionPosition(b?.variantKey, b?.serviceTemplate?.variantSchema);
+          const variantPosA = this.getVariantOptionPosition(
+            a?.variantKey,
+            a?.serviceTemplate?.variantSchema,
+          );
+          const variantPosB = this.getVariantOptionPosition(
+            b?.variantKey,
+            b?.serviceTemplate?.variantSchema,
+          );
           return variantPosB - variantPosA; // Descending order
         });
         this.logger.debug(
@@ -491,21 +541,32 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
   private async executeMappingSync(
     event: SyncEvent,
     connection: { id: string; provider: string; credentials: unknown },
-    mappingSet: { id: string; targetType: string; targetSubtype: string | null; nodeTypeFilter: string[]; fieldMappings: Array<{
-      internalField: string;
-      externalField: string;
-      transformer: string;
-      config: unknown;
-      enabled: boolean;
-    }> },
+    mappingSet: {
+      id: string;
+      targetType: string;
+      targetSubtype: string | null;
+      nodeTypeFilter: string[];
+      fieldMappings: Array<{
+        internalField: string;
+        externalField: string;
+        transformer: string;
+        config: unknown;
+        enabled: boolean;
+      }>;
+    },
   ): Promise<void> {
     if (!event.data) {
-      this.logger.warn(`No data in event for ${event.resourceType}/${event.resourceId}`);
+      this.logger.warn(
+        `No data in event for ${event.resourceType}/${event.resourceId}`,
+      );
       return;
     }
 
     // Prepare data - for node syncs, conditionally include services based on nodeTypeFilter
-    const preparedData = this.prepareNodeDataForSync(event, mappingSet.nodeTypeFilter);
+    const preparedData = this.prepareNodeDataForSync(
+      event,
+      mappingSet.nodeTypeFilter,
+    );
 
     // Check if this is part of a two-stage sync operation
     const metadata = event.metadata;
@@ -532,14 +593,16 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
     // Filter field mappings based on sync stage
     if (syncStage === 'stage1_creation') {
       // Stage 1: Only data fields (no shopify_reference_gid)
-      const { dataFields } = this.fieldMappingFilter.splitFieldMappings(fieldMappingsToUse);
+      const { dataFields } =
+        this.fieldMappingFilter.splitFieldMappings(fieldMappingsToUse);
       fieldMappingsToUse = dataFields;
       this.logger.debug(
         `Stage 1: Using ${fieldMappingsToUse.length} data fields (excluding reference fields)`,
       );
     } else if (syncStage === 'stage2_relationships') {
       // Stage 2: Only reference fields (shopify_reference_gid)
-      const { referenceFields } = this.fieldMappingFilter.splitFieldMappings(fieldMappingsToUse);
+      const { referenceFields } =
+        this.fieldMappingFilter.splitFieldMappings(fieldMappingsToUse);
       fieldMappingsToUse = referenceFields;
       this.logger.debug(
         `Stage 2: Using ${fieldMappingsToUse.length} reference fields only`,
@@ -594,10 +657,17 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
     }
 
     // Update or create sync resource
-    const syncResource = await this.upsertSyncResource(event, connection, mappingSet);
+    const syncResource = await this.upsertSyncResource(
+      event,
+      connection,
+      mappingSet,
+    );
 
     // Call the provider API to sync the data
-    let syncResult: { externalId: string | null; externalHandle: string | null } = {
+    let syncResult: {
+      externalId: string | null;
+      externalHandle: string | null;
+    } = {
       externalId: null,
       externalHandle: null,
     };
@@ -640,7 +710,11 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
         resourceId: event.resourceId,
         level: 'error',
         message: `API sync failed: ${apiError instanceof Error ? apiError.message : 'Unknown error'}`,
-        payload: { targetSubtype: mappingSet.targetSubtype, transformedData, error: String(apiError) },
+        payload: {
+          targetSubtype: mappingSet.targetSubtype,
+          transformedData,
+          error: String(apiError),
+        },
       });
       throw apiError;
     }
@@ -673,11 +747,15 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
     if (syncStage === 'stage1_creation') {
       updateData.creationSyncedAt = new Date();
       updateData.syncStage = 'created'; // Stage 1 complete, Stage 2 pending
-      this.logger.log(`Stage 1 complete for ${event.resourceType}:${event.resourceId}`);
+      this.logger.log(
+        `Stage 1 complete for ${event.resourceType}:${event.resourceId}`,
+      );
     } else if (syncStage === 'stage2_relationships') {
       updateData.relationshipsSyncedAt = new Date();
       updateData.syncStage = 'complete'; // Both stages complete
-      this.logger.log(`Stage 2 complete for ${event.resourceType}:${event.resourceId}`);
+      this.logger.log(
+        `Stage 2 complete for ${event.resourceType}:${event.resourceId}`,
+      );
     }
 
     await this.prisma.syncResource.update({
@@ -770,11 +848,17 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
   ): Promise<{ externalId: string | null; externalHandle: string | null }> {
     if (targetType === 'metaobject' && targetSubtype) {
       // Get handle from transformed data or generate from source slug
-      const handle = (transformedData['handle'] as string) || (sourceData['slug'] as string) || '';
+      const handle =
+        (transformedData['handle'] as string) ||
+        (sourceData['slug'] as string) ||
+        '';
 
       // Get fields - they should be in the transformed data under 'fields' or at the root level
       let fields: Record<string, unknown>;
-      if (transformedData['fields'] && typeof transformedData['fields'] === 'object') {
+      if (
+        transformedData['fields'] &&
+        typeof transformedData['fields'] === 'object'
+      ) {
         fields = transformedData['fields'] as Record<string, unknown>;
       } else {
         // If fields are at root level, extract them (excluding reserved/collection-specific keys)
@@ -785,7 +869,9 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
         delete fields['metafields'];
       }
 
-      this.logger.log(`Syncing to Shopify metaobject ${targetSubtype} with handle: ${handle}`);
+      this.logger.log(
+        `Syncing to Shopify metaobject ${targetSubtype} with handle: ${handle}`,
+      );
       this.logger.debug(`Fields: ${JSON.stringify(fields)}`);
 
       // Build capabilities if templateSuffix is provided
@@ -840,13 +926,24 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
       }
 
       // Get handle from transformed data or generate from source slug
-      const handle = (transformedData['handle'] as string) || (sourceData['slug'] as string) || '';
-      const title = (transformedData['title'] as string) || (sourceData['name'] as string) || '';
+      const handle =
+        (transformedData['handle'] as string) ||
+        (sourceData['slug'] as string) ||
+        '';
+      const title =
+        (transformedData['title'] as string) ||
+        (sourceData['name'] as string) ||
+        '';
 
       // Extract metafields from transformed data (pass field mappings for type resolution)
-      const metafields = this.extractMetafieldsFromTransformedData(transformedData, fieldMappings);
+      const metafields = this.extractMetafieldsFromTransformedData(
+        transformedData,
+        fieldMappings,
+      );
       if (metafields.length > 0) {
-        this.logger.log(`Extracted ${metafields.length} metafield(s) for collection sync`);
+        this.logger.log(
+          `Extracted ${metafields.length} metafield(s) for collection sync`,
+        );
       }
 
       // Build collection input from transformed data
@@ -882,9 +979,13 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
 
       // Add description if present
       if (transformedData['descriptionHtml']) {
-        collectionInput.descriptionHtml = transformedData['descriptionHtml'] as string;
+        collectionInput.descriptionHtml = transformedData[
+          'descriptionHtml'
+        ] as string;
       } else if (transformedData['description']) {
-        collectionInput.descriptionHtml = transformedData['description'] as string;
+        collectionInput.descriptionHtml = transformedData[
+          'description'
+        ] as string;
       }
 
       // Add template suffix if provided
@@ -909,10 +1010,16 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
         };
       }
 
-      this.logger.log(`Syncing to Shopify smart collection with handle: ${handle}`);
-      this.logger.log(`Adding ${ruleSet.rules.length} collection rule(s) with disjunctive=${ruleSet.appliedDisjunctively}`);
+      this.logger.log(
+        `Syncing to Shopify smart collection with handle: ${handle}`,
+      );
+      this.logger.log(
+        `Adding ${ruleSet.rules.length} collection rule(s) with disjunctive=${ruleSet.appliedDisjunctively}`,
+      );
       if (collectionInput.metafields && collectionInput.metafields.length > 0) {
-        this.logger.log(`Including ${collectionInput.metafields.length} metafield(s): ${collectionInput.metafields.map(m => `${m.namespace}.${m.key}`).join(', ')}`);
+        this.logger.log(
+          `Including ${collectionInput.metafields.length} metafield(s): ${collectionInput.metafields.map((m) => `${m.namespace}.${m.key}`).join(', ')}`,
+        );
       }
       this.logger.debug(`Collection input: ${JSON.stringify(collectionInput)}`);
 
@@ -967,7 +1074,11 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
   private async handleDeleteSync(
     event: SyncEvent,
     connection: { id: string; provider: string; credentials: unknown },
-    mappingSets: Array<{ id: string; targetType: string; targetSubtype: string | null }>,
+    mappingSets: Array<{
+      id: string;
+      targetType: string;
+      targetSubtype: string | null;
+    }>,
   ): Promise<void> {
     for (const mappingSet of mappingSets) {
       // Find existing sync resource
@@ -1068,12 +1179,16 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
           );
           return;
         default:
-          this.logger.warn(`Shopify delete for ${targetType} not yet implemented`);
+          this.logger.warn(
+            `Shopify delete for ${targetType} not yet implemented`,
+          );
           return;
       }
     }
 
-    this.logger.log(`Delete from ${provider}/${targetType} not yet implemented`);
+    this.logger.log(
+      `Delete from ${provider}/${targetType} not yet implemented`,
+    );
   }
 
   /**
@@ -1122,15 +1237,20 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
   ): number {
     if (!variantKey) return 0;
 
-    const schema = variantSchema as {
-      options?: Array<{ key: string; position?: number }> | Record<string, { position?: number }>;
-    } | null | undefined;
+    const schema = variantSchema as
+      | {
+          options?:
+            | Array<{ key: string; position?: number }>
+            | Record<string, { position?: number }>;
+        }
+      | null
+      | undefined;
 
     if (!schema?.options) return 0;
 
     // Handle array format: [{ key: "k1", position: 1 }]
     if (Array.isArray(schema.options)) {
-      const option = schema.options.find(opt => opt.key === variantKey);
+      const option = schema.options.find((opt) => opt.key === variantKey);
       return option?.position ?? 0;
     }
 
@@ -1143,4 +1263,3 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
     return 0;
   }
 }
-

@@ -34,7 +34,9 @@ export class WooCommerceAdapter extends BaseProviderAdapter {
   }
 
   getFieldsForTargetType(targetType: string): FieldDefinition[] {
-    const targetTypeDef = WOOCOMMERCE_TARGET_TYPES.find((t) => t.key === targetType);
+    const targetTypeDef = WOOCOMMERCE_TARGET_TYPES.find(
+      (t) => t.key === targetType,
+    );
     return targetTypeDef?.fields || [];
   }
 
@@ -48,7 +50,11 @@ export class WooCommerceAdapter extends BaseProviderAdapter {
 
     try {
       // Pass sourceData as rootObj for dynamic key lookups like [variantKey]
-      const sourceValue = this.getNestedValue(sourceData, internalField, sourceData);
+      const sourceValue = this.getNestedValue(
+        sourceData,
+        internalField,
+        sourceData,
+      );
 
       let transformedValue: unknown;
 
@@ -64,7 +70,11 @@ export class WooCommerceAdapter extends BaseProviderAdapter {
         case 'number':
           transformedValue = sourceValue != null ? Number(sourceValue) : 0;
           if (isNaN(transformedValue as number)) {
-            return { field: externalField, value: 0, error: `Invalid number for field ${internalField}` };
+            return {
+              field: externalField,
+              value: 0,
+              error: `Invalid number for field ${internalField}`,
+            };
           }
           break;
 
@@ -95,7 +105,9 @@ export class WooCommerceAdapter extends BaseProviderAdapter {
 
         case 'woo_image':
           const altField = (config as { altField?: string })?.altField;
-          const altText = altField ? this.getNestedValue(sourceData, altField, sourceData) : '';
+          const altText = altField
+            ? this.getNestedValue(sourceData, altField, sourceData)
+            : '';
           transformedValue = {
             src: sourceValue != null ? String(sourceValue) : '',
             alt: altText != null ? String(altText) : '',
@@ -116,11 +128,16 @@ export class WooCommerceAdapter extends BaseProviderAdapter {
     }
   }
 
-  private processTemplate(template: string, data: Record<string, unknown>): string {
-    return template.replace(/\{\{(\s*[\w.\[\]]+\s*)\}\}/g, (_, path: string) => {
-      const value = this.getNestedValue(data, path.trim(), data);
-      return value != null ? String(value) : '';
-    });
+  private processTemplate(
+    template: string,
+    data: Record<string, unknown>,
+  ): string {
+    return template.replace(
+      /\{\{(\s*[\w.\[\]]+\s*)\}\}/g,
+      (_, path: string) => {
+        const value = this.getNestedValue(data, path.trim(), data);
+        return value != null ? String(value) : '';
+      },
+    );
   }
 }
-

@@ -1,4 +1,9 @@
-import { CredentialSchema, FieldDefinition, TargetTypeDefinition, TransformerDefinition } from '../base.adapter';
+import {
+  CredentialSchema,
+  FieldDefinition,
+  TargetTypeDefinition,
+  TransformerDefinition,
+} from '../base.adapter';
 
 export const WOOCOMMERCE_PROVIDER_KEY = 'woocommerce';
 
@@ -39,19 +44,54 @@ export const WOOCOMMERCE_TARGET_TYPES: TargetTypeDefinition[] = [
     fields: [
       { key: 'name', label: 'Name', type: 'string', required: true },
       { key: 'slug', label: 'Slug', type: 'string' },
-      { key: 'type', label: 'Type', type: 'string', description: 'simple, grouped, external, or variable' },
-      { key: 'status', label: 'Status', type: 'string', description: 'draft, pending, private, or publish' },
+      {
+        key: 'type',
+        label: 'Type',
+        type: 'string',
+        description: 'simple, grouped, external, or variable',
+      },
+      {
+        key: 'status',
+        label: 'Status',
+        type: 'string',
+        description: 'draft, pending, private, or publish',
+      },
       { key: 'description', label: 'Description', type: 'html' },
       { key: 'short_description', label: 'Short Description', type: 'html' },
       { key: 'sku', label: 'SKU', type: 'string' },
-      { key: 'regular_price', label: 'Regular Price', type: 'string', required: true },
+      {
+        key: 'regular_price',
+        label: 'Regular Price',
+        type: 'string',
+        required: true,
+      },
       { key: 'sale_price', label: 'Sale Price', type: 'string' },
       { key: 'stock_quantity', label: 'Stock Quantity', type: 'number' },
       { key: 'manage_stock', label: 'Manage Stock', type: 'boolean' },
-      { key: 'images', label: 'Images (JSON array)', type: 'json', description: '[{src: "url", alt: "text"}]' },
-      { key: 'categories', label: 'Categories (JSON array)', type: 'json', description: '[{id: 1}]' },
-      { key: 'tags', label: 'Tags (JSON array)', type: 'json', description: '[{id: 1}]' },
-      { key: 'meta_data', label: 'Meta Data (JSON array)', type: 'json', description: '[{key: "k", value: "v"}]' },
+      {
+        key: 'images',
+        label: 'Images (JSON array)',
+        type: 'json',
+        description: '[{src: "url", alt: "text"}]',
+      },
+      {
+        key: 'categories',
+        label: 'Categories (JSON array)',
+        type: 'json',
+        description: '[{id: 1}]',
+      },
+      {
+        key: 'tags',
+        label: 'Tags (JSON array)',
+        type: 'json',
+        description: '[{id: 1}]',
+      },
+      {
+        key: 'meta_data',
+        label: 'Meta Data (JSON array)',
+        type: 'json',
+        description: '[{key: "k", value: "v"}]',
+      },
     ],
   },
   {
@@ -63,7 +103,12 @@ export const WOOCOMMERCE_TARGET_TYPES: TargetTypeDefinition[] = [
       { key: 'slug', label: 'Slug', type: 'string' },
       { key: 'parent', label: 'Parent ID', type: 'number' },
       { key: 'description', label: 'Description', type: 'html' },
-      { key: 'image', label: 'Image (JSON)', type: 'json', description: '{src: "url", alt: "text"}' },
+      {
+        key: 'image',
+        label: 'Image (JSON)',
+        type: 'json',
+        description: '{src: "url", alt: "text"}',
+      },
       { key: 'menu_order', label: 'Menu Order', type: 'number' },
     ],
   },
@@ -120,4 +165,3 @@ export const WOOCOMMERCE_TRANSFORMERS: TransformerDefinition[] = [
     },
   },
 ];
-

@@ -1,6 +1,14 @@
-import { Injectable, Logger, NotFoundException, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  NotFoundException,
+  BadRequestException,
+} from '@nestjs/common';
 import { PrismaService } from '@app/shared';
-import { ShopifyApiService, ShopifyCredentials } from '../providers/shopify/shopify-api.service';
+import {
+  ShopifyApiService,
+  ShopifyCredentials,
+} from '../providers/shopify/shopify-api.service';
 import { IntegrationLogService } from '../logs/integration-log.service';
 
 export interface UnsyncResult {
@@ -66,7 +74,13 @@ export class ManualUnsyncService {
       throw new NotFoundException(`Entity ${entityId} not found`);
     }
 
-    return this.unsyncResource(tenantId, 'entity', entityId, deleteFromProvider, connectionId);
+    return this.unsyncResource(
+      tenantId,
+      'entity',
+      entityId,
+      deleteFromProvider,
+      connectionId,
+    );
   }
 
   /**
@@ -87,7 +101,13 @@ export class ManualUnsyncService {
       throw new NotFoundException(`Node ${nodeId} not found`);
     }
 
-    return this.unsyncResource(tenantId, 'node', nodeId, deleteFromProvider, connectionId);
+    return this.unsyncResource(
+      tenantId,
+      'node',
+      nodeId,
+      deleteFromProvider,
+      connectionId,
+    );
   }
 
   /**
@@ -108,7 +128,13 @@ export class ManualUnsyncService {
       throw new NotFoundException(`Service ${serviceId} not found`);
     }
 
-    return this.unsyncResource(tenantId, 'service', serviceId, deleteFromProvider, connectionId);
+    return this.unsyncResource(
+      tenantId,
+      'service',
+      serviceId,
+      deleteFromProvider,
+      connectionId,
+    );
   }
 
   /**
@@ -122,20 +148,33 @@ export class ManualUnsyncService {
   ): Promise<BulkUnsyncResult> {
     const { deleteFromProvider = true, connectionId } = options;
 
-    const results: Array<{ resourceId: string; success: boolean; error?: string }> = [];
+    const results: Array<{
+      resourceId: string;
+      success: boolean;
+      error?: string;
+    }> = [];
     let succeeded = 0;
     let failed = 0;
 
     for (const resourceId of resourceIds) {
       try {
-        await this.unsyncResource(tenantId, resourceType, resourceId, deleteFromProvider, connectionId);
+        await this.unsyncResource(
+          tenantId,
+          resourceType,
+          resourceId,
+          deleteFromProvider,
+          connectionId,
+        );
         results.push({ resourceId, success: true });
         succeeded++;
       } catch (error) {
-        const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+        const errorMessage =
+          error instanceof Error ? error.message : 'Unknown error';
         results.push({ resourceId, success: false, error: errorMessage });
         failed++;
-        this.logger.warn(`Failed to unsync ${resourceType} ${resourceId}: ${errorMessage}`);
+        this.logger.warn(
+          `Failed to unsync ${resourceType} ${resourceId}: ${errorMessage}`,
+        );
       }
     }
 
@@ -180,7 +219,9 @@ export class ManualUnsyncService {
         where: { id: connectionId, tenantId, isActive: true },
       });
       if (!connection) {
-        throw new NotFoundException(`Connection ${connectionId} not found or inactive`);
+        throw new NotFoundException(
+          `Connection ${connectionId} not found or inactive`,
+        );
       }
       // Filter by provider since sync resource doesn't store connectionId
       whereClause.resourceType = resourceType;
@@ -221,7 +262,14 @@ export class ManualUnsyncService {
           `No active connection found for provider ${syncResource.provider}, skipping external deletion`,
         );
         // Still delete the sync record locally to allow re-syncing
-        await this.deleteSyncResourceRecord(syncResource.id, tenantId, syncResource.provider, resourceType, resourceId, syncResource.externalId);
+        await this.deleteSyncResourceRecord(
+          syncResource.id,
+          tenantId,
+          syncResource.provider,
+          resourceType,
+          resourceId,
+          syncResource.externalId,
+        );
         continue;
       }
 
@@ -253,10 +301,20 @@ export class ManualUnsyncService {
           });
 
           // Delete sync resource record after successful external deletion
-          await this.deleteSyncResourceRecord(syncResource.id, tenantId, syncResource.provider, resourceType, resourceId, syncResource.externalId);
+          await this.deleteSyncResourceRecord(
+            syncResource.id,
+            tenantId,
+            syncResource.provider,
+            resourceType,
+            resourceId,
+            syncResource.externalId,
+          );
         } catch (error) {
-          const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-          this.logger.error(`Failed to delete from ${syncResource.provider}: ${errorMessage}`);
+          const errorMessage =
+            error instanceof Error ? error.message : 'Unknown error';
+          this.logger.error(
+            `Failed to delete from ${syncResource.provider}: ${errorMessage}`,
+          );
 
           // Log the error
           await this.integrationLogService.create(tenantId, {
@@ -265,7 +323,11 @@ export class ManualUnsyncService {
             resourceId,
             level: 'warning',
             message: `Unsync from ${syncResource.targetType} failed: ${errorMessage}`,
-            payload: { externalId: syncResource.externalId, action: 'unsync', error: errorMessage },
+            payload: {
+              externalId: syncResource.externalId,
+              action: 'unsync',
+              error: errorMessage,
+            },
           });
 
           // If the deletion is not supported (BadRequestException), revert status and re-throw
@@ -278,11 +340,25 @@ export class ManualUnsyncService {
           }
 
           // For other errors (e.g., resource already deleted on provider), delete sync record locally
-          await this.deleteSyncResourceRecord(syncResource.id, tenantId, syncResource.provider, resourceType, resourceId, syncResource.externalId);
+          await this.deleteSyncResourceRecord(
+            syncResource.id,
+            tenantId,
+            syncResource.provider,
+            resourceType,
+            resourceId,
+            syncResource.externalId,
+          );
         }
       } else {
         // No external deletion requested or no external ID - delete sync record locally
-        await this.deleteSyncResourceRecord(syncResource.id, tenantId, syncResource.provider, resourceType, resourceId, syncResource.externalId);
+        await this.deleteSyncResourceRecord(
+          syncResource.id,
+          tenantId,
+          syncResource.provider,
+          resourceType,
+          resourceId,
+          syncResource.externalId,
+        );
       }
     }
 
@@ -346,13 +422,22 @@ export class ManualUnsyncService {
 
       switch (targetType) {
         case 'metaobject':
-          await this.shopifyApiService.deleteMetaobject(shopifyCredentials, externalId);
+          await this.shopifyApiService.deleteMetaobject(
+            shopifyCredentials,
+            externalId,
+          );
           break;
         case 'collection':
-          await this.shopifyApiService.deleteCollection(shopifyCredentials, externalId);
+          await this.shopifyApiService.deleteCollection(
+            shopifyCredentials,
+            externalId,
+          );
           break;
         case 'product':
-          await this.shopifyApiService.deleteProduct(shopifyCredentials, externalId);
+          await this.shopifyApiService.deleteProduct(
+            shopifyCredentials,
+            externalId,
+          );
           break;
         case 'file':
           // Shopify files cannot be deleted via the Admin API in the same way.
@@ -369,7 +454,9 @@ export class ManualUnsyncService {
       return;
     }
 
-    throw new BadRequestException(`Provider ${provider} not supported for unsync. Try unchecking "Delete from provider" to clear the sync record only.`);
+    throw new BadRequestException(
+      `Provider ${provider} not supported for unsync. Try unchecking "Delete from provider" to clear the sync record only.`,
+    );
   }
 
   /**

@@ -2,10 +2,10 @@ import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '@app/shared';
 
 export interface CollectionRuleTemplateValue {
-  source: string;  // 'domain' | 'static'
-  resource: string;  // 'entity' | 'node' | 'service'
-  field: string;  // field path like 'slug', 'name', 'parent.slug'
-  template?: string;  // template pattern like 'device:{value}'
+  source: string; // 'domain' | 'static'
+  resource: string; // 'entity' | 'node' | 'service'
+  field: string; // field path like 'slug', 'name', 'parent.slug'
+  template?: string; // template pattern like 'device:{value}'
 }
 
 export interface CollectionRuleTemplate {
@@ -33,7 +33,7 @@ export interface ResolvedCollectionRule {
 }
 
 export interface CollectionRuleSet {
-  appliedDisjunctively: boolean;  // false = ALL, true = ANY
+  appliedDisjunctively: boolean; // false = ALL, true = ANY
   rules: ResolvedCollectionRule[];
 }
 
@@ -56,16 +56,49 @@ const SHOPIFY_COLUMN_MAP: Record<string, string> = {
  */
 const COLUMN_VALID_RELATIONS: Record<string, readonly string[]> = {
   // Text columns
-  TITLE:         ['EQUALS', 'NOT_EQUALS', 'STARTS_WITH', 'ENDS_WITH', 'CONTAINS', 'NOT_CONTAINS'],
-  TYPE:          ['EQUALS', 'NOT_EQUALS', 'STARTS_WITH', 'ENDS_WITH', 'CONTAINS', 'NOT_CONTAINS'],
-  VENDOR:        ['EQUALS', 'NOT_EQUALS', 'STARTS_WITH', 'ENDS_WITH', 'CONTAINS', 'NOT_CONTAINS'],
-  VARIANT_TITLE: ['EQUALS', 'NOT_EQUALS', 'STARTS_WITH', 'ENDS_WITH', 'CONTAINS', 'NOT_CONTAINS'],
+  TITLE: [
+    'EQUALS',
+    'NOT_EQUALS',
+    'STARTS_WITH',
+    'ENDS_WITH',
+    'CONTAINS',
+    'NOT_CONTAINS',
+  ],
+  TYPE: [
+    'EQUALS',
+    'NOT_EQUALS',
+    'STARTS_WITH',
+    'ENDS_WITH',
+    'CONTAINS',
+    'NOT_CONTAINS',
+  ],
+  VENDOR: [
+    'EQUALS',
+    'NOT_EQUALS',
+    'STARTS_WITH',
+    'ENDS_WITH',
+    'CONTAINS',
+    'NOT_CONTAINS',
+  ],
+  VARIANT_TITLE: [
+    'EQUALS',
+    'NOT_EQUALS',
+    'STARTS_WITH',
+    'ENDS_WITH',
+    'CONTAINS',
+    'NOT_CONTAINS',
+  ],
 
   // Numeric columns (NOT_EQUALS excluded for VARIANT_INVENTORY)
-  VARIANT_PRICE:            ['EQUALS', 'NOT_EQUALS', 'GREATER_THAN', 'LESS_THAN'],
-  VARIANT_COMPARE_AT_PRICE: ['EQUALS', 'NOT_EQUALS', 'GREATER_THAN', 'LESS_THAN'],
-  VARIANT_WEIGHT:           ['EQUALS', 'NOT_EQUALS', 'GREATER_THAN', 'LESS_THAN'],
-  VARIANT_INVENTORY:        ['EQUALS', 'GREATER_THAN', 'LESS_THAN'],
+  VARIANT_PRICE: ['EQUALS', 'NOT_EQUALS', 'GREATER_THAN', 'LESS_THAN'],
+  VARIANT_COMPARE_AT_PRICE: [
+    'EQUALS',
+    'NOT_EQUALS',
+    'GREATER_THAN',
+    'LESS_THAN',
+  ],
+  VARIANT_WEIGHT: ['EQUALS', 'NOT_EQUALS', 'GREATER_THAN', 'LESS_THAN'],
+  VARIANT_INVENTORY: ['EQUALS', 'GREATER_THAN', 'LESS_THAN'],
 
   // Tag — equals only
   TAG: ['EQUALS'],
@@ -74,9 +107,9 @@ const COLUMN_VALID_RELATIONS: Record<string, readonly string[]> = {
   IS_PRICE_REDUCED: ['IS_SET', 'IS_NOT_SET'],
 
   // Category / taxonomy — equals only
-  PRODUCT_CATEGORY_ID:                   ['EQUALS'],
-  PRODUCT_CATEGORY_ID_WITH_DESCENDANTS:  ['EQUALS'],
-  PRODUCT_TAXONOMY_NODE_ID:              ['EQUALS'],
+  PRODUCT_CATEGORY_ID: ['EQUALS'],
+  PRODUCT_CATEGORY_ID_WITH_DESCENDANTS: ['EQUALS'],
+  PRODUCT_TAXONOMY_NODE_ID: ['EQUALS'],
 
   // Metafield definitions — type-dependent at runtime, but these are the possible values
   PRODUCT_METAFIELD_DEFINITION: ['EQUALS', 'GREATER_THAN', 'LESS_THAN'],
@@ -114,14 +147,21 @@ export class CollectionRuleResolverService {
     });
 
     if (override && override.isActive) {
-      this.logger.debug(`Found active override for sync resource ${syncResourceId}`);
+      this.logger.debug(
+        `Found active override for sync resource ${syncResourceId}`,
+      );
       // Rules are stored as an array directly
       const rules = override.rules as unknown as ResolvedCollectionRule[];
 
       // Get match policy from override or fall back to template
       let matchPolicy = override.matchPolicy;
       if (!matchPolicy) {
-        const template = await this.getTemplate(tenantId, provider, resourceType, resourceTypeKey);
+        const template = await this.getTemplate(
+          tenantId,
+          provider,
+          resourceType,
+          resourceTypeKey,
+        );
         matchPolicy = template?.matchPolicy || 'all';
       }
 
@@ -144,9 +184,16 @@ export class CollectionRuleResolverService {
     }
 
     // 2. Get template and resolve rules
-    const template = await this.getTemplate(tenantId, provider, resourceType, resourceTypeKey);
+    const template = await this.getTemplate(
+      tenantId,
+      provider,
+      resourceType,
+      resourceTypeKey,
+    );
     if (!template || !template.isActive) {
-      this.logger.debug(`No active template for ${resourceType}/${resourceTypeKey}`);
+      this.logger.debug(
+        `No active template for ${resourceType}/${resourceTypeKey}`,
+      );
       return null;
     }
 
@@ -157,7 +204,7 @@ export class CollectionRuleResolverService {
     }
 
     const resolvedRules = this.resolveTemplateRules(templateRules, sourceData);
-    
+
     return {
       appliedDisjunctively: template.matchPolicy === 'any',
       rules: resolvedRules,
@@ -242,7 +289,7 @@ export class CollectionRuleResolverService {
     if (validRelations.includes(relation)) return true;
     this.logger.warn(
       `Dropping invalid rule: column=${column} does not support relation=${relation}. ` +
-      `Valid relations: ${validRelations.join(', ')}`,
+        `Valid relations: ${validRelations.join(', ')}`,
     );
     return false;
   }
@@ -257,4 +304,3 @@ export class CollectionRuleResolverService {
     }, obj as unknown);
   }
 }
-

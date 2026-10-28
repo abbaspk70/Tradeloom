@@ -140,4 +140,3 @@ export class EventBusService implements OnModuleDestroy {
     return { waiting, active, completed, failed };
   }
 }
-

@@ -31,4 +31,3 @@ export interface AuthenticatedUser {
   tenantId: string;
   role: UserRole;
 }
-

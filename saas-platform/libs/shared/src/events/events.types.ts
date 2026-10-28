@@ -144,22 +144,24 @@ export interface ServiceSyncEvent extends BaseSyncEvent {
       metadata?: Record<string, unknown>;
     };
     // Related services (same entity + same entityVariant, excluding current)
-    relatedServices?: {
-      id: string;
-      name: string;
-      slug: string;
-      sku?: string | null;
-      variantKey?: string | null;
-      price?: number | null;
-      currency: string;
-      image?: string | null;
-      isActive: boolean;
-      serviceTemplate?: {
-        id: string;
-        key: string;
-        name: string;
-      } | null;
-    }[] | null;
+    relatedServices?:
+      | {
+          id: string;
+          name: string;
+          slug: string;
+          sku?: string | null;
+          variantKey?: string | null;
+          price?: number | null;
+          currency: string;
+          image?: string | null;
+          isActive: boolean;
+          serviceTemplate?: {
+            id: string;
+            key: string;
+            name: string;
+          } | null;
+        }[]
+      | null;
   } | null; // null for delete events
 }
 

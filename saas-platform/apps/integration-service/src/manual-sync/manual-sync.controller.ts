@@ -41,13 +41,22 @@ export class ManualSyncController {
    */
   @MessagePattern(MESSAGE_PATTERNS.MANUAL_SYNC_BULK)
   async syncBulk(
-    @Payload() data: {
+    @Payload()
+    data: {
       tenantId: string;
       resourceType: 'entity' | 'node' | 'service';
-      options?: { entityTypeKey?: string; nodeTypeKey?: string; serviceTemplateKey?: string };
+      options?: {
+        entityTypeKey?: string;
+        nodeTypeKey?: string;
+        serviceTemplateKey?: string;
+      };
     },
   ) {
-    return this.manualSyncService.syncAllByType(data.tenantId, data.resourceType, data.options);
+    return this.manualSyncService.syncAllByType(
+      data.tenantId,
+      data.resourceType,
+      data.options,
+    );
   }
 
   /**
@@ -138,7 +147,13 @@ export class ManualSyncController {
    */
   @MessagePattern(MESSAGE_PATTERNS.MANUAL_SYNC_FORCE_REBUILD_RELATIONSHIPS)
   async forceRebuildRelationships(
-    @Payload() data: { tenantId: string; provider?: string; resourceType?: string; clearFirst?: boolean },
+    @Payload()
+    data: {
+      tenantId: string;
+      provider?: string;
+      resourceType?: string;
+      clearFirst?: boolean;
+    },
   ) {
     return this.manualSyncService.forceRebuildRelationships(
       data.tenantId,
@@ -148,4 +163,3 @@ export class ManualSyncController {
     );
   }
 }
-

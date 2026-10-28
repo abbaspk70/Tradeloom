@@ -16,4 +16,3 @@ import { TenantService } from './tenant.service';
   providers: [TenantService],
 })
 export class TenantModule {}
-

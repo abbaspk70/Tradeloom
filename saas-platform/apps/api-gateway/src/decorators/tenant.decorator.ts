@@ -6,7 +6,9 @@ import type { AuthenticatedUser } from '@app/shared';
 // Public requests fall back to the tenant TenantGuard resolved and validated.
 export const TenantId = createParamDecorator(
   (data: unknown, ctx: ExecutionContext): string | undefined => {
-    const request = ctx.switchToHttp().getRequest<{ user?: AuthenticatedUser; tenantId?: string }>();
+    const request = ctx
+      .switchToHttp()
+      .getRequest<{ user?: AuthenticatedUser; tenantId?: string }>();
     return request.user?.tenantId ?? request.tenantId;
   },
 );
@@ -17,4 +19,3 @@ export const TenantSlug = createParamDecorator(
     return request.headers[TENANT_SLUG_HEADER] || request.tenantSlug;
   },
 );
-

@@ -1,8 +1,17 @@
 import { Injectable } from '@nestjs/common';
-import { BaseProviderAdapter, CredentialSchema, ProviderMetadata, TargetTypeDefinition, TransformerDefinition } from './base.adapter';
+import {
+  BaseProviderAdapter,
+  CredentialSchema,
+  ProviderMetadata,
+  TargetTypeDefinition,
+  TransformerDefinition,
+} from './base.adapter';
 import { ShopifyAdapter } from './shopify/shopify.adapter';
 import { WooCommerceAdapter } from './woocommerce/woocommerce.adapter';
-import { ShopifyApiService, ShopifyCredentials } from './shopify/shopify-api.service';
+import {
+  ShopifyApiService,
+  ShopifyCredentials,
+} from './shopify/shopify-api.service';
 import { SyncResourceService } from '../sync-resources/sync-resource.service';
 
 /**
@@ -20,7 +29,9 @@ export class ProviderRegistry {
     private readonly syncResourceService: SyncResourceService,
   ) {
     // Register all providers with their dependencies
-    this.registerAdapter(new ShopifyAdapter(this.shopifyApiService, this.syncResourceService));
+    this.registerAdapter(
+      new ShopifyAdapter(this.shopifyApiService, this.syncResourceService),
+    );
     this.registerAdapter(new WooCommerceAdapter());
   }
 
@@ -32,7 +43,9 @@ export class ProviderRegistry {
    * Get all registered providers
    */
   getAllProviders(): ProviderMetadata[] {
-    return Array.from(this.adapters.values()).map((adapter) => adapter.metadata);
+    return Array.from(this.adapters.values()).map(
+      (adapter) => adapter.metadata,
+    );
   }
 
   /**
@@ -60,7 +73,16 @@ export class ProviderRegistry {
   /**
    * Get fields for a specific provider and target type
    */
-  getFieldsForTargetType(providerKey: string, targetType: string): { key: string; label: string; type: string; required?: boolean; description?: string }[] {
+  getFieldsForTargetType(
+    providerKey: string,
+    targetType: string,
+  ): {
+    key: string;
+    label: string;
+    type: string;
+    required?: boolean;
+    description?: string;
+  }[] {
     const adapter = this.adapters.get(providerKey);
     return adapter ? adapter.getFieldsForTargetType(targetType) : [];
   }
@@ -125,11 +147,15 @@ export class ProviderRegistry {
 
     // Check if adapter supports async transformations (currently only ShopifyAdapter)
     if (adapter instanceof ShopifyAdapter) {
-      return adapter.transformRecordAsync(sourceData, fieldMappings, tenantId, credentials);
+      return adapter.transformRecordAsync(
+        sourceData,
+        fieldMappings,
+        tenantId,
+        credentials,
+      );
     }
 
     // Fall back to synchronous transformation for adapters that don't support async
     return adapter.transformRecord(sourceData, fieldMappings);
   }
 }
-

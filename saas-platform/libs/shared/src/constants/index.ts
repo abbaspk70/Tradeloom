@@ -244,7 +244,8 @@ export const MESSAGE_PATTERNS = {
   MANUAL_SYNC_ALL_NODES: 'manual_sync.all_nodes',
   MANUAL_SYNC_ALL_SERVICES: 'manual_sync.all_services',
   MANUAL_SYNC_RETRY_RELATIONSHIPS: 'manual_sync.retry_relationships',
-  MANUAL_SYNC_FORCE_REBUILD_RELATIONSHIPS: 'manual_sync.force_rebuild_relationships',
+  MANUAL_SYNC_FORCE_REBUILD_RELATIONSHIPS:
+    'manual_sync.force_rebuild_relationships',
 
   // Manual Unsync patterns (remove from external system and clear sync record)
   MANUAL_UNSYNC_ENTITY: 'manual_unsync.entity',
@@ -260,7 +261,8 @@ export const MESSAGE_PATTERNS = {
   SHOPIFY_PUBLISH_COLLECTION: 'shopify.publish_collection',
   SHOPIFY_UNPUBLISH_COLLECTION: 'shopify.unpublish_collection',
   SHOPIFY_BULK_PUBLISH_COLLECTIONS: 'shopify.bulk_publish_collections',
-  SHOPIFY_GET_COLLECTION_PUBLICATION_STATUS: 'shopify.get_collection_publication_status',
+  SHOPIFY_GET_COLLECTION_PUBLICATION_STATUS:
+    'shopify.get_collection_publication_status',
   SHOPIFY_GET_MENU: 'shopify.get_menu',
   SHOPIFY_SYNC_MENU: 'shopify.sync_menu',
 
@@ -268,7 +270,8 @@ export const MESSAGE_PATTERNS = {
   COLLECTION_RULE_SET_TEMPLATE: {
     FIND_ALL: 'collection_rule_set_template.find_all',
     FIND_ONE: 'collection_rule_set_template.find_one',
-    FIND_BY_RESOURCE_TYPE_KEY: 'collection_rule_set_template.find_by_resource_type_key',
+    FIND_BY_RESOURCE_TYPE_KEY:
+      'collection_rule_set_template.find_by_resource_type_key',
     CREATE: 'collection_rule_set_template.create',
     UPDATE: 'collection_rule_set_template.update',
     DELETE: 'collection_rule_set_template.delete',
@@ -294,4 +297,3 @@ export const JWT_CONSTANTS = {
   ACCESS_TOKEN_EXPIRY: '15m',
   REFRESH_TOKEN_EXPIRY: '7d',
 } as const;
-

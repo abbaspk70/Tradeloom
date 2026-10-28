@@ -1,8 +1,23 @@
-import { Injectable, Logger, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
-import { ClientProxy, ClientProxyFactory, Transport } from '@nestjs/microservices';
+import {
+  Injectable,
+  Logger,
+  OnModuleInit,
+  OnModuleDestroy,
+} from '@nestjs/common';
+import {
+  ClientProxy,
+  ClientProxyFactory,
+  Transport,
+} from '@nestjs/microservices';
 import { ConfigService } from '@nestjs/config';
 import { Worker, Queue } from 'bullmq';
-import { IMAGE_UPLOAD_QUEUE, REDIS_CONFIG, DEFAULT_JOB_OPTIONS, MESSAGE_PATTERNS, getErrorMessage } from '@app/shared';
+import {
+  IMAGE_UPLOAD_QUEUE,
+  REDIS_CONFIG,
+  DEFAULT_JOB_OPTIONS,
+  MESSAGE_PATTERNS,
+  getErrorMessage,
+} from '@app/shared';
 import type { ImageUploadJob } from '@app/shared';
 import { ImageService } from './image.service';
 import { firstValueFrom, timeout, catchError } from 'rxjs';
@@ -10,7 +25,7 @@ import { of } from 'rxjs';
 
 /**
  * ImageQueueService
- * 
+ *
  * Processes async image upload jobs from the queue.
  * When an image is uploaded successfully, it updates the corresponding resource.
  */
@@ -39,7 +54,10 @@ export class ImageQueueService implements OnModuleInit, OnModuleDestroy {
       transport: Transport.TCP,
       options: {
         host: this.configService.get('ENTITY_SERVICE_HOST') || 'localhost',
-        port: parseInt(this.configService.get('ENTITY_SERVICE_PORT') || '4002', 10),
+        port: parseInt(
+          this.configService.get('ENTITY_SERVICE_PORT') || '4002',
+          10,
+        ),
       },
     });
 
@@ -47,7 +65,10 @@ export class ImageQueueService implements OnModuleInit, OnModuleDestroy {
       transport: Transport.TCP,
       options: {
         host: this.configService.get('NODE_SERVICE_HOST') || 'localhost',
-        port: parseInt(this.configService.get('NODE_SERVICE_PORT') || '4004', 10),
+        port: parseInt(
+          this.configService.get('NODE_SERVICE_PORT') || '4004',
+          10,
+        ),
       },
     });
   }
@@ -66,11 +87,16 @@ export class ImageQueueService implements OnModuleInit, OnModuleDestroy {
     );
 
     this.worker.on('completed', (job) => {
-      this.logger.log(`Image upload job ${job.id} completed for ${job.data.resourceType}:${job.data.resourceId}`);
+      this.logger.log(
+        `Image upload job ${job.id} completed for ${job.data.resourceType}:${job.data.resourceId}`,
+      );
     });
 
     this.worker.on('failed', (job, err) => {
-      this.logger.error(`Image upload job ${job?.id} failed: ${err.message}`, err.stack);
+      this.logger.error(
+        `Image upload job ${job?.id} failed: ${err.message}`,
+        err.stack,
+      );
     });
 
     this.logger.log('ImageQueueService worker initialized');
@@ -88,37 +114,50 @@ export class ImageQueueService implements OnModuleInit, OnModuleDestroy {
    * Queue an image upload job for async processing
    */
   async queueImageUpload(job: ImageUploadJob): Promise<void> {
-    await this.queue.add(
-      `${job.resourceType}.image-upload`,
-      job,
-      {
-        ...DEFAULT_JOB_OPTIONS,
-        attempts: 3, // Fewer retries for image uploads
-        backoff: {
-          type: 'exponential',
-          delay: 2000, // Start with 2 seconds
-        },
+    await this.queue.add(`${job.resourceType}.image-upload`, job, {
+      ...DEFAULT_JOB_OPTIONS,
+      attempts: 3, // Fewer retries for image uploads
+      backoff: {
+        type: 'exponential',
+        delay: 2000, // Start with 2 seconds
       },
+    });
+    this.logger.debug(
+      `Queued image upload for ${job.resourceType}:${job.resourceId}`,
     );
-    this.logger.debug(`Queued image upload for ${job.resourceType}:${job.resourceId}`);
   }
 
   /**
    * Process an image upload job
    */
   private async processImageUploadJob(job: ImageUploadJob): Promise<void> {
-    const { tenantId, resourceType, resourceId, sourceUrl, folder, publicId } = job;
+    const { tenantId, resourceType, resourceId, sourceUrl, folder, publicId } =
+      job;
 
     try {
       // Upload the image to Cloudinary
-      const result = await this.imageService.uploadFromUrl(sourceUrl, folder, publicId, tenantId);
+      const result = await this.imageService.uploadFromUrl(
+        sourceUrl,
+        folder,
+        publicId,
+        tenantId,
+      );
 
       // Update the resource with the new image URL
-      await this.updateResourceImage(tenantId, resourceType, resourceId, result.url);
+      await this.updateResourceImage(
+        tenantId,
+        resourceType,
+        resourceId,
+        result.url,
+      );
 
-      this.logger.log(`Successfully uploaded image for ${resourceType}:${resourceId}`);
+      this.logger.log(
+        `Successfully uploaded image for ${resourceType}:${resourceId}`,
+      );
     } catch (error) {
-      this.logger.error(`Failed to upload image for ${resourceType}:${resourceId}: ${getErrorMessage(error)}`);
+      this.logger.error(
+        `Failed to upload image for ${resourceType}:${resourceId}: ${getErrorMessage(error)}`,
+      );
       throw error; // Re-throw to trigger retry
     }
   }
@@ -132,20 +171,23 @@ export class ImageQueueService implements OnModuleInit, OnModuleDestroy {
     resourceId: string,
     imageUrl: string,
   ): Promise<void> {
-    const client = resourceType === 'entity' ? this.entityClient : this.nodeClient;
-    const pattern = resourceType === 'entity' 
-      ? MESSAGE_PATTERNS.ENTITY_UPDATE_IMAGE 
-      : MESSAGE_PATTERNS.NODE_UPDATE_IMAGE;
+    const client =
+      resourceType === 'entity' ? this.entityClient : this.nodeClient;
+    const pattern =
+      resourceType === 'entity'
+        ? MESSAGE_PATTERNS.ENTITY_UPDATE_IMAGE
+        : MESSAGE_PATTERNS.NODE_UPDATE_IMAGE;
 
     await firstValueFrom(
       client.send(pattern, { tenantId, id: resourceId, image: imageUrl }).pipe(
         timeout(10000),
         catchError((err) => {
-          this.logger.error(`Failed to update ${resourceType} image: ${err.message}`);
+          this.logger.error(
+            `Failed to update ${resourceType} image: ${err.message}`,
+          );
           return of(null);
         }),
       ),
     );
   }
 }
-

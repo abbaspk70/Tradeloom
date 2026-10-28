@@ -15,7 +15,12 @@ export class CollectionRuleOverrideController {
 
   @MessagePattern(MESSAGE_PATTERNS.COLLECTION_RULE_OVERRIDE.FIND_ALL)
   async findAll(
-    @Payload() data: { tenantId: string; provider?: string; syncResourceId?: string },
+    @Payload()
+    data: {
+      tenantId: string;
+      provider?: string;
+      syncResourceId?: string;
+    },
   ) {
     return this.collectionRuleOverrideService.findAll(
       data.tenantId,
@@ -29,7 +34,9 @@ export class CollectionRuleOverrideController {
     return this.collectionRuleOverrideService.findOne(data.tenantId, data.id);
   }
 
-  @MessagePattern(MESSAGE_PATTERNS.COLLECTION_RULE_OVERRIDE.FIND_BY_SYNC_RESOURCE)
+  @MessagePattern(
+    MESSAGE_PATTERNS.COLLECTION_RULE_OVERRIDE.FIND_BY_SYNC_RESOURCE,
+  )
   async findBySyncResource(
     @Payload()
     data: {
@@ -55,9 +62,17 @@ export class CollectionRuleOverrideController {
   @MessagePattern(MESSAGE_PATTERNS.COLLECTION_RULE_OVERRIDE.UPDATE)
   async update(
     @Payload()
-    data: { tenantId: string; id: string; dto: UpdateCollectionRuleOverrideDto },
+    data: {
+      tenantId: string;
+      id: string;
+      dto: UpdateCollectionRuleOverrideDto;
+    },
   ) {
-    return this.collectionRuleOverrideService.update(data.tenantId, data.id, data.dto);
+    return this.collectionRuleOverrideService.update(
+      data.tenantId,
+      data.id,
+      data.dto,
+    );
   }
 
   @MessagePattern(MESSAGE_PATTERNS.COLLECTION_RULE_OVERRIDE.DELETE)
@@ -72,4 +87,3 @@ export class CollectionRuleOverrideController {
     return this.collectionRuleOverrideService.upsert(data.tenantId, data.dto);
   }
 }
-

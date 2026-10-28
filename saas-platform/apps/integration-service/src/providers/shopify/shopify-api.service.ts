@@ -5,8 +5,8 @@ export interface ShopifyCredentials {
   shop_domain: string;
   access_token: string;
   // Sales channel configuration (stored in connection credentials JSON)
-  sales_channel_ids?: string[];        // Publication GIDs to publish collections to
-  auto_publish_collections?: boolean;  // Auto-publish after sync (default: true)
+  sales_channel_ids?: string[]; // Publication GIDs to publish collections to
+  auto_publish_collections?: boolean; // Auto-publish after sync (default: true)
 }
 
 /**
@@ -142,14 +142,20 @@ export class ShopifyApiService {
       if (response.status === 429) {
         if (retryCount < maxRetries) {
           const retryAfter = response.headers.get('Retry-After');
-          const waitTime = retryAfter ? parseInt(retryAfter) * 1000 : Math.pow(2, retryCount) * 1000;
+          const waitTime = retryAfter
+            ? parseInt(retryAfter) * 1000
+            : Math.pow(2, retryCount) * 1000;
 
-          this.logger.warn(`Rate limited by Shopify. Retrying after ${waitTime}ms (attempt ${retryCount + 1}/${maxRetries})`);
+          this.logger.warn(
+            `Rate limited by Shopify. Retrying after ${waitTime}ms (attempt ${retryCount + 1}/${maxRetries})`,
+          );
           await new Promise((resolve) => setTimeout(resolve, waitTime));
 
           return this.graphql<T>(credentials, query, variables, retryCount + 1);
         } else {
-          throw new Error(`Shopify API rate limit exceeded after ${maxRetries} retries`);
+          throw new Error(
+            `Shopify API rate limit exceeded after ${maxRetries} retries`,
+          );
         }
       }
 
@@ -163,16 +169,28 @@ export class ShopifyApiService {
 
       // Check for throttling errors in GraphQL response
       if (result.errors && result.errors.length > 0) {
-        const errorMessage = result.errors.map((e: { message: string }) => e.message).join(', ');
+        const errorMessage = result.errors
+          .map((e: { message: string }) => e.message)
+          .join(', ');
 
         // Check if error is due to throttling
-        if (errorMessage.includes('throttled') || errorMessage.includes('THROTTLED')) {
+        if (
+          errorMessage.includes('throttled') ||
+          errorMessage.includes('THROTTLED')
+        ) {
           if (retryCount < maxRetries) {
             const waitTime = Math.pow(2, retryCount) * 1000;
-            this.logger.warn(`Throttled by Shopify GraphQL. Retrying after ${waitTime}ms (attempt ${retryCount + 1}/${maxRetries})`);
+            this.logger.warn(
+              `Throttled by Shopify GraphQL. Retrying after ${waitTime}ms (attempt ${retryCount + 1}/${maxRetries})`,
+            );
             await new Promise((resolve) => setTimeout(resolve, waitTime));
 
-            return this.graphql<T>(credentials, query, variables, retryCount + 1);
+            return this.graphql<T>(
+              credentials,
+              query,
+              variables,
+              retryCount + 1,
+            );
           }
         }
 
@@ -185,7 +203,9 @@ export class ShopifyApiService {
       // Retry on network errors
       if (retryCount < maxRetries && error instanceof TypeError) {
         const waitTime = Math.pow(2, retryCount) * 1000;
-        this.logger.warn(`Network error. Retrying after ${waitTime}ms (attempt ${retryCount + 1}/${maxRetries})`);
+        this.logger.warn(
+          `Network error. Retrying after ${waitTime}ms (attempt ${retryCount + 1}/${maxRetries})`,
+        );
         await new Promise((resolve) => setTimeout(resolve, waitTime));
 
         return this.graphql<T>(credentials, query, variables, retryCount + 1);
@@ -198,7 +218,9 @@ export class ShopifyApiService {
   /**
    * Fetch all metaobject definitions (types) from the store
    */
-  async getMetaobjectDefinitions(credentials: ShopifyCredentials): Promise<TargetSubtypeDefinition[]> {
+  async getMetaobjectDefinitions(
+    credentials: ShopifyCredentials,
+  ): Promise<TargetSubtypeDefinition[]> {
     const query = `
       query {
         metaobjectDefinitions(first: 100) {
@@ -366,14 +388,20 @@ export class ShopifyApiService {
     // Handle nested "fields" object from transformers that use "fields.fieldname" paths
     // If the input has a nested { fields: { ... } } structure, flatten it
     let flattenedFields: Record<string, unknown> = fields;
-    if ('fields' in fields && typeof fields.fields === 'object' && fields.fields !== null) {
+    if (
+      'fields' in fields &&
+      typeof fields.fields === 'object' &&
+      fields.fields !== null
+    ) {
       // Merge the nested fields with any direct fields (excluding the nested 'fields' key)
       const { fields: nestedFields, ...directFields } = fields;
       flattenedFields = {
         ...directFields,
         ...(nestedFields as Record<string, unknown>),
       };
-      this.logger.debug(`Flattened nested 'fields' object for metaobject create`);
+      this.logger.debug(
+        `Flattened nested 'fields' object for metaobject create`,
+      );
     }
 
     // Convert fields object to array format that Shopify expects
@@ -398,7 +426,9 @@ export class ShopifyApiService {
     }>(credentials, mutation, variables);
 
     if (data.metaobjectCreate.userErrors.length > 0) {
-      const errors = data.metaobjectCreate.userErrors.map((e) => e.message).join(', ');
+      const errors = data.metaobjectCreate.userErrors
+        .map((e) => e.message)
+        .join(', ');
       throw new Error(`Failed to create metaobject: ${errors}`);
     }
 
@@ -406,7 +436,9 @@ export class ShopifyApiService {
       throw new Error('Failed to create metaobject: no metaobject returned');
     }
 
-    this.logger.log(`Created metaobject ${metaobjectType}/${handle}: ${data.metaobjectCreate.metaobject.id}`);
+    this.logger.log(
+      `Created metaobject ${metaobjectType}/${handle}: ${data.metaobjectCreate.metaobject.id}`,
+    );
     return data.metaobjectCreate.metaobject;
   }
 
@@ -436,14 +468,20 @@ export class ShopifyApiService {
     // Handle nested "fields" object from transformers that use "fields.fieldname" paths
     // If the input has a nested { fields: { ... } } structure, flatten it
     let flattenedFields: Record<string, unknown> = fields;
-    if ('fields' in fields && typeof fields.fields === 'object' && fields.fields !== null) {
+    if (
+      'fields' in fields &&
+      typeof fields.fields === 'object' &&
+      fields.fields !== null
+    ) {
       // Merge the nested fields with any direct fields (excluding the nested 'fields' key)
       const { fields: nestedFields, ...directFields } = fields;
       flattenedFields = {
         ...directFields,
         ...(nestedFields as Record<string, unknown>),
       };
-      this.logger.debug(`Flattened nested 'fields' object for metaobject update`);
+      this.logger.debug(
+        `Flattened nested 'fields' object for metaobject update`,
+      );
     }
 
     // Convert fields object to array format that Shopify expects
@@ -467,7 +505,9 @@ export class ShopifyApiService {
     }>(credentials, mutation, variables);
 
     if (data.metaobjectUpdate.userErrors.length > 0) {
-      const errors = data.metaobjectUpdate.userErrors.map((e) => e.message).join(', ');
+      const errors = data.metaobjectUpdate.userErrors
+        .map((e) => e.message)
+        .join(', ');
       throw new Error(`Failed to update metaobject: ${errors}`);
     }
 
@@ -482,7 +522,10 @@ export class ShopifyApiService {
   /**
    * Delete a metaobject in Shopify by its ID
    */
-  async deleteMetaobject(credentials: ShopifyCredentials, metaobjectId: string): Promise<void> {
+  async deleteMetaobject(
+    credentials: ShopifyCredentials,
+    metaobjectId: string,
+  ): Promise<void> {
     const mutation = `
       mutation metaobjectDelete($id: ID!) {
         metaobjectDelete(id: $id) {
@@ -503,7 +546,9 @@ export class ShopifyApiService {
     }>(credentials, mutation, { id: metaobjectId });
 
     if (data.metaobjectDelete.userErrors.length > 0) {
-      const errors = data.metaobjectDelete.userErrors.map((e) => e.message).join(', ');
+      const errors = data.metaobjectDelete.userErrors
+        .map((e) => e.message)
+        .join(', ');
       throw new Error(`Failed to delete metaobject: ${errors}`);
     }
 
@@ -547,14 +592,20 @@ export class ShopifyApiService {
     // Handle nested "fields" object from transformers that use "fields.fieldname" paths
     // If the input has a nested { fields: { ... } } structure, flatten it
     let flattenedFields: Record<string, unknown> = fields;
-    if ('fields' in fields && typeof fields.fields === 'object' && fields.fields !== null) {
+    if (
+      'fields' in fields &&
+      typeof fields.fields === 'object' &&
+      fields.fields !== null
+    ) {
       // Merge the nested fields with any direct fields (excluding the nested 'fields' key)
       const { fields: nestedFields, ...directFields } = fields;
       flattenedFields = {
         ...directFields,
         ...(nestedFields as Record<string, unknown>),
       };
-      this.logger.debug(`Flattened nested 'fields' object for metaobject upsert`);
+      this.logger.debug(
+        `Flattened nested 'fields' object for metaobject upsert`,
+      );
     }
 
     // Convert fields object to array format that Shopify expects
@@ -596,7 +647,9 @@ export class ShopifyApiService {
     }>(credentials, mutation, variables);
 
     if (data.metaobjectUpsert.userErrors.length > 0) {
-      const errors = data.metaobjectUpsert.userErrors.map((e) => e.message).join(', ');
+      const errors = data.metaobjectUpsert.userErrors
+        .map((e) => e.message)
+        .join(', ');
       throw new Error(`Failed to upsert metaobject: ${errors}`);
     }
 
@@ -604,7 +657,9 @@ export class ShopifyApiService {
       throw new Error('Failed to upsert metaobject: no metaobject returned');
     }
 
-    this.logger.log(`Upserted metaobject ${metaobjectType}/${handle}: ${data.metaobjectUpsert.metaobject.id}`);
+    this.logger.log(
+      `Upserted metaobject ${metaobjectType}/${handle}: ${data.metaobjectUpsert.metaobject.id}`,
+    );
     return data.metaobjectUpsert.metaobject;
   }
 
@@ -682,7 +737,9 @@ export class ShopifyApiService {
     }>(credentials, mutation, { input });
 
     if (data.collectionCreate.userErrors.length > 0) {
-      const errors = data.collectionCreate.userErrors.map((e) => e.message).join(', ');
+      const errors = data.collectionCreate.userErrors
+        .map((e) => e.message)
+        .join(', ');
       throw new Error(`Failed to create collection: ${errors}`);
     }
 
@@ -690,7 +747,9 @@ export class ShopifyApiService {
       throw new Error('Failed to create collection: no collection returned');
     }
 
-    this.logger.log(`Created collection ${input.title}: ${data.collectionCreate.collection.id}`);
+    this.logger.log(
+      `Created collection ${input.title}: ${data.collectionCreate.collection.id}`,
+    );
     return data.collectionCreate.collection;
   }
 
@@ -746,7 +805,9 @@ export class ShopifyApiService {
     }>(credentials, mutation, { input: { id, ...input } });
 
     if (data.collectionUpdate.userErrors.length > 0) {
-      const errors = data.collectionUpdate.userErrors.map((e) => e.message).join(', ');
+      const errors = data.collectionUpdate.userErrors
+        .map((e) => e.message)
+        .join(', ');
       throw new Error(`Failed to update collection: ${errors}`);
     }
 
@@ -807,7 +868,10 @@ export class ShopifyApiService {
   /**
    * Delete a collection in Shopify
    */
-  async deleteCollection(credentials: ShopifyCredentials, collectionId: string): Promise<void> {
+  async deleteCollection(
+    credentials: ShopifyCredentials,
+    collectionId: string,
+  ): Promise<void> {
     const mutation = `
       mutation collectionDelete($input: CollectionDeleteInput!) {
         collectionDelete(input: $input) {
@@ -828,7 +892,9 @@ export class ShopifyApiService {
     }>(credentials, mutation, { input: { id: collectionId } });
 
     if (data.collectionDelete.userErrors.length > 0) {
-      const errors = data.collectionDelete.userErrors.map((e) => e.message).join(', ');
+      const errors = data.collectionDelete.userErrors
+        .map((e) => e.message)
+        .join(', ');
       throw new Error(`Failed to delete collection: ${errors}`);
     }
 
@@ -840,7 +906,10 @@ export class ShopifyApiService {
    * @param credentials - Shopify API credentials
    * @param productId - The Shopify product GID to delete
    */
-  async deleteProduct(credentials: ShopifyCredentials, productId: string): Promise<void> {
+  async deleteProduct(
+    credentials: ShopifyCredentials,
+    productId: string,
+  ): Promise<void> {
     const mutation = `
       mutation productDelete($input: ProductDeleteInput!) {
         productDelete(input: $input) {
@@ -861,7 +930,9 @@ export class ShopifyApiService {
     }>(credentials, mutation, { input: { id: productId } });
 
     if (data.productDelete.userErrors.length > 0) {
-      const errors = data.productDelete.userErrors.map((e) => e.message).join(', ');
+      const errors = data.productDelete.userErrors
+        .map((e) => e.message)
+        .join(', ');
       throw new Error(`Failed to delete product: ${errors}`);
     }
 
@@ -881,12 +952,17 @@ export class ShopifyApiService {
     filename?: string,
   ): Promise<{ id: string; url: string }> {
     // Step 1: Create staged upload
-    const stagedUpload = await this.createStagedUpload(credentials, filename || 'image.jpg');
+    const stagedUpload = await this.createStagedUpload(
+      credentials,
+      filename || 'image.jpg',
+    );
 
     // Step 2: Fetch the image and upload to staged URL
     const imageResponse = await fetch(imageUrl);
     if (!imageResponse.ok) {
-      throw new Error(`Failed to fetch image from URL: ${imageResponse.status}`);
+      throw new Error(
+        `Failed to fetch image from URL: ${imageResponse.status}`,
+      );
     }
 
     const imageBuffer = await imageResponse.arrayBuffer();
@@ -899,11 +975,16 @@ export class ShopifyApiService {
     });
 
     if (!uploadResponse.ok) {
-      throw new Error(`Failed to upload image to staged URL: ${uploadResponse.status}`);
+      throw new Error(
+        `Failed to upload image to staged URL: ${uploadResponse.status}`,
+      );
     }
 
     // Step 3: Create file record in Shopify
-    return this.createFileFromStagedUpload(credentials, stagedUpload.resourceUrl);
+    return this.createFileFromStagedUpload(
+      credentials,
+      stagedUpload.resourceUrl,
+    );
   }
 
   /**
@@ -957,11 +1038,16 @@ export class ShopifyApiService {
     });
 
     if (data.stagedUploadsCreate.userErrors.length > 0) {
-      const errors = data.stagedUploadsCreate.userErrors.map((e) => e.message).join(', ');
+      const errors = data.stagedUploadsCreate.userErrors
+        .map((e) => e.message)
+        .join(', ');
       throw new Error(`Failed to create staged upload: ${errors}`);
     }
 
-    if (!data.stagedUploadsCreate.stagedTargets || data.stagedUploadsCreate.stagedTargets.length === 0) {
+    if (
+      !data.stagedUploadsCreate.stagedTargets ||
+      data.stagedUploadsCreate.stagedTargets.length === 0
+    ) {
       throw new Error('No staged upload target returned');
     }
 
@@ -1016,7 +1102,9 @@ export class ShopifyApiService {
     });
 
     if (data.fileCreate.userErrors.length > 0) {
-      const errors = data.fileCreate.userErrors.map((e) => e.message).join(', ');
+      const errors = data.fileCreate.userErrors
+        .map((e) => e.message)
+        .join(', ');
       throw new Error(`Failed to create file: ${errors}`);
     }
 
@@ -1042,7 +1130,9 @@ export class ShopifyApiService {
    * Publications are the channels where products/collections can be published
    * (e.g., Online Store, POS, Shop app, etc.)
    */
-  async getPublications(credentials: ShopifyCredentials): Promise<ShopifySalesChannel[]> {
+  async getPublications(
+    credentials: ShopifyCredentials,
+  ): Promise<ShopifySalesChannel[]> {
     const query = `
       query {
         publications(first: 50) {
@@ -1073,7 +1163,9 @@ export class ShopifyApiService {
       };
     }>(credentials, query);
 
-    this.logger.log(`Fetched ${data.publications.nodes.length} publications from Shopify`);
+    this.logger.log(
+      `Fetched ${data.publications.nodes.length} publications from Shopify`,
+    );
     return data.publications.nodes;
   }
 
@@ -1123,15 +1215,22 @@ export class ShopifyApiService {
 
       if (data.publishablePublish.userErrors.length > 0) {
         const errors = data.publishablePublish.userErrors.map((e) => e.message);
-        this.logger.warn(`Errors publishing collection ${collectionId}: ${errors.join(', ')}`);
+        this.logger.warn(
+          `Errors publishing collection ${collectionId}: ${errors.join(', ')}`,
+        );
         return { published: [], errors };
       }
 
-      this.logger.log(`Published collection ${collectionId} to ${publicationIds.length} channels`);
+      this.logger.log(
+        `Published collection ${collectionId} to ${publicationIds.length} channels`,
+      );
       return { published: publicationIds, errors: [] };
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-      this.logger.error(`Failed to publish collection ${collectionId}: ${errorMessage}`);
+      const errorMessage =
+        error instanceof Error ? error.message : 'Unknown error';
+      this.logger.error(
+        `Failed to publish collection ${collectionId}: ${errorMessage}`,
+      );
       return { published: [], errors: [errorMessage] };
     }
   }
@@ -1179,11 +1278,15 @@ export class ShopifyApiService {
     }>(credentials, mutation, { id: collectionId, input });
 
     if (data.publishableUnpublish.userErrors.length > 0) {
-      const errors = data.publishableUnpublish.userErrors.map((e) => e.message).join(', ');
+      const errors = data.publishableUnpublish.userErrors
+        .map((e) => e.message)
+        .join(', ');
       throw new Error(`Failed to unpublish collection: ${errors}`);
     }
 
-    this.logger.log(`Unpublished collection ${collectionId} from ${publicationIds.length} channels`);
+    this.logger.log(
+      `Unpublished collection ${collectionId} from ${publicationIds.length} channels`,
+    );
   }
 
   /**
@@ -1349,7 +1452,9 @@ export class ShopifyApiService {
     }>(credentials, mutation, { title, handle, items });
 
     if (data.menuCreate.userErrors.length > 0) {
-      const errors = data.menuCreate.userErrors.map((e) => e.message).join(', ');
+      const errors = data.menuCreate.userErrors
+        .map((e) => e.message)
+        .join(', ');
       throw new Error(`Shopify menuCreate failed: ${errors}`);
     }
 
@@ -1357,7 +1462,9 @@ export class ShopifyApiService {
       throw new Error('Shopify menuCreate returned no menu');
     }
 
-    this.logger.log(`Created Shopify menu: ${data.menuCreate.menu.id} (handle: ${handle})`);
+    this.logger.log(
+      `Created Shopify menu: ${data.menuCreate.menu.id} (handle: ${handle})`,
+    );
     return data.menuCreate.menu;
   }
 
@@ -1394,7 +1501,9 @@ export class ShopifyApiService {
     }>(credentials, mutation, { id: menuId, title, items });
 
     if (data.menuUpdate.userErrors.length > 0) {
-      const errors = data.menuUpdate.userErrors.map((e) => e.message).join(', ');
+      const errors = data.menuUpdate.userErrors
+        .map((e) => e.message)
+        .join(', ');
       throw new Error(`Shopify menuUpdate failed: ${errors}`);
     }
 
@@ -1433,4 +1542,3 @@ export interface ShopifyMenuResult {
   handle: string;
   items: ShopifyMenuItem[];
 }
-

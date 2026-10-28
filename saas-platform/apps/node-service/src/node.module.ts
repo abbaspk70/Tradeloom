@@ -1,7 +1,12 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { ClientsModule, Transport } from '@nestjs/microservices';
-import { PrismaModule, SERVICES, EventBusModule, HealthController } from '@app/shared';
+import {
+  PrismaModule,
+  SERVICES,
+  EventBusModule,
+  HealthController,
+} from '@app/shared';
 import { NodeController } from './node.controller';
 import { NodeService } from './node.service';
 import { NodeGroupController } from './node-group.controller';
@@ -24,15 +29,22 @@ import { NodeTypeService } from './node-type.service';
           transport: Transport.TCP,
           options: {
             host: configService.get('IMAGE_SERVICE_HOST') || 'localhost',
-            port: parseInt(configService.get('IMAGE_SERVICE_PORT') || '4005', 10),
+            port: parseInt(
+              configService.get('IMAGE_SERVICE_PORT') || '4005',
+              10,
+            ),
           },
         }),
         inject: [ConfigService],
       },
     ]),
   ],
-  controllers: [HealthController, NodeController, NodeGroupController, NodeTypeController],
+  controllers: [
+    HealthController,
+    NodeController,
+    NodeGroupController,
+    NodeTypeController,
+  ],
   providers: [NodeService, NodeGroupService, NodeTypeService],
 })
 export class NodeModule {}
-

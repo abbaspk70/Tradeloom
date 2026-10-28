@@ -1,4 +1,9 @@
-import { Injectable, Logger, NotFoundException, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  NotFoundException,
+  BadRequestException,
+} from '@nestjs/common';
 import { PrismaService, EventBusService } from '@app/shared';
 import { TwoStageSyncOrchestratorService } from '../sync-orchestrator/two-stage-sync-orchestrator.service';
 import { RelationshipBuilderService } from '../sync-engine/relationship-builder.service';
@@ -24,7 +29,10 @@ export class ManualSyncService {
   /**
    * Trigger sync for a single entity
    */
-  async syncEntity(tenantId: string, entityId: string): Promise<{ success: boolean; message: string }> {
+  async syncEntity(
+    tenantId: string,
+    entityId: string,
+  ): Promise<{ success: boolean; message: string }> {
     const entity = await this.prisma.entity.findFirst({
       where: { id: entityId, tenantId },
       include: {
@@ -48,9 +56,19 @@ export class ManualSyncService {
     const nodes = await this.prisma.node.findMany({
       where: { tenantId, entityId: entity.id },
       select: {
-        id: true, name: true, slug: true, title: true, shortDescription: true,
-        descriptionHtml: true, image: true, seoTitle: true, seoDescription: true,
-        isActive: true, isPrimary: true, isMenuItem: true, position: true,
+        id: true,
+        name: true,
+        slug: true,
+        title: true,
+        shortDescription: true,
+        descriptionHtml: true,
+        image: true,
+        seoTitle: true,
+        seoDescription: true,
+        isActive: true,
+        isPrimary: true,
+        isMenuItem: true,
+        position: true,
         nodeType: { select: { key: true, label: true } },
         nodeGroup: { select: { name: true, iconUrl: true, position: true } },
       },
@@ -73,7 +91,11 @@ export class ManualSyncService {
         entityTypeId: entity.entityTypeId,
         parentId: entity.parentId,
         entityType: entity.entityType
-          ? { id: entity.entityType.id, key: entity.entityType.key, label: entity.entityType.label }
+          ? {
+              id: entity.entityType.id,
+              key: entity.entityType.key,
+              label: entity.entityType.label,
+            }
           : null,
         parent: entity.parent || null,
         children: children.length > 0 ? children : [],
@@ -82,13 +104,19 @@ export class ManualSyncService {
     });
 
     this.logger.log(`Manual sync triggered for entity ${entityId}`);
-    return { success: true, message: `Sync event published for entity ${entity.name}` };
+    return {
+      success: true,
+      message: `Sync event published for entity ${entity.name}`,
+    };
   }
 
   /**
    * Trigger sync for a single node
    */
-  async syncNode(tenantId: string, nodeId: string): Promise<{ success: boolean; message: string }> {
+  async syncNode(
+    tenantId: string,
+    nodeId: string,
+  ): Promise<{ success: boolean; message: string }> {
     const node = await this.prisma.node.findFirst({
       where: { id: nodeId, tenantId },
       include: {
@@ -113,7 +141,12 @@ export class ManualSyncService {
     }
 
     // Fetch nodeType
-    let nodeType: { id: string; key: string; label: string; description: string | null } | null = null;
+    let nodeType: {
+      id: string;
+      key: string;
+      label: string;
+      description: string | null;
+    } | null = null;
     if (node.nodeTypeId) {
       nodeType = await this.prisma.nodeType.findFirst({
         where: { id: node.nodeTypeId, tenantId },
@@ -202,7 +235,11 @@ export class ManualSyncService {
               slug: node.entity.slug,
               image: node.entity.image,
               entityType: node.entity.entityType
-                ? { id: node.entity.entityType.id, key: node.entity.entityType.key, label: node.entity.entityType.label }
+                ? {
+                    id: node.entity.entityType.id,
+                    key: node.entity.entityType.key,
+                    label: node.entity.entityType.label,
+                  }
                 : null,
               services: (node.entity.services || []).map((s) => ({
                 id: s.id,
@@ -215,7 +252,11 @@ export class ManualSyncService {
                 image: s.image,
                 isActive: s.isActive,
                 serviceTemplate: s.serviceTemplate
-                  ? { id: s.serviceTemplate.id, key: s.serviceTemplate.key, name: s.serviceTemplate.name }
+                  ? {
+                      id: s.serviceTemplate.id,
+                      key: s.serviceTemplate.key,
+                      name: s.serviceTemplate.name,
+                    }
                   : null,
                 entityVariant: s.entityVariant
                   ? { id: s.entityVariant.id, name: s.entityVariant.name }
@@ -224,7 +265,11 @@ export class ManualSyncService {
             }
           : null,
         nodeGroup: node.nodeGroup
-          ? { id: node.nodeGroup.id, name: node.nodeGroup.name, iconUrl: node.nodeGroup.iconUrl }
+          ? {
+              id: node.nodeGroup.id,
+              name: node.nodeGroup.name,
+              iconUrl: node.nodeGroup.iconUrl,
+            }
           : null,
         nodeType: nodeType || null,
         parent: node.parent || null,
@@ -234,18 +279,31 @@ export class ManualSyncService {
     });
 
     this.logger.log(`Manual sync triggered for node ${nodeId}`);
-    return { success: true, message: `Sync event published for node ${node.name}` };
+    return {
+      success: true,
+      message: `Sync event published for node ${node.name}`,
+    };
   }
 
   /**
    * Trigger sync for a single service
    */
-  async syncService(tenantId: string, serviceId: string): Promise<{ success: boolean; message: string }> {
+  async syncService(
+    tenantId: string,
+    serviceId: string,
+  ): Promise<{ success: boolean; message: string }> {
     const service = await this.prisma.service.findFirst({
       where: { id: serviceId, tenantId },
       include: {
         serviceTemplate: true,
-        entity: { include: { entityType: true, parent: { select: { id: true, name: true, slug: true, image: true } } } },
+        entity: {
+          include: {
+            entityType: true,
+            parent: {
+              select: { id: true, name: true, slug: true, image: true },
+            },
+          },
+        },
         entityVariant: true,
       },
     });
@@ -255,7 +313,9 @@ export class ManualSyncService {
     }
 
     if (!service.serviceTemplate) {
-      throw new NotFoundException(`Service ${serviceId} has no service template`);
+      throw new NotFoundException(
+        `Service ${serviceId} has no service template`,
+      );
     }
 
     // Compute variantLabel from variantSchema.options[variantKey]
@@ -265,7 +325,12 @@ export class ManualSyncService {
     );
 
     // Fetch related services (same entity + same entityVariant, excluding current)
-    const relatedServices = await this.getRelatedServices(tenantId, service.id, service.entityId, service.entityVariantId);
+    const relatedServices = await this.getRelatedServices(
+      tenantId,
+      service.id,
+      service.entityId,
+      service.entityVariantId,
+    );
 
     await this.eventBusService.publishServiceEvent({
       tenantId,
@@ -293,12 +358,20 @@ export class ManualSyncService {
           slug: service.entity.slug,
           image: service.entity.image,
           entityType: service.entity.entityType
-            ? { id: service.entity.entityType.id, key: service.entity.entityType.key, label: service.entity.entityType.label }
+            ? {
+                id: service.entity.entityType.id,
+                key: service.entity.entityType.key,
+                label: service.entity.entityType.label,
+              }
             : null,
           parent: service.entity.parent || null,
         },
         entityVariant: service.entityVariant
-          ? { id: service.entityVariant.id, name: service.entityVariant.name, slug: service.entityVariant.slug }
+          ? {
+              id: service.entityVariant.id,
+              name: service.entityVariant.name,
+              slug: service.entityVariant.slug,
+            }
           : null,
         serviceTemplate: {
           id: service.serviceTemplate.id,
@@ -307,17 +380,23 @@ export class ManualSyncService {
           slug: service.serviceTemplate.slug,
           isPrimary: service.serviceTemplate.isPrimary,
           hasVariants: service.serviceTemplate.hasVariants,
-          description: service.serviceTemplate.description as Record<string, unknown> | undefined,
-          variantSchema: service.serviceTemplate.variantSchema as Record<string, unknown> | null | undefined,
+          description: service.serviceTemplate.description as
+            Record<string, unknown> | undefined,
+          variantSchema: service.serviceTemplate.variantSchema as
+            Record<string, unknown> | null | undefined,
           ui: service.serviceTemplate.ui as Record<string, unknown> | undefined,
-          metadata: service.serviceTemplate.metadata as Record<string, unknown> | undefined,
+          metadata: service.serviceTemplate.metadata as
+            Record<string, unknown> | undefined,
         },
         relatedServices,
       },
     });
 
     this.logger.log(`Manual sync triggered for service ${serviceId}`);
-    return { success: true, message: `Sync event published for service ${service.name}` };
+    return {
+      success: true,
+      message: `Sync event published for service ${service.name}`,
+    };
   }
 
   /**
@@ -327,8 +406,17 @@ export class ManualSyncService {
   async syncAllByType(
     tenantId: string,
     resourceType: 'entity' | 'node' | 'service',
-    options?: { entityTypeKey?: string; nodeTypeKey?: string; serviceTemplateKey?: string },
-  ): Promise<{ success: boolean; message: string; count: number; operationId: string }> {
+    options?: {
+      entityTypeKey?: string;
+      nodeTypeKey?: string;
+      serviceTemplateKey?: string;
+    },
+  ): Promise<{
+    success: boolean;
+    message: string;
+    count: number;
+    operationId: string;
+  }> {
     // Use two-stage sync orchestrator for bulk operations
     // This handles relationships properly by creating all resources first,
     // then updating with relationships (handles bidirectional references)
@@ -357,7 +445,10 @@ export class ManualSyncService {
   /**
    * Get all bulk sync operations for a tenant
    */
-  async getBulkSyncOperations(tenantId: string, provider?: string): Promise<BulkSyncOperation[]> {
+  async getBulkSyncOperations(
+    tenantId: string,
+    provider?: string,
+  ): Promise<BulkSyncOperation[]> {
     const where: Prisma.BulkSyncOperationWhereInput = { tenantId };
     if (provider) {
       where.provider = provider;
@@ -370,14 +461,22 @@ export class ManualSyncService {
     });
   }
 
-  private async syncAllEntities(tenantId: string, entityTypeKey?: string): Promise<number> {
+  private async syncAllEntities(
+    tenantId: string,
+    entityTypeKey?: string,
+  ): Promise<number> {
     const whereClause: Prisma.EntityWhereInput = { tenantId };
     if (entityTypeKey) {
-      const entityType = await this.prisma.entityType.findFirst({ where: { tenantId, key: entityTypeKey } });
+      const entityType = await this.prisma.entityType.findFirst({
+        where: { tenantId, key: entityTypeKey },
+      });
       if (entityType) whereClause.entityTypeId = entityType.id;
     }
 
-    const entities = await this.prisma.entity.findMany({ where: whereClause, select: { id: true } });
+    const entities = await this.prisma.entity.findMany({
+      where: whereClause,
+      select: { id: true },
+    });
     for (const entity of entities) {
       await this.syncEntity(tenantId, entity.id).catch((err) => {
         this.logger.warn(`Failed to sync entity ${entity.id}: ${err.message}`);
@@ -386,14 +485,22 @@ export class ManualSyncService {
     return entities.length;
   }
 
-  private async syncAllNodes(tenantId: string, nodeTypeKey?: string): Promise<number> {
+  private async syncAllNodes(
+    tenantId: string,
+    nodeTypeKey?: string,
+  ): Promise<number> {
     const whereClause: Prisma.NodeWhereInput = { tenantId };
     if (nodeTypeKey) {
-      const nodeType = await this.prisma.nodeType.findFirst({ where: { tenantId, key: nodeTypeKey } });
+      const nodeType = await this.prisma.nodeType.findFirst({
+        where: { tenantId, key: nodeTypeKey },
+      });
       if (nodeType) whereClause.nodeTypeId = nodeType.id;
     }
 
-    const nodes = await this.prisma.node.findMany({ where: whereClause, select: { id: true } });
+    const nodes = await this.prisma.node.findMany({
+      where: whereClause,
+      select: { id: true },
+    });
     for (const node of nodes) {
       await this.syncNode(tenantId, node.id).catch((err) => {
         this.logger.warn(`Failed to sync node ${node.id}: ${err.message}`);
@@ -413,15 +520,20 @@ export class ManualSyncService {
   ): string {
     if (!variantKey) return '';
 
-    const schema = variantSchema as {
-      options?: Array<{ key: string; label?: string }> | Record<string, { label?: string; Label?: string }>;
-    } | null | undefined;
+    const schema = variantSchema as
+      | {
+          options?:
+            | Array<{ key: string; label?: string }>
+            | Record<string, { label?: string; Label?: string }>;
+        }
+      | null
+      | undefined;
 
     if (!schema?.options) return variantKey;
 
     // Handle array format: [{ key: "k1", label: "L1" }]
     if (Array.isArray(schema.options)) {
-      const option = schema.options.find(opt => opt.key === variantKey);
+      const option = schema.options.find((opt) => opt.key === variantKey);
       return option?.label || variantKey;
     }
 
@@ -438,11 +550,16 @@ export class ManualSyncService {
    * Walk up the node ancestor chain and return slugs from root to current node.
    * Example: ["services", "wellness", "massage"]
    */
-  private async getNodePathSlugs(tenantId: string, nodeId: string): Promise<string[]> {
+  private async getNodePathSlugs(
+    tenantId: string,
+    nodeId: string,
+  ): Promise<string[]> {
     const slugs: string[] = [];
     let currentId: string | null = nodeId;
 
-    this.logger.debug(`[getNodePathSlugs] Starting for nodeId=${nodeId}, tenantId=${tenantId}`);
+    this.logger.debug(
+      `[getNodePathSlugs] Starting for nodeId=${nodeId}, tenantId=${tenantId}`,
+    );
 
     while (currentId) {
       const node = await this.prisma.node.findFirst({
@@ -450,10 +567,14 @@ export class ManualSyncService {
         select: { slug: true, parentId: true },
       });
       if (!node) {
-        this.logger.warn(`[getNodePathSlugs] Node not found: id=${currentId}, tenantId=${tenantId}`);
+        this.logger.warn(
+          `[getNodePathSlugs] Node not found: id=${currentId}, tenantId=${tenantId}`,
+        );
         break;
       }
-      this.logger.debug(`[getNodePathSlugs] Found node: slug=${node.slug}, parentId=${node.parentId}`);
+      this.logger.debug(
+        `[getNodePathSlugs] Found node: slug=${node.slug}, parentId=${node.parentId}`,
+      );
       slugs.unshift(node.slug);
       currentId = node.parentId;
     }
@@ -462,17 +583,27 @@ export class ManualSyncService {
     return slugs;
   }
 
-  private async syncAllServices(tenantId: string, serviceTemplateKey?: string): Promise<number> {
+  private async syncAllServices(
+    tenantId: string,
+    serviceTemplateKey?: string,
+  ): Promise<number> {
     const whereClause: Prisma.ServiceWhereInput = { tenantId };
     if (serviceTemplateKey) {
-      const template = await this.prisma.serviceTemplate.findFirst({ where: { tenantId, key: serviceTemplateKey } });
+      const template = await this.prisma.serviceTemplate.findFirst({
+        where: { tenantId, key: serviceTemplateKey },
+      });
       if (template) whereClause.serviceTemplateId = template.id;
     }
 
-    const services = await this.prisma.service.findMany({ where: whereClause, select: { id: true } });
+    const services = await this.prisma.service.findMany({
+      where: whereClause,
+      select: { id: true },
+    });
     for (const service of services) {
       await this.syncService(tenantId, service.id).catch((err) => {
-        this.logger.warn(`Failed to sync service ${service.id}: ${err.message}`);
+        this.logger.warn(
+          `Failed to sync service ${service.id}: ${err.message}`,
+        );
       });
     }
     return services.length;
@@ -511,9 +642,10 @@ export class ManualSyncService {
 
     return {
       success: result.failed === 0,
-      message: result.total === 0
-        ? 'No pending relationships to retry'
-        : `Retried ${result.total} resources: ${result.succeeded} succeeded, ${result.stillPending} still pending, ${result.failed} failed`,
+      message:
+        result.total === 0
+          ? 'No pending relationships to retry'
+          : `Retried ${result.total} resources: ${result.succeeded} succeeded, ${result.stillPending} still pending, ${result.failed} failed`,
       ...result,
     };
   }
@@ -563,9 +695,10 @@ export class ManualSyncService {
 
     return {
       success: result.failed === 0,
-      message: result.total === 0
-        ? 'No synced resources found to rebuild relationships'
-        : `Force rebuilt ${result.total} resources: ${result.succeeded} succeeded, ${result.stillPending} still pending, ${result.failed} failed, ${result.skipped} skipped`,
+      message:
+        result.total === 0
+          ? 'No synced resources found to rebuild relationships'
+          : `Force rebuilt ${result.total} resources: ${result.succeeded} succeeded, ${result.stillPending} still pending, ${result.failed} failed, ${result.skipped} skipped`,
       ...result,
     };
   }
@@ -598,7 +731,13 @@ export class ManualSyncService {
         image: true,
         isActive: true,
         serviceTemplate: {
-          select: { id: true, key: true, name: true, position: true, variantSchema: true },
+          select: {
+            id: true,
+            key: true,
+            name: true,
+            position: true,
+            variantSchema: true,
+          },
         },
       },
     });
@@ -610,8 +749,14 @@ export class ManualSyncService {
       if (templatePosB !== templatePosA) {
         return templatePosB - templatePosA;
       }
-      const variantPosA = this.getVariantOptionPosition(a.variantKey, a.serviceTemplate?.variantSchema);
-      const variantPosB = this.getVariantOptionPosition(b.variantKey, b.serviceTemplate?.variantSchema);
+      const variantPosA = this.getVariantOptionPosition(
+        a.variantKey,
+        a.serviceTemplate?.variantSchema,
+      );
+      const variantPosB = this.getVariantOptionPosition(
+        b.variantKey,
+        b.serviceTemplate?.variantSchema,
+      );
       return variantPosB - variantPosA;
     });
 
@@ -630,14 +775,19 @@ export class ManualSyncService {
   ): number {
     if (!variantKey) return 0;
 
-    const schema = variantSchema as {
-      options?: Array<{ key: string; position?: number }> | Record<string, { position?: number }>;
-    } | null | undefined;
+    const schema = variantSchema as
+      | {
+          options?:
+            | Array<{ key: string; position?: number }>
+            | Record<string, { position?: number }>;
+        }
+      | null
+      | undefined;
 
     if (!schema?.options) return 0;
 
     if (Array.isArray(schema.options)) {
-      const option = schema.options.find(opt => opt.key === variantKey);
+      const option = schema.options.find((opt) => opt.key === variantKey);
       return option?.position ?? 0;
     }
 
@@ -649,4 +799,3 @@ export class ManualSyncService {
     return 0;
   }
 }
-

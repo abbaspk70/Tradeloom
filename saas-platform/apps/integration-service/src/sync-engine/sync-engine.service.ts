@@ -66,7 +66,11 @@ export class SyncEngineService {
       if (result.success) {
         await this.updateJobStatus(jobId, 'completed');
         if (syncResource) {
-          await this.updateResourceStatus(syncResource.id, 'synced', result.externalId);
+          await this.updateResourceStatus(
+            syncResource.id,
+            'synced',
+            result.externalId,
+          );
         }
       } else {
         await this.updateJobStatus(jobId, 'failed', result.error);
@@ -77,7 +81,8 @@ export class SyncEngineService {
 
       return result;
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      const errorMessage =
+        error instanceof Error ? error.message : 'Unknown error';
       this.logger.error(`Job ${jobId} failed: ${errorMessage}`);
       await this.updateJobStatus(jobId, 'failed', errorMessage);
       if (syncResource) {
@@ -90,7 +95,10 @@ export class SyncEngineService {
   /**
    * Execute the sync operation
    */
-  private async executeSync(job: SyncJob, syncResource: SyncResource | null): Promise<SyncResult> {
+  private async executeSync(
+    job: SyncJob,
+    syncResource: SyncResource | null,
+  ): Promise<SyncResult> {
     // Get the external connection for this provider/tenant
     const connection = await this.prisma.externalConnection.findFirst({
       where: {
@@ -140,7 +148,9 @@ export class SyncEngineService {
 
     // At this point, we would call the provider service to actually sync
     // For now, we return success with the transformed data
-    this.logger.log(`Sync job ${job.id} transformed data ready for ${connection.provider}`);
+    this.logger.log(
+      `Sync job ${job.id} transformed data ready for ${connection.provider}`,
+    );
 
     return {
       success: true,
@@ -152,7 +162,11 @@ export class SyncEngineService {
   /**
    * Update job status
    */
-  private async updateJobStatus(jobId: string, status: string, error?: string): Promise<void> {
+  private async updateJobStatus(
+    jobId: string,
+    status: string,
+    error?: string,
+  ): Promise<void> {
     await this.prisma.syncJob.update({
       where: { id: jobId },
       data: { status },
@@ -167,7 +181,11 @@ export class SyncEngineService {
     status: string,
     externalId?: string,
   ): Promise<void> {
-    const updateData: { syncStatus: string; lastSyncedAt: Date; externalId?: string } = {
+    const updateData: {
+      syncStatus: string;
+      lastSyncedAt: Date;
+      externalId?: string;
+    } = {
       syncStatus: status,
       lastSyncedAt: new Date(),
     };
@@ -182,4 +200,3 @@ export class SyncEngineService {
     });
   }
 }
-

@@ -9,11 +9,18 @@ import {
 
 @Controller()
 export class SyncTargetConfigController {
-  constructor(private readonly syncTargetConfigService: SyncTargetConfigService) {}
+  constructor(
+    private readonly syncTargetConfigService: SyncTargetConfigService,
+  ) {}
 
   @MessagePattern(MESSAGE_PATTERNS.SYNC_TARGET_CONFIG.FIND_ALL)
   async findAll(
-    @Payload() data: { tenantId: string; provider?: string; resourceType?: string },
+    @Payload()
+    data: {
+      tenantId: string;
+      provider?: string;
+      resourceType?: string;
+    },
   ) {
     return this.syncTargetConfigService.findAll(
       data.tenantId,
@@ -55,9 +62,17 @@ export class SyncTargetConfigController {
   @MessagePattern(MESSAGE_PATTERNS.SYNC_TARGET_CONFIG.UPDATE)
   async update(
     @Payload()
-    data: { tenantId: string; id: string; dto: UpdateSyncTargetConfigDto },
+    data: {
+      tenantId: string;
+      id: string;
+      dto: UpdateSyncTargetConfigDto;
+    },
   ) {
-    return this.syncTargetConfigService.update(data.tenantId, data.id, data.dto);
+    return this.syncTargetConfigService.update(
+      data.tenantId,
+      data.id,
+      data.dto,
+    );
   }
 
   @MessagePattern(MESSAGE_PATTERNS.SYNC_TARGET_CONFIG.DELETE)
@@ -72,4 +87,3 @@ export class SyncTargetConfigController {
     return this.syncTargetConfigService.upsert(data.tenantId, data.dto);
   }
 }
-

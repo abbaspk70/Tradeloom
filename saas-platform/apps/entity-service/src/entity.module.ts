@@ -1,7 +1,12 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { ClientsModule, Transport } from '@nestjs/microservices';
-import { PrismaModule, SERVICES, EventBusModule, HealthController } from '@app/shared';
+import {
+  PrismaModule,
+  SERVICES,
+  EventBusModule,
+  HealthController,
+} from '@app/shared';
 import { EntityController } from './entity.controller';
 import { EntityService } from './entity.service';
 import { EntityTypeController } from './entity-type.controller';
@@ -28,15 +33,30 @@ import { EntityVariantService } from './entity-variant.service';
           transport: Transport.TCP,
           options: {
             host: configService.get('IMAGE_SERVICE_HOST') || 'localhost',
-            port: parseInt(configService.get('IMAGE_SERVICE_PORT') || '4005', 10),
+            port: parseInt(
+              configService.get('IMAGE_SERVICE_PORT') || '4005',
+              10,
+            ),
           },
         }),
         inject: [ConfigService],
       },
     ]),
   ],
-  controllers: [HealthController, EntityController, EntityTypeController, EntityAttributeController, EntityAttributeValueController, EntityVariantController],
-  providers: [EntityService, EntityTypeService, EntityAttributeService, EntityAttributeValueService, EntityVariantService],
+  controllers: [
+    HealthController,
+    EntityController,
+    EntityTypeController,
+    EntityAttributeController,
+    EntityAttributeValueController,
+    EntityVariantController,
+  ],
+  providers: [
+    EntityService,
+    EntityTypeService,
+    EntityAttributeService,
+    EntityAttributeValueService,
+    EntityVariantService,
+  ],
 })
 export class EntityModule {}
-

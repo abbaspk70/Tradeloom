@@ -47,7 +47,9 @@ export class ShopifyAdapter extends BaseProviderAdapter {
   }
 
   getFieldsForTargetType(targetType: string): FieldDefinition[] {
-    const targetTypeDef = SHOPIFY_TARGET_TYPES.find((t) => t.key === targetType);
+    const targetTypeDef = SHOPIFY_TARGET_TYPES.find(
+      (t) => t.key === targetType,
+    );
     return targetTypeDef?.fields || [];
   }
 
@@ -61,7 +63,11 @@ export class ShopifyAdapter extends BaseProviderAdapter {
 
     try {
       // Pass sourceData as rootObj for dynamic key lookups like [variantKey]
-      const sourceValue = this.getNestedValue(sourceData, internalField, sourceData);
+      const sourceValue = this.getNestedValue(
+        sourceData,
+        internalField,
+        sourceData,
+      );
 
       let transformedValue: unknown;
 
@@ -86,7 +92,11 @@ export class ShopifyAdapter extends BaseProviderAdapter {
         case 'number':
           transformedValue = sourceValue != null ? Number(sourceValue) : 0;
           if (isNaN(transformedValue as number)) {
-            return { field: externalField, value: 0, error: `Invalid number for field ${internalField}` };
+            return {
+              field: externalField,
+              value: 0,
+              error: `Invalid number for field ${internalField}`,
+            };
           }
           break;
 
@@ -98,7 +108,11 @@ export class ShopifyAdapter extends BaseProviderAdapter {
           // Validate URL format
           const urlStr = sourceValue != null ? String(sourceValue) : '';
           if (urlStr && !this.isValidUrl(urlStr)) {
-            return { field: externalField, value: '', error: `Invalid URL for field ${internalField}` };
+            return {
+              field: externalField,
+              value: '',
+              error: `Invalid URL for field ${internalField}`,
+            };
           }
           transformedValue = urlStr;
           break;
@@ -122,7 +136,8 @@ export class ShopifyAdapter extends BaseProviderAdapter {
 
         case 'price':
           const numValue = sourceValue != null ? Number(sourceValue) : 0;
-          const multiplier = (config as { multiplier?: number })?.multiplier || 1;
+          const multiplier =
+            (config as { multiplier?: number })?.multiplier || 1;
           transformedValue = (numValue * multiplier).toFixed(2);
           break;
 
@@ -152,14 +167,28 @@ export class ShopifyAdapter extends BaseProviderAdapter {
    * When the value is a description object with placeholders, resolves them
    * from sourceData (e.g. {variant_name} -> variant option label, {entity_name} -> entity.name).
    */
-  private extractHtml(value: unknown, sourceData?: Record<string, unknown>): string {
+  private extractHtml(
+    value: unknown,
+    sourceData?: Record<string, unknown>,
+  ): string {
     if (value == null) return '';
     if (typeof value === 'string') return value;
-    if (typeof value === 'object' && 'html_template' in (value as Record<string, unknown>)) {
-      const descObj = value as { html_template?: string; placeholders?: string[] };
-      const html = descObj.html_template != null ? String(descObj.html_template) : '';
+    if (
+      typeof value === 'object' &&
+      'html_template' in (value as Record<string, unknown>)
+    ) {
+      const descObj = value as {
+        html_template?: string;
+        placeholders?: string[];
+      };
+      const html =
+        descObj.html_template != null ? String(descObj.html_template) : '';
       if (descObj.placeholders?.length && sourceData) {
-        return this.resolveDescriptionPlaceholders(html, descObj.placeholders, sourceData);
+        return this.resolveDescriptionPlaceholders(
+          html,
+          descObj.placeholders,
+          sourceData,
+        );
       }
       return html;
     }
@@ -185,15 +214,22 @@ export class ShopifyAdapter extends BaseProviderAdapter {
         case 'variant_name': {
           const variantKey = sourceData.variantKey as string | undefined;
           if (variantKey) {
-            const template = sourceData.serviceTemplate as Record<string, unknown> | undefined;
-            const schema = template?.variantSchema as {
-              options?: Array<{ key: string; label?: string }> | Record<string, { label?: string; Label?: string }>;
-            } | undefined;
+            const template = sourceData.serviceTemplate as
+              Record<string, unknown> | undefined;
+            const schema = template?.variantSchema as
+              | {
+                  options?:
+                    | Array<{ key: string; label?: string }>
+                    | Record<string, { label?: string; Label?: string }>;
+                }
+              | undefined;
 
             // Handle both array format: [{ key: "k1", label: "L1" }]
             // and object format: { k1: { label: "L1" } } or { k1: { Label: "L1" } }
             if (Array.isArray(schema?.options)) {
-              const option = schema.options.find(opt => opt.key === variantKey);
+              const option = schema.options.find(
+                (opt) => opt.key === variantKey,
+              );
               value = option?.label || variantKey;
             } else if (schema?.options && typeof schema.options === 'object') {
               const option = schema.options[variantKey];
@@ -204,12 +240,14 @@ export class ShopifyAdapter extends BaseProviderAdapter {
           break;
         }
         case 'entity_name': {
-          const entity = sourceData.entity as Record<string, unknown> | undefined;
+          const entity = sourceData.entity as
+            Record<string, unknown> | undefined;
           value = entity?.name ? String(entity.name) : '';
           break;
         }
         case 'entity_variant_name': {
-          const entityVariant = sourceData.entityVariant as Record<string, unknown> | undefined;
+          const entityVariant = sourceData.entityVariant as
+            Record<string, unknown> | undefined;
           value = entityVariant?.name ? String(entityVariant.name) : '';
           break;
         }
@@ -218,19 +256,27 @@ export class ShopifyAdapter extends BaseProviderAdapter {
           break;
         }
         case 'template_name': {
-          const template = sourceData.serviceTemplate as Record<string, unknown> | undefined;
+          const template = sourceData.serviceTemplate as
+            Record<string, unknown> | undefined;
           value = template?.name ? String(template.name) : '';
           break;
         }
         default: {
           // Fallback: try resolving as a dot-notation path on sourceData
-          const resolved = this.getNestedValue(sourceData, placeholder, sourceData);
+          const resolved = this.getNestedValue(
+            sourceData,
+            placeholder,
+            sourceData,
+          );
           value = resolved != null ? String(resolved) : '';
           break;
         }
       }
 
-      resolved = resolved.replace(new RegExp(`\\{${placeholder}\\}`, 'g'), value);
+      resolved = resolved.replace(
+        new RegExp(`\\{${placeholder}\\}`, 'g'),
+        value,
+      );
     }
 
     return resolved;
@@ -250,55 +296,77 @@ export class ShopifyAdapter extends BaseProviderAdapter {
    * Handles HTML content by stripping tags but preserving line breaks.
    * Also handles description objects with html_template property.
    */
-  private htmlToMultiLineText(value: unknown, sourceData?: Record<string, unknown>): string {
+  private htmlToMultiLineText(
+    value: unknown,
+    sourceData?: Record<string, unknown>,
+  ): string {
     if (value == null) return '';
 
     // Handle description objects with html_template property
     let textValue: string;
-    if (typeof value === 'object' && 'html_template' in (value as Record<string, unknown>)) {
-      const descObj = value as { html_template?: string; placeholders?: string[] };
-      textValue = descObj.html_template != null ? String(descObj.html_template) : '';
+    if (
+      typeof value === 'object' &&
+      'html_template' in (value as Record<string, unknown>)
+    ) {
+      const descObj = value as {
+        html_template?: string;
+        placeholders?: string[];
+      };
+      textValue =
+        descObj.html_template != null ? String(descObj.html_template) : '';
       if (descObj.placeholders?.length && sourceData) {
-        textValue = this.resolveDescriptionPlaceholders(textValue, descObj.placeholders, sourceData);
+        textValue = this.resolveDescriptionPlaceholders(
+          textValue,
+          descObj.placeholders,
+          sourceData,
+        );
       }
     } else {
       textValue = String(value);
     }
 
     // Convert HTML to plain text with preserved line breaks
-    return textValue
-      // Convert block elements to newlines
-      .replace(/<\/p>/gi, '\n\n')
-      .replace(/<br\s*\/?>/gi, '\n')
-      .replace(/<\/div>/gi, '\n')
-      .replace(/<\/li>/gi, '\n')
-      .replace(/<\/h[1-6]>/gi, '\n\n')
-      // Remove all remaining HTML tags
-      .replace(/<[^>]+>/g, '')
-      // Decode common HTML entities
-      .replace(/&nbsp;/g, ' ')
-      .replace(/&amp;/g, '&')
-      .replace(/&lt;/g, '<')
-      .replace(/&gt;/g, '>')
-      .replace(/&quot;/g, '"')
-      .replace(/&#39;/g, "'")
-      // Normalize whitespace (but preserve intentional newlines)
-      .replace(/[ \t]+/g, ' ')
-      // Remove excessive newlines (more than 2 in a row)
-      .replace(/\n{3,}/g, '\n\n')
-      // Trim whitespace from each line
-      .split('\n')
-      .map(line => line.trim())
-      .join('\n')
-      // Final trim
-      .trim();
+    return (
+      textValue
+        // Convert block elements to newlines
+        .replace(/<\/p>/gi, '\n\n')
+        .replace(/<br\s*\/?>/gi, '\n')
+        .replace(/<\/div>/gi, '\n')
+        .replace(/<\/li>/gi, '\n')
+        .replace(/<\/h[1-6]>/gi, '\n\n')
+        // Remove all remaining HTML tags
+        .replace(/<[^>]+>/g, '')
+        // Decode common HTML entities
+        .replace(/&nbsp;/g, ' ')
+        .replace(/&amp;/g, '&')
+        .replace(/&lt;/g, '<')
+        .replace(/&gt;/g, '>')
+        .replace(/&quot;/g, '"')
+        .replace(/&#39;/g, "'")
+        // Normalize whitespace (but preserve intentional newlines)
+        .replace(/[ \t]+/g, ' ')
+        // Remove excessive newlines (more than 2 in a row)
+        .replace(/\n{3,}/g, '\n\n')
+        // Trim whitespace from each line
+        .split('\n')
+        .map((line) => line.trim())
+        .join('\n')
+        // Final trim
+        .trim()
+    );
   }
 
-  private processTemplate(template: string, data: Record<string, unknown>): string {
-    return template.replace(/\{\{(\s*[\w.\[\]]+\s*)\}\}/g, (_, path: string) => {
-      const value = this.getNestedValue(data, path.trim(), data);
-      return value != null ? String(value) : '';
-    });
+  private processTemplate(
+    template: string,
+    data: Record<string, unknown>,
+  ): string {
+    return template.replace(
+      /\{\{(\s*[\w.\[\]]+\s*)\}\}/g,
+      (_, path: string) => {
+        const value = this.getNestedValue(data, path.trim(), data);
+        return value != null ? String(value) : '';
+      },
+    );
   }
 
   /**
@@ -356,19 +424,26 @@ export class ShopifyAdapter extends BaseProviderAdapter {
         return {
           field: externalField,
           value: null,
-          error: 'ShopifyAdapter not properly initialized with required services',
+          error:
+            'ShopifyAdapter not properly initialized with required services',
         };
       }
 
       try {
-        const sourceValue = this.getNestedValue(sourceData, internalField, sourceData);
+        const sourceValue = this.getNestedValue(
+          sourceData,
+          internalField,
+          sourceData,
+        );
         const imageUrl = sourceValue != null ? String(sourceValue) : '';
 
         if (!imageUrl || !this.isValidUrl(imageUrl)) {
           return {
             field: externalField,
             value: '',
-            error: imageUrl ? `Invalid URL for field ${internalField}` : undefined,
+            error: imageUrl
+              ? `Invalid URL for field ${internalField}`
+              : undefined,
           };
         }
 
@@ -392,7 +467,11 @@ export class ShopifyAdapter extends BaseProviderAdapter {
           const filename = this.extractFilename(imageUrl, externalField);
 
           // Upload image to Shopify
-          const uploadedFile = await this.shopifyApiService.uploadImageFromUrl(credentials, imageUrl, filename);
+          const uploadedFile = await this.shopifyApiService.uploadImageFromUrl(
+            credentials,
+            imageUrl,
+            filename,
+          );
           imageGid = uploadedFile.id;
 
           // Store in SyncResource to avoid duplicate uploads (use upsert to handle race conditions)
@@ -424,27 +503,35 @@ export class ShopifyAdapter extends BaseProviderAdapter {
         return {
           field: externalField,
           value: null,
-          error: 'ShopifyAdapter not properly initialized with SyncResourceService',
+          error:
+            'ShopifyAdapter not properly initialized with SyncResourceService',
         };
       }
 
       try {
-        const sourceValue = this.getNestedValue(sourceData, internalField, sourceData);
+        const sourceValue = this.getNestedValue(
+          sourceData,
+          internalField,
+          sourceData,
+        );
 
         // Debug log the extracted value
         this.logger.debug(
           `[shopify_reference_gid] Field: ${internalField} -> ${externalField}, ` +
-          `Extracted value: ${JSON.stringify(sourceValue)} (type: ${typeof sourceValue})`,
+            `Extracted value: ${JSON.stringify(sourceValue)} (type: ${typeof sourceValue})`,
         );
 
         // Handle empty values
         if (sourceValue == null || sourceValue === '') {
-          this.logger.debug(`[shopify_reference_gid] Empty value for ${internalField}, skipping`);
+          this.logger.debug(
+            `[shopify_reference_gid] Empty value for ${internalField}, skipping`,
+          );
           return { field: externalField, value: '' };
         }
 
         // Get config for resource type and target type
-        const config = fieldMapping.config as { resourceType?: string; targetType?: string } | undefined;
+        const config = fieldMapping.config as
+          { resourceType?: string; targetType?: string } | undefined;
         if (!config?.resourceType || !config?.targetType) {
           return {
             field: externalField,
@@ -461,7 +548,11 @@ export class ShopifyAdapter extends BaseProviderAdapter {
           // Sort items by position in descending order if they have a position field
           // Items can be either objects { id, position, ... } or primitive IDs
           let sortedItems = [...sourceValue];
-          if (sortedItems.length > 0 && typeof sortedItems[0] === 'object' && sortedItems[0] !== null) {
+          if (
+            sortedItems.length > 0 &&
+            typeof sortedItems[0] === 'object' &&
+            sortedItems[0] !== null
+          ) {
             // Sort by position descending (higher position = first in array)
             sortedItems = sortedItems.sort((a, b) => {
               const posA = (a as Record<string, unknown>).position;
@@ -546,12 +637,13 @@ export class ShopifyAdapter extends BaseProviderAdapter {
           // Also log helpful debug info about what targetTypes exist for this resource
           this.logger.debug(
             `[shopify_reference_gid] NOT FOUND: ${config.resourceType}:${resourceId} with targetType=${config.targetType}. ` +
-            `Make sure the targetType in your field mapping config matches the actual targetType used when syncing the ${config.resourceType}.`,
+              `Make sure the targetType in your field mapping config matches the actual targetType used when syncing the ${config.resourceType}.`,
           );
           return {
             field: externalField,
             value: '',
-            error: `Referenced ${config.resourceType} (${resourceId}) with targetType '${config.targetType}' has not been synced to Shopify. ` +
+            error:
+              `Referenced ${config.resourceType} (${resourceId}) with targetType '${config.targetType}' has not been synced to Shopify. ` +
               `Verify the targetType in your field mapping config matches the targetType used for syncing ${config.resourceType}s.`,
           };
         }
@@ -607,11 +699,14 @@ export class ShopifyAdapter extends BaseProviderAdapter {
       if (transformResult.error) {
         errors.push(transformResult.error);
       } else {
-        this.setNestedValue(result, transformResult.field, transformResult.value);
+        this.setNestedValue(
+          result,
+          transformResult.field,
+          transformResult.value,
+        );
       }
     }
 
     return { data: result, errors };
   }
 }
-

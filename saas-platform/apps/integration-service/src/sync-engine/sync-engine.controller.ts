@@ -12,4 +12,3 @@ export class SyncEngineController {
     return this.syncEngineService.processJob(data.jobId);
   }
 }
-

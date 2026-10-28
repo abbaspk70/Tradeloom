@@ -13,4 +13,3 @@ import { EventBusService } from './event-bus.service';
   exports: [EventBusService],
 })
 export class EventBusModule {}
-

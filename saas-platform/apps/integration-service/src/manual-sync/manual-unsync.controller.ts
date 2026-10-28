@@ -63,10 +63,14 @@ export class ManualUnsyncController {
       connectionId?: string;
     },
   ) {
-    return this.manualUnsyncService.unsyncService(data.tenantId, data.serviceId, {
-      deleteFromProvider: data.deleteFromProvider,
-      connectionId: data.connectionId,
-    });
+    return this.manualUnsyncService.unsyncService(
+      data.tenantId,
+      data.serviceId,
+      {
+        deleteFromProvider: data.deleteFromProvider,
+        connectionId: data.connectionId,
+      },
+    );
   }
 
   /**

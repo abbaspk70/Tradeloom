@@ -13,12 +13,27 @@ export class ImageController {
   ) {}
 
   @MessagePattern(MESSAGE_PATTERNS.IMAGE_UPLOAD_FROM_URL)
-  uploadFromUrl(@Payload() data: { sourceUrl: string; folder?: string; publicId?: string; tenantId?: string }) {
-    return this.imageService.uploadFromUrl(data.sourceUrl, data.folder, data.publicId, data.tenantId);
+  uploadFromUrl(
+    @Payload()
+    data: {
+      sourceUrl: string;
+      folder?: string;
+      publicId?: string;
+      tenantId?: string;
+    },
+  ) {
+    return this.imageService.uploadFromUrl(
+      data.sourceUrl,
+      data.folder,
+      data.publicId,
+      data.tenantId,
+    );
   }
 
   @MessagePattern(MESSAGE_PATTERNS.IMAGE_BULK_UPLOAD_FROM_URLS)
-  bulkUploadFromUrls(@Payload() data: { items: BulkUploadItem[]; tenantId?: string }) {
+  bulkUploadFromUrls(
+    @Payload() data: { items: BulkUploadItem[]; tenantId?: string },
+  ) {
     return this.imageService.bulkUploadFromUrls(data.items, data.tenantId);
   }
 
@@ -27,7 +42,9 @@ export class ImageController {
    * Returns immediately, image is uploaded in background
    */
   @MessagePattern(MESSAGE_PATTERNS.IMAGE_QUEUE_UPLOAD)
-  async queueUpload(@Payload() data: ImageUploadJob): Promise<{ queued: boolean }> {
+  async queueUpload(
+    @Payload() data: ImageUploadJob,
+  ): Promise<{ queued: boolean }> {
     await this.imageQueueService.queueImageUpload(data);
     return { queued: true };
   }
@@ -37,7 +54,9 @@ export class ImageController {
    * Returns immediately, images are uploaded in background
    */
   @MessagePattern(MESSAGE_PATTERNS.IMAGE_QUEUE_BULK_UPLOAD)
-  async queueBulkUpload(@Payload() data: { jobs: ImageUploadJob[] }): Promise<{ queued: number }> {
+  async queueBulkUpload(
+    @Payload() data: { jobs: ImageUploadJob[] },
+  ): Promise<{ queued: number }> {
     for (const job of data.jobs) {
       await this.imageQueueService.queueImageUpload(job);
     }
@@ -54,4 +73,3 @@ export class ImageController {
     return this.imageService.getImageInfo(data.publicId);
   }
 }
-

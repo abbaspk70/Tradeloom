@@ -1,4 +1,9 @@
-import { CredentialSchema, FieldDefinition, TargetTypeDefinition, TransformerDefinition } from '../base.adapter';
+import {
+  CredentialSchema,
+  FieldDefinition,
+  TargetTypeDefinition,
+  TransformerDefinition,
+} from '../base.adapter';
 
 export const SHOPIFY_PROVIDER_KEY = 'shopify';
 
@@ -35,14 +40,37 @@ export const SHOPIFY_TARGET_TYPES: TargetTypeDefinition[] = [
       { key: 'vendor', label: 'Vendor', type: 'string' },
       { key: 'product_type', label: 'Product Type', type: 'string' },
       { key: 'handle', label: 'Handle (URL slug)', type: 'string' },
-      { key: 'tags', label: 'Tags', type: 'string', description: 'Comma-separated tags' },
-      { key: 'status', label: 'Status', type: 'string', description: 'active, draft, or archived' },
+      {
+        key: 'tags',
+        label: 'Tags',
+        type: 'string',
+        description: 'Comma-separated tags',
+      },
+      {
+        key: 'status',
+        label: 'Status',
+        type: 'string',
+        description: 'active, draft, or archived',
+      },
       { key: 'images[0].src', label: 'Primary Image URL', type: 'image' },
       { key: 'images[0].alt', label: 'Primary Image Alt Text', type: 'string' },
-      { key: 'variants[0].price', label: 'Price', type: 'number', required: true },
+      {
+        key: 'variants[0].price',
+        label: 'Price',
+        type: 'number',
+        required: true,
+      },
       { key: 'variants[0].sku', label: 'SKU', type: 'string' },
-      { key: 'variants[0].compare_at_price', label: 'Compare at Price', type: 'number' },
-      { key: 'variants[0].inventory_quantity', label: 'Inventory Quantity', type: 'number' },
+      {
+        key: 'variants[0].compare_at_price',
+        label: 'Compare at Price',
+        type: 'number',
+      },
+      {
+        key: 'variants[0].inventory_quantity',
+        label: 'Inventory Quantity',
+        type: 'number',
+      },
       // Dynamic metafields will be added when fetching with connection
     ],
   },
@@ -69,7 +97,12 @@ export const SHOPIFY_TARGET_TYPES: TargetTypeDefinition[] = [
     description: 'Shopify page (about, contact, etc.)',
     fields: [
       { key: 'title', label: 'Title', type: 'string', required: true },
-      { key: 'body_html', label: 'Content (HTML)', type: 'html', required: true },
+      {
+        key: 'body_html',
+        label: 'Content (HTML)',
+        type: 'html',
+        required: true,
+      },
       { key: 'handle', label: 'Handle (URL slug)', type: 'string' },
       { key: 'author', label: 'Author', type: 'string' },
       { key: 'published', label: 'Published', type: 'boolean' },
@@ -84,7 +117,12 @@ export const SHOPIFY_TARGET_TYPES: TargetTypeDefinition[] = [
     subtypeLabel: 'Metaobject Type',
     fields: [
       // Base fields always present - dynamic fields from the metaobject definition will be added
-      { key: 'handle', label: 'Handle', type: 'string', description: 'Unique identifier for this metaobject entry' },
+      {
+        key: 'handle',
+        label: 'Handle',
+        type: 'string',
+        description: 'Unique identifier for this metaobject entry',
+      },
     ],
   },
 ];
@@ -95,7 +133,8 @@ export const SHOPIFY_TRANSFORMERS: TransformerDefinition[] = [
   {
     key: 'richtext',
     label: 'Rich Text (Metaobject)',
-    description: 'Convert HTML to Shopify rich_text_field JSON format for metaobject fields',
+    description:
+      'Convert HTML to Shopify rich_text_field JSON format for metaobject fields',
   },
   { key: 'number', label: 'Number', description: 'Convert to number' },
   { key: 'boolean', label: 'Boolean', description: 'Convert to boolean' },
@@ -103,24 +142,28 @@ export const SHOPIFY_TRANSFORMERS: TransformerDefinition[] = [
   {
     key: 'shopify_image_gid',
     label: 'Shopify Image GID',
-    description: 'Upload image from URL to Shopify and return its GID (for metaobject file_reference fields). Images are uploaded once and cached.',
+    description:
+      'Upload image from URL to Shopify and return its GID (for metaobject file_reference fields). Images are uploaded once and cached.',
   },
   {
     key: 'shopify_reference_gid',
     label: 'Shopify Reference GID',
-    description: 'Look up and return the Shopify GID of a synced resource (for maintaining relationships like parent/children). Requires resourceType and targetType in config.',
+    description:
+      'Look up and return the Shopify GID of a synced resource (for maintaining relationships like parent/children). Requires resourceType and targetType in config.',
     configSchema: {
       type: 'object',
       properties: {
         resourceType: {
           type: 'string',
           enum: ['entity', 'node', 'service', 'category'],
-          description: 'Type of resource being referenced (entity, node, service, category)',
+          description:
+            'Type of resource being referenced (entity, node, service, category)',
         },
         targetType: {
           type: 'string',
           enum: ['metaobject', 'collection', 'product'],
-          description: 'Target type in Shopify (metaobject, collection, product)',
+          description:
+            'Target type in Shopify (metaobject, collection, product)',
         },
       },
       required: ['resourceType', 'targetType'],
@@ -134,7 +177,10 @@ export const SHOPIFY_TRANSFORMERS: TransformerDefinition[] = [
     configSchema: {
       type: 'object',
       properties: {
-        template: { type: 'string', description: 'Template string with {{field}} placeholders' },
+        template: {
+          type: 'string',
+          description: 'Template string with {{field}} placeholders',
+        },
       },
       required: ['template'],
     },
@@ -146,14 +192,17 @@ export const SHOPIFY_TRANSFORMERS: TransformerDefinition[] = [
     configSchema: {
       type: 'object',
       properties: {
-        multiplier: { type: 'number', description: 'Multiply by this value (e.g., 100 for cents)' },
+        multiplier: {
+          type: 'number',
+          description: 'Multiply by this value (e.g., 100 for cents)',
+        },
       },
     },
   },
   {
     key: 'multi_line_text',
     label: 'Multi-Line Text',
-    description: 'Convert to multi_line_text_field format for Shopify metaobject fields. Preserves line breaks and strips HTML tags.',
+    description:
+      'Convert to multi_line_text_field format for Shopify metaobject fields. Preserves line breaks and strips HTML tags.',
   },
 ];
-

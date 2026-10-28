@@ -1,7 +1,10 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '@app/shared';
 import { Prisma } from '@prisma/client';
-import { ShopifyApiService, ShopifyCredentials } from '../providers/shopify/shopify-api.service';
+import {
+  ShopifyApiService,
+  ShopifyCredentials,
+} from '../providers/shopify/shopify-api.service';
 import { SyncResourceService } from '../sync-resources/sync-resource.service';
 import { ProviderRegistry } from '../providers/provider.registry';
 import { FieldMappingFilterService } from './field-mapping-filter.service';
@@ -92,7 +95,7 @@ export class RelationshipBuilderService {
       `Building relationships for ${resourceType}:${resourceId} (${syncResource.externalId})`,
     );
     this.logger.debug(
-      `Reference field mappings: ${referenceFields.map(f => `${f.internalField} → ${f.externalField}`).join(', ')}`,
+      `Reference field mappings: ${referenceFields.map((f) => `${f.internalField} → ${f.externalField}`).join(', ')}`,
     );
 
     try {
@@ -118,8 +121,15 @@ export class RelationshipBuilderService {
 
       // 3. Update Shopify resource with relationship fields
       // Skip update if no valid data to update (all fields had errors or empty values)
-      const hasValidData = Object.keys(transformResult.data).length > 0 &&
-        Object.values(transformResult.data).some(v => v !== '' && v !== null && v !== undefined && !(Array.isArray(v) && v.length === 0));
+      const hasValidData =
+        Object.keys(transformResult.data).length > 0 &&
+        Object.values(transformResult.data).some(
+          (v) =>
+            v !== '' &&
+            v !== null &&
+            v !== undefined &&
+            !(Array.isArray(v) && v.length === 0),
+        );
 
       if (!hasValidData) {
         this.logger.debug(
@@ -132,8 +142,15 @@ export class RelationshipBuilderService {
         delete metaobjectData['metafields'];
 
         // Re-check if there's still valid data after filtering
-        const hasMetaobjectData = Object.keys(metaobjectData).length > 0 &&
-          Object.values(metaobjectData).some(v => v !== '' && v !== null && v !== undefined && !(Array.isArray(v) && v.length === 0));
+        const hasMetaobjectData =
+          Object.keys(metaobjectData).length > 0 &&
+          Object.values(metaobjectData).some(
+            (v) =>
+              v !== '' &&
+              v !== null &&
+              v !== undefined &&
+              !(Array.isArray(v) && v.length === 0),
+          );
 
         if (!hasMetaobjectData) {
           this.logger.debug(
@@ -152,10 +169,13 @@ export class RelationshipBuilderService {
             );
           } catch (shopifyError) {
             // Enhance the error message with the field names being updated
-            const errorMessage = shopifyError instanceof Error ? shopifyError.message : 'Unknown error';
+            const errorMessage =
+              shopifyError instanceof Error
+                ? shopifyError.message
+                : 'Unknown error';
             const enhancedError = new Error(
               `${errorMessage}. Fields attempted: [${fieldsToUpdate.join(', ')}]. ` +
-              `Check that your field mapping 'externalField' values match actual field names in your Shopify metaobject definition.`,
+                `Check that your field mapping 'externalField' values match actual field names in your Shopify metaobject definition.`,
             );
             throw enhancedError;
           }
@@ -166,35 +186,61 @@ export class RelationshipBuilderService {
         // with the resulting metafields array — mirroring what syncToShopify does in Stage 1.
         const metafieldsObj = transformResult.data['metafields'];
         if (metafieldsObj && typeof metafieldsObj === 'object') {
-          const metafields: Array<{ namespace: string; key: string; type: string; value: string }> = [];
+          const metafields: Array<{
+            namespace: string;
+            key: string;
+            type: string;
+            value: string;
+          }> = [];
 
-          for (const [namespace, namespaceObj] of Object.entries(metafieldsObj as Record<string, unknown>)) {
+          for (const [namespace, namespaceObj] of Object.entries(
+            metafieldsObj as Record<string, unknown>,
+          )) {
             if (!namespaceObj || typeof namespaceObj !== 'object') continue;
 
-            for (const [key, fieldValue] of Object.entries(namespaceObj as Record<string, unknown>)) {
-              if (fieldValue === null || fieldValue === undefined || fieldValue === '') continue;
+            for (const [key, fieldValue] of Object.entries(
+              namespaceObj as Record<string, unknown>,
+            )) {
+              if (
+                fieldValue === null ||
+                fieldValue === undefined ||
+                fieldValue === ''
+              )
+                continue;
 
               const externalFieldPath = `metafields.${namespace}.${key}`;
-              const fieldMapping = referenceFields.find((fm) => fm.externalField === externalFieldPath);
+              const fieldMapping = referenceFields.find(
+                (fm) => fm.externalField === externalFieldPath,
+              );
 
               let type: string;
               let value: string;
 
               if (fieldMapping?.transformer === 'shopify_reference_gid') {
-                const config = fieldMapping.config as { targetType?: string } | undefined;
+                const config = fieldMapping.config as
+                  { targetType?: string } | undefined;
                 const refTargetType = config?.targetType;
                 const isArray = Array.isArray(fieldValue);
 
                 let baseType: string;
                 switch (refTargetType) {
-                  case 'metaobject':  baseType = 'metaobject_reference';  break;
-                  case 'collection': baseType = 'collection_reference'; break;
-                  case 'product':    baseType = 'product_reference';    break;
-                  default:           baseType = 'single_line_text_field';
+                  case 'metaobject':
+                    baseType = 'metaobject_reference';
+                    break;
+                  case 'collection':
+                    baseType = 'collection_reference';
+                    break;
+                  case 'product':
+                    baseType = 'product_reference';
+                    break;
+                  default:
+                    baseType = 'single_line_text_field';
                 }
 
                 type = isArray ? `list.${baseType}` : baseType;
-                value = isArray ? JSON.stringify(fieldValue) : String(fieldValue);
+                value = isArray
+                  ? JSON.stringify(fieldValue)
+                  : String(fieldValue);
               } else if (Array.isArray(fieldValue)) {
                 type = 'list.single_line_text_field';
                 value = JSON.stringify(fieldValue);
@@ -210,7 +256,7 @@ export class RelationshipBuilderService {
           if (metafields.length > 0) {
             this.logger.log(
               `Updating collection ${syncResource.externalId} with ${metafields.length} reference metafield(s): ` +
-              metafields.map((m) => `${m.namespace}.${m.key}`).join(', '),
+                metafields.map((m) => `${m.namespace}.${m.key}`).join(', '),
             );
             await this.shopifyApiService.updateCollection(
               credentials,
@@ -231,8 +277,8 @@ export class RelationshipBuilderService {
 
       // 4. Update sync resource status
       // Check if there are missing reference errors (cross-resource GIDs not yet available)
-      const hasMissingReferences = transformResult.errors.some(
-        (err) => err.includes('not been synced yet'),
+      const hasMissingReferences = transformResult.errors.some((err) =>
+        err.includes('not been synced yet'),
       );
 
       if (hasMissingReferences) {
@@ -256,7 +302,9 @@ export class RelationshipBuilderService {
             relationshipsSyncedAt: new Date(),
             syncStage: 'complete',
             relationshipErrors:
-              transformResult.errors.length > 0 ? transformResult.errors : Prisma.JsonNull,
+              transformResult.errors.length > 0
+                ? transformResult.errors
+                : Prisma.JsonNull,
           },
         });
 
@@ -342,18 +390,21 @@ export class RelationshipBuilderService {
     }
 
     this.logger.log(
-      `Found ${mappingSets.length} mapping set(s) for ${operation.resourceType}: ${mappingSets.map(ms => ms.targetType).join(', ')}`,
+      `Found ${mappingSets.length} mapping set(s) for ${operation.resourceType}: ${mappingSets.map((ms) => ms.targetType).join(', ')}`,
     );
 
     // Pre-process mapping sets to extract reference fields for each targetType
-    const referenceFieldsByTargetType = new Map<string, Array<{
-      id: string;
-      internalField: string;
-      externalField: string;
-      transformer: string;
-      config?: Record<string, unknown>;
-      enabled: boolean;
-    }>>();
+    const referenceFieldsByTargetType = new Map<
+      string,
+      Array<{
+        id: string;
+        internalField: string;
+        externalField: string;
+        transformer: string;
+        config?: Record<string, unknown>;
+        enabled: boolean;
+      }>
+    >();
 
     let hasAnyReferenceFields = false;
     for (const ms of mappingSets) {
@@ -366,13 +417,14 @@ export class RelationshipBuilderService {
         enabled: fm.enabled,
       }));
 
-      const { referenceFields } = this.fieldMappingFilter.splitFieldMappings(normalizedMappings);
+      const { referenceFields } =
+        this.fieldMappingFilter.splitFieldMappings(normalizedMappings);
       referenceFieldsByTargetType.set(ms.targetType, referenceFields);
 
       if (referenceFields.length > 0) {
         hasAnyReferenceFields = true;
         this.logger.debug(
-          `${ms.targetType} has ${referenceFields.length} reference field(s): ${referenceFields.map(f => f.internalField).join(', ')}`,
+          `${ms.targetType} has ${referenceFields.length} reference field(s): ${referenceFields.map((f) => f.internalField).join(', ')}`,
         );
       }
     }
@@ -543,8 +595,14 @@ export class RelationshipBuilderService {
           }
 
           // Secondary sort: variant option position
-          const variantPosA = this.getVariantOptionPosition(a.variantKey, a.serviceTemplate?.variantSchema);
-          const variantPosB = this.getVariantOptionPosition(b.variantKey, b.serviceTemplate?.variantSchema);
+          const variantPosA = this.getVariantOptionPosition(
+            a.variantKey,
+            a.serviceTemplate?.variantSchema,
+          );
+          const variantPosB = this.getVariantOptionPosition(
+            b.variantKey,
+            b.serviceTemplate?.variantSchema,
+          );
           return variantPosB - variantPosA; // Descending order
         });
       }
@@ -625,7 +683,13 @@ export class RelationshipBuilderService {
           image: true,
           isActive: true,
           serviceTemplate: {
-            select: { id: true, key: true, name: true, position: true, variantSchema: true },
+            select: {
+              id: true,
+              key: true,
+              name: true,
+              position: true,
+              variantSchema: true,
+            },
           },
         },
       });
@@ -637,8 +701,14 @@ export class RelationshipBuilderService {
         if (templatePosB !== templatePosA) {
           return templatePosB - templatePosA;
         }
-        const variantPosA = this.getVariantOptionPosition(a.variantKey, a.serviceTemplate?.variantSchema);
-        const variantPosB = this.getVariantOptionPosition(b.variantKey, b.serviceTemplate?.variantSchema);
+        const variantPosA = this.getVariantOptionPosition(
+          a.variantKey,
+          a.serviceTemplate?.variantSchema,
+        );
+        const variantPosB = this.getVariantOptionPosition(
+          b.variantKey,
+          b.serviceTemplate?.variantSchema,
+        );
         return variantPosB - variantPosA;
       });
 
@@ -666,7 +736,9 @@ export class RelationshipBuilderService {
     });
 
     if (!operation) {
-      this.logger.warn(`Operation ${operationId} not found during completeStage2`);
+      this.logger.warn(
+        `Operation ${operationId} not found during completeStage2`,
+      );
       return;
     }
 
@@ -719,9 +791,7 @@ export class RelationshipBuilderService {
     resourceType: string,
     resourceId: string,
   ): Promise<void> {
-    this.logger.log(
-      `Retrying relationships for ${resourceType}:${resourceId}`,
-    );
+    this.logger.log(`Retrying relationships for ${resourceType}:${resourceId}`);
 
     // Get credentials
     const connection = await this.prisma.externalConnection.findFirst({
@@ -752,11 +822,17 @@ export class RelationshipBuilderService {
     });
 
     if (syncResources.length === 0) {
-      throw new Error(`Sync resource not found for ${resourceType}:${resourceId}`);
+      throw new Error(
+        `Sync resource not found for ${resourceType}:${resourceId}`,
+      );
     }
 
     // Fetch source data once (shared across all targetTypes)
-    const sourceData = await this.fetchSourceData(tenantId, resourceType, resourceId);
+    const sourceData = await this.fetchSourceData(
+      tenantId,
+      resourceType,
+      resourceId,
+    );
 
     // Process each targetType separately
     for (const sr of syncResources) {
@@ -1091,14 +1167,16 @@ export class RelationshipBuilderService {
       }
 
       this.logger.log(
-        `Found ${mappingSets.length} mapping set(s) for ${resType}: ${mappingSets.map(ms => ms.targetType).join(', ')}`,
+        `Found ${mappingSets.length} mapping set(s) for ${resType}: ${mappingSets.map((ms) => ms.targetType).join(', ')}`,
       );
 
       // Process each resource - match to the correct mapping set by targetType
       for (const sr of resources) {
         try {
           // Find the mapping set that matches this SyncResource's targetType
-          const mappingSet = mappingSets.find(ms => ms.targetType === sr.targetType);
+          const mappingSet = mappingSets.find(
+            (ms) => ms.targetType === sr.targetType,
+          );
 
           if (!mappingSet) {
             this.logger.warn(
@@ -1172,7 +1250,7 @@ export class RelationshipBuilderService {
               );
 
               // Small delay to ensure Shopify processes the clear
-              await new Promise(resolve => setTimeout(resolve, 100));
+              await new Promise((resolve) => setTimeout(resolve, 100));
             } catch (clearError) {
               this.logger.warn(
                 `Failed to clear reference fields for ${sr.resourceId}: ${clearError instanceof Error ? clearError.message : 'Unknown error'}`,
@@ -1236,15 +1314,20 @@ export class RelationshipBuilderService {
   ): string {
     if (!variantKey) return '';
 
-    const schema = variantSchema as {
-      options?: Array<{ key: string; label?: string }> | Record<string, { label?: string; Label?: string }>;
-    } | null | undefined;
+    const schema = variantSchema as
+      | {
+          options?:
+            | Array<{ key: string; label?: string }>
+            | Record<string, { label?: string; Label?: string }>;
+        }
+      | null
+      | undefined;
 
     if (!schema?.options) return variantKey;
 
     // Handle array format: [{ key: "k1", label: "L1" }]
     if (Array.isArray(schema.options)) {
-      const option = schema.options.find(opt => opt.key === variantKey);
+      const option = schema.options.find((opt) => opt.key === variantKey);
       return option?.label || variantKey;
     }
 
@@ -1270,15 +1353,20 @@ export class RelationshipBuilderService {
   ): number {
     if (!variantKey) return 0;
 
-    const schema = variantSchema as {
-      options?: Array<{ key: string; position?: number }> | Record<string, { position?: number }>;
-    } | null | undefined;
+    const schema = variantSchema as
+      | {
+          options?:
+            | Array<{ key: string; position?: number }>
+            | Record<string, { position?: number }>;
+        }
+      | null
+      | undefined;
 
     if (!schema?.options) return 0;
 
     // Handle array format: [{ key: "k1", position: 1 }]
     if (Array.isArray(schema.options)) {
-      const option = schema.options.find(opt => opt.key === variantKey);
+      const option = schema.options.find((opt) => opt.key === variantKey);
       return option?.position ?? 0;
     }
 

@@ -24,16 +24,17 @@ export class ShopifyController {
   async getSalesChannels(
     @Payload() data: { tenantId: string; connectionId: string },
   ) {
-    return this.shopifyService.getSalesChannels(data.tenantId, data.connectionId);
+    return this.shopifyService.getSalesChannels(
+      data.tenantId,
+      data.connectionId,
+    );
   }
 
   /**
    * Get current Shopify configuration for a connection
    */
   @MessagePattern(MESSAGE_PATTERNS.SHOPIFY_GET_CONFIG)
-  async getConfig(
-    @Payload() data: { tenantId: string; connectionId: string },
-  ) {
+  async getConfig(@Payload() data: { tenantId: string; connectionId: string }) {
     return this.shopifyService.getConfig(data.tenantId, data.connectionId);
   }
 
@@ -42,7 +43,8 @@ export class ShopifyController {
    */
   @MessagePattern(MESSAGE_PATTERNS.SHOPIFY_UPDATE_CONFIG)
   async updateConfig(
-    @Payload() data: {
+    @Payload()
+    data: {
       tenantId: string;
       connectionId: string;
       config: {
@@ -63,7 +65,8 @@ export class ShopifyController {
    */
   @MessagePattern(MESSAGE_PATTERNS.SHOPIFY_PUBLISH_COLLECTION)
   async publishCollection(
-    @Payload() data: {
+    @Payload()
+    data: {
       tenantId: string;
       connectionId: string;
       syncResourceId: string;
@@ -83,7 +86,8 @@ export class ShopifyController {
    */
   @MessagePattern(MESSAGE_PATTERNS.SHOPIFY_UNPUBLISH_COLLECTION)
   async unpublishCollection(
-    @Payload() data: {
+    @Payload()
+    data: {
       tenantId: string;
       connectionId: string;
       syncResourceId: string;
@@ -103,7 +107,8 @@ export class ShopifyController {
    */
   @MessagePattern(MESSAGE_PATTERNS.SHOPIFY_BULK_PUBLISH_COLLECTIONS)
   async bulkPublishCollections(
-    @Payload() data: {
+    @Payload()
+    data: {
       tenantId: string;
       connectionId: string;
       syncResourceIds?: string[];
@@ -121,7 +126,8 @@ export class ShopifyController {
    */
   @MessagePattern(MESSAGE_PATTERNS.SHOPIFY_GET_COLLECTION_PUBLICATION_STATUS)
   async getCollectionPublicationStatus(
-    @Payload() data: {
+    @Payload()
+    data: {
       tenantId: string;
       connectionId: string;
       syncResourceId: string;
@@ -138,12 +144,7 @@ export class ShopifyController {
    * Get a Shopify navigation menu by handle
    */
   @MessagePattern(MESSAGE_PATTERNS.SHOPIFY_GET_MENU)
-  async getMenu(
-    @Payload() data: {
-      tenantId: string;
-      menuHandle: string;
-    },
-  ) {
+  async getMenu(@Payload() data: { tenantId: string; menuHandle: string }) {
     return this.menuSyncService.getMenu(data.tenantId, data.menuHandle);
   }
 
@@ -152,7 +153,8 @@ export class ShopifyController {
    */
   @MessagePattern(MESSAGE_PATTERNS.SHOPIFY_SYNC_MENU)
   async syncMenu(
-    @Payload() data: {
+    @Payload()
+    data: {
       tenantId: string;
       menuHandle: string;
       menuTitle: string;

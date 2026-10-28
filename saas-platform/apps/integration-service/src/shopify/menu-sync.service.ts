@@ -1,6 +1,11 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '@app/shared';
-import { ShopifyApiService, ShopifyCredentials, ShopifyMenuItemInput, ShopifyMenuResult } from '../providers/shopify/shopify-api.service';
+import {
+  ShopifyApiService,
+  ShopifyCredentials,
+  ShopifyMenuItemInput,
+  ShopifyMenuResult,
+} from '../providers/shopify/shopify-api.service';
 import { SyncResourceService } from '../sync-resources/sync-resource.service';
 
 interface NodeForMenu {
@@ -151,7 +156,9 @@ export class MenuSyncService {
       };
     }
 
-    this.logger.log(`Found ${nodes.length} menu-eligible nodes for tenant ${tenantId}`);
+    this.logger.log(
+      `Found ${nodes.length} menu-eligible nodes for tenant ${tenantId}`,
+    );
 
     // 3. Look up Shopify GIDs for all nodes
     const gidMap = new Map<string, string>();
@@ -169,7 +176,9 @@ export class MenuSyncService {
       if (sr?.externalId) {
         gidMap.set(node.id, sr.externalId);
       } else {
-        this.logger.warn(`Node "${node.name}" (${node.id}) has no synced Shopify GID, skipping`);
+        this.logger.warn(
+          `Node "${node.name}" (${node.id}) has no synced Shopify GID, skipping`,
+        );
         skippedCount++;
       }
     }
@@ -192,7 +201,10 @@ export class MenuSyncService {
     this.logger.log(`Built ${menuItems.length} top-level menu items`);
 
     // 6. Upsert the menu in Shopify
-    const existingMenu = await this.shopifyApiService.findMenuByHandle(credentials, menuHandle);
+    const existingMenu = await this.shopifyApiService.findMenuByHandle(
+      credentials,
+      menuHandle,
+    );
 
     let menuId: string;
     if (existingMenu) {
@@ -319,7 +331,12 @@ export class MenuSyncService {
 
       // Shopify allows max 3 levels of nesting
       if (depth < 3 && node.children.length > 0) {
-        const childItems = this.treeToMenuItems(node.children, gidMap, depth + 1, titleField);
+        const childItems = this.treeToMenuItems(
+          node.children,
+          gidMap,
+          depth + 1,
+          titleField,
+        );
         if (childItems.length > 0) {
           item.items = childItems;
         }

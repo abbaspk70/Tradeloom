@@ -250,7 +250,7 @@ Rules above describe the target. These areas do not comply yet — fix them when
 | Pagination | API list endpoints are capped (`take: MAX_LIST_RESULTS` = 1000 via `capped()`, warns when hit) but not paginated; tree endpoints (`/entities/tree`, `/nodes/tree`) load the whole tenant | Bounded work |
 | Credentials at rest | `ExternalConnection.credentials` is stored unencrypted. API responses already omit secret fields (`password` type in the provider's credential schema) | 10 |
 | Response includes | Generated records cover each model's columns; relation shapes per endpoint (includes, computed fields like `Entity.variants`) are still declared by hand in the frontend, and responses are not parsed at runtime | 4, 9 |
-| Lint baseline | ~1,750 pre-existing problems (1,462 Prettier). `npm run lint` would reformat everything — do that as one formatting-only commit | DoD |
+| Lint baseline | Backend is Prettier-formatted; ~340 type-safety findings remain (mostly `no-unsafe-*` from untyped `ClientProxy.send` results in the gateway) | DoD |
 | Frontend `any` | 38 `no-explicit-any` errors in `saas-frontend` | 8 |
 | Observability | No correlation ids across gateway → service calls; logs are unstructured strings | — |
 | Integration module | One module with 32 providers | Modularity |

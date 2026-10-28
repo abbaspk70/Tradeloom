@@ -42,7 +42,10 @@ export function htmlToShopifyRichText(html: string): RichTextNode {
       .replace(/<\/b>/gi, '</strong>');
 
     // Remove Quill.js UI elements (ql-ui spans with contenteditable=false)
-    cleanHtml = cleanHtml.replace(/<span[^>]*class=["']?ql-ui["']?[^>]*>.*?<\/span>/gi, '');
+    cleanHtml = cleanHtml.replace(
+      /<span[^>]*class=["']?ql-ui["']?[^>]*>.*?<\/span>/gi,
+      '',
+    );
 
     // Create a DOM from the HTML
     const dom = new JSDOM(`<body>${cleanHtml}</body>`);
@@ -57,7 +60,9 @@ export function htmlToShopifyRichText(html: string): RichTextNode {
     // Post-process to ensure valid Shopify rich text structure
     return postProcessRichText(result);
   } catch (error) {
-    logger.warn(`Error converting HTML to Shopify rich text: ${getErrorMessage(error)}`);
+    logger.warn(
+      `Error converting HTML to Shopify rich text: ${getErrorMessage(error)}`,
+    );
     // Fallback: return plain text
     return {
       type: 'root',
@@ -96,7 +101,10 @@ function preprocessQuillLists(body: Element): void {
       while (ol.firstChild) {
         const child = ol.firstChild;
         // Remove the data-list attribute from li elements
-        if (child instanceof doc.defaultView!.Element && child.tagName.toLowerCase() === 'li') {
+        if (
+          child instanceof doc.defaultView!.Element &&
+          child.tagName.toLowerCase() === 'li'
+        ) {
           child.removeAttribute('data-list');
         }
         ul.appendChild(child);
@@ -167,7 +175,11 @@ function elementToObj(element: Element): RichTextNode {
         loop = false;
         break;
       case 'u':
-        obj = { type: 'text', underline: true, value: element.textContent || '' };
+        obj = {
+          type: 'text',
+          underline: true,
+          value: element.textContent || '',
+        };
         loop = false;
         break;
       case 'div':

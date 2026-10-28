@@ -18,4 +18,3 @@ import { ServiceService } from './service.service';
   providers: [ServiceTemplateService, ServiceService],
 })
 export class ServiceModule {}
-

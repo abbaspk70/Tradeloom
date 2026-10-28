@@ -193,7 +193,9 @@ export class TwoStageSyncOrchestratorService {
       return;
     }
 
-    this.logger.log(`Stage 1 complete for operation ${operationId}. Starting Stage 2...`);
+    this.logger.log(
+      `Stage 1 complete for operation ${operationId}. Starting Stage 2...`,
+    );
 
     // Fetch operation for subsequent operations
     const operation = await this.prisma.bulkSyncOperation.findUnique({
@@ -201,7 +203,9 @@ export class TwoStageSyncOrchestratorService {
     });
 
     if (!operation) {
-      this.logger.warn(`Bulk sync operation ${operationId} not found after update`);
+      this.logger.warn(
+        `Bulk sync operation ${operationId} not found after update`,
+      );
       return;
     }
 
@@ -391,9 +395,23 @@ export class TwoStageSyncOrchestratorService {
         where: { id: resourceId },
         include: {
           entityType: true,
-          parent: { select: { id: true, name: true, slug: true, image: true, position: true } },
+          parent: {
+            select: {
+              id: true,
+              name: true,
+              slug: true,
+              image: true,
+              position: true,
+            },
+          },
           children: {
-            select: { id: true, name: true, slug: true, image: true, position: true },
+            select: {
+              id: true,
+              name: true,
+              slug: true,
+              image: true,
+              position: true,
+            },
             orderBy: { position: 'desc' },
           },
           nodes: {
@@ -431,7 +449,11 @@ export class TwoStageSyncOrchestratorService {
         entityTypeId: entity.entityTypeId,
         parentId: entity.parentId,
         entityType: entity.entityType
-          ? { id: entity.entityType.id, key: entity.entityType.key, label: entity.entityType.label }
+          ? {
+              id: entity.entityType.id,
+              key: entity.entityType.key,
+              label: entity.entityType.label,
+            }
           : null,
         parent: entity.parent || null,
         children: entity.children || [],
@@ -454,7 +476,9 @@ export class TwoStageSyncOrchestratorService {
           },
           nodeGroup: true,
           nodeType: true,
-          parent: { select: { id: true, name: true, slug: true, position: true } },
+          parent: {
+            select: { id: true, name: true, slug: true, position: true },
+          },
           children: {
             select: { id: true, name: true, slug: true, position: true },
             orderBy: { position: 'desc' },
@@ -476,8 +500,14 @@ export class TwoStageSyncOrchestratorService {
         }
 
         // Secondary sort: variant option position
-        const variantPosA = this.getVariantOptionPosition(a.variantKey, a.serviceTemplate?.variantSchema);
-        const variantPosB = this.getVariantOptionPosition(b.variantKey, b.serviceTemplate?.variantSchema);
+        const variantPosA = this.getVariantOptionPosition(
+          a.variantKey,
+          a.serviceTemplate?.variantSchema,
+        );
+        const variantPosB = this.getVariantOptionPosition(
+          b.variantKey,
+          b.serviceTemplate?.variantSchema,
+        );
         return variantPosB - variantPosA; // Descending order
       });
 
@@ -509,7 +539,11 @@ export class TwoStageSyncOrchestratorService {
               slug: node.entity.slug,
               image: node.entity.image,
               entityType: node.entity.entityType
-                ? { id: node.entity.entityType.id, key: node.entity.entityType.key, label: node.entity.entityType.label }
+                ? {
+                    id: node.entity.entityType.id,
+                    key: node.entity.entityType.key,
+                    label: node.entity.entityType.label,
+                  }
                 : null,
               services: sortedServices.map((s) => ({
                 id: s.id,
@@ -522,7 +556,11 @@ export class TwoStageSyncOrchestratorService {
                 image: s.image,
                 isActive: s.isActive,
                 serviceTemplate: s.serviceTemplate
-                  ? { id: s.serviceTemplate.id, key: s.serviceTemplate.key, name: s.serviceTemplate.name }
+                  ? {
+                      id: s.serviceTemplate.id,
+                      key: s.serviceTemplate.key,
+                      name: s.serviceTemplate.name,
+                    }
                   : null,
                 entityVariant: s.entityVariant
                   ? { id: s.entityVariant.id, name: s.entityVariant.name }
@@ -531,7 +569,11 @@ export class TwoStageSyncOrchestratorService {
             }
           : null,
         nodeGroup: node.nodeGroup
-          ? { id: node.nodeGroup.id, name: node.nodeGroup.name, iconUrl: node.nodeGroup.iconUrl }
+          ? {
+              id: node.nodeGroup.id,
+              name: node.nodeGroup.name,
+              iconUrl: node.nodeGroup.iconUrl,
+            }
           : null,
         nodeType: node.nodeType || null,
         parent: node.parent || null,
@@ -557,7 +599,12 @@ export class TwoStageSyncOrchestratorService {
       );
 
       // Fetch related services (same entity + same entityVariant, excluding current)
-      const relatedServices = await this.getRelatedServices(tenantId, service.id, service.entityId, service.entityVariantId);
+      const relatedServices = await this.getRelatedServices(
+        tenantId,
+        service.id,
+        service.entityId,
+        service.entityVariantId,
+      );
 
       data = {
         id: service.id,
@@ -579,12 +626,20 @@ export class TwoStageSyncOrchestratorService {
           slug: service.entity.slug,
           image: service.entity.image,
           entityType: service.entity.entityType
-            ? { id: service.entity.entityType.id, key: service.entity.entityType.key, label: service.entity.entityType.label }
+            ? {
+                id: service.entity.entityType.id,
+                key: service.entity.entityType.key,
+                label: service.entity.entityType.label,
+              }
             : null,
           parent: service.entity.parent || null,
         },
         entityVariant: service.entityVariant
-          ? { id: service.entityVariant.id, name: service.entityVariant.name, slug: service.entityVariant.slug }
+          ? {
+              id: service.entityVariant.id,
+              name: service.entityVariant.name,
+              slug: service.entityVariant.slug,
+            }
           : null,
         serviceTemplate: {
           id: service.serviceTemplate.id,
@@ -650,11 +705,16 @@ export class TwoStageSyncOrchestratorService {
    * Walk up the node ancestor chain and return slugs from root to current node.
    * Example: ["services", "wellness", "massage"]
    */
-  private async getNodePathSlugs(tenantId: string, nodeId: string): Promise<string[]> {
+  private async getNodePathSlugs(
+    tenantId: string,
+    nodeId: string,
+  ): Promise<string[]> {
     const slugs: string[] = [];
     let currentId: string | null = nodeId;
 
-    this.logger.debug(`[getNodePathSlugs] Starting for nodeId=${nodeId}, tenantId=${tenantId}`);
+    this.logger.debug(
+      `[getNodePathSlugs] Starting for nodeId=${nodeId}, tenantId=${tenantId}`,
+    );
 
     while (currentId) {
       const node = await this.prisma.node.findFirst({
@@ -662,10 +722,14 @@ export class TwoStageSyncOrchestratorService {
         select: { slug: true, parentId: true },
       });
       if (!node) {
-        this.logger.warn(`[getNodePathSlugs] Node not found: id=${currentId}, tenantId=${tenantId}`);
+        this.logger.warn(
+          `[getNodePathSlugs] Node not found: id=${currentId}, tenantId=${tenantId}`,
+        );
         break;
       }
-      this.logger.debug(`[getNodePathSlugs] Found node: slug=${node.slug}, parentId=${node.parentId}`);
+      this.logger.debug(
+        `[getNodePathSlugs] Found node: slug=${node.slug}, parentId=${node.parentId}`,
+      );
       slugs.unshift(node.slug);
       currentId = node.parentId;
     }
@@ -685,15 +749,20 @@ export class TwoStageSyncOrchestratorService {
   ): string {
     if (!variantKey) return '';
 
-    const schema = variantSchema as {
-      options?: Array<{ key: string; label?: string }> | Record<string, { label?: string; Label?: string }>;
-    } | null | undefined;
+    const schema = variantSchema as
+      | {
+          options?:
+            | Array<{ key: string; label?: string }>
+            | Record<string, { label?: string; Label?: string }>;
+        }
+      | null
+      | undefined;
 
     if (!schema?.options) return variantKey;
 
     // Handle array format: [{ key: "k1", label: "L1" }]
     if (Array.isArray(schema.options)) {
-      const option = schema.options.find(opt => opt.key === variantKey);
+      const option = schema.options.find((opt) => opt.key === variantKey);
       return option?.label || variantKey;
     }
 
@@ -717,15 +786,20 @@ export class TwoStageSyncOrchestratorService {
   ): number {
     if (!variantKey) return 0;
 
-    const schema = variantSchema as {
-      options?: Array<{ key: string; position?: number }> | Record<string, { position?: number }>;
-    } | null | undefined;
+    const schema = variantSchema as
+      | {
+          options?:
+            | Array<{ key: string; position?: number }>
+            | Record<string, { position?: number }>;
+        }
+      | null
+      | undefined;
 
     if (!schema?.options) return 0;
 
     // Handle array format: [{ key: "k1", position: 1 }]
     if (Array.isArray(schema.options)) {
-      const option = schema.options.find(opt => opt.key === variantKey);
+      const option = schema.options.find((opt) => opt.key === variantKey);
       return option?.position ?? 0;
     }
 
@@ -766,7 +840,13 @@ export class TwoStageSyncOrchestratorService {
         image: true,
         isActive: true,
         serviceTemplate: {
-          select: { id: true, key: true, name: true, position: true, variantSchema: true },
+          select: {
+            id: true,
+            key: true,
+            name: true,
+            position: true,
+            variantSchema: true,
+          },
         },
       },
     });
@@ -778,8 +858,14 @@ export class TwoStageSyncOrchestratorService {
       if (templatePosB !== templatePosA) {
         return templatePosB - templatePosA;
       }
-      const variantPosA = this.getVariantOptionPosition(a.variantKey, a.serviceTemplate?.variantSchema);
-      const variantPosB = this.getVariantOptionPosition(b.variantKey, b.serviceTemplate?.variantSchema);
+      const variantPosA = this.getVariantOptionPosition(
+        a.variantKey,
+        a.serviceTemplate?.variantSchema,
+      );
+      const variantPosB = this.getVariantOptionPosition(
+        b.variantKey,
+        b.serviceTemplate?.variantSchema,
+      );
       return variantPosB - variantPosA;
     });
 

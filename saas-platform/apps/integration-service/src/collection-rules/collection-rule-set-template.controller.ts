@@ -15,7 +15,12 @@ export class CollectionRuleSetTemplateController {
 
   @MessagePattern(MESSAGE_PATTERNS.COLLECTION_RULE_SET_TEMPLATE.FIND_ALL)
   async findAll(
-    @Payload() data: { tenantId: string; provider?: string; resourceType?: string },
+    @Payload()
+    data: {
+      tenantId: string;
+      provider?: string;
+      resourceType?: string;
+    },
   ) {
     return this.collectionRuleSetTemplateService.findAll(
       data.tenantId,
@@ -26,10 +31,15 @@ export class CollectionRuleSetTemplateController {
 
   @MessagePattern(MESSAGE_PATTERNS.COLLECTION_RULE_SET_TEMPLATE.FIND_ONE)
   async findOne(@Payload() data: { tenantId: string; id: string }) {
-    return this.collectionRuleSetTemplateService.findOne(data.tenantId, data.id);
+    return this.collectionRuleSetTemplateService.findOne(
+      data.tenantId,
+      data.id,
+    );
   }
 
-  @MessagePattern(MESSAGE_PATTERNS.COLLECTION_RULE_SET_TEMPLATE.FIND_BY_RESOURCE_TYPE_KEY)
+  @MessagePattern(
+    MESSAGE_PATTERNS.COLLECTION_RULE_SET_TEMPLATE.FIND_BY_RESOURCE_TYPE_KEY,
+  )
   async findByResourceTypeKey(
     @Payload()
     data: {
@@ -49,17 +59,32 @@ export class CollectionRuleSetTemplateController {
 
   @MessagePattern(MESSAGE_PATTERNS.COLLECTION_RULE_SET_TEMPLATE.CREATE)
   async create(
-    @Payload() data: { tenantId: string; dto: CreateCollectionRuleSetTemplateDto },
+    @Payload()
+    data: {
+      tenantId: string;
+      dto: CreateCollectionRuleSetTemplateDto;
+    },
   ) {
-    return this.collectionRuleSetTemplateService.create(data.tenantId, data.dto);
+    return this.collectionRuleSetTemplateService.create(
+      data.tenantId,
+      data.dto,
+    );
   }
 
   @MessagePattern(MESSAGE_PATTERNS.COLLECTION_RULE_SET_TEMPLATE.UPDATE)
   async update(
     @Payload()
-    data: { tenantId: string; id: string; dto: UpdateCollectionRuleSetTemplateDto },
+    data: {
+      tenantId: string;
+      id: string;
+      dto: UpdateCollectionRuleSetTemplateDto;
+    },
   ) {
-    return this.collectionRuleSetTemplateService.update(data.tenantId, data.id, data.dto);
+    return this.collectionRuleSetTemplateService.update(
+      data.tenantId,
+      data.id,
+      data.dto,
+    );
   }
 
   @MessagePattern(MESSAGE_PATTERNS.COLLECTION_RULE_SET_TEMPLATE.DELETE)
@@ -69,9 +94,15 @@ export class CollectionRuleSetTemplateController {
 
   @MessagePattern(MESSAGE_PATTERNS.COLLECTION_RULE_SET_TEMPLATE.UPSERT)
   async upsert(
-    @Payload() data: { tenantId: string; dto: CreateCollectionRuleSetTemplateDto },
+    @Payload()
+    data: {
+      tenantId: string;
+      dto: CreateCollectionRuleSetTemplateDto;
+    },
   ) {
-    return this.collectionRuleSetTemplateService.upsert(data.tenantId, data.dto);
+    return this.collectionRuleSetTemplateService.upsert(
+      data.tenantId,
+      data.dto,
+    );
   }
 }
-

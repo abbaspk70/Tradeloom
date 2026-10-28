@@ -1,7 +1,11 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '@app/shared';
-import { ShopifyApiService, ShopifyCredentials, ShopifySalesChannel } from '../providers/shopify/shopify-api.service';
+import {
+  ShopifyApiService,
+  ShopifyCredentials,
+  ShopifySalesChannel,
+} from '../providers/shopify/shopify-api.service';
 
 export interface ShopifyConfig {
   salesChannelIds: string[];
@@ -47,7 +51,9 @@ export class ShopifyService {
     });
 
     if (!connection) {
-      throw new NotFoundException(`Shopify connection ${connectionId} not found`);
+      throw new NotFoundException(
+        `Shopify connection ${connectionId} not found`,
+      );
     }
 
     return connection;
@@ -56,7 +62,9 @@ export class ShopifyService {
   /**
    * Get credentials from connection
    */
-  private getCredentials(connection: { credentials: unknown }): ShopifyCredentials {
+  private getCredentials(connection: {
+    credentials: unknown;
+  }): ShopifyCredentials {
     return connection.credentials as ShopifyCredentials;
   }
 
@@ -76,7 +84,10 @@ export class ShopifyService {
   /**
    * Get current Shopify configuration for a connection
    */
-  async getConfig(tenantId: string, connectionId: string): Promise<ShopifyConfig> {
+  async getConfig(
+    tenantId: string,
+    connectionId: string,
+  ): Promise<ShopifyConfig> {
     const connection = await this.getShopifyConnection(tenantId, connectionId);
     const credentials = this.getCredentials(connection);
 
@@ -121,7 +132,8 @@ export class ShopifyService {
 
     return {
       salesChannelIds: updatedCredentials.sales_channel_ids || [],
-      autoPublishCollections: updatedCredentials.auto_publish_collections !== false,
+      autoPublishCollections:
+        updatedCredentials.auto_publish_collections !== false,
     };
   }
 
@@ -199,7 +211,9 @@ export class ShopifyService {
     });
 
     if (!syncResource?.externalId) {
-      throw new NotFoundException(`Sync resource ${syncResourceId} not found or not synced`);
+      throw new NotFoundException(
+        `Sync resource ${syncResourceId} not found or not synced`,
+      );
     }
 
     await this.shopifyApiService.unpublishCollection(
@@ -224,7 +238,11 @@ export class ShopifyService {
     total: number;
     succeeded: number;
     failed: number;
-    results: Array<{ syncResourceId: string; success: boolean; error?: string }>;
+    results: Array<{
+      syncResourceId: string;
+      success: boolean;
+      error?: string;
+    }>;
   }> {
     const connection = await this.getShopifyConnection(tenantId, connectionId);
     const credentials = this.getCredentials(connection);
@@ -263,7 +281,11 @@ export class ShopifyService {
       where: whereClause,
     });
 
-    const results: Array<{ syncResourceId: string; success: boolean; error?: string }> = [];
+    const results: Array<{
+      syncResourceId: string;
+      success: boolean;
+      error?: string;
+    }> = [];
     let succeeded = 0;
     let failed = 0;
 
@@ -289,7 +311,8 @@ export class ShopifyService {
           succeeded++;
         }
       } catch (error) {
-        const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+        const errorMessage =
+          error instanceof Error ? error.message : 'Unknown error';
         results.push({
           syncResourceId: sr.id,
           success: false,
@@ -346,10 +369,11 @@ export class ShopifyService {
       };
     }
 
-    const publishedChannels = await this.shopifyApiService.getCollectionPublicationStatus(
-      credentials,
-      syncResource.externalId,
-    );
+    const publishedChannels =
+      await this.shopifyApiService.getCollectionPublicationStatus(
+        credentials,
+        syncResource.externalId,
+      );
 
     const configuredChannels = credentials.sales_channel_ids || [];
     const unpublishedChannels = configuredChannels.filter(
@@ -372,15 +396,17 @@ export class ShopifyService {
   async getSyncedCollections(
     tenantId: string,
     connectionId: string,
-  ): Promise<Array<{
-    syncResourceId: string;
-    resourceId: string;
-    resourceType: string;
-    externalId: string | null;
-    externalHandle: string | null;
-    syncStatus: string;
-    lastSyncedAt: Date | null;
-  }>> {
+  ): Promise<
+    Array<{
+      syncResourceId: string;
+      resourceId: string;
+      resourceType: string;
+      externalId: string | null;
+      externalHandle: string | null;
+      syncStatus: string;
+      lastSyncedAt: Date | null;
+    }>
+  > {
     // Verify connection exists
     await this.getShopifyConnection(tenantId, connectionId);
 

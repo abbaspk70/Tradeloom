@@ -5,16 +5,28 @@ import { EntityAttributeValueService } from './entity-attribute-value.service';
 
 @Controller()
 export class EntityAttributeValueController {
-  constructor(private readonly entityAttributeValueService: EntityAttributeValueService) {}
+  constructor(
+    private readonly entityAttributeValueService: EntityAttributeValueService,
+  ) {}
 
   @MessagePattern(MESSAGE_PATTERNS.ENTITY_ATTRIBUTE_VALUE_GET)
-  async getEntityAttributes(@Payload() data: { tenantId: string; entityId: string }) {
-    return this.entityAttributeValueService.getEntityAttributes(data.tenantId, data.entityId);
+  async getEntityAttributes(
+    @Payload() data: { tenantId: string; entityId: string },
+  ) {
+    return this.entityAttributeValueService.getEntityAttributes(
+      data.tenantId,
+      data.entityId,
+    );
   }
 
   @MessagePattern(MESSAGE_PATTERNS.ENTITY_ATTRIBUTE_VALUE_SET)
   async setEntityAttributes(
-    @Payload() data: { tenantId: string; entityId: string; attributeValueIds: string[] },
+    @Payload()
+    data: {
+      tenantId: string;
+      entityId: string;
+      attributeValueIds: string[];
+    },
   ) {
     return this.entityAttributeValueService.setEntityAttributes(
       data.tenantId,
@@ -25,7 +37,12 @@ export class EntityAttributeValueController {
 
   @MessagePattern(MESSAGE_PATTERNS.ENTITY_ATTRIBUTE_VALUE_ADD)
   async addEntityAttribute(
-    @Payload() data: { tenantId: string; entityId: string; attributeValueId: string },
+    @Payload()
+    data: {
+      tenantId: string;
+      entityId: string;
+      attributeValueId: string;
+    },
   ) {
     return this.entityAttributeValueService.addEntityAttribute(
       data.tenantId,
@@ -36,7 +53,12 @@ export class EntityAttributeValueController {
 
   @MessagePattern(MESSAGE_PATTERNS.ENTITY_ATTRIBUTE_VALUE_REMOVE)
   async removeEntityAttribute(
-    @Payload() data: { tenantId: string; entityId: string; attributeValueId: string },
+    @Payload()
+    data: {
+      tenantId: string;
+      entityId: string;
+      attributeValueId: string;
+    },
   ) {
     return this.entityAttributeValueService.removeEntityAttribute(
       data.tenantId,
@@ -45,4 +67,3 @@ export class EntityAttributeValueController {
     );
   }
 }
-

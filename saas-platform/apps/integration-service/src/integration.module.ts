@@ -47,7 +47,8 @@ import { MenuSyncService } from './shopify/menu-sync.service';
     }),
     PrismaModule,
   ],
-  controllers: [HealthController, 
+  controllers: [
+    HealthController,
     ExternalConnectionController,
     SyncResourceController,
     SyncJobController,
@@ -106,4 +107,3 @@ import { MenuSyncService } from './shopify/menu-sync.service';
   ],
 })
 export class IntegrationModule {}
-

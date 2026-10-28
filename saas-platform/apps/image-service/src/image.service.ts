@@ -1,6 +1,11 @@
 import { Injectable, Logger, BadRequestException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { v2 as CloudinaryAPI, UploadApiOptions, UploadApiResponse, UploadApiErrorResponse } from 'cloudinary';
+import {
+  v2 as CloudinaryAPI,
+  UploadApiOptions,
+  UploadApiResponse,
+  UploadApiErrorResponse,
+} from 'cloudinary';
 import { getErrorMessage } from '@app/shared';
 
 export interface UploadResult {
@@ -44,7 +49,12 @@ export class ImageService {
    * @param publicId - Optional custom name for the image (e.g., slug). If not provided, extracts from URL or generates unique.
    * @param tenantId - Optional tenant ID for multi-tenancy. When provided, images are stored under tenant-specific folders.
    */
-  async uploadFromUrl(sourceUrl: string, folder?: string, publicId?: string, tenantId?: string): Promise<UploadResult> {
+  async uploadFromUrl(
+    sourceUrl: string,
+    folder?: string,
+    publicId?: string,
+    tenantId?: string,
+  ): Promise<UploadResult> {
     try {
       if (!sourceUrl || sourceUrl.trim() === '') {
         throw new BadRequestException('Source URL is required');
@@ -105,7 +115,10 @@ export class ImageService {
    * @param tenantId - Optional tenant ID for isolation
    * @returns Folder path in format: {tenantId}/{folder}, {tenantId}, {folder}, or undefined
    */
-  private buildFolderPath(folder?: string, tenantId?: string): string | undefined {
+  private buildFolderPath(
+    folder?: string,
+    tenantId?: string,
+  ): string | undefined {
     if (tenantId && folder) {
       return `${tenantId}/${folder}`;
     }
@@ -167,7 +180,12 @@ export class ImageService {
 
         // Use item-level tenantId if provided, otherwise use batch-level tenantId
         const itemTenantId = item.tenantId || tenantId;
-        const result = await this.uploadFromUrl(item.sourceUrl, item.folder, item.publicId, itemTenantId);
+        const result = await this.uploadFromUrl(
+          item.sourceUrl,
+          item.folder,
+          item.publicId,
+          itemTenantId,
+        );
         success.push(result);
       } catch (error) {
         errors.push({
@@ -215,4 +233,3 @@ export class ImageService {
     }
   }
 }
-

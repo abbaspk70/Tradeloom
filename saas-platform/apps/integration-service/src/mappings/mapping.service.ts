@@ -63,12 +63,20 @@ export class MappingService {
     sourceRecord: Record<string, unknown>,
     targetSubtype?: string | null,
   ): Promise<MappingResult> {
-    const mappingSet = await this.getMappingSet(tenantId, provider, resourceType, targetType, targetSubtype);
+    const mappingSet = await this.getMappingSet(
+      tenantId,
+      provider,
+      resourceType,
+      targetType,
+      targetSubtype,
+    );
 
     if (!mappingSet) {
       return {
         success: false,
-        errors: [`No mapping set found for ${provider}/${resourceType}/${targetType}`],
+        errors: [
+          `No mapping set found for ${provider}/${resourceType}/${targetType}`,
+        ],
       };
     }
 
@@ -109,7 +117,11 @@ export class MappingService {
     } catch (error) {
       return {
         success: false,
-        errors: [error instanceof Error ? error.message : 'Unknown transformation error'],
+        errors: [
+          error instanceof Error
+            ? error.message
+            : 'Unknown transformation error',
+        ],
       };
     }
   }
@@ -124,7 +136,13 @@ export class MappingService {
     targetType: string,
     targetSubtype?: string | null,
   ): Promise<{ valid: boolean; missingFields: string[] }> {
-    const mappingSet = await this.getMappingSet(tenantId, provider, resourceType, targetType, targetSubtype);
+    const mappingSet = await this.getMappingSet(
+      tenantId,
+      provider,
+      resourceType,
+      targetType,
+      targetSubtype,
+    );
 
     if (!mappingSet) {
       return { valid: false, missingFields: [] };
@@ -136,7 +154,9 @@ export class MappingService {
       .map((f) => f.key);
 
     const mappedFields = mappingSet.fieldMappings.map((fm) => fm.externalField);
-    const missingFields = requiredFields.filter((f) => !mappedFields.includes(f));
+    const missingFields = requiredFields.filter(
+      (f) => !mappedFields.includes(f),
+    );
 
     return {
       valid: missingFields.length === 0,
@@ -162,4 +182,3 @@ export class MappingService {
     });
   }
 }
-

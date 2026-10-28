@@ -15,7 +15,9 @@ import { AuthService } from './auth.service';
     JwtModule.registerAsync({
       imports: [ConfigModule],
       useFactory: (configService: ConfigService) => ({
-        secret: configService.get<string>('JWT_SECRET') || 'your-super-secret-key-change-in-production',
+        secret:
+          configService.get<string>('JWT_SECRET') ||
+          'your-super-secret-key-change-in-production',
         signOptions: {
           expiresIn: 900, // 15 minutes in seconds
         },
@@ -27,4 +29,3 @@ import { AuthService } from './auth.service';
   providers: [AuthService],
 })
 export class AuthModule {}
-

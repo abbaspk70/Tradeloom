@@ -1,9 +1,20 @@
-import { Injectable, CanActivate, ExecutionContext, BadRequestException, Inject } from '@nestjs/common';
+import {
+  Injectable,
+  CanActivate,
+  ExecutionContext,
+  BadRequestException,
+  Inject,
+} from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom } from 'rxjs';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator';
-import { SERVICES, MESSAGE_PATTERNS, TENANT_HEADER, TENANT_SLUG_HEADER } from '@app/shared';
+import {
+  SERVICES,
+  MESSAGE_PATTERNS,
+  TENANT_HEADER,
+  TENANT_SLUG_HEADER,
+} from '@app/shared';
 import type { ITenant } from '@app/shared';
 
 @Injectable()
@@ -50,11 +61,15 @@ export class TenantGuard implements CanActivate {
 
       if (tenantId) {
         tenant = await firstValueFrom(
-          this.tenantClient.send(MESSAGE_PATTERNS.TENANT_FIND_ONE, { id: tenantId }),
+          this.tenantClient.send(MESSAGE_PATTERNS.TENANT_FIND_ONE, {
+            id: tenantId,
+          }),
         );
       } else if (tenantSlug) {
         tenant = await firstValueFrom(
-          this.tenantClient.send(MESSAGE_PATTERNS.TENANT_FIND_BY_SLUG, { slug: tenantSlug }),
+          this.tenantClient.send(MESSAGE_PATTERNS.TENANT_FIND_BY_SLUG, {
+            slug: tenantSlug,
+          }),
         );
       } else {
         return true;
@@ -77,4 +92,3 @@ export class TenantGuard implements CanActivate {
     }
   }
 }
-

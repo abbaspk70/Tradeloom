@@ -2,7 +2,10 @@ import { Controller, NotFoundException } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
 import { MESSAGE_PATTERNS, PrismaService } from '@app/shared';
 import { ProviderRegistry } from './provider.registry';
-import { ShopifyApiService, ShopifyCredentials } from './shopify/shopify-api.service';
+import {
+  ShopifyApiService,
+  ShopifyCredentials,
+} from './shopify/shopify-api.service';
 import { RESOURCE_TYPES, getSourceFields } from './source-fields.constants';
 import { SHOPIFY_PROVIDER_KEY } from './shopify/shopify.constants';
 
@@ -25,8 +28,13 @@ export class ProviderMetadataController {
   }
 
   @MessagePattern(MESSAGE_PATTERNS.PROVIDER_GET_TARGET_FIELDS)
-  async getTargetFields(@Payload() data: { provider: string; targetType: string }) {
-    return this.providerRegistry.getFieldsForTargetType(data.provider, data.targetType);
+  async getTargetFields(
+    @Payload() data: { provider: string; targetType: string },
+  ) {
+    return this.providerRegistry.getFieldsForTargetType(
+      data.provider,
+      data.targetType,
+    );
   }
 
   @MessagePattern(MESSAGE_PATTERNS.PROVIDER_GET_TRANSFORMERS)
@@ -45,7 +53,12 @@ export class ProviderMetadataController {
    */
   @MessagePattern(MESSAGE_PATTERNS.PROVIDER_GET_TARGET_SUBTYPES)
   async getTargetSubtypes(
-    @Payload() data: { tenantId: string; connectionId: string; targetType: string },
+    @Payload()
+    data: {
+      tenantId: string;
+      connectionId: string;
+      targetType: string;
+    },
   ) {
     const connection = await this.prisma.externalConnection.findUnique({
       where: { id: data.connectionId },
@@ -60,8 +73,12 @@ export class ProviderMetadataController {
     }
 
     // Currently only Shopify metaobjects support dynamic subtypes
-    if (connection.provider === SHOPIFY_PROVIDER_KEY && data.targetType === 'metaobject') {
-      const credentials = connection.credentials as unknown as ShopifyCredentials;
+    if (
+      connection.provider === SHOPIFY_PROVIDER_KEY &&
+      data.targetType === 'metaobject'
+    ) {
+      const credentials =
+        connection.credentials as unknown as ShopifyCredentials;
       return this.shopifyApiService.getMetaobjectDefinitions(credentials);
     }
 
@@ -74,7 +91,13 @@ export class ProviderMetadataController {
    */
   @MessagePattern(MESSAGE_PATTERNS.PROVIDER_GET_TARGET_SUBTYPE_FIELDS)
   async getTargetSubtypeFields(
-    @Payload() data: { tenantId: string; connectionId: string; targetType: string; subtype: string },
+    @Payload()
+    data: {
+      tenantId: string;
+      connectionId: string;
+      targetType: string;
+      subtype: string;
+    },
   ) {
     const connection = await this.prisma.externalConnection.findUnique({
       where: { id: data.connectionId },
@@ -91,40 +114,73 @@ export class ProviderMetadataController {
     const credentials = connection.credentials as unknown as ShopifyCredentials;
 
     // Handle Shopify metaobjects (dynamic fields from metaobject definition)
-    if (connection.provider === SHOPIFY_PROVIDER_KEY && data.targetType === 'metaobject') {
+    if (
+      connection.provider === SHOPIFY_PROVIDER_KEY &&
+      data.targetType === 'metaobject'
+    ) {
       // Get base fields from the static definition
-      const baseFields = this.providerRegistry.getFieldsForTargetType(connection.provider, data.targetType);
+      const baseFields = this.providerRegistry.getFieldsForTargetType(
+        connection.provider,
+        data.targetType,
+      );
 
       // Get dynamic fields from Shopify metaobject definition
-      const dynamicFields = await this.shopifyApiService.getMetaobjectFieldDefinitions(credentials, data.subtype);
+      const dynamicFields =
+        await this.shopifyApiService.getMetaobjectFieldDefinitions(
+          credentials,
+          data.subtype,
+        );
 
       return [...baseFields, ...dynamicFields];
     }
 
     // Handle Shopify collections (dynamic metafield definitions)
-    if (connection.provider === SHOPIFY_PROVIDER_KEY && data.targetType === 'collection') {
+    if (
+      connection.provider === SHOPIFY_PROVIDER_KEY &&
+      data.targetType === 'collection'
+    ) {
       // Get base fields from the static definition
-      const baseFields = this.providerRegistry.getFieldsForTargetType(connection.provider, data.targetType);
+      const baseFields = this.providerRegistry.getFieldsForTargetType(
+        connection.provider,
+        data.targetType,
+      );
 
       // Get dynamic metafield definitions from Shopify
-      const metafieldDefinitions = await this.shopifyApiService.getMetafieldDefinitions(credentials, 'COLLECTION');
+      const metafieldDefinitions =
+        await this.shopifyApiService.getMetafieldDefinitions(
+          credentials,
+          'COLLECTION',
+        );
 
       return [...baseFields, ...metafieldDefinitions];
     }
 
     // Handle Shopify products (dynamic metafield definitions)
-    if (connection.provider === SHOPIFY_PROVIDER_KEY && data.targetType === 'product') {
+    if (
+      connection.provider === SHOPIFY_PROVIDER_KEY &&
+      data.targetType === 'product'
+    ) {
       // Get base fields from the static definition
-      const baseFields = this.providerRegistry.getFieldsForTargetType(connection.provider, data.targetType);
+      const baseFields = this.providerRegistry.getFieldsForTargetType(
+        connection.provider,
+        data.targetType,
+      );
 
       // Get dynamic metafield definitions from Shopify
-      const metafieldDefinitions = await this.shopifyApiService.getMetafieldDefinitions(credentials, 'PRODUCT');
+      const metafieldDefinitions =
+        await this.shopifyApiService.getMetafieldDefinitions(
+          credentials,
+          'PRODUCT',
+        );
 
       return [...baseFields, ...metafieldDefinitions];
     }
 
     // Fall back to static fields
-    return this.providerRegistry.getFieldsForTargetType(connection.provider, data.targetType);
+    return this.providerRegistry.getFieldsForTargetType(
+      connection.provider,
+      data.targetType,
+    );
   }
 
   @MessagePattern(MESSAGE_PATTERNS.RESOURCE_TYPE_GET_ALL)
@@ -141,4 +197,3 @@ export class ProviderMetadataController {
     return getSourceFields(data.resourceType);
   }
 }
-

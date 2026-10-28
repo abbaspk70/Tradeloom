@@ -16,4 +16,3 @@ import { HealthController } from '@app/shared';
   providers: [ImageService, ImageQueueService, CloudinaryProvider],
 })
 export class ImageModule {}
-

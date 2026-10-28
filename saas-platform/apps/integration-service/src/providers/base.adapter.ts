@@ -147,7 +147,11 @@ export abstract class BaseProviderAdapter {
       if (transformResult.error) {
         errors.push(transformResult.error);
       } else {
-        this.setNestedValue(result, transformResult.field, transformResult.value);
+        this.setNestedValue(
+          result,
+          transformResult.field,
+          transformResult.value,
+        );
       }
     }
 
@@ -157,7 +161,11 @@ export abstract class BaseProviderAdapter {
   /**
    * Helper to set nested values like "variants[0].price"
    */
-  protected setNestedValue(obj: Record<string, unknown>, path: string, value: unknown): void {
+  protected setNestedValue(
+    obj: Record<string, unknown>,
+    path: string,
+    value: unknown,
+  ): void {
     const parts = path.split(/\.|\[|\]/).filter(Boolean);
     let current: Record<string, unknown> = obj;
 
@@ -188,7 +196,11 @@ export abstract class BaseProviderAdapter {
    * - "children[].id" -> array of id values from each child: [child1.id, child2.id, ...]
    * - "children[].name" -> array of name values from each child: [child1.name, child2.name, ...]
    */
-  protected getNestedValue(obj: Record<string, unknown>, path: string, rootObj?: Record<string, unknown>): unknown {
+  protected getNestedValue(
+    obj: Record<string, unknown>,
+    path: string,
+    rootObj?: Record<string, unknown>,
+  ): unknown {
     // Use rootObj for dynamic key lookups, defaults to obj if not provided
     const root = rootObj || obj;
 
@@ -214,10 +226,16 @@ export abstract class BaseProviderAdapter {
         }
 
         // Map over each array item and extract the remaining path
-        return current.map((item) => {
-          if (item === null || item === undefined) return undefined;
-          return this.getNestedValue(item as Record<string, unknown>, remainingPath, root);
-        }).filter((v) => v !== undefined);
+        return current
+          .map((item) => {
+            if (item === null || item === undefined) return undefined;
+            return this.getNestedValue(
+              item as Record<string, unknown>,
+              remainingPath,
+              root,
+            );
+          })
+          .filter((v) => v !== undefined);
       }
 
       // Check if this part is a dynamic key lookup like [variantKey]
@@ -280,4 +298,3 @@ export abstract class BaseProviderAdapter {
     return parts;
   }
 }
-

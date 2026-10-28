@@ -17,4 +17,3 @@ export interface TenantContext {
   tenantId: string;
   tenant?: ITenant;
 }
-

@@ -1,7 +1,8 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { ClientsModule, Transport } from '@nestjs/microservices';
-import { APP_GUARD } from '@nestjs/core';
+import { APP_FILTER, APP_GUARD } from '@nestjs/core';
+import { MicroserviceErrorsFilter } from './filters/microservice-errors.filter';
 import { SERVICES } from '@app/shared';
 import { AuthController } from './controllers/auth.controller';
 import { TenantController } from './controllers/tenant.controller';
@@ -48,7 +49,10 @@ import { TenantGuard } from './guards/tenant.guard';
           transport: Transport.TCP,
           options: {
             host: configService.get('AUTH_SERVICE_HOST') || 'localhost',
-            port: parseInt(configService.get('AUTH_SERVICE_PORT') || '4002', 10),
+            port: parseInt(
+              configService.get('AUTH_SERVICE_PORT') || '4002',
+              10,
+            ),
           },
         }),
         inject: [ConfigService],
@@ -60,7 +64,10 @@ import { TenantGuard } from './guards/tenant.guard';
           transport: Transport.TCP,
           options: {
             host: configService.get('TENANT_SERVICE_HOST') || 'localhost',
-            port: parseInt(configService.get('TENANT_SERVICE_PORT') || '4001', 10),
+            port: parseInt(
+              configService.get('TENANT_SERVICE_PORT') || '4001',
+              10,
+            ),
           },
         }),
         inject: [ConfigService],
@@ -72,7 +79,10 @@ import { TenantGuard } from './guards/tenant.guard';
           transport: Transport.TCP,
           options: {
             host: configService.get('ENTITY_SERVICE_HOST') || 'localhost',
-            port: parseInt(configService.get('ENTITY_SERVICE_PORT') || '4003', 10),
+            port: parseInt(
+              configService.get('ENTITY_SERVICE_PORT') || '4003',
+              10,
+            ),
           },
         }),
         inject: [ConfigService],
@@ -84,7 +94,10 @@ import { TenantGuard } from './guards/tenant.guard';
           transport: Transport.TCP,
           options: {
             host: configService.get('NODE_SERVICE_HOST') || 'localhost',
-            port: parseInt(configService.get('NODE_SERVICE_PORT') || '4004', 10),
+            port: parseInt(
+              configService.get('NODE_SERVICE_PORT') || '4004',
+              10,
+            ),
           },
         }),
         inject: [ConfigService],
@@ -96,7 +109,10 @@ import { TenantGuard } from './guards/tenant.guard';
           transport: Transport.TCP,
           options: {
             host: configService.get('IMAGE_SERVICE_HOST') || 'localhost',
-            port: parseInt(configService.get('IMAGE_SERVICE_PORT') || '4005', 10),
+            port: parseInt(
+              configService.get('IMAGE_SERVICE_PORT') || '4005',
+              10,
+            ),
           },
         }),
         inject: [ConfigService],
@@ -108,7 +124,10 @@ import { TenantGuard } from './guards/tenant.guard';
           transport: Transport.TCP,
           options: {
             host: configService.get('SERVICE_SERVICE_HOST') || 'localhost',
-            port: parseInt(configService.get('SERVICE_SERVICE_PORT') || '4006', 10),
+            port: parseInt(
+              configService.get('SERVICE_SERVICE_PORT') || '4006',
+              10,
+            ),
           },
         }),
         inject: [ConfigService],
@@ -120,7 +139,10 @@ import { TenantGuard } from './guards/tenant.guard';
           transport: Transport.TCP,
           options: {
             host: configService.get('INTEGRATION_SERVICE_HOST') || 'localhost',
-            port: parseInt(configService.get('INTEGRATION_SERVICE_PORT') || '4007', 10),
+            port: parseInt(
+              configService.get('INTEGRATION_SERVICE_PORT') || '4007',
+              10,
+            ),
           },
         }),
         inject: [ConfigService],
@@ -158,6 +180,8 @@ import { TenantGuard } from './guards/tenant.guard';
     ShopifyController,
   ],
   providers: [
+    // Map { status, message } errors from TCP services to HTTP responses
+    { provide: APP_FILTER, useClass: MicroserviceErrorsFilter },
     {
       provide: APP_GUARD,
       useClass: TenantGuard,
@@ -169,4 +193,3 @@ import { TenantGuard } from './guards/tenant.guard';
   ],
 })
 export class AppModule {}
-

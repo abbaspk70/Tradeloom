@@ -1,4 +1,9 @@
-import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  NotFoundException,
+  OnModuleDestroy,
+} from '@nestjs/common';
 import { Queue, Job, JobType } from 'bullmq';
 import {
   SYNC_QUEUES,
@@ -127,7 +132,7 @@ export class QueueMonitorService implements OnModuleDestroy {
   ): Promise<JobInfo[]> {
     const queue = this.queues.get(queueName);
     if (!queue) {
-      throw new Error(`Queue ${queueName} not found`);
+      throw new NotFoundException(`Queue ${queueName} not found`);
     }
 
     const types = Array.isArray(type) ? type : [type];
@@ -149,7 +154,7 @@ export class QueueMonitorService implements OnModuleDestroy {
   ): Promise<JobInfo | null> {
     const queue = this.queues.get(queueName);
     if (!queue) {
-      throw new Error(`Queue ${queueName} not found`);
+      throw new NotFoundException(`Queue ${queueName} not found`);
     }
 
     const job = await queue.getJob(jobId);
@@ -172,7 +177,9 @@ export class QueueMonitorService implements OnModuleDestroy {
   ): Promise<Job> {
     const job = await queue.getJob(jobId);
     if (!job || !this.isOwnedBy(job, tenantId)) {
-      throw new Error(`Job ${jobId} not found in queue ${queueName}`);
+      throw new NotFoundException(
+        `Job ${jobId} not found in queue ${queueName}`,
+      );
     }
     return job;
   }
@@ -201,7 +208,7 @@ export class QueueMonitorService implements OnModuleDestroy {
   ): Promise<JobInfo> {
     const queue = this.queues.get(queueName);
     if (!queue) {
-      throw new Error(`Queue ${queueName} not found`);
+      throw new NotFoundException(`Queue ${queueName} not found`);
     }
 
     const job = await this.getOwnedJob(queue, queueName, jobId, tenantId);
@@ -223,7 +230,7 @@ export class QueueMonitorService implements OnModuleDestroy {
   ): Promise<{ retriedCount: number }> {
     const queue = this.queues.get(queueName);
     if (!queue) {
-      throw new Error(`Queue ${queueName} not found`);
+      throw new NotFoundException(`Queue ${queueName} not found`);
     }
 
     const failedJobs = (await queue.getJobs(['failed'])).filter((job) =>
@@ -254,7 +261,7 @@ export class QueueMonitorService implements OnModuleDestroy {
   ): Promise<void> {
     const queue = this.queues.get(queueName);
     if (!queue) {
-      throw new Error(`Queue ${queueName} not found`);
+      throw new NotFoundException(`Queue ${queueName} not found`);
     }
 
     const job = await this.getOwnedJob(queue, queueName, jobId, tenantId);
@@ -273,7 +280,7 @@ export class QueueMonitorService implements OnModuleDestroy {
   ): Promise<{ cleaned: number }> {
     const queue = this.queues.get(queueName);
     if (!queue) {
-      throw new Error(`Queue ${queueName} not found`);
+      throw new NotFoundException(`Queue ${queueName} not found`);
     }
 
     const cleaned = await queue.clean(olderThanMs, 1000, status);
@@ -290,7 +297,7 @@ export class QueueMonitorService implements OnModuleDestroy {
   async pauseQueue(queueName: string): Promise<void> {
     const queue = this.queues.get(queueName);
     if (!queue) {
-      throw new Error(`Queue ${queueName} not found`);
+      throw new NotFoundException(`Queue ${queueName} not found`);
     }
 
     await queue.pause();
@@ -303,7 +310,7 @@ export class QueueMonitorService implements OnModuleDestroy {
   async resumeQueue(queueName: string): Promise<void> {
     const queue = this.queues.get(queueName);
     if (!queue) {
-      throw new Error(`Queue ${queueName} not found`);
+      throw new NotFoundException(`Queue ${queueName} not found`);
     }
 
     await queue.resume();
@@ -348,7 +355,7 @@ export class QueueMonitorService implements OnModuleDestroy {
     const targetQueue = this.queues.get(targetQueueName);
 
     if (!targetQueue) {
-      throw new Error(`Target queue ${targetQueueName} not found`);
+      throw new NotFoundException(`Target queue ${targetQueueName} not found`);
     }
 
     // Add to target queue with fresh retry attempts

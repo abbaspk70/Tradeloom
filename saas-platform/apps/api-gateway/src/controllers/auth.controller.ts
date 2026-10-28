@@ -6,14 +6,9 @@ import {
   HttpStatus,
   Get,
   Put,
-  HttpException,
-  UnauthorizedException,
-  BadRequestException,
-  NotFoundException,
-  InternalServerErrorException,
 } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
-import { firstValueFrom, catchError, throwError } from 'rxjs';
+import { firstValueFrom } from 'rxjs';
 import {
   ChangePasswordSchema,
   ForgotPasswordSchema,
@@ -39,40 +34,6 @@ import { Public } from '../decorators/public.decorator';
 import { CurrentUser } from '../decorators/current-user.decorator';
 import { ZodBody } from '../decorators/zod.decorator';
 
-// Helper to convert microservice errors to HTTP exceptions
-function handleMicroserviceError(error: unknown): never {
-  // Handle RpcException format { status: number, message: string }
-  const rpcError = (
-    typeof error === 'object' && error !== null ? error : {}
-  ) as {
-    status?: number;
-    statusCode?: number;
-    message?: string;
-  };
-  const status = rpcError.status || rpcError.statusCode;
-  const message = rpcError.message || 'An error occurred';
-
-  if (status === 401) {
-    throw new UnauthorizedException(message);
-  }
-  if (status === 400) {
-    throw new BadRequestException(message);
-  }
-  if (status === 404) {
-    throw new NotFoundException(message);
-  }
-  if (status === 409) {
-    throw new HttpException(message, 409);
-  }
-  if (status) {
-    throw new HttpException(message, status);
-  }
-
-  // Fallback for unhandled errors
-  console.error('Unhandled microservice error:', error);
-  throw new InternalServerErrorException(message);
-}
-
 @Controller('auth')
 export class AuthController {
   constructor(
@@ -80,11 +41,7 @@ export class AuthController {
   ) {}
 
   private sendToAuth<T>(pattern: string, data: unknown): Promise<T> {
-    return firstValueFrom(
-      this.authClient
-        .send<T>(pattern, data)
-        .pipe(catchError((error) => throwError(() => error))),
-    ).catch(handleMicroserviceError);
+    return firstValueFrom(this.authClient.send<T>(pattern, data));
   }
 
   @Public()

@@ -1,6 +1,7 @@
 import { NestFactory } from '@nestjs/core';
 import { MicroserviceOptions, Transport } from '@nestjs/microservices';
 import { TenantModule } from './tenant.module';
+import { RpcExceptionsFilter } from '@app/shared';
 
 async function bootstrap() {
   const app = await NestFactory.createMicroservice<MicroserviceOptions>(
@@ -14,9 +15,14 @@ async function bootstrap() {
     },
   );
 
+  // Send HttpExceptions/Prisma errors to the gateway with their status (not a generic 500)
+  app.useGlobalFilters(new RpcExceptionsFilter());
+
   await app.listen();
-  console.log('Tenant Service is running on port', process.env.TENANT_SERVICE_PORT || 4001);
+  console.log(
+    'Tenant Service is running on port',
+    process.env.TENANT_SERVICE_PORT || 4001,
+  );
 }
 
 bootstrap();
-

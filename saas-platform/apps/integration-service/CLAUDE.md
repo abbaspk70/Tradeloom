@@ -118,7 +118,7 @@ The counter call lives in `syncToProvider()` (after the mapping set loop), not i
 | `shopify/menu-sync.service.ts` | Syncs Shopify navigation menus from nodes marked `isMenuItem: true`. Builds hierarchy tree, looks up GIDs from SyncResource, upserts menu. |
 | `connections/external-connection.service.ts` | CRUD for provider credentials. One connection per provider per tenant. |
 | `mappings/mapping-set.service.ts` | CRUD for MappingSet. One mapping set per (provider, resourceType, targetType) combination. |
-| `event-bus.service.ts` | BullMQ publisher. Publishes sync events to `ENTITY`, `NODE`, `SERVICE` queues. |
+| `libs/shared/src/events/event-bus.service.ts` | BullMQ publisher. Publishes sync events to `ENTITY`, `NODE`, `SERVICE` queues. |
 
 ---
 

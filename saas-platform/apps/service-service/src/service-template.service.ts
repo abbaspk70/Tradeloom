@@ -1,10 +1,12 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from '@app/shared';
 import {
-  CreateServiceTemplateDto,
-  UpdateServiceTemplateDto,
-  ReorderServiceTemplatesDto,
+  PrismaService,
+} from '@app/shared';
+import type {
   BulkImportServiceTemplatesDto,
+  CreateServiceTemplateDto,
+  ReorderServiceTemplatesDto,
+  UpdateServiceTemplateDto,
 } from '@app/shared';
 import { slugifyWithLocale } from 'simply-slugy';
 import { Prisma } from '@prisma/client';

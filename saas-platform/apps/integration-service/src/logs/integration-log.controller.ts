@@ -1,7 +1,12 @@
 import { Controller } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
 import { IntegrationLogService } from './integration-log.service';
-import { MESSAGE_PATTERNS, CreateIntegrationLogDto } from '@app/shared';
+import {
+  MESSAGE_PATTERNS,
+} from '@app/shared';
+import type {
+  CreateIntegrationLogDto,
+} from '@app/shared';
 
 @Controller()
 export class IntegrationLogController {

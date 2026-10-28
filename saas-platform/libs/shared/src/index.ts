@@ -1,5 +1,4 @@
 export * from './interfaces/index';
-export * from './dto/index';
 export * from './constants/index';
 export * from './prisma/index';
 export * from './events/index';

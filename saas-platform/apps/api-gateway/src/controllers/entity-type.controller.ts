@@ -4,7 +4,6 @@ import {
   Post,
   Put,
   Delete,
-  Body,
   Param,
   Inject,
   HttpCode,
@@ -13,14 +12,20 @@ import {
 import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom } from 'rxjs';
 import {
-  SERVICES,
+  CreateEntityTypeSchema,
   MESSAGE_PATTERNS,
-  CreateEntityTypeDto,
-  UpdateEntityTypeDto,
-  ReorderEntityTypesDto,
+  ReorderEntityTypesSchema,
+  SERVICES,
+  UpdateEntityTypeSchema,
 } from '@app/shared';
-import type { AuthenticatedUser } from '@app/shared';
+import type {
+  AuthenticatedUser,
+  CreateEntityTypeDto,
+  ReorderEntityTypesDto,
+  UpdateEntityTypeDto,
+} from '@app/shared';
 import { CurrentUser } from '../decorators/current-user.decorator';
+import { ZodBody } from '../decorators/zod.decorator';
 
 @Controller('entity-types')
 export class EntityTypeController {
@@ -31,7 +36,7 @@ export class EntityTypeController {
   @Post()
   async create(
     @CurrentUser() user: AuthenticatedUser,
-    @Body() dto: CreateEntityTypeDto,
+    @ZodBody(CreateEntityTypeSchema) dto: CreateEntityTypeDto,
   ) {
     return firstValueFrom(
       this.entityClient.send(MESSAGE_PATTERNS.ENTITY_TYPE_CREATE, {
@@ -67,7 +72,7 @@ export class EntityTypeController {
   @HttpCode(HttpStatus.OK)
   async reorder(
     @CurrentUser() user: AuthenticatedUser,
-    @Body() dto: ReorderEntityTypesDto,
+    @ZodBody(ReorderEntityTypesSchema) dto: ReorderEntityTypesDto,
   ) {
     return firstValueFrom(
       this.entityClient.send(MESSAGE_PATTERNS.ENTITY_TYPE_REORDER, {
@@ -81,7 +86,7 @@ export class EntityTypeController {
   async update(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
-    @Body() dto: UpdateEntityTypeDto,
+    @ZodBody(UpdateEntityTypeSchema) dto: UpdateEntityTypeDto,
   ) {
     return firstValueFrom(
       this.entityClient.send(MESSAGE_PATTERNS.ENTITY_TYPE_UPDATE, {

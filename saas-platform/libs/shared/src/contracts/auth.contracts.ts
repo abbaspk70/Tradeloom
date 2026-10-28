@@ -1,0 +1,85 @@
+import { z } from 'zod';
+import type { TenantSettings } from '../interfaces/tenant.interface';
+import { jsonObject, optionalNotNull } from './common.contracts';
+
+// Conversion conventions for every *.contracts.ts migrated from class-validator:
+// - Bodies are z.strictObject (unknown keys → 400, like forbidNonWhitelisted).
+// - @IsOptional() → .nullish(): class-validator skips validation for both
+//   undefined and null, and the frontend relies on sending null.
+// - @IsNotEmpty() on strings → .min(1). @IsUUID() → z.guid() (any version);
+//   @IsUUID('4') → z.uuidv4().
+
+const SLUG_MESSAGE =
+  'Slug must contain only lowercase letters, numbers, and hyphens';
+export const SlugSchema = z
+  .string()
+  .min(1)
+  .regex(/^[a-z0-9-]+$/, SLUG_MESSAGE);
+
+const PasswordSchema = z.string().min(6);
+
+// Matches class-validator's isEmail() defaults (unicode allowed, TLD required,
+// no leading/double dots, no IP literals) so existing accounts can still log in.
+// Zod's default pattern rejects non-ASCII local parts.
+const EMAIL_PATTERN =
+  /^(?!\.)(?!.*\.\.)[^\s@"(),:;<>[\]\\]+@(?:[\p{L}\p{N}](?:[\p{L}\p{N}-]*[\p{L}\p{N}])?\.)+[\p{L}]{2,}$/u;
+export const EmailSchema = z.email({ pattern: EMAIL_PATTERN });
+
+export const LoginSchema = z.strictObject({
+  email: EmailSchema,
+  password: PasswordSchema,
+});
+export type LoginDto = z.infer<typeof LoginSchema>;
+
+// Combined signup: creates tenant + owner user in one step
+export const SignupSchema = z.strictObject({
+  email: EmailSchema,
+  password: PasswordSchema,
+  firstName: z.string().min(1),
+  lastName: z.string().min(1),
+  companyName: z.string().min(1),
+  companySlug: SlugSchema,
+  domain: z.string().nullish(),
+  settings: jsonObject<TenantSettings>().nullish(),
+});
+export type SignupDto = z.infer<typeof SignupSchema>;
+
+export interface TokenResponseDto {
+  accessToken: string;
+  refreshToken: string;
+  expiresIn: number;
+}
+
+export const RefreshTokenSchema = z.strictObject({
+  refreshToken: z.string().min(1),
+});
+export type RefreshTokenDto = z.infer<typeof RefreshTokenSchema>;
+
+export const ValidateTokenSchema = z.strictObject({
+  token: z.string().min(1),
+});
+export type ValidateTokenDto = z.infer<typeof ValidateTokenSchema>;
+
+export const ForgotPasswordSchema = z.strictObject({
+  email: EmailSchema,
+});
+export type ForgotPasswordDto = z.infer<typeof ForgotPasswordSchema>;
+
+export const ResetPasswordSchema = z.strictObject({
+  token: z.string().min(1),
+  newPassword: PasswordSchema,
+});
+export type ResetPasswordDto = z.infer<typeof ResetPasswordSchema>;
+
+export const UpdateProfileSchema = z.strictObject({
+  firstName: optionalNotNull(z.string()),
+  lastName: optionalNotNull(z.string()),
+  email: optionalNotNull(EmailSchema),
+});
+export type UpdateProfileDto = z.infer<typeof UpdateProfileSchema>;
+
+export const ChangePasswordSchema = z.strictObject({
+  currentPassword: z.string().min(1),
+  newPassword: PasswordSchema,
+});
+export type ChangePasswordDto = z.infer<typeof ChangePasswordSchema>;

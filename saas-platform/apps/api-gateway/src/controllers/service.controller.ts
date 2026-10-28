@@ -4,7 +4,6 @@ import {
   Post,
   Put,
   Delete,
-  Body,
   Param,
   UseGuards,
   Inject,
@@ -14,12 +13,19 @@ import { firstValueFrom } from 'rxjs';
 import { JwtAuthGuard, TenantGuard } from '../guards';
 import { TenantId } from '../decorators/tenant.decorator';
 import {
+  BulkImportServicesSchema,
+  CreateServiceSchema,
+  GenerateServiceRequestSchema,
   MESSAGE_PATTERNS,
-  CreateServiceDto,
-  UpdateServiceDto,
-  BulkImportServicesDto,
-  GenerateServiceRequestDto,
+  UpdateServiceSchema,
 } from '@app/shared';
+import type {
+  BulkImportServicesDto,
+  CreateServiceDto,
+  GenerateServiceRequestDto,
+  UpdateServiceDto,
+} from '@app/shared';
+import { ZodBody } from '../decorators/zod.decorator';
 
 @Controller('services')
 @UseGuards(JwtAuthGuard, TenantGuard)
@@ -29,7 +35,7 @@ export class ServiceController {
   ) {}
 
   @Post()
-  create(@TenantId() tenantId: string, @Body() dto: CreateServiceDto) {
+  create(@TenantId() tenantId: string, @ZodBody(CreateServiceSchema) dto: CreateServiceDto) {
     return firstValueFrom(
       this.serviceClient.send(MESSAGE_PATTERNS.SERVICE_CREATE, { tenantId, dto }),
     );
@@ -74,7 +80,7 @@ export class ServiceController {
   update(
     @TenantId() tenantId: string,
     @Param('id') id: string,
-    @Body() dto: UpdateServiceDto,
+    @ZodBody(UpdateServiceSchema) dto: UpdateServiceDto,
   ) {
     return firstValueFrom(
       this.serviceClient.send(MESSAGE_PATTERNS.SERVICE_UPDATE, { tenantId, id, dto }),
@@ -89,14 +95,14 @@ export class ServiceController {
   }
 
   @Post('bulk-import')
-  bulkImport(@TenantId() tenantId: string, @Body() dto: BulkImportServicesDto) {
+  bulkImport(@TenantId() tenantId: string, @ZodBody(BulkImportServicesSchema) dto: BulkImportServicesDto) {
     return firstValueFrom(
       this.serviceClient.send(MESSAGE_PATTERNS.SERVICE_BULK_IMPORT, { tenantId, dto }),
     );
   }
 
   @Post('generate')
-  generate(@TenantId() tenantId: string, @Body() dto: GenerateServiceRequestDto) {
+  generate(@TenantId() tenantId: string, @ZodBody(GenerateServiceRequestSchema) dto: GenerateServiceRequestDto) {
     return firstValueFrom(
       this.serviceClient.send(MESSAGE_PATTERNS.SERVICE_GENERATE, { tenantId, dto }),
     );

@@ -4,7 +4,6 @@ import {
   Post,
   Put,
   Delete,
-  Body,
   Param,
   UseGuards,
   Inject,
@@ -14,14 +13,18 @@ import { firstValueFrom } from 'rxjs';
 import { JwtAuthGuard, TenantGuard } from '../guards';
 import { TenantId } from '../decorators/tenant.decorator';
 import {
+  CreateSyncResourceSchema,
   MESSAGE_PATTERNS,
-  CreateSyncResourceDto,
-  UpdateSyncResourceDto,
   SERVICES,
+  SyncResourceQuerySchema,
+  UpdateSyncResourceSchema,
 } from '@app/shared';
-import { ZodQuery } from '../decorators/zod.decorator';
-import { SyncResourceQuerySchema } from '@app/shared';
-import type { SyncResourceQuery } from '@app/shared';
+import type {
+  CreateSyncResourceDto,
+  SyncResourceQuery,
+  UpdateSyncResourceDto,
+} from '@app/shared';
+import { ZodBody, ZodQuery } from '../decorators/zod.decorator';
 
 @Controller('integrations/sync-resources')
 @UseGuards(JwtAuthGuard, TenantGuard)
@@ -32,7 +35,7 @@ export class SyncResourceController {
   ) {}
 
   @Post()
-  create(@TenantId() tenantId: string, @Body() dto: CreateSyncResourceDto) {
+  create(@TenantId() tenantId: string, @ZodBody(CreateSyncResourceSchema) dto: CreateSyncResourceDto) {
     return firstValueFrom(
       this.integrationClient.send(MESSAGE_PATTERNS.SYNC_RESOURCE_CREATE, {
         tenantId,
@@ -90,7 +93,7 @@ export class SyncResourceController {
   update(
     @TenantId() tenantId: string,
     @Param('id') id: string,
-    @Body() dto: UpdateSyncResourceDto,
+    @ZodBody(UpdateSyncResourceSchema) dto: UpdateSyncResourceDto,
   ) {
     return firstValueFrom(
       this.integrationClient.send(MESSAGE_PATTERNS.SYNC_RESOURCE_UPDATE, {

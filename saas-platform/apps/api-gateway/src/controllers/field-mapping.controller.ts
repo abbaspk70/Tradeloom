@@ -4,7 +4,6 @@ import {
   Post,
   Put,
   Delete,
-  Body,
   Param,
   UseGuards,
   Inject,
@@ -14,12 +13,19 @@ import { firstValueFrom } from 'rxjs';
 import { JwtAuthGuard, TenantGuard } from '../guards';
 import { TenantId } from '../decorators/tenant.decorator';
 import {
+  CreateFieldMappingInSetSchema,
   MESSAGE_PATTERNS,
-  CreateFieldMappingDto,
-  UpdateFieldMappingDto,
-  ReorderFieldMappingsDto,
+  ReorderFieldMappingsSchema,
   SERVICES,
+  UpdateFieldMappingSchema,
 } from '@app/shared';
+import type {
+  CreateFieldMappingDto,
+  CreateFieldMappingInSetDto,
+  ReorderFieldMappingsDto,
+  UpdateFieldMappingDto,
+} from '@app/shared';
+import { ZodBody } from '../decorators/zod.decorator';
 
 @Controller('integrations/mapping-sets/:mappingSetId/field-mappings')
 @UseGuards(JwtAuthGuard, TenantGuard)
@@ -32,7 +38,7 @@ export class FieldMappingController {
   create(
     @TenantId() tenantId: string,
     @Param('mappingSetId') mappingSetId: string,
-    @Body() data: Omit<CreateFieldMappingDto, 'mappingSetId'>,
+    @ZodBody(CreateFieldMappingInSetSchema) data: CreateFieldMappingInSetDto,
   ) {
     return firstValueFrom(
       this.integrationClient.send(MESSAGE_PATTERNS.FIELD_MAPPING_CREATE, {
@@ -66,7 +72,7 @@ export class FieldMappingController {
   reorder(
     @TenantId() tenantId: string,
     @Param('mappingSetId') mappingSetId: string,
-    @Body() data: ReorderFieldMappingsDto,
+    @ZodBody(ReorderFieldMappingsSchema) data: ReorderFieldMappingsDto,
   ) {
     return firstValueFrom(
       this.integrationClient.send(MESSAGE_PATTERNS.FIELD_MAPPING_REORDER, {
@@ -81,7 +87,7 @@ export class FieldMappingController {
   update(
     @TenantId() tenantId: string,
     @Param('id') id: string,
-    @Body() data: UpdateFieldMappingDto,
+    @ZodBody(UpdateFieldMappingSchema) data: UpdateFieldMappingDto,
   ) {
     return firstValueFrom(
       this.integrationClient.send(MESSAGE_PATTERNS.FIELD_MAPPING_UPDATE, { tenantId, id, data }),

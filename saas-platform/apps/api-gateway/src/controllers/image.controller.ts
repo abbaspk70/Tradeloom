@@ -3,22 +3,26 @@ import {
   Post,
   Delete,
   Get,
-  Body,
   Param,
   Inject,
   UseGuards,
 } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom } from 'rxjs';
-import { SERVICES, MESSAGE_PATTERNS } from '@app/shared';
+import {
+  BulkUploadFromUrlsSchema,
+  MESSAGE_PATTERNS,
+  SERVICES,
+  UploadFromUrlSchema,
+} from '@app/shared';
+import type {
+  BulkUploadFromUrlsBody,
+  UploadFromUrlBody,
+} from '@app/shared';
 import { TenantGuard } from '../guards';
 import { TenantId } from '../decorators/tenant.decorator';
+import { ZodBody } from '../decorators/zod.decorator';
 
-interface UploadFromUrlDto {
-  sourceUrl: string;
-  folder?: string;
-  publicId?: string;
-}
 
 interface BulkUploadFromUrlsDto {
   items: Array<{ sourceUrl: string; folder?: string; publicId?: string }>;
@@ -32,7 +36,7 @@ export class ImageController {
   ) {}
 
   @Post('upload-from-url')
-  async uploadFromUrl(@TenantId() tenantId: string, @Body() dto: UploadFromUrlDto) {
+  async uploadFromUrl(@TenantId() tenantId: string, @ZodBody(UploadFromUrlSchema) dto: UploadFromUrlBody) {
     return firstValueFrom(
       this.imageClient.send(MESSAGE_PATTERNS.IMAGE_UPLOAD_FROM_URL, {
         sourceUrl: dto.sourceUrl,
@@ -44,7 +48,7 @@ export class ImageController {
   }
 
   @Post('bulk-upload-from-urls')
-  async bulkUploadFromUrls(@TenantId() tenantId: string, @Body() dto: BulkUploadFromUrlsDto) {
+  async bulkUploadFromUrls(@TenantId() tenantId: string, @ZodBody(BulkUploadFromUrlsSchema) dto: BulkUploadFromUrlsBody) {
     return firstValueFrom(
       this.imageClient.send(MESSAGE_PATTERNS.IMAGE_BULK_UPLOAD_FROM_URLS, {
         items: dto.items,

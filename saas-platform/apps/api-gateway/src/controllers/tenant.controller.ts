@@ -1,11 +1,22 @@
-import { Controller, Get, Post, Put, Delete, Body, Param, Inject, ForbiddenException } from '@nestjs/common';
+import { Controller, Get, Post, Put, Delete, Param, Inject, ForbiddenException } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom } from 'rxjs';
-import { SERVICES, MESSAGE_PATTERNS, CreateTenantDto, UpdateTenantDto, UserRole } from '@app/shared';
-import type { AuthenticatedUser } from '@app/shared';
+import {
+  CreateTenantSchema,
+  MESSAGE_PATTERNS,
+  SERVICES,
+  UpdateTenantSchema,
+  UserRole,
+} from '@app/shared';
+import type {
+  AuthenticatedUser,
+  CreateTenantDto,
+  UpdateTenantDto,
+} from '@app/shared';
 import { Public } from '../decorators/public.decorator';
 import { Roles } from '../decorators/roles.decorator';
 import { CurrentUser } from '../decorators/current-user.decorator';
+import { ZodBody } from '../decorators/zod.decorator';
 
 // Tenant admins may only act on their own tenant; super admins on any
 function assertCanAccessTenant(user: AuthenticatedUser | undefined, tenantId: string): void {
@@ -23,7 +34,7 @@ export class TenantController {
 
   @Post()
   @Public() // Allow public tenant creation for self-service signup
-  async create(@Body() createTenantDto: CreateTenantDto) {
+  async create(@ZodBody(CreateTenantSchema) createTenantDto: CreateTenantDto) {
     return firstValueFrom(
       this.tenantClient.send(MESSAGE_PATTERNS.TENANT_CREATE, createTenantDto),
     );
@@ -58,7 +69,7 @@ export class TenantController {
   @Roles(UserRole.SUPER_ADMIN, UserRole.TENANT_ADMIN)
   async update(
     @Param('id') id: string,
-    @Body() updateTenantDto: UpdateTenantDto,
+    @ZodBody(UpdateTenantSchema) updateTenantDto: UpdateTenantDto,
     @CurrentUser() user: AuthenticatedUser | undefined,
   ) {
     assertCanAccessTenant(user, id);

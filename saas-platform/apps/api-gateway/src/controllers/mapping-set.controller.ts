@@ -4,7 +4,6 @@ import {
   Post,
   Put,
   Delete,
-  Body,
   Param,
   UseGuards,
   Inject,
@@ -14,17 +13,20 @@ import { firstValueFrom } from 'rxjs';
 import { JwtAuthGuard, TenantGuard } from '../guards';
 import { TenantId } from '../decorators/tenant.decorator';
 import {
+  CreateMappingSetSchema,
   MESSAGE_PATTERNS,
-  CreateMappingSetDto,
-  UpdateMappingSetDto,
-  SERVICES,
-} from '@app/shared';
-import { ZodQuery } from '../decorators/zod.decorator';
-import {
   MappingSetByProviderQuerySchema,
   ProviderQuerySchema,
+  SERVICES,
+  UpdateMappingSetSchema,
 } from '@app/shared';
-import type { MappingSetByProviderQuery, ProviderQuery } from '@app/shared';
+import type {
+  CreateMappingSetDto,
+  MappingSetByProviderQuery,
+  ProviderQuery,
+  UpdateMappingSetDto,
+} from '@app/shared';
+import { ZodBody, ZodQuery } from '../decorators/zod.decorator';
 
 @Controller('integrations/mapping-sets')
 @UseGuards(JwtAuthGuard, TenantGuard)
@@ -35,7 +37,7 @@ export class MappingSetController {
   ) {}
 
   @Post()
-  create(@TenantId() tenantId: string, @Body() data: CreateMappingSetDto) {
+  create(@TenantId() tenantId: string, @ZodBody(CreateMappingSetSchema) data: CreateMappingSetDto) {
     return firstValueFrom(
       this.integrationClient.send(MESSAGE_PATTERNS.MAPPING_SET_CREATE, {
         tenantId,
@@ -89,7 +91,7 @@ export class MappingSetController {
   update(
     @TenantId() tenantId: string,
     @Param('id') id: string,
-    @Body() data: UpdateMappingSetDto,
+    @ZodBody(UpdateMappingSetSchema) data: UpdateMappingSetDto,
   ) {
     return firstValueFrom(
       this.integrationClient.send(MESSAGE_PATTERNS.MAPPING_SET_UPDATE, {

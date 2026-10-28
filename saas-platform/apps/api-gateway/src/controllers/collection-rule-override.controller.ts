@@ -4,7 +4,6 @@ import {
   Post,
   Put,
   Delete,
-  Body,
   Param,
   UseGuards,
   Inject,
@@ -13,24 +12,21 @@ import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom } from 'rxjs';
 import { JwtAuthGuard, TenantGuard } from '../guards';
 import { TenantId } from '../decorators/tenant.decorator';
-import { MESSAGE_PATTERNS, SERVICES } from '@app/shared';
-import { ZodQuery } from '../decorators/zod.decorator';
-import { CollectionRuleOverrideQuerySchema } from '@app/shared';
-import type { CollectionRuleOverrideQuery } from '@app/shared';
+import {
+  CollectionRuleOverrideQuerySchema,
+  CreateCollectionRuleOverrideSchema,
+  MESSAGE_PATTERNS,
+  SERVICES,
+  UpdateCollectionRuleOverrideSchema,
+} from '@app/shared';
+import type {
+  CollectionRuleOverrideQuery,
+  CreateCollectionRuleOverrideBody,
+  UpdateCollectionRuleOverrideBody,
+} from '@app/shared';
+import { ZodBody, ZodQuery } from '../decorators/zod.decorator';
 
-interface CreateCollectionRuleOverrideDto {
-  provider: string;
-  syncResourceId: string;
-  matchPolicy?: string | null;
-  rules: unknown;
-  isActive?: boolean;
-}
 
-interface UpdateCollectionRuleOverrideDto {
-  matchPolicy?: string | null;
-  rules?: unknown;
-  isActive?: boolean;
-}
 
 @Controller('integrations/collection-rule-overrides')
 @UseGuards(JwtAuthGuard, TenantGuard)
@@ -43,7 +39,7 @@ export class CollectionRuleOverrideController {
   @Post()
   create(
     @TenantId() tenantId: string,
-    @Body() dto: CreateCollectionRuleOverrideDto,
+    @ZodBody(CreateCollectionRuleOverrideSchema) dto: CreateCollectionRuleOverrideBody,
   ) {
     return firstValueFrom(
       this.integrationClient.send(
@@ -108,7 +104,7 @@ export class CollectionRuleOverrideController {
   update(
     @TenantId() tenantId: string,
     @Param('id') id: string,
-    @Body() dto: UpdateCollectionRuleOverrideDto,
+    @ZodBody(UpdateCollectionRuleOverrideSchema) dto: UpdateCollectionRuleOverrideBody,
   ) {
     return firstValueFrom(
       this.integrationClient.send(
@@ -138,7 +134,7 @@ export class CollectionRuleOverrideController {
   @Post('upsert')
   upsert(
     @TenantId() tenantId: string,
-    @Body() dto: CreateCollectionRuleOverrideDto,
+    @ZodBody(CreateCollectionRuleOverrideSchema) dto: CreateCollectionRuleOverrideBody,
   ) {
     return firstValueFrom(
       this.integrationClient.send(

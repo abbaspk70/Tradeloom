@@ -2,9 +2,23 @@ import { Injectable, Inject, NotFoundException, ConflictException, Logger } from
 import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom, timeout, catchError } from 'rxjs';
 import { of } from 'rxjs';
-import { PrismaService, SERVICES, MESSAGE_PATTERNS, EventBusService, NodeSyncEvent, getErrorMessage } from '@app/shared';
-import type { ImageUploadJob } from '@app/shared';
-import { CreateNodeDto, UpdateNodeDto, ReorderNodesDto, NodeTreeNodeDto, NodeResponseDto, BulkImportNodesDto } from '@app/shared';
+import {
+  EventBusService,
+  MESSAGE_PATTERNS,
+  NodeSyncEvent,
+  PrismaService,
+  SERVICES,
+  getErrorMessage,
+} from '@app/shared';
+import type {
+  BulkImportNodesDto,
+  CreateNodeDto,
+  ImageUploadJob,
+  NodeResponseDto,
+  NodeTreeNodeDto,
+  ReorderNodesDto,
+  UpdateNodeDto,
+} from '@app/shared';
 import { Node, NodeGroup, Prisma } from '@prisma/client';
 import * as slugy from 'simply-slugy';
 

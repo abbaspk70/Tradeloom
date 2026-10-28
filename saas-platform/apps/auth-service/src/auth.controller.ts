@@ -3,14 +3,16 @@ import { MessagePattern, Payload } from '@nestjs/microservices';
 import { AuthService } from './auth.service';
 import {
   MESSAGE_PATTERNS,
-  LoginDto,
-  SignupDto,
-  RefreshTokenDto,
-  ValidateTokenDto,
-  ForgotPasswordDto,
-  ResetPasswordDto,
-  UpdateProfileDto,
+} from '@app/shared';
+import type {
   ChangePasswordDto,
+  ForgotPasswordDto,
+  LoginDto,
+  RefreshTokenDto,
+  ResetPasswordDto,
+  SignupDto,
+  UpdateProfileDto,
+  ValidateTokenDto,
 } from '@app/shared';
 
 @Controller()

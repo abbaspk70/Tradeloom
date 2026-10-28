@@ -1,6 +1,12 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { PrismaService } from '@app/shared';
-import { CreateNodeGroupDto, UpdateNodeGroupDto, ReorderNodeGroupsDto } from '@app/shared';
+import {
+  PrismaService,
+} from '@app/shared';
+import type {
+  CreateNodeGroupDto,
+  ReorderNodeGroupsDto,
+  UpdateNodeGroupDto,
+} from '@app/shared';
 import { NodeGroup } from '@prisma/client';
 
 @Injectable()

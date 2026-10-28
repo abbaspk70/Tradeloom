@@ -4,7 +4,6 @@ import {
   Post,
   Put,
   Delete,
-  Body,
   Param,
   UseGuards,
   Inject,
@@ -14,14 +13,20 @@ import { firstValueFrom } from 'rxjs';
 import { JwtAuthGuard, TenantGuard } from '../guards';
 import { TenantId } from '../decorators/tenant.decorator';
 import {
+  CreateSyncJobSchema,
   MESSAGE_PATTERNS,
-  CreateSyncJobDto,
-  UpdateSyncJobDto,
+  ProviderQuerySchema,
   SERVICES,
+  SyncJobQuerySchema,
+  UpdateSyncJobSchema,
 } from '@app/shared';
-import { ZodQuery } from '../decorators/zod.decorator';
-import { ProviderQuerySchema, SyncJobQuerySchema } from '@app/shared';
-import type { ProviderQuery, SyncJobQuery } from '@app/shared';
+import type {
+  CreateSyncJobDto,
+  ProviderQuery,
+  SyncJobQuery,
+  UpdateSyncJobDto,
+} from '@app/shared';
+import { ZodBody, ZodQuery } from '../decorators/zod.decorator';
 
 @Controller('integrations/sync-jobs')
 @UseGuards(JwtAuthGuard, TenantGuard)
@@ -32,7 +37,7 @@ export class SyncJobController {
   ) {}
 
   @Post()
-  create(@TenantId() tenantId: string, @Body() dto: CreateSyncJobDto) {
+  create(@TenantId() tenantId: string, @ZodBody(CreateSyncJobSchema) dto: CreateSyncJobDto) {
     return firstValueFrom(
       this.integrationClient.send(MESSAGE_PATTERNS.SYNC_JOB_CREATE, {
         tenantId,
@@ -81,7 +86,7 @@ export class SyncJobController {
   update(
     @TenantId() tenantId: string,
     @Param('id') id: string,
-    @Body() dto: UpdateSyncJobDto,
+    @ZodBody(UpdateSyncJobSchema) dto: UpdateSyncJobDto,
   ) {
     return firstValueFrom(
       this.integrationClient.send(MESSAGE_PATTERNS.SYNC_JOB_UPDATE, {

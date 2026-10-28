@@ -1,0 +1,215 @@
+import { z } from 'zod';
+import { jsonObject, optionalNotNull } from './common.contracts';
+
+// Conventions: see auth.contracts.ts.
+
+const PositionSchema = z.number().int().min(0);
+const UuidV4ListSchema = z.array(z.uuidv4());
+
+// ==================== Entity ====================
+
+export const CreateEntitySchema = z.strictObject({
+  name: z.string().min(1),
+  slug: optionalNotNull(z.string()), // Auto-generated if not provided
+  image: z.string().nullish(),
+  parentId: z.guid().nullish(),
+  entityTypeId: z.guid().nullish(),
+  metadata: jsonObject().nullish(),
+  position: optionalNotNull(PositionSchema),
+});
+export type CreateEntityDto = z.infer<typeof CreateEntitySchema>;
+
+export const UpdateEntitySchema = z.strictObject({
+  name: optionalNotNull(z.string()),
+  slug: optionalNotNull(z.string()),
+  image: z.string().nullish(),
+  parentId: z.guid().nullish(), // null to move to root
+  entityTypeId: z.guid().nullish(), // null to remove type
+  metadata: jsonObject().nullish(),
+  position: optionalNotNull(PositionSchema),
+});
+export type UpdateEntityDto = z.infer<typeof UpdateEntitySchema>;
+
+export const ReorderEntitiesSchema = z.strictObject({
+  entityIds: UuidV4ListSchema, // Ordered list of entity IDs
+});
+export type ReorderEntitiesDto = z.infer<typeof ReorderEntitiesSchema>;
+
+// CSV import row. Rows are not validated at the gateway: the service reports
+// problems per row instead of rejecting the whole import.
+export interface BulkCreateEntityDto {
+  name: string;
+  slug?: string;
+  image?: string;
+  parentName?: string; // Reference parent by name for CSV imports
+  entityType?: string; // Entity type key for CSV imports
+  metadata?: Record<string, unknown>;
+  attributes?: Record<string, string>; // { attributeKey: valueLabel }
+  variants?: string; // Comma-separated variant names
+}
+
+export const BulkImportEntitiesSchema = z.strictObject({
+  entities: z.array(jsonObject<BulkCreateEntityDto>()),
+});
+export type BulkImportEntitiesDto = z.infer<typeof BulkImportEntitiesSchema>;
+
+export interface EntityResponseDto {
+  id: string;
+  name: string;
+  slug: string;
+  image: string | null;
+  parentId: string | null;
+  metadata: Record<string, unknown> | null;
+  position: number;
+  tenantId: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface EntityTreeNodeDto extends EntityResponseDto {
+  children: EntityTreeNodeDto[];
+}
+
+// ==================== EntityAttribute ====================
+
+export enum AttributeDataType {
+  STRING = 'STRING',
+  NUMBER = 'NUMBER',
+  BOOLEAN = 'BOOLEAN',
+  ENUM = 'ENUM',
+}
+
+export const CreateEntityAttributeSchema = z.strictObject({
+  key: z.string().min(1),
+  name: z.string().min(1),
+  dataType: optionalNotNull(z.enum(AttributeDataType)),
+  unit: z.string().nullish(),
+  isFilterable: optionalNotNull(z.boolean()),
+  isTradeinKey: optionalNotNull(z.boolean()),
+  position: optionalNotNull(PositionSchema),
+});
+export type CreateEntityAttributeDto = z.infer<
+  typeof CreateEntityAttributeSchema
+>;
+
+export const UpdateEntityAttributeSchema = z.strictObject({
+  key: optionalNotNull(z.string()),
+  name: optionalNotNull(z.string()),
+  dataType: optionalNotNull(z.enum(AttributeDataType)),
+  unit: z.string().nullish(),
+  isFilterable: optionalNotNull(z.boolean()),
+  isTradeinKey: optionalNotNull(z.boolean()),
+  position: optionalNotNull(PositionSchema),
+});
+export type UpdateEntityAttributeDto = z.infer<
+  typeof UpdateEntityAttributeSchema
+>;
+
+export const ReorderEntityAttributesSchema = z.strictObject({
+  attributeIds: UuidV4ListSchema,
+});
+export type ReorderEntityAttributesDto = z.infer<
+  typeof ReorderEntityAttributesSchema
+>;
+
+// ==================== AttributeValue ====================
+
+export const CreateAttributeValueSchema = z.strictObject({
+  value: z.string().min(1),
+  label: z.string().min(1),
+  meta: jsonObject().nullish(),
+  position: optionalNotNull(PositionSchema),
+});
+export type CreateAttributeValueDto = z.infer<
+  typeof CreateAttributeValueSchema
+>;
+
+export const UpdateAttributeValueSchema = z.strictObject({
+  value: optionalNotNull(z.string()),
+  label: optionalNotNull(z.string()),
+  meta: jsonObject().nullish(),
+  position: optionalNotNull(PositionSchema),
+});
+export type UpdateAttributeValueDto = z.infer<
+  typeof UpdateAttributeValueSchema
+>;
+
+export const ReorderAttributeValuesSchema = z.strictObject({
+  valueIds: UuidV4ListSchema,
+});
+export type ReorderAttributeValuesDto = z.infer<
+  typeof ReorderAttributeValuesSchema
+>;
+
+// ==================== EntityAttributeValue ====================
+
+export const SetEntityAttributeValueSchema = z.strictObject({
+  attributeValueId: z.guid(),
+});
+export type SetEntityAttributeValueDto = z.infer<
+  typeof SetEntityAttributeValueSchema
+>;
+
+export const SetEntityAttributeValuesSchema = z.strictObject({
+  attributeValueIds: UuidV4ListSchema,
+});
+export type SetEntityAttributeValuesDto = z.infer<
+  typeof SetEntityAttributeValuesSchema
+>;
+
+// ==================== EntityType ====================
+
+export const CreateEntityTypeSchema = z.strictObject({
+  key: z.string().min(1), // "device", "brand", "series", etc.
+  label: z.string().min(1),
+  description: z.string().nullish(),
+  position: optionalNotNull(PositionSchema),
+});
+export type CreateEntityTypeDto = z.infer<typeof CreateEntityTypeSchema>;
+
+export const UpdateEntityTypeSchema = z.strictObject({
+  key: optionalNotNull(z.string()),
+  label: optionalNotNull(z.string()),
+  description: z.string().nullish(),
+  position: optionalNotNull(PositionSchema),
+});
+export type UpdateEntityTypeDto = z.infer<typeof UpdateEntityTypeSchema>;
+
+export const ReorderEntityTypesSchema = z.strictObject({
+  typeIds: UuidV4ListSchema, // Ordered list of entity type IDs
+});
+export type ReorderEntityTypesDto = z.infer<typeof ReorderEntityTypesSchema>;
+
+// ==================== EntityVariant ====================
+
+export const CreateEntityVariantSchema = z.strictObject({
+  name: z.string().min(1),
+  slug: optionalNotNull(z.string()), // Auto-generated if not provided
+  position: optionalNotNull(PositionSchema),
+});
+export type CreateEntityVariantDto = z.infer<typeof CreateEntityVariantSchema>;
+
+export const UpdateEntityVariantSchema = z.strictObject({
+  name: optionalNotNull(z.string()),
+  slug: optionalNotNull(z.string()),
+  position: optionalNotNull(PositionSchema),
+});
+export type UpdateEntityVariantDto = z.infer<typeof UpdateEntityVariantSchema>;
+
+export const ReorderEntityVariantsSchema = z.strictObject({
+  variantIds: UuidV4ListSchema, // Ordered list of entity variant IDs
+});
+export type ReorderEntityVariantsDto = z.infer<
+  typeof ReorderEntityVariantsSchema
+>;
+
+export const LinkEntityToVariantSchema = z.strictObject({
+  entityId: z.guid(),
+  entityVariantId: z.guid(),
+});
+export type LinkEntityToVariantDto = z.infer<typeof LinkEntityToVariantSchema>;
+
+export const SetEntityVariantsSchema = z.strictObject({
+  variantIds: UuidV4ListSchema,
+});
+export type SetEntityVariantsDto = z.infer<typeof SetEntityVariantsSchema>;

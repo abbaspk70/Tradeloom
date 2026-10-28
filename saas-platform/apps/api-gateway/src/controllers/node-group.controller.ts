@@ -4,7 +4,6 @@ import {
   Post,
   Put,
   Delete,
-  Body,
   Param,
   Inject,
   HttpCode,
@@ -13,14 +12,20 @@ import {
 import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom } from 'rxjs';
 import {
-  SERVICES,
+  CreateNodeGroupSchema,
   MESSAGE_PATTERNS,
-  CreateNodeGroupDto,
-  UpdateNodeGroupDto,
-  ReorderNodeGroupsDto,
+  ReorderNodeGroupsSchema,
+  SERVICES,
+  UpdateNodeGroupSchema,
 } from '@app/shared';
-import type { AuthenticatedUser } from '@app/shared';
+import type {
+  AuthenticatedUser,
+  CreateNodeGroupDto,
+  ReorderNodeGroupsDto,
+  UpdateNodeGroupDto,
+} from '@app/shared';
 import { CurrentUser } from '../decorators/current-user.decorator';
+import { ZodBody } from '../decorators/zod.decorator';
 
 @Controller('node-groups')
 export class NodeGroupController {
@@ -31,7 +36,7 @@ export class NodeGroupController {
   @Post()
   async create(
     @CurrentUser() user: AuthenticatedUser,
-    @Body() dto: CreateNodeGroupDto,
+    @ZodBody(CreateNodeGroupSchema) dto: CreateNodeGroupDto,
   ) {
     return firstValueFrom(
       this.nodeClient.send(MESSAGE_PATTERNS.NODE_GROUP_CREATE, {
@@ -67,7 +72,7 @@ export class NodeGroupController {
   @HttpCode(HttpStatus.OK)
   async reorder(
     @CurrentUser() user: AuthenticatedUser,
-    @Body() dto: ReorderNodeGroupsDto,
+    @ZodBody(ReorderNodeGroupsSchema) dto: ReorderNodeGroupsDto,
   ) {
     return firstValueFrom(
       this.nodeClient.send(MESSAGE_PATTERNS.NODE_GROUP_REORDER, {
@@ -81,7 +86,7 @@ export class NodeGroupController {
   async update(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
-    @Body() dto: UpdateNodeGroupDto,
+    @ZodBody(UpdateNodeGroupSchema) dto: UpdateNodeGroupDto,
   ) {
     return firstValueFrom(
       this.nodeClient.send(MESSAGE_PATTERNS.NODE_GROUP_UPDATE, {

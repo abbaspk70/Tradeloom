@@ -1,7 +1,15 @@
 import { Controller } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
 import { ServiceService } from './service.service';
-import { MESSAGE_PATTERNS, CreateServiceDto, UpdateServiceDto, BulkImportServicesDto, GenerateServiceRequestDto } from '@app/shared';
+import {
+  MESSAGE_PATTERNS,
+} from '@app/shared';
+import type {
+  BulkImportServicesDto,
+  CreateServiceDto,
+  GenerateServiceRequestDto,
+  UpdateServiceDto,
+} from '@app/shared';
 
 @Controller()
 export class ServiceController {

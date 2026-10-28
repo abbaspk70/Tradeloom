@@ -4,7 +4,6 @@ import {
   Post,
   Put,
   Delete,
-  Body,
   Param,
   Inject,
   HttpCode,
@@ -13,14 +12,20 @@ import {
 import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom } from 'rxjs';
 import {
-  SERVICES,
+  CreateNodeTypeSchema,
   MESSAGE_PATTERNS,
-  CreateNodeTypeDto,
-  UpdateNodeTypeDto,
-  ReorderNodeTypesDto,
+  ReorderNodeTypesSchema,
+  SERVICES,
+  UpdateNodeTypeSchema,
 } from '@app/shared';
-import type { AuthenticatedUser } from '@app/shared';
+import type {
+  AuthenticatedUser,
+  CreateNodeTypeDto,
+  ReorderNodeTypesDto,
+  UpdateNodeTypeDto,
+} from '@app/shared';
 import { CurrentUser } from '../decorators/current-user.decorator';
+import { ZodBody } from '../decorators/zod.decorator';
 
 @Controller('node-types')
 export class NodeTypeController {
@@ -31,7 +36,7 @@ export class NodeTypeController {
   @Post()
   async create(
     @CurrentUser() user: AuthenticatedUser,
-    @Body() dto: CreateNodeTypeDto,
+    @ZodBody(CreateNodeTypeSchema) dto: CreateNodeTypeDto,
   ) {
     return firstValueFrom(
       this.nodeClient.send(MESSAGE_PATTERNS.NODE_TYPE_CREATE, {
@@ -67,7 +72,7 @@ export class NodeTypeController {
   @HttpCode(HttpStatus.OK)
   async reorder(
     @CurrentUser() user: AuthenticatedUser,
-    @Body() dto: ReorderNodeTypesDto,
+    @ZodBody(ReorderNodeTypesSchema) dto: ReorderNodeTypesDto,
   ) {
     return firstValueFrom(
       this.nodeClient.send(MESSAGE_PATTERNS.NODE_TYPE_REORDER, {
@@ -81,7 +86,7 @@ export class NodeTypeController {
   async update(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
-    @Body() dto: UpdateNodeTypeDto,
+    @ZodBody(UpdateNodeTypeSchema) dto: UpdateNodeTypeDto,
   ) {
     return firstValueFrom(
       this.nodeClient.send(MESSAGE_PATTERNS.NODE_TYPE_UPDATE, {

@@ -3,10 +3,12 @@ import { MessagePattern, Payload } from '@nestjs/microservices';
 import { NodeService } from './node.service';
 import {
   MESSAGE_PATTERNS,
-  CreateNodeDto,
-  UpdateNodeDto,
-  ReorderNodesDto,
+} from '@app/shared';
+import type {
   BulkImportNodesDto,
+  CreateNodeDto,
+  ReorderNodesDto,
+  UpdateNodeDto,
 } from '@app/shared';
 
 @Controller()

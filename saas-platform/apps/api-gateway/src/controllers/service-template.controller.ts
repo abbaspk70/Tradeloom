@@ -4,7 +4,6 @@ import {
   Post,
   Put,
   Delete,
-  Body,
   Param,
   Inject,
   HttpCode,
@@ -13,15 +12,22 @@ import {
 import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom } from 'rxjs';
 import {
-  SERVICES,
+  BulkImportServiceTemplatesSchema,
+  CreateServiceTemplateSchema,
   MESSAGE_PATTERNS,
-  CreateServiceTemplateDto,
-  UpdateServiceTemplateDto,
-  ReorderServiceTemplatesDto,
-  BulkImportServiceTemplatesDto,
+  ReorderServiceTemplatesSchema,
+  SERVICES,
+  UpdateServiceTemplateSchema,
 } from '@app/shared';
-import type { AuthenticatedUser } from '@app/shared';
+import type {
+  AuthenticatedUser,
+  BulkImportServiceTemplatesDto,
+  CreateServiceTemplateDto,
+  ReorderServiceTemplatesDto,
+  UpdateServiceTemplateDto,
+} from '@app/shared';
 import { CurrentUser } from '../decorators/current-user.decorator';
+import { ZodBody } from '../decorators/zod.decorator';
 
 @Controller('service-templates')
 export class ServiceTemplateController {
@@ -32,7 +38,7 @@ export class ServiceTemplateController {
   @Post()
   async create(
     @CurrentUser() user: AuthenticatedUser,
-    @Body() dto: CreateServiceTemplateDto,
+    @ZodBody(CreateServiceTemplateSchema) dto: CreateServiceTemplateDto,
   ) {
     return firstValueFrom(
       this.serviceClient.send(MESSAGE_PATTERNS.SERVICE_TEMPLATE_CREATE, {
@@ -80,7 +86,7 @@ export class ServiceTemplateController {
   @Put('reorder')
   async reorder(
     @CurrentUser() user: AuthenticatedUser,
-    @Body() dto: ReorderServiceTemplatesDto,
+    @ZodBody(ReorderServiceTemplatesSchema) dto: ReorderServiceTemplatesDto,
   ) {
     return firstValueFrom(
       this.serviceClient.send(MESSAGE_PATTERNS.SERVICE_TEMPLATE_REORDER, {
@@ -94,7 +100,7 @@ export class ServiceTemplateController {
   async update(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
-    @Body() dto: UpdateServiceTemplateDto,
+    @ZodBody(UpdateServiceTemplateSchema) dto: UpdateServiceTemplateDto,
   ) {
     return firstValueFrom(
       this.serviceClient.send(MESSAGE_PATTERNS.SERVICE_TEMPLATE_UPDATE, {
@@ -122,7 +128,7 @@ export class ServiceTemplateController {
   @Post('bulk-import')
   async bulkImport(
     @CurrentUser() user: AuthenticatedUser,
-    @Body() dto: BulkImportServiceTemplatesDto,
+    @ZodBody(BulkImportServiceTemplatesSchema) dto: BulkImportServiceTemplatesDto,
   ) {
     return firstValueFrom(
       this.serviceClient.send(MESSAGE_PATTERNS.SERVICE_TEMPLATE_BULK_IMPORT, {

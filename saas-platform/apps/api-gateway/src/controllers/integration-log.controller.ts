@@ -3,7 +3,6 @@ import {
   Get,
   Post,
   Delete,
-  Body,
   Param,
   UseGuards,
   Inject,
@@ -13,21 +12,20 @@ import { firstValueFrom } from 'rxjs';
 import { JwtAuthGuard, TenantGuard } from '../guards';
 import { TenantId } from '../decorators/tenant.decorator';
 import {
-  MESSAGE_PATTERNS,
-  CreateIntegrationLogDto,
-  SERVICES,
-} from '@app/shared';
-import { ZodQuery } from '../decorators/zod.decorator';
-import {
+  CreateIntegrationLogSchema,
   DeleteOldLogsQuerySchema,
   IntegrationLogQuerySchema,
   LimitQuerySchema,
+  MESSAGE_PATTERNS,
+  SERVICES,
 } from '@app/shared';
 import type {
+  CreateIntegrationLogDto,
   DeleteOldLogsQuery,
   IntegrationLogQuery,
   LimitQuery,
 } from '@app/shared';
+import { ZodBody, ZodQuery } from '../decorators/zod.decorator';
 
 @Controller('integrations/logs')
 @UseGuards(JwtAuthGuard, TenantGuard)
@@ -38,7 +36,7 @@ export class IntegrationLogController {
   ) {}
 
   @Post()
-  create(@TenantId() tenantId: string, @Body() dto: CreateIntegrationLogDto) {
+  create(@TenantId() tenantId: string, @ZodBody(CreateIntegrationLogSchema) dto: CreateIntegrationLogDto) {
     return firstValueFrom(
       this.integrationClient.send(MESSAGE_PATTERNS.INTEGRATION_LOG_CREATE, {
         tenantId,

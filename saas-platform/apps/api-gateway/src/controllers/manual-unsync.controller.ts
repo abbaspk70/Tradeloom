@@ -1,7 +1,6 @@
 import {
   Controller,
   Post,
-  Body,
   Param,
   UseGuards,
   Inject,
@@ -10,10 +9,19 @@ import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom } from 'rxjs';
 import { JwtAuthGuard, TenantGuard } from '../guards';
 import { TenantId } from '../decorators/tenant.decorator';
-import { MESSAGE_PATTERNS, SERVICES } from '@app/shared';
-import { ZodQuery } from '../decorators/zod.decorator';
-import { UnsyncQuerySchema } from '@app/shared';
-import type { UnsyncQuery } from '@app/shared';
+import {
+  BulkUnsyncSchema,
+  ClearSyncRecordsByTypeSchema,
+  MESSAGE_PATTERNS,
+  SERVICES,
+  UnsyncQuerySchema,
+} from '@app/shared';
+import type {
+  BulkUnsyncDto,
+  ClearSyncRecordsByTypeDto,
+  UnsyncQuery,
+} from '@app/shared';
+import { ZodBody, ZodQuery } from '../decorators/zod.decorator';
 
 /**
  * Manual Unsync Controller
@@ -116,13 +124,8 @@ export class ManualUnsyncController {
   @Post('bulk')
   unsyncBulk(
     @TenantId() tenantId: string,
-    @Body()
-    body: {
-      resourceType: 'entity' | 'node' | 'service';
-      resourceIds: string[];
-      deleteFromProvider?: boolean;
-      connectionId?: string;
-    },
+    @ZodBody(BulkUnsyncSchema)
+    body: BulkUnsyncDto,
   ) {
     return firstValueFrom(
       this.integrationClient.send(MESSAGE_PATTERNS.MANUAL_UNSYNC_BULK, {
@@ -149,11 +152,8 @@ export class ManualUnsyncController {
   @Post('clear-by-type')
   clearSyncRecordsByType(
     @TenantId() tenantId: string,
-    @Body()
-    body: {
-      resourceType: 'entity' | 'node' | 'service';
-      provider?: string;
-    },
+    @ZodBody(ClearSyncRecordsByTypeSchema)
+    body: ClearSyncRecordsByTypeDto,
   ) {
     return firstValueFrom(
       this.integrationClient.send(

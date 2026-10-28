@@ -4,7 +4,6 @@ import {
   Post,
   Put,
   Delete,
-  Body,
   Param,
   UseGuards,
   Inject,
@@ -13,25 +12,21 @@ import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom } from 'rxjs';
 import { JwtAuthGuard, TenantGuard } from '../guards';
 import { TenantId } from '../decorators/tenant.decorator';
-import { MESSAGE_PATTERNS, SERVICES } from '@app/shared';
-import { ZodQuery } from '../decorators/zod.decorator';
-import { ProviderResourceTypeQuerySchema } from '@app/shared';
-import type { ProviderResourceTypeQuery } from '@app/shared';
+import {
+  CreateCollectionRuleSetTemplateSchema,
+  MESSAGE_PATTERNS,
+  ProviderResourceTypeQuerySchema,
+  SERVICES,
+  UpdateCollectionRuleSetTemplateSchema,
+} from '@app/shared';
+import type {
+  CreateCollectionRuleSetTemplateBody,
+  ProviderResourceTypeQuery,
+  UpdateCollectionRuleSetTemplateBody,
+} from '@app/shared';
+import { ZodBody, ZodQuery } from '../decorators/zod.decorator';
 
-interface CreateCollectionRuleSetTemplateDto {
-  provider: string;
-  resourceType: string;
-  resourceTypeKey: string;
-  matchPolicy: string;
-  rules: unknown;
-  isActive?: boolean;
-}
 
-interface UpdateCollectionRuleSetTemplateDto {
-  matchPolicy?: string;
-  rules?: unknown;
-  isActive?: boolean;
-}
 
 @Controller('integrations/collection-rule-set-templates')
 @UseGuards(JwtAuthGuard, TenantGuard)
@@ -44,7 +39,7 @@ export class CollectionRuleSetTemplateController {
   @Post()
   create(
     @TenantId() tenantId: string,
-    @Body() dto: CreateCollectionRuleSetTemplateDto,
+    @ZodBody(CreateCollectionRuleSetTemplateSchema) dto: CreateCollectionRuleSetTemplateBody,
   ) {
     return firstValueFrom(
       this.integrationClient.send(
@@ -110,7 +105,7 @@ export class CollectionRuleSetTemplateController {
   update(
     @TenantId() tenantId: string,
     @Param('id') id: string,
-    @Body() dto: UpdateCollectionRuleSetTemplateDto,
+    @ZodBody(UpdateCollectionRuleSetTemplateSchema) dto: UpdateCollectionRuleSetTemplateBody,
   ) {
     return firstValueFrom(
       this.integrationClient.send(
@@ -140,7 +135,7 @@ export class CollectionRuleSetTemplateController {
   @Post('upsert')
   upsert(
     @TenantId() tenantId: string,
-    @Body() dto: CreateCollectionRuleSetTemplateDto,
+    @ZodBody(CreateCollectionRuleSetTemplateSchema) dto: CreateCollectionRuleSetTemplateBody,
   ) {
     return firstValueFrom(
       this.integrationClient.send(

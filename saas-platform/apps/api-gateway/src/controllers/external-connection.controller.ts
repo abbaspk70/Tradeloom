@@ -4,7 +4,6 @@ import {
   Post,
   Put,
   Delete,
-  Body,
   Param,
   UseGuards,
   Inject,
@@ -14,11 +13,16 @@ import { firstValueFrom } from 'rxjs';
 import { JwtAuthGuard, TenantGuard } from '../guards';
 import { TenantId } from '../decorators/tenant.decorator';
 import {
+  CreateExternalConnectionSchema,
   MESSAGE_PATTERNS,
+  SERVICES,
+  UpdateExternalConnectionSchema,
+} from '@app/shared';
+import type {
   CreateExternalConnectionDto,
   UpdateExternalConnectionDto,
-  SERVICES,
 } from '@app/shared';
+import { ZodBody } from '../decorators/zod.decorator';
 
 @Controller('integrations/connections')
 @UseGuards(JwtAuthGuard, TenantGuard)
@@ -28,7 +32,7 @@ export class ExternalConnectionController {
   ) {}
 
   @Post()
-  create(@TenantId() tenantId: string, @Body() dto: CreateExternalConnectionDto) {
+  create(@TenantId() tenantId: string, @ZodBody(CreateExternalConnectionSchema) dto: CreateExternalConnectionDto) {
     return firstValueFrom(
       this.integrationClient.send(MESSAGE_PATTERNS.EXTERNAL_CONNECTION_CREATE, { tenantId, dto }),
     );
@@ -59,7 +63,7 @@ export class ExternalConnectionController {
   update(
     @TenantId() tenantId: string,
     @Param('id') id: string,
-    @Body() dto: UpdateExternalConnectionDto,
+    @ZodBody(UpdateExternalConnectionSchema) dto: UpdateExternalConnectionDto,
   ) {
     return firstValueFrom(
       this.integrationClient.send(MESSAGE_PATTERNS.EXTERNAL_CONNECTION_UPDATE, { tenantId, id, dto }),

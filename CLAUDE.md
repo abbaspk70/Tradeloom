@@ -113,14 +113,15 @@ These are hard rules. Code that breaks one is a bug, even if it works.
 4. **Validate at the gateway boundary, trust inside.** Every body and query in a gateway controller is validated:
    - New endpoints use Zod: `@ZodBody(XBodySchema) body: XBody` and `@ZodQuery(XQuerySchema) query: XQuery` (`apps/api-gateway/src/decorators/zod.decorator.ts`). Schemas live in `libs/shared/src/contracts/*.contracts.ts`, import only `zod`, and export `XSchema` + `type X = z.infer<typeof XSchema>`.
    - Bodies use `z.strictObject` (unknown keys → 400); query schemas use `z.object` with `z.coerce` for numbers. Lists cap `limit` at 100 (`QueryLimitSchema`).
-   - Existing class-validator DTOs keep working through the global `ValidationPipe` until migrated.
+   - Optional fields: `.nullish()` when the DB column is nullable (null clears it — the UI relies on this, e.g. `parentId: null`), `optionalNotNull(...)` when it is NOT NULL (null is treated as not provided).
+   - Request types keep the `XDto` names (`type CreateEntityDto = z.infer<typeof CreateEntitySchema>`). Because they are types, import them with `import type` wherever they appear in a decorated signature (TS1272).
    - Never type a body or query inline (`@Body() body: { ... }`) or as a bare `@Query('x') x: string` — neither is validated.
    - Services do not re-validate gateway-validated payloads.
 5. **Roles** use the shared `UserRole` enum values (`super_admin`, `tenant_admin`, `user`) via `@Roles(...)`. Endpoints taking a tenant id in the path must also check ownership (`assertCanAccessTenant` in `tenant.controller.ts`).
 6. **Multi-table writes run in `this.prisma.$transaction(async (tx) => ...)`.** Events (`EventBusService`) and queue jobs are published **after** the transaction commits, never inside it.
 7. **Prisma includes are defined once.** When the same `include` is used more than once, extract a `const xInclude = { ... } satisfies Prisma.XInclude` and derive the type with `Prisma.XGetPayload<{ include: typeof xInclude }>` (see `nodeEventInclude`, `serviceEventInclude`).
 8. **No `any`.** ESLint enforces `@typescript-eslint/no-explicit-any` in the backend. Use Prisma's generated `WhereInput`/`UpdateInput`/`GetPayload` types, `unknown` + narrowing, or a precise local type. In `catch`, use `getErrorMessage(error)` from `@app/shared`.
-9. **Shared code lives in `@app/shared`.** DTOs in `libs/shared/src/dto/`, event types in `events/`, constants in `constants/`, helpers in `utils/`. Apps never import from another app's `src/`.
+9. **Shared code lives in `@app/shared`.** request schemas and types in `contracts/`, event types in `events/`, constants in `constants/`, helpers in `utils/`. Apps never import from another app's `src/`.
 10. **Secrets never have code defaults.** Read them from config and fail loudly when missing (`JWT_SECRET` in compose uses `${JWT_SECRET:?}`).
 
 ## Layering
@@ -217,7 +218,7 @@ Key models: Tenant, User, EntityType, Entity, EntityAttribute, AttributeValue, E
 
 - **TypeScript strict null checks**; single quotes, trailing commas (Prettier)
 - **NestJS**: Module → Controller → Service per feature
-- **Request validation**: Zod contracts in `libs/shared/src/contracts/` for new code; legacy `class-validator` DTOs in `libs/shared/src/dto/` until migrated
+- **Request validation**: Zod contracts in `libs/shared/src/contracts/` (class-validator is no longer used)
 - **Frontend**: App Router, feature-based component folders, Context API for auth; API calls only through `@/lib/api`
 - **Naming**: kebab-case files, PascalCase classes/components, camelCase variables/functions
 
@@ -232,7 +233,7 @@ Rules above describe the target. These areas do not comply yet — fix them when
 | Unbounded lists | ~82 of 86 `findMany` have no `take`; only one service paginates | Bounded work |
 | Duplicated slug helper | 5 private `generateSlug` copies (entity, entity-variant, node, service, service-template) | DRY |
 | Credentials in API responses | `ExternalConnection.credentials` (e.g. Shopify access token) returned in plaintext and stored unencrypted | 10 |
-| Validation library | Migrating class-validator → Zod. Done: all previously unvalidated inputs (12 bodies, 34 query params). Remaining: 79 class-validator DTOs; frontend re-declares types in `src/types/index.ts` until contracts become a shared workspace package | 4, 9 |
+| Validation follow-ups | Migration to Zod done. Still to do: remove `class-validator`/`class-transformer` and the now no-op global `ValidationPipe`; share contracts with the frontend (it re-declares types in `src/types/index.ts`); tighten fields the old DTOs never type-checked (`unchecked<T>()`: service-template `metadata`, generate `variantSelections`/`entityVariantSelections`, bulk service-template JSON strings) | 4, 9 |
 | Path params | `@Param()` values (e.g. `manual-sync/bulk/:resourceType`) are not validated | 4 |
 | Lint baseline | ~1,750 pre-existing problems (1,462 Prettier). `npm run lint` would reformat everything — do that as one formatting-only commit | DoD |
 | Frontend `any` | 38 `no-explicit-any` errors in `saas-frontend` | 8 |

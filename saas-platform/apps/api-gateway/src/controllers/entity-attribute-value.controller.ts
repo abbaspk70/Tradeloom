@@ -4,7 +4,6 @@ import {
   Post,
   Put,
   Delete,
-  Body,
   Param,
   Inject,
   HttpCode,
@@ -13,13 +12,18 @@ import {
 import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom } from 'rxjs';
 import {
-  SERVICES,
   MESSAGE_PATTERNS,
-  SetEntityAttributeValuesDto,
-  SetEntityAttributeValueDto,
+  SERVICES,
+  SetEntityAttributeValueSchema,
+  SetEntityAttributeValuesSchema,
 } from '@app/shared';
-import type { AuthenticatedUser } from '@app/shared';
+import type {
+  AuthenticatedUser,
+  SetEntityAttributeValueDto,
+  SetEntityAttributeValuesDto,
+} from '@app/shared';
 import { CurrentUser } from '../decorators/current-user.decorator';
+import { ZodBody } from '../decorators/zod.decorator';
 
 @Controller('entities/:entityId/attributes')
 export class EntityAttributeValueController {
@@ -45,7 +49,7 @@ export class EntityAttributeValueController {
   async setEntityAttributes(
     @CurrentUser() user: AuthenticatedUser,
     @Param('entityId') entityId: string,
-    @Body() dto: SetEntityAttributeValuesDto,
+    @ZodBody(SetEntityAttributeValuesSchema) dto: SetEntityAttributeValuesDto,
   ) {
     return firstValueFrom(
       this.entityClient.send(MESSAGE_PATTERNS.ENTITY_ATTRIBUTE_VALUE_SET, {
@@ -60,7 +64,7 @@ export class EntityAttributeValueController {
   async addEntityAttribute(
     @CurrentUser() user: AuthenticatedUser,
     @Param('entityId') entityId: string,
-    @Body() dto: SetEntityAttributeValueDto,
+    @ZodBody(SetEntityAttributeValueSchema) dto: SetEntityAttributeValueDto,
   ) {
     return firstValueFrom(
       this.entityClient.send(MESSAGE_PATTERNS.ENTITY_ATTRIBUTE_VALUE_ADD, {

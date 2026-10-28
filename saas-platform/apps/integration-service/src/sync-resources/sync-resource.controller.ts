@@ -3,6 +3,8 @@ import { MessagePattern, Payload } from '@nestjs/microservices';
 import { SyncResourceService } from './sync-resource.service';
 import {
   MESSAGE_PATTERNS,
+} from '@app/shared';
+import type {
   CreateSyncResourceDto,
   UpdateSyncResourceDto,
 } from '@app/shared';

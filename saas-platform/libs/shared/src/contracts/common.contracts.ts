@@ -29,5 +29,26 @@ export const KeySchema = z.string().trim().min(1).max(100);
 /** Optional non-negative integer from a query string (`?offset=20`). */
 export const QueryIntSchema = z.coerce.number().int().min(0);
 
+/**
+ * A plain JSON object (not null, not an array), typed as T.
+ * Equivalent to class-validator's @IsObject(): keys and values are not checked.
+ */
+export const jsonObject = <T = Record<string, unknown>>() =>
+  z.record(z.string(), z.unknown()) as unknown as z.ZodType<T>;
+
+/**
+ * Accepts any value, typed as T. Only for fields the class-validator DTOs never
+ * type-checked (a bare @IsOptional()); tighten when the real shape is known.
+ */
+export const unchecked = <T>() => z.custom<T>();
+
+/**
+ * @IsOptional() on a NOT NULL column. class-validator let null through (Prisma then
+ * rejected it, or the service fell back to a default); null now means "not provided",
+ * so no previously working request starts failing.
+ */
+export const optionalNotNull = <T extends z.ZodType>(schema: T) =>
+  schema.nullish().transform((value) => value ?? undefined);
+
 /** List page size from a query string; lists are capped at 100. */
 export const QueryLimitSchema = z.coerce.number().int().min(1).max(100);

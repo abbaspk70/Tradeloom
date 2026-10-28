@@ -1,12 +1,14 @@
 import { Controller } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
-import { MESSAGE_PATTERNS } from '@app/shared';
-import { EntityVariantService } from './entity-variant.service';
 import {
+  MESSAGE_PATTERNS,
+} from '@app/shared';
+import type {
   CreateEntityVariantDto,
-  UpdateEntityVariantDto,
   ReorderEntityVariantsDto,
-} from '@app/shared/dto/entity.dto';
+  UpdateEntityVariantDto,
+} from '@app/shared';
+import { EntityVariantService } from './entity-variant.service';
 
 @Controller()
 export class EntityVariantController {

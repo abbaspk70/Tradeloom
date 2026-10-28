@@ -1,6 +1,10 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from '@app/shared';
-import { CreateIntegrationLogDto } from '@app/shared';
+import {
+  PrismaService,
+} from '@app/shared';
+import type {
+  CreateIntegrationLogDto,
+} from '@app/shared';
 import { IntegrationLog, Prisma } from '@prisma/client';
 
 @Injectable()

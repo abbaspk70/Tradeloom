@@ -1,6 +1,11 @@
 import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
-import { PrismaService } from '@app/shared';
-import { CreateTenantDto, UpdateTenantDto } from '@app/shared';
+import {
+  PrismaService,
+} from '@app/shared';
+import type {
+  CreateTenantDto,
+  UpdateTenantDto,
+} from '@app/shared';
 import { Tenant, Prisma } from '@prisma/client';
 
 @Injectable()

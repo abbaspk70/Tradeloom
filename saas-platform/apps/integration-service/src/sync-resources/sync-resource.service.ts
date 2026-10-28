@@ -1,6 +1,11 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { PrismaService } from '@app/shared';
-import { CreateSyncResourceDto, UpdateSyncResourceDto } from '@app/shared';
+import {
+  PrismaService,
+} from '@app/shared';
+import type {
+  CreateSyncResourceDto,
+  UpdateSyncResourceDto,
+} from '@app/shared';
 import { SyncResource } from '@prisma/client';
 
 @Injectable()

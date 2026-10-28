@@ -3,9 +3,11 @@ import { MessagePattern, Payload } from '@nestjs/microservices';
 import { NodeGroupService } from './node-group.service';
 import {
   MESSAGE_PATTERNS,
+} from '@app/shared';
+import type {
   CreateNodeGroupDto,
-  UpdateNodeGroupDto,
   ReorderNodeGroupsDto,
+  UpdateNodeGroupDto,
 } from '@app/shared';
 
 @Controller()

@@ -4,7 +4,6 @@ import {
   Post,
   Put,
   Delete,
-  Body,
   Param,
   Inject,
   HttpCode,
@@ -13,17 +12,26 @@ import {
 import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom } from 'rxjs';
 import {
-  SERVICES,
+  CreateAttributeValueSchema,
+  CreateEntityAttributeSchema,
   MESSAGE_PATTERNS,
-  CreateEntityAttributeDto,
-  UpdateEntityAttributeDto,
-  ReorderEntityAttributesDto,
-  CreateAttributeValueDto,
-  UpdateAttributeValueDto,
-  ReorderAttributeValuesDto,
+  ReorderAttributeValuesSchema,
+  ReorderEntityAttributesSchema,
+  SERVICES,
+  UpdateAttributeValueSchema,
+  UpdateEntityAttributeSchema,
 } from '@app/shared';
-import type { AuthenticatedUser } from '@app/shared';
+import type {
+  AuthenticatedUser,
+  CreateAttributeValueDto,
+  CreateEntityAttributeDto,
+  ReorderAttributeValuesDto,
+  ReorderEntityAttributesDto,
+  UpdateAttributeValueDto,
+  UpdateEntityAttributeDto,
+} from '@app/shared';
 import { CurrentUser } from '../decorators/current-user.decorator';
+import { ZodBody } from '../decorators/zod.decorator';
 
 @Controller('entity-attributes')
 export class EntityAttributeController {
@@ -36,7 +44,7 @@ export class EntityAttributeController {
   @Post()
   async create(
     @CurrentUser() user: AuthenticatedUser,
-    @Body() dto: CreateEntityAttributeDto,
+    @ZodBody(CreateEntityAttributeSchema) dto: CreateEntityAttributeDto,
   ) {
     return firstValueFrom(
       this.entityClient.send(MESSAGE_PATTERNS.ENTITY_ATTRIBUTE_CREATE, {
@@ -72,7 +80,7 @@ export class EntityAttributeController {
   @HttpCode(HttpStatus.OK)
   async reorder(
     @CurrentUser() user: AuthenticatedUser,
-    @Body() dto: ReorderEntityAttributesDto,
+    @ZodBody(ReorderEntityAttributesSchema) dto: ReorderEntityAttributesDto,
   ) {
     return firstValueFrom(
       this.entityClient.send(MESSAGE_PATTERNS.ENTITY_ATTRIBUTE_REORDER, {
@@ -86,7 +94,7 @@ export class EntityAttributeController {
   async update(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
-    @Body() dto: UpdateEntityAttributeDto,
+    @ZodBody(UpdateEntityAttributeSchema) dto: UpdateEntityAttributeDto,
   ) {
     return firstValueFrom(
       this.entityClient.send(MESSAGE_PATTERNS.ENTITY_ATTRIBUTE_UPDATE, {
@@ -117,7 +125,7 @@ export class EntityAttributeController {
   async createValue(
     @CurrentUser() user: AuthenticatedUser,
     @Param('attributeId') attributeId: string,
-    @Body() dto: CreateAttributeValueDto,
+    @ZodBody(CreateAttributeValueSchema) dto: CreateAttributeValueDto,
   ) {
     return firstValueFrom(
       this.entityClient.send(MESSAGE_PATTERNS.ATTRIBUTE_VALUE_CREATE, {
@@ -161,7 +169,7 @@ export class EntityAttributeController {
   async reorderValues(
     @CurrentUser() user: AuthenticatedUser,
     @Param('attributeId') attributeId: string,
-    @Body() dto: ReorderAttributeValuesDto,
+    @ZodBody(ReorderAttributeValuesSchema) dto: ReorderAttributeValuesDto,
   ) {
     return firstValueFrom(
       this.entityClient.send(MESSAGE_PATTERNS.ATTRIBUTE_VALUE_REORDER, {
@@ -177,7 +185,7 @@ export class EntityAttributeController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('attributeId') attributeId: string,
     @Param('id') id: string,
-    @Body() dto: UpdateAttributeValueDto,
+    @ZodBody(UpdateAttributeValueSchema) dto: UpdateAttributeValueDto,
   ) {
     return firstValueFrom(
       this.entityClient.send(MESSAGE_PATTERNS.ATTRIBUTE_VALUE_UPDATE, {

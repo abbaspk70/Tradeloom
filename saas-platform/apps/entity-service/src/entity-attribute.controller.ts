@@ -1,13 +1,15 @@
 import { Controller } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
-import { MESSAGE_PATTERNS } from '@app/shared';
-import { EntityAttributeService } from './entity-attribute.service';
 import {
-  CreateEntityAttributeDto,
-  UpdateEntityAttributeDto,
-  CreateAttributeValueDto,
-  UpdateAttributeValueDto,
+  MESSAGE_PATTERNS,
 } from '@app/shared';
+import type {
+  CreateAttributeValueDto,
+  CreateEntityAttributeDto,
+  UpdateAttributeValueDto,
+  UpdateEntityAttributeDto,
+} from '@app/shared';
+import { EntityAttributeService } from './entity-attribute.service';
 
 @Controller()
 export class EntityAttributeController {

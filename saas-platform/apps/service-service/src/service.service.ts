@@ -1,10 +1,14 @@
 import { Injectable, BadRequestException, Logger } from '@nestjs/common';
-import { PrismaService, EventBusService, ServiceSyncEvent } from '@app/shared';
 import {
-  CreateServiceDto,
-  UpdateServiceDto,
+  EventBusService,
+  PrismaService,
+  ServiceSyncEvent,
+} from '@app/shared';
+import type {
   BulkImportServicesDto,
+  CreateServiceDto,
   GenerateServiceRequestDto,
+  UpdateServiceDto,
 } from '@app/shared';
 import { slugifyWithLocale } from 'simply-slugy';
 import { Prisma, Service, ServiceTemplate } from '@prisma/client';
@@ -565,7 +569,7 @@ export class ServiceService {
     template: ServiceTemplate,
     variantOption: VariantSchemaOption | null,
     entityVariantId?: string,
-    price?: number,
+    price?: number | null,
     currency?: string
   ) {
     // Build service name: entity.name entity_variant.name (if any) template.name variant_option.label

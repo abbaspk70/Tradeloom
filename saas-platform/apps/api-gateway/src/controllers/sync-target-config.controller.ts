@@ -4,7 +4,6 @@ import {
   Post,
   Put,
   Delete,
-  Body,
   Param,
   UseGuards,
   Inject,
@@ -13,23 +12,21 @@ import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom } from 'rxjs';
 import { JwtAuthGuard, TenantGuard } from '../guards';
 import { TenantId } from '../decorators/tenant.decorator';
-import { MESSAGE_PATTERNS, SERVICES } from '@app/shared';
-import { ZodQuery } from '../decorators/zod.decorator';
-import { ProviderResourceTypeQuerySchema } from '@app/shared';
-import type { ProviderResourceTypeQuery } from '@app/shared';
+import {
+  CreateSyncTargetConfigSchema,
+  MESSAGE_PATTERNS,
+  ProviderResourceTypeQuerySchema,
+  SERVICES,
+  UpdateSyncTargetConfigSchema,
+} from '@app/shared';
+import type {
+  CreateSyncTargetConfigBody,
+  ProviderResourceTypeQuery,
+  UpdateSyncTargetConfigBody,
+} from '@app/shared';
+import { ZodBody, ZodQuery } from '../decorators/zod.decorator';
 
-interface CreateSyncTargetConfigDto {
-  provider: string;
-  resourceType: string;
-  resourceTypeKey: string;
-  targetType: string;
-  templateSuffix?: string | null;
-}
 
-interface UpdateSyncTargetConfigDto {
-  targetType?: string;
-  templateSuffix?: string | null;
-}
 
 @Controller('integrations/sync-target-configs')
 @UseGuards(JwtAuthGuard, TenantGuard)
@@ -40,7 +37,7 @@ export class SyncTargetConfigController {
   ) {}
 
   @Post()
-  create(@TenantId() tenantId: string, @Body() dto: CreateSyncTargetConfigDto) {
+  create(@TenantId() tenantId: string, @ZodBody(CreateSyncTargetConfigSchema) dto: CreateSyncTargetConfigBody) {
     return firstValueFrom(
       this.integrationClient.send(MESSAGE_PATTERNS.SYNC_TARGET_CONFIG.CREATE, {
         tenantId,
@@ -102,7 +99,7 @@ export class SyncTargetConfigController {
   update(
     @TenantId() tenantId: string,
     @Param('id') id: string,
-    @Body() dto: UpdateSyncTargetConfigDto,
+    @ZodBody(UpdateSyncTargetConfigSchema) dto: UpdateSyncTargetConfigBody,
   ) {
     return firstValueFrom(
       this.integrationClient.send(MESSAGE_PATTERNS.SYNC_TARGET_CONFIG.UPDATE, {
@@ -124,7 +121,7 @@ export class SyncTargetConfigController {
   }
 
   @Post('upsert')
-  upsert(@TenantId() tenantId: string, @Body() dto: CreateSyncTargetConfigDto) {
+  upsert(@TenantId() tenantId: string, @ZodBody(CreateSyncTargetConfigSchema) dto: CreateSyncTargetConfigBody) {
     return firstValueFrom(
       this.integrationClient.send(MESSAGE_PATTERNS.SYNC_TARGET_CONFIG.UPSERT, {
         tenantId,

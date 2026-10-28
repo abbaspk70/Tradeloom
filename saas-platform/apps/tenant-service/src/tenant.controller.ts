@@ -1,7 +1,13 @@
 import { Controller } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
 import { TenantService } from './tenant.service';
-import { MESSAGE_PATTERNS, CreateTenantDto, UpdateTenantDto } from '@app/shared';
+import {
+  MESSAGE_PATTERNS,
+} from '@app/shared';
+import type {
+  CreateTenantDto,
+  UpdateTenantDto,
+} from '@app/shared';
 
 @Controller()
 export class TenantController {

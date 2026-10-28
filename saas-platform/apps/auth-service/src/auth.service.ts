@@ -4,17 +4,19 @@ import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import * as bcrypt from 'bcryptjs';
 import { v4 as uuidv4 } from 'uuid';
-import { PrismaService } from '@app/shared';
-import { UserRole as SharedUserRole } from '@app/shared';
-import type { JwtPayload } from '@app/shared';
 import {
+  PrismaService,
+  UserRole as SharedUserRole,
+} from '@app/shared';
+import type {
+  ChangePasswordDto,
+  ForgotPasswordDto,
+  JwtPayload,
   LoginDto,
+  ResetPasswordDto,
   SignupDto,
   TokenResponseDto,
-  ForgotPasswordDto,
-  ResetPasswordDto,
   UpdateProfileDto,
-  ChangePasswordDto,
 } from '@app/shared';
 import { User, UserRole, Prisma } from '@prisma/client';
 

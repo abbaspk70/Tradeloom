@@ -4,7 +4,6 @@ import {
   Post,
   Put,
   Delete,
-  Body,
   Param,
   Inject,
   HttpCode,
@@ -13,14 +12,20 @@ import {
 import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom } from 'rxjs';
 import {
-  SERVICES,
+  CreateEntityVariantSchema,
   MESSAGE_PATTERNS,
-  CreateEntityVariantDto,
-  UpdateEntityVariantDto,
-  ReorderEntityVariantsDto,
+  ReorderEntityVariantsSchema,
+  SERVICES,
+  UpdateEntityVariantSchema,
 } from '@app/shared';
-import type { AuthenticatedUser } from '@app/shared';
+import type {
+  AuthenticatedUser,
+  CreateEntityVariantDto,
+  ReorderEntityVariantsDto,
+  UpdateEntityVariantDto,
+} from '@app/shared';
 import { CurrentUser } from '../decorators/current-user.decorator';
+import { ZodBody } from '../decorators/zod.decorator';
 
 @Controller('entity-variants')
 export class EntityVariantController {
@@ -31,7 +36,7 @@ export class EntityVariantController {
   @Post()
   async create(
     @CurrentUser() user: AuthenticatedUser,
-    @Body() dto: CreateEntityVariantDto,
+    @ZodBody(CreateEntityVariantSchema) dto: CreateEntityVariantDto,
   ) {
     return firstValueFrom(
       this.entityClient.send(MESSAGE_PATTERNS.ENTITY_VARIANT_CREATE, {
@@ -80,7 +85,7 @@ export class EntityVariantController {
   @HttpCode(HttpStatus.OK)
   async reorder(
     @CurrentUser() user: AuthenticatedUser,
-    @Body() dto: ReorderEntityVariantsDto,
+    @ZodBody(ReorderEntityVariantsSchema) dto: ReorderEntityVariantsDto,
   ) {
     return firstValueFrom(
       this.entityClient.send(MESSAGE_PATTERNS.ENTITY_VARIANT_REORDER, {
@@ -94,7 +99,7 @@ export class EntityVariantController {
   async update(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
-    @Body() dto: UpdateEntityVariantDto,
+    @ZodBody(UpdateEntityVariantSchema) dto: UpdateEntityVariantDto,
   ) {
     return firstValueFrom(
       this.entityClient.send(MESSAGE_PATTERNS.ENTITY_VARIANT_UPDATE, {

@@ -4,7 +4,6 @@ import {
   Post,
   Put,
   Delete,
-  Body,
   Param,
   Inject,
   HttpCode,
@@ -13,19 +12,26 @@ import {
 import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom } from 'rxjs';
 import {
-  SERVICES,
+  BulkImportEntitiesSchema,
+  CreateEntitySchema,
   MESSAGE_PATTERNS,
-  CreateEntityDto,
-  UpdateEntityDto,
-  ReorderEntitiesDto,
-  BulkImportEntitiesDto,
-  SetEntityVariantsDto,
+  ReorderEntitiesSchema,
+  SERVICES,
+  SetEntityVariantsSchema,
+  TreeQuerySchema,
+  UpdateEntitySchema,
 } from '@app/shared';
-import type { AuthenticatedUser } from '@app/shared';
+import type {
+  AuthenticatedUser,
+  BulkImportEntitiesDto,
+  CreateEntityDto,
+  ReorderEntitiesDto,
+  SetEntityVariantsDto,
+  TreeQuery,
+  UpdateEntityDto,
+} from '@app/shared';
 import { CurrentUser } from '../decorators/current-user.decorator';
-import { ZodQuery } from '../decorators/zod.decorator';
-import { TreeQuerySchema } from '@app/shared';
-import type { TreeQuery } from '@app/shared';
+import { ZodBody, ZodQuery } from '../decorators/zod.decorator';
 
 @Controller('entities')
 export class EntityController {
@@ -36,7 +42,7 @@ export class EntityController {
   @Post()
   async create(
     @CurrentUser() user: AuthenticatedUser,
-    @Body() dto: CreateEntityDto,
+    @ZodBody(CreateEntitySchema) dto: CreateEntityDto,
   ) {
     return firstValueFrom(
       this.entityClient.send(MESSAGE_PATTERNS.ENTITY_CREATE, {
@@ -50,7 +56,7 @@ export class EntityController {
   @HttpCode(HttpStatus.OK)
   async bulkImport(
     @CurrentUser() user: AuthenticatedUser,
-    @Body() dto: BulkImportEntitiesDto,
+    @ZodBody(BulkImportEntitiesSchema) dto: BulkImportEntitiesDto,
   ) {
     return firstValueFrom(
       this.entityClient.send(MESSAGE_PATTERNS.ENTITY_BULK_IMPORT, {
@@ -136,7 +142,7 @@ export class EntityController {
   async reorderWithParent(
     @CurrentUser() user: AuthenticatedUser,
     @Param('parentId') parentId: string,
-    @Body() dto: ReorderEntitiesDto,
+    @ZodBody(ReorderEntitiesSchema) dto: ReorderEntitiesDto,
   ) {
     return firstValueFrom(
       this.entityClient.send(MESSAGE_PATTERNS.ENTITY_REORDER, {
@@ -151,7 +157,7 @@ export class EntityController {
   @HttpCode(HttpStatus.OK)
   async reorderRoot(
     @CurrentUser() user: AuthenticatedUser,
-    @Body() dto: ReorderEntitiesDto,
+    @ZodBody(ReorderEntitiesSchema) dto: ReorderEntitiesDto,
   ) {
     return firstValueFrom(
       this.entityClient.send(MESSAGE_PATTERNS.ENTITY_REORDER, {
@@ -166,7 +172,7 @@ export class EntityController {
   async update(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
-    @Body() dto: UpdateEntityDto,
+    @ZodBody(UpdateEntitySchema) dto: UpdateEntityDto,
   ) {
     return firstValueFrom(
       this.entityClient.send(MESSAGE_PATTERNS.ENTITY_UPDATE, {
@@ -195,7 +201,7 @@ export class EntityController {
   async setVariants(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
-    @Body() dto: SetEntityVariantsDto,
+    @ZodBody(SetEntityVariantsSchema) dto: SetEntityVariantsDto,
   ) {
     return firstValueFrom(
       this.entityClient.send(MESSAGE_PATTERNS.ENTITY_SET_VARIANTS, {

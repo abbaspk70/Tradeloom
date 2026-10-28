@@ -1,11 +1,11 @@
 import { Injectable, ConflictException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '@app/shared/prisma/prisma.service';
 import { EntityVariant, Entity, EntityEntityVariant } from '@prisma/client';
-import {
+import type {
   CreateEntityVariantDto,
-  UpdateEntityVariantDto,
   ReorderEntityVariantsDto,
-} from '@app/shared/dto/entity.dto';
+  UpdateEntityVariantDto,
+} from '@app/shared';
 import { slugifyWithLocale } from 'simply-slugy';
 
 @Injectable()

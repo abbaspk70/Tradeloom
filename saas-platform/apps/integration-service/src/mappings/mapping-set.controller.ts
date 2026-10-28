@@ -1,8 +1,13 @@
 import { Controller } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
-import { MESSAGE_PATTERNS } from '@app/shared';
+import {
+  MESSAGE_PATTERNS,
+} from '@app/shared';
+import type {
+  CreateMappingSetDto,
+  UpdateMappingSetDto,
+} from '@app/shared';
 import { MappingSetService } from './mapping-set.service';
-import { CreateMappingSetDto, UpdateMappingSetDto } from '@app/shared/dto/integration.dto';
 
 @Controller()
 export class MappingSetController {

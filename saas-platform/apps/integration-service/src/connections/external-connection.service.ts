@@ -1,6 +1,11 @@
 import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
-import { PrismaService } from '@app/shared';
-import { CreateExternalConnectionDto, UpdateExternalConnectionDto } from '@app/shared';
+import {
+  PrismaService,
+} from '@app/shared';
+import type {
+  CreateExternalConnectionDto,
+  UpdateExternalConnectionDto,
+} from '@app/shared';
 import { ExternalConnection, Prisma } from '@prisma/client';
 
 @Injectable()

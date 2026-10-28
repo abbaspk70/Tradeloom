@@ -3,6 +3,8 @@ import { MessagePattern, Payload } from '@nestjs/microservices';
 import { ExternalConnectionService } from './external-connection.service';
 import {
   MESSAGE_PATTERNS,
+} from '@app/shared';
+import type {
   CreateExternalConnectionDto,
   UpdateExternalConnectionDto,
 } from '@app/shared';

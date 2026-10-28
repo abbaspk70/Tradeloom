@@ -1,12 +1,14 @@
 import { Controller } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
-import { MESSAGE_PATTERNS } from '@app/shared';
-import { FieldMappingService } from './field-mapping.service';
 import {
+  MESSAGE_PATTERNS,
+} from '@app/shared';
+import type {
   CreateFieldMappingDto,
-  UpdateFieldMappingDto,
   ReorderFieldMappingsDto,
-} from '@app/shared/dto/integration.dto';
+  UpdateFieldMappingDto,
+} from '@app/shared';
+import { FieldMappingService } from './field-mapping.service';
 import { Prisma } from '@prisma/client';
 
 @Controller()

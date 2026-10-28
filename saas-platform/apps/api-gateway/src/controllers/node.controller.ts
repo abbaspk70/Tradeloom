@@ -4,7 +4,6 @@ import {
   Post,
   Put,
   Delete,
-  Body,
   Param,
   Inject,
   HttpCode,
@@ -13,18 +12,24 @@ import {
 import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom } from 'rxjs';
 import {
-  SERVICES,
+  BulkImportNodesSchema,
+  CreateNodeSchema,
   MESSAGE_PATTERNS,
-  CreateNodeDto,
-  UpdateNodeDto,
-  ReorderNodesDto,
-  BulkImportNodesDto,
+  ReorderNodesSchema,
+  SERVICES,
+  TreeQuerySchema,
+  UpdateNodeSchema,
 } from '@app/shared';
-import type { AuthenticatedUser } from '@app/shared';
+import type {
+  AuthenticatedUser,
+  BulkImportNodesDto,
+  CreateNodeDto,
+  ReorderNodesDto,
+  TreeQuery,
+  UpdateNodeDto,
+} from '@app/shared';
 import { CurrentUser } from '../decorators/current-user.decorator';
-import { ZodQuery } from '../decorators/zod.decorator';
-import { TreeQuerySchema } from '@app/shared';
-import type { TreeQuery } from '@app/shared';
+import { ZodBody, ZodQuery } from '../decorators/zod.decorator';
 
 @Controller('nodes')
 export class NodeController {
@@ -35,7 +40,7 @@ export class NodeController {
   @Post()
   async create(
     @CurrentUser() user: AuthenticatedUser,
-    @Body() dto: CreateNodeDto,
+    @ZodBody(CreateNodeSchema) dto: CreateNodeDto,
   ) {
     return firstValueFrom(
       this.nodeClient.send(MESSAGE_PATTERNS.NODE_CREATE, {
@@ -49,7 +54,7 @@ export class NodeController {
   @HttpCode(HttpStatus.OK)
   async bulkImport(
     @CurrentUser() user: AuthenticatedUser,
-    @Body() dto: BulkImportNodesDto,
+    @ZodBody(BulkImportNodesSchema) dto: BulkImportNodesDto,
   ) {
     return firstValueFrom(
       this.nodeClient.send(MESSAGE_PATTERNS.NODE_BULK_IMPORT, {
@@ -174,7 +179,7 @@ export class NodeController {
   async reorderWithParent(
     @CurrentUser() user: AuthenticatedUser,
     @Param('parentId') parentId: string,
-    @Body() dto: ReorderNodesDto,
+    @ZodBody(ReorderNodesSchema) dto: ReorderNodesDto,
   ) {
     return firstValueFrom(
       this.nodeClient.send(MESSAGE_PATTERNS.NODE_REORDER, {
@@ -189,7 +194,7 @@ export class NodeController {
   @HttpCode(HttpStatus.OK)
   async reorderRoot(
     @CurrentUser() user: AuthenticatedUser,
-    @Body() dto: ReorderNodesDto,
+    @ZodBody(ReorderNodesSchema) dto: ReorderNodesDto,
   ) {
     return firstValueFrom(
       this.nodeClient.send(MESSAGE_PATTERNS.NODE_REORDER, {
@@ -204,7 +209,7 @@ export class NodeController {
   async update(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
-    @Body() dto: UpdateNodeDto,
+    @ZodBody(UpdateNodeSchema) dto: UpdateNodeDto,
   ) {
     return firstValueFrom(
       this.nodeClient.send(MESSAGE_PATTERNS.NODE_UPDATE, {

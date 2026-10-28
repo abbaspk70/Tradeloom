@@ -153,6 +153,7 @@ New feature code in integration-service goes into a feature folder (`connections
 - **DRY** — before adding a third copy, extract. Established helpers to reuse, never re-implement:
   - `getErrorMessage(error, fallback?)` — `@app/shared` utils
   - `toSlug(name)` — `@app/shared` utils (Swedish transliteration); never call `simply-slugy` directly
+  - `FieldCipher` — `@app/shared` crypto: AES-256-GCM field encryption with key ids and a context per field; never hand-roll crypto
   - `DEFAULT_JOB_OPTIONS`, `REDIS_CONFIG`, queue name constants — `@app/shared` events
   - `EventBusService.publishEntityEvent / publishNodeEvent / publishServiceEvent`
   - `FieldMappingFilterService` for Stage 1/Stage 2 field splits

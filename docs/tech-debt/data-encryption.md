@@ -1,6 +1,6 @@
 # Protect sensitive data at rest
 
-**Status:** Phase 0 done (2026-10-28); phases 1–4 planned · **Effort:** L
+**Status:** Phases 0–1 done (2026-10-28); phases 2–4 planned · **Effort:** L
 
 ## What is stored today
 
@@ -31,7 +31,7 @@ Postgres `sha256()` (same digest), so current sessions and pending reset links k
 working. Verified: DB holds only digests, a DB value is not a usable token, migrated
 legacy session and reset link still work, re-running the migration is a no-op.
 
-## Phase 1 — encryption building block (S)
+## Phase 1 — encryption building block (S) — done
 
 - `FieldCipher` in `@app/shared`: AES-256-GCM, value stored as
   `enc:v1:<keyId>:<iv>:<tag>:<ciphertext>` (base64), so keys can rotate.
@@ -41,6 +41,15 @@ legacy session and reset link still work, re-running the migration is a no-op.
 - Values without the `enc:` prefix are read as plaintext, so rows can be migrated
   gradually.
 - Unit tests: round trip, tamper detection (GCM tag), unknown key id, plaintext pass-through.
+
+Done: `FieldCipher` / `parseEncryptionKeys` in `@app/shared` (`libs/shared/src/crypto/`).
+`encrypt(value, context)` binds a context string (e.g. `ExternalConnection.credentials.access_token`)
+as GCM additional data, so ciphertext moved to another field fails to decrypt.
+`needsRotation()` flags values under a non-active key. Keys: `npm run crypto:generate-key`
+(key id defaults to `k<date>`); documented in `saas-platform/.env.example`. Nothing uses it
+yet, so no service needs keys until phase 2. 12 unit tests (round trip, unique IVs, unicode,
+tampered data/tag, context binding, legacy plaintext, rotation, unknown key, malformed
+values, config validation without leaking key material).
 
 ## Phase 2 — connection credentials (M)
 

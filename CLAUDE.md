@@ -43,7 +43,6 @@ npm run start:all              # Start all services concurrently (dev/watch)
 npm run start:gateway:dev      # Start individual service in watch mode
 npm run build:all              # Build all services
 npm run test                   # Jest unit tests
-npm run test:e2e               # E2E tests
 npm run lint                   # ESLint with auto-fix
 npm run format                 # Prettier
 npm run prisma:migrate         # Run database migrations

@@ -236,7 +236,7 @@ Rules above describe the target. These areas do not comply yet — fix them when
 | Area | State | Rule |
 |---|---|---|
 | Service errors | 87 `throw new XxxException` in TCP services, no RPC exception filter → clients get 500 for not-found/conflict | Errors |
-| Queue admin endpoints | `pause`/`resume`/`clean`/`retry-all` on `/integrations/queues/:queueName` act on shared queues with no role check — any tenant user can pause sync for everyone | 5 |
+| Queue stats | `/integrations/queues/stats` returns aggregate job counts across all tenants (no job data). Job lists/actions are tenant-scoped; pause/resume/clean are super-admin only | 2 |
 | Unbounded lists | ~82 of 86 `findMany` have no `take`; only one service paginates | Bounded work |
 | Duplicated slug helper | 5 private `generateSlug` copies (entity, entity-variant, node, service, service-template) | DRY |
 | Credentials in API responses | `ExternalConnection.credentials` (e.g. Shopify access token) returned in plaintext and stored unencrypted | 10 |

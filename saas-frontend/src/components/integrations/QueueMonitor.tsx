@@ -1,19 +1,21 @@
-'use client';
+"use client";
 
-import { useState, useEffect, useCallback } from 'react';
-import { useAuth } from '@/contexts/AuthContext';
-import { queueMonitorApi, QueueStats, JobInfo } from '@/lib/api';
+import { useState, useEffect, useCallback } from "react";
+import { useAuth } from "@/contexts/AuthContext";
+import { queueMonitorApi, QueueStats, JobInfo } from "@/lib/api";
 
 interface QueueMonitorProps {
   onError?: (error: string) => void;
 }
 
 export function QueueMonitor({ onError }: QueueMonitorProps) {
-  const { getToken } = useAuth();
+  const { getToken, user } = useAuth();
+  // Clean / pause / resume act on queues shared by every tenant (super admin only)
+  const canManageQueues = user?.role === "SUPER_ADMIN";
   const [stats, setStats] = useState<QueueStats[]>([]);
   const [selectedQueue, setSelectedQueue] = useState<string | null>(null);
   const [jobs, setJobs] = useState<JobInfo[]>([]);
-  const [jobType, setJobType] = useState<string>('failed');
+  const [jobType, setJobType] = useState<string>("failed");
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -24,23 +26,32 @@ export function QueueMonitor({ onError }: QueueMonitorProps) {
       const data = await queueMonitorApi.getAllStats(token);
       setStats(data);
     } catch (err) {
-      onError?.(err instanceof Error ? err.message : 'Failed to load queue stats');
+      onError?.(
+        err instanceof Error ? err.message : "Failed to load queue stats",
+      );
     }
   }, [getToken, onError]);
 
-  const loadJobs = useCallback(async (queueName: string, type: string) => {
-    try {
-      setLoading(true);
-      const token = getToken();
-      if (!token) return;
-      const data = await queueMonitorApi.getJobs(token, queueName, { type, start: 0, end: 50 });
-      setJobs(data);
-    } catch (err) {
-      onError?.(err instanceof Error ? err.message : 'Failed to load jobs');
-    } finally {
-      setLoading(false);
-    }
-  }, [getToken, onError]);
+  const loadJobs = useCallback(
+    async (queueName: string, type: string) => {
+      try {
+        setLoading(true);
+        const token = getToken();
+        if (!token) return;
+        const data = await queueMonitorApi.getJobs(token, queueName, {
+          type,
+          start: 0,
+          end: 50,
+        });
+        setJobs(data);
+      } catch (err) {
+        onError?.(err instanceof Error ? err.message : "Failed to load jobs");
+      } finally {
+        setLoading(false);
+      }
+    },
+    [getToken, onError],
+  );
 
   useEffect(() => {
     loadStats();
@@ -62,7 +73,7 @@ export function QueueMonitor({ onError }: QueueMonitorProps) {
       loadJobs(queueName, jobType);
       loadStats();
     } catch (err) {
-      onError?.(err instanceof Error ? err.message : 'Failed to retry job');
+      onError?.(err instanceof Error ? err.message : "Failed to retry job");
     }
   };
 
@@ -74,7 +85,9 @@ export function QueueMonitor({ onError }: QueueMonitorProps) {
       loadJobs(queueName, jobType);
       loadStats();
     } catch (err) {
-      onError?.(err instanceof Error ? err.message : 'Failed to retry all jobs');
+      onError?.(
+        err instanceof Error ? err.message : "Failed to retry all jobs",
+      );
     }
   };
 
@@ -89,19 +102,29 @@ export function QueueMonitor({ onError }: QueueMonitorProps) {
       }
       loadStats();
     } catch (err) {
-      onError?.(err instanceof Error ? err.message : 'Failed to pause/resume queue');
+      onError?.(
+        err instanceof Error ? err.message : "Failed to pause/resume queue",
+      );
     }
   };
 
-  const handleCleanQueue = async (queueName: string, status: 'completed' | 'failed') => {
+  const handleCleanQueue = async (
+    queueName: string,
+    status: "completed" | "failed",
+  ) => {
     try {
       const token = getToken();
       if (!token) return;
-      await queueMonitorApi.cleanQueue(token, queueName, status, 24 * 60 * 60 * 1000); // 24 hours
+      await queueMonitorApi.cleanQueue(
+        token,
+        queueName,
+        status,
+        24 * 60 * 60 * 1000,
+      ); // 24 hours
       loadJobs(queueName, jobType);
       loadStats();
     } catch (err) {
-      onError?.(err instanceof Error ? err.message : 'Failed to clean queue');
+      onError?.(err instanceof Error ? err.message : "Failed to clean queue");
     }
   };
 
@@ -126,7 +149,7 @@ export function QueueMonitor({ onError }: QueueMonitorProps) {
           disabled={refreshing}
           className="px-3 py-1 text-sm bg-gray-100 hover:bg-gray-200 rounded disabled:opacity-50"
         >
-          {refreshing ? 'Refreshing...' : 'Refresh'}
+          {refreshing ? "Refreshing..." : "Refresh"}
         </button>
       </div>
 
@@ -137,20 +160,31 @@ export function QueueMonitor({ onError }: QueueMonitorProps) {
             key={queue.name}
             onClick={() => setSelectedQueue(queue.name)}
             className={`p-4 border rounded-lg cursor-pointer transition-colors ${
-              selectedQueue === queue.name ? 'border-blue-500 bg-blue-50' : 'hover:border-gray-400'
+              selectedQueue === queue.name
+                ? "border-blue-500 bg-blue-50"
+                : "hover:border-gray-400"
             }`}
           >
             <div className="flex justify-between items-start mb-2">
               <h3 className="font-medium text-sm">{queue.name}</h3>
               {queue.paused && (
-                <span className="px-2 py-0.5 text-xs bg-yellow-100 text-yellow-800 rounded">Paused</span>
+                <span className="px-2 py-0.5 text-xs bg-yellow-100 text-yellow-800 rounded">
+                  Paused
+                </span>
               )}
             </div>
             <div className="grid grid-cols-2 gap-2 text-xs">
-              <div><span className="text-gray-500">Waiting:</span> {queue.waiting}</div>
-              <div><span className="text-gray-500">Active:</span> {queue.active}</div>
-              <div><span className="text-gray-500">Completed:</span> {queue.completed}</div>
-              <div className={queue.failed > 0 ? 'text-red-600' : ''}>
+              <div>
+                <span className="text-gray-500">Waiting:</span> {queue.waiting}
+              </div>
+              <div>
+                <span className="text-gray-500">Active:</span> {queue.active}
+              </div>
+              <div>
+                <span className="text-gray-500">Completed:</span>{" "}
+                {queue.completed}
+              </div>
+              <div className={queue.failed > 0 ? "text-red-600" : ""}>
                 <span className="text-gray-500">Failed:</span> {queue.failed}
               </div>
             </div>
@@ -175,7 +209,7 @@ export function QueueMonitor({ onError }: QueueMonitorProps) {
                 <option value="completed">Completed</option>
                 <option value="delayed">Delayed</option>
               </select>
-              {jobType === 'failed' && (
+              {jobType === "failed" && (
                 <button
                   onClick={() => handleRetryAllFailed(selectedQueue)}
                   className="px-3 py-1 text-sm bg-blue-500 text-white rounded hover:bg-blue-600"
@@ -183,29 +217,44 @@ export function QueueMonitor({ onError }: QueueMonitorProps) {
                   Retry All Failed
                 </button>
               )}
-              <button
-                onClick={() => handleCleanQueue(selectedQueue, jobType === 'failed' ? 'failed' : 'completed')}
-                className="px-3 py-1 text-sm bg-gray-500 text-white rounded hover:bg-gray-600"
-              >
-                Clean Old
-              </button>
-              <button
-                onClick={() => {
-                  const queue = stats.find((q) => q.name === selectedQueue);
-                  if (queue) handlePauseResume(selectedQueue, queue.paused);
-                }}
-                className="px-3 py-1 text-sm bg-yellow-500 text-white rounded hover:bg-yellow-600"
-              >
-                {stats.find((q) => q.name === selectedQueue)?.paused ? 'Resume' : 'Pause'}
-              </button>
+              {canManageQueues && (
+                <>
+                  <button
+                    onClick={() =>
+                      handleCleanQueue(
+                        selectedQueue,
+                        jobType === "failed" ? "failed" : "completed",
+                      )
+                    }
+                    className="px-3 py-1 text-sm bg-gray-500 text-white rounded hover:bg-gray-600"
+                  >
+                    Clean Old
+                  </button>
+                  <button
+                    onClick={() => {
+                      const queue = stats.find((q) => q.name === selectedQueue);
+                      if (queue) handlePauseResume(selectedQueue, queue.paused);
+                    }}
+                    className="px-3 py-1 text-sm bg-yellow-500 text-white rounded hover:bg-yellow-600"
+                  >
+                    {stats.find((q) => q.name === selectedQueue)?.paused
+                      ? "Resume"
+                      : "Pause"}
+                  </button>
+                </>
+              )}
             </div>
           </div>
 
           {/* Jobs List */}
           {loading ? (
-            <div className="text-center py-4 text-gray-500">Loading jobs...</div>
+            <div className="text-center py-4 text-gray-500">
+              Loading jobs...
+            </div>
           ) : jobs.length === 0 ? (
-            <div className="text-center py-4 text-gray-500">No {jobType} jobs</div>
+            <div className="text-center py-4 text-gray-500">
+              No {jobType} jobs
+            </div>
           ) : (
             <div className="space-y-2">
               {jobs.map((job) => (
@@ -223,8 +272,10 @@ export function QueueMonitor({ onError }: QueueMonitorProps) {
                       </div>
                       <div className="text-xs text-gray-500">
                         Created: {formatTimestamp(job.timestamp)}
-                        {job.processedOn && ` | Processed: ${formatTimestamp(job.processedOn)}`}
-                        {job.finishedOn && ` | Finished: ${formatTimestamp(job.finishedOn)}`}
+                        {job.processedOn &&
+                          ` | Processed: ${formatTimestamp(job.processedOn)}`}
+                        {job.finishedOn &&
+                          ` | Finished: ${formatTimestamp(job.finishedOn)}`}
                       </div>
                       {job.failedReason && (
                         <div className="mt-1 text-xs text-red-600 bg-red-50 p-2 rounded">
@@ -233,14 +284,16 @@ export function QueueMonitor({ onError }: QueueMonitorProps) {
                       )}
                       {job.data && (
                         <details className="mt-2">
-                          <summary className="text-xs text-gray-500 cursor-pointer">View Data</summary>
+                          <summary className="text-xs text-gray-500 cursor-pointer">
+                            View Data
+                          </summary>
                           <pre className="mt-1 text-xs bg-gray-50 p-2 rounded overflow-auto max-h-32">
                             {JSON.stringify(job.data, null, 2)}
                           </pre>
                         </details>
                       )}
                     </div>
-                    {jobType === 'failed' && (
+                    {jobType === "failed" && (
                       <button
                         onClick={() => handleRetryJob(selectedQueue, job.id)}
                         className="px-2 py-1 text-xs bg-blue-500 text-white rounded hover:bg-blue-600"
@@ -258,4 +311,3 @@ export function QueueMonitor({ onError }: QueueMonitorProps) {
     </div>
   );
 }
-

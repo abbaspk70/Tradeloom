@@ -17,6 +17,7 @@ export class QueueMonitorController {
   async getJobs(
     @Payload()
     payload: {
+      tenantId: string;
       queueName: string;
       type?: string | string[];
       start?: number;
@@ -25,6 +26,7 @@ export class QueueMonitorController {
   ) {
     const types = payload.type || ['failed', 'waiting', 'active'];
     return this.queueMonitorService.getJobs(
+      payload.tenantId,
       payload.queueName,
       types as JobType | JobType[],
       payload.start,
@@ -33,23 +35,46 @@ export class QueueMonitorController {
   }
 
   @MessagePattern(MESSAGE_PATTERNS.QUEUE_GET_JOB)
-  async getJob(@Payload() payload: { queueName: string; jobId: string }) {
-    return this.queueMonitorService.getJob(payload.queueName, payload.jobId);
+  async getJob(
+    @Payload() payload: { tenantId: string; queueName: string; jobId: string },
+  ) {
+    return this.queueMonitorService.getJob(
+      payload.tenantId,
+      payload.queueName,
+      payload.jobId,
+    );
   }
 
   @MessagePattern(MESSAGE_PATTERNS.QUEUE_RETRY_JOB)
-  async retryJob(@Payload() payload: { queueName: string; jobId: string }) {
-    return this.queueMonitorService.retryJob(payload.queueName, payload.jobId);
+  async retryJob(
+    @Payload() payload: { tenantId: string; queueName: string; jobId: string },
+  ) {
+    return this.queueMonitorService.retryJob(
+      payload.tenantId,
+      payload.queueName,
+      payload.jobId,
+    );
   }
 
   @MessagePattern(MESSAGE_PATTERNS.QUEUE_RETRY_ALL_FAILED)
-  async retryAllFailed(@Payload() payload: { queueName: string }) {
-    return this.queueMonitorService.retryAllFailed(payload.queueName);
+  async retryAllFailed(
+    @Payload() payload: { tenantId: string; queueName: string },
+  ) {
+    return this.queueMonitorService.retryAllFailed(
+      payload.tenantId,
+      payload.queueName,
+    );
   }
 
   @MessagePattern(MESSAGE_PATTERNS.QUEUE_REMOVE_JOB)
-  async removeJob(@Payload() payload: { queueName: string; jobId: string }) {
-    await this.queueMonitorService.removeJob(payload.queueName, payload.jobId);
+  async removeJob(
+    @Payload() payload: { tenantId: string; queueName: string; jobId: string },
+  ) {
+    await this.queueMonitorService.removeJob(
+      payload.tenantId,
+      payload.queueName,
+      payload.jobId,
+    );
     return { success: true };
   }
 
@@ -93,8 +118,12 @@ export class QueueMonitorController {
   }
 
   @MessagePattern(MESSAGE_PATTERNS.QUEUE_REPROCESS_DEAD_LETTER)
-  async reprocessDeadLetterJob(@Payload() payload: { jobId: string }) {
-    return this.queueMonitorService.reprocessDeadLetterJob(payload.jobId);
+  async reprocessDeadLetterJob(
+    @Payload() payload: { tenantId: string; jobId: string },
+  ) {
+    return this.queueMonitorService.reprocessDeadLetterJob(
+      payload.tenantId,
+      payload.jobId,
+    );
   }
 }
-

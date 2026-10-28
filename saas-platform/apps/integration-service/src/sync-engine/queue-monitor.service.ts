@@ -119,6 +119,7 @@ export class QueueMonitorService implements OnModuleDestroy {
    * Get jobs from a specific queue by type
    */
   async getJobs(
+    tenantId: string,
     queueName: string,
     type: JobType | JobType[] = ['failed', 'waiting', 'active'],
     start = 0,
@@ -132,20 +133,48 @@ export class QueueMonitorService implements OnModuleDestroy {
     const types = Array.isArray(type) ? type : [type];
     const jobs = await queue.getJobs(types, start, end);
 
-    return jobs.map((job) => this.mapJobToInfo(job));
+    // Queues are shared by all tenants; the range is applied before this filter
+    return jobs
+      .filter((job) => this.isOwnedBy(job, tenantId))
+      .map((job) => this.mapJobToInfo(job));
   }
 
   /**
    * Get a specific job by ID
    */
-  async getJob(queueName: string, jobId: string): Promise<JobInfo | null> {
+  async getJob(
+    tenantId: string,
+    queueName: string,
+    jobId: string,
+  ): Promise<JobInfo | null> {
     const queue = this.queues.get(queueName);
     if (!queue) {
       throw new Error(`Queue ${queueName} not found`);
     }
 
     const job = await queue.getJob(jobId);
-    return job ? this.mapJobToInfo(job) : null;
+    return job && this.isOwnedBy(job, tenantId) ? this.mapJobToInfo(job) : null;
+  }
+
+  // Sync and dead-letter jobs carry the publishing tenant in their data
+  private isOwnedBy(job: Job, tenantId: string): boolean {
+    return (
+      (job.data as { tenantId?: string } | undefined)?.tenantId === tenantId
+    );
+  }
+
+  // Another tenant's job is reported exactly like a missing one
+  private async getOwnedJob(
+    queue: Queue,
+    queueName: string,
+    jobId: string,
+    tenantId: string,
+  ): Promise<Job> {
+    const job = await queue.getJob(jobId);
+    if (!job || !this.isOwnedBy(job, tenantId)) {
+      throw new Error(`Job ${jobId} not found in queue ${queueName}`);
+    }
+    return job;
   }
 
   private mapJobToInfo(job: Job): JobInfo {
@@ -165,16 +194,17 @@ export class QueueMonitorService implements OnModuleDestroy {
   /**
    * Retry a failed job
    */
-  async retryJob(queueName: string, jobId: string): Promise<JobInfo> {
+  async retryJob(
+    tenantId: string,
+    queueName: string,
+    jobId: string,
+  ): Promise<JobInfo> {
     const queue = this.queues.get(queueName);
     if (!queue) {
       throw new Error(`Queue ${queueName} not found`);
     }
 
-    const job = await queue.getJob(jobId);
-    if (!job) {
-      throw new Error(`Job ${jobId} not found in queue ${queueName}`);
-    }
+    const job = await this.getOwnedJob(queue, queueName, jobId, tenantId);
 
     await job.retry();
     this.logger.log(`Retried job ${jobId} in queue ${queueName}`);
@@ -187,13 +217,18 @@ export class QueueMonitorService implements OnModuleDestroy {
   /**
    * Retry all failed jobs in a queue
    */
-  async retryAllFailed(queueName: string): Promise<{ retriedCount: number }> {
+  async retryAllFailed(
+    tenantId: string,
+    queueName: string,
+  ): Promise<{ retriedCount: number }> {
     const queue = this.queues.get(queueName);
     if (!queue) {
       throw new Error(`Queue ${queueName} not found`);
     }
 
-    const failedJobs = await queue.getJobs(['failed']);
+    const failedJobs = (await queue.getJobs(['failed'])).filter((job) =>
+      this.isOwnedBy(job, tenantId),
+    );
     let retriedCount = 0;
 
     for (const job of failedJobs) {
@@ -212,16 +247,17 @@ export class QueueMonitorService implements OnModuleDestroy {
   /**
    * Remove a job from a queue
    */
-  async removeJob(queueName: string, jobId: string): Promise<void> {
+  async removeJob(
+    tenantId: string,
+    queueName: string,
+    jobId: string,
+  ): Promise<void> {
     const queue = this.queues.get(queueName);
     if (!queue) {
       throw new Error(`Queue ${queueName} not found`);
     }
 
-    const job = await queue.getJob(jobId);
-    if (!job) {
-      throw new Error(`Job ${jobId} not found in queue ${queueName}`);
-    }
+    const job = await this.getOwnedJob(queue, queueName, jobId, tenantId);
 
     await job.remove();
     this.logger.log(`Removed job ${jobId} from queue ${queueName}`);
@@ -282,21 +318,30 @@ export class QueueMonitorService implements OnModuleDestroy {
     start = 0,
     end = 50,
   ): Promise<JobInfo[]> {
-    const jobs = await this.deadLetterQueue.getJobs(['waiting', 'failed'], start, end);
+    const jobs = await this.deadLetterQueue.getJobs(
+      ['waiting', 'failed'],
+      start,
+      end,
+    );
 
     return jobs
-      .filter((job) => job.data?.tenantId === tenantId)
+      .filter((job) => this.isOwnedBy(job, tenantId))
       .map((job) => this.mapJobToInfo(job));
   }
 
   /**
    * Move job from dead-letter queue back to original queue for retry
    */
-  async reprocessDeadLetterJob(jobId: string): Promise<JobInfo> {
-    const job = await this.deadLetterQueue.getJob(jobId);
-    if (!job) {
-      throw new Error(`Job ${jobId} not found in dead-letter queue`);
-    }
+  async reprocessDeadLetterJob(
+    tenantId: string,
+    jobId: string,
+  ): Promise<JobInfo> {
+    const job = await this.getOwnedJob(
+      this.deadLetterQueue,
+      'dead-letter',
+      jobId,
+      tenantId,
+    );
 
     const data = job.data as { resourceType?: string };
     const targetQueueName = data.resourceType || 'entity';
@@ -322,4 +367,3 @@ export class QueueMonitorService implements OnModuleDestroy {
     return this.mapJobToInfo(newJob);
   }
 }
-

@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { RpcException } from '@nestjs/microservices';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
@@ -36,6 +36,8 @@ const throwBadRequest = (message: string): never => {
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwtService: JwtService,
@@ -169,9 +171,7 @@ export class AuthService {
   }
 
   // Password Reset: Generate reset token
-  async forgotPassword(
-    dto: ForgotPasswordDto,
-  ): Promise<{ message: string; resetToken?: string }> {
+  async forgotPassword(dto: ForgotPasswordDto): Promise<{ message: string }> {
     const user = await this.prisma.user.findUnique({
       where: { email: dto.email },
     });
@@ -200,12 +200,17 @@ export class AuthService {
       },
     });
 
-    // In production, send email here. For now, return token for testing.
-    // TODO: Integrate email service (e.g., SendGrid, Mailgun)
+    // The token must only reach the account owner (by email). Returning it in the
+    // response let anyone reset any account knowing just the email address.
+    // TODO: send it with an email service (e.g. SendGrid, Mailgun).
+    if (process.env.NODE_ENV !== 'production') {
+      this.logger.warn(
+        `Password reset token for user ${user.id} (development only, not sent by email): ${resetToken}`,
+      );
+    }
     return {
       message:
         'If an account exists with this email, a reset link will be sent',
-      resetToken, // Remove this in production - only for testing
     };
   }
 

@@ -13,28 +13,40 @@ Multi-tenant SaaS platform — a monorepo with a NestJS microservices backend (`
 ## Repository Structure
 
 ```
+package.json             # Root scripts: npm run dev starts infra + all services + frontend
 saas-platform/           # Backend monorepo
   apps/
-    api-gateway/         # Port 4000 — routes to services via TCP, enforces JWT/tenant guards
-    auth-service/        # Port 4002 — JWT auth, refresh tokens, password resets
+    api-gateway/         # Port 4000 — only HTTP entry point; JWT + tenant guards; TCP clients to all services
     tenant-service/      # Port 4001 — tenant/org management
+    auth-service/        # Port 4002 — JWT issue/validate, refresh tokens, password resets
     entity-service/      # Port 4003 — entities, attributes, variants, hierarchies
     node-service/        # Port 4004 — content nodes, SEO, hierarchical content
-    image-service/       # Port 4005 — Cloudinary image management
+    image-service/       # Port 4005 — Cloudinary image management, image-upload queue
     service-service/     # Port 4006 — service templates and instances
-    integration-service/ # Port 4007 — external platform sync, collection rules
-  libs/shared/           # Shared DTOs, interfaces, constants, events, Prisma utils
+    integration-service/ # Port 4007 — external platform sync, collection rules (feature folders)
+  libs/shared/           # @app/shared: DTOs, interfaces, constants, events, Prisma, utils
   prisma/                # Schema and migrations
+  scripts/data-fixes/    # One-off SQL data fixes
 
-saas-frontend/           # Next.js frontend
+saas-frontend/           # Next.js frontend — port 4010
   src/app/               # App Router — (auth) and (dashboard) route groups
   src/components/        # Feature-based component folders + ui/
   src/contexts/          # AuthContext
-  src/lib/               # Utility functions
+  src/lib/api/           # One API module per feature, re-exported from @/lib/api
   src/types/             # TypeScript type definitions
 ```
 
+This project runs alongside `pim-project` on the same machine. Its ports are deliberately offset (4000–4010, Postgres 5433/5434, Redis 6380/6381) — never move them back to 3000–3005, 5432 or 6379.
+
 ## Common Commands
+
+### Root (`/`)
+
+```bash
+npm run dev                    # Dev Postgres/Redis containers + all 8 services + frontend
+npm run dev:api | dev:web      # Backend only / frontend only
+npm run infra:up | infra:down  # Dev containers only
+```
 
 ### Backend (`saas-platform/`)
 
@@ -42,8 +54,8 @@ saas-frontend/           # Next.js frontend
 npm run start:all              # Start all services concurrently (dev/watch)
 npm run start:gateway:dev      # Start individual service in watch mode
 npm run build:all              # Build all services
-npm run test                   # Jest unit tests
-npm run lint                   # ESLint with auto-fix
+npm run test                   # Jest unit tests (*.spec.ts next to the code)
+npm run lint                   # ESLint WITH auto-fix — reformats every file; see Known Debt
 npm run format                 # Prettier
 npm run prisma:migrate         # Run database migrations
 npm run db:push                # Push schema to DB without migration
@@ -55,41 +67,172 @@ npm run docker:up              # Full stack: DB, Redis, migrations, all 8 servic
 ### Frontend (`saas-frontend/`)
 
 ```bash
-npm run dev                    # Next.js dev server
+npm run dev                    # Next.js dev server on 127.0.0.1:4010
 npm run build                  # Production build
 npm run lint                   # ESLint
 ```
 
-## Architecture Notes
+## Service Topology
 
-- **Microservices communicate via NestJS TCP transport**, not HTTP. Services inject clients using `@Inject(SERVICES.SERVICE_NAME)`.
-- **Multi-tenancy enforced at DB level**: every model has a `tenantId` field. All queries must filter by tenant.
-- **Authentication**: JWT-based with `passport-jwt`. Custom decorators `@GetUser()` and `@GetTenant()`. Guards: `JwtAuthGuard`, `TenantGuard` applied globally at the gateway.
-- **Shared library** (`libs/shared/`): DTOs, interfaces, constants shared across all services. Import via `@app/shared`.
-- **Hierarchical data**: Both Entity and Node models support parent-child relationships.
-- **Async processing**: BullMQ + Redis for sync jobs and integration tasks.
-- **Two-stage sync**: Bulk sync runs in Stage 1 (create/update resources) → Stage 2 (build GID relationships). See `integration-service/CLAUDE.md` for details.
-- **Collection rules**: Smart collection rules on Shopify are managed via `CollectionRuleSetTemplate` (tenant-wide defaults) and `CollectionRuleOverride` (per-resource overrides). Overrides take full precedence.
-- **Per-service CLAUDE.md files**: Each microservice and the frontend has its own CLAUDE.md with detailed architecture notes.
+```
+Browser (saas-frontend :4010)
+        │  HTTP  /api/*   Authorization: Bearer <JWT>   x-tenant-id (must equal JWT tenant)
+        ▼
+  ┌─────────────┐
+  │ api-gateway │ :4000  JwtAuthGuard (validates via auth-service) + TenantGuard, ValidationPipe
+  └──────┬──────┘
+         │  NestJS TCP  client.send(MESSAGE_PATTERNS.X, payload)   (request/response)
+   ┌─────┼────────┬─────────┬──────────┬─────────┬──────────────┐
+   ▼     ▼        ▼         ▼          ▼         ▼              ▼
+ tenant auth   entity ──► image ◄── node     service      integration
+ :4001  :4002  :4003  TCP :4005 TCP :4004     :4006          :4007
+                 │          │         │          │              ▲
+                 │          │ image-upload queue │              │
+                 └──────────┴─────────┴──────────┘              │
+                   BullMQ (Redis): sync-entity / sync-node / sync-service
+                   ───────────────────────────────────────────►  SyncProcessorService
+```
 
-## Code Conventions
+**Communication rules:**
+- The gateway is the only HTTP surface. Services expose `@MessagePattern` handlers over TCP only and are never published to the host.
+- Message pattern names live in `MESSAGE_PATTERNS` (`libs/shared/src/constants`). Never inline a pattern string.
+- Allowed service → service TCP calls: entity-service → image-service, node-service → image-service, image-service → entity/node-service (image URL write-back). Do not add new service-to-service TCP dependencies; publish a BullMQ event instead.
+- Domain changes reach integration-service only through `EventBusService.publish*Event()` on the `sync-*` queues — never by calling integration-service directly.
 
-- **TypeScript strict mode** with strict null checks
-- **Single quotes**, trailing commas on all (Prettier)
-- **ESLint**: TypeScript ESLint with type checking, no `any` allowed
-- **NestJS module pattern**: Module → Controller → Service per feature
-- **DTOs**: `class-validator` for validation, `class-transformer` for serialization; shared DTOs go in `libs/shared/src/dto/`
-- **Frontend**: App Router file-based routing, feature-based component folders, Context API for auth state
-- **Naming**: kebab-case for files, PascalCase for classes/components, camelCase for variables/functions
+## Key Architectural Rules
+
+These are hard rules. Code that breaks one is a bug, even if it works.
+
+1. **Tenant identity comes from the JWT, never from the client.** In gateway controllers use `@CurrentUser() user` → `user.tenantId`, or `@TenantId()` (which resolves to the JWT tenant). Never read `request.headers['x-tenant-id']` in a controller. `JwtAuthGuard` rejects a header that differs from the token.
+2. **Every query on tenant data is scoped by `tenantId`.**
+   - Reads: `where: { tenantId, ... }`.
+   - Update/delete by id: first `findOne(tenantId, id)` (throws if not owned), or use `updateMany`/`deleteMany` with `{ id, tenantId }`. Never `update({ where: { id } })` on an id that came from a request without one of these.
+   - Bulk operations on client-supplied id lists (reorder, bulk publish) must scope every id — see `entity-variant.service.ts#reorder`.
+   - `tenantId` must never be `undefined` in a `where`: Prisma silently drops undefined fields, turning a tenant-scoped query into a cross-tenant one.
+3. **`tenantId` is the first parameter** of every service method that touches tenant data, and the first field of every TCP payload.
+4. **Validate at the gateway boundary, trust inside.** Every `@Body()` and `@Query()` in a gateway controller is typed with a validated DTO/schema from `@app/shared`. Inline object types (`@Body() body: { ... }`) and bare `@Query('x')` strings are not validated by `ValidationPipe` — do not add new ones. Services do not re-validate gateway-validated payloads. (Zod migration is under discussion — see Known Debt.)
+5. **Roles** use the shared `UserRole` enum values (`super_admin`, `tenant_admin`, `user`) via `@Roles(...)`. Endpoints taking a tenant id in the path must also check ownership (`assertCanAccessTenant` in `tenant.controller.ts`).
+6. **Multi-table writes run in `this.prisma.$transaction(async (tx) => ...)`.** Events (`EventBusService`) and queue jobs are published **after** the transaction commits, never inside it.
+7. **Prisma includes are defined once.** When the same `include` is used more than once, extract a `const xInclude = { ... } satisfies Prisma.XInclude` and derive the type with `Prisma.XGetPayload<{ include: typeof xInclude }>` (see `nodeEventInclude`, `serviceEventInclude`).
+8. **No `any`.** ESLint enforces `@typescript-eslint/no-explicit-any` in the backend. Use Prisma's generated `WhereInput`/`UpdateInput`/`GetPayload` types, `unknown` + narrowing, or a precise local type. In `catch`, use `getErrorMessage(error)` from `@app/shared`.
+9. **Shared code lives in `@app/shared`.** DTOs in `libs/shared/src/dto/`, event types in `events/`, constants in `constants/`, helpers in `utils/`. Apps never import from another app's `src/`.
+10. **Secrets never have code defaults.** Read them from config and fail loudly when missing (`JWT_SECRET` in compose uses `${JWT_SECRET:?}`).
+
+## Layering
+
+Each service follows Controller → Service → Prisma. There is no repository layer yet; do not introduce one piecemeal — propose it for a whole service.
+
+| Layer | Its only job | Must NOT |
+|---|---|---|
+| Gateway controller | Map HTTP → `client.send(PATTERN, { tenantId, ... })`, apply guards/validation | Business logic, DB access, reading tenant from headers |
+| Service `@MessagePattern` controller | Unpack payload, call one service method | Prisma queries, business rules |
+| Domain service | Business rules, tenant-scoped Prisma access, publish events after commit | Call another domain's service, HTTP concerns |
+| `@app/shared` | Types, DTOs, constants, pure helpers | Import from `apps/*`, NestJS app modules |
+| BullMQ processor (`sync-engine/`) | Job lifecycle + orchestration | Trust event payloads without tenant scoping |
+
+New feature code in integration-service goes into a feature folder (`connections/`, `mappings/`, `collection-rules/`, `sync-resources/`, `sync-jobs/`, `logs/`, `manual-sync/`, `shopify/`), not into `src/` root.
+
+## Engineering Principles
+
+- **Separation of concerns / SRP** — one service per domain concept; a method over ~40 lines is a signal to extract a private helper. A domain service never calls another domain's service; cross-domain effects go through events.
+- **DRY** — before adding a third copy, extract. Established helpers to reuse, never re-implement:
+  - `getErrorMessage(error, fallback?)` — `@app/shared` utils
+  - `DEFAULT_JOB_OPTIONS`, `REDIS_CONFIG`, queue name constants — `@app/shared` events
+  - `EventBusService.publishEntityEvent / publishNodeEvent / publishServiceEvent`
+  - `FieldMappingFilterService` for Stage 1/Stage 2 field splits
+- **KISS / YAGNI** — no abstractions until a second call site needs them; no optional parameters "for later"; no base classes for a hierarchy of one.
+- **Fire-and-forget boundary** — `.catch()` that swallows is allowed only for best-effort observability (integration logs, metrics). Domain writes, sync-resource status updates and mapping upserts are always awaited. When a bulk loop tolerates item failures, log each failure with context and count them.
+- **Bounded work** — new `findMany` calls on tenant data take `take` (max 100) unless the caller provably needs the full set (e.g. building a tree for one tenant). Independent awaits in a loop use `Promise.all`.
+- **Readability** — names describe intent (`existingMapping`, not `m`); comments explain *why*, not *what*; no magic strings — use `MESSAGE_PATTERNS`, queue constants, enums.
+- **Consistency** — `findOne(tenantId, id)` throws `NotFoundException` when missing; `findAll(tenantId)` lists; reorder methods take `(tenantId, ids)` and write positions descending (`totalItems - 1 - index`).
+
+## Contracts
+
+### Errors (service → gateway → client)
+
+- Target: TCP services throw `RpcException({ status, message })`; the gateway maps `status` to the matching `HttpException` (`handleMicroserviceError` in `auth.controller.ts` is the reference).
+- Today most services throw Nest `HttpException`s (`NotFoundException` etc.), which the TCP transport turns into a generic 500 — see Known Debt. New code must not add to that.
+
+| Code | Meaning |
+|---|---|
+| 400 | Validation failure, inactive/invalid tenant |
+| 401 | Missing/invalid JWT, insufficient role (current guard behaviour) |
+| 403 | Tenant header mismatch, tenant ownership violation |
+| 404 | Entity not found in the caller's tenant |
+| 409 | Unique constraint (slug/key) conflict |
+
+### Sync events (BullMQ)
+
+- Published by entity/node/service services via `EventBusService` after commit; consumed by integration-service `SyncProcessorService`.
+- Shape: `SyncEvent` (`libs/shared/src/events/events.types.ts`) — `{ tenantId, resourceType, resourceId, action, timestamp, data, metadata? }`. `metadata` is set only by two-stage bulk sync (`{ bulkOperationId, syncStage }`).
+- Jobs always use `DEFAULT_JOB_OPTIONS` (attempts + exponential backoff). Never enqueue without retry config.
+- Event `data` must match its type exactly — e.g. `price` is a `number`, never a Prisma `Decimal` (it serialises to a string).
+- Adding a computed source field requires updating every publisher listed in `integration-service/CLAUDE.md` → "Adding a new source field".
+
+## Testing
+
+| Layer | Test type | Mock |
+|---|---|---|
+| Pure helpers, transformers, field filters | Unit | Nothing |
+| Domain services | Unit | `PrismaService` (typed stub), `EventBusService`, TCP clients |
+| Provider adapters (Shopify) | Unit | `ShopifyApiService`, `SyncResourceService` — never call Shopify |
+| Gateway guards/controllers | Unit or e2e via compose stack | TCP clients |
+
+- Specs live next to the code as `*.spec.ts`; Jest roots are `apps/` and `libs/`.
+- Security-relevant fixes (tenant scoping, roles) are verified end-to-end against a throwaway stack: `API_GATEWAY_HOST_PORT=4900 docker compose -p saastest up -d --build`, then `docker compose -p saastest down -v --rmi local`. Never test with signups in the shared dev database.
+
+## Definition of Done
+
+Before a change is complete:
+1. `npx tsc --noEmit -p tsconfig.json` passes (backend) / `npx tsc --noEmit` (frontend).
+2. ESLint reports no **new** problems in touched files (`npx eslint <files>`; do not run `npm run lint`, which auto-fixes the whole tree).
+3. `npm run test` passes; new logic in a pure helper or adapter has a spec.
+4. `npm run build:all` succeeds if service wiring, modules or shared types changed.
+5. Tenant scoping reviewed for every new query and every client-supplied id.
+6. The relevant `CLAUDE.md` (root or per-service) is updated when structure, contracts or rules change.
 
 ## Database
 
-PostgreSQL with Prisma ORM. Schema at `saas-platform/prisma/schema.prisma`.
+PostgreSQL with Prisma ORM (`prisma-client-js` generator, `@prisma/adapter-pg`, URL from `prisma.config.ts`). Schema at `saas-platform/prisma/schema.prisma`.
 
 Key models: Tenant, User, EntityType, Entity, EntityAttribute, AttributeValue, EntityVariant, NodeType, Node, NodeGroup, ServiceTemplate, Service, ExternalConnection, SyncResource, SyncJob, BulkSyncOperation, MappingSet, FieldMapping, IntegrationLog, SyncTargetConfig, CollectionRuleSetTemplate, CollectionRuleOverride.
 
-Unique constraints are scoped per tenant (e.g., `@@unique([tenantId, slug])`).
+- Every tenant-owned model has `tenantId`; unique constraints are scoped per tenant (e.g. `@@unique([tenantId, slug])`).
+- Schema change workflow: edit `schema.prisma` → `npm run prisma:migrate` (creates + applies the migration) → services pick up the regenerated client. Migrations must be backwards-compatible: remove code using a column before dropping the column.
+- `prisma generate` needs `DATABASE_URL` set (any value) because `prisma.config.ts` reads it.
+
+## Other Architecture Notes
+
+- **Hierarchical data**: Entity and Node both support parent/child via `parentId`.
+- **Two-stage sync**: Stage 1 (create/update resources) → Stage 2 (build GID relationships). See `integration-service/CLAUDE.md`.
+- **Collection rules**: `CollectionRuleSetTemplate` (tenant-wide defaults) and `CollectionRuleOverride` (per-resource); overrides take full precedence.
+- **Per-service CLAUDE.md files**: each service and the frontend has its own with service-specific detail.
+
+## Code Conventions
+
+- **TypeScript strict null checks**; single quotes, trailing commas (Prettier)
+- **NestJS**: Module → Controller → Service per feature
+- **DTOs**: `class-validator` + `class-transformer` today, in `libs/shared/src/dto/`
+- **Frontend**: App Router, feature-based component folders, Context API for auth; API calls only through `@/lib/api`
+- **Naming**: kebab-case files, PascalCase classes/components, camelCase variables/functions
+
+## Known Debt
+
+Rules above describe the target. These areas do not comply yet — fix them when touching the code, and do not copy their patterns:
+
+| Area | State | Rule |
+|---|---|---|
+| Service errors | 87 `throw new XxxException` in TCP services, no RPC exception filter → clients get 500 for not-found/conflict | Errors |
+| Unvalidated gateway input | 12 inline-typed `@Body()` (manual-sync, queue-monitor, shopify) and 34 bare `@Query('x')` | 4 |
+| Unbounded lists | ~82 of 86 `findMany` have no `take`; only one service paginates | Bounded work |
+| Duplicated slug helper | 5 private `generateSlug` copies (entity, entity-variant, node, service, service-template) | DRY |
+| Credentials in API responses | `ExternalConnection.credentials` (e.g. Shopify access token) returned in plaintext and stored unencrypted | 10 |
+| Validation library | class-validator DTOs; frontend re-declares types in `src/types/index.ts`. Zod contracts under evaluation | 4, 9 |
+| Lint baseline | ~1,750 pre-existing problems (1,462 Prettier). `npm run lint` would reformat everything — do that as one formatting-only commit | DoD |
+| Frontend `any` | 38 `no-explicit-any` errors in `saas-frontend` | 8 |
+| Observability | 16 `console.log` in services; no `/health` endpoints; no correlation ids | — |
+| Integration module | One module with 32 providers | Modularity |
 
 ## Environment
 
-See `saas-platform/.env.example` for all 45+ config variables. Key groups: DATABASE_URL, service host/port pairs, JWT secrets/expiry, Cloudinary credentials, CORS origins, Redis config.
+See `saas-platform/.env.example` for all config variables. Key groups: DATABASE_URL, service host/port pairs, JWT secret/expiry, Cloudinary credentials, CORS origins, Redis config.

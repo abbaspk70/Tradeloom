@@ -3,7 +3,6 @@ import {
   Post,
   Body,
   Param,
-  Query,
   UseGuards,
   Inject,
 } from '@nestjs/common';
@@ -12,6 +11,13 @@ import { firstValueFrom } from 'rxjs';
 import { JwtAuthGuard, TenantGuard } from '../guards';
 import { TenantId } from '../decorators/tenant.decorator';
 import { MESSAGE_PATTERNS, SERVICES } from '@app/shared';
+import { ZodQuery } from '../decorators/zod.decorator';
+import {
+  UnsyncQuerySchema,
+} from '@app/shared';
+import type {
+  UnsyncQuery,
+} from '@app/shared';
 
 /**
  * Manual Unsync Controller
@@ -43,15 +49,13 @@ export class ManualUnsyncController {
   unsyncEntity(
     @TenantId() tenantId: string,
     @Param('id') entityId: string,
-    @Query('deleteFromProvider') deleteFromProvider?: string,
-    @Query('connectionId') connectionId?: string,
+    @ZodQuery(UnsyncQuerySchema) query: UnsyncQuery,
   ) {
     return firstValueFrom(
       this.integrationClient.send(MESSAGE_PATTERNS.MANUAL_UNSYNC_ENTITY, {
         tenantId,
         entityId,
-        deleteFromProvider: deleteFromProvider !== 'false', // Default to true
-        connectionId,
+        ...query,
       }),
     );
   }
@@ -68,15 +72,13 @@ export class ManualUnsyncController {
   unsyncNode(
     @TenantId() tenantId: string,
     @Param('id') nodeId: string,
-    @Query('deleteFromProvider') deleteFromProvider?: string,
-    @Query('connectionId') connectionId?: string,
+    @ZodQuery(UnsyncQuerySchema) query: UnsyncQuery,
   ) {
     return firstValueFrom(
       this.integrationClient.send(MESSAGE_PATTERNS.MANUAL_UNSYNC_NODE, {
         tenantId,
         nodeId,
-        deleteFromProvider: deleteFromProvider !== 'false',
-        connectionId,
+        ...query,
       }),
     );
   }
@@ -93,15 +95,13 @@ export class ManualUnsyncController {
   unsyncService(
     @TenantId() tenantId: string,
     @Param('id') serviceId: string,
-    @Query('deleteFromProvider') deleteFromProvider?: string,
-    @Query('connectionId') connectionId?: string,
+    @ZodQuery(UnsyncQuerySchema) query: UnsyncQuery,
   ) {
     return firstValueFrom(
       this.integrationClient.send(MESSAGE_PATTERNS.MANUAL_UNSYNC_SERVICE, {
         tenantId,
         serviceId,
-        deleteFromProvider: deleteFromProvider !== 'false',
-        connectionId,
+        ...query,
       }),
     );
   }

@@ -6,7 +6,6 @@ import {
   Delete,
   Body,
   Param,
-  Query,
   Inject,
   HttpCode,
   HttpStatus,
@@ -24,6 +23,13 @@ import {
 } from '@app/shared';
 import type { AuthenticatedUser } from '@app/shared';
 import { CurrentUser } from '../decorators/current-user.decorator';
+import { ZodQuery } from '../decorators/zod.decorator';
+import {
+  TreeQuerySchema,
+} from '@app/shared';
+import type {
+  TreeQuery,
+} from '@app/shared';
 
 @Controller('entities')
 export class EntityController {
@@ -70,12 +76,12 @@ export class EntityController {
   @Get('tree')
   async findTree(
     @CurrentUser() user: AuthenticatedUser,
-    @Query('rootId') rootId?: string,
+    @ZodQuery(TreeQuerySchema) query: TreeQuery,
   ) {
     return firstValueFrom(
       this.entityClient.send(MESSAGE_PATTERNS.ENTITY_FIND_TREE, {
         tenantId: user.tenantId,
-        rootId,
+        rootId: query.rootId,
       }),
     );
   }

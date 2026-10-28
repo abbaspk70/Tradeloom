@@ -6,7 +6,6 @@ import {
   Delete,
   Body,
   Param,
-  Query,
   UseGuards,
   Inject,
 } from '@nestjs/common';
@@ -15,6 +14,13 @@ import { firstValueFrom } from 'rxjs';
 import { JwtAuthGuard, TenantGuard } from '../guards';
 import { TenantId } from '../decorators/tenant.decorator';
 import { MESSAGE_PATTERNS, SERVICES } from '@app/shared';
+import { ZodQuery } from '../decorators/zod.decorator';
+import {
+  CollectionRuleOverrideQuerySchema,
+} from '@app/shared';
+import type {
+  CollectionRuleOverrideQuery,
+} from '@app/shared';
 
 interface CreateCollectionRuleOverrideDto {
   provider: string;
@@ -50,14 +56,12 @@ export class CollectionRuleOverrideController {
   @Get()
   findAll(
     @TenantId() tenantId: string,
-    @Query('provider') provider?: string,
-    @Query('syncResourceId') syncResourceId?: string,
+    @ZodQuery(CollectionRuleOverrideQuerySchema) query: CollectionRuleOverrideQuery,
   ) {
     return firstValueFrom(
       this.integrationClient.send(MESSAGE_PATTERNS.COLLECTION_RULE_OVERRIDE.FIND_ALL, {
         tenantId,
-        provider,
-        syncResourceId,
+        ...query,
       }),
     );
   }

@@ -3,9 +3,7 @@ import {
   Get,
   Post,
   Delete,
-  Body,
   Param,
-  Query,
   UseGuards,
   Inject,
 } from '@nestjs/common';
@@ -14,6 +12,17 @@ import { firstValueFrom } from 'rxjs';
 import { JwtAuthGuard, TenantGuard } from '../guards';
 import { TenantId } from '../decorators/tenant.decorator';
 import { MESSAGE_PATTERNS, SERVICES } from '@app/shared';
+import { ZodBody, ZodQuery } from '../decorators/zod.decorator';
+import {
+  CleanQueueBodySchema,
+  JobRangeQuerySchema,
+  QueueJobsQuerySchema,
+} from '@app/shared';
+import type {
+  CleanQueueBody,
+  JobRangeQuery,
+  QueueJobsQuery,
+} from '@app/shared';
 
 @Controller('integrations/queues')
 @UseGuards(JwtAuthGuard, TenantGuard)
@@ -39,17 +48,12 @@ export class QueueMonitorController {
   @Get(':queueName/jobs')
   getJobs(
     @Param('queueName') queueName: string,
-    @Query('type') type?: string,
-    @Query('start') start?: string,
-    @Query('end') end?: string,
+    @ZodQuery(QueueJobsQuerySchema) query: QueueJobsQuery,
   ) {
-    const types = type ? type.split(',') : undefined;
     return firstValueFrom(
       this.integrationClient.send(MESSAGE_PATTERNS.QUEUE_GET_JOBS, {
         queueName,
-        type: types,
-        start: start ? parseInt(start, 10) : undefined,
-        end: end ? parseInt(end, 10) : undefined,
+        ...query,
       }),
     );
   }
@@ -120,7 +124,7 @@ export class QueueMonitorController {
   @Post(':queueName/clean')
   cleanQueue(
     @Param('queueName') queueName: string,
-    @Body() body: { status: 'completed' | 'failed'; olderThanMs?: number },
+    @ZodBody(CleanQueueBodySchema) body: CleanQueueBody,
   ) {
     return firstValueFrom(
       this.integrationClient.send(MESSAGE_PATTERNS.QUEUE_CLEAN, {
@@ -157,14 +161,12 @@ export class QueueMonitorController {
   @Get('dead-letter/my-jobs')
   getMyDeadLetterJobs(
     @TenantId() tenantId: string,
-    @Query('start') start?: string,
-    @Query('end') end?: string,
+    @ZodQuery(JobRangeQuerySchema) query: JobRangeQuery,
   ) {
     return firstValueFrom(
       this.integrationClient.send(MESSAGE_PATTERNS.QUEUE_GET_DEAD_LETTER_BY_TENANT, {
         tenantId,
-        start: start ? parseInt(start, 10) : undefined,
-        end: end ? parseInt(end, 10) : undefined,
+        ...query,
       }),
     );
   }

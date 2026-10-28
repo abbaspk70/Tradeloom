@@ -56,13 +56,17 @@ src/
     collection-rule-override.controller.ts
     shopify.controller.ts
   guards/
-    jwt-auth.guard.ts          # Validates Bearer JWT, extracts user + tenant
-    tenant.guard.ts            # Injects tenantId from header/token into request
+    jwt-auth.guard.ts          # Validates Bearer JWT via auth-service, sets request.user, enforces @Roles,
+                               # rejects an x-tenant-id header that differs from the JWT tenant (403)
+    tenant.guard.ts            # Resolves x-tenant-id / x-tenant-slug to an active tenant (public routes)
   decorators/
-    current-user.decorator.ts  # @GetUser() — extracts user from request
-    tenant.decorator.ts        # @GetTenant() — extracts tenantId from request
+    current-user.decorator.ts  # @CurrentUser() — AuthenticatedUser from the JWT
+    tenant.decorator.ts        # @TenantId() — JWT tenant for authenticated requests
     public.decorator.ts        # @Public() — skips JwtAuthGuard
     roles.decorator.ts         # @Roles() — role-based access control
+    zod.decorator.ts           # @ZodBody(schema), @ZodQuery(schema)
+  pipes/
+    zod-validation.pipe.ts     # Zod parse → 400 with message[] + field-level errors
 ```
 
 ## Downstream Service Clients
@@ -93,8 +97,12 @@ Both guards are applied globally via `APP_GUARD`. Guards run in registration ord
 - Each controller method calls `this.client.send(MESSAGE_PATTERN, payload)` and returns the observable/promise
 - Message patterns are defined in `@app/shared` constants
 - Controllers do NOT contain any business logic
-- Request body DTOs are validated by downstream services (no `class-validator` decorators needed here)
-- `tenantId` is always extracted by `TenantGuard` and injected into the forwarded payload
+- All input is validated **here**, not in the services:
+  - New code: `@ZodBody(XBodySchema) body: XBody`, `@ZodQuery(XQuerySchema) query: XQuery` with schemas from `@app/shared` (`libs/shared/src/contracts/`)
+  - Legacy: class-validator DTOs from `@app/shared`, checked by the global `ValidationPipe` (`whitelist`, `forbidNonWhitelisted`, `transform`)
+  - Never `@Body() body: { ... }` or `@Query('x') x: string` — those bypass validation
+- `tenantId` comes from the JWT: `@CurrentUser() user` → `user.tenantId`, or `@TenantId()`. Never read the `x-tenant-id` header in a controller
+- Endpoints that take a tenant id in the path check ownership (`assertCanAccessTenant` in `tenant.controller.ts`)
 
 ## Development
 

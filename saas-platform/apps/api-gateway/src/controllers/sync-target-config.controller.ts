@@ -6,7 +6,6 @@ import {
   Delete,
   Body,
   Param,
-  Query,
   UseGuards,
   Inject,
 } from '@nestjs/common';
@@ -15,6 +14,13 @@ import { firstValueFrom } from 'rxjs';
 import { JwtAuthGuard, TenantGuard } from '../guards';
 import { TenantId } from '../decorators/tenant.decorator';
 import { MESSAGE_PATTERNS, SERVICES } from '@app/shared';
+import { ZodQuery } from '../decorators/zod.decorator';
+import {
+  ProviderResourceTypeQuerySchema,
+} from '@app/shared';
+import type {
+  ProviderResourceTypeQuery,
+} from '@app/shared';
 
 interface CreateSyncTargetConfigDto {
   provider: string;
@@ -49,14 +55,12 @@ export class SyncTargetConfigController {
   @Get()
   findAll(
     @TenantId() tenantId: string,
-    @Query('provider') provider?: string,
-    @Query('resourceType') resourceType?: string,
+    @ZodQuery(ProviderResourceTypeQuerySchema) query: ProviderResourceTypeQuery,
   ) {
     return firstValueFrom(
       this.integrationClient.send(MESSAGE_PATTERNS.SYNC_TARGET_CONFIG.FIND_ALL, {
         tenantId,
-        provider,
-        resourceType,
+        ...query,
       }),
     );
   }

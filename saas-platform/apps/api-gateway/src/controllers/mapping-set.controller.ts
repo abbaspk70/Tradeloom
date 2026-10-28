@@ -6,7 +6,6 @@ import {
   Delete,
   Body,
   Param,
-  Query,
   UseGuards,
   Inject,
 } from '@nestjs/common';
@@ -19,6 +18,15 @@ import {
   CreateMappingSetDto,
   UpdateMappingSetDto,
   SERVICES,
+} from '@app/shared';
+import { ZodQuery } from '../decorators/zod.decorator';
+import {
+  MappingSetByProviderQuerySchema,
+  ProviderQuerySchema,
+} from '@app/shared';
+import type {
+  MappingSetByProviderQuery,
+  ProviderQuery,
 } from '@app/shared';
 
 @Controller('integrations/mapping-sets')
@@ -36,9 +44,9 @@ export class MappingSetController {
   }
 
   @Get()
-  findAll(@TenantId() tenantId: string, @Query('provider') provider?: string) {
+  findAll(@TenantId() tenantId: string, @ZodQuery(ProviderQuerySchema) query: ProviderQuery) {
     return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.MAPPING_SET_FIND_ALL, { tenantId, provider }),
+      this.integrationClient.send(MESSAGE_PATTERNS.MAPPING_SET_FIND_ALL, { tenantId, ...query }),
     );
   }
 
@@ -53,15 +61,13 @@ export class MappingSetController {
   findByProvider(
     @TenantId() tenantId: string,
     @Param('provider') provider: string,
-    @Query('resourceType') resourceType: string,
-    @Query('targetType') targetType: string,
+    @ZodQuery(MappingSetByProviderQuerySchema) query: MappingSetByProviderQuery,
   ) {
     return firstValueFrom(
       this.integrationClient.send(MESSAGE_PATTERNS.MAPPING_SET_FIND_BY_PROVIDER, {
         tenantId,
         provider,
-        resourceType,
-        targetType,
+        ...query,
       }),
     );
   }

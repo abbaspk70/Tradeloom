@@ -1,0 +1,134 @@
+import {
+  CleanQueueBodySchema,
+  DeleteOldLogsQuerySchema,
+  ForceRebuildRelationshipsBodySchema,
+  IntegrationLogQuerySchema,
+  QueueJobsQuerySchema,
+  SyncAllEntitiesBodySchema,
+  SyncMenuBodySchema,
+  UnsyncQuerySchema,
+} from './integration.contracts';
+
+describe('integration contracts', () => {
+  describe('UnsyncQuerySchema', () => {
+    it('deletes from the provider unless explicitly disabled', () => {
+      expect(UnsyncQuerySchema.parse({}).deleteFromProvider).toBe(true);
+      expect(
+        UnsyncQuerySchema.parse({ deleteFromProvider: 'true' })
+          .deleteFromProvider,
+      ).toBe(true);
+      expect(
+        UnsyncQuerySchema.parse({ deleteFromProvider: 'false' })
+          .deleteFromProvider,
+      ).toBe(false);
+      expect(
+        UnsyncQuerySchema.safeParse({ deleteFromProvider: 'no' }).success,
+      ).toBe(false);
+    });
+  });
+
+  describe('QueueJobsQuerySchema', () => {
+    it('splits a comma-separated type list and rejects unknown job states', () => {
+      expect(
+        QueueJobsQuerySchema.parse({
+          type: 'failed, waiting',
+          start: '0',
+          end: '50',
+        }),
+      ).toEqual({
+        type: ['failed', 'waiting'],
+        start: 0,
+        end: 50,
+      });
+      expect(
+        QueueJobsQuerySchema.safeParse({ type: 'failed,bogus' }).success,
+      ).toBe(false);
+    });
+  });
+
+  describe('IntegrationLogQuerySchema', () => {
+    it('coerces paging values and caps limit at 100', () => {
+      expect(
+        IntegrationLogQuerySchema.parse({
+          limit: '50',
+          offset: '10',
+          level: 'error',
+        }),
+      ).toEqual({
+        limit: 50,
+        offset: 10,
+        level: 'error',
+      });
+      expect(
+        IntegrationLogQuerySchema.safeParse({ limit: '500' }).success,
+      ).toBe(false);
+      expect(
+        IntegrationLogQuerySchema.safeParse({ level: 'debug' }).success,
+      ).toBe(false);
+    });
+
+    it('rejects repeated query keys, which Express turns into arrays', () => {
+      expect(
+        IntegrationLogQuerySchema.safeParse({
+          provider: ['shopify', 'woocommerce'],
+        }).success,
+      ).toBe(false);
+    });
+  });
+
+  it('DeleteOldLogsQuerySchema defaults olderThanDays to 30', () => {
+    expect(DeleteOldLogsQuerySchema.parse({})).toEqual({ olderThanDays: 30 });
+    expect(
+      DeleteOldLogsQuerySchema.safeParse({ olderThanDays: '0' }).success,
+    ).toBe(false);
+  });
+
+  describe('bodies', () => {
+    it('reject unknown keys', () => {
+      expect(
+        SyncAllEntitiesBodySchema.safeParse({ entityTypeKey: 'device' })
+          .success,
+      ).toBe(true);
+      expect(
+        SyncAllEntitiesBodySchema.safeParse({
+          entityTypeKey: 'device',
+          tenantId: 'x',
+        }).success,
+      ).toBe(false);
+    });
+
+    it('default the provider to shopify', () => {
+      expect(ForceRebuildRelationshipsBodySchema.parse({})).toEqual({
+        provider: 'shopify',
+      });
+      expect(
+        ForceRebuildRelationshipsBodySchema.safeParse({ resourceType: 'menu' })
+          .success,
+      ).toBe(false);
+    });
+
+    it('CleanQueueBodySchema only cleans completed or failed jobs', () => {
+      expect(CleanQueueBodySchema.safeParse({ status: 'active' }).success).toBe(
+        false,
+      );
+      expect(
+        CleanQueueBodySchema.parse({ status: 'failed', olderThanMs: 1000 }),
+      ).toEqual({
+        status: 'failed',
+        olderThanMs: 1000,
+      });
+    });
+
+    it('SyncMenuBodySchema accepts dot paths for titleField only', () => {
+      const base = { menuHandle: 'main-menu', menuTitle: 'Main menu' };
+      expect(
+        SyncMenuBodySchema.safeParse({ ...base, titleField: 'seo.title' })
+          .success,
+      ).toBe(true);
+      expect(
+        SyncMenuBodySchema.safeParse({ ...base, titleField: 'name[0]' })
+          .success,
+      ).toBe(false);
+    });
+  });
+});

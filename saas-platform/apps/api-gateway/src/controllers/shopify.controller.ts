@@ -3,9 +3,7 @@ import {
   Get,
   Put,
   Post,
-  Body,
   Param,
-  Query,
   UseGuards,
   Inject,
 } from '@nestjs/common';
@@ -14,6 +12,23 @@ import { firstValueFrom } from 'rxjs';
 import { JwtAuthGuard, TenantGuard } from '../guards';
 import { TenantId } from '../decorators/tenant.decorator';
 import { MESSAGE_PATTERNS, SERVICES } from '@app/shared';
+import { ZodBody, ZodQuery } from '../decorators/zod.decorator';
+import {
+  BulkPublishCollectionsBodySchema,
+  PublishCollectionBodySchema,
+  ShopifyConfigBodySchema,
+  ShopifyMenuQuerySchema,
+  SyncMenuBodySchema,
+  UnpublishCollectionBodySchema,
+} from '@app/shared';
+import type {
+  BulkPublishCollectionsBody,
+  PublishCollectionBody,
+  ShopifyConfigBody,
+  ShopifyMenuQuery,
+  SyncMenuBody,
+  UnpublishCollectionBody,
+} from '@app/shared';
 
 /**
  * ShopifyController (API Gateway)
@@ -70,7 +85,7 @@ export class ShopifyController {
   updateConfig(
     @TenantId() tenantId: string,
     @Param('connectionId') connectionId: string,
-    @Body() body: { salesChannelIds?: string[]; autoPublishCollections?: boolean },
+    @ZodBody(ShopifyConfigBodySchema) body: ShopifyConfigBody,
   ) {
     return firstValueFrom(
       this.integrationClient.send(MESSAGE_PATTERNS.SHOPIFY_UPDATE_CONFIG, {
@@ -89,7 +104,7 @@ export class ShopifyController {
   publishCollection(
     @TenantId() tenantId: string,
     @Param('connectionId') connectionId: string,
-    @Body() body: { syncResourceId: string; publicationIds?: string[] },
+    @ZodBody(PublishCollectionBodySchema) body: PublishCollectionBody,
   ) {
     return firstValueFrom(
       this.integrationClient.send(MESSAGE_PATTERNS.SHOPIFY_PUBLISH_COLLECTION, {
@@ -109,7 +124,7 @@ export class ShopifyController {
   unpublishCollection(
     @TenantId() tenantId: string,
     @Param('connectionId') connectionId: string,
-    @Body() body: { syncResourceId: string; publicationIds: string[] },
+    @ZodBody(UnpublishCollectionBodySchema) body: UnpublishCollectionBody,
   ) {
     return firstValueFrom(
       this.integrationClient.send(MESSAGE_PATTERNS.SHOPIFY_UNPUBLISH_COLLECTION, {
@@ -129,7 +144,7 @@ export class ShopifyController {
   bulkPublishCollections(
     @TenantId() tenantId: string,
     @Param('connectionId') connectionId: string,
-    @Body() body: { syncResourceIds?: string[] },
+    @ZodBody(BulkPublishCollectionsBodySchema) body: BulkPublishCollectionsBody,
   ) {
     return firstValueFrom(
       this.integrationClient.send(MESSAGE_PATTERNS.SHOPIFY_BULK_PUBLISH_COLLECTIONS, {
@@ -166,12 +181,12 @@ export class ShopifyController {
   @Get('menu')
   getMenu(
     @TenantId() tenantId: string,
-    @Query('handle') handle: string,
+    @ZodQuery(ShopifyMenuQuerySchema) query: ShopifyMenuQuery,
   ) {
     return firstValueFrom(
       this.integrationClient.send(MESSAGE_PATTERNS.SHOPIFY_GET_MENU, {
         tenantId,
-        menuHandle: handle,
+        menuHandle: query.handle,
       }),
     );
   }
@@ -183,7 +198,7 @@ export class ShopifyController {
   @Post('menu-sync')
   syncMenu(
     @TenantId() tenantId: string,
-    @Body() body: { menuHandle: string; menuTitle: string; nodeGroupId?: string; titleField?: string },
+    @ZodBody(SyncMenuBodySchema) body: SyncMenuBody,
   ) {
     return firstValueFrom(
       this.integrationClient.send(MESSAGE_PATTERNS.SHOPIFY_SYNC_MENU, {

@@ -110,7 +110,12 @@ These are hard rules. Code that breaks one is a bug, even if it works.
    - Bulk operations on client-supplied id lists (reorder, bulk publish) must scope every id — see `entity-variant.service.ts#reorder`.
    - `tenantId` must never be `undefined` in a `where`: Prisma silently drops undefined fields, turning a tenant-scoped query into a cross-tenant one.
 3. **`tenantId` is the first parameter** of every service method that touches tenant data, and the first field of every TCP payload.
-4. **Validate at the gateway boundary, trust inside.** Every `@Body()` and `@Query()` in a gateway controller is typed with a validated DTO/schema from `@app/shared`. Inline object types (`@Body() body: { ... }`) and bare `@Query('x')` strings are not validated by `ValidationPipe` — do not add new ones. Services do not re-validate gateway-validated payloads. (Zod migration is under discussion — see Known Debt.)
+4. **Validate at the gateway boundary, trust inside.** Every body and query in a gateway controller is validated:
+   - New endpoints use Zod: `@ZodBody(XBodySchema) body: XBody` and `@ZodQuery(XQuerySchema) query: XQuery` (`apps/api-gateway/src/decorators/zod.decorator.ts`). Schemas live in `libs/shared/src/contracts/*.contracts.ts`, import only `zod`, and export `XSchema` + `type X = z.infer<typeof XSchema>`.
+   - Bodies use `z.strictObject` (unknown keys → 400); query schemas use `z.object` with `z.coerce` for numbers. Lists cap `limit` at 100 (`QueryLimitSchema`).
+   - Existing class-validator DTOs keep working through the global `ValidationPipe` until migrated.
+   - Never type a body or query inline (`@Body() body: { ... }`) or as a bare `@Query('x') x: string` — neither is validated.
+   - Services do not re-validate gateway-validated payloads.
 5. **Roles** use the shared `UserRole` enum values (`super_admin`, `tenant_admin`, `user`) via `@Roles(...)`. Endpoints taking a tenant id in the path must also check ownership (`assertCanAccessTenant` in `tenant.controller.ts`).
 6. **Multi-table writes run in `this.prisma.$transaction(async (tx) => ...)`.** Events (`EventBusService`) and queue jobs are published **after** the transaction commits, never inside it.
 7. **Prisma includes are defined once.** When the same `include` is used more than once, extract a `const xInclude = { ... } satisfies Prisma.XInclude` and derive the type with `Prisma.XGetPayload<{ include: typeof xInclude }>` (see `nodeEventInclude`, `serviceEventInclude`).
@@ -212,7 +217,7 @@ Key models: Tenant, User, EntityType, Entity, EntityAttribute, AttributeValue, E
 
 - **TypeScript strict null checks**; single quotes, trailing commas (Prettier)
 - **NestJS**: Module → Controller → Service per feature
-- **DTOs**: `class-validator` + `class-transformer` today, in `libs/shared/src/dto/`
+- **Request validation**: Zod contracts in `libs/shared/src/contracts/` for new code; legacy `class-validator` DTOs in `libs/shared/src/dto/` until migrated
 - **Frontend**: App Router, feature-based component folders, Context API for auth; API calls only through `@/lib/api`
 - **Naming**: kebab-case files, PascalCase classes/components, camelCase variables/functions
 
@@ -223,11 +228,12 @@ Rules above describe the target. These areas do not comply yet — fix them when
 | Area | State | Rule |
 |---|---|---|
 | Service errors | 87 `throw new XxxException` in TCP services, no RPC exception filter → clients get 500 for not-found/conflict | Errors |
-| Unvalidated gateway input | 12 inline-typed `@Body()` (manual-sync, queue-monitor, shopify) and 34 bare `@Query('x')` | 4 |
+| Queue admin endpoints | `pause`/`resume`/`clean`/`retry-all` on `/integrations/queues/:queueName` act on shared queues with no role check — any tenant user can pause sync for everyone | 5 |
 | Unbounded lists | ~82 of 86 `findMany` have no `take`; only one service paginates | Bounded work |
 | Duplicated slug helper | 5 private `generateSlug` copies (entity, entity-variant, node, service, service-template) | DRY |
 | Credentials in API responses | `ExternalConnection.credentials` (e.g. Shopify access token) returned in plaintext and stored unencrypted | 10 |
-| Validation library | class-validator DTOs; frontend re-declares types in `src/types/index.ts`. Zod contracts under evaluation | 4, 9 |
+| Validation library | Migrating class-validator → Zod. Done: all previously unvalidated inputs (12 bodies, 34 query params). Remaining: 79 class-validator DTOs; frontend re-declares types in `src/types/index.ts` until contracts become a shared workspace package | 4, 9 |
+| Path params | `@Param()` values (e.g. `manual-sync/bulk/:resourceType`) are not validated | 4 |
 | Lint baseline | ~1,750 pre-existing problems (1,462 Prettier). `npm run lint` would reformat everything — do that as one formatting-only commit | DoD |
 | Frontend `any` | 38 `no-explicit-any` errors in `saas-frontend` | 8 |
 | Observability | 16 `console.log` in services; no `/health` endpoints; no correlation ids | — |

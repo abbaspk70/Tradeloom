@@ -6,7 +6,6 @@ import {
   Delete,
   Body,
   Param,
-  Query,
   UseGuards,
   Inject,
 } from '@nestjs/common';
@@ -19,6 +18,13 @@ import {
   CreateSyncResourceDto,
   UpdateSyncResourceDto,
   SERVICES,
+} from '@app/shared';
+import { ZodQuery } from '../decorators/zod.decorator';
+import {
+  SyncResourceQuerySchema,
+} from '@app/shared';
+import type {
+  SyncResourceQuery,
 } from '@app/shared';
 
 @Controller('integrations/sync-resources')
@@ -38,11 +44,10 @@ export class SyncResourceController {
   @Get()
   findAll(
     @TenantId() tenantId: string,
-    @Query('provider') provider?: string,
-    @Query('syncStatus') syncStatus?: string,
+    @ZodQuery(SyncResourceQuerySchema) query: SyncResourceQuery,
   ) {
     return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.SYNC_RESOURCE_FIND_ALL, { tenantId, provider, syncStatus }),
+      this.integrationClient.send(MESSAGE_PATTERNS.SYNC_RESOURCE_FIND_ALL, { tenantId, ...query }),
     );
   }
 

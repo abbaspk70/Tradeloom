@@ -6,7 +6,6 @@ import {
   Delete,
   Body,
   Param,
-  Query,
   UseGuards,
   Inject,
 } from '@nestjs/common';
@@ -19,6 +18,15 @@ import {
   CreateSyncJobDto,
   UpdateSyncJobDto,
   SERVICES,
+} from '@app/shared';
+import { ZodQuery } from '../decorators/zod.decorator';
+import {
+  ProviderQuerySchema,
+  SyncJobQuerySchema,
+} from '@app/shared';
+import type {
+  ProviderQuery,
+  SyncJobQuery,
 } from '@app/shared';
 
 @Controller('integrations/sync-jobs')
@@ -38,18 +46,17 @@ export class SyncJobController {
   @Get()
   findAll(
     @TenantId() tenantId: string,
-    @Query('provider') provider?: string,
-    @Query('status') status?: string,
+    @ZodQuery(SyncJobQuerySchema) query: SyncJobQuery,
   ) {
     return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.SYNC_JOB_FIND_ALL, { tenantId, provider, status }),
+      this.integrationClient.send(MESSAGE_PATTERNS.SYNC_JOB_FIND_ALL, { tenantId, ...query }),
     );
   }
 
   @Get('pending')
-  findPending(@TenantId() tenantId: string, @Query('provider') provider?: string) {
+  findPending(@TenantId() tenantId: string, @ZodQuery(ProviderQuerySchema) query: ProviderQuery) {
     return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.SYNC_JOB_FIND_PENDING, { tenantId, provider }),
+      this.integrationClient.send(MESSAGE_PATTERNS.SYNC_JOB_FIND_PENDING, { tenantId, ...query }),
     );
   }
 

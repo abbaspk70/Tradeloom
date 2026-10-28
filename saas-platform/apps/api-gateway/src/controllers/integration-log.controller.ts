@@ -5,7 +5,6 @@ import {
   Delete,
   Body,
   Param,
-  Query,
   UseGuards,
   Inject,
 } from '@nestjs/common';
@@ -17,6 +16,17 @@ import {
   MESSAGE_PATTERNS,
   CreateIntegrationLogDto,
   SERVICES,
+} from '@app/shared';
+import { ZodQuery } from '../decorators/zod.decorator';
+import {
+  DeleteOldLogsQuerySchema,
+  IntegrationLogQuerySchema,
+  LimitQuerySchema,
+} from '@app/shared';
+import type {
+  DeleteOldLogsQuery,
+  IntegrationLogQuery,
+  LimitQuery,
 } from '@app/shared';
 
 @Controller('integrations/logs')
@@ -36,18 +46,12 @@ export class IntegrationLogController {
   @Get()
   findAll(
     @TenantId() tenantId: string,
-    @Query('provider') provider?: string,
-    @Query('level') level?: string,
-    @Query('limit') limit?: string,
-    @Query('offset') offset?: string,
+    @ZodQuery(IntegrationLogQuerySchema) query: IntegrationLogQuery,
   ) {
     return firstValueFrom(
       this.integrationClient.send(MESSAGE_PATTERNS.INTEGRATION_LOG_FIND_ALL, {
         tenantId,
-        provider,
-        level,
-        limit: limit ? parseInt(limit, 10) : undefined,
-        offset: offset ? parseInt(offset, 10) : undefined,
+        ...query,
       }),
     );
   }
@@ -57,14 +61,14 @@ export class IntegrationLogController {
     @TenantId() tenantId: string,
     @Param('resourceType') resourceType: string,
     @Param('resourceId') resourceId: string,
-    @Query('limit') limit?: string,
+    @ZodQuery(LimitQuerySchema) query: LimitQuery,
   ) {
     return firstValueFrom(
       this.integrationClient.send(MESSAGE_PATTERNS.INTEGRATION_LOG_FIND_BY_RESOURCE, {
         tenantId,
         resourceType,
         resourceId,
-        limit: limit ? parseInt(limit, 10) : undefined,
+        limit: query.limit,
       }),
     );
   }
@@ -72,12 +76,12 @@ export class IntegrationLogController {
   @Delete('cleanup')
   deleteOld(
     @TenantId() tenantId: string,
-    @Query('olderThanDays') olderThanDays: string,
+    @ZodQuery(DeleteOldLogsQuerySchema) query: DeleteOldLogsQuery,
   ) {
     return firstValueFrom(
       this.integrationClient.send(MESSAGE_PATTERNS.INTEGRATION_LOG_DELETE_OLD, {
         tenantId,
-        olderThanDays: parseInt(olderThanDays, 10) || 30,
+        olderThanDays: query.olderThanDays,
       }),
     );
   }

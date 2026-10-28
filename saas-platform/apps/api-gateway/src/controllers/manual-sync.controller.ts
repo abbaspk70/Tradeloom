@@ -1,7 +1,6 @@
 import {
   Controller,
   Post,
-  Body,
   Param,
   UseGuards,
   Inject,
@@ -11,6 +10,23 @@ import { firstValueFrom } from 'rxjs';
 import { JwtAuthGuard, TenantGuard } from '../guards';
 import { TenantId } from '../decorators/tenant.decorator';
 import { MESSAGE_PATTERNS, SERVICES } from '@app/shared';
+import { ZodBody } from '../decorators/zod.decorator';
+import {
+  ForceRebuildRelationshipsBodySchema,
+  RetryRelationshipsBodySchema,
+  SyncAllEntitiesBodySchema,
+  SyncAllNodesBodySchema,
+  SyncAllServicesBodySchema,
+  SyncBulkBodySchema,
+} from '@app/shared';
+import type {
+  ForceRebuildRelationshipsBody,
+  RetryRelationshipsBody,
+  SyncAllEntitiesBody,
+  SyncAllNodesBody,
+  SyncAllServicesBody,
+  SyncBulkBody,
+} from '@app/shared';
 
 @Controller('integrations/manual-sync')
 @UseGuards(JwtAuthGuard, TenantGuard)
@@ -60,7 +76,7 @@ export class ManualSyncController {
   syncBulk(
     @TenantId() tenantId: string,
     @Param('resourceType') resourceType: 'entity' | 'node' | 'service',
-    @Body() body: { entityTypeKey?: string; nodeTypeKey?: string; serviceTemplateKey?: string },
+    @ZodBody(SyncBulkBodySchema) body: SyncBulkBody,
   ) {
     return firstValueFrom(
       this.integrationClient.send(MESSAGE_PATTERNS.MANUAL_SYNC_BULK, {
@@ -78,7 +94,7 @@ export class ManualSyncController {
   @Post('entities')
   syncAllEntities(
     @TenantId() tenantId: string,
-    @Body() body: { entityTypeKey?: string },
+    @ZodBody(SyncAllEntitiesBodySchema) body: SyncAllEntitiesBody,
   ) {
     return firstValueFrom(
       this.integrationClient.send(MESSAGE_PATTERNS.MANUAL_SYNC_ALL_ENTITIES, {
@@ -95,7 +111,7 @@ export class ManualSyncController {
   @Post('nodes')
   syncAllNodes(
     @TenantId() tenantId: string,
-    @Body() body: { nodeTypeKey?: string },
+    @ZodBody(SyncAllNodesBodySchema) body: SyncAllNodesBody,
   ) {
     return firstValueFrom(
       this.integrationClient.send(MESSAGE_PATTERNS.MANUAL_SYNC_ALL_NODES, {
@@ -112,7 +128,7 @@ export class ManualSyncController {
   @Post('services')
   syncAllServices(
     @TenantId() tenantId: string,
-    @Body() body: { serviceTemplateKey?: string },
+    @ZodBody(SyncAllServicesBodySchema) body: SyncAllServicesBody,
   ) {
     return firstValueFrom(
       this.integrationClient.send(MESSAGE_PATTERNS.MANUAL_SYNC_ALL_SERVICES, {
@@ -134,12 +150,12 @@ export class ManualSyncController {
   @Post('retry-relationships')
   retryPendingRelationships(
     @TenantId() tenantId: string,
-    @Body() body: { provider?: string },
+    @ZodBody(RetryRelationshipsBodySchema) body: RetryRelationshipsBody,
   ) {
     return firstValueFrom(
       this.integrationClient.send(MESSAGE_PATTERNS.MANUAL_SYNC_RETRY_RELATIONSHIPS, {
         tenantId,
-        provider: body.provider || 'shopify',
+        provider: body.provider,
       }),
     );
   }
@@ -162,12 +178,12 @@ export class ManualSyncController {
   @Post('force-rebuild-relationships')
   forceRebuildRelationships(
     @TenantId() tenantId: string,
-    @Body() body: { provider?: string; resourceType?: string; clearFirst?: boolean },
+    @ZodBody(ForceRebuildRelationshipsBodySchema) body: ForceRebuildRelationshipsBody,
   ) {
     return firstValueFrom(
       this.integrationClient.send(MESSAGE_PATTERNS.MANUAL_SYNC_FORCE_REBUILD_RELATIONSHIPS, {
         tenantId,
-        provider: body.provider || 'shopify',
+        provider: body.provider,
         resourceType: body.resourceType,
         clearFirst: body.clearFirst,
       }),

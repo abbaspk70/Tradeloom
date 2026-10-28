@@ -244,15 +244,17 @@ Key models: Tenant, User, EntityType, Entity, EntityAttribute, AttributeValue, E
 
 Rules above describe the target. These areas do not comply yet — fix them when touching the code, and do not copy their patterns:
 
+Larger refactors have their own design notes in [`docs/tech-debt/`](docs/tech-debt/README.md) (problem, approach, steps, risks, verification).
+
 | Area | State | Rule |
 |---|---|---|
 | Queue stats | `/integrations/queues/stats` returns aggregate job counts across all tenants (no job data). Job lists/actions are tenant-scoped; pause/resume/clean are super-admin only | 2 |
-| Pagination | API list endpoints are capped (`take: MAX_LIST_RESULTS` = 1000 via `capped()`, warns when hit) but not paginated; tree endpoints (`/entities/tree`, `/nodes/tree`) load the whole tenant | Bounded work |
-| Credentials at rest | `ExternalConnection.credentials` is stored unencrypted. API responses already omit secret fields (`password` type in the provider's credential schema) | 10 |
-| Response includes | Generated records cover each model's columns; relation shapes per endpoint (includes, computed fields like `Entity.variants`) are still declared by hand in the frontend, and responses are not parsed at runtime | 4, 9 |
-| Lint baseline | Backend is Prettier-formatted; ~340 type-safety findings remain (mostly `no-unsafe-*` from untyped `ClientProxy.send` results in the gateway) | DoD |
-| Observability | No correlation ids across gateway → service calls; logs are unstructured strings | — |
-| Integration module | One module with 32 providers | Modularity |
+| Pagination | API list endpoints are capped (`take: MAX_LIST_RESULTS` = 1000 via `capped()`, warns when hit) but not paginated; tree endpoints (`/entities/tree`, `/nodes/tree`) load the whole tenant — see [pagination.md](docs/tech-debt/pagination.md) | Bounded work |
+| Credentials at rest | `ExternalConnection.credentials` is stored unencrypted. API responses already omit secret fields (`password` type in the provider's credential schema) — see [credentials-encryption.md](docs/tech-debt/credentials-encryption.md) | 10 |
+| Response includes | Generated records cover each model's columns; relation shapes per endpoint (includes, computed fields like `Entity.variants`) are still declared by hand in the frontend, and responses are not parsed at runtime — see [response-contracts.md](docs/tech-debt/response-contracts.md) | 4, 9 |
+| Lint baseline | Backend is Prettier-formatted; ~340 type-safety findings remain (mostly `no-unsafe-*` from untyped `ClientProxy.send` results in the gateway) — see [typed-tcp-contracts.md](docs/tech-debt/typed-tcp-contracts.md) | DoD |
+| Observability | No correlation ids across gateway → service calls; logs are unstructured strings — see [correlation-ids.md](docs/tech-debt/correlation-ids.md) | — |
+| Integration module | One module with 32 providers — see [integration-module-split.md](docs/tech-debt/integration-module-split.md) | Modularity |
 
 ## Environment
 

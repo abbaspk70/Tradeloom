@@ -1,0 +1,19 @@
+# Technical debt — larger refactors
+
+Items too big to fix "while touching the code". Each file states the problem, the
+current numbers, the proposed approach, steps, risks and how to verify it. Smaller
+debt lives in the Known Debt table in the root `CLAUDE.md`.
+
+| Refactor | Status | Effort |
+|---|---|---|
+| [Integration-service module split](integration-module-split.md) | In progress | M |
+| [Typed TCP message contracts](typed-tcp-contracts.md) | Planned | L |
+| [Response contracts and runtime parsing](response-contracts.md) | Planned | M |
+| [Correlation ids and structured logs](correlation-ids.md) | Planned | M |
+| [Pagination for list endpoints](pagination.md) | Planned | L |
+| [Encrypt connection credentials at rest](credentials-encryption.md) | Deferred (decision: keep unencrypted for now) | M |
+
+Effort: S ≈ under a day, M ≈ 1–3 days, L ≈ a week or more.
+
+When you finish one, update its status here, remove or update the matching row in the
+root `CLAUDE.md` Known Debt table, and keep the file as the record of what was done.

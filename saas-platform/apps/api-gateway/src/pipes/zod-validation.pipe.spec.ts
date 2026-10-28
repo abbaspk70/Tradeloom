@@ -40,4 +40,16 @@ describe('ZodValidationPipe', () => {
     expect(message.some((m) => m.startsWith('name: '))).toBe(true);
     expect(message.some((m) => m.includes('extra'))).toBe(true);
   });
+
+  it('names a single path parameter in the error', () => {
+    const paramPipe = new ZodValidationPipe(z.enum(['shopify', 'woocommerce']));
+    let response: unknown;
+    try {
+      paramPipe.transform('magento', { type: 'param', data: 'provider' });
+    } catch (error) {
+      response = (error as BadRequestException).getResponse();
+    }
+    const { errors } = response as { errors: Array<{ field: string }> };
+    expect(errors[0].field).toBe('provider');
+  });
 });

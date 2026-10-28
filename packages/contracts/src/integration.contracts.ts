@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from "zod";
 import {
   jsonObject,
   KeySchema,
@@ -10,7 +10,7 @@ import {
   SYNC_RESOURCE_STATUSES,
   SYNCABLE_RESOURCE_TYPES,
   optionalNotNull,
-} from './common.contracts';
+} from "./common.contracts";
 
 // Request bodies use strictObject (unknown keys → 400, as the global
 // ValidationPipe's forbidNonWhitelisted does). Query schemas strip unknown keys.
@@ -79,25 +79,38 @@ export type DeleteOldLogsQuery = z.infer<typeof DeleteOldLogsQuerySchema>;
 // Unsync deletes from the provider unless ?deleteFromProvider=false
 export const UnsyncQuerySchema = z.object({
   deleteFromProvider: z
-    .enum(['true', 'false'])
+    .enum(["true", "false"])
     .optional()
-    .transform((value) => value !== 'false'),
+    .transform((value) => value !== "false"),
   connectionId: z.uuid().optional(),
 });
 export type UnsyncQuery = z.infer<typeof UnsyncQuerySchema>;
 
+// Queues the queue monitor exposes (QueueMonitorService)
+export const QUEUE_NAMES = [
+  "entity",
+  "service",
+  "node",
+  "dead-letter",
+] as const;
+export const QueueNameSchema = z.enum(QUEUE_NAMES);
+export type QueueName = z.infer<typeof QueueNameSchema>;
+
+export const SyncableResourceTypeSchema = z.enum(SYNCABLE_RESOURCE_TYPES);
+export type SyncableResourceType = z.infer<typeof SyncableResourceTypeSchema>;
+
 // BullMQ job states accepted by Queue.getJobs()
 export const QUEUE_JOB_TYPES = [
-  'completed',
-  'failed',
-  'active',
-  'delayed',
-  'prioritized',
-  'waiting',
-  'waiting-children',
-  'paused',
-  'repeat',
-  'wait',
+  "completed",
+  "failed",
+  "active",
+  "delayed",
+  "prioritized",
+  "waiting",
+  "waiting-children",
+  "paused",
+  "repeat",
+  "wait",
 ] as const;
 
 const JobRangeShape = {
@@ -111,7 +124,7 @@ export const QueueJobsQuerySchema = z.object({
     .string()
     .transform((value) =>
       value
-        .split(',')
+        .split(",")
         .map((t) => t.trim())
         .filter(Boolean),
     )
@@ -154,14 +167,14 @@ export const SyncBulkBodySchema = z.strictObject({
 export type SyncBulkBody = z.infer<typeof SyncBulkBodySchema>;
 
 export const RetryRelationshipsBodySchema = z.strictObject({
-  provider: ProviderSchema.default('shopify'),
+  provider: ProviderSchema.default("shopify"),
 });
 export type RetryRelationshipsBody = z.infer<
   typeof RetryRelationshipsBodySchema
 >;
 
 export const ForceRebuildRelationshipsBodySchema = z.strictObject({
-  provider: ProviderSchema.default('shopify'),
+  provider: ProviderSchema.default("shopify"),
   resourceType: z.enum(SYNCABLE_RESOURCE_TYPES).optional(),
   clearFirst: z.boolean().optional(),
 });
@@ -170,7 +183,7 @@ export type ForceRebuildRelationshipsBody = z.infer<
 >;
 
 export const CleanQueueBodySchema = z.strictObject({
-  status: z.enum(['completed', 'failed']),
+  status: z.enum(["completed", "failed"]),
   olderThanMs: z.number().int().min(0).optional(),
 });
 export type CleanQueueBody = z.infer<typeof CleanQueueBodySchema>;
@@ -213,7 +226,7 @@ export const SyncMenuBodySchema = z.strictObject({
     .string()
     .regex(
       /^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*$/,
-      'Must be a dot-separated field path',
+      "Must be a dot-separated field path",
     )
     .max(100)
     .optional(),
@@ -289,7 +302,7 @@ export const CreateSyncJobSchema = z.strictObject({
   resourceType: z.string().min(1),
   resourceId: z.guid(),
   targetType: z.string().min(1),
-  action: z.enum(['create', 'update', 'delete']),
+  action: z.enum(["create", "update", "delete"]),
   status: optionalNotNull(z.enum(SYNC_JOB_STATUSES)),
 });
 export type CreateSyncJobDto = z.infer<typeof CreateSyncJobSchema>;
@@ -370,7 +383,7 @@ export type CreateIntegrationLogDto = z.infer<
 
 // ── Collection rules and sync target configs (previously unvalidated) ──
 
-const MatchPolicySchema = z.enum(['all', 'any']);
+const MatchPolicySchema = z.enum(["all", "any"]);
 
 // Unknown keys inside rule items are dropped (the UI sends exactly these fields).
 const CollectionRuleTemplateRuleSchema = z.object({

@@ -123,6 +123,7 @@ These are hard rules. Code that breaks one is a bug, even if it works.
    - Bodies use `z.strictObject` (unknown keys → 400); query schemas use `z.object` with `z.coerce` for numbers. Lists cap `limit` at 100 (`QueryLimitSchema`).
    - Optional fields: `.nullish()` when the DB column is nullable (null clears it — the UI relies on this, e.g. `parentId: null`), `optionalNotNull(...)` when it is NOT NULL (null is treated as not provided).
    - Request types keep the `XDto` names (`type CreateEntityDto = z.infer<typeof CreateEntitySchema>`). Because they are types, import them with `import type` wherever they appear in a decorated signature (TS1272).
+   - Path parameters with a fixed set of values use `@ZodParam('provider', ProviderSchema)`.
    - Never type a body or query inline (`@Body() body: { ... }`) or as a bare `@Query('x') x: string` — neither is validated.
    - Services do not re-validate gateway-validated payloads.
 5. **Roles** use the shared `UserRole` enum values (`super_admin`, `tenant_admin`, `user`) via `@Roles(...)`. Endpoints taking a tenant id in the path must also check ownership (`assertCanAccessTenant` in `tenant.controller.ts`).
@@ -164,8 +165,9 @@ New feature code in integration-service goes into a feature folder (`connections
 
 ### Errors (service → gateway → client)
 
-- Target: TCP services throw `RpcException({ status, message })`; the gateway maps `status` to the matching `HttpException` (`handleMicroserviceError` in `auth.controller.ts` is the reference).
-- Today most services throw Nest `HttpException`s (`NotFoundException` etc.), which the TCP transport turns into a generic 500 — see Known Debt. New code must not add to that.
+- Services throw Nest `HttpException`s (`NotFoundException`, `ConflictException`, ...). `RpcExceptionsFilter` (`@app/shared`, registered in every service `main.ts`) sends them to the gateway as `{ status, message }`; Prisma `P2002` → 409 and `P2025` → 404. Anything else is logged in the service and sent as a generic 500.
+- The gateway's `MicroserviceErrorsFilter` (`APP_FILTER`) turns `{ status, message }` back into the HTTP response. Controllers just `return firstValueFrom(client.send(...))` — no per-controller error mapping.
+- Throw `HttpException`s for caller errors; a plain `Error` means "server failure" and becomes a 500.
 
 | Code | Meaning |
 |---|---|
@@ -237,13 +239,11 @@ Rules above describe the target. These areas do not comply yet — fix them when
 
 | Area | State | Rule |
 |---|---|---|
-| Service errors | 87 `throw new XxxException` in TCP services, no RPC exception filter → clients get 500 for not-found/conflict | Errors |
 | Queue stats | `/integrations/queues/stats` returns aggregate job counts across all tenants (no job data). Job lists/actions are tenant-scoped; pause/resume/clean are super-admin only | 2 |
 | Unbounded lists | ~82 of 86 `findMany` have no `take`; only one service paginates | Bounded work |
 | Duplicated slug helper | 5 private `generateSlug` copies (entity, entity-variant, node, service, service-template) | DRY |
-| Credentials in API responses | `ExternalConnection.credentials` (e.g. Shopify access token) returned in plaintext and stored unencrypted | 10 |
+| Credentials at rest | `ExternalConnection.credentials` is stored unencrypted. API responses already omit secret fields (`password` type in the provider's credential schema) | 10 |
 | Response includes | Generated records cover each model's columns; relation shapes per endpoint (includes, computed fields like `Entity.variants`) are still declared by hand in the frontend, and responses are not parsed at runtime | 4, 9 |
-| Path params | `@Param()` values (e.g. `manual-sync/bulk/:resourceType`) are not validated | 4 |
 | Lint baseline | ~1,750 pre-existing problems (1,462 Prettier). `npm run lint` would reformat everything — do that as one formatting-only commit | DoD |
 | Frontend `any` | 38 `no-explicit-any` errors in `saas-frontend` | 8 |
 | Observability | 16 `console.log` in services; no `/health` endpoints; no correlation ids | — |

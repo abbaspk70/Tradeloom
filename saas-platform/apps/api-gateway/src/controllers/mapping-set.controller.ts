@@ -17,16 +17,18 @@ import {
   MESSAGE_PATTERNS,
   MappingSetByProviderQuerySchema,
   ProviderQuerySchema,
+  ProviderSchema,
   SERVICES,
   UpdateMappingSetSchema,
 } from '@app/shared';
 import type {
   CreateMappingSetDto,
   MappingSetByProviderQuery,
+  Provider,
   ProviderQuery,
   UpdateMappingSetDto,
 } from '@app/shared';
-import { ZodBody, ZodQuery } from '../decorators/zod.decorator';
+import { ZodBody, ZodParam, ZodQuery } from '../decorators/zod.decorator';
 
 @Controller('integrations/mapping-sets')
 @UseGuards(JwtAuthGuard, TenantGuard)
@@ -75,7 +77,7 @@ export class MappingSetController {
   @Get('by-provider/:provider')
   findByProvider(
     @TenantId() tenantId: string,
-    @Param('provider') provider: string,
+    @ZodParam('provider', ProviderSchema) provider: Provider,
     @ZodQuery(MappingSetByProviderQuerySchema) query: MappingSetByProviderQuery,
   ) {
     return firstValueFrom(

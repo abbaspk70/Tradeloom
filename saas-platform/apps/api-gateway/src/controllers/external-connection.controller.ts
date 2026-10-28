@@ -15,14 +15,16 @@ import { TenantId } from '../decorators/tenant.decorator';
 import {
   CreateExternalConnectionSchema,
   MESSAGE_PATTERNS,
+  ProviderSchema,
   SERVICES,
   UpdateExternalConnectionSchema,
 } from '@app/shared';
 import type {
   CreateExternalConnectionDto,
+  Provider,
   UpdateExternalConnectionDto,
 } from '@app/shared';
-import { ZodBody } from '../decorators/zod.decorator';
+import { ZodBody, ZodParam } from '../decorators/zod.decorator';
 
 @Controller('integrations/connections')
 @UseGuards(JwtAuthGuard, TenantGuard)
@@ -68,7 +70,7 @@ export class ExternalConnectionController {
   @Get('provider/:provider')
   findByProvider(
     @TenantId() tenantId: string,
-    @Param('provider') provider: string,
+    @ZodParam('provider', ProviderSchema) provider: Provider,
   ) {
     return firstValueFrom(
       this.integrationClient.send(

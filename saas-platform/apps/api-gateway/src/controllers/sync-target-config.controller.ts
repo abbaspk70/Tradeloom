@@ -16,15 +16,17 @@ import {
   CreateSyncTargetConfigSchema,
   MESSAGE_PATTERNS,
   ProviderResourceTypeQuerySchema,
+  ProviderSchema,
   SERVICES,
   UpdateSyncTargetConfigSchema,
 } from '@app/shared';
 import type {
   CreateSyncTargetConfigBody,
+  Provider,
   ProviderResourceTypeQuery,
   UpdateSyncTargetConfigBody,
 } from '@app/shared';
-import { ZodBody, ZodQuery } from '../decorators/zod.decorator';
+import { ZodBody, ZodParam, ZodQuery } from '../decorators/zod.decorator';
 
 @Controller('integrations/sync-target-configs')
 @UseGuards(JwtAuthGuard, TenantGuard)
@@ -79,7 +81,7 @@ export class SyncTargetConfigController {
   @Get('by-key/:provider/:resourceType/:resourceTypeKey')
   findByResourceTypeKey(
     @TenantId() tenantId: string,
-    @Param('provider') provider: string,
+    @ZodParam('provider', ProviderSchema) provider: Provider,
     @Param('resourceType') resourceType: string,
     @Param('resourceTypeKey') resourceTypeKey: string,
   ) {

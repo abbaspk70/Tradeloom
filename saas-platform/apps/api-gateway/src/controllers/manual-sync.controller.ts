@@ -3,8 +3,12 @@ import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom } from 'rxjs';
 import { JwtAuthGuard, TenantGuard } from '../guards';
 import { TenantId } from '../decorators/tenant.decorator';
-import { MESSAGE_PATTERNS, SERVICES } from '@app/shared';
-import { ZodBody } from '../decorators/zod.decorator';
+import {
+  MESSAGE_PATTERNS,
+  SERVICES,
+  SyncableResourceTypeSchema,
+} from '@app/shared';
+import { ZodBody, ZodParam } from '../decorators/zod.decorator';
 import {
   ForceRebuildRelationshipsBodySchema,
   RetryRelationshipsBodySchema,
@@ -20,6 +24,7 @@ import type {
   SyncAllNodesBody,
   SyncAllServicesBody,
   SyncBulkBody,
+  SyncableResourceType,
 } from '@app/shared';
 
 @Controller('integrations/manual-sync')
@@ -79,7 +84,8 @@ export class ManualSyncController {
   @Post('bulk/:resourceType')
   syncBulk(
     @TenantId() tenantId: string,
-    @Param('resourceType') resourceType: 'entity' | 'node' | 'service',
+    @ZodParam('resourceType', SyncableResourceTypeSchema)
+    resourceType: SyncableResourceType,
     @ZodBody(SyncBulkBodySchema) body: SyncBulkBody,
   ) {
     return firstValueFrom(

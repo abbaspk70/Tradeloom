@@ -1,15 +1,18 @@
 import { Controller, Get, Param, Inject, UseGuards } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom } from 'rxjs';
-import { SERVICES, MESSAGE_PATTERNS } from '@app/shared';
+import { MESSAGE_PATTERNS, ProviderSchema, SERVICES } from '@app/shared';
 import { JwtAuthGuard } from '../guards/jwt-auth.guard';
 import { TenantGuard } from '../guards/tenant.guard';
 import { TenantId } from '../decorators/tenant.decorator';
+import { ZodParam } from '../decorators/zod.decorator';
+import type { Provider } from '@app/shared';
 
 @Controller('integrations/providers')
 export class ProviderMetadataController {
   constructor(
-    @Inject(SERVICES.INTEGRATION) private readonly integrationClient: ClientProxy,
+    @Inject(SERVICES.INTEGRATION)
+    private readonly integrationClient: ClientProxy,
   ) {}
 
   /**
@@ -28,9 +31,13 @@ export class ProviderMetadataController {
    * Get target types for a provider
    */
   @Get(':provider/target-types')
-  async getTargetTypes(@Param('provider') provider: string) {
+  async getTargetTypes(
+    @ZodParam('provider', ProviderSchema) provider: Provider,
+  ) {
     return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.PROVIDER_GET_TARGET_TYPES, { provider }),
+      this.integrationClient.send(MESSAGE_PATTERNS.PROVIDER_GET_TARGET_TYPES, {
+        provider,
+      }),
     );
   }
 
@@ -40,11 +47,14 @@ export class ProviderMetadataController {
    */
   @Get(':provider/target-types/:targetType/fields')
   async getTargetFields(
-    @Param('provider') provider: string,
+    @ZodParam('provider', ProviderSchema) provider: Provider,
     @Param('targetType') targetType: string,
   ) {
     return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.PROVIDER_GET_TARGET_FIELDS, { provider, targetType }),
+      this.integrationClient.send(MESSAGE_PATTERNS.PROVIDER_GET_TARGET_FIELDS, {
+        provider,
+        targetType,
+      }),
     );
   }
 
@@ -53,9 +63,13 @@ export class ProviderMetadataController {
    * Get transformers for a provider
    */
   @Get(':provider/transformers')
-  async getTransformers(@Param('provider') provider: string) {
+  async getTransformers(
+    @ZodParam('provider', ProviderSchema) provider: Provider,
+  ) {
     return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.PROVIDER_GET_TRANSFORMERS, { provider }),
+      this.integrationClient.send(MESSAGE_PATTERNS.PROVIDER_GET_TRANSFORMERS, {
+        provider,
+      }),
     );
   }
 
@@ -64,9 +78,14 @@ export class ProviderMetadataController {
    * Get credential schema for a provider
    */
   @Get(':provider/credential-schema')
-  async getCredentialSchema(@Param('provider') provider: string) {
+  async getCredentialSchema(
+    @ZodParam('provider', ProviderSchema) provider: Provider,
+  ) {
     return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.PROVIDER_GET_CREDENTIAL_SCHEMA, { provider }),
+      this.integrationClient.send(
+        MESSAGE_PATTERNS.PROVIDER_GET_CREDENTIAL_SCHEMA,
+        { provider },
+      ),
     );
   }
 
@@ -83,11 +102,14 @@ export class ProviderMetadataController {
     @Param('targetType') targetType: string,
   ) {
     return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.PROVIDER_GET_TARGET_SUBTYPES, {
-        tenantId,
-        connectionId,
-        targetType,
-      }),
+      this.integrationClient.send(
+        MESSAGE_PATTERNS.PROVIDER_GET_TARGET_SUBTYPES,
+        {
+          tenantId,
+          connectionId,
+          targetType,
+        },
+      ),
     );
   }
 
@@ -96,7 +118,9 @@ export class ProviderMetadataController {
    * Get fields for a dynamic subtype (e.g., fields for a specific metaobject type)
    * Requires authentication and uses the connection's credentials
    */
-  @Get('connections/:connectionId/target-types/:targetType/subtypes/:subtype/fields')
+  @Get(
+    'connections/:connectionId/target-types/:targetType/subtypes/:subtype/fields',
+  )
   @UseGuards(JwtAuthGuard, TenantGuard)
   async getTargetSubtypeFields(
     @TenantId() tenantId: string,
@@ -105,13 +129,15 @@ export class ProviderMetadataController {
     @Param('subtype') subtype: string,
   ) {
     return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.PROVIDER_GET_TARGET_SUBTYPE_FIELDS, {
-        tenantId,
-        connectionId,
-        targetType,
-        subtype,
-      }),
+      this.integrationClient.send(
+        MESSAGE_PATTERNS.PROVIDER_GET_TARGET_SUBTYPE_FIELDS,
+        {
+          tenantId,
+          connectionId,
+          targetType,
+          subtype,
+        },
+      ),
     );
   }
 }
-

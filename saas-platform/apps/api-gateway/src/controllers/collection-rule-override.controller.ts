@@ -16,15 +16,17 @@ import {
   CollectionRuleOverrideQuerySchema,
   CreateCollectionRuleOverrideSchema,
   MESSAGE_PATTERNS,
+  ProviderSchema,
   SERVICES,
   UpdateCollectionRuleOverrideSchema,
 } from '@app/shared';
 import type {
   CollectionRuleOverrideQuery,
   CreateCollectionRuleOverrideBody,
+  Provider,
   UpdateCollectionRuleOverrideBody,
 } from '@app/shared';
-import { ZodBody, ZodQuery } from '../decorators/zod.decorator';
+import { ZodBody, ZodParam, ZodQuery } from '../decorators/zod.decorator';
 
 @Controller('integrations/collection-rule-overrides')
 @UseGuards(JwtAuthGuard, TenantGuard)
@@ -84,7 +86,7 @@ export class CollectionRuleOverrideController {
   @Get('by-sync-resource/:provider/:syncResourceId')
   findBySyncResource(
     @TenantId() tenantId: string,
-    @Param('provider') provider: string,
+    @ZodParam('provider', ProviderSchema) provider: Provider,
     @Param('syncResourceId') syncResourceId: string,
   ) {
     return firstValueFrom(

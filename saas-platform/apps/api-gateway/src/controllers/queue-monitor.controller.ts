@@ -11,9 +11,14 @@ import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom } from 'rxjs';
 import { JwtAuthGuard, TenantGuard } from '../guards';
 import { TenantId } from '../decorators/tenant.decorator';
-import { MESSAGE_PATTERNS, SERVICES, UserRole } from '@app/shared';
+import {
+  MESSAGE_PATTERNS,
+  QueueNameSchema,
+  SERVICES,
+  UserRole,
+} from '@app/shared';
 import { Roles } from '../decorators/roles.decorator';
-import { ZodBody, ZodQuery } from '../decorators/zod.decorator';
+import { ZodBody, ZodParam, ZodQuery } from '../decorators/zod.decorator';
 import {
   CleanQueueBodySchema,
   JobRangeQuerySchema,
@@ -23,6 +28,7 @@ import type {
   CleanQueueBody,
   JobRangeQuery,
   QueueJobsQuery,
+  QueueName,
 } from '@app/shared';
 
 @Controller('integrations/queues')
@@ -49,7 +55,7 @@ export class QueueMonitorController {
   @Get(':queueName/jobs')
   getJobs(
     @TenantId() tenantId: string,
-    @Param('queueName') queueName: string,
+    @ZodParam('queueName', QueueNameSchema) queueName: QueueName,
     @ZodQuery(QueueJobsQuerySchema) query: QueueJobsQuery,
   ) {
     return firstValueFrom(
@@ -67,7 +73,7 @@ export class QueueMonitorController {
   @Get(':queueName/jobs/:jobId')
   getJob(
     @TenantId() tenantId: string,
-    @Param('queueName') queueName: string,
+    @ZodParam('queueName', QueueNameSchema) queueName: QueueName,
     @Param('jobId') jobId: string,
   ) {
     return firstValueFrom(
@@ -85,7 +91,7 @@ export class QueueMonitorController {
   @Post(':queueName/jobs/:jobId/retry')
   retryJob(
     @TenantId() tenantId: string,
-    @Param('queueName') queueName: string,
+    @ZodParam('queueName', QueueNameSchema) queueName: QueueName,
     @Param('jobId') jobId: string,
   ) {
     return firstValueFrom(
@@ -103,7 +109,7 @@ export class QueueMonitorController {
   @Post(':queueName/retry-all')
   retryAllFailed(
     @TenantId() tenantId: string,
-    @Param('queueName') queueName: string,
+    @ZodParam('queueName', QueueNameSchema) queueName: QueueName,
   ) {
     return firstValueFrom(
       this.integrationClient.send(MESSAGE_PATTERNS.QUEUE_RETRY_ALL_FAILED, {
@@ -119,7 +125,7 @@ export class QueueMonitorController {
   @Delete(':queueName/jobs/:jobId')
   removeJob(
     @TenantId() tenantId: string,
-    @Param('queueName') queueName: string,
+    @ZodParam('queueName', QueueNameSchema) queueName: QueueName,
     @Param('jobId') jobId: string,
   ) {
     return firstValueFrom(
@@ -137,7 +143,7 @@ export class QueueMonitorController {
   @Post(':queueName/clean')
   @Roles(UserRole.SUPER_ADMIN) // affects every tenant's jobs
   cleanQueue(
-    @Param('queueName') queueName: string,
+    @ZodParam('queueName', QueueNameSchema) queueName: QueueName,
     @ZodBody(CleanQueueBodySchema) body: CleanQueueBody,
   ) {
     return firstValueFrom(
@@ -154,7 +160,7 @@ export class QueueMonitorController {
    */
   @Post(':queueName/pause')
   @Roles(UserRole.SUPER_ADMIN) // affects every tenant's jobs
-  pauseQueue(@Param('queueName') queueName: string) {
+  pauseQueue(@ZodParam('queueName', QueueNameSchema) queueName: QueueName) {
     return firstValueFrom(
       this.integrationClient.send(MESSAGE_PATTERNS.QUEUE_PAUSE, { queueName }),
     );
@@ -165,7 +171,7 @@ export class QueueMonitorController {
    */
   @Post(':queueName/resume')
   @Roles(UserRole.SUPER_ADMIN) // affects every tenant's jobs
-  resumeQueue(@Param('queueName') queueName: string) {
+  resumeQueue(@ZodParam('queueName', QueueNameSchema) queueName: QueueName) {
     return firstValueFrom(
       this.integrationClient.send(MESSAGE_PATTERNS.QUEUE_RESUME, { queueName }),
     );

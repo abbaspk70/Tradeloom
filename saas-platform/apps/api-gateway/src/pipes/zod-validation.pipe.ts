@@ -1,4 +1,9 @@
-import { BadRequestException, Injectable, PipeTransform } from '@nestjs/common';
+import {
+  ArgumentMetadata,
+  BadRequestException,
+  Injectable,
+  PipeTransform,
+} from '@nestjs/common';
 import type { ZodType } from 'zod';
 
 /**
@@ -11,14 +16,15 @@ import type { ZodType } from 'zod';
 export class ZodValidationPipe implements PipeTransform {
   constructor(private readonly schema: ZodType) {}
 
-  transform(value: unknown): unknown {
+  transform(value: unknown, metadata?: ArgumentMetadata): unknown {
     const result = this.schema.safeParse(value);
     if (result.success) {
       return result.data;
     }
 
+    // A single @Param is validated as a bare value; name it after the parameter
     const errors = result.error.issues.map((issue) => ({
-      field: issue.path.join('.'),
+      field: issue.path.join('.') || metadata?.data || '',
       message: issue.message,
     }));
     throw new BadRequestException({

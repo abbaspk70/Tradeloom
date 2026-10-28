@@ -78,8 +78,8 @@ export class FieldMappingService {
   async reorder(mappingSetId: string, fieldMappingIds: string[]): Promise<FieldMapping[]> {
     // Update positions based on the order in the array
     const updates = fieldMappingIds.map((id, index) =>
-      this.prisma.fieldMapping.update({
-        where: { id },
+      this.prisma.fieldMapping.updateMany({
+        where: { id, mappingSetId },
         data: { position: index },
       }),
     );

@@ -94,8 +94,8 @@ export class EntityTypeService {
     const totalItems = typeIds.length;
     await Promise.all(
       typeIds.map((id, index) =>
-        this.prisma.entityType.update({
-          where: { id },
+        this.prisma.entityType.updateMany({
+          where: { id, tenantId },
           data: { position: totalItems - 1 - index },
         }),
       ),

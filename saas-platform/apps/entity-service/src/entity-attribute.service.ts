@@ -105,8 +105,8 @@ export class EntityAttributeService {
     const totalItems = attributeIds.length;
     await Promise.all(
       attributeIds.map((id, index) =>
-        this.prisma.entityAttribute.update({
-          where: { id },
+        this.prisma.entityAttribute.updateMany({
+          where: { id, tenantId },
           data: { position: totalItems - 1 - index },
         }),
       ),

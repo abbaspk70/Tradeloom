@@ -94,8 +94,8 @@ export class NodeTypeService {
     const totalItems = typeIds.length;
     await Promise.all(
       typeIds.map((id, index) =>
-        this.prisma.nodeType.update({
-          where: { id },
+        this.prisma.nodeType.updateMany({
+          where: { id, tenantId },
           data: { position: totalItems - 1 - index },
         }),
       ),

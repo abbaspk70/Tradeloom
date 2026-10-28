@@ -1,6 +1,6 @@
 # Integration-service module split
 
-**Status:** In progress · **Effort:** M
+**Status:** Done (2026-10-28) · **Effort:** M
 
 ## Problem
 
@@ -33,8 +33,10 @@ SyncJobsModule, CollectionRulesModule: no feature imports
 - `PrismaModule` and `EventBusModule` are `@Global` and imported once by the root module.
 - Each module exports only the providers other modules inject.
 
-## Verification
+## Verification (done)
 
 - `nest build integration-service`, tsc, unit tests.
 - Service boots and resolves every provider (DI errors surface at startup).
 - Compose stack e2e suites (manual sync, queue monitor, mappings, connections).
+
+Result: 10 feature modules; 39 controllers/providers each declared once; service boots with every module initialised, sync workers and queue monitor start once; compose e2e 37/37, 17/17, 12/12.

@@ -6,7 +6,7 @@ debt lives in the Known Debt table in the root `CLAUDE.md`.
 
 | Refactor | Status | Effort |
 |---|---|---|
-| [Integration-service module split](integration-module-split.md) | In progress | M |
+| [Integration-service module split](integration-module-split.md) | Done | M |
 | [Typed TCP message contracts](typed-tcp-contracts.md) | Planned | L |
 | [Response contracts and runtime parsing](response-contracts.md) | Planned | M |
 | [Correlation ids and structured logs](correlation-ids.md) | Planned | M |

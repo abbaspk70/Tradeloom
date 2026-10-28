@@ -13,23 +13,26 @@ The integration service (`apps/integration-service/`) is responsible for all ext
 
 ---
 
-## Source Layout
+## Source Layout & Modules
 
-```
-src/
-  main.ts, integration.module.ts
-  connections/        ExternalConnection CRUD (provider credentials)
-  mappings/           MappingSet, FieldMapping, SyncTargetConfig CRUD + MappingService
-  collection-rules/   Rule set templates, per-resource overrides, resolver
-  sync-resources/     SyncResource CRUD
-  sync-jobs/          SyncJob CRUD
-  logs/               IntegrationLog
-  manual-sync/        Single-resource sync and unsync
-  shopify/            Shopify-specific ops: config, publications, menu sync
-  providers/          Provider adapters + registry (shopify/, woocommerce/)
-  sync-engine/        BullMQ workers, Stage 2 relationship builder, queue monitor
-  sync-orchestrator/  Two-stage bulk sync lifecycle
-```
+One NestJS module per feature folder; `integration.module.ts` only imports them (plus global `PrismaModule`, `EventBusModule`, `ConfigModule`) and registers `HealthController`.
+
+| Folder / module | Owns | Exports | Imports |
+|---|---|---|---|
+| `sync-resources/` `SyncResourcesModule` | SyncResource CRUD | `SyncResourceService` | — |
+| `providers/` `ProvidersModule` | `ProviderRegistry`, adapters (shopify/, woocommerce/), `ShopifyApiService`, provider metadata endpoints | `ProviderRegistry`, `ShopifyApiService` | SyncResources |
+| `connections/` `ConnectionsModule` | ExternalConnection CRUD (secrets masked in responses) | — | Providers |
+| `logs/` `LogsModule` | IntegrationLog | `IntegrationLogService` | — |
+| `sync-jobs/` `SyncJobsModule` | SyncJob records | — | — |
+| `mappings/` `MappingsModule` | MappingSet, FieldMapping, SyncTargetConfig CRUD, `MappingService` | `MappingService` | Providers |
+| `collection-rules/` `CollectionRulesModule` | Rule set templates, overrides, resolver | `CollectionRuleResolverService` | — |
+| `sync-engine/` `SyncEngineModule` | BullMQ processor, two-stage orchestrator (`sync-orchestrator/`), relationship builder, field-mapping filter, sync engine, queue monitor | `TwoStageSyncOrchestratorService`, `RelationshipBuilderService` | Providers, SyncResources, Mappings, Logs, CollectionRules |
+| `manual-sync/` `ManualSyncModule` | Manual sync / unsync | — | SyncEngine, Providers, Logs |
+| `shopify/` `ShopifyModule` | Shopify config, collection publishing, menu sync | — | Providers, SyncResources |
+
+Rules:
+- A new provider or controller goes into exactly one module; inject from another module only through that module's `exports`.
+- Keep the graph acyclic (no `forwardRef`). The orchestrator lives in `SyncEngineModule` because it and the processor depend on each other's neighbours; splitting them would create a module cycle.
 
 ## Architecture Overview
 

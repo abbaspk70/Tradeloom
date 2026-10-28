@@ -254,7 +254,6 @@ Larger refactors have their own design notes in [`docs/tech-debt/`](docs/tech-de
 | Response includes | Generated records cover each model's columns; relation shapes per endpoint (includes, computed fields like `Entity.variants`) are still declared by hand in the frontend, and responses are not parsed at runtime — see [response-contracts.md](docs/tech-debt/response-contracts.md) | 4, 9 |
 | Lint baseline | Backend is Prettier-formatted; ~340 type-safety findings remain (mostly `no-unsafe-*` from untyped `ClientProxy.send` results in the gateway) — see [typed-tcp-contracts.md](docs/tech-debt/typed-tcp-contracts.md) | DoD |
 | Observability | No correlation ids across gateway → service calls; logs are unstructured strings — see [correlation-ids.md](docs/tech-debt/correlation-ids.md) | — |
-| Integration module | One module with 32 providers — see [integration-module-split.md](docs/tech-debt/integration-module-split.md) | Modularity |
 
 ## Environment
 

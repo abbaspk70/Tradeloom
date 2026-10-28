@@ -233,7 +233,7 @@ Rules above describe the target. These areas do not comply yet — fix them when
 | Unbounded lists | ~82 of 86 `findMany` have no `take`; only one service paginates | Bounded work |
 | Duplicated slug helper | 5 private `generateSlug` copies (entity, entity-variant, node, service, service-template) | DRY |
 | Credentials in API responses | `ExternalConnection.credentials` (e.g. Shopify access token) returned in plaintext and stored unencrypted | 10 |
-| Validation follow-ups | Migration to Zod done. Still to do: remove `class-validator`/`class-transformer` and the now no-op global `ValidationPipe`; share contracts with the frontend (it re-declares types in `src/types/index.ts`); tighten fields the old DTOs never type-checked (`unchecked<T>()`: service-template `metadata`, generate `variantSelections`/`entityVariantSelections`, bulk service-template JSON strings) | 4, 9 |
+| Validation follow-ups | Migration to Zod done. Still to do: remove `class-validator`/`class-transformer` and the now no-op global `ValidationPipe`; share contracts with the frontend (it re-declares types in `src/types/index.ts`) | 4, 9 |
 | Path params | `@Param()` values (e.g. `manual-sync/bulk/:resourceType`) are not validated | 4 |
 | Lint baseline | ~1,750 pre-existing problems (1,462 Prettier). `npm run lint` would reformat everything — do that as one formatting-only commit | DoD |
 | Frontend `any` | 38 `no-explicit-any` errors in `saas-frontend` | 8 |

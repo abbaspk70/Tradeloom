@@ -148,7 +148,7 @@ export class ServiceTemplateService {
           where: { tenantId_slug: { tenantId, slug } },
         });
 
-        const parseJson = (str?: string) => {
+        const parseJson = (str?: string | null) => {
           if (!str) return {};
           try {
             return JSON.parse(str);
@@ -157,7 +157,7 @@ export class ServiceTemplateService {
           }
         };
 
-        const parseJsonOrNull = (str?: string) => {
+        const parseJsonOrNull = (str?: string | null) => {
           if (!str) return null;
           try {
             return JSON.parse(str);

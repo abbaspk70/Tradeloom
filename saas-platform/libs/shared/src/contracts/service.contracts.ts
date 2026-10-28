@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { unchecked, optionalNotNull } from './common.contracts';
+import { jsonObject, optionalNotNull } from './common.contracts';
 
 // Conventions: see auth.contracts.ts. Nested objects are strict too: the global
 // ValidationPipe applied whitelist/forbidNonWhitelisted to @ValidateNested DTOs.
@@ -46,8 +46,7 @@ const ServiceTemplateSchemasShape = {
   description: DescriptionSchemaSchema.nullish(),
   variantSchema: VariantSchemaSchema.nullish(),
   ui: UiSchemaSchema.nullish(),
-  // Not type-checked by the original DTO (bare @IsOptional)
-  metadata: unchecked<Record<string, unknown>>().optional(),
+  metadata: optionalNotNull(jsonObject()),
 };
 
 export const CreateServiceTemplateSchema = z.strictObject({
@@ -84,11 +83,11 @@ export const BulkCreateServiceTemplateSchema = z.strictObject({
   slug: optionalNotNull(z.string()),
   name: z.string(),
   ...ServiceTemplateFlagsShape,
-  // JSON strings for CSV import; not type-checked by the original DTO
-  description: unchecked<string>().optional(),
-  variantSchema: unchecked<string>().optional(), // null if hasVariants is false
-  ui: unchecked<string>().optional(),
-  metadata: unchecked<string>().optional(),
+  // JSON-encoded strings from CSV cells; the service parses them (invalid JSON → {})
+  description: z.string().nullish(),
+  variantSchema: z.string().nullish(), // ignored if hasVariants is false
+  ui: z.string().nullish(),
+  metadata: z.string().nullish(),
 });
 export type BulkCreateServiceTemplateDto = z.infer<
   typeof BulkCreateServiceTemplateSchema
@@ -161,10 +160,10 @@ export type BulkImportServicesDto = z.infer<typeof BulkImportServicesSchema>;
 export const GenerateServiceRequestSchema = z.strictObject({
   entityIds: z.array(z.string()),
   templateIds: z.array(z.string()),
-  // templateId -> selected variant option keys. Not type-checked by the original DTO.
-  variantSelections: unchecked<Record<string, string[]>>().optional(),
-  // entityId -> selected entity variant IDs. Not type-checked by the original DTO.
-  entityVariantSelections: unchecked<Record<string, string[]>>().optional(),
+  // templateId -> selected variant option keys
+  variantSelections: z.record(z.string(), z.array(z.string())).nullish(),
+  // entityId -> selected entity variant IDs
+  entityVariantSelections: z.record(z.string(), z.array(z.string())).nullish(),
   price: z.number().nullish(),
   currency: optionalNotNull(z.string()),
 });

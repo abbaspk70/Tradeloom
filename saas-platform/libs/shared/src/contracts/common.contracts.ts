@@ -37,12 +37,6 @@ export const jsonObject = <T = Record<string, unknown>>() =>
   z.record(z.string(), z.unknown()) as unknown as z.ZodType<T>;
 
 /**
- * Accepts any value, typed as T. Only for fields the class-validator DTOs never
- * type-checked (a bare @IsOptional()); tighten when the real shape is known.
- */
-export const unchecked = <T>() => z.custom<T>();
-
-/**
  * @IsOptional() on a NOT NULL column. class-validator let null through (Prisma then
  * rejected it, or the service fell back to a default); null now means "not provided",
  * so no previously working request starts failing.

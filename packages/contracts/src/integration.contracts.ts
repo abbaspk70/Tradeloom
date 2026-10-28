@@ -372,11 +372,11 @@ export type CreateIntegrationLogDto = z.infer<
 
 const MatchPolicySchema = z.enum(['all', 'any']);
 
-// Rule items keep unknown keys so rules saved earlier still round-trip.
-const CollectionRuleTemplateRuleSchema = z.looseObject({
+// Unknown keys inside rule items are dropped (the UI sends exactly these fields).
+const CollectionRuleTemplateRuleSchema = z.object({
   column: z.string().min(1),
   relation: z.string().min(1),
-  value: z.looseObject({
+  value: z.object({
     source: z.string().min(1), // 'domain' | 'static'
     resource: z.string(),
     field: z.string(),
@@ -384,7 +384,7 @@ const CollectionRuleTemplateRuleSchema = z.looseObject({
   }),
 });
 
-const CollectionRuleOverrideRuleSchema = z.looseObject({
+const CollectionRuleOverrideRuleSchema = z.object({
   column: z.string().min(1),
   relation: z.string().min(1),
   condition: z.string(),

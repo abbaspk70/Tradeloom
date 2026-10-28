@@ -1,3 +1,5 @@
+import type { TenantSettings } from '@saas/contracts';
+
 export interface ITenant {
   id: string;
   name: string;
@@ -9,14 +11,7 @@ export interface ITenant {
   updatedAt: Date;
 }
 
-export interface TenantSettings {
-  maxUsers?: number;
-  features?: string[];
-  theme?: {
-    primaryColor?: string;
-    logo?: string;
-  };
-}
+export type { TenantSettings };
 
 export interface TenantContext {
   tenantId: string;

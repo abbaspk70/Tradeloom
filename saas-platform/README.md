@@ -28,6 +28,7 @@
 ## Project setup
 
 ```bash
+# From the repo root (npm workspaces)
 $ npm install
 ```
 

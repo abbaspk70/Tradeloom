@@ -1,7 +1,15 @@
 import { z } from 'zod';
-import type { TenantSettings } from '../interfaces/tenant.interface';
 import { SlugSchema } from './auth.contracts';
 import { jsonObject, optionalNotNull } from './common.contracts';
+
+export interface TenantSettings {
+  maxUsers?: number;
+  features?: string[];
+  theme?: {
+    primaryColor?: string;
+    logo?: string;
+  };
+}
 
 export const CreateTenantSchema = z.strictObject({
   name: z.string().min(1),

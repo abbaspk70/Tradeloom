@@ -1,0 +1,21 @@
+# Build context is the repo root (npm workspaces). Only the backend image is built
+# from here; the frontend contributes just its package.json so `npm ci` can read
+# the workspace tree.
+**/node_modules
+**/dist
+**/.next
+**/coverage
+**/.nyc_output
+**/*.log
+**/.DS_Store
+.git
+.vscode
+.idea
+.claude
+
+**/.env
+**/.env.*
+!**/.env.example
+
+saas-frontend/*
+!saas-frontend/package.json

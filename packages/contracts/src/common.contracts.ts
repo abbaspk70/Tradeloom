@@ -5,6 +5,7 @@ import { z } from 'zod';
 
 export const PROVIDERS = ['shopify', 'woocommerce'] as const;
 export const ProviderSchema = z.enum(PROVIDERS);
+export type Provider = z.infer<typeof ProviderSchema>;
 
 export const SYNC_RESOURCE_STATUSES = [
   'pending',

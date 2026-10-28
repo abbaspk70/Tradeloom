@@ -98,7 +98,7 @@ Both guards are applied globally via `APP_GUARD`. Guards run in registration ord
 - Message patterns are defined in `@app/shared` constants
 - Controllers do NOT contain any business logic
 - All input is validated **here**, not in the services:
-  - `@ZodBody(XSchema) body: XDto`, `@ZodQuery(XQuerySchema) query: XQuery` with schemas from `@app/shared` (`libs/shared/src/contracts/`); import the types with `import type`
+  - `@ZodBody(XSchema) body: XDto`, `@ZodQuery(XQuerySchema) query: XQuery` with schemas from `@app/shared` (`packages/contracts`, `@saas/contracts`); import the types with `import type`
   - Never `@Body() body: { ... }` or `@Query('x') x: string` — those bypass validation
 - `tenantId` comes from the JWT: `@CurrentUser() user` → `user.tenantId`, or `@TenantId()`. Never read the `x-tenant-id` header in a controller
 - Endpoints that take a tenant id in the path check ownership (`assertCanAccessTenant` in `tenant.controller.ts`)

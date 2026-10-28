@@ -6,7 +6,8 @@
   "root": "apps/api-gateway",
   "compilerOptions": {
     "webpack": true,
-    "tsConfigPath": "apps/api-gateway/tsconfig.app.json"
+    "tsConfigPath": "apps/api-gateway/tsconfig.app.json",
+    "webpackConfigPath": "webpack.config.js"
   },
   "projects": {
     "api-gateway": {

@@ -66,6 +66,7 @@
     "@nestjs/platform-express": "^11.0.1",
     "@prisma/adapter-pg": "^7.1.0",
     "@prisma/client": "^7.1.0",
+    "@saas/contracts": "*",
     "@types/jsdom": "^27.0.0",
     "bcryptjs": "^3.0.3",
     "bullmq": "^5.66.4",
@@ -78,7 +79,6 @@
     "passport-jwt": "^4.0.1",
     "passport-local": "^1.0.0",
     "pg": "^8.16.3",
-    "prisma": "^7.1.0",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",
     "simply-slugy": "^1.1.0",
@@ -107,6 +107,7 @@
     "globals": "^16.0.0",
     "jest": "^30.0.0",
     "prettier": "^3.4.2",
+    "prisma": "^7.1.0",
     "source-map-support": "^0.5.21",
     "supertest": "^7.0.0",
     "ts-jest": "^29.2.5",
@@ -125,7 +126,8 @@
     "rootDir": ".",
     "roots": [
       "<rootDir>/apps",
-      "<rootDir>/libs"
+      "<rootDir>/libs",
+      "<rootDir>/../packages/contracts/src"
     ],
     "testRegex": ".*\\.spec\\.ts$",
     "transform": {
@@ -137,6 +139,7 @@
     "collectCoverageFrom": [
       "apps/**/*.ts",
       "libs/**/*.ts",
+      "../packages/contracts/src/**/*.ts",
       "!**/main.ts"
     ],
     "coverageDirectory": "./coverage",

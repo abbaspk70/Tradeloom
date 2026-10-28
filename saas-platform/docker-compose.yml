@@ -4,9 +4,10 @@ version: '3.8'
 # Only the API gateway is published to the host; services talk over saas-network.
 # Values like ${JWT_SECRET} are read from the shell or from .env next to this file.
 
+# Build context is the repo root (npm workspaces); see Dockerfile
 x-service-build: &service-build
-  context: .
-  dockerfile: Dockerfile
+  context: ..
+  dockerfile: saas-platform/Dockerfile
   target: runtime
 
 x-db-env: &db-env

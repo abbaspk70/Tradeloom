@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { TenantSettings } from '../interfaces/tenant.interface';
+import type { TenantSettings } from './tenant.contracts';
 import { jsonObject, optionalNotNull } from './common.contracts';
 
 // Conversion conventions for every *.contracts.ts migrated from class-validator:

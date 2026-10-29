@@ -138,10 +138,10 @@ export class ImageQueueService implements OnModuleInit, OnModuleDestroy {
     try {
       // Upload the image to Cloudinary
       const result = await this.imageService.uploadFromUrl(
+        tenantId,
         sourceUrl,
         folder,
         publicId,
-        tenantId,
       );
 
       // Update the resource with the new image URL

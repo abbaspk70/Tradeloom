@@ -20,10 +20,6 @@ import { TenantGuard } from '../guards';
 import { TenantId } from '../decorators/tenant.decorator';
 import { ZodBody } from '../decorators/zod.decorator';
 
-interface BulkUploadFromUrlsDto {
-  items: Array<{ sourceUrl: string; folder?: string; publicId?: string }>;
-}
-
 @Controller('images')
 @UseGuards(TenantGuard)
 export class ImageController {
@@ -60,16 +56,28 @@ export class ImageController {
   }
 
   @Delete(':publicId')
-  async deleteImage(@Param('publicId') publicId: string) {
+  async deleteImage(
+    @TenantId() tenantId: string,
+    @Param('publicId') publicId: string,
+  ) {
     return firstValueFrom(
-      this.imageClient.send(MESSAGE_PATTERNS.IMAGE_DELETE, { publicId }),
+      this.imageClient.send(MESSAGE_PATTERNS.IMAGE_DELETE, {
+        tenantId,
+        publicId,
+      }),
     );
   }
 
   @Get(':publicId')
-  async getImageInfo(@Param('publicId') publicId: string) {
+  async getImageInfo(
+    @TenantId() tenantId: string,
+    @Param('publicId') publicId: string,
+  ) {
     return firstValueFrom(
-      this.imageClient.send(MESSAGE_PATTERNS.IMAGE_GET_INFO, { publicId }),
+      this.imageClient.send(MESSAGE_PATTERNS.IMAGE_GET_INFO, {
+        tenantId,
+        publicId,
+      }),
     );
   }
 }

@@ -1,9 +1,9 @@
 import { Controller } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
-import { ImageService, BulkUploadItem } from './image.service';
+import { ImageService } from './image.service';
 import { ImageQueueService } from './image-queue.service';
 import { MESSAGE_PATTERNS } from '@app/shared';
-import type { ImageUploadJob } from '@app/shared';
+import type { ImageUploadJob, UploadFromUrlBody } from '@app/shared';
 
 @Controller()
 export class ImageController {
@@ -15,26 +15,21 @@ export class ImageController {
   @MessagePattern(MESSAGE_PATTERNS.IMAGE_UPLOAD_FROM_URL)
   uploadFromUrl(
     @Payload()
-    data: {
-      sourceUrl: string;
-      folder?: string;
-      publicId?: string;
-      tenantId?: string;
-    },
+    data: { tenantId: string } & UploadFromUrlBody,
   ) {
     return this.imageService.uploadFromUrl(
+      data.tenantId,
       data.sourceUrl,
       data.folder,
       data.publicId,
-      data.tenantId,
     );
   }
 
   @MessagePattern(MESSAGE_PATTERNS.IMAGE_BULK_UPLOAD_FROM_URLS)
   bulkUploadFromUrls(
-    @Payload() data: { items: BulkUploadItem[]; tenantId?: string },
+    @Payload() data: { tenantId: string; items: UploadFromUrlBody[] },
   ) {
-    return this.imageService.bulkUploadFromUrls(data.items, data.tenantId);
+    return this.imageService.bulkUploadFromUrls(data.tenantId, data.items);
   }
 
   /**
@@ -64,12 +59,12 @@ export class ImageController {
   }
 
   @MessagePattern(MESSAGE_PATTERNS.IMAGE_DELETE)
-  deleteImage(@Payload() data: { publicId: string }) {
-    return this.imageService.deleteByPublicId(data.publicId);
+  deleteImage(@Payload() data: { tenantId: string; publicId: string }) {
+    return this.imageService.deleteByPublicId(data.tenantId, data.publicId);
   }
 
   @MessagePattern(MESSAGE_PATTERNS.IMAGE_GET_INFO)
-  getImageInfo(@Payload() data: { publicId: string }) {
-    return this.imageService.getImageInfo(data.publicId);
+  getImageInfo(@Payload() data: { tenantId: string; publicId: string }) {
+    return this.imageService.getImageInfo(data.tenantId, data.publicId);
   }
 }

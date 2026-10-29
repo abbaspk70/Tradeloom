@@ -1,4 +1,9 @@
-import { Injectable, Logger, BadRequestException } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  BadRequestException,
+  NotFoundException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
   v2 as CloudinaryAPI,
@@ -6,7 +11,8 @@ import {
   UploadApiResponse,
   UploadApiErrorResponse,
 } from 'cloudinary';
-import { getErrorMessage } from '@app/shared';
+import { getErrorMessage, getErrorStack } from '@app/shared';
+import type { UploadFromUrlBody } from '@app/shared';
 
 export interface UploadResult {
   url: string;
@@ -15,13 +21,6 @@ export interface UploadResult {
   height?: number;
   format?: string;
   bytes?: number;
-}
-
-export interface BulkUploadItem {
-  sourceUrl: string;
-  folder?: string;
-  publicId?: string;
-  tenantId?: string;
 }
 
 export interface BulkUploadResult {
@@ -43,17 +42,17 @@ export class ImageService {
   }
 
   /**
-   * Upload an image from a URL to Cloudinary
+   * Upload an image from a URL to Cloudinary, under the tenant's folder
+   * @param tenantId - Every image is stored under `{tenantId}/`; delete and info rely on it
    * @param sourceUrl - The URL of the image to upload
    * @param folder - Optional folder to organize images (e.g., 'entities', 'nodes')
    * @param publicId - Optional custom name for the image (e.g., slug). If not provided, extracts from URL or generates unique.
-   * @param tenantId - Optional tenant ID for multi-tenancy. When provided, images are stored under tenant-specific folders.
    */
   async uploadFromUrl(
+    tenantId: string,
     sourceUrl: string,
-    folder?: string,
-    publicId?: string,
-    tenantId?: string,
+    folder?: string | null,
+    publicId?: string | null,
   ): Promise<UploadResult> {
     try {
       if (!sourceUrl || sourceUrl.trim() === '') {
@@ -63,14 +62,8 @@ export class ImageService {
       const uploadOptions: UploadApiOptions = {
         resource_type: 'image',
         overwrite: true, // Allow overwriting if same publicId is used
+        folder: folder ? `${tenantId}/${folder}` : tenantId,
       };
-
-      // Build folder path with tenant isolation
-      // Format: {tenantId}/{folder} or just {folder} if no tenantId
-      const folderPath = this.buildFolderPath(folder, tenantId);
-      if (folderPath) {
-        uploadOptions.folder = folderPath;
-      }
 
       // Use custom publicId if provided, otherwise extract filename from URL
       if (publicId) {
@@ -102,30 +95,14 @@ export class ImageService {
         bytes: result.bytes,
       };
     } catch (error) {
-      this.logger.error(`Failed to upload image from URL: ${sourceUrl}`, error);
+      this.logger.error(
+        `Failed to upload image from URL: ${sourceUrl}`,
+        getErrorStack(error),
+      );
       throw new BadRequestException(
         getErrorMessage(error, `Failed to upload image from URL: ${sourceUrl}`),
       );
     }
-  }
-
-  /**
-   * Build folder path with optional tenant isolation
-   * @param folder - Base folder name (e.g., 'entities', 'nodes')
-   * @param tenantId - Optional tenant ID for isolation
-   * @returns Folder path in format: {tenantId}/{folder}, {tenantId}, {folder}, or undefined
-   */
-  private buildFolderPath(
-    folder?: string,
-    tenantId?: string,
-  ): string | undefined {
-    if (tenantId && folder) {
-      return `${tenantId}/${folder}`;
-    }
-    if (tenantId) {
-      return tenantId;
-    }
-    return folder;
   }
 
   /**
@@ -162,12 +139,10 @@ export class ImageService {
 
   /**
    * Bulk upload images from URLs to Cloudinary
-   * @param items - Array of items to upload
-   * @param tenantId - Optional tenant ID for multi-tenancy (can also be specified per item)
    */
   async bulkUploadFromUrls(
-    items: BulkUploadItem[],
-    tenantId?: string,
+    tenantId: string,
+    items: UploadFromUrlBody[],
   ): Promise<BulkUploadResult> {
     const success: UploadResult[] = [];
     const errors: Array<{ sourceUrl: string; error: string }> = [];
@@ -178,13 +153,11 @@ export class ImageService {
           continue; // Skip empty URLs
         }
 
-        // Use item-level tenantId if provided, otherwise use batch-level tenantId
-        const itemTenantId = item.tenantId || tenantId;
         const result = await this.uploadFromUrl(
+          tenantId,
           item.sourceUrl,
           item.folder,
           item.publicId,
-          itemTenantId,
         );
         success.push(result);
       } catch (error) {
@@ -201,12 +174,16 @@ export class ImageService {
   /**
    * Delete an image from Cloudinary by public ID
    */
-  async deleteByPublicId(publicId: string): Promise<boolean> {
+  async deleteByPublicId(tenantId: string, publicId: string): Promise<boolean> {
+    this.assertOwnedByTenant(tenantId, publicId);
     try {
       const result = await CloudinaryAPI.uploader.destroy(publicId);
       return result.result === 'ok';
     } catch (error) {
-      this.logger.error(`Failed to delete image: ${publicId}`, error);
+      this.logger.error(
+        `Failed to delete image: ${publicId}`,
+        getErrorStack(error),
+      );
       throw new BadRequestException(
         getErrorMessage(error, `Failed to delete image: ${publicId}`),
       );
@@ -216,7 +193,11 @@ export class ImageService {
   /**
    * Get image info from Cloudinary
    */
-  async getImageInfo(publicId: string): Promise<UploadResult | null> {
+  async getImageInfo(
+    tenantId: string,
+    publicId: string,
+  ): Promise<UploadResult | null> {
+    this.assertOwnedByTenant(tenantId, publicId);
     try {
       const result = await CloudinaryAPI.api.resource(publicId);
       return {
@@ -228,8 +209,22 @@ export class ImageService {
         bytes: result.bytes,
       };
     } catch (error) {
-      this.logger.error(`Failed to get image info: ${publicId}`, error);
+      this.logger.error(
+        `Failed to get image info: ${publicId}`,
+        getErrorStack(error),
+      );
       return null;
+    }
+  }
+
+  /**
+   * Images are stored under `{tenantId}/`, so the public id itself shows the owner.
+   * Another tenant's image is reported as not found, like a missing database row.
+   */
+  private assertOwnedByTenant(tenantId: string, publicId: string): void {
+    const segments = publicId.split('/');
+    if (segments[0] !== tenantId || segments.includes('..')) {
+      throw new NotFoundException('Image not found');
     }
   }
 }

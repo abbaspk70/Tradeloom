@@ -17,6 +17,7 @@ import {
   DEFAULT_JOB_OPTIONS,
   MESSAGE_PATTERNS,
   getErrorMessage,
+  getErrorStack,
 } from '@app/shared';
 import type { ImageUploadJob } from '@app/shared';
 import { ImageService } from './image.service';
@@ -94,8 +95,8 @@ export class ImageQueueService implements OnModuleInit, OnModuleDestroy {
 
     this.worker.on('failed', (job, err) => {
       this.logger.error(
-        `Image upload job ${job?.id} failed: ${err.message}`,
-        err.stack,
+        `Image upload job ${job?.id} failed: ${getErrorMessage(err)}`,
+        getErrorStack(err),
       );
     });
 
@@ -183,7 +184,7 @@ export class ImageQueueService implements OnModuleInit, OnModuleDestroy {
         timeout(10000),
         catchError((err) => {
           this.logger.error(
-            `Failed to update ${resourceType} image: ${err.message}`,
+            `Failed to update ${resourceType} image: ${getErrorMessage(err)}`,
           );
           return of(null);
         }),

@@ -8,6 +8,7 @@ import {
 import { RpcException } from '@nestjs/microservices';
 import { Prisma } from '@prisma/client';
 import { Observable, throwError } from 'rxjs';
+import { getErrorMessage, getErrorStack } from '../utils/error-message';
 
 /** Error shape every TCP service sends to the gateway. */
 export interface RpcErrorPayload {
@@ -68,8 +69,10 @@ export class RpcExceptionsFilter implements RpcExceptionFilter<unknown> {
     }
 
     // Unexpected: log the details here, send nothing internal to the client
+    // Message and frames separately: a raw Prisma stack would contain query values
     this.logger.error(
-      exception instanceof Error ? exception.stack : String(exception),
+      getErrorMessage(exception, String(exception)),
+      getErrorStack(exception),
     );
     return {
       status: HttpStatus.INTERNAL_SERVER_ERROR,

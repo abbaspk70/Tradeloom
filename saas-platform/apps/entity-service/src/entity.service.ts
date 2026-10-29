@@ -130,14 +130,14 @@ export class EntityService {
         timeout(5000),
         catchError((err) => {
           this.logger.warn(
-            `Failed to queue image upload for entity ${entityId}: ${err.message}`,
+            `Failed to queue image upload for entity ${entityId}: ${getErrorMessage(err)}`,
           );
           return of(null);
         }),
       ),
     ).catch((err) => {
       this.logger.warn(
-        `Failed to queue image upload for entity ${entityId}: ${err.message}`,
+        `Failed to queue image upload for entity ${entityId}: ${getErrorMessage(err)}`,
       );
     });
   }

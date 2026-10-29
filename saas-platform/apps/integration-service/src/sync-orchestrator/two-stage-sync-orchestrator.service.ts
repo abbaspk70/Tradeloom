@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import {
+  getErrorMessage,
   PrismaService,
   EventBusService,
   BulkSyncStage,
@@ -112,7 +113,7 @@ export class TwoStageSyncOrchestratorService {
         );
       } catch (error) {
         this.logger.error(
-          `Failed to queue ${resourceType} ${resource.id}: ${error instanceof Error ? error.message : 'Unknown error'}`,
+          `Failed to queue ${resourceType} ${resource.id}: ${getErrorMessage(error)}`,
         );
       }
     }
@@ -247,7 +248,7 @@ export class TwoStageSyncOrchestratorService {
       .buildBulkRelationships(operationId)
       .catch((error) => {
         this.logger.error(
-          `Stage 2 failed for operation ${operationId}: ${error instanceof Error ? error.message : 'Unknown error'}`,
+          `Stage 2 failed for operation ${operationId}: ${getErrorMessage(error)}`,
         );
         this.prisma.bulkSyncOperation.update({
           where: { id: operationId },

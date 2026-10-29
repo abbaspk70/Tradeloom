@@ -1,4 +1,5 @@
 import { Logger } from '@nestjs/common';
+import { getErrorMessage } from '@app/shared';
 import {
   BaseProviderAdapter,
   CredentialSchema,
@@ -156,7 +157,7 @@ export class ShopifyAdapter extends BaseProviderAdapter {
       return {
         field: externalField,
         value: null,
-        error: `Transform error for ${internalField}: ${error instanceof Error ? error.message : 'Unknown error'}`,
+        error: `Transform error for ${internalField}: ${getErrorMessage(error)}`,
       };
     }
   }
@@ -492,7 +493,7 @@ export class ShopifyAdapter extends BaseProviderAdapter {
         return {
           field: externalField,
           value: null,
-          error: `Image upload error for ${internalField}: ${error instanceof Error ? error.message : 'Unknown error'}`,
+          error: `Image upload error for ${internalField}: ${getErrorMessage(error)}`,
         };
       }
     }
@@ -657,7 +658,7 @@ export class ShopifyAdapter extends BaseProviderAdapter {
         return {
           field: externalField,
           value: null,
-          error: `Reference lookup error for ${internalField}: ${error instanceof Error ? error.message : 'Unknown error'}`,
+          error: `Reference lookup error for ${internalField}: ${getErrorMessage(error)}`,
         };
       }
     }

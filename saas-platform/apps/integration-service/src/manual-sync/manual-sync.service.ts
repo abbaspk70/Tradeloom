@@ -4,7 +4,7 @@ import {
   NotFoundException,
   BadRequestException,
 } from '@nestjs/common';
-import { PrismaService, EventBusService } from '@app/shared';
+import { getErrorMessage, PrismaService, EventBusService } from '@app/shared';
 import { TwoStageSyncOrchestratorService } from '../sync-orchestrator/two-stage-sync-orchestrator.service';
 import { RelationshipBuilderService } from '../sync-engine/relationship-builder.service';
 import { BulkSyncOperation, Prisma } from '@prisma/client';
@@ -479,7 +479,9 @@ export class ManualSyncService {
     });
     for (const entity of entities) {
       await this.syncEntity(tenantId, entity.id).catch((err) => {
-        this.logger.warn(`Failed to sync entity ${entity.id}: ${err.message}`);
+        this.logger.warn(
+          `Failed to sync entity ${entity.id}: ${getErrorMessage(err)}`,
+        );
       });
     }
     return entities.length;
@@ -503,7 +505,9 @@ export class ManualSyncService {
     });
     for (const node of nodes) {
       await this.syncNode(tenantId, node.id).catch((err) => {
-        this.logger.warn(`Failed to sync node ${node.id}: ${err.message}`);
+        this.logger.warn(
+          `Failed to sync node ${node.id}: ${getErrorMessage(err)}`,
+        );
       });
     }
     return nodes.length;
@@ -602,7 +606,7 @@ export class ManualSyncService {
     for (const service of services) {
       await this.syncService(tenantId, service.id).catch((err) => {
         this.logger.warn(
-          `Failed to sync service ${service.id}: ${err.message}`,
+          `Failed to sync service ${service.id}: ${getErrorMessage(err)}`,
         );
       });
     }

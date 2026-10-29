@@ -15,7 +15,7 @@ import {
   ServiceSyncEvent,
   NodeSyncEvent,
 } from '@app/shared';
-import { PrismaService } from '@app/shared';
+import { getErrorMessage, PrismaService } from '@app/shared';
 import { MappingService } from '../mappings/mapping.service';
 import { ProviderRegistry } from '../providers/provider.registry';
 import { IntegrationLogService } from '../logs/integration-log.service';
@@ -125,12 +125,14 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
 
     worker.on('failed', (job, error) => {
       this.logger.error(
-        `[${queueName}] Job ${job?.id} failed: ${error.message}`,
+        `[${queueName}] Job ${job?.id} failed: ${getErrorMessage(error)}`,
       );
     });
 
     worker.on('error', (error) => {
-      this.logger.error(`[${queueName}] Worker error: ${error.message}`);
+      this.logger.error(
+        `[${queueName}] Worker error: ${getErrorMessage(error)}`,
+      );
     });
   }
 
@@ -268,8 +270,7 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
       try {
         await this.executeMappingSync(event, connection, mappingSet);
       } catch (error) {
-        const errorMessage =
-          error instanceof Error ? error.message : 'Unknown error';
+        const errorMessage = getErrorMessage(error);
         this.logger.error(
           `Mapping set sync failed for ${event.resourceType}/${event.resourceId} ` +
             `→ ${mappingSet.targetType}${mappingSet.targetSubtype ? `/${mappingSet.targetSubtype}` : ''}: ` +
@@ -704,7 +705,7 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
         })
         .catch((updateErr) => {
           this.logger.error(
-            `Failed to mark sync resource ${syncResource.id} as failed: ${updateErr instanceof Error ? updateErr.message : 'Unknown'}`,
+            `Failed to mark sync resource ${syncResource.id} as failed: ${getErrorMessage(updateErr)}`,
           );
         });
 
@@ -714,7 +715,7 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
         resourceType: event.resourceType,
         resourceId: event.resourceId,
         level: 'error',
-        message: `API sync failed: ${apiError instanceof Error ? apiError.message : 'Unknown error'}`,
+        message: `API sync failed: ${getErrorMessage(apiError)}`,
         payload: {
           targetSubtype: mappingSet.targetSubtype,
           transformedData,
@@ -1060,7 +1061,7 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
         } catch (publishError) {
           // Log but don't fail the sync - collection was created successfully
           this.logger.warn(
-            `Auto-publish failed for collection ${result.handle}: ${publishError instanceof Error ? publishError.message : 'Unknown error'}`,
+            `Auto-publish failed for collection ${result.handle}: ${getErrorMessage(publishError)}`,
           );
         }
       }
@@ -1130,7 +1131,7 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
             resourceType: event.resourceType,
             resourceId: event.resourceId,
             level: 'warning',
-            message: `Delete from ${mappingSet.targetType} failed: ${error instanceof Error ? error.message : 'Unknown error'}`,
+            message: `Delete from ${mappingSet.targetType} failed: ${getErrorMessage(error)}`,
             payload: { externalId },
           });
         }

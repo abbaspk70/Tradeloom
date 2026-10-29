@@ -4,7 +4,7 @@ import {
   NotFoundException,
   BadRequestException,
 } from '@nestjs/common';
-import { PrismaService } from '@app/shared';
+import { getErrorMessage, PrismaService } from '@app/shared';
 import {
   ShopifyApiService,
   ShopifyCredentials,
@@ -170,8 +170,7 @@ export class ManualUnsyncService {
         results.push({ resourceId, success: true });
         succeeded++;
       } catch (error) {
-        const errorMessage =
-          error instanceof Error ? error.message : 'Unknown error';
+        const errorMessage = getErrorMessage(error);
         results.push({ resourceId, success: false, error: errorMessage });
         failed++;
         this.logger.warn(
@@ -312,8 +311,7 @@ export class ManualUnsyncService {
             syncResource.externalId,
           );
         } catch (error) {
-          const errorMessage =
-            error instanceof Error ? error.message : 'Unknown error';
+          const errorMessage = getErrorMessage(error);
           this.logger.error(
             `Failed to delete from ${syncResource.provider}: ${errorMessage}`,
           );

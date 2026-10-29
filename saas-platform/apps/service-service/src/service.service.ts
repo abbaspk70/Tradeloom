@@ -1,5 +1,6 @@
 import { Injectable, BadRequestException, Logger } from '@nestjs/common';
 import {
+  getErrorMessage,
   EventBusService,
   PrismaService,
   ServiceSyncEvent,
@@ -438,7 +439,7 @@ export class ServiceService {
         }
       } catch (err) {
         results.errors.push(
-          `Service "${service.name}": ${err instanceof Error ? err.message : 'Unknown error'}`,
+          `Service "${service.name}": ${getErrorMessage(err)}`,
         );
       }
     }
@@ -596,9 +597,9 @@ export class ServiceService {
           }
         } catch (err) {
           results.errors.push(
-            `Entity "${entity.name}" + Template "${template.name}": ${
-              err instanceof Error ? err.message : 'Unknown error'
-            }`,
+            `Entity "${entity.name}" + Template "${template.name}": ${getErrorMessage(
+              err,
+            )}`,
           );
         }
       }

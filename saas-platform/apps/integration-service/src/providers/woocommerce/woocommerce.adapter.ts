@@ -1,3 +1,4 @@
+import { getErrorMessage } from '@app/shared';
 import {
   BaseProviderAdapter,
   CredentialSchema,
@@ -123,7 +124,7 @@ export class WooCommerceAdapter extends BaseProviderAdapter {
       return {
         field: externalField,
         value: null,
-        error: `Transform error for ${internalField}: ${error instanceof Error ? error.message : 'Unknown error'}`,
+        error: `Transform error for ${internalField}: ${getErrorMessage(error)}`,
       };
     }
   }

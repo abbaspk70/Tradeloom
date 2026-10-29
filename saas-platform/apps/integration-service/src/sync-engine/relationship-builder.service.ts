@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { PrismaService } from '@app/shared';
+import { getErrorMessage, PrismaService } from '@app/shared';
 import { Prisma } from '@prisma/client';
 import {
   ShopifyApiService,
@@ -315,8 +315,7 @@ export class RelationshipBuilderService {
         );
       }
     } catch (error) {
-      const errorMessage =
-        error instanceof Error ? error.message : 'Unknown error';
+      const errorMessage = getErrorMessage(error);
 
       this.logger.error(
         `Failed to build relationships for ${resourceId}: ${errorMessage}`,
@@ -510,7 +509,7 @@ export class RelationshipBuilderService {
         });
       } catch (error) {
         this.logger.error(
-          `Failed to build relationships for ${sr.resourceId} (targetType=${sr.targetType}): ${error instanceof Error ? error.message : 'Unknown error'}`,
+          `Failed to build relationships for ${sr.resourceId} (targetType=${sr.targetType}): ${getErrorMessage(error)}`,
         );
         // Continue with other resources
       }
@@ -775,7 +774,7 @@ export class RelationshipBuilderService {
       }
     } catch (error) {
       this.logger.warn(
-        `Failed to retry pending relationships: ${error instanceof Error ? error.message : 'Unknown error'}`,
+        `Failed to retry pending relationships: ${getErrorMessage(error)}`,
       );
       // Don't fail the operation - the main sync is complete
     }
@@ -1039,7 +1038,7 @@ export class RelationshipBuilderService {
         }
       } catch (error) {
         this.logger.error(
-          `Failed to retry relationships for ${sr.resourceType}:${sr.resourceId} (targetType=${sr.targetType}): ${error instanceof Error ? error.message : 'Unknown error'}`,
+          `Failed to retry relationships for ${sr.resourceType}:${sr.resourceId} (targetType=${sr.targetType}): ${getErrorMessage(error)}`,
         );
         failed++;
       }
@@ -1259,7 +1258,7 @@ export class RelationshipBuilderService {
               await new Promise((resolve) => setTimeout(resolve, 100));
             } catch (clearError) {
               this.logger.warn(
-                `Failed to clear reference fields for ${sr.resourceId}: ${clearError instanceof Error ? clearError.message : 'Unknown error'}`,
+                `Failed to clear reference fields for ${sr.resourceId}: ${getErrorMessage(clearError)}`,
               );
               // Continue with rebuild anyway
             }
@@ -1289,7 +1288,7 @@ export class RelationshipBuilderService {
           }
         } catch (error) {
           this.logger.error(
-            `Failed to rebuild relationships for ${resType}:${sr.resourceId} (targetType=${sr.targetType}): ${error instanceof Error ? error.message : 'Unknown error'}`,
+            `Failed to rebuild relationships for ${resType}:${sr.resourceId} (targetType=${sr.targetType}): ${getErrorMessage(error)}`,
           );
           failed++;
         }

@@ -1,5 +1,11 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaService, toSlug, capped, MAX_LIST_RESULTS } from '@app/shared';
+import {
+  getErrorMessage,
+  PrismaService,
+  toSlug,
+  capped,
+  MAX_LIST_RESULTS,
+} from '@app/shared';
 import type {
   BulkImportServiceTemplatesDto,
   CreateServiceTemplateDto,
@@ -195,7 +201,7 @@ export class ServiceTemplateService {
         }
       } catch (err) {
         results.errors.push(
-          `Template "${template.name}": ${err instanceof Error ? err.message : 'Unknown error'}`,
+          `Template "${template.name}": ${getErrorMessage(err)}`,
         );
       }
     }

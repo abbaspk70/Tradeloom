@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from '@app/shared';
+import { getErrorMessage, PrismaService } from '@app/shared';
 import { ProviderRegistry } from '../providers/provider.registry';
 import { FieldMapping, MappingSet } from '@prisma/client';
 
@@ -117,11 +117,7 @@ export class MappingService {
     } catch (error) {
       return {
         success: false,
-        errors: [
-          error instanceof Error
-            ? error.message
-            : 'Unknown transformation error',
-        ],
+        errors: [getErrorMessage(error, 'Unknown transformation error')],
       };
     }
   }

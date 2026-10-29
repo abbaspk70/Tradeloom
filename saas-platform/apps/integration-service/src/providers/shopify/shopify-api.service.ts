@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { getErrorMessage } from '@app/shared';
 import { FieldDefinition, TargetSubtypeDefinition } from '../base.adapter';
 
 export interface ShopifyCredentials {
@@ -1226,8 +1227,7 @@ export class ShopifyApiService {
       );
       return { published: publicationIds, errors: [] };
     } catch (error) {
-      const errorMessage =
-        error instanceof Error ? error.message : 'Unknown error';
+      const errorMessage = getErrorMessage(error);
       this.logger.error(
         `Failed to publish collection ${collectionId}: ${errorMessage}`,
       );

@@ -1,6 +1,6 @@
 # Protect sensitive data at rest
 
-**Status:** Phases 0–2 done (2026-10-28); phases 3–4 planned · **Effort:** L
+**Status:** Done (2026-10-29) — phases 0–2 and 4 done; phase 3 deliberately not done (see below) · **Effort:** L
 
 ## What is stored today
 
@@ -10,13 +10,14 @@
 | Refresh tokens | `RefreshToken.token` | SHA-256 hex digest (phase 0 ✓) | — |
 | Password reset tokens | `PasswordResetToken.token` | SHA-256 hex digest (phase 0 ✓) | — |
 | Store credentials | `ExternalConnection.credentials` (JSON) | Secret fields encrypted (phase 2 ✓); API responses omit them | — |
-| Email | `User.email` (unique, login lookup) | **plaintext**, case-sensitive match | Encrypted + blind index (phase 3) |
-| First / last name | `User.firstName`, `User.lastName` | **plaintext** | Encrypted (phase 3) |
+| Email | `User.email` (unique, login lookup) | plaintext, case-sensitive match | Keep (phase 3 decision) |
+| First / last name | `User.firstName`, `User.lastName` | plaintext | Keep (phase 3 decision) |
 | Tenant name, slug, domain | `Tenant` | plaintext | Keep: business identifiers; slug is used in URLs and lookups |
-| Integration log payloads | `IntegrationLog.payload` | plaintext | Review: must not contain credentials or personal data (phase 4) |
+| Integration log payloads | `IntegrationLog.payload` | plaintext; audited, holds no credentials or personal data (phase 4 ✓) | — |
 
-A database dump or backup today exposes every user's name and email. (Tokens are
-hashed — phase 0; store secrets are encrypted — phase 2.)
+A database dump or backup exposes users' names and emails — protected by
+infrastructure encryption instead (phase 3). Passwords are bcrypt-hashed, tokens
+hashed (phase 0), store secrets encrypted (phase 2).
 
 Fixed already: `forgot-password` no longer returns the reset token to the caller
 (it allowed resetting any account by email).
@@ -74,33 +75,48 @@ so ciphertext cannot be moved to another tenant. Instead of a manual backfill,
 (13 checks incl. independent decryption, tenant binding, update paths, startup
 migration) and locally (dev keys from `.env`; the dev connection was migrated).
 
-## Phase 3 — user personal data (M)
+## Phase 3 — user personal data — not done (decision 2026-10-29)
 
-- `firstName`, `lastName`: encrypted columns; decrypted only in auth-service (the only
-  service that reads them; the gateway gets them through `/auth/me`).
-- `email`: encrypted column for display/sending, plus `emailHash` =
-  HMAC-SHA256(normalised email, separate `EMAIL_INDEX_KEY`) with the unique index.
-  Login, signup, forgot-password and profile update (4 lookups) query `emailHash`.
-- **Decision needed:** normalising for the index (trim + lower-case) makes emails
-  case-insensitive. Today `User@x.com` and `user@x.com` can be two accounts; check
-  for such duplicates before migrating.
-- The JWT carries `email` as a claim; tokens are signed, not encrypted. Drop the
-  claim if it is not needed by the gateway.
-- Migration: add columns → backfill → switch reads/writes → drop plaintext columns
-  in a later deploy (backward-compatible migrations rule).
+Email and names stay plaintext columns. Field encryption only helps against someone
+who has the database but not the service environment (where the key lives); managed
+Postgres encryption at rest plus encrypted backups covers most of that. The cost is
+high: login needs an HMAC blind index (`emailHash`) with a second key, emails become
+case-insensitive (a data migration if `User@x.com` and `user@x.com` both exist), and
+users can no longer be searched, sorted or filtered in SQL. GDPR asks for appropriate
+measures, which for names and emails are access control, TLS, encrypted disks and
+backups, and keeping them out of logs (phase 4).
 
-## Phase 4 — logs and payloads (S)
+Production requirement instead: a managed Postgres with encryption at rest and
+encrypted backups. Revisit if a customer contract or audit requires field-level
+encryption of personal data; the design would be: encrypted `firstName`/`lastName`
+read only in auth-service, encrypted `email` plus `emailHash` =
+HMAC-SHA256(trim + lower-case email, `EMAIL_INDEX_KEY`) with the unique index, used by
+login, signup, forgot-password and profile update; add columns → backfill → switch →
+drop plaintext in a later deploy.
 
-Audit `IntegrationLog.payload` and logger calls so they never contain credentials or
-personal data; add a test that connection secrets never appear in log payloads.
+## Phase 4 — logs and payloads (S) — done
+
+Audit (2026-10-29):
+- Credentials are never logged, put in `IntegrationLog.payload`, queue jobs or API
+  responses: decrypted credentials only travel in memory to the provider API call.
+  Queue jobs carry domain events; integration-log payloads carry events, external ids
+  and sync status.
+- auth-service logs no email, password or token, except the password reset token
+  outside production (`NODE_ENV !== 'production'`; the Docker image sets
+  `NODE_ENV=production`) until an email service exists.
+- **Found and fixed:** Prisma error messages render the whole query with argument
+  values (emails, password hashes) — in every `errorFormat`. They reached logs and
+  `IntegrationLog` messages through `catch` blocks and the services' exception
+  filter. `getErrorMessage()` now keeps only the first line (which call) and the last
+  (what was wrong) of Prisma errors, and `getErrorStack()` gives stack frames without
+  the message for `logger.error(message, stack)`. ~40 hand-written
+  `error instanceof Error ? error.message : ...` sites now use `getErrorMessage`.
+  Spec uses a real Prisma validation error, so a Prisma format change is caught.
 
 ## Risks
 
 - Losing the encryption keys makes encrypted data unrecoverable: store keys in a
   secret manager with backup, never in the repo or images.
-- Encrypted columns cannot be searched, sorted or filtered in SQL; only exact email
-  lookup is supported (via the blind index). Any admin "search users by name" needs a
-  different approach.
 - Every environment (dev, CI, compose, prod) needs keys; dev gets a generated local key.
 
 ## Verification

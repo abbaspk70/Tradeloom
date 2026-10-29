@@ -1,6 +1,6 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { ExternalConnection, Prisma } from '@prisma/client';
-import { PrismaService } from '@app/shared';
+import { getErrorMessage, PrismaService } from '@app/shared';
 import {
   ShopifyApiService,
   ShopifyCredentials,
@@ -315,8 +315,7 @@ export class ShopifyService {
           succeeded++;
         }
       } catch (error) {
-        const errorMessage =
-          error instanceof Error ? error.message : 'Unknown error';
+        const errorMessage = getErrorMessage(error);
         results.push({
           syncResourceId: sr.id,
           success: false,

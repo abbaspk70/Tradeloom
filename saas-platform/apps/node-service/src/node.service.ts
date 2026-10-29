@@ -154,14 +154,14 @@ export class NodeService {
         timeout(5000),
         catchError((err) => {
           this.logger.warn(
-            `Failed to queue image upload for node ${nodeId}: ${err.message}`,
+            `Failed to queue image upload for node ${nodeId}: ${getErrorMessage(err)}`,
           );
           return of(null);
         }),
       ),
     ).catch((err) => {
       this.logger.warn(
-        `Failed to queue image upload for node ${nodeId}: ${err.message}`,
+        `Failed to queue image upload for node ${nodeId}: ${getErrorMessage(err)}`,
       );
     });
   }

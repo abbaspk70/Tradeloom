@@ -1,5 +1,6 @@
 import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import { Queue } from 'bullmq';
+import { getErrorMessage } from '../utils/error-message';
 import {
   SYNC_QUEUES,
   DEFAULT_JOB_OPTIONS,
@@ -64,7 +65,7 @@ export class EventBusService implements OnModuleDestroy {
       );
     } catch (error) {
       this.logger.error(
-        `Failed to publish entity event: ${error instanceof Error ? error.message : 'Unknown error'}`,
+        `Failed to publish entity event: ${getErrorMessage(error)}`,
       );
       throw error;
     }
@@ -85,7 +86,7 @@ export class EventBusService implements OnModuleDestroy {
       );
     } catch (error) {
       this.logger.error(
-        `Failed to publish service event: ${error instanceof Error ? error.message : 'Unknown error'}`,
+        `Failed to publish service event: ${getErrorMessage(error)}`,
       );
       throw error;
     }
@@ -106,7 +107,7 @@ export class EventBusService implements OnModuleDestroy {
       );
     } catch (error) {
       this.logger.error(
-        `Failed to publish node event: ${error instanceof Error ? error.message : 'Unknown error'}`,
+        `Failed to publish node event: ${getErrorMessage(error)}`,
       );
       throw error;
     }

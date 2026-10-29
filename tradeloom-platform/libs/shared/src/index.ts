@@ -8,3 +8,4 @@ export * from './errors/index';
 export * from './health/index';
 export * from './crypto/index';
 export * from './messages/message-payloads';
+export * from './correlation/index';

@@ -22,6 +22,10 @@ x-redis-env: &redis-env
   REDIS_PORT: '6379'
   REDIS_PASSWORD: ${REDIS_PASSWORD:-redis}
 
+# LOG_FORMAT=json: one JSON object per line, with correlationId (CorrelationLogger)
+x-log-env: &log-env
+  LOG_FORMAT: ${LOG_FORMAT:-text}
+
 x-service-defaults: &service-defaults
   networks:
     - tradeloom-network
@@ -100,7 +104,7 @@ services:
         APP: tenant-service
     container_name: tradeloom-tenant-service
     environment:
-      <<: *db-env
+      <<: [*db-env, *log-env]
       TENANT_SERVICE_HOST: 0.0.0.0
       TENANT_SERVICE_PORT: '4001'
     depends_on: *needs-db
@@ -114,7 +118,7 @@ services:
         APP: auth-service
     container_name: tradeloom-auth-service
     environment:
-      <<: *db-env
+      <<: [*db-env, *log-env]
       AUTH_SERVICE_HOST: 0.0.0.0
       AUTH_SERVICE_PORT: '4002'
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in the shell or .env}
@@ -129,7 +133,7 @@ services:
         APP: entity-service
     container_name: tradeloom-entity-service
     environment:
-      <<: [*db-env, *redis-env]
+      <<: [*log-env, *db-env, *redis-env]
       ENTITY_SERVICE_HOST: 0.0.0.0
       ENTITY_SERVICE_PORT: '4003'
       IMAGE_SERVICE_HOST: image-service
@@ -145,7 +149,7 @@ services:
         APP: node-service
     container_name: tradeloom-node-service
     environment:
-      <<: [*db-env, *redis-env]
+      <<: [*log-env, *db-env, *redis-env]
       NODE_SERVICE_HOST: 0.0.0.0
       NODE_SERVICE_PORT: '4004'
       IMAGE_SERVICE_HOST: image-service
@@ -161,7 +165,7 @@ services:
         APP: image-service
     container_name: tradeloom-image-service
     environment:
-      <<: *redis-env
+      <<: [*redis-env, *log-env]
       IMAGE_SERVICE_HOST: 0.0.0.0
       IMAGE_SERVICE_PORT: '4005'
       ENTITY_SERVICE_HOST: entity-service
@@ -184,7 +188,7 @@ services:
         APP: service-service
     container_name: tradeloom-service-service
     environment:
-      <<: [*db-env, *redis-env]
+      <<: [*log-env, *db-env, *redis-env]
       SERVICE_SERVICE_HOST: 0.0.0.0
       SERVICE_SERVICE_PORT: '4006'
     depends_on: *needs-db-redis
@@ -198,7 +202,7 @@ services:
         APP: integration-service
     container_name: tradeloom-integration-service
     environment:
-      <<: [*db-env, *redis-env]
+      <<: [*log-env, *db-env, *redis-env]
       INTEGRATION_SERVICE_HOST: 0.0.0.0
       INTEGRATION_SERVICE_PORT: '4007'
       SYNC_WORKER_CONCURRENCY: ${SYNC_WORKER_CONCURRENCY:-2}
@@ -216,6 +220,7 @@ services:
         APP: api-gateway
     container_name: tradeloom-api-gateway
     environment:
+      <<: *log-env
       API_GATEWAY_PORT: '4000'
       TENANT_SERVICE_HOST: tenant-service
       TENANT_SERVICE_PORT: '4001'

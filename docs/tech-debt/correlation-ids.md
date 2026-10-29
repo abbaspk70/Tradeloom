@@ -1,6 +1,6 @@
 # Correlation ids and structured logs
 
-**Status:** Planned · **Effort:** M
+**Status:** Done (2026-10-29) · **Effort:** M
 
 ## Problem
 
@@ -31,3 +31,31 @@ it: the gateway does not assign request ids, TCP payloads carry none, and the ~2
 
 One request id visible in gateway, service and processor logs for a manual sync in the
 compose stack.
+
+## Outcome (2026-10-29)
+
+- `libs/shared/src/correlation/`: `AsyncLocalStorage` context, `CorrelationInterceptor`
+  (restores the id around every `@MessagePattern` handler and strips it from the
+  payload), `CorrelationLogger` (`[cid:...]` prefix; `correlationId` field with
+  `LOG_FORMAT=json`; logged objects stay on one line in text mode).
+- Gateway: Express middleware registered first (guards already call auth-service), so
+  the id exists before `JwtAuthGuard`; incoming ids must match `[A-Za-z0-9._-]{8,64}`
+  (they reach log lines) or are replaced; returned and CORS-exposed as
+  `x-correlation-id`.
+- TCP: `message$` (and so `sendMessage`) adds the id; no call site changed — the
+  typed-contracts work had already funnelled all 199 calls through it.
+- Queues: `EventBusService` and `ImageQueueService` add it to job data; sync and image
+  workers (including their `completed`/`failed` handlers) restore it with
+  `runInJobContext`. Dead-letter and two-stage follow-up jobs inherit it from the data.
+- Structured events in the sync processor: `sync_started`, `sync_completed`
+  (`durationMs`), `sync_failed`, `mapping_sync_failed`; the three per-type job methods
+  became one `processSyncJob`.
+- Frontend: `ApiError.correlationId`; 5xx messages end in `(ref <id>)`.
+- Verified on the compose stack: one id from the response header found in
+  entity-service (event publish) and in the integration-service processor (BullMQ
+  job); an import with an image traced through entity-service → image-service queue →
+  worker retries; a Shopify 5xx traced into `RpcExceptionsFilter`; with
+  `LOG_FORMAT=json` all integration-service lines for a request parse as JSON with
+  `correlationId`.
+- Not done: other log sites stay sentences; convert them to events when touching them.
+

@@ -22,6 +22,8 @@ export interface BaseSyncEvent {
   timestamp: Date;
   // Set only for events published by a two-stage bulk sync
   metadata?: SyncEventMetadata;
+  // Correlation id of the request that caused the event (set by EventBusService)
+  correlationId?: string;
 }
 
 export type BulkSyncStage = 'stage1_creation' | 'stage2_relationships';
@@ -280,6 +282,8 @@ export interface ImageUploadJob {
   sourceUrl: string;
   folder: string;
   publicId?: string;
+  // Correlation id of the request that queued the upload (set by ImageQueueService)
+  correlationId?: string;
 }
 
 /**

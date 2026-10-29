@@ -9,7 +9,7 @@ debt lives in the Known Debt table in the root `CLAUDE.md`.
 | [Integration-service module split](integration-module-split.md) | Done | M |
 | [Typed TCP message contracts](typed-tcp-contracts.md) | Done (payloads; results the sender reads) | L |
 | [Response contracts and runtime parsing](response-contracts.md) | Done (strict parsing everywhere; DB enums deferred) | M |
-| [Correlation ids and structured logs](correlation-ids.md) | Planned | M |
+| [Correlation ids and structured logs](correlation-ids.md) | Done | M |
 | [Pagination for list endpoints](pagination.md) | Planned | L |
 | [Protect sensitive data at rest](data-encryption.md) — tokens, store credentials, user email/name | Done: tokens hashed, store credentials encrypted, logs audited; user email/name deliberately left to infrastructure encryption | L |
 

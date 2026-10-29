@@ -1,10 +1,17 @@
 import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { json, urlencoded } from 'express';
+import { CorrelationLogger, CORRELATION_ID_HEADER } from '@app/shared';
 import { AppModule } from './app.module';
+import { correlationIdMiddleware } from './middleware/correlation-id.middleware';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(AppModule, {
+    logger: new CorrelationLogger(),
+  });
+
+  // First, so guards and every TCP call run with the request's correlation id
+  app.use(correlationIdMiddleware);
 
   // Increase body parser limits for large CSV file uploads
   app.use(json({ limit: '50mb' }));
@@ -15,6 +22,8 @@ async function bootstrap() {
     origin: process.env.CORS_ORIGINS?.split(',') || '*',
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
     credentials: true,
+    // Lets the frontend read the id it reports with errors
+    exposedHeaders: [CORRELATION_ID_HEADER],
   });
 
   // Request validation is per-parameter: @ZodBody / @ZodQuery (see decorators/zod.decorator.ts)
@@ -27,4 +36,4 @@ async function bootstrap() {
   new Logger('Bootstrap').log(`API Gateway is running on port ${port}`);
 }
 
-bootstrap();
+void bootstrap();

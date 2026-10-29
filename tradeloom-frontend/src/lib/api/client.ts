@@ -15,10 +15,24 @@ function getStoredTenantId(): string | null {
 }
 
 export class ApiError extends Error {
-  constructor(public status: number, message: string) {
+  constructor(
+    public status: number,
+    message: string,
+    // The gateway's x-correlation-id: finds this request in every service's logs
+    public correlationId?: string,
+  ) {
     super(message);
     this.name = 'ApiError';
   }
+}
+
+async function toApiError(response: Response): Promise<ApiError> {
+  const error = await response.json().catch(() => ({ message: 'An error occurred' }));
+  const message: string = error.message || 'An error occurred';
+  const correlationId = response.headers.get('x-correlation-id') ?? undefined;
+  // Server failures show the reference so a report can be traced
+  const shown = response.status >= 500 && correlationId ? `${message} (ref ${correlationId})` : message;
+  return new ApiError(response.status, shown, correlationId);
 }
 
 // Token refresh state management
@@ -111,8 +125,7 @@ export async function fetchApi<T>(endpoint: string, options: FetchOptions = {}):
       });
 
       if (!retryResponse.ok) {
-        const error = await retryResponse.json().catch(() => ({ message: 'An error occurred' }));
-        throw new ApiError(retryResponse.status, error.message || 'An error occurred');
+        throw await toApiError(retryResponse);
       }
 
       const text = await retryResponse.text();
@@ -131,8 +144,7 @@ export async function fetchApi<T>(endpoint: string, options: FetchOptions = {}):
   }
 
   if (!response.ok) {
-    const error = await response.json().catch(() => ({ message: 'An error occurred' }));
-    throw new ApiError(response.status, error.message || 'An error occurred');
+    throw await toApiError(response);
   }
 
   // Handle empty responses

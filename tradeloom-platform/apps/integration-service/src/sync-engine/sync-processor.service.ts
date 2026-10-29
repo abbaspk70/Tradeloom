@@ -14,6 +14,7 @@ import {
   EntitySyncEvent,
   ServiceSyncEvent,
   NodeSyncEvent,
+  runInJobContext,
 } from '@app/shared';
 import { getErrorMessage, PrismaService } from '@app/shared';
 import { MappingService } from '../mappings/mapping.service';
@@ -44,10 +45,10 @@ type SortableService = {
 export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(SyncProcessorService.name);
 
-  private entityWorker: Worker;
-  private serviceWorker: Worker;
-  private nodeWorker: Worker;
-  private deadLetterWorker: Worker;
+  private entityWorker: Worker<SyncEvent>;
+  private serviceWorker: Worker<SyncEvent>;
+  private nodeWorker: Worker<SyncEvent>;
+  private deadLetterWorker: Worker<SyncEvent>;
 
   constructor(
     private readonly connectionCredentials: ConnectionCredentialsService,
@@ -75,28 +76,29 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
     );
 
     // Create workers for each queue
-    this.entityWorker = new Worker(
+    this.entityWorker = new Worker<SyncEvent>(
       SYNC_QUEUES.ENTITY,
-      async (job) => this.processEntityJob(job),
+      async (job) => runInJobContext(job.data, () => this.processSyncJob(job)),
       { connection, concurrency },
     );
 
-    this.serviceWorker = new Worker(
+    this.serviceWorker = new Worker<SyncEvent>(
       SYNC_QUEUES.SERVICE,
-      async (job) => this.processServiceJob(job),
+      async (job) => runInJobContext(job.data, () => this.processSyncJob(job)),
       { connection, concurrency },
     );
 
-    this.nodeWorker = new Worker(
+    this.nodeWorker = new Worker<SyncEvent>(
       SYNC_QUEUES.NODE,
-      async (job) => this.processNodeJob(job),
+      async (job) => runInJobContext(job.data, () => this.processSyncJob(job)),
       { connection, concurrency },
     );
 
     // Dead letter queue worker for monitoring/alerting
-    this.deadLetterWorker = new Worker(
+    this.deadLetterWorker = new Worker<SyncEvent>(
       DEAD_LETTER_QUEUE,
-      async (job) => this.processDeadLetterJob(job),
+      async (job) =>
+        runInJobContext(job.data, () => this.processDeadLetterJob(job)),
       { connection, concurrency: 1 },
     );
 
@@ -118,14 +120,18 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
     this.logger.log('Sync processors closed');
   }
 
-  private setupWorkerEvents(worker: Worker, queueName: string) {
+  private setupWorkerEvents(worker: Worker<SyncEvent>, queueName: string) {
     worker.on('completed', (job) => {
-      this.logger.debug(`[${queueName}] Job ${job.id} completed`);
+      runInJobContext(job.data, () =>
+        this.logger.debug(`[${queueName}] Job ${job.id} completed`),
+      );
     });
 
     worker.on('failed', (job, error) => {
-      this.logger.error(
-        `[${queueName}] Job ${job?.id} failed: ${getErrorMessage(error)}`,
+      runInJobContext(job?.data, () =>
+        this.logger.error(
+          `[${queueName}] Job ${job?.id} failed: ${getErrorMessage(error)}`,
+        ),
       );
     });
 
@@ -137,39 +143,38 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
   }
 
   /**
-   * Process entity sync events
+   * Process one entity/service/node sync job. The job's start, outcome and duration
+   * are logged as structured objects (one JSON line each with LOG_FORMAT=json).
    */
-  private async processEntityJob(job: Job<EntitySyncEvent>): Promise<void> {
+  private async processSyncJob(job: Job<SyncEvent>): Promise<void> {
     const event = job.data;
-    this.logger.log(
-      `Processing entity ${event.action}: ${event.resourceId} for tenant ${event.tenantId}`,
-    );
-
-    await this.processSyncEvent(event);
-  }
-
-  /**
-   * Process service sync events
-   */
-  private async processServiceJob(job: Job<ServiceSyncEvent>): Promise<void> {
-    const event = job.data;
-    this.logger.log(
-      `Processing service ${event.action}: ${event.resourceId} for tenant ${event.tenantId}`,
-    );
-
-    await this.processSyncEvent(event);
-  }
-
-  /**
-   * Process node sync events
-   */
-  private async processNodeJob(job: Job<NodeSyncEvent>): Promise<void> {
-    const event = job.data;
-    this.logger.log(
-      `Processing node ${event.action}: ${event.resourceId} for tenant ${event.tenantId}`,
-    );
-
-    await this.processSyncEvent(event);
+    const fields = {
+      tenantId: event.tenantId,
+      resourceType: event.resourceType,
+      resourceId: event.resourceId,
+      action: event.action,
+      jobId: job.id,
+      attempt: job.attemptsMade + 1,
+      ...(event.metadata?.syncStage && { syncStage: event.metadata.syncStage }),
+    };
+    const startedAt = Date.now();
+    this.logger.log({ event: 'sync_started', ...fields });
+    try {
+      await this.processSyncEvent(event);
+      this.logger.log({
+        event: 'sync_completed',
+        ...fields,
+        durationMs: Date.now() - startedAt,
+      });
+    } catch (error) {
+      this.logger.error({
+        event: 'sync_failed',
+        ...fields,
+        durationMs: Date.now() - startedAt,
+        error: getErrorMessage(error),
+      });
+      throw error;
+    }
   }
 
   /**
@@ -271,11 +276,16 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
         await this.executeMappingSync(event, connection, mappingSet);
       } catch (error) {
         const errorMessage = getErrorMessage(error);
-        this.logger.error(
-          `Mapping set sync failed for ${event.resourceType}/${event.resourceId} ` +
-            `→ ${mappingSet.targetType}${mappingSet.targetSubtype ? `/${mappingSet.targetSubtype}` : ''}: ` +
-            `${errorMessage}. Continuing with remaining mapping sets.`,
-        );
+        // The other mapping sets still run
+        this.logger.error({
+          event: 'mapping_sync_failed',
+          tenantId: event.tenantId,
+          resourceType: event.resourceType,
+          resourceId: event.resourceId,
+          targetType: mappingSet.targetType,
+          targetSubtype: mappingSet.targetSubtype,
+          error: errorMessage,
+        });
         // Do NOT re-throw.  The failure is already recorded in the SyncResource and
         // in integration logs inside executeMappingSync.  Other mapping sets proceed.
       }

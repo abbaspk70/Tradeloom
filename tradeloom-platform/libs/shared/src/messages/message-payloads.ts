@@ -1,3 +1,4 @@
+import { withCorrelationId } from '../correlation/correlation-context';
 import type { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom, type Observable } from 'rxjs';
 import type {
@@ -828,7 +829,11 @@ export function message$<P extends MessagePattern>(
   pattern: P,
   payload: MessagePayload<P>,
 ): Observable<MessageResult<P>> {
-  return client.send<MessageResult<P>, MessagePayload<P>>(pattern, payload);
+  // The receiving service's CorrelationInterceptor strips the id again
+  return client.send<MessageResult<P>, MessagePayload<P>>(
+    pattern,
+    withCorrelationId(payload),
+  );
 }
 
 // Every MESSAGE_PATTERNS value has an entry and every entry is a pattern

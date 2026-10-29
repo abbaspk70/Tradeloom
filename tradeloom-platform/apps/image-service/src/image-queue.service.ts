@@ -19,6 +19,8 @@ import {
   getErrorMessage,
   getErrorStack,
   message$,
+  runInJobContext,
+  withCorrelationId,
 } from '@app/shared';
 import type { ImageUploadJob } from '@app/shared';
 import { ImageService } from './image.service';
@@ -84,20 +86,27 @@ export class ImageQueueService implements OnModuleInit, OnModuleDestroy {
 
     this.worker = new Worker(
       IMAGE_UPLOAD_QUEUE,
-      async (job) => this.processImageUploadJob(job.data as ImageUploadJob),
+      async (job) =>
+        runInJobContext(job.data, () =>
+          this.processImageUploadJob(job.data as ImageUploadJob),
+        ),
       { connection, concurrency: 3 }, // Process 3 images at a time
     );
 
     this.worker.on('completed', (job) => {
-      this.logger.log(
-        `Image upload job ${job.id} completed for ${job.data.resourceType}:${job.data.resourceId}`,
+      runInJobContext(job.data, () =>
+        this.logger.log(
+          `Image upload job ${job.id} completed for ${job.data.resourceType}:${job.data.resourceId}`,
+        ),
       );
     });
 
     this.worker.on('failed', (job, err) => {
-      this.logger.error(
-        `Image upload job ${job?.id} failed: ${getErrorMessage(err)}`,
-        getErrorStack(err),
+      runInJobContext(job?.data, () =>
+        this.logger.error(
+          `Image upload job ${job?.id} failed: ${getErrorMessage(err)}`,
+          getErrorStack(err),
+        ),
       );
     });
 
@@ -116,14 +125,18 @@ export class ImageQueueService implements OnModuleInit, OnModuleDestroy {
    * Queue an image upload job for async processing
    */
   async queueImageUpload(job: ImageUploadJob): Promise<void> {
-    await this.queue.add(`${job.resourceType}.image-upload`, job, {
-      ...DEFAULT_JOB_OPTIONS,
-      attempts: 3, // Fewer retries for image uploads
-      backoff: {
-        type: 'exponential',
-        delay: 2000, // Start with 2 seconds
+    await this.queue.add(
+      `${job.resourceType}.image-upload`,
+      withCorrelationId(job),
+      {
+        ...DEFAULT_JOB_OPTIONS,
+        attempts: 3, // Fewer retries for image uploads
+        backoff: {
+          type: 'exponential',
+          delay: 2000, // Start with 2 seconds
+        },
       },
-    });
+    );
     this.logger.debug(
       `Queued image upload for ${job.resourceType}:${job.resourceId}`,
     );

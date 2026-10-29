@@ -1,3 +1,4 @@
+import { withCorrelationId } from '../correlation/correlation-context';
 import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import { Queue } from 'bullmq';
 import { getErrorMessage } from '../utils/error-message';
@@ -56,7 +57,7 @@ export class EventBusService implements OnModuleDestroy {
   async publishEntityEvent(event: EntitySyncEvent): Promise<void> {
     const jobName: SyncJobName = `entity.${event.action}`;
     try {
-      await this.entityQueue.add(jobName, event, {
+      await this.entityQueue.add(jobName, withCorrelationId(event), {
         ...DEFAULT_JOB_OPTIONS,
         jobId: `${event.tenantId}-entity-${event.resourceId}-${event.action}-${Date.now()}`,
       });
@@ -77,7 +78,7 @@ export class EventBusService implements OnModuleDestroy {
   async publishServiceEvent(event: ServiceSyncEvent): Promise<void> {
     const jobName: SyncJobName = `service.${event.action}`;
     try {
-      await this.serviceQueue.add(jobName, event, {
+      await this.serviceQueue.add(jobName, withCorrelationId(event), {
         ...DEFAULT_JOB_OPTIONS,
         jobId: `${event.tenantId}-service-${event.resourceId}-${event.action}-${Date.now()}`,
       });
@@ -98,7 +99,7 @@ export class EventBusService implements OnModuleDestroy {
   async publishNodeEvent(event: NodeSyncEvent): Promise<void> {
     const jobName: SyncJobName = `node.${event.action}`;
     try {
-      await this.nodeQueue.add(jobName, event, {
+      await this.nodeQueue.add(jobName, withCorrelationId(event), {
         ...DEFAULT_JOB_OPTIONS,
         jobId: `${event.tenantId}-node-${event.resourceId}-${event.action}-${Date.now()}`,
       });

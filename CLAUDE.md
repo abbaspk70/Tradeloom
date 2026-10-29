@@ -198,8 +198,11 @@ New feature code in integration-service goes into a feature folder (`connections
 ## Health & Logging
 
 - `GET /api/health` (public) probes every service over TCP (`MESSAGE_PATTERNS.HEALTH_CHECK`, 2 s timeout); services with a database run `SELECT 1`. 200 when all answer, 503 with per-service detail otherwise. The compose gateway healthcheck uses it.
-- New services register `HealthController` from `@app/shared` and `RpcExceptionsFilter` in `main.ts`.
+- New services register `HealthController` from `@app/shared`, and in `main.ts` pass `logger: new CorrelationLogger()` and register `RpcExceptionsFilter` and `CorrelationInterceptor`.
 - Log with Nest `Logger` (`private readonly logger = new Logger(X.name)`), never `console.*`. Per-record detail goes to `logger.debug`.
+- **Correlation ids**: the gateway assigns `x-correlation-id` per request (a valid incoming one is kept) and returns it in the response; `message$`/`sendMessage` carry it in every TCP payload, `CorrelationInterceptor` restores it in the receiving service, `EventBusService` and the image queue put it in job data, and workers restore it with `runInJobContext(job.data, ...)`. `CorrelationLogger` prints it on every line (`[cid:...]`, or a `correlationId` field with `LOG_FORMAT=json`). A new BullMQ worker or queue must do the same; never read or set `correlationId` in a handler — the interceptor strips it from payloads.
+- Log events worth querying as objects, not sentences: `logger.log({ event: 'sync_completed', tenantId, resourceType, resourceId, durationMs })` (one JSON line with `LOG_FORMAT=json`, one line in text mode).
+- 5xx errors in the frontend show `(ref <correlation id>)`; grep that id across the service logs.
 
 ## Testing
 
@@ -263,7 +266,6 @@ Larger refactors have their own design notes in [`docs/tech-debt/`](docs/tech-de
 | Pagination | API list endpoints are capped (`take: MAX_LIST_RESULTS` = 1000 via `capped()`, warns when hit) but not paginated; tree endpoints (`/entities/tree`, `/nodes/tree`) load the whole tenant — see [pagination.md](docs/tech-debt/pagination.md) | Bounded work |
 | Password reset email | `forgot-password` creates a token but no email service sends it, so users cannot complete a reset in production (outside production the token is logged by auth-service) | — |
 | Lint baseline | ~200 findings remain (was 324 before typed TCP contracts): `no-unsafe-*` from untyped `getRequest()` in gateway guards/decorators and from Cloudinary/Shopify SDK `any`s, unused imports, `no-case-declarations` in adapters. Fix them in files you touch | DoD |
-| Observability | No correlation ids across gateway → service calls; logs are unstructured strings — see [correlation-ids.md](docs/tech-debt/correlation-ids.md) | — |
 
 ## Environment
 

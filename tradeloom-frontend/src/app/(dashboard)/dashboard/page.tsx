@@ -16,10 +16,13 @@ export default function DashboardPage() {
     if (!token) return;
 
     try {
-      const entities = await entityApi.getAll(token);
-      const rootCount = entities.filter(e => !e.parentId).length;
-      setStats({ totalEntities: entities.length, rootEntities: rootCount });
-      setRecentEntities(entities.slice(0, 5));
+      // Counts come from the page totals; only five rows are transferred
+      const [recent, roots] = await Promise.all([
+        entityApi.getPage(token, { sort: 'recent', limit: 5 }),
+        entityApi.getPage(token, { roots: true, limit: 1 }),
+      ]);
+      setStats({ totalEntities: recent.meta.total, rootEntities: roots.meta.total });
+      setRecentEntities(recent.data);
     } catch (err) {
       console.error('Failed to fetch stats:', err);
     }

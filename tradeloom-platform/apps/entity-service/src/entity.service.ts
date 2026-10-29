@@ -19,12 +19,15 @@ import {
   toSlug,
   capped,
   MAX_LIST_RESULTS,
+  pageArgs,
+  toPage,
   message$,
 } from '@app/shared';
 import type {
   BulkCreateEntityDto,
   BulkImportEntitiesDto,
   CreateEntityDto,
+  EntityQuery,
   ImageUploadJob,
   ReorderEntitiesDto,
   UpdateEntityDto,
@@ -221,29 +224,40 @@ export class EntityService {
     return entity;
   }
 
-  async findAll(tenantId: string) {
-    const entities = capped(
-      await this.prisma.entity.findMany({
-        where: { tenantId },
-        orderBy: [{ parentId: 'asc' }, { position: 'desc' }],
-        include: {
-          entityVariants: {
-            include: {
-              entityVariant: true,
-            },
-          },
-        },
-        take: MAX_LIST_RESULTS,
+  async findPage(tenantId: string, query: EntityQuery) {
+    const where: Prisma.EntityWhereInput = {
+      tenantId,
+      ...(query.entityTypeId && { entityTypeId: query.entityTypeId }),
+      ...(query.roots !== undefined && {
+        parentId: query.roots ? null : { not: null },
       }),
-      'entity.findAll',
-    );
-
-    // Transform to flatten variants
-    return entities.map((entity) => ({
+      ...(query.ids && { id: { in: query.ids } }),
+      ...(query.search && {
+        OR: [
+          { name: { contains: query.search, mode: 'insensitive' } },
+          { slug: { contains: query.search, mode: 'insensitive' } },
+        ],
+      }),
+    };
+    const [entities, total] = await this.prisma.$transaction([
+      this.prisma.entity.findMany({
+        where,
+        include: { entityVariants: { include: { entityVariant: true } } },
+        // id makes the order total, so rows cannot move between pages
+        orderBy:
+          query.sort === 'recent'
+            ? [{ createdAt: 'desc' }, { id: 'asc' }]
+            : [{ name: 'asc' }, { id: 'asc' }],
+        ...pageArgs(query),
+      }),
+      this.prisma.entity.count({ where }),
+    ]);
+    // Flatten the entity <-> variant links into variants
+    const rows = entities.map(({ entityVariants, ...entity }) => ({
       ...entity,
-      variants: entity.entityVariants.map((ev) => ev.entityVariant),
-      entityVariants: undefined,
+      variants: entityVariants.map((link) => link.entityVariant),
     }));
+    return toPage(rows, total, query);
   }
 
   async findOne(tenantId: string, id: string): Promise<Entity> {

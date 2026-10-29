@@ -7,7 +7,6 @@ import {
   CollectionRuleOverrideResponse,
   CreateCollectionRuleOverrideDto,
   UpdateCollectionRuleOverrideDto,
-  nodeApi,
 } from '@/lib/api';
 import { Button, Card } from '@/components/ui';
 import { CollectionRuleOverrideForm } from './CollectionRuleOverrideForm';
@@ -38,7 +37,6 @@ interface CollectionRuleOverrideListProps {
 export function CollectionRuleOverrideList({ provider = 'shopify' }: CollectionRuleOverrideListProps) {
   const { getToken } = useAuth();
   const [overrides, setOverrides] = useState<CollectionRuleOverrideResponse[]>([]);
-  const [nodeNames, setNodeNames] = useState<Record<string, string>>({});
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -50,17 +48,8 @@ export function CollectionRuleOverrideList({ provider = 'shopify' }: CollectionR
 
     setIsLoading(true);
     try {
-      const [data, nodesData] = await Promise.all([
-        collectionRuleOverrideApi.getAll(token, provider),
-        nodeApi.getAll(token),
-      ]);
-      setOverrides(data);
-
-      const lookup: Record<string, string> = {};
-      for (const node of nodesData) {
-        if (node.id && node.name) lookup[node.id] = node.name;
-      }
-      setNodeNames(lookup);
+      // Each override carries the name of the node/entity/service behind its collection
+      setOverrides(await collectionRuleOverrideApi.getAll(token, provider));
       setError(null);
     } catch (err) {
       setError('Failed to load collection rule overrides');
@@ -145,7 +134,7 @@ export function CollectionRuleOverrideList({ provider = 'shopify' }: CollectionR
         <div className="space-y-3">
           {overrides.map((override) => {
             const sr = override.syncResource;
-            const name = nodeNames[sr?.resourceId ?? ''] || sr?.externalHandle || sr?.resourceId?.substring(0, 8) || override.syncResourceId.substring(0, 8);
+            const name = override.resourceName || sr?.externalHandle || sr?.resourceId?.substring(0, 8) || override.syncResourceId.substring(0, 8);
             const handle = sr?.externalHandle ? `/${sr.externalHandle}` : '';
             const resourceLabel = name;
 

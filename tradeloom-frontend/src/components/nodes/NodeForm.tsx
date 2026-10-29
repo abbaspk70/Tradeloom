@@ -1,20 +1,20 @@
 'use client';
 
 import React, { useState } from 'react';
-import type { Node, NodeTreeNode, Entity, NodeGroup, NodeType, CreateNodeData } from '@/types';
+import type { Node, NodeTreeNode, NodeGroup, NodeType, CreateNodeData } from '@/types';
 import { Button, RichTextEditor, stripTrailingEmptyBlocks } from '@/components/ui';
+import { EntityPicker } from '@/components/entities/EntityPicker';
 
 interface NodeFormProps {
   node?: Node | NodeTreeNode | null;
   parentId?: string | null;
-  entities?: Entity[];
   nodeGroups?: NodeGroup[];
   nodeTypes?: NodeType[];
   onSubmit: (data: CreateNodeData) => Promise<void>;
   onCancel: () => void;
 }
 
-export function NodeForm({ node, parentId, entities = [], nodeGroups = [], nodeTypes = [], onSubmit, onCancel }: NodeFormProps) {
+export function NodeForm({ node, parentId, nodeGroups = [], nodeTypes = [], onSubmit, onCancel }: NodeFormProps) {
   const [formData, setFormData] = useState({
     name: node?.name || '',
     slug: node?.slug || '',
@@ -105,10 +105,11 @@ export function NodeForm({ node, parentId, entities = [], nodeGroups = [], nodeT
           <div className="grid grid-cols-3 gap-4">
             <div>
               <label className={labelClass}>Entity</label>
-              <select value={formData.entityId} onChange={(e) => setFormData({ ...formData, entityId: e.target.value })} className={inputClass}>
-                <option value="">None</option>
-                {entities.map((e) => (<option key={e.id} value={e.id}>{e.name}</option>))}
-              </select>
+              <EntityPicker
+                value={formData.entityId}
+                onChange={(entity) => setFormData({ ...formData, entityId: entity?.id ?? '' })}
+                placeholder="None"
+              />
             </div>
             <div>
               <label className={labelClass}>Node Group</label>

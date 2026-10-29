@@ -56,6 +56,7 @@ import type {
   UpdateServiceDto,
   UpdateServiceTemplateDto,
   UpdateSyncJobDto,
+  EntityQuery,
   ServiceQuery,
   SyncResourceQuery,
   UpdateSyncResourceDto,
@@ -664,7 +665,7 @@ export interface MessagePayloads {
     entityId: string;
   };
   [MESSAGE_PATTERNS.ENTITY_CREATE]: { tenantId: string; dto: CreateEntityDto };
-  [MESSAGE_PATTERNS.ENTITY_FIND_ALL]: { tenantId: string };
+  [MESSAGE_PATTERNS.ENTITY_FIND_ALL]: { tenantId: string } & EntityQuery;
   [MESSAGE_PATTERNS.ENTITY_FIND_ONE]: { tenantId: string; id: string };
   [MESSAGE_PATTERNS.ENTITY_FIND_BY_SLUG]: { tenantId: string; slug: string };
   [MESSAGE_PATTERNS.ENTITY_FIND_CHILDREN]: {

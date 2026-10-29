@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { jsonObject } from './common.contracts';
+import { jsonObject, paginatedResponse } from './common.contracts';
 import {
   AttributeValueRecordSchema,
   EntityAttributeRecordSchema,
@@ -33,6 +33,9 @@ export const EntityResponseSchema = EntityRecordSchema.extend({
   variants: z.array(EntityVariantRecordSchema).optional(),
 });
 export type EntityResponse = z.infer<typeof EntityResponseSchema>;
+
+export const EntityPageResponseSchema = paginatedResponse(EntityResponseSchema);
+export type EntityPageResponse = z.infer<typeof EntityPageResponseSchema>;
 
 export type EntityTreeNodeResponse = EntityResponse & {
   children: EntityTreeNodeResponse[];

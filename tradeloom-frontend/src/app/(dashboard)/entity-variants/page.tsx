@@ -2,9 +2,10 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
-import { entityVariantApi, entityApi } from '@/lib/api';
+import { entityVariantApi } from '@/lib/api';
 import type { EntityVariant, CreateEntityVariantData, UpdateEntityVariantData, Entity } from '@/types';
-import { PageHeader, Card, Button, Modal } from '@/components/ui';
+import { PageHeader, Card, Button, Modal, Pagination } from '@/components/ui';
+import { useEntitySearch } from '@/components/entities/useEntitySearch';
 
 export default function EntityVariantsPage() {
   const { getToken } = useAuth();
@@ -16,12 +17,19 @@ export default function EntityVariantsPage() {
   const [editingVariant, setEditingVariant] = useState<EntityVariant | null>(null);
   const [draggedId, setDraggedId] = useState<string | null>(null);
 
-  // All entities for linking
-  const [allEntities, setAllEntities] = useState<Entity[]>([]);
+
   // Entities linked to a variant being managed
   const [managingVariant, setManagingVariant] = useState<EntityVariant | null>(null);
   const [linkedEntityIds, setLinkedEntityIds] = useState<Set<string>>(new Set());
   const [isLoadingEntities, setIsLoadingEntities] = useState(false);
+  // Entities to link are searched on the server, one page at a time
+  const [entitySearch, setEntitySearch] = useState('');
+  const {
+    entities: entityPage,
+    meta: entityPageMeta,
+    isLoading: isSearchingEntities,
+    setPage: setEntityPage,
+  } = useEntitySearch(entitySearch, { enabled: !!managingVariant });
 
   const [formData, setFormData] = useState({
     name: '',
@@ -42,21 +50,9 @@ export default function EntityVariantsPage() {
     }
   }, [getToken]);
 
-  const loadAllEntities = useCallback(async () => {
-    const token = getToken();
-    if (!token) return;
-    try {
-      const data = await entityApi.getAll(token);
-      setAllEntities(data);
-    } catch {
-      // Ignore
-    }
-  }, [getToken]);
-
   useEffect(() => {
     loadVariants();
-    loadAllEntities();
-  }, [loadVariants, loadAllEntities]);
+  }, [loadVariants]);
 
   const resetForm = () => {
     setFormData({ name: '', slug: '' });
@@ -235,13 +231,23 @@ export default function EntityVariantsPage() {
           <div className="flex justify-center py-8">
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600"></div>
           </div>
-        ) : allEntities.length === 0 ? (
-          <p className="text-gray-500 text-center py-8">No entities available. Create some entities first.</p>
         ) : (
           <div className="space-y-4">
             <p className="text-sm text-gray-600">Select entities to link to this variant:</p>
+            <input
+              type="text"
+              value={entitySearch}
+              onChange={(e) => setEntitySearch(e.target.value)}
+              placeholder="Search entities by name or slug..."
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+            {!isSearchingEntities && entityPage.length === 0 && (
+              <p className="text-gray-500 text-center py-4">
+                {entitySearch ? 'No entities match your search.' : 'No entities available. Create some entities first.'}
+              </p>
+            )}
             <div className="border border-gray-300 rounded-lg max-h-64 overflow-y-auto divide-y divide-gray-200">
-              {allEntities.map((entity) => (
+              {entityPage.map((entity) => (
                 <label
                   key={entity.id}
                   className="flex items-center gap-3 p-3 hover:bg-gray-50 cursor-pointer"
@@ -259,6 +265,9 @@ export default function EntityVariantsPage() {
                 </label>
               ))}
             </div>
+            {entityPageMeta && (
+              <Pagination meta={entityPageMeta} onPageChange={setEntityPage} disabled={isSearchingEntities} />
+            )}
             <p className="text-sm text-gray-500">{linkedEntityIds.size} entities linked</p>
             <div className="flex justify-end pt-2">
               <Button onClick={() => setManagingVariant(null)}>Done</Button>

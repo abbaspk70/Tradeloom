@@ -1,5 +1,9 @@
 import { z } from 'zod';
-import { jsonObject, optionalNotNull } from './common.contracts';
+import {
+  jsonObject,
+  optionalNotNull,
+  PageQuerySchema,
+} from './common.contracts';
 import { AttributeDataTypeValues } from './records.generated';
 
 // Conventions: see auth.contracts.ts.
@@ -53,6 +57,27 @@ export const BulkImportEntitiesSchema = z.strictObject({
   entities: z.array(jsonObject<BulkCreateEntityDto>()),
 });
 export type BulkImportEntitiesDto = z.infer<typeof BulkImportEntitiesSchema>;
+
+// GET /entities: one page for pickers, lookups and counts (the tree has its own route)
+export const EntityQuerySchema = PageQuerySchema.extend({
+  // Matches name or slug
+  search: z.string().trim().min(1).max(100).optional(),
+  entityTypeId: z.guid().optional(),
+  // Only entities without a parent
+  roots: z
+    .enum(['true', 'false'])
+    .transform((value) => value === 'true')
+    .optional(),
+  // Resolve known ids (e.g. a selected value): comma-separated, up to 100
+  ids: z
+    .string()
+    .transform((value) => value.split(',').filter(Boolean))
+    .pipe(z.array(z.guid()).min(1).max(100))
+    .optional(),
+  // name: alphabetical (pickers); recent: newest first (dashboard)
+  sort: z.enum(['name', 'recent']).default('name'),
+});
+export type EntityQuery = z.infer<typeof EntityQuerySchema>;
 
 // ==================== EntityAttribute ====================
 

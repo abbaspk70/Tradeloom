@@ -14,6 +14,7 @@ import { ClientProxy } from '@nestjs/microservices';
 import {
   BulkImportEntitiesSchema,
   CreateEntitySchema,
+  EntityQuerySchema,
   MESSAGE_PATTERNS,
   ReorderEntitiesSchema,
   SERVICES,
@@ -26,6 +27,7 @@ import type {
   AuthenticatedUser,
   BulkImportEntitiesDto,
   CreateEntityDto,
+  EntityQuery,
   ReorderEntitiesDto,
   SetEntityVariantsDto,
   TreeQuery,
@@ -64,9 +66,13 @@ export class EntityController {
   }
 
   @Get()
-  async findAll(@CurrentUser() user: AuthenticatedUser) {
+  async findAll(
+    @CurrentUser() user: AuthenticatedUser,
+    @ZodQuery(EntityQuerySchema) query: EntityQuery,
+  ) {
     return sendMessage(this.entityClient, MESSAGE_PATTERNS.ENTITY_FIND_ALL, {
       tenantId: user.tenantId,
+      ...query,
     });
   }
 

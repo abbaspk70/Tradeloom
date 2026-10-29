@@ -2,6 +2,7 @@ import { NotFoundException } from '@nestjs/common';
 import { PrismaService } from '@app/shared';
 import type { CreateCollectionRuleOverrideBody } from '@app/shared';
 import { CollectionRuleOverrideService } from './collection-rule-override.service';
+import { SyncResourceService } from '../sync-resources/sync-resource.service';
 
 const TENANT = '11111111-1111-4111-8111-111111111111';
 
@@ -39,6 +40,7 @@ describe('CollectionRuleOverrideService', () => {
     };
     service = new CollectionRuleOverrideService(
       prisma as unknown as PrismaService,
+      {} as SyncResourceService,
     );
   });
 

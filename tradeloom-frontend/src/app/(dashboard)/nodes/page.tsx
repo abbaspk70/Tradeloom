@@ -98,7 +98,8 @@ const NODE_IMPORT_TEMPLATE_ROWS: Record<string, string>[] = [
 export default function NodesPage() {
   const { getToken } = useAuth();
   const [treeData, setTreeData] = useState<NodeTreeNode[]>([]);
-  const [entities, setEntities] = useState<Entity[]>([]);
+  // The selected node's entity, looked up by id (entities are never all loaded)
+  const [selectedEntity, setSelectedEntity] = useState<Entity | null>(null);
   const [nodeGroups, setNodeGroups] = useState<NodeGroup[]>([]);
   const [nodeTypes, setNodeTypes] = useState<NodeType[]>([]);
   const [selectedNode, setSelectedNode] = useState<NodeTreeNode | null>(null);
@@ -145,14 +146,12 @@ export default function NodesPage() {
     const token = getToken();
     if (!token) return;
     try {
-      const [nodesData, entitiesData, nodeGroupsData, nodeTypesData] = await Promise.all([
+      const [nodesData, nodeGroupsData, nodeTypesData] = await Promise.all([
         nodeApi.getTree(token),
-        entityApi.getAll(token),
         nodeGroupApi.getAll(token),
         nodeTypeApi.getAll(token),
       ]);
       setTreeData(nodesData);
-      setEntities(entitiesData);
       setNodeGroups(nodeGroupsData);
       setNodeTypes(nodeTypesData);
       if (selectedNode) {
@@ -245,8 +244,22 @@ export default function NodesPage() {
     }
   };
 
-  const getEntity = (entityId: string | null) =>
-    entityId ? entities.find(e => e.id === entityId) : null;
+  const selectedEntityId = selectedNode?.entityId ?? null;
+  useEffect(() => {
+    if (!selectedEntityId || selectedEntity?.id === selectedEntityId) return;
+    const token = getToken();
+    if (!token) return;
+    let cancelled = false;
+    entityApi
+      .getPage(token, { ids: [selectedEntityId], limit: 1 })
+      .then((result) => {
+        if (!cancelled) setSelectedEntity(result.data[0] ?? null);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [getToken, selectedEntityId, selectedEntity]);
   const getNodeGroup = (nodeGroupId: string | null) =>
     nodeGroupId ? nodeGroups.find(ng => ng.id === nodeGroupId) : null;
 
@@ -300,6 +313,8 @@ export default function NodesPage() {
       if (nodesToExport.length === 0) return;
 
       const nameMap = new Map(flat.map(n => [n.id, n.name]));
+      // Export resolves every node's entity, so it fetches all entities page by page
+      const entitiesById = new Map((await entityApi.getAllPages(token)).map(e => [e.id, e]));
 
       const headers = selectedColumnKeys.map(key => {
         const col = NODE_EXPORT_COLUMNS.find(c => c.key === key);
@@ -307,7 +322,7 @@ export default function NodesPage() {
       });
 
       const rows = nodesToExport.map(node => {
-        const entity = node.entityId ? entities.find(e => e.id === node.entityId) : null;
+        const entity = node.entityId ? entitiesById.get(node.entityId) : null;
         const nodeGroup = node.nodeGroupId ? nodeGroups.find(ng => ng.id === node.nodeGroupId) : null;
         const nodeType = node.nodeTypeId ? nodeTypes.find(nt => nt.id === node.nodeTypeId) : null;
 
@@ -339,7 +354,7 @@ export default function NodesPage() {
         `nodes-export-${new Date().toISOString().split('T')[0]}.csv`,
       );
     },
-    [treeData, entities, nodeGroups, nodeTypes, selectedForExport],
+    [treeData, nodeGroups, nodeTypes, selectedForExport],
   );
 
   // ---------------------------------------------------------------------------
@@ -447,7 +462,7 @@ export default function NodesPage() {
             {selectedNode ? (
               <NodeDetails
                 node={selectedNode}
-                entity={getEntity(selectedNode.entityId)}
+                entity={selectedEntityId && selectedEntity?.id === selectedEntityId ? selectedEntity : null}
                 nodeGroup={getNodeGroup(selectedNode.nodeGroupId)}
                 onEdit={() => setEditingNode(selectedNode)}
                 onDelete={() => handleDelete(selectedNode)}
@@ -475,7 +490,6 @@ export default function NodesPage() {
       >
         <NodeForm
           parentId={parentIdForCreate}
-          entities={entities}
           nodeGroups={nodeGroups}
           nodeTypes={nodeTypes}
           onSubmit={handleCreate}
@@ -492,7 +506,6 @@ export default function NodesPage() {
         {editingNode && (
           <NodeForm
             node={editingNode}
-            entities={entities}
             nodeGroups={nodeGroups}
             nodeTypes={nodeTypes}
             onSubmit={handleUpdate}

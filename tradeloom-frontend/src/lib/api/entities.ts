@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import * as Contracts from '@tradeloom/contracts';
-import { fetchParsed } from './client';
+import { fetchAllPages, fetchParsed, toQueryString } from './client';
 import type {
+  EntityPageQuery,
   BulkImportEntityRow,
   CreateAttributeValueData,
   CreateEntityAttributeData,
@@ -17,8 +18,13 @@ import type {
 
 // Entity API
 export const entityApi = {
-  getAll: (token: string) =>
-    fetchParsed(z.array(Contracts.EntityResponseSchema), '/entities', { token }),
+  // One page (with variants) for pickers, lookups and counts; the tree has getTree
+  getPage: (token: string, query: EntityPageQuery = {}) =>
+    fetchParsed(Contracts.EntityPageResponseSchema, `/entities${toQueryString({ ...query, ids: query.ids?.join(',') })}`, { token }),
+
+  // Every matching entity, for CSV export
+  getAllPages: (token: string, query: Omit<EntityPageQuery, 'page' | 'limit'> = {}) =>
+    fetchAllPages((page, limit) => entityApi.getPage(token, { ...query, page, limit })),
 
   getTree: (token: string, rootId?: string) =>
     fetchParsed(z.array(Contracts.EntityTreeNodeResponseSchema), `/entities/tree${rootId ? `?rootId=${rootId}` : ''}`, { token }),

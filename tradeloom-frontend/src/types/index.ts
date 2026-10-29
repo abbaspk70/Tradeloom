@@ -33,6 +33,9 @@ export type EntityEntityVariant = Contracts.EntityEntityVariantRecord;
 
 export type EntityTreeNode = Contracts.EntityTreeNodeResponse;
 
+// Query params are coerced from strings, so callers build the parsed (output) type
+export type EntityPageQuery = Partial<Contracts.EntityQuery>;
+
 export type CreateEntityData = z.input<typeof Contracts.CreateEntitySchema>;
 
 export type UpdateEntityData = z.input<typeof Contracts.UpdateEntitySchema>;

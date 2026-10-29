@@ -1,6 +1,6 @@
 # Pagination for list endpoints
 
-**Status:** In progress — stages 1–2 (sync resources, services) done · **Effort:** L
+**Status:** In progress — stages 1, 2 and 4 done; stage 3 (sync jobs, logs) open · **Effort:** L
 
 ## Problem
 
@@ -37,7 +37,7 @@ and nodes are mostly shown as trees (full load by design) or used as picker opti
 | 1 | `GET /integrations/sync-resources` (filters: provider, syncStatus, resourceType, targetType; `search` on handle/external id, also slugified; rows carry `resourceName`) → Manual Unsync, Synced Collections (paged), collection-rule override picker (server search) | Done 2026-10-29: 1,150 seeded collections, 12 pages, every row exactly once; UI paging, filter reset and picker search checked in Chrome |
 | 2 | `GET /services` (search on name/slug/SKU; filters: template, entity, active) → services page (debounced search, filters reset to page 1, stale responses ignored); CSV export pages through every matching row (`fetchAllPages`); export drawer takes `preSelectedCount` | Done 2026-10-29: 1,200 generated services, pages cover every row once, filters/search/validation checked; in Chrome paging, one debounced search request, template filter, and a 600-row filtered export fetched as 6 pages |
 | 3 | Sync jobs, logs (move logs from limit/offset to `PageQuerySchema`) | — |
-| 4 | Entity/node pickers and name lookups (services form, nodes form, override list, entity variants, dashboard counts) → search endpoints | — |
+| 4 | `GET /entities` paginated (search name/slug, `entityTypeId`, `roots`, `ids` ≤ 100 for lookups, `sort=name\|recent`) → `EntityPicker` + `useEntitySearch` (server search, cancel, paging) in the services filter/form, node form, generate modal and variant link dialog; dashboard counts from page totals; node details/service form look the entity up by id; node export fetches all pages. Override responses carry `resourceName` (shared `SyncResourceService.findResourceNames`). No frontend code loads all entities or nodes any more | Done 2026-10-29: 1,200 entities; in Chrome every screen found entities past the old cap (Device 1150/1180/1199), edit form showed the entity and its variant, override list named the node, no errors |
 
 Infrastructure: `PageQuerySchema`, `PageMetaSchema`, `paginatedResponse()` and
 `Paginated<T>` in `common.contracts.ts`; `pageArgs()` / `toPage()` in `@app/shared`

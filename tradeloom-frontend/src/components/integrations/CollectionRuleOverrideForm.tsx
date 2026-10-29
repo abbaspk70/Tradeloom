@@ -52,13 +52,13 @@ export function CollectionRuleOverrideForm({
   const [submitPhase, setSubmitPhase] = useState<SubmitPhase>('idle');
   const [isFetchingResources, setIsFetchingResources] = useState(false);
 
-  // Collections are fetched by search (there can be thousands). In edit mode the
-  // override's collection is looked up by its handle to show its name.
+  // Collections are fetched by search (there can be thousands); editing does not
+  // change the collection, so only the create form searches
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || override) return;
     const token = getToken();
     if (!token) return;
-    const query = override ? (override.syncResource?.externalHandle ?? '') : search;
+    const query = search;
     let cancelled = false;
     const timer = setTimeout(async () => {
       setIsFetchingResources(true);
@@ -75,7 +75,7 @@ export function CollectionRuleOverrideForm({
       } finally {
         if (!cancelled) setIsFetchingResources(false);
       }
-    }, override ? 0 : 300);
+    }, 300);
     return () => {
       cancelled = true;
       clearTimeout(timer);
@@ -201,7 +201,7 @@ export function CollectionRuleOverrideForm({
           </label>
           {override ? (
             <div className="px-3 py-2 border border-gray-200 rounded-lg bg-gray-50 text-sm text-gray-700">
-              {syncResources.find((sr) => sr.id === override.syncResourceId)?.resourceName
+              {override.resourceName
                 || override.syncResource?.externalHandle
                 || syncResourceId}
             </div>

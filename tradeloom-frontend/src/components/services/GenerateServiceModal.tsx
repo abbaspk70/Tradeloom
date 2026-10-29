@@ -1,8 +1,9 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import { Modal } from '@/components/ui';
-import type { ServiceTemplate, Entity } from '@/types';
+import { Modal, Pagination } from '@/components/ui';
+import { useEntitySearch } from '@/components/entities/useEntitySearch';
+import type { ServiceTemplate } from '@/types';
 
 interface VariantSchemaOption {
   key: string;
@@ -22,7 +23,6 @@ interface GenerateServiceModalProps {
     currency?: string;
   }) => Promise<void>;
   templates: ServiceTemplate[];
-  entities: Entity[];
   isLoading?: boolean;
 }
 
@@ -31,7 +31,6 @@ export function GenerateServiceModal({
   onClose,
   onGenerate,
   templates,
-  entities,
   isLoading = false,
 }: GenerateServiceModalProps) {
   const [selectedEntities, setSelectedEntities] = useState<Set<string>>(new Set());
@@ -43,12 +42,13 @@ export function GenerateServiceModal({
   const [currency, setCurrency] = useState('SEK');
   const [error, setError] = useState<string | null>(null);
 
-  // Filter entities by search query
-  const filteredEntities = useMemo(() => {
-    if (!entitySearchQuery.trim()) return entities;
-    const query = entitySearchQuery.toLowerCase();
-    return entities.filter((e) => e.name.toLowerCase().includes(query));
-  }, [entities, entitySearchQuery]);
+  // Entities are searched on the server; selections are kept by id across pages
+  const {
+    entities: filteredEntities,
+    meta: entityPageMeta,
+    isLoading: entitiesLoading,
+    setPage: setEntityPage,
+  } = useEntitySearch(entitySearchQuery, { enabled: isOpen });
 
   // Get templates with variants that are selected
   const selectedTemplatesWithVariants = useMemo(() => {
@@ -185,7 +185,9 @@ export function GenerateServiceModal({
           />
 
           <div className="space-y-2 max-h-64 overflow-y-auto border border-gray-200 rounded-lg p-3">
-            {filteredEntities.length === 0 ? (
+            {entitiesLoading && filteredEntities.length === 0 ? (
+              <p className="text-sm text-gray-500">Loading…</p>
+            ) : filteredEntities.length === 0 ? (
               <p className="text-sm text-gray-500">
                 {entitySearchQuery ? 'No entities match your search' : 'No entities available'}
               </p>
@@ -223,6 +225,9 @@ export function GenerateServiceModal({
               ))
             )}
           </div>
+          {entityPageMeta && (
+            <Pagination meta={entityPageMeta} onPageChange={setEntityPage} disabled={entitiesLoading} />
+          )}
           <p className="text-xs text-gray-500 mt-2">
             Selected: {selectedEntities.size} entity/entities
           </p>

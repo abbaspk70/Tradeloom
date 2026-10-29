@@ -1,5 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService, capped, MAX_LIST_RESULTS } from '@app/shared';
+import { SyncResource } from '@prisma/client';
+import { SyncResourceService } from '../sync-resources/sync-resource.service';
 import type {
   CreateCollectionRuleOverrideBody,
   UpdateCollectionRuleOverrideBody,
@@ -7,10 +9,35 @@ import type {
 
 @Injectable()
 export class CollectionRuleOverrideService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly syncResourceService: SyncResourceService,
+  ) {}
+
+  // Adds the name of the entity/node/service behind each override's collection
+  private async withResourceNames<
+    T extends {
+      syncResource: Pick<SyncResource, 'resourceType' | 'resourceId'>;
+    },
+  >(
+    tenantId: string,
+    overrides: T[],
+  ): Promise<(T & { resourceName: string | null })[]> {
+    const names = await this.syncResourceService.findResourceNames(
+      tenantId,
+      overrides.map((o) => o.syncResource),
+    );
+    return overrides.map((o) => ({
+      ...o,
+      resourceName:
+        names.get(
+          `${o.syncResource.resourceType}:${o.syncResource.resourceId}`,
+        ) ?? null,
+    }));
+  }
 
   async findAll(tenantId: string, provider?: string, syncResourceId?: string) {
-    return capped(
+    const overrides = capped(
       await this.prisma.collectionRuleOverride.findMany({
         where: {
           tenantId,
@@ -25,9 +52,17 @@ export class CollectionRuleOverrideService {
       }),
       'collection-rule-override.findAll',
     );
+    return this.withResourceNames(tenantId, overrides);
   }
 
   async findOne(tenantId: string, id: string) {
+    const [named] = await this.withResourceNames(tenantId, [
+      await this.findOwned(tenantId, id),
+    ]);
+    return named;
+  }
+
+  private async findOwned(tenantId: string, id: string) {
     const override = await this.prisma.collectionRuleOverride.findFirst({
       where: { id, tenantId },
       include: {
@@ -94,7 +129,7 @@ export class CollectionRuleOverrideService {
     id: string,
     dto: UpdateCollectionRuleOverrideBody,
   ) {
-    await this.findOne(tenantId, id);
+    await this.findOwned(tenantId, id);
     return this.prisma.collectionRuleOverride.update({
       where: { id },
       data: dto,
@@ -105,7 +140,7 @@ export class CollectionRuleOverrideService {
   }
 
   async remove(tenantId: string, id: string): Promise<{ success: boolean }> {
-    await this.findOne(tenantId, id);
+    await this.findOwned(tenantId, id);
     await this.prisma.collectionRuleOverride.delete({ where: { id } });
     return { success: true };
   }

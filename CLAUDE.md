@@ -263,7 +263,7 @@ Larger refactors have their own design notes in [`docs/tech-debt/`](docs/tech-de
 | Area | State | Rule |
 |---|---|---|
 | Queue stats | `/integrations/queues/stats` returns aggregate job counts across all tenants (no job data). Job lists/actions are tenant-scoped; pause/resume/clean are super-admin only | 2 |
-| Pagination | `/integrations/sync-resources` and `/services` are paginated; the other list endpoints are still capped at `MAX_LIST_RESULTS` = 1000 (`capped()` warns when hit), and entity/node pickers load full lists; tree endpoints (`/entities/tree`, `/nodes/tree`) load the whole tenant — see [pagination.md](docs/tech-debt/pagination.md) | Bounded work |
+| Pagination | `/integrations/sync-resources`, `/services` and `/entities` are paginated and entity pickers search the server; sync jobs, logs and the remaining small lists are still capped at `MAX_LIST_RESULTS` = 1000 (`capped()` warns when hit); tree endpoints (`/entities/tree`, `/nodes/tree`) load the whole tenant — see [pagination.md](docs/tech-debt/pagination.md) | Bounded work |
 | Password reset email | `forgot-password` creates a token but no email service sends it, so users cannot complete a reset in production (outside production the token is logged by auth-service) | — |
 | Lint baseline | ~200 findings remain (was 324 before typed TCP contracts): `no-unsafe-*` from untyped `getRequest()` in gateway guards/decorators and from Cloudinary/Shopify SDK `any`s, unused imports, `no-case-declarations` in adapters. Fix them in files you touch | DoD |
 

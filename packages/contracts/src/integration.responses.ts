@@ -121,6 +121,8 @@ export const CollectionRuleOverrideResponseSchema =
     matchPolicy: MatchPolicySchema.nullable(),
     rules: z.array(CollectionRuleOverrideRuleSchema),
     syncResource: SyncResourceResponseSchema.optional(),
+    // List and detail reads: name of the entity/node/service behind the collection
+    resourceName: z.string().nullable().optional(),
   });
 export type CollectionRuleOverrideResponse = z.infer<
   typeof CollectionRuleOverrideResponseSchema

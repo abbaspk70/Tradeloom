@@ -5,6 +5,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { serviceApi, serviceTemplateApi, entityApi } from '@/lib/api';
 import { Pagination, SearchableSelect } from '@/components/ui';
 import { GenerateServiceModal } from '@/components/services/GenerateServiceModal';
+import { EntityPicker } from '@/components/entities/EntityPicker';
 import { ImportExportDrawer } from '@/components/import-export/ImportExportDrawer';
 import type { ColumnDef, ImportResult } from '@/components/import-export/ImportExportDrawer';
 import { generateCSV, downloadCSV } from '@/lib/csv';
@@ -144,7 +145,8 @@ export default function ServicesPage() {
   const [reloadCount, setReloadCount] = useState(0);
   const [loadedKey, setLoadedKey] = useState('');
   const [templates, setTemplates] = useState<ServiceTemplate[]>([]);
-  const [entities, setEntities] = useState<Entity[]>([]);
+  // The form's entity with its variants (looked up by id when editing)
+  const [formEntity, setFormEntity] = useState<Entity | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -211,12 +213,24 @@ export default function ServicesPage() {
   }, [formData.serviceTemplateId, templates]);
 
   // Get entity variants filtered by selected entity
-  const entityVariantOptions = useMemo(() => {
-    if (!formData.entityId) return [];
-    const selectedEntity = entities.find((e) => e.id === formData.entityId);
-    if (!selectedEntity?.variants || selectedEntity.variants.length === 0) return [];
-    return selectedEntity.variants;
-  }, [formData.entityId, entities]);
+  const entityVariantOptions =
+    formData.entityId && formEntity?.id === formData.entityId ? (formEntity.variants ?? []) : [];
+
+  useEffect(() => {
+    if (!formData.entityId || formEntity?.id === formData.entityId) return;
+    const token = getToken();
+    if (!token) return;
+    let cancelled = false;
+    entityApi
+      .getPage(token, { ids: [formData.entityId], limit: 1 })
+      .then((result) => {
+        if (!cancelled) setFormEntity(result.data[0] ?? null);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [getToken, formData.entityId, formEntity]);
 
   // SearchableSelect options for templates
   const templateSelectOptions = useMemo<SearchableSelectOption[]>(() => {
@@ -226,15 +240,6 @@ export default function ServicesPage() {
       description: t.key,
     }));
   }, [templates]);
-
-  // SearchableSelect options for entities
-  const entitySelectOptions = useMemo<SearchableSelectOption[]>(() => {
-    return entities.map((e) => ({
-      value: e.id,
-      label: e.name,
-      description: e.slug,
-    }));
-  }, [entities]);
 
   // Filters as the API takes them; search and filters run in the database
   const serviceQuery = useMemo<ServicePageQuery>(
@@ -284,17 +289,12 @@ export default function ServicesPage() {
     };
   }, [getToken, serviceQuery, page, requestKey]);
 
-  // Templates and entities feed the filters and the form
+  // Templates feed the filter and the form; entities are searched by EntityPicker
   const loadLookups = useCallback(async () => {
     try {
       const token = getToken();
       if (!token) return;
-      const [templatesData, entitiesData] = await Promise.all([
-        serviceTemplateApi.getAll(token),
-        entityApi.getAll(token),
-      ]);
-      setTemplates(templatesData);
-      setEntities(entitiesData);
+      setTemplates(await serviceTemplateApi.getAll(token));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load data');
     } finally {
@@ -628,13 +628,10 @@ export default function ServicesPage() {
             </div>
 
             <div className="w-48">
-              <SearchableSelect
-                options={entitySelectOptions}
+              <EntityPicker
                 value={filterEntityId}
-                onChange={setFilterEntityId}
+                onChange={(entity) => setFilterEntityId(entity?.id ?? '')}
                 placeholder="All Entities"
-                searchPlaceholder="Search entities..."
-                emptyMessage="No entities found"
               />
             </div>
 
@@ -878,13 +875,12 @@ export default function ServicesPage() {
                         <label className="block text-sm font-medium text-gray-700 mb-1">
                           Entity <span className="text-red-500">*</span>
                         </label>
-                        <SearchableSelect
-                          options={entitySelectOptions}
+                        <EntityPicker
                           value={formData.entityId}
-                          onChange={(value) => setFormData({ ...formData, entityId: value, entityVariantId: '' })}
-                          placeholder="Select entity..."
-                          searchPlaceholder="Search entities..."
-                          emptyMessage="No entities available"
+                          onChange={(entity) => {
+                            setFormData({ ...formData, entityId: entity?.id ?? '', entityVariantId: '' });
+                            setFormEntity(entity);
+                          }}
                           required
                         />
                       </div>
@@ -1146,7 +1142,6 @@ export default function ServicesPage() {
         onClose={() => setIsGenerateModalOpen(false)}
         onGenerate={handleGenerate}
         templates={templates}
-        entities={entities}
         isLoading={generating}
       />
     </div>

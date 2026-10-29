@@ -85,9 +85,6 @@ export const nodeGroupApi = {
 
 // Node API
 export const nodeApi = {
-  getAll: (token: string) =>
-    fetchParsed(z.array(Contracts.NodeResponseSchema), '/nodes', { token }),
-
   getTree: (token: string, rootId?: string) =>
     fetchParsed(z.array(Contracts.NodeTreeNodeResponseSchema), `/nodes/tree${rootId ? `?rootId=${rootId}` : ''}`, { token }),
 

@@ -200,6 +200,10 @@ Auto-focuses search input when opened. Filters by both `label` and `description`
 
 For lists too long to load (sync resources, later entities/nodes), pass `onSearchChange` (debounce it, e.g. 300 ms, and fetch matching rows from a paginated endpoint), `isLoading`, and `selectedLabel` so the chosen value keeps its label when it is not among the current results — see `CollectionRuleOverrideForm`.
 
+### Picking entities
+
+Never load all entities. Use `EntityPicker` (`components/entities/`) for a single entity — it searches `GET /entities` and resolves the selected id — and `useEntitySearch(search)` for custom lists such as checklists (debounced, cancellable, paged; render `<Pagination>` with its `meta`). To show one known entity, look it up with `entityApi.getPage(token, { ids: [id], limit: 1 })`; for whole-list exports use `entityApi.getAllPages`.
+
 ### Paginated lists
 
 Paginated endpoints return `{ data, meta }`. Keep `page` in state, pass it and the filters to the API's `getPage(...)`, reset `page` to 1 whenever a filter changes, and render `<Pagination meta={meta} onPageChange={setPage} />`. Bulk selection works on the current page. Whole-list actions (CSV export) fetch every matching row with `fetchAllPages` (see `serviceApi.getAllPages`); give the export drawer `preSelectedCount` instead of an id set. Fetch the page inside the effect with a cancel flag so a slow response for an old query cannot overwrite a newer one (services page).

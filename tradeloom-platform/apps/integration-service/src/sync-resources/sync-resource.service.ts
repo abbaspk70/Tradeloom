@@ -84,10 +84,13 @@ export class SyncResourceService {
     ];
   }
 
-  // Display names for one page of rows: one tenant-scoped query per resource type
-  private async findResourceNames(
+  /**
+   * Display names of the entities/nodes/services behind sync resources, keyed
+   * `${resourceType}:${resourceId}`: one tenant-scoped query per resource type.
+   */
+  async findResourceNames(
     tenantId: string,
-    rows: SyncResource[],
+    rows: Pick<SyncResource, 'resourceType' | 'resourceId'>[],
   ): Promise<Map<string, string>> {
     const idsOf = (type: string) =>
       rows.filter((r) => r.resourceType === type).map((r) => r.resourceId);

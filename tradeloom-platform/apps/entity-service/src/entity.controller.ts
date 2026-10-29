@@ -19,7 +19,8 @@ export class EntityController {
   findAll(
     @Payload() data: MessagePayload<typeof MESSAGE_PATTERNS.ENTITY_FIND_ALL>,
   ) {
-    return this.entityService.findAll(data.tenantId);
+    const { tenantId, ...query } = data;
+    return this.entityService.findPage(tenantId, query);
   }
 
   @MessagePattern(MESSAGE_PATTERNS.ENTITY_FIND_ONE)

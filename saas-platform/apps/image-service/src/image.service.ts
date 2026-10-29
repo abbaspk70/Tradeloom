@@ -12,19 +12,10 @@ import {
   UploadApiErrorResponse,
 } from 'cloudinary';
 import { getErrorMessage, getErrorStack } from '@app/shared';
-import type { UploadFromUrlBody } from '@app/shared';
-
-export interface UploadResult {
-  url: string;
-  publicId: string;
-  width?: number;
-  height?: number;
-  format?: string;
-  bytes?: number;
-}
+import type { UploadedImage, UploadFromUrlBody } from '@app/shared';
 
 export interface BulkUploadResult {
-  success: UploadResult[];
+  success: UploadedImage[];
   errors: Array<{ sourceUrl: string; error: string }>;
 }
 
@@ -53,7 +44,7 @@ export class ImageService {
     sourceUrl: string,
     folder?: string | null,
     publicId?: string | null,
-  ): Promise<UploadResult> {
+  ): Promise<UploadedImage> {
     try {
       if (!sourceUrl || sourceUrl.trim() === '') {
         throw new BadRequestException('Source URL is required');
@@ -144,7 +135,7 @@ export class ImageService {
     tenantId: string,
     items: UploadFromUrlBody[],
   ): Promise<BulkUploadResult> {
-    const success: UploadResult[] = [];
+    const success: UploadedImage[] = [];
     const errors: Array<{ sourceUrl: string; error: string }> = [];
 
     for (const item of items) {
@@ -196,7 +187,7 @@ export class ImageService {
   async getImageInfo(
     tenantId: string,
     publicId: string,
-  ): Promise<UploadResult | null> {
+  ): Promise<UploadedImage | null> {
     this.assertOwnedByTenant(tenantId, publicId);
     try {
       const result = await CloudinaryAPI.api.resource(publicId);

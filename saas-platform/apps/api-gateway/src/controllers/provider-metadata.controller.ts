@@ -1,7 +1,12 @@
 import { Controller, Get, Param, Inject, UseGuards } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
-import { firstValueFrom } from 'rxjs';
-import { MESSAGE_PATTERNS, ProviderSchema, SERVICES } from '@app/shared';
+
+import {
+  MESSAGE_PATTERNS,
+  ProviderSchema,
+  SERVICES,
+  sendMessage,
+} from '@app/shared';
 import { JwtAuthGuard } from '../guards/jwt-auth.guard';
 import { TenantGuard } from '../guards/tenant.guard';
 import { TenantId } from '../decorators/tenant.decorator';
@@ -21,8 +26,10 @@ export class ProviderMetadataController {
    */
   @Get()
   async getAllProviders() {
-    return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.PROVIDER_GET_ALL, {}),
+    return sendMessage(
+      this.integrationClient,
+      MESSAGE_PATTERNS.PROVIDER_GET_ALL,
+      {},
     );
   }
 
@@ -34,10 +41,12 @@ export class ProviderMetadataController {
   async getTargetTypes(
     @ZodParam('provider', ProviderSchema) provider: Provider,
   ) {
-    return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.PROVIDER_GET_TARGET_TYPES, {
+    return sendMessage(
+      this.integrationClient,
+      MESSAGE_PATTERNS.PROVIDER_GET_TARGET_TYPES,
+      {
         provider,
-      }),
+      },
     );
   }
 
@@ -50,11 +59,13 @@ export class ProviderMetadataController {
     @ZodParam('provider', ProviderSchema) provider: Provider,
     @Param('targetType') targetType: string,
   ) {
-    return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.PROVIDER_GET_TARGET_FIELDS, {
+    return sendMessage(
+      this.integrationClient,
+      MESSAGE_PATTERNS.PROVIDER_GET_TARGET_FIELDS,
+      {
         provider,
         targetType,
-      }),
+      },
     );
   }
 
@@ -66,10 +77,12 @@ export class ProviderMetadataController {
   async getTransformers(
     @ZodParam('provider', ProviderSchema) provider: Provider,
   ) {
-    return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.PROVIDER_GET_TRANSFORMERS, {
+    return sendMessage(
+      this.integrationClient,
+      MESSAGE_PATTERNS.PROVIDER_GET_TRANSFORMERS,
+      {
         provider,
-      }),
+      },
     );
   }
 
@@ -81,11 +94,10 @@ export class ProviderMetadataController {
   async getCredentialSchema(
     @ZodParam('provider', ProviderSchema) provider: Provider,
   ) {
-    return firstValueFrom(
-      this.integrationClient.send(
-        MESSAGE_PATTERNS.PROVIDER_GET_CREDENTIAL_SCHEMA,
-        { provider },
-      ),
+    return sendMessage(
+      this.integrationClient,
+      MESSAGE_PATTERNS.PROVIDER_GET_CREDENTIAL_SCHEMA,
+      { provider },
     );
   }
 
@@ -101,15 +113,14 @@ export class ProviderMetadataController {
     @Param('connectionId') connectionId: string,
     @Param('targetType') targetType: string,
   ) {
-    return firstValueFrom(
-      this.integrationClient.send(
-        MESSAGE_PATTERNS.PROVIDER_GET_TARGET_SUBTYPES,
-        {
-          tenantId,
-          connectionId,
-          targetType,
-        },
-      ),
+    return sendMessage(
+      this.integrationClient,
+      MESSAGE_PATTERNS.PROVIDER_GET_TARGET_SUBTYPES,
+      {
+        tenantId,
+        connectionId,
+        targetType,
+      },
     );
   }
 
@@ -128,16 +139,15 @@ export class ProviderMetadataController {
     @Param('targetType') targetType: string,
     @Param('subtype') subtype: string,
   ) {
-    return firstValueFrom(
-      this.integrationClient.send(
-        MESSAGE_PATTERNS.PROVIDER_GET_TARGET_SUBTYPE_FIELDS,
-        {
-          tenantId,
-          connectionId,
-          targetType,
-          subtype,
-        },
-      ),
+    return sendMessage(
+      this.integrationClient,
+      MESSAGE_PATTERNS.PROVIDER_GET_TARGET_SUBTYPE_FIELDS,
+      {
+        tenantId,
+        connectionId,
+        targetType,
+        subtype,
+      },
     );
   }
 }

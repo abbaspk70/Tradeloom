@@ -2,7 +2,12 @@ import { Controller, Get, HttpStatus, Inject, Res } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
 import type { Response } from 'express';
 import { firstValueFrom, timeout } from 'rxjs';
-import { getErrorMessage, MESSAGE_PATTERNS, SERVICES } from '@app/shared';
+import {
+  getErrorMessage,
+  MESSAGE_PATTERNS,
+  SERVICES,
+  message$,
+} from '@app/shared';
 import type { ServiceHealth } from '@app/shared';
 import { Public } from '../decorators/public.decorator';
 
@@ -38,9 +43,9 @@ export class HealthController {
         async ([name, client]): Promise<[string, ProbeResult]> => {
           try {
             const health = await firstValueFrom(
-              client
-                .send<ServiceHealth>(MESSAGE_PATTERNS.HEALTH_CHECK, {})
-                .pipe(timeout(PROBE_TIMEOUT_MS)),
+              message$(client, MESSAGE_PATTERNS.HEALTH_CHECK, {}).pipe(
+                timeout(PROBE_TIMEOUT_MS),
+              ),
             );
             return [name, health];
           } catch (error) {

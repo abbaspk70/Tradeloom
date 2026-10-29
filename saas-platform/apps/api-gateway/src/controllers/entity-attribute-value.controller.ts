@@ -10,12 +10,13 @@ import {
   HttpStatus,
 } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
-import { firstValueFrom } from 'rxjs';
+
 import {
   MESSAGE_PATTERNS,
   SERVICES,
   SetEntityAttributeValueSchema,
   SetEntityAttributeValuesSchema,
+  sendMessage,
 } from '@app/shared';
 import type {
   AuthenticatedUser,
@@ -36,11 +37,13 @@ export class EntityAttributeValueController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('entityId') entityId: string,
   ) {
-    return firstValueFrom(
-      this.entityClient.send(MESSAGE_PATTERNS.ENTITY_ATTRIBUTE_VALUE_GET, {
+    return sendMessage(
+      this.entityClient,
+      MESSAGE_PATTERNS.ENTITY_ATTRIBUTE_VALUE_GET,
+      {
         tenantId: user.tenantId,
         entityId,
-      }),
+      },
     );
   }
 
@@ -51,12 +54,14 @@ export class EntityAttributeValueController {
     @Param('entityId') entityId: string,
     @ZodBody(SetEntityAttributeValuesSchema) dto: SetEntityAttributeValuesDto,
   ) {
-    return firstValueFrom(
-      this.entityClient.send(MESSAGE_PATTERNS.ENTITY_ATTRIBUTE_VALUE_SET, {
+    return sendMessage(
+      this.entityClient,
+      MESSAGE_PATTERNS.ENTITY_ATTRIBUTE_VALUE_SET,
+      {
         tenantId: user.tenantId,
         entityId,
         attributeValueIds: dto.attributeValueIds,
-      }),
+      },
     );
   }
 
@@ -66,12 +71,14 @@ export class EntityAttributeValueController {
     @Param('entityId') entityId: string,
     @ZodBody(SetEntityAttributeValueSchema) dto: SetEntityAttributeValueDto,
   ) {
-    return firstValueFrom(
-      this.entityClient.send(MESSAGE_PATTERNS.ENTITY_ATTRIBUTE_VALUE_ADD, {
+    return sendMessage(
+      this.entityClient,
+      MESSAGE_PATTERNS.ENTITY_ATTRIBUTE_VALUE_ADD,
+      {
         tenantId: user.tenantId,
         entityId,
         attributeValueId: dto.attributeValueId,
-      }),
+      },
     );
   }
 
@@ -82,12 +89,14 @@ export class EntityAttributeValueController {
     @Param('entityId') entityId: string,
     @Param('attributeValueId') attributeValueId: string,
   ) {
-    return firstValueFrom(
-      this.entityClient.send(MESSAGE_PATTERNS.ENTITY_ATTRIBUTE_VALUE_REMOVE, {
+    return sendMessage(
+      this.entityClient,
+      MESSAGE_PATTERNS.ENTITY_ATTRIBUTE_VALUE_REMOVE,
+      {
         tenantId: user.tenantId,
         entityId,
         attributeValueId,
-      }),
+      },
     );
   }
 }

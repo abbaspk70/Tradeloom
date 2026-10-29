@@ -3,6 +3,7 @@ import { MessagePattern, Payload } from '@nestjs/microservices';
 import type { JobType } from 'bullmq';
 import { MESSAGE_PATTERNS } from '@app/shared';
 import { QueueMonitorService } from './queue-monitor.service';
+import type { MessagePayload } from '@app/shared';
 
 @Controller()
 export class QueueMonitorController {
@@ -16,13 +17,7 @@ export class QueueMonitorController {
   @MessagePattern(MESSAGE_PATTERNS.QUEUE_GET_JOBS)
   async getJobs(
     @Payload()
-    payload: {
-      tenantId: string;
-      queueName: string;
-      type?: string | string[];
-      start?: number;
-      end?: number;
-    },
+    payload: MessagePayload<typeof MESSAGE_PATTERNS.QUEUE_GET_JOBS>,
   ) {
     const types = payload.type || ['failed', 'waiting', 'active'];
     return this.queueMonitorService.getJobs(
@@ -36,7 +31,7 @@ export class QueueMonitorController {
 
   @MessagePattern(MESSAGE_PATTERNS.QUEUE_GET_JOB)
   async getJob(
-    @Payload() payload: { tenantId: string; queueName: string; jobId: string },
+    @Payload() payload: MessagePayload<typeof MESSAGE_PATTERNS.QUEUE_GET_JOB>,
   ) {
     return this.queueMonitorService.getJob(
       payload.tenantId,
@@ -47,7 +42,7 @@ export class QueueMonitorController {
 
   @MessagePattern(MESSAGE_PATTERNS.QUEUE_RETRY_JOB)
   async retryJob(
-    @Payload() payload: { tenantId: string; queueName: string; jobId: string },
+    @Payload() payload: MessagePayload<typeof MESSAGE_PATTERNS.QUEUE_RETRY_JOB>,
   ) {
     return this.queueMonitorService.retryJob(
       payload.tenantId,
@@ -58,7 +53,8 @@ export class QueueMonitorController {
 
   @MessagePattern(MESSAGE_PATTERNS.QUEUE_RETRY_ALL_FAILED)
   async retryAllFailed(
-    @Payload() payload: { tenantId: string; queueName: string },
+    @Payload()
+    payload: MessagePayload<typeof MESSAGE_PATTERNS.QUEUE_RETRY_ALL_FAILED>,
   ) {
     return this.queueMonitorService.retryAllFailed(
       payload.tenantId,
@@ -68,7 +64,8 @@ export class QueueMonitorController {
 
   @MessagePattern(MESSAGE_PATTERNS.QUEUE_REMOVE_JOB)
   async removeJob(
-    @Payload() payload: { tenantId: string; queueName: string; jobId: string },
+    @Payload()
+    payload: MessagePayload<typeof MESSAGE_PATTERNS.QUEUE_REMOVE_JOB>,
   ) {
     await this.queueMonitorService.removeJob(
       payload.tenantId,
@@ -81,11 +78,7 @@ export class QueueMonitorController {
   @MessagePattern(MESSAGE_PATTERNS.QUEUE_CLEAN)
   async cleanQueue(
     @Payload()
-    payload: {
-      queueName: string;
-      status: 'completed' | 'failed';
-      olderThanMs?: number;
-    },
+    payload: MessagePayload<typeof MESSAGE_PATTERNS.QUEUE_CLEAN>,
   ) {
     return this.queueMonitorService.cleanQueue(
       payload.queueName,
@@ -95,20 +88,27 @@ export class QueueMonitorController {
   }
 
   @MessagePattern(MESSAGE_PATTERNS.QUEUE_PAUSE)
-  async pauseQueue(@Payload() payload: { queueName: string }) {
+  async pauseQueue(
+    @Payload() payload: MessagePayload<typeof MESSAGE_PATTERNS.QUEUE_PAUSE>,
+  ) {
     await this.queueMonitorService.pauseQueue(payload.queueName);
     return { success: true };
   }
 
   @MessagePattern(MESSAGE_PATTERNS.QUEUE_RESUME)
-  async resumeQueue(@Payload() payload: { queueName: string }) {
+  async resumeQueue(
+    @Payload() payload: MessagePayload<typeof MESSAGE_PATTERNS.QUEUE_RESUME>,
+  ) {
     await this.queueMonitorService.resumeQueue(payload.queueName);
     return { success: true };
   }
 
   @MessagePattern(MESSAGE_PATTERNS.QUEUE_GET_DEAD_LETTER_BY_TENANT)
   async getDeadLetterJobsByTenant(
-    @Payload() payload: { tenantId: string; start?: number; end?: number },
+    @Payload()
+    payload: MessagePayload<
+      typeof MESSAGE_PATTERNS.QUEUE_GET_DEAD_LETTER_BY_TENANT
+    >,
   ) {
     return this.queueMonitorService.getDeadLetterJobsByTenant(
       payload.tenantId,
@@ -119,7 +119,10 @@ export class QueueMonitorController {
 
   @MessagePattern(MESSAGE_PATTERNS.QUEUE_REPROCESS_DEAD_LETTER)
   async reprocessDeadLetterJob(
-    @Payload() payload: { tenantId: string; jobId: string },
+    @Payload()
+    payload: MessagePayload<
+      typeof MESSAGE_PATTERNS.QUEUE_REPROCESS_DEAD_LETTER
+    >,
   ) {
     return this.queueMonitorService.reprocessDeadLetterJob(
       payload.tenantId,

@@ -9,6 +9,7 @@ import {
 import { RESOURCE_TYPES, getSourceFields } from './source-fields.constants';
 import { SHOPIFY_PROVIDER_KEY } from './shopify/shopify.constants';
 import { ConnectionCredentialsService } from './connection-credentials.service';
+import type { MessagePayload } from '@app/shared';
 
 @Controller()
 export class ProviderMetadataController {
@@ -25,13 +26,17 @@ export class ProviderMetadataController {
   }
 
   @MessagePattern(MESSAGE_PATTERNS.PROVIDER_GET_TARGET_TYPES)
-  async getTargetTypes(@Payload() data: { provider: string }) {
+  async getTargetTypes(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.PROVIDER_GET_TARGET_TYPES>,
+  ) {
     return this.providerRegistry.getTargetTypes(data.provider);
   }
 
   @MessagePattern(MESSAGE_PATTERNS.PROVIDER_GET_TARGET_FIELDS)
   async getTargetFields(
-    @Payload() data: { provider: string; targetType: string },
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.PROVIDER_GET_TARGET_FIELDS>,
   ) {
     return this.providerRegistry.getFieldsForTargetType(
       data.provider,
@@ -40,12 +45,20 @@ export class ProviderMetadataController {
   }
 
   @MessagePattern(MESSAGE_PATTERNS.PROVIDER_GET_TRANSFORMERS)
-  async getTransformers(@Payload() data: { provider: string }) {
+  async getTransformers(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.PROVIDER_GET_TRANSFORMERS>,
+  ) {
     return this.providerRegistry.getTransformers(data.provider);
   }
 
   @MessagePattern(MESSAGE_PATTERNS.PROVIDER_GET_CREDENTIAL_SCHEMA)
-  async getCredentialSchema(@Payload() data: { provider: string }) {
+  async getCredentialSchema(
+    @Payload()
+    data: MessagePayload<
+      typeof MESSAGE_PATTERNS.PROVIDER_GET_CREDENTIAL_SCHEMA
+    >,
+  ) {
     return this.providerRegistry.getCredentialSchema(data.provider);
   }
 
@@ -56,11 +69,7 @@ export class ProviderMetadataController {
   @MessagePattern(MESSAGE_PATTERNS.PROVIDER_GET_TARGET_SUBTYPES)
   async getTargetSubtypes(
     @Payload()
-    data: {
-      tenantId: string;
-      connectionId: string;
-      targetType: string;
-    },
+    data: MessagePayload<typeof MESSAGE_PATTERNS.PROVIDER_GET_TARGET_SUBTYPES>,
   ) {
     const connection = await this.prisma.externalConnection.findUnique({
       where: { id: data.connectionId },
@@ -94,12 +103,9 @@ export class ProviderMetadataController {
   @MessagePattern(MESSAGE_PATTERNS.PROVIDER_GET_TARGET_SUBTYPE_FIELDS)
   async getTargetSubtypeFields(
     @Payload()
-    data: {
-      tenantId: string;
-      connectionId: string;
-      targetType: string;
-      subtype: string;
-    },
+    data: MessagePayload<
+      typeof MESSAGE_PATTERNS.PROVIDER_GET_TARGET_SUBTYPE_FIELDS
+    >,
   ) {
     const connection = await this.prisma.externalConnection.findUnique({
       where: { id: data.connectionId },
@@ -196,7 +202,10 @@ export class ProviderMetadataController {
   }
 
   @MessagePattern(MESSAGE_PATTERNS.RESOURCE_TYPE_GET_FIELDS)
-  async getSourceFields(@Payload() data: { resourceType: string }) {
+  async getSourceFields(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.RESOURCE_TYPE_GET_FIELDS>,
+  ) {
     return getSourceFields(data.resourceType);
   }
 }

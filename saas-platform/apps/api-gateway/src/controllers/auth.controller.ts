@@ -8,7 +8,6 @@ import {
   Put,
 } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
-import { firstValueFrom } from 'rxjs';
 import {
   ChangePasswordSchema,
   ForgotPasswordSchema,
@@ -19,6 +18,7 @@ import {
   SERVICES,
   SignupSchema,
   UpdateProfileSchema,
+  sendMessage,
 } from '@app/shared';
 import type {
   AuthenticatedUser,
@@ -40,15 +40,15 @@ export class AuthController {
     @Inject(SERVICES.AUTH) private readonly authClient: ClientProxy,
   ) {}
 
-  private sendToAuth<T>(pattern: string, data: unknown): Promise<T> {
-    return firstValueFrom(this.authClient.send<T>(pattern, data));
-  }
-
   @Public()
   @Post('signup')
   async signup(@ZodBody(SignupSchema) signupDto: SignupDto) {
     // Creates both tenant and owner user in one call
-    return this.sendToAuth(MESSAGE_PATTERNS.AUTH_SIGNUP, signupDto);
+    return sendMessage(
+      this.authClient,
+      MESSAGE_PATTERNS.AUTH_SIGNUP,
+      signupDto,
+    );
   }
 
   @Public()
@@ -56,7 +56,7 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   async login(@ZodBody(LoginSchema) loginDto: LoginDto) {
     // Email is globally unique - no tenant ID needed
-    return this.sendToAuth(MESSAGE_PATTERNS.AUTH_LOGIN, loginDto);
+    return sendMessage(this.authClient, MESSAGE_PATTERNS.AUTH_LOGIN, loginDto);
   }
 
   @Public()
@@ -65,7 +65,8 @@ export class AuthController {
   async refreshToken(
     @ZodBody(RefreshTokenSchema) refreshTokenDto: RefreshTokenDto,
   ) {
-    return this.sendToAuth(
+    return sendMessage(
+      this.authClient,
       MESSAGE_PATTERNS.AUTH_REFRESH_TOKEN,
       refreshTokenDto,
     );
@@ -73,7 +74,7 @@ export class AuthController {
 
   @Get('me')
   async getProfile(@CurrentUser() user: AuthenticatedUser) {
-    return this.sendToAuth(MESSAGE_PATTERNS.AUTH_GET_USER, {
+    return sendMessage(this.authClient, MESSAGE_PATTERNS.AUTH_GET_USER, {
       userId: user.userId,
       tenantId: user.tenantId,
     });
@@ -84,14 +85,22 @@ export class AuthController {
   @Post('forgot-password')
   @HttpCode(HttpStatus.OK)
   async forgotPassword(@ZodBody(ForgotPasswordSchema) dto: ForgotPasswordDto) {
-    return this.sendToAuth(MESSAGE_PATTERNS.AUTH_FORGOT_PASSWORD, dto);
+    return sendMessage(
+      this.authClient,
+      MESSAGE_PATTERNS.AUTH_FORGOT_PASSWORD,
+      dto,
+    );
   }
 
   @Public()
   @Post('reset-password')
   @HttpCode(HttpStatus.OK)
   async resetPassword(@ZodBody(ResetPasswordSchema) dto: ResetPasswordDto) {
-    return this.sendToAuth(MESSAGE_PATTERNS.AUTH_RESET_PASSWORD, dto);
+    return sendMessage(
+      this.authClient,
+      MESSAGE_PATTERNS.AUTH_RESET_PASSWORD,
+      dto,
+    );
   }
 
   // Profile Management Endpoints
@@ -100,7 +109,7 @@ export class AuthController {
     @CurrentUser() user: AuthenticatedUser,
     @ZodBody(UpdateProfileSchema) dto: UpdateProfileDto,
   ) {
-    return this.sendToAuth(MESSAGE_PATTERNS.AUTH_UPDATE_PROFILE, {
+    return sendMessage(this.authClient, MESSAGE_PATTERNS.AUTH_UPDATE_PROFILE, {
       userId: user.userId,
       dto,
     });
@@ -112,7 +121,7 @@ export class AuthController {
     @CurrentUser() user: AuthenticatedUser,
     @ZodBody(ChangePasswordSchema) dto: ChangePasswordDto,
   ) {
-    return this.sendToAuth(MESSAGE_PATTERNS.AUTH_CHANGE_PASSWORD, {
+    return sendMessage(this.authClient, MESSAGE_PATTERNS.AUTH_CHANGE_PASSWORD, {
       userId: user.userId,
       dto,
     });

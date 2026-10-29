@@ -9,7 +9,7 @@ import {
   Inject,
 } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
-import { firstValueFrom } from 'rxjs';
+
 import { JwtAuthGuard, TenantGuard } from '../guards';
 import { TenantId } from '../decorators/tenant.decorator';
 import {
@@ -18,9 +18,9 @@ import {
   ReorderFieldMappingsSchema,
   SERVICES,
   UpdateFieldMappingSchema,
+  sendMessage,
 } from '@app/shared';
 import type {
-  CreateFieldMappingDto,
   CreateFieldMappingInSetDto,
   ReorderFieldMappingsDto,
   UpdateFieldMappingDto,
@@ -41,11 +41,13 @@ export class FieldMappingController {
     @Param('mappingSetId') mappingSetId: string,
     @ZodBody(CreateFieldMappingInSetSchema) data: CreateFieldMappingInSetDto,
   ) {
-    return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.FIELD_MAPPING_CREATE, {
+    return sendMessage(
+      this.integrationClient,
+      MESSAGE_PATTERNS.FIELD_MAPPING_CREATE,
+      {
         tenantId,
         data: { ...data, mappingSetId },
-      }),
+      },
     );
   }
 
@@ -54,21 +56,25 @@ export class FieldMappingController {
     @TenantId() tenantId: string,
     @Param('mappingSetId') mappingSetId: string,
   ) {
-    return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.FIELD_MAPPING_FIND_ALL, {
+    return sendMessage(
+      this.integrationClient,
+      MESSAGE_PATTERNS.FIELD_MAPPING_FIND_ALL,
+      {
         tenantId,
         mappingSetId,
-      }),
+      },
     );
   }
 
   @Get(':id')
   findOne(@TenantId() tenantId: string, @Param('id') id: string) {
-    return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.FIELD_MAPPING_FIND_ONE, {
+    return sendMessage(
+      this.integrationClient,
+      MESSAGE_PATTERNS.FIELD_MAPPING_FIND_ONE,
+      {
         tenantId,
         id,
-      }),
+      },
     );
   }
 
@@ -78,12 +84,14 @@ export class FieldMappingController {
     @Param('mappingSetId') mappingSetId: string,
     @ZodBody(ReorderFieldMappingsSchema) data: ReorderFieldMappingsDto,
   ) {
-    return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.FIELD_MAPPING_REORDER, {
+    return sendMessage(
+      this.integrationClient,
+      MESSAGE_PATTERNS.FIELD_MAPPING_REORDER,
+      {
         tenantId,
         mappingSetId,
         data,
-      }),
+      },
     );
   }
 
@@ -93,22 +101,26 @@ export class FieldMappingController {
     @Param('id') id: string,
     @ZodBody(UpdateFieldMappingSchema) data: UpdateFieldMappingDto,
   ) {
-    return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.FIELD_MAPPING_UPDATE, {
+    return sendMessage(
+      this.integrationClient,
+      MESSAGE_PATTERNS.FIELD_MAPPING_UPDATE,
+      {
         tenantId,
         id,
         data,
-      }),
+      },
     );
   }
 
   @Delete(':id')
   delete(@TenantId() tenantId: string, @Param('id') id: string) {
-    return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.FIELD_MAPPING_DELETE, {
+    return sendMessage(
+      this.integrationClient,
+      MESSAGE_PATTERNS.FIELD_MAPPING_DELETE,
+      {
         tenantId,
         id,
-      }),
+      },
     );
   }
 }

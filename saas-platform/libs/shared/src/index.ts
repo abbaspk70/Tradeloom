@@ -7,3 +7,4 @@ export * from '@saas/contracts';
 export * from './errors/index';
 export * from './health/index';
 export * from './crypto/index';
+export * from './messages/message-payloads';

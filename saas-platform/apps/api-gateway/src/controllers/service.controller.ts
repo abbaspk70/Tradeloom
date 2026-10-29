@@ -9,7 +9,7 @@ import {
   Inject,
 } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
-import { firstValueFrom } from 'rxjs';
+
 import { JwtAuthGuard, TenantGuard } from '../guards';
 import { TenantId } from '../decorators/tenant.decorator';
 import {
@@ -18,6 +18,7 @@ import {
   GenerateServiceRequestSchema,
   MESSAGE_PATTERNS,
   UpdateServiceSchema,
+  sendMessage,
 } from '@app/shared';
 import type {
   BulkImportServicesDto,
@@ -39,38 +40,36 @@ export class ServiceController {
     @TenantId() tenantId: string,
     @ZodBody(CreateServiceSchema) dto: CreateServiceDto,
   ) {
-    return firstValueFrom(
-      this.serviceClient.send(MESSAGE_PATTERNS.SERVICE_CREATE, {
-        tenantId,
-        dto,
-      }),
-    );
+    return sendMessage(this.serviceClient, MESSAGE_PATTERNS.SERVICE_CREATE, {
+      tenantId,
+      dto,
+    });
   }
 
   @Get()
   findAll(@TenantId() tenantId: string) {
-    return firstValueFrom(
-      this.serviceClient.send(MESSAGE_PATTERNS.SERVICE_FIND_ALL, { tenantId }),
-    );
+    return sendMessage(this.serviceClient, MESSAGE_PATTERNS.SERVICE_FIND_ALL, {
+      tenantId,
+    });
   }
 
   @Get(':id')
   findOne(@TenantId() tenantId: string, @Param('id') id: string) {
-    return firstValueFrom(
-      this.serviceClient.send(MESSAGE_PATTERNS.SERVICE_FIND_ONE, {
-        tenantId,
-        id,
-      }),
-    );
+    return sendMessage(this.serviceClient, MESSAGE_PATTERNS.SERVICE_FIND_ONE, {
+      tenantId,
+      id,
+    });
   }
 
   @Get('slug/:slug')
   findBySlug(@TenantId() tenantId: string, @Param('slug') slug: string) {
-    return firstValueFrom(
-      this.serviceClient.send(MESSAGE_PATTERNS.SERVICE_FIND_BY_SLUG, {
+    return sendMessage(
+      this.serviceClient,
+      MESSAGE_PATTERNS.SERVICE_FIND_BY_SLUG,
+      {
         tenantId,
         slug,
-      }),
+      },
     );
   }
 
@@ -79,11 +78,13 @@ export class ServiceController {
     @TenantId() tenantId: string,
     @Param('entityId') entityId: string,
   ) {
-    return firstValueFrom(
-      this.serviceClient.send(MESSAGE_PATTERNS.SERVICE_FIND_BY_ENTITY, {
+    return sendMessage(
+      this.serviceClient,
+      MESSAGE_PATTERNS.SERVICE_FIND_BY_ENTITY,
+      {
         tenantId,
         entityId,
-      }),
+      },
     );
   }
 
@@ -92,11 +93,13 @@ export class ServiceController {
     @TenantId() tenantId: string,
     @Param('serviceTemplateId') serviceTemplateId: string,
   ) {
-    return firstValueFrom(
-      this.serviceClient.send(MESSAGE_PATTERNS.SERVICE_FIND_BY_TEMPLATE, {
+    return sendMessage(
+      this.serviceClient,
+      MESSAGE_PATTERNS.SERVICE_FIND_BY_TEMPLATE,
+      {
         tenantId,
         serviceTemplateId,
-      }),
+      },
     );
   }
 
@@ -106,23 +109,19 @@ export class ServiceController {
     @Param('id') id: string,
     @ZodBody(UpdateServiceSchema) dto: UpdateServiceDto,
   ) {
-    return firstValueFrom(
-      this.serviceClient.send(MESSAGE_PATTERNS.SERVICE_UPDATE, {
-        tenantId,
-        id,
-        dto,
-      }),
-    );
+    return sendMessage(this.serviceClient, MESSAGE_PATTERNS.SERVICE_UPDATE, {
+      tenantId,
+      id,
+      dto,
+    });
   }
 
   @Delete(':id')
   delete(@TenantId() tenantId: string, @Param('id') id: string) {
-    return firstValueFrom(
-      this.serviceClient.send(MESSAGE_PATTERNS.SERVICE_DELETE, {
-        tenantId,
-        id,
-      }),
-    );
+    return sendMessage(this.serviceClient, MESSAGE_PATTERNS.SERVICE_DELETE, {
+      tenantId,
+      id,
+    });
   }
 
   @Post('bulk-import')
@@ -130,11 +129,13 @@ export class ServiceController {
     @TenantId() tenantId: string,
     @ZodBody(BulkImportServicesSchema) dto: BulkImportServicesDto,
   ) {
-    return firstValueFrom(
-      this.serviceClient.send(MESSAGE_PATTERNS.SERVICE_BULK_IMPORT, {
+    return sendMessage(
+      this.serviceClient,
+      MESSAGE_PATTERNS.SERVICE_BULK_IMPORT,
+      {
         tenantId,
         dto,
-      }),
+      },
     );
   }
 
@@ -143,11 +144,9 @@ export class ServiceController {
     @TenantId() tenantId: string,
     @ZodBody(GenerateServiceRequestSchema) dto: GenerateServiceRequestDto,
   ) {
-    return firstValueFrom(
-      this.serviceClient.send(MESSAGE_PATTERNS.SERVICE_GENERATE, {
-        tenantId,
-        dto,
-      }),
-    );
+    return sendMessage(this.serviceClient, MESSAGE_PATTERNS.SERVICE_GENERATE, {
+      tenantId,
+      dto,
+    });
   }
 }

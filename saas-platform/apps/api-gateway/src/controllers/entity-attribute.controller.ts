@@ -10,7 +10,7 @@ import {
   HttpStatus,
 } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
-import { firstValueFrom } from 'rxjs';
+
 import {
   CreateAttributeValueSchema,
   CreateEntityAttributeSchema,
@@ -20,6 +20,7 @@ import {
   SERVICES,
   UpdateAttributeValueSchema,
   UpdateEntityAttributeSchema,
+  sendMessage,
 } from '@app/shared';
 import type {
   AuthenticatedUser,
@@ -46,20 +47,24 @@ export class EntityAttributeController {
     @CurrentUser() user: AuthenticatedUser,
     @ZodBody(CreateEntityAttributeSchema) dto: CreateEntityAttributeDto,
   ) {
-    return firstValueFrom(
-      this.entityClient.send(MESSAGE_PATTERNS.ENTITY_ATTRIBUTE_CREATE, {
+    return sendMessage(
+      this.entityClient,
+      MESSAGE_PATTERNS.ENTITY_ATTRIBUTE_CREATE,
+      {
         tenantId: user.tenantId,
         dto,
-      }),
+      },
     );
   }
 
   @Get()
   async findAll(@CurrentUser() user: AuthenticatedUser) {
-    return firstValueFrom(
-      this.entityClient.send(MESSAGE_PATTERNS.ENTITY_ATTRIBUTE_FIND_ALL, {
+    return sendMessage(
+      this.entityClient,
+      MESSAGE_PATTERNS.ENTITY_ATTRIBUTE_FIND_ALL,
+      {
         tenantId: user.tenantId,
-      }),
+      },
     );
   }
 
@@ -68,11 +73,13 @@ export class EntityAttributeController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
   ) {
-    return firstValueFrom(
-      this.entityClient.send(MESSAGE_PATTERNS.ENTITY_ATTRIBUTE_FIND_ONE, {
+    return sendMessage(
+      this.entityClient,
+      MESSAGE_PATTERNS.ENTITY_ATTRIBUTE_FIND_ONE,
+      {
         tenantId: user.tenantId,
         id,
-      }),
+      },
     );
   }
 
@@ -82,11 +89,13 @@ export class EntityAttributeController {
     @CurrentUser() user: AuthenticatedUser,
     @ZodBody(ReorderEntityAttributesSchema) dto: ReorderEntityAttributesDto,
   ) {
-    return firstValueFrom(
-      this.entityClient.send(MESSAGE_PATTERNS.ENTITY_ATTRIBUTE_REORDER, {
+    return sendMessage(
+      this.entityClient,
+      MESSAGE_PATTERNS.ENTITY_ATTRIBUTE_REORDER,
+      {
         tenantId: user.tenantId,
         attributeIds: dto.attributeIds,
-      }),
+      },
     );
   }
 
@@ -96,12 +105,14 @@ export class EntityAttributeController {
     @Param('id') id: string,
     @ZodBody(UpdateEntityAttributeSchema) dto: UpdateEntityAttributeDto,
   ) {
-    return firstValueFrom(
-      this.entityClient.send(MESSAGE_PATTERNS.ENTITY_ATTRIBUTE_UPDATE, {
+    return sendMessage(
+      this.entityClient,
+      MESSAGE_PATTERNS.ENTITY_ATTRIBUTE_UPDATE,
+      {
         tenantId: user.tenantId,
         id,
         dto,
-      }),
+      },
     );
   }
 
@@ -111,11 +122,13 @@ export class EntityAttributeController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
   ) {
-    return firstValueFrom(
-      this.entityClient.send(MESSAGE_PATTERNS.ENTITY_ATTRIBUTE_DELETE, {
+    return sendMessage(
+      this.entityClient,
+      MESSAGE_PATTERNS.ENTITY_ATTRIBUTE_DELETE,
+      {
         tenantId: user.tenantId,
         id,
-      }),
+      },
     );
   }
 
@@ -127,12 +140,14 @@ export class EntityAttributeController {
     @Param('attributeId') attributeId: string,
     @ZodBody(CreateAttributeValueSchema) dto: CreateAttributeValueDto,
   ) {
-    return firstValueFrom(
-      this.entityClient.send(MESSAGE_PATTERNS.ATTRIBUTE_VALUE_CREATE, {
+    return sendMessage(
+      this.entityClient,
+      MESSAGE_PATTERNS.ATTRIBUTE_VALUE_CREATE,
+      {
         tenantId: user.tenantId,
         attributeId,
         dto,
-      }),
+      },
     );
   }
 
@@ -141,11 +156,13 @@ export class EntityAttributeController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('attributeId') attributeId: string,
   ) {
-    return firstValueFrom(
-      this.entityClient.send(MESSAGE_PATTERNS.ATTRIBUTE_VALUE_FIND_ALL, {
+    return sendMessage(
+      this.entityClient,
+      MESSAGE_PATTERNS.ATTRIBUTE_VALUE_FIND_ALL,
+      {
         tenantId: user.tenantId,
         attributeId,
-      }),
+      },
     );
   }
 
@@ -155,12 +172,14 @@ export class EntityAttributeController {
     @Param('attributeId') attributeId: string,
     @Param('id') id: string,
   ) {
-    return firstValueFrom(
-      this.entityClient.send(MESSAGE_PATTERNS.ATTRIBUTE_VALUE_FIND_ONE, {
+    return sendMessage(
+      this.entityClient,
+      MESSAGE_PATTERNS.ATTRIBUTE_VALUE_FIND_ONE,
+      {
         tenantId: user.tenantId,
         attributeId,
         id,
-      }),
+      },
     );
   }
 
@@ -171,12 +190,14 @@ export class EntityAttributeController {
     @Param('attributeId') attributeId: string,
     @ZodBody(ReorderAttributeValuesSchema) dto: ReorderAttributeValuesDto,
   ) {
-    return firstValueFrom(
-      this.entityClient.send(MESSAGE_PATTERNS.ATTRIBUTE_VALUE_REORDER, {
+    return sendMessage(
+      this.entityClient,
+      MESSAGE_PATTERNS.ATTRIBUTE_VALUE_REORDER,
+      {
         tenantId: user.tenantId,
         attributeId,
         valueIds: dto.valueIds,
-      }),
+      },
     );
   }
 
@@ -187,13 +208,15 @@ export class EntityAttributeController {
     @Param('id') id: string,
     @ZodBody(UpdateAttributeValueSchema) dto: UpdateAttributeValueDto,
   ) {
-    return firstValueFrom(
-      this.entityClient.send(MESSAGE_PATTERNS.ATTRIBUTE_VALUE_UPDATE, {
+    return sendMessage(
+      this.entityClient,
+      MESSAGE_PATTERNS.ATTRIBUTE_VALUE_UPDATE,
+      {
         tenantId: user.tenantId,
         attributeId,
         id,
         dto,
-      }),
+      },
     );
   }
 
@@ -204,12 +227,14 @@ export class EntityAttributeController {
     @Param('attributeId') attributeId: string,
     @Param('id') id: string,
   ) {
-    return firstValueFrom(
-      this.entityClient.send(MESSAGE_PATTERNS.ATTRIBUTE_VALUE_DELETE, {
+    return sendMessage(
+      this.entityClient,
+      MESSAGE_PATTERNS.ATTRIBUTE_VALUE_DELETE,
+      {
         tenantId: user.tenantId,
         attributeId,
         id,
-      }),
+      },
     );
   }
 }

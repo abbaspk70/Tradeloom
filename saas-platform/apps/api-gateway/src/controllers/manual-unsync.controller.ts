@@ -1,6 +1,6 @@
 import { Controller, Post, Param, UseGuards, Inject } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
-import { firstValueFrom } from 'rxjs';
+
 import { JwtAuthGuard, TenantGuard } from '../guards';
 import { TenantId } from '../decorators/tenant.decorator';
 import {
@@ -9,6 +9,7 @@ import {
   MESSAGE_PATTERNS,
   SERVICES,
   UnsyncQuerySchema,
+  sendMessage,
 } from '@app/shared';
 import type {
   BulkUnsyncDto,
@@ -50,12 +51,14 @@ export class ManualUnsyncController {
     @Param('id') entityId: string,
     @ZodQuery(UnsyncQuerySchema) query: UnsyncQuery,
   ) {
-    return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.MANUAL_UNSYNC_ENTITY, {
+    return sendMessage(
+      this.integrationClient,
+      MESSAGE_PATTERNS.MANUAL_UNSYNC_ENTITY,
+      {
         tenantId,
         entityId,
         ...query,
-      }),
+      },
     );
   }
 
@@ -73,12 +76,14 @@ export class ManualUnsyncController {
     @Param('id') nodeId: string,
     @ZodQuery(UnsyncQuerySchema) query: UnsyncQuery,
   ) {
-    return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.MANUAL_UNSYNC_NODE, {
+    return sendMessage(
+      this.integrationClient,
+      MESSAGE_PATTERNS.MANUAL_UNSYNC_NODE,
+      {
         tenantId,
         nodeId,
         ...query,
-      }),
+      },
     );
   }
 
@@ -96,12 +101,14 @@ export class ManualUnsyncController {
     @Param('id') serviceId: string,
     @ZodQuery(UnsyncQuerySchema) query: UnsyncQuery,
   ) {
-    return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.MANUAL_UNSYNC_SERVICE, {
+    return sendMessage(
+      this.integrationClient,
+      MESSAGE_PATTERNS.MANUAL_UNSYNC_SERVICE,
+      {
         tenantId,
         serviceId,
         ...query,
-      }),
+      },
     );
   }
 
@@ -121,14 +128,16 @@ export class ManualUnsyncController {
     @ZodBody(BulkUnsyncSchema)
     body: BulkUnsyncDto,
   ) {
-    return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.MANUAL_UNSYNC_BULK, {
+    return sendMessage(
+      this.integrationClient,
+      MESSAGE_PATTERNS.MANUAL_UNSYNC_BULK,
+      {
         tenantId,
         resourceType: body.resourceType,
         resourceIds: body.resourceIds,
         deleteFromProvider: body.deleteFromProvider !== false, // Default to true
         connectionId: body.connectionId,
-      }),
+      },
     );
   }
 
@@ -149,15 +158,14 @@ export class ManualUnsyncController {
     @ZodBody(ClearSyncRecordsByTypeSchema)
     body: ClearSyncRecordsByTypeDto,
   ) {
-    return firstValueFrom(
-      this.integrationClient.send(
-        MESSAGE_PATTERNS.MANUAL_UNSYNC_CLEAR_BY_TYPE,
-        {
-          tenantId,
-          resourceType: body.resourceType,
-          provider: body.provider,
-        },
-      ),
+    return sendMessage(
+      this.integrationClient,
+      MESSAGE_PATTERNS.MANUAL_UNSYNC_CLEAR_BY_TYPE,
+      {
+        tenantId,
+        resourceType: body.resourceType,
+        provider: body.provider,
+      },
     );
   }
 }

@@ -2,50 +2,59 @@ import { Controller } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
 import { EntityService } from './entity.service';
 import { MESSAGE_PATTERNS } from '@app/shared';
-import type {
-  BulkImportEntitiesDto,
-  CreateEntityDto,
-  ReorderEntitiesDto,
-  UpdateEntityDto,
-} from '@app/shared';
+import type { MessagePayload } from '@app/shared';
 
 @Controller()
 export class EntityController {
   constructor(private readonly entityService: EntityService) {}
 
   @MessagePattern(MESSAGE_PATTERNS.ENTITY_CREATE)
-  create(@Payload() data: { tenantId: string; dto: CreateEntityDto }) {
+  create(
+    @Payload() data: MessagePayload<typeof MESSAGE_PATTERNS.ENTITY_CREATE>,
+  ) {
     return this.entityService.create(data.tenantId, data.dto);
   }
 
   @MessagePattern(MESSAGE_PATTERNS.ENTITY_FIND_ALL)
-  findAll(@Payload() data: { tenantId: string }) {
+  findAll(
+    @Payload() data: MessagePayload<typeof MESSAGE_PATTERNS.ENTITY_FIND_ALL>,
+  ) {
     return this.entityService.findAll(data.tenantId);
   }
 
   @MessagePattern(MESSAGE_PATTERNS.ENTITY_FIND_ONE)
-  findOne(@Payload() data: { tenantId: string; id: string }) {
+  findOne(
+    @Payload() data: MessagePayload<typeof MESSAGE_PATTERNS.ENTITY_FIND_ONE>,
+  ) {
     return this.entityService.findOne(data.tenantId, data.id);
   }
 
   @MessagePattern(MESSAGE_PATTERNS.ENTITY_FIND_BY_SLUG)
-  findBySlug(@Payload() data: { tenantId: string; slug: string }) {
+  findBySlug(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.ENTITY_FIND_BY_SLUG>,
+  ) {
     return this.entityService.findBySlug(data.tenantId, data.slug);
   }
 
   @MessagePattern(MESSAGE_PATTERNS.ENTITY_FIND_CHILDREN)
-  findChildren(@Payload() data: { tenantId: string; parentId: string | null }) {
+  findChildren(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.ENTITY_FIND_CHILDREN>,
+  ) {
     return this.entityService.findChildren(data.tenantId, data.parentId);
   }
 
   @MessagePattern(MESSAGE_PATTERNS.ENTITY_FIND_TREE)
-  findTree(@Payload() data: { tenantId: string; rootId?: string }) {
+  findTree(
+    @Payload() data: MessagePayload<typeof MESSAGE_PATTERNS.ENTITY_FIND_TREE>,
+  ) {
     return this.entityService.findTree(data.tenantId, data.rootId);
   }
 
   @MessagePattern(MESSAGE_PATTERNS.ENTITY_UPDATE)
   update(
-    @Payload() data: { tenantId: string; id: string; dto: UpdateEntityDto },
+    @Payload() data: MessagePayload<typeof MESSAGE_PATTERNS.ENTITY_UPDATE>,
   ) {
     return this.entityService.update(data.tenantId, data.id, data.dto);
   }
@@ -53,23 +62,21 @@ export class EntityController {
   @MessagePattern(MESSAGE_PATTERNS.ENTITY_REORDER)
   reorder(
     @Payload()
-    data: {
-      tenantId: string;
-      parentId: string | null;
-      dto: ReorderEntitiesDto;
-    },
+    data: MessagePayload<typeof MESSAGE_PATTERNS.ENTITY_REORDER>,
   ) {
     return this.entityService.reorder(data.tenantId, data.parentId, data.dto);
   }
 
   @MessagePattern(MESSAGE_PATTERNS.ENTITY_DELETE)
-  delete(@Payload() data: { tenantId: string; id: string }) {
+  delete(
+    @Payload() data: MessagePayload<typeof MESSAGE_PATTERNS.ENTITY_DELETE>,
+  ) {
     return this.entityService.delete(data.tenantId, data.id);
   }
 
   @MessagePattern(MESSAGE_PATTERNS.ENTITY_BULK_IMPORT)
   bulkImport(
-    @Payload() data: { tenantId: string; dto: BulkImportEntitiesDto },
+    @Payload() data: MessagePayload<typeof MESSAGE_PATTERNS.ENTITY_BULK_IMPORT>,
   ) {
     return this.entityService.bulkImport(data.tenantId, data.dto);
   }
@@ -77,11 +84,7 @@ export class EntityController {
   @MessagePattern(MESSAGE_PATTERNS.ENTITY_SET_VARIANTS)
   setVariants(
     @Payload()
-    data: {
-      tenantId: string;
-      entityId: string;
-      variantIds: string[];
-    },
+    data: MessagePayload<typeof MESSAGE_PATTERNS.ENTITY_SET_VARIANTS>,
   ) {
     return this.entityService.setVariants(
       data.tenantId,
@@ -95,7 +98,8 @@ export class EntityController {
    */
   @MessagePattern(MESSAGE_PATTERNS.ENTITY_UPDATE_IMAGE)
   updateImage(
-    @Payload() data: { tenantId: string; id: string; image: string },
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.ENTITY_UPDATE_IMAGE>,
   ) {
     return this.entityService.updateImage(data.tenantId, data.id, data.image);
   }

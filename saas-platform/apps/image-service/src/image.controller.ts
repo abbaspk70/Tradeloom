@@ -3,7 +3,7 @@ import { MessagePattern, Payload } from '@nestjs/microservices';
 import { ImageService } from './image.service';
 import { ImageQueueService } from './image-queue.service';
 import { MESSAGE_PATTERNS } from '@app/shared';
-import type { ImageUploadJob, UploadFromUrlBody } from '@app/shared';
+import type { MessagePayload } from '@app/shared';
 
 @Controller()
 export class ImageController {
@@ -15,7 +15,7 @@ export class ImageController {
   @MessagePattern(MESSAGE_PATTERNS.IMAGE_UPLOAD_FROM_URL)
   uploadFromUrl(
     @Payload()
-    data: { tenantId: string } & UploadFromUrlBody,
+    data: MessagePayload<typeof MESSAGE_PATTERNS.IMAGE_UPLOAD_FROM_URL>,
   ) {
     return this.imageService.uploadFromUrl(
       data.tenantId,
@@ -27,7 +27,8 @@ export class ImageController {
 
   @MessagePattern(MESSAGE_PATTERNS.IMAGE_BULK_UPLOAD_FROM_URLS)
   bulkUploadFromUrls(
-    @Payload() data: { tenantId: string; items: UploadFromUrlBody[] },
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.IMAGE_BULK_UPLOAD_FROM_URLS>,
   ) {
     return this.imageService.bulkUploadFromUrls(data.tenantId, data.items);
   }
@@ -38,7 +39,7 @@ export class ImageController {
    */
   @MessagePattern(MESSAGE_PATTERNS.IMAGE_QUEUE_UPLOAD)
   async queueUpload(
-    @Payload() data: ImageUploadJob,
+    @Payload() data: MessagePayload<typeof MESSAGE_PATTERNS.IMAGE_QUEUE_UPLOAD>,
   ): Promise<{ queued: boolean }> {
     await this.imageQueueService.queueImageUpload(data);
     return { queued: true };
@@ -50,7 +51,8 @@ export class ImageController {
    */
   @MessagePattern(MESSAGE_PATTERNS.IMAGE_QUEUE_BULK_UPLOAD)
   async queueBulkUpload(
-    @Payload() data: { jobs: ImageUploadJob[] },
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.IMAGE_QUEUE_BULK_UPLOAD>,
   ): Promise<{ queued: number }> {
     for (const job of data.jobs) {
       await this.imageQueueService.queueImageUpload(job);
@@ -59,12 +61,16 @@ export class ImageController {
   }
 
   @MessagePattern(MESSAGE_PATTERNS.IMAGE_DELETE)
-  deleteImage(@Payload() data: { tenantId: string; publicId: string }) {
+  deleteImage(
+    @Payload() data: MessagePayload<typeof MESSAGE_PATTERNS.IMAGE_DELETE>,
+  ) {
     return this.imageService.deleteByPublicId(data.tenantId, data.publicId);
   }
 
   @MessagePattern(MESSAGE_PATTERNS.IMAGE_GET_INFO)
-  getImageInfo(@Payload() data: { tenantId: string; publicId: string }) {
+  getImageInfo(
+    @Payload() data: MessagePayload<typeof MESSAGE_PATTERNS.IMAGE_GET_INFO>,
+  ) {
     return this.imageService.getImageInfo(data.tenantId, data.publicId);
   }
 }

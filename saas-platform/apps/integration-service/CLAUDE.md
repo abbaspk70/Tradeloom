@@ -298,9 +298,10 @@ Retries a single resource. Fetches ALL SyncResources for that (resourceType, res
 
 ### Adding a new message pattern (TCP endpoint)
 1. Add constant to `libs/shared/src/constants/index.ts` under `MESSAGE_PATTERNS`
-2. Add `@MessagePattern()` handler in `shopify/shopify.controller.ts` (integration service)
-3. Add `@Post()` or `@Get()` route in `apps/api-gateway/src/controllers/shopify.controller.ts`
-4. Add API method in `saas-frontend/src/lib/api/shopify.ts` (re-exported from `@/lib/api`)
+2. Add its payload type to `MessagePayloads` in `libs/shared/src/messages/message-payloads.ts` (the build fails until you do)
+3. Add `@MessagePattern()` handler in `shopify/shopify.controller.ts` (integration service) with `@Payload() data: MessagePayload<typeof MESSAGE_PATTERNS.X>`
+4. Add `@Post()` or `@Get()` route in `apps/api-gateway/src/controllers/shopify.controller.ts` calling `sendMessage(...)`
+5. Add API method in `saas-frontend/src/lib/api/shopify.ts` (re-exported from `@/lib/api`)
 
 ### Debugging relationship building
 Check logs for these DEBUG lines:

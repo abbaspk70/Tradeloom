@@ -1,7 +1,7 @@
 import { Controller, Get, Param, Inject } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
-import { firstValueFrom } from 'rxjs';
-import { SERVICES, MESSAGE_PATTERNS } from '@app/shared';
+
+import { SERVICES, MESSAGE_PATTERNS, sendMessage } from '@app/shared';
 import type { AuthenticatedUser } from '@app/shared';
 import { CurrentUser } from '../decorators/current-user.decorator';
 
@@ -20,8 +20,10 @@ export class ResourceTypeController {
    */
   @Get()
   async getAllResourceTypes() {
-    return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.RESOURCE_TYPE_GET_ALL, {}),
+    return sendMessage(
+      this.integrationClient,
+      MESSAGE_PATTERNS.RESOURCE_TYPE_GET_ALL,
+      {},
     );
   }
 
@@ -31,10 +33,12 @@ export class ResourceTypeController {
    */
   @Get(':resourceType/fields')
   async getSourceFields(@Param('resourceType') resourceType: string) {
-    return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.RESOURCE_TYPE_GET_FIELDS, {
+    return sendMessage(
+      this.integrationClient,
+      MESSAGE_PATTERNS.RESOURCE_TYPE_GET_FIELDS,
+      {
         resourceType,
-      }),
+      },
     );
   }
 
@@ -51,27 +55,33 @@ export class ResourceTypeController {
     @Param('resourceType') resourceType: string,
   ) {
     switch (resourceType) {
-      case 'entity':
-        const entityTypes = await firstValueFrom(
-          this.entityClient.send(MESSAGE_PATTERNS.ENTITY_TYPE_FIND_ALL, {
+      case 'entity': {
+        const entityTypes = await sendMessage(
+          this.entityClient,
+          MESSAGE_PATTERNS.ENTITY_TYPE_FIND_ALL,
+          {
             tenantId: user.tenantId,
-          }),
+          },
         );
-        return entityTypes.map((et: { key: string; label: string }) => ({
+        return entityTypes.map((et) => ({
           key: et.key,
           label: et.label,
         }));
+      }
 
-      case 'node':
-        const nodeTypes = await firstValueFrom(
-          this.nodeClient.send(MESSAGE_PATTERNS.NODE_TYPE_FIND_ALL, {
+      case 'node': {
+        const nodeTypes = await sendMessage(
+          this.nodeClient,
+          MESSAGE_PATTERNS.NODE_TYPE_FIND_ALL,
+          {
             tenantId: user.tenantId,
-          }),
+          },
         );
-        return nodeTypes.map((nt: { key: string; label: string }) => ({
+        return nodeTypes.map((nt) => ({
           key: nt.key,
           label: nt.label,
         }));
+      }
 
       case 'service':
         // Services use service templates, not a separate type table

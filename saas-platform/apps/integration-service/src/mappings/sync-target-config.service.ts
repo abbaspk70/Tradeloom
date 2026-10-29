@@ -1,18 +1,9 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService, capped, MAX_LIST_RESULTS } from '@app/shared';
-
-export interface CreateSyncTargetConfigDto {
-  provider: string;
-  resourceType: string;
-  resourceTypeKey: string;
-  targetType: string;
-  templateSuffix?: string | null;
-}
-
-export interface UpdateSyncTargetConfigDto {
-  targetType?: string;
-  templateSuffix?: string | null;
-}
+import type {
+  CreateSyncTargetConfigBody,
+  UpdateSyncTargetConfigBody,
+} from '@app/shared';
 
 @Injectable()
 export class SyncTargetConfigService {
@@ -63,7 +54,7 @@ export class SyncTargetConfigService {
     });
   }
 
-  async create(tenantId: string, dto: CreateSyncTargetConfigDto) {
+  async create(tenantId: string, dto: CreateSyncTargetConfigBody) {
     return this.prisma.syncTargetConfig.create({
       data: {
         tenantId,
@@ -76,7 +67,7 @@ export class SyncTargetConfigService {
     });
   }
 
-  async update(tenantId: string, id: string, dto: UpdateSyncTargetConfigDto) {
+  async update(tenantId: string, id: string, dto: UpdateSyncTargetConfigBody) {
     await this.findOne(tenantId, id);
     return this.prisma.syncTargetConfig.update({
       where: { id },
@@ -91,7 +82,7 @@ export class SyncTargetConfigService {
     });
   }
 
-  async upsert(tenantId: string, dto: CreateSyncTargetConfigDto) {
+  async upsert(tenantId: string, dto: CreateSyncTargetConfigBody) {
     return this.prisma.syncTargetConfig.upsert({
       where: {
         tenantId_provider_resourceType_resourceTypeKey_targetType: {

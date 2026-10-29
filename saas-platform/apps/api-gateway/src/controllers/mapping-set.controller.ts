@@ -9,7 +9,7 @@ import {
   Inject,
 } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
-import { firstValueFrom } from 'rxjs';
+
 import { JwtAuthGuard, TenantGuard } from '../guards';
 import { TenantId } from '../decorators/tenant.decorator';
 import {
@@ -20,6 +20,7 @@ import {
   ProviderSchema,
   SERVICES,
   UpdateMappingSetSchema,
+  sendMessage,
 } from '@app/shared';
 import type {
   CreateMappingSetDto,
@@ -43,11 +44,13 @@ export class MappingSetController {
     @TenantId() tenantId: string,
     @ZodBody(CreateMappingSetSchema) data: CreateMappingSetDto,
   ) {
-    return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.MAPPING_SET_CREATE, {
+    return sendMessage(
+      this.integrationClient,
+      MESSAGE_PATTERNS.MAPPING_SET_CREATE,
+      {
         tenantId,
         data,
-      }),
+      },
     );
   }
 
@@ -56,21 +59,25 @@ export class MappingSetController {
     @TenantId() tenantId: string,
     @ZodQuery(ProviderQuerySchema) query: ProviderQuery,
   ) {
-    return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.MAPPING_SET_FIND_ALL, {
+    return sendMessage(
+      this.integrationClient,
+      MESSAGE_PATTERNS.MAPPING_SET_FIND_ALL,
+      {
         tenantId,
         ...query,
-      }),
+      },
     );
   }
 
   @Get(':id')
   findOne(@TenantId() tenantId: string, @Param('id') id: string) {
-    return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.MAPPING_SET_FIND_ONE, {
+    return sendMessage(
+      this.integrationClient,
+      MESSAGE_PATTERNS.MAPPING_SET_FIND_ONE,
+      {
         tenantId,
         id,
-      }),
+      },
     );
   }
 
@@ -80,15 +87,14 @@ export class MappingSetController {
     @ZodParam('provider', ProviderSchema) provider: Provider,
     @ZodQuery(MappingSetByProviderQuerySchema) query: MappingSetByProviderQuery,
   ) {
-    return firstValueFrom(
-      this.integrationClient.send(
-        MESSAGE_PATTERNS.MAPPING_SET_FIND_BY_PROVIDER,
-        {
-          tenantId,
-          provider,
-          ...query,
-        },
-      ),
+    return sendMessage(
+      this.integrationClient,
+      MESSAGE_PATTERNS.MAPPING_SET_FIND_BY_PROVIDER,
+      {
+        tenantId,
+        provider,
+        ...query,
+      },
     );
   }
 
@@ -98,22 +104,26 @@ export class MappingSetController {
     @Param('id') id: string,
     @ZodBody(UpdateMappingSetSchema) data: UpdateMappingSetDto,
   ) {
-    return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.MAPPING_SET_UPDATE, {
+    return sendMessage(
+      this.integrationClient,
+      MESSAGE_PATTERNS.MAPPING_SET_UPDATE,
+      {
         tenantId,
         id,
         data,
-      }),
+      },
     );
   }
 
   @Delete(':id')
   delete(@TenantId() tenantId: string, @Param('id') id: string) {
-    return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.MAPPING_SET_DELETE, {
+    return sendMessage(
+      this.integrationClient,
+      MESSAGE_PATTERNS.MAPPING_SET_DELETE,
+      {
         tenantId,
         id,
-      }),
+      },
     );
   }
 }

@@ -18,6 +18,7 @@ import {
   MESSAGE_PATTERNS,
   getErrorMessage,
   getErrorStack,
+  message$,
 } from '@app/shared';
 import type { ImageUploadJob } from '@app/shared';
 import { ImageService } from './image.service';
@@ -180,7 +181,11 @@ export class ImageQueueService implements OnModuleInit, OnModuleDestroy {
         : MESSAGE_PATTERNS.NODE_UPDATE_IMAGE;
 
     await firstValueFrom(
-      client.send(pattern, { tenantId, id: resourceId, image: imageUrl }).pipe(
+      message$(client, pattern, {
+        tenantId,
+        id: resourceId,
+        image: imageUrl,
+      }).pipe(
         timeout(10000),
         catchError((err) => {
           this.logger.error(

@@ -10,7 +10,7 @@ import {
   HttpStatus,
 } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
-import { firstValueFrom } from 'rxjs';
+
 import {
   BulkImportEntitiesSchema,
   CreateEntitySchema,
@@ -20,6 +20,7 @@ import {
   SetEntityVariantsSchema,
   TreeQuerySchema,
   UpdateEntitySchema,
+  sendMessage,
 } from '@app/shared';
 import type {
   AuthenticatedUser,
@@ -44,12 +45,10 @@ export class EntityController {
     @CurrentUser() user: AuthenticatedUser,
     @ZodBody(CreateEntitySchema) dto: CreateEntityDto,
   ) {
-    return firstValueFrom(
-      this.entityClient.send(MESSAGE_PATTERNS.ENTITY_CREATE, {
-        tenantId: user.tenantId,
-        dto,
-      }),
-    );
+    return sendMessage(this.entityClient, MESSAGE_PATTERNS.ENTITY_CREATE, {
+      tenantId: user.tenantId,
+      dto,
+    });
   }
 
   @Post('import')
@@ -58,21 +57,17 @@ export class EntityController {
     @CurrentUser() user: AuthenticatedUser,
     @ZodBody(BulkImportEntitiesSchema) dto: BulkImportEntitiesDto,
   ) {
-    return firstValueFrom(
-      this.entityClient.send(MESSAGE_PATTERNS.ENTITY_BULK_IMPORT, {
-        tenantId: user.tenantId,
-        dto,
-      }),
-    );
+    return sendMessage(this.entityClient, MESSAGE_PATTERNS.ENTITY_BULK_IMPORT, {
+      tenantId: user.tenantId,
+      dto,
+    });
   }
 
   @Get()
   async findAll(@CurrentUser() user: AuthenticatedUser) {
-    return firstValueFrom(
-      this.entityClient.send(MESSAGE_PATTERNS.ENTITY_FIND_ALL, {
-        tenantId: user.tenantId,
-      }),
-    );
+    return sendMessage(this.entityClient, MESSAGE_PATTERNS.ENTITY_FIND_ALL, {
+      tenantId: user.tenantId,
+    });
   }
 
   @Get('tree')
@@ -80,21 +75,21 @@ export class EntityController {
     @CurrentUser() user: AuthenticatedUser,
     @ZodQuery(TreeQuerySchema) query: TreeQuery,
   ) {
-    return firstValueFrom(
-      this.entityClient.send(MESSAGE_PATTERNS.ENTITY_FIND_TREE, {
-        tenantId: user.tenantId,
-        rootId: query.rootId,
-      }),
-    );
+    return sendMessage(this.entityClient, MESSAGE_PATTERNS.ENTITY_FIND_TREE, {
+      tenantId: user.tenantId,
+      rootId: query.rootId,
+    });
   }
 
   @Get('children')
   async findRootChildren(@CurrentUser() user: AuthenticatedUser) {
-    return firstValueFrom(
-      this.entityClient.send(MESSAGE_PATTERNS.ENTITY_FIND_CHILDREN, {
+    return sendMessage(
+      this.entityClient,
+      MESSAGE_PATTERNS.ENTITY_FIND_CHILDREN,
+      {
         tenantId: user.tenantId,
         parentId: null,
-      }),
+      },
     );
   }
 
@@ -103,11 +98,13 @@ export class EntityController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('parentId') parentId: string,
   ) {
-    return firstValueFrom(
-      this.entityClient.send(MESSAGE_PATTERNS.ENTITY_FIND_CHILDREN, {
+    return sendMessage(
+      this.entityClient,
+      MESSAGE_PATTERNS.ENTITY_FIND_CHILDREN,
+      {
         tenantId: user.tenantId,
         parentId,
-      }),
+      },
     );
   }
 
@@ -116,11 +113,13 @@ export class EntityController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('slug') slug: string,
   ) {
-    return firstValueFrom(
-      this.entityClient.send(MESSAGE_PATTERNS.ENTITY_FIND_BY_SLUG, {
+    return sendMessage(
+      this.entityClient,
+      MESSAGE_PATTERNS.ENTITY_FIND_BY_SLUG,
+      {
         tenantId: user.tenantId,
         slug,
-      }),
+      },
     );
   }
 
@@ -129,12 +128,10 @@ export class EntityController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
   ) {
-    return firstValueFrom(
-      this.entityClient.send(MESSAGE_PATTERNS.ENTITY_FIND_ONE, {
-        tenantId: user.tenantId,
-        id,
-      }),
-    );
+    return sendMessage(this.entityClient, MESSAGE_PATTERNS.ENTITY_FIND_ONE, {
+      tenantId: user.tenantId,
+      id,
+    });
   }
 
   @Put('reorder/:parentId')
@@ -144,13 +141,11 @@ export class EntityController {
     @Param('parentId') parentId: string,
     @ZodBody(ReorderEntitiesSchema) dto: ReorderEntitiesDto,
   ) {
-    return firstValueFrom(
-      this.entityClient.send(MESSAGE_PATTERNS.ENTITY_REORDER, {
-        tenantId: user.tenantId,
-        parentId,
-        dto,
-      }),
-    );
+    return sendMessage(this.entityClient, MESSAGE_PATTERNS.ENTITY_REORDER, {
+      tenantId: user.tenantId,
+      parentId,
+      dto,
+    });
   }
 
   @Put('reorder')
@@ -159,13 +154,11 @@ export class EntityController {
     @CurrentUser() user: AuthenticatedUser,
     @ZodBody(ReorderEntitiesSchema) dto: ReorderEntitiesDto,
   ) {
-    return firstValueFrom(
-      this.entityClient.send(MESSAGE_PATTERNS.ENTITY_REORDER, {
-        tenantId: user.tenantId,
-        parentId: null,
-        dto,
-      }),
-    );
+    return sendMessage(this.entityClient, MESSAGE_PATTERNS.ENTITY_REORDER, {
+      tenantId: user.tenantId,
+      parentId: null,
+      dto,
+    });
   }
 
   @Put(':id')
@@ -174,13 +167,11 @@ export class EntityController {
     @Param('id') id: string,
     @ZodBody(UpdateEntitySchema) dto: UpdateEntityDto,
   ) {
-    return firstValueFrom(
-      this.entityClient.send(MESSAGE_PATTERNS.ENTITY_UPDATE, {
-        tenantId: user.tenantId,
-        id,
-        dto,
-      }),
-    );
+    return sendMessage(this.entityClient, MESSAGE_PATTERNS.ENTITY_UPDATE, {
+      tenantId: user.tenantId,
+      id,
+      dto,
+    });
   }
 
   @Delete(':id')
@@ -189,12 +180,10 @@ export class EntityController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
   ) {
-    return firstValueFrom(
-      this.entityClient.send(MESSAGE_PATTERNS.ENTITY_DELETE, {
-        tenantId: user.tenantId,
-        id,
-      }),
-    );
+    return sendMessage(this.entityClient, MESSAGE_PATTERNS.ENTITY_DELETE, {
+      tenantId: user.tenantId,
+      id,
+    });
   }
 
   @Put(':id/variants')
@@ -203,12 +192,14 @@ export class EntityController {
     @Param('id') id: string,
     @ZodBody(SetEntityVariantsSchema) dto: SetEntityVariantsDto,
   ) {
-    return firstValueFrom(
-      this.entityClient.send(MESSAGE_PATTERNS.ENTITY_SET_VARIANTS, {
+    return sendMessage(
+      this.entityClient,
+      MESSAGE_PATTERNS.ENTITY_SET_VARIANTS,
+      {
         tenantId: user.tenantId,
         entityId: id,
         variantIds: dto.variantIds,
-      }),
+      },
     );
   }
 }

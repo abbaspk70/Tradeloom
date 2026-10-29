@@ -2,25 +2,24 @@ import { Controller } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
 import { SyncResourceService } from './sync-resource.service';
 import { MESSAGE_PATTERNS } from '@app/shared';
-import type { CreateSyncResourceDto, UpdateSyncResourceDto } from '@app/shared';
+import type { MessagePayload } from '@app/shared';
 
 @Controller()
 export class SyncResourceController {
   constructor(private readonly syncResourceService: SyncResourceService) {}
 
   @MessagePattern(MESSAGE_PATTERNS.SYNC_RESOURCE_CREATE)
-  create(@Payload() data: { tenantId: string; dto: CreateSyncResourceDto }) {
+  create(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.SYNC_RESOURCE_CREATE>,
+  ) {
     return this.syncResourceService.create(data.tenantId, data.dto);
   }
 
   @MessagePattern(MESSAGE_PATTERNS.SYNC_RESOURCE_FIND_ALL)
   findAll(
     @Payload()
-    data: {
-      tenantId: string;
-      provider?: string;
-      syncStatus?: string;
-    },
+    data: MessagePayload<typeof MESSAGE_PATTERNS.SYNC_RESOURCE_FIND_ALL>,
   ) {
     return this.syncResourceService.findAll(
       data.tenantId,
@@ -30,20 +29,19 @@ export class SyncResourceController {
   }
 
   @MessagePattern(MESSAGE_PATTERNS.SYNC_RESOURCE_FIND_ONE)
-  findOne(@Payload() data: { tenantId: string; id: string }) {
+  findOne(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.SYNC_RESOURCE_FIND_ONE>,
+  ) {
     return this.syncResourceService.findOne(data.tenantId, data.id);
   }
 
   @MessagePattern(MESSAGE_PATTERNS.SYNC_RESOURCE_FIND_BY_RESOURCE)
   findByResource(
     @Payload()
-    data: {
-      tenantId: string;
-      provider: string;
-      resourceType: string;
-      resourceId: string;
-      targetType: string;
-    },
+    data: MessagePayload<
+      typeof MESSAGE_PATTERNS.SYNC_RESOURCE_FIND_BY_RESOURCE
+    >,
   ) {
     return this.syncResourceService.findByResource(
       data.tenantId,
@@ -57,17 +55,16 @@ export class SyncResourceController {
   @MessagePattern(MESSAGE_PATTERNS.SYNC_RESOURCE_UPDATE)
   update(
     @Payload()
-    data: {
-      tenantId: string;
-      id: string;
-      dto: UpdateSyncResourceDto;
-    },
+    data: MessagePayload<typeof MESSAGE_PATTERNS.SYNC_RESOURCE_UPDATE>,
   ) {
     return this.syncResourceService.update(data.tenantId, data.id, data.dto);
   }
 
   @MessagePattern(MESSAGE_PATTERNS.SYNC_RESOURCE_DELETE)
-  remove(@Payload() data: { tenantId: string; id: string }) {
+  remove(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.SYNC_RESOURCE_DELETE>,
+  ) {
     return this.syncResourceService.remove(data.tenantId, data.id);
   }
 }

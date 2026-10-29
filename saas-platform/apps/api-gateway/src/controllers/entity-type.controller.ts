@@ -10,13 +10,14 @@ import {
   HttpStatus,
 } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
-import { firstValueFrom } from 'rxjs';
+
 import {
   CreateEntityTypeSchema,
   MESSAGE_PATTERNS,
   ReorderEntityTypesSchema,
   SERVICES,
   UpdateEntityTypeSchema,
+  sendMessage,
 } from '@app/shared';
 import type {
   AuthenticatedUser,
@@ -38,20 +39,20 @@ export class EntityTypeController {
     @CurrentUser() user: AuthenticatedUser,
     @ZodBody(CreateEntityTypeSchema) dto: CreateEntityTypeDto,
   ) {
-    return firstValueFrom(
-      this.entityClient.send(MESSAGE_PATTERNS.ENTITY_TYPE_CREATE, {
-        tenantId: user.tenantId,
-        dto,
-      }),
-    );
+    return sendMessage(this.entityClient, MESSAGE_PATTERNS.ENTITY_TYPE_CREATE, {
+      tenantId: user.tenantId,
+      dto,
+    });
   }
 
   @Get()
   async findAll(@CurrentUser() user: AuthenticatedUser) {
-    return firstValueFrom(
-      this.entityClient.send(MESSAGE_PATTERNS.ENTITY_TYPE_FIND_ALL, {
+    return sendMessage(
+      this.entityClient,
+      MESSAGE_PATTERNS.ENTITY_TYPE_FIND_ALL,
+      {
         tenantId: user.tenantId,
-      }),
+      },
     );
   }
 
@@ -60,11 +61,13 @@ export class EntityTypeController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
   ) {
-    return firstValueFrom(
-      this.entityClient.send(MESSAGE_PATTERNS.ENTITY_TYPE_FIND_ONE, {
+    return sendMessage(
+      this.entityClient,
+      MESSAGE_PATTERNS.ENTITY_TYPE_FIND_ONE,
+      {
         tenantId: user.tenantId,
         id,
-      }),
+      },
     );
   }
 
@@ -74,11 +77,13 @@ export class EntityTypeController {
     @CurrentUser() user: AuthenticatedUser,
     @ZodBody(ReorderEntityTypesSchema) dto: ReorderEntityTypesDto,
   ) {
-    return firstValueFrom(
-      this.entityClient.send(MESSAGE_PATTERNS.ENTITY_TYPE_REORDER, {
+    return sendMessage(
+      this.entityClient,
+      MESSAGE_PATTERNS.ENTITY_TYPE_REORDER,
+      {
         tenantId: user.tenantId,
         typeIds: dto.typeIds,
-      }),
+      },
     );
   }
 
@@ -88,13 +93,11 @@ export class EntityTypeController {
     @Param('id') id: string,
     @ZodBody(UpdateEntityTypeSchema) dto: UpdateEntityTypeDto,
   ) {
-    return firstValueFrom(
-      this.entityClient.send(MESSAGE_PATTERNS.ENTITY_TYPE_UPDATE, {
-        tenantId: user.tenantId,
-        id,
-        dto,
-      }),
-    );
+    return sendMessage(this.entityClient, MESSAGE_PATTERNS.ENTITY_TYPE_UPDATE, {
+      tenantId: user.tenantId,
+      id,
+      dto,
+    });
   }
 
   @Delete(':id')
@@ -103,11 +106,9 @@ export class EntityTypeController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
   ) {
-    return firstValueFrom(
-      this.entityClient.send(MESSAGE_PATTERNS.ENTITY_TYPE_DELETE, {
-        tenantId: user.tenantId,
-        id,
-      }),
-    );
+    return sendMessage(this.entityClient, MESSAGE_PATTERNS.ENTITY_TYPE_DELETE, {
+      tenantId: user.tenantId,
+      id,
+    });
   }
 }

@@ -2,45 +2,55 @@ import { Controller } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
 import { ServiceService } from './service.service';
 import { MESSAGE_PATTERNS } from '@app/shared';
-import type {
-  BulkImportServicesDto,
-  CreateServiceDto,
-  GenerateServiceRequestDto,
-  UpdateServiceDto,
-} from '@app/shared';
+import type { MessagePayload } from '@app/shared';
 
 @Controller()
 export class ServiceController {
   constructor(private readonly serviceService: ServiceService) {}
 
   @MessagePattern(MESSAGE_PATTERNS.SERVICE_CREATE)
-  create(@Payload() payload: { tenantId: string; dto: CreateServiceDto }) {
+  create(
+    @Payload() payload: MessagePayload<typeof MESSAGE_PATTERNS.SERVICE_CREATE>,
+  ) {
     return this.serviceService.create(payload.tenantId, payload.dto);
   }
 
   @MessagePattern(MESSAGE_PATTERNS.SERVICE_FIND_ALL)
-  findAll(@Payload() payload: { tenantId: string }) {
+  findAll(
+    @Payload()
+    payload: MessagePayload<typeof MESSAGE_PATTERNS.SERVICE_FIND_ALL>,
+  ) {
     return this.serviceService.findAll(payload.tenantId);
   }
 
   @MessagePattern(MESSAGE_PATTERNS.SERVICE_FIND_ONE)
-  findOne(@Payload() payload: { tenantId: string; id: string }) {
+  findOne(
+    @Payload()
+    payload: MessagePayload<typeof MESSAGE_PATTERNS.SERVICE_FIND_ONE>,
+  ) {
     return this.serviceService.findOne(payload.tenantId, payload.id);
   }
 
   @MessagePattern(MESSAGE_PATTERNS.SERVICE_FIND_BY_SLUG)
-  findBySlug(@Payload() payload: { tenantId: string; slug: string }) {
+  findBySlug(
+    @Payload()
+    payload: MessagePayload<typeof MESSAGE_PATTERNS.SERVICE_FIND_BY_SLUG>,
+  ) {
     return this.serviceService.findBySlug(payload.tenantId, payload.slug);
   }
 
   @MessagePattern(MESSAGE_PATTERNS.SERVICE_FIND_BY_ENTITY)
-  findByEntity(@Payload() payload: { tenantId: string; entityId: string }) {
+  findByEntity(
+    @Payload()
+    payload: MessagePayload<typeof MESSAGE_PATTERNS.SERVICE_FIND_BY_ENTITY>,
+  ) {
     return this.serviceService.findByEntity(payload.tenantId, payload.entityId);
   }
 
   @MessagePattern(MESSAGE_PATTERNS.SERVICE_FIND_BY_TEMPLATE)
   findByTemplate(
-    @Payload() payload: { tenantId: string; serviceTemplateId: string },
+    @Payload()
+    payload: MessagePayload<typeof MESSAGE_PATTERNS.SERVICE_FIND_BY_TEMPLATE>,
   ) {
     return this.serviceService.findByTemplate(
       payload.tenantId,
@@ -50,7 +60,7 @@ export class ServiceController {
 
   @MessagePattern(MESSAGE_PATTERNS.SERVICE_UPDATE)
   update(
-    @Payload() payload: { tenantId: string; id: string; dto: UpdateServiceDto },
+    @Payload() payload: MessagePayload<typeof MESSAGE_PATTERNS.SERVICE_UPDATE>,
   ) {
     return this.serviceService.update(
       payload.tenantId,
@@ -60,20 +70,24 @@ export class ServiceController {
   }
 
   @MessagePattern(MESSAGE_PATTERNS.SERVICE_DELETE)
-  delete(@Payload() payload: { tenantId: string; id: string }) {
+  delete(
+    @Payload() payload: MessagePayload<typeof MESSAGE_PATTERNS.SERVICE_DELETE>,
+  ) {
     return this.serviceService.delete(payload.tenantId, payload.id);
   }
 
   @MessagePattern(MESSAGE_PATTERNS.SERVICE_BULK_IMPORT)
   bulkImport(
-    @Payload() payload: { tenantId: string; dto: BulkImportServicesDto },
+    @Payload()
+    payload: MessagePayload<typeof MESSAGE_PATTERNS.SERVICE_BULK_IMPORT>,
   ) {
     return this.serviceService.bulkImport(payload.tenantId, payload.dto);
   }
 
   @MessagePattern(MESSAGE_PATTERNS.SERVICE_GENERATE)
   generate(
-    @Payload() payload: { tenantId: string; dto: GenerateServiceRequestDto },
+    @Payload()
+    payload: MessagePayload<typeof MESSAGE_PATTERNS.SERVICE_GENERATE>,
   ) {
     return this.serviceService.generate(payload.tenantId, payload.dto);
   }

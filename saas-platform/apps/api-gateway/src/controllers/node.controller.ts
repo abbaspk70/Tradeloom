@@ -10,7 +10,7 @@ import {
   HttpStatus,
 } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
-import { firstValueFrom } from 'rxjs';
+
 import {
   BulkImportNodesSchema,
   CreateNodeSchema,
@@ -19,6 +19,7 @@ import {
   SERVICES,
   TreeQuerySchema,
   UpdateNodeSchema,
+  sendMessage,
 } from '@app/shared';
 import type {
   AuthenticatedUser,
@@ -42,12 +43,10 @@ export class NodeController {
     @CurrentUser() user: AuthenticatedUser,
     @ZodBody(CreateNodeSchema) dto: CreateNodeDto,
   ) {
-    return firstValueFrom(
-      this.nodeClient.send(MESSAGE_PATTERNS.NODE_CREATE, {
-        tenantId: user.tenantId,
-        dto,
-      }),
-    );
+    return sendMessage(this.nodeClient, MESSAGE_PATTERNS.NODE_CREATE, {
+      tenantId: user.tenantId,
+      dto,
+    });
   }
 
   @Post('import')
@@ -56,21 +55,17 @@ export class NodeController {
     @CurrentUser() user: AuthenticatedUser,
     @ZodBody(BulkImportNodesSchema) dto: BulkImportNodesDto,
   ) {
-    return firstValueFrom(
-      this.nodeClient.send(MESSAGE_PATTERNS.NODE_BULK_IMPORT, {
-        tenantId: user.tenantId,
-        dto,
-      }),
-    );
+    return sendMessage(this.nodeClient, MESSAGE_PATTERNS.NODE_BULK_IMPORT, {
+      tenantId: user.tenantId,
+      dto,
+    });
   }
 
   @Get()
   async findAll(@CurrentUser() user: AuthenticatedUser) {
-    return firstValueFrom(
-      this.nodeClient.send(MESSAGE_PATTERNS.NODE_FIND_ALL, {
-        tenantId: user.tenantId,
-      }),
-    );
+    return sendMessage(this.nodeClient, MESSAGE_PATTERNS.NODE_FIND_ALL, {
+      tenantId: user.tenantId,
+    });
   }
 
   @Get('tree')
@@ -78,22 +73,18 @@ export class NodeController {
     @CurrentUser() user: AuthenticatedUser,
     @ZodQuery(TreeQuerySchema) query: TreeQuery,
   ) {
-    return firstValueFrom(
-      this.nodeClient.send(MESSAGE_PATTERNS.NODE_FIND_TREE, {
-        tenantId: user.tenantId,
-        rootId: query.rootId,
-      }),
-    );
+    return sendMessage(this.nodeClient, MESSAGE_PATTERNS.NODE_FIND_TREE, {
+      tenantId: user.tenantId,
+      rootId: query.rootId,
+    });
   }
 
   @Get('children')
   async findRootChildren(@CurrentUser() user: AuthenticatedUser) {
-    return firstValueFrom(
-      this.nodeClient.send(MESSAGE_PATTERNS.NODE_FIND_CHILDREN, {
-        tenantId: user.tenantId,
-        parentId: null,
-      }),
-    );
+    return sendMessage(this.nodeClient, MESSAGE_PATTERNS.NODE_FIND_CHILDREN, {
+      tenantId: user.tenantId,
+      parentId: null,
+    });
   }
 
   @Get('children/:parentId')
@@ -101,12 +92,10 @@ export class NodeController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('parentId') parentId: string,
   ) {
-    return firstValueFrom(
-      this.nodeClient.send(MESSAGE_PATTERNS.NODE_FIND_CHILDREN, {
-        tenantId: user.tenantId,
-        parentId,
-      }),
-    );
+    return sendMessage(this.nodeClient, MESSAGE_PATTERNS.NODE_FIND_CHILDREN, {
+      tenantId: user.tenantId,
+      parentId,
+    });
   }
 
   @Get('by-entity/:entityId')
@@ -114,12 +103,10 @@ export class NodeController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('entityId') entityId: string,
   ) {
-    return firstValueFrom(
-      this.nodeClient.send(MESSAGE_PATTERNS.NODE_FIND_BY_ENTITY, {
-        tenantId: user.tenantId,
-        entityId,
-      }),
-    );
+    return sendMessage(this.nodeClient, MESSAGE_PATTERNS.NODE_FIND_BY_ENTITY, {
+      tenantId: user.tenantId,
+      entityId,
+    });
   }
 
   @Get('by-node-group/:nodeGroupId')
@@ -127,11 +114,13 @@ export class NodeController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('nodeGroupId') nodeGroupId: string,
   ) {
-    return firstValueFrom(
-      this.nodeClient.send(MESSAGE_PATTERNS.NODE_FIND_BY_NODE_GROUP, {
+    return sendMessage(
+      this.nodeClient,
+      MESSAGE_PATTERNS.NODE_FIND_BY_NODE_GROUP,
+      {
         tenantId: user.tenantId,
         nodeGroupId,
-      }),
+      },
     );
   }
 
@@ -140,12 +129,10 @@ export class NodeController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('nodeId') nodeId: string,
   ) {
-    return firstValueFrom(
-      this.nodeClient.send(MESSAGE_PATTERNS.NODE_FIND_RELATED, {
-        tenantId: user.tenantId,
-        nodeId,
-      }),
-    );
+    return sendMessage(this.nodeClient, MESSAGE_PATTERNS.NODE_FIND_RELATED, {
+      tenantId: user.tenantId,
+      nodeId,
+    });
   }
 
   @Get('slug/:slug')
@@ -153,12 +140,10 @@ export class NodeController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('slug') slug: string,
   ) {
-    return firstValueFrom(
-      this.nodeClient.send(MESSAGE_PATTERNS.NODE_FIND_BY_SLUG, {
-        tenantId: user.tenantId,
-        slug,
-      }),
-    );
+    return sendMessage(this.nodeClient, MESSAGE_PATTERNS.NODE_FIND_BY_SLUG, {
+      tenantId: user.tenantId,
+      slug,
+    });
   }
 
   @Get(':id')
@@ -166,12 +151,10 @@ export class NodeController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
   ) {
-    return firstValueFrom(
-      this.nodeClient.send(MESSAGE_PATTERNS.NODE_FIND_ONE, {
-        tenantId: user.tenantId,
-        id,
-      }),
-    );
+    return sendMessage(this.nodeClient, MESSAGE_PATTERNS.NODE_FIND_ONE, {
+      tenantId: user.tenantId,
+      id,
+    });
   }
 
   @Put('reorder/:parentId')
@@ -181,13 +164,11 @@ export class NodeController {
     @Param('parentId') parentId: string,
     @ZodBody(ReorderNodesSchema) dto: ReorderNodesDto,
   ) {
-    return firstValueFrom(
-      this.nodeClient.send(MESSAGE_PATTERNS.NODE_REORDER, {
-        tenantId: user.tenantId,
-        parentId,
-        dto,
-      }),
-    );
+    return sendMessage(this.nodeClient, MESSAGE_PATTERNS.NODE_REORDER, {
+      tenantId: user.tenantId,
+      parentId,
+      dto,
+    });
   }
 
   @Put('reorder')
@@ -196,13 +177,11 @@ export class NodeController {
     @CurrentUser() user: AuthenticatedUser,
     @ZodBody(ReorderNodesSchema) dto: ReorderNodesDto,
   ) {
-    return firstValueFrom(
-      this.nodeClient.send(MESSAGE_PATTERNS.NODE_REORDER, {
-        tenantId: user.tenantId,
-        parentId: null,
-        dto,
-      }),
-    );
+    return sendMessage(this.nodeClient, MESSAGE_PATTERNS.NODE_REORDER, {
+      tenantId: user.tenantId,
+      parentId: null,
+      dto,
+    });
   }
 
   @Put(':id')
@@ -211,13 +190,11 @@ export class NodeController {
     @Param('id') id: string,
     @ZodBody(UpdateNodeSchema) dto: UpdateNodeDto,
   ) {
-    return firstValueFrom(
-      this.nodeClient.send(MESSAGE_PATTERNS.NODE_UPDATE, {
-        tenantId: user.tenantId,
-        id,
-        dto,
-      }),
-    );
+    return sendMessage(this.nodeClient, MESSAGE_PATTERNS.NODE_UPDATE, {
+      tenantId: user.tenantId,
+      id,
+      dto,
+    });
   }
 
   @Delete(':id')
@@ -226,11 +203,9 @@ export class NodeController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
   ) {
-    return firstValueFrom(
-      this.nodeClient.send(MESSAGE_PATTERNS.NODE_DELETE, {
-        tenantId: user.tenantId,
-        id,
-      }),
-    );
+    return sendMessage(this.nodeClient, MESSAGE_PATTERNS.NODE_DELETE, {
+      tenantId: user.tenantId,
+      id,
+    });
   }
 }

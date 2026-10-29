@@ -8,7 +8,7 @@ import {
   Inject,
 } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
-import { firstValueFrom } from 'rxjs';
+
 import { JwtAuthGuard, TenantGuard } from '../guards';
 import { TenantId } from '../decorators/tenant.decorator';
 import {
@@ -16,6 +16,7 @@ import {
   QueueNameSchema,
   SERVICES,
   UserRole,
+  sendMessage,
 } from '@app/shared';
 import { Roles } from '../decorators/roles.decorator';
 import { ZodBody, ZodParam, ZodQuery } from '../decorators/zod.decorator';
@@ -44,8 +45,10 @@ export class QueueMonitorController {
    */
   @Get('stats')
   getAllStats() {
-    return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.QUEUE_GET_ALL_STATS, {}),
+    return sendMessage(
+      this.integrationClient,
+      MESSAGE_PATTERNS.QUEUE_GET_ALL_STATS,
+      {},
     );
   }
 
@@ -58,12 +61,14 @@ export class QueueMonitorController {
     @ZodParam('queueName', QueueNameSchema) queueName: QueueName,
     @ZodQuery(QueueJobsQuerySchema) query: QueueJobsQuery,
   ) {
-    return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.QUEUE_GET_JOBS, {
+    return sendMessage(
+      this.integrationClient,
+      MESSAGE_PATTERNS.QUEUE_GET_JOBS,
+      {
         tenantId,
         queueName,
         ...query,
-      }),
+      },
     );
   }
 
@@ -76,13 +81,11 @@ export class QueueMonitorController {
     @ZodParam('queueName', QueueNameSchema) queueName: QueueName,
     @Param('jobId') jobId: string,
   ) {
-    return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.QUEUE_GET_JOB, {
-        tenantId,
-        queueName,
-        jobId,
-      }),
-    );
+    return sendMessage(this.integrationClient, MESSAGE_PATTERNS.QUEUE_GET_JOB, {
+      tenantId,
+      queueName,
+      jobId,
+    });
   }
 
   /**
@@ -94,12 +97,14 @@ export class QueueMonitorController {
     @ZodParam('queueName', QueueNameSchema) queueName: QueueName,
     @Param('jobId') jobId: string,
   ) {
-    return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.QUEUE_RETRY_JOB, {
+    return sendMessage(
+      this.integrationClient,
+      MESSAGE_PATTERNS.QUEUE_RETRY_JOB,
+      {
         tenantId,
         queueName,
         jobId,
-      }),
+      },
     );
   }
 
@@ -111,11 +116,13 @@ export class QueueMonitorController {
     @TenantId() tenantId: string,
     @ZodParam('queueName', QueueNameSchema) queueName: QueueName,
   ) {
-    return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.QUEUE_RETRY_ALL_FAILED, {
+    return sendMessage(
+      this.integrationClient,
+      MESSAGE_PATTERNS.QUEUE_RETRY_ALL_FAILED,
+      {
         tenantId,
         queueName,
-      }),
+      },
     );
   }
 
@@ -128,12 +135,14 @@ export class QueueMonitorController {
     @ZodParam('queueName', QueueNameSchema) queueName: QueueName,
     @Param('jobId') jobId: string,
   ) {
-    return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.QUEUE_REMOVE_JOB, {
+    return sendMessage(
+      this.integrationClient,
+      MESSAGE_PATTERNS.QUEUE_REMOVE_JOB,
+      {
         tenantId,
         queueName,
         jobId,
-      }),
+      },
     );
   }
 
@@ -146,13 +155,11 @@ export class QueueMonitorController {
     @ZodParam('queueName', QueueNameSchema) queueName: QueueName,
     @ZodBody(CleanQueueBodySchema) body: CleanQueueBody,
   ) {
-    return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.QUEUE_CLEAN, {
-        queueName,
-        status: body.status,
-        olderThanMs: body.olderThanMs,
-      }),
-    );
+    return sendMessage(this.integrationClient, MESSAGE_PATTERNS.QUEUE_CLEAN, {
+      queueName,
+      status: body.status,
+      olderThanMs: body.olderThanMs,
+    });
   }
 
   /**
@@ -161,9 +168,9 @@ export class QueueMonitorController {
   @Post(':queueName/pause')
   @Roles(UserRole.SUPER_ADMIN) // affects every tenant's jobs
   pauseQueue(@ZodParam('queueName', QueueNameSchema) queueName: QueueName) {
-    return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.QUEUE_PAUSE, { queueName }),
-    );
+    return sendMessage(this.integrationClient, MESSAGE_PATTERNS.QUEUE_PAUSE, {
+      queueName,
+    });
   }
 
   /**
@@ -172,9 +179,9 @@ export class QueueMonitorController {
   @Post(':queueName/resume')
   @Roles(UserRole.SUPER_ADMIN) // affects every tenant's jobs
   resumeQueue(@ZodParam('queueName', QueueNameSchema) queueName: QueueName) {
-    return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.QUEUE_RESUME, { queueName }),
-    );
+    return sendMessage(this.integrationClient, MESSAGE_PATTERNS.QUEUE_RESUME, {
+      queueName,
+    });
   }
 
   /**
@@ -185,14 +192,13 @@ export class QueueMonitorController {
     @TenantId() tenantId: string,
     @ZodQuery(JobRangeQuerySchema) query: JobRangeQuery,
   ) {
-    return firstValueFrom(
-      this.integrationClient.send(
-        MESSAGE_PATTERNS.QUEUE_GET_DEAD_LETTER_BY_TENANT,
-        {
-          tenantId,
-          ...query,
-        },
-      ),
+    return sendMessage(
+      this.integrationClient,
+      MESSAGE_PATTERNS.QUEUE_GET_DEAD_LETTER_BY_TENANT,
+      {
+        tenantId,
+        ...query,
+      },
     );
   }
 
@@ -204,14 +210,13 @@ export class QueueMonitorController {
     @TenantId() tenantId: string,
     @Param('jobId') jobId: string,
   ) {
-    return firstValueFrom(
-      this.integrationClient.send(
-        MESSAGE_PATTERNS.QUEUE_REPROCESS_DEAD_LETTER,
-        {
-          tenantId,
-          jobId,
-        },
-      ),
+    return sendMessage(
+      this.integrationClient,
+      MESSAGE_PATTERNS.QUEUE_REPROCESS_DEAD_LETTER,
+      {
+        tenantId,
+        jobId,
+      },
     );
   }
 }

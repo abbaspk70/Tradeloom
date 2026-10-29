@@ -2,6 +2,7 @@ import { Controller } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
 import { MESSAGE_PATTERNS } from '@app/shared';
 import { EntityAttributeValueService } from './entity-attribute-value.service';
+import type { MessagePayload } from '@app/shared';
 
 @Controller()
 export class EntityAttributeValueController {
@@ -11,7 +12,8 @@ export class EntityAttributeValueController {
 
   @MessagePattern(MESSAGE_PATTERNS.ENTITY_ATTRIBUTE_VALUE_GET)
   async getEntityAttributes(
-    @Payload() data: { tenantId: string; entityId: string },
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.ENTITY_ATTRIBUTE_VALUE_GET>,
   ) {
     return this.entityAttributeValueService.getEntityAttributes(
       data.tenantId,
@@ -22,11 +24,7 @@ export class EntityAttributeValueController {
   @MessagePattern(MESSAGE_PATTERNS.ENTITY_ATTRIBUTE_VALUE_SET)
   async setEntityAttributes(
     @Payload()
-    data: {
-      tenantId: string;
-      entityId: string;
-      attributeValueIds: string[];
-    },
+    data: MessagePayload<typeof MESSAGE_PATTERNS.ENTITY_ATTRIBUTE_VALUE_SET>,
   ) {
     return this.entityAttributeValueService.setEntityAttributes(
       data.tenantId,
@@ -38,11 +36,7 @@ export class EntityAttributeValueController {
   @MessagePattern(MESSAGE_PATTERNS.ENTITY_ATTRIBUTE_VALUE_ADD)
   async addEntityAttribute(
     @Payload()
-    data: {
-      tenantId: string;
-      entityId: string;
-      attributeValueId: string;
-    },
+    data: MessagePayload<typeof MESSAGE_PATTERNS.ENTITY_ATTRIBUTE_VALUE_ADD>,
   ) {
     return this.entityAttributeValueService.addEntityAttribute(
       data.tenantId,
@@ -54,11 +48,7 @@ export class EntityAttributeValueController {
   @MessagePattern(MESSAGE_PATTERNS.ENTITY_ATTRIBUTE_VALUE_REMOVE)
   async removeEntityAttribute(
     @Payload()
-    data: {
-      tenantId: string;
-      entityId: string;
-      attributeValueId: string;
-    },
+    data: MessagePayload<typeof MESSAGE_PATTERNS.ENTITY_ATTRIBUTE_VALUE_REMOVE>,
   ) {
     return this.entityAttributeValueService.removeEntityAttribute(
       data.tenantId,

@@ -283,14 +283,14 @@ export type UpdateSyncResourceDto = z.infer<typeof UpdateSyncResourceSchema>;
 export const BulkUnsyncSchema = z.strictObject({
   resourceType: z.enum(SYNCABLE_RESOURCE_TYPES),
   resourceIds: z.array(z.guid()).max(500),
-  deleteFromProvider: z.boolean().nullish(), // default true in the service
-  connectionId: z.guid().nullish(),
+  deleteFromProvider: optionalNotNull(z.boolean()), // default true in the service
+  connectionId: optionalNotNull(z.guid()),
 });
 export type BulkUnsyncDto = z.infer<typeof BulkUnsyncSchema>;
 
 export const ClearSyncRecordsByTypeSchema = z.strictObject({
   resourceType: z.enum(SYNCABLE_RESOURCE_TYPES),
-  provider: ProviderSchema.nullish(),
+  provider: optionalNotNull(ProviderSchema),
 });
 export type ClearSyncRecordsByTypeDto = z.infer<
   typeof ClearSyncRecordsByTypeSchema

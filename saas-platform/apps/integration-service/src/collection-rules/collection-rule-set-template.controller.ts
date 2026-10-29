@@ -1,11 +1,8 @@
 import { Controller } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
 import { MESSAGE_PATTERNS } from '@app/shared';
-import {
-  CollectionRuleSetTemplateService,
-  CreateCollectionRuleSetTemplateDto,
-  UpdateCollectionRuleSetTemplateDto,
-} from './collection-rule-set-template.service';
+import { CollectionRuleSetTemplateService } from './collection-rule-set-template.service';
+import type { MessagePayload } from '@app/shared';
 
 @Controller()
 export class CollectionRuleSetTemplateController {
@@ -16,11 +13,9 @@ export class CollectionRuleSetTemplateController {
   @MessagePattern(MESSAGE_PATTERNS.COLLECTION_RULE_SET_TEMPLATE.FIND_ALL)
   async findAll(
     @Payload()
-    data: {
-      tenantId: string;
-      provider?: string;
-      resourceType?: string;
-    },
+    data: MessagePayload<
+      typeof MESSAGE_PATTERNS.COLLECTION_RULE_SET_TEMPLATE.FIND_ALL
+    >,
   ) {
     return this.collectionRuleSetTemplateService.findAll(
       data.tenantId,
@@ -30,7 +25,12 @@ export class CollectionRuleSetTemplateController {
   }
 
   @MessagePattern(MESSAGE_PATTERNS.COLLECTION_RULE_SET_TEMPLATE.FIND_ONE)
-  async findOne(@Payload() data: { tenantId: string; id: string }) {
+  async findOne(
+    @Payload()
+    data: MessagePayload<
+      typeof MESSAGE_PATTERNS.COLLECTION_RULE_SET_TEMPLATE.FIND_ONE
+    >,
+  ) {
     return this.collectionRuleSetTemplateService.findOne(
       data.tenantId,
       data.id,
@@ -42,12 +42,9 @@ export class CollectionRuleSetTemplateController {
   )
   async findByResourceTypeKey(
     @Payload()
-    data: {
-      tenantId: string;
-      provider: string;
-      resourceType: string;
-      resourceTypeKey: string;
-    },
+    data: MessagePayload<
+      typeof MESSAGE_PATTERNS.COLLECTION_RULE_SET_TEMPLATE.FIND_BY_RESOURCE_TYPE_KEY
+    >,
   ) {
     return this.collectionRuleSetTemplateService.findByResourceTypeKey(
       data.tenantId,
@@ -60,10 +57,9 @@ export class CollectionRuleSetTemplateController {
   @MessagePattern(MESSAGE_PATTERNS.COLLECTION_RULE_SET_TEMPLATE.CREATE)
   async create(
     @Payload()
-    data: {
-      tenantId: string;
-      dto: CreateCollectionRuleSetTemplateDto;
-    },
+    data: MessagePayload<
+      typeof MESSAGE_PATTERNS.COLLECTION_RULE_SET_TEMPLATE.CREATE
+    >,
   ) {
     return this.collectionRuleSetTemplateService.create(
       data.tenantId,
@@ -74,11 +70,9 @@ export class CollectionRuleSetTemplateController {
   @MessagePattern(MESSAGE_PATTERNS.COLLECTION_RULE_SET_TEMPLATE.UPDATE)
   async update(
     @Payload()
-    data: {
-      tenantId: string;
-      id: string;
-      dto: UpdateCollectionRuleSetTemplateDto;
-    },
+    data: MessagePayload<
+      typeof MESSAGE_PATTERNS.COLLECTION_RULE_SET_TEMPLATE.UPDATE
+    >,
   ) {
     return this.collectionRuleSetTemplateService.update(
       data.tenantId,
@@ -88,17 +82,21 @@ export class CollectionRuleSetTemplateController {
   }
 
   @MessagePattern(MESSAGE_PATTERNS.COLLECTION_RULE_SET_TEMPLATE.DELETE)
-  async remove(@Payload() data: { tenantId: string; id: string }) {
+  async remove(
+    @Payload()
+    data: MessagePayload<
+      typeof MESSAGE_PATTERNS.COLLECTION_RULE_SET_TEMPLATE.DELETE
+    >,
+  ) {
     return this.collectionRuleSetTemplateService.remove(data.tenantId, data.id);
   }
 
   @MessagePattern(MESSAGE_PATTERNS.COLLECTION_RULE_SET_TEMPLATE.UPSERT)
   async upsert(
     @Payload()
-    data: {
-      tenantId: string;
-      dto: CreateCollectionRuleSetTemplateDto;
-    },
+    data: MessagePayload<
+      typeof MESSAGE_PATTERNS.COLLECTION_RULE_SET_TEMPLATE.UPSERT
+    >,
   ) {
     return this.collectionRuleSetTemplateService.upsert(
       data.tenantId,

@@ -8,7 +8,7 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { ClientProxy } from '@nestjs/microservices';
-import { firstValueFrom } from 'rxjs';
+
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator';
 import { ROLES_KEY } from '../decorators/roles.decorator';
 import {
@@ -16,8 +16,9 @@ import {
   MESSAGE_PATTERNS,
   UserRole,
   TENANT_HEADER,
+  sendMessage,
 } from '@app/shared';
-import type { JwtPayload, AuthenticatedUser } from '@app/shared';
+import type { AuthenticatedUser } from '@app/shared';
 import type { Request } from 'express';
 
 @Injectable()
@@ -45,8 +46,10 @@ export class JwtAuthGuard implements CanActivate {
     }
 
     try {
-      const payload = await firstValueFrom<JwtPayload | null>(
-        this.authClient.send(MESSAGE_PATTERNS.AUTH_VALIDATE_TOKEN, { token }),
+      const payload = await sendMessage(
+        this.authClient,
+        MESSAGE_PATTERNS.AUTH_VALIDATE_TOKEN,
+        { token },
       );
 
       if (!payload) {

@@ -9,13 +9,14 @@ import {
   ForbiddenException,
 } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
-import { firstValueFrom } from 'rxjs';
+
 import {
   CreateTenantSchema,
   MESSAGE_PATTERNS,
   SERVICES,
   UpdateTenantSchema,
   UserRole,
+  sendMessage,
 } from '@app/shared';
 import type {
   AuthenticatedUser,
@@ -47,17 +48,17 @@ export class TenantController {
   @Post()
   @Public() // Allow public tenant creation for self-service signup
   async create(@ZodBody(CreateTenantSchema) createTenantDto: CreateTenantDto) {
-    return firstValueFrom(
-      this.tenantClient.send(MESSAGE_PATTERNS.TENANT_CREATE, createTenantDto),
+    return sendMessage(
+      this.tenantClient,
+      MESSAGE_PATTERNS.TENANT_CREATE,
+      createTenantDto,
     );
   }
 
   @Get()
   @Roles(UserRole.SUPER_ADMIN)
   async findAll() {
-    return firstValueFrom(
-      this.tenantClient.send(MESSAGE_PATTERNS.TENANT_FIND_ALL, {}),
-    );
+    return sendMessage(this.tenantClient, MESSAGE_PATTERNS.TENANT_FIND_ALL, {});
   }
 
   @Get(':id')
@@ -67,16 +68,18 @@ export class TenantController {
     @CurrentUser() user: AuthenticatedUser | undefined,
   ) {
     assertCanAccessTenant(user, id);
-    return firstValueFrom(
-      this.tenantClient.send(MESSAGE_PATTERNS.TENANT_FIND_ONE, { id }),
-    );
+    return sendMessage(this.tenantClient, MESSAGE_PATTERNS.TENANT_FIND_ONE, {
+      id,
+    });
   }
 
   @Get('slug/:slug')
   @Public()
   async findBySlug(@Param('slug') slug: string) {
-    return firstValueFrom(
-      this.tenantClient.send(MESSAGE_PATTERNS.TENANT_FIND_BY_SLUG, { slug }),
+    return sendMessage(
+      this.tenantClient,
+      MESSAGE_PATTERNS.TENANT_FIND_BY_SLUG,
+      { slug },
     );
   }
 
@@ -88,19 +91,17 @@ export class TenantController {
     @CurrentUser() user: AuthenticatedUser | undefined,
   ) {
     assertCanAccessTenant(user, id);
-    return firstValueFrom(
-      this.tenantClient.send(MESSAGE_PATTERNS.TENANT_UPDATE, {
-        id,
-        updateTenantDto,
-      }),
-    );
+    return sendMessage(this.tenantClient, MESSAGE_PATTERNS.TENANT_UPDATE, {
+      id,
+      updateTenantDto,
+    });
   }
 
   @Delete(':id')
   @Roles(UserRole.SUPER_ADMIN)
   async remove(@Param('id') id: string) {
-    return firstValueFrom(
-      this.tenantClient.send(MESSAGE_PATTERNS.TENANT_DELETE, { id }),
-    );
+    return sendMessage(this.tenantClient, MESSAGE_PATTERNS.TENANT_DELETE, {
+      id,
+    });
   }
 }

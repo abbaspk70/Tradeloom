@@ -10,13 +10,14 @@ import {
   HttpStatus,
 } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
-import { firstValueFrom } from 'rxjs';
+
 import {
   CreateEntityVariantSchema,
   MESSAGE_PATTERNS,
   ReorderEntityVariantsSchema,
   SERVICES,
   UpdateEntityVariantSchema,
+  sendMessage,
 } from '@app/shared';
 import type {
   AuthenticatedUser,
@@ -38,20 +39,24 @@ export class EntityVariantController {
     @CurrentUser() user: AuthenticatedUser,
     @ZodBody(CreateEntityVariantSchema) dto: CreateEntityVariantDto,
   ) {
-    return firstValueFrom(
-      this.entityClient.send(MESSAGE_PATTERNS.ENTITY_VARIANT_CREATE, {
+    return sendMessage(
+      this.entityClient,
+      MESSAGE_PATTERNS.ENTITY_VARIANT_CREATE,
+      {
         tenantId: user.tenantId,
         dto,
-      }),
+      },
     );
   }
 
   @Get()
   async findAll(@CurrentUser() user: AuthenticatedUser) {
-    return firstValueFrom(
-      this.entityClient.send(MESSAGE_PATTERNS.ENTITY_VARIANT_FIND_ALL, {
+    return sendMessage(
+      this.entityClient,
+      MESSAGE_PATTERNS.ENTITY_VARIANT_FIND_ALL,
+      {
         tenantId: user.tenantId,
-      }),
+      },
     );
   }
 
@@ -60,11 +65,13 @@ export class EntityVariantController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
   ) {
-    return firstValueFrom(
-      this.entityClient.send(MESSAGE_PATTERNS.ENTITY_VARIANT_FIND_ONE, {
+    return sendMessage(
+      this.entityClient,
+      MESSAGE_PATTERNS.ENTITY_VARIANT_FIND_ONE,
+      {
         tenantId: user.tenantId,
         id,
-      }),
+      },
     );
   }
 
@@ -73,11 +80,13 @@ export class EntityVariantController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
   ) {
-    return firstValueFrom(
-      this.entityClient.send(MESSAGE_PATTERNS.ENTITY_VARIANT_GET_ENTITIES, {
+    return sendMessage(
+      this.entityClient,
+      MESSAGE_PATTERNS.ENTITY_VARIANT_GET_ENTITIES,
+      {
         tenantId: user.tenantId,
         entityVariantId: id,
-      }),
+      },
     );
   }
 
@@ -87,11 +96,13 @@ export class EntityVariantController {
     @CurrentUser() user: AuthenticatedUser,
     @ZodBody(ReorderEntityVariantsSchema) dto: ReorderEntityVariantsDto,
   ) {
-    return firstValueFrom(
-      this.entityClient.send(MESSAGE_PATTERNS.ENTITY_VARIANT_REORDER, {
+    return sendMessage(
+      this.entityClient,
+      MESSAGE_PATTERNS.ENTITY_VARIANT_REORDER,
+      {
         tenantId: user.tenantId,
         dto,
-      }),
+      },
     );
   }
 
@@ -101,12 +112,14 @@ export class EntityVariantController {
     @Param('id') id: string,
     @ZodBody(UpdateEntityVariantSchema) dto: UpdateEntityVariantDto,
   ) {
-    return firstValueFrom(
-      this.entityClient.send(MESSAGE_PATTERNS.ENTITY_VARIANT_UPDATE, {
+    return sendMessage(
+      this.entityClient,
+      MESSAGE_PATTERNS.ENTITY_VARIANT_UPDATE,
+      {
         tenantId: user.tenantId,
         id,
         dto,
-      }),
+      },
     );
   }
 
@@ -117,12 +130,14 @@ export class EntityVariantController {
     @Param('id') entityVariantId: string,
     @Param('entityId') entityId: string,
   ) {
-    return firstValueFrom(
-      this.entityClient.send(MESSAGE_PATTERNS.ENTITY_VARIANT_LINK_ENTITY, {
+    return sendMessage(
+      this.entityClient,
+      MESSAGE_PATTERNS.ENTITY_VARIANT_LINK_ENTITY,
+      {
         tenantId: user.tenantId,
         entityId,
         entityVariantId,
-      }),
+      },
     );
   }
 
@@ -133,12 +148,14 @@ export class EntityVariantController {
     @Param('id') entityVariantId: string,
     @Param('entityId') entityId: string,
   ) {
-    return firstValueFrom(
-      this.entityClient.send(MESSAGE_PATTERNS.ENTITY_VARIANT_UNLINK_ENTITY, {
+    return sendMessage(
+      this.entityClient,
+      MESSAGE_PATTERNS.ENTITY_VARIANT_UNLINK_ENTITY,
+      {
         tenantId: user.tenantId,
         entityId,
         entityVariantId,
-      }),
+      },
     );
   }
 
@@ -148,11 +165,13 @@ export class EntityVariantController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
   ) {
-    return firstValueFrom(
-      this.entityClient.send(MESSAGE_PATTERNS.ENTITY_VARIANT_DELETE, {
+    return sendMessage(
+      this.entityClient,
+      MESSAGE_PATTERNS.ENTITY_VARIANT_DELETE,
+      {
         tenantId: user.tenantId,
         id,
-      }),
+      },
     );
   }
 }

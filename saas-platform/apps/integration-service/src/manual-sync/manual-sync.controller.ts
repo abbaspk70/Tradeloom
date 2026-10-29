@@ -2,6 +2,7 @@ import { Controller } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
 import { MESSAGE_PATTERNS } from '@app/shared';
 import { ManualSyncService } from './manual-sync.service';
+import type { MessagePayload } from '@app/shared';
 
 /**
  * Manual Sync Controller
@@ -16,7 +17,9 @@ export class ManualSyncController {
    * Trigger sync for a single entity
    */
   @MessagePattern(MESSAGE_PATTERNS.MANUAL_SYNC_ENTITY)
-  async syncEntity(@Payload() data: { tenantId: string; entityId: string }) {
+  async syncEntity(
+    @Payload() data: MessagePayload<typeof MESSAGE_PATTERNS.MANUAL_SYNC_ENTITY>,
+  ) {
     return this.manualSyncService.syncEntity(data.tenantId, data.entityId);
   }
 
@@ -24,7 +27,9 @@ export class ManualSyncController {
    * Trigger sync for a single node
    */
   @MessagePattern(MESSAGE_PATTERNS.MANUAL_SYNC_NODE)
-  async syncNode(@Payload() data: { tenantId: string; nodeId: string }) {
+  async syncNode(
+    @Payload() data: MessagePayload<typeof MESSAGE_PATTERNS.MANUAL_SYNC_NODE>,
+  ) {
     return this.manualSyncService.syncNode(data.tenantId, data.nodeId);
   }
 
@@ -32,7 +37,10 @@ export class ManualSyncController {
    * Trigger sync for a single service
    */
   @MessagePattern(MESSAGE_PATTERNS.MANUAL_SYNC_SERVICE)
-  async syncService(@Payload() data: { tenantId: string; serviceId: string }) {
+  async syncService(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.MANUAL_SYNC_SERVICE>,
+  ) {
     return this.manualSyncService.syncService(data.tenantId, data.serviceId);
   }
 
@@ -42,15 +50,7 @@ export class ManualSyncController {
   @MessagePattern(MESSAGE_PATTERNS.MANUAL_SYNC_BULK)
   async syncBulk(
     @Payload()
-    data: {
-      tenantId: string;
-      resourceType: 'entity' | 'node' | 'service';
-      options?: {
-        entityTypeKey?: string;
-        nodeTypeKey?: string;
-        serviceTemplateKey?: string;
-      };
-    },
+    data: MessagePayload<typeof MESSAGE_PATTERNS.MANUAL_SYNC_BULK>,
   ) {
     return this.manualSyncService.syncAllByType(
       data.tenantId,
@@ -64,7 +64,8 @@ export class ManualSyncController {
    */
   @MessagePattern(MESSAGE_PATTERNS.MANUAL_SYNC_ALL_ENTITIES)
   async syncAllEntities(
-    @Payload() data: { tenantId: string; entityTypeKey?: string },
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.MANUAL_SYNC_ALL_ENTITIES>,
   ) {
     return this.manualSyncService.syncAllByType(data.tenantId, 'entity', {
       entityTypeKey: data.entityTypeKey,
@@ -76,7 +77,8 @@ export class ManualSyncController {
    */
   @MessagePattern(MESSAGE_PATTERNS.MANUAL_SYNC_ALL_NODES)
   async syncAllNodes(
-    @Payload() data: { tenantId: string; nodeTypeKey?: string },
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.MANUAL_SYNC_ALL_NODES>,
   ) {
     return this.manualSyncService.syncAllByType(data.tenantId, 'node', {
       nodeTypeKey: data.nodeTypeKey,
@@ -88,32 +90,12 @@ export class ManualSyncController {
    */
   @MessagePattern(MESSAGE_PATTERNS.MANUAL_SYNC_ALL_SERVICES)
   async syncAllServices(
-    @Payload() data: { tenantId: string; serviceTemplateKey?: string },
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.MANUAL_SYNC_ALL_SERVICES>,
   ) {
     return this.manualSyncService.syncAllByType(data.tenantId, 'service', {
       serviceTemplateKey: data.serviceTemplateKey,
     });
-  }
-
-  /**
-   * Get bulk sync operation progress
-   */
-  @MessagePattern('GET_BULK_SYNC_PROGRESS')
-  async getBulkSyncProgress(@Payload() data: { operationId: string }) {
-    return this.manualSyncService.getBulkSyncProgress(data.operationId);
-  }
-
-  /**
-   * Get all bulk sync operations for a tenant
-   */
-  @MessagePattern('GET_BULK_SYNC_OPERATIONS')
-  async getBulkSyncOperations(
-    @Payload() data: { tenantId: string; provider?: string },
-  ) {
-    return this.manualSyncService.getBulkSyncOperations(
-      data.tenantId,
-      data.provider,
-    );
   }
 
   /**
@@ -125,7 +107,10 @@ export class ManualSyncController {
    */
   @MessagePattern(MESSAGE_PATTERNS.MANUAL_SYNC_RETRY_RELATIONSHIPS)
   async retryPendingRelationships(
-    @Payload() data: { tenantId: string; provider?: string },
+    @Payload()
+    data: MessagePayload<
+      typeof MESSAGE_PATTERNS.MANUAL_SYNC_RETRY_RELATIONSHIPS
+    >,
   ) {
     return this.manualSyncService.retryPendingRelationships(
       data.tenantId,
@@ -148,12 +133,9 @@ export class ManualSyncController {
   @MessagePattern(MESSAGE_PATTERNS.MANUAL_SYNC_FORCE_REBUILD_RELATIONSHIPS)
   async forceRebuildRelationships(
     @Payload()
-    data: {
-      tenantId: string;
-      provider?: string;
-      resourceType?: string;
-      clearFirst?: boolean;
-    },
+    data: MessagePayload<
+      typeof MESSAGE_PATTERNS.MANUAL_SYNC_FORCE_REBUILD_RELATIONSHIPS
+    >,
   ) {
     return this.manualSyncService.forceRebuildRelationships(
       data.tenantId,

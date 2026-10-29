@@ -10,13 +10,14 @@ import {
   HttpStatus,
 } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
-import { firstValueFrom } from 'rxjs';
+
 import {
   CreateNodeTypeSchema,
   MESSAGE_PATTERNS,
   ReorderNodeTypesSchema,
   SERVICES,
   UpdateNodeTypeSchema,
+  sendMessage,
 } from '@app/shared';
 import type {
   AuthenticatedUser,
@@ -38,21 +39,17 @@ export class NodeTypeController {
     @CurrentUser() user: AuthenticatedUser,
     @ZodBody(CreateNodeTypeSchema) dto: CreateNodeTypeDto,
   ) {
-    return firstValueFrom(
-      this.nodeClient.send(MESSAGE_PATTERNS.NODE_TYPE_CREATE, {
-        tenantId: user.tenantId,
-        dto,
-      }),
-    );
+    return sendMessage(this.nodeClient, MESSAGE_PATTERNS.NODE_TYPE_CREATE, {
+      tenantId: user.tenantId,
+      dto,
+    });
   }
 
   @Get()
   async findAll(@CurrentUser() user: AuthenticatedUser) {
-    return firstValueFrom(
-      this.nodeClient.send(MESSAGE_PATTERNS.NODE_TYPE_FIND_ALL, {
-        tenantId: user.tenantId,
-      }),
-    );
+    return sendMessage(this.nodeClient, MESSAGE_PATTERNS.NODE_TYPE_FIND_ALL, {
+      tenantId: user.tenantId,
+    });
   }
 
   @Get(':id')
@@ -60,12 +57,10 @@ export class NodeTypeController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
   ) {
-    return firstValueFrom(
-      this.nodeClient.send(MESSAGE_PATTERNS.NODE_TYPE_FIND_ONE, {
-        tenantId: user.tenantId,
-        id,
-      }),
-    );
+    return sendMessage(this.nodeClient, MESSAGE_PATTERNS.NODE_TYPE_FIND_ONE, {
+      tenantId: user.tenantId,
+      id,
+    });
   }
 
   @Put('reorder')
@@ -74,12 +69,10 @@ export class NodeTypeController {
     @CurrentUser() user: AuthenticatedUser,
     @ZodBody(ReorderNodeTypesSchema) dto: ReorderNodeTypesDto,
   ) {
-    return firstValueFrom(
-      this.nodeClient.send(MESSAGE_PATTERNS.NODE_TYPE_REORDER, {
-        tenantId: user.tenantId,
-        typeIds: dto.typeIds,
-      }),
-    );
+    return sendMessage(this.nodeClient, MESSAGE_PATTERNS.NODE_TYPE_REORDER, {
+      tenantId: user.tenantId,
+      typeIds: dto.typeIds,
+    });
   }
 
   @Put(':id')
@@ -88,13 +81,11 @@ export class NodeTypeController {
     @Param('id') id: string,
     @ZodBody(UpdateNodeTypeSchema) dto: UpdateNodeTypeDto,
   ) {
-    return firstValueFrom(
-      this.nodeClient.send(MESSAGE_PATTERNS.NODE_TYPE_UPDATE, {
-        tenantId: user.tenantId,
-        id,
-        dto,
-      }),
-    );
+    return sendMessage(this.nodeClient, MESSAGE_PATTERNS.NODE_TYPE_UPDATE, {
+      tenantId: user.tenantId,
+      id,
+      dto,
+    });
   }
 
   @Delete(':id')
@@ -103,11 +94,9 @@ export class NodeTypeController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
   ) {
-    return firstValueFrom(
-      this.nodeClient.send(MESSAGE_PATTERNS.NODE_TYPE_DELETE, {
-        tenantId: user.tenantId,
-        id,
-      }),
-    );
+    return sendMessage(this.nodeClient, MESSAGE_PATTERNS.NODE_TYPE_DELETE, {
+      tenantId: user.tenantId,
+      id,
+    });
   }
 }

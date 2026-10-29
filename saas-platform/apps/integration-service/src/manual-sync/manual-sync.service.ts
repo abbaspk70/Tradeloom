@@ -7,7 +7,7 @@ import {
 import { getErrorMessage, PrismaService, EventBusService } from '@app/shared';
 import { TwoStageSyncOrchestratorService } from '../sync-orchestrator/two-stage-sync-orchestrator.service';
 import { RelationshipBuilderService } from '../sync-engine/relationship-builder.service';
-import { BulkSyncOperation, Prisma } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 
 /**
  * ManualSyncService
@@ -433,32 +433,6 @@ export class ManualSyncService {
       count: operation.totalResources,
       operationId: operation.id,
     };
-  }
-
-  /**
-   * Get progress for a bulk sync operation
-   */
-  async getBulkSyncProgress(operationId: string) {
-    return this.twoStageSyncOrchestrator.getProgress(operationId);
-  }
-
-  /**
-   * Get all bulk sync operations for a tenant
-   */
-  async getBulkSyncOperations(
-    tenantId: string,
-    provider?: string,
-  ): Promise<BulkSyncOperation[]> {
-    const where: Prisma.BulkSyncOperationWhereInput = { tenantId };
-    if (provider) {
-      where.provider = provider;
-    }
-
-    return this.prisma.bulkSyncOperation.findMany({
-      where,
-      orderBy: { createdAt: 'desc' },
-      take: 50, // Limit to recent 50 operations
-    });
   }
 
   private async syncAllEntities(

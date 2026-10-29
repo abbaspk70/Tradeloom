@@ -89,7 +89,7 @@ Browser (saas-frontend :4010)
   ┌─────────────┐
   │ api-gateway │ :4000  JwtAuthGuard (validates via auth-service) + TenantGuard, @ZodBody/@ZodQuery
   └──────┬──────┘
-         │  NestJS TCP  client.send(MESSAGE_PATTERNS.X, payload)   (request/response)
+         │  NestJS TCP  sendMessage(client, MESSAGE_PATTERNS.X, payload)   (request/response)
    ┌─────┼────────┬─────────┬──────────┬─────────┬──────────────┐
    ▼     ▼        ▼         ▼          ▼         ▼              ▼
  tenant auth   entity ──► image ◄── node     service      integration
@@ -104,6 +104,7 @@ Browser (saas-frontend :4010)
 **Communication rules:**
 - The gateway is the only HTTP surface. Services expose `@MessagePattern` handlers over TCP only and are never published to the host.
 - Message pattern names live in `MESSAGE_PATTERNS` (`libs/shared/src/constants`). Never inline a pattern string.
+- Every pattern's payload is declared once in `MessagePayloads` (`libs/shared/src/messages/message-payloads.ts`). Send with `sendMessage(client, MESSAGE_PATTERNS.X, payload)` (or `message$(...)` when the call needs rxjs operators such as `timeout`); handlers declare `@Payload() data: MessagePayload<typeof MESSAGE_PATTERNS.X>`. Never call `client.send` directly. Results are `unknown` to the sender unless listed in `MessageResults` — add an entry (wire-format type, e.g. `XRecord`, not a Prisma type with `Date`s) only when the sender reads the result. The build fails when a pattern has no payload entry; `message-payloads.spec.ts` fails when a handler's payload names another pattern or code bypasses the helpers.
 - Allowed service → service TCP calls: entity-service → image-service, node-service → image-service, image-service → entity/node-service (image URL write-back). Do not add new service-to-service TCP dependencies; publish a BullMQ event instead.
 - Domain changes reach integration-service only through `EventBusService.publish*Event()` on the `sync-*` queues — never by calling integration-service directly.
 
@@ -140,7 +141,7 @@ Each service follows Controller → Service → Prisma. There is no repository l
 
 | Layer | Its only job | Must NOT |
 |---|---|---|
-| Gateway controller | Map HTTP → `client.send(PATTERN, { tenantId, ... })`, apply guards/validation | Business logic, DB access, reading tenant from headers |
+| Gateway controller | Map HTTP → `sendMessage(client, PATTERN, { tenantId, ... })`, apply guards/validation | Business logic, DB access, reading tenant from headers |
 | Service `@MessagePattern` controller | Unpack payload, call one service method | Prisma queries, business rules |
 | Domain service | Business rules, tenant-scoped Prisma access, publish events after commit | Call another domain's service, HTTP concerns |
 | `@app/shared` | Types, DTOs, constants, pure helpers | Import from `apps/*`, NestJS app modules |
@@ -169,7 +170,7 @@ New feature code in integration-service goes into a feature folder (`connections
 ### Errors (service → gateway → client)
 
 - Services throw Nest `HttpException`s (`NotFoundException`, `ConflictException`, ...). `RpcExceptionsFilter` (`@app/shared`, registered in every service `main.ts`) sends them to the gateway as `{ status, message }`; Prisma `P2002` → 409 and `P2025` → 404. Anything else is logged in the service and sent as a generic 500.
-- The gateway's `MicroserviceErrorsFilter` (`APP_FILTER`) turns `{ status, message }` back into the HTTP response. Controllers just `return firstValueFrom(client.send(...))` — no per-controller error mapping.
+- The gateway's `MicroserviceErrorsFilter` (`APP_FILTER`) turns `{ status, message }` back into the HTTP response. Controllers just `return sendMessage(...)` — no per-controller error mapping.
 - Throw `HttpException`s for caller errors; a plain `Error` means "server failure" and becomes a 500.
 
 | Code | Meaning |
@@ -256,7 +257,7 @@ Larger refactors have their own design notes in [`docs/tech-debt/`](docs/tech-de
 | Pagination | API list endpoints are capped (`take: MAX_LIST_RESULTS` = 1000 via `capped()`, warns when hit) but not paginated; tree endpoints (`/entities/tree`, `/nodes/tree`) load the whole tenant — see [pagination.md](docs/tech-debt/pagination.md) | Bounded work |
 | Password reset email | `forgot-password` creates a token but no email service sends it, so users cannot complete a reset in production (outside production the token is logged by auth-service) | — |
 | Response includes | Generated records cover each model's columns; relation shapes per endpoint (includes, computed fields like `Entity.variants`) are still declared by hand in the frontend, and responses are not parsed at runtime — see [response-contracts.md](docs/tech-debt/response-contracts.md) | 4, 9 |
-| Lint baseline | Backend is Prettier-formatted; ~340 type-safety findings remain (mostly `no-unsafe-*` from untyped `ClientProxy.send` results in the gateway) — see [typed-tcp-contracts.md](docs/tech-debt/typed-tcp-contracts.md) | DoD |
+| Lint baseline | ~200 findings remain (was 324 before typed TCP contracts): `no-unsafe-*` from untyped `getRequest()` in gateway guards/decorators and from Cloudinary/Shopify SDK `any`s, unused imports, `no-case-declarations` in adapters. Fix them in files you touch | DoD |
 | Observability | No correlation ids across gateway → service calls; logs are unstructured strings — see [correlation-ids.md](docs/tech-debt/correlation-ids.md) | — |
 
 ## Environment

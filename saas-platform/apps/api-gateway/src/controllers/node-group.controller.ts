@@ -10,13 +10,14 @@ import {
   HttpStatus,
 } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
-import { firstValueFrom } from 'rxjs';
+
 import {
   CreateNodeGroupSchema,
   MESSAGE_PATTERNS,
   ReorderNodeGroupsSchema,
   SERVICES,
   UpdateNodeGroupSchema,
+  sendMessage,
 } from '@app/shared';
 import type {
   AuthenticatedUser,
@@ -38,21 +39,17 @@ export class NodeGroupController {
     @CurrentUser() user: AuthenticatedUser,
     @ZodBody(CreateNodeGroupSchema) dto: CreateNodeGroupDto,
   ) {
-    return firstValueFrom(
-      this.nodeClient.send(MESSAGE_PATTERNS.NODE_GROUP_CREATE, {
-        tenantId: user.tenantId,
-        dto,
-      }),
-    );
+    return sendMessage(this.nodeClient, MESSAGE_PATTERNS.NODE_GROUP_CREATE, {
+      tenantId: user.tenantId,
+      dto,
+    });
   }
 
   @Get()
   async findAll(@CurrentUser() user: AuthenticatedUser) {
-    return firstValueFrom(
-      this.nodeClient.send(MESSAGE_PATTERNS.NODE_GROUP_FIND_ALL, {
-        tenantId: user.tenantId,
-      }),
-    );
+    return sendMessage(this.nodeClient, MESSAGE_PATTERNS.NODE_GROUP_FIND_ALL, {
+      tenantId: user.tenantId,
+    });
   }
 
   @Get(':id')
@@ -60,12 +57,10 @@ export class NodeGroupController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
   ) {
-    return firstValueFrom(
-      this.nodeClient.send(MESSAGE_PATTERNS.NODE_GROUP_FIND_ONE, {
-        tenantId: user.tenantId,
-        id,
-      }),
-    );
+    return sendMessage(this.nodeClient, MESSAGE_PATTERNS.NODE_GROUP_FIND_ONE, {
+      tenantId: user.tenantId,
+      id,
+    });
   }
 
   @Put('reorder')
@@ -74,12 +69,10 @@ export class NodeGroupController {
     @CurrentUser() user: AuthenticatedUser,
     @ZodBody(ReorderNodeGroupsSchema) dto: ReorderNodeGroupsDto,
   ) {
-    return firstValueFrom(
-      this.nodeClient.send(MESSAGE_PATTERNS.NODE_GROUP_REORDER, {
-        tenantId: user.tenantId,
-        dto,
-      }),
-    );
+    return sendMessage(this.nodeClient, MESSAGE_PATTERNS.NODE_GROUP_REORDER, {
+      tenantId: user.tenantId,
+      dto,
+    });
   }
 
   @Put(':id')
@@ -88,13 +81,11 @@ export class NodeGroupController {
     @Param('id') id: string,
     @ZodBody(UpdateNodeGroupSchema) dto: UpdateNodeGroupDto,
   ) {
-    return firstValueFrom(
-      this.nodeClient.send(MESSAGE_PATTERNS.NODE_GROUP_UPDATE, {
-        tenantId: user.tenantId,
-        id,
-        dto,
-      }),
-    );
+    return sendMessage(this.nodeClient, MESSAGE_PATTERNS.NODE_GROUP_UPDATE, {
+      tenantId: user.tenantId,
+      id,
+      dto,
+    });
   }
 
   @Delete(':id')
@@ -103,11 +94,9 @@ export class NodeGroupController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
   ) {
-    return firstValueFrom(
-      this.nodeClient.send(MESSAGE_PATTERNS.NODE_GROUP_DELETE, {
-        tenantId: user.tenantId,
-        id,
-      }),
-    );
+    return sendMessage(this.nodeClient, MESSAGE_PATTERNS.NODE_GROUP_DELETE, {
+      tenantId: user.tenantId,
+      id,
+    });
   }
 }

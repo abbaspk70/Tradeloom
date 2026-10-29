@@ -1,21 +1,9 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService, capped, MAX_LIST_RESULTS } from '@app/shared';
-import { Prisma } from '@prisma/client';
-
-export interface CreateCollectionRuleSetTemplateDto {
-  provider: string;
-  resourceType: string;
-  resourceTypeKey: string;
-  matchPolicy: string;
-  rules: Prisma.InputJsonValue;
-  isActive?: boolean;
-}
-
-export interface UpdateCollectionRuleSetTemplateDto {
-  matchPolicy?: string;
-  rules?: Prisma.InputJsonValue;
-  isActive?: boolean;
-}
+import type {
+  CreateCollectionRuleSetTemplateBody,
+  UpdateCollectionRuleSetTemplateBody,
+} from '@app/shared';
 
 @Injectable()
 export class CollectionRuleSetTemplateService {
@@ -66,7 +54,7 @@ export class CollectionRuleSetTemplateService {
     });
   }
 
-  async create(tenantId: string, dto: CreateCollectionRuleSetTemplateDto) {
+  async create(tenantId: string, dto: CreateCollectionRuleSetTemplateBody) {
     return this.prisma.collectionRuleSetTemplate.create({
       data: {
         tenantId,
@@ -83,7 +71,7 @@ export class CollectionRuleSetTemplateService {
   async update(
     tenantId: string,
     id: string,
-    dto: UpdateCollectionRuleSetTemplateDto,
+    dto: UpdateCollectionRuleSetTemplateBody,
   ) {
     await this.findOne(tenantId, id);
     return this.prisma.collectionRuleSetTemplate.update({
@@ -99,7 +87,7 @@ export class CollectionRuleSetTemplateService {
     });
   }
 
-  async upsert(tenantId: string, dto: CreateCollectionRuleSetTemplateDto) {
+  async upsert(tenantId: string, dto: CreateCollectionRuleSetTemplateBody) {
     return this.prisma.collectionRuleSetTemplate.upsert({
       where: {
         tenantId_provider_resourceType_resourceTypeKey: {

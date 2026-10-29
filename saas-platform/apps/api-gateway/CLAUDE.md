@@ -94,7 +94,7 @@ Both guards are applied globally via `APP_GUARD`. Guards run in registration ord
 
 ## Conventions
 
-- Each controller method calls `this.client.send(MESSAGE_PATTERN, payload)` and returns the observable/promise
+- Each controller method returns `sendMessage(this.client, MESSAGE_PATTERNS.X, payload)`; the payload is type-checked against `MessagePayloads` in `@app/shared`. Results are `unknown` unless the controller reads them (then add a `MessageResults` entry)
 - Message patterns are defined in `@app/shared` constants
 - Controllers do NOT contain any business logic
 - All input is validated **here**, not in the services:

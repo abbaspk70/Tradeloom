@@ -9,7 +9,7 @@ import {
   Inject,
 } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
-import { firstValueFrom } from 'rxjs';
+
 import { JwtAuthGuard, TenantGuard } from '../guards';
 import { TenantId } from '../decorators/tenant.decorator';
 import {
@@ -19,6 +19,7 @@ import {
   ProviderSchema,
   SERVICES,
   UpdateCollectionRuleSetTemplateSchema,
+  sendMessage,
 } from '@app/shared';
 import type {
   CreateCollectionRuleSetTemplateBody,
@@ -42,14 +43,13 @@ export class CollectionRuleSetTemplateController {
     @ZodBody(CreateCollectionRuleSetTemplateSchema)
     dto: CreateCollectionRuleSetTemplateBody,
   ) {
-    return firstValueFrom(
-      this.integrationClient.send(
-        MESSAGE_PATTERNS.COLLECTION_RULE_SET_TEMPLATE.CREATE,
-        {
-          tenantId,
-          dto,
-        },
-      ),
+    return sendMessage(
+      this.integrationClient,
+      MESSAGE_PATTERNS.COLLECTION_RULE_SET_TEMPLATE.CREATE,
+      {
+        tenantId,
+        dto,
+      },
     );
   }
 
@@ -58,27 +58,25 @@ export class CollectionRuleSetTemplateController {
     @TenantId() tenantId: string,
     @ZodQuery(ProviderResourceTypeQuerySchema) query: ProviderResourceTypeQuery,
   ) {
-    return firstValueFrom(
-      this.integrationClient.send(
-        MESSAGE_PATTERNS.COLLECTION_RULE_SET_TEMPLATE.FIND_ALL,
-        {
-          tenantId,
-          ...query,
-        },
-      ),
+    return sendMessage(
+      this.integrationClient,
+      MESSAGE_PATTERNS.COLLECTION_RULE_SET_TEMPLATE.FIND_ALL,
+      {
+        tenantId,
+        ...query,
+      },
     );
   }
 
   @Get(':id')
   findOne(@TenantId() tenantId: string, @Param('id') id: string) {
-    return firstValueFrom(
-      this.integrationClient.send(
-        MESSAGE_PATTERNS.COLLECTION_RULE_SET_TEMPLATE.FIND_ONE,
-        {
-          tenantId,
-          id,
-        },
-      ),
+    return sendMessage(
+      this.integrationClient,
+      MESSAGE_PATTERNS.COLLECTION_RULE_SET_TEMPLATE.FIND_ONE,
+      {
+        tenantId,
+        id,
+      },
     );
   }
 
@@ -89,16 +87,15 @@ export class CollectionRuleSetTemplateController {
     @Param('resourceType') resourceType: string,
     @Param('resourceTypeKey') resourceTypeKey: string,
   ) {
-    return firstValueFrom(
-      this.integrationClient.send(
-        MESSAGE_PATTERNS.COLLECTION_RULE_SET_TEMPLATE.FIND_BY_RESOURCE_TYPE_KEY,
-        {
-          tenantId,
-          provider,
-          resourceType,
-          resourceTypeKey,
-        },
-      ),
+    return sendMessage(
+      this.integrationClient,
+      MESSAGE_PATTERNS.COLLECTION_RULE_SET_TEMPLATE.FIND_BY_RESOURCE_TYPE_KEY,
+      {
+        tenantId,
+        provider,
+        resourceType,
+        resourceTypeKey,
+      },
     );
   }
 
@@ -109,28 +106,26 @@ export class CollectionRuleSetTemplateController {
     @ZodBody(UpdateCollectionRuleSetTemplateSchema)
     dto: UpdateCollectionRuleSetTemplateBody,
   ) {
-    return firstValueFrom(
-      this.integrationClient.send(
-        MESSAGE_PATTERNS.COLLECTION_RULE_SET_TEMPLATE.UPDATE,
-        {
-          tenantId,
-          id,
-          dto,
-        },
-      ),
+    return sendMessage(
+      this.integrationClient,
+      MESSAGE_PATTERNS.COLLECTION_RULE_SET_TEMPLATE.UPDATE,
+      {
+        tenantId,
+        id,
+        dto,
+      },
     );
   }
 
   @Delete(':id')
   delete(@TenantId() tenantId: string, @Param('id') id: string) {
-    return firstValueFrom(
-      this.integrationClient.send(
-        MESSAGE_PATTERNS.COLLECTION_RULE_SET_TEMPLATE.DELETE,
-        {
-          tenantId,
-          id,
-        },
-      ),
+    return sendMessage(
+      this.integrationClient,
+      MESSAGE_PATTERNS.COLLECTION_RULE_SET_TEMPLATE.DELETE,
+      {
+        tenantId,
+        id,
+      },
     );
   }
 
@@ -140,14 +135,13 @@ export class CollectionRuleSetTemplateController {
     @ZodBody(CreateCollectionRuleSetTemplateSchema)
     dto: CreateCollectionRuleSetTemplateBody,
   ) {
-    return firstValueFrom(
-      this.integrationClient.send(
-        MESSAGE_PATTERNS.COLLECTION_RULE_SET_TEMPLATE.UPSERT,
-        {
-          tenantId,
-          dto,
-        },
-      ),
+    return sendMessage(
+      this.integrationClient,
+      MESSAGE_PATTERNS.COLLECTION_RULE_SET_TEMPLATE.UPSERT,
+      {
+        tenantId,
+        dto,
+      },
     );
   }
 }

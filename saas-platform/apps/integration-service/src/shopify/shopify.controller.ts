@@ -3,6 +3,7 @@ import { MessagePattern, Payload } from '@nestjs/microservices';
 import { MESSAGE_PATTERNS } from '@app/shared';
 import { ShopifyService } from './shopify.service';
 import { MenuSyncService } from './menu-sync.service';
+import type { MessagePayload } from '@app/shared';
 
 /**
  * ShopifyController
@@ -22,7 +23,8 @@ export class ShopifyController {
    */
   @MessagePattern(MESSAGE_PATTERNS.SHOPIFY_GET_SALES_CHANNELS)
   async getSalesChannels(
-    @Payload() data: { tenantId: string; connectionId: string },
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.SHOPIFY_GET_SALES_CHANNELS>,
   ) {
     return this.shopifyService.getSalesChannels(
       data.tenantId,
@@ -34,7 +36,9 @@ export class ShopifyController {
    * Get current Shopify configuration for a connection
    */
   @MessagePattern(MESSAGE_PATTERNS.SHOPIFY_GET_CONFIG)
-  async getConfig(@Payload() data: { tenantId: string; connectionId: string }) {
+  async getConfig(
+    @Payload() data: MessagePayload<typeof MESSAGE_PATTERNS.SHOPIFY_GET_CONFIG>,
+  ) {
     return this.shopifyService.getConfig(data.tenantId, data.connectionId);
   }
 
@@ -44,14 +48,7 @@ export class ShopifyController {
   @MessagePattern(MESSAGE_PATTERNS.SHOPIFY_UPDATE_CONFIG)
   async updateConfig(
     @Payload()
-    data: {
-      tenantId: string;
-      connectionId: string;
-      config: {
-        salesChannelIds?: string[];
-        autoPublishCollections?: boolean;
-      };
-    },
+    data: MessagePayload<typeof MESSAGE_PATTERNS.SHOPIFY_UPDATE_CONFIG>,
   ) {
     return this.shopifyService.updateConfig(
       data.tenantId,
@@ -66,12 +63,7 @@ export class ShopifyController {
   @MessagePattern(MESSAGE_PATTERNS.SHOPIFY_PUBLISH_COLLECTION)
   async publishCollection(
     @Payload()
-    data: {
-      tenantId: string;
-      connectionId: string;
-      syncResourceId: string;
-      publicationIds?: string[];
-    },
+    data: MessagePayload<typeof MESSAGE_PATTERNS.SHOPIFY_PUBLISH_COLLECTION>,
   ) {
     return this.shopifyService.publishCollection(
       data.tenantId,
@@ -87,12 +79,7 @@ export class ShopifyController {
   @MessagePattern(MESSAGE_PATTERNS.SHOPIFY_UNPUBLISH_COLLECTION)
   async unpublishCollection(
     @Payload()
-    data: {
-      tenantId: string;
-      connectionId: string;
-      syncResourceId: string;
-      publicationIds: string[];
-    },
+    data: MessagePayload<typeof MESSAGE_PATTERNS.SHOPIFY_UNPUBLISH_COLLECTION>,
   ) {
     return this.shopifyService.unpublishCollection(
       data.tenantId,
@@ -108,11 +95,9 @@ export class ShopifyController {
   @MessagePattern(MESSAGE_PATTERNS.SHOPIFY_BULK_PUBLISH_COLLECTIONS)
   async bulkPublishCollections(
     @Payload()
-    data: {
-      tenantId: string;
-      connectionId: string;
-      syncResourceIds?: string[];
-    },
+    data: MessagePayload<
+      typeof MESSAGE_PATTERNS.SHOPIFY_BULK_PUBLISH_COLLECTIONS
+    >,
   ) {
     return this.shopifyService.bulkPublishCollections(
       data.tenantId,
@@ -127,11 +112,9 @@ export class ShopifyController {
   @MessagePattern(MESSAGE_PATTERNS.SHOPIFY_GET_COLLECTION_PUBLICATION_STATUS)
   async getCollectionPublicationStatus(
     @Payload()
-    data: {
-      tenantId: string;
-      connectionId: string;
-      syncResourceId: string;
-    },
+    data: MessagePayload<
+      typeof MESSAGE_PATTERNS.SHOPIFY_GET_COLLECTION_PUBLICATION_STATUS
+    >,
   ) {
     return this.shopifyService.getCollectionPublicationStatus(
       data.tenantId,
@@ -144,7 +127,9 @@ export class ShopifyController {
    * Get a Shopify navigation menu by handle
    */
   @MessagePattern(MESSAGE_PATTERNS.SHOPIFY_GET_MENU)
-  async getMenu(@Payload() data: { tenantId: string; menuHandle: string }) {
+  async getMenu(
+    @Payload() data: MessagePayload<typeof MESSAGE_PATTERNS.SHOPIFY_GET_MENU>,
+  ) {
     return this.menuSyncService.getMenu(data.tenantId, data.menuHandle);
   }
 
@@ -154,13 +139,7 @@ export class ShopifyController {
   @MessagePattern(MESSAGE_PATTERNS.SHOPIFY_SYNC_MENU)
   async syncMenu(
     @Payload()
-    data: {
-      tenantId: string;
-      menuHandle: string;
-      menuTitle: string;
-      nodeGroupId?: string;
-      titleField?: string;
-    },
+    data: MessagePayload<typeof MESSAGE_PATTERNS.SHOPIFY_SYNC_MENU>,
   ) {
     return this.menuSyncService.syncMenu(
       data.tenantId,

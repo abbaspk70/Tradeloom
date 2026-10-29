@@ -1,11 +1,8 @@
 import { Controller } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
 import { MESSAGE_PATTERNS } from '@app/shared';
-import {
-  CollectionRuleOverrideService,
-  CreateCollectionRuleOverrideDto,
-  UpdateCollectionRuleOverrideDto,
-} from './collection-rule-override.service';
+import { CollectionRuleOverrideService } from './collection-rule-override.service';
+import type { MessagePayload } from '@app/shared';
 
 @Controller()
 export class CollectionRuleOverrideController {
@@ -16,11 +13,9 @@ export class CollectionRuleOverrideController {
   @MessagePattern(MESSAGE_PATTERNS.COLLECTION_RULE_OVERRIDE.FIND_ALL)
   async findAll(
     @Payload()
-    data: {
-      tenantId: string;
-      provider?: string;
-      syncResourceId?: string;
-    },
+    data: MessagePayload<
+      typeof MESSAGE_PATTERNS.COLLECTION_RULE_OVERRIDE.FIND_ALL
+    >,
   ) {
     return this.collectionRuleOverrideService.findAll(
       data.tenantId,
@@ -30,7 +25,12 @@ export class CollectionRuleOverrideController {
   }
 
   @MessagePattern(MESSAGE_PATTERNS.COLLECTION_RULE_OVERRIDE.FIND_ONE)
-  async findOne(@Payload() data: { tenantId: string; id: string }) {
+  async findOne(
+    @Payload()
+    data: MessagePayload<
+      typeof MESSAGE_PATTERNS.COLLECTION_RULE_OVERRIDE.FIND_ONE
+    >,
+  ) {
     return this.collectionRuleOverrideService.findOne(data.tenantId, data.id);
   }
 
@@ -39,11 +39,9 @@ export class CollectionRuleOverrideController {
   )
   async findBySyncResource(
     @Payload()
-    data: {
-      tenantId: string;
-      provider: string;
-      syncResourceId: string;
-    },
+    data: MessagePayload<
+      typeof MESSAGE_PATTERNS.COLLECTION_RULE_OVERRIDE.FIND_BY_SYNC_RESOURCE
+    >,
   ) {
     return this.collectionRuleOverrideService.findBySyncResource(
       data.tenantId,
@@ -54,7 +52,10 @@ export class CollectionRuleOverrideController {
 
   @MessagePattern(MESSAGE_PATTERNS.COLLECTION_RULE_OVERRIDE.CREATE)
   async create(
-    @Payload() data: { tenantId: string; dto: CreateCollectionRuleOverrideDto },
+    @Payload()
+    data: MessagePayload<
+      typeof MESSAGE_PATTERNS.COLLECTION_RULE_OVERRIDE.CREATE
+    >,
   ) {
     return this.collectionRuleOverrideService.create(data.tenantId, data.dto);
   }
@@ -62,11 +63,9 @@ export class CollectionRuleOverrideController {
   @MessagePattern(MESSAGE_PATTERNS.COLLECTION_RULE_OVERRIDE.UPDATE)
   async update(
     @Payload()
-    data: {
-      tenantId: string;
-      id: string;
-      dto: UpdateCollectionRuleOverrideDto;
-    },
+    data: MessagePayload<
+      typeof MESSAGE_PATTERNS.COLLECTION_RULE_OVERRIDE.UPDATE
+    >,
   ) {
     return this.collectionRuleOverrideService.update(
       data.tenantId,
@@ -76,13 +75,21 @@ export class CollectionRuleOverrideController {
   }
 
   @MessagePattern(MESSAGE_PATTERNS.COLLECTION_RULE_OVERRIDE.DELETE)
-  async remove(@Payload() data: { tenantId: string; id: string }) {
+  async remove(
+    @Payload()
+    data: MessagePayload<
+      typeof MESSAGE_PATTERNS.COLLECTION_RULE_OVERRIDE.DELETE
+    >,
+  ) {
     return this.collectionRuleOverrideService.remove(data.tenantId, data.id);
   }
 
   @MessagePattern(MESSAGE_PATTERNS.COLLECTION_RULE_OVERRIDE.UPSERT)
   async upsert(
-    @Payload() data: { tenantId: string; dto: CreateCollectionRuleOverrideDto },
+    @Payload()
+    data: MessagePayload<
+      typeof MESSAGE_PATTERNS.COLLECTION_RULE_OVERRIDE.UPSERT
+    >,
   ) {
     return this.collectionRuleOverrideService.upsert(data.tenantId, data.dto);
   }

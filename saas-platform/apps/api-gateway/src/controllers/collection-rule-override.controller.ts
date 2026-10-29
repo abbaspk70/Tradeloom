@@ -9,7 +9,7 @@ import {
   Inject,
 } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
-import { firstValueFrom } from 'rxjs';
+
 import { JwtAuthGuard, TenantGuard } from '../guards';
 import { TenantId } from '../decorators/tenant.decorator';
 import {
@@ -19,6 +19,7 @@ import {
   ProviderSchema,
   SERVICES,
   UpdateCollectionRuleOverrideSchema,
+  sendMessage,
 } from '@app/shared';
 import type {
   CollectionRuleOverrideQuery,
@@ -42,14 +43,13 @@ export class CollectionRuleOverrideController {
     @ZodBody(CreateCollectionRuleOverrideSchema)
     dto: CreateCollectionRuleOverrideBody,
   ) {
-    return firstValueFrom(
-      this.integrationClient.send(
-        MESSAGE_PATTERNS.COLLECTION_RULE_OVERRIDE.CREATE,
-        {
-          tenantId,
-          dto,
-        },
-      ),
+    return sendMessage(
+      this.integrationClient,
+      MESSAGE_PATTERNS.COLLECTION_RULE_OVERRIDE.CREATE,
+      {
+        tenantId,
+        dto,
+      },
     );
   }
 
@@ -59,27 +59,25 @@ export class CollectionRuleOverrideController {
     @ZodQuery(CollectionRuleOverrideQuerySchema)
     query: CollectionRuleOverrideQuery,
   ) {
-    return firstValueFrom(
-      this.integrationClient.send(
-        MESSAGE_PATTERNS.COLLECTION_RULE_OVERRIDE.FIND_ALL,
-        {
-          tenantId,
-          ...query,
-        },
-      ),
+    return sendMessage(
+      this.integrationClient,
+      MESSAGE_PATTERNS.COLLECTION_RULE_OVERRIDE.FIND_ALL,
+      {
+        tenantId,
+        ...query,
+      },
     );
   }
 
   @Get(':id')
   findOne(@TenantId() tenantId: string, @Param('id') id: string) {
-    return firstValueFrom(
-      this.integrationClient.send(
-        MESSAGE_PATTERNS.COLLECTION_RULE_OVERRIDE.FIND_ONE,
-        {
-          tenantId,
-          id,
-        },
-      ),
+    return sendMessage(
+      this.integrationClient,
+      MESSAGE_PATTERNS.COLLECTION_RULE_OVERRIDE.FIND_ONE,
+      {
+        tenantId,
+        id,
+      },
     );
   }
 
@@ -89,15 +87,14 @@ export class CollectionRuleOverrideController {
     @ZodParam('provider', ProviderSchema) provider: Provider,
     @Param('syncResourceId') syncResourceId: string,
   ) {
-    return firstValueFrom(
-      this.integrationClient.send(
-        MESSAGE_PATTERNS.COLLECTION_RULE_OVERRIDE.FIND_BY_SYNC_RESOURCE,
-        {
-          tenantId,
-          provider,
-          syncResourceId,
-        },
-      ),
+    return sendMessage(
+      this.integrationClient,
+      MESSAGE_PATTERNS.COLLECTION_RULE_OVERRIDE.FIND_BY_SYNC_RESOURCE,
+      {
+        tenantId,
+        provider,
+        syncResourceId,
+      },
     );
   }
 
@@ -108,28 +105,26 @@ export class CollectionRuleOverrideController {
     @ZodBody(UpdateCollectionRuleOverrideSchema)
     dto: UpdateCollectionRuleOverrideBody,
   ) {
-    return firstValueFrom(
-      this.integrationClient.send(
-        MESSAGE_PATTERNS.COLLECTION_RULE_OVERRIDE.UPDATE,
-        {
-          tenantId,
-          id,
-          dto,
-        },
-      ),
+    return sendMessage(
+      this.integrationClient,
+      MESSAGE_PATTERNS.COLLECTION_RULE_OVERRIDE.UPDATE,
+      {
+        tenantId,
+        id,
+        dto,
+      },
     );
   }
 
   @Delete(':id')
   delete(@TenantId() tenantId: string, @Param('id') id: string) {
-    return firstValueFrom(
-      this.integrationClient.send(
-        MESSAGE_PATTERNS.COLLECTION_RULE_OVERRIDE.DELETE,
-        {
-          tenantId,
-          id,
-        },
-      ),
+    return sendMessage(
+      this.integrationClient,
+      MESSAGE_PATTERNS.COLLECTION_RULE_OVERRIDE.DELETE,
+      {
+        tenantId,
+        id,
+      },
     );
   }
 
@@ -139,14 +134,13 @@ export class CollectionRuleOverrideController {
     @ZodBody(CreateCollectionRuleOverrideSchema)
     dto: CreateCollectionRuleOverrideBody,
   ) {
-    return firstValueFrom(
-      this.integrationClient.send(
-        MESSAGE_PATTERNS.COLLECTION_RULE_OVERRIDE.UPSERT,
-        {
-          tenantId,
-          dto,
-        },
-      ),
+    return sendMessage(
+      this.integrationClient,
+      MESSAGE_PATTERNS.COLLECTION_RULE_OVERRIDE.UPSERT,
+      {
+        tenantId,
+        dto,
+      },
     );
   }
 }

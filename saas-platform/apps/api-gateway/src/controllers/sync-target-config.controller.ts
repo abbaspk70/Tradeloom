@@ -9,7 +9,7 @@ import {
   Inject,
 } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
-import { firstValueFrom } from 'rxjs';
+
 import { JwtAuthGuard, TenantGuard } from '../guards';
 import { TenantId } from '../decorators/tenant.decorator';
 import {
@@ -19,6 +19,7 @@ import {
   ProviderSchema,
   SERVICES,
   UpdateSyncTargetConfigSchema,
+  sendMessage,
 } from '@app/shared';
 import type {
   CreateSyncTargetConfigBody,
@@ -41,11 +42,13 @@ export class SyncTargetConfigController {
     @TenantId() tenantId: string,
     @ZodBody(CreateSyncTargetConfigSchema) dto: CreateSyncTargetConfigBody,
   ) {
-    return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.SYNC_TARGET_CONFIG.CREATE, {
+    return sendMessage(
+      this.integrationClient,
+      MESSAGE_PATTERNS.SYNC_TARGET_CONFIG.CREATE,
+      {
         tenantId,
         dto,
-      }),
+      },
     );
   }
 
@@ -54,27 +57,25 @@ export class SyncTargetConfigController {
     @TenantId() tenantId: string,
     @ZodQuery(ProviderResourceTypeQuerySchema) query: ProviderResourceTypeQuery,
   ) {
-    return firstValueFrom(
-      this.integrationClient.send(
-        MESSAGE_PATTERNS.SYNC_TARGET_CONFIG.FIND_ALL,
-        {
-          tenantId,
-          ...query,
-        },
-      ),
+    return sendMessage(
+      this.integrationClient,
+      MESSAGE_PATTERNS.SYNC_TARGET_CONFIG.FIND_ALL,
+      {
+        tenantId,
+        ...query,
+      },
     );
   }
 
   @Get(':id')
   findOne(@TenantId() tenantId: string, @Param('id') id: string) {
-    return firstValueFrom(
-      this.integrationClient.send(
-        MESSAGE_PATTERNS.SYNC_TARGET_CONFIG.FIND_ONE,
-        {
-          tenantId,
-          id,
-        },
-      ),
+    return sendMessage(
+      this.integrationClient,
+      MESSAGE_PATTERNS.SYNC_TARGET_CONFIG.FIND_ONE,
+      {
+        tenantId,
+        id,
+      },
     );
   }
 
@@ -85,16 +86,15 @@ export class SyncTargetConfigController {
     @Param('resourceType') resourceType: string,
     @Param('resourceTypeKey') resourceTypeKey: string,
   ) {
-    return firstValueFrom(
-      this.integrationClient.send(
-        MESSAGE_PATTERNS.SYNC_TARGET_CONFIG.FIND_BY_RESOURCE_TYPE_KEY,
-        {
-          tenantId,
-          provider,
-          resourceType,
-          resourceTypeKey,
-        },
-      ),
+    return sendMessage(
+      this.integrationClient,
+      MESSAGE_PATTERNS.SYNC_TARGET_CONFIG.FIND_BY_RESOURCE_TYPE_KEY,
+      {
+        tenantId,
+        provider,
+        resourceType,
+        resourceTypeKey,
+      },
     );
   }
 
@@ -104,22 +104,26 @@ export class SyncTargetConfigController {
     @Param('id') id: string,
     @ZodBody(UpdateSyncTargetConfigSchema) dto: UpdateSyncTargetConfigBody,
   ) {
-    return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.SYNC_TARGET_CONFIG.UPDATE, {
+    return sendMessage(
+      this.integrationClient,
+      MESSAGE_PATTERNS.SYNC_TARGET_CONFIG.UPDATE,
+      {
         tenantId,
         id,
         dto,
-      }),
+      },
     );
   }
 
   @Delete(':id')
   delete(@TenantId() tenantId: string, @Param('id') id: string) {
-    return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.SYNC_TARGET_CONFIG.DELETE, {
+    return sendMessage(
+      this.integrationClient,
+      MESSAGE_PATTERNS.SYNC_TARGET_CONFIG.DELETE,
+      {
         tenantId,
         id,
-      }),
+      },
     );
   }
 
@@ -128,11 +132,13 @@ export class SyncTargetConfigController {
     @TenantId() tenantId: string,
     @ZodBody(CreateSyncTargetConfigSchema) dto: CreateSyncTargetConfigBody,
   ) {
-    return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.SYNC_TARGET_CONFIG.UPSERT, {
+    return sendMessage(
+      this.integrationClient,
+      MESSAGE_PATTERNS.SYNC_TARGET_CONFIG.UPSERT,
+      {
         tenantId,
         dto,
-      }),
+      },
     );
   }
 }

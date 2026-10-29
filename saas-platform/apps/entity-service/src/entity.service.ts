@@ -19,6 +19,7 @@ import {
   toSlug,
   capped,
   MAX_LIST_RESULTS,
+  message$,
 } from '@app/shared';
 import type {
   BulkCreateEntityDto,
@@ -66,23 +67,21 @@ export class EntityService {
 
     try {
       const result = await firstValueFrom(
-        this.imageClient
-          .send(MESSAGE_PATTERNS.IMAGE_UPLOAD_FROM_URL, {
-            sourceUrl: imageUrl,
-            folder: 'entities',
-            publicId: slug, // Use slug as the image name if provided
-            tenantId, // Include tenant ID for isolation
-          })
-          .pipe(
-            timeout(30000), // 30 second timeout for image upload
-            catchError((err) => {
-              this.logger.warn(
-                `Failed to upload image from URL: ${imageUrl}`,
-                err,
-              );
-              throw err;
-            }),
-          ),
+        message$(this.imageClient, MESSAGE_PATTERNS.IMAGE_UPLOAD_FROM_URL, {
+          sourceUrl: imageUrl,
+          folder: 'entities',
+          publicId: slug, // Use slug as the image name if provided
+          tenantId, // Include tenant ID for isolation
+        }).pipe(
+          timeout(30000), // 30 second timeout for image upload
+          catchError((err) => {
+            this.logger.warn(
+              `Failed to upload image from URL: ${imageUrl}`,
+              err,
+            );
+            throw err;
+          }),
+        ),
       );
       return result.url;
     } catch (error) {
@@ -126,7 +125,7 @@ export class EntityService {
 
     // Queue the image upload (fire and forget)
     firstValueFrom(
-      this.imageClient.send(MESSAGE_PATTERNS.IMAGE_QUEUE_UPLOAD, job).pipe(
+      message$(this.imageClient, MESSAGE_PATTERNS.IMAGE_QUEUE_UPLOAD, job).pipe(
         timeout(5000),
         catchError((err) => {
           this.logger.warn(

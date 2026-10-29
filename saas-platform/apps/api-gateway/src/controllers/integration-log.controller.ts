@@ -8,7 +8,7 @@ import {
   Inject,
 } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
-import { firstValueFrom } from 'rxjs';
+
 import { JwtAuthGuard, TenantGuard } from '../guards';
 import { TenantId } from '../decorators/tenant.decorator';
 import {
@@ -18,6 +18,7 @@ import {
   LimitQuerySchema,
   MESSAGE_PATTERNS,
   SERVICES,
+  sendMessage,
 } from '@app/shared';
 import type {
   CreateIntegrationLogDto,
@@ -40,11 +41,13 @@ export class IntegrationLogController {
     @TenantId() tenantId: string,
     @ZodBody(CreateIntegrationLogSchema) dto: CreateIntegrationLogDto,
   ) {
-    return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.INTEGRATION_LOG_CREATE, {
+    return sendMessage(
+      this.integrationClient,
+      MESSAGE_PATTERNS.INTEGRATION_LOG_CREATE,
+      {
         tenantId,
         dto,
-      }),
+      },
     );
   }
 
@@ -53,11 +56,13 @@ export class IntegrationLogController {
     @TenantId() tenantId: string,
     @ZodQuery(IntegrationLogQuerySchema) query: IntegrationLogQuery,
   ) {
-    return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.INTEGRATION_LOG_FIND_ALL, {
+    return sendMessage(
+      this.integrationClient,
+      MESSAGE_PATTERNS.INTEGRATION_LOG_FIND_ALL,
+      {
         tenantId,
         ...query,
-      }),
+      },
     );
   }
 
@@ -68,16 +73,15 @@ export class IntegrationLogController {
     @Param('resourceId') resourceId: string,
     @ZodQuery(LimitQuerySchema) query: LimitQuery,
   ) {
-    return firstValueFrom(
-      this.integrationClient.send(
-        MESSAGE_PATTERNS.INTEGRATION_LOG_FIND_BY_RESOURCE,
-        {
-          tenantId,
-          resourceType,
-          resourceId,
-          limit: query.limit,
-        },
-      ),
+    return sendMessage(
+      this.integrationClient,
+      MESSAGE_PATTERNS.INTEGRATION_LOG_FIND_BY_RESOURCE,
+      {
+        tenantId,
+        resourceType,
+        resourceId,
+        limit: query.limit,
+      },
     );
   }
 
@@ -86,11 +90,13 @@ export class IntegrationLogController {
     @TenantId() tenantId: string,
     @ZodQuery(DeleteOldLogsQuerySchema) query: DeleteOldLogsQuery,
   ) {
-    return firstValueFrom(
-      this.integrationClient.send(MESSAGE_PATTERNS.INTEGRATION_LOG_DELETE_OLD, {
+    return sendMessage(
+      this.integrationClient,
+      MESSAGE_PATTERNS.INTEGRATION_LOG_DELETE_OLD,
+      {
         tenantId,
         olderThanDays: query.olderThanDays,
-      }),
+      },
     );
   }
 }

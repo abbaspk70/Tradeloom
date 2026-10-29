@@ -10,7 +10,7 @@ import {
   HttpStatus,
 } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
-import { firstValueFrom } from 'rxjs';
+
 import {
   BulkImportServiceTemplatesSchema,
   CreateServiceTemplateSchema,
@@ -18,6 +18,7 @@ import {
   ReorderServiceTemplatesSchema,
   SERVICES,
   UpdateServiceTemplateSchema,
+  sendMessage,
 } from '@app/shared';
 import type {
   AuthenticatedUser,
@@ -40,20 +41,24 @@ export class ServiceTemplateController {
     @CurrentUser() user: AuthenticatedUser,
     @ZodBody(CreateServiceTemplateSchema) dto: CreateServiceTemplateDto,
   ) {
-    return firstValueFrom(
-      this.serviceClient.send(MESSAGE_PATTERNS.SERVICE_TEMPLATE_CREATE, {
+    return sendMessage(
+      this.serviceClient,
+      MESSAGE_PATTERNS.SERVICE_TEMPLATE_CREATE,
+      {
         tenantId: user.tenantId,
         dto,
-      }),
+      },
     );
   }
 
   @Get()
   async findAll(@CurrentUser() user: AuthenticatedUser) {
-    return firstValueFrom(
-      this.serviceClient.send(MESSAGE_PATTERNS.SERVICE_TEMPLATE_FIND_ALL, {
+    return sendMessage(
+      this.serviceClient,
+      MESSAGE_PATTERNS.SERVICE_TEMPLATE_FIND_ALL,
+      {
         tenantId: user.tenantId,
-      }),
+      },
     );
   }
 
@@ -62,11 +67,13 @@ export class ServiceTemplateController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
   ) {
-    return firstValueFrom(
-      this.serviceClient.send(MESSAGE_PATTERNS.SERVICE_TEMPLATE_FIND_ONE, {
+    return sendMessage(
+      this.serviceClient,
+      MESSAGE_PATTERNS.SERVICE_TEMPLATE_FIND_ONE,
+      {
         tenantId: user.tenantId,
         id,
-      }),
+      },
     );
   }
 
@@ -75,11 +82,13 @@ export class ServiceTemplateController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('slug') slug: string,
   ) {
-    return firstValueFrom(
-      this.serviceClient.send(MESSAGE_PATTERNS.SERVICE_TEMPLATE_FIND_BY_SLUG, {
+    return sendMessage(
+      this.serviceClient,
+      MESSAGE_PATTERNS.SERVICE_TEMPLATE_FIND_BY_SLUG,
+      {
         tenantId: user.tenantId,
         slug,
-      }),
+      },
     );
   }
 
@@ -88,11 +97,13 @@ export class ServiceTemplateController {
     @CurrentUser() user: AuthenticatedUser,
     @ZodBody(ReorderServiceTemplatesSchema) dto: ReorderServiceTemplatesDto,
   ) {
-    return firstValueFrom(
-      this.serviceClient.send(MESSAGE_PATTERNS.SERVICE_TEMPLATE_REORDER, {
+    return sendMessage(
+      this.serviceClient,
+      MESSAGE_PATTERNS.SERVICE_TEMPLATE_REORDER,
+      {
         tenantId: user.tenantId,
         dto,
-      }),
+      },
     );
   }
 
@@ -102,12 +113,14 @@ export class ServiceTemplateController {
     @Param('id') id: string,
     @ZodBody(UpdateServiceTemplateSchema) dto: UpdateServiceTemplateDto,
   ) {
-    return firstValueFrom(
-      this.serviceClient.send(MESSAGE_PATTERNS.SERVICE_TEMPLATE_UPDATE, {
+    return sendMessage(
+      this.serviceClient,
+      MESSAGE_PATTERNS.SERVICE_TEMPLATE_UPDATE,
+      {
         tenantId: user.tenantId,
         id,
         dto,
-      }),
+      },
     );
   }
 
@@ -117,11 +130,13 @@ export class ServiceTemplateController {
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
   ) {
-    return firstValueFrom(
-      this.serviceClient.send(MESSAGE_PATTERNS.SERVICE_TEMPLATE_DELETE, {
+    return sendMessage(
+      this.serviceClient,
+      MESSAGE_PATTERNS.SERVICE_TEMPLATE_DELETE,
+      {
         tenantId: user.tenantId,
         id,
-      }),
+      },
     );
   }
 
@@ -131,11 +146,13 @@ export class ServiceTemplateController {
     @ZodBody(BulkImportServiceTemplatesSchema)
     dto: BulkImportServiceTemplatesDto,
   ) {
-    return firstValueFrom(
-      this.serviceClient.send(MESSAGE_PATTERNS.SERVICE_TEMPLATE_BULK_IMPORT, {
+    return sendMessage(
+      this.serviceClient,
+      MESSAGE_PATTERNS.SERVICE_TEMPLATE_BULK_IMPORT,
+      {
         tenantId: user.tenantId,
         dto,
-      }),
+      },
     );
   }
 }

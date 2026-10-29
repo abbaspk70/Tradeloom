@@ -2,6 +2,7 @@ import { Controller } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
 import { MESSAGE_PATTERNS } from '@app/shared';
 import { ManualUnsyncService } from './manual-unsync.service';
+import type { MessagePayload } from '@app/shared';
 
 /**
  * Manual Unsync Controller
@@ -18,12 +19,7 @@ export class ManualUnsyncController {
   @MessagePattern(MESSAGE_PATTERNS.MANUAL_UNSYNC_ENTITY)
   async unsyncEntity(
     @Payload()
-    data: {
-      tenantId: string;
-      entityId: string;
-      deleteFromProvider?: boolean;
-      connectionId?: string;
-    },
+    data: MessagePayload<typeof MESSAGE_PATTERNS.MANUAL_UNSYNC_ENTITY>,
   ) {
     return this.manualUnsyncService.unsyncEntity(data.tenantId, data.entityId, {
       deleteFromProvider: data.deleteFromProvider,
@@ -37,12 +33,7 @@ export class ManualUnsyncController {
   @MessagePattern(MESSAGE_PATTERNS.MANUAL_UNSYNC_NODE)
   async unsyncNode(
     @Payload()
-    data: {
-      tenantId: string;
-      nodeId: string;
-      deleteFromProvider?: boolean;
-      connectionId?: string;
-    },
+    data: MessagePayload<typeof MESSAGE_PATTERNS.MANUAL_UNSYNC_NODE>,
   ) {
     return this.manualUnsyncService.unsyncNode(data.tenantId, data.nodeId, {
       deleteFromProvider: data.deleteFromProvider,
@@ -56,12 +47,7 @@ export class ManualUnsyncController {
   @MessagePattern(MESSAGE_PATTERNS.MANUAL_UNSYNC_SERVICE)
   async unsyncService(
     @Payload()
-    data: {
-      tenantId: string;
-      serviceId: string;
-      deleteFromProvider?: boolean;
-      connectionId?: string;
-    },
+    data: MessagePayload<typeof MESSAGE_PATTERNS.MANUAL_UNSYNC_SERVICE>,
   ) {
     return this.manualUnsyncService.unsyncService(
       data.tenantId,
@@ -79,13 +65,7 @@ export class ManualUnsyncController {
   @MessagePattern(MESSAGE_PATTERNS.MANUAL_UNSYNC_BULK)
   async unsyncBulk(
     @Payload()
-    data: {
-      tenantId: string;
-      resourceType: 'entity' | 'node' | 'service';
-      resourceIds: string[];
-      deleteFromProvider?: boolean;
-      connectionId?: string;
-    },
+    data: MessagePayload<typeof MESSAGE_PATTERNS.MANUAL_UNSYNC_BULK>,
   ) {
     return this.manualUnsyncService.unsyncBulk(
       data.tenantId,
@@ -106,11 +86,7 @@ export class ManualUnsyncController {
   @MessagePattern(MESSAGE_PATTERNS.MANUAL_UNSYNC_CLEAR_BY_TYPE)
   async clearSyncRecordsByType(
     @Payload()
-    data: {
-      tenantId: string;
-      resourceType: 'entity' | 'node' | 'service';
-      provider?: string;
-    },
+    data: MessagePayload<typeof MESSAGE_PATTERNS.MANUAL_UNSYNC_CLEAR_BY_TYPE>,
   ) {
     return this.manualUnsyncService.clearSyncRecordsByType(
       data.tenantId,

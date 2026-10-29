@@ -8,12 +8,13 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
-import { firstValueFrom } from 'rxjs';
+
 import {
   BulkUploadFromUrlsSchema,
   MESSAGE_PATTERNS,
   SERVICES,
   UploadFromUrlSchema,
+  sendMessage,
 } from '@app/shared';
 import type { BulkUploadFromUrlsBody, UploadFromUrlBody } from '@app/shared';
 import { TenantGuard } from '../guards';
@@ -32,13 +33,15 @@ export class ImageController {
     @TenantId() tenantId: string,
     @ZodBody(UploadFromUrlSchema) dto: UploadFromUrlBody,
   ) {
-    return firstValueFrom(
-      this.imageClient.send(MESSAGE_PATTERNS.IMAGE_UPLOAD_FROM_URL, {
+    return sendMessage(
+      this.imageClient,
+      MESSAGE_PATTERNS.IMAGE_UPLOAD_FROM_URL,
+      {
         sourceUrl: dto.sourceUrl,
         folder: dto.folder,
         publicId: dto.publicId,
         tenantId,
-      }),
+      },
     );
   }
 
@@ -47,11 +50,13 @@ export class ImageController {
     @TenantId() tenantId: string,
     @ZodBody(BulkUploadFromUrlsSchema) dto: BulkUploadFromUrlsBody,
   ) {
-    return firstValueFrom(
-      this.imageClient.send(MESSAGE_PATTERNS.IMAGE_BULK_UPLOAD_FROM_URLS, {
+    return sendMessage(
+      this.imageClient,
+      MESSAGE_PATTERNS.IMAGE_BULK_UPLOAD_FROM_URLS,
+      {
         items: dto.items,
         tenantId,
-      }),
+      },
     );
   }
 
@@ -60,12 +65,10 @@ export class ImageController {
     @TenantId() tenantId: string,
     @Param('publicId') publicId: string,
   ) {
-    return firstValueFrom(
-      this.imageClient.send(MESSAGE_PATTERNS.IMAGE_DELETE, {
-        tenantId,
-        publicId,
-      }),
-    );
+    return sendMessage(this.imageClient, MESSAGE_PATTERNS.IMAGE_DELETE, {
+      tenantId,
+      publicId,
+    });
   }
 
   @Get(':publicId')
@@ -73,11 +76,9 @@ export class ImageController {
     @TenantId() tenantId: string,
     @Param('publicId') publicId: string,
   ) {
-    return firstValueFrom(
-      this.imageClient.send(MESSAGE_PATTERNS.IMAGE_GET_INFO, {
-        tenantId,
-        publicId,
-      }),
-    );
+    return sendMessage(this.imageClient, MESSAGE_PATTERNS.IMAGE_GET_INFO, {
+      tenantId,
+      publicId,
+    });
   }
 }

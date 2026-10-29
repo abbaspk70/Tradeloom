@@ -1,20 +1,9 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService, capped, MAX_LIST_RESULTS } from '@app/shared';
-import { Prisma } from '@prisma/client';
-
-export interface CreateCollectionRuleOverrideDto {
-  provider: string;
-  syncResourceId: string;
-  matchPolicy?: string | null;
-  rules: Prisma.InputJsonValue;
-  isActive?: boolean;
-}
-
-export interface UpdateCollectionRuleOverrideDto {
-  matchPolicy?: string | null;
-  rules?: Prisma.InputJsonValue;
-  isActive?: boolean;
-}
+import type {
+  CreateCollectionRuleOverrideBody,
+  UpdateCollectionRuleOverrideBody,
+} from '@app/shared';
 
 @Injectable()
 export class CollectionRuleOverrideService {
@@ -68,7 +57,7 @@ export class CollectionRuleOverrideService {
     });
   }
 
-  async create(tenantId: string, dto: CreateCollectionRuleOverrideDto) {
+  async create(tenantId: string, dto: CreateCollectionRuleOverrideBody) {
     return this.prisma.collectionRuleOverride.create({
       data: {
         tenantId,
@@ -87,7 +76,7 @@ export class CollectionRuleOverrideService {
   async update(
     tenantId: string,
     id: string,
-    dto: UpdateCollectionRuleOverrideDto,
+    dto: UpdateCollectionRuleOverrideBody,
   ) {
     await this.findOne(tenantId, id);
     return this.prisma.collectionRuleOverride.update({
@@ -106,7 +95,7 @@ export class CollectionRuleOverrideService {
     });
   }
 
-  async upsert(tenantId: string, dto: CreateCollectionRuleOverrideDto) {
+  async upsert(tenantId: string, dto: CreateCollectionRuleOverrideBody) {
     return this.prisma.collectionRuleOverride.upsert({
       where: {
         tenantId_provider_syncResourceId: {

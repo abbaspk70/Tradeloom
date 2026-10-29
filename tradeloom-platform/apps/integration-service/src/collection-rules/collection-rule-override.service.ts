@@ -57,7 +57,23 @@ export class CollectionRuleOverrideService {
     });
   }
 
+  // The id comes from the client: an override on another tenant's sync resource
+  // would return that resource through the include.
+  private async verifySyncResourceBelongsToTenant(
+    tenantId: string,
+    syncResourceId: string,
+  ): Promise<void> {
+    const syncResource = await this.prisma.syncResource.findFirst({
+      where: { id: syncResourceId, tenantId },
+      select: { id: true },
+    });
+    if (!syncResource) {
+      throw new NotFoundException(`SyncResource ${syncResourceId} not found`);
+    }
+  }
+
   async create(tenantId: string, dto: CreateCollectionRuleOverrideBody) {
+    await this.verifySyncResourceBelongsToTenant(tenantId, dto.syncResourceId);
     return this.prisma.collectionRuleOverride.create({
       data: {
         tenantId,
@@ -96,6 +112,7 @@ export class CollectionRuleOverrideService {
   }
 
   async upsert(tenantId: string, dto: CreateCollectionRuleOverrideBody) {
+    await this.verifySyncResourceBelongsToTenant(tenantId, dto.syncResourceId);
     return this.prisma.collectionRuleOverride.upsert({
       where: {
         tenantId_provider_syncResourceId: {

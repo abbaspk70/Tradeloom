@@ -392,8 +392,8 @@ export class TwoStageSyncOrchestratorService {
     let data: Record<string, unknown>;
 
     if (resourceType === 'entity') {
-      const entity = await this.prisma.entity.findUnique({
-        where: { id: resourceId },
+      const entity = await this.prisma.entity.findFirst({
+        where: { id: resourceId, tenantId },
         include: {
           entityType: true,
           parent: {
@@ -461,8 +461,8 @@ export class TwoStageSyncOrchestratorService {
         nodes: entity.nodes || [],
       };
     } else if (resourceType === 'node') {
-      const node = await this.prisma.node.findUnique({
-        where: { id: resourceId },
+      const node = await this.prisma.node.findFirst({
+        where: { id: resourceId, tenantId },
         include: {
           entity: {
             include: {
@@ -582,8 +582,8 @@ export class TwoStageSyncOrchestratorService {
       };
     } else {
       // service
-      const service = await this.prisma.service.findUnique({
-        where: { id: resourceId },
+      const service = await this.prisma.service.findFirst({
+        where: { id: resourceId, tenantId },
         include: {
           serviceTemplate: true,
           entity: { include: { entityType: true, parent: true } },

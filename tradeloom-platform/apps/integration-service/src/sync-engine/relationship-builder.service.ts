@@ -528,8 +528,8 @@ export class RelationshipBuilderService {
     resourceId: string,
   ): Promise<Record<string, unknown>> {
     if (resourceType === 'entity') {
-      const entity = await this.prisma.entity.findUnique({
-        where: { id: resourceId },
+      const entity = await this.prisma.entity.findFirst({
+        where: { id: resourceId, tenantId },
         include: {
           entityType: true,
           parent: true,
@@ -556,8 +556,8 @@ export class RelationshipBuilderService {
 
       return entity as unknown as Record<string, unknown>;
     } else if (resourceType === 'node') {
-      const node = await this.prisma.node.findUnique({
-        where: { id: resourceId },
+      const node = await this.prisma.node.findFirst({
+        where: { id: resourceId, tenantId },
         include: {
           nodeType: true,
           nodeGroup: true,
@@ -647,8 +647,8 @@ export class RelationshipBuilderService {
 
       return { ...node, relatedNodes } as unknown as Record<string, unknown>;
     } else if (resourceType === 'service') {
-      const service = await this.prisma.service.findUnique({
-        where: { id: resourceId },
+      const service = await this.prisma.service.findFirst({
+        where: { id: resourceId, tenantId },
         include: {
           serviceTemplate: true,
           entity: true,

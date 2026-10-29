@@ -26,14 +26,3 @@ export const UpdateTenantSchema = z.strictObject({
   settings: jsonObject<TenantSettings>().nullish(),
 });
 export type UpdateTenantDto = z.infer<typeof UpdateTenantSchema>;
-
-export interface TenantResponseDto {
-  id: string;
-  name: string;
-  slug: string;
-  domain?: string;
-  isActive: boolean;
-  settings?: TenantSettings;
-  createdAt: Date;
-  updatedAt: Date;
-}

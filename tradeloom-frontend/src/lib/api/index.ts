@@ -1,4 +1,4 @@
-export { ApiError } from './client';
+export { ApiError, ResponseContractError } from './client';
 export * from './auth';
 export * from './entities';
 export * from './nodes';

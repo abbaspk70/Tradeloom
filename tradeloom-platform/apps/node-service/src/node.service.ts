@@ -24,8 +24,6 @@ import type {
   BulkImportNodesDto,
   CreateNodeDto,
   ImageUploadJob,
-  NodeResponseDto,
-  NodeTreeNodeDto,
   ReorderNodesDto,
   UpdateNodeDto,
 } from '@app/shared';
@@ -55,6 +53,8 @@ type NodeWithEventRelations = Omit<
 > & {
   nodeGroup: Pick<NodeGroup, 'id' | 'name' | 'iconUrl'> | null;
 };
+
+type NodeTreeNode = Node & { children: NodeTreeNode[] };
 
 @Injectable()
 export class NodeService {
@@ -341,10 +341,7 @@ export class NodeService {
   }
 
   // Find related nodes (same nodeGroupId and entityId)
-  async findRelated(
-    tenantId: string,
-    nodeId: string,
-  ): Promise<NodeResponseDto[]> {
+  async findRelated(tenantId: string, nodeId: string): Promise<Node[]> {
     const node = await this.findOne(tenantId, nodeId);
 
     if (!node.nodeGroupId || !node.entityId) {
@@ -361,13 +358,10 @@ export class NodeService {
       orderBy: { position: 'desc' },
     });
 
-    return related as NodeResponseDto[];
+    return related;
   }
 
-  async findTree(
-    tenantId: string,
-    rootId?: string,
-  ): Promise<NodeTreeNodeDto[]> {
+  async findTree(tenantId: string, rootId?: string): Promise<NodeTreeNode[]> {
     // Get all nodes for the tenant
     const nodes = await this.prisma.node.findMany({
       where: { tenantId },
@@ -375,8 +369,8 @@ export class NodeService {
     });
 
     // Build tree structure
-    const nodeMap = new Map<string, NodeTreeNodeDto>();
-    const roots: NodeTreeNodeDto[] = [];
+    const nodeMap = new Map<string, NodeTreeNode>();
+    const roots: NodeTreeNode[] = [];
 
     // Initialize all nodes
     for (const node of nodes) {

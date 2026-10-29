@@ -129,7 +129,7 @@ export type CreateEntityData = z.input<typeof Contracts.CreateEntitySchema>;
 - Use `z.input` (what the client sends), not `z.infer` (after server-side transforms).
 - API functions in `src/lib/api/` take these types — never re-declare request shapes inline.
 - `next.config.ts` lists `@tradeloom/contracts` in `transpilePackages` (it ships TypeScript) and sets `turbopack.root` to the repo root.
-- Response types are aliases of the response schemas in `@tradeloom/contracts` (`type Entity = Contracts.EntityResponse`), and every API function calls `fetchParsed(Contracts.XResponseSchema, ...)`, which checks the response outside production (warn-only for now). Never declare a response shape by hand; add a schema to the domain's `*.responses.ts` instead — see `docs/tech-debt/response-contracts.md`.
+- Response types are aliases of the response schemas in `@tradeloom/contracts` (`type Entity = Contracts.EntityResponse`), and every API function calls `fetchParsed(Contracts.XResponseSchema, ...)`, which parses the response in every environment and throws `ResponseContractError` (shown in the page's error banner) when it does not match. Never declare a response shape by hand; add a schema to the domain's `*.responses.ts` instead — see `docs/tech-debt/response-contracts.md`.
 - Status unions (`SyncStatus`, `SyncJobStatus`, `LogLevel`) are derived from the contract constants the API validates against.
 
 ## API Layer (`src/lib/api/`)
@@ -137,7 +137,7 @@ export type CreateEntityData = z.input<typeof Contracts.CreateEntitySchema>;
 One module per feature, all re-exported from `src/lib/api/index.ts`, so always import from `@/lib/api`:
 
 ```
-client.ts            fetchApi (auth header, x-tenant-id, token refresh), fetchParsed (+ response check), ApiError
+client.ts            fetchApi (auth header, x-tenant-id, token refresh), fetchParsed (+ response check), ApiError, ResponseContractError
 auth.ts              authApi
 entities.ts          entityApi, entityTypeApi, entityVariantApi, entityAttributeApi, entityAttributeValueApi
 nodes.ts             nodeApi, nodeTypeApi, nodeGroupApi

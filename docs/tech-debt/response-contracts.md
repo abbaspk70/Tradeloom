@@ -1,6 +1,6 @@
 # Response contracts and runtime parsing
 
-**Status:** In progress — all domains have response schemas and are checked warn-only; strict parsing (end of step 2) and step 3 remain · **Effort:** M
+**Status:** Done (2026-10-29) — every frontend call parses its response strictly; step 3 deliberately deferred (see Outcome) · **Effort:** M
 
 ## Problem
 
@@ -44,20 +44,26 @@ response; `src/types` aliases the inferred types (`type Entity = Contracts.Entit
 Hand-written duplicate enums go too (`AttributeDataType` is now derived from
 `AttributeDataTypeValues`).
 
-## Remaining
+## Outcome (2026-10-29)
 
-1. Click through every dashboard screen against a seeded stack in development and
-   confirm the browser console shows no `[api] ... does not match its contract`
-   warnings (the per-endpoint scripts above called each endpoint, not each screen).
-2. Switch `fetchParsed` to strict: return `schema.parse(data)` (or throw on
-   `safeParse` failure) in every environment, and decide whether production keeps
-   the check given the parse cost on 1000-row lists.
-3. Optional step 3: narrow closed string columns to Prisma enums so the generator
-   emits them (provider, statuses, log level, match policy); the response schemas
-   narrow them by hand today.
-4. Fold the older backend-side response interfaces in `*.contracts.ts`
-   (`NodeResponseDto`, `NodeTreeNodeDto`, `EntityTreeNodeDto`, ...) into the
-   response schemas.
+- **Screen pass:** a headless Chrome walk of every dashboard screen and tab (20 views,
+  105 API responses) against a seeded throwaway stack, first warn-only, then strict:
+  zero contract mismatches. A canary that renamed a column in one response produced
+  the warning on all three screens that load it, so the check is live. The only API
+  errors were the Shopify calls that need a real store (sales channels, menu).
+- **Strict parsing:** `fetchParsed` parses in every environment, returns the parsed
+  value (undeclared fields dropped) and throws `ResponseContractError` on a mismatch;
+  pages show its message in their error banner. Cost measured at the 1000-row cap:
+  4.4 ms for 1000 entities with variants, 2.3 ms for a 1000-node tree.
+- **Old backend DTOs:** the hand-written `*ResponseDto` / `*TreeNodeDto` interfaces in
+  `*.contracts.ts` are gone; the two services that used them type their in-process
+  trees with Prisma model types.
+- **Step 3 deferred:** making provider, statuses, log level and match policy Prisma
+  enums touches ~80 typed sites in 20+ files, the sync event payloads and every
+  database (migration). The response schemas already narrow these at the API
+  boundary, and the dev data fits them. Worth doing as its own change if the write
+  side should reject unknown providers too (several create schemas still accept any
+  string).
 
 ## Risks
 

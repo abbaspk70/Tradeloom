@@ -54,23 +54,6 @@ export const BulkImportEntitiesSchema = z.strictObject({
 });
 export type BulkImportEntitiesDto = z.infer<typeof BulkImportEntitiesSchema>;
 
-export interface EntityResponseDto {
-  id: string;
-  name: string;
-  slug: string;
-  image: string | null;
-  parentId: string | null;
-  metadata: Record<string, unknown> | null;
-  position: number;
-  tenantId: string;
-  createdAt: Date;
-  updatedAt: Date;
-}
-
-export interface EntityTreeNodeDto extends EntityResponseDto {
-  children: EntityTreeNodeDto[];
-}
-
 // ==================== EntityAttribute ====================
 
 export const CreateEntityAttributeSchema = z.strictObject({

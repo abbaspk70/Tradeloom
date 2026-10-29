@@ -140,11 +140,19 @@ export async function fetchApi<T>(endpoint: string, options: FetchOptions = {}):
   return text ? JSON.parse(text) : (null as T);
 }
 
+/** The API answered with a shape its contract in @tradeloom/contracts does not allow. */
+export class ResponseContractError extends Error {
+  constructor(public endpoint: string, public issues: string) {
+    super(`Unexpected response from the server (${endpoint})`);
+    this.name = 'ResponseContractError';
+  }
+}
+
 /**
  * fetchApi for an endpoint whose response schema lives in @tradeloom/contracts.
- * Warn-only for now: outside production a mismatch is logged and the response is
- * returned unchanged, so a harmless extra or missing field cannot break a screen.
- * Production skips the check, so large lists pay no parsing cost.
+ * A response that does not match is an error in every environment: the details go to
+ * the console, the caller gets a ResponseContractError. The parsed value is returned,
+ * so undeclared fields are dropped. Parsing a 1000-row list costs a few milliseconds.
  */
 export async function fetchParsed<S extends z.ZodType>(
   schema: S,
@@ -152,13 +160,12 @@ export async function fetchParsed<S extends z.ZodType>(
   options: FetchOptions = {},
 ): Promise<z.infer<S>> {
   const data = await fetchApi<unknown>(endpoint, options);
-  if (process.env.NODE_ENV !== 'production') {
-    const result = schema.safeParse(data);
-    if (!result.success) {
-      console.warn(
-        `[api] ${options.method ?? 'GET'} ${endpoint}: response does not match its contract\n${z.prettifyError(result.error)}`,
-      );
-    }
+  const result = schema.safeParse(data);
+  if (!result.success) {
+    const label = `${options.method ?? 'GET'} ${endpoint}`;
+    const issues = z.prettifyError(result.error);
+    console.error(`[api] ${label}: response does not match its contract\n${issues}`);
+    throw new ResponseContractError(label, issues);
   }
-  return data as z.infer<S>;
+  return result.data;
 }

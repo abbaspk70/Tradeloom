@@ -181,6 +181,12 @@ New feature code in integration-service goes into a feature folder (`connections
 | 404 | Entity not found in the caller's tenant |
 | 409 | Unique constraint (slug/key) conflict |
 
+### Responses (gateway → frontend)
+
+- Every endpoint's response shape is a Zod schema in `packages/contracts/src/*.responses.ts`, composed from the generated records (`XRecordSchema.extend({ relation: ... })`). Columns stored as strings are narrowed to the values the API accepts on write.
+- The frontend reads every endpoint through `fetchParsed(schema, ...)`, which rejects a mismatching response with `ResponseContractError`. A new endpoint therefore needs a response schema, and a changed response shape needs its schema updated in the same change.
+- Where the backend computes a response (no Prisma row), it types the return value with the inferred contract type, so drift also fails the backend build.
+
 ### Sync events (BullMQ)
 
 - Published by entity/node/service services via `EventBusService` after commit; consumed by integration-service `SyncProcessorService`.
@@ -256,7 +262,6 @@ Larger refactors have their own design notes in [`docs/tech-debt/`](docs/tech-de
 | Queue stats | `/integrations/queues/stats` returns aggregate job counts across all tenants (no job data). Job lists/actions are tenant-scoped; pause/resume/clean are super-admin only | 2 |
 | Pagination | API list endpoints are capped (`take: MAX_LIST_RESULTS` = 1000 via `capped()`, warns when hit) but not paginated; tree endpoints (`/entities/tree`, `/nodes/tree`) load the whole tenant — see [pagination.md](docs/tech-debt/pagination.md) | Bounded work |
 | Password reset email | `forgot-password` creates a token but no email service sends it, so users cannot complete a reset in production (outside production the token is logged by auth-service) | — |
-| Response includes | Every domain has response schemas (`*.responses.ts` in `packages/contracts`) that the frontend checks in development (warn-only); strict parsing is not on yet. New endpoints add a response schema and call `fetchParsed` — see [response-contracts.md](docs/tech-debt/response-contracts.md) | 4, 9 |
 | Lint baseline | ~200 findings remain (was 324 before typed TCP contracts): `no-unsafe-*` from untyped `getRequest()` in gateway guards/decorators and from Cloudinary/Shopify SDK `any`s, unused imports, `no-case-declarations` in adapters. Fix them in files you touch | DoD |
 | Observability | No correlation ids across gateway → service calls; logs are unstructured strings — see [correlation-ids.md](docs/tech-debt/correlation-ids.md) | — |
 

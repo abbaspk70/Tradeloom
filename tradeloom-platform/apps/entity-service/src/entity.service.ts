@@ -25,12 +25,17 @@ import type {
   BulkCreateEntityDto,
   BulkImportEntitiesDto,
   CreateEntityDto,
-  EntityTreeNodeDto,
   ImageUploadJob,
   ReorderEntitiesDto,
   UpdateEntityDto,
 } from '@app/shared';
 import { Entity, EntityVariant, Prisma } from '@prisma/client';
+
+// Tree response: entity with its flattened variants and nested children
+type EntityTreeNode = Entity & {
+  variants: EntityVariant[];
+  children: EntityTreeNode[];
+};
 
 @Injectable()
 export class EntityService {
@@ -279,10 +284,7 @@ export class EntityService {
     );
   }
 
-  async findTree(
-    tenantId: string,
-    rootId?: string,
-  ): Promise<EntityTreeNodeDto[]> {
+  async findTree(tenantId: string, rootId?: string): Promise<EntityTreeNode[]> {
     // Get all entities for the tenant with variants
     const entities = await this.prisma.entity.findMany({
       where: { tenantId },
@@ -297,15 +299,13 @@ export class EntityService {
     });
 
     // Build tree structure
-    type TreeNode = EntityTreeNodeDto & { variants: EntityVariant[] };
-    const entityMap = new Map<string, TreeNode>();
-    const roots: TreeNode[] = [];
+    const entityMap = new Map<string, EntityTreeNode>();
+    const roots: EntityTreeNode[] = [];
 
     // Initialize all nodes with flattened variants
     for (const { entityVariants, ...entity } of entities) {
       entityMap.set(entity.id, {
         ...entity,
-        metadata: entity.metadata as Record<string, unknown> | null,
         variants: entityVariants.map((ev) => ev.entityVariant),
         children: [],
       });

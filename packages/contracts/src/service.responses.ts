@@ -1,0 +1,48 @@
+import { z } from 'zod';
+import { jsonObject } from './common.contracts';
+import { EntityResponseSchema } from './entity.responses';
+import {
+  EntityVariantRecordSchema,
+  ServiceRecordSchema,
+  ServiceTemplateRecordSchema,
+} from './records.generated';
+
+// Response shapes of the service-service endpoints. Conventions: see entity.responses.ts.
+
+export const ServiceTemplateResponseSchema = ServiceTemplateRecordSchema.extend(
+  {
+    description: jsonObject(),
+    variantSchema: jsonObject().nullable(),
+    ui: jsonObject(),
+    metadata: jsonObject(),
+  },
+);
+export type ServiceTemplateResponse = z.infer<
+  typeof ServiceTemplateResponseSchema
+>;
+
+export const ServiceResponseSchema = ServiceRecordSchema.extend({
+  // Reads include all three; create/update also include the entity's type and parent
+  serviceTemplate: ServiceTemplateResponseSchema.optional(),
+  entity: EntityResponseSchema.optional(),
+  entityVariant: EntityVariantRecordSchema.nullish(),
+});
+export type ServiceResponse = z.infer<typeof ServiceResponseSchema>;
+
+// Service imports report errors as messages, not per-row objects like entity/node imports
+export const BulkImportServicesResultSchema = z.object({
+  created: z.number().int(),
+  updated: z.number().int(),
+  errors: z.array(z.string()),
+});
+export type BulkImportServicesResult = z.infer<
+  typeof BulkImportServicesResultSchema
+>;
+
+export const GenerateServicesResultSchema = z.object({
+  created: z.number().int(),
+  errors: z.array(z.string()),
+});
+export type GenerateServicesResult = z.infer<
+  typeof GenerateServicesResultSchema
+>;

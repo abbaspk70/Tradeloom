@@ -178,7 +178,7 @@ export class ServiceService {
   }
 
   async findOne(tenantId: string, id: string) {
-    return this.prisma.service.findFirst({
+    const service = await this.prisma.service.findFirst({
       where: { id, tenantId },
       include: {
         serviceTemplate: true,
@@ -186,10 +186,14 @@ export class ServiceService {
         entityVariant: true,
       },
     });
+    if (!service) {
+      throw new NotFoundException('Service not found');
+    }
+    return service;
   }
 
   async findBySlug(tenantId: string, slug: string) {
-    return this.prisma.service.findUnique({
+    const service = await this.prisma.service.findUnique({
       where: { tenantId_slug: { tenantId, slug } },
       include: {
         serviceTemplate: true,
@@ -197,6 +201,10 @@ export class ServiceService {
         entityVariant: true,
       },
     });
+    if (!service) {
+      throw new NotFoundException('Service not found');
+    }
+    return service;
   }
 
   async findByEntity(tenantId: string, entityId: string) {
@@ -237,7 +245,7 @@ export class ServiceService {
       include: { serviceTemplate: true },
     });
     if (!existing) {
-      throw new BadRequestException('Service not found');
+      throw new NotFoundException('Service not found');
     }
 
     const newTemplate = await this.verifyRelationsBelongToTenant(tenantId, dto);
@@ -300,7 +308,7 @@ export class ServiceService {
       where: { id, tenantId },
     });
     if (!existing) {
-      throw new Error('Service not found');
+      throw new NotFoundException('Service not found');
     }
 
     await this.prisma.service.delete({

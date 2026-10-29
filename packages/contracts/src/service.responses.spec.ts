@@ -1,0 +1,87 @@
+import {
+  ServiceResponseSchema,
+  ServiceTemplateResponseSchema,
+} from './service.responses';
+
+// Responses arrive as JSON, so build them the way the gateway sends them.
+const asJson = (value: unknown): unknown => JSON.parse(JSON.stringify(value));
+
+const created = new Date('2026-10-01T10:00:00Z');
+const template = {
+  id: 'st1',
+  key: 'battery',
+  slug: 'battery',
+  name: 'Battery replacement',
+  isActive: true,
+  isPrimary: false,
+  hasVariants: true,
+  position: 0,
+  description: {},
+  variantSchema: { options: [{ key: 'original', label: 'Original' }] },
+  ui: {},
+  metadata: {},
+  createdAt: created,
+  updatedAt: created,
+  tenantId: 't1',
+};
+const serviceRow = {
+  id: 's1',
+  name: 'iPhone 15 battery',
+  slug: 'iphone-15-battery',
+  sku: null,
+  variantKey: 'original',
+  price: '899.5', // Prisma Decimal serialises as a string
+  currency: 'SEK',
+  seoTitle: null,
+  seoDescription: null,
+  image: null,
+  icon: null,
+  isActive: true,
+  createdAt: created,
+  updatedAt: created,
+  serviceTemplateId: 'st1',
+  entityId: 'e1',
+  entityVariantId: null,
+  tenantId: 't1',
+};
+
+describe('service responses', () => {
+  it('accepts a service with its template, entity and no variant', () => {
+    const result = ServiceResponseSchema.safeParse(
+      asJson({
+        ...serviceRow,
+        serviceTemplate: template,
+        entity: {
+          id: 'e1',
+          name: 'iPhone 15',
+          slug: 'iphone-15',
+          image: null,
+          metadata: null,
+          position: 0,
+          createdAt: created,
+          updatedAt: created,
+          tenantId: 't1',
+          entityTypeId: null,
+          parentId: null,
+        },
+        entityVariant: null,
+      }),
+    );
+    expect(result.error).toBeUndefined();
+  });
+
+  it('rejects a price sent as a number (the UI formats the Decimal string)', () => {
+    expect(
+      ServiceResponseSchema.safeParse(asJson({ ...serviceRow, price: 899.5 }))
+        .success,
+    ).toBe(false);
+  });
+
+  it('rejects a template whose JSON column is not an object', () => {
+    expect(
+      ServiceTemplateResponseSchema.safeParse(
+        asJson({ ...template, ui: 'not-an-object' }),
+      ).success,
+    ).toBe(false);
+  });
+});

@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import {
   getErrorMessage,
   PrismaService,
@@ -13,6 +13,18 @@ import type {
   UpdateServiceTemplateDto,
 } from '@app/shared';
 import { Prisma } from '@prisma/client';
+
+// CSV cells hold JSON text; an empty or invalid cell falls back to the column default
+const parseJsonCell = (
+  text?: string | null,
+): Prisma.InputJsonValue | undefined => {
+  if (!text) return undefined;
+  try {
+    return JSON.parse(text) as Prisma.InputJsonValue;
+  } catch {
+    return undefined;
+  }
+};
 
 @Injectable()
 export class ServiceTemplateService {
@@ -38,11 +50,11 @@ export class ServiceTemplateService {
         isPrimary: dto.isPrimary ?? false,
         hasVariants: dto.hasVariants ?? false,
         position,
-        description: (dto.description ?? {}) as Prisma.InputJsonValue,
+        description: dto.description ?? {},
         variantSchema: dto.hasVariants
           ? ((dto.variantSchema ?? Prisma.JsonNull) as Prisma.InputJsonValue)
           : Prisma.JsonNull,
-        ui: (dto.ui ?? {}) as Prisma.InputJsonValue,
+        ui: dto.ui ?? {},
         metadata: (dto.metadata ?? {}) as Prisma.InputJsonValue,
       },
     });
@@ -60,15 +72,23 @@ export class ServiceTemplateService {
   }
 
   async findOne(tenantId: string, id: string) {
-    return this.prisma.serviceTemplate.findFirst({
+    const template = await this.prisma.serviceTemplate.findFirst({
       where: { id, tenantId },
     });
+    if (!template) {
+      throw new NotFoundException('Service template not found');
+    }
+    return template;
   }
 
   async findBySlug(tenantId: string, slug: string) {
-    return this.prisma.serviceTemplate.findUnique({
+    const template = await this.prisma.serviceTemplate.findUnique({
       where: { tenantId_slug: { tenantId, slug } },
     });
+    if (!template) {
+      throw new NotFoundException('Service template not found');
+    }
+    return template;
   }
 
   async update(tenantId: string, id: string, dto: UpdateServiceTemplateDto) {
@@ -76,7 +96,7 @@ export class ServiceTemplateService {
       where: { id, tenantId },
     });
     if (!existing) {
-      throw new Error('Service template not found');
+      throw new NotFoundException('Service template not found');
     }
 
     return this.prisma.serviceTemplate.update({
@@ -123,7 +143,7 @@ export class ServiceTemplateService {
       where: { id, tenantId },
     });
     if (!existing) {
-      throw new Error('Service template not found');
+      throw new NotFoundException('Service template not found');
     }
 
     await this.prisma.serviceTemplate.delete({
@@ -153,24 +173,6 @@ export class ServiceTemplateService {
           where: { tenantId_slug: { tenantId, slug } },
         });
 
-        const parseJson = (str?: string | null) => {
-          if (!str) return {};
-          try {
-            return JSON.parse(str);
-          } catch {
-            return {};
-          }
-        };
-
-        const parseJsonOrNull = (str?: string | null) => {
-          if (!str) return null;
-          try {
-            return JSON.parse(str);
-          } catch {
-            return null;
-          }
-        };
-
         const hasVariants = template.hasVariants ?? false;
         const data = {
           key: template.key,
@@ -179,12 +181,12 @@ export class ServiceTemplateService {
           isActive: template.isActive ?? true,
           isPrimary: template.isPrimary ?? false,
           hasVariants,
-          description: parseJson(template.description),
+          description: parseJsonCell(template.description) ?? {},
           variantSchema: hasVariants
-            ? parseJsonOrNull(template.variantSchema)
-            : null,
-          ui: parseJson(template.ui),
-          metadata: parseJson(template.metadata),
+            ? (parseJsonCell(template.variantSchema) ?? Prisma.JsonNull)
+            : Prisma.JsonNull,
+          ui: parseJsonCell(template.ui) ?? {},
+          metadata: parseJsonCell(template.metadata) ?? {},
         };
 
         if (existing) {

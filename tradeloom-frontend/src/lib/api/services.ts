@@ -1,10 +1,12 @@
-import { fetchApi } from './client';
+import { z } from 'zod';
+import * as Contracts from '@tradeloom/contracts';
+import { fetchParsed } from './client';
 import type {
+  BulkImportServiceRow,
+  BulkImportServiceTemplateRow,
   CreateServiceData,
   CreateServiceTemplateData,
   GenerateServicesData,
-  Service,
-  ServiceTemplate,
   UpdateServiceData,
   UpdateServiceTemplateData,
 } from '@/types';
@@ -13,53 +15,44 @@ import type {
 
 export const serviceTemplateApi = {
   getAll: (token: string) =>
-    fetchApi<ServiceTemplate[]>('/service-templates', { token }),
+    fetchParsed(z.array(Contracts.ServiceTemplateResponseSchema), '/service-templates', { token }),
 
   getById: (token: string, id: string) =>
-    fetchApi<ServiceTemplate>(`/service-templates/${id}`, { token }),
+    fetchParsed(Contracts.ServiceTemplateResponseSchema, `/service-templates/${id}`, { token }),
 
   getBySlug: (token: string, slug: string) =>
-    fetchApi<ServiceTemplate>(`/service-templates/slug/${slug}`, { token }),
+    fetchParsed(Contracts.ServiceTemplateResponseSchema, `/service-templates/slug/${slug}`, { token }),
 
   create: (token: string, data: CreateServiceTemplateData) =>
-    fetchApi<ServiceTemplate>('/service-templates', {
+    fetchParsed(Contracts.ServiceTemplateResponseSchema, '/service-templates', {
       method: 'POST',
       token,
       body: JSON.stringify(data),
     }),
 
   update: (token: string, id: string, data: UpdateServiceTemplateData) =>
-    fetchApi<ServiceTemplate>(`/service-templates/${id}`, {
+    fetchParsed(Contracts.ServiceTemplateResponseSchema, `/service-templates/${id}`, {
       method: 'PUT',
       token,
       body: JSON.stringify(data),
     }),
 
   delete: (token: string, id: string) =>
-    fetchApi<{ success: boolean }>(`/service-templates/${id}`, {
+    fetchParsed(Contracts.SuccessResponseSchema, `/service-templates/${id}`, {
       method: 'DELETE',
       token,
     }),
 
   reorder: (token: string, templateIds: string[]) =>
-    fetchApi<{ success: boolean }>('/service-templates/reorder', {
+    fetchParsed(Contracts.SuccessResponseSchema, '/service-templates/reorder', {
       method: 'PUT',
       token,
       body: JSON.stringify({ templateIds }),
     }),
 
-  bulkImport: (token: string, templates: Array<{
-    key: string;
-    slug?: string;
-    name: string;
-    isActive?: boolean;
-    isPrimary?: boolean;
-    description?: string;
-    variantSchema?: string;
-    ui?: string;
-    metadata?: string;
-  }>) =>
-    fetchApi<{ created: number; updated: number; errors: string[] }>(
+  bulkImport: (token: string, templates: BulkImportServiceTemplateRow[]) =>
+    fetchParsed(
+      Contracts.BulkImportServicesResultSchema,
       '/service-templates/bulk-import',
       {
         method: 'POST',
@@ -73,57 +66,43 @@ export const serviceTemplateApi = {
 
 export const serviceApi = {
   getAll: (token: string) =>
-    fetchApi<Service[]>('/services', { token }),
+    fetchParsed(z.array(Contracts.ServiceResponseSchema), '/services', { token }),
 
   getById: (token: string, id: string) =>
-    fetchApi<Service>(`/services/${id}`, { token }),
+    fetchParsed(Contracts.ServiceResponseSchema, `/services/${id}`, { token }),
 
   getBySlug: (token: string, slug: string) =>
-    fetchApi<Service>(`/services/slug/${slug}`, { token }),
+    fetchParsed(Contracts.ServiceResponseSchema, `/services/slug/${slug}`, { token }),
 
   getByEntity: (token: string, entityId: string) =>
-    fetchApi<Service[]>(`/services/by-entity/${entityId}`, { token }),
+    fetchParsed(z.array(Contracts.ServiceResponseSchema), `/services/by-entity/${entityId}`, { token }),
 
   getByTemplate: (token: string, serviceTemplateId: string) =>
-    fetchApi<Service[]>(`/services/by-template/${serviceTemplateId}`, { token }),
+    fetchParsed(z.array(Contracts.ServiceResponseSchema), `/services/by-template/${serviceTemplateId}`, { token }),
 
   create: (token: string, data: CreateServiceData) =>
-    fetchApi<Service>('/services', {
+    fetchParsed(Contracts.ServiceResponseSchema, '/services', {
       method: 'POST',
       token,
       body: JSON.stringify(data),
     }),
 
   update: (token: string, id: string, data: UpdateServiceData) =>
-    fetchApi<Service>(`/services/${id}`, {
+    fetchParsed(Contracts.ServiceResponseSchema, `/services/${id}`, {
       method: 'PUT',
       token,
       body: JSON.stringify(data),
     }),
 
   delete: (token: string, id: string) =>
-    fetchApi<{ success: boolean }>(`/services/${id}`, {
+    fetchParsed(Contracts.SuccessResponseSchema, `/services/${id}`, {
       method: 'DELETE',
       token,
     }),
 
-  bulkImport: (token: string, services: Array<{
-    name: string;
-    slug?: string;
-    sku?: string;
-    serviceVariant?: string; // Template variant option label (e.g., "Original", "Premium")
-    price?: number;
-    currency?: string;
-    seoTitle?: string;
-    seoDescription?: string;
-    image?: string;
-    icon?: string;
-    isActive?: boolean;
-    serviceTemplate: string; // Template name (e.g., "Battery Replacement")
-    entity: string; // Entity name
-    entityVariant?: string; // Entity variant name (e.g., "Pro", "Max")
-  }>) =>
-    fetchApi<{ created: number; updated: number; errors: string[] }>(
+  bulkImport: (token: string, services: BulkImportServiceRow[]) =>
+    fetchParsed(
+      Contracts.BulkImportServicesResultSchema,
       '/services/bulk-import',
       {
         method: 'POST',
@@ -133,7 +112,8 @@ export const serviceApi = {
     ),
 
   generate: (token: string, data: GenerateServicesData) =>
-    fetchApi<{ created: number; errors: string[] }>(
+    fetchParsed(
+      Contracts.GenerateServicesResultSchema,
       '/services/generate',
       {
         method: 'POST',

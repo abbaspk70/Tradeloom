@@ -98,28 +98,23 @@ export enum UiComponent {
 
 // ==================== ServiceTemplate Types ====================
 
-export interface ServiceTemplate extends Omit<Contracts.ServiceTemplateRecord, 'description' | 'variantSchema' | 'ui' | 'metadata'> {
-  description: Record<string, unknown>;
-  variantSchema: Record<string, unknown> | null;
-  ui: Record<string, unknown>;
-  metadata: Record<string, unknown>;
-}
+export type ServiceTemplate = Contracts.ServiceTemplateResponse;
 
 export type CreateServiceTemplateData = z.input<typeof Contracts.CreateServiceTemplateSchema>;
 
 export type UpdateServiceTemplateData = z.input<typeof Contracts.UpdateServiceTemplateSchema>;
 
+export type BulkImportServiceTemplateRow = z.input<typeof Contracts.BulkCreateServiceTemplateSchema>;
+
 // ==================== Service Types ====================
 
-export interface Service extends Contracts.ServiceRecord {
-  serviceTemplate?: ServiceTemplate;
-  entity?: Entity;
-  entityVariant?: EntityVariant | null;
-}
+export type Service = Contracts.ServiceResponse;
 
 export type CreateServiceData = z.input<typeof Contracts.CreateServiceSchema>;
 
 export type UpdateServiceData = z.input<typeof Contracts.UpdateServiceSchema>;
+
+export type BulkImportServiceRow = z.input<typeof Contracts.BulkCreateServiceSchema>;
 
 // ==================== Entity Attribute Types ====================
 

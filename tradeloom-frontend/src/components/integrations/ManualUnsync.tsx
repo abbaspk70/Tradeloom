@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { Card, Button, Modal } from '@/components/ui';
+import { Card, Button, Modal, Pagination } from '@/components/ui';
 import { useAuth } from '@/contexts/AuthContext';
 import {
   syncResourceApi,
@@ -10,7 +10,13 @@ import {
   UnsyncResponse,
   BulkUnsyncResponse,
 } from '@/lib/api';
-import { SyncResource, ExternalConnection, IntegrationProvider } from '@/types';
+import type {
+  ExternalConnection,
+  IntegrationProvider,
+  PageMeta,
+  SyncResourceListItem,
+  SyncStatus,
+} from '@/types';
 
 interface ManualUnsyncProps {
   onError: (message: string) => void;
@@ -38,21 +44,23 @@ export function ManualUnsync({ onError, onSuccess }: ManualUnsyncProps) {
   const { getToken } = useAuth();
 
   // Data
-  const [syncResources, setSyncResources] = useState<SyncResource[]>([]);
+  const [syncResources, setSyncResources] = useState<SyncResourceListItem[]>([]);
+  const [pageMeta, setPageMeta] = useState<PageMeta | null>(null);
+  const [page, setPage] = useState(1);
   const [connections, setConnections] = useState<ExternalConnection[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   // Filters
   const [filterResourceType, setFilterResourceType] = useState<string>('');
-  const [filterProvider, setFilterProvider] = useState<string>('');
-  const [filterStatus, setFilterStatus] = useState<string>('synced'); // Default to synced
+  const [filterProvider, setFilterProvider] = useState<IntegrationProvider | ''>('');
+  const [filterStatus, setFilterStatus] = useState<SyncStatus | ''>('synced'); // Default to synced
 
   // Selection
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
   // Unsync modal
   const [showUnsyncModal, setShowUnsyncModal] = useState(false);
-  const [unsyncTarget, setUnsyncTarget] = useState<SyncResource | null>(null);
+  const [unsyncTarget, setUnsyncTarget] = useState<SyncResourceListItem | null>(null);
   const [deleteFromProvider, setDeleteFromProvider] = useState(true);
   const [isUnsyncing, setIsUnsyncing] = useState(false);
 
@@ -70,30 +78,31 @@ export function ManualUnsync({ onError, onSuccess }: ManualUnsyncProps) {
     setIsLoading(true);
     try {
       const [resourcesData, connectionsData] = await Promise.all([
-        syncResourceApi.getAll(token, {
+        syncResourceApi.getPage(token, {
+          page,
           provider: filterProvider || undefined,
           syncStatus: filterStatus || undefined,
+          resourceType: filterResourceType || undefined,
         }),
         externalConnectionApi.getAll(token),
       ]);
-      setSyncResources(resourcesData);
+      setSyncResources(resourcesData.data);
+      setPageMeta(resourcesData.meta);
+      setSelectedIds(new Set());
       setConnections(connectionsData);
     } catch (err) {
       onError(err instanceof Error ? err.message : 'Failed to load sync resources');
     } finally {
       setIsLoading(false);
     }
-  }, [getToken, filterProvider, filterStatus, onError]);
+  }, [getToken, page, filterProvider, filterStatus, filterResourceType, onError]);
 
   useEffect(() => {
     fetchData();
   }, [fetchData]);
 
-  // Filter resources (client-side for resourceType only, status is filtered server-side)
-  const filteredResources = syncResources.filter((r) => {
-    if (filterResourceType && r.resourceType !== filterResourceType) return false;
-    return true;
-  });
+  // All filters run server-side; this is the current page
+  const filteredResources = syncResources;
 
   // Group by resource type
   const groupedResources = filteredResources.reduce((acc, r) => {
@@ -101,7 +110,7 @@ export function ManualUnsync({ onError, onSuccess }: ManualUnsyncProps) {
     if (!acc[type]) acc[type] = [];
     acc[type].push(r);
     return acc;
-  }, {} as Record<ResourceType, SyncResource[]>);
+  }, {} as Record<ResourceType, SyncResourceListItem[]>);
 
   // Selection handlers
   const toggleSelection = (id: string) => {
@@ -123,7 +132,7 @@ export function ManualUnsync({ onError, onSuccess }: ManualUnsyncProps) {
   };
 
   // Open unsync modal for single resource
-  const openUnsyncModal = (resource: SyncResource) => {
+  const openUnsyncModal = (resource: SyncResourceListItem) => {
     setUnsyncTarget(resource);
     setDeleteFromProvider(true);
     setShowUnsyncModal(true);
@@ -250,7 +259,10 @@ export function ManualUnsync({ onError, onSuccess }: ManualUnsyncProps) {
               <label className="block text-xs font-medium text-gray-700 mb-1">Resource Type</label>
               <select
                 value={filterResourceType}
-                onChange={(e) => setFilterResourceType(e.target.value)}
+                onChange={(e) => {
+                  setFilterResourceType(e.target.value);
+                  setPage(1);
+                }}
                 className="text-sm border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500"
               >
                 <option value="">All Types</option>
@@ -264,7 +276,10 @@ export function ManualUnsync({ onError, onSuccess }: ManualUnsyncProps) {
               <label className="block text-xs font-medium text-gray-700 mb-1">Provider</label>
               <select
                 value={filterProvider}
-                onChange={(e) => setFilterProvider(e.target.value)}
+                onChange={(e) => {
+                  setFilterProvider(e.target.value as IntegrationProvider | '');
+                  setPage(1);
+                }}
                 className="text-sm border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500"
               >
                 <option value="">All Providers</option>
@@ -278,7 +293,10 @@ export function ManualUnsync({ onError, onSuccess }: ManualUnsyncProps) {
               <label className="block text-xs font-medium text-gray-700 mb-1">Status</label>
               <select
                 value={filterStatus}
-                onChange={(e) => setFilterStatus(e.target.value)}
+                onChange={(e) => {
+                  setFilterStatus(e.target.value as SyncStatus | '');
+                  setPage(1);
+                }}
                 className="text-sm border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500"
               >
                 <option value="">All Statuses</option>
@@ -306,7 +324,7 @@ export function ManualUnsync({ onError, onSuccess }: ManualUnsyncProps) {
           {filteredResources.length > 0 && (
             <div className="flex items-center gap-4 text-sm text-gray-600">
               <button onClick={selectAll} className="text-blue-600 hover:underline">
-                Select All ({filteredResources.length})
+                Select page ({filteredResources.length})
               </button>
               <button onClick={selectNone} className="text-blue-600 hover:underline">
                 Select None
@@ -352,8 +370,8 @@ export function ManualUnsync({ onError, onSuccess }: ManualUnsyncProps) {
 
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2">
-                            <span className="text-sm font-medium text-gray-900 truncate">
-                              {resource.resourceId}
+                            <span className="text-sm font-medium text-gray-900 truncate" title={resource.resourceId}>
+                              {resource.resourceName ?? resource.externalHandle ?? resource.resourceId}
                             </span>
                             <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${STATUS_COLORS[resource.syncStatus] || 'bg-gray-100 text-gray-800'}`}>
                               {resource.syncStatus}
@@ -388,6 +406,8 @@ export function ManualUnsync({ onError, onSuccess }: ManualUnsyncProps) {
               ))}
             </div>
           )}
+
+          {pageMeta && <Pagination meta={pageMeta} onPageChange={setPage} disabled={isLoading} />}
         </div>
       </Card>
 

@@ -21,11 +21,8 @@ export class SyncResourceController {
     @Payload()
     data: MessagePayload<typeof MESSAGE_PATTERNS.SYNC_RESOURCE_FIND_ALL>,
   ) {
-    return this.syncResourceService.findAll(
-      data.tenantId,
-      data.provider,
-      data.syncStatus,
-    );
+    const { tenantId, ...query } = data;
+    return this.syncResourceService.findPage(tenantId, query);
   }
 
   @MessagePattern(MESSAGE_PATTERNS.SYNC_RESOURCE_FIND_ONE)

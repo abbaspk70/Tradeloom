@@ -1,16 +1,21 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { Card, Button } from '@/components/ui';
+import { Card, Button, Pagination } from '@/components/ui';
 import { shopifyApi, syncResourceApi } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
-import type { SyncResource, ShopifyCollectionPublicationStatus, ShopifySalesChannel } from '@/types';
+import type {
+  PageMeta,
+  ShopifyCollectionPublicationStatus,
+  ShopifySalesChannel,
+  SyncResourceListItem,
+} from '@/types';
 
 interface SyncedCollectionListProps {
   connectionId: string;
 }
 
-interface CollectionWithStatus extends SyncResource {
+interface CollectionWithStatus extends SyncResourceListItem {
   publicationStatus?: ShopifyCollectionPublicationStatus;
   isLoadingStatus?: boolean;
 }
@@ -20,6 +25,8 @@ export function SyncedCollectionList({ connectionId }: SyncedCollectionListProps
   const [collections, setCollections] = useState<CollectionWithStatus[]>([]);
   const [channels, setChannels] = useState<ShopifySalesChannel[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [page, setPage] = useState(1);
+  const [pageMeta, setPageMeta] = useState<PageMeta | null>(null);
   const [isBulkPublishing, setIsBulkPublishing] = useState(false);
   const [publishingIds, setPublishingIds] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
@@ -34,23 +41,24 @@ export function SyncedCollectionList({ connectionId }: SyncedCollectionListProps
 
     try {
       const [syncResources, channelsResult] = await Promise.all([
-        syncResourceApi.getAll(token, { provider: 'shopify' }),
+        syncResourceApi.getPage(token, {
+          page,
+          provider: 'shopify',
+          targetType: 'collection',
+          syncStatus: 'synced',
+        }),
         shopifyApi.getSalesChannels(token, connectionId),
       ]);
 
-      // Filter for collections only
-      const collectionResources = syncResources.filter(
-        (sr) => sr.targetType === 'collection' && sr.syncStatus === 'synced' && sr.externalId
-      );
-
-      setCollections(collectionResources);
+      setCollections(syncResources.data);
+      setPageMeta(syncResources.meta);
       setChannels(channelsResult);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load collections');
     } finally {
       setIsLoading(false);
     }
-  }, [getToken, connectionId]);
+  }, [getToken, connectionId, page]);
 
   useEffect(() => {
     loadData();
@@ -186,7 +194,7 @@ export function SyncedCollectionList({ connectionId }: SyncedCollectionListProps
             <div>
               <h3 className="text-lg font-medium text-gray-900">Synced Collections</h3>
               <p className="text-sm text-gray-500 mt-1">
-                {collections.length} collection{collections.length !== 1 ? 's' : ''} synced to Shopify
+                {(pageMeta?.total ?? 0).toLocaleString()} collection{pageMeta?.total !== 1 ? 's' : ''} synced to Shopify
               </p>
             </div>
             {collections.length > 0 && (
@@ -219,9 +227,12 @@ export function SyncedCollectionList({ connectionId }: SyncedCollectionListProps
                 >
                   <div className="col-span-4">
                     <p className="font-medium text-gray-900 truncate">
-                      {collection.externalHandle || collection.resourceId}
+                      {collection.resourceName || collection.externalHandle || collection.resourceId}
                     </p>
-                    <p className="text-sm text-gray-500">{collection.resourceType}</p>
+                    <p className="text-sm text-gray-500">
+                      {collection.resourceType}
+                      {collection.externalHandle && ` · /${collection.externalHandle}`}
+                    </p>
                   </div>
 
                   <div className="col-span-3">
@@ -275,6 +286,8 @@ export function SyncedCollectionList({ connectionId }: SyncedCollectionListProps
               ))}
             </div>
           )}
+
+          {pageMeta && <Pagination meta={pageMeta} onPageChange={setPage} disabled={isLoading} />}
         </div>
       </Card>
     </div>

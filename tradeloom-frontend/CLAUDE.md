@@ -56,7 +56,8 @@ src/
       EmptyState.tsx
       Modal.tsx                 # Backdrop + close button, size prop: sm/md/lg/xl/2xl/3xl/4xl
       PageHeader.tsx
-      SearchableSelect.tsx      # Filterable dropdown with search, clear button
+      SearchableSelect.tsx      # Filterable dropdown with search, clear button; onSearchChange = server-side search
+      Pagination.tsx            # "Showing 51–100 of 3,477" + Previous/Next for paginated endpoints (PageMeta)
       index.ts                  # Re-exports all ui components
 
     entities/                   # Entity feature components
@@ -196,6 +197,12 @@ interface SearchableSelectProps {
 ```
 
 Auto-focuses search input when opened. Filters by both `label` and `description`.
+
+For lists too long to load (sync resources, later entities/nodes), pass `onSearchChange` (debounce it, e.g. 300 ms, and fetch matching rows from a paginated endpoint), `isLoading`, and `selectedLabel` so the chosen value keeps its label when it is not among the current results — see `CollectionRuleOverrideForm`.
+
+### Paginated lists
+
+Paginated endpoints return `{ data, meta }`. Keep `page` in state, pass it and the filters to the API's `getPage(...)`, reset `page` to 1 whenever a filter changes, and render `<Pagination meta={meta} onPageChange={setPage} />`. Bulk selection works on the current page.
 
 ### `Modal`
 Located at `src/components/ui/Modal.tsx`. Always use this for overlays.

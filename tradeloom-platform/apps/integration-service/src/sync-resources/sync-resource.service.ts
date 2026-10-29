@@ -1,7 +1,19 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { PrismaService, capped, MAX_LIST_RESULTS } from '@app/shared';
-import type { CreateSyncResourceDto, UpdateSyncResourceDto } from '@app/shared';
-import { SyncResource } from '@prisma/client';
+import {
+  PrismaService,
+  capped,
+  MAX_LIST_RESULTS,
+  pageArgs,
+  toPage,
+  toSlug,
+} from '@app/shared';
+import type {
+  CreateSyncResourceDto,
+  Paginated,
+  SyncResourceQuery,
+  UpdateSyncResourceDto,
+} from '@app/shared';
+import { Prisma, SyncResource } from '@prisma/client';
 
 @Injectable()
 export class SyncResourceService {
@@ -27,23 +39,72 @@ export class SyncResourceService {
     });
   }
 
-  async findAll(
+  async findPage(
     tenantId: string,
-    provider?: string,
-    syncStatus?: string,
-  ): Promise<SyncResource[]> {
-    return capped(
-      await this.prisma.syncResource.findMany({
-        where: {
-          tenantId,
-          ...(provider && { provider }),
-          ...(syncStatus && { syncStatus }),
-        },
-        orderBy: { createdAt: 'desc' },
-        take: MAX_LIST_RESULTS,
+    query: SyncResourceQuery,
+  ): Promise<Paginated<SyncResource & { resourceName: string | null }>> {
+    const where: Prisma.SyncResourceWhereInput = {
+      tenantId,
+      ...(query.provider && { provider: query.provider }),
+      ...(query.syncStatus && { syncStatus: query.syncStatus }),
+      ...(query.resourceType && { resourceType: query.resourceType }),
+      ...(query.targetType && { targetType: query.targetType }),
+      ...(query.search && { OR: this.searchConditions(query.search) }),
+    };
+    const [rows, total] = await this.prisma.$transaction([
+      this.prisma.syncResource.findMany({
+        where,
+        // id breaks createdAt ties so rows cannot move between pages
+        orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+        ...pageArgs(query),
       }),
-      'sync-resource.findAll',
+      this.prisma.syncResource.count({ where }),
+    ]);
+    const names = await this.findResourceNames(tenantId, rows);
+    return toPage(
+      rows.map((row) => ({
+        ...row,
+        resourceName:
+          names.get(`${row.resourceType}:${row.resourceId}`) ?? null,
+      })),
+      total,
+      query,
     );
+  }
+
+  // Handles mirror slugs, so "iPhone 15" also matches the handle iphone-15
+  private searchConditions(search: string): Prisma.SyncResourceWhereInput[] {
+    const slug = toSlug(search);
+    return [
+      { externalHandle: { contains: search, mode: 'insensitive' } },
+      ...(slug && slug !== search.toLowerCase()
+        ? [{ externalHandle: { contains: slug } }]
+        : []),
+      { externalId: { contains: search, mode: 'insensitive' } },
+    ];
+  }
+
+  // Display names for one page of rows: one tenant-scoped query per resource type
+  private async findResourceNames(
+    tenantId: string,
+    rows: SyncResource[],
+  ): Promise<Map<string, string>> {
+    const idsOf = (type: string) =>
+      rows.filter((r) => r.resourceType === type).map((r) => r.resourceId);
+    const byIds = (ids: string[]) => ({
+      where: { id: { in: ids }, tenantId },
+      select: { id: true, name: true },
+    });
+    const [entities, nodes, services] = await Promise.all([
+      this.prisma.entity.findMany(byIds(idsOf('entity'))),
+      this.prisma.node.findMany(byIds(idsOf('node'))),
+      this.prisma.service.findMany(byIds(idsOf('service'))),
+    ]);
+    return new Map([
+      ...entities.map((e) => [`entity:${e.id}`, e.name] as const),
+      ...nodes.map((n) => [`node:${n.id}`, n.name] as const),
+      ...services.map((s) => [`service:${s.id}`, s.name] as const),
+    ]);
   }
 
   async findOne(tenantId: string, id: string): Promise<SyncResource> {

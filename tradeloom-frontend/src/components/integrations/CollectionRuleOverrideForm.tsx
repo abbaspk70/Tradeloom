@@ -8,10 +8,9 @@ import {
   UpdateCollectionRuleOverrideDto,
   CollectionRuleOverrideRule,
   syncResourceApi,
-  nodeApi,
   manualSyncApi,
 } from '@/lib/api';
-import type { IntegrationProvider, SyncResource } from '@/types';
+import type { IntegrationProvider, SyncResourceListItem } from '@/types';
 import { Button, Modal, SearchableSelect } from '@/components/ui';
 import type { SearchableSelectOption } from '@/components/ui';
 
@@ -31,6 +30,9 @@ const defaultRule: CollectionRuleOverrideRule = {
 
 type SubmitPhase = 'idle' | 'saving' | 'syncing';
 
+const collectionLabel = (sr: SyncResourceListItem) =>
+  sr.resourceName || sr.externalHandle || sr.resourceId;
+
 export function CollectionRuleOverrideForm({
   isOpen,
   onClose,
@@ -39,8 +41,9 @@ export function CollectionRuleOverrideForm({
   provider = 'shopify',
 }: CollectionRuleOverrideFormProps) {
   const { getToken } = useAuth();
-  const [syncResources, setSyncResources] = useState<SyncResource[]>([]);
-  const [nodeNames, setNodeNames] = useState<Record<string, string>>({});
+  const [syncResources, setSyncResources] = useState<SyncResourceListItem[]>([]);
+  const [search, setSearch] = useState('');
+  const [selected, setSelected] = useState<SyncResourceListItem | null>(null);
   const [syncResourceId, setSyncResourceId] = useState('');
   const [matchPolicy, setMatchPolicy] = useState<'all' | 'any' | ''>('');
   const [rules, setRules] = useState<CollectionRuleOverrideRule[]>([{ ...defaultRule }]);
@@ -49,32 +52,35 @@ export function CollectionRuleOverrideForm({
   const [submitPhase, setSubmitPhase] = useState<SubmitPhase>('idle');
   const [isFetchingResources, setIsFetchingResources] = useState(false);
 
+  // Collections are fetched by search (there can be thousands). In edit mode the
+  // override's collection is looked up by its handle to show its name.
   useEffect(() => {
-    const fetchSyncResources = async () => {
-      const token = getToken();
-      if (!token) return;
+    if (!isOpen) return;
+    const token = getToken();
+    if (!token) return;
+    const query = override ? (override.syncResource?.externalHandle ?? '') : search;
+    let cancelled = false;
+    const timer = setTimeout(async () => {
       setIsFetchingResources(true);
       try {
-        const [syncData, nodesData] = await Promise.all([
-          syncResourceApi.getAll(token, { provider }),
-          nodeApi.getAll(token),
-        ]);
-        const collections = syncData.filter((sr) => sr.targetType === 'collection');
-        setSyncResources(collections);
-
-        const lookup: Record<string, string> = {};
-        for (const node of nodesData) {
-          if (node.id && node.name) lookup[node.id] = node.name;
-        }
-        setNodeNames(lookup);
+        const result = await syncResourceApi.getPage(token, {
+          provider,
+          targetType: 'collection',
+          search: query.trim() || undefined,
+          limit: 50,
+        });
+        if (!cancelled) setSyncResources(result.data);
       } catch (err) {
-        console.error('Failed to fetch sync resources:', err);
+        if (!cancelled) console.error('Failed to fetch sync resources:', err);
       } finally {
-        setIsFetchingResources(false);
+        if (!cancelled) setIsFetchingResources(false);
       }
+    }, override ? 0 : 300);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
     };
-    if (isOpen) fetchSyncResources();
-  }, [getToken, isOpen, provider]);
+  }, [getToken, isOpen, provider, search, override]);
 
   useEffect(() => {
     if (override) {
@@ -90,12 +96,14 @@ export function CollectionRuleOverrideForm({
     }
     setSyncNow(true);
     setSubmitPhase('idle');
+    setSearch('');
+    setSelected(null);
   }, [override, isOpen]);
 
   const syncResourceOptions = useMemo<SearchableSelectOption[]>(
     () =>
       syncResources.map((sr) => {
-        const name = nodeNames[sr.resourceId] || sr.externalHandle || sr.resourceId;
+        const name = collectionLabel(sr);
         const handle = sr.externalHandle ? `/${sr.externalHandle}` : '';
         const statusSuffix = sr.syncStatus !== 'synced' ? ` · ${sr.syncStatus}` : '';
         return {
@@ -104,7 +112,7 @@ export function CollectionRuleOverrideForm({
           description: `${handle}${statusSuffix}` || sr.resourceType,
         };
       }),
-    [syncResources, nodeNames],
+    [syncResources],
   );
 
   // Resolve the local resource (node/entity/service) for the current selection
@@ -116,10 +124,9 @@ export function CollectionRuleOverrideForm({
         resourceId: override.syncResource.resourceId,
       };
     }
-    // Create mode — look up from the fetched list
-    const sr = syncResources.find((s) => s.id === syncResourceId);
-    if (!sr) return null;
-    return { resourceType: sr.resourceType, resourceId: sr.resourceId };
+    // Create mode — the picked row
+    if (!selected) return null;
+    return { resourceType: selected.resourceType, resourceId: selected.resourceId };
   };
 
   const triggerSync = async (token: string, resourceType: string, resourceId: string) => {
@@ -194,8 +201,7 @@ export function CollectionRuleOverrideForm({
           </label>
           {override ? (
             <div className="px-3 py-2 border border-gray-200 rounded-lg bg-gray-50 text-sm text-gray-700">
-              {nodeNames[override.syncResource?.resourceId ?? '']
-                || nodeNames[syncResourceId]
+              {syncResources.find((sr) => sr.id === override.syncResourceId)?.resourceName
                 || override.syncResource?.externalHandle
                 || syncResourceId}
             </div>
@@ -204,14 +210,19 @@ export function CollectionRuleOverrideForm({
               <SearchableSelect
                 options={syncResourceOptions}
                 value={syncResourceId}
-                onChange={setSyncResourceId}
-                placeholder={isFetchingResources ? 'Loading collections…' : 'Search by name…'}
-                searchPlaceholder="Type to filter collections…"
-                disabled={isFetchingResources}
+                onChange={(id) => {
+                  setSyncResourceId(id);
+                  setSelected(syncResources.find((sr) => sr.id === id) ?? null);
+                }}
+                onSearchChange={setSearch}
+                selectedLabel={selected ? collectionLabel(selected) : undefined}
+                isLoading={isFetchingResources}
+                placeholder="Search by name or handle…"
+                searchPlaceholder="Type a collection name or handle…"
                 required
                 emptyMessage="No collection sync resources found. Sync a collection first."
               />
-              {!isFetchingResources && syncResources.length === 0 && (
+              {!isFetchingResources && !search && syncResources.length === 0 && (
                 <p className="mt-1 text-xs text-amber-600">
                   No synced collections found. Run a sync first to populate this list.
                 </p>

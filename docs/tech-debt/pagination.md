@@ -1,6 +1,6 @@
 # Pagination for list endpoints
 
-**Status:** Planned · **Effort:** L
+**Status:** In progress — stage 1 (sync resources) done · **Effort:** L
 
 ## Problem
 
@@ -24,6 +24,24 @@ screens/components read list endpoints. Tree endpoints (`/entities/tree`,
    keep working; migrate the screen; remove the unpaginated path.
 3. Order: biggest tables first (nodes, entities, services, sync resources, logs).
 4. Trees: keep full load but add server-side filtering by `rootId` depth if needed.
+
+## Progress
+
+Real data drove the order: in the dev database one tenant has 3,477 sync resources
+(1,009 of them collections) and 1,009 nodes, so the Manual Unsync and Synced Collections
+screens and the collection-rule picker were already truncated at the 1000 cap. Entities
+and nodes are mostly shown as trees (full load by design) or used as picker options.
+
+| Stage | Endpoint / screens | State |
+|---|---|---|
+| 1 | `GET /integrations/sync-resources` (filters: provider, syncStatus, resourceType, targetType; `search` on handle/external id, also slugified; rows carry `resourceName`) → Manual Unsync, Synced Collections (paged), collection-rule override picker (server search) | Done 2026-10-29: 1,150 seeded collections, 12 pages, every row exactly once; UI paging, filter reset and picker search checked in Chrome |
+| 2 | Services table (`/services`, client-side search/sort/filter today) | — |
+| 3 | Sync jobs, logs (move logs from limit/offset to `PageQuerySchema`) | — |
+| 4 | Entity/node pickers and name lookups (services form, nodes form, override list, entity variants, dashboard counts) → search endpoints | — |
+
+Infrastructure: `PageQuerySchema`, `PageMetaSchema`, `paginatedResponse()` and
+`Paginated<T>` in `common.contracts.ts`; `pageArgs()` / `toPage()` in `@app/shared`
+utils; `Pagination` UI component; `SearchableSelect` `onSearchChange` for server search.
 
 ## Risks
 

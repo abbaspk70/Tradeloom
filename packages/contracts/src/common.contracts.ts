@@ -51,3 +51,28 @@ export const QueryLimitSchema = z.coerce.number().int().min(1).max(100);
 /** Response of delete/unlink endpoints. */
 export const SuccessResponseSchema = z.object({ success: z.boolean() });
 export type SuccessResponse = z.infer<typeof SuccessResponseSchema>;
+
+// ==================== Pagination ====================
+
+/** `?page=1&limit=50` on paginated list endpoints; limit is capped at 100. */
+export const PageQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: QueryLimitSchema.default(50),
+});
+export type PageQuery = z.infer<typeof PageQuerySchema>;
+
+export const PageMetaSchema = z.object({
+  total: z.number().int(),
+  page: z.number().int(),
+  limit: z.number().int(),
+  totalPages: z.number().int(),
+});
+export type PageMeta = z.infer<typeof PageMetaSchema>;
+
+/** Response of a paginated list endpoint: one page of items and the totals. */
+export const paginatedResponse = <T extends z.ZodType>(item: T) =>
+  z.object({ data: z.array(item), meta: PageMetaSchema });
+export interface Paginated<T> {
+  data: T[];
+  meta: PageMeta;
+}

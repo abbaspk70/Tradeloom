@@ -7,3 +7,4 @@ export { SearchableSelect } from './SearchableSelect';
 export type { SearchableSelectOption } from './SearchableSelect';
 export { RichTextEditor, stripTrailingEmptyBlocks } from './RichTextEditor';
 
+export { Pagination } from './Pagination';

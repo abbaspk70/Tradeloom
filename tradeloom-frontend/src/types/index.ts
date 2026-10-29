@@ -142,6 +142,14 @@ export type SyncStatus = (typeof Contracts.SYNC_RESOURCE_STATUSES)[number];
 
 export type SyncResource = Contracts.SyncResourceResponse;
 
+// List rows carry the synced entity/node/service name
+export type SyncResourceListItem = Contracts.SyncResourceListItem;
+
+// Query params are coerced from strings, so the parsed (output) type is what callers build
+export type SyncResourcePageQuery = Partial<Contracts.SyncResourceQuery>;
+
+export type PageMeta = Contracts.PageMeta;
+
 export type CreateSyncResourceData = z.input<typeof Contracts.CreateSyncResourceSchema>;
 
 export type UpdateSyncResourceData = z.input<typeof Contracts.UpdateSyncResourceSchema>;

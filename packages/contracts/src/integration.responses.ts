@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
   jsonObject,
   LOG_LEVELS,
+  paginatedResponse,
   ProviderSchema,
   SYNC_JOB_STATUSES,
   SYNC_RESOURCE_STATUSES,
@@ -42,6 +43,20 @@ export const SyncResourceResponseSchema = SyncResourceRecordSchema.extend({
   syncStatus: z.enum(SYNC_RESOURCE_STATUSES),
 });
 export type SyncResourceResponse = z.infer<typeof SyncResourceResponseSchema>;
+
+// List rows also carry the display name of the synced entity/node/service (null for
+// other resource types, or when the resource no longer exists)
+export const SyncResourceListItemSchema = SyncResourceResponseSchema.extend({
+  resourceName: z.string().nullable(),
+});
+export type SyncResourceListItem = z.infer<typeof SyncResourceListItemSchema>;
+
+export const SyncResourcePageResponseSchema = paginatedResponse(
+  SyncResourceListItemSchema,
+);
+export type SyncResourcePageResponse = z.infer<
+  typeof SyncResourcePageResponseSchema
+>;
 
 export const SyncJobResponseSchema = SyncJobRecordSchema.extend({
   provider: ProviderSchema,

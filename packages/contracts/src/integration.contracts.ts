@@ -3,6 +3,7 @@ import {
   jsonObject,
   KeySchema,
   LOG_LEVELS,
+  PageQuerySchema,
   ProviderSchema,
   QueryIntSchema,
   QueryLimitSchema,
@@ -46,9 +47,13 @@ export type MappingSetByProviderQuery = z.infer<
   typeof MappingSetByProviderQuerySchema
 >;
 
-export const SyncResourceQuerySchema = z.object({
+export const SyncResourceQuerySchema = PageQuerySchema.extend({
   provider: ProviderSchema.optional(),
   syncStatus: z.enum(SYNC_RESOURCE_STATUSES).optional(),
+  resourceType: KeySchema.optional(),
+  targetType: KeySchema.optional(),
+  // Matches the external handle or id (Shopify handles mirror the resource slug)
+  search: z.string().trim().min(1).max(100).optional(),
 });
 export type SyncResourceQuery = z.infer<typeof SyncResourceQuerySchema>;
 

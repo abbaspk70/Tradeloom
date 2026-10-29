@@ -18,6 +18,14 @@ interface SearchableSelectProps {
   required?: boolean;
   className?: string;
   emptyMessage?: string;
+  /**
+   * Server-side search: called with the query as the user types, and `options` are
+   * taken as already filtered. Use for lists too long to load at once.
+   */
+  onSearchChange?: (query: string) => void;
+  /** Label for the selected value when it is not among the current options. */
+  selectedLabel?: string;
+  isLoading?: boolean;
 }
 
 export function SearchableSelect({
@@ -30,25 +38,39 @@ export function SearchableSelect({
   required = false,
   className = '',
   emptyMessage = 'No options available',
+  onSearchChange,
+  selectedLabel,
+  isLoading = false,
 }: SearchableSelectProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  // The click-outside listener is registered once; it reads the latest callback here
+  const onSearchChangeRef = useRef(onSearchChange);
+  useEffect(() => {
+    onSearchChangeRef.current = onSearchChange;
+  });
 
   // Find selected option label
   const selectedOption = options.find((opt) => opt.value === value);
+  const shownLabel = selectedOption?.label ?? (value ? selectedLabel : undefined);
 
   // Filter options based on search query
   const filteredOptions = useMemo(() => {
-    if (!searchQuery.trim()) return options;
+    if (onSearchChange || !searchQuery.trim()) return options;
     const query = searchQuery.toLowerCase();
     return options.filter(
       (opt) =>
         opt.label.toLowerCase().includes(query) ||
         opt.description?.toLowerCase().includes(query)
     );
-  }, [options, searchQuery]);
+  }, [options, searchQuery, onSearchChange]);
+
+  const updateSearch = (query: string) => {
+    setSearchQuery(query);
+    onSearchChange?.(query);
+  };
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -56,6 +78,7 @@ export function SearchableSelect({
       if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
         setIsOpen(false);
         setSearchQuery('');
+        onSearchChangeRef.current?.('');
       }
     };
 
@@ -73,7 +96,7 @@ export function SearchableSelect({
   const handleSelect = (optionValue: string) => {
     onChange(optionValue);
     setIsOpen(false);
-    setSearchQuery('');
+    updateSearch('');
   };
 
   const handleClear = (e: React.MouseEvent) => {
@@ -97,8 +120,8 @@ export function SearchableSelect({
           focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500
         `}
       >
-        <span className={selectedOption ? 'text-gray-900' : 'text-gray-500'}>
-          {selectedOption ? selectedOption.label : placeholder}
+        <span className={shownLabel ? 'text-gray-900' : 'text-gray-500'}>
+          {shownLabel ?? placeholder}
         </span>
         <div className="flex items-center gap-1">
           {value && !required && !disabled && (
@@ -140,7 +163,7 @@ export function SearchableSelect({
                 ref={inputRef}
                 type="text"
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(e) => updateSearch(e.target.value)}
                 placeholder={searchPlaceholder}
                 className="w-full pl-9 pr-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
               />
@@ -149,9 +172,11 @@ export function SearchableSelect({
 
           {/* Options list */}
           <div className="max-h-60 overflow-y-auto">
-            {filteredOptions.length === 0 ? (
+            {isLoading ? (
+              <div className="px-3 py-4 text-sm text-gray-500 text-center">Loading…</div>
+            ) : filteredOptions.length === 0 ? (
               <div className="px-3 py-4 text-sm text-gray-500 text-center">
-                {options.length === 0 ? emptyMessage : 'No matches found'}
+                {searchQuery.trim() ? 'No matches found' : emptyMessage}
               </div>
             ) : (
               filteredOptions.map((option) => (

@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import * as Contracts from '@tradeloom/contracts';
-import { fetchParsed } from './client';
+import { fetchParsed, toQueryString } from './client';
 import type {
+  SyncResourcePageQuery,
   CreateSyncResourceData,
   UpdateSyncResourceData,
   CreateSyncJobData,
@@ -11,13 +12,9 @@ import type {
 
 // Sync Resource API
 export const syncResourceApi = {
-  getAll: (token: string, filters?: { provider?: string; syncStatus?: string }) => {
-    const params = new URLSearchParams();
-    if (filters?.provider) params.append('provider', filters.provider);
-    if (filters?.syncStatus) params.append('syncStatus', filters.syncStatus);
-    const queryString = params.toString();
-    return fetchParsed(z.array(Contracts.SyncResourceResponseSchema), `/integrations/sync-resources${queryString ? `?${queryString}` : ''}`, { token });
-  },
+  // One page of sync resources with their display names; filters run in the database
+  getPage: (token: string, query: SyncResourcePageQuery = {}) =>
+    fetchParsed(Contracts.SyncResourcePageResponseSchema, `/integrations/sync-resources${toQueryString(query)}`, { token }),
 
   getOne: (token: string, id: string) =>
     fetchParsed(Contracts.SyncResourceResponseSchema, `/integrations/sync-resources/${id}`, { token }),

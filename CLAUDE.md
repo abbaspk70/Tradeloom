@@ -161,7 +161,7 @@ New feature code in integration-service goes into a feature folder (`connections
   - `FieldMappingFilterService` for Stage 1/Stage 2 field splits
 - **KISS / YAGNI** — no abstractions until a second call site needs them; no optional parameters "for later"; no base classes for a hierarchy of one.
 - **Fire-and-forget boundary** — `.catch()` that swallows is allowed only for best-effort observability (integration logs, metrics). Domain writes, sync-resource status updates and mapping upserts are always awaited. When a bulk loop tolerates item failures, log each failure with context and count them.
-- **Bounded work** — `findMany` results returned by an API list endpoint use `take: MAX_LIST_RESULTS` and are wrapped in `capped(rows, 'service.method')` (`@app/shared`), which logs when the cap is hit. Never cap internal processing (bulk sync, imports, tree building) — it would silently drop rows. Independent awaits in a loop use `Promise.all`.
+- **Bounded work** — list endpoints that can grow past a few hundred rows are paginated: the query schema extends `PageQuerySchema` (`?page=&limit=`, limit ≤ 100), the service runs `findMany({ where, orderBy: [..., { id: 'asc' }], ...pageArgs(query) })` and `count({ where })` in one `$transaction` and returns `toPage(rows, total, query)`; the response schema is `paginatedResponse(itemSchema)`. Filters and search run in the query, never on the client. Remaining unpaginated list endpoints use `take: MAX_LIST_RESULTS` and are wrapped in `capped(rows, 'service.method')` (`@app/shared`), which logs when the cap is hit. Never cap internal processing (bulk sync, imports, tree building) — it would silently drop rows. Independent awaits in a loop use `Promise.all`.
 - **Readability** — names describe intent (`existingMapping`, not `m`); comments explain *why*, not *what*; no magic strings — use `MESSAGE_PATTERNS`, queue constants, enums.
 - **Consistency** — `findOne(tenantId, id)` throws `NotFoundException` when missing; `findAll(tenantId)` lists; reorder methods take `(tenantId, ids)` and write positions descending (`totalItems - 1 - index`); delete endpoints return `{ success: true }`.
 
@@ -263,7 +263,7 @@ Larger refactors have their own design notes in [`docs/tech-debt/`](docs/tech-de
 | Area | State | Rule |
 |---|---|---|
 | Queue stats | `/integrations/queues/stats` returns aggregate job counts across all tenants (no job data). Job lists/actions are tenant-scoped; pause/resume/clean are super-admin only | 2 |
-| Pagination | API list endpoints are capped (`take: MAX_LIST_RESULTS` = 1000 via `capped()`, warns when hit) but not paginated; tree endpoints (`/entities/tree`, `/nodes/tree`) load the whole tenant — see [pagination.md](docs/tech-debt/pagination.md) | Bounded work |
+| Pagination | `/integrations/sync-resources` is paginated; the other list endpoints are still capped at `MAX_LIST_RESULTS` = 1000 (`capped()` warns when hit), and entity/node pickers load full lists; tree endpoints (`/entities/tree`, `/nodes/tree`) load the whole tenant — see [pagination.md](docs/tech-debt/pagination.md) | Bounded work |
 | Password reset email | `forgot-password` creates a token but no email service sends it, so users cannot complete a reset in production (outside production the token is logged by auth-service) | — |
 | Lint baseline | ~200 findings remain (was 324 before typed TCP contracts): `no-unsafe-*` from untyped `getRequest()` in gateway guards/decorators and from Cloudinary/Shopify SDK `any`s, unused imports, `no-case-declarations` in adapters. Fix them in files you touch | DoD |
 

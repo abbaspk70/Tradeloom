@@ -1,6 +1,6 @@
 # Response contracts and runtime parsing
 
-**Status:** Planned · **Effort:** M
+**Status:** In progress — entity domain done (warn-only) · **Effort:** M
 
 ## Problem
 
@@ -23,6 +23,25 @@ fails silently in the UI (the sync-jobs table rendered blanks for this reason).
    only, switch to `parse` once clean.
 3. Optionally narrow string columns in schema.prisma to enums where the domain is closed
    (provider, transformer, statuses) so the generator emits the union directly.
+
+## Progress
+
+| Domain | Response schemas | Frontend parses (warn-only) | Checked against a live stack |
+|---|---|---|---|
+| Entities, types, variants, attributes, attribute values | `entity.responses.ts` | `lib/api/entities.ts` | 2026-10-29, 48 endpoint calls, 0 mismatches |
+| Nodes, node types, node groups | — | — | — |
+| Services, service templates | — | — | — |
+| Integrations (connections, mappings, sync, logs, collection rules, Shopify) | — | — | — |
+| Auth | — | — | — |
+
+Pattern: `<domain>.responses.ts` in `packages/contracts/src` composes `XResponseSchema`
+from the generated records (JSON columns narrowed with `jsonObject()`, relations an
+endpoint only sometimes includes are optional). The frontend calls
+`fetchParsed(Contracts.XResponseSchema, endpoint, options)` (`lib/api/client.ts`), which
+`safeParse`s outside production, logs a `console.warn` on mismatch and returns the raw
+response; `src/types` aliases the inferred types (`type Entity = Contracts.EntityResponse`).
+Hand-written duplicate enums go too (`AttributeDataType` is now derived from
+`AttributeDataTypeValues`).
 
 ## Risks
 

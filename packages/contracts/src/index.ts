@@ -3,6 +3,7 @@ export * from './auth.contracts';
 export * from './tenant.contracts';
 export * from './catalog.contracts';
 export * from './entity.contracts';
+export * from './entity.responses';
 export * from './node.contracts';
 export * from './service.contracts';
 export * from './image.contracts';

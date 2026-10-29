@@ -1,18 +1,12 @@
-import { fetchApi } from './client';
+import { z } from 'zod';
+import * as Contracts from '@tradeloom/contracts';
+import { fetchParsed } from './client';
 import type {
-  AttributeValue,
   CreateAttributeValueData,
   CreateEntityAttributeData,
   CreateEntityData,
   CreateEntityTypeData,
   CreateEntityVariantData,
-  Entity,
-  EntityAttribute,
-  EntityAttributeValue,
-  EntityEntityVariant,
-  EntityTreeNode,
-  EntityType,
-  EntityVariant,
   UpdateAttributeValueData,
   UpdateEntityAttributeData,
   UpdateEntityData,
@@ -23,43 +17,43 @@ import type {
 // Entity API
 export const entityApi = {
   getAll: (token: string) =>
-    fetchApi<Entity[]>('/entities', { token }),
+    fetchParsed(z.array(Contracts.EntityResponseSchema), '/entities', { token }),
 
   getTree: (token: string, rootId?: string) =>
-    fetchApi<EntityTreeNode[]>(`/entities/tree${rootId ? `?rootId=${rootId}` : ''}`, { token }),
+    fetchParsed(z.array(Contracts.EntityTreeNodeResponseSchema), `/entities/tree${rootId ? `?rootId=${rootId}` : ''}`, { token }),
 
   getChildren: (token: string, parentId?: string) =>
-    fetchApi<Entity[]>(parentId ? `/entities/children/${parentId}` : '/entities/children', { token }),
+    fetchParsed(z.array(Contracts.EntityResponseSchema), parentId ? `/entities/children/${parentId}` : '/entities/children', { token }),
 
   getOne: (token: string, id: string) =>
-    fetchApi<Entity>(`/entities/${id}`, { token }),
+    fetchParsed(Contracts.EntityResponseSchema, `/entities/${id}`, { token }),
 
   getBySlug: (token: string, slug: string) =>
-    fetchApi<Entity>(`/entities/slug/${slug}`, { token }),
+    fetchParsed(Contracts.EntityResponseSchema, `/entities/slug/${slug}`, { token }),
 
   create: (token: string, data: CreateEntityData) =>
-    fetchApi<Entity>('/entities', {
+    fetchParsed(Contracts.EntityResponseSchema, '/entities', {
       method: 'POST',
       token,
       body: JSON.stringify(data),
     }),
 
   update: (token: string, id: string, data: UpdateEntityData) =>
-    fetchApi<Entity>(`/entities/${id}`, {
+    fetchParsed(Contracts.EntityResponseSchema, `/entities/${id}`, {
       method: 'PUT',
       token,
       body: JSON.stringify(data),
     }),
 
   reorder: (token: string, entityIds: string[], parentId?: string) =>
-    fetchApi<Entity[]>(parentId ? `/entities/reorder/${parentId}` : '/entities/reorder', {
+    fetchParsed(z.array(Contracts.EntityResponseSchema), parentId ? `/entities/reorder/${parentId}` : '/entities/reorder', {
       method: 'PUT',
       token,
       body: JSON.stringify({ entityIds }),
     }),
 
   delete: (token: string, id: string) =>
-    fetchApi<{ success: boolean }>(`/entities/${id}`, {
+    fetchParsed(Contracts.SuccessResponseSchema, `/entities/${id}`, {
       method: 'DELETE',
       token,
     }),
@@ -74,14 +68,14 @@ export const entityApi = {
     attributes?: Record<string, string>;
     variants?: string;
   }>) =>
-    fetchApi<{ created: number; updated: number; errors: Array<{ row: number; error: string }> }>('/entities/import', {
+    fetchParsed(Contracts.BulkImportEntitiesResultSchema, '/entities/import', {
       method: 'POST',
       token,
       body: JSON.stringify({ entities }),
     }),
 
   setVariants: (token: string, entityId: string, variantIds: string[]) =>
-    fetchApi<Entity>(`/entities/${entityId}/variants`, {
+    fetchParsed(Contracts.EntityResponseSchema, `/entities/${entityId}/variants`, {
       method: 'PUT',
       token,
       body: JSON.stringify({ variantIds }),
@@ -91,34 +85,34 @@ export const entityApi = {
 // EntityType API
 export const entityTypeApi = {
   getAll: (token: string) =>
-    fetchApi<EntityType[]>('/entity-types', { token }),
+    fetchParsed(z.array(Contracts.EntityTypeResponseSchema), '/entity-types', { token }),
 
   getOne: (token: string, id: string) =>
-    fetchApi<EntityType>(`/entity-types/${id}`, { token }),
+    fetchParsed(Contracts.EntityTypeResponseSchema, `/entity-types/${id}`, { token }),
 
   create: (token: string, data: CreateEntityTypeData) =>
-    fetchApi<EntityType>('/entity-types', {
+    fetchParsed(Contracts.EntityTypeResponseSchema, '/entity-types', {
       method: 'POST',
       token,
       body: JSON.stringify(data),
     }),
 
   update: (token: string, id: string, data: UpdateEntityTypeData) =>
-    fetchApi<EntityType>(`/entity-types/${id}`, {
+    fetchParsed(Contracts.EntityTypeResponseSchema, `/entity-types/${id}`, {
       method: 'PUT',
       token,
       body: JSON.stringify(data),
     }),
 
   reorder: (token: string, typeIds: string[]) =>
-    fetchApi<EntityType[]>('/entity-types/reorder', {
+    fetchParsed(z.array(Contracts.EntityTypeResponseSchema), '/entity-types/reorder', {
       method: 'PUT',
       token,
       body: JSON.stringify({ typeIds }),
     }),
 
   delete: (token: string, id: string) =>
-    fetchApi<{ success: boolean }>(`/entity-types/${id}`, {
+    fetchParsed(Contracts.SuccessResponseSchema, `/entity-types/${id}`, {
       method: 'DELETE',
       token,
     }),
@@ -127,85 +121,85 @@ export const entityTypeApi = {
 // EntityVariant API
 export const entityVariantApi = {
   getAll: (token: string) =>
-    fetchApi<EntityVariant[]>('/entity-variants', { token }),
+    fetchParsed(z.array(Contracts.EntityVariantResponseSchema), '/entity-variants', { token }),
 
   getOne: (token: string, id: string) =>
-    fetchApi<EntityVariant>(`/entity-variants/${id}`, { token }),
+    fetchParsed(Contracts.EntityVariantResponseSchema, `/entity-variants/${id}`, { token }),
 
   create: (token: string, data: CreateEntityVariantData) =>
-    fetchApi<EntityVariant>('/entity-variants', {
+    fetchParsed(Contracts.EntityVariantResponseSchema, '/entity-variants', {
       method: 'POST',
       token,
       body: JSON.stringify(data),
     }),
 
   update: (token: string, id: string, data: UpdateEntityVariantData) =>
-    fetchApi<EntityVariant>(`/entity-variants/${id}`, {
+    fetchParsed(Contracts.EntityVariantResponseSchema, `/entity-variants/${id}`, {
       method: 'PUT',
       token,
       body: JSON.stringify(data),
     }),
 
   reorder: (token: string, variantIds: string[]) =>
-    fetchApi<EntityVariant[]>('/entity-variants/reorder', {
+    fetchParsed(z.array(Contracts.EntityVariantResponseSchema), '/entity-variants/reorder', {
       method: 'PUT',
       token,
       body: JSON.stringify({ variantIds }),
     }),
 
   delete: (token: string, id: string) =>
-    fetchApi<{ success: boolean }>(`/entity-variants/${id}`, {
+    fetchParsed(Contracts.SuccessResponseSchema, `/entity-variants/${id}`, {
       method: 'DELETE',
       token,
     }),
 
   linkEntity: (token: string, variantId: string, entityId: string) =>
-    fetchApi<EntityEntityVariant>(`/entity-variants/${variantId}/entities/${entityId}`, {
+    fetchParsed(Contracts.EntityEntityVariantRecordSchema, `/entity-variants/${variantId}/entities/${entityId}`, {
       method: 'POST',
       token,
     }),
 
   unlinkEntity: (token: string, variantId: string, entityId: string) =>
-    fetchApi<{ success: boolean }>(`/entity-variants/${variantId}/entities/${entityId}`, {
+    fetchParsed(Contracts.SuccessResponseSchema, `/entity-variants/${variantId}/entities/${entityId}`, {
       method: 'DELETE',
       token,
     }),
 
   getEntitiesForVariant: (token: string, variantId: string) =>
-    fetchApi<Entity[]>(`/entity-variants/${variantId}/entities`, { token }),
+    fetchParsed(z.array(Contracts.EntityResponseSchema), `/entity-variants/${variantId}/entities`, { token }),
 };
 
 // ==================== Entity Attribute API ====================
 
 export const entityAttributeApi = {
   getAll: (token: string) =>
-    fetchApi<EntityAttribute[]>('/entity-attributes', { token }),
+    fetchParsed(z.array(Contracts.EntityAttributeResponseSchema), '/entity-attributes', { token }),
 
   getOne: (token: string, id: string) =>
-    fetchApi<EntityAttribute>(`/entity-attributes/${id}`, { token }),
+    fetchParsed(Contracts.EntityAttributeResponseSchema, `/entity-attributes/${id}`, { token }),
 
   create: (token: string, data: CreateEntityAttributeData) =>
-    fetchApi<EntityAttribute>('/entity-attributes', {
+    fetchParsed(Contracts.EntityAttributeResponseSchema, '/entity-attributes', {
       method: 'POST',
       token,
       body: JSON.stringify(data),
     }),
 
   update: (token: string, id: string, data: UpdateEntityAttributeData) =>
-    fetchApi<EntityAttribute>(`/entity-attributes/${id}`, {
+    fetchParsed(Contracts.EntityAttributeResponseSchema, `/entity-attributes/${id}`, {
       method: 'PUT',
       token,
       body: JSON.stringify(data),
     }),
 
   delete: (token: string, id: string) =>
-    fetchApi<{ success: boolean }>(`/entity-attributes/${id}`, {
+    fetchParsed(Contracts.SuccessResponseSchema, `/entity-attributes/${id}`, {
       method: 'DELETE',
       token,
     }),
 
   reorder: (token: string, attributeIds: string[]) =>
-    fetchApi<EntityAttribute[]>('/entity-attributes/reorder', {
+    fetchParsed(z.array(Contracts.EntityAttributeResponseSchema), '/entity-attributes/reorder', {
       method: 'PUT',
       token,
       body: JSON.stringify({ attributeIds }),
@@ -213,30 +207,30 @@ export const entityAttributeApi = {
 
   // Attribute Values
   getValues: (token: string, attributeId: string) =>
-    fetchApi<AttributeValue[]>(`/entity-attributes/${attributeId}/values`, { token }),
+    fetchParsed(z.array(Contracts.AttributeValueResponseSchema), `/entity-attributes/${attributeId}/values`, { token }),
 
   createValue: (token: string, attributeId: string, data: CreateAttributeValueData) =>
-    fetchApi<AttributeValue>(`/entity-attributes/${attributeId}/values`, {
+    fetchParsed(Contracts.AttributeValueResponseSchema, `/entity-attributes/${attributeId}/values`, {
       method: 'POST',
       token,
       body: JSON.stringify(data),
     }),
 
   updateValue: (token: string, attributeId: string, id: string, data: UpdateAttributeValueData) =>
-    fetchApi<AttributeValue>(`/entity-attributes/${attributeId}/values/${id}`, {
+    fetchParsed(Contracts.AttributeValueResponseSchema, `/entity-attributes/${attributeId}/values/${id}`, {
       method: 'PUT',
       token,
       body: JSON.stringify(data),
     }),
 
   deleteValue: (token: string, attributeId: string, id: string) =>
-    fetchApi<{ success: boolean }>(`/entity-attributes/${attributeId}/values/${id}`, {
+    fetchParsed(Contracts.SuccessResponseSchema, `/entity-attributes/${attributeId}/values/${id}`, {
       method: 'DELETE',
       token,
     }),
 
   reorderValues: (token: string, attributeId: string, valueIds: string[]) =>
-    fetchApi<AttributeValue[]>(`/entity-attributes/${attributeId}/values/reorder`, {
+    fetchParsed(z.array(Contracts.AttributeValueResponseSchema), `/entity-attributes/${attributeId}/values/reorder`, {
       method: 'PUT',
       token,
       body: JSON.stringify({ valueIds }),
@@ -247,24 +241,24 @@ export const entityAttributeApi = {
 
 export const entityAttributeValueApi = {
   getAll: (token: string, entityId: string) =>
-    fetchApi<EntityAttributeValue[]>(`/entities/${entityId}/attributes`, { token }),
+    fetchParsed(z.array(Contracts.EntityAttributeValueResponseSchema), `/entities/${entityId}/attributes`, { token }),
 
   set: (token: string, entityId: string, attributeValueIds: string[]) =>
-    fetchApi<EntityAttributeValue[]>(`/entities/${entityId}/attributes`, {
+    fetchParsed(z.array(Contracts.EntityAttributeValueResponseSchema), `/entities/${entityId}/attributes`, {
       method: 'PUT',
       token,
       body: JSON.stringify({ attributeValueIds }),
     }),
 
   add: (token: string, entityId: string, attributeValueId: string) =>
-    fetchApi<EntityAttributeValue>(`/entities/${entityId}/attributes`, {
+    fetchParsed(Contracts.EntityAttributeValueResponseSchema, `/entities/${entityId}/attributes`, {
       method: 'POST',
       token,
       body: JSON.stringify({ attributeValueId }),
     }),
 
   remove: (token: string, entityId: string, attributeValueId: string) =>
-    fetchApi<{ success: boolean }>(`/entities/${entityId}/attributes/${attributeValueId}`, {
+    fetchParsed(Contracts.SuccessResponseSchema, `/entities/${entityId}/attributes/${attributeValueId}`, {
       method: 'DELETE',
       token,
     }),

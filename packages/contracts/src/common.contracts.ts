@@ -47,3 +47,7 @@ export const optionalNotNull = <T extends z.ZodType>(schema: T) =>
 
 /** List page size from a query string; lists are capped at 100. */
 export const QueryLimitSchema = z.coerce.number().int().min(1).max(100);
+
+/** Response of delete/unlink endpoints. */
+export const SuccessResponseSchema = z.object({ success: z.boolean() });
+export type SuccessResponse = z.infer<typeof SuccessResponseSchema>;

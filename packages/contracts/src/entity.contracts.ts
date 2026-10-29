@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { jsonObject, optionalNotNull } from './common.contracts';
+import { AttributeDataTypeValues } from './records.generated';
 
 // Conventions: see auth.contracts.ts.
 
@@ -72,17 +73,10 @@ export interface EntityTreeNodeDto extends EntityResponseDto {
 
 // ==================== EntityAttribute ====================
 
-export enum AttributeDataType {
-  STRING = 'STRING',
-  NUMBER = 'NUMBER',
-  BOOLEAN = 'BOOLEAN',
-  ENUM = 'ENUM',
-}
-
 export const CreateEntityAttributeSchema = z.strictObject({
   key: z.string().min(1),
   name: z.string().min(1),
-  dataType: optionalNotNull(z.enum(AttributeDataType)),
+  dataType: optionalNotNull(z.enum(AttributeDataTypeValues)),
   unit: z.string().nullish(),
   isFilterable: optionalNotNull(z.boolean()),
   isTradeinKey: optionalNotNull(z.boolean()),
@@ -95,7 +89,7 @@ export type CreateEntityAttributeDto = z.infer<
 export const UpdateEntityAttributeSchema = z.strictObject({
   key: optionalNotNull(z.string()),
   name: optionalNotNull(z.string()),
-  dataType: optionalNotNull(z.enum(AttributeDataType)),
+  dataType: optionalNotNull(z.enum(AttributeDataTypeValues)),
   unit: z.string().nullish(),
   isFilterable: optionalNotNull(z.boolean()),
   isTradeinKey: optionalNotNull(z.boolean()),

@@ -1,3 +1,4 @@
+import { z } from 'zod';
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api';
 const TOKEN_KEY = 'auth_tokens';
 const TENANT_KEY = 'tenant_id';
@@ -136,4 +137,27 @@ export async function fetchApi<T>(endpoint: string, options: FetchOptions = {}):
   // Handle empty responses
   const text = await response.text();
   return text ? JSON.parse(text) : (null as T);
+}
+
+/**
+ * fetchApi for an endpoint whose response schema lives in @tradeloom/contracts.
+ * Warn-only for now: outside production a mismatch is logged and the response is
+ * returned unchanged, so a harmless extra or missing field cannot break a screen.
+ * Production skips the check, so large lists pay no parsing cost.
+ */
+export async function fetchParsed<S extends z.ZodType>(
+  schema: S,
+  endpoint: string,
+  options: FetchOptions = {},
+): Promise<z.infer<S>> {
+  const data = await fetchApi<unknown>(endpoint, options);
+  if (process.env.NODE_ENV !== 'production') {
+    const result = schema.safeParse(data);
+    if (!result.success) {
+      console.warn(
+        `[api] ${options.method ?? 'GET'} ${endpoint}: response does not match its contract\n${z.prettifyError(result.error)}`,
+      );
+    }
+  }
+  return data as z.infer<S>;
 }

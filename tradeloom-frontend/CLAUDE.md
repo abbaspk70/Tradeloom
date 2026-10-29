@@ -129,7 +129,7 @@ export type CreateEntityData = z.input<typeof Contracts.CreateEntitySchema>;
 - Use `z.input` (what the client sends), not `z.infer` (after server-side transforms).
 - API functions in `src/lib/api/` take these types — never re-declare request shapes inline.
 - `next.config.ts` lists `@tradeloom/contracts` in `transpilePackages` (it ships TypeScript) and sets `turbopack.root` to the repo root.
-- Response types extend the generated wire-format records: `interface Entity extends Omit<Contracts.EntityRecord, 'metadata'> { metadata: …; variants?: … }`. Column types (dates and Decimals as strings, nullability) come from `schema.prisma`; only JSON columns, narrowed unions (`IntegrationProvider`, `FieldTransformer`, …) and relations are declared here.
+- Response types: where `@tradeloom/contracts` has a response schema (`entity.responses.ts` so far), the type is an alias of it (`type Entity = Contracts.EntityResponse`) and the API function calls `fetchParsed(Contracts.EntityResponseSchema, ...)`, which checks the response outside production (warn-only). Elsewhere response types still extend the generated wire-format records by hand (`interface X extends Omit<Contracts.XRecord, ...>`); move them to response schemas when touching them — see `docs/tech-debt/response-contracts.md`.
 - Status unions (`SyncStatus`, `SyncJobStatus`, `LogLevel`) are derived from the contract constants the API validates against.
 
 ## API Layer (`src/lib/api/`)
@@ -137,7 +137,7 @@ export type CreateEntityData = z.input<typeof Contracts.CreateEntitySchema>;
 One module per feature, all re-exported from `src/lib/api/index.ts`, so always import from `@/lib/api`:
 
 ```
-client.ts            fetchApi (auth header, x-tenant-id, token refresh) + ApiError
+client.ts            fetchApi (auth header, x-tenant-id, token refresh), fetchParsed (+ response check), ApiError
 auth.ts              authApi
 entities.ts          entityApi, entityTypeApi, entityVariantApi, entityAttributeApi, entityAttributeValueApi
 nodes.ts             nodeApi, nodeTypeApi, nodeGroupApi

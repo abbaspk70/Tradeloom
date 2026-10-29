@@ -26,7 +26,7 @@ export interface SignupData {
 }
 
 // EntityType types
-export type EntityType = Contracts.EntityTypeRecord;
+export type EntityType = Contracts.EntityTypeResponse;
 
 export type CreateEntityTypeData = z.input<typeof Contracts.CreateEntityTypeSchema>;
 
@@ -40,25 +40,19 @@ export type CreateNodeTypeData = z.input<typeof Contracts.CreateNodeTypeSchema>;
 export type UpdateNodeTypeData = z.input<typeof Contracts.UpdateNodeTypeSchema>;
 
 // Entity types
-export interface Entity extends Omit<Contracts.EntityRecord, 'metadata'> {
-  entityType?: EntityType | null;
-  metadata: Record<string, unknown> | null;
-  variants?: EntityVariant[];
-}
+export type Entity = Contracts.EntityResponse;
 
 // Link between an entity and an entity variant
 export type EntityEntityVariant = Contracts.EntityEntityVariantRecord;
 
-export interface EntityTreeNode extends Entity {
-  children: EntityTreeNode[];
-}
+export type EntityTreeNode = Contracts.EntityTreeNodeResponse;
 
 export type CreateEntityData = z.input<typeof Contracts.CreateEntitySchema>;
 
 export type UpdateEntityData = z.input<typeof Contracts.UpdateEntitySchema>;
 
 // EntityVariant types
-export type EntityVariant = Contracts.EntityVariantRecord;
+export type EntityVariant = Contracts.EntityVariantResponse;
 
 export type CreateEntityVariantData = z.input<typeof Contracts.CreateEntityVariantSchema>;
 
@@ -127,17 +121,9 @@ export type UpdateServiceData = z.input<typeof Contracts.UpdateServiceSchema>;
 
 // ==================== Entity Attribute Types ====================
 
-export enum AttributeDataType {
-  STRING = 'STRING',
-  NUMBER = 'NUMBER',
-  BOOLEAN = 'BOOLEAN',
-  ENUM = 'ENUM',
-}
+export type AttributeDataType = (typeof Contracts.AttributeDataTypeValues)[number];
 
-export interface EntityAttribute extends Omit<Contracts.EntityAttributeRecord, 'dataType'> {
-  dataType: AttributeDataType;
-  values?: AttributeValue[];
-}
+export type EntityAttribute = Contracts.EntityAttributeResponse;
 
 export type CreateEntityAttributeData = z.input<typeof Contracts.CreateEntityAttributeSchema>;
 
@@ -145,9 +131,7 @@ export type UpdateEntityAttributeData = z.input<typeof Contracts.UpdateEntityAtt
 
 // ==================== Attribute Value Types ====================
 
-export interface AttributeValue extends Omit<Contracts.AttributeValueRecord, 'meta'> {
-  meta: Record<string, unknown> | null;
-}
+export type AttributeValue = Contracts.AttributeValueResponse;
 
 export type CreateAttributeValueData = z.input<typeof Contracts.CreateAttributeValueSchema>;
 
@@ -155,13 +139,7 @@ export type UpdateAttributeValueData = z.input<typeof Contracts.UpdateAttributeV
 
 // ==================== Entity Attribute Value Types ====================
 
-export interface EntityAttributeValue extends Contracts.EntityAttributeValueRecord {
-  attributeValue: {
-    value: string;
-    label: string;
-    attribute: { id: string; key: string; name: string; unit: string | null };
-  };
-}
+export type EntityAttributeValue = Contracts.EntityAttributeValueResponse;
 
 // ==================== Integration Types ====================
 

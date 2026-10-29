@@ -1,6 +1,6 @@
 # Response contracts and runtime parsing
 
-**Status:** In progress — entity domain done (warn-only) · **Effort:** M
+**Status:** In progress — entity and node domains done (warn-only) · **Effort:** M
 
 ## Problem
 
@@ -29,7 +29,7 @@ fails silently in the UI (the sync-jobs table rendered blanks for this reason).
 | Domain | Response schemas | Frontend parses (warn-only) | Checked against a live stack |
 |---|---|---|---|
 | Entities, types, variants, attributes, attribute values | `entity.responses.ts` | `lib/api/entities.ts` | 2026-10-29, 48 endpoint calls, 0 mismatches |
-| Nodes, node types, node groups | — | — | — |
+| Nodes, node types, node groups | `node.responses.ts` | `lib/api/nodes.ts` | 2026-10-29, 30 endpoint calls, 0 mismatches |
 | Services, service templates | — | — | — |
 | Integrations (connections, mappings, sync, logs, collection rules, Shopify) | — | — | — |
 | Auth | — | — | — |

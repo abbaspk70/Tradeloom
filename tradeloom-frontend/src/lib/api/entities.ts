@@ -2,6 +2,7 @@ import { z } from 'zod';
 import * as Contracts from '@tradeloom/contracts';
 import { fetchParsed } from './client';
 import type {
+  BulkImportEntityRow,
   CreateAttributeValueData,
   CreateEntityAttributeData,
   CreateEntityData,
@@ -58,16 +59,7 @@ export const entityApi = {
       token,
     }),
 
-  bulkImport: (token: string, entities: Array<{
-    name: string;
-    slug?: string;
-    image?: string;
-    parentName?: string;
-    entityType?: string;
-    metadata?: Record<string, unknown>;
-    attributes?: Record<string, string>;
-    variants?: string;
-  }>) =>
+  bulkImport: (token: string, entities: BulkImportEntityRow[]) =>
     fetchParsed(Contracts.BulkImportEntitiesResultSchema, '/entities/import', {
       method: 'POST',
       token,

@@ -33,7 +33,7 @@ export type CreateEntityTypeData = z.input<typeof Contracts.CreateEntityTypeSche
 export type UpdateEntityTypeData = z.input<typeof Contracts.UpdateEntityTypeSchema>;
 
 // NodeType types
-export type NodeType = Contracts.NodeTypeRecord;
+export type NodeType = Contracts.NodeTypeResponse;
 
 export type CreateNodeTypeData = z.input<typeof Contracts.CreateNodeTypeSchema>;
 
@@ -51,6 +51,9 @@ export type CreateEntityData = z.input<typeof Contracts.CreateEntitySchema>;
 
 export type UpdateEntityData = z.input<typeof Contracts.UpdateEntitySchema>;
 
+// CSV import rows are not validated at the gateway, so they are interfaces, not schemas
+export type BulkImportEntityRow = Contracts.BulkCreateEntityDto;
+
 // EntityVariant types
 export type EntityVariant = Contracts.EntityVariantResponse;
 
@@ -59,23 +62,22 @@ export type CreateEntityVariantData = z.input<typeof Contracts.CreateEntityVaria
 export type UpdateEntityVariantData = z.input<typeof Contracts.UpdateEntityVariantSchema>;
 
 // NodeGroup types
-export type NodeGroup = Contracts.NodeGroupRecord;
+export type NodeGroup = Contracts.NodeGroupResponse;
 
 export type CreateNodeGroupData = z.input<typeof Contracts.CreateNodeGroupSchema>;
 
 export type UpdateNodeGroupData = z.input<typeof Contracts.UpdateNodeGroupSchema>;
 
 // Node types
-export type Node = Contracts.NodeRecord;
+export type Node = Contracts.NodeResponse;
 
-export interface NodeTreeNode extends Node {
-  children: NodeTreeNode[];
-  relatedNodes?: Node[];
-}
+export type NodeTreeNode = Contracts.NodeTreeNodeResponse;
 
 export type CreateNodeData = z.input<typeof Contracts.CreateNodeSchema>;
 
 export type UpdateNodeData = z.input<typeof Contracts.UpdateNodeSchema>;
+
+export type BulkImportNodeRow = Contracts.BulkCreateNodeDto;
 
 // Service types
 export enum AttributeType {

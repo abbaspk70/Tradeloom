@@ -2,14 +2,14 @@
 
 ## Project Overview
 
-Multi-tenant SaaS platform — an npm workspaces monorepo with a NestJS microservices backend (`saas-platform/`), a Next.js frontend (`saas-frontend/`) and shared Zod contracts (`packages/contracts`). The platform manages hierarchical entities, content nodes, services, and external e-commerce integrations (Shopify, WooCommerce).
+**Tradeloom** — a multi-tenant SaaS platform, built as an npm workspaces monorepo with a NestJS microservices backend (`tradeloom-platform/`), a Next.js frontend (`tradeloom-frontend/`) and shared Zod contracts (`packages/contracts`). The platform manages hierarchical entities, content nodes, services, and external e-commerce integrations (Shopify, WooCommerce).
 
 ## Tech Stack
 
 - **Backend**: NestJS 11, TypeScript 5.7, Prisma 7 (PostgreSQL), BullMQ (Redis), Cloudinary
 - **Frontend**: Next.js 16, React 19, Tailwind CSS 4, TypeScript 5
 - **Infrastructure**: Docker Compose, one shared multi-stage Dockerfile (`--build-arg APP=<service>`, build context = repo root)
-- **Monorepo**: npm workspaces (`packages/*`, `saas-platform`, `saas-frontend`); the backend webpack config (`saas-platform/webpack.config.js`) keeps hoisted packages external and bundles `@saas/*` from source
+- **Monorepo**: npm workspaces (`packages/*`, `tradeloom-platform`, `tradeloom-frontend`); the backend webpack config (`tradeloom-platform/webpack.config.js`) keeps hoisted packages external and bundles `@tradeloom/*` from source
 
 ## Repository Structure
 
@@ -17,8 +17,8 @@ Multi-tenant SaaS platform — an npm workspaces monorepo with a NestJS microser
 package.json             # npm workspaces root (one package-lock.json); npm run dev starts infra + all services + frontend
 .dockerignore            # Docker build context is the repo root
 packages/
-  contracts/             # @saas/contracts: Zod request schemas + z.infer types, used by backend and frontend
-saas-platform/           # Backend monorepo
+  contracts/             # @tradeloom/contracts: Zod request schemas + z.infer types, used by backend and frontend
+tradeloom-platform/           # Backend monorepo
   apps/
     api-gateway/         # Port 4000 — only HTTP entry point; JWT + tenant guards; TCP clients to all services
     tenant-service/      # Port 4001 — tenant/org management
@@ -28,16 +28,16 @@ saas-platform/           # Backend monorepo
     image-service/       # Port 4005 — Cloudinary image management, image-upload queue
     service-service/     # Port 4006 — service templates and instances
     integration-service/ # Port 4007 — external platform sync, collection rules (feature folders)
-  libs/shared/           # @app/shared: interfaces, constants, events, Prisma, utils; re-exports @saas/contracts
+  libs/shared/           # @app/shared: interfaces, constants, events, Prisma, utils; re-exports @tradeloom/contracts
   prisma/                # Schema and migrations
   scripts/data-fixes/    # One-off SQL data fixes
 
-saas-frontend/           # Next.js frontend — port 4010
+tradeloom-frontend/           # Next.js frontend — port 4010
   src/app/               # App Router — (auth) and (dashboard) route groups
   src/components/        # Feature-based component folders + ui/
   src/contexts/          # AuthContext
   src/lib/api/           # One API module per feature, re-exported from @/lib/api
-  src/types/             # Response types; request types are z.input<> of @saas/contracts schemas
+  src/types/             # Response types; request types are z.input<> of @tradeloom/contracts schemas
 ```
 
 This project runs alongside `pim-project` on the same machine. Its ports are deliberately offset (4000–4010, Postgres 5433/5434, Redis 6380/6381) — never move them back to 3000–3005, 5432 or 6379.
@@ -53,10 +53,10 @@ npm run dev:api | dev:web      # Backend only / frontend only
 npm run infra:up | infra:down  # Dev containers only
 npm run test | build | lint    # Across workspaces
 npm run contracts:generate     # Regenerate packages/contracts/src/records.generated.ts after schema.prisma changes
-npm install <pkg> -w saas-platform   # Add a dependency to one workspace
+npm install <pkg> -w tradeloom-platform   # Add a dependency to one workspace
 ```
 
-### Backend (`saas-platform/`)
+### Backend (`tradeloom-platform/`)
 
 ```bash
 npm run start:all              # Start all services concurrently (dev/watch)
@@ -72,7 +72,7 @@ npm run docker:dev             # Dev compose (DB + Redis)
 npm run docker:up              # Full stack: DB, Redis, migrations, all 8 services (gateway on 4000; needs JWT_SECRET)
 ```
 
-### Frontend (`saas-frontend/`)
+### Frontend (`tradeloom-frontend/`)
 
 ```bash
 npm run dev                    # Next.js dev server on 127.0.0.1:4010
@@ -83,7 +83,7 @@ npm run lint                   # ESLint
 ## Service Topology
 
 ```
-Browser (saas-frontend :4010)
+Browser (tradeloom-frontend :4010)
         │  HTTP  /api/*   Authorization: Bearer <JWT>   x-tenant-id (must equal JWT tenant)
         ▼
   ┌─────────────┐
@@ -120,7 +120,7 @@ These are hard rules. Code that breaks one is a bug, even if it works.
    - `tenantId` must never be `undefined` in a `where`: Prisma silently drops undefined fields, turning a tenant-scoped query into a cross-tenant one.
 3. **`tenantId` is the first parameter** of every service method that touches tenant data, and the first field of every TCP payload.
 4. **Validate at the gateway boundary, trust inside.** Every body and query in a gateway controller is validated:
-   - New endpoints use Zod: `@ZodBody(XBodySchema) body: XBody` and `@ZodQuery(XQuerySchema) query: XQuery` (`apps/api-gateway/src/decorators/zod.decorator.ts`). Schemas live in `packages/contracts/src/*.contracts.ts` (`@saas/contracts`, re-exported by `@app/shared`), import only `zod`, and export `XSchema` + `type X = z.infer<typeof XSchema>`.
+   - New endpoints use Zod: `@ZodBody(XBodySchema) body: XBody` and `@ZodQuery(XQuerySchema) query: XQuery` (`apps/api-gateway/src/decorators/zod.decorator.ts`). Schemas live in `packages/contracts/src/*.contracts.ts` (`@tradeloom/contracts`, re-exported by `@app/shared`), import only `zod`, and export `XSchema` + `type X = z.infer<typeof XSchema>`.
    - Bodies use `z.strictObject` (unknown keys → 400); query schemas use `z.object` with `z.coerce` for numbers. Lists cap `limit` at 100 (`QueryLimitSchema`).
    - Optional fields: `.nullish()` when the DB column is nullable (null clears it — the UI relies on this, e.g. `parentId: null`), `optionalNotNull(...)` when it is NOT NULL (null is treated as not provided).
    - Request types keep the `XDto` names (`type CreateEntityDto = z.infer<typeof CreateEntitySchema>`). Because they are types, import them with `import type` wherever they appear in a decorated signature (TS1272).
@@ -131,7 +131,7 @@ These are hard rules. Code that breaks one is a bug, even if it works.
 6. **Multi-table writes run in `this.prisma.$transaction(async (tx) => ...)`.** Events (`EventBusService`) and queue jobs are published **after** the transaction commits, never inside it.
 7. **Prisma includes are defined once.** When the same `include` is used more than once, extract a `const xInclude = { ... } satisfies Prisma.XInclude` and derive the type with `Prisma.XGetPayload<{ include: typeof xInclude }>` (see `nodeEventInclude`, `serviceEventInclude`).
 8. **No `any`.** ESLint enforces `@typescript-eslint/no-explicit-any` in the backend. Use Prisma's generated `WhereInput`/`UpdateInput`/`GetPayload` types, `unknown` + narrowing, or a precise local type. In `catch`, use `getErrorMessage(error)` from `@app/shared` and pass `getErrorStack(error)` as the stack — never log `error.message`/`error.stack` raw: Prisma messages contain query values (emails, password hashes).
-9. **Shared code lives in `@app/shared`.** request schemas and types in `@saas/contracts` (`packages/contracts`, re-exported here), event types in `events/`, constants in `constants/`, helpers in `utils/`. Apps never import from another app's `src/`.
+9. **Shared code lives in `@app/shared`.** request schemas and types in `@tradeloom/contracts` (`packages/contracts`, re-exported here), event types in `events/`, constants in `constants/`, helpers in `utils/`. Apps never import from another app's `src/`.
 10. **Secrets never have code defaults.** Read them from config and fail loudly when missing (`JWT_SECRET` in compose uses `${JWT_SECRET:?}`).
 11. **Connection credentials go through `ConnectionCredentialsService`** (integration-service): `read()` to use them, `seal()` before every write. Never read or write `ExternalConnection.credentials` directly — secret fields are encrypted at rest and a direct write would store them in plaintext.
 
@@ -205,7 +205,7 @@ New feature code in integration-service goes into a feature folder (`connections
 | Gateway guards/controllers | Unit or e2e via compose stack | TCP clients |
 
 - Specs live next to the code as `*.spec.ts`; Jest roots are `apps/` and `libs/`.
-- Security-relevant fixes (tenant scoping, roles) are verified end-to-end against a throwaway stack: `API_GATEWAY_HOST_PORT=4900 docker compose -p saastest up -d --build`, then `docker compose -p saastest down -v --rmi local`. Never test with signups in the shared dev database.
+- Security-relevant fixes (tenant scoping, roles) are verified end-to-end against a throwaway stack: `API_GATEWAY_HOST_PORT=4900 docker compose -p tradeloom-test up -d --build`, then `docker compose -p tradeloom-test down -v --rmi local`. Never test with signups in the shared dev database.
 
 ## Definition of Done
 
@@ -219,7 +219,7 @@ Before a change is complete:
 
 ## Database
 
-PostgreSQL with Prisma ORM (`prisma-client-js` generator, `@prisma/adapter-pg`, URL from `prisma.config.ts`). Schema at `saas-platform/prisma/schema.prisma`.
+PostgreSQL with Prisma ORM (`prisma-client-js` generator, `@prisma/adapter-pg`, URL from `prisma.config.ts`). Schema at `tradeloom-platform/prisma/schema.prisma`.
 
 Key models: Tenant, User, EntityType, Entity, EntityAttribute, AttributeValue, EntityVariant, NodeType, Node, NodeGroup, ServiceTemplate, Service, ExternalConnection, SyncResource, SyncJob, BulkSyncOperation, MappingSet, FieldMapping, IntegrationLog, SyncTargetConfig, CollectionRuleSetTemplate, CollectionRuleOverride.
 
@@ -241,7 +241,7 @@ Key models: Tenant, User, EntityType, Entity, EntityAttribute, AttributeValue, E
 
 - **TypeScript strict null checks**; single quotes, trailing commas (Prettier)
 - **NestJS**: Module → Controller → Service per feature
-- **Request validation**: Zod contracts in `packages/contracts` (`@saas/contracts`); class-validator, class-transformer and the global ValidationPipe were removed. The frontend derives request types with `z.input<typeof Contracts.XSchema>` (input, not infer: requests are pre-transform)
+- **Request validation**: Zod contracts in `packages/contracts` (`@tradeloom/contracts`); class-validator, class-transformer and the global ValidationPipe were removed. The frontend derives request types with `z.input<typeof Contracts.XSchema>` (input, not infer: requests are pre-transform)
 - **Frontend**: App Router, feature-based component folders, Context API for auth; API calls only through `@/lib/api`
 - **Naming**: kebab-case files, PascalCase classes/components, camelCase variables/functions
 
@@ -262,4 +262,4 @@ Larger refactors have their own design notes in [`docs/tech-debt/`](docs/tech-de
 
 ## Environment
 
-See `saas-platform/.env.example` for all config variables. Key groups: DATABASE_URL, service host/port pairs, JWT secret/expiry, Cloudinary credentials, CORS origins, Redis config.
+See `tradeloom-platform/.env.example` for all config variables. Key groups: DATABASE_URL, service host/port pairs, JWT secret/expiry, Cloudinary credentials, CORS origins, Redis config.

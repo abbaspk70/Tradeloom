@@ -47,7 +47,7 @@ Done: `FieldCipher` / `parseEncryptionKeys` in `@app/shared` (`libs/shared/src/c
 `encrypt(value, context)` binds a context string (e.g. `ExternalConnection.credentials.access_token`)
 as GCM additional data, so ciphertext moved to another field fails to decrypt.
 `needsRotation()` flags values under a non-active key. Keys: `npm run crypto:generate-key`
-(key id defaults to `k<date>`); documented in `saas-platform/.env.example`. Nothing uses it
+(key id defaults to `k<date>`); documented in `tradeloom-platform/.env.example`. Nothing uses it
 yet, so no service needs keys until phase 2. 12 unit tests (round trip, unique IVs, unicode,
 tampered data/tag, context binding, legacy plaintext, rotation, unknown key, malformed
 values, config validation without leaking key material).

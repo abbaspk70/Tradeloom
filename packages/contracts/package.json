@@ -1,8 +1,8 @@
 {
-  "name": "@saas/contracts",
+  "name": "@tradeloom/contracts",
   "version": "0.0.1",
   "private": true,
-  "description": "Zod request schemas and inferred types shared by saas-platform and saas-frontend",
+  "description": "Zod request schemas and inferred types shared by tradeloom-platform and tradeloom-frontend",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "exports": {

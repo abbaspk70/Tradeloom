@@ -9,7 +9,7 @@ const { generateRecords, DEFAULT_SCHEMA, OUTPUT } =
   };
 
 describe('records.generated.ts', () => {
-  it('is up to date with saas-platform/prisma/schema.prisma (run `npm run contracts:generate`)', () => {
+  it('is up to date with tradeloom-platform/prisma/schema.prisma (run `npm run contracts:generate`)', () => {
     const expected = generateRecords(readFileSync(DEFAULT_SCHEMA, 'utf8'));
     expect(readFileSync(OUTPUT, 'utf8')).toBe(expected);
   });

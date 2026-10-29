@@ -14,7 +14,7 @@ screens/components read list endpoints. Tree endpoints (`/entities/tree`,
 
 - Query: `?page=1&limit=20` (`limit` ≤ 100), validated by a shared `PageQuerySchema`.
 - Response: `{ data: T[], meta: { total, page, limit, totalPages } }`
-  (`PaginatedResponseSchema(itemSchema)` in `@saas/contracts`).
+  (`PaginatedResponseSchema(itemSchema)` in `@tradeloom/contracts`).
 - Repository/service: `findMany({ skip, take })` + `count()` in one `$transaction`.
 
 ## Steps

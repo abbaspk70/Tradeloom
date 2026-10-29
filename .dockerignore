@@ -17,5 +17,5 @@
 **/.env.*
 !**/.env.example
 
-saas-frontend/*
-!saas-frontend/package.json
+tradeloom-frontend/*
+!tradeloom-frontend/package.json

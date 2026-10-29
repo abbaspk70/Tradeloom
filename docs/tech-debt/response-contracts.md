@@ -4,7 +4,7 @@
 
 ## Problem
 
-`@saas/contracts` generates one wire-format record per Prisma model
+`@tradeloom/contracts` generates one wire-format record per Prisma model
 (`records.generated.ts`), and the frontend's model types extend them. Still by hand:
 
 - relation shapes per endpoint (`Entity.variants`, `MappingSet.fieldMappings`,
@@ -16,7 +16,7 @@ fails silently in the UI (the sync-jobs table rendered blanks for this reason).
 
 ## Approach
 
-1. Per-endpoint response schemas in `@saas/contracts`, composed from records:
+1. Per-endpoint response schemas in `@tradeloom/contracts`, composed from records:
    `EntityWithVariantsSchema = EntityRecordSchema.extend({ variants: z.array(EntityVariantRecordSchema) })`.
 2. Frontend API functions parse: `fetchApi(...).then((r) => EntityListSchema.parse(r))`
    (pim-project's "Layer 2"). Start with `safeParse` + console warning in development

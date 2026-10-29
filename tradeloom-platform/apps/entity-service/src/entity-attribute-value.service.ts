@@ -34,6 +34,22 @@ export class EntityAttributeValueService {
     }
   }
 
+  // The ids come from the client: linking another tenant's value would expose its
+  // label and attribute through the include on every read of this entity.
+  private async verifyAttributeValuesBelongToTenant(
+    tenantId: string,
+    attributeValueIds: string[],
+  ): Promise<void> {
+    const uniqueIds = [...new Set(attributeValueIds)];
+    const owned = await this.prisma.attributeValue.findMany({
+      where: { id: { in: uniqueIds }, tenantId },
+      select: { id: true },
+    });
+    if (owned.length !== uniqueIds.length) {
+      throw new NotFoundException('Attribute value not found');
+    }
+  }
+
   /**
    * Get all attribute values for an entity
    */
@@ -45,7 +61,7 @@ export class EntityAttributeValueService {
 
     return capped(
       await this.prisma.entityAttributeValue.findMany({
-        where: { entityId },
+        where: { entityId, tenantId },
         include: {
           attributeValue: {
             include: {
@@ -70,12 +86,13 @@ export class EntityAttributeValueService {
     attributeValueIds: string[],
   ): Promise<EntityAttributeValueWithDetails[]> {
     await this.verifyEntityBelongsToTenant(tenantId, entityId);
+    await this.verifyAttributeValuesBelongToTenant(tenantId, attributeValueIds);
 
     // Delete existing attribute values and create new ones in a transaction
     await this.prisma.$transaction(async (tx) => {
       // Delete all existing attribute values for this entity
       await tx.entityAttributeValue.deleteMany({
-        where: { entityId },
+        where: { entityId, tenantId },
       });
 
       // Create new attribute values
@@ -102,6 +119,9 @@ export class EntityAttributeValueService {
     attributeValueId: string,
   ): Promise<EntityAttributeValueWithDetails> {
     await this.verifyEntityBelongsToTenant(tenantId, entityId);
+    await this.verifyAttributeValuesBelongToTenant(tenantId, [
+      attributeValueId,
+    ]);
 
     // Check if already exists
     const existing = await this.prisma.entityAttributeValue.findUnique({

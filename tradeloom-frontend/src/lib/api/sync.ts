@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import * as Contracts from '@tradeloom/contracts';
-import { fetchApi, fetchParsed } from './client';
+import { fetchParsed } from './client';
 import type {
   CreateSyncResourceData,
   UpdateSyncResourceData,
@@ -113,31 +113,12 @@ export const integrationLogApi = {
 };
 
 // Queue Monitoring API
-export interface QueueStats {
-  name: string;
-  waiting: number;
-  active: number;
-  completed: number;
-  failed: number;
-  delayed: number;
-  paused: boolean;
-}
-
-export interface JobInfo {
-  id: string;
-  name: string;
-  data: Record<string, unknown>;
-  progress: number;
-  attemptsMade: number;
-  failedReason?: string;
-  timestamp: number;
-  finishedOn?: number;
-  processedOn?: number;
-}
+export type QueueStats = Contracts.QueueStats;
+export type JobInfo = Contracts.JobInfo;
 
 export const queueMonitorApi = {
   getAllStats: (token: string) =>
-    fetchApi<QueueStats[]>('/integrations/queues/stats', { token }),
+    fetchParsed(z.array(Contracts.QueueStatsSchema), '/integrations/queues/stats', { token }),
 
   getJobs: (token: string, queueName: string, options?: { type?: string; start?: number; end?: number }) => {
     const params = new URLSearchParams();
@@ -145,11 +126,11 @@ export const queueMonitorApi = {
     if (options?.start !== undefined) params.append('start', String(options.start));
     if (options?.end !== undefined) params.append('end', String(options.end));
     const query = params.toString();
-    return fetchApi<JobInfo[]>(`/integrations/queues/${queueName}/jobs${query ? `?${query}` : ''}`, { token });
+    return fetchParsed(z.array(Contracts.JobInfoSchema), `/integrations/queues/${queueName}/jobs${query ? `?${query}` : ''}`, { token });
   },
 
   getJob: (token: string, queueName: string, jobId: string) =>
-    fetchApi<JobInfo>(`/integrations/queues/${queueName}/jobs/${jobId}`, { token }),
+    fetchParsed(Contracts.JobInfoSchema.nullable(), `/integrations/queues/${queueName}/jobs/${jobId}`, { token }),
 
   retryJob: (token: string, queueName: string, jobId: string) =>
     fetchParsed(Contracts.SuccessResponseSchema, `/integrations/queues/${queueName}/jobs/${jobId}/retry`, {
@@ -158,7 +139,7 @@ export const queueMonitorApi = {
     }),
 
   retryAllFailed: (token: string, queueName: string) =>
-    fetchApi<{ retriedCount: number }>(`/integrations/queues/${queueName}/retry-all`, {
+    fetchParsed(Contracts.RetriedCountResponseSchema, `/integrations/queues/${queueName}/retry-all`, {
       method: 'POST',
       token,
     }),
@@ -170,7 +151,7 @@ export const queueMonitorApi = {
     }),
 
   cleanQueue: (token: string, queueName: string, status: 'completed' | 'failed', olderThanMs?: number) =>
-    fetchApi<{ removed: number }>(`/integrations/queues/${queueName}/clean`, {
+    fetchParsed(Contracts.CleanedCountResponseSchema, `/integrations/queues/${queueName}/clean`, {
       method: 'POST',
       token,
       body: JSON.stringify({ status, olderThanMs }),
@@ -193,7 +174,7 @@ export const queueMonitorApi = {
     if (options?.start !== undefined) params.append('start', String(options.start));
     if (options?.end !== undefined) params.append('end', String(options.end));
     const query = params.toString();
-    return fetchApi<JobInfo[]>(`/integrations/queues/dead-letter/my-jobs${query ? `?${query}` : ''}`, { token });
+    return fetchParsed(z.array(Contracts.JobInfoSchema), `/integrations/queues/dead-letter/my-jobs${query ? `?${query}` : ''}`, { token });
   },
 
   reprocessDeadLetterJob: (token: string, jobId: string) =>
@@ -204,42 +185,34 @@ export const queueMonitorApi = {
 };
 
 // Manual Sync API
-export interface ManualSyncResponse {
-  success: boolean;
-  message: string;
-}
-
-export interface BulkSyncResponse {
-  success: boolean;
-  message: string;
-  count: number;
-}
+export type ManualSyncResponse = Contracts.ManualSyncResult;
+export type BulkSyncResponse = Contracts.BulkSyncResult;
 
 export const manualSyncApi = {
   // Sync a single entity
   syncEntity: (token: string, entityId: string) =>
-    fetchApi<ManualSyncResponse>(`/integrations/manual-sync/entity/${entityId}`, {
+    fetchParsed(Contracts.ManualSyncResultSchema, `/integrations/manual-sync/entity/${entityId}`, {
       method: 'POST',
       token,
     }),
 
   // Sync a single node
   syncNode: (token: string, nodeId: string) =>
-    fetchApi<ManualSyncResponse>(`/integrations/manual-sync/node/${nodeId}`, {
+    fetchParsed(Contracts.ManualSyncResultSchema, `/integrations/manual-sync/node/${nodeId}`, {
       method: 'POST',
       token,
     }),
 
   // Sync a single service
   syncService: (token: string, serviceId: string) =>
-    fetchApi<ManualSyncResponse>(`/integrations/manual-sync/service/${serviceId}`, {
+    fetchParsed(Contracts.ManualSyncResultSchema, `/integrations/manual-sync/service/${serviceId}`, {
       method: 'POST',
       token,
     }),
 
   // Sync all entities (optionally filtered by entityTypeKey)
   syncAllEntities: (token: string, entityTypeKey?: string) =>
-    fetchApi<BulkSyncResponse>('/integrations/manual-sync/entities', {
+    fetchParsed(Contracts.BulkSyncResultSchema, '/integrations/manual-sync/entities', {
       method: 'POST',
       token,
       body: JSON.stringify({ entityTypeKey }),
@@ -247,7 +220,7 @@ export const manualSyncApi = {
 
   // Sync all nodes (optionally filtered by nodeTypeKey)
   syncAllNodes: (token: string, nodeTypeKey?: string) =>
-    fetchApi<BulkSyncResponse>('/integrations/manual-sync/nodes', {
+    fetchParsed(Contracts.BulkSyncResultSchema, '/integrations/manual-sync/nodes', {
       method: 'POST',
       token,
       body: JSON.stringify({ nodeTypeKey }),
@@ -255,7 +228,7 @@ export const manualSyncApi = {
 
   // Sync all services (optionally filtered by serviceTemplateKey)
   syncAllServices: (token: string, serviceTemplateKey?: string) =>
-    fetchApi<BulkSyncResponse>('/integrations/manual-sync/services', {
+    fetchParsed(Contracts.BulkSyncResultSchema, '/integrations/manual-sync/services', {
       method: 'POST',
       token,
       body: JSON.stringify({ serviceTemplateKey }),
@@ -267,7 +240,7 @@ export const manualSyncApi = {
     nodeTypeKey?: string;
     serviceTemplateKey?: string;
   }) =>
-    fetchApi<BulkSyncResponse>(`/integrations/manual-sync/bulk/${resourceType}`, {
+    fetchParsed(Contracts.BulkSyncResultSchema, `/integrations/manual-sync/bulk/${resourceType}`, {
       method: 'POST',
       token,
       body: JSON.stringify(options || {}),
@@ -275,14 +248,7 @@ export const manualSyncApi = {
 
   // Retry building relationships for all resources with pending relationships
   retryRelationships: (token: string, provider: string = 'shopify') =>
-    fetchApi<{
-      success: boolean;
-      message: string;
-      total: number;
-      succeeded: number;
-      stillPending: number;
-      failed: number;
-    }>(`/integrations/manual-sync/retry-relationships`, {
+    fetchParsed(Contracts.RelationshipRetryResultSchema, `/integrations/manual-sync/retry-relationships`, {
       method: 'POST',
       token,
       body: JSON.stringify({ provider }),
@@ -291,15 +257,7 @@ export const manualSyncApi = {
   // Force rebuild relationships for ALL synced resources (regardless of syncStage)
   // Use when relationships are missing but resources show as 'complete'
   forceRebuildRelationships: (token: string, provider: string = 'shopify', resourceType?: string) =>
-    fetchApi<{
-      success: boolean;
-      message: string;
-      total: number;
-      succeeded: number;
-      stillPending: number;
-      failed: number;
-      skipped: number;
-    }>(`/integrations/manual-sync/force-rebuild-relationships`, {
+    fetchParsed(Contracts.RelationshipRebuildResultSchema, `/integrations/manual-sync/force-rebuild-relationships`, {
       method: 'POST',
       token,
       body: JSON.stringify({ provider, resourceType }),
@@ -307,26 +265,8 @@ export const manualSyncApi = {
 };
 
 // Manual Unsync API - Remove resources from external systems
-export interface UnsyncResponse {
-  success: boolean;
-  message: string;
-  syncResourceId?: string;
-  externalId?: string;
-  deletedFromProvider?: boolean;
-}
-
-export interface BulkUnsyncResponse {
-  success: boolean;
-  message: string;
-  total: number;
-  succeeded: number;
-  failed: number;
-  results: Array<{
-    resourceId: string;
-    success: boolean;
-    error?: string;
-  }>;
-}
+export type UnsyncResponse = Contracts.UnsyncResult;
+export type BulkUnsyncResponse = Contracts.BulkUnsyncResult;
 
 export const manualUnsyncApi = {
   // Unsync a single entity from external systems
@@ -342,8 +282,7 @@ export const manualUnsyncApi = {
       params.set('connectionId', options.connectionId);
     }
     const queryString = params.toString();
-    return fetchApi<UnsyncResponse>(
-      `/integrations/manual-unsync/entity/${entityId}${queryString ? `?${queryString}` : ''}`,
+    return fetchParsed(Contracts.UnsyncResultSchema, `/integrations/manual-unsync/entity/${entityId}${queryString ? `?${queryString}` : ''}`,
       { method: 'POST', token }
     );
   },
@@ -361,8 +300,7 @@ export const manualUnsyncApi = {
       params.set('connectionId', options.connectionId);
     }
     const queryString = params.toString();
-    return fetchApi<UnsyncResponse>(
-      `/integrations/manual-unsync/node/${nodeId}${queryString ? `?${queryString}` : ''}`,
+    return fetchParsed(Contracts.UnsyncResultSchema, `/integrations/manual-unsync/node/${nodeId}${queryString ? `?${queryString}` : ''}`,
       { method: 'POST', token }
     );
   },
@@ -380,20 +318,14 @@ export const manualUnsyncApi = {
       params.set('connectionId', options.connectionId);
     }
     const queryString = params.toString();
-    return fetchApi<UnsyncResponse>(
-      `/integrations/manual-unsync/service/${serviceId}${queryString ? `?${queryString}` : ''}`,
+    return fetchParsed(Contracts.UnsyncResultSchema, `/integrations/manual-unsync/service/${serviceId}${queryString ? `?${queryString}` : ''}`,
       { method: 'POST', token }
     );
   },
 
   // Bulk unsync multiple resources
-  unsyncBulk: (token: string, data: {
-    resourceType: 'entity' | 'node' | 'service';
-    resourceIds: string[];
-    deleteFromProvider?: boolean;
-    connectionId?: string;
-  }) =>
-    fetchApi<BulkUnsyncResponse>('/integrations/manual-unsync/bulk', {
+  unsyncBulk: (token: string, data: z.input<typeof Contracts.BulkUnsyncSchema>) =>
+    fetchParsed(Contracts.BulkUnsyncResultSchema, '/integrations/manual-unsync/bulk', {
       method: 'POST',
       token,
       body: JSON.stringify(data),
@@ -401,17 +333,8 @@ export const manualUnsyncApi = {
 
   // Clear all sync records for a resource type WITHOUT deleting from external systems
   // Use this when you want to reset sync state while keeping data in Shopify
-  clearSyncRecordsByType: (token: string, data: {
-    resourceType: 'entity' | 'node' | 'service';
-    provider?: string;
-  }) =>
-    fetchApi<{
-      success: boolean;
-      message: string;
-      cleared: number;
-      resourceType: string;
-      provider?: string;
-    }>('/integrations/manual-unsync/clear-by-type', {
+  clearSyncRecordsByType: (token: string, data: z.input<typeof Contracts.ClearSyncRecordsByTypeSchema>) =>
+    fetchParsed(Contracts.ClearSyncRecordsResultSchema, '/integrations/manual-unsync/clear-by-type', {
       method: 'POST',
       token,
       body: JSON.stringify(data),

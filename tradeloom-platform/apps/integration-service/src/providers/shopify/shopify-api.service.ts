@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { getErrorMessage } from '@app/shared';
 import { FieldDefinition, TargetSubtypeDefinition } from '../base.adapter';
+import type { ShopifyMenu, ShopifySalesChannel } from '@app/shared';
 
 export interface ShopifyCredentials {
   shop_domain: string;
@@ -13,15 +14,6 @@ export interface ShopifyCredentials {
 /**
  * Shopify Sales Channel / Publication
  */
-export interface ShopifySalesChannel {
-  id: string;
-  name: string;
-  supportsFuturePublishing: boolean;
-  app?: {
-    id: string;
-    title: string;
-  };
-}
 
 export interface MetaobjectDefinitionField {
   key: string;
@@ -1527,18 +1519,4 @@ export interface ShopifyMenuItemInput {
   items?: ShopifyMenuItemInput[];
 }
 
-export interface ShopifyMenuItem {
-  id: string;
-  title: string;
-  type: string;
-  resourceId: string | null;
-  url: string | null;
-  items: ShopifyMenuItem[];
-}
-
-export interface ShopifyMenuResult {
-  id: string;
-  title: string;
-  handle: string;
-  items: ShopifyMenuItem[];
-}
+export type ShopifyMenuResult = ShopifyMenu;

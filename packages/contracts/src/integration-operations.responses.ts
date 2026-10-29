@@ -1,0 +1,276 @@
+import { z } from 'zod';
+
+// Computed responses of integration-service: provider metadata, queue monitoring,
+// manual sync/unsync and Shopify operations. The backend types its return values
+// with these inferred types, so a shape change fails the backend build as well as
+// the frontend's development check.
+
+// ==================== Provider metadata ====================
+
+export const FIELD_TYPES = [
+  'string',
+  'number',
+  'boolean',
+  'html',
+  'image',
+  'json',
+  'date',
+] as const;
+
+export const FieldDefinitionSchema = z.object({
+  key: z.string(),
+  label: z.string(),
+  type: z.enum(FIELD_TYPES),
+  required: z.boolean().optional(),
+  description: z.string().optional(),
+  group: z.string().optional(), // source fields only
+});
+export type FieldDefinition = z.infer<typeof FieldDefinitionSchema>;
+
+export const TargetTypeDefinitionSchema = z.object({
+  key: z.string(),
+  label: z.string(),
+  description: z.string().optional(),
+  fields: z.array(FieldDefinitionSchema),
+  // Subtypes (e.g. Shopify metaobject types) are fetched per connection
+  isDynamic: z.boolean().optional(),
+  subtypeLabel: z.string().optional(),
+  // Metafield definitions are fetched per connection, without a subtype
+  hasMetafields: z.boolean().optional(),
+});
+export type TargetTypeDefinition = z.infer<typeof TargetTypeDefinitionSchema>;
+
+export const TargetSubtypeDefinitionSchema = z.object({
+  key: z.string(),
+  label: z.string(),
+  description: z.string().optional(),
+});
+export type TargetSubtypeDefinition = z.infer<
+  typeof TargetSubtypeDefinitionSchema
+>;
+
+export const TransformerDefinitionSchema = z.object({
+  key: z.string(),
+  label: z.string(),
+  description: z.string().optional(),
+  configSchema: z.record(z.string(), z.unknown()).optional(), // JSON Schema
+});
+export type TransformerDefinition = z.infer<typeof TransformerDefinitionSchema>;
+
+export const ProviderMetadataSchema = z.object({
+  key: z.string(),
+  name: z.string(),
+  description: z.string().optional(),
+  logo: z.string().optional(),
+  docsUrl: z.string().optional(),
+});
+export type ProviderMetadata = z.infer<typeof ProviderMetadataSchema>;
+
+export const CredentialFieldDefinitionSchema = z.object({
+  key: z.string(),
+  label: z.string(),
+  type: z.enum(['string', 'password', 'url']), // 'password' fields are secret
+  required: z.boolean(),
+  placeholder: z.string().optional(),
+  description: z.string().optional(),
+});
+export type CredentialFieldDefinition = z.infer<
+  typeof CredentialFieldDefinitionSchema
+>;
+
+export const CredentialSchemaSchema = z.object({
+  fields: z.array(CredentialFieldDefinitionSchema),
+});
+export type CredentialSchema = z.infer<typeof CredentialSchemaSchema>;
+
+export const ResourceTypeSummarySchema = z.object({
+  key: z.string(),
+  label: z.string(),
+  description: z.string().optional(),
+});
+export type ResourceTypeSummary = z.infer<typeof ResourceTypeSummarySchema>;
+
+export const ResourceTypeKeySchema = z.object({
+  key: z.string(),
+  label: z.string(),
+});
+export type ResourceTypeKey = z.infer<typeof ResourceTypeKeySchema>;
+
+// ==================== Queue monitoring ====================
+
+export const QueueStatsSchema = z.object({
+  name: z.string(),
+  waiting: z.number().int(),
+  active: z.number().int(),
+  completed: z.number().int(),
+  failed: z.number().int(),
+  delayed: z.number().int(),
+  paused: z.boolean(),
+});
+export type QueueStats = z.infer<typeof QueueStatsSchema>;
+
+export const JobInfoSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  data: z.record(z.string(), z.unknown()),
+  progress: z.number(),
+  attemptsMade: z.number().int(),
+  failedReason: z.string().optional(),
+  timestamp: z.number(), // epoch ms
+  finishedOn: z.number().optional(),
+  processedOn: z.number().optional(),
+});
+export type JobInfo = z.infer<typeof JobInfoSchema>;
+
+export const RetriedCountResponseSchema = z.object({
+  retriedCount: z.number().int(),
+});
+export const CleanedCountResponseSchema = z.object({
+  cleaned: z.number().int(),
+});
+
+// ==================== Manual sync / unsync ====================
+
+export const ManualSyncResultSchema = z.object({
+  success: z.boolean(),
+  message: z.string(),
+});
+export type ManualSyncResult = z.infer<typeof ManualSyncResultSchema>;
+
+export const BulkSyncResultSchema = ManualSyncResultSchema.extend({
+  count: z.number().int(),
+  operationId: z.string(),
+});
+export type BulkSyncResult = z.infer<typeof BulkSyncResultSchema>;
+
+export const RelationshipRetryResultSchema = ManualSyncResultSchema.extend({
+  total: z.number().int(),
+  succeeded: z.number().int(),
+  stillPending: z.number().int(),
+  failed: z.number().int(),
+});
+export type RelationshipRetryResult = z.infer<
+  typeof RelationshipRetryResultSchema
+>;
+
+export const RelationshipRebuildResultSchema =
+  RelationshipRetryResultSchema.extend({
+    skipped: z.number().int(),
+  });
+export type RelationshipRebuildResult = z.infer<
+  typeof RelationshipRebuildResultSchema
+>;
+
+export const UnsyncResultSchema = ManualSyncResultSchema.extend({
+  syncResourceId: z.string().optional(),
+  externalId: z.string().optional(),
+  deletedFromProvider: z.boolean().optional(),
+});
+export type UnsyncResult = z.infer<typeof UnsyncResultSchema>;
+
+export const BulkUnsyncResultSchema = ManualSyncResultSchema.extend({
+  total: z.number().int(),
+  succeeded: z.number().int(),
+  failed: z.number().int(),
+  results: z.array(
+    z.object({
+      resourceId: z.string(),
+      success: z.boolean(),
+      error: z.string().optional(),
+    }),
+  ),
+});
+export type BulkUnsyncResult = z.infer<typeof BulkUnsyncResultSchema>;
+
+export const ClearSyncRecordsResultSchema = ManualSyncResultSchema.extend({
+  cleared: z.number().int(),
+  resourceType: z.string(),
+  provider: z.string().optional(),
+});
+export type ClearSyncRecordsResult = z.infer<
+  typeof ClearSyncRecordsResultSchema
+>;
+
+// ==================== Shopify ====================
+
+export const ShopifySalesChannelSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  supportsFuturePublishing: z.boolean(),
+  app: z.object({ id: z.string(), title: z.string() }).optional(),
+});
+export type ShopifySalesChannel = z.infer<typeof ShopifySalesChannelSchema>;
+
+export const ShopifyConfigSchema = z.object({
+  salesChannelIds: z.array(z.string()),
+  autoPublishCollections: z.boolean(),
+});
+export type ShopifyConfig = z.infer<typeof ShopifyConfigSchema>;
+
+export const ShopifyPublishResultSchema = z.object({
+  published: z.array(z.string()),
+  errors: z.array(z.string()),
+});
+export type ShopifyPublishResult = z.infer<typeof ShopifyPublishResultSchema>;
+
+export const ShopifyBulkPublishResultSchema = z.object({
+  total: z.number().int(),
+  succeeded: z.number().int(),
+  failed: z.number().int(),
+  results: z.array(
+    z.object({
+      syncResourceId: z.string(),
+      success: z.boolean(),
+      error: z.string().optional(),
+    }),
+  ),
+});
+export type ShopifyBulkPublishResult = z.infer<
+  typeof ShopifyBulkPublishResultSchema
+>;
+
+export const CollectionPublicationStatusSchema = z.object({
+  syncResourceId: z.string(),
+  resourceId: z.string(),
+  externalId: z.string(),
+  externalHandle: z.string().nullable(),
+  publishedToChannels: z.array(z.string()),
+  unpublishedChannels: z.array(z.string()),
+});
+export type CollectionPublicationStatus = z.infer<
+  typeof CollectionPublicationStatusSchema
+>;
+
+export interface ShopifyMenuItem {
+  id: string;
+  title: string;
+  type: string;
+  resourceId: string | null;
+  url: string | null;
+  items: ShopifyMenuItem[];
+}
+export const ShopifyMenuItemSchema: z.ZodType<ShopifyMenuItem> = z.object({
+  id: z.string(),
+  title: z.string(),
+  type: z.string(),
+  resourceId: z.string().nullable(),
+  url: z.string().nullable(),
+  get items() {
+    return z.array(ShopifyMenuItemSchema);
+  },
+});
+
+export const ShopifyMenuSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  handle: z.string(),
+  items: z.array(ShopifyMenuItemSchema),
+});
+export type ShopifyMenu = z.infer<typeof ShopifyMenuSchema>;
+
+export const MenuSyncResultSchema = ManualSyncResultSchema.extend({
+  menuId: z.string().optional(),
+  itemCount: z.number().int(),
+  skippedCount: z.number().int(),
+});
+export type MenuSyncResult = z.infer<typeof MenuSyncResultSchema>;

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import * as Contracts from '@tradeloom/contracts';
-import { fetchApi, fetchParsed } from './client';
+import { fetchParsed } from './client';
 import type {
   CreateExternalConnectionData,
   UpdateExternalConnectionData,
@@ -39,87 +39,37 @@ export const externalConnectionApi = {
 };
 
 // Provider Metadata API
-export interface ProviderMetadataResponse {
-  key: string;
-  name: string;
-  description?: string;
-  logo?: string;
-  docsUrl?: string;
-}
-
-export interface TargetTypeResponse {
-  key: string;
-  label: string;
-  description?: string;
-  isDynamic?: boolean;
-  subtypeLabel?: string;
-  hasMetafields?: boolean;
-}
-
-export interface TargetSubtypeResponse {
-  key: string;
-  label: string;
-  description?: string;
-}
-
-export interface FieldDefinitionResponse {
-  key: string;
-  label: string;
-  type: string;
-  group?: string;
-  required?: boolean;
-  description?: string;
-}
-
-export interface TransformerResponse {
-  key: string;
-  label: string;
-  description?: string;
-  configSchema?: Record<string, unknown>;
-}
-
-export interface ResourceTypeResponse {
-  key: string;
-  label: string;
-  description?: string;
-}
-
-export interface CredentialFieldResponse {
-  key: string;
-  label: string;
-  type: 'string' | 'password' | 'url';
-  required: boolean;
-  placeholder?: string;
-  description?: string;
-}
-
-export interface CredentialSchemaResponse {
-  fields: CredentialFieldResponse[];
-}
+export type ProviderMetadataResponse = Contracts.ProviderMetadata;
+export type TargetTypeResponse = Contracts.TargetTypeDefinition;
+export type TargetSubtypeResponse = Contracts.TargetSubtypeDefinition;
+export type FieldDefinitionResponse = Contracts.FieldDefinition;
+export type TransformerResponse = Contracts.TransformerDefinition;
+export type ResourceTypeResponse = Contracts.ResourceTypeSummary;
+export type CredentialFieldResponse = Contracts.CredentialFieldDefinition;
+export type CredentialSchemaResponse = Contracts.CredentialSchema;
 
 export const providerMetadataApi = {
   getAllProviders: (token: string) =>
-    fetchApi<ProviderMetadataResponse[]>('/integrations/providers', { token }),
+    fetchParsed(z.array(Contracts.ProviderMetadataSchema), '/integrations/providers', { token }),
 
   getTargetTypes: (token: string, provider: string) =>
-    fetchApi<TargetTypeResponse[]>(`/integrations/providers/${provider}/target-types`, { token }),
+    fetchParsed(z.array(Contracts.TargetTypeDefinitionSchema), `/integrations/providers/${provider}/target-types`, { token }),
 
   getTargetFields: (token: string, provider: string, targetType: string) =>
-    fetchApi<FieldDefinitionResponse[]>(`/integrations/providers/${provider}/target-types/${targetType}/fields`, { token }),
+    fetchParsed(z.array(Contracts.FieldDefinitionSchema), `/integrations/providers/${provider}/target-types/${targetType}/fields`, { token }),
 
   getTransformers: (token: string, provider: string) =>
-    fetchApi<TransformerResponse[]>(`/integrations/providers/${provider}/transformers`, { token }),
+    fetchParsed(z.array(Contracts.TransformerDefinitionSchema), `/integrations/providers/${provider}/transformers`, { token }),
 
   getCredentialSchema: (token: string, provider: string) =>
-    fetchApi<CredentialSchemaResponse>(`/integrations/providers/${provider}/credential-schema`, { token }),
+    fetchParsed(Contracts.CredentialSchemaSchema.nullable(), `/integrations/providers/${provider}/credential-schema`, { token }),
 
   /**
    * Get dynamic subtypes for a target type (e.g., metaobject types from Shopify)
    * Requires a connectionId to use the connection's credentials for API calls
    */
   getTargetSubtypes: (token: string, connectionId: string, targetType: string) =>
-    fetchApi<TargetSubtypeResponse[]>(
-      `/integrations/providers/connections/${connectionId}/target-types/${targetType}/subtypes`,
+    fetchParsed(z.array(Contracts.TargetSubtypeDefinitionSchema), `/integrations/providers/connections/${connectionId}/target-types/${targetType}/subtypes`,
       { token },
     ),
 
@@ -128,24 +78,20 @@ export const providerMetadataApi = {
    * Requires a connectionId to use the connection's credentials for API calls
    */
   getTargetSubtypeFields: (token: string, connectionId: string, targetType: string, subtype: string) =>
-    fetchApi<FieldDefinitionResponse[]>(
-      `/integrations/providers/connections/${connectionId}/target-types/${targetType}/subtypes/${subtype}/fields`,
+    fetchParsed(z.array(Contracts.FieldDefinitionSchema), `/integrations/providers/connections/${connectionId}/target-types/${targetType}/subtypes/${subtype}/fields`,
       { token },
     ),
 };
 
-export interface ResourceTypeKeyResponse {
-  key: string;
-  label: string;
-}
+export type ResourceTypeKeyResponse = Contracts.ResourceTypeKey;
 
 export const resourceTypeApi = {
   getAll: (token: string) =>
-    fetchApi<ResourceTypeResponse[]>('/integrations/resource-types', { token }),
+    fetchParsed(z.array(Contracts.ResourceTypeSummarySchema), '/integrations/resource-types', { token }),
 
   getFields: (token: string, resourceType: string) =>
-    fetchApi<FieldDefinitionResponse[]>(`/integrations/resource-types/${resourceType}/fields`, { token }),
+    fetchParsed(z.array(Contracts.FieldDefinitionSchema), `/integrations/resource-types/${resourceType}/fields`, { token }),
 
   getKeys: (token: string, resourceType: string) =>
-    fetchApi<ResourceTypeKeyResponse[]>(`/integrations/resource-types/${resourceType}/keys`, { token }),
+    fetchParsed(z.array(Contracts.ResourceTypeKeySchema), `/integrations/resource-types/${resourceType}/keys`, { token }),
 };

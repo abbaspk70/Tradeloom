@@ -8,6 +8,12 @@ import { getErrorMessage, PrismaService, EventBusService } from '@app/shared';
 import { TwoStageSyncOrchestratorService } from '../sync-orchestrator/two-stage-sync-orchestrator.service';
 import { RelationshipBuilderService } from '../sync-engine/relationship-builder.service';
 import { Prisma } from '@prisma/client';
+import type {
+  BulkSyncResult,
+  ManualSyncResult,
+  RelationshipRebuildResult,
+  RelationshipRetryResult,
+} from '@app/shared';
 
 /**
  * ManualSyncService
@@ -32,7 +38,7 @@ export class ManualSyncService {
   async syncEntity(
     tenantId: string,
     entityId: string,
-  ): Promise<{ success: boolean; message: string }> {
+  ): Promise<ManualSyncResult> {
     const entity = await this.prisma.entity.findFirst({
       where: { id: entityId, tenantId },
       include: {
@@ -113,10 +119,7 @@ export class ManualSyncService {
   /**
    * Trigger sync for a single node
    */
-  async syncNode(
-    tenantId: string,
-    nodeId: string,
-  ): Promise<{ success: boolean; message: string }> {
+  async syncNode(tenantId: string, nodeId: string): Promise<ManualSyncResult> {
     const node = await this.prisma.node.findFirst({
       where: { id: nodeId, tenantId },
       include: {
@@ -291,7 +294,7 @@ export class ManualSyncService {
   async syncService(
     tenantId: string,
     serviceId: string,
-  ): Promise<{ success: boolean; message: string }> {
+  ): Promise<ManualSyncResult> {
     const service = await this.prisma.service.findFirst({
       where: { id: serviceId, tenantId },
       include: {
@@ -411,12 +414,7 @@ export class ManualSyncService {
       nodeTypeKey?: string;
       serviceTemplateKey?: string;
     },
-  ): Promise<{
-    success: boolean;
-    message: string;
-    count: number;
-    operationId: string;
-  }> {
+  ): Promise<BulkSyncResult> {
     // Use two-stage sync orchestrator for bulk operations
     // This handles relationships properly by creating all resources first,
     // then updating with relationships (handles bidirectional references)
@@ -601,14 +599,7 @@ export class ManualSyncService {
   async retryPendingRelationships(
     tenantId: string,
     provider: string = 'shopify',
-  ): Promise<{
-    success: boolean;
-    message: string;
-    total: number;
-    succeeded: number;
-    stillPending: number;
-    failed: number;
-  }> {
+  ): Promise<RelationshipRetryResult> {
     this.logger.log(
       `Manually retrying pending relationships for tenant ${tenantId}, provider ${provider}`,
     );
@@ -651,15 +642,7 @@ export class ManualSyncService {
     provider: string = 'shopify',
     resourceType?: string,
     clearFirst?: boolean,
-  ): Promise<{
-    success: boolean;
-    message: string;
-    total: number;
-    succeeded: number;
-    stillPending: number;
-    failed: number;
-    skipped: number;
-  }> {
+  ): Promise<RelationshipRebuildResult> {
     this.logger.log(
       `Force rebuilding ALL relationships for tenant ${tenantId}, provider ${provider}${resourceType ? `, type ${resourceType}` : ''}${clearFirst ? ' (clearing first)' : ''}`,
     );

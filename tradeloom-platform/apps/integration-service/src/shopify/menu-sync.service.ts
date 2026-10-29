@@ -8,6 +8,7 @@ import {
 } from '../providers/shopify/shopify-api.service';
 import { SyncResourceService } from '../sync-resources/sync-resource.service';
 import { ConnectionCredentialsService } from '../providers/connection-credentials.service';
+import type { MenuSyncResult } from '@app/shared';
 
 interface NodeForMenu {
   id: string;
@@ -99,13 +100,7 @@ export class MenuSyncService {
     menuTitle: string,
     nodeGroupId?: string,
     titleField: string = 'name',
-  ): Promise<{
-    success: boolean;
-    message: string;
-    menuId?: string;
-    itemCount: number;
-    skippedCount: number;
-  }> {
+  ): Promise<MenuSyncResult> {
     // 1. Get Shopify connection credentials
     const connection = await this.prisma.externalConnection.findFirst({
       where: { tenantId, provider: 'shopify', isActive: true },

@@ -1,3 +1,4 @@
+import type { FieldDefinition } from '@app/shared';
 /**
  * Source Fields Constants
  *
@@ -5,13 +6,8 @@
  * that can be mapped to external provider fields.
  */
 
-export interface SourceFieldDefinition {
-  key: string;
-  label: string;
-  type: 'string' | 'number' | 'boolean' | 'html' | 'image' | 'json' | 'date';
-  group?: string;
-  description?: string;
-}
+// Same shape as provider fields; group drives the field picker sections
+export type SourceFieldDefinition = FieldDefinition;
 
 export interface ResourceTypeDefinition {
   key: string;

@@ -4,23 +4,15 @@ import { getErrorMessage, PrismaService } from '@app/shared';
 import {
   ShopifyApiService,
   ShopifyCredentials,
-  ShopifySalesChannel,
 } from '../providers/shopify/shopify-api.service';
 import { ConnectionCredentialsService } from '../providers/connection-credentials.service';
-
-export interface ShopifyConfig {
-  salesChannelIds: string[];
-  autoPublishCollections: boolean;
-}
-
-export interface CollectionPublicationStatus {
-  syncResourceId: string;
-  resourceId: string;
-  externalId: string;
-  externalHandle: string | null;
-  publishedToChannels: string[];
-  unpublishedChannels: string[];
-}
+import type {
+  CollectionPublicationStatus,
+  ShopifyBulkPublishResult,
+  ShopifyConfig,
+  ShopifyPublishResult,
+  ShopifySalesChannel,
+} from '@app/shared';
 
 /**
  * ShopifyService
@@ -149,7 +141,7 @@ export class ShopifyService {
     connectionId: string,
     syncResourceId: string,
     publicationIds?: string[], // If not provided, use configured channels
-  ): Promise<{ published: string[]; errors: string[] }> {
+  ): Promise<ShopifyPublishResult> {
     const connection = await this.getShopifyConnection(tenantId, connectionId);
     const credentials = this.getCredentials(connection);
 
@@ -238,16 +230,7 @@ export class ShopifyService {
     tenantId: string,
     connectionId: string,
     syncResourceIds?: string[], // If not provided, publish all synced collections
-  ): Promise<{
-    total: number;
-    succeeded: number;
-    failed: number;
-    results: Array<{
-      syncResourceId: string;
-      success: boolean;
-      error?: string;
-    }>;
-  }> {
+  ): Promise<ShopifyBulkPublishResult> {
     const connection = await this.getShopifyConnection(tenantId, connectionId);
     const credentials = this.getCredentials(connection);
 

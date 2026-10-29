@@ -11,35 +11,11 @@ import {
 } from '../providers/shopify/shopify-api.service';
 import { IntegrationLogService } from '../logs/integration-log.service';
 import { ConnectionCredentialsService } from '../providers/connection-credentials.service';
-
-export interface UnsyncResult {
-  success: boolean;
-  message: string;
-  syncResourceId?: string;
-  externalId?: string;
-  deletedFromProvider?: boolean;
-}
-
-export interface BulkUnsyncResult {
-  success: boolean;
-  message: string;
-  total: number;
-  succeeded: number;
-  failed: number;
-  results: Array<{
-    resourceId: string;
-    success: boolean;
-    error?: string;
-  }>;
-}
-
-export interface ClearSyncRecordsResult {
-  success: boolean;
-  message: string;
-  cleared: number;
-  resourceType: string;
-  provider?: string;
-}
+import type {
+  BulkUnsyncResult,
+  ClearSyncRecordsResult,
+  UnsyncResult,
+} from '@app/shared';
 
 /**
  * ManualUnsyncService

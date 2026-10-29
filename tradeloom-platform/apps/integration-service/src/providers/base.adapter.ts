@@ -6,74 +6,24 @@
  * that implements this interface.
  */
 
-export interface FieldDefinition {
-  key: string;
-  label: string;
-  type: 'string' | 'number' | 'boolean' | 'html' | 'image' | 'json' | 'date';
-  required?: boolean;
-  description?: string;
-}
-
-export interface TargetTypeDefinition {
-  key: string;
-  label: string;
-  description?: string;
-  fields: FieldDefinition[];
-  /**
-   * If true, this target type has subtypes that need to be fetched dynamically from the provider.
-   * For example, Shopify metaobjects have different types defined by the store admin.
-   * When isDynamic is true, the frontend should:
-   * 1. First fetch available subtypes via getTargetSubtypes endpoint
-   * 2. Then fetch fields for the selected subtype via getTargetSubtypeFields endpoint
-   */
-  isDynamic?: boolean;
-  /**
-   * Label for the subtype selector (e.g., "Metaobject Type")
-   */
-  subtypeLabel?: string;
-  /**
-   * If true, this target type has dynamic metafield definitions that can be fetched from the provider.
-   * Unlike isDynamic, this doesn't require subtype selection - just a connection to fetch metafields.
-   * When hasMetafields is true, the frontend should:
-   * 1. Show a connection selector
-   * 2. Fetch fields via getTargetSubtypeFields endpoint with a dummy subtype (e.g., 'default')
-   */
-  hasMetafields?: boolean;
-}
-
-export interface TargetSubtypeDefinition {
-  key: string;
-  label: string;
-  description?: string;
-}
-
-export interface TransformerDefinition {
-  key: string;
-  label: string;
-  description?: string;
-  configSchema?: Record<string, unknown>; // JSON Schema for transformer config
-}
-
-export interface ProviderMetadata {
-  key: string;
-  name: string;
-  description?: string;
-  logo?: string;
-  docsUrl?: string;
-}
-
-export interface CredentialFieldDefinition {
-  key: string;
-  label: string;
-  type: 'string' | 'password' | 'url';
-  required: boolean;
-  placeholder?: string;
-  description?: string;
-}
-
-export interface CredentialSchema {
-  fields: CredentialFieldDefinition[];
-}
+// Shapes returned to the API live in the shared contracts (one source for the
+// backend return types and the frontend's response check).
+export type {
+  CredentialFieldDefinition,
+  CredentialSchema,
+  FieldDefinition,
+  ProviderMetadata,
+  TargetSubtypeDefinition,
+  TargetTypeDefinition,
+  TransformerDefinition,
+} from '@app/shared';
+import type {
+  CredentialSchema,
+  FieldDefinition,
+  ProviderMetadata,
+  TargetTypeDefinition,
+  TransformerDefinition,
+} from '@app/shared';
 
 export interface TransformContext {
   sourceData: Record<string, unknown>;

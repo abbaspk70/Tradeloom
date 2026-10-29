@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import {
   BaseProviderAdapter,
   CredentialSchema,
+  FieldDefinition,
   ProviderMetadata,
   TargetTypeDefinition,
   TransformerDefinition,
@@ -76,13 +77,7 @@ export class ProviderRegistry {
   getFieldsForTargetType(
     providerKey: string,
     targetType: string,
-  ): {
-    key: string;
-    label: string;
-    type: string;
-    required?: boolean;
-    description?: string;
-  }[] {
+  ): FieldDefinition[] {
     const adapter = this.adapters.get(providerKey);
     return adapter ? adapter.getFieldsForTargetType(targetType) : [];
   }

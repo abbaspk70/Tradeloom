@@ -203,76 +203,21 @@ export type UpdateSyncTargetConfigData = z.input<typeof Contracts.UpdateSyncTarg
 
 // ==================== Shopify-Specific Types ====================
 
-export interface ShopifySalesChannel {
-  id: string;
-  name: string;
-  supportsFuturePublishing: boolean;
-  app?: {
-    id: string;
-    title: string;
-  };
-}
+export type ShopifySalesChannel = Contracts.ShopifySalesChannel;
 
-export interface ShopifyConfig {
-  salesChannelIds: string[];
-  autoPublishCollections: boolean;
-}
+export type ShopifyConfig = Contracts.ShopifyConfig;
 
-export interface ShopifyConfigUpdate {
-  salesChannelIds?: string[];
-  autoPublishCollections?: boolean;
-}
+export type ShopifyConfigUpdate = z.input<typeof Contracts.ShopifyConfigBodySchema>;
 
-export interface ShopifyPublishResult {
-  published: string[];
-  errors: string[];
-}
+export type ShopifyPublishResult = Contracts.ShopifyPublishResult;
 
-export interface ShopifyBulkPublishResult {
-  total: number;
-  succeeded: number;
-  failed: number;
-  results: Array<{
-    syncResourceId: string;
-    success: boolean;
-    error?: string;
-  }>;
-}
+export type ShopifyBulkPublishResult = Contracts.ShopifyBulkPublishResult;
 
-export interface ShopifyCollectionPublicationStatus {
-  syncResourceId: string;
-  resourceId: string;
-  externalId: string;
-  externalHandle: string | null;
-  publishedToChannels: string[];
-  unpublishedChannels: string[];
-}
+export type ShopifyCollectionPublicationStatus = Contracts.CollectionPublicationStatus;
 
-export interface ShopifySyncedCollection {
-  syncResourceId: string;
-  resourceId: string;
-  resourceType: string;
-  externalId: string | null;
-  externalHandle: string | null;
-  syncStatus: string;
-  lastSyncedAt: string | null;
-}
+export type ShopifyMenuItem = Contracts.ShopifyMenuItem;
 
-export interface ShopifyMenuItem {
-  id: string;
-  title: string;
-  type: string;
-  resourceId: string | null;
-  url: string | null;
-  items?: ShopifyMenuItem[];
-}
-
-export interface ShopifyMenu {
-  id: string;
-  title: string;
-  handle: string;
-  items: ShopifyMenuItem[];
-}
+export type ShopifyMenu = Contracts.ShopifyMenu;
 
 export type UpdateProfileData = z.input<typeof Contracts.UpdateProfileSchema>;
 export type GenerateServicesData = z.input<typeof Contracts.GenerateServiceRequestSchema>;

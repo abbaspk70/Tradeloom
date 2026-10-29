@@ -1,6 +1,6 @@
 # Response contracts and runtime parsing
 
-**Status:** In progress — entity, node, service and integration resource endpoints done (warn-only) · **Effort:** M
+**Status:** In progress — every domain except auth done (warn-only) · **Effort:** M
 
 ## Problem
 
@@ -32,7 +32,7 @@ fails silently in the UI (the sync-jobs table rendered blanks for this reason).
 | Nodes, node types, node groups | `node.responses.ts` | `lib/api/nodes.ts` | 2026-10-29, 30 endpoint calls, 0 mismatches |
 | Services, service templates | `service.responses.ts` | `lib/api/services.ts` | 2026-10-29, 21 endpoint calls, 0 mismatches |
 | Integration resources (connections, mapping sets, field mappings, sync target configs, sync resources, sync jobs, logs, collection rules) | `integration.responses.ts` | `lib/api/{connections,mappings,sync,collection-rules}.ts` | 2026-10-29, 58 endpoint calls, 0 mismatches; dev database values checked against the narrowed enums and rule shapes |
-| Integration computed responses (provider metadata, resource types, queues, manual sync/unsync, Shopify) | — | — | — |
+| Integration computed responses (provider metadata, resource types, queues, manual sync/unsync, Shopify) | `integration-operations.responses.ts`; the backend's return types are the inferred types, so drift also fails the backend build | `lib/api/{connections,sync,shopify}.ts` | 2026-10-29, 60 endpoint calls, 0 mismatches. Not checked live (need a real store): Shopify sales channels, publish/unpublish/bulk-publish, publication status, get menu, menu sync — covered by the compile-time link only |
 | Auth | — | — | — |
 
 Pattern: `<domain>.responses.ts` in `packages/contracts/src` composes `XResponseSchema`

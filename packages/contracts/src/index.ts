@@ -11,4 +11,5 @@ export * from './service.responses';
 export * from './image.contracts';
 export * from './integration.contracts';
 export * from './integration.responses';
+export * from './integration-operations.responses';
 export * from './records.generated';

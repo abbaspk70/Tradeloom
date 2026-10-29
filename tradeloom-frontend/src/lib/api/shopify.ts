@@ -1,34 +1,31 @@
-import { fetchApi } from './client';
-import type {
-  ShopifySalesChannel,
-  ShopifyConfig,
-  ShopifyConfigUpdate,
-  ShopifyPublishResult,
-  ShopifyBulkPublishResult,
-  ShopifyCollectionPublicationStatus,
-  ShopifyMenu,
-} from '@/types';
+import { z } from 'zod';
+import * as Contracts from '@tradeloom/contracts';
+import { fetchParsed } from './client';
+import type { ShopifyConfigUpdate } from '@/types';
 
 // ==================== Shopify-Specific API ====================
 
 export const shopifyApi = {
   // Get available sales channels from Shopify store
   getSalesChannels: (token: string, connectionId: string) =>
-    fetchApi<ShopifySalesChannel[]>(
+    fetchParsed(
+      z.array(Contracts.ShopifySalesChannelSchema),
       `/integrations/shopify/${connectionId}/sales-channels`,
       { token }
     ),
 
   // Get current Shopify configuration for a connection
   getConfig: (token: string, connectionId: string) =>
-    fetchApi<ShopifyConfig>(
+    fetchParsed(
+      Contracts.ShopifyConfigSchema,
       `/integrations/shopify/${connectionId}/config`,
       { token }
     ),
 
   // Update Shopify configuration for a connection
   updateConfig: (token: string, connectionId: string, data: ShopifyConfigUpdate) =>
-    fetchApi<ShopifyConfig>(
+    fetchParsed(
+      Contracts.ShopifyConfigSchema,
       `/integrations/shopify/${connectionId}/config`,
       { method: 'PUT', token, body: JSON.stringify(data) }
     ),
@@ -40,7 +37,8 @@ export const shopifyApi = {
     syncResourceId: string,
     publicationIds?: string[]
   ) =>
-    fetchApi<ShopifyPublishResult>(
+    fetchParsed(
+      Contracts.ShopifyPublishResultSchema,
       `/integrations/shopify/${connectionId}/publish`,
       {
         method: 'POST',
@@ -56,7 +54,8 @@ export const shopifyApi = {
     syncResourceId: string,
     publicationIds: string[]
   ) =>
-    fetchApi<void>(
+    fetchParsed(
+      z.null(),
       `/integrations/shopify/${connectionId}/unpublish`,
       {
         method: 'POST',
@@ -71,7 +70,8 @@ export const shopifyApi = {
     connectionId: string,
     syncResourceIds?: string[]
   ) =>
-    fetchApi<ShopifyBulkPublishResult>(
+    fetchParsed(
+      Contracts.ShopifyBulkPublishResultSchema,
       `/integrations/shopify/${connectionId}/bulk-publish`,
       {
         method: 'POST',
@@ -86,22 +86,25 @@ export const shopifyApi = {
     connectionId: string,
     syncResourceId: string
   ) =>
-    fetchApi<ShopifyCollectionPublicationStatus>(
+    fetchParsed(
+      Contracts.CollectionPublicationStatusSchema,
       `/integrations/shopify/${connectionId}/collection/${syncResourceId}/publication-status`,
       { token }
     ),
 
   getMenu: (token: string, handle: string) =>
-    fetchApi<ShopifyMenu | null>(
+    fetchParsed(
+      Contracts.ShopifyMenuSchema.nullable(),
       `/integrations/shopify/menu?handle=${encodeURIComponent(handle)}`,
       { token }
     ),
 
   syncMenu: (
     token: string,
-    data: { menuHandle: string; menuTitle: string; nodeGroupId?: string; titleField?: string }
+    data: z.input<typeof Contracts.SyncMenuBodySchema>
   ) =>
-    fetchApi<{ success: boolean; message: string; menuId?: string; itemCount: number; skippedCount: number }>(
+    fetchParsed(
+      Contracts.MenuSyncResultSchema,
       `/integrations/shopify/menu-sync`,
       { token, method: 'POST', body: JSON.stringify(data) }
     ),

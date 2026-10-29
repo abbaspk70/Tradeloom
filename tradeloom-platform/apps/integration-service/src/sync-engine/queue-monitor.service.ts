@@ -11,28 +11,7 @@ import {
   REDIS_CONFIG,
   DEFAULT_JOB_OPTIONS,
 } from '@app/shared';
-
-export interface QueueStats {
-  name: string;
-  waiting: number;
-  active: number;
-  completed: number;
-  failed: number;
-  delayed: number;
-  paused: boolean;
-}
-
-export interface JobInfo {
-  id: string;
-  name: string;
-  data: Record<string, unknown>;
-  progress: number;
-  attemptsMade: number;
-  failedReason?: string;
-  timestamp: number;
-  finishedOn?: number;
-  processedOn?: number;
-}
+import type { JobInfo, QueueStats } from '@app/shared';
 
 /**
  * QueueMonitorService

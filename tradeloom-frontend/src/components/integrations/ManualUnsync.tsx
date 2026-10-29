@@ -10,7 +10,7 @@ import {
   UnsyncResponse,
   BulkUnsyncResponse,
 } from '@/lib/api';
-import { SyncResource, ExternalConnection } from '@/types';
+import { SyncResource, ExternalConnection, IntegrationProvider } from '@/types';
 
 interface ManualUnsyncProps {
   onError: (message: string) => void;
@@ -59,7 +59,7 @@ export function ManualUnsync({ onError, onSuccess }: ManualUnsyncProps) {
   // Clear all sync records modal
   const [showClearModal, setShowClearModal] = useState(false);
   const [clearResourceType, setClearResourceType] = useState<ResourceType>('entity');
-  const [clearProvider, setClearProvider] = useState<string>('');
+  const [clearProvider, setClearProvider] = useState<IntegrationProvider | ''>('');
   const [isClearing, setIsClearing] = useState(false);
 
   // Fetch data
@@ -420,7 +420,7 @@ export function ManualUnsync({ onError, onSuccess }: ManualUnsyncProps) {
               <label className="block text-xs font-medium text-gray-700 mb-1">Provider (Optional)</label>
               <select
                 value={clearProvider}
-                onChange={(e) => setClearProvider(e.target.value)}
+                onChange={(e) => setClearProvider(e.target.value as IntegrationProvider | '')}
                 className="text-sm border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500"
               >
                 <option value="">All Providers</option>

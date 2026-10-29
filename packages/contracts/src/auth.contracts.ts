@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { TenantSettings } from './tenant.contracts';
 import { jsonObject, optionalNotNull } from './common.contracts';
+import type { TokenResponse } from './auth.responses';
 
 // Conversion conventions for every *.contracts.ts migrated from class-validator:
 // - Bodies are z.strictObject (unknown keys → 400, like forbidNonWhitelisted).
@@ -44,11 +45,8 @@ export const SignupSchema = z.strictObject({
 });
 export type SignupDto = z.infer<typeof SignupSchema>;
 
-export interface TokenResponseDto {
-  accessToken: string;
-  refreshToken: string;
-  expiresIn: number;
-}
+// Kept for the auth-service signatures; the shape lives in auth.responses.ts
+export type TokenResponseDto = TokenResponse;
 
 export const RefreshTokenSchema = z.strictObject({
   refreshToken: z.string().min(1),

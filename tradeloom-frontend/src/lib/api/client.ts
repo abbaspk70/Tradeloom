@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { AuthTokens } from '@/types';
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api';
 const TOKEN_KEY = 'auth_tokens';
 const TENANT_KEY = 'tenant_id';
@@ -22,9 +23,9 @@ export class ApiError extends Error {
 
 // Token refresh state management
 let isRefreshing = false;
-let refreshPromise: Promise<{ accessToken: string; refreshToken: string; expiresIn: number }> | null = null;
+let refreshPromise: Promise<AuthTokens> | null = null;
 
-function getStoredTokens(): { accessToken: string; refreshToken: string; expiresIn: number } | null {
+function getStoredTokens(): AuthTokens | null {
   if (typeof window === 'undefined') return null;
   try {
     const stored = localStorage.getItem(TOKEN_KEY);
@@ -34,7 +35,7 @@ function getStoredTokens(): { accessToken: string; refreshToken: string; expires
   }
 }
 
-function storeTokens(tokens: { accessToken: string; refreshToken: string; expiresIn: number }) {
+function storeTokens(tokens: AuthTokens) {
   if (typeof window === 'undefined') return;
   localStorage.setItem(TOKEN_KEY, JSON.stringify(tokens));
 }
@@ -44,7 +45,7 @@ function clearStoredTokens() {
   localStorage.removeItem(TOKEN_KEY);
 }
 
-async function refreshTokens(): Promise<{ accessToken: string; refreshToken: string; expiresIn: number }> {
+async function refreshTokens(): Promise<AuthTokens> {
   const tokens = getStoredTokens();
   if (!tokens?.refreshToken) {
     throw new ApiError(401, 'No refresh token available');

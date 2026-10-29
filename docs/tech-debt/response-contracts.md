@@ -1,6 +1,6 @@
 # Response contracts and runtime parsing
 
-**Status:** In progress — every domain except auth done (warn-only) · **Effort:** M
+**Status:** In progress — all domains have response schemas and are checked warn-only; strict parsing (end of step 2) and step 3 remain · **Effort:** M
 
 ## Problem
 
@@ -33,7 +33,7 @@ fails silently in the UI (the sync-jobs table rendered blanks for this reason).
 | Services, service templates | `service.responses.ts` | `lib/api/services.ts` | 2026-10-29, 21 endpoint calls, 0 mismatches |
 | Integration resources (connections, mapping sets, field mappings, sync target configs, sync resources, sync jobs, logs, collection rules) | `integration.responses.ts` | `lib/api/{connections,mappings,sync,collection-rules}.ts` | 2026-10-29, 58 endpoint calls, 0 mismatches; dev database values checked against the narrowed enums and rule shapes |
 | Integration computed responses (provider metadata, resource types, queues, manual sync/unsync, Shopify) | `integration-operations.responses.ts`; the backend's return types are the inferred types, so drift also fails the backend build | `lib/api/{connections,sync,shopify}.ts` | 2026-10-29, 60 endpoint calls, 0 mismatches. Not checked live (need a real store): Shopify sales channels, publish/unpublish/bulk-publish, publication status, get menu, menu sync — covered by the compile-time link only |
-| Auth | — | — | — |
+| Auth | `auth.responses.ts` (the user response rejects a `password` key) | `lib/api/auth.ts` | 2026-10-29, 8 endpoint calls, 0 mismatches (reset-password not run: needs a token from the logs) |
 
 Pattern: `<domain>.responses.ts` in `packages/contracts/src` composes `XResponseSchema`
 from the generated records (JSON columns narrowed with `jsonObject()`, relations an
@@ -43,6 +43,21 @@ endpoint only sometimes includes are optional). The frontend calls
 response; `src/types` aliases the inferred types (`type Entity = Contracts.EntityResponse`).
 Hand-written duplicate enums go too (`AttributeDataType` is now derived from
 `AttributeDataTypeValues`).
+
+## Remaining
+
+1. Click through every dashboard screen against a seeded stack in development and
+   confirm the browser console shows no `[api] ... does not match its contract`
+   warnings (the per-endpoint scripts above called each endpoint, not each screen).
+2. Switch `fetchParsed` to strict: return `schema.parse(data)` (or throw on
+   `safeParse` failure) in every environment, and decide whether production keeps
+   the check given the parse cost on 1000-row lists.
+3. Optional step 3: narrow closed string columns to Prisma enums so the generator
+   emits them (provider, statuses, log level, match policy); the response schemas
+   narrow them by hand today.
+4. Fold the older backend-side response interfaces in `*.contracts.ts`
+   (`NodeResponseDto`, `NodeTreeNodeDto`, `EntityTreeNodeDto`, ...) into the
+   response schemas.
 
 ## Risks
 

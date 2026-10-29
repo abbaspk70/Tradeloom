@@ -3,27 +3,13 @@ import type * as Contracts from '@tradeloom/contracts';
 
 // Request shapes come from the shared Zod contracts (what the gateway validates).
 // Auth types
-export type User = Contracts.UserRecord;
+export type User = Contracts.UserResponse;
 
-export interface AuthTokens {
-  accessToken: string;
-  refreshToken: string;
-  expiresIn: number;
-}
+export type AuthTokens = Contracts.TokenResponse;
 
-export interface LoginCredentials {
-  email: string;
-  password: string;
-}
+export type LoginCredentials = z.input<typeof Contracts.LoginSchema>;
 
-export interface SignupData {
-  email: string;
-  password: string;
-  firstName: string;
-  lastName: string;
-  companyName: string;
-  companySlug: string;
-}
+export type SignupData = z.input<typeof Contracts.SignupSchema>;
 
 // EntityType types
 export type EntityType = Contracts.EntityTypeResponse;

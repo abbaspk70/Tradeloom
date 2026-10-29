@@ -11,9 +11,13 @@ export class PrismaService
   private pool: Pool;
 
   constructor() {
-    const connectionString =
-      process.env.DATABASE_URL ||
-      'postgresql://postgres:postgres@localhost:5432/saas_platform?schema=public';
+    // No default: it would carry a password, and 5432 is another project's Postgres
+    const connectionString = process.env.DATABASE_URL;
+    if (!connectionString) {
+      throw new Error(
+        'DATABASE_URL is not set (see saas-platform/.env.example)',
+      );
+    }
     const pool = new Pool({ connectionString });
     const adapter = new PrismaPg(pool);
 

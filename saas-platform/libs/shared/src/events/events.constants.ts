@@ -48,6 +48,7 @@ export const DEFAULT_JOB_OPTIONS = {
 // Redis connection configuration
 export const REDIS_CONFIG = {
   host: process.env.REDIS_HOST || 'localhost',
-  port: parseInt(process.env.REDIS_PORT || '6379', 10),
+  // Dev Redis; 6379 belongs to pim-project's Redis on the same machine
+  port: parseInt(process.env.REDIS_PORT || '6380', 10),
   password: process.env.REDIS_PASSWORD || undefined,
 };

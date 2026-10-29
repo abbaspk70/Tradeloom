@@ -1,35 +1,63 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService, capped, MAX_LIST_RESULTS } from '@app/shared';
+import type { CreateFieldMappingDto, UpdateFieldMappingDto } from '@app/shared';
 import { FieldMapping, Prisma } from '@prisma/client';
 
+const fieldMappingInclude = {
+  mappingSet: true,
+} satisfies Prisma.FieldMappingInclude;
+
+// null clears the column; Prisma needs JsonNull for that on a JSON field
+const toJsonInput = (config: Record<string, unknown> | null | undefined) =>
+  config === null ? Prisma.JsonNull : (config as Prisma.InputJsonValue);
+
+// FieldMapping has no tenantId column: ownership is the mapping set's tenant.
 @Injectable()
 export class FieldMappingService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async create(data: Prisma.FieldMappingCreateInput): Promise<FieldMapping> {
-    // Get the next position if not provided
-    if (data.position === undefined) {
-      const mappingSetId =
-        typeof data.mappingSet === 'object' && 'connect' in data.mappingSet
-          ? data.mappingSet.connect?.id
-          : undefined;
+  private async verifyMappingSetBelongsToTenant(
+    tenantId: string,
+    mappingSetId: string,
+  ): Promise<void> {
+    const mappingSet = await this.prisma.mappingSet.findFirst({
+      where: { id: mappingSetId, tenantId },
+      select: { id: true },
+    });
+    if (!mappingSet) {
+      throw new NotFoundException(`Mapping set ${mappingSetId} not found`);
+    }
+  }
 
-      if (mappingSetId) {
-        const maxPosition = await this.prisma.fieldMapping.aggregate({
+  async create(tenantId: string, dto: CreateFieldMappingDto) {
+    const { mappingSetId, config, position, ...fields } = dto;
+    await this.verifyMappingSetBelongsToTenant(tenantId, mappingSetId);
+
+    const nextPosition =
+      position ??
+      ((
+        await this.prisma.fieldMapping.aggregate({
           where: { mappingSetId },
           _max: { position: true },
-        });
-        data.position = (maxPosition._max.position ?? -1) + 1;
-      }
-    }
+        })
+      )._max.position ?? -1) + 1;
 
     return this.prisma.fieldMapping.create({
-      data,
-      include: { mappingSet: true },
+      data: {
+        ...fields,
+        config: toJsonInput(config),
+        position: nextPosition,
+        mappingSet: { connect: { id: mappingSetId } },
+      },
+      include: fieldMappingInclude,
     });
   }
 
-  async findAllByMappingSet(mappingSetId: string): Promise<FieldMapping[]> {
+  async findAllByMappingSet(
+    tenantId: string,
+    mappingSetId: string,
+  ): Promise<FieldMapping[]> {
+    await this.verifyMappingSetBelongsToTenant(tenantId, mappingSetId);
     return capped(
       await this.prisma.fieldMapping.findMany({
         where: { mappingSetId },
@@ -40,50 +68,43 @@ export class FieldMappingService {
     );
   }
 
-  async findOne(id: string): Promise<FieldMapping | null> {
-    return this.prisma.fieldMapping.findUnique({
-      where: { id },
-      include: { mappingSet: true },
+  async findOne(tenantId: string, id: string) {
+    const fieldMapping = await this.prisma.fieldMapping.findFirst({
+      where: { id, mappingSet: { tenantId } },
+      include: fieldMappingInclude,
     });
+    if (!fieldMapping) {
+      throw new NotFoundException(`Field mapping ${id} not found`);
+    }
+    return fieldMapping;
   }
 
-  async update(
-    id: string,
-    data: Prisma.FieldMappingUpdateInput,
-  ): Promise<FieldMapping | null> {
-    const existing = await this.prisma.fieldMapping.findUnique({
-      where: { id },
-    });
-
-    if (!existing) {
-      return null;
-    }
-
+  async update(tenantId: string, id: string, dto: UpdateFieldMappingDto) {
+    await this.findOne(tenantId, id);
+    const { config, ...fields } = dto;
     return this.prisma.fieldMapping.update({
       where: { id },
-      data,
-      include: { mappingSet: true },
+      data: {
+        ...fields,
+        ...(config !== undefined && { config: toJsonInput(config) }),
+      },
+      include: fieldMappingInclude,
     });
   }
 
-  async delete(id: string): Promise<boolean> {
-    const existing = await this.prisma.fieldMapping.findUnique({
-      where: { id },
-    });
-
-    if (!existing) {
-      return false;
-    }
-
+  async delete(tenantId: string, id: string): Promise<{ success: boolean }> {
+    await this.findOne(tenantId, id);
     await this.prisma.fieldMapping.delete({ where: { id } });
-    return true;
+    return { success: true };
   }
 
   async reorder(
+    tenantId: string,
     mappingSetId: string,
     fieldMappingIds: string[],
   ): Promise<FieldMapping[]> {
-    // Update positions based on the order in the array
+    await this.verifyMappingSetBelongsToTenant(tenantId, mappingSetId);
+    // mappingSetId in every where scopes the client-supplied ids to this set
     const updates = fieldMappingIds.map((id, index) =>
       this.prisma.fieldMapping.updateMany({
         where: { id, mappingSetId },
@@ -93,30 +114,6 @@ export class FieldMappingService {
 
     await this.prisma.$transaction(updates);
 
-    return this.findAllByMappingSet(mappingSetId);
-  }
-
-  // Verify that field mapping belongs to a mapping set owned by the tenant
-  async verifyOwnership(
-    fieldMappingId: string,
-    tenantId: string,
-  ): Promise<boolean> {
-    const fieldMapping = await this.prisma.fieldMapping.findUnique({
-      where: { id: fieldMappingId },
-      include: { mappingSet: true },
-    });
-
-    return fieldMapping?.mappingSet?.tenantId === tenantId;
-  }
-
-  async verifyMappingSetOwnership(
-    mappingSetId: string,
-    tenantId: string,
-  ): Promise<boolean> {
-    const mappingSet = await this.prisma.mappingSet.findFirst({
-      where: { id: mappingSetId, tenantId },
-    });
-
-    return !!mappingSet;
+    return this.findAllByMappingSet(tenantId, mappingSetId);
   }
 }

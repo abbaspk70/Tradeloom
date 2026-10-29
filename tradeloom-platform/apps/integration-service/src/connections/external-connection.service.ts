@@ -175,13 +175,13 @@ export class ExternalConnectionService {
     return this.toPublic(updated);
   }
 
-  async remove(tenantId: string, id: string): Promise<{ deleted: boolean }> {
+  async remove(tenantId: string, id: string): Promise<{ success: boolean }> {
     await this.findOwned(tenantId, id);
 
     await this.prisma.externalConnection.delete({
       where: { id },
     });
 
-    return { deleted: true };
+    return { success: true };
   }
 }

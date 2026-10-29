@@ -80,11 +80,10 @@ export class CollectionRuleSetTemplateService {
     });
   }
 
-  async remove(tenantId: string, id: string) {
+  async remove(tenantId: string, id: string): Promise<{ success: boolean }> {
     await this.findOne(tenantId, id);
-    return this.prisma.collectionRuleSetTemplate.delete({
-      where: { id },
-    });
+    await this.prisma.collectionRuleSetTemplate.delete({ where: { id } });
+    return { success: true };
   }
 
   async upsert(tenantId: string, dto: CreateCollectionRuleSetTemplateBody) {

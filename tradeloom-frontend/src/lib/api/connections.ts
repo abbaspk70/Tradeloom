@@ -1,6 +1,7 @@
-import { fetchApi } from './client';
+import { z } from 'zod';
+import * as Contracts from '@tradeloom/contracts';
+import { fetchApi, fetchParsed } from './client';
 import type {
-  ExternalConnection,
   CreateExternalConnectionData,
   UpdateExternalConnectionData,
 } from '@/types';
@@ -8,30 +9,30 @@ import type {
 // External Connection API
 export const externalConnectionApi = {
   getAll: (token: string) =>
-    fetchApi<ExternalConnection[]>('/integrations/connections', { token }),
+    fetchParsed(z.array(Contracts.ExternalConnectionResponseSchema), '/integrations/connections', { token }),
 
   getOne: (token: string, id: string) =>
-    fetchApi<ExternalConnection>(`/integrations/connections/${id}`, { token }),
+    fetchParsed(Contracts.ExternalConnectionResponseSchema, `/integrations/connections/${id}`, { token }),
 
   getByProvider: (token: string, provider: string) =>
-    fetchApi<ExternalConnection>(`/integrations/connections/provider/${provider}`, { token }),
+    fetchParsed(Contracts.ExternalConnectionResponseSchema, `/integrations/connections/provider/${provider}`, { token }),
 
   create: (token: string, data: CreateExternalConnectionData) =>
-    fetchApi<ExternalConnection>('/integrations/connections', {
+    fetchParsed(Contracts.ExternalConnectionResponseSchema, '/integrations/connections', {
       method: 'POST',
       token,
       body: JSON.stringify(data),
     }),
 
   update: (token: string, id: string, data: UpdateExternalConnectionData) =>
-    fetchApi<ExternalConnection>(`/integrations/connections/${id}`, {
+    fetchParsed(Contracts.ExternalConnectionResponseSchema, `/integrations/connections/${id}`, {
       method: 'PUT',
       token,
       body: JSON.stringify(data),
     }),
 
   delete: (token: string, id: string) =>
-    fetchApi<{ success: boolean }>(`/integrations/connections/${id}`, {
+    fetchParsed(Contracts.SuccessResponseSchema, `/integrations/connections/${id}`, {
       method: 'DELETE',
       token,
     }),

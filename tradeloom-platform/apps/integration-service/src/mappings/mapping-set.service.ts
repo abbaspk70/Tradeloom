@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService, capped, MAX_LIST_RESULTS } from '@app/shared';
 import { MappingSet, Prisma } from '@prisma/client';
 
@@ -48,8 +48,8 @@ export class MappingSetService {
     );
   }
 
-  async findOne(tenantId: string, id: string): Promise<MappingSet | null> {
-    return this.prisma.mappingSet.findFirst({
+  async findOne(tenantId: string, id: string): Promise<MappingSet> {
+    const mappingSet = await this.prisma.mappingSet.findFirst({
       where: { id, tenantId },
       include: {
         fieldMappings: {
@@ -57,6 +57,10 @@ export class MappingSetService {
         },
       },
     });
+    if (!mappingSet) {
+      throw new NotFoundException(`Mapping set ${id} not found`);
+    }
+    return mappingSet;
   }
 
   async findByProviderAndTypes(
@@ -87,14 +91,8 @@ export class MappingSetService {
     tenantId: string,
     id: string,
     data: Prisma.MappingSetUpdateInput,
-  ): Promise<MappingSet | null> {
-    const existing = await this.prisma.mappingSet.findFirst({
-      where: { id, tenantId },
-    });
-
-    if (!existing) {
-      return null;
-    }
+  ): Promise<MappingSet> {
+    await this.findOne(tenantId, id);
 
     return this.prisma.mappingSet.update({
       where: { id },
@@ -107,16 +105,9 @@ export class MappingSetService {
     });
   }
 
-  async delete(tenantId: string, id: string): Promise<boolean> {
-    const existing = await this.prisma.mappingSet.findFirst({
-      where: { id, tenantId },
-    });
-
-    if (!existing) {
-      return false;
-    }
-
+  async delete(tenantId: string, id: string): Promise<{ success: boolean }> {
+    await this.findOne(tenantId, id);
     await this.prisma.mappingSet.delete({ where: { id } });
-    return true;
+    return { success: true };
   }
 }

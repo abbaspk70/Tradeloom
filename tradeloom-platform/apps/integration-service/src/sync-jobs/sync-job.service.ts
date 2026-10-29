@@ -80,13 +80,13 @@ export class SyncJobService {
     });
   }
 
-  async remove(tenantId: string, id: string): Promise<{ deleted: boolean }> {
+  async remove(tenantId: string, id: string): Promise<{ success: boolean }> {
     await this.findOne(tenantId, id);
 
     await this.prisma.syncJob.delete({
       where: { id },
     });
 
-    return { deleted: true };
+    return { success: true };
   }
 }

@@ -75,11 +75,10 @@ export class SyncTargetConfigService {
     });
   }
 
-  async remove(tenantId: string, id: string) {
+  async remove(tenantId: string, id: string): Promise<{ success: boolean }> {
     await this.findOne(tenantId, id);
-    return this.prisma.syncTargetConfig.delete({
-      where: { id },
-    });
+    await this.prisma.syncTargetConfig.delete({ where: { id } });
+    return { success: true };
   }
 
   async upsert(tenantId: string, dto: CreateSyncTargetConfigBody) {

@@ -1,12 +1,11 @@
-import { fetchApi } from './client';
+import { z } from 'zod';
+import * as Contracts from '@tradeloom/contracts';
+import { fetchParsed } from './client';
 import type {
-  MappingSet,
   CreateMappingSetData,
   UpdateMappingSetData,
-  FieldMapping,
   CreateFieldMappingData,
   UpdateFieldMappingData,
-  SyncTargetConfig,
   CreateSyncTargetConfigData,
   UpdateSyncTargetConfigData,
 } from '@/types';
@@ -15,34 +14,34 @@ import type {
 // Mapping Set API
 export const mappingSetApi = {
   getAll: (token: string, provider?: string) =>
-    fetchApi<MappingSet[]>(`/integrations/mapping-sets${provider ? `?provider=${provider}` : ''}`, { token }),
+    fetchParsed(z.array(Contracts.MappingSetResponseSchema), `/integrations/mapping-sets${provider ? `?provider=${provider}` : ''}`, { token }),
 
   getOne: (token: string, id: string) =>
-    fetchApi<MappingSet>(`/integrations/mapping-sets/${id}`, { token }),
+    fetchParsed(Contracts.MappingSetResponseSchema, `/integrations/mapping-sets/${id}`, { token }),
 
   getByProvider: (token: string, provider: string, resourceType: string, targetType: string) => {
     const params = new URLSearchParams();
     params.append('resourceType', resourceType);
     params.append('targetType', targetType);
-    return fetchApi<MappingSet>(`/integrations/mapping-sets/by-provider/${provider}?${params.toString()}`, { token });
+    return fetchParsed(Contracts.MappingSetResponseSchema, `/integrations/mapping-sets/by-provider/${provider}?${params.toString()}`, { token });
   },
 
   create: (token: string, data: CreateMappingSetData) =>
-    fetchApi<MappingSet>('/integrations/mapping-sets', {
+    fetchParsed(Contracts.MappingSetResponseSchema, '/integrations/mapping-sets', {
       method: 'POST',
       token,
       body: JSON.stringify(data),
     }),
 
   update: (token: string, id: string, data: UpdateMappingSetData) =>
-    fetchApi<MappingSet>(`/integrations/mapping-sets/${id}`, {
+    fetchParsed(Contracts.MappingSetResponseSchema, `/integrations/mapping-sets/${id}`, {
       method: 'PUT',
       token,
       body: JSON.stringify(data),
     }),
 
   delete: (token: string, id: string) =>
-    fetchApi<boolean>(`/integrations/mapping-sets/${id}`, {
+    fetchParsed(Contracts.SuccessResponseSchema, `/integrations/mapping-sets/${id}`, {
       method: 'DELETE',
       token,
     }),
@@ -51,33 +50,33 @@ export const mappingSetApi = {
 // Field Mapping API
 export const fieldMappingApi = {
   getAll: (token: string, mappingSetId: string) =>
-    fetchApi<FieldMapping[]>(`/integrations/mapping-sets/${mappingSetId}/field-mappings`, { token }),
+    fetchParsed(z.array(Contracts.FieldMappingResponseSchema), `/integrations/mapping-sets/${mappingSetId}/field-mappings`, { token }),
 
   getOne: (token: string, mappingSetId: string, id: string) =>
-    fetchApi<FieldMapping>(`/integrations/mapping-sets/${mappingSetId}/field-mappings/${id}`, { token }),
+    fetchParsed(Contracts.FieldMappingResponseSchema, `/integrations/mapping-sets/${mappingSetId}/field-mappings/${id}`, { token }),
 
   create: (token: string, mappingSetId: string, data: Omit<CreateFieldMappingData, 'mappingSetId'>) =>
-    fetchApi<FieldMapping>(`/integrations/mapping-sets/${mappingSetId}/field-mappings`, {
+    fetchParsed(Contracts.FieldMappingResponseSchema, `/integrations/mapping-sets/${mappingSetId}/field-mappings`, {
       method: 'POST',
       token,
       body: JSON.stringify(data),
     }),
 
   update: (token: string, mappingSetId: string, id: string, data: UpdateFieldMappingData) =>
-    fetchApi<FieldMapping>(`/integrations/mapping-sets/${mappingSetId}/field-mappings/${id}`, {
+    fetchParsed(Contracts.FieldMappingResponseSchema, `/integrations/mapping-sets/${mappingSetId}/field-mappings/${id}`, {
       method: 'PUT',
       token,
       body: JSON.stringify(data),
     }),
 
   delete: (token: string, mappingSetId: string, id: string) =>
-    fetchApi<boolean>(`/integrations/mapping-sets/${mappingSetId}/field-mappings/${id}`, {
+    fetchParsed(Contracts.SuccessResponseSchema, `/integrations/mapping-sets/${mappingSetId}/field-mappings/${id}`, {
       method: 'DELETE',
       token,
     }),
 
   reorder: (token: string, mappingSetId: string, fieldMappingIds: string[]) =>
-    fetchApi<FieldMapping[]>(`/integrations/mapping-sets/${mappingSetId}/field-mappings/reorder`, {
+    fetchParsed(z.array(Contracts.FieldMappingResponseSchema), `/integrations/mapping-sets/${mappingSetId}/field-mappings/reorder`, {
       method: 'PUT',
       token,
       body: JSON.stringify({ fieldMappingIds }),
@@ -91,40 +90,39 @@ export const syncTargetConfigApi = {
     if (provider) params.append('provider', provider);
     if (resourceType) params.append('resourceType', resourceType);
     const query = params.toString();
-    return fetchApi<SyncTargetConfig[]>(`/integrations/sync-target-configs${query ? `?${query}` : ''}`, { token });
+    return fetchParsed(z.array(Contracts.SyncTargetConfigResponseSchema), `/integrations/sync-target-configs${query ? `?${query}` : ''}`, { token });
   },
 
   getOne: (token: string, id: string) =>
-    fetchApi<SyncTargetConfig>(`/integrations/sync-target-configs/${id}`, { token }),
+    fetchParsed(Contracts.SyncTargetConfigResponseSchema, `/integrations/sync-target-configs/${id}`, { token }),
 
   getByResourceTypeKey: (token: string, provider: string, resourceType: string, resourceTypeKey: string) =>
-    fetchApi<SyncTargetConfig | null>(
-      `/integrations/sync-target-configs/by-key/${provider}/${resourceType}/${resourceTypeKey}`,
+    fetchParsed(Contracts.SyncTargetConfigResponseSchema.nullable(), `/integrations/sync-target-configs/by-key/${provider}/${resourceType}/${resourceTypeKey}`,
       { token }
     ),
 
   create: (token: string, data: CreateSyncTargetConfigData) =>
-    fetchApi<SyncTargetConfig>('/integrations/sync-target-configs', {
+    fetchParsed(Contracts.SyncTargetConfigResponseSchema, '/integrations/sync-target-configs', {
       method: 'POST',
       token,
       body: JSON.stringify(data),
     }),
 
   update: (token: string, id: string, data: UpdateSyncTargetConfigData) =>
-    fetchApi<SyncTargetConfig>(`/integrations/sync-target-configs/${id}`, {
+    fetchParsed(Contracts.SyncTargetConfigResponseSchema, `/integrations/sync-target-configs/${id}`, {
       method: 'PUT',
       token,
       body: JSON.stringify(data),
     }),
 
   delete: (token: string, id: string) =>
-    fetchApi<{ success: boolean }>(`/integrations/sync-target-configs/${id}`, {
+    fetchParsed(Contracts.SuccessResponseSchema, `/integrations/sync-target-configs/${id}`, {
       method: 'DELETE',
       token,
     }),
 
   upsert: (token: string, data: CreateSyncTargetConfigData) =>
-    fetchApi<SyncTargetConfig>('/integrations/sync-target-configs/upsert', {
+    fetchParsed(Contracts.SyncTargetConfigResponseSchema, '/integrations/sync-target-configs/upsert', {
       method: 'POST',
       token,
       body: JSON.stringify(data),

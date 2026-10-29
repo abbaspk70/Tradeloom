@@ -1,33 +1,11 @@
-import type { z } from 'zod';
-import type * as Contracts from '@tradeloom/contracts';
-import { fetchApi } from './client';
-import type {
-  SyncResource,
-} from '@/types';
+import { z } from 'zod';
+import * as Contracts from '@tradeloom/contracts';
+import { fetchParsed } from './client';
 
 // Collection Rule Set Template types and API
-export interface CollectionRuleSetTemplateRule {
-  column: string;
-  relation: string;
-  value: {
-    source: string;
-    resource: string;
-    field: string;
-    template?: string;
-  };
-}
+export type CollectionRuleSetTemplateRule = z.infer<typeof Contracts.CollectionRuleTemplateRuleSchema>;
 
-export interface CollectionRuleSetTemplateResponse {
-  id: string;
-  provider: string;
-  resourceType: string;
-  resourceTypeKey: string;
-  matchPolicy: string;
-  rules: CollectionRuleSetTemplateRule[];
-  isActive: boolean;
-  createdAt: string;
-  updatedAt: string;
-}
+export type CollectionRuleSetTemplateResponse = Contracts.CollectionRuleSetTemplateResponse;
 
 export type CreateCollectionRuleSetTemplateDto = z.input<typeof Contracts.CreateCollectionRuleSetTemplateSchema>;
 
@@ -39,15 +17,13 @@ export const collectionRuleSetTemplateApi = {
     if (provider) params.append('provider', provider);
     if (resourceType) params.append('resourceType', resourceType);
     const query = params.toString() ? `?${params.toString()}` : '';
-    return fetchApi<CollectionRuleSetTemplateResponse[]>(
-      `/integrations/collection-rule-set-templates${query}`,
+    return fetchParsed(z.array(Contracts.CollectionRuleSetTemplateResponseSchema), `/integrations/collection-rule-set-templates${query}`,
       { token }
     );
   },
 
   getOne: (token: string, id: string) =>
-    fetchApi<CollectionRuleSetTemplateResponse>(
-      `/integrations/collection-rule-set-templates/${id}`,
+    fetchParsed(Contracts.CollectionRuleSetTemplateResponseSchema, `/integrations/collection-rule-set-templates/${id}`,
       { token }
     ),
 
@@ -57,54 +33,36 @@ export const collectionRuleSetTemplateApi = {
     resourceType: string,
     resourceTypeKey: string
   ) =>
-    fetchApi<CollectionRuleSetTemplateResponse | null>(
-      `/integrations/collection-rule-set-templates/by-key/${provider}/${resourceType}/${resourceTypeKey}`,
+    fetchParsed(Contracts.CollectionRuleSetTemplateResponseSchema.nullable(), `/integrations/collection-rule-set-templates/by-key/${provider}/${resourceType}/${resourceTypeKey}`,
       { token }
     ),
 
   create: (token: string, dto: CreateCollectionRuleSetTemplateDto) =>
-    fetchApi<CollectionRuleSetTemplateResponse>(
-      '/integrations/collection-rule-set-templates',
+    fetchParsed(Contracts.CollectionRuleSetTemplateResponseSchema, '/integrations/collection-rule-set-templates',
       { method: 'POST', token, body: JSON.stringify(dto) }
     ),
 
   update: (token: string, id: string, dto: UpdateCollectionRuleSetTemplateDto) =>
-    fetchApi<CollectionRuleSetTemplateResponse>(
-      `/integrations/collection-rule-set-templates/${id}`,
+    fetchParsed(Contracts.CollectionRuleSetTemplateResponseSchema, `/integrations/collection-rule-set-templates/${id}`,
       { method: 'PUT', token, body: JSON.stringify(dto) }
     ),
 
   delete: (token: string, id: string) =>
-    fetchApi<void>(`/integrations/collection-rule-set-templates/${id}`, {
+    fetchParsed(Contracts.SuccessResponseSchema, `/integrations/collection-rule-set-templates/${id}`, {
       method: 'DELETE',
       token,
     }),
 
   upsert: (token: string, dto: CreateCollectionRuleSetTemplateDto) =>
-    fetchApi<CollectionRuleSetTemplateResponse>(
-      '/integrations/collection-rule-set-templates/upsert',
+    fetchParsed(Contracts.CollectionRuleSetTemplateResponseSchema, '/integrations/collection-rule-set-templates/upsert',
       { method: 'POST', token, body: JSON.stringify(dto) }
     ),
 };
 
 // Collection Rule Override types and API
-export interface CollectionRuleOverrideRule {
-  column: string;
-  relation: string;
-  condition: string;
-}
+export type CollectionRuleOverrideRule = z.infer<typeof Contracts.CollectionRuleOverrideRuleSchema>;
 
-export interface CollectionRuleOverrideResponse {
-  id: string;
-  provider: string;
-  syncResourceId: string;
-  matchPolicy: string | null;
-  rules: CollectionRuleOverrideRule[];
-  isActive: boolean;
-  createdAt: string;
-  updatedAt: string;
-  syncResource?: SyncResource;
-}
+export type CollectionRuleOverrideResponse = Contracts.CollectionRuleOverrideResponse;
 
 export type CreateCollectionRuleOverrideDto = z.input<typeof Contracts.CreateCollectionRuleOverrideSchema>;
 
@@ -116,45 +74,39 @@ export const collectionRuleOverrideApi = {
     if (provider) params.append('provider', provider);
     if (syncResourceId) params.append('syncResourceId', syncResourceId);
     const query = params.toString() ? `?${params.toString()}` : '';
-    return fetchApi<CollectionRuleOverrideResponse[]>(
-      `/integrations/collection-rule-overrides${query}`,
+    return fetchParsed(z.array(Contracts.CollectionRuleOverrideResponseSchema), `/integrations/collection-rule-overrides${query}`,
       { token }
     );
   },
 
   getOne: (token: string, id: string) =>
-    fetchApi<CollectionRuleOverrideResponse>(
-      `/integrations/collection-rule-overrides/${id}`,
+    fetchParsed(Contracts.CollectionRuleOverrideResponseSchema, `/integrations/collection-rule-overrides/${id}`,
       { token }
     ),
 
   getBySyncResource: (token: string, provider: string, syncResourceId: string) =>
-    fetchApi<CollectionRuleOverrideResponse | null>(
-      `/integrations/collection-rule-overrides/by-sync-resource/${provider}/${syncResourceId}`,
+    fetchParsed(Contracts.CollectionRuleOverrideResponseSchema.nullable(), `/integrations/collection-rule-overrides/by-sync-resource/${provider}/${syncResourceId}`,
       { token }
     ),
 
   create: (token: string, dto: CreateCollectionRuleOverrideDto) =>
-    fetchApi<CollectionRuleOverrideResponse>(
-      '/integrations/collection-rule-overrides',
+    fetchParsed(Contracts.CollectionRuleOverrideResponseSchema, '/integrations/collection-rule-overrides',
       { method: 'POST', token, body: JSON.stringify(dto) }
     ),
 
   update: (token: string, id: string, dto: UpdateCollectionRuleOverrideDto) =>
-    fetchApi<CollectionRuleOverrideResponse>(
-      `/integrations/collection-rule-overrides/${id}`,
+    fetchParsed(Contracts.CollectionRuleOverrideResponseSchema, `/integrations/collection-rule-overrides/${id}`,
       { method: 'PUT', token, body: JSON.stringify(dto) }
     ),
 
   delete: (token: string, id: string) =>
-    fetchApi<void>(`/integrations/collection-rule-overrides/${id}`, {
+    fetchParsed(Contracts.SuccessResponseSchema, `/integrations/collection-rule-overrides/${id}`, {
       method: 'DELETE',
       token,
     }),
 
   upsert: (token: string, dto: CreateCollectionRuleOverrideDto) =>
-    fetchApi<CollectionRuleOverrideResponse>(
-      '/integrations/collection-rule-overrides/upsert',
+    fetchParsed(Contracts.CollectionRuleOverrideResponseSchema, '/integrations/collection-rule-overrides/upsert',
       { method: 'POST', token, body: JSON.stringify(dto) }
     ),
 };

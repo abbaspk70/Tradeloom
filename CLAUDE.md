@@ -163,7 +163,7 @@ New feature code in integration-service goes into a feature folder (`connections
 - **Fire-and-forget boundary** — `.catch()` that swallows is allowed only for best-effort observability (integration logs, metrics). Domain writes, sync-resource status updates and mapping upserts are always awaited. When a bulk loop tolerates item failures, log each failure with context and count them.
 - **Bounded work** — `findMany` results returned by an API list endpoint use `take: MAX_LIST_RESULTS` and are wrapped in `capped(rows, 'service.method')` (`@app/shared`), which logs when the cap is hit. Never cap internal processing (bulk sync, imports, tree building) — it would silently drop rows. Independent awaits in a loop use `Promise.all`.
 - **Readability** — names describe intent (`existingMapping`, not `m`); comments explain *why*, not *what*; no magic strings — use `MESSAGE_PATTERNS`, queue constants, enums.
-- **Consistency** — `findOne(tenantId, id)` throws `NotFoundException` when missing; `findAll(tenantId)` lists; reorder methods take `(tenantId, ids)` and write positions descending (`totalItems - 1 - index`).
+- **Consistency** — `findOne(tenantId, id)` throws `NotFoundException` when missing; `findAll(tenantId)` lists; reorder methods take `(tenantId, ids)` and write positions descending (`totalItems - 1 - index`); delete endpoints return `{ success: true }`.
 
 ## Contracts
 
@@ -256,7 +256,7 @@ Larger refactors have their own design notes in [`docs/tech-debt/`](docs/tech-de
 | Queue stats | `/integrations/queues/stats` returns aggregate job counts across all tenants (no job data). Job lists/actions are tenant-scoped; pause/resume/clean are super-admin only | 2 |
 | Pagination | API list endpoints are capped (`take: MAX_LIST_RESULTS` = 1000 via `capped()`, warns when hit) but not paginated; tree endpoints (`/entities/tree`, `/nodes/tree`) load the whole tenant — see [pagination.md](docs/tech-debt/pagination.md) | Bounded work |
 | Password reset email | `forgot-password` creates a token but no email service sends it, so users cannot complete a reset in production (outside production the token is logged by auth-service) | — |
-| Response includes | Entity, node and service responses have schemas (`entity.responses.ts`, `node.responses.ts`, `service.responses.ts`) that the frontend checks in development (warn-only). Integration and auth responses still declare relation shapes by hand in the frontend and are not checked — see [response-contracts.md](docs/tech-debt/response-contracts.md) | 4, 9 |
+| Response includes | Entity, node, service and integration-resource responses have schemas (`*.responses.ts` in `packages/contracts`) that the frontend checks in development (warn-only). Computed integration responses (provider metadata, queues, manual sync, Shopify) and auth still declare relation shapes by hand in the frontend and are not checked — see [response-contracts.md](docs/tech-debt/response-contracts.md) | 4, 9 |
 | Lint baseline | ~200 findings remain (was 324 before typed TCP contracts): `no-unsafe-*` from untyped `getRequest()` in gateway guards/decorators and from Cloudinary/Shopify SDK `any`s, unused imports, `no-case-declarations` in adapters. Fix them in files you touch | DoD |
 | Observability | No correlation ids across gateway → service calls; logs are unstructured strings — see [correlation-ids.md](docs/tech-debt/correlation-ids.md) | — |
 

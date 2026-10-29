@@ -1,12 +1,11 @@
-import { fetchApi } from './client';
+import { z } from 'zod';
+import * as Contracts from '@tradeloom/contracts';
+import { fetchApi, fetchParsed } from './client';
 import type {
-  SyncResource,
   CreateSyncResourceData,
   UpdateSyncResourceData,
-  SyncJob,
   CreateSyncJobData,
   UpdateSyncJobData,
-  IntegrationLog,
   CreateIntegrationLogData,
 } from '@/types';
 
@@ -17,31 +16,31 @@ export const syncResourceApi = {
     if (filters?.provider) params.append('provider', filters.provider);
     if (filters?.syncStatus) params.append('syncStatus', filters.syncStatus);
     const queryString = params.toString();
-    return fetchApi<SyncResource[]>(`/integrations/sync-resources${queryString ? `?${queryString}` : ''}`, { token });
+    return fetchParsed(z.array(Contracts.SyncResourceResponseSchema), `/integrations/sync-resources${queryString ? `?${queryString}` : ''}`, { token });
   },
 
   getOne: (token: string, id: string) =>
-    fetchApi<SyncResource>(`/integrations/sync-resources/${id}`, { token }),
+    fetchParsed(Contracts.SyncResourceResponseSchema, `/integrations/sync-resources/${id}`, { token }),
 
   getByResource: (token: string, provider: string, resourceType: string, resourceId: string, targetType: string) =>
-    fetchApi<SyncResource>(`/integrations/sync-resources/by-resource/${provider}/${resourceType}/${resourceId}/${targetType}`, { token }),
+    fetchParsed(Contracts.SyncResourceResponseSchema, `/integrations/sync-resources/by-resource/${provider}/${resourceType}/${resourceId}/${targetType}`, { token }),
 
   create: (token: string, data: CreateSyncResourceData) =>
-    fetchApi<SyncResource>('/integrations/sync-resources', {
+    fetchParsed(Contracts.SyncResourceResponseSchema, '/integrations/sync-resources', {
       method: 'POST',
       token,
       body: JSON.stringify(data),
     }),
 
   update: (token: string, id: string, data: UpdateSyncResourceData) =>
-    fetchApi<SyncResource>(`/integrations/sync-resources/${id}`, {
+    fetchParsed(Contracts.SyncResourceResponseSchema, `/integrations/sync-resources/${id}`, {
       method: 'PUT',
       token,
       body: JSON.stringify(data),
     }),
 
   delete: (token: string, id: string) =>
-    fetchApi<{ success: boolean }>(`/integrations/sync-resources/${id}`, {
+    fetchParsed(Contracts.SuccessResponseSchema, `/integrations/sync-resources/${id}`, {
       method: 'DELETE',
       token,
     }),
@@ -54,31 +53,31 @@ export const syncJobApi = {
     if (provider) params.append('provider', provider);
     if (status) params.append('status', status);
     const query = params.toString();
-    return fetchApi<SyncJob[]>(`/integrations/sync-jobs${query ? `?${query}` : ''}`, { token });
+    return fetchParsed(z.array(Contracts.SyncJobResponseSchema), `/integrations/sync-jobs${query ? `?${query}` : ''}`, { token });
   },
 
   getOne: (token: string, id: string) =>
-    fetchApi<SyncJob>(`/integrations/sync-jobs/${id}`, { token }),
+    fetchParsed(Contracts.SyncJobResponseSchema, `/integrations/sync-jobs/${id}`, { token }),
 
   getPending: (token: string, provider?: string) =>
-    fetchApi<SyncJob[]>(`/integrations/sync-jobs/pending${provider ? `?provider=${provider}` : ''}`, { token }),
+    fetchParsed(z.array(Contracts.SyncJobResponseSchema), `/integrations/sync-jobs/pending${provider ? `?provider=${provider}` : ''}`, { token }),
 
   create: (token: string, data: CreateSyncJobData) =>
-    fetchApi<SyncJob>('/integrations/sync-jobs', {
+    fetchParsed(Contracts.SyncJobResponseSchema, '/integrations/sync-jobs', {
       method: 'POST',
       token,
       body: JSON.stringify(data),
     }),
 
   update: (token: string, id: string, data: UpdateSyncJobData) =>
-    fetchApi<SyncJob>(`/integrations/sync-jobs/${id}`, {
+    fetchParsed(Contracts.SyncJobResponseSchema, `/integrations/sync-jobs/${id}`, {
       method: 'PUT',
       token,
       body: JSON.stringify(data),
     }),
 
   delete: (token: string, id: string) =>
-    fetchApi<{ success: boolean }>(`/integrations/sync-jobs/${id}`, {
+    fetchParsed(Contracts.SuccessResponseSchema, `/integrations/sync-jobs/${id}`, {
       method: 'DELETE',
       token,
     }),
@@ -93,21 +92,21 @@ export const integrationLogApi = {
     if (options?.limit) params.append('limit', String(options.limit));
     if (options?.offset) params.append('offset', String(options.offset));
     const query = params.toString();
-    return fetchApi<{ logs: IntegrationLog[]; total: number }>(`/integrations/logs${query ? `?${query}` : ''}`, { token });
+    return fetchParsed(Contracts.IntegrationLogPageResponseSchema, `/integrations/logs${query ? `?${query}` : ''}`, { token });
   },
 
   getByResource: (token: string, resourceType: string, resourceId: string, limit?: number) =>
-    fetchApi<IntegrationLog[]>(`/integrations/logs/by-resource/${resourceType}/${resourceId}${limit ? `?limit=${limit}` : ''}`, { token }),
+    fetchParsed(z.array(Contracts.IntegrationLogResponseSchema), `/integrations/logs/by-resource/${resourceType}/${resourceId}${limit ? `?limit=${limit}` : ''}`, { token }),
 
   create: (token: string, data: CreateIntegrationLogData) =>
-    fetchApi<IntegrationLog>('/integrations/logs', {
+    fetchParsed(Contracts.IntegrationLogResponseSchema, '/integrations/logs', {
       method: 'POST',
       token,
       body: JSON.stringify(data),
     }),
 
   deleteOld: (token: string, olderThanDays: number) =>
-    fetchApi<{ deleted: number }>(`/integrations/logs/cleanup?olderThanDays=${olderThanDays}`, {
+    fetchParsed(Contracts.DeletedCountResponseSchema, `/integrations/logs/cleanup?olderThanDays=${olderThanDays}`, {
       method: 'DELETE',
       token,
     }),
@@ -153,7 +152,7 @@ export const queueMonitorApi = {
     fetchApi<JobInfo>(`/integrations/queues/${queueName}/jobs/${jobId}`, { token }),
 
   retryJob: (token: string, queueName: string, jobId: string) =>
-    fetchApi<{ success: boolean }>(`/integrations/queues/${queueName}/jobs/${jobId}/retry`, {
+    fetchParsed(Contracts.SuccessResponseSchema, `/integrations/queues/${queueName}/jobs/${jobId}/retry`, {
       method: 'POST',
       token,
     }),
@@ -165,7 +164,7 @@ export const queueMonitorApi = {
     }),
 
   removeJob: (token: string, queueName: string, jobId: string) =>
-    fetchApi<{ success: boolean }>(`/integrations/queues/${queueName}/jobs/${jobId}`, {
+    fetchParsed(Contracts.SuccessResponseSchema, `/integrations/queues/${queueName}/jobs/${jobId}`, {
       method: 'DELETE',
       token,
     }),
@@ -178,13 +177,13 @@ export const queueMonitorApi = {
     }),
 
   pauseQueue: (token: string, queueName: string) =>
-    fetchApi<{ success: boolean }>(`/integrations/queues/${queueName}/pause`, {
+    fetchParsed(Contracts.SuccessResponseSchema, `/integrations/queues/${queueName}/pause`, {
       method: 'POST',
       token,
     }),
 
   resumeQueue: (token: string, queueName: string) =>
-    fetchApi<{ success: boolean }>(`/integrations/queues/${queueName}/resume`, {
+    fetchParsed(Contracts.SuccessResponseSchema, `/integrations/queues/${queueName}/resume`, {
       method: 'POST',
       token,
     }),
@@ -198,7 +197,7 @@ export const queueMonitorApi = {
   },
 
   reprocessDeadLetterJob: (token: string, jobId: string) =>
-    fetchApi<{ success: boolean }>(`/integrations/queues/dead-letter/jobs/${jobId}/reprocess`, {
+    fetchParsed(Contracts.SuccessResponseSchema, `/integrations/queues/dead-letter/jobs/${jobId}/reprocess`, {
       method: 'POST',
       token,
     }),

@@ -145,10 +145,7 @@ export type EntityAttributeValue = Contracts.EntityAttributeValueResponse;
 export type IntegrationProvider = Contracts.Provider;
 
 // External Connection types
-export interface ExternalConnection extends Omit<Contracts.ExternalConnectionRecord, 'credentials' | 'provider'> {
-  provider: IntegrationProvider;
-  credentials: Record<string, unknown>;
-}
+export type ExternalConnection = Contracts.ExternalConnectionResponse;
 
 export type CreateExternalConnectionData = z.input<typeof Contracts.CreateExternalConnectionSchema>;
 
@@ -157,10 +154,7 @@ export type UpdateExternalConnectionData = z.input<typeof Contracts.UpdateExtern
 // Sync Resource types
 export type SyncStatus = (typeof Contracts.SYNC_RESOURCE_STATUSES)[number];
 
-export interface SyncResource extends Omit<Contracts.SyncResourceRecord, 'provider' | 'syncStatus'> {
-  syncStatus: SyncStatus;
-  provider: IntegrationProvider;
-}
+export type SyncResource = Contracts.SyncResourceResponse;
 
 export type CreateSyncResourceData = z.input<typeof Contracts.CreateSyncResourceSchema>;
 
@@ -169,33 +163,25 @@ export type UpdateSyncResourceData = z.input<typeof Contracts.UpdateSyncResource
 // Sync Job types
 export type SyncJobStatus = (typeof Contracts.SYNC_JOB_STATUSES)[number];
 
-export interface SyncJob extends Omit<Contracts.SyncJobRecord, 'provider' | 'status'> {
-  status: SyncJobStatus;
-  provider: IntegrationProvider;
-}
+export type SyncJob = Contracts.SyncJobResponse;
 
 export type CreateSyncJobData = z.input<typeof Contracts.CreateSyncJobSchema>;
 
 export type UpdateSyncJobData = z.input<typeof Contracts.UpdateSyncJobSchema>;
 
 // Transformer types for field mappings
-export type FieldTransformer = 'string' | 'html' | 'image' | 'template' | 'number' | 'boolean' | 'json';
+// Keys are provider-defined; GET /integrations/providers/:provider/transformers lists them
+export type FieldTransformer = string;
 
 // Field Mapping types
-export interface FieldMapping extends Omit<Contracts.FieldMappingRecord, 'config' | 'transformer'> {
-  transformer: FieldTransformer;
-  config: Record<string, unknown> | null;
-}
+export type FieldMapping = Contracts.FieldMappingResponse;
 
 export type CreateFieldMappingData = z.input<typeof Contracts.CreateFieldMappingSchema>;
 
 export type UpdateFieldMappingData = z.input<typeof Contracts.UpdateFieldMappingSchema>;
 
 // Mapping Set types
-export interface MappingSet extends Omit<Contracts.MappingSetRecord, 'provider'> {
-  provider: IntegrationProvider;
-  fieldMappings?: FieldMapping[];
-}
+export type MappingSet = Contracts.MappingSetResponse;
 
 export type CreateMappingSetData = z.input<typeof Contracts.CreateMappingSetSchema>;
 
@@ -204,18 +190,12 @@ export type UpdateMappingSetData = z.input<typeof Contracts.UpdateMappingSetSche
 // Integration Log types
 export type LogLevel = (typeof Contracts.LOG_LEVELS)[number];
 
-export interface IntegrationLog extends Omit<Contracts.IntegrationLogRecord, 'payload' | 'provider' | 'level'> {
-  level: LogLevel;
-  provider: IntegrationProvider | null;
-  payload: Record<string, unknown> | null;
-}
+export type IntegrationLog = Contracts.IntegrationLogResponse;
 
 export type CreateIntegrationLogData = z.input<typeof Contracts.CreateIntegrationLogSchema>;
 
 // Sync Target Config types
-export interface SyncTargetConfig extends Omit<Contracts.SyncTargetConfigRecord, 'provider'> {
-  provider: IntegrationProvider;
-}
+export type SyncTargetConfig = Contracts.SyncTargetConfigResponse;
 
 export type CreateSyncTargetConfigData = z.input<typeof Contracts.CreateSyncTargetConfigSchema>;
 

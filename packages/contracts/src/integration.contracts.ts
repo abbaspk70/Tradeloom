@@ -383,10 +383,10 @@ export type CreateIntegrationLogDto = z.infer<
 
 // ── Collection rules and sync target configs (previously unvalidated) ──
 
-const MatchPolicySchema = z.enum(['all', 'any']);
+export const MatchPolicySchema = z.enum(['all', 'any']);
 
 // Unknown keys inside rule items are dropped (the UI sends exactly these fields).
-const CollectionRuleTemplateRuleSchema = z.object({
+export const CollectionRuleTemplateRuleSchema = z.object({
   column: z.string().min(1),
   relation: z.string().min(1),
   value: z.object({
@@ -397,7 +397,7 @@ const CollectionRuleTemplateRuleSchema = z.object({
   }),
 });
 
-const CollectionRuleOverrideRuleSchema = z.object({
+export const CollectionRuleOverrideRuleSchema = z.object({
   column: z.string().min(1),
   relation: z.string().min(1),
   condition: z.string(),

@@ -1,9 +1,13 @@
-import { Injectable, BadRequestException, Logger } from '@nestjs/common';
+import {
+  Injectable,
+  BadRequestException,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import {
   getErrorMessage,
   EventBusService,
   PrismaService,
-  ServiceSyncEvent,
   toSlug,
   capped,
   MAX_LIST_RESULTS,
@@ -14,7 +18,7 @@ import type {
   GenerateServiceRequestDto,
   UpdateServiceDto,
 } from '@app/shared';
-import { Prisma, Service, ServiceTemplate } from '@prisma/client';
+import { Prisma, ServiceTemplate } from '@prisma/client';
 
 interface VariantSchemaOption {
   key: string;
@@ -71,14 +75,53 @@ export class ServiceService {
       .map((opt) => opt.key);
   }
 
+  // The ids come from the client: connect() alone would link another tenant's
+  // template, entity or variant and return its data in the response and sync event.
+  private async verifyRelationsBelongToTenant(
+    tenantId: string,
+    ids: {
+      serviceTemplateId?: string;
+      entityId?: string;
+      entityVariantId?: string | null;
+    },
+  ): Promise<ServiceTemplate | null> {
+    const [template, entity, entityVariant] = await Promise.all([
+      ids.serviceTemplateId
+        ? this.prisma.serviceTemplate.findFirst({
+            where: { id: ids.serviceTemplateId, tenantId },
+          })
+        : null,
+      ids.entityId
+        ? this.prisma.entity.findFirst({
+            where: { id: ids.entityId, tenantId },
+            select: { id: true },
+          })
+        : null,
+      ids.entityVariantId
+        ? this.prisma.entityVariant.findFirst({
+            where: { id: ids.entityVariantId, tenantId },
+            select: { id: true },
+          })
+        : null,
+    ]);
+    if (ids.serviceTemplateId && !template) {
+      throw new NotFoundException('Service template not found');
+    }
+    if (ids.entityId && !entity) {
+      throw new NotFoundException('Entity not found');
+    }
+    if (ids.entityVariantId && !entityVariant) {
+      throw new NotFoundException('Entity variant not found');
+    }
+    return template;
+  }
+
   async create(tenantId: string, dto: CreateServiceDto) {
     const slug = dto.slug || toSlug(dto.name);
+    const template = await this.verifyRelationsBelongToTenant(tenantId, dto);
 
     // Validate variantKey against template's variant schema
     if (dto.variantKey) {
-      const template = await this.prisma.serviceTemplate.findUnique({
-        where: { id: dto.serviceTemplateId },
-      });
       if (template && template.hasVariants && template.variantSchema) {
         const validKeys = this.getValidVariantKeys(template.variantSchema);
         if (validKeys.length > 0 && !validKeys.includes(dto.variantKey)) {
@@ -197,14 +240,11 @@ export class ServiceService {
       throw new BadRequestException('Service not found');
     }
 
+    const newTemplate = await this.verifyRelationsBelongToTenant(tenantId, dto);
+
     // Validate variantKey against template's variant schema
     if (dto.variantKey !== undefined) {
-      const templateId = dto.serviceTemplateId || existing.serviceTemplateId;
-      const template = dto.serviceTemplateId
-        ? await this.prisma.serviceTemplate.findUnique({
-            where: { id: templateId },
-          })
-        : existing.serviceTemplate;
+      const template = newTemplate ?? existing.serviceTemplate;
 
       if (template && template.hasVariants && template.variantSchema) {
         const validKeys = this.getValidVariantKeys(template.variantSchema);

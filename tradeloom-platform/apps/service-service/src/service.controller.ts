@@ -20,7 +20,8 @@ export class ServiceController {
     @Payload()
     payload: MessagePayload<typeof MESSAGE_PATTERNS.SERVICE_FIND_ALL>,
   ) {
-    return this.serviceService.findAll(payload.tenantId);
+    const { tenantId, ...query } = payload;
+    return this.serviceService.findPage(tenantId, query);
   }
 
   @MessagePattern(MESSAGE_PATTERNS.SERVICE_FIND_ONE)

@@ -75,6 +75,8 @@ export interface ImportExportDrawerProps {
    * When provided and non-empty, enables the "Selected only" scope option.
    */
   preSelectedIds?: Set<string>;
+  /** Size of the pre-selection when the rows are not all loaded (server-paginated lists). */
+  preSelectedCount?: number;
   /** Override label for the "Selected only" radio option. E.g. "Filtered results". */
   preSelectedLabel?: string;
 }
@@ -560,11 +562,13 @@ interface ExportTabProps {
   onExport: ImportExportDrawerProps['onExport'];
   getToken: () => string | null;
   preSelectedIds?: Set<string>;
+  preSelectedCount?: number;
   preSelectedLabel?: string;
 }
 
-function ExportTab({ domainLabel, exportColumns, onExport, getToken, preSelectedIds, preSelectedLabel }: ExportTabProps) {
-  const hasSelection = (preSelectedIds?.size ?? 0) > 0;
+function ExportTab({ domainLabel, exportColumns, onExport, getToken, preSelectedIds, preSelectedCount, preSelectedLabel }: ExportTabProps) {
+  const selectionSize = preSelectedCount ?? preSelectedIds?.size ?? 0;
+  const hasSelection = selectionSize > 0;
 
   const [scope, setScope] = useState<'all' | 'selected'>(hasSelection ? 'selected' : 'all');
   const [selectedColumns, setSelectedColumns] = useState<Set<string>>(
@@ -599,7 +603,7 @@ function ExportTab({ domainLabel, exportColumns, onExport, getToken, preSelected
     }
   };
 
-  const rowCount = scope === 'selected' ? (preSelectedIds?.size ?? 0) : null;
+  const rowCount = scope === 'selected' ? selectionSize : null;
 
   return (
     <div className="space-y-5">
@@ -631,7 +635,7 @@ function ExportTab({ domainLabel, exportColumns, onExport, getToken, preSelected
               <span className="text-sm text-gray-700">
                 {preSelectedLabel ?? 'Selected only'}{' '}
                 <span className="text-xs text-blue-600 font-medium">
-                  ({preSelectedIds?.size})
+                  ({selectionSize.toLocaleString()})
                 </span>
               </span>
             </label>
@@ -701,6 +705,7 @@ export function ImportExportDrawer({
   exportColumns,
   onExport,
   preSelectedIds,
+  preSelectedCount,
   preSelectedLabel,
 }: ImportExportDrawerProps) {
   const [activeTab, setActiveTab] = useState<'import' | 'export'>(defaultTab);
@@ -780,6 +785,7 @@ export function ImportExportDrawer({
               onExport={onExport}
               getToken={getToken}
               preSelectedIds={preSelectedIds}
+              preSelectedCount={preSelectedCount}
               preSelectedLabel={preSelectedLabel}
             />
           )}

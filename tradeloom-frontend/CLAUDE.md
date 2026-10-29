@@ -202,7 +202,7 @@ For lists too long to load (sync resources, later entities/nodes), pass `onSearc
 
 ### Paginated lists
 
-Paginated endpoints return `{ data, meta }`. Keep `page` in state, pass it and the filters to the API's `getPage(...)`, reset `page` to 1 whenever a filter changes, and render `<Pagination meta={meta} onPageChange={setPage} />`. Bulk selection works on the current page.
+Paginated endpoints return `{ data, meta }`. Keep `page` in state, pass it and the filters to the API's `getPage(...)`, reset `page` to 1 whenever a filter changes, and render `<Pagination meta={meta} onPageChange={setPage} />`. Bulk selection works on the current page. Whole-list actions (CSV export) fetch every matching row with `fetchAllPages` (see `serviceApi.getAllPages`); give the export drawer `preSelectedCount` instead of an id set. Fetch the page inside the effect with a cancel flag so a slow response for an old query cannot overwrite a newer one (services page).
 
 ### `Modal`
 Located at `src/components/ui/Modal.tsx`. Always use this for overlays.

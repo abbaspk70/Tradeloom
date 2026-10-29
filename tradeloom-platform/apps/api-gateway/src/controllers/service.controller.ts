@@ -17,6 +17,7 @@ import {
   CreateServiceSchema,
   GenerateServiceRequestSchema,
   MESSAGE_PATTERNS,
+  ServiceQuerySchema,
   UpdateServiceSchema,
   sendMessage,
 } from '@app/shared';
@@ -24,9 +25,10 @@ import type {
   BulkImportServicesDto,
   CreateServiceDto,
   GenerateServiceRequestDto,
+  ServiceQuery,
   UpdateServiceDto,
 } from '@app/shared';
-import { ZodBody } from '../decorators/zod.decorator';
+import { ZodBody, ZodQuery } from '../decorators/zod.decorator';
 
 @Controller('services')
 @UseGuards(JwtAuthGuard, TenantGuard)
@@ -47,9 +49,13 @@ export class ServiceController {
   }
 
   @Get()
-  findAll(@TenantId() tenantId: string) {
+  findAll(
+    @TenantId() tenantId: string,
+    @ZodQuery(ServiceQuerySchema) query: ServiceQuery,
+  ) {
     return sendMessage(this.serviceClient, MESSAGE_PATTERNS.SERVICE_FIND_ALL, {
       tenantId,
+      ...query,
     });
   }
 

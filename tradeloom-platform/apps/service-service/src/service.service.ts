@@ -11,11 +11,14 @@ import {
   toSlug,
   capped,
   MAX_LIST_RESULTS,
+  pageArgs,
+  toPage,
 } from '@app/shared';
 import type {
   BulkImportServicesDto,
   CreateServiceDto,
   GenerateServiceRequestDto,
+  ServiceQuery,
   UpdateServiceDto,
 } from '@app/shared';
 import { Prisma, ServiceTemplate } from '@prisma/client';
@@ -42,6 +45,13 @@ const serviceEventInclude = {
       parent: { select: { id: true, name: true, slug: true, image: true } },
     },
   },
+  entityVariant: true,
+} satisfies Prisma.ServiceInclude;
+
+// Relations returned with a service by the read endpoints
+const serviceListInclude = {
+  serviceTemplate: true,
+  entity: true,
   entityVariant: true,
 } satisfies Prisma.ServiceInclude;
 
@@ -161,30 +171,37 @@ export class ServiceService {
     return service;
   }
 
-  async findAll(tenantId: string) {
-    return capped(
-      await this.prisma.service.findMany({
-        where: { tenantId },
-        include: {
-          serviceTemplate: true,
-          entity: true,
-          entityVariant: true,
-        },
-        orderBy: { createdAt: 'desc' },
-        take: MAX_LIST_RESULTS,
+  async findPage(tenantId: string, query: ServiceQuery) {
+    const where: Prisma.ServiceWhereInput = {
+      tenantId,
+      ...(query.serviceTemplateId && {
+        serviceTemplateId: query.serviceTemplateId,
       }),
-      'service.findAll',
-    );
+      ...(query.entityId && { entityId: query.entityId }),
+      ...(query.isActive !== undefined && { isActive: query.isActive }),
+      ...(query.search && {
+        OR: (['name', 'slug', 'sku'] as const).map((field) => ({
+          [field]: { contains: query.search, mode: 'insensitive' as const },
+        })),
+      }),
+    };
+    const [rows, total] = await this.prisma.$transaction([
+      this.prisma.service.findMany({
+        where,
+        include: serviceListInclude,
+        // id breaks createdAt ties so rows cannot move between pages
+        orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+        ...pageArgs(query),
+      }),
+      this.prisma.service.count({ where }),
+    ]);
+    return toPage(rows, total, query);
   }
 
   async findOne(tenantId: string, id: string) {
     const service = await this.prisma.service.findFirst({
       where: { id, tenantId },
-      include: {
-        serviceTemplate: true,
-        entity: true,
-        entityVariant: true,
-      },
+      include: serviceListInclude,
     });
     if (!service) {
       throw new NotFoundException('Service not found');
@@ -195,11 +212,7 @@ export class ServiceService {
   async findBySlug(tenantId: string, slug: string) {
     const service = await this.prisma.service.findUnique({
       where: { tenantId_slug: { tenantId, slug } },
-      include: {
-        serviceTemplate: true,
-        entity: true,
-        entityVariant: true,
-      },
+      include: serviceListInclude,
     });
     if (!service) {
       throw new NotFoundException('Service not found');
@@ -211,11 +224,7 @@ export class ServiceService {
     return capped(
       await this.prisma.service.findMany({
         where: { tenantId, entityId },
-        include: {
-          serviceTemplate: true,
-          entity: true,
-          entityVariant: true,
-        },
+        include: serviceListInclude,
         orderBy: { createdAt: 'desc' },
         take: MAX_LIST_RESULTS,
       }),
@@ -227,11 +236,7 @@ export class ServiceService {
     return capped(
       await this.prisma.service.findMany({
         where: { tenantId, serviceTemplateId },
-        include: {
-          serviceTemplate: true,
-          entity: true,
-          entityVariant: true,
-        },
+        include: serviceListInclude,
         orderBy: { createdAt: 'desc' },
         take: MAX_LIST_RESULTS,
       }),

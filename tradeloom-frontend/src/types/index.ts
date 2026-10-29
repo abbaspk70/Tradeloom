@@ -96,6 +96,9 @@ export type BulkImportServiceTemplateRow = z.input<typeof Contracts.BulkCreateSe
 
 export type Service = Contracts.ServiceResponse;
 
+// Query params are coerced from strings, so callers build the parsed (output) type
+export type ServicePageQuery = Partial<Contracts.ServiceQuery>;
+
 export type CreateServiceData = z.input<typeof Contracts.CreateServiceSchema>;
 
 export type UpdateServiceData = z.input<typeof Contracts.UpdateServiceSchema>;

@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import * as Contracts from '@tradeloom/contracts';
-import { fetchParsed } from './client';
+import { fetchAllPages, fetchParsed, toQueryString } from './client';
 import type {
+  ServicePageQuery,
   BulkImportServiceRow,
   BulkImportServiceTemplateRow,
   CreateServiceData,
@@ -65,8 +66,13 @@ export const serviceTemplateApi = {
 // ==================== Service API ====================
 
 export const serviceApi = {
-  getAll: (token: string) =>
-    fetchParsed(z.array(Contracts.ServiceResponseSchema), '/services', { token }),
+  // One page; search (name, slug, SKU) and filters run in the database
+  getPage: (token: string, query: ServicePageQuery = {}) =>
+    fetchParsed(Contracts.ServicePageResponseSchema, `/services${toQueryString(query)}`, { token }),
+
+  // Every matching service, for CSV export
+  getAllPages: (token: string, query: Omit<ServicePageQuery, 'page' | 'limit'> = {}) =>
+    fetchAllPages((page, limit) => serviceApi.getPage(token, { ...query, page, limit })),
 
   getById: (token: string, id: string) =>
     fetchParsed(Contracts.ServiceResponseSchema, `/services/${id}`, { token }),

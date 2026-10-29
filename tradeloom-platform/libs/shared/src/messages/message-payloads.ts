@@ -56,6 +56,7 @@ import type {
   UpdateServiceDto,
   UpdateServiceTemplateDto,
   UpdateSyncJobDto,
+  ServiceQuery,
   SyncResourceQuery,
   UpdateSyncResourceDto,
   UpdateSyncTargetConfigBody,
@@ -720,7 +721,7 @@ export interface MessagePayloads {
     tenantId: string;
     dto: CreateServiceDto;
   };
-  [MESSAGE_PATTERNS.SERVICE_FIND_ALL]: { tenantId: string };
+  [MESSAGE_PATTERNS.SERVICE_FIND_ALL]: { tenantId: string } & ServiceQuery;
   [MESSAGE_PATTERNS.SERVICE_FIND_ONE]: { tenantId: string; id: string };
   [MESSAGE_PATTERNS.SERVICE_FIND_BY_SLUG]: { tenantId: string; slug: string };
   [MESSAGE_PATTERNS.SERVICE_FIND_BY_ENTITY]: {

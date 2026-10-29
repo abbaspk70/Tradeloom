@@ -3,13 +3,21 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { serviceApi, serviceTemplateApi, entityApi } from '@/lib/api';
-import { SearchableSelect } from '@/components/ui';
+import { Pagination, SearchableSelect } from '@/components/ui';
 import { GenerateServiceModal } from '@/components/services/GenerateServiceModal';
 import { ImportExportDrawer } from '@/components/import-export/ImportExportDrawer';
 import type { ColumnDef, ImportResult } from '@/components/import-export/ImportExportDrawer';
 import { generateCSV, downloadCSV } from '@/lib/csv';
 import type { SearchableSelectOption } from '@/components/ui';
-import type { Service, ServiceTemplate, Entity, CreateServiceData, UpdateServiceData } from '@/types';
+import type {
+  Service,
+  ServiceTemplate,
+  Entity,
+  CreateServiceData,
+  UpdateServiceData,
+  PageMeta,
+  ServicePageQuery,
+} from '@/types';
 
 // Icons
 const SearchIcon = () => (
@@ -130,6 +138,11 @@ const SERVICE_IMPORT_TEMPLATE_ROWS: Record<string, string>[] = [
 export default function ServicesPage() {
   const { getToken } = useAuth();
   const [services, setServices] = useState<Service[]>([]);
+  const [pageMeta, setPageMeta] = useState<PageMeta | null>(null);
+  const [page, setPage] = useState(1);
+  // Bumped after a create/update/delete/import/generate to refetch the current page
+  const [reloadCount, setReloadCount] = useState(0);
+  const [loadedKey, setLoadedKey] = useState('');
   const [templates, setTemplates] = useState<ServiceTemplate[]>([]);
   const [entities, setEntities] = useState<Entity[]>([]);
   const [loading, setLoading] = useState(true);
@@ -141,6 +154,7 @@ export default function ServicesPage() {
 
   // Filtering and search
   const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [filterTemplateId, setFilterTemplateId] = useState('');
   const [filterEntityId, setFilterEntityId] = useState('');
   const [filterStatus, setFilterStatus] = useState<'all' | 'active' | 'inactive'>('all');
@@ -222,18 +236,63 @@ export default function ServicesPage() {
     }));
   }, [entities]);
 
-  const loadData = useCallback(async () => {
+  // Filters as the API takes them; search and filters run in the database
+  const serviceQuery = useMemo<ServicePageQuery>(
+    () => ({
+      search: debouncedSearch.trim() || undefined,
+      serviceTemplateId: filterTemplateId || undefined,
+      entityId: filterEntityId || undefined,
+      isActive: filterStatus === 'all' ? undefined : filterStatus === 'active',
+    }),
+    [debouncedSearch, filterTemplateId, filterEntityId, filterStatus],
+  );
+
+  // Typing waits 300 ms before searching; any filter change starts at page 1
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(searchQuery), 300);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+  const [previousQuery, setPreviousQuery] = useState(serviceQuery);
+  if (previousQuery !== serviceQuery) {
+    setPreviousQuery(serviceQuery);
+    setPage(1);
+  }
+
+  const requestKey = JSON.stringify({ ...serviceQuery, page, reloadCount });
+  const servicesLoading = loadedKey !== requestKey;
+
+  useEffect(() => {
+    const token = getToken();
+    if (!token) return;
+    // A response for a query that is no longer current is ignored
+    let cancelled = false;
+    serviceApi
+      .getPage(token, { ...serviceQuery, page })
+      .then((result) => {
+        if (cancelled) return;
+        setServices(result.data);
+        setPageMeta(result.meta);
+        setLoadedKey(requestKey);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setError(err instanceof Error ? err.message : 'Failed to load services');
+        setLoadedKey(requestKey);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [getToken, serviceQuery, page, requestKey]);
+
+  // Templates and entities feed the filters and the form
+  const loadLookups = useCallback(async () => {
     try {
-      setLoading(true);
       const token = getToken();
       if (!token) return;
-
-      const [servicesData, templatesData, entitiesData] = await Promise.all([
-        serviceApi.getAll(token),
+      const [templatesData, entitiesData] = await Promise.all([
         serviceTemplateApi.getAll(token),
         entityApi.getAll(token),
       ]);
-      setServices(servicesData);
       setTemplates(templatesData);
       setEntities(entitiesData);
     } catch (err) {
@@ -244,8 +303,14 @@ export default function ServicesPage() {
   }, [getToken]);
 
   useEffect(() => {
-    loadData();
-  }, [loadData]);
+    loadLookups();
+  }, [loadLookups]);
+
+  // After a create/update/delete/import/generate
+  const loadData = useCallback(async () => {
+    setReloadCount((count) => count + 1);
+    await loadLookups();
+  }, [loadLookups]);
 
   const resetForm = () => {
     setFormData({
@@ -345,32 +410,6 @@ export default function ServicesPage() {
     }
   };
 
-  // Filtering logic
-  const filteredServices = useMemo(() => {
-    return services.filter((service) => {
-      // Search filter
-      if (searchQuery) {
-        const query = searchQuery.toLowerCase();
-        const matchesSearch =
-          service.name.toLowerCase().includes(query) ||
-          service.slug.toLowerCase().includes(query) ||
-          (service.sku && service.sku.toLowerCase().includes(query));
-        if (!matchesSearch) return false;
-      }
-
-      // Template filter
-      if (filterTemplateId && service.serviceTemplateId !== filterTemplateId) return false;
-
-      // Entity filter
-      if (filterEntityId && service.entityId !== filterEntityId) return false;
-
-      // Status filter
-      if (filterStatus === 'active' && !service.isActive) return false;
-      if (filterStatus === 'inactive' && service.isActive) return false;
-
-      return true;
-    });
-  }, [services, searchQuery, filterTemplateId, filterEntityId, filterStatus]);
 
   // Helper to get variant label from template's variantSchema
   const getVariantLabel = useCallback((service: Service): string => {
@@ -415,7 +454,10 @@ export default function ServicesPage() {
 
   const handleExport = useCallback(
     async (_token: string, selectedColumnKeys: string[], scope: 'all' | 'selected') => {
-      const servicesToExport = scope === 'selected' ? filteredServices : services;
+      const token = getToken();
+      if (!token) return;
+      // Export every matching service, not just the page on screen
+      const servicesToExport = await serviceApi.getAllPages(token, scope === 'selected' ? serviceQuery : {});
       if (servicesToExport.length === 0) return;
 
       const headers = selectedColumnKeys.map(key => {
@@ -450,7 +492,7 @@ export default function ServicesPage() {
         `services-export-${new Date().toISOString().split('T')[0]}.csv`,
       );
     },
-    [services, filteredServices, getVariantLabel],
+    [getToken, serviceQuery, getVariantLabel],
   );
 
 
@@ -626,7 +668,8 @@ export default function ServicesPage() {
 
         {/* Results count */}
         <div className="mt-3 text-sm text-gray-500">
-          Showing {filteredServices.length} of {services.length} services
+          {pageMeta ? `${pageMeta.total.toLocaleString()} service${pageMeta.total === 1 ? '' : 's'}` : ''}
+          {hasActiveFilters ? ' match the filters' : ''}
         </div>
       </div>
 
@@ -646,7 +689,7 @@ export default function ServicesPage() {
               </tr>
             </thead>
             <tbody className="bg-white divide-y divide-gray-200">
-              {filteredServices.map((service) => (
+              {services.map((service) => (
                 <tr key={service.id} className="hover:bg-gray-50 transition-colors">
                   <td className="px-6 py-4">
                     <div className="flex items-center">
@@ -716,7 +759,7 @@ export default function ServicesPage() {
                   </td>
                 </tr>
               ))}
-              {filteredServices.length === 0 && (
+              {!servicesLoading && services.length === 0 && (
                 <tr>
                   <td colSpan={7} className="px-6 py-12 text-center">
                     <div className="text-gray-400 mb-2">
@@ -726,7 +769,7 @@ export default function ServicesPage() {
                     </div>
                     <p className="text-gray-500 font-medium">No services found</p>
                     <p className="text-gray-400 text-sm mt-1">
-                      {services.length === 0
+                      {!hasActiveFilters
                         ? 'Click "Add Service" to create your first service.'
                         : 'Try adjusting your search or filters.'}
                     </p>
@@ -736,6 +779,11 @@ export default function ServicesPage() {
             </tbody>
           </table>
         </div>
+        {pageMeta && (
+          <div className="px-6 pb-4">
+            <Pagination meta={pageMeta} onPageChange={setPage} disabled={servicesLoading} />
+          </div>
+        )}
       </div>
 
       {/* Create/Edit Modal */}
@@ -1088,7 +1136,7 @@ export default function ServicesPage() {
         onImport={handleImport}
         exportColumns={SERVICE_EXPORT_COLUMNS}
         onExport={handleExport}
-        preSelectedIds={hasActiveFilters ? new Set(filteredServices.map(s => s.id)) : undefined}
+        preSelectedCount={hasActiveFilters ? pageMeta?.total : undefined}
         preSelectedLabel="Filtered results"
       />
 

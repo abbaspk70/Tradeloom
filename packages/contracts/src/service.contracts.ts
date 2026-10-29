@@ -1,5 +1,9 @@
 import { z } from 'zod';
-import { jsonObject, optionalNotNull } from './common.contracts';
+import {
+  jsonObject,
+  optionalNotNull,
+  PageQuerySchema,
+} from './common.contracts';
 
 // Conventions: see auth.contracts.ts. Nested objects are strict too: the global
 // ValidationPipe applied whitelist/forbidNonWhitelisted to @ValidateNested DTOs.
@@ -154,6 +158,19 @@ export const BulkImportServicesSchema = z.strictObject({
   services: z.array(BulkCreateServiceSchema),
 });
 export type BulkImportServicesDto = z.infer<typeof BulkImportServicesSchema>;
+
+// GET /services: one page, filtered and searched in the database
+export const ServiceQuerySchema = PageQuerySchema.extend({
+  // Matches name, slug or SKU
+  search: z.string().trim().min(1).max(100).optional(),
+  serviceTemplateId: z.guid().optional(),
+  entityId: z.guid().optional(),
+  isActive: z
+    .enum(['true', 'false'])
+    .transform((value) => value === 'true')
+    .optional(),
+});
+export type ServiceQuery = z.infer<typeof ServiceQuerySchema>;
 
 // ==================== Service Generation ====================
 

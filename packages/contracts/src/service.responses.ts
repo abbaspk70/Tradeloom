@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { jsonObject } from './common.contracts';
+import { jsonObject, paginatedResponse } from './common.contracts';
 import { EntityResponseSchema } from './entity.responses';
 import {
   EntityVariantRecordSchema,
@@ -28,6 +28,11 @@ export const ServiceResponseSchema = ServiceRecordSchema.extend({
   entityVariant: EntityVariantRecordSchema.nullish(),
 });
 export type ServiceResponse = z.infer<typeof ServiceResponseSchema>;
+
+export const ServicePageResponseSchema = paginatedResponse(
+  ServiceResponseSchema,
+);
+export type ServicePageResponse = z.infer<typeof ServicePageResponseSchema>;
 
 // Service imports report errors as messages, not per-row objects like entity/node imports
 export const BulkImportServicesResultSchema = z.object({

@@ -115,3 +115,49 @@ describe('ServiceService relation scoping', () => {
     expect(prisma.service.update).toHaveBeenCalled();
   });
 });
+
+describe('ServiceService.findPage', () => {
+  it('filters, searches and pages in the database', async () => {
+    const prisma = {
+      service: {
+        findMany: jest.fn().mockResolvedValue([{ id: 's1' }]),
+        count: jest.fn().mockResolvedValue(61),
+      },
+      $transaction: jest.fn((queries: Promise<unknown>[]) =>
+        Promise.all(queries),
+      ),
+    };
+    const service = new ServiceService(
+      prisma as unknown as PrismaService,
+      {} as EventBusService,
+    );
+
+    const page = await service.findPage(TENANT, {
+      page: 2,
+      limit: 20,
+      search: 'battery',
+      serviceTemplateId: 'tpl-1',
+      isActive: false,
+    });
+
+    const where = {
+      tenantId: TENANT,
+      serviceTemplateId: 'tpl-1',
+      isActive: false,
+      OR: [
+        { name: { contains: 'battery', mode: 'insensitive' } },
+        { slug: { contains: 'battery', mode: 'insensitive' } },
+        { sku: { contains: 'battery', mode: 'insensitive' } },
+      ],
+    };
+    expect(prisma.service.findMany).toHaveBeenCalledWith({
+      where,
+      include: { serviceTemplate: true, entity: true, entityVariant: true },
+      orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+      skip: 20,
+      take: 20,
+    });
+    expect(prisma.service.count).toHaveBeenCalledWith({ where });
+    expect(page.meta).toEqual({ total: 61, page: 2, limit: 20, totalPages: 4 });
+  });
+});

@@ -162,6 +162,21 @@ export function toQueryString(params: Record<string, string | number | boolean |
   return query ? `?${query}` : '';
 }
 
+/**
+ * Every row of a paginated endpoint, fetched page by page at the maximum page size.
+ * For whole-list actions such as CSV export; screens show one page at a time.
+ */
+export async function fetchAllPages<T>(
+  fetchPage: (page: number, limit: number) => Promise<{ data: T[]; meta: { totalPages: number } }>,
+): Promise<T[]> {
+  const rows: T[] = [];
+  for (let page = 1; ; page++) {
+    const result = await fetchPage(page, 100);
+    rows.push(...result.data);
+    if (page >= result.meta.totalPages) return rows;
+  }
+}
+
 /** The API answered with a shape its contract in @tradeloom/contracts does not allow. */
 export class ResponseContractError extends Error {
   constructor(public endpoint: string, public issues: string) {

@@ -493,7 +493,8 @@ export class ManualUnsyncService {
 
     // Log the bulk clear action
     await this.integrationLogService.create(tenantId, {
-      provider: provider || 'all',
+      // null = every provider; the logs API only accepts known providers or null
+      provider: provider ?? null,
       resourceType,
       resourceId: 'bulk_clear',
       level: 'info',

@@ -186,9 +186,10 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
       `Dead letter job: ${event.resourceType}.${event.action} for ${event.resourceId}`,
     );
 
-    // Log to integration logs for visibility
+    // Log to integration logs for visibility. The job is not tied to one
+    // provider, and the logs API only accepts known providers or null.
     await this.integrationLogService.create(event.tenantId, {
-      provider: 'system',
+      provider: null,
       resourceType: event.resourceType,
       resourceId: event.resourceId,
       level: 'error',

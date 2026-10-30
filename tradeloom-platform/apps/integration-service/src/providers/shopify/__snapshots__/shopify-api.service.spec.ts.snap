@@ -1,0 +1,340 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`ShopifyApiService collections deletes collections and products, throwing user errors 1`] = `
+[
+  {
+    "query": "mutation collectionDelete($input: CollectionDeleteInput!) { collectionDelete(input: $input) { deletedCollectionId userErrors { field message } } }",
+    "variables": {
+      "input": {
+        "id": "gid://shopify/Collection/1",
+      },
+    },
+  },
+  {
+    "query": "mutation productDelete($input: ProductDeleteInput!) { productDelete(input: $input) { deletedProductId userErrors { field message } } }",
+    "variables": {
+      "input": {
+        "id": "gid://shopify/Product/1",
+      },
+    },
+  },
+]
+`;
+
+exports[`ShopifyApiService collections upserts by creating when no collection has the handle 1`] = `
+[
+  {
+    "query": "query collectionByHandle($handle: String!) { collectionByHandle(handle: $handle) { id handle } }",
+    "variables": {
+      "handle": "c",
+    },
+  },
+  {
+    "query": "mutation collectionCreate($input: CollectionInput!) { collectionCreate(input: $input) { collection { id handle } userErrors { field message } } }",
+    "variables": {
+      "input": {
+        "handle": "c",
+        "ruleSet": {
+          "appliedDisjunctively": false,
+          "rules": [
+            {
+              "column": "TAG",
+              "condition": "c",
+              "relation": "EQUALS",
+            },
+          ],
+        },
+        "title": "C",
+      },
+    },
+  },
+]
+`;
+
+exports[`ShopifyApiService collections upserts by updating the collection found by handle 1`] = `
+[
+  {
+    "query": "query collectionByHandle($handle: String!) { collectionByHandle(handle: $handle) { id handle } }",
+    "variables": {
+      "handle": "c",
+    },
+  },
+  {
+    "query": "mutation collectionUpdate($input: CollectionInput!) { collectionUpdate(input: $input) { collection { id handle } userErrors { field message } } }",
+    "variables": {
+      "input": {
+        "handle": "c",
+        "id": "gid://shopify/Collection/1",
+        "ruleSet": {
+          "appliedDisjunctively": false,
+          "rules": [
+            {
+              "column": "TAG",
+              "condition": "c",
+              "relation": "EQUALS",
+            },
+          ],
+        },
+        "title": "C",
+      },
+    },
+  },
+]
+`;
+
+exports[`ShopifyApiService definitions lists metafield definitions for an owner type 1`] = `
+[
+  {
+    "query": "query MetafieldDefinitions($ownerType: MetafieldOwnerType!) { metafieldDefinitions(ownerType: $ownerType, first: 100) { nodes { name namespace key description type { name } } } }",
+    "variables": {
+      "ownerType": "COLLECTION",
+    },
+  },
+]
+`;
+
+exports[`ShopifyApiService definitions lists metaobject definitions 1`] = `
+[
+  {
+    "query": "query { metaobjectDefinitions(first: 100) { nodes { id type name description } } }",
+    "variables": undefined,
+  },
+]
+`;
+
+exports[`ShopifyApiService definitions maps metaobject field definitions to internal types 1`] = `
+[
+  {
+    "query": "query($type: String!) { metaobjectDefinitionByType(type: $type) { fieldDefinitions { key name description required type { name } } } }",
+    "variables": {
+      "type": "page",
+    },
+  },
+]
+`;
+
+exports[`ShopifyApiService image upload downloads safely, stages an upload with the real media type, then creates the file 1`] = `
+[
+  {
+    "query": "mutation stagedUploadsCreate($input: [StagedUploadInput!]!) { stagedUploadsCreate(input: $input) { stagedTargets { url resourceUrl parameters { name value } } userErrors { field message } } }",
+    "variables": {
+      "input": [
+        {
+          "filename": "a.png",
+          "httpMethod": "PUT",
+          "mimeType": "image/png",
+          "resource": "FILE",
+        },
+      ],
+    },
+  },
+  {
+    "query": "mutation fileCreate($files: [FileCreateInput!]!) { fileCreate(files: $files) { files { ... on MediaImage { id image { url } } } userErrors { field message } } }",
+    "variables": {
+      "files": [
+        {
+          "alt": "",
+          "contentType": "IMAGE",
+          "originalSource": "https://upload.example/resource",
+        },
+      ],
+    },
+  },
+]
+`;
+
+exports[`ShopifyApiService menus creates and updates menus, throwing user errors 1`] = `
+[
+  {
+    "query": "mutation menuCreate($title: String!, $handle: String!, $items: [MenuItemCreateInput!]!) { menuCreate(title: $title, handle: $handle, items: $items) { menu { id handle } userErrors { field message code } } }",
+    "variables": {
+      "handle": "main",
+      "items": [
+        {
+          "title": "Home",
+          "type": "FRONTPAGE",
+        },
+      ],
+      "title": "Main",
+    },
+  },
+  {
+    "query": "mutation menuUpdate($id: ID!, $title: String!, $items: [MenuItemUpdateInput!]!) { menuUpdate(id: $id, title: $title, items: $items) { menu { id handle } userErrors { field message code } } }",
+    "variables": {
+      "id": "gid://shopify/Menu/2",
+      "items": [
+        {
+          "title": "Home",
+          "type": "FRONTPAGE",
+        },
+      ],
+      "title": "Main",
+    },
+  },
+]
+`;
+
+exports[`ShopifyApiService menus finds a menu by listing menus, then loads it by id 1`] = `
+[
+  {
+    "query": "query listMenus { menus(first: 50) { edges { node { id title handle } } } }",
+    "variables": undefined,
+  },
+  {
+    "query": "query menuById($id: ID!) { menu(id: $id) { id title handle items { id title type resourceId url items { id title type resourceId url items { id title type resourceId url } } } } }",
+    "variables": {
+      "id": "gid://shopify/Menu/2",
+    },
+  },
+]
+`;
+
+exports[`ShopifyApiService metaobjects creates, updates and upserts with flattened fields 1`] = `
+[
+  {
+    "query": "mutation metaobjectCreate($metaobject: MetaobjectCreateInput!) { metaobjectCreate(metaobject: $metaobject) { metaobject { id handle } userErrors { field message } } }",
+    "variables": {
+      "metaobject": {
+        "fields": [
+          {
+            "key": "extra",
+            "value": "x",
+          },
+          {
+            "key": "title",
+            "value": "T",
+          },
+          {
+            "key": "count",
+            "value": "3",
+          },
+          {
+            "key": "tags",
+            "value": "["a"]",
+          },
+        ],
+        "handle": "h",
+        "type": "page",
+      },
+    },
+  },
+  {
+    "query": "mutation metaobjectUpdate($id: ID!, $metaobject: MetaobjectUpdateInput!) { metaobjectUpdate(id: $id, metaobject: $metaobject) { metaobject { id handle } userErrors { field message } } }",
+    "variables": {
+      "id": "gid://shopify/Metaobject/1",
+      "metaobject": {
+        "fields": [
+          {
+            "key": "extra",
+            "value": "x",
+          },
+          {
+            "key": "title",
+            "value": "T",
+          },
+          {
+            "key": "count",
+            "value": "3",
+          },
+          {
+            "key": "tags",
+            "value": "["a"]",
+          },
+        ],
+      },
+    },
+  },
+  {
+    "query": "mutation metaobjectUpsert($handle: MetaobjectHandleInput!, $metaobject: MetaobjectUpsertInput!) { metaobjectUpsert(handle: $handle, metaobject: $metaobject) { metaobject { id handle } userErrors { field message } } }",
+    "variables": {
+      "handle": {
+        "handle": "h",
+        "type": "page",
+      },
+      "metaobject": {
+        "capabilities": {
+          "onlineStore": {
+            "templateSuffix": "alt",
+          },
+        },
+        "fields": [
+          {
+            "key": "extra",
+            "value": "x",
+          },
+          {
+            "key": "title",
+            "value": "T",
+          },
+          {
+            "key": "count",
+            "value": "3",
+          },
+          {
+            "key": "tags",
+            "value": "["a"]",
+          },
+        ],
+      },
+    },
+  },
+]
+`;
+
+exports[`ShopifyApiService metaobjects deletes, throwing user errors 1`] = `
+[
+  {
+    "query": "mutation metaobjectDelete($id: ID!) { metaobjectDelete(id: $id) { deletedId userErrors { field message } } }",
+    "variables": {
+      "id": "gid://shopify/Metaobject/1",
+    },
+  },
+]
+`;
+
+exports[`ShopifyApiService publications lists publications 1`] = `
+[
+  {
+    "query": "query { publications(first: 50) { nodes { id name supportsFuturePublishing app { id title } } } }",
+    "variables": undefined,
+  },
+]
+`;
+
+exports[`ShopifyApiService publications publishes, returning user errors and failures instead of throwing 1`] = `
+[
+  {
+    "query": "mutation publishablePublish($id: ID!, $input: [PublicationInput!]!) { publishablePublish(id: $id, input: $input) { publishable { ... on Collection { id handle } } userErrors { field message } } }",
+    "variables": {
+      "id": "gid://shopify/Collection/1",
+      "input": [
+        {
+          "publicationId": "p1",
+        },
+      ],
+    },
+  },
+]
+`;
+
+exports[`ShopifyApiService publications unpublishes and reads publication status 1`] = `
+[
+  {
+    "query": "mutation publishableUnpublish($id: ID!, $input: [PublicationInput!]!) { publishableUnpublish(id: $id, input: $input) { publishable { ... on Collection { id } } userErrors { field message } } }",
+    "variables": {
+      "id": "gid://shopify/Collection/1",
+      "input": [
+        {
+          "publicationId": "p1",
+        },
+      ],
+    },
+  },
+  {
+    "query": "query collectionPublications($id: ID!) { collection(id: $id) { id resourcePublicationsV2(first: 50) { nodes { publication { id name } isPublished } } } }",
+    "variables": {
+      "id": "gid://shopify/Collection/1",
+    },
+  },
+]
+`;

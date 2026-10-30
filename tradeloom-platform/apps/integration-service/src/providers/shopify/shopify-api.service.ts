@@ -91,7 +91,7 @@ class RateLimiter {
 // Body of a Shopify GraphQL response
 interface GraphqlResponse<T> {
   data?: T;
-  errors?: { message: string }[];
+  errors?: { message: string; extensions?: { code?: string } }[];
 }
 
 @Injectable()
@@ -176,10 +176,14 @@ export class ShopifyApiService {
       if (result.errors && result.errors.length > 0) {
         const errorMessage = result.errors.map((e) => e.message).join(', ');
 
-        // Check if error is due to throttling
+        // Shopify answers a throttled query with message "Throttled" and code
+        // THROTTLED; the old check ('throttled' / 'THROTTLED') matched neither
         if (
-          errorMessage.includes('throttled') ||
-          errorMessage.includes('THROTTLED')
+          result.errors.some(
+            (e) =>
+              e.extensions?.code === 'THROTTLED' ||
+              e.message.toLowerCase().includes('throttled'),
+          )
         ) {
           if (retryCount < maxRetries) {
             const waitTime = Math.pow(2, retryCount) * 1000;

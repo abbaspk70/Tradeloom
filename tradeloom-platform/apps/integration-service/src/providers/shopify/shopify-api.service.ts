@@ -2,6 +2,13 @@ import { Injectable, Logger } from '@nestjs/common';
 import { getErrorMessage } from '@app/shared';
 import { FieldDefinition, TargetSubtypeDefinition } from '../base.adapter';
 import type { ShopifyMenu, ShopifySalesChannel } from '@app/shared';
+import { downloadPublicUrl } from '../safe-download';
+import { normalizeShopDomain } from './shop-domain';
+
+// A hung connection must not hold a sync worker forever
+const REQUEST_TIMEOUT_MS = 30_000;
+// Shopify's own limit for image files
+const MAX_IMAGE_BYTES = 20 * 1024 * 1024;
 
 export interface ShopifyCredentials {
   shop_domain: string;
@@ -114,15 +121,13 @@ export class ShopifyApiService {
     // Wait for rate limiter
     await this.rateLimiter.waitForToken();
 
-    // Ensure shop_domain doesn't already include protocol
-    let shopDomain = credentials.shop_domain;
-    if (shopDomain.startsWith('https://')) {
-      shopDomain = shopDomain.replace('https://', '');
-    } else if (shopDomain.startsWith('http://')) {
-      shopDomain = shopDomain.replace('http://', '');
+    // Connections are validated on write; this also covers older stored values
+    const shopDomain = normalizeShopDomain(credentials.shop_domain);
+    if (!shopDomain) {
+      throw new Error(
+        `Invalid Shopify shop domain '${credentials.shop_domain}': expected <store>.myshopify.com`,
+      );
     }
-    // Remove trailing slash if present
-    shopDomain = shopDomain.replace(/\/$/, '');
 
     const url = `https://${shopDomain}/admin/api/2024-01/graphql.json`;
     this.logger.debug(`Shopify GraphQL URL: ${url}`);
@@ -135,6 +140,7 @@ export class ShopifyApiService {
           'X-Shopify-Access-Token': credentials.access_token,
         },
         body: JSON.stringify({ query, variables }),
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
 
       // Handle rate limiting with retry
@@ -197,6 +203,11 @@ export class ShopifyApiService {
 
       return result.data as T;
     } catch (error) {
+      if (error instanceof DOMException && error.name === 'TimeoutError') {
+        throw new Error(
+          `Shopify request timed out after ${REQUEST_TIMEOUT_MS / 1000}s`,
+        );
+      }
       // Retry on network errors
       if (retryCount < maxRetries && error instanceof TypeError) {
         const waitTime = Math.pow(2, retryCount) * 1000;
@@ -948,27 +959,31 @@ export class ShopifyApiService {
     imageUrl: string,
     filename?: string,
   ): Promise<{ id: string; url: string }> {
-    // Step 1: Create staged upload
-    const stagedUpload = await this.createStagedUpload(
-      credentials,
-      filename || 'image.jpg',
-    );
-
-    // Step 2: Fetch the image and upload to staged URL
-    const imageResponse = await fetch(imageUrl);
-    if (!imageResponse.ok) {
+    // Step 1: Download the image. The URL comes from user data, so it must not
+    // reach internal addresses, and size and time are capped.
+    const image = await downloadPublicUrl(imageUrl, {
+      maxBytes: MAX_IMAGE_BYTES,
+      timeoutMs: REQUEST_TIMEOUT_MS,
+    });
+    if (!image.contentType.startsWith('image/')) {
       throw new Error(
-        `Failed to fetch image from URL: ${imageResponse.status}`,
+        `${imageUrl} did not return an image (${image.contentType || 'no content type'})`,
       );
     }
 
-    const imageBuffer = await imageResponse.arrayBuffer();
+    // Step 2: Create a staged upload for it and upload the bytes
+    const stagedUpload = await this.createStagedUpload(
+      credentials,
+      filename || 'image.jpg',
+      image.contentType,
+    );
     const uploadResponse = await fetch(stagedUpload.url, {
       method: 'PUT',
       headers: stagedUpload.parameters
         .filter((p) => p.name !== 'key') // key is already in the URL
         .reduce((acc, p) => ({ ...acc, [p.name]: p.value }), {}),
-      body: imageBuffer,
+      body: new Uint8Array(image.body),
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
 
     if (!uploadResponse.ok) {
@@ -990,6 +1005,7 @@ export class ShopifyApiService {
   private async createStagedUpload(
     credentials: ShopifyCredentials,
     filename: string,
+    mimeType: string,
   ): Promise<{
     url: string;
     resourceUrl: string;
@@ -1027,7 +1043,7 @@ export class ShopifyApiService {
       input: [
         {
           filename,
-          mimeType: 'image/jpeg',
+          mimeType,
           resource: 'FILE',
           httpMethod: 'PUT',
         },

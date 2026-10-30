@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Injectable,
   NotFoundException,
   ConflictException,
@@ -12,6 +13,7 @@ import type {
 import { ExternalConnection, Prisma } from '@prisma/client';
 import { ProviderRegistry } from '../providers/provider.registry';
 import { ConnectionCredentialsService } from '../providers/connection-credentials.service';
+import { normalizeShopDomain } from '../providers/shopify/shop-domain';
 
 // Connection as returned by the API: secret credential fields removed
 export type PublicExternalConnection = Omit<
@@ -98,7 +100,7 @@ export class ExternalConnectionService {
         credentials: this.connectionCredentials.seal(
           tenantId,
           dto.provider,
-          dto.credentials,
+          this.withValidShopDomain(dto.provider, dto.credentials),
         ) as Prisma.InputJsonValue,
         isActive: dto.isActive ?? true,
       },
@@ -168,12 +170,28 @@ export class ExternalConnectionService {
           credentials: this.connectionCredentials.seal(
             tenantId,
             existing.provider,
-            mergedCredentials,
+            this.withValidShopDomain(existing.provider, mergedCredentials),
           ) as Prisma.InputJsonValue,
         }),
       },
     });
     return this.toPublic(updated);
+  }
+
+  // The shop domain is where the access token and server-side requests go: only a
+  // real Shopify store domain is accepted, stored normalised
+  private withValidShopDomain(
+    provider: Provider,
+    credentials: Record<string, unknown>,
+  ): Record<string, unknown> {
+    if (provider !== 'shopify') return credentials;
+    const shopDomain = normalizeShopDomain(credentials.shop_domain);
+    if (!shopDomain) {
+      throw new BadRequestException(
+        'shop_domain must be your store domain, e.g. my-store.myshopify.com',
+      );
+    }
+    return { ...credentials, shop_domain: shopDomain };
   }
 
   async remove(tenantId: string, id: string): Promise<{ success: boolean }> {

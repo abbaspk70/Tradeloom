@@ -31,6 +31,7 @@ One NestJS module per feature folder; `integration.module.ts` only imports them 
 | `shopify/` `ShopifyModule` | Shopify config, collection publishing, menu sync | — | Providers, SyncResources |
 
 Rules:
+- **Never fetch a user-supplied URL with `fetch`.** Image URLs and other values from entity/node/service data are typed by tenant users; download them with `downloadPublicUrl` (`providers/safe-download.ts`), which refuses non-public addresses on every hop (no reaching internal services or cloud metadata), caps the size and has a deadline. Every Shopify request has a timeout (`REQUEST_TIMEOUT_MS`), and Shopify shop domains must be `*.myshopify.com` (`normalizeShopDomain`, checked on connection create/update and before each request).
 - A new provider or controller goes into exactly one module; inject from another module only through that module's `exports`.
 - Keep the graph acyclic (no `forwardRef`). The orchestrator lives in `SyncEngineModule` because it and the processor depend on each other's neighbours; splitting them would create a module cycle.
 

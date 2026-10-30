@@ -1,3 +1,4 @@
+import { BadRequestException } from '@nestjs/common';
 import { PrismaService, UpdateExternalConnectionSchema } from '@app/shared';
 import { ExternalConnection } from '@prisma/client';
 import type { ProviderRegistry } from '../providers/provider.registry';
@@ -144,5 +145,22 @@ describe('ExternalConnectionService', () => {
     );
     const data = lastUpdateData();
     expect(data).not.toHaveProperty('credentials');
+  });
+
+  it('refuses a shop domain that is not a Shopify store', async () => {
+    await expect(
+      service.update('t1', 'c1', {
+        credentials: { shop_domain: 'internal-service.local' },
+      }),
+    ).rejects.toThrow(BadRequestException);
+    expect(prisma.externalConnection.update).not.toHaveBeenCalled();
+  });
+
+  it('stores the shop domain normalised', async () => {
+    await service.update('t1', 'c1', {
+      credentials: { shop_domain: 'https://New-Store.myshopify.com/' },
+    });
+    const sealed = lastUpdateData().credentials as Record<string, unknown>;
+    expect(sealed.shop_domain).toBe('new-store.myshopify.com');
   });
 });

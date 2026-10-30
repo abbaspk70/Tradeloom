@@ -167,6 +167,7 @@ describe('ShopifyApiService', () => {
       graphqlData({
         metaobjectDefinitions: {
           nodes: [{ id: 'd1', type: 'page', name: 'Page', description: 'D' }],
+          pageInfo: { hasNextPage: false, endCursor: null },
         },
       });
       await expect(
@@ -231,6 +232,7 @@ describe('ShopifyApiService', () => {
               type: { name: 'number_decimal' },
             },
           ],
+          pageInfo: { hasNextPage: false, endCursor: null },
         },
       });
       await expect(
@@ -527,16 +529,11 @@ describe('ShopifyApiService', () => {
     it('finds a menu by listing menus, then loads it by id', async () => {
       graphqlData({
         menus: {
-          edges: [
-            {
-              node: {
-                id: 'gid://shopify/Menu/1',
-                title: 'Footer',
-                handle: 'footer',
-              },
-            },
-            { node: { id: menu.id, title: 'Main', handle: 'main' } },
+          nodes: [
+            { id: 'gid://shopify/Menu/1', title: 'Footer', handle: 'footer' },
+            { id: menu.id, title: 'Main', handle: 'main' },
           ],
+          pageInfo: { hasNextPage: false, endCursor: null },
         },
       });
       graphqlData({ menu });
@@ -545,7 +542,9 @@ describe('ShopifyApiService', () => {
       ).resolves.toEqual(menu);
       expect(requests()).toMatchSnapshot();
 
-      graphqlData({ menus: { edges: [] } });
+      graphqlData({
+        menus: { nodes: [], pageInfo: { hasNextPage: false, endCursor: null } },
+      });
       await expect(
         service.findMenuByHandle(credentials, 'main'),
       ).resolves.toBeNull();
@@ -697,5 +696,70 @@ describe('ShopifyApiService', () => {
         ),
       ).resolves.toEqual(collection);
     });
+  });
+
+  describe('lists past the first page (D3)', () => {
+    const page = (nodes: unknown[], endCursor: string | null) => ({
+      nodes,
+      pageInfo: { hasNextPage: endCursor !== null, endCursor },
+    });
+
+    it('follows cursors until the last page', async () => {
+      const def = (n: number) => ({
+        id: `d${n}`,
+        type: `t${n}`,
+        name: `T${n}`,
+      });
+      graphqlData({ metaobjectDefinitions: page([def(1), def(2)], 'c1') });
+      graphqlData({ metaobjectDefinitions: page([def(3)], null) });
+
+      const definitions = await service.getMetaobjectDefinitions(credentials);
+
+      expect(definitions.map((d) => d.key)).toEqual(['t1', 't2', 't3']);
+      expect(requests().map((r) => r.variables)).toEqual([
+        { after: null },
+        { after: 'c1' },
+      ]);
+    });
+
+    it('finds a menu on a later page and stops there', async () => {
+      const menu = (n: number) => ({
+        id: `gid://shopify/Menu/${n}`,
+        title: `M${n}`,
+        handle: `m${n}`,
+      });
+      graphqlData({ menus: page([menu(1), menu(2)], 'c1') });
+      graphqlData({ menus: page([menu(3)], 'c2') });
+      graphqlData({ menu: { ...menu(3), items: [] } });
+
+      await expect(
+        service.findMenuByHandle(credentials, 'm3'),
+      ).resolves.toEqual({
+        ...menu(3),
+        items: [],
+      });
+      // Two list pages and the detail query; the third list page is never read
+      expect(sent).toHaveLength(3);
+    });
+  });
+
+  it('leaves null field values out of a metaobject instead of sending "null" (D4)', async () => {
+    graphqlData({
+      metaobjectUpsert: {
+        metaobject: { id: 'gid://shopify/Metaobject/1', handle: 'h' },
+        userErrors: [],
+      },
+    });
+    await service.upsertMetaobject(credentials, 'page', 'h', {
+      fields: { title: 'T', image: null, alt: undefined },
+      count: 0,
+    });
+    expect(
+      (requests()[0].variables as { metaobject: { fields: unknown } })
+        .metaobject.fields,
+    ).toEqual([
+      { key: 'count', value: '0' },
+      { key: 'title', value: 'T' },
+    ]);
   });
 });

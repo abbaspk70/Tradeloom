@@ -9,6 +9,27 @@ import { normalizeShopDomain } from './shop-domain';
 const REQUEST_TIMEOUT_MS = 30_000;
 // Shopify's own limit for image files
 const MAX_IMAGE_BYTES = 20 * 1024 * 1024;
+// Upper bound for following list cursors (100 per page → 5,000 items)
+const MAX_PAGES = 50;
+
+// One page of a Shopify connection
+interface Page<T> {
+  nodes: T[];
+  pageInfo: { hasNextPage: boolean; endCursor: string | null };
+}
+interface MetaobjectDefinitionNode {
+  id: string;
+  type: string;
+  name: string;
+  description?: string;
+}
+interface MetafieldDefinitionNode {
+  name: string;
+  namespace: string;
+  key: string;
+  description?: string;
+  type: { name: string };
+}
 
 export interface ShopifyCredentials {
   shop_domain: string;
@@ -79,6 +100,30 @@ class RateLimiter {
     await new Promise((resolve) => setTimeout(resolve, waitTime));
     this.tokens = 0; // Use the token that was just refilled
   }
+}
+
+/**
+ * Metaobject field values as Shopify expects them: [{ key, value }] with string
+ * values. Transformers that map to "fields.x" produce a nested { fields: {...} },
+ * which is flattened into the direct fields. null/undefined values are left out
+ * (the field keeps its value in Shopify): sending JSON.stringify(null) would
+ * store the text "null" or fail the whole metaobject (e.g. after a failed image
+ * upload).
+ */
+export function toMetaobjectFields(
+  fields: Record<string, unknown>,
+): Array<{ key: string; value: string }> {
+  const { fields: nested, ...direct } = fields;
+  const flat =
+    typeof nested === 'object' && nested !== null
+      ? { ...direct, ...(nested as Record<string, unknown>) }
+      : fields;
+  return Object.entries(flat)
+    .filter(([, value]) => value !== null && value !== undefined)
+    .map(([key, value]) => ({
+      key,
+      value: typeof value === 'string' ? value : JSON.stringify(value),
+    }));
 }
 
 /**
@@ -228,36 +273,64 @@ export class ShopifyApiService {
   }
 
   /**
+   * Every node of a paginated connection, following pageInfo cursors (the query
+   * takes `$after: String`). `stop` ends early once a page has what the caller
+   * needs; MAX_PAGES guards against a cursor that never ends.
+   */
+  private async allPages<TData, TNode>(
+    credentials: ShopifyCredentials,
+    query: string,
+    variables: Record<string, unknown>,
+    connection: (data: TData) => Page<TNode>,
+    stop: (page: TNode[]) => boolean = () => false,
+  ): Promise<TNode[]> {
+    const nodes: TNode[] = [];
+    let after: string | null = null;
+    for (let page = 0; page < MAX_PAGES; page++) {
+      const data = await this.graphql<TData>(credentials, query, {
+        ...variables,
+        after,
+      });
+      const { nodes: pageNodes, pageInfo } = connection(data);
+      nodes.push(...pageNodes);
+      if (!pageInfo.hasNextPage || !pageInfo.endCursor || stop(pageNodes)) {
+        return nodes;
+      }
+      after = pageInfo.endCursor;
+    }
+    this.logger.warn(`Stopped paging after ${MAX_PAGES} pages`);
+    return nodes;
+  }
+
+  /**
    * Fetch all metaobject definitions (types) from the store
    */
   async getMetaobjectDefinitions(
     credentials: ShopifyCredentials,
   ): Promise<TargetSubtypeDefinition[]> {
     const query = `
-      query {
-        metaobjectDefinitions(first: 100) {
+      query metaobjectDefinitions($after: String) {
+        metaobjectDefinitions(first: 100, after: $after) {
           nodes {
             id
             type
             name
             description
           }
+          pageInfo {
+            hasNextPage
+            endCursor
+          }
         }
       }
     `;
 
-    const data = await this.graphql<{
-      metaobjectDefinitions: {
-        nodes: Array<{
-          id: string;
-          type: string;
-          name: string;
-          description?: string;
-        }>;
-      };
-    }>(credentials, query);
+    const definitions = await this.allPages<
+      { metaobjectDefinitions: Page<MetaobjectDefinitionNode> },
+      MetaobjectDefinitionNode
+    >(credentials, query, {}, (data) => data.metaobjectDefinitions);
 
-    return data.metaobjectDefinitions.nodes.map((def) => ({
+    return definitions.map((def) => ({
       key: def.type,
       label: def.name,
       description: def.description,
@@ -314,8 +387,8 @@ export class ShopifyApiService {
     ownerType: string,
   ): Promise<FieldDefinition[]> {
     const query = `
-      query MetafieldDefinitions($ownerType: MetafieldOwnerType!) {
-        metafieldDefinitions(ownerType: $ownerType, first: 100) {
+      query MetafieldDefinitions($ownerType: MetafieldOwnerType!, $after: String) {
+        metafieldDefinitions(ownerType: $ownerType, first: 100, after: $after) {
           nodes {
             name
             namespace
@@ -325,23 +398,20 @@ export class ShopifyApiService {
               name
             }
           }
+          pageInfo {
+            hasNextPage
+            endCursor
+          }
         }
       }
     `;
 
-    const data = await this.graphql<{
-      metafieldDefinitions: {
-        nodes: Array<{
-          name: string;
-          namespace: string;
-          key: string;
-          description?: string;
-          type: { name: string };
-        }>;
-      };
-    }>(credentials, query, { ownerType });
+    const definitions = await this.allPages<
+      { metafieldDefinitions: Page<MetafieldDefinitionNode> },
+      MetafieldDefinitionNode
+    >(credentials, query, { ownerType }, (data) => data.metafieldDefinitions);
 
-    return data.metafieldDefinitions.nodes.map((field) => ({
+    return definitions.map((field) => ({
       key: `metafields.${field.namespace}.${field.key}`,
       label: field.name,
       type: this.mapShopifyFieldType(field.type.name),
@@ -397,30 +467,7 @@ export class ShopifyApiService {
       }
     `;
 
-    // Handle nested "fields" object from transformers that use "fields.fieldname" paths
-    // If the input has a nested { fields: { ... } } structure, flatten it
-    let flattenedFields: Record<string, unknown> = fields;
-    if (
-      'fields' in fields &&
-      typeof fields.fields === 'object' &&
-      fields.fields !== null
-    ) {
-      // Merge the nested fields with any direct fields (excluding the nested 'fields' key)
-      const { fields: nestedFields, ...directFields } = fields;
-      flattenedFields = {
-        ...directFields,
-        ...(nestedFields as Record<string, unknown>),
-      };
-      this.logger.debug(
-        `Flattened nested 'fields' object for metaobject create`,
-      );
-    }
-
-    // Convert fields object to array format that Shopify expects
-    const fieldArray = Object.entries(flattenedFields).map(([key, value]) => ({
-      key,
-      value: typeof value === 'string' ? value : JSON.stringify(value),
-    }));
+    const fieldArray = toMetaobjectFields(fields);
 
     const variables = {
       metaobject: {
@@ -482,30 +529,7 @@ export class ShopifyApiService {
       }
     `;
 
-    // Handle nested "fields" object from transformers that use "fields.fieldname" paths
-    // If the input has a nested { fields: { ... } } structure, flatten it
-    let flattenedFields: Record<string, unknown> = fields;
-    if (
-      'fields' in fields &&
-      typeof fields.fields === 'object' &&
-      fields.fields !== null
-    ) {
-      // Merge the nested fields with any direct fields (excluding the nested 'fields' key)
-      const { fields: nestedFields, ...directFields } = fields;
-      flattenedFields = {
-        ...directFields,
-        ...(nestedFields as Record<string, unknown>),
-      };
-      this.logger.debug(
-        `Flattened nested 'fields' object for metaobject update`,
-      );
-    }
-
-    // Convert fields object to array format that Shopify expects
-    const fieldArray = Object.entries(flattenedFields).map(([key, value]) => ({
-      key,
-      value: typeof value === 'string' ? value : JSON.stringify(value),
-    }));
+    const fieldArray = toMetaobjectFields(fields);
 
     const variables = {
       id: metaobjectId,
@@ -608,30 +632,7 @@ export class ShopifyApiService {
       }
     `;
 
-    // Handle nested "fields" object from transformers that use "fields.fieldname" paths
-    // If the input has a nested { fields: { ... } } structure, flatten it
-    let flattenedFields: Record<string, unknown> = fields;
-    if (
-      'fields' in fields &&
-      typeof fields.fields === 'object' &&
-      fields.fields !== null
-    ) {
-      // Merge the nested fields with any direct fields (excluding the nested 'fields' key)
-      const { fields: nestedFields, ...directFields } = fields;
-      flattenedFields = {
-        ...directFields,
-        ...(nestedFields as Record<string, unknown>),
-      };
-      this.logger.debug(
-        `Flattened nested 'fields' object for metaobject upsert`,
-      );
-    }
-
-    // Convert fields object to array format that Shopify expects
-    const fieldArray = Object.entries(flattenedFields).map(([key, value]) => ({
-      key,
-      value: typeof value === 'string' ? value : JSON.stringify(value),
-    }));
+    const fieldArray = toMetaobjectFields(fields);
 
     // Build the metaobject input
     const metaobjectInput: {
@@ -1454,32 +1455,35 @@ export class ShopifyApiService {
     credentials: ShopifyCredentials,
     handle: string,
   ): Promise<ShopifyMenuResult | null> {
-    // First, list menus to find the one matching the handle
+    // First, list menus (page by page, stopping at a match) to find the handle;
+    // missing a menu past the first page would create a duplicate
     const listQuery = `
-      query listMenus {
-        menus(first: 50) {
-          edges {
-            node {
-              id
-              title
-              handle
-            }
+      query listMenus($after: String) {
+        menus(first: 50, after: $after) {
+          nodes {
+            id
+            title
+            handle
+          }
+          pageInfo {
+            hasNextPage
+            endCursor
           }
         }
       }
     `;
 
-    const listData = await this.graphql<{
-      menus: {
-        edges: Array<{ node: { id: string; title: string; handle: string } }>;
-      };
-    }>(credentials, listQuery);
-
-    const menuEdge = listData.menus.edges.find(
-      (edge) => edge.node.handle === handle,
+    type MenuNode = { id: string; title: string; handle: string };
+    const menus = await this.allPages<{ menus: Page<MenuNode> }, MenuNode>(
+      credentials,
+      listQuery,
+      {},
+      (data) => data.menus,
+      (page) => page.some((menu) => menu.handle === handle),
     );
+    const menuNode = menus.find((menu) => menu.handle === handle);
 
-    if (!menuEdge) return null;
+    if (!menuNode) return null;
 
     // Now fetch the full menu with items using its ID
     const detailQuery = `
@@ -1515,7 +1519,7 @@ export class ShopifyApiService {
 
     const detailData = await this.graphql<{
       menu: ShopifyMenuResult | null;
-    }>(credentials, detailQuery, { id: menuEdge.node.id });
+    }>(credentials, detailQuery, { id: menuNode.id });
 
     return detailData.menu ?? null;
   }

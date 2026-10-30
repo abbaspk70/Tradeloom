@@ -94,10 +94,12 @@ Fix these before or between the steps above, each with its own spec:
   `saveMetaobject` / `saveCollection`, which update the stored external id (handle
   included) and fall back to the handle only when that id no longer exists in
   Shopify. Without a real store this is verified by specs only.
-- **D3** — no pagination: metaobject/metafield definitions stop at 100, menus at 50
-  (a duplicate menu can be created).
-- **D4** — `null` field values are sent as the text `"null"`; the field-array code is
-  copied three times.
+- ~~**D3**~~ — done 2026-10-30: definitions and the menu lookup follow
+  `pageInfo` cursors (`allPages`, capped at 50 pages; the menu lookup stops at the
+  first page with a match).
+- ~~**D4**~~ — done 2026-10-30: one `toMetaobjectFields` for create/update/upsert;
+  null/undefined values are left out (the field keeps its Shopify value) instead
+  of sent as the text `"null"`.
 - **D2** (needs a decision) — collection handles collide across resource types
   (an entity and a node with the same slug share one collection).
 - **R2** (needs a development store) — the Admin API version is pinned to

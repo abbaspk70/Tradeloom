@@ -21,12 +21,12 @@ export class ProviderMetadataController {
   ) {}
 
   @MessagePattern(MESSAGE_PATTERNS.PROVIDER_GET_ALL)
-  async getAllProviders() {
+  getAllProviders() {
     return this.providerRegistry.getAllProviders();
   }
 
   @MessagePattern(MESSAGE_PATTERNS.PROVIDER_GET_TARGET_TYPES)
-  async getTargetTypes(
+  getTargetTypes(
     @Payload()
     data: MessagePayload<typeof MESSAGE_PATTERNS.PROVIDER_GET_TARGET_TYPES>,
   ) {
@@ -34,7 +34,7 @@ export class ProviderMetadataController {
   }
 
   @MessagePattern(MESSAGE_PATTERNS.PROVIDER_GET_TARGET_FIELDS)
-  async getTargetFields(
+  getTargetFields(
     @Payload()
     data: MessagePayload<typeof MESSAGE_PATTERNS.PROVIDER_GET_TARGET_FIELDS>,
   ) {
@@ -45,7 +45,7 @@ export class ProviderMetadataController {
   }
 
   @MessagePattern(MESSAGE_PATTERNS.PROVIDER_GET_TRANSFORMERS)
-  async getTransformers(
+  getTransformers(
     @Payload()
     data: MessagePayload<typeof MESSAGE_PATTERNS.PROVIDER_GET_TRANSFORMERS>,
   ) {
@@ -53,7 +53,7 @@ export class ProviderMetadataController {
   }
 
   @MessagePattern(MESSAGE_PATTERNS.PROVIDER_GET_CREDENTIAL_SCHEMA)
-  async getCredentialSchema(
+  getCredentialSchema(
     @Payload()
     data: MessagePayload<
       typeof MESSAGE_PATTERNS.PROVIDER_GET_CREDENTIAL_SCHEMA
@@ -193,7 +193,7 @@ export class ProviderMetadataController {
   }
 
   @MessagePattern(MESSAGE_PATTERNS.RESOURCE_TYPE_GET_ALL)
-  async getAllResourceTypes() {
+  getAllResourceTypes() {
     return RESOURCE_TYPES.map((rt) => ({
       key: rt.key,
       label: rt.label,
@@ -202,7 +202,7 @@ export class ProviderMetadataController {
   }
 
   @MessagePattern(MESSAGE_PATTERNS.RESOURCE_TYPE_GET_FIELDS)
-  async getSourceFields(
+  getSourceFields(
     @Payload()
     data: MessagePayload<typeof MESSAGE_PATTERNS.RESOURCE_TYPE_GET_FIELDS>,
   ) {

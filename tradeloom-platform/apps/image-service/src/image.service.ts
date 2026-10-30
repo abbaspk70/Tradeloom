@@ -9,7 +9,6 @@ import {
   v2 as CloudinaryAPI,
   UploadApiOptions,
   UploadApiResponse,
-  UploadApiErrorResponse,
 } from 'cloudinary';
 import { getErrorMessage, getErrorStack } from '@app/shared';
 import type { UploadedImage, UploadFromUrlBody } from '@app/shared';

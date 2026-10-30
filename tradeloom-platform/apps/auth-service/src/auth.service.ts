@@ -120,7 +120,7 @@ export class AuthService {
     return this.generateTokens(user);
   }
 
-  async validateToken(token: string): Promise<JwtPayload | null> {
+  validateToken(token: string): JwtPayload | null {
     try {
       const payload = this.jwtService.verify<JwtPayload>(token);
       return payload;
@@ -161,14 +161,14 @@ export class AuthService {
   ): Promise<Omit<User, 'password'>> {
     const user = await this.prisma.user.findFirst({
       where: { id: userId, tenantId },
+      omit: { password: true },
     });
 
     if (!user) {
       return throwNotFound('User not found');
     }
 
-    const { password, ...userWithoutPassword } = user;
-    return userWithoutPassword;
+    return user;
   }
 
   // Password Reset: Generate reset token
@@ -286,10 +286,10 @@ export class AuthService {
         ...(dto.lastName && { lastName: dto.lastName }),
         ...(dto.email && { email: dto.email }),
       },
+      omit: { password: true },
     });
 
-    const { password, ...userWithoutPassword } = updatedUser;
-    return userWithoutPassword;
+    return updatedUser;
   }
 
   // Change Password (requires current password)

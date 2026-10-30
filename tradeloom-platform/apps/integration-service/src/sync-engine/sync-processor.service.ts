@@ -64,7 +64,7 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
     private readonly twoStageSyncOrchestrator: TwoStageSyncOrchestratorService,
   ) {}
 
-  async onModuleInit() {
+  onModuleInit() {
     const connection = {
       host: REDIS_CONFIG.host,
       port: REDIS_CONFIG.port,
@@ -390,10 +390,10 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
             case 'product':
               baseType = 'product_reference';
               break;
-            default:
+            default: {
               // Fallback: try to detect from GID format
               const gidStr = isArray
-                ? String(fieldValue[0] || '')
+                ? toText(fieldValue[0])
                 : toText(fieldValue);
               if (gidStr.includes('Metaobject')) {
                 baseType = 'metaobject_reference';
@@ -404,6 +404,7 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
               } else {
                 baseType = 'single_line_text_field';
               }
+            }
           }
 
           // Use list type if value is an array
@@ -590,7 +591,6 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
     // Check if this is part of a two-stage sync operation
     const metadata = event.metadata;
     const syncStage = metadata?.syncStage || null;
-    const bulkOperationId = metadata?.bulkOperationId || null;
 
     // Prepare field mappings - filter based on stage if applicable
     let fieldMappingsToUse: Array<{

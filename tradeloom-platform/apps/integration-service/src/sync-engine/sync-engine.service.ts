@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { getErrorMessage, PrismaService } from '@app/shared';
 import { MappingService, MappingResult } from '../mappings/mapping.service';
 import { ProviderRegistry } from '../providers/provider.registry';
-import { SyncJob, SyncResource } from '@prisma/client';
+import { SyncJob } from '@prisma/client';
 
 export interface SyncPayload {
   resourceType: string;
@@ -61,7 +61,7 @@ export class SyncEngineService {
     await this.updateJobStatus(jobId, 'processing');
 
     try {
-      const result = await this.executeSync(job, syncResource);
+      const result = await this.executeSync(job);
 
       if (result.success) {
         await this.updateJobStatus(jobId, 'completed');
@@ -73,7 +73,8 @@ export class SyncEngineService {
           );
         }
       } else {
-        await this.updateJobStatus(jobId, 'failed', result.error);
+        this.logger.error(`Job ${jobId} failed: ${result.error}`);
+        await this.updateJobStatus(jobId, 'failed');
         if (syncResource) {
           await this.updateResourceStatus(syncResource.id, 'error');
         }
@@ -83,7 +84,7 @@ export class SyncEngineService {
     } catch (error) {
       const errorMessage = getErrorMessage(error);
       this.logger.error(`Job ${jobId} failed: ${errorMessage}`);
-      await this.updateJobStatus(jobId, 'failed', errorMessage);
+      await this.updateJobStatus(jobId, 'failed');
       if (syncResource) {
         await this.updateResourceStatus(syncResource.id, 'error');
       }
@@ -94,10 +95,7 @@ export class SyncEngineService {
   /**
    * Execute the sync operation
    */
-  private async executeSync(
-    job: SyncJob,
-    syncResource: SyncResource | null,
-  ): Promise<SyncResult> {
+  private async executeSync(job: SyncJob): Promise<SyncResult> {
     // Get the external connection for this provider/tenant
     const connection = await this.prisma.externalConnection.findFirst({
       where: {
@@ -161,11 +159,7 @@ export class SyncEngineService {
   /**
    * Update job status
    */
-  private async updateJobStatus(
-    jobId: string,
-    status: string,
-    error?: string,
-  ): Promise<void> {
+  private async updateJobStatus(jobId: string, status: string): Promise<void> {
     await this.prisma.syncJob.update({
       where: { id: jobId },
       data: { status },

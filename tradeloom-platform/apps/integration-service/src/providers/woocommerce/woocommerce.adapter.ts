@@ -99,12 +99,13 @@ export class WooCommerceAdapter extends BaseProviderAdapter {
           }
           break;
 
-        case 'template':
+        case 'template': {
           const template = (config as { template?: string })?.template || '';
           transformedValue = this.processTemplate(template, sourceData);
           break;
+        }
 
-        case 'woo_image':
+        case 'woo_image': {
           const altField = (config as { altField?: string })?.altField;
           const altText = altField
             ? this.getNestedValue(sourceData, altField, sourceData)
@@ -114,6 +115,7 @@ export class WooCommerceAdapter extends BaseProviderAdapter {
             alt: toText(altText),
           };
           break;
+        }
 
         default:
           transformedValue = sourceValue;
@@ -133,12 +135,9 @@ export class WooCommerceAdapter extends BaseProviderAdapter {
     template: string,
     data: Record<string, unknown>,
   ): string {
-    return template.replace(
-      /\{\{(\s*[\w.\[\]]+\s*)\}\}/g,
-      (_, path: string) => {
-        const value = this.getNestedValue(data, path.trim(), data);
-        return toText(value);
-      },
-    );
+    return template.replace(/\{\{(\s*[\w.[\]]+\s*)\}\}/g, (_, path: string) => {
+      const value = this.getNestedValue(data, path.trim(), data);
+      return toText(value);
+    });
   }
 }

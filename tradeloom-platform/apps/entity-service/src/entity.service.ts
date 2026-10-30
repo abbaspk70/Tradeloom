@@ -3,14 +3,12 @@ import {
   Inject,
   NotFoundException,
   ConflictException,
-  BadRequestException,
   Logger,
 } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom, timeout, catchError } from 'rxjs';
 import { of } from 'rxjs';
 import {
-  EntitySyncEvent,
   EventBusService,
   MESSAGE_PATTERNS,
   PrismaService,
@@ -25,7 +23,6 @@ import {
   message$,
 } from '@app/shared';
 import type {
-  BulkCreateEntityDto,
   BulkImportEntitiesDto,
   CreateEntityDto,
   EntityQuery,
@@ -95,7 +92,7 @@ export class EntityService {
       return result.url;
     } catch (error) {
       this.logger.warn(
-        `Could not upload image from URL: ${imageUrl}, using original URL`,
+        `Could not upload image from URL: ${imageUrl}, using original URL: ${getErrorMessage(error)}`,
       );
       return imageUrl; // Fall back to original URL if upload fails
     }

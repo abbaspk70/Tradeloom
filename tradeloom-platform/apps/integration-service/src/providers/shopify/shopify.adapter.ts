@@ -83,12 +83,13 @@ export class ShopifyAdapter extends BaseProviderAdapter {
           transformedValue = this.extractHtml(sourceValue, sourceData);
           break;
 
-        case 'richtext':
+        case 'richtext': {
           // Convert HTML to Shopify rich_text_field JSON format
           // Handle description objects that have html_template property
           const htmlValue = this.extractHtml(sourceValue, sourceData);
           transformedValue = htmlToShopifyRichText(htmlValue);
           break;
+        }
 
         case 'number':
           transformedValue = sourceValue != null ? Number(sourceValue) : 0;
@@ -105,7 +106,7 @@ export class ShopifyAdapter extends BaseProviderAdapter {
           transformedValue = Boolean(sourceValue);
           break;
 
-        case 'image':
+        case 'image': {
           // Validate URL format
           const urlStr = toText(sourceValue);
           if (urlStr && !this.isValidUrl(urlStr)) {
@@ -117,6 +118,7 @@ export class ShopifyAdapter extends BaseProviderAdapter {
           }
           transformedValue = urlStr;
           break;
+        }
 
         case 'json':
           if (typeof sourceValue === 'string') {
@@ -130,17 +132,19 @@ export class ShopifyAdapter extends BaseProviderAdapter {
           }
           break;
 
-        case 'template':
+        case 'template': {
           const template = (config as { template?: string })?.template || '';
           transformedValue = this.processTemplate(template, sourceData);
           break;
+        }
 
-        case 'price':
+        case 'price': {
           const numValue = sourceValue != null ? Number(sourceValue) : 0;
           const multiplier =
             (config as { multiplier?: number })?.multiplier || 1;
           transformedValue = (numValue * multiplier).toFixed(2);
           break;
+        }
 
         case 'multi_line_text':
           // Convert to multi_line_text_field format (plain text with newlines)
@@ -361,13 +365,10 @@ export class ShopifyAdapter extends BaseProviderAdapter {
     template: string,
     data: Record<string, unknown>,
   ): string {
-    return template.replace(
-      /\{\{(\s*[\w.\[\]]+\s*)\}\}/g,
-      (_, path: string) => {
-        const value = this.getNestedValue(data, path.trim(), data);
-        return toText(value);
-      },
-    );
+    return template.replace(/\{\{(\s*[\w.[\]]+\s*)\}\}/g, (_, path: string) => {
+      const value = this.getNestedValue(data, path.trim(), data);
+      return toText(value);
+    });
   }
 
   /**

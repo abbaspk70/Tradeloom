@@ -77,7 +77,7 @@ export class ImageQueueService implements OnModuleInit, OnModuleDestroy {
     });
   }
 
-  async onModuleInit() {
+  onModuleInit() {
     const connection = {
       host: REDIS_CONFIG.host,
       port: REDIS_CONFIG.port,

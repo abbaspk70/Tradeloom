@@ -555,7 +555,7 @@ export class RelationshipBuilderService {
         throw new Error(`Entity ${resourceId} not found`);
       }
 
-      return entity as unknown as Record<string, unknown>;
+      return entity;
     } else if (resourceType === 'node') {
       const node = await this.prisma.node.findFirst({
         where: { id: resourceId, tenantId },
@@ -646,7 +646,7 @@ export class RelationshipBuilderService {
         });
       }
 
-      return { ...node, relatedNodes } as unknown as Record<string, unknown>;
+      return { ...node, relatedNodes };
     } else if (resourceType === 'service') {
       const service = await this.prisma.service.findFirst({
         where: { id: resourceId, tenantId },
@@ -720,11 +720,7 @@ export class RelationshipBuilderService {
         price: s.price ? Number(s.price) : null,
       }));
 
-      return {
-        ...service,
-        variantLabel,
-        relatedServices,
-      } as unknown as Record<string, unknown>;
+      return { ...service, variantLabel, relatedServices };
     }
 
     throw new Error(`Unknown resource type: ${resourceType}`);

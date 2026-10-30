@@ -11,7 +11,6 @@ import { of } from 'rxjs';
 import {
   EventBusService,
   MESSAGE_PATTERNS,
-  NodeSyncEvent,
   PrismaService,
   SERVICES,
   getErrorMessage,
@@ -111,7 +110,7 @@ export class NodeService {
       return result.url;
     } catch (error) {
       this.logger.warn(
-        `Could not upload image from URL: ${imageUrl}, using original URL`,
+        `Could not upload image from URL: ${imageUrl}, using original URL: ${getErrorMessage(error)}`,
       );
       return imageUrl; // Fall back to original URL if upload fails
     }
@@ -844,7 +843,7 @@ export class NodeService {
 
       // Also emit update events for all related nodes so their relatedNodes field gets updated
       if (relatedNodeIds.length > 0) {
-        await this.emitRelatedNodesEvents(tenantId, relatedNodeIds, node.id);
+        await this.emitRelatedNodesEvents(tenantId, relatedNodeIds);
       }
     } catch (error) {
       this.logger.error(
@@ -1008,7 +1007,6 @@ export class NodeService {
   private async emitRelatedNodesEvents(
     tenantId: string,
     relatedNodeIds: string[],
-    excludeNodeId: string,
   ): Promise<void> {
     // Fetch full node data for each related node
     const relatedNodesWithData = await this.prisma.node.findMany({

@@ -1,6 +1,5 @@
 import {
   CredentialSchema,
-  FieldDefinition,
   TargetTypeDefinition,
   TransformerDefinition,
 } from '../base.adapter';

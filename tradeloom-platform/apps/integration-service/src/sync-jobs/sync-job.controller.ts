@@ -19,11 +19,8 @@ export class SyncJobController {
   findAll(
     @Payload() data: MessagePayload<typeof MESSAGE_PATTERNS.SYNC_JOB_FIND_ALL>,
   ) {
-    return this.syncJobService.findAll(
-      data.tenantId,
-      data.provider,
-      data.status,
-    );
+    const { tenantId, ...query } = data;
+    return this.syncJobService.findPage(tenantId, query);
   }
 
   @MessagePattern(MESSAGE_PATTERNS.SYNC_JOB_FIND_ONE)

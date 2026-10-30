@@ -50,14 +50,18 @@ describe('integration contracts', () => {
     it('coerces paging values and caps limit at 100', () => {
       expect(
         IntegrationLogQuerySchema.parse({
+          page: '3',
           limit: '50',
-          offset: '10',
           level: 'error',
         }),
       ).toEqual({
+        page: 3,
         limit: 50,
-        offset: 10,
         level: 'error',
+      });
+      expect(IntegrationLogQuerySchema.parse({})).toEqual({
+        page: 1,
+        limit: 50,
       });
       expect(
         IntegrationLogQuerySchema.safeParse({ limit: '500' }).success,

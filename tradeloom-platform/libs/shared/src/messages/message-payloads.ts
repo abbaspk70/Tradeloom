@@ -59,6 +59,8 @@ import type {
   EntityQuery,
   ServiceQuery,
   SyncResourceQuery,
+  SyncJobQuery,
+  IntegrationLogQuery,
   UpdateSyncResourceDto,
   UpdateSyncTargetConfigBody,
   UpdateTenantDto,
@@ -88,11 +90,7 @@ export interface MessagePayloads {
     tenantId: string;
     dto: CreateSyncJobDto;
   };
-  [MESSAGE_PATTERNS.SYNC_JOB_FIND_ALL]: {
-    tenantId: string;
-    provider?: string;
-    status?: string;
-  };
+  [MESSAGE_PATTERNS.SYNC_JOB_FIND_ALL]: { tenantId: string } & SyncJobQuery;
   [MESSAGE_PATTERNS.SYNC_JOB_FIND_ONE]: { tenantId: string; id: string };
   [MESSAGE_PATTERNS.SYNC_JOB_FIND_PENDING]: {
     tenantId: string;
@@ -307,11 +305,7 @@ export interface MessagePayloads {
   };
   [MESSAGE_PATTERNS.INTEGRATION_LOG_FIND_ALL]: {
     tenantId: string;
-    provider?: string;
-    level?: string;
-    limit?: number;
-    offset?: number;
-  };
+  } & IntegrationLogQuery;
   [MESSAGE_PATTERNS.INTEGRATION_LOG_FIND_BY_RESOURCE]: {
     tenantId: string;
     resourceType: string;

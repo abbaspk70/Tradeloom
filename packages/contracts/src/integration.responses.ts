@@ -64,6 +64,11 @@ export const SyncJobResponseSchema = SyncJobRecordSchema.extend({
 });
 export type SyncJobResponse = z.infer<typeof SyncJobResponseSchema>;
 
+export const SyncJobPageResponseSchema = paginatedResponse(
+  SyncJobResponseSchema,
+);
+export type SyncJobPageResponse = z.infer<typeof SyncJobPageResponseSchema>;
+
 export const FieldMappingResponseSchema = FieldMappingRecordSchema.extend({
   // Transformer keys are provider-defined (GET /providers/:provider/transformers)
   config: jsonObject().nullable(),
@@ -85,10 +90,9 @@ export type IntegrationLogResponse = z.infer<
   typeof IntegrationLogResponseSchema
 >;
 
-export const IntegrationLogPageResponseSchema = z.object({
-  logs: z.array(IntegrationLogResponseSchema),
-  total: z.number().int(),
-});
+export const IntegrationLogPageResponseSchema = paginatedResponse(
+  IntegrationLogResponseSchema,
+);
 export type IntegrationLogPageResponse = z.infer<
   typeof IntegrationLogPageResponseSchema
 >;

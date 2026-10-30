@@ -57,17 +57,15 @@ export const SyncResourceQuerySchema = PageQuerySchema.extend({
 });
 export type SyncResourceQuery = z.infer<typeof SyncResourceQuerySchema>;
 
-export const SyncJobQuerySchema = z.object({
+export const SyncJobQuerySchema = PageQuerySchema.extend({
   provider: ProviderSchema.optional(),
   status: z.enum(SYNC_JOB_STATUSES).optional(),
 });
 export type SyncJobQuery = z.infer<typeof SyncJobQuerySchema>;
 
-export const IntegrationLogQuerySchema = z.object({
+export const IntegrationLogQuerySchema = PageQuerySchema.extend({
   provider: ProviderSchema.optional(),
   level: z.enum(LOG_LEVELS).optional(),
-  limit: QueryLimitSchema.optional(),
-  offset: QueryIntSchema.optional(),
 });
 export type IntegrationLogQuery = z.infer<typeof IntegrationLogQuerySchema>;
 

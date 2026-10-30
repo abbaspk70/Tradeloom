@@ -1,7 +1,18 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { PrismaService, capped, MAX_LIST_RESULTS } from '@app/shared';
-import type { CreateSyncJobDto, UpdateSyncJobDto } from '@app/shared';
-import { SyncJob } from '@prisma/client';
+import {
+  PrismaService,
+  capped,
+  MAX_LIST_RESULTS,
+  pageArgs,
+  toPage,
+} from '@app/shared';
+import type {
+  CreateSyncJobDto,
+  Paginated,
+  SyncJobQuery,
+  UpdateSyncJobDto,
+} from '@app/shared';
+import { Prisma, SyncJob } from '@prisma/client';
 
 @Injectable()
 export class SyncJobService {
@@ -21,23 +32,25 @@ export class SyncJobService {
     });
   }
 
-  async findAll(
+  async findPage(
     tenantId: string,
-    provider?: string,
-    status?: string,
-  ): Promise<SyncJob[]> {
-    return capped(
-      await this.prisma.syncJob.findMany({
-        where: {
-          tenantId,
-          ...(provider && { provider }),
-          ...(status && { status }),
-        },
-        orderBy: { createdAt: 'desc' },
-        take: MAX_LIST_RESULTS,
+    query: SyncJobQuery,
+  ): Promise<Paginated<SyncJob>> {
+    const where: Prisma.SyncJobWhereInput = {
+      tenantId,
+      ...(query.provider && { provider: query.provider }),
+      ...(query.status && { status: query.status }),
+    };
+    const [rows, total] = await this.prisma.$transaction([
+      this.prisma.syncJob.findMany({
+        where,
+        // id breaks createdAt ties so rows cannot move between pages
+        orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+        ...pageArgs(query),
       }),
-      'sync-job.findAll',
-    );
+      this.prisma.syncJob.count({ where }),
+    ]);
+    return toPage(rows, total, query);
   }
 
   async findOne(tenantId: string, id: string): Promise<SyncJob> {

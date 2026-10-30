@@ -164,6 +164,7 @@ export type UpdateSyncResourceData = z.input<typeof Contracts.UpdateSyncResource
 export type SyncJobStatus = (typeof Contracts.SYNC_JOB_STATUSES)[number];
 
 export type SyncJob = Contracts.SyncJobResponse;
+export type SyncJobPageQuery = Partial<Contracts.SyncJobQuery>;
 
 export type CreateSyncJobData = z.input<typeof Contracts.CreateSyncJobSchema>;
 
@@ -191,6 +192,7 @@ export type UpdateMappingSetData = z.input<typeof Contracts.UpdateMappingSetSche
 export type LogLevel = (typeof Contracts.LOG_LEVELS)[number];
 
 export type IntegrationLog = Contracts.IntegrationLogResponse;
+export type IntegrationLogPageQuery = Partial<Contracts.IntegrationLogQuery>;
 
 export type CreateIntegrationLogData = z.input<typeof Contracts.CreateIntegrationLogSchema>;
 

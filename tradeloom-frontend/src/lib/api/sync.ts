@@ -3,6 +3,8 @@ import * as Contracts from '@tradeloom/contracts';
 import { fetchParsed, toQueryString } from './client';
 import type {
   SyncResourcePageQuery,
+  SyncJobPageQuery,
+  IntegrationLogPageQuery,
   CreateSyncResourceData,
   UpdateSyncResourceData,
   CreateSyncJobData,
@@ -45,13 +47,8 @@ export const syncResourceApi = {
 
 // Sync Job API
 export const syncJobApi = {
-  getAll: (token: string, provider?: string, status?: string) => {
-    const params = new URLSearchParams();
-    if (provider) params.append('provider', provider);
-    if (status) params.append('status', status);
-    const query = params.toString();
-    return fetchParsed(z.array(Contracts.SyncJobResponseSchema), `/integrations/sync-jobs${query ? `?${query}` : ''}`, { token });
-  },
+  getPage: (token: string, query: SyncJobPageQuery = {}) =>
+    fetchParsed(Contracts.SyncJobPageResponseSchema, `/integrations/sync-jobs${toQueryString(query)}`, { token }),
 
   getOne: (token: string, id: string) =>
     fetchParsed(Contracts.SyncJobResponseSchema, `/integrations/sync-jobs/${id}`, { token }),
@@ -82,15 +79,8 @@ export const syncJobApi = {
 
 // Integration Log API
 export const integrationLogApi = {
-  getAll: (token: string, options?: { provider?: string; level?: string; limit?: number; offset?: number }) => {
-    const params = new URLSearchParams();
-    if (options?.provider) params.append('provider', options.provider);
-    if (options?.level) params.append('level', options.level);
-    if (options?.limit) params.append('limit', String(options.limit));
-    if (options?.offset) params.append('offset', String(options.offset));
-    const query = params.toString();
-    return fetchParsed(Contracts.IntegrationLogPageResponseSchema, `/integrations/logs${query ? `?${query}` : ''}`, { token });
-  },
+  getPage: (token: string, query: IntegrationLogPageQuery = {}) =>
+    fetchParsed(Contracts.IntegrationLogPageResponseSchema, `/integrations/logs${toQueryString(query)}`, { token }),
 
   getByResource: (token: string, resourceType: string, resourceId: string, limit?: number) =>
     fetchParsed(z.array(Contracts.IntegrationLogResponseSchema), `/integrations/logs/by-resource/${resourceType}/${resourceId}${limit ? `?limit=${limit}` : ''}`, { token }),

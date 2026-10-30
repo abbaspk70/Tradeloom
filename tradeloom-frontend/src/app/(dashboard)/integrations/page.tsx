@@ -4,13 +4,11 @@ import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import {
   externalConnectionApi,
-  syncJobApi,
   mappingSetApi,
   fieldMappingApi,
-  integrationLogApi,
   ApiError,
 } from '@/lib/api';
-import { PageHeader, Card, Button } from '@/components/ui';
+import { PageHeader, Button } from '@/components/ui';
 import {
   ConnectionList,
   ConnectionForm,
@@ -24,10 +22,8 @@ import {
 } from '@/components/integrations';
 import type {
   ExternalConnection,
-  SyncJob,
   MappingSet,
   FieldMapping,
-  IntegrationLog,
   CreateExternalConnectionData,
   UpdateExternalConnectionData,
   CreateMappingSetData,
@@ -106,9 +102,7 @@ export default function IntegrationsPage() {
 
   // Data states
   const [connections, setConnections] = useState<ExternalConnection[]>([]);
-  const [syncJobs, setSyncJobs] = useState<SyncJob[]>([]);
   const [mappingSets, setMappingSets] = useState<MappingSet[]>([]);
-  const [logs, setLogs] = useState<IntegrationLog[]>([]);
 
   // Modal states
   const [isConnectionModalOpen, setIsConnectionModalOpen] = useState(false);
@@ -124,17 +118,13 @@ export default function IntegrationsPage() {
     setError(null);
 
     try {
-      const [connectionsData, jobsData, setsData, logsData] = await Promise.all([
+      const [connectionsData, setsData] = await Promise.all([
         externalConnectionApi.getAll(token),
-        syncJobApi.getAll(token),
         mappingSetApi.getAll(token),
-        integrationLogApi.getAll(token, { limit: 50 }),
       ]);
 
       setConnections(connectionsData);
-      setSyncJobs(jobsData);
       setMappingSets(setsData);
-      setLogs(logsData.logs);
     } catch (err) {
       if (err instanceof ApiError) {
         setError(err.message);
@@ -320,7 +310,7 @@ export default function IntegrationsPage() {
         )}
 
         {activeTab === 'sync-jobs' && (
-          <SyncJobList jobs={syncJobs} isLoading={isLoading} />
+          <SyncJobList onError={setError} />
         )}
 
         {activeTab === 'mappings' && (
@@ -333,7 +323,7 @@ export default function IntegrationsPage() {
         )}
 
         {activeTab === 'logs' && (
-          <IntegrationLogList logs={logs} isLoading={isLoading} />
+          <IntegrationLogList onError={setError} />
         )}
 
         {activeTab === 'queues' && (

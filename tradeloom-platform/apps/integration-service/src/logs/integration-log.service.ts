@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import {
-  PrismaService,
-} from '@app/shared';
+import { PrismaService, pageArgs, toPage } from '@app/shared';
 import type {
   CreateIntegrationLogDto,
+  IntegrationLogQuery,
+  Paginated,
 } from '@app/shared';
 import { IntegrationLog, Prisma } from '@prisma/client';
 
@@ -11,7 +11,10 @@ import { IntegrationLog, Prisma } from '@prisma/client';
 export class IntegrationLogService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async create(tenantId: string, dto: CreateIntegrationLogDto): Promise<IntegrationLog> {
+  async create(
+    tenantId: string,
+    dto: CreateIntegrationLogDto,
+  ): Promise<IntegrationLog> {
     return this.prisma.integrationLog.create({
       data: {
         tenantId,
@@ -25,30 +28,25 @@ export class IntegrationLogService {
     });
   }
 
-  async findAll(
+  async findPage(
     tenantId: string,
-    provider?: string,
-    level?: string,
-    limit: number = 100,
-    offset: number = 0,
-  ): Promise<{ logs: IntegrationLog[]; total: number }> {
-    const where = {
+    query: IntegrationLogQuery,
+  ): Promise<Paginated<IntegrationLog>> {
+    const where: Prisma.IntegrationLogWhereInput = {
       tenantId,
-      ...(provider && { provider }),
-      ...(level && { level }),
+      ...(query.provider && { provider: query.provider }),
+      ...(query.level && { level: query.level }),
     };
-
-    const [logs, total] = await Promise.all([
+    const [rows, total] = await this.prisma.$transaction([
       this.prisma.integrationLog.findMany({
         where,
-        orderBy: { createdAt: 'desc' },
-        take: limit,
-        skip: offset,
+        // id breaks createdAt ties so rows cannot move between pages
+        orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+        ...pageArgs(query),
       }),
       this.prisma.integrationLog.count({ where }),
     ]);
-
-    return { logs, total };
+    return toPage(rows, total, query);
   }
 
   async findByResource(
@@ -68,7 +66,10 @@ export class IntegrationLogService {
     });
   }
 
-  async deleteOld(tenantId: string, olderThanDays: number): Promise<{ deleted: number }> {
+  async deleteOld(
+    tenantId: string,
+    olderThanDays: number,
+  ): Promise<{ deleted: number }> {
     const cutoffDate = new Date();
     cutoffDate.setDate(cutoffDate.getDate() - olderThanDays);
 
@@ -84,4 +85,3 @@ export class IntegrationLogService {
     return { deleted: result.count };
   }
 }
-

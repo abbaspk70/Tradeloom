@@ -21,13 +21,8 @@ export class IntegrationLogController {
     @Payload()
     data: MessagePayload<typeof MESSAGE_PATTERNS.INTEGRATION_LOG_FIND_ALL>,
   ) {
-    return this.integrationLogService.findAll(
-      data.tenantId,
-      data.provider,
-      data.level,
-      data.limit,
-      data.offset,
-    );
+    const { tenantId, ...query } = data;
+    return this.integrationLogService.findPage(tenantId, query);
   }
 
   @MessagePattern(MESSAGE_PATTERNS.INTEGRATION_LOG_FIND_BY_RESOURCE)

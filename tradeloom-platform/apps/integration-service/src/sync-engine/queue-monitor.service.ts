@@ -61,23 +61,23 @@ export class QueueMonitorService implements OnModuleDestroy {
   }
 
   /**
-   * Get all queue statistics
+   * Job counts per queue. Queues are shared by all tenants, so unless the caller
+   * may see every tenant (super admin) the counts cover only the caller's jobs.
    */
-  async getAllQueueStats(): Promise<QueueStats[]> {
-    const stats: QueueStats[] = [];
-
-    for (const [name, queue] of this.queues) {
-      const queueStats = await this.getQueueStats(queue, name);
-      stats.push(queueStats);
-    }
-
-    return stats;
+  async getAllQueueStats(
+    tenantId: string,
+    allTenants: boolean,
+  ): Promise<QueueStats[]> {
+    return Promise.all(
+      [...this.queues].map(([name, queue]) =>
+        allTenants
+          ? this.getQueueStats(queue, name)
+          : this.getTenantQueueStats(queue, name, tenantId),
+      ),
+    );
   }
 
-  /**
-   * Get statistics for a specific queue
-   */
-  async getQueueStats(queue: Queue, name: string): Promise<QueueStats> {
+  private async getQueueStats(queue: Queue, name: string): Promise<QueueStats> {
     const [waiting, active, completed, failed, delayed, isPaused] =
       await Promise.all([
         queue.getWaitingCount(),
@@ -99,6 +99,50 @@ export class QueueMonitorService implements OnModuleDestroy {
     };
   }
 
+  // BullMQ only counts per queue, so a tenant's counts come from reading the jobs.
+  // Completed jobs are capped by DEFAULT_JOB_OPTIONS.removeOnComplete.
+  private async getTenantQueueStats(
+    queue: Queue,
+    name: string,
+    tenantId: string,
+  ): Promise<QueueStats> {
+    const countOwned = async (type: JobType) =>
+      (await this.findOwnedJobs(queue, [type], tenantId)).length;
+    const [waiting, active, completed, failed, delayed, isPaused] =
+      await Promise.all([
+        countOwned('waiting'),
+        countOwned('active'),
+        countOwned('completed'),
+        countOwned('failed'),
+        countOwned('delayed'),
+        queue.isPaused(),
+      ]);
+
+    return {
+      name,
+      waiting,
+      active,
+      completed,
+      failed,
+      delayed,
+      paused: isPaused,
+    };
+  }
+
+  // Filters by tenant before any paging: other tenants' jobs would otherwise fill
+  // the requested range and hide the caller's own
+  private async findOwnedJobs(
+    queue: Queue,
+    types: JobType[],
+    tenantId: string,
+  ): Promise<Job[]> {
+    const jobs = await queue.getJobs(types);
+    // getJobs leaves undefined holes for jobs removed while it reads
+    return jobs.filter((job): job is Job =>
+      Boolean(job && this.isOwnedBy(job, tenantId)),
+    );
+  }
+
   /**
    * Get jobs from a specific queue by type
    */
@@ -115,12 +159,9 @@ export class QueueMonitorService implements OnModuleDestroy {
     }
 
     const types = Array.isArray(type) ? type : [type];
-    const jobs = await queue.getJobs(types, start, end);
-
-    // Queues are shared by all tenants; the range is applied before this filter
-    return jobs
-      .filter((job) => this.isOwnedBy(job, tenantId))
-      .map((job) => this.mapJobToInfo(job));
+    // start/end are inclusive, as in BullMQ's getJobs
+    const jobs = await this.findOwnedJobs(queue, types, tenantId);
+    return jobs.slice(start, end + 1).map((job) => this.mapJobToInfo(job));
   }
 
   /**
@@ -304,15 +345,12 @@ export class QueueMonitorService implements OnModuleDestroy {
     start = 0,
     end = 50,
   ): Promise<JobInfo[]> {
-    const jobs = await this.deadLetterQueue.getJobs(
+    const jobs = await this.findOwnedJobs(
+      this.deadLetterQueue,
       ['waiting', 'failed'],
-      start,
-      end,
+      tenantId,
     );
-
-    return jobs
-      .filter((job) => this.isOwnedBy(job, tenantId))
-      .map((job) => this.mapJobToInfo(job));
+    return jobs.slice(start, end + 1).map((job) => this.mapJobToInfo(job));
   }
 
   /**

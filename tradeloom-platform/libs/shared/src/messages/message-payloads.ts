@@ -238,7 +238,11 @@ export interface MessagePayloads {
     provider?: Provider;
   };
   [MESSAGE_PATTERNS.SYNC_ENGINE_PROCESS_JOB]: { jobId: string };
-  [MESSAGE_PATTERNS.QUEUE_GET_ALL_STATS]: EmptyPayload;
+  [MESSAGE_PATTERNS.QUEUE_GET_ALL_STATS]: {
+    tenantId: string;
+    /** Super admins see every tenant's jobs; everyone else only their own */
+    allTenants: boolean;
+  };
   [MESSAGE_PATTERNS.QUEUE_GET_JOBS]: {
     tenantId: string;
     queueName: string;

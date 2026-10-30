@@ -11,6 +11,7 @@ import { ClientProxy } from '@nestjs/microservices';
 
 import { JwtAuthGuard, TenantGuard } from '../guards';
 import { TenantId } from '../decorators/tenant.decorator';
+import { CurrentUser } from '../decorators/current-user.decorator';
 import {
   MESSAGE_PATTERNS,
   QueueNameSchema,
@@ -26,6 +27,7 @@ import {
   QueueJobsQuerySchema,
 } from '@app/shared';
 import type {
+  AuthenticatedUser,
   CleanQueueBody,
   JobRangeQuery,
   QueueJobsQuery,
@@ -41,14 +43,17 @@ export class QueueMonitorController {
   ) {}
 
   /**
-   * Get statistics for all queues
+   * Job counts per queue: the caller's own jobs, or every tenant's for a super admin
    */
   @Get('stats')
-  getAllStats() {
+  getAllStats(@CurrentUser() user: AuthenticatedUser) {
     return sendMessage(
       this.integrationClient,
       MESSAGE_PATTERNS.QUEUE_GET_ALL_STATS,
-      {},
+      {
+        tenantId: user.tenantId,
+        allTenants: user.role === UserRole.SUPER_ADMIN,
+      },
     );
   }
 

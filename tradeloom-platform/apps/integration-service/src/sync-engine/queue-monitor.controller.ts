@@ -10,8 +10,14 @@ export class QueueMonitorController {
   constructor(private readonly queueMonitorService: QueueMonitorService) {}
 
   @MessagePattern(MESSAGE_PATTERNS.QUEUE_GET_ALL_STATS)
-  async getAllQueueStats() {
-    return this.queueMonitorService.getAllQueueStats();
+  async getAllQueueStats(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.QUEUE_GET_ALL_STATS>,
+  ) {
+    return this.queueMonitorService.getAllQueueStats(
+      data.tenantId,
+      data.allTenants,
+    );
   }
 
   @MessagePattern(MESSAGE_PATTERNS.QUEUE_GET_JOBS)

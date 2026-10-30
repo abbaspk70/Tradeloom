@@ -9,7 +9,7 @@ import { ImportExportDrawer } from '@/components/import-export/ImportExportDrawe
 import type { ColumnDef, ImportResult } from '@/components/import-export/ImportExportDrawer';
 import { generateCSV, downloadCSV } from '@/lib/csv';
 import type { NodeTreeNode, Entity, NodeGroup, NodeType, CreateNodeData } from '@/types';
-import { flattenTree } from '@/lib/tree';
+import { findInTree, flattenTree } from '@/lib/tree';
 
 // ---------------------------------------------------------------------------
 // Column definitions
@@ -155,27 +155,16 @@ export default function NodesPage() {
       setTreeData(nodesData);
       setNodeGroups(nodeGroupsData);
       setNodeTypes(nodeTypesData);
-      if (selectedNode) {
-        const findNode = (nodes: NodeTreeNode[]): NodeTreeNode | null => {
-          for (const node of nodes) {
-            if (node.id === selectedNode.id) return node;
-            if (node.children) {
-              const found = findNode(node.children);
-              if (found) return found;
-            }
-          }
-          return null;
-        };
-        setSelectedNode(findNode(nodesData));
-      }
+      // Refresh the selected node from the new tree (null if it is gone)
+      setSelectedNode((prev) => (prev ? findInTree(prev.id, nodesData) : null));
     } catch (err) {
       if (err instanceof ApiError) setError(err.message);
     } finally {
       setIsLoading(false);
     }
-  }, [getToken, selectedNode]);
+  }, [getToken]);
 
-  useEffect(() => { fetchData(); }, []);
+  useEffect(() => { fetchData(); }, [fetchData]);
 
   // ---------------------------------------------------------------------------
   // Tree helpers

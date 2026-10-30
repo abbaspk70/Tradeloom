@@ -119,25 +119,14 @@ export default function EntitiesPage() {
     try {
       const data = await entityApi.getTree(token);
       setTreeData(data);
-      if (selectedEntity) {
-        const findEntity = (nodes: EntityTreeNode[]): EntityTreeNode | null => {
-          for (const node of nodes) {
-            if (node.id === selectedEntity.id) return node;
-            if (node.children) {
-              const found = findEntity(node.children);
-              if (found) return found;
-            }
-          }
-          return null;
-        };
-        setSelectedEntity(findEntity(data));
-      }
+      // Refresh the selected entity from the new tree (null if it is gone)
+      setSelectedEntity((prev) => (prev ? findInTree(prev.id, data) : null));
     } catch (err) {
       if (err instanceof ApiError) setError(err.message);
     } finally {
       setIsLoading(false);
     }
-  }, [getToken, selectedEntity]);
+  }, [getToken]);
 
   useEffect(() => {
     const token = getToken();
@@ -148,7 +137,7 @@ export default function EntitiesPage() {
       entityAttributeApi.getAll(token).then(setEntityAttributes).catch(() => {}),
     ]);
     fetchTree();
-  }, []);
+  }, [fetchTree, getToken]);
 
   // ---------------------------------------------------------------------------
   // Tree helpers

@@ -190,6 +190,8 @@ export function CollectionRuleOverrideList({ provider = 'shopify' }: CollectionR
       )}
 
       <CollectionRuleOverrideForm
+        // A fresh form per open: its state starts from the override being edited
+        key={isModalOpen ? (editingOverride?.id ?? 'new') : 'closed'}
         isOpen={isModalOpen}
         onClose={() => {
           setIsModalOpen(false);

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useRef, useCallback, useEffect } from 'react';
+import React, { useState, useRef, useCallback } from 'react';
 import { Button } from '@/components/ui';
 import { parseCSVLine, normalizeHeader, generateCSV, downloadCSV } from '@/lib/csv';
 
@@ -570,7 +570,9 @@ function ExportTab({ domainLabel, exportColumns, onExport, getToken, preSelected
   const selectionSize = preSelectedCount ?? preSelectedIds?.size ?? 0;
   const hasSelection = selectionSize > 0;
 
-  const [scope, setScope] = useState<'all' | 'selected'>(hasSelection ? 'selected' : 'all');
+  const [chosenScope, setScope] = useState<'all' | 'selected'>(hasSelection ? 'selected' : 'all');
+  // Without a selection from the parent, only "all" is possible
+  const scope = hasSelection ? chosenScope : 'all';
   const [selectedColumns, setSelectedColumns] = useState<Set<string>>(
     () =>
       new Set(
@@ -581,13 +583,6 @@ function ExportTab({ domainLabel, exportColumns, onExport, getToken, preSelected
   );
   const [isExporting, setIsExporting] = useState(false);
   const [exportError, setExportError] = useState('');
-
-  // Keep scope in sync with selection changes from the parent
-  useEffect(() => {
-    if (!hasSelection && scope === 'selected') {
-      setScope('all');
-    }
-  }, [hasSelection, scope]);
 
   const handleExport = async () => {
     const token = getToken();
@@ -710,10 +705,13 @@ export function ImportExportDrawer({
 }: ImportExportDrawerProps) {
   const [activeTab, setActiveTab] = useState<'import' | 'export'>(defaultTab);
 
-  // Sync tab when defaultTab changes (e.g. clicking Import vs Export button)
-  useEffect(() => {
-    if (isOpen) setActiveTab(defaultTab);
-  }, [isOpen, defaultTab]);
+  // Open on the tab the caller asked for (Import vs Export button)
+  const openKey = isOpen ? defaultTab : null;
+  const [lastOpenKey, setLastOpenKey] = useState(openKey);
+  if (openKey !== lastOpenKey) {
+    setLastOpenKey(openKey);
+    if (openKey) setActiveTab(openKey);
+  }
 
   if (!isOpen) return null;
 

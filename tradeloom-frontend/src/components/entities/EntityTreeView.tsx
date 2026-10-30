@@ -2,7 +2,7 @@
 
 import React, { useState, useCallback, useEffect } from 'react';
 import type { EntityTreeNode } from '@/types';
-import { descendantIds, findInTree } from '@/lib/tree';
+import { descendantIds, findInTree, flattenTree } from '@/lib/tree';
 
 const ENTITY_TREE_STORAGE_KEY = 'entity-tree-expanded-state';
 
@@ -57,27 +57,14 @@ export function EntityTreeView({
   });
   const [isInitialized, setIsInitialized] = useState(false);
 
-  // Initialize expanded state: expand all nodes on first load if no stored state
-  useEffect(() => {
-    if (!isInitialized && nodes.length > 0) {
-      const stored = typeof window !== 'undefined' ? localStorage.getItem(ENTITY_TREE_STORAGE_KEY) : null;
-      if (!stored) {
-        // No stored state, expand all nodes
-        const allIds = new Set<string>();
-        const collectIds = (nodeList: EntityTreeNode[]) => {
-          for (const node of nodeList) {
-            if (node.children?.length) {
-              allIds.add(node.id);
-              collectIds(node.children);
-            }
-          }
-        };
-        collectIds(nodes);
-        setExpandedIds(allIds);
-      }
-      setIsInitialized(true);
+  // Expand every branch the first time nodes arrive, unless an expanded state was stored
+  if (!isInitialized && nodes.length > 0) {
+    setIsInitialized(true);
+    const stored = typeof window !== 'undefined' ? localStorage.getItem(ENTITY_TREE_STORAGE_KEY) : null;
+    if (!stored) {
+      setExpandedIds(new Set(flattenTree(nodes).filter((node) => node.children?.length).map((node) => node.id)));
     }
-  }, [nodes, isInitialized]);
+  }
 
   // Save to localStorage when expandedIds changes
   useEffect(() => {

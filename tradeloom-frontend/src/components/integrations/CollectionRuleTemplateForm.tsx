@@ -50,11 +50,16 @@ export function CollectionRuleTemplateForm({
   const [resourceTypes, setResourceTypes] = useState<ResourceTypeResponse[]>([]);
   const [entityTypes, setEntityTypes] = useState<TypeOption[]>([]);
   const [nodeTypes, setNodeTypes] = useState<TypeOption[]>([]);
-  const [resourceType, setResourceType] = useState('entity');
-  const [resourceTypeKey, setResourceTypeKey] = useState('');
-  const [matchPolicy, setMatchPolicy] = useState<'all' | 'any'>('all');
-  const [rules, setRules] = useState<CollectionRuleSetTemplateRule[]>([{ ...defaultRule }]);
-  const [isActive, setIsActive] = useState(true);
+  // The parent remounts the form (key) each time it opens, so state starts from props
+  const [resourceType, setResourceType] = useState(template?.resourceType ?? 'entity');
+  const [resourceTypeKey, setResourceTypeKey] = useState(template?.resourceTypeKey ?? '');
+  const [matchPolicy, setMatchPolicy] = useState<'all' | 'any'>(
+    (template?.matchPolicy as 'all' | 'any' | undefined) ?? 'all',
+  );
+  const [rules, setRules] = useState<CollectionRuleSetTemplateRule[]>(
+    template ? template.rules : [{ ...defaultRule }],
+  );
+  const [isActive, setIsActive] = useState(template?.isActive ?? true);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
@@ -135,21 +140,6 @@ export function CollectionRuleTemplateForm({
 
   const sourceFieldOptions = getSourceFieldOptions();
 
-  useEffect(() => {
-    if (template) {
-      setResourceType(template.resourceType);
-      setResourceTypeKey(template.resourceTypeKey);
-      setMatchPolicy(template.matchPolicy as 'all' | 'any');
-      setRules(template.rules);
-      setIsActive(template.isActive);
-    } else {
-      setResourceType('entity');
-      setResourceTypeKey('');
-      setMatchPolicy('all');
-      setRules([{ ...defaultRule }]);
-      setIsActive(true);
-    }
-  }, [template, isOpen]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -214,23 +204,6 @@ export function CollectionRuleTemplateForm({
     setRules(newRules);
   };
 
-  // Sync rules' resource value when resourceType changes
-  useEffect(() => {
-    if (!template) {
-      // Update all rules to use the current resourceType
-      setRules((prevRules) =>
-        prevRules.map((rule) => ({
-          ...rule,
-          value: {
-            ...rule.value,
-            resource: resourceType,
-            // Reset field if it's not valid for new resource type
-            field: getDefaultField(resourceType),
-          },
-        }))
-      );
-    }
-  }, [resourceType, template]);
 
   if (!isOpen) return null;
 
@@ -252,8 +225,20 @@ export function CollectionRuleTemplateForm({
               <select
                 value={resourceType}
                 onChange={(e) => {
-                  setResourceType(e.target.value);
+                  const nextType = e.target.value;
+                  setResourceType(nextType);
                   setResourceTypeKey(''); // Reset key when type changes
+                  // Point every rule at the new resource type and its default field
+                  setRules((prevRules) =>
+                    prevRules.map((rule) => ({
+                      ...rule,
+                      value: {
+                        ...rule.value,
+                        resource: nextType,
+                        field: getDefaultField(nextType),
+                      },
+                    })),
+                  );
                 }}
                 disabled={!!template}
                 className="w-full px-3 py-2 border rounded-md disabled:bg-gray-100"

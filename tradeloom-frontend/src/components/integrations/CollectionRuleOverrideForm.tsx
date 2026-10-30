@@ -44,10 +44,15 @@ export function CollectionRuleOverrideForm({
   const [syncResources, setSyncResources] = useState<SyncResourceListItem[]>([]);
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<SyncResourceListItem | null>(null);
-  const [syncResourceId, setSyncResourceId] = useState('');
-  const [matchPolicy, setMatchPolicy] = useState<'all' | 'any' | ''>('');
-  const [rules, setRules] = useState<CollectionRuleOverrideRule[]>([{ ...defaultRule }]);
-  const [isActive, setIsActive] = useState(true);
+  // The parent remounts the form (key) each time it opens, so state starts from props
+  const [syncResourceId, setSyncResourceId] = useState(override?.syncResourceId ?? '');
+  const [matchPolicy, setMatchPolicy] = useState<'all' | 'any' | ''>(
+    (override?.matchPolicy as 'all' | 'any' | null) || '',
+  );
+  const [rules, setRules] = useState<CollectionRuleOverrideRule[]>(
+    override ? override.rules : [{ ...defaultRule }],
+  );
+  const [isActive, setIsActive] = useState(override?.isActive ?? true);
   const [syncNow, setSyncNow] = useState(true);
   const [submitPhase, setSubmitPhase] = useState<SubmitPhase>('idle');
   const [isFetchingResources, setIsFetchingResources] = useState(false);
@@ -82,23 +87,6 @@ export function CollectionRuleOverrideForm({
     };
   }, [getToken, isOpen, provider, search, override]);
 
-  useEffect(() => {
-    if (override) {
-      setSyncResourceId(override.syncResourceId);
-      setMatchPolicy((override.matchPolicy as 'all' | 'any') || '');
-      setRules(override.rules);
-      setIsActive(override.isActive);
-    } else {
-      setSyncResourceId('');
-      setMatchPolicy('');
-      setRules([{ ...defaultRule }]);
-      setIsActive(true);
-    }
-    setSyncNow(true);
-    setSubmitPhase('idle');
-    setSearch('');
-    setSelected(null);
-  }, [override, isOpen]);
 
   const syncResourceOptions = useMemo<SearchableSelectOption[]>(
     () =>

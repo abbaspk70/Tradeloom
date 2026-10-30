@@ -188,7 +188,7 @@ export default function NodeGroupsPage() {
 
   useEffect(() => {
     fetchData();
-  }, []);
+  }, [fetchData]);
 
   const handleCreate = async (data: CreateNodeGroupData) => {
     const token = getToken();

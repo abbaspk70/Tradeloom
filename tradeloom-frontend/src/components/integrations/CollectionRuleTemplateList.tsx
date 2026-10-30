@@ -182,6 +182,8 @@ export function CollectionRuleTemplateList({ provider = 'shopify' }: CollectionR
       )}
 
       <CollectionRuleTemplateForm
+        // A fresh form per open: its state starts from the template being edited
+        key={isModalOpen ? (editingTemplate?.id ?? 'new') : 'closed'}
         isOpen={isModalOpen}
         onClose={() => {
           setIsModalOpen(false);

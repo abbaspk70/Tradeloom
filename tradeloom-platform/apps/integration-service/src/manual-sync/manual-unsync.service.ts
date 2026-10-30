@@ -182,7 +182,7 @@ export class ManualUnsyncService {
       resourceType: string;
       resourceId: string;
       syncStatus?: { not: string };
-      id?: string;
+      provider?: Provider;
     } = {
       tenantId,
       resourceType,
@@ -190,8 +190,8 @@ export class ManualUnsyncService {
       syncStatus: { not: 'deleted' }, // Exclude already deleted
     };
 
-    // If a specific connection is provided, find sync resources for that provider
-    let targetConnectionId = connectionId;
+    // A specific connection limits the unsync to its provider's sync records;
+    // records of other providers would otherwise be deleted as "no connection"
     if (connectionId) {
       const connection = await this.prisma.externalConnection.findFirst({
         where: { id: connectionId, tenantId, isActive: true },
@@ -201,8 +201,8 @@ export class ManualUnsyncService {
           `Connection ${connectionId} not found or inactive`,
         );
       }
-      // Filter by provider since sync resource doesn't store connectionId
-      whereClause.resourceType = resourceType;
+      // Sync resources store the provider, not the connection
+      whereClause.provider = connection.provider;
     }
 
     const syncResources = await this.prisma.syncResource.findMany({

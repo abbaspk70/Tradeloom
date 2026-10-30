@@ -38,3 +38,36 @@ describe('ManualUnsyncService.clearSyncRecordsByType', () => {
     );
   });
 });
+
+describe('ManualUnsyncService.unsyncEntity', () => {
+  it('limits a connection-specific unsync to that connection’s provider', async () => {
+    const prisma = {
+      entity: { findFirst: jest.fn().mockResolvedValue({ id: 'e1' }) },
+      externalConnection: {
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ id: 'c1', provider: 'shopify' }),
+      },
+      syncResource: { findMany: jest.fn().mockResolvedValue([]) },
+    };
+    const service = new ManualUnsyncService(
+      {} as ConnectionCredentialsService,
+      prisma as unknown as PrismaService,
+      {} as ShopifyApiService,
+      {} as IntegrationLogService,
+    );
+
+    await service.unsyncEntity(TENANT, 'e1', { connectionId: 'c1' });
+
+    expect(prisma.externalConnection.findFirst).toHaveBeenCalledWith({
+      where: { id: 'c1', tenantId: TENANT, isActive: true },
+    });
+    expect(prisma.syncResource.findMany).toHaveBeenCalledWith({
+      where: expect.objectContaining({
+        tenantId: TENANT,
+        resourceId: 'e1',
+        provider: 'shopify',
+      }) as unknown,
+    });
+  });
+});

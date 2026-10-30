@@ -1,4 +1,4 @@
-import { getErrorMessage } from '@app/shared';
+import { toText, getErrorMessage } from '@app/shared';
 import {
   BaseProviderAdapter,
   CredentialSchema,
@@ -61,11 +61,11 @@ export class WooCommerceAdapter extends BaseProviderAdapter {
 
       switch (transformer) {
         case 'string':
-          transformedValue = sourceValue != null ? String(sourceValue) : '';
+          transformedValue = toText(sourceValue);
           break;
 
         case 'html':
-          transformedValue = sourceValue != null ? String(sourceValue) : '';
+          transformedValue = toText(sourceValue);
           break;
 
         case 'number':
@@ -84,7 +84,7 @@ export class WooCommerceAdapter extends BaseProviderAdapter {
           break;
 
         case 'image':
-          transformedValue = sourceValue != null ? String(sourceValue) : '';
+          transformedValue = toText(sourceValue);
           break;
 
         case 'json':
@@ -110,8 +110,8 @@ export class WooCommerceAdapter extends BaseProviderAdapter {
             ? this.getNestedValue(sourceData, altField, sourceData)
             : '';
           transformedValue = {
-            src: sourceValue != null ? String(sourceValue) : '',
-            alt: altText != null ? String(altText) : '',
+            src: toText(sourceValue),
+            alt: toText(altText),
           };
           break;
 
@@ -137,7 +137,7 @@ export class WooCommerceAdapter extends BaseProviderAdapter {
       /\{\{(\s*[\w.\[\]]+\s*)\}\}/g,
       (_, path: string) => {
         const value = this.getNestedValue(data, path.trim(), data);
-        return value != null ? String(value) : '';
+        return toText(value);
       },
     );
   }

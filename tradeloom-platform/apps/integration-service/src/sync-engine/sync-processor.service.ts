@@ -7,6 +7,7 @@ import {
 import { Worker, Job } from 'bullmq';
 import { Prisma } from '@prisma/client';
 import {
+  toText,
   SYNC_QUEUES,
   DEAD_LETTER_QUEUE,
   REDIS_CONFIG,
@@ -393,7 +394,7 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
               // Fallback: try to detect from GID format
               const gidStr = isArray
                 ? String(fieldValue[0] || '')
-                : String(fieldValue);
+                : toText(fieldValue);
               if (gidStr.includes('Metaobject')) {
                 baseType = 'metaobject_reference';
               } else if (gidStr.includes('Collection')) {
@@ -412,7 +413,7 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
             value = JSON.stringify(fieldValue);
           } else {
             type = baseType;
-            value = String(fieldValue);
+            value = toText(fieldValue);
           }
         } else if (Array.isArray(fieldValue)) {
           // Handle non-reference arrays
@@ -432,7 +433,7 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
         } else {
           // Default to single_line_text_field for strings
           type = 'single_line_text_field';
-          value = String(fieldValue);
+          value = toText(fieldValue);
         }
 
         metafields.push({ namespace, key, type, value });

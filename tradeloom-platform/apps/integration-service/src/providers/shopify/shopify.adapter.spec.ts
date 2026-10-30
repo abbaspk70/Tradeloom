@@ -61,6 +61,16 @@ describe('ShopifyAdapter', () => {
       expect(transform(adapter, { n: 5 }, 'n', 'string').value).toBe('5');
     });
 
+    it('string: objects become JSON, never "[object Object]"', () => {
+      const sourceData = { metadata: { color: 'black' }, tags: ['a', 'b'] };
+      expect(transform(adapter, sourceData, 'metadata', 'string').value).toBe(
+        '{"color":"black"}',
+      );
+      expect(transform(adapter, sourceData, 'tags', 'string').value).toBe(
+        'a,b',
+      );
+    });
+
     it('number: reports an error for non-numeric input', () => {
       expect(transform(adapter, { n: '12.5' }, 'n', 'number')).toEqual({
         field: 'out',

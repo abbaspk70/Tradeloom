@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { PrismaService } from '@app/shared';
+import { toText, PrismaService } from '@app/shared';
 import type { Provider } from '@app/shared';
 
 export interface CollectionRuleTemplateValue {
@@ -270,7 +270,7 @@ export class CollectionRuleResolverService {
       return '';
     }
 
-    const stringValue = String(fieldValue);
+    const stringValue = toText(fieldValue);
 
     // Apply template if provided
     if (templateValue.template) {

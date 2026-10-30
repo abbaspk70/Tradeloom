@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { getErrorMessage, PrismaService } from '@app/shared';
+import { toText, getErrorMessage, PrismaService } from '@app/shared';
 import { Prisma } from '@prisma/client';
 import {
   ShopifyApiService,
@@ -243,13 +243,13 @@ export class RelationshipBuilderService {
                 type = isArray ? `list.${baseType}` : baseType;
                 value = isArray
                   ? JSON.stringify(fieldValue)
-                  : String(fieldValue);
+                  : toText(fieldValue);
               } else if (Array.isArray(fieldValue)) {
                 type = 'list.single_line_text_field';
                 value = JSON.stringify(fieldValue);
               } else {
                 type = 'single_line_text_field';
-                value = String(fieldValue);
+                value = toText(fieldValue);
               }
 
               metafields.push({ namespace, key, type, value });

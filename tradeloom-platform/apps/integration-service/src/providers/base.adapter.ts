@@ -24,6 +24,7 @@ import type {
   TargetTypeDefinition,
   TransformerDefinition,
 } from '@app/shared';
+import { toText } from '@app/shared';
 
 export interface TransformContext {
   sourceData: Record<string, unknown>;
@@ -195,7 +196,7 @@ export abstract class BaseProviderAdapter {
         const keyFieldName = dynamicKeyMatch[1];
         const dynamicKey = this.getNestedValue(root, keyFieldName, root);
         if (dynamicKey === null || dynamicKey === undefined) return undefined;
-        current = (current as Record<string, unknown>)[String(dynamicKey)];
+        current = (current as Record<string, unknown>)[toText(dynamicKey)];
       } else {
         current = (current as Record<string, unknown>)[part];
       }

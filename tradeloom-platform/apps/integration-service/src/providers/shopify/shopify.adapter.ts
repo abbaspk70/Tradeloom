@@ -1,5 +1,5 @@
 import { Logger } from '@nestjs/common';
-import { getErrorMessage } from '@app/shared';
+import { toText, getErrorMessage } from '@app/shared';
 import {
   BaseProviderAdapter,
   CredentialSchema,
@@ -74,7 +74,7 @@ export class ShopifyAdapter extends BaseProviderAdapter {
 
       switch (transformer) {
         case 'string':
-          transformedValue = sourceValue != null ? String(sourceValue) : '';
+          transformedValue = toText(sourceValue);
           break;
 
         case 'html':
@@ -107,7 +107,7 @@ export class ShopifyAdapter extends BaseProviderAdapter {
 
         case 'image':
           // Validate URL format
-          const urlStr = sourceValue != null ? String(sourceValue) : '';
+          const urlStr = toText(sourceValue);
           if (urlStr && !this.isValidUrl(urlStr)) {
             return {
               field: externalField,
@@ -193,7 +193,7 @@ export class ShopifyAdapter extends BaseProviderAdapter {
       }
       return html;
     }
-    return String(value);
+    return toText(value);
   }
 
   /**
@@ -243,23 +243,23 @@ export class ShopifyAdapter extends BaseProviderAdapter {
         case 'entity_name': {
           const entity = sourceData.entity as
             Record<string, unknown> | undefined;
-          value = entity?.name ? String(entity.name) : '';
+          value = entity?.name ? toText(entity.name) : '';
           break;
         }
         case 'entity_variant_name': {
           const entityVariant = sourceData.entityVariant as
             Record<string, unknown> | undefined;
-          value = entityVariant?.name ? String(entityVariant.name) : '';
+          value = entityVariant?.name ? toText(entityVariant.name) : '';
           break;
         }
         case 'service_name': {
-          value = sourceData.name ? String(sourceData.name) : '';
+          value = sourceData.name ? toText(sourceData.name) : '';
           break;
         }
         case 'template_name': {
           const template = sourceData.serviceTemplate as
             Record<string, unknown> | undefined;
-          value = template?.name ? String(template.name) : '';
+          value = template?.name ? toText(template.name) : '';
           break;
         }
         default: {
@@ -269,7 +269,7 @@ export class ShopifyAdapter extends BaseProviderAdapter {
             placeholder,
             sourceData,
           );
-          value = resolved != null ? String(resolved) : '';
+          value = toText(resolved);
           break;
         }
       }
@@ -323,7 +323,7 @@ export class ShopifyAdapter extends BaseProviderAdapter {
         );
       }
     } else {
-      textValue = String(value);
+      textValue = toText(value);
     }
 
     // Convert HTML to plain text with preserved line breaks
@@ -365,7 +365,7 @@ export class ShopifyAdapter extends BaseProviderAdapter {
       /\{\{(\s*[\w.\[\]]+\s*)\}\}/g,
       (_, path: string) => {
         const value = this.getNestedValue(data, path.trim(), data);
-        return value != null ? String(value) : '';
+        return toText(value);
       },
     );
   }
@@ -436,7 +436,7 @@ export class ShopifyAdapter extends BaseProviderAdapter {
           internalField,
           sourceData,
         );
-        const imageUrl = sourceValue != null ? String(sourceValue) : '';
+        const imageUrl = toText(sourceValue);
 
         if (!imageUrl || !this.isValidUrl(imageUrl)) {
           return {
@@ -571,7 +571,7 @@ export class ShopifyAdapter extends BaseProviderAdapter {
             let resourceId: string;
             if (typeof item === 'object' && item !== null) {
               const id = (item as Record<string, unknown>).id;
-              resourceId = id != null ? String(id) : '';
+              resourceId = toText(id);
             } else {
               resourceId = item != null ? String(item) : '';
             }
@@ -616,7 +616,7 @@ export class ShopifyAdapter extends BaseProviderAdapter {
         }
 
         // Handle single value
-        const resourceId = String(sourceValue);
+        const resourceId = toText(sourceValue);
 
         // Look up the sync resource to get Shopify GID
         // Debug log the lookup parameters

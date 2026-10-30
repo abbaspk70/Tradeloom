@@ -2,6 +2,7 @@ import type { Job } from 'bullmq';
 import { PrismaService } from '@app/shared';
 import type { SyncEvent } from '@app/shared';
 import { SyncProcessorService } from './sync-processor.service';
+import { ShopifySyncTarget } from '../providers/shopify/shopify-sync-target';
 import type { ConnectionCredentialsService } from '../providers/connection-credentials.service';
 import type { TwoStageSyncOrchestratorService } from '../sync-orchestrator/two-stage-sync-orchestrator.service';
 
@@ -47,8 +48,7 @@ describe('SyncProcessorService bulk progress', () => {
     const service = new SyncProcessorService(
       { read: () => ({}) } as unknown as ConnectionCredentialsService,
       prisma as unknown as PrismaService,
-      // mapping, provider registry, logs, Shopify API, rule resolver, field filter
-      {} as never,
+      // mapping, provider registry, logs, Shopify sync target, field filter
       {} as never,
       {} as never,
       {} as never,
@@ -149,14 +149,17 @@ describe('SyncProcessorService sync statuses', () => {
         transformRecordAsync: () => Promise.resolve({ data: {}, errors: [] }),
       } as never,
       logs as never,
-      {
-        deleteMetaobject: jest
-          .fn()
-          .mockRejectedValue(new Error('Shopify timeout')),
-        ...api,
-      } as never,
-      // No collection rule template for this resource
-      { getResolvedRules: () => Promise.resolve(null) } as never,
+      // The real Shopify sync target over a stubbed Shopify API
+      new ShopifySyncTarget(
+        {
+          deleteMetaobject: jest
+            .fn()
+            .mockRejectedValue(new Error('Shopify timeout')),
+          ...api,
+        } as never,
+        // No collection rule template for this resource
+        { getResolvedRules: () => Promise.resolve(null) } as never,
+      ),
       {} as never,
       {} as never,
     );

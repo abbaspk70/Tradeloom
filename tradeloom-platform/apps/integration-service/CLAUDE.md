@@ -20,7 +20,7 @@ One NestJS module per feature folder; `integration.module.ts` only imports them 
 | Folder / module | Owns | Exports | Imports |
 |---|---|---|---|
 | `sync-resources/` `SyncResourcesModule` | SyncResource CRUD | `SyncResourceService` | — |
-| `providers/` `ProvidersModule` | `ProviderRegistry`, adapters (shopify/, woocommerce/), `ShopifyApiService`, provider metadata endpoints, `ConnectionCredentialsService` (encrypted credential access) + startup re-encryption | `ProviderRegistry`, `ShopifyApiService`, `ConnectionCredentialsService` | SyncResources |
+| `providers/` `ProvidersModule` | `ProviderRegistry`, adapters (shopify/, woocommerce/), `ShopifyApiService`, `ShopifySyncTarget` (Shopify side of a sync: metaobject/collection input, metafields, auto-publish, deletes), provider metadata endpoints, `ConnectionCredentialsService` (encrypted credential access) + startup re-encryption | `ProviderRegistry`, `ShopifyApiService`, `ShopifySyncTarget`, `ConnectionCredentialsService` | SyncResources, CollectionRules |
 | `connections/` `ConnectionsModule` | ExternalConnection CRUD (secrets masked in responses) | — | Providers |
 | `logs/` `LogsModule` | IntegrationLog | `IntegrationLogService` | — |
 | `sync-jobs/` `SyncJobsModule` | SyncJob records | — | — |
@@ -103,7 +103,7 @@ Non-bulk (individual) syncs have no metadata — all fields are processed in a s
 
 | File | Responsibility |
 |------|---------------|
-| `sync-engine/sync-processor.service.ts` | BullMQ worker (~40KB). Consumes sync events, finds connections, loops mapping sets, transforms data, calls provider API, updates SyncResource. |
+| `sync-engine/sync-processor.service.ts` | BullMQ worker and job lifecycle. Consumes sync events, finds connections, loops mapping sets, transforms data, updates SyncResource; hands the provider call to `ShopifySyncTarget` (`providers/shopify/shopify-sync-target.ts`). |
 | `sync-orchestrator/two-stage-sync-orchestrator.service.ts` | Bulk sync lifecycle. Creates BulkSyncOperation, tracks Stage 1 progress atomically, triggers Stage 2. |
 | `sync-engine/relationship-builder.service.ts` | Stage 2 executor (~40KB). Loops SyncResources, fetches source data, transforms reference fields, updates Shopify. |
 | `sync-engine/field-mapping-filter.service.ts` | Splits field mappings into `dataFields` (Stage 1) and `referenceFields` (Stage 2). Reference = `shopify_reference_gid` transformer. |

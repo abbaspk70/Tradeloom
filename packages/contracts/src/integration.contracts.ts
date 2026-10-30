@@ -240,7 +240,7 @@ export type SyncMenuBody = z.infer<typeof SyncMenuBodySchema>;
 
 // ExternalConnection
 export const CreateExternalConnectionSchema = z.strictObject({
-  provider: z.string().min(1),
+  provider: ProviderSchema,
   name: z.string().nullish(),
   credentials: jsonObject(),
   isActive: optionalNotNull(z.boolean()),
@@ -267,7 +267,7 @@ const SyncResourceStateShape = {
 };
 
 export const CreateSyncResourceSchema = z.strictObject({
-  provider: z.string().min(1),
+  provider: ProviderSchema,
   resourceType: z.string().min(1),
   resourceId: z.guid(),
   targetType: z.string().min(1),
@@ -301,7 +301,7 @@ export type ClearSyncRecordsByTypeDto = z.infer<
 
 // SyncJob
 export const CreateSyncJobSchema = z.strictObject({
-  provider: z.string().min(1),
+  provider: ProviderSchema,
   resourceType: z.string().min(1),
   resourceId: z.guid(),
   targetType: z.string().min(1),
@@ -317,7 +317,7 @@ export type UpdateSyncJobDto = z.infer<typeof UpdateSyncJobSchema>;
 
 // MappingSet
 export const CreateMappingSetSchema = z.strictObject({
-  provider: z.string().min(1),
+  provider: ProviderSchema,
   resourceType: z.string().min(1),
   targetType: z.string().min(1),
   targetSubtype: z.string().nullish(),
@@ -373,7 +373,7 @@ export type ReorderFieldMappingsDto = z.infer<
 
 // IntegrationLog
 export const CreateIntegrationLogSchema = z.strictObject({
-  provider: z.string().nullish(),
+  provider: ProviderSchema.nullish(),
   resourceType: z.string().nullish(),
   resourceId: z.guid().nullish(),
   level: z.enum(LOG_LEVELS),

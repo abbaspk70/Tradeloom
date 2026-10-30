@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { getErrorMessage, PrismaService } from '@app/shared';
 import { ProviderRegistry } from '../providers/provider.registry';
 import { FieldMapping, MappingSet } from '@prisma/client';
+import type { Provider } from '@app/shared';
 
 export interface MappingResult {
   success: boolean;
@@ -27,7 +28,7 @@ export class MappingService {
    */
   async getMappingSet(
     tenantId: string,
-    provider: string,
+    provider: Provider,
     resourceType: string,
     targetType: string,
     targetSubtype?: string | null,
@@ -57,7 +58,7 @@ export class MappingService {
    */
   async transformRecord(
     tenantId: string,
-    provider: string,
+    provider: Provider,
     resourceType: string,
     targetType: string,
     sourceRecord: Record<string, unknown>,
@@ -127,7 +128,7 @@ export class MappingService {
    */
   async validateMappingCompleteness(
     tenantId: string,
-    provider: string,
+    provider: Provider,
     resourceType: string,
     targetType: string,
     targetSubtype?: string | null,

@@ -382,6 +382,12 @@ model Node {
   @@index([tenantId, nodeTypeId])
 }
 
+// External platforms a tenant can connect and sync to
+enum Provider {
+  shopify
+  woocommerce
+}
+
 enum UserRole {
   SUPER_ADMIN
   TENANT_ADMIN
@@ -464,7 +470,7 @@ model Service {
 // ExternalConnection model - stores credentials for external integrations (Shopify, WooCommerce, etc.)
 model ExternalConnection {
   id          String   @id @default(uuid())
-  provider    String   // shopify, woocommerce
+  provider    Provider
   name        String?
   credentials Json     // encrypted credentials
   isActive    Boolean  @default(true)
@@ -483,7 +489,7 @@ model ExternalConnection {
 // SyncResource model - tracks sync status of resources to external platforms
 model SyncResource {
   id             String    @id @default(uuid())
-  provider       String    // shopify
+  provider       Provider
   resourceType   String    // category | entity | service
   resourceId     String    // UUID of the local resource
   targetType     String    // metaobject | collection | product
@@ -522,7 +528,7 @@ model SyncResource {
 // SyncJob model - queued sync jobs for processing
 model SyncJob {
   id           String   @id @default(uuid())
-  provider     String
+  provider     Provider
   resourceType String
   resourceId   String
   targetType   String
@@ -543,7 +549,7 @@ model SyncJob {
 // BulkSyncOperation model - tracks bulk sync operations across both stages
 model BulkSyncOperation {
   id           String   @id @default(uuid())
-  provider     String   // shopify, woocommerce
+  provider     Provider
   resourceType String   // entity | node | service
 
   // Stage tracking
@@ -577,7 +583,7 @@ model BulkSyncOperation {
 // MappingSet model - defines a mapping configuration for a resource type to external target
 model MappingSet {
   id            String   @id @default(uuid())
-  provider      String   // shopify, woocommerce
+  provider      Provider
   resourceType  String   // service | category
   targetType    String   // collection | metaobject
   targetSubtype String?  // optional subtype for dynamic target types (e.g., metaobject type handle)
@@ -621,7 +627,7 @@ model FieldMapping {
 // IntegrationLog model - logs for integration events and errors
 model IntegrationLog {
   id           String   @id @default(uuid())
-  provider     String?
+  provider     Provider?
   resourceType String?
   resourceId   String?
   level        String   // info | warning | error
@@ -642,7 +648,7 @@ model IntegrationLog {
 // SyncTargetConfig model - maps resource type + key to a target type/subtype
 model SyncTargetConfig {
   id              String   @id @default(uuid())
-  provider        String   // shopify, woocommerce
+  provider        Provider
   resourceType    String   // entity | category | service
   resourceTypeKey String   // device | brand | repair_category | ...
   targetType      String   // metaobject | collection | product
@@ -662,7 +668,7 @@ model SyncTargetConfig {
 // CollectionRuleSetTemplate model - template rules for generating Shopify collection rules
 model CollectionRuleSetTemplate {
   id              String   @id @default(uuid())
-  provider        String   // shopify
+  provider        Provider
   resourceType    String   // entity | category | service | node
   resourceTypeKey String   // device | repair | accessory
   matchPolicy     String   // all | any
@@ -682,7 +688,7 @@ model CollectionRuleSetTemplate {
 // CollectionRuleOverride model - override rules for specific sync resources
 model CollectionRuleOverride {
   id             String   @id @default(uuid())
-  provider       String   // shopify
+  provider       Provider
   matchPolicy    String?  // optional override for match policy
   rules          Json     // fully resolved rules (no templates)
   isActive       Boolean  @default(true)

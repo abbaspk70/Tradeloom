@@ -296,6 +296,9 @@ Retries a single resource. Fetches ALL SyncResources for that (resourceType, res
    - `sync-orchestrator/two-stage-sync-orchestrator.service.ts` → `publishSyncEvent()`
    - `sync-engine/relationship-builder.service.ts` → `fetchSourceData()` for Stage 2
 
+### Adding a new provider
+`provider` is the Prisma enum `Provider` and the contract list `PROVIDERS` (`packages/contracts/src/common.contracts.ts`); type it as `Provider` from `@app/shared`, never `string`. A new provider needs both: add it to `PROVIDERS`, add the value to the enum in `schema.prisma`, and create a migration (`ALTER TYPE "Provider" ADD VALUE '...'`), then `npm run contracts:generate` and register its adapter in `ProviderRegistry`. Integration logs that are not about one provider use `provider: null`, never a made-up value such as `'system'`.
+
 ### Adding a new message pattern (TCP endpoint)
 1. Add constant to `libs/shared/src/constants/index.ts` under `MESSAGE_PATTERNS`
 2. Add its payload type to `MessagePayloads` in `libs/shared/src/messages/message-payloads.ts` (the build fails until you do)

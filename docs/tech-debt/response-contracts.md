@@ -58,12 +58,15 @@ Hand-written duplicate enums go too (`AttributeDataType` is now derived from
 - **Old backend DTOs:** the hand-written `*ResponseDto` / `*TreeNodeDto` interfaces in
   `*.contracts.ts` are gone; the two services that used them type their in-process
   trees with Prisma model types.
-- **Step 3 deferred:** making provider, statuses, log level and match policy Prisma
-  enums touches ~80 typed sites in 20+ files, the sync event payloads and every
-  database (migration). The response schemas already narrow these at the API
-  boundary, and the dev data fits them. Worth doing as its own change if the write
-  side should reject unknown providers too (several create schemas still accept any
-  string).
+- **Step 3, provider (done 2026-10-30):** `provider` is the Prisma enum `Provider`
+  on all nine tables (migration `20261030120000_provider_enum`, one transaction with a
+  check that names any unknown value). Every create schema uses `ProviderSchema`, and
+  integration-service types provider as `Provider` end to end. This surfaced two writes
+  that would have broken the Logs tab: dead-letter jobs logged provider `'system'` and
+  clearing sync records for every provider logged `'all'`; both now log `null`.
+- **Step 3, remaining:** statuses, log level and match policy are still strings in the
+  database; the API narrows them on read and write. Same recipe if they are ever
+  converted.
 
 ## Risks
 

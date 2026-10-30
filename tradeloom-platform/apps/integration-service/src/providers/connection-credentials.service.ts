@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { FieldCipher } from '@app/shared';
 import { ExternalConnection } from '@prisma/client';
 import { ProviderRegistry } from './provider.registry';
+import type { Provider } from '@app/shared';
 
 type StoredConnection = Pick<
   ExternalConnection,
@@ -43,7 +44,7 @@ export class ConnectionCredentialsService {
   /** Encrypts secret fields before storing; already-encrypted values are kept as they are. */
   seal(
     tenantId: string,
-    provider: string,
+    provider: Provider,
     credentials: Credentials,
   ): Credentials {
     const sealed: Credentials = {};
@@ -82,7 +83,7 @@ export class ConnectionCredentialsService {
     );
   }
 
-  isSecret(provider: string, key: string): boolean {
+  isSecret(provider: Provider, key: string): boolean {
     const schema = this.providerRegistry.getCredentialSchema(provider);
     if (!schema) {
       return true;

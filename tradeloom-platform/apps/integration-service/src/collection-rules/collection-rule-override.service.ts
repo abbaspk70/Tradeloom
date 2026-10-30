@@ -3,6 +3,7 @@ import { PrismaService, capped, MAX_LIST_RESULTS } from '@app/shared';
 import { SyncResource } from '@prisma/client';
 import { SyncResourceService } from '../sync-resources/sync-resource.service';
 import type {
+  Provider,
   CreateCollectionRuleOverrideBody,
   UpdateCollectionRuleOverrideBody,
 } from '@app/shared';
@@ -36,7 +37,11 @@ export class CollectionRuleOverrideService {
     }));
   }
 
-  async findAll(tenantId: string, provider?: string, syncResourceId?: string) {
+  async findAll(
+    tenantId: string,
+    provider?: Provider,
+    syncResourceId?: string,
+  ) {
     const overrides = capped(
       await this.prisma.collectionRuleOverride.findMany({
         where: {
@@ -77,7 +82,7 @@ export class CollectionRuleOverrideService {
 
   async findBySyncResource(
     tenantId: string,
-    provider: string,
+    provider: Provider,
     syncResourceId: string,
   ) {
     return this.prisma.collectionRuleOverride.findFirst({

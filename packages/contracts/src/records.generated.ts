@@ -8,6 +8,8 @@ import { z } from 'zod';
 
 export const AttributeDataTypeValues = ['STRING', 'NUMBER', 'BOOLEAN', 'ENUM'] as const;
 
+export const ProviderValues = ['shopify', 'woocommerce'] as const;
+
 export const UserRoleValues = ['SUPER_ADMIN', 'TENANT_ADMIN', 'USER'] as const;
 
 export const TenantRecordSchema = z.object({
@@ -207,7 +209,7 @@ export type ServiceRecord = z.infer<typeof ServiceRecordSchema>;
 
 export const ExternalConnectionRecordSchema = z.object({
   id: z.string(),
-  provider: z.string(),
+  provider: z.enum(ProviderValues),
   name: z.string().nullable(),
   credentials: z.json(),
   isActive: z.boolean(),
@@ -219,7 +221,7 @@ export type ExternalConnectionRecord = z.infer<typeof ExternalConnectionRecordSc
 
 export const SyncResourceRecordSchema = z.object({
   id: z.string(),
-  provider: z.string(),
+  provider: z.enum(ProviderValues),
   resourceType: z.string(),
   resourceId: z.string(),
   targetType: z.string(),
@@ -242,7 +244,7 @@ export type SyncResourceRecord = z.infer<typeof SyncResourceRecordSchema>;
 
 export const SyncJobRecordSchema = z.object({
   id: z.string(),
-  provider: z.string(),
+  provider: z.enum(ProviderValues),
   resourceType: z.string(),
   resourceId: z.string(),
   targetType: z.string(),
@@ -256,7 +258,7 @@ export type SyncJobRecord = z.infer<typeof SyncJobRecordSchema>;
 
 export const BulkSyncOperationRecordSchema = z.object({
   id: z.string(),
-  provider: z.string(),
+  provider: z.enum(ProviderValues),
   resourceType: z.string(),
   currentStage: z.string(),
   stage1Status: z.string(),
@@ -276,7 +278,7 @@ export type BulkSyncOperationRecord = z.infer<typeof BulkSyncOperationRecordSche
 
 export const MappingSetRecordSchema = z.object({
   id: z.string(),
-  provider: z.string(),
+  provider: z.enum(ProviderValues),
   resourceType: z.string(),
   targetType: z.string(),
   targetSubtype: z.string().nullable(),
@@ -304,7 +306,7 @@ export type FieldMappingRecord = z.infer<typeof FieldMappingRecordSchema>;
 
 export const IntegrationLogRecordSchema = z.object({
   id: z.string(),
-  provider: z.string().nullable(),
+  provider: z.enum(ProviderValues).nullable(),
   resourceType: z.string().nullable(),
   resourceId: z.string().nullable(),
   level: z.string(),
@@ -317,7 +319,7 @@ export type IntegrationLogRecord = z.infer<typeof IntegrationLogRecordSchema>;
 
 export const SyncTargetConfigRecordSchema = z.object({
   id: z.string(),
-  provider: z.string(),
+  provider: z.enum(ProviderValues),
   resourceType: z.string(),
   resourceTypeKey: z.string(),
   targetType: z.string(),
@@ -330,7 +332,7 @@ export type SyncTargetConfigRecord = z.infer<typeof SyncTargetConfigRecordSchema
 
 export const CollectionRuleSetTemplateRecordSchema = z.object({
   id: z.string(),
-  provider: z.string(),
+  provider: z.enum(ProviderValues),
   resourceType: z.string(),
   resourceTypeKey: z.string(),
   matchPolicy: z.string(),
@@ -344,7 +346,7 @@ export type CollectionRuleSetTemplateRecord = z.infer<typeof CollectionRuleSetTe
 
 export const CollectionRuleOverrideRecordSchema = z.object({
   id: z.string(),
-  provider: z.string(),
+  provider: z.enum(ProviderValues),
   matchPolicy: z.string().nullable(),
   rules: z.json(),
   isActive: z.boolean(),

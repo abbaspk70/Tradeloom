@@ -72,9 +72,9 @@ describe('ConnectionCredentialsService', () => {
     ).toThrow(/could not be decrypted/);
   });
 
-  it('treats every string as secret for providers without a schema', () => {
+  it('treats every string as secret for providers without a schema (none in the stub for woocommerce)', () => {
     const service = withKeys(`k1:${k1}`, 'k1');
-    const sealed = service.seal('t1', 'unknown', {
+    const sealed = service.seal('t1', 'woocommerce', {
       api_key: 'k',
       region: 'eu',
       retries: 3,
@@ -88,7 +88,7 @@ describe('ConnectionCredentialsService', () => {
     const service = withKeys(`k1:${k1},k2:${k2}`, 'k2');
     const legacy = {
       tenantId: 't1',
-      provider: 'shopify',
+      provider: 'shopify' as const,
       credentials: plain as never,
     };
     expect(service.read(legacy)).toEqual(plain);
@@ -97,7 +97,7 @@ describe('ConnectionCredentialsService', () => {
     const oldKey = new FieldCipher(parseEncryptionKeys(`k1:${k1}`, 'k1'));
     const underK1 = {
       tenantId: 't1',
-      provider: 'shopify',
+      provider: 'shopify' as const,
       credentials: {
         ...plain,
         access_token: oldKey.encrypt(

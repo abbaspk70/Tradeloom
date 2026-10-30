@@ -9,6 +9,7 @@ import { SyncResourceService } from '../sync-resources/sync-resource.service';
 import { ProviderRegistry } from '../providers/provider.registry';
 import { FieldMappingFilterService } from './field-mapping-filter.service';
 import { ConnectionCredentialsService } from '../providers/connection-credentials.service';
+import type { Provider } from '@app/shared';
 
 /**
  * Relationship Builder Service
@@ -47,7 +48,7 @@ export class RelationshipBuilderService {
    */
   async buildRelationships(
     tenantId: string,
-    provider: string,
+    provider: Provider,
     resourceType: string,
     resourceId: string,
     targetType: string,
@@ -789,7 +790,7 @@ export class RelationshipBuilderService {
    */
   async retryRelationships(
     tenantId: string,
-    provider: string,
+    provider: Provider,
     resourceType: string,
     resourceId: string,
   ): Promise<void> {
@@ -901,7 +902,7 @@ export class RelationshipBuilderService {
    */
   async retryAllPendingRelationships(
     tenantId: string,
-    provider: string,
+    provider: Provider,
   ): Promise<{
     total: number;
     succeeded: number;
@@ -1076,7 +1077,7 @@ export class RelationshipBuilderService {
    */
   async forceRebuildAllRelationships(
     tenantId: string,
-    provider: string,
+    provider: Provider,
     resourceType?: string,
     clearFirst?: boolean,
   ): Promise<{

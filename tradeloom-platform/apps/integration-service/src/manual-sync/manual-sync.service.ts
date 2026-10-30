@@ -9,6 +9,7 @@ import { TwoStageSyncOrchestratorService } from '../sync-orchestrator/two-stage-
 import { RelationshipBuilderService } from '../sync-engine/relationship-builder.service';
 import { Prisma } from '@prisma/client';
 import type {
+  Provider,
   BulkSyncResult,
   ManualSyncResult,
   RelationshipRebuildResult,
@@ -598,7 +599,7 @@ export class ManualSyncService {
    */
   async retryPendingRelationships(
     tenantId: string,
-    provider: string = 'shopify',
+    provider: Provider = 'shopify',
   ): Promise<RelationshipRetryResult> {
     this.logger.log(
       `Manually retrying pending relationships for tenant ${tenantId}, provider ${provider}`,
@@ -639,7 +640,7 @@ export class ManualSyncService {
    */
   async forceRebuildRelationships(
     tenantId: string,
-    provider: string = 'shopify',
+    provider: Provider = 'shopify',
     resourceType?: string,
     clearFirst?: boolean,
   ): Promise<RelationshipRebuildResult> {

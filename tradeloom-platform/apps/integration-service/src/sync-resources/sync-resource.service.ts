@@ -8,6 +8,7 @@ import {
   toSlug,
 } from '@app/shared';
 import type {
+  Provider,
   CreateSyncResourceDto,
   Paginated,
   SyncResourceQuery,
@@ -124,7 +125,7 @@ export class SyncResourceService {
 
   async findByResource(
     tenantId: string,
-    provider: string,
+    provider: Provider,
     resourceType: string,
     resourceId: string,
     targetType: string,

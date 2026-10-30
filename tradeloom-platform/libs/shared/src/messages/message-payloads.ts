@@ -2,6 +2,7 @@ import { withCorrelationId } from '../correlation/correlation-context';
 import type { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom, type Observable } from 'rxjs';
 import type {
+  Provider,
   BulkImportEntitiesDto,
   BulkImportNodesDto,
   BulkImportServiceTemplatesDto,
@@ -94,7 +95,7 @@ export interface MessagePayloads {
   [MESSAGE_PATTERNS.SYNC_JOB_FIND_ONE]: { tenantId: string; id: string };
   [MESSAGE_PATTERNS.SYNC_JOB_FIND_PENDING]: {
     tenantId: string;
-    provider?: string;
+    provider?: Provider;
   };
   [MESSAGE_PATTERNS.SYNC_JOB_UPDATE]: {
     tenantId: string;
@@ -103,13 +104,13 @@ export interface MessagePayloads {
   };
   [MESSAGE_PATTERNS.SYNC_JOB_DELETE]: { tenantId: string; id: string };
   [MESSAGE_PATTERNS.PROVIDER_GET_ALL]: EmptyPayload;
-  [MESSAGE_PATTERNS.PROVIDER_GET_TARGET_TYPES]: { provider: string };
+  [MESSAGE_PATTERNS.PROVIDER_GET_TARGET_TYPES]: { provider: Provider };
   [MESSAGE_PATTERNS.PROVIDER_GET_TARGET_FIELDS]: {
-    provider: string;
+    provider: Provider;
     targetType: string;
   };
-  [MESSAGE_PATTERNS.PROVIDER_GET_TRANSFORMERS]: { provider: string };
-  [MESSAGE_PATTERNS.PROVIDER_GET_CREDENTIAL_SCHEMA]: { provider: string };
+  [MESSAGE_PATTERNS.PROVIDER_GET_TRANSFORMERS]: { provider: Provider };
+  [MESSAGE_PATTERNS.PROVIDER_GET_CREDENTIAL_SCHEMA]: { provider: Provider };
   [MESSAGE_PATTERNS.PROVIDER_GET_TARGET_SUBTYPES]: {
     tenantId: string;
     connectionId: string;
@@ -195,11 +196,11 @@ export interface MessagePayloads {
   };
   [MESSAGE_PATTERNS.MANUAL_SYNC_RETRY_RELATIONSHIPS]: {
     tenantId: string;
-    provider?: string;
+    provider?: Provider;
   };
   [MESSAGE_PATTERNS.MANUAL_SYNC_FORCE_REBUILD_RELATIONSHIPS]: {
     tenantId: string;
-    provider?: string;
+    provider?: Provider;
     resourceType?: string;
     clearFirst?: boolean;
   };
@@ -231,7 +232,7 @@ export interface MessagePayloads {
   [MESSAGE_PATTERNS.MANUAL_UNSYNC_CLEAR_BY_TYPE]: {
     tenantId: string;
     resourceType: 'entity' | 'node' | 'service';
-    provider?: string;
+    provider?: Provider;
   };
   [MESSAGE_PATTERNS.SYNC_ENGINE_PROCESS_JOB]: { jobId: string };
   [MESSAGE_PATTERNS.QUEUE_GET_ALL_STATS]: EmptyPayload;
@@ -288,7 +289,7 @@ export interface MessagePayloads {
   };
   [MESSAGE_PATTERNS.EXTERNAL_CONNECTION_FIND_BY_PROVIDER]: {
     tenantId: string;
-    provider: string;
+    provider: Provider;
   };
   [MESSAGE_PATTERNS.EXTERNAL_CONNECTION_UPDATE]: {
     tenantId: string;
@@ -322,12 +323,12 @@ export interface MessagePayloads {
   };
   [MESSAGE_PATTERNS.MAPPING_SET_FIND_ALL]: {
     tenantId: string;
-    provider?: string;
+    provider?: Provider;
   };
   [MESSAGE_PATTERNS.MAPPING_SET_FIND_ONE]: { tenantId: string; id: string };
   [MESSAGE_PATTERNS.MAPPING_SET_FIND_BY_PROVIDER]: {
     tenantId: string;
-    provider: string;
+    provider: Provider;
     resourceType: string;
     targetType: string;
   };
@@ -359,7 +360,7 @@ export interface MessagePayloads {
   };
   [MESSAGE_PATTERNS.SYNC_TARGET_CONFIG.FIND_ALL]: {
     tenantId: string;
-    provider?: string;
+    provider?: Provider;
     resourceType?: string;
   };
   [MESSAGE_PATTERNS.SYNC_TARGET_CONFIG.FIND_ONE]: {
@@ -368,7 +369,7 @@ export interface MessagePayloads {
   };
   [MESSAGE_PATTERNS.SYNC_TARGET_CONFIG.FIND_BY_RESOURCE_TYPE_KEY]: {
     tenantId: string;
-    provider: string;
+    provider: Provider;
     resourceType: string;
     resourceTypeKey: string;
   };
@@ -391,7 +392,7 @@ export interface MessagePayloads {
   };
   [MESSAGE_PATTERNS.COLLECTION_RULE_OVERRIDE.FIND_ALL]: {
     tenantId: string;
-    provider?: string;
+    provider?: Provider;
     syncResourceId?: string;
   };
   [MESSAGE_PATTERNS.COLLECTION_RULE_OVERRIDE.FIND_ONE]: {
@@ -400,7 +401,7 @@ export interface MessagePayloads {
   };
   [MESSAGE_PATTERNS.COLLECTION_RULE_OVERRIDE.FIND_BY_SYNC_RESOURCE]: {
     tenantId: string;
-    provider: string;
+    provider: Provider;
     syncResourceId: string;
   };
   [MESSAGE_PATTERNS.COLLECTION_RULE_OVERRIDE.CREATE]: {
@@ -422,7 +423,7 @@ export interface MessagePayloads {
   };
   [MESSAGE_PATTERNS.COLLECTION_RULE_SET_TEMPLATE.FIND_ALL]: {
     tenantId: string;
-    provider?: string;
+    provider?: Provider;
     resourceType?: string;
   };
   [MESSAGE_PATTERNS.COLLECTION_RULE_SET_TEMPLATE.FIND_ONE]: {
@@ -431,7 +432,7 @@ export interface MessagePayloads {
   };
   [MESSAGE_PATTERNS.COLLECTION_RULE_SET_TEMPLATE.FIND_BY_RESOURCE_TYPE_KEY]: {
     tenantId: string;
-    provider: string;
+    provider: Provider;
     resourceType: string;
     resourceTypeKey: string;
   };
@@ -462,7 +463,7 @@ export interface MessagePayloads {
   [MESSAGE_PATTERNS.SYNC_RESOURCE_FIND_ONE]: { tenantId: string; id: string };
   [MESSAGE_PATTERNS.SYNC_RESOURCE_FIND_BY_RESOURCE]: {
     tenantId: string;
-    provider: string;
+    provider: Provider;
     resourceType: string;
     resourceId: string;
     targetType: string;

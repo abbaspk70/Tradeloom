@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService, capped, MAX_LIST_RESULTS } from '@app/shared';
 import { MappingSet, Prisma } from '@prisma/client';
+import type { Provider } from '@app/shared';
 
 @Injectable()
 export class MappingSetService {
@@ -23,7 +24,7 @@ export class MappingSetService {
     });
   }
 
-  async findAll(tenantId: string, provider?: string): Promise<MappingSet[]> {
+  async findAll(tenantId: string, provider?: Provider): Promise<MappingSet[]> {
     const where: Prisma.MappingSetWhereInput = {
       tenantId,
       ...(provider && { provider }),
@@ -65,7 +66,7 @@ export class MappingSetService {
 
   async findByProviderAndTypes(
     tenantId: string,
-    provider: string,
+    provider: Provider,
     resourceType: string,
     targetType: string,
     targetSubtype?: string | null,

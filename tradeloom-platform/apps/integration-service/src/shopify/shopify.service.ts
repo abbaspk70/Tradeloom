@@ -7,6 +7,7 @@ import {
 } from '../providers/shopify/shopify-api.service';
 import { ConnectionCredentialsService } from '../providers/connection-credentials.service';
 import type {
+  Provider,
   CollectionPublicationStatus,
   ShopifyBulkPublishResult,
   ShopifyConfig,
@@ -247,7 +248,7 @@ export class ShopifyService {
     // Get sync resources to publish
     const whereClause: {
       tenantId: string;
-      provider: string;
+      provider: Provider;
       targetType: string;
       syncStatus: string;
       externalId: { not: null };

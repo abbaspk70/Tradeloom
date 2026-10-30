@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '@app/shared';
 import type {
+  Provider,
   CreateExternalConnectionDto,
   UpdateExternalConnectionDto,
 } from '@app/shared';
@@ -122,7 +123,7 @@ export class ExternalConnectionService {
 
   async findByProvider(
     tenantId: string,
-    provider: string,
+    provider: Provider,
   ): Promise<PublicExternalConnection | null> {
     const connection = await this.prisma.externalConnection.findUnique({
       where: {

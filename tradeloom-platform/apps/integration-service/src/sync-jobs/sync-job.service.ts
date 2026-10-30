@@ -7,6 +7,7 @@ import {
   toPage,
 } from '@app/shared';
 import type {
+  Provider,
   CreateSyncJobDto,
   Paginated,
   SyncJobQuery,
@@ -65,7 +66,7 @@ export class SyncJobService {
     return job;
   }
 
-  async findPending(tenantId: string, provider?: string): Promise<SyncJob[]> {
+  async findPending(tenantId: string, provider?: Provider): Promise<SyncJob[]> {
     return capped(
       await this.prisma.syncJob.findMany({
         where: {

@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '@app/shared';
+import type { Provider } from '@app/shared';
 
 export interface CollectionRuleTemplateValue {
   source: string; // 'domain' | 'static'
@@ -129,7 +130,7 @@ export class CollectionRuleResolverService {
    */
   async getResolvedRules(
     tenantId: string,
-    provider: string,
+    provider: Provider,
     syncResourceId: string,
     resourceType: string,
     resourceTypeKey: string,
@@ -213,7 +214,7 @@ export class CollectionRuleResolverService {
 
   private async getTemplate(
     tenantId: string,
-    provider: string,
+    provider: Provider,
     resourceType: string,
     resourceTypeKey: string,
   ) {

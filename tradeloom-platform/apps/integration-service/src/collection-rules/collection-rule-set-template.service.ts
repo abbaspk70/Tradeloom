@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService, capped, MAX_LIST_RESULTS } from '@app/shared';
 import type {
+  Provider,
   CreateCollectionRuleSetTemplateBody,
   UpdateCollectionRuleSetTemplateBody,
 } from '@app/shared';
@@ -9,7 +10,7 @@ import type {
 export class CollectionRuleSetTemplateService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async findAll(tenantId: string, provider?: string, resourceType?: string) {
+  async findAll(tenantId: string, provider?: Provider, resourceType?: string) {
     return capped(
       await this.prisma.collectionRuleSetTemplate.findMany({
         where: {
@@ -40,7 +41,7 @@ export class CollectionRuleSetTemplateService {
 
   async findByResourceTypeKey(
     tenantId: string,
-    provider: string,
+    provider: Provider,
     resourceType: string,
     resourceTypeKey: string,
   ) {

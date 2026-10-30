@@ -12,6 +12,7 @@ import {
 import { IntegrationLogService } from '../logs/integration-log.service';
 import { ConnectionCredentialsService } from '../providers/connection-credentials.service';
 import type {
+  Provider,
   BulkUnsyncResult,
   ClearSyncRecordsResult,
   UnsyncResult,
@@ -356,7 +357,7 @@ export class ManualUnsyncService {
   private async deleteSyncResourceRecord(
     syncResourceId: string,
     tenantId: string,
-    provider: string,
+    provider: Provider,
     resourceType: string,
     resourceId: string,
     externalId: string | null,
@@ -385,7 +386,7 @@ export class ManualUnsyncService {
    * Delete resource from external provider
    */
   private async deleteFromProvider(
-    provider: string,
+    provider: Provider,
     credentials: Record<string, unknown>,
     targetType: string,
     externalId: string,
@@ -451,7 +452,7 @@ export class ManualUnsyncService {
   async clearSyncRecordsByType(
     tenantId: string,
     resourceType: 'entity' | 'node' | 'service',
-    provider?: string,
+    provider?: Provider,
   ): Promise<ClearSyncRecordsResult> {
     this.logger.log(
       `Clearing sync records for ${resourceType}${provider ? ` (provider: ${provider})` : ''} - keeping data in external systems`,
@@ -461,7 +462,7 @@ export class ManualUnsyncService {
     const whereClause: {
       tenantId: string;
       resourceType: string;
-      provider?: string;
+      provider?: Provider;
     } = {
       tenantId,
       resourceType,

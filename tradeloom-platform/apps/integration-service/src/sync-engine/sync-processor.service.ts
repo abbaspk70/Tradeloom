@@ -28,6 +28,7 @@ import { CollectionRuleResolverService } from '../collection-rules/collection-ru
 import { FieldMappingFilterService } from './field-mapping-filter.service';
 import { TwoStageSyncOrchestratorService } from '../sync-orchestrator/two-stage-sync-orchestrator.service';
 import { ConnectionCredentialsService } from '../providers/connection-credentials.service';
+import type { Provider } from '@app/shared';
 
 /**
  * SyncProcessorService
@@ -237,7 +238,7 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
    */
   private async syncToProvider(
     event: SyncEvent,
-    connection: { id: string; provider: string; credentials: unknown },
+    connection: { id: string; provider: Provider; credentials: unknown },
   ): Promise<void> {
     // Infrastructure query — if this fails, let BullMQ retry the job.
     const allMappingSets = await this.prisma.mappingSet.findMany({
@@ -557,7 +558,7 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
    */
   private async executeMappingSync(
     event: SyncEvent,
-    connection: { id: string; provider: string; credentials: unknown },
+    connection: { id: string; provider: Provider; credentials: unknown },
     mappingSet: {
       id: string;
       targetType: string;
@@ -789,7 +790,7 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
    * Call the provider's API to sync data
    */
   private async syncToProviderApi(
-    provider: string,
+    provider: Provider,
     credentials: unknown,
     targetType: string,
     targetSubtype: string | null,
@@ -850,7 +851,7 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
     existingExternalId: string | null,
     sourceData: Record<string, unknown>,
     templateSuffix?: string | null,
-    provider?: string,
+    provider?: Provider,
     ruleContext?: {
       tenantId: string;
       syncResourceId: string;
@@ -1090,7 +1091,7 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
    */
   private async handleDeleteSync(
     event: SyncEvent,
-    connection: { id: string; provider: string; credentials: unknown },
+    connection: { id: string; provider: Provider; credentials: unknown },
     mappingSets: Array<{
       id: string;
       targetType: string;
@@ -1170,7 +1171,7 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
    * Delete a resource from the provider's API
    */
   private async deleteFromProviderApi(
-    provider: string,
+    provider: Provider,
     credentials: unknown,
     targetType: string,
     externalId: string,
@@ -1214,7 +1215,7 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
    */
   private async upsertSyncResource(
     event: SyncEvent,
-    connection: { id: string; provider: string },
+    connection: { id: string; provider: Provider },
     mappingSet: { targetType: string },
   ) {
     return this.prisma.syncResource.upsert({

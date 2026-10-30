@@ -11,6 +11,7 @@ import {
 import { BulkSyncOperation, Prisma } from '@prisma/client';
 import { RelationshipBuilderService } from '../sync-engine/relationship-builder.service';
 import { FieldMappingFilterService } from '../sync-engine/field-mapping-filter.service';
+import type { Provider } from '@app/shared';
 
 export interface BulkSyncProgress {
   operationId: string;
@@ -59,7 +60,7 @@ export class TwoStageSyncOrchestratorService {
    */
   async startBulkSync(
     tenantId: string,
-    provider: string,
+    provider: Provider,
     resourceType: 'entity' | 'node' | 'service',
     options?: {
       entityTypeKey?: string;

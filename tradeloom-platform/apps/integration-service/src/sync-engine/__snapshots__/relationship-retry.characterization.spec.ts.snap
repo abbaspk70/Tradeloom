@@ -1,0 +1,457 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`forceRebuildAllRelationships filters by resource type 1`] = `
+{
+  "args": {
+    "where": {
+      "externalId": {
+        "not": null,
+      },
+      "provider": "shopify",
+      "resourceType": "node",
+      "syncStatus": {
+        "notIn": [
+          "deleted",
+          "unsyncing",
+          "delete_failed",
+        ],
+      },
+      "tenantId": "t1",
+    },
+  },
+  "method": "findMany",
+  "model": "syncResource",
+}
+`;
+
+exports[`forceRebuildAllRelationships rebuilds every synced resource, clearing reference fields first when asked 1`] = `
+{
+  "built": [
+    [
+      "t1",
+      "shopify",
+      "node",
+      "n1-res",
+      "metaobject",
+      {
+        "access_token": "t",
+        "shop_domain": "x.myshopify.com",
+      },
+      [
+        {
+          "config": {
+            "resourceType": "node",
+            "targetType": "metaobject",
+          },
+          "enabled": true,
+          "externalField": "fields.children",
+          "id": "fm-ref",
+          "internalField": "children[].id",
+          "transformer": "shopify_reference_gid",
+        },
+      ],
+      {
+        "source": "n1-res",
+      },
+    ],
+    [
+      "t1",
+      "shopify",
+      "node",
+      "n4-res",
+      "metaobject",
+      {
+        "access_token": "t",
+        "shop_domain": "x.myshopify.com",
+      },
+      [
+        {
+          "config": {
+            "resourceType": "node",
+            "targetType": "metaobject",
+          },
+          "enabled": true,
+          "externalField": "fields.children",
+          "id": "fm-ref",
+          "internalField": "children[].id",
+          "transformer": "shopify_reference_gid",
+        },
+      ],
+      {
+        "source": "n4-res",
+      },
+    ],
+  ],
+  "calls": [
+    {
+      "args": {
+        "where": {
+          "externalId": {
+            "not": null,
+          },
+          "provider": "shopify",
+          "syncStatus": {
+            "notIn": [
+              "deleted",
+              "unsyncing",
+              "delete_failed",
+            ],
+          },
+          "tenantId": "t1",
+        },
+      },
+      "method": "findMany",
+      "model": "syncResource",
+    },
+    {
+      "args": {
+        "where": {
+          "isActive": true,
+          "provider": "shopify",
+          "tenantId": "t1",
+        },
+      },
+      "method": "findFirst",
+      "model": "externalConnection",
+    },
+    {
+      "args": {
+        "include": {
+          "fieldMappings": true,
+        },
+        "where": {
+          "isActive": true,
+          "provider": "shopify",
+          "resourceType": "service",
+          "tenantId": "t1",
+        },
+      },
+      "method": "findMany",
+      "model": "mappingSet",
+    },
+    {
+      "args": {
+        "include": {
+          "fieldMappings": true,
+        },
+        "where": {
+          "isActive": true,
+          "provider": "shopify",
+          "resourceType": "node",
+          "tenantId": "t1",
+        },
+      },
+      "method": "findMany",
+      "model": "mappingSet",
+    },
+    {
+      "args": {
+        "where": {
+          "id": "n1",
+        },
+      },
+      "method": "findUnique",
+      "model": "syncResource",
+    },
+    {
+      "args": {
+        "data": {
+          "relationshipErrors": "<JsonNull>",
+          "relationshipsSyncedAt": "<date>",
+          "syncStage": "complete",
+        },
+        "where": {
+          "id": "n3",
+        },
+      },
+      "method": "update",
+      "model": "syncResource",
+    },
+  ],
+  "cleared": [
+    [
+      {
+        "access_token": "t",
+        "shop_domain": "x.myshopify.com",
+      },
+      "gid://shopify/X/n1",
+      {
+        "children": "[]",
+      },
+    ],
+    [
+      {
+        "access_token": "t",
+        "shop_domain": "x.myshopify.com",
+      },
+      "gid://shopify/X/n4",
+      {
+        "children": "[]",
+      },
+    ],
+  ],
+  "fetched": [
+    [
+      "t1",
+      "node",
+      "n1-res",
+    ],
+    [
+      "t1",
+      "node",
+      "n4-res",
+    ],
+  ],
+}
+`;
+
+exports[`retryAllPendingRelationships retries pending resources and counts each outcome 1`] = `
+{
+  "built": [
+    [
+      "t1",
+      "shopify",
+      "node",
+      "c-res",
+      "metaobject",
+      {
+        "access_token": "t",
+        "shop_domain": "x.myshopify.com",
+      },
+      [
+        {
+          "config": {
+            "resourceType": "node",
+            "targetType": "metaobject",
+          },
+          "enabled": true,
+          "externalField": "fields.children",
+          "id": "fm-ref",
+          "internalField": "children[].id",
+          "transformer": "shopify_reference_gid",
+        },
+      ],
+      {
+        "source": "c-res",
+      },
+    ],
+    [
+      "t1",
+      "shopify",
+      "node",
+      "d-res",
+      "metaobject",
+      {
+        "access_token": "t",
+        "shop_domain": "x.myshopify.com",
+      },
+      [
+        {
+          "config": {
+            "resourceType": "node",
+            "targetType": "metaobject",
+          },
+          "enabled": true,
+          "externalField": "fields.children",
+          "id": "fm-ref",
+          "internalField": "children[].id",
+          "transformer": "shopify_reference_gid",
+        },
+      ],
+      {
+        "source": "d-res",
+      },
+    ],
+    [
+      "t1",
+      "shopify",
+      "node",
+      "e-res",
+      "metaobject",
+      {
+        "access_token": "t",
+        "shop_domain": "x.myshopify.com",
+      },
+      [
+        {
+          "config": {
+            "resourceType": "node",
+            "targetType": "metaobject",
+          },
+          "enabled": true,
+          "externalField": "fields.children",
+          "id": "fm-ref",
+          "internalField": "children[].id",
+          "transformer": "shopify_reference_gid",
+        },
+      ],
+      {
+        "source": "e-res",
+      },
+    ],
+  ],
+  "calls": [
+    {
+      "args": {
+        "where": {
+          "externalId": {
+            "not": null,
+          },
+          "provider": "shopify",
+          "syncStage": "relationships_pending",
+          "syncStatus": {
+            "notIn": [
+              "deleted",
+              "unsyncing",
+              "delete_failed",
+            ],
+          },
+          "tenantId": "t1",
+        },
+      },
+      "method": "findMany",
+      "model": "syncResource",
+    },
+    {
+      "args": {
+        "where": {
+          "isActive": true,
+          "provider": "shopify",
+          "tenantId": "t1",
+        },
+      },
+      "method": "findFirst",
+      "model": "externalConnection",
+    },
+    {
+      "args": {
+        "include": {
+          "fieldMappings": true,
+        },
+        "where": {
+          "isActive": true,
+          "provider": "shopify",
+          "resourceType": "entity",
+          "targetType": "metaobject",
+          "tenantId": "t1",
+        },
+      },
+      "method": "findFirst",
+      "model": "mappingSet",
+    },
+    {
+      "args": {
+        "include": {
+          "fieldMappings": true,
+        },
+        "where": {
+          "isActive": true,
+          "provider": "shopify",
+          "resourceType": "node",
+          "targetType": "collection",
+          "tenantId": "t1",
+        },
+      },
+      "method": "findFirst",
+      "model": "mappingSet",
+    },
+    {
+      "args": {
+        "data": {
+          "relationshipErrors": "<JsonNull>",
+          "relationshipsSyncedAt": "<date>",
+          "syncStage": "complete",
+        },
+        "where": {
+          "id": "b",
+        },
+      },
+      "method": "update",
+      "model": "syncResource",
+    },
+    {
+      "args": {
+        "include": {
+          "fieldMappings": true,
+        },
+        "where": {
+          "isActive": true,
+          "provider": "shopify",
+          "resourceType": "node",
+          "targetType": "metaobject",
+          "tenantId": "t1",
+        },
+      },
+      "method": "findFirst",
+      "model": "mappingSet",
+    },
+    {
+      "args": {
+        "where": {
+          "id": "c",
+        },
+      },
+      "method": "findUnique",
+      "model": "syncResource",
+    },
+    {
+      "args": {
+        "include": {
+          "fieldMappings": true,
+        },
+        "where": {
+          "isActive": true,
+          "provider": "shopify",
+          "resourceType": "node",
+          "targetType": "metaobject",
+          "tenantId": "t1",
+        },
+      },
+      "method": "findFirst",
+      "model": "mappingSet",
+    },
+    {
+      "args": {
+        "where": {
+          "id": "d",
+        },
+      },
+      "method": "findUnique",
+      "model": "syncResource",
+    },
+    {
+      "args": {
+        "include": {
+          "fieldMappings": true,
+        },
+        "where": {
+          "isActive": true,
+          "provider": "shopify",
+          "resourceType": "node",
+          "targetType": "metaobject",
+          "tenantId": "t1",
+        },
+      },
+      "method": "findFirst",
+      "model": "mappingSet",
+    },
+  ],
+  "fetched": [
+    [
+      "t1",
+      "node",
+      "c-res",
+    ],
+    [
+      "t1",
+      "node",
+      "d-res",
+    ],
+    [
+      "t1",
+      "node",
+      "e-res",
+    ],
+  ],
+}
+`;

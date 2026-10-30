@@ -149,17 +149,25 @@ describe('ExternalConnectionService', () => {
 
   it('refuses a shop domain that is not a Shopify store', async () => {
     await expect(
-      service.update('t1', 'c1', {
-        credentials: { shop_domain: 'internal-service.local' },
-      }),
+      service.update(
+        't1',
+        'c1',
+        UpdateExternalConnectionSchema.parse({
+          credentials: { shop_domain: 'internal-service.local' },
+        }),
+      ),
     ).rejects.toThrow(BadRequestException);
     expect(prisma.externalConnection.update).not.toHaveBeenCalled();
   });
 
   it('stores the shop domain normalised', async () => {
-    await service.update('t1', 'c1', {
-      credentials: { shop_domain: 'https://New-Store.myshopify.com/' },
-    });
+    await service.update(
+      't1',
+      'c1',
+      UpdateExternalConnectionSchema.parse({
+        credentials: { shop_domain: 'https://New-Store.myshopify.com/' },
+      }),
+    );
     const sealed = lastUpdateData().credentials as Record<string, unknown>;
     expect(sealed.shop_domain).toBe('new-store.myshopify.com');
   });

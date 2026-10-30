@@ -155,6 +155,7 @@ New feature code in integration-service goes into a feature folder (`connections
 - **DRY** — before adding a third copy, extract. Established helpers to reuse, never re-implement:
   - `getErrorMessage(error, fallback?)` — `@app/shared` utils
   - `toSlug(name)` — `@app/shared` utils (Swedish transliteration); never call `simply-slugy` directly
+  - `nodePathSlugs(nodeId, findNode)` — `@app/shared` utils: slugs from the root down to a node (cycle-safe); services pass their own tenant-scoped lookup
   - `toText(value)` — `@app/shared` utils: an `unknown` source value as text (objects as JSON, arrays comma-joined, null → ''); never `String(value)` on data that may be an object
   - `FieldCipher` — `@app/shared` crypto: AES-256-GCM field encryption with key ids and a context per field; never hand-roll crypto
   - `DEFAULT_JOB_OPTIONS`, `REDIS_CONFIG`, queue name constants — `@app/shared` events
@@ -265,7 +266,7 @@ Larger refactors have their own design notes in [`docs/tech-debt/`](docs/tech-de
 |---|---|---|
 | Pagination | `/integrations/sync-resources`, `/integrations/sync-jobs`, `/integrations/logs`, `/services` and `/entities` are paginated and entity pickers search the server; the remaining small lists are still capped at `MAX_LIST_RESULTS` = 1000 (`capped()` warns when hit); tree endpoints (`/entities/tree`, `/nodes/tree`) load the whole tenant — see [pagination.md](docs/tech-debt/pagination.md) | Bounded work |
 | Password reset email | `forgot-password` creates a token but no email service sends it, so users cannot complete a reset in production (outside production the token is logged by auth-service). **Skipped on purpose 2026-10-30** until a mail provider (SMTP, Resend, Postmark, SES, …) is chosen | — |
-| Lint baseline | Backend: 51 findings (324 before typed TCP contracts, 164 on 2026-10-30), all `no-unsafe-*` from untyped Cloudinary/Shopify SDK responses (`image.service.ts`, `shopify-api.service.ts`, …); the gateway has none. Frontend: 44 — 11 `no-img-element`, 33 `react-hooks/set-state-in-effect` from screens that call a `load()` starting with `setIsLoading(true)` from an effect (a no-op on mount, so not worth a blind rewrite), plus `MappingSetForm`'s open/reset effect chain and `AuthContext`'s hydration flag. When you touch such a screen, fetch inside the effect as the services page does; reset forms with a `key` from the parent (collection-rule forms). Fix them in files you touch | DoD |
+| Lint baseline | Backend: none (was 324 before typed TCP contracts; cleared 2026-10-30) — keep it at zero. SDKs that return `any` (Cloudinary, Shopify GraphQL) are typed once at the boundary with a local interface. Frontend: 44 — 11 `no-img-element`, 33 `react-hooks/set-state-in-effect` from screens that call a `load()` starting with `setIsLoading(true)` from an effect (a no-op on mount, so not worth a blind rewrite), plus `MappingSetForm`'s open/reset effect chain and `AuthContext`'s hydration flag. When you touch such a screen, fetch inside the effect as the services page does; reset forms with a `key` from the parent (collection-rule forms). Fix them in files you touch | DoD |
 
 ## Environment
 

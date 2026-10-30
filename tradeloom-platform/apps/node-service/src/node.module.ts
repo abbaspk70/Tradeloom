@@ -28,9 +28,10 @@ import { NodeTypeService } from './node-type.service';
         useFactory: (configService: ConfigService) => ({
           transport: Transport.TCP,
           options: {
-            host: configService.get('IMAGE_SERVICE_HOST') || 'localhost',
+            host:
+              configService.get<string>('IMAGE_SERVICE_HOST') || 'localhost',
             port: parseInt(
-              configService.get('IMAGE_SERVICE_PORT') || '4005',
+              configService.get<string>('IMAGE_SERVICE_PORT') || '4005',
               10,
             ),
           },

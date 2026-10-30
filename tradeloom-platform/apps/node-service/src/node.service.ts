@@ -9,6 +9,7 @@ import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom, timeout, catchError } from 'rxjs';
 import { of } from 'rxjs';
 import {
+  nodePathSlugs,
   EventBusService,
   MESSAGE_PATTERNS,
   PrismaService,
@@ -1217,27 +1218,16 @@ export class NodeService {
     }
   }
 
-  /**
-   * Walk up the node ancestor chain and return slugs from root to current node.
-   * Example: ["services", "wellness", "massage"]
-   */
-  private async getNodePathSlugs(
+  // Slugs from the root down to the node, e.g. ["services", "wellness", "massage"]
+  private getNodePathSlugs(
     tenantId: string,
     nodeId: string,
   ): Promise<string[]> {
-    const slugs: string[] = [];
-    let currentId: string | null = nodeId;
-
-    while (currentId) {
-      const node = await this.prisma.node.findFirst({
-        where: { id: currentId, tenantId },
+    return nodePathSlugs(nodeId, (id) =>
+      this.prisma.node.findFirst({
+        where: { id, tenantId },
         select: { slug: true, parentId: true },
-      });
-      if (!node) break;
-      slugs.unshift(node.slug);
-      currentId = node.parentId;
-    }
-
-    return slugs;
+      }),
+    );
   }
 }

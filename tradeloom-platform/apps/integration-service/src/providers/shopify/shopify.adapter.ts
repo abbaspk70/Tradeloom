@@ -549,7 +549,8 @@ export class ShopifyAdapter extends BaseProviderAdapter {
 
           // Sort items by position in descending order if they have a position field
           // Items can be either objects { id, position, ... } or primitive IDs
-          let sortedItems = [...sourceValue];
+          // Array.isArray narrows unknown to any[]
+          let sortedItems = [...(sourceValue as unknown[])];
           if (
             sortedItems.length > 0 &&
             typeof sortedItems[0] === 'object' &&
@@ -574,7 +575,7 @@ export class ShopifyAdapter extends BaseProviderAdapter {
               const id = (item as Record<string, unknown>).id;
               resourceId = toText(id);
             } else {
-              resourceId = item != null ? String(item) : '';
+              resourceId = toText(item);
             }
             if (!resourceId) continue;
 

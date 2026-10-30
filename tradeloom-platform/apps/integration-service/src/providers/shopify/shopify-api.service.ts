@@ -81,6 +81,12 @@ class RateLimiter {
  * Used for fetching metaobject definitions and other dynamic content.
  * Includes rate limiting to prevent hitting Shopify API limits.
  */
+// Body of a Shopify GraphQL response
+interface GraphqlResponse<T> {
+  data?: T;
+  errors?: { message: string }[];
+}
+
 @Injectable()
 export class ShopifyApiService {
   private readonly logger = new Logger(ShopifyApiService.name);
@@ -158,13 +164,11 @@ export class ShopifyApiService {
         throw new Error(`Shopify API error: ${response.status}`);
       }
 
-      const result = await response.json();
+      const result = (await response.json()) as GraphqlResponse<T>;
 
       // Check for throttling errors in GraphQL response
       if (result.errors && result.errors.length > 0) {
-        const errorMessage = result.errors
-          .map((e: { message: string }) => e.message)
-          .join(', ');
+        const errorMessage = result.errors.map((e) => e.message).join(', ');
 
         // Check if error is due to throttling
         if (

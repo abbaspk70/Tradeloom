@@ -36,7 +36,7 @@ import { of } from 'rxjs';
 @Injectable()
 export class ImageQueueService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(ImageQueueService.name);
-  private worker: Worker;
+  private worker: Worker<ImageUploadJob>;
   private queue: Queue;
   private entityClient: ClientProxy;
   private nodeClient: ClientProxy;
@@ -57,9 +57,10 @@ export class ImageQueueService implements OnModuleInit, OnModuleDestroy {
     this.entityClient = ClientProxyFactory.create({
       transport: Transport.TCP,
       options: {
-        host: this.configService.get('ENTITY_SERVICE_HOST') || 'localhost',
+        host:
+          this.configService.get<string>('ENTITY_SERVICE_HOST') || 'localhost',
         port: parseInt(
-          this.configService.get('ENTITY_SERVICE_PORT') || '4003',
+          this.configService.get<string>('ENTITY_SERVICE_PORT') || '4003',
           10,
         ),
       },
@@ -68,9 +69,10 @@ export class ImageQueueService implements OnModuleInit, OnModuleDestroy {
     this.nodeClient = ClientProxyFactory.create({
       transport: Transport.TCP,
       options: {
-        host: this.configService.get('NODE_SERVICE_HOST') || 'localhost',
+        host:
+          this.configService.get<string>('NODE_SERVICE_HOST') || 'localhost',
         port: parseInt(
-          this.configService.get('NODE_SERVICE_PORT') || '4004',
+          this.configService.get<string>('NODE_SERVICE_PORT') || '4004',
           10,
         ),
       },
@@ -84,12 +86,10 @@ export class ImageQueueService implements OnModuleInit, OnModuleDestroy {
       password: REDIS_CONFIG.password,
     };
 
-    this.worker = new Worker(
+    this.worker = new Worker<ImageUploadJob>(
       IMAGE_UPLOAD_QUEUE,
       async (job) =>
-        runInJobContext(job.data, () =>
-          this.processImageUploadJob(job.data as ImageUploadJob),
-        ),
+        runInJobContext(job.data, () => this.processImageUploadJob(job.data)),
       { connection, concurrency: 3 }, // Process 3 images at a time
     );
 

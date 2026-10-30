@@ -1,5 +1,10 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { getErrorMessage, PrismaService, EventBusService } from '@app/shared';
+import {
+  nodePathSlugs,
+  getErrorMessage,
+  PrismaService,
+  EventBusService,
+} from '@app/shared';
 import { TwoStageSyncOrchestratorService } from '../sync-orchestrator/two-stage-sync-orchestrator.service';
 import { RelationshipBuilderService } from '../sync-engine/relationship-builder.service';
 import { Prisma } from '@prisma/client';
@@ -518,41 +523,17 @@ export class ManualSyncService {
     return variantKey;
   }
 
-  /**
-   * Walk up the node ancestor chain and return slugs from root to current node.
-   * Example: ["services", "wellness", "massage"]
-   */
-  private async getNodePathSlugs(
+  // Slugs from the root down to the node, e.g. ["services", "wellness", "massage"]
+  private getNodePathSlugs(
     tenantId: string,
     nodeId: string,
   ): Promise<string[]> {
-    const slugs: string[] = [];
-    let currentId: string | null = nodeId;
-
-    this.logger.debug(
-      `[getNodePathSlugs] Starting for nodeId=${nodeId}, tenantId=${tenantId}`,
-    );
-
-    while (currentId) {
-      const node = await this.prisma.node.findFirst({
-        where: { id: currentId, tenantId },
+    return nodePathSlugs(nodeId, (id) =>
+      this.prisma.node.findFirst({
+        where: { id, tenantId },
         select: { slug: true, parentId: true },
-      });
-      if (!node) {
-        this.logger.warn(
-          `[getNodePathSlugs] Node not found: id=${currentId}, tenantId=${tenantId}`,
-        );
-        break;
-      }
-      this.logger.debug(
-        `[getNodePathSlugs] Found node: slug=${node.slug}, parentId=${node.parentId}`,
-      );
-      slugs.unshift(node.slug);
-      currentId = node.parentId;
-    }
-
-    this.logger.debug(`[getNodePathSlugs] Result: ${JSON.stringify(slugs)}`);
-    return slugs;
+      }),
+    );
   }
 
   private async syncAllServices(

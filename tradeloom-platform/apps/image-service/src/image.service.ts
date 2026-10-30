@@ -13,6 +13,15 @@ import {
 import { getErrorMessage, getErrorStack } from '@app/shared';
 import type { UploadedImage, UploadFromUrlBody } from '@app/shared';
 
+// The Cloudinary SDK types these responses as any; only the fields read here
+interface CloudinaryDestroyResult {
+  result: string; // 'ok' | 'not found'
+}
+type CloudinaryResource = Pick<
+  UploadApiResponse,
+  'secure_url' | 'public_id' | 'width' | 'height' | 'format' | 'bytes'
+>;
+
 export interface BulkUploadResult {
   success: UploadedImage[];
   errors: Array<{ sourceUrl: string; error: string }>;
@@ -167,7 +176,9 @@ export class ImageService {
   async deleteByPublicId(tenantId: string, publicId: string): Promise<boolean> {
     this.assertOwnedByTenant(tenantId, publicId);
     try {
-      const result = await CloudinaryAPI.uploader.destroy(publicId);
+      const result = (await CloudinaryAPI.uploader.destroy(
+        publicId,
+      )) as CloudinaryDestroyResult;
       return result.result === 'ok';
     } catch (error) {
       this.logger.error(
@@ -189,7 +200,9 @@ export class ImageService {
   ): Promise<UploadedImage | null> {
     this.assertOwnedByTenant(tenantId, publicId);
     try {
-      const result = await CloudinaryAPI.api.resource(publicId);
+      const result = (await CloudinaryAPI.api.resource(
+        publicId,
+      )) as CloudinaryResource;
       return {
         url: result.secure_url,
         publicId: result.public_id,

@@ -59,7 +59,7 @@ export class ImageQueueService implements OnModuleInit, OnModuleDestroy {
       options: {
         host: this.configService.get('ENTITY_SERVICE_HOST') || 'localhost',
         port: parseInt(
-          this.configService.get('ENTITY_SERVICE_PORT') || '4002',
+          this.configService.get('ENTITY_SERVICE_PORT') || '4003',
           10,
         ),
       },

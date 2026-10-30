@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import {
   getErrorMessage,
+  getErrorStack,
   PrismaService,
   EventBusService,
   BulkSyncStage,
@@ -244,21 +245,32 @@ export class TwoStageSyncOrchestratorService {
       return;
     }
 
-    // Start Stage 2 (async - doesn't block)
-    this.relationshipBuilder
+    // Stage 2 runs in the background; a failure is recorded on the operation
+    void this.relationshipBuilder
       .buildBulkRelationships(operationId)
-      .catch((error) => {
-        this.logger.error(
-          `Stage 2 failed for operation ${operationId}: ${getErrorMessage(error)}`,
-        );
-        this.prisma.bulkSyncOperation.update({
-          where: { id: operationId },
-          data: {
-            stage2Status: 'failed',
-            completedAt: new Date(),
-          },
-        });
+      .catch((error) => this.markStage2Failed(operationId, error));
+  }
+
+  // The update must be awaited: Prisma queries do not run until they are
+  private async markStage2Failed(
+    operationId: string,
+    error: unknown,
+  ): Promise<void> {
+    this.logger.error(
+      `Stage 2 failed for operation ${operationId}: ${getErrorMessage(error)}`,
+      getErrorStack(error),
+    );
+    try {
+      await this.prisma.bulkSyncOperation.update({
+        where: { id: operationId },
+        data: { stage2Status: 'failed', completedAt: new Date() },
       });
+    } catch (updateError) {
+      this.logger.error(
+        `Could not mark operation ${operationId} as failed: ${getErrorMessage(updateError)}`,
+        getErrorStack(updateError),
+      );
+    }
   }
 
   /**

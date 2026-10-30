@@ -16,6 +16,7 @@ import { ImportExportDrawer } from '@/components/import-export/ImportExportDrawe
 import type { ColumnDef, ImportResult } from '@/components/import-export/ImportExportDrawer';
 import { generateCSV, downloadCSV } from '@/lib/csv';
 import type { EntityTreeNode, Entity, EntityAttribute, EntityAttributeValue, EntityType, EntityVariant } from '@/types';
+import { findInTree, flattenTree } from '@/lib/tree';
 
 // ---------------------------------------------------------------------------
 // Column definitions
@@ -153,25 +154,7 @@ export default function EntitiesPage() {
   // Tree helpers
   // ---------------------------------------------------------------------------
 
-  const flattenTree = (nodes: EntityTreeNode[]): EntityTreeNode[] => {
-    const result: EntityTreeNode[] = [];
-    for (const node of nodes) {
-      result.push(node);
-      if (node.children?.length) result.push(...flattenTree(node.children));
-    }
-    return result;
-  };
 
-  const findEntityInTree = (id: string, nodes: EntityTreeNode[]): EntityTreeNode | null => {
-    for (const node of nodes) {
-      if (node.id === id) return node;
-      if (node.children?.length) {
-        const found = findEntityInTree(id, node.children);
-        if (found) return found;
-      }
-    }
-    return null;
-  };
 
   // ---------------------------------------------------------------------------
   // CRUD handlers
@@ -254,7 +237,7 @@ export default function EntitiesPage() {
     if (!token) return;
     try {
       await entityApi.reorder(token, siblingIds, targetParentId || undefined);
-      const entity = findEntityInTree(entityId, treeData);
+      const entity = findInTree(entityId, treeData);
       if (entity && entity.parentId !== targetParentId) {
         await entityApi.update(token, entityId, { parentId: targetParentId });
       }

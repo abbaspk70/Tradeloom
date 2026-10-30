@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/contexts/AuthContext';
 import { externalConnectionApi, manualSyncApi, ApiError } from '@/lib/api';
@@ -63,7 +63,6 @@ const tabs = [
 
 export default function ShopifyConnectionPage() {
   const params = useParams();
-  const router = useRouter();
   const { getToken } = useAuth();
   const connectionId = params.connectionId as string;
 
@@ -316,7 +315,7 @@ export default function ShopifyConnectionPage() {
         )}
 
         {activeTab === 'menu-sync' && (
-          <MenuSync connectionId={connectionId} />
+          <MenuSync />
         )}
       </div>
     </div>

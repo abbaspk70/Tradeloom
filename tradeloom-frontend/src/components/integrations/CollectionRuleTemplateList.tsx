@@ -7,7 +7,6 @@ import {
   CollectionRuleSetTemplateResponse,
   CreateCollectionRuleSetTemplateDto,
   UpdateCollectionRuleSetTemplateDto,
-  CollectionRuleSetTemplateRule,
 } from '@/lib/api';
 import { Button, Card } from '@/components/ui';
 import { CollectionRuleTemplateForm } from './CollectionRuleTemplateForm';

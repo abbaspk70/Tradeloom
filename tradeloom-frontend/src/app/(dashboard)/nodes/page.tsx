@@ -9,6 +9,7 @@ import { ImportExportDrawer } from '@/components/import-export/ImportExportDrawe
 import type { ColumnDef, ImportResult } from '@/components/import-export/ImportExportDrawer';
 import { generateCSV, downloadCSV } from '@/lib/csv';
 import type { NodeTreeNode, Entity, NodeGroup, NodeType, CreateNodeData } from '@/types';
+import { flattenTree } from '@/lib/tree';
 
 // ---------------------------------------------------------------------------
 // Column definitions
@@ -180,14 +181,6 @@ export default function NodesPage() {
   // Tree helpers
   // ---------------------------------------------------------------------------
 
-  const flattenTree = (nodes: NodeTreeNode[]): NodeTreeNode[] => {
-    const result: NodeTreeNode[] = [];
-    for (const node of nodes) {
-      result.push(node);
-      if (node.children?.length) result.push(...flattenTree(node.children));
-    }
-    return result;
-  };
 
   // ---------------------------------------------------------------------------
   // CRUD handlers

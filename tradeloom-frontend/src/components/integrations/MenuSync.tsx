@@ -6,10 +6,6 @@ import { shopifyApi, nodeGroupApi } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
 import type { ShopifyMenu, ShopifyMenuItem } from '@/types';
 
-interface MenuSyncProps {
-  connectionId: string;
-}
-
 interface NodeGroup {
   id: string;
   name: string;
@@ -57,7 +53,8 @@ function countItems(items: ShopifyMenuItem[]): number {
   return count;
 }
 
-export function MenuSync({ connectionId }: MenuSyncProps) {
+// Uses the tenant's Shopify connection (one per provider per tenant)
+export function MenuSync() {
   const { getToken } = useAuth();
   const [nodeGroups, setNodeGroups] = useState<NodeGroup[]>([]);
   const [isLoading, setIsLoading] = useState(true);

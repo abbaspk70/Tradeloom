@@ -2,6 +2,7 @@
 
 import React, { useState, useCallback, useEffect } from 'react';
 import type { EntityTreeNode } from '@/types';
+import { descendantIds, findInTree } from '@/lib/tree';
 
 const ENTITY_TREE_STORAGE_KEY = 'entity-tree-expanded-state';
 
@@ -97,53 +98,31 @@ export function EntityTreeView({
     });
   }, []);
 
-  // Get all descendant IDs of a node
-  const getAllDescendantIds = useCallback((node: EntityTreeNode): string[] => {
-    const ids: string[] = [];
-    if (node.children) {
-      for (const child of node.children) {
-        ids.push(child.id);
-        ids.push(...getAllDescendantIds(child));
-      }
-    }
-    return ids;
-  }, []);
 
   // Handle checkbox toggle
   const handleCheckboxChange = useCallback((node: EntityTreeNode, checked: boolean) => {
     if (!onSelectionChange) return;
     const newSelected = new Set(selectedIds);
-    const descendantIds = getAllDescendantIds(node);
+    const descendants = descendantIds(node);
 
     if (checked) {
       newSelected.add(node.id);
-      descendantIds.forEach(id => newSelected.add(id));
+      descendants.forEach(id => newSelected.add(id));
     } else {
       newSelected.delete(node.id);
-      descendantIds.forEach(id => newSelected.delete(id));
+      descendants.forEach(id => newSelected.delete(id));
     }
 
     onSelectionChange(newSelected);
-  }, [selectedIds, onSelectionChange, getAllDescendantIds]);
+  }, [selectedIds, onSelectionChange]);
 
-  // Find node by ID in tree
-  const findNode = useCallback((id: string, searchNodes: EntityTreeNode[] = nodes): EntityTreeNode | null => {
-    for (const node of searchNodes) {
-      if (node.id === id) return node;
-      if (node.children?.length) {
-        const found = findNode(id, node.children);
-        if (found) return found;
-      }
-    }
-    return null;
-  }, [nodes]);
 
   // Get siblings of a node
   const getSiblings = useCallback((parentId: string | null): EntityTreeNode[] => {
     if (!parentId) return nodes;
-    const parent = findNode(parentId);
+    const parent = findInTree(parentId, nodes);
     return parent?.children || [];
-  }, [nodes, findNode]);
+  }, [nodes]);
 
   const handleDragStart = useCallback((e: React.DragEvent, node: EntityTreeNode) => {
     e.dataTransfer.effectAllowed = 'move';
@@ -241,7 +220,7 @@ export function EntityTreeView({
 
   return (
     <div className="space-y-1">
-      {nodes.map((node, index) => (
+      {nodes.map((node) => (
         <TreeNode
           key={node.id}
           node={node}

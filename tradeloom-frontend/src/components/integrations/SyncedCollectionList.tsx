@@ -88,7 +88,7 @@ export function SyncedCollectionList({ connectionId }: SyncedCollectionListProps
             : c
         )
       );
-    } catch (err) {
+    } catch {
       setCollections((prev) =>
         prev.map((c) =>
           c.id === syncResourceId ? { ...c, isLoadingStatus: false } : c

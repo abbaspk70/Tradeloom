@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/contexts/AuthContext';
-import { entityApi, ApiError } from '@/lib/api';
+import { entityApi } from '@/lib/api';
 import { PageHeader, Card, CardHeader } from '@/components/ui';
 
 export default function DashboardPage() {

@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useState, useCallback, ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
-import { authApi, ApiError } from '@/lib/api';
+import { authApi } from '@/lib/api';
 import type { User, AuthTokens } from '@/types';
 
 interface AuthContextType {
@@ -85,7 +85,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (userData.tenantId) {
         storeTenantId(userData.tenantId);
       }
-    } catch (error) {
+    } catch {
       // If we get here after the API layer's refresh attempt failed,
       // clear tokens and user state
       clearTokens();

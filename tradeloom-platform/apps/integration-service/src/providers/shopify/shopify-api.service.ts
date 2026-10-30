@@ -461,6 +461,11 @@ export class ShopifyApiService {
     credentials: ShopifyCredentials,
     metaobjectId: string,
     fields: Record<string, unknown>,
+    // Only saveMetaobject renames; Stage 2 updates fields alone
+    options: {
+      handle?: string;
+      capabilities?: { onlineStore?: { templateSuffix?: string } };
+    } = {},
   ): Promise<{ id: string; handle: string }> {
     const mutation = `
       mutation metaobjectUpdate($id: ID!, $metaobject: MetaobjectUpdateInput!) {
@@ -505,7 +510,9 @@ export class ShopifyApiService {
     const variables = {
       id: metaobjectId,
       metaobject: {
+        ...(options.handle && { handle: options.handle }),
         fields: fieldArray,
+        ...(options.capabilities && { capabilities: options.capabilities }),
       },
     };
 
@@ -673,6 +680,84 @@ export class ShopifyApiService {
       `Upserted metaobject ${metaobjectType}/${handle}: ${data.metaobjectUpsert.metaobject.id}`,
     );
     return data.metaobjectUpsert.metaobject;
+  }
+
+  /**
+   * Create or update a synced metaobject. With the id stored from an earlier sync
+   * it updates that metaobject, handle included: matching by handle alone would
+   * create a second metaobject when the slug is renamed and leave the old one
+   * live in the store. Falls back to the handle only when the stored metaobject
+   * no longer exists in Shopify; any other update failure (e.g. the new handle
+   * is taken) is thrown rather than written over another metaobject.
+   */
+  async saveMetaobject(
+    credentials: ShopifyCredentials,
+    metaobjectType: string,
+    handle: string,
+    fields: Record<string, unknown>,
+    capabilities: { onlineStore?: { templateSuffix?: string } } | undefined,
+    existingId: string | null,
+  ): Promise<{ id: string; handle: string }> {
+    if (existingId) {
+      try {
+        return await this.updateMetaobject(credentials, existingId, fields, {
+          handle: handle || undefined,
+          capabilities,
+        });
+      } catch (error) {
+        if (await this.nodeExists(credentials, existingId)) throw error;
+        this.logger.warn(
+          `Metaobject ${existingId} no longer exists in Shopify; saving by handle ${handle}`,
+        );
+      }
+    }
+    return this.upsertMetaobject(
+      credentials,
+      metaobjectType,
+      handle,
+      fields,
+      capabilities,
+    );
+  }
+
+  /**
+   * Create or update a synced collection; same rules as saveMetaobject (update the
+   * stored collection, handle included, and fall back to the handle only when it
+   * no longer exists).
+   */
+  async saveCollection(
+    credentials: ShopifyCredentials,
+    handle: string,
+    input: Parameters<ShopifyApiService['upsertCollection']>[2],
+    existingId: string | null,
+  ): Promise<{ id: string; handle: string }> {
+    if (existingId) {
+      try {
+        return await this.updateCollection(credentials, existingId, {
+          ...input,
+          ...(handle && { handle }),
+        });
+      } catch (error) {
+        if (await this.nodeExists(credentials, existingId)) throw error;
+        this.logger.warn(
+          `Collection ${existingId} no longer exists in Shopify; saving by handle ${handle}`,
+        );
+      }
+    }
+    return this.upsertCollection(credentials, handle, input);
+  }
+
+  // Whether a Shopify object (metaobject, collection, ...) still exists by its GID
+  private async nodeExists(
+    credentials: ShopifyCredentials,
+    id: string,
+  ): Promise<boolean> {
+    const data = await this.graphql<{ node: { id: string } | null }>(
+      credentials,
+      `query nodeExists($id: ID!) { node(id: $id) { id } }`,
+      { id },
+    );
+    return data.node !== null;
   }
 
   /**

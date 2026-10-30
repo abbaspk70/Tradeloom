@@ -937,13 +937,14 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
         this.logger.log(`Using templateSuffix: ${templateSuffix}`);
       }
 
-      // Use upsert to create or update based on handle
-      const result = await this.shopifyApiService.upsertMetaobject(
+      // Update the metaobject synced before (renaming its handle), else upsert by handle
+      const result = await this.shopifyApiService.saveMetaobject(
         credentials,
         targetSubtype,
         handle,
         fields,
         capabilities,
+        existingExternalId,
       );
 
       return { externalId: result.id, externalHandle: result.handle };
@@ -1073,11 +1074,12 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
       }
       this.logger.debug(`Collection input: ${JSON.stringify(collectionInput)}`);
 
-      // Use upsert to create or update based on handle
-      const result = await this.shopifyApiService.upsertCollection(
+      // Update the collection synced before (renaming its handle), else upsert by handle
+      const result = await this.shopifyApiService.saveCollection(
         credentials,
         handle,
         collectionInput,
+        existingExternalId,
       );
 
       // Auto-publish to configured sales channels if enabled

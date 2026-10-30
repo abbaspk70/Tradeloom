@@ -90,9 +90,10 @@ deliberately, not as a side effect of moving code):
 
 Fix these before or between the steps above, each with its own spec:
 
-- **D1** — a renamed slug creates a new metaobject/collection and leaves the old one
-  live in the store: update by the stored external id, fall back to the handle only
-  when that id is gone.
+- ~~**D1**~~ — done 2026-10-30: sync saves metaobjects and collections through
+  `saveMetaobject` / `saveCollection`, which update the stored external id (handle
+  included) and fall back to the handle only when that id no longer exists in
+  Shopify. Without a real store this is verified by specs only.
 - **D3** — no pagination: metaobject/metafield definitions stop at 100, menus at 50
   (a duplicate menu can be created).
 - **D4** — `null` field values are sent as the text `"null"`; the field-array code is

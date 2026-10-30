@@ -574,4 +574,128 @@ describe('ShopifyApiService', () => {
       ).rejects.toThrow('Shopify menuCreate failed: Taken');
     });
   });
+
+  describe('saving synced items (D1: a renamed slug must not leave the old item live)', () => {
+    const id = 'gid://shopify/Metaobject/1';
+    const saved = { id, handle: 'new-slug' };
+    const save = () =>
+      service.saveMetaobject(
+        credentials,
+        'page',
+        'new-slug',
+        { title: 'T' },
+        undefined,
+        id,
+      );
+
+    it('updates the stored metaobject by id, renaming its handle', async () => {
+      graphqlData({ metaobjectUpdate: { metaobject: saved, userErrors: [] } });
+      await expect(save()).resolves.toEqual(saved);
+      expect(requests()).toHaveLength(1);
+      expect(requests()[0].variables).toEqual({
+        id,
+        metaobject: {
+          handle: 'new-slug',
+          fields: [{ key: 'title', value: 'T' }],
+        },
+      });
+    });
+
+    it('falls back to the handle when the stored metaobject is gone from Shopify', async () => {
+      graphqlData({
+        metaobjectUpdate: {
+          metaobject: null,
+          userErrors: [{ field: ['id'], message: 'Record not found' }],
+        },
+      });
+      graphqlData({ node: null });
+      graphqlData({
+        metaobjectUpsert: {
+          metaobject: { id: 'gid://shopify/Metaobject/2', handle: 'new-slug' },
+          userErrors: [],
+        },
+      });
+      await expect(save()).resolves.toEqual({
+        id: 'gid://shopify/Metaobject/2',
+        handle: 'new-slug',
+      });
+      expect(requests().map((r) => r.query.split(/[ ({]/)[1])).toEqual([
+        'metaobjectUpdate',
+        'nodeExists',
+        'metaobjectUpsert',
+      ]);
+    });
+
+    it('throws an update error for a metaobject that still exists (e.g. handle taken)', async () => {
+      graphqlData({
+        metaobjectUpdate: {
+          metaobject: null,
+          userErrors: [
+            { field: ['handle'], message: 'Handle has already been taken' },
+          ],
+        },
+      });
+      graphqlData({ node: { id } });
+      await expect(save()).rejects.toThrow('Handle has already been taken');
+      // Never written over another metaobject by handle
+      expect(requests()).toHaveLength(2);
+    });
+
+    it('upserts by handle when nothing was synced before', async () => {
+      graphqlData({ metaobjectUpsert: { metaobject: saved, userErrors: [] } });
+      await service.saveMetaobject(
+        credentials,
+        'page',
+        'new-slug',
+        {},
+        undefined,
+        null,
+      );
+      expect(requests()[0].query).toMatch(/^mutation metaobjectUpsert/);
+    });
+
+    it('updates the stored collection by id with its new handle, without a lookup by handle', async () => {
+      const collection = {
+        id: 'gid://shopify/Collection/1',
+        handle: 'new-slug',
+      };
+      graphqlData({ collectionUpdate: { collection, userErrors: [] } });
+      await expect(
+        service.saveCollection(
+          credentials,
+          'new-slug',
+          { title: 'C' },
+          collection.id,
+        ),
+      ).resolves.toEqual(collection);
+      expect(requests()).toEqual([
+        expect.objectContaining({
+          variables: {
+            input: { id: collection.id, title: 'C', handle: 'new-slug' },
+          },
+        }),
+      ]);
+    });
+
+    it('re-creates a collection by handle when the stored one is gone', async () => {
+      const collection = { id: 'gid://shopify/Collection/9', handle: 'c' };
+      graphqlData({
+        collectionUpdate: {
+          collection: null,
+          userErrors: [{ field: ['id'], message: 'Collection does not exist' }],
+        },
+      });
+      graphqlData({ node: null });
+      graphqlData({ collectionByHandle: null });
+      graphqlData({ collectionCreate: { collection, userErrors: [] } });
+      await expect(
+        service.saveCollection(
+          credentials,
+          'c',
+          { title: 'C' },
+          'gid://shopify/Collection/1',
+        ),
+      ).resolves.toEqual(collection);
+    });
+  });
 });

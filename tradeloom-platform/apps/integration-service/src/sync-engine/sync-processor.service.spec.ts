@@ -106,7 +106,11 @@ describe('SyncProcessorService sync statuses', () => {
       data: { slug: 'n1' },
     }) as unknown as SyncEvent;
 
-  const setup = (targetType: string) => {
+  const setup = (
+    targetType: string,
+    targetSubtype: string | null = null,
+    api: Record<string, jest.Mock> = {},
+  ) => {
     const prisma = {
       externalConnection: {
         findMany: jest
@@ -120,7 +124,7 @@ describe('SyncProcessorService sync statuses', () => {
           {
             id: 'ms1',
             targetType,
-            targetSubtype: null,
+            targetSubtype,
             nodeTypeFilter: [],
             fieldMappings: [],
           },
@@ -149,6 +153,7 @@ describe('SyncProcessorService sync statuses', () => {
         deleteMetaobject: jest
           .fn()
           .mockRejectedValue(new Error('Shopify timeout')),
+        ...api,
       } as never,
       // No collection rule template for this resource
       { getResolvedRules: () => Promise.resolve(null) } as never,
@@ -183,5 +188,27 @@ describe('SyncProcessorService sync statuses', () => {
       data: { syncStatus: 'delete_failed', errorMessage: 'Shopify timeout' },
     });
     expect(prisma.syncResource.delete).not.toHaveBeenCalled();
+  });
+
+  it('saves a metaobject through its stored Shopify id, so a renamed slug renames it', async () => {
+    const saveMetaobject = jest
+      .fn()
+      .mockResolvedValue({ id: 'gid://shopify/Metaobject/7', handle: 'n1' });
+    const { prisma, run } = setup('metaobject', 'page', { saveMetaobject });
+    prisma.syncResource.upsert.mockResolvedValue({
+      id: 'sr1',
+      externalId: 'gid://shopify/Metaobject/7',
+    });
+
+    await run(event('updated'));
+
+    expect(saveMetaobject).toHaveBeenCalledWith(
+      {},
+      'page',
+      'n1',
+      {},
+      undefined,
+      'gid://shopify/Metaobject/7',
+    );
   });
 });

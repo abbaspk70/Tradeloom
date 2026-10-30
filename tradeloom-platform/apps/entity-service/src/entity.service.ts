@@ -16,6 +16,7 @@ import {
   PrismaService,
   SERVICES,
   getErrorMessage,
+  getErrorStack,
   toSlug,
   capped,
   MAX_LIST_RESULTS,
@@ -104,12 +105,12 @@ export class EntityService {
    * Queue image upload for async processing (non-blocking)
    * The image will be uploaded in the background and the entity will be updated when complete
    */
-  private async queueImageUpload(
+  private queueImageUpload(
     imageUrl: string | null | undefined,
     tenantId: string,
     entityId: string,
     slug: string,
-  ): Promise<void> {
+  ): void {
     if (!imageUrl || imageUrl.trim() === '') {
       return;
     }
@@ -131,8 +132,8 @@ export class EntityService {
       publicId: slug,
     };
 
-    // Queue the image upload (fire and forget)
-    firstValueFrom(
+    // Queue the image upload (fire and forget; errors are logged)
+    void firstValueFrom(
       message$(this.imageClient, MESSAGE_PATTERNS.IMAGE_QUEUE_UPLOAD, job).pipe(
         timeout(5000),
         catchError((err) => {
@@ -857,11 +858,16 @@ export class EntityService {
 
     // Emit events for created/updated entities asynchronously
     // Skip entities with pending image uploads - they will emit events after image upload
-    this.emitBulkEntityEvents(
+    void this.emitBulkEntityEvents(
       tenantId,
       createdEntities,
       updatedEntities,
       entitiesWithPendingImageUpload,
+    ).catch((error) =>
+      this.logger.error(
+        `Failed to emit sync events after bulk import of entities: ${getErrorMessage(error)}`,
+        getErrorStack(error),
+      ),
     );
 
     return {

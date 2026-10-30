@@ -15,6 +15,7 @@ import {
   PrismaService,
   SERVICES,
   getErrorMessage,
+  getErrorStack,
   toSlug,
   capped,
   MAX_LIST_RESULTS,
@@ -120,12 +121,12 @@ export class NodeService {
    * Queue image upload for async processing (non-blocking)
    * The image will be uploaded in the background and the node will be updated when complete
    */
-  private async queueImageUpload(
+  private queueImageUpload(
     imageUrl: string | null | undefined,
     tenantId: string,
     nodeId: string,
     slug: string,
-  ): Promise<void> {
+  ): void {
     if (!imageUrl || imageUrl.trim() === '') {
       return;
     }
@@ -147,8 +148,8 @@ export class NodeService {
       publicId: slug,
     };
 
-    // Queue the image upload (fire and forget)
-    firstValueFrom(
+    // Queue the image upload (fire and forget; errors are logged)
+    void firstValueFrom(
       message$(this.imageClient, MESSAGE_PATTERNS.IMAGE_QUEUE_UPLOAD, job).pipe(
         timeout(5000),
         catchError((err) => {
@@ -769,11 +770,16 @@ export class NodeService {
 
     // Emit events for created/updated nodes asynchronously
     // Skip nodes with pending image uploads - they will emit events after image upload
-    this.emitBulkNodeEvents(
+    void this.emitBulkNodeEvents(
       tenantId,
       createdNodes,
       updatedNodes,
       nodesWithPendingImageUpload,
+    ).catch((error) =>
+      this.logger.error(
+        `Failed to emit sync events after bulk import of nodes: ${getErrorMessage(error)}`,
+        getErrorStack(error),
+      ),
     );
 
     return {

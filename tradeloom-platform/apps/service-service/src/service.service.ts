@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import {
   getErrorMessage,
+  getErrorStack,
   EventBusService,
   PrismaService,
   toSlug,
@@ -498,7 +499,16 @@ export class ServiceService {
     }
 
     // Emit events for created/updated services asynchronously
-    this.emitBulkServiceEvents(tenantId, createdServiceIds, updatedServiceIds);
+    void this.emitBulkServiceEvents(
+      tenantId,
+      createdServiceIds,
+      updatedServiceIds,
+    ).catch((error) =>
+      this.logger.error(
+        `Failed to emit sync events after bulk import of services: ${getErrorMessage(error)}`,
+        getErrorStack(error),
+      ),
+    );
 
     return results;
   }

@@ -38,6 +38,8 @@ const STATUS_COLORS: Record<string, string> = {
   failed: 'bg-red-100 text-red-800',
   deleted: 'bg-gray-100 text-gray-800',
   unsyncing: 'bg-orange-100 text-orange-800',
+  skipped: 'bg-gray-100 text-gray-600',
+  delete_failed: 'bg-red-100 text-red-800',
 };
 
 export function ManualUnsync({ onError, onSuccess }: ManualUnsyncProps) {
@@ -304,6 +306,8 @@ export function ManualUnsync({ onError, onSuccess }: ManualUnsyncProps) {
                 <option value="pending">Pending</option>
                 <option value="failed">Failed</option>
                 <option value="deleted">Deleted</option>
+                <option value="delete_failed">Delete failed</option>
+                <option value="skipped">Skipped</option>
               </select>
             </div>
 

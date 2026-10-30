@@ -14,6 +14,12 @@ export const SYNC_RESOURCE_STATUSES = [
   'failed',
   'unsyncing',
   'deleted',
+  // Nothing was created in the provider (no collection rule template, or a target
+  // type the provider adapter does not implement)
+  'skipped',
+  // The resource was deleted here but the provider rejected the delete; unsync it
+  // again from Manual Unsync
+  'delete_failed',
 ] as const;
 export const SYNC_JOB_STATUSES = [
   'pending',

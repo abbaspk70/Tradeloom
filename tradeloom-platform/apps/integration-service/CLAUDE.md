@@ -141,7 +141,9 @@ targetType     - 'metaobject' | 'collection' | 'product' | 'menu'
 externalId     - Shopify GID (e.g., gid://shopify/Metaobject/123)
 externalHandle - Shopify handle
 
-syncStatus     - 'pending' | 'syncing' | 'synced' | 'failed'
+syncStatus     - 'pending' | 'syncing' | 'synced' | 'failed' | 'unsyncing' | 'deleted'
+                 | 'skipped'        (nothing created in the provider: no rule template / target not implemented)
+                 | 'delete_failed'  (provider rejected the delete; record kept so Manual Unsync can retry)
 syncStage      - 'created' (Stage 1 done) | 'relationships_pending' | 'complete'
 relationshipErrors - JSON array of error strings if Stage 2 had issues
 ```

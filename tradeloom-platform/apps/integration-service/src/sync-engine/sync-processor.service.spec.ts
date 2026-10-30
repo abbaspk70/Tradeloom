@@ -94,3 +94,94 @@ describe('SyncProcessorService bulk progress', () => {
     expect(orchestrator.onStage1ResourceComplete).not.toHaveBeenCalled();
   });
 });
+
+describe('SyncProcessorService sync statuses', () => {
+  const event = (action: 'updated' | 'deleted'): SyncEvent =>
+    ({
+      tenantId: TENANT,
+      resourceType: 'node',
+      resourceId: 'n1',
+      action,
+      timestamp: new Date(),
+      data: { slug: 'n1' },
+    }) as unknown as SyncEvent;
+
+  const setup = (targetType: string) => {
+    const prisma = {
+      externalConnection: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([
+            { id: 'c1', provider: 'shopify', credentials: {} },
+          ]),
+      },
+      mappingSet: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            id: 'ms1',
+            targetType,
+            targetSubtype: null,
+            nodeTypeFilter: [],
+            fieldMappings: [],
+          },
+        ]),
+      },
+      syncResource: {
+        upsert: jest.fn().mockResolvedValue({ id: 'sr1', externalId: null }),
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'sr1',
+          externalId: 'gid://shopify/Metaobject/1',
+        }),
+        update: jest.fn().mockResolvedValue({}),
+        delete: jest.fn().mockResolvedValue({}),
+      },
+    };
+    const logs = { create: jest.fn().mockResolvedValue({}) };
+    const service = new SyncProcessorService(
+      { read: () => ({}) } as unknown as ConnectionCredentialsService,
+      prisma as unknown as PrismaService,
+      {} as never,
+      {
+        transformRecordAsync: () => Promise.resolve({ data: {}, errors: [] }),
+      } as never,
+      logs as never,
+      {
+        deleteMetaobject: jest
+          .fn()
+          .mockRejectedValue(new Error('Shopify timeout')),
+      } as never,
+      // No collection rule template for this resource
+      { getResolvedRules: () => Promise.resolve(null) } as never,
+      {} as never,
+      {} as never,
+    );
+    const run = (e: SyncEvent) =>
+      (
+        service as unknown as {
+          processSyncJob(j: Job<SyncEvent>): Promise<void>;
+        }
+      ).processSyncJob(job(e));
+    return { prisma, run };
+  };
+
+  it('marks a sync that created nothing in Shopify as skipped, not synced', async () => {
+    const { prisma, run } = setup('collection');
+    await run(event('updated'));
+
+    const statuses = prisma.syncResource.update.mock.calls.map(
+      ([args]: [{ data: { syncStatus?: string } }]) => args.data.syncStatus,
+    );
+    expect(statuses).toEqual(['skipped']);
+  });
+
+  it('keeps the record as delete_failed when Shopify rejects the delete', async () => {
+    const { prisma, run } = setup('metaobject');
+    await run(event('deleted'));
+
+    expect(prisma.syncResource.update).toHaveBeenCalledWith({
+      where: { id: 'sr1' },
+      data: { syncStatus: 'delete_failed', errorMessage: 'Shopify timeout' },
+    });
+    expect(prisma.syncResource.delete).not.toHaveBeenCalled();
+  });
+});

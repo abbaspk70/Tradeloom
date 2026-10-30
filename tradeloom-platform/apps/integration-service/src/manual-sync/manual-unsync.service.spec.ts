@@ -1,3 +1,4 @@
+import { NotFoundException } from '@nestjs/common';
 import { PrismaService } from '@app/shared';
 import { ManualUnsyncService } from './manual-unsync.service';
 import type { ConnectionCredentialsService } from '../providers/connection-credentials.service';
@@ -69,5 +70,37 @@ describe('ManualUnsyncService.unsyncEntity', () => {
         provider: 'shopify',
       }) as unknown,
     });
+  });
+});
+
+describe('ManualUnsyncService unknown resources', () => {
+  const setup = (syncRecords: number) => {
+    const prisma = {
+      entity: { findFirst: jest.fn().mockResolvedValue(null) },
+      syncResource: {
+        count: jest.fn().mockResolvedValue(syncRecords),
+        findMany: jest.fn().mockResolvedValue([]),
+      },
+    };
+    const service = new ManualUnsyncService(
+      {} as ConnectionCredentialsService,
+      prisma as unknown as PrismaService,
+      {} as ShopifyApiService,
+      {} as IntegrationLogService,
+    );
+    return { prisma, service };
+  };
+
+  it('unsyncs a deleted entity that still has sync records (a rejected delete)', async () => {
+    const { prisma, service } = setup(1);
+    await service.unsyncEntity(TENANT, 'gone');
+    expect(prisma.syncResource.findMany).toHaveBeenCalled();
+  });
+
+  it('returns 404 for an id with neither an entity nor sync records', async () => {
+    const { service } = setup(0);
+    await expect(service.unsyncEntity(TENANT, 'unknown')).rejects.toThrow(
+      NotFoundException,
+    );
   });
 });

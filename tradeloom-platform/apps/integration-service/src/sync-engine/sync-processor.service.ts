@@ -752,6 +752,24 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
       throw apiError;
     }
 
+    // No provider record exists (no collection rule template, or a target type the
+    // provider does not implement yet): not synced, and not listed as synced
+    if (!syncResult.externalId && !syncResource.externalId) {
+      await this.prisma.syncResource.update({
+        where: { id: syncResource.id },
+        data: { syncStatus: 'skipped', lastSyncedAt: new Date() },
+      });
+      await this.integrationLogService.create(event.tenantId, {
+        provider: connection.provider,
+        resourceType: event.resourceType,
+        resourceId: event.resourceId,
+        level: 'info',
+        message: `Skipped ${mappingSet.targetType}: nothing was created in ${connection.provider}`,
+        payload: { targetSubtype: mappingSet.targetSubtype, templateSuffix },
+      });
+      return;
+    }
+
     // Log success
     await this.integrationLogService.create(event.tenantId, {
       provider: connection.provider,
@@ -1151,20 +1169,27 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
             payload: { externalId },
           });
         } catch (error) {
-          // Log the error but continue - delete might have already happened on provider
+          // Keep the record: without it nothing could delete the provider's copy
+          // later. Manual Unsync retries it, or clears it if the copy is already gone.
+          const errorMessage = getErrorMessage(error);
+          await this.prisma.syncResource.update({
+            where: { id: syncResource.id },
+            data: { syncStatus: 'delete_failed', errorMessage },
+          });
           await this.integrationLogService.create(event.tenantId, {
             provider: connection.provider,
             resourceType: event.resourceType,
             resourceId: event.resourceId,
             level: 'warning',
-            message: `Delete from ${mappingSet.targetType} failed: ${getErrorMessage(error)}`,
+            message: `Delete from ${mappingSet.targetType} failed: ${errorMessage}. Retry it from Manual Unsync.`,
             payload: { externalId },
           });
+          continue;
         }
       }
 
-      // Always physically delete the SyncResource record (whether external deletion succeeded or not)
-      // This allows the resource to be re-synced if recreated
+      // The provider's copy is gone (or never existed): drop the record so a
+      // recreated resource can sync again
       await this.prisma.syncResource.delete({
         where: { id: syncResource.id },
       });

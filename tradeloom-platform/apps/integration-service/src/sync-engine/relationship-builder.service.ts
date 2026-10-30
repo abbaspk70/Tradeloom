@@ -448,7 +448,7 @@ export class RelationshipBuilderService {
         provider: operation.provider,
         resourceType: operation.resourceType,
         syncStage: 'created', // Stage 1 complete, Stage 2 pending
-        syncStatus: { notIn: ['deleted', 'unsyncing'] },
+        syncStatus: { notIn: ['deleted', 'unsyncing', 'delete_failed'] },
         externalId: { not: null }, // Must have been synced in Stage 1
       },
     });
@@ -917,7 +917,7 @@ export class RelationshipBuilderService {
         tenantId,
         provider,
         syncStage: 'relationships_pending',
-        syncStatus: { notIn: ['deleted', 'unsyncing'] },
+        syncStatus: { notIn: ['deleted', 'unsyncing', 'delete_failed'] },
         externalId: { not: null }, // Must have been synced in Stage 1
       },
     });
@@ -1092,7 +1092,7 @@ export class RelationshipBuilderService {
     const whereClause: Prisma.SyncResourceWhereInput = {
       tenantId,
       provider,
-      syncStatus: { notIn: ['deleted', 'unsyncing'] },
+      syncStatus: { notIn: ['deleted', 'unsyncing', 'delete_failed'] },
       externalId: { not: null }, // Must have been synced
     };
 

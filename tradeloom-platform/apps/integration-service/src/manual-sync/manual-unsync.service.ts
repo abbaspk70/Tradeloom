@@ -48,10 +48,13 @@ export class ManualUnsyncService {
     const entity = await this.prisma.entity.findFirst({
       where: { id: entityId, tenantId },
     });
-
-    if (!entity) {
-      throw new NotFoundException(`Entity ${entityId} not found`);
-    }
+    await this.assertKnownResource(
+      tenantId,
+      'entity',
+      entityId,
+      !!entity,
+      'Entity',
+    );
 
     return this.unsyncResource(
       tenantId,
@@ -75,10 +78,7 @@ export class ManualUnsyncService {
     const node = await this.prisma.node.findFirst({
       where: { id: nodeId, tenantId },
     });
-
-    if (!node) {
-      throw new NotFoundException(`Node ${nodeId} not found`);
-    }
+    await this.assertKnownResource(tenantId, 'node', nodeId, !!node, 'Node');
 
     return this.unsyncResource(
       tenantId,
@@ -102,10 +102,13 @@ export class ManualUnsyncService {
     const service = await this.prisma.service.findFirst({
       where: { id: serviceId, tenantId },
     });
-
-    if (!service) {
-      throw new NotFoundException(`Service ${serviceId} not found`);
-    }
+    await this.assertKnownResource(
+      tenantId,
+      'service',
+      serviceId,
+      !!service,
+      'Service',
+    );
 
     return this.unsyncResource(
       tenantId,
@@ -164,6 +167,24 @@ export class ManualUnsyncService {
       failed,
       results,
     };
+  }
+
+  // A resource deleted here can still have sync records (a delete the provider
+  // rejected leaves 'delete_failed'), so only ids with neither are unknown
+  private async assertKnownResource(
+    tenantId: string,
+    resourceType: string,
+    resourceId: string,
+    exists: boolean,
+    label: string,
+  ): Promise<void> {
+    if (exists) return;
+    const records = await this.prisma.syncResource.count({
+      where: { tenantId, resourceType, resourceId },
+    });
+    if (records === 0) {
+      throw new NotFoundException(`${label} ${resourceId} not found`);
+    }
   }
 
   /**

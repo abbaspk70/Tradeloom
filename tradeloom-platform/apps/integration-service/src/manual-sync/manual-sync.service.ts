@@ -6,7 +6,7 @@ import {
   EventBusService,
 } from '@app/shared';
 import { TwoStageSyncOrchestratorService } from '../sync-orchestrator/two-stage-sync-orchestrator.service';
-import { RelationshipBuilderService } from '../sync-engine/relationship-builder.service';
+import { RelationshipRetryService } from '../sync-engine/relationship-retry.service';
 import { Prisma } from '@prisma/client';
 import type {
   Provider,
@@ -30,7 +30,7 @@ export class ManualSyncService {
     private readonly prisma: PrismaService,
     private readonly eventBusService: EventBusService,
     private readonly twoStageSyncOrchestrator: TwoStageSyncOrchestratorService,
-    private readonly relationshipBuilder: RelationshipBuilderService,
+    private readonly relationshipRetry: RelationshipRetryService,
   ) {}
 
   /**
@@ -581,7 +581,7 @@ export class ManualSyncService {
       `Manually retrying pending relationships for tenant ${tenantId}, provider ${provider}`,
     );
 
-    const result = await this.relationshipBuilder.retryAllPendingRelationships(
+    const result = await this.relationshipRetry.retryAllPendingRelationships(
       tenantId,
       provider,
     );
@@ -624,7 +624,7 @@ export class ManualSyncService {
       `Force rebuilding ALL relationships for tenant ${tenantId}, provider ${provider}${resourceType ? `, type ${resourceType}` : ''}${clearFirst ? ' (clearing first)' : ''}`,
     );
 
-    const result = await this.relationshipBuilder.forceRebuildAllRelationships(
+    const result = await this.relationshipRetry.forceRebuildAllRelationships(
       tenantId,
       provider,
       resourceType,

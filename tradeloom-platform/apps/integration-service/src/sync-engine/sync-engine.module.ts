@@ -8,6 +8,7 @@ import { SyncEngineController } from './sync-engine.controller';
 import { QueueMonitorController } from './queue-monitor.controller';
 import { FieldMappingFilterService } from './field-mapping-filter.service';
 import { RelationshipBuilderService } from './relationship-builder.service';
+import { RelationshipRetryService } from './relationship-retry.service';
 import { TwoStageSyncOrchestratorService } from '../sync-orchestrator/two-stage-sync-orchestrator.service';
 import { Stage2QueueService } from '../sync-orchestrator/stage2-queue.service';
 import { SyncEngineService } from './sync-engine.service';
@@ -31,12 +32,13 @@ import { QueueMonitorService } from './queue-monitor.service';
   providers: [
     FieldMappingFilterService,
     RelationshipBuilderService,
+    RelationshipRetryService,
     TwoStageSyncOrchestratorService,
     Stage2QueueService,
     SyncEngineService,
     SyncProcessorService,
     QueueMonitorService,
   ],
-  exports: [TwoStageSyncOrchestratorService, RelationshipBuilderService],
+  exports: [TwoStageSyncOrchestratorService, RelationshipRetryService],
 })
 export class SyncEngineModule {}

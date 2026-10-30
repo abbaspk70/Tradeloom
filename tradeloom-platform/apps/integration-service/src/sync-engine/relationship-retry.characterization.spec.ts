@@ -2,6 +2,7 @@ import { Prisma } from '@prisma/client';
 import type { PrismaService } from '@app/shared';
 import { RelationshipBuilderService } from './relationship-builder.service';
 import { FieldMappingFilterService } from './field-mapping-filter.service';
+import { RelationshipRetryService } from './relationship-retry.service';
 
 // Characterization specs for the relationship retry flows (step 4 of
 // docs/tech-debt/integration-service-split.md): which resources they pick, what
@@ -121,10 +122,11 @@ const setup = (options: {
     },
   };
   const shopify = { updateMetaobject: jest.fn().mockResolvedValue({}) };
+  const credentials = {
+    read: () => ({ shop_domain: 'x.myshopify.com', access_token: 't' }),
+  } as never;
   const builder = new RelationshipBuilderService(
-    {
-      read: () => ({ shop_domain: 'x.myshopify.com', access_token: 't' }),
-    } as never,
+    credentials,
     prisma as unknown as PrismaService,
     shopify as never,
     {} as never,
@@ -148,20 +150,34 @@ const setup = (options: {
       ? Promise.reject(new Error('Shopify down'))
       : Promise.resolve();
   };
-  return { calls, fetched, built, shopify, subject: makeSubject(builder) };
+  return {
+    calls,
+    fetched,
+    built,
+    shopify,
+    subject: makeSubject(
+      new RelationshipRetryService(
+        credentials,
+        prisma as unknown as PrismaService,
+        shopify as never,
+        new FieldMappingFilterService(),
+        builder,
+      ),
+    ),
+  };
 };
 
-// What is under test; after step 4 this builds the retry service instead
-function makeSubject(builder: RelationshipBuilderService) {
+// What is under test: the retry service (the builder's methods before step 4)
+function makeSubject(retry: RelationshipRetryService) {
   return {
     retryAllPending: (tenantId: string) =>
-      builder.retryAllPendingRelationships(tenantId, 'shopify'),
+      retry.retryAllPendingRelationships(tenantId, 'shopify'),
     forceRebuild: (
       tenantId: string,
       resourceType?: string,
       clearFirst?: boolean,
     ) =>
-      builder.forceRebuildAllRelationships(
+      retry.forceRebuildAllRelationships(
         tenantId,
         'shopify',
         resourceType,

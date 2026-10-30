@@ -3,6 +3,7 @@ import { PrismaService } from '@app/shared';
 import { Stage2QueueService } from './stage2-queue.service';
 import type { Stage2Job } from './stage2-queue.service';
 import type { RelationshipBuilderService } from '../sync-engine/relationship-builder.service';
+import type { RelationshipRetryService } from '../sync-engine/relationship-retry.service';
 
 // The service imports RelationshipBuilderService for DI, which pulls in jsdom (ESM-only deps)
 jest.mock('../providers/shopify/html-to-richtext.util', () => ({
@@ -28,6 +29,12 @@ describe('Stage2QueueService', () => {
         update: jest.fn((args: { data: unknown }) =>
           lazyQuery(() => writes.push(args.data)),
         ),
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'op1',
+          tenantId: 't1',
+          provider: 'shopify',
+          resourceType: 'node',
+        }),
       },
     };
     const builder = {
@@ -35,9 +42,18 @@ describe('Stage2QueueService', () => {
         .fn()
         .mockRejectedValue(new Error('Shopify down')),
     };
+    const retry = {
+      retryAllPendingRelationships: jest.fn().mockResolvedValue({
+        total: 0,
+        succeeded: 0,
+        stillPending: 0,
+        failed: 0,
+      }),
+    };
     const service = new Stage2QueueService(
       prisma as unknown as PrismaService,
       builder as unknown as RelationshipBuilderService,
+      retry as unknown as RelationshipRetryService,
     );
     const run = (attemptsMade: number) =>
       (
@@ -47,7 +63,7 @@ describe('Stage2QueueService', () => {
         attemptsMade,
         opts: { attempts: 5 },
       } as Job<Stage2Job>);
-    return { service, writes, builder, run };
+    return { service, writes, builder, retry, run };
   };
 
   it('retries a failed Stage 2 and records the failure on the last attempt', async () => {
@@ -73,6 +89,18 @@ describe('Stage2QueueService', () => {
 
     expect(writes).toContainEqual(
       expect.objectContaining({ stage2Status: 'failed' }),
+    );
+  });
+
+  it('retries pending relationships for the operation’s tenant after a Stage 2', async () => {
+    const { builder, retry, run } = setup();
+    builder.buildBulkRelationships.mockResolvedValue(undefined);
+
+    await run(0);
+
+    expect(retry.retryAllPendingRelationships).toHaveBeenCalledWith(
+      't1',
+      'shopify',
     );
   });
 });

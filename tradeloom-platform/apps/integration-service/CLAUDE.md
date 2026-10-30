@@ -26,7 +26,7 @@ One NestJS module per feature folder; `integration.module.ts` only imports them 
 | `sync-jobs/` `SyncJobsModule` | SyncJob records | — | — |
 | `mappings/` `MappingsModule` | MappingSet, FieldMapping, SyncTargetConfig CRUD, `MappingService` | `MappingService` | Providers |
 | `collection-rules/` `CollectionRulesModule` | Rule set templates, overrides, resolver | `CollectionRuleResolverService` | — |
-| `sync-engine/` `SyncEngineModule` | BullMQ processor, two-stage orchestrator (`sync-orchestrator/`), relationship builder, field-mapping filter, sync engine, queue monitor | `TwoStageSyncOrchestratorService`, `RelationshipBuilderService` | Providers, SyncResources, Mappings, Logs, CollectionRules |
+| `sync-engine/` `SyncEngineModule` | BullMQ processor, two-stage orchestrator (`sync-orchestrator/`), relationship builder, relationship retry/rebuild (`RelationshipRetryService`), field-mapping filter, sync engine, queue monitor | `TwoStageSyncOrchestratorService`, `RelationshipRetryService` | Providers, SyncResources, Mappings, Logs, CollectionRules |
 | `manual-sync/` `ManualSyncModule` | Manual sync / unsync | — | SyncEngine, Providers, Logs |
 | `shopify/` `ShopifyModule` | Shopify config, collection publishing, menu sync | — | Providers, SyncResources |
 
@@ -273,10 +273,7 @@ Processes all SyncResources with `syncStage = 'relationships_pending'`. Called a
 ### `forceRebuildRelationships(tenantId, provider, resourceType?)`
 Re-runs Stage 2 for ALL synced resources regardless of `syncStage`. Groups by resourceType for efficient mapping set lookup. Supports optional `clearFirst` flag to zero out reference fields before rebuilding (useful for reordering).
 
-### `retryRelationships(tenantId, provider, resourceType, resourceId)`
-Retries a single resource. Fetches ALL SyncResources for that (resourceType, resourceId) — one per targetType — and processes each independently with its own mapping set.
-
----
+Both live in `sync-engine/relationship-retry.service.ts` (`RelationshipRetryService`), which uses the builder's `buildRelationships` / `fetchSourceData`. The retry after each Stage 2 is run by the Stage 2 job (`Stage2QueueService`) once `buildBulkRelationships` returns, so the builder does not depend on the retry service. (A single-resource `retryRelationships` had no callers and was removed.)
 
 ## Shopify Menu Sync
 

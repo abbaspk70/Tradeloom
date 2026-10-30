@@ -4,6 +4,7 @@ import { TwoStageSyncOrchestratorService } from './two-stage-sync-orchestrator.s
 import type { Stage2QueueService } from './stage2-queue.service';
 import { RelationshipBuilderService } from '../sync-engine/relationship-builder.service';
 import type { FieldMappingFilterService } from '../sync-engine/field-mapping-filter.service';
+import type { RelationshipRetryService } from '../sync-engine/relationship-retry.service';
 import { ManualSyncService } from '../manual-sync/manual-sync.service';
 
 // Characterization specs for the three integration-service copies of "the data a
@@ -224,7 +225,12 @@ const setup = () => {
     {} as never,
     {} as never,
   );
-  const manual = new ManualSyncService(prisma, eventBus, orchestrator, builder);
+  const manual = new ManualSyncService(
+    prisma,
+    eventBus,
+    orchestrator,
+    {} as RelationshipRetryService,
+  );
   return { queries, published, orchestrator, builder, manual };
 };
 

@@ -1,6 +1,6 @@
 # Split the large integration-service files
 
-**Status:** In progress — steps 1–3 done (2026-10-30) · **Effort:** L
+**Status:** In progress — steps 1–4 done (2026-10-30) · **Effort:** L
 
 ## Problem
 
@@ -77,6 +77,7 @@ Each step is one commit with no behaviour change unless it says so.
 | 1 | Done 2026-10-30: `shopify-api.service.spec.ts` (fetch stubbed; 14 snapshots of every method's query + variables; retries, timeouts, user errors) and `sync-data.characterization.spec.ts` (9 snapshots: Prisma queries + produced data of the three integration-service copies for an entity, node and service). Writing them found that Shopify's real throttle reply was never retried (fixed, 7ba3fac). |
 | 2 | Done 2026-10-30: `shopify-api.service.ts` (1,542 lines) is now a 100-line facade over `shopify-graphql.client.ts` and seven area files; all 29 methods moved unchanged (checked token by token), characterization specs and snapshots pass untouched. The facade uses explicitly typed delegates: `bind()` returns `any` because `strictBindCallApply` is off, which silently untyped every caller. |
 | 3 | Done 2026-10-30: the Shopify side of a sync (`syncToShopify`, metafield extraction, deletes; ~420 lines) moved verbatim from `sync-processor.service.ts` (1,322 → 905 lines) into `providers/shopify/shopify-sync-target.ts`, registered in `ProvidersModule` (which now imports `CollectionRulesModule`; no cycle). Specs build the real target over the stubbed Shopify API; a throwaway stack boots with all services healthy. |
+| 4 | Done 2026-10-30: characterization specs first (4f7ef35), then `retryAllPendingRelationships` / `forceRebuildAllRelationships` moved verbatim into `sync-engine/relationship-retry.service.ts` (builder 1,384 → 836 lines); their snapshots pass unchanged. To avoid a builder ↔ retry cycle, the retry after each Stage 2 moved from `completeStage2` to the Stage 2 job (same order: mark complete, then retry; failures still only logged). The unused single-resource `retryRelationships` was deleted. `fetchSourceData` is public until step 5 replaces it. |
 
 Known differences between the copies, pinned as they are today (fix them in step 5,
 deliberately, not as a side effect of moving code):

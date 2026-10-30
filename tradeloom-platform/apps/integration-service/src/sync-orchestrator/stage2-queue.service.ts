@@ -16,6 +16,7 @@ import {
   PrismaService,
 } from '@app/shared';
 import { RelationshipBuilderService } from '../sync-engine/relationship-builder.service';
+import { RelationshipRetryService } from '../sync-engine/relationship-retry.service';
 
 export interface Stage2Job {
   tenantId: string;
@@ -36,6 +37,7 @@ export class Stage2QueueService implements OnModuleInit, OnModuleDestroy {
   constructor(
     private readonly prisma: PrismaService,
     private readonly relationshipBuilder: RelationshipBuilderService,
+    private readonly relationshipRetry: RelationshipRetryService,
   ) {}
 
   onModuleInit() {
@@ -84,6 +86,39 @@ export class Stage2QueueService implements OnModuleInit, OnModuleDestroy {
         await this.markFailed(operationId, error);
       }
       throw error;
+    }
+    await this.retryPendingRelationships(operationId);
+  }
+
+  // After a Stage 2, retry pending relationships for ALL resource types: this
+  // resolves cross-resource references that were not available during it
+  private async retryPendingRelationships(operationId: string): Promise<void> {
+    const operation = await this.prisma.bulkSyncOperation.findUnique({
+      where: { id: operationId },
+    });
+    if (!operation) return;
+
+    this.logger.log(
+      `Stage 2 complete for ${operation.resourceType}. Retrying any pending relationships across all resource types...`,
+    );
+
+    try {
+      const retryResult =
+        await this.relationshipRetry.retryAllPendingRelationships(
+          operation.tenantId,
+          operation.provider,
+        );
+
+      if (retryResult.succeeded > 0 || retryResult.stillPending > 0) {
+        this.logger.log(
+          `Cross-resource relationship retry: ${retryResult.succeeded} resolved, ${retryResult.stillPending} still pending`,
+        );
+      }
+    } catch (error) {
+      this.logger.warn(
+        `Failed to retry pending relationships: ${getErrorMessage(error)}`,
+      );
+      // Don't fail the operation - the main sync is complete
     }
   }
 

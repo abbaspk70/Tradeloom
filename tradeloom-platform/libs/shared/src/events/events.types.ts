@@ -4,6 +4,7 @@
  * Defines the structure of events published to the message broker
  */
 
+import type { Provider } from '@tradeloom/contracts';
 import { EVENT_ACTIONS, RESOURCE_TYPES } from './events.constants';
 
 // Type helpers
@@ -31,6 +32,8 @@ export type BulkSyncStage = 'stage1_creation' | 'stage2_relationships';
 export interface SyncEventMetadata {
   bulkOperationId?: string;
   syncStage?: BulkSyncStage;
+  /** The bulk operation's provider: a bulk job syncs to this provider only */
+  provider?: Provider;
 }
 
 /**

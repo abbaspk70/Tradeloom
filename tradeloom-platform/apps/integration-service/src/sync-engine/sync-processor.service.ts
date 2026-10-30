@@ -163,11 +163,6 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
     this.logger.log({ event: 'sync_started', ...fields });
     try {
       await this.processSyncEvent(event);
-      this.logger.log({
-        event: 'sync_completed',
-        ...fields,
-        durationMs: Date.now() - startedAt,
-      });
     } catch (error) {
       this.logger.error({
         event: 'sync_failed',
@@ -175,7 +170,40 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
         durationMs: Date.now() - startedAt,
         error: getErrorMessage(error),
       });
+      // A job that has used up its retries still counts as done for its bulk
+      // operation, or Stage 2 would never start
+      if (this.isFinalAttempt(job)) {
+        await this.reportStage1Done(event).catch((reportError) =>
+          this.logger.error(
+            `Could not report bulk progress for ${event.resourceType} ${event.resourceId}: ${getErrorMessage(reportError)}`,
+          ),
+        );
+      }
       throw error;
+    }
+    this.logger.log({
+      event: 'sync_completed',
+      ...fields,
+      durationMs: Date.now() - startedAt,
+    });
+    await this.reportStage1Done(event);
+  }
+
+  private isFinalAttempt(job: Job<SyncEvent>): boolean {
+    return job.attemptsMade + 1 >= (job.opts.attempts ?? 1);
+  }
+
+  /**
+   * Counts a Stage 1 job towards its bulk operation, exactly once per job: whatever
+   * happened inside (no connection, no mapping set, a failed mapping set), the
+   * job is done. Counting anywhere narrower would leave the operation waiting.
+   */
+  private async reportStage1Done(event: SyncEvent): Promise<void> {
+    const metadata = event.metadata;
+    if (metadata?.bulkOperationId && metadata.syncStage === 'stage1_creation') {
+      await this.twoStageSyncOrchestrator.onStage1ResourceComplete(
+        metadata.bulkOperationId,
+      );
     }
   }
 
@@ -204,11 +232,12 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
    * Process a sync event - finds active connections and syncs to each provider
    */
   private async processSyncEvent(event: SyncEvent): Promise<void> {
-    // Get all active external connections for this tenant
+    // Active connections of the tenant; a bulk job goes to its operation's provider only
     const connections = await this.prisma.externalConnection.findMany({
       where: {
         tenantId: event.tenantId,
         isActive: true,
+        ...(event.metadata?.provider && { provider: event.metadata.provider }),
       },
     });
 
@@ -233,9 +262,8 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
    *
    * Each active mapping set for this resource type represents an independent sync
    * target (e.g., a Shopify metaobject AND a Shopify collection).  A failure in
-   * one must never prevent the others from running.  `onStage1ResourceComplete`
-   * is always called after all mapping sets have been attempted so that bulk
-   * operations are never stalled by a single mapping-set failure.
+   * one must never prevent the others from running.  Bulk progress is reported
+   * once per job by processSyncJob, not here.
    */
   private async syncToProvider(
     event: SyncEvent,
@@ -292,20 +320,6 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
         // Do NOT re-throw.  The failure is already recorded in the SyncResource and
         // in integration logs inside executeMappingSync.  Other mapping sets proceed.
       }
-    }
-
-    // After ALL mapping sets have been attempted (success or failure), notify the
-    // orchestrator ONCE per resource.  This lives outside every try/catch so it
-    // ALWAYS runs — even when individual mapping sets fail — ensuring bulk
-    // operations are never permanently stalled by a partial failure.
-    const metadata = event.metadata;
-    if (
-      metadata?.bulkOperationId &&
-      metadata?.syncStage === 'stage1_creation'
-    ) {
-      await this.twoStageSyncOrchestrator.onStage1ResourceComplete(
-        metadata.bulkOperationId,
-      );
     }
   }
 
@@ -782,9 +796,8 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
       data: updateData,
     });
 
-    // NOTE: onStage1ResourceComplete is called in syncToProvider after ALL mapping sets
-    // are processed for a resource — not here — to avoid double-counting when there
-    // are multiple targetTypes (e.g., metaobject + collection) per resourceType.
+    // Bulk progress is reported once per job (processSyncJob), not per mapping set:
+    // a resource can have several target types (e.g. metaobject + collection).
   }
 
   /**

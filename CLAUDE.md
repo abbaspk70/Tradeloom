@@ -192,7 +192,7 @@ New feature code in integration-service goes into a feature folder (`connections
 ### Sync events (BullMQ)
 
 - Published by entity/node/service services via `EventBusService` after commit; consumed by integration-service `SyncProcessorService`.
-- Shape: `SyncEvent` (`libs/shared/src/events/events.types.ts`) — `{ tenantId, resourceType, resourceId, action, timestamp, data, metadata? }`. `metadata` is set only by two-stage bulk sync (`{ bulkOperationId, syncStage }`).
+- Shape: `SyncEvent` (`libs/shared/src/events/events.types.ts`) — `{ tenantId, resourceType, resourceId, action, timestamp, data, metadata? }`. `metadata` is set only by two-stage bulk sync (`{ bulkOperationId, syncStage, provider }`); a bulk job syncs to that provider only.
 - Jobs always use `DEFAULT_JOB_OPTIONS` (attempts + exponential backoff). Never enqueue without retry config.
 - Event `data` must match its type exactly — e.g. `price` is a `number`, never a Prisma `Decimal` (it serialises to a string).
 - Adding a computed source field requires updating every publisher listed in `integration-service/CLAUDE.md` → "Adding a new source field".

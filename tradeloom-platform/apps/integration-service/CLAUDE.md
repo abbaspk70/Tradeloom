@@ -86,9 +86,12 @@ Non-bulk (individual) syncs have no metadata — all fields are processed in a s
 
 ### Critical: Stage 1 Completion Counter
 
-`TwoStageSyncOrchestratorService.onStage1ResourceComplete()` is called **once per resource** (after ALL mapping sets finish), NOT once per mapping set. `totalResources` counts resources, not SyncResources. If a resourceType has multiple targetTypes (e.g., `metaobject` + `collection`), calling the counter inside the per-mapping-set loop would trigger Stage 2 prematurely.
+`TwoStageSyncOrchestratorService.onStage1ResourceComplete()` must be called **exactly once per Stage 1 job**, whatever happened inside it, or the operation waits forever. `totalResources` counts resources, not SyncResources: a resource with several target types (e.g. `metaobject` + `collection`) is still one job.
 
-The counter call lives in `syncToProvider()` (after the mapping set loop), not inside `executeMappingSync()`.
+- `SyncProcessorService.processSyncJob()` reports it (`reportStage1Done`): after the job succeeds — including when there was no connection, no mapping set, or a mapping set failed — and on the **final** failed attempt (earlier attempts are retried and would double count).
+- Never call it from `syncToProvider()` / `executeMappingSync()`: those run once per connection and per mapping set.
+- Bulk events carry `metadata.provider`; the processor syncs a bulk job to that provider's connection only.
+- `startBulkSync()` completes an operation with no resources at once and subtracts events that failed to queue from `totalResources` (`removeUnqueuedResources`), starting Stage 2 if everything queued has already finished.
 
 ---
 

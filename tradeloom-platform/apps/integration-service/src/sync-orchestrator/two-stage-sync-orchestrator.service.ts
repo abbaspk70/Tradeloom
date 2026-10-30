@@ -103,27 +103,63 @@ export class TwoStageSyncOrchestratorService {
       `Found ${resources.length} ${resourceType}(s) to sync in operation ${operation.id}`,
     );
 
+    // Nothing to sync: no job would ever report back, so finish now
+    if (resources.length === 0) {
+      await this.completeOperation(operation.id);
+      return this.prisma.bulkSyncOperation.findUniqueOrThrow({
+        where: { id: operation.id },
+      });
+    }
+
     // 4. Queue Stage 1 sync events (parallel, any order)
     // Each event will have metadata to track the bulk operation
+    let failedToQueue = 0;
     for (const resource of resources) {
       try {
         await this.publishSyncEvent(
           tenantId,
+          provider,
           resourceType,
           resource.id,
           operation.id,
           'stage1_creation',
         );
       } catch (error) {
+        failedToQueue++;
         this.logger.error(
           `Failed to queue ${resourceType} ${resource.id}: ${getErrorMessage(error)}`,
         );
       }
     }
 
-    this.logger.log(`Queued ${resources.length} resources for Stage 1`);
+    this.logger.log(
+      `Queued ${resources.length - failedToQueue} of ${resources.length} resources for Stage 1`,
+    );
+    if (failedToQueue > 0) {
+      await this.removeUnqueuedResources(operation.id, failedToQueue);
+    }
 
-    return operation;
+    return this.prisma.bulkSyncOperation.findUniqueOrThrow({
+      where: { id: operation.id },
+    });
+  }
+
+  // Resources that never reached the queue will never report back: drop them from
+  // the total, and start Stage 2 if every queued resource has already finished
+  private async removeUnqueuedResources(
+    operationId: string,
+    count: number,
+  ): Promise<void> {
+    const operation = await this.prisma.bulkSyncOperation.update({
+      where: { id: operationId },
+      data: { totalResources: { decrement: count } },
+    });
+    if (
+      operation.currentStage === 'stage1_creation' &&
+      operation.stage1Completed >= operation.totalResources
+    ) {
+      await this.startStage2(operationId);
+    }
   }
 
   /**
@@ -397,6 +433,7 @@ export class TwoStageSyncOrchestratorService {
    */
   private async publishSyncEvent(
     tenantId: string,
+    provider: Provider,
     resourceType: 'entity' | 'node' | 'service',
     resourceId: string,
     bulkOperationId: string,
@@ -685,6 +722,7 @@ export class TwoStageSyncOrchestratorService {
         metadata: {
           bulkOperationId,
           syncStage,
+          provider,
         },
       });
     } else if (resourceType === 'node') {
@@ -698,6 +736,7 @@ export class TwoStageSyncOrchestratorService {
         metadata: {
           bulkOperationId,
           syncStage,
+          provider,
         },
       });
     } else if (resourceType === 'service') {
@@ -711,6 +750,7 @@ export class TwoStageSyncOrchestratorService {
         metadata: {
           bulkOperationId,
           syncStage,
+          provider,
         },
       });
     }

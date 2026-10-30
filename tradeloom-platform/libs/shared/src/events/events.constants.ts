@@ -17,6 +17,9 @@ export const IMAGE_UPLOAD_QUEUE = 'image-upload' as const;
 // Dead letter queue for failed jobs
 export const DEAD_LETTER_QUEUE = 'sync-dead-letter';
 
+// Stage 2 (relationship building) of a two-stage bulk sync, one job per operation
+export const STAGE2_QUEUE = 'sync-stage2';
+
 // Event action types
 export const EVENT_ACTIONS = {
   CREATED: 'created',

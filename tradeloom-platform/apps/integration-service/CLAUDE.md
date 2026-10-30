@@ -74,12 +74,13 @@ This is the most important concept in the service. Bulk sync is split into two s
 - Looks up Shopify GIDs from the `SyncResource` table for related internal IDs
 - Updates the Shopify resource with relationship data (e.g., related nodes, related services)
 - Sets `SyncResource.syncStage = 'complete'`
+- Runs as one BullMQ job per operation on the `sync-stage2` queue (`STAGE2_QUEUE`, `sync-orchestrator/stage2-queue.service.ts`, job id `stage2-<operationId>`), never in the process that finished Stage 1: a restart or deploy leaves a stalled job that BullMQ runs again. A rerun only sees resources still at `syncStage: 'created'`, so it resumes where it stopped; `stage2Completed` is incremented, never set. The last failed attempt, or a failure to queue, sets `stage2Status: 'failed'`.
 
 ### Event Metadata
 
 Both stages are distinguished via event metadata:
 ```typescript
-metadata: { bulkOperationId: string; syncStage: 'stage1_creation' | 'stage2_relationships' }
+metadata: { bulkOperationId: string; syncStage: 'stage1_creation' | 'stage2_relationships'; provider: Provider }
 ```
 
 Non-bulk (individual) syncs have no metadata — all fields are processed in a single pass.

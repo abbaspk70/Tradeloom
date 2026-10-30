@@ -458,7 +458,6 @@ export class RelationshipBuilderService {
     );
 
     // Process each resource (can be parallel, but keep sequential for simpler error handling)
-    let completed = 0;
 
     for (const sr of syncResources) {
       try {
@@ -478,7 +477,7 @@ export class RelationshipBuilderService {
               relationshipErrors: Prisma.JsonNull,
             },
           });
-          completed++;
+          await this.countStage2Progress(operationId);
           continue;
         }
 
@@ -501,13 +500,7 @@ export class RelationshipBuilderService {
           sourceData,
         );
 
-        completed++;
-
-        // Update operation progress
-        await this.prisma.bulkSyncOperation.update({
-          where: { id: operationId },
-          data: { stage2Completed: completed },
-        });
+        await this.countStage2Progress(operationId);
       } catch (error) {
         this.logger.error(
           `Failed to build relationships for ${sr.resourceId} (targetType=${sr.targetType}): ${getErrorMessage(error)}`,
@@ -518,6 +511,14 @@ export class RelationshipBuilderService {
 
     // Mark Stage 2 complete
     await this.completeStage2(operationId);
+  }
+
+  // Incremented, not set: a resumed Stage 2 only sees the resources still left
+  private async countStage2Progress(operationId: string): Promise<void> {
+    await this.prisma.bulkSyncOperation.update({
+      where: { id: operationId },
+      data: { stage2Completed: { increment: 1 } },
+    });
   }
 
   /**

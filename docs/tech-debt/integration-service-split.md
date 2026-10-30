@@ -1,6 +1,6 @@
 # Split the large integration-service files
 
-**Status:** Planned (2026-10-30) · **Effort:** L
+**Status:** In progress — step 1 done (2026-10-30) · **Effort:** L
 
 ## Problem
 
@@ -69,6 +69,22 @@ Each step is one commit with no behaviour change unless it says so.
    replace copies 2–4 with `SourceDataService`; then decide copy 1.
 6. Update `apps/integration-service/CLAUDE.md` (Key Files, "Adding a new source
    field" becomes one place).
+
+## Progress
+
+| Step | State |
+|---|---|
+| 1 | Done 2026-10-30: `shopify-api.service.spec.ts` (fetch stubbed; 14 snapshots of every method's query + variables; retries, timeouts, user errors) and `sync-data.characterization.spec.ts` (9 snapshots: Prisma queries + produced data of the three integration-service copies for an entity, node and service). Writing them found that Shopify's real throttle reply was never retried (fixed, 7ba3fac). |
+
+Known differences between the copies, pinned as they are today (fix them in step 5,
+deliberately, not as a side effect of moving code):
+
+- **Bulk Stage 1 has no `relatedNodes` for nodes.** `publishSyncEvent` never
+  computes it, although `relatedNodes[].name` / `.slug` are documented source fields
+  usable as data fields: a bulk sync sends them empty, manual and event sync fill them.
+- Stage 2 (`fetchSourceData`) omits several data-only fields (e.g. a node's
+  `pathSlugs`, a service's SEO fields). Harmless today because Stage 2 only maps
+  reference fields, but a single loader should return the same shape everywhere.
 
 ## Open behaviour fixes (from the 2026-10-30 Shopify client review)
 

@@ -221,6 +221,7 @@ Sizes: `sm | md | lg | xl | 2xl | 3xl | 4xl`
 
 ## Conventions
 
+- **Images** — plain `<img>`, not `next/image`: thumbnails come from Cloudinary or from any URL a user entered, so `next/image` would need an allow-list of every source domain (`@next/next/no-img-element` is off in `eslint.config.mjs`)
 - **Feature-based component folders** — one folder per domain under `components/`
 - **Client components** — add `'use client'` for components using hooks/state
 - **No server actions** — all data fetching is client-side via `api.ts`

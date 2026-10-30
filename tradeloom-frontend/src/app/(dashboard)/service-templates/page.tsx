@@ -596,7 +596,6 @@ export default function ServiceTemplatesPage() {
                         {uiSchema.icon && (
                           <div className="mt-2 flex items-center gap-2">
                             <span className="text-xs text-gray-500">Preview:</span>
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img src={uiSchema.icon} alt="Icon preview" className="w-6 h-6 object-contain" onError={e => (e.currentTarget.style.display = 'none')} />
                           </div>
                         )}

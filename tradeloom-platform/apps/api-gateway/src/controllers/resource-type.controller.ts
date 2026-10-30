@@ -1,9 +1,15 @@
-import { Controller, Get, Param, Inject } from '@nestjs/common';
+import { Controller, Get, Inject } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
 
-import { SERVICES, MESSAGE_PATTERNS, sendMessage } from '@app/shared';
-import type { AuthenticatedUser } from '@app/shared';
+import {
+  SERVICES,
+  MESSAGE_PATTERNS,
+  SyncableResourceTypeSchema,
+  sendMessage,
+} from '@app/shared';
+import type { AuthenticatedUser, SyncableResourceType } from '@app/shared';
 import { CurrentUser } from '../decorators/current-user.decorator';
+import { ZodParam } from '../decorators/zod.decorator';
 
 @Controller('integrations/resource-types')
 export class ResourceTypeController {
@@ -32,7 +38,10 @@ export class ResourceTypeController {
    * Get source fields for a resource type
    */
   @Get(':resourceType/fields')
-  async getSourceFields(@Param('resourceType') resourceType: string) {
+  async getSourceFields(
+    @ZodParam('resourceType', SyncableResourceTypeSchema)
+    resourceType: SyncableResourceType,
+  ) {
     return sendMessage(
       this.integrationClient,
       MESSAGE_PATTERNS.RESOURCE_TYPE_GET_FIELDS,
@@ -52,7 +61,8 @@ export class ResourceTypeController {
   @Get(':resourceType/keys')
   async getResourceTypeKeys(
     @CurrentUser() user: AuthenticatedUser,
-    @Param('resourceType') resourceType: string,
+    @ZodParam('resourceType', SyncableResourceTypeSchema)
+    resourceType: SyncableResourceType,
   ) {
     switch (resourceType) {
       case 'entity': {
@@ -86,9 +96,6 @@ export class ResourceTypeController {
       case 'service':
         // Services use service templates, not a separate type table
         // Return empty array as services are categorized by template, not type
-        return [];
-
-      default:
         return [];
     }
   }

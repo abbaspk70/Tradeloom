@@ -61,6 +61,7 @@ import type {
   ServiceQuery,
   SyncResourceQuery,
   SyncJobQuery,
+  SyncableResourceType,
   IntegrationLogQuery,
   UpdateSyncResourceDto,
   UpdateSyncTargetConfigBody,
@@ -123,7 +124,9 @@ export interface MessagePayloads {
     subtype: string;
   };
   [MESSAGE_PATTERNS.RESOURCE_TYPE_GET_ALL]: EmptyPayload;
-  [MESSAGE_PATTERNS.RESOURCE_TYPE_GET_FIELDS]: { resourceType: string };
+  [MESSAGE_PATTERNS.RESOURCE_TYPE_GET_FIELDS]: {
+    resourceType: SyncableResourceType;
+  };
   [MESSAGE_PATTERNS.SHOPIFY_GET_SALES_CHANNELS]: {
     tenantId: string;
     connectionId: string;

@@ -20,6 +20,8 @@ import {
 } from '@app/shared';
 import type { AuthenticatedUser } from '@app/shared';
 import type { Request } from 'express';
+import { headerValue } from './gateway-request';
+import type { GatewayRequest } from './gateway-request';
 
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
@@ -38,7 +40,7 @@ export class JwtAuthGuard implements CanActivate {
       return true;
     }
 
-    const request = context.switchToHttp().getRequest();
+    const request = context.switchToHttp().getRequest<GatewayRequest>();
     const token = this.extractTokenFromHeader(request);
 
     if (!token) {
@@ -66,7 +68,7 @@ export class JwtAuthGuard implements CanActivate {
       request.user = user;
 
       // The tenant always comes from the token; a client-supplied header may only repeat it
-      const headerTenantId = request.headers[TENANT_HEADER];
+      const headerTenantId = headerValue(request, TENANT_HEADER);
       if (headerTenantId && headerTenantId !== payload.tenantId) {
         throw new ForbiddenException(
           'Tenant header does not match the authenticated user',

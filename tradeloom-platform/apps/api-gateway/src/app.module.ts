@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { ClientsModule, Transport } from '@nestjs/microservices';
+import type { ClientsProviderAsyncOptions } from '@nestjs/microservices';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { MicroserviceErrorsFilter } from './filters/microservice-errors.filter';
 import { SERVICES } from '@app/shared';
@@ -36,6 +37,27 @@ import { ShopifyController } from './controllers/shopify.controller';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { TenantGuard } from './guards/tenant.guard';
 
+// Each downstream service is a TCP client at <PREFIX>_SERVICE_HOST / _PORT
+const tcpClient = (
+  name: string,
+  envPrefix: string,
+  defaultPort: number,
+): ClientsProviderAsyncOptions => ({
+  name,
+  imports: [ConfigModule],
+  inject: [ConfigService],
+  useFactory: (config: ConfigService) => ({
+    transport: Transport.TCP,
+    options: {
+      host: config.get<string>(`${envPrefix}_SERVICE_HOST`) || 'localhost',
+      port: parseInt(
+        config.get<string>(`${envPrefix}_SERVICE_PORT`) || String(defaultPort),
+        10,
+      ),
+    },
+  }),
+});
+
 @Module({
   imports: [
     ConfigModule.forRoot({
@@ -43,111 +65,13 @@ import { TenantGuard } from './guards/tenant.guard';
       envFilePath: ['.env', '.env.local'],
     }),
     ClientsModule.registerAsync([
-      {
-        name: SERVICES.AUTH,
-        imports: [ConfigModule],
-        useFactory: (configService: ConfigService) => ({
-          transport: Transport.TCP,
-          options: {
-            host: configService.get('AUTH_SERVICE_HOST') || 'localhost',
-            port: parseInt(
-              configService.get('AUTH_SERVICE_PORT') || '4002',
-              10,
-            ),
-          },
-        }),
-        inject: [ConfigService],
-      },
-      {
-        name: SERVICES.TENANT,
-        imports: [ConfigModule],
-        useFactory: (configService: ConfigService) => ({
-          transport: Transport.TCP,
-          options: {
-            host: configService.get('TENANT_SERVICE_HOST') || 'localhost',
-            port: parseInt(
-              configService.get('TENANT_SERVICE_PORT') || '4001',
-              10,
-            ),
-          },
-        }),
-        inject: [ConfigService],
-      },
-      {
-        name: SERVICES.ENTITY,
-        imports: [ConfigModule],
-        useFactory: (configService: ConfigService) => ({
-          transport: Transport.TCP,
-          options: {
-            host: configService.get('ENTITY_SERVICE_HOST') || 'localhost',
-            port: parseInt(
-              configService.get('ENTITY_SERVICE_PORT') || '4003',
-              10,
-            ),
-          },
-        }),
-        inject: [ConfigService],
-      },
-      {
-        name: SERVICES.NODE,
-        imports: [ConfigModule],
-        useFactory: (configService: ConfigService) => ({
-          transport: Transport.TCP,
-          options: {
-            host: configService.get('NODE_SERVICE_HOST') || 'localhost',
-            port: parseInt(
-              configService.get('NODE_SERVICE_PORT') || '4004',
-              10,
-            ),
-          },
-        }),
-        inject: [ConfigService],
-      },
-      {
-        name: SERVICES.IMAGE,
-        imports: [ConfigModule],
-        useFactory: (configService: ConfigService) => ({
-          transport: Transport.TCP,
-          options: {
-            host: configService.get('IMAGE_SERVICE_HOST') || 'localhost',
-            port: parseInt(
-              configService.get('IMAGE_SERVICE_PORT') || '4005',
-              10,
-            ),
-          },
-        }),
-        inject: [ConfigService],
-      },
-      {
-        name: SERVICES.SERVICE,
-        imports: [ConfigModule],
-        useFactory: (configService: ConfigService) => ({
-          transport: Transport.TCP,
-          options: {
-            host: configService.get('SERVICE_SERVICE_HOST') || 'localhost',
-            port: parseInt(
-              configService.get('SERVICE_SERVICE_PORT') || '4006',
-              10,
-            ),
-          },
-        }),
-        inject: [ConfigService],
-      },
-      {
-        name: SERVICES.INTEGRATION,
-        imports: [ConfigModule],
-        useFactory: (configService: ConfigService) => ({
-          transport: Transport.TCP,
-          options: {
-            host: configService.get('INTEGRATION_SERVICE_HOST') || 'localhost',
-            port: parseInt(
-              configService.get('INTEGRATION_SERVICE_PORT') || '4007',
-              10,
-            ),
-          },
-        }),
-        inject: [ConfigService],
-      },
+      tcpClient(SERVICES.AUTH, 'AUTH', 4002),
+      tcpClient(SERVICES.TENANT, 'TENANT', 4001),
+      tcpClient(SERVICES.ENTITY, 'ENTITY', 4003),
+      tcpClient(SERVICES.NODE, 'NODE', 4004),
+      tcpClient(SERVICES.IMAGE, 'IMAGE', 4005),
+      tcpClient(SERVICES.SERVICE, 'SERVICE', 4006),
+      tcpClient(SERVICES.INTEGRATION, 'INTEGRATION', 4007),
     ]),
   ],
   controllers: [

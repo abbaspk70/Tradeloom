@@ -17,6 +17,8 @@ import {
   sendMessage,
 } from '@app/shared';
 import type { TenantRecord } from '@app/shared';
+import { headerValue } from './gateway-request';
+import type { GatewayRequest } from './gateway-request';
 
 @Injectable()
 export class TenantGuard implements CanActivate {
@@ -26,9 +28,9 @@ export class TenantGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const request = context.switchToHttp().getRequest();
-    const tenantId = request.headers[TENANT_HEADER];
-    const tenantSlug = request.headers[TENANT_SLUG_HEADER];
+    const request = context.switchToHttp().getRequest<GatewayRequest>();
+    const tenantId = headerValue(request, TENANT_HEADER);
+    const tenantSlug = headerValue(request, TENANT_SLUG_HEADER);
 
     // Store tenant info in request
     request.tenantId = tenantId;

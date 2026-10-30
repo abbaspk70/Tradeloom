@@ -265,7 +265,7 @@ Larger refactors have their own design notes in [`docs/tech-debt/`](docs/tech-de
 |---|---|---|
 | Pagination | `/integrations/sync-resources`, `/integrations/sync-jobs`, `/integrations/logs`, `/services` and `/entities` are paginated and entity pickers search the server; the remaining small lists are still capped at `MAX_LIST_RESULTS` = 1000 (`capped()` warns when hit); tree endpoints (`/entities/tree`, `/nodes/tree`) load the whole tenant — see [pagination.md](docs/tech-debt/pagination.md) | Bounded work |
 | Password reset email | `forgot-password` creates a token but no email service sends it, so users cannot complete a reset in production (outside production the token is logged by auth-service). **Skipped on purpose 2026-10-30** until a mail provider (SMTP, Resend, Postmark, SES, …) is chosen | — |
-| Lint baseline | Backend: 101 findings (324 before typed TCP contracts, 164 on 2026-10-30 before the gateway request typing and `toText()`); the gateway has none. Left: `no-unsafe-*` from Cloudinary/Shopify SDK `any`s (image-service, `shopify-api.service.ts`), unused vars, `require-await`, `no-case-declarations` in adapters, 6 `no-floating-promises`. Frontend: 68. Fix them in files you touch | DoD |
+| Lint baseline | Backend: 93 findings (324 before typed TCP contracts, 164 on 2026-10-30 before the gateway request typing and `toText()`); the gateway has none. Left: `no-unsafe-*` from Cloudinary/Shopify SDK `any`s (image-service, `shopify-api.service.ts`), unused vars, `require-await`, `no-case-declarations` in adapters. Frontend: 68. Fix them in files you touch | DoD |
 
 ## Environment
 

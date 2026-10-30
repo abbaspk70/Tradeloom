@@ -1,0 +1,183 @@
+import { Logger } from '@nestjs/common';
+import { FieldDefinition, TargetSubtypeDefinition } from '../base.adapter';
+import type { Page, ShopifyCredentials } from './shopify-graphql.client';
+import { ShopifyGraphqlClient } from './shopify-graphql.client';
+
+interface MetaobjectDefinitionNode {
+  id: string;
+  type: string;
+  name: string;
+  description?: string;
+}
+interface MetafieldDefinitionNode {
+  name: string;
+  namespace: string;
+  key: string;
+  description?: string;
+  type: { name: string };
+}
+
+export interface MetaobjectDefinitionField {
+  key: string;
+  name: string;
+  type: {
+    name: string;
+  };
+  required: boolean;
+  description?: string;
+}
+
+export interface MetaobjectDefinition {
+  id: string;
+  type: string;
+  name: string;
+  description?: string;
+  fieldDefinitions: MetaobjectDefinitionField[];
+}
+
+export class ShopifyDefinitionsApi {
+  private readonly logger = new Logger(ShopifyDefinitionsApi.name);
+
+  constructor(private readonly client: ShopifyGraphqlClient) {}
+
+  /**
+   * Fetch all metaobject definitions (types) from the store
+   */
+  async getMetaobjectDefinitions(
+    credentials: ShopifyCredentials,
+  ): Promise<TargetSubtypeDefinition[]> {
+    const query = `
+      query metaobjectDefinitions($after: String) {
+        metaobjectDefinitions(first: 100, after: $after) {
+          nodes {
+            id
+            type
+            name
+            description
+          }
+          pageInfo {
+            hasNextPage
+            endCursor
+          }
+        }
+      }
+    `;
+
+    const definitions = await this.client.allPages<
+      { metaobjectDefinitions: Page<MetaobjectDefinitionNode> },
+      MetaobjectDefinitionNode
+    >(credentials, query, {}, (data) => data.metaobjectDefinitions);
+
+    return definitions.map((def) => ({
+      key: def.type,
+      label: def.name,
+      description: def.description,
+    }));
+  }
+
+  /**
+   * Fetch field definitions for a specific metaobject type
+   */
+  async getMetaobjectFieldDefinitions(
+    credentials: ShopifyCredentials,
+    metaobjectType: string,
+  ): Promise<FieldDefinition[]> {
+    const query = `
+      query($type: String!) {
+        metaobjectDefinitionByType(type: $type) {
+          fieldDefinitions {
+            key
+            name
+            description
+            required
+            type {
+              name
+            }
+          }
+        }
+      }
+    `;
+
+    const data = await this.client.graphql<{
+      metaobjectDefinitionByType: {
+        fieldDefinitions: MetaobjectDefinitionField[];
+      } | null;
+    }>(credentials, query, { type: metaobjectType });
+
+    if (!data.metaobjectDefinitionByType) {
+      return [];
+    }
+
+    return data.metaobjectDefinitionByType.fieldDefinitions.map((field) => ({
+      key: `fields.${field.key}`,
+      label: field.name,
+      type: this.mapShopifyFieldType(field.type.name),
+      required: field.required,
+      description: field.description,
+    }));
+  }
+
+  /**
+   * Fetch metafield definitions for a resource type (e.g., COLLECTION, PRODUCT)
+   */
+  async getMetafieldDefinitions(
+    credentials: ShopifyCredentials,
+    ownerType: string,
+  ): Promise<FieldDefinition[]> {
+    const query = `
+      query MetafieldDefinitions($ownerType: MetafieldOwnerType!, $after: String) {
+        metafieldDefinitions(ownerType: $ownerType, first: 100, after: $after) {
+          nodes {
+            name
+            namespace
+            key
+            description
+            type {
+              name
+            }
+          }
+          pageInfo {
+            hasNextPage
+            endCursor
+          }
+        }
+      }
+    `;
+
+    const definitions = await this.client.allPages<
+      { metafieldDefinitions: Page<MetafieldDefinitionNode> },
+      MetafieldDefinitionNode
+    >(credentials, query, { ownerType }, (data) => data.metafieldDefinitions);
+
+    return definitions.map((field) => ({
+      key: `metafields.${field.namespace}.${field.key}`,
+      label: field.name,
+      type: this.mapShopifyFieldType(field.type.name),
+      required: false,
+      description: field.description || `Namespace: ${field.namespace}`,
+    }));
+  }
+
+  /**
+   * Map Shopify field types to our internal field types
+   */
+  private mapShopifyFieldType(shopifyType: string): FieldDefinition['type'] {
+    const typeMap: Record<string, FieldDefinition['type']> = {
+      single_line_text_field: 'string',
+      multi_line_text_field: 'string',
+      rich_text_field: 'html',
+      number_integer: 'number',
+      number_decimal: 'number',
+      boolean: 'boolean',
+      date: 'date',
+      date_time: 'date',
+      json: 'json',
+      url: 'string',
+      file_reference: 'image',
+      product_reference: 'string',
+      collection_reference: 'string',
+      metaobject_reference: 'string',
+    };
+    return typeMap[shopifyType] || 'string';
+  }
+}

@@ -112,7 +112,9 @@ Non-bulk (individual) syncs have no metadata — all fields are processed in a s
 
 | File | Responsibility |
 |------|---------------|
-| `providers/shopify/shopify-api.service.ts` | Low-level Shopify GraphQL client (~41KB). Rate limited, retry logic. All GQL mutations/queries here. |
+| `providers/shopify/shopify-api.service.ts` | Facade injected everywhere; delegates to the files below (keep callers on the facade) |
+| `providers/shopify/shopify-graphql.client.ts` | Transport: shop-domain check, rate limiter, 30 s timeout, retries (429 / throttled / network), cursor paging (`allPages`), `nodeExists` |
+| `providers/shopify/shopify-{definitions,metaobjects,collections,products,files,publications,menus}.api.ts` | One class per Shopify area; GraphQL for that area only. `saveMetaobject` / `saveCollection` update by stored id (renames) |
 | `providers/shopify/shopify.adapter.ts` | Field transformation logic (~22KB). All transformers: string, html, richtext, image, shopify_reference_gid, etc. |
 | `providers/base.adapter.ts` | Abstract interface all providers implement. Defines `transformRecordAsync()`, `getTargetTypes()`, etc. |
 | `providers/source-fields.constants.ts` | Defines ALL available internal source fields for entity/node/service resources. Referenced in field mapping UI. |

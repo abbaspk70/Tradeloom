@@ -1,6 +1,6 @@
 # Split the large integration-service files
 
-**Status:** In progress — step 1 done (2026-10-30) · **Effort:** L
+**Status:** In progress — steps 1–2 done (2026-10-30) · **Effort:** L
 
 ## Problem
 
@@ -75,6 +75,7 @@ Each step is one commit with no behaviour change unless it says so.
 | Step | State |
 |---|---|
 | 1 | Done 2026-10-30: `shopify-api.service.spec.ts` (fetch stubbed; 14 snapshots of every method's query + variables; retries, timeouts, user errors) and `sync-data.characterization.spec.ts` (9 snapshots: Prisma queries + produced data of the three integration-service copies for an entity, node and service). Writing them found that Shopify's real throttle reply was never retried (fixed, 7ba3fac). |
+| 2 | Done 2026-10-30: `shopify-api.service.ts` (1,542 lines) is now a 100-line facade over `shopify-graphql.client.ts` and seven area files; all 29 methods moved unchanged (checked token by token), characterization specs and snapshots pass untouched. The facade uses explicitly typed delegates: `bind()` returns `any` because `strictBindCallApply` is off, which silently untyped every caller. |
 
 Known differences between the copies, pinned as they are today (fix them in step 5,
 deliberately, not as a side effect of moving code):

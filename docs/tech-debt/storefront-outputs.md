@@ -1,0 +1,138 @@
+# Storefront outputs: stale lists, explicit collections, direct links
+
+Status: proposed 2026-10-31. Effort: M (three independent steps).
+
+The dev database syncs to the **live store phoneneed.se**, and stays that way. Every
+step that changes what reaches Shopify follows the [live-store protocol](#live-store-protocol).
+
+## How the store uses Tradeloom today
+
+Checked against phoneneed.se and the dev database on 2026-10-31.
+
+| Resource | Shopify output | Storefront |
+|---|---|---|
+| Entity (Brand › Series › Device, 454) | metaobject `entities` | `/pages/entities/<slug>` lists the brand's devices |
+| Node `navigation` (81) | metaobject `category` + menu item | `/pages/categories/<slug>` lists child categories |
+| Node `product` (852) | metaobject `category` + **collection** + menu item | the metaobject page forwards by script to `/collections/<slug>` (products: cases, chargers, spare parts, …) |
+| Node `service` (76) | metaobject `category` + menu item | `/pages/categories/laga-<device>` lists repair prices, linking the `repairs` metaobjects |
+| Service (549) | metaobject `repairs` | shown on the service node's page |
+
+- Only product nodes get collections, because the one `CollectionRuleSetTemplate` is
+  for node type `product`. Navigation and service nodes run through the collection
+  mapping set too, find no template and create nothing. Old attempts are recorded as
+  `synced` with no `externalId` (157 rows; `scripts/data-fixes/mark-phantom-synced-as-skipped.sql`
+  reclassifies them).
+- The script forward exists because the theme lists children from the metaobject's
+  `children` references, and listing metaobjects and collections together, in order,
+  is hard in a theme. Each category metaobject already has `collection_gid`, a
+  reference to its own collection, and each collection has `custom.category_metaobject_gid`
+  pointing back.
+
+## Problems
+
+1. **Lists on pages go stale.** A sync sends one resource's data. Lists copied from
+   *other* resources only refresh when the owner is saved again:
+
+   | Change | Stale until the owner is re-synced | Handled today |
+   |---|---|---|
+   | Service created, deleted, or moved to another device or variant | the device's service-node page (`repairs` list); the other repairs' `related_repairs` | no |
+   | Entity renamed or new image | its nodes' `entity_name`, `image`, collection image | no |
+   | Entity created, deleted or moved | its parent's `children` | no |
+   | Node created, deleted, moved or linked | its entity's `associated_categories`; its parent's `children` | no |
+   | Node saved | related nodes' `related_categories` / `related_collections` | yes (node-service emits related-node events) |
+
+   A repair added to a device does not appear on its price page until someone saves
+   that node or runs a bulk sync. Price changes do show (the page references the
+   `repairs` metaobjects).
+2. **Which node types get a collection is implicit.** It follows from which rule
+   templates exist. An entity → collection mapping set is still accepted (review
+   finding D2: an entity and a node with the same slug would share a collection).
+3. **Every product-category click loads two pages.** The empty metaobject page then
+   the collection. Search engines see a thin page that relies on a script to forward.
+
+## Approach
+
+### Step 1 — collections only for node types with a rule template (S, no Shopify writes)
+
+- Collection mapping sets are accepted for `resourceType: node` only (mapping-set
+  validation, and the target types the UI offers). Closes D2.
+- The sync processor skips the collection target before any work when the node's
+  type has no active collection rule template, and records no SyncResource row.
+- Data fix: delete the node → collection SyncResource rows with no `externalId`
+  (database only).
+
+Rejected: output flags on `NodeType` (menu / page / collection). The rule template
+already states "this type gets a collection" and is needed anyway to fill it; a
+second switch could disagree with it. Revisit if a type ever needs a collection
+without rules.
+
+### Step 2 — re-sync dependents (M, changes Shopify writes)
+
+integration-service already loads any resource's data (`SourceDataService`), so it
+can refresh dependents itself; no new service-to-service calls.
+
+- After processing an entity, node or service event, the sync processor works out the
+  dependents from the table above (tenant-scoped queries) and enqueues a sync job for
+  each.
+- Deduplication: BullMQ debounce, `delay: 10_000` with
+  `deduplication: { id: '<type>:<id>', ttl: 10_000, extend: true, replace: true }`.
+  Each new change replaces the waiting job (so its data is the latest) and restarts
+  the delay. A burst, such as a bulk import of a device's services, syncs each
+  dependent once, 10 s after it settles.
+- Dependent jobs do not fan out again (`metadata.dependentOf`), so cycles cannot form.
+- Bulk sync and bulk Stage 2 are unchanged: they already sync everything.
+- `relatedServices` and `relatedNodes` lists follow the same rule.
+
+Every sync writes to Shopify (`syncHash` only skips unchanged images), so
+deduplication matters. A service save then costs about 1–3 node writes plus the
+related repairs.
+
+### Step 3 — link straight to collections (S in Tradeloom + theme change)
+
+Precondition: in Shopify admin (Content → Metaobjects → `category`), `collection_gid`
+is a **collection reference** field, not text.
+
+1. **Theme** (outside this repo): where it lists children, link to the collection
+   when the child has one:
+   ```liquid
+   {%- assign link = child.collection_gid.value.url | default: child.url -%}
+   ```
+2. **Menus**: menu-sync creates a node that has a collection as a `COLLECTION` menu
+   item (`resourceId` = collection GID) and the others as `METAOBJECT`. Shopify menus
+   mix item types in one ordered list.
+3. **Old URLs**: keep the forward script on product metaobject pages, so links already
+   indexed or shared keep working, and add `<link rel="canonical">` to the collection.
+   A Shopify URL redirect does not apply, because the metaobject page still exists.
+
+## Live-store protocol
+
+For every step that changes what reaches Shopify:
+
+1. Verify the data shape on the throwaway stack (no Shopify connection).
+2. Dry run: list the exact Shopify writes (resource, target, field changes) for review.
+3. Export `SyncResource` for the tenant (`\copy`) as a record of the mapped ids.
+4. Sync one resource manually and check it on phoneneed.se.
+5. Roll out; watch Queue Monitor and integration logs.
+
+Nothing in Shopify is deleted without the user approving the list.
+
+## Not now
+
+- **Restricting Tradeloom to repair shops.** With no tenants, the generic model costs
+  nothing to keep. When a second repair shop signs up, add a seed with today's setup
+  (entity types, node types, rule template, mapping sets) rather than hard-coding the
+  model.
+- R2 (Admin API version), the rename redirects (`redirectNewHandle`) and R3 (retried
+  creates) need checking against the store. Fold them into step 2's rollout, which
+  follows the same protocol.
+
+## Verification
+
+- Step 1: specs for the mapping-set validation and the skip; the throwaway stack syncs
+  navigation and service nodes with no collection attempt or row.
+- Step 2: specs for the dependency table and deduplication. On the throwaway stack,
+  creating a service queues one sync of its device's service node; 20 services
+  created in a burst queue it once. Live: add a test repair to one device, see it on
+  `laga-<device>`, delete it.
+- Step 3: check one menu with mixed items, then a product-category click goes
+  straight to `/collections/<slug>`; old `/pages/categories/<slug>` links still arrive.

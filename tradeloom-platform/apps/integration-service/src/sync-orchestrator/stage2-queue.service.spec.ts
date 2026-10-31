@@ -63,8 +63,32 @@ describe('Stage2QueueService', () => {
         attemptsMade,
         opts: { attempts: 5 },
       } as Job<Stage2Job>);
-    return { service, writes, builder, retry, run };
+    const failed = (job: Partial<Job<Stage2Job>>) =>
+      (
+        service as unknown as {
+          onJobFailed(job: Job<Stage2Job>, error: Error): Promise<void>;
+        }
+      ).onJobFailed(
+        {
+          data: { tenantId: 't1', operationId: 'op1' },
+          ...job,
+        } as Job<Stage2Job>,
+        new Error('job stalled more than allowable limit'),
+      );
+    return { service, writes, builder, retry, run, failed };
   };
+
+  it('records a Stage 2 that BullMQ failed for stalling, which never ran process()', async () => {
+    const { writes, failed } = setup();
+
+    await failed({ attemptsMade: 4 });
+    expect(writes).toEqual([]);
+
+    await failed({ deferredFailure: 'job stalled more than allowable limit' });
+    expect(writes).toContainEqual(
+      expect.objectContaining({ stage2Status: 'failed' }),
+    );
+  });
 
   it('retries a failed Stage 2 and records the failure on the last attempt', async () => {
     const { writes, builder, run } = setup();

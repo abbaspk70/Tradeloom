@@ -53,6 +53,10 @@ export class Stage2QueueService implements OnModuleInit, OnModuleDestroy {
       // One operation at a time; a restart counts as a stall, allow a few
       { connection, concurrency: 1, maxStalledCount: 3 },
     );
+    // markFailed logs its own errors, so nothing is left to reject
+    this.worker.on('failed', (job, error) => {
+      void runInJobContext(job?.data, () => this.onJobFailed(job, error));
+    });
     this.worker.on('error', (error) =>
       this.logger.error(`Stage 2 worker error: ${getErrorMessage(error)}`),
     );
@@ -88,6 +92,16 @@ export class Stage2QueueService implements OnModuleInit, OnModuleDestroy {
       throw error;
     }
     await this.retryPendingRelationships(operationId);
+  }
+
+  // BullMQ fails a job that stalled more than maxStalledCount times
+  // (deferredFailure) without running process(), which records failures itself
+  private async onJobFailed(
+    job: Job<Stage2Job> | undefined,
+    error: Error,
+  ): Promise<void> {
+    if (job?.deferredFailure)
+      await this.markFailed(job.data.operationId, error);
   }
 
   // After a Stage 2, retry pending relationships for ALL resource types: this

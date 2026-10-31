@@ -121,11 +121,12 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
     });
 
     worker.on('failed', (job, error) => {
-      runInJobContext(job?.data, () =>
+      runInJobContext(job?.data, () => {
         this.logger.error(
           `[${queueName}] Job ${job?.id} failed: ${getErrorMessage(error)}`,
-        ),
-      );
+        );
+        if (job) void this.onJobFailed(job);
+      });
     });
 
     worker.on('error', (error) => {
@@ -178,6 +179,19 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
       durationMs: Date.now() - startedAt,
     });
     await this.reportStage1Done(event);
+  }
+
+  /**
+   * BullMQ fails a job that stalled too often (deferredFailure) without running
+   * processSyncJob, so it was never counted towards its bulk operation.
+   */
+  private async onJobFailed(job: Job<SyncEvent>): Promise<void> {
+    if (!job.deferredFailure) return;
+    await this.reportStage1Done(job.data).catch((reportError) =>
+      this.logger.error(
+        `Could not report bulk progress for stalled job ${job.id}: ${getErrorMessage(reportError)}`,
+      ),
+    );
   }
 
   private isFinalAttempt(job: Job<SyncEvent>): boolean {

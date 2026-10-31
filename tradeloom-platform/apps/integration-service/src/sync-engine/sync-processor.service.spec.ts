@@ -62,7 +62,11 @@ describe('SyncProcessorService bulk progress', () => {
           processSyncJob(j: Job<SyncEvent>): Promise<void>;
         }
       ).processSyncJob(j);
-    return { prisma, orchestrator, run };
+    const failed = (j: Job<SyncEvent>) =>
+      (
+        service as unknown as { onJobFailed(j: Job<SyncEvent>): Promise<void> }
+      ).onJobFailed(j);
+    return { prisma, orchestrator, run, failed };
   };
 
   it('syncs a bulk job to its operation’s provider only and counts it once', async () => {
@@ -85,6 +89,20 @@ describe('SyncProcessorService bulk progress', () => {
 
     await expect(run(job(bulkEvent(), 4))).rejects.toThrow('db down');
     expect(orchestrator.onStage1ResourceComplete).toHaveBeenCalledTimes(1);
+  });
+
+  it('counts a job BullMQ failed for stalling, which never ran processSyncJob', async () => {
+    const { orchestrator, failed } = setup();
+
+    // An ordinary failure was already counted (or will be retried) by processSyncJob
+    await failed(job(bulkEvent(), 4));
+    expect(orchestrator.onStage1ResourceComplete).not.toHaveBeenCalled();
+
+    const stalled = Object.assign(job(bulkEvent()), {
+      deferredFailure: 'job stalled more than allowable limit',
+    });
+    await failed(stalled);
+    expect(orchestrator.onStage1ResourceComplete).toHaveBeenCalledWith('op1');
   });
 
   it('does not count jobs outside a bulk operation', async () => {

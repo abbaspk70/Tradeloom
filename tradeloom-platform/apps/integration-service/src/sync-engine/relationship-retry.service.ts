@@ -9,6 +9,7 @@ import {
 import { ConnectionCredentialsService } from '../providers/connection-credentials.service';
 import { FieldMappingFilterService } from './field-mapping-filter.service';
 import { RelationshipBuilderService } from './relationship-builder.service';
+import { SourceDataService } from '../source-data/source-data.service';
 
 /**
  * Re-runs relationship building outside a bulk Stage 2: for resources still
@@ -25,6 +26,7 @@ export class RelationshipRetryService {
     private readonly shopifyApiService: ShopifyApiService,
     private readonly fieldMappingFilter: FieldMappingFilterService,
     private readonly relationshipBuilder: RelationshipBuilderService,
+    private readonly sourceData: SourceDataService,
   ) {}
 
   /**
@@ -145,8 +147,7 @@ export class RelationshipRetryService {
           continue;
         }
 
-        // Fetch source data
-        const sourceData = await this.relationshipBuilder.fetchSourceData(
+        const sourceData = await this.sourceData.load(
           tenantId,
           sr.resourceType,
           sr.resourceId,
@@ -361,8 +362,7 @@ export class RelationshipRetryService {
             continue;
           }
 
-          // Fetch source data
-          const sourceData = await this.relationshipBuilder.fetchSourceData(
+          const sourceData = await this.sourceData.load(
             tenantId,
             resType,
             sr.resourceId,

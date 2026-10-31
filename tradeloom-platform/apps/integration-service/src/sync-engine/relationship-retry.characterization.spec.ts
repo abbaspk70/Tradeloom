@@ -3,6 +3,7 @@ import type { PrismaService } from '@app/shared';
 import { RelationshipBuilderService } from './relationship-builder.service';
 import { FieldMappingFilterService } from './field-mapping-filter.service';
 import { RelationshipRetryService } from './relationship-retry.service';
+import type { SourceDataService } from '../source-data/source-data.service';
 
 // Characterization specs for the relationship retry flows (step 4 of
 // docs/tech-debt/integration-service-split.md): which resources they pick, what
@@ -132,17 +133,19 @@ const setup = (options: {
     {} as never,
     {} as never,
     new FieldMappingFilterService(),
+    {} as never,
   );
   const internals = builder as unknown as {
-    fetchSourceData: (...args: unknown[]) => Promise<unknown>;
     buildRelationships: (...args: unknown[]) => Promise<void>;
   };
   const fetched: unknown[] = [];
   const built: unknown[] = [];
-  internals.fetchSourceData = (...args) => {
-    fetched.push(args);
-    return Promise.resolve({ source: args[2] });
-  };
+  const sourceData = {
+    load: (...args: unknown[]) => {
+      fetched.push(args);
+      return Promise.resolve({ source: args[2] });
+    },
+  } as unknown as SourceDataService;
   internals.buildRelationships = (...args) => {
     built.push(stable(args));
     const resourceId = args[3] as string;
@@ -162,6 +165,7 @@ const setup = (options: {
         shopify as never,
         new FieldMappingFilterService(),
         builder,
+        sourceData,
       ),
     ),
   };

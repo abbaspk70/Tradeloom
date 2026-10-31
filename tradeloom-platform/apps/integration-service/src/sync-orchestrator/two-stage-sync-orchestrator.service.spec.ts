@@ -2,6 +2,7 @@ import { EventBusService, PrismaService } from '@app/shared';
 import { TwoStageSyncOrchestratorService } from './two-stage-sync-orchestrator.service';
 import type { Stage2QueueService } from './stage2-queue.service';
 import type { FieldMappingFilterService } from '../sync-engine/field-mapping-filter.service';
+import type { SourceDataService } from '../source-data/source-data.service';
 
 // The service's imports reach ProviderRegistry, which pulls in jsdom (ESM-only deps)
 jest.mock('../providers/shopify/html-to-richtext.util', () => ({
@@ -37,6 +38,7 @@ describe('TwoStageSyncOrchestratorService', () => {
       {
         hasReferenceFields: () => true,
       } as unknown as FieldMappingFilterService,
+      {} as SourceDataService,
     );
 
     await service.onStage1ResourceComplete('op1');
@@ -75,6 +77,7 @@ describe('TwoStageSyncOrchestratorService.startBulkSync', () => {
       {} as EventBusService,
       {} as Stage2QueueService,
       {} as FieldMappingFilterService,
+      {} as SourceDataService,
     );
     // Queueing is covered elsewhere; here only whether it succeeds matters
     const publish = jest.fn();

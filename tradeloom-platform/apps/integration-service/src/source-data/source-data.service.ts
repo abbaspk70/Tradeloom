@@ -1,0 +1,351 @@
+import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  compareServicesForSync,
+  nodePathSlugs,
+  PrismaService,
+  variantOptionLabel,
+} from '@app/shared';
+import type {
+  EntitySyncEvent,
+  NodeSyncEvent,
+  ServiceSyncEvent,
+} from '@app/shared';
+import { Prisma } from '@prisma/client';
+
+export type EntitySyncData = NonNullable<EntitySyncEvent['data']>;
+export type NodeSyncData = NonNullable<NodeSyncEvent['data']>;
+export type ServiceSyncData = NonNullable<ServiceSyncEvent['data']>;
+
+const entityInclude = {
+  entityType: true,
+  parent: { select: { id: true, name: true, slug: true, image: true } },
+  // Arrays are sent to providers in this order (e.g. Shopify list fields)
+  children: {
+    select: { id: true, name: true, slug: true, image: true, position: true },
+    orderBy: { position: 'desc' },
+  },
+  nodes: {
+    select: {
+      id: true,
+      name: true,
+      slug: true,
+      title: true,
+      shortDescription: true,
+      descriptionHtml: true,
+      image: true,
+      seoTitle: true,
+      seoDescription: true,
+      isActive: true,
+      isPrimary: true,
+      isMenuItem: true,
+      position: true,
+      nodeType: { select: { key: true, label: true } },
+      nodeGroup: { select: { name: true, iconUrl: true, position: true } },
+    },
+    orderBy: { nodeGroup: { position: 'desc' } },
+  },
+} satisfies Prisma.EntityInclude;
+
+const nodeInclude = {
+  entity: {
+    include: {
+      entityType: true,
+      services: { include: { serviceTemplate: true, entityVariant: true } },
+    },
+  },
+  nodeGroup: true,
+  nodeType: { select: { id: true, key: true, label: true, description: true } },
+  parent: { select: { id: true, name: true, slug: true } },
+  children: {
+    select: { id: true, name: true, slug: true, position: true },
+    orderBy: { position: 'desc' },
+  },
+} satisfies Prisma.NodeInclude;
+
+const relatedNodeSelect = {
+  id: true,
+  name: true,
+  slug: true,
+  title: true,
+  shortDescription: true,
+  descriptionHtml: true,
+  image: true,
+  isActive: true,
+  isPrimary: true,
+  position: true,
+  nodeType: { select: { key: true, label: true } },
+} satisfies Prisma.NodeSelect;
+
+const serviceInclude = {
+  serviceTemplate: true,
+  entity: {
+    include: {
+      entityType: true,
+      parent: { select: { id: true, name: true, slug: true, image: true } },
+    },
+  },
+  entityVariant: true,
+} satisfies Prisma.ServiceInclude;
+
+const relatedServiceSelect = {
+  id: true,
+  name: true,
+  slug: true,
+  sku: true,
+  variantKey: true,
+  price: true,
+  currency: true,
+  image: true,
+  isActive: true,
+  serviceTemplate: {
+    select: {
+      id: true,
+      key: true,
+      name: true,
+      position: true,
+      variantSchema: true,
+    },
+  },
+} satisfies Prisma.ServiceSelect;
+
+// Event data must carry prices as numbers: a Decimal serialises to a string
+const toPrice = (price: Prisma.Decimal | null): number | null =>
+  price != null ? Number(price) : null;
+
+type JsonObject = Record<string, unknown>;
+
+/**
+ * The data an entity, node or service syncs with: the one loader for bulk
+ * Stage 1, bulk Stage 2 / relationship retries, and manual sync, so every path
+ * sends the same fields in the same order. Event-based sync builds the same
+ * shape in the owning service (entity/node/service-service `emit*Event`).
+ */
+@Injectable()
+export class SourceDataService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  // resourceType is a string because SyncResource stores it as one
+  load(
+    tenantId: string,
+    resourceType: string,
+    resourceId: string,
+  ): Promise<EntitySyncData | NodeSyncData | ServiceSyncData> {
+    switch (resourceType) {
+      case 'entity':
+        return this.entity(tenantId, resourceId);
+      case 'node':
+        return this.node(tenantId, resourceId);
+      case 'service':
+        return this.service(tenantId, resourceId);
+      default:
+        return Promise.reject(
+          new Error(`Unknown resource type: ${resourceType}`),
+        );
+    }
+  }
+
+  async entity(tenantId: string, entityId: string): Promise<EntitySyncData> {
+    const entity = await this.prisma.entity.findFirst({
+      where: { id: entityId, tenantId },
+      include: entityInclude,
+    });
+    if (!entity) throw new NotFoundException(`Entity ${entityId} not found`);
+
+    return {
+      id: entity.id,
+      name: entity.name,
+      slug: entity.slug,
+      image: entity.image,
+      metadata: entity.metadata as JsonObject | null,
+      position: entity.position,
+      entityTypeId: entity.entityTypeId,
+      parentId: entity.parentId,
+      entityType: entity.entityType
+        ? {
+            id: entity.entityType.id,
+            key: entity.entityType.key,
+            label: entity.entityType.label,
+          }
+        : null,
+      parent: entity.parent,
+      children: entity.children,
+      nodes: entity.nodes,
+    };
+  }
+
+  async node(tenantId: string, nodeId: string): Promise<NodeSyncData> {
+    const node = await this.prisma.node.findFirst({
+      where: { id: nodeId, tenantId },
+      include: nodeInclude,
+    });
+    if (!node) throw new NotFoundException(`Node ${nodeId} not found`);
+
+    // Nodes of the same entity in the same group, e.g. the other repairs of a device
+    const relatedNodes =
+      node.entityId && node.nodeGroupId
+        ? await this.prisma.node.findMany({
+            where: {
+              tenantId,
+              entityId: node.entityId,
+              nodeGroupId: node.nodeGroupId,
+              id: { not: node.id },
+            },
+            select: relatedNodeSelect,
+            orderBy: { position: 'desc' },
+          })
+        : [];
+
+    const pathSlugs = await nodePathSlugs(node.id, (id) =>
+      this.prisma.node.findFirst({
+        where: { id, tenantId },
+        select: { slug: true, parentId: true },
+      }),
+    );
+
+    const services = [...(node.entity?.services ?? [])].sort(
+      compareServicesForSync,
+    );
+
+    return {
+      id: node.id,
+      name: node.name,
+      slug: node.slug,
+      position: node.position,
+      isActive: node.isActive,
+      isMenuItem: node.isMenuItem,
+      isPrimary: node.isPrimary,
+      title: node.title,
+      shortDescription: node.shortDescription,
+      descriptionHtml: node.descriptionHtml,
+      seoTitle: node.seoTitle,
+      seoDescription: node.seoDescription,
+      imageAltText: node.imageAltText,
+      image: node.image,
+      parentId: node.parentId,
+      nodeTypeId: node.nodeTypeId,
+      pathSlugs,
+      entity: node.entity
+        ? {
+            id: node.entity.id,
+            name: node.entity.name,
+            slug: node.entity.slug,
+            image: node.entity.image,
+            entityType: node.entity.entityType
+              ? {
+                  id: node.entity.entityType.id,
+                  key: node.entity.entityType.key,
+                  label: node.entity.entityType.label,
+                }
+              : null,
+            services: services.map((s) => ({
+              id: s.id,
+              name: s.name,
+              slug: s.slug,
+              sku: s.sku,
+              price: toPrice(s.price),
+              currency: s.currency,
+              variantKey: s.variantKey,
+              image: s.image,
+              isActive: s.isActive,
+              serviceTemplate: {
+                id: s.serviceTemplate.id,
+                key: s.serviceTemplate.key,
+                name: s.serviceTemplate.name,
+                position: s.serviceTemplate.position,
+              },
+              entityVariant: s.entityVariant
+                ? { id: s.entityVariant.id, name: s.entityVariant.name }
+                : null,
+            })),
+          }
+        : null,
+      nodeGroup: node.nodeGroup
+        ? {
+            id: node.nodeGroup.id,
+            name: node.nodeGroup.name,
+            iconUrl: node.nodeGroup.iconUrl,
+          }
+        : null,
+      nodeType: node.nodeType,
+      parent: node.parent,
+      children: node.children,
+      relatedNodes,
+    };
+  }
+
+  async service(tenantId: string, serviceId: string): Promise<ServiceSyncData> {
+    const service = await this.prisma.service.findFirst({
+      where: { id: serviceId, tenantId },
+      include: serviceInclude,
+    });
+    if (!service) throw new NotFoundException(`Service ${serviceId} not found`);
+
+    // Services of the same entity and variant, e.g. the other repairs of a device model
+    const related = await this.prisma.service.findMany({
+      where: {
+        tenantId,
+        entityId: service.entityId,
+        entityVariantId: service.entityVariantId ?? null,
+        id: { not: service.id },
+      },
+      select: relatedServiceSelect,
+    });
+    const relatedServices = related
+      .sort(compareServicesForSync)
+      .map((s) => ({ ...s, price: toPrice(s.price) }));
+
+    const template = service.serviceTemplate;
+    return {
+      id: service.id,
+      name: service.name,
+      slug: service.slug,
+      sku: service.sku,
+      variantKey: service.variantKey,
+      variantLabel: variantOptionLabel(
+        service.variantKey,
+        template.variantSchema,
+      ),
+      price: toPrice(service.price),
+      currency: service.currency,
+      seoTitle: service.seoTitle,
+      seoDescription: service.seoDescription,
+      image: service.image,
+      icon: service.icon,
+      isActive: service.isActive,
+      entity: {
+        id: service.entity.id,
+        name: service.entity.name,
+        slug: service.entity.slug,
+        image: service.entity.image,
+        entityType: service.entity.entityType
+          ? {
+              id: service.entity.entityType.id,
+              key: service.entity.entityType.key,
+              label: service.entity.entityType.label,
+            }
+          : null,
+        parent: service.entity.parent,
+      },
+      entityVariant: service.entityVariant
+        ? {
+            id: service.entityVariant.id,
+            name: service.entityVariant.name,
+            slug: service.entityVariant.slug,
+          }
+        : null,
+      serviceTemplate: {
+        id: template.id,
+        key: template.key,
+        name: template.name,
+        slug: template.slug,
+        isPrimary: template.isPrimary,
+        hasVariants: template.hasVariants,
+        description: template.description as JsonObject | undefined,
+        variantSchema: template.variantSchema as JsonObject | null,
+        ui: template.ui as JsonObject | undefined,
+        metadata: template.metadata as JsonObject | undefined,
+      },
+      relatedServices,
+    };
+  }
+}

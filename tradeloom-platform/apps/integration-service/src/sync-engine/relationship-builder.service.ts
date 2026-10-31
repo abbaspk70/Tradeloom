@@ -9,6 +9,7 @@ import { SyncResourceService } from '../sync-resources/sync-resource.service';
 import { ProviderRegistry } from '../providers/provider.registry';
 import { FieldMappingFilterService } from './field-mapping-filter.service';
 import { ConnectionCredentialsService } from '../providers/connection-credentials.service';
+import { SourceDataService } from '../source-data/source-data.service';
 import type { Provider } from '@app/shared';
 
 /**
@@ -32,6 +33,7 @@ export class RelationshipBuilderService {
     private readonly syncResourceService: SyncResourceService,
     private readonly providerRegistry: ProviderRegistry,
     private readonly fieldMappingFilter: FieldMappingFilterService,
+    private readonly sourceData: SourceDataService,
   ) {}
 
   /**
@@ -481,8 +483,7 @@ export class RelationshipBuilderService {
           continue;
         }
 
-        // Fetch source data
-        const sourceData = await this.fetchSourceData(
+        const sourceData = await this.sourceData.load(
           operation.tenantId,
           operation.resourceType,
           sr.resourceId,
@@ -522,214 +523,7 @@ export class RelationshipBuilderService {
   }
 
   /**
-   * Fetch source data for a resource
-   */
-  // Public for RelationshipRetryService until one source-data loader replaces it
-  async fetchSourceData(
-    tenantId: string,
-    resourceType: string,
-    resourceId: string,
-  ): Promise<Record<string, unknown>> {
-    if (resourceType === 'entity') {
-      const entity = await this.prisma.entity.findFirst({
-        where: { id: resourceId, tenantId },
-        include: {
-          entityType: true,
-          parent: true,
-          children: {
-            select: { id: true, name: true, slug: true, position: true },
-            orderBy: { position: 'desc' },
-          },
-          nodes: {
-            select: {
-              id: true,
-              name: true,
-              slug: true,
-              position: true,
-              nodeGroup: { select: { id: true, name: true, position: true } },
-            },
-            orderBy: { nodeGroup: { position: 'desc' } },
-          },
-        },
-      });
-
-      if (!entity) {
-        throw new Error(`Entity ${resourceId} not found`);
-      }
-
-      return entity;
-    } else if (resourceType === 'node') {
-      const node = await this.prisma.node.findFirst({
-        where: { id: resourceId, tenantId },
-        include: {
-          nodeType: true,
-          nodeGroup: true,
-          parent: true,
-          children: {
-            select: { id: true, name: true, slug: true, position: true },
-            orderBy: { position: 'desc' },
-          },
-          entity: {
-            include: {
-              entityType: true,
-              services: {
-                include: {
-                  serviceTemplate: true,
-                  entityVariant: true,
-                },
-              },
-            },
-          },
-        },
-      });
-
-      if (!node) {
-        throw new Error(`Node ${resourceId} not found`);
-      }
-
-      // Sort services by:
-      // 1. serviceTemplate.position descending (primary)
-      // 2. variant option position from variantSchema.options[variantKey].position descending (secondary)
-      if (node.entity?.services && Array.isArray(node.entity.services)) {
-        node.entity.services.sort((a, b) => {
-          // Primary sort: serviceTemplate.position
-          const templatePosA = a.serviceTemplate?.position ?? 0;
-          const templatePosB = b.serviceTemplate?.position ?? 0;
-          if (templatePosB !== templatePosA) {
-            return templatePosB - templatePosA; // Descending order
-          }
-
-          // Secondary sort: variant option position
-          const variantPosA = this.getVariantOptionPosition(
-            a.variantKey,
-            a.serviceTemplate?.variantSchema,
-          );
-          const variantPosB = this.getVariantOptionPosition(
-            b.variantKey,
-            b.serviceTemplate?.variantSchema,
-          );
-          return variantPosB - variantPosA; // Descending order
-        });
-      }
-
-      // Fetch related nodes (same entityId + nodeGroupId, excluding current node)
-      let relatedNodes: {
-        id: string;
-        name: string;
-        slug: string;
-        title: string | null;
-        shortDescription: string | null;
-        image: string | null;
-        isActive: boolean;
-        isPrimary: boolean;
-        nodeType: { key: string; label: string } | null;
-      }[] = [];
-
-      if (node.entityId && node.nodeGroupId) {
-        relatedNodes = await this.prisma.node.findMany({
-          where: {
-            tenantId,
-            entityId: node.entityId,
-            nodeGroupId: node.nodeGroupId,
-            id: { not: resourceId },
-          },
-          select: {
-            id: true,
-            name: true,
-            slug: true,
-            title: true,
-            shortDescription: true,
-            image: true,
-            isActive: true,
-            isPrimary: true,
-            nodeType: { select: { key: true, label: true } },
-          },
-          orderBy: { position: 'desc' },
-        });
-      }
-
-      return { ...node, relatedNodes };
-    } else if (resourceType === 'service') {
-      const service = await this.prisma.service.findFirst({
-        where: { id: resourceId, tenantId },
-        include: {
-          serviceTemplate: true,
-          entity: true,
-          entityVariant: true,
-        },
-      });
-
-      if (!service) {
-        throw new Error(`Service ${resourceId} not found`);
-      }
-
-      // Add computed variantLabel field
-      const variantLabel = this.getVariantLabel(
-        service.variantKey,
-        service.serviceTemplate?.variantSchema,
-      );
-
-      // Fetch related services (same entity + same entityVariant, excluding current)
-      const relatedServicesRaw = await this.prisma.service.findMany({
-        where: {
-          tenantId,
-          entityId: service.entityId,
-          entityVariantId: service.entityVariantId ?? null,
-          id: { not: service.id },
-        },
-        select: {
-          id: true,
-          name: true,
-          slug: true,
-          sku: true,
-          variantKey: true,
-          price: true,
-          currency: true,
-          image: true,
-          isActive: true,
-          serviceTemplate: {
-            select: {
-              id: true,
-              key: true,
-              name: true,
-              position: true,
-              variantSchema: true,
-            },
-          },
-        },
-      });
-
-      // Sort by serviceTemplate.position desc, then variant option position desc
-      relatedServicesRaw.sort((a, b) => {
-        const templatePosA = a.serviceTemplate?.position ?? 0;
-        const templatePosB = b.serviceTemplate?.position ?? 0;
-        if (templatePosB !== templatePosA) {
-          return templatePosB - templatePosA;
-        }
-        const variantPosA = this.getVariantOptionPosition(
-          a.variantKey,
-          a.serviceTemplate?.variantSchema,
-        );
-        const variantPosB = this.getVariantOptionPosition(
-          b.variantKey,
-          b.serviceTemplate?.variantSchema,
-        );
-        return variantPosB - variantPosA;
-      });
-
-      const relatedServices = relatedServicesRaw.map((s) => ({
-        ...s,
-        price: s.price ? Number(s.price) : null,
-      }));
-
-      return { ...service, variantLabel, relatedServices };
-    }
-
-    throw new Error(`Unknown resource type: ${resourceType}`);
-  }
-
-  /**
-   * Mark Stage 2 as complete and retry any pending relationships from all resource types
+   * Mark Stage 2 as complete
    */
   private async completeStage2(operationId: string): Promise<void> {
     const operation = await this.prisma.bulkSyncOperation.findUnique({
@@ -756,81 +550,5 @@ export class RelationshipBuilderService {
     });
 
     this.logger.log(`Stage 2 completed for operation ${operationId}`);
-  }
-
-  /**
-   * Extract variant label from variantSchema.options using variantKey.
-   * Supports both array format: [{ key: "k1", label: "L1" }]
-   * and object format: { k1: { label: "L1" } } or { k1: { Label: "L1" } }
-   */
-  private getVariantLabel(
-    variantKey: string | null | undefined,
-    variantSchema: unknown,
-  ): string {
-    if (!variantKey) return '';
-
-    const schema = variantSchema as
-      | {
-          options?:
-            | Array<{ key: string; label?: string }>
-            | Record<string, { label?: string; Label?: string }>;
-        }
-      | null
-      | undefined;
-
-    if (!schema?.options) return variantKey;
-
-    // Handle array format: [{ key: "k1", label: "L1" }]
-    if (Array.isArray(schema.options)) {
-      const option = schema.options.find((opt) => opt.key === variantKey);
-      return option?.label || variantKey;
-    }
-
-    // Handle object format: { k1: { label: "L1" } } or { k1: { Label: "L1" } }
-    if (typeof schema.options === 'object') {
-      const option = schema.options[variantKey];
-      return option?.label || option?.Label || variantKey;
-    }
-
-    return variantKey;
-  }
-
-  /**
-   * Extract variant option position from variantSchema.options using variantKey.
-   * Supports both array format: [{ key: "k1", position: 1 }]
-   * and object format: { k1: { position: 1 } }
-   *
-   * @returns Position number, or 0 if not found
-   */
-  private getVariantOptionPosition(
-    variantKey: string | null | undefined,
-    variantSchema: unknown,
-  ): number {
-    if (!variantKey) return 0;
-
-    const schema = variantSchema as
-      | {
-          options?:
-            | Array<{ key: string; position?: number }>
-            | Record<string, { position?: number }>;
-        }
-      | null
-      | undefined;
-
-    if (!schema?.options) return 0;
-
-    // Handle array format: [{ key: "k1", position: 1 }]
-    if (Array.isArray(schema.options)) {
-      const option = schema.options.find((opt) => opt.key === variantKey);
-      return option?.position ?? 0;
-    }
-
-    // Handle object format: { k1: { position: 1 } }
-    if (typeof schema.options === 'object') {
-      const option = schema.options[variantKey];
-      return option?.position ?? 0;
-    }
-
-    return 0;
   }
 }

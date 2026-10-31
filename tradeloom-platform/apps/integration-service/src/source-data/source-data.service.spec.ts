@@ -1,0 +1,108 @@
+import { Prisma } from '@prisma/client';
+import type { PrismaService } from '@app/shared';
+import { SourceDataService } from './source-data.service';
+
+const template = (id: string, position: number) => ({
+  id,
+  key: id,
+  name: id,
+  position,
+  variantSchema: {
+    options: [
+      { key: 'base', position: 1 },
+      { key: 'pro', position: 2 },
+    ],
+  },
+});
+const service = (
+  id: string,
+  variantKey: string,
+  templatePosition: number,
+  price: string | null,
+) => ({
+  id,
+  name: id,
+  slug: id,
+  sku: null,
+  price: price === null ? null : new Prisma.Decimal(price),
+  currency: 'SEK',
+  variantKey,
+  image: null,
+  isActive: true,
+  serviceTemplate: template(`t${templatePosition}`, templatePosition),
+  entityVariant: null,
+});
+
+const node = {
+  id: 'n1',
+  name: 'Screen',
+  slug: 'screen',
+  parentId: null,
+  entityId: 'e1',
+  nodeGroupId: null,
+  nodeType: null,
+  nodeGroup: null,
+  parent: null,
+  children: [],
+  entity: {
+    id: 'e1',
+    name: 'iPhone',
+    slug: 'iphone',
+    image: null,
+    entityType: null,
+    services: [
+      service('free-base', 'base', 1, '0'),
+      service('quote-pro', 'pro', 1, null),
+      service('top', 'base', 9, '10.50'),
+    ],
+  },
+};
+
+describe('SourceDataService.node', () => {
+  const setup = () => {
+    const findMany = jest.fn();
+    const prisma = {
+      node: {
+        findFirst: jest.fn((args: { select?: unknown }) =>
+          Promise.resolve(
+            args.select ? { slug: 'screen', parentId: null } : node,
+          ),
+        ),
+        findMany,
+      },
+    } as unknown as PrismaService;
+    return { findMany, subject: new SourceDataService(prisma) };
+  };
+
+  it('orders services for providers and keeps a price of 0', async () => {
+    const { subject } = setup();
+    const data = await subject.node('t1', 'n1');
+    expect(
+      data.entity?.services?.map((s) => [
+        s.id,
+        s.price,
+        s.serviceTemplate?.position,
+      ]),
+    ).toEqual([
+      ['top', 10.5, 9],
+      ['quote-pro', null, 1],
+      ['free-base', 0, 1],
+    ]);
+  });
+
+  it('has no related nodes without a node group, and does not query for them', async () => {
+    const { subject, findMany } = setup();
+    const data = await subject.node('t1', 'n1');
+    expect(data.relatedNodes).toEqual([]);
+    expect(findMany).not.toHaveBeenCalled();
+  });
+});
+
+describe('SourceDataService.load', () => {
+  it('rejects resource types that have no source data', async () => {
+    const subject = new SourceDataService({} as PrismaService);
+    await expect(subject.load('t1', 'menu', 'm1')).rejects.toThrow(
+      'Unknown resource type: menu',
+    );
+  });
+});

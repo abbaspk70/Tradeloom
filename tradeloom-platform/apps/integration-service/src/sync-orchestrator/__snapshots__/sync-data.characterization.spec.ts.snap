@@ -1,70 +1,57 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
-exports[`sync data for a entity bulk Stage 1 (publishSyncEvent) 1`] = `
+exports[`sync data for a entity is loaded by SourceDataService (also bulk Stage 2 and retries) 1`] = `
 {
-  "published": [
-    {
-      "action": "updated",
-      "data": {
-        "children": [
-          {
-            "id": "e2",
-            "image": null,
-            "name": "iPhone 15 Pro",
-            "position": 2,
-            "slug": "iphone-15-pro",
-          },
-        ],
-        "entityType": {
-          "id": "et1",
-          "key": "device",
-          "label": "Device",
-        },
-        "entityTypeId": "et1",
-        "id": "e1",
-        "image": "https://img.example/e1.png",
-        "metadata": {
-          "year": 2023,
-        },
-        "name": "iPhone 15",
-        "nodes": [
-          {
-            "descriptionHtml": "<p>Fix</p>",
-            "id": "n1",
-            "image": null,
-            "isActive": true,
-            "name": "Screen",
-            "nodeGroup": {
-              "iconUrl": null,
-              "id": "g1",
-              "name": "Repairs",
-            },
-            "shortDescription": "Fix it",
-            "slug": "screen",
-            "title": "Screen repair",
-          },
-        ],
-        "parent": {
-          "id": "e0",
-          "image": null,
-          "name": "iPhone",
-          "position": 0,
-          "slug": "iphone",
-        },
-        "parentId": "e0",
-        "position": 1,
-        "slug": "iphone-15",
+  "data": {
+    "children": [
+      {
+        "id": "e2",
+        "image": null,
+        "name": "iPhone 15 Pro",
+        "position": 2,
+        "slug": "iphone-15-pro",
       },
-      "metadata": {
-        "bulkOperationId": "op1",
-        "provider": "shopify",
-        "syncStage": "stage1_creation",
-      },
-      "resourceId": "e1",
-      "resourceType": "entity",
-      "tenantId": "t1",
+    ],
+    "entityType": {
+      "id": "et1",
+      "key": "device",
+      "label": "Device",
     },
-  ],
+    "entityTypeId": "et1",
+    "id": "e1",
+    "image": "https://img.example/e1.png",
+    "metadata": {
+      "year": 2023,
+    },
+    "name": "iPhone 15",
+    "nodes": [
+      {
+        "descriptionHtml": "<p>Fix</p>",
+        "id": "n1",
+        "image": null,
+        "isActive": true,
+        "name": "Screen",
+        "nodeGroup": {
+          "iconUrl": null,
+          "id": "g1",
+          "name": "Repairs",
+        },
+        "shortDescription": "Fix it",
+        "slug": "screen",
+        "title": "Screen repair",
+      },
+    ],
+    "parent": {
+      "id": "e0",
+      "image": null,
+      "name": "iPhone",
+      "position": 0,
+      "slug": "iphone",
+    },
+    "parentId": "e0",
+    "position": 1,
+    "slug": "iphone-15",
+  },
   "queries": [
     {
       "args": {
@@ -98,6 +85,7 @@ exports[`sync data for a entity bulk Stage 1 (publishSyncEvent) 1`] = `
               "name": true,
               "nodeGroup": {
                 "select": {
+                  "iconUrl": true,
                   "name": true,
                   "position": true,
                 },
@@ -121,7 +109,6 @@ exports[`sync data for a entity bulk Stage 1 (publishSyncEvent) 1`] = `
               "id": true,
               "image": true,
               "name": true,
-              "position": true,
               "slug": true,
             },
           },
@@ -138,544 +125,9 @@ exports[`sync data for a entity bulk Stage 1 (publishSyncEvent) 1`] = `
 }
 `;
 
-exports[`sync data for a entity bulk Stage 2 (fetchSourceData) 1`] = `
+exports[`sync data for a node is loaded by SourceDataService (also bulk Stage 2 and retries) 1`] = `
 {
   "data": {
-    "children": [
-      {
-        "id": "e2",
-        "image": null,
-        "name": "iPhone 15 Pro",
-        "position": 2,
-        "slug": "iphone-15-pro",
-      },
-    ],
-    "createdAt": 2026-10-01T10:00:00.000Z,
-    "entityType": {
-      "id": "et1",
-      "key": "device",
-      "label": "Device",
-    },
-    "entityTypeId": "et1",
-    "id": "e1",
-    "image": "https://img.example/e1.png",
-    "isActive": true,
-    "isPrimary": false,
-    "metadata": {
-      "year": 2023,
-    },
-    "name": "iPhone 15",
-    "nodes": [
-      {
-        "descriptionHtml": "<p>Fix</p>",
-        "id": "n1",
-        "image": null,
-        "isActive": true,
-        "name": "Screen",
-        "nodeGroup": {
-          "iconUrl": null,
-          "id": "g1",
-          "name": "Repairs",
-        },
-        "shortDescription": "Fix it",
-        "slug": "screen",
-        "title": "Screen repair",
-      },
-    ],
-    "parent": {
-      "id": "e0",
-      "image": null,
-      "name": "iPhone",
-      "position": 0,
-      "slug": "iphone",
-    },
-    "parentId": "e0",
-    "position": 1,
-    "services": [
-      {
-        "createdAt": 2026-10-01T10:00:00.000Z,
-        "currency": "SEK",
-        "entity": {
-          "id": "e1",
-          "name": "iPhone 15",
-          "slug": "iphone-15",
-        },
-        "entityId": "e1",
-        "entityVariant": {
-          "id": "v1",
-          "key": "pro",
-          "name": "Pro",
-          "position": 1,
-        },
-        "entityVariantId": "v1",
-        "id": "s1",
-        "image": "https://img.example/s1.png",
-        "isActive": true,
-        "metadata": {
-          "warranty": "12m",
-        },
-        "name": "Screen repair Pro",
-        "price": "99.5",
-        "serviceTemplate": {
-          "id": "st1",
-          "key": "repair",
-          "name": "Repair",
-          "position": 3,
-          "variantSchema": {
-            "options": [
-              {
-                "key": "pro",
-                "label": "Pro",
-                "position": 2,
-              },
-              {
-                "key": "base",
-                "label": "Base",
-                "position": 1,
-              },
-            ],
-          },
-        },
-        "serviceTemplateId": "st1",
-        "sku": "SR-PRO",
-        "slug": "screen-repair-pro",
-        "tenantId": "t1",
-        "updatedAt": 2026-10-01T10:00:00.000Z,
-        "variantKey": "pro",
-      },
-      {
-        "createdAt": 2026-10-01T10:00:00.000Z,
-        "currency": "SEK",
-        "entity": {
-          "id": "e1",
-          "name": "iPhone 15",
-          "slug": "iphone-15",
-        },
-        "entityId": "e1",
-        "entityVariant": {
-          "id": "v1",
-          "key": "pro",
-          "name": "Pro",
-          "position": 1,
-        },
-        "entityVariantId": "v1",
-        "id": "s2",
-        "image": "https://img.example/s1.png",
-        "isActive": true,
-        "metadata": {
-          "warranty": "12m",
-        },
-        "name": "Screen repair Base",
-        "price": "79",
-        "serviceTemplate": {
-          "id": "st1",
-          "key": "repair",
-          "name": "Repair",
-          "position": 3,
-          "variantSchema": {
-            "options": [
-              {
-                "key": "pro",
-                "label": "Pro",
-                "position": 2,
-              },
-              {
-                "key": "base",
-                "label": "Base",
-                "position": 1,
-              },
-            ],
-          },
-        },
-        "serviceTemplateId": "st1",
-        "sku": "SR-PRO",
-        "slug": "screen-repair-base",
-        "tenantId": "t1",
-        "updatedAt": 2026-10-01T10:00:00.000Z,
-        "variantKey": "base",
-      },
-    ],
-    "slug": "iphone-15",
-    "tenantId": "t1",
-    "updatedAt": 2026-10-01T10:00:00.000Z,
-  },
-  "queries": [
-    {
-      "args": {
-        "include": {
-          "children": {
-            "orderBy": {
-              "position": "desc",
-            },
-            "select": {
-              "id": true,
-              "name": true,
-              "position": true,
-              "slug": true,
-            },
-          },
-          "entityType": true,
-          "nodes": {
-            "orderBy": {
-              "nodeGroup": {
-                "position": "desc",
-              },
-            },
-            "select": {
-              "id": true,
-              "name": true,
-              "nodeGroup": {
-                "select": {
-                  "id": true,
-                  "name": true,
-                  "position": true,
-                },
-              },
-              "position": true,
-              "slug": true,
-            },
-          },
-          "parent": true,
-        },
-        "where": {
-          "id": "e1",
-          "tenantId": "t1",
-        },
-      },
-      "method": "findFirst",
-      "model": "entity",
-    },
-  ],
-}
-`;
-
-exports[`sync data for a entity manual sync 1`] = `
-{
-  "published": [
-    {
-      "action": "updated",
-      "data": {
-        "children": [
-          {
-            "id": "e2",
-            "image": null,
-            "name": "iPhone 15 Pro",
-            "position": 2,
-            "slug": "iphone-15-pro",
-          },
-        ],
-        "entityType": {
-          "id": "et1",
-          "key": "device",
-          "label": "Device",
-        },
-        "entityTypeId": "et1",
-        "id": "e1",
-        "image": "https://img.example/e1.png",
-        "metadata": {
-          "year": 2023,
-        },
-        "name": "iPhone 15",
-        "nodes": [
-          {
-            "id": "n3",
-            "image": null,
-            "isActive": true,
-            "name": "Battery",
-            "nodeType": {
-              "id": "nt1",
-              "key": "repair-page",
-              "label": "Repair page",
-            },
-            "position": 2,
-            "slug": "battery",
-            "title": "Battery swap",
-          },
-        ],
-        "parent": {
-          "id": "e0",
-          "image": null,
-          "name": "iPhone",
-          "position": 0,
-          "slug": "iphone",
-        },
-        "parentId": "e0",
-        "position": 1,
-        "slug": "iphone-15",
-      },
-      "resourceId": "e1",
-      "resourceType": "entity",
-      "tenantId": "t1",
-    },
-  ],
-  "queries": [
-    {
-      "args": {
-        "include": {
-          "entityType": true,
-          "parent": {
-            "select": {
-              "id": true,
-              "image": true,
-              "name": true,
-              "slug": true,
-            },
-          },
-        },
-        "where": {
-          "id": "e1",
-          "tenantId": "t1",
-        },
-      },
-      "method": "findFirst",
-      "model": "entity",
-    },
-    {
-      "args": {
-        "orderBy": {
-          "position": "desc",
-        },
-        "select": {
-          "id": true,
-          "image": true,
-          "name": true,
-          "position": true,
-          "slug": true,
-        },
-        "where": {
-          "parentId": "e1",
-          "tenantId": "t1",
-        },
-      },
-      "method": "findMany",
-      "model": "entity",
-    },
-    {
-      "args": {
-        "orderBy": {
-          "nodeGroup": {
-            "position": "desc",
-          },
-        },
-        "select": {
-          "descriptionHtml": true,
-          "id": true,
-          "image": true,
-          "isActive": true,
-          "isMenuItem": true,
-          "isPrimary": true,
-          "name": true,
-          "nodeGroup": {
-            "select": {
-              "iconUrl": true,
-              "name": true,
-              "position": true,
-            },
-          },
-          "nodeType": {
-            "select": {
-              "key": true,
-              "label": true,
-            },
-          },
-          "position": true,
-          "seoDescription": true,
-          "seoTitle": true,
-          "shortDescription": true,
-          "slug": true,
-          "title": true,
-        },
-        "where": {
-          "entityId": "e1",
-          "tenantId": "t1",
-        },
-      },
-      "method": "findMany",
-      "model": "node",
-    },
-  ],
-  "result": {
-    "message": "Sync event published for entity iPhone 15",
-    "success": true,
-  },
-}
-`;
-
-exports[`sync data for a node bulk Stage 1 (publishSyncEvent) 1`] = `
-{
-  "published": [
-    {
-      "action": "updated",
-      "data": {
-        "children": [
-          {
-            "id": "n2",
-            "name": "Glass",
-            "position": 1,
-            "slug": "glass",
-          },
-        ],
-        "descriptionHtml": "<p>Fix</p>",
-        "entity": {
-          "entityType": {
-            "id": "et1",
-            "key": "device",
-            "label": "Device",
-          },
-          "id": "e1",
-          "image": "https://img.example/e1.png",
-          "name": "iPhone 15",
-          "services": [
-            {
-              "currency": "SEK",
-              "entityVariant": {
-                "id": "v1",
-                "name": "Pro",
-              },
-              "id": "s1",
-              "image": "https://img.example/s1.png",
-              "isActive": true,
-              "name": "Screen repair Pro",
-              "price": 99.5,
-              "serviceTemplate": {
-                "id": "st1",
-                "key": "repair",
-                "name": "Repair",
-              },
-              "sku": "SR-PRO",
-              "slug": "screen-repair-pro",
-              "variantKey": "pro",
-            },
-            {
-              "currency": "SEK",
-              "entityVariant": {
-                "id": "v1",
-                "name": "Pro",
-              },
-              "id": "s2",
-              "image": "https://img.example/s1.png",
-              "isActive": true,
-              "name": "Screen repair Base",
-              "price": 79,
-              "serviceTemplate": {
-                "id": "st1",
-                "key": "repair",
-                "name": "Repair",
-              },
-              "sku": "SR-PRO",
-              "slug": "screen-repair-base",
-              "variantKey": "base",
-            },
-          ],
-          "slug": "iphone-15",
-        },
-        "id": "n1",
-        "image": "https://img.example/n1.png",
-        "imageAltText": undefined,
-        "isActive": true,
-        "isMenuItem": true,
-        "isPrimary": undefined,
-        "name": "Screen",
-        "nodeGroup": {
-          "iconUrl": null,
-          "id": "g1",
-          "name": "Repairs",
-        },
-        "nodeType": {
-          "id": "nt1",
-          "key": "repair-page",
-          "label": "Repair page",
-        },
-        "nodeTypeId": "nt1",
-        "parent": null,
-        "parentId": null,
-        "pathSlugs": [
-          "screen",
-        ],
-        "position": 4,
-        "seoDescription": "Fast screen repair",
-        "seoTitle": "Screen repair",
-        "shortDescription": "Fix it",
-        "slug": "screen",
-        "title": "Screen repair",
-      },
-      "metadata": {
-        "bulkOperationId": "op1",
-        "provider": "shopify",
-        "syncStage": "stage1_creation",
-      },
-      "resourceId": "n1",
-      "resourceType": "node",
-      "tenantId": "t1",
-    },
-  ],
-  "queries": [
-    {
-      "args": {
-        "include": {
-          "children": {
-            "orderBy": {
-              "position": "desc",
-            },
-            "select": {
-              "id": true,
-              "name": true,
-              "position": true,
-              "slug": true,
-            },
-          },
-          "entity": {
-            "include": {
-              "entityType": true,
-              "services": {
-                "include": {
-                  "entityVariant": true,
-                  "serviceTemplate": true,
-                },
-              },
-            },
-          },
-          "nodeGroup": true,
-          "nodeType": true,
-          "parent": {
-            "select": {
-              "id": true,
-              "name": true,
-              "position": true,
-              "slug": true,
-            },
-          },
-        },
-        "where": {
-          "id": "n1",
-          "tenantId": "t1",
-        },
-      },
-      "method": "findFirst",
-      "model": "node",
-    },
-    {
-      "args": {
-        "select": {
-          "parentId": true,
-          "slug": true,
-        },
-        "where": {
-          "id": "n1",
-          "tenantId": "t1",
-        },
-      },
-      "method": "findFirst",
-      "model": "node",
-    },
-  ],
-}
-`;
-
-exports[`sync data for a node bulk Stage 2 (fetchSourceData) 1`] = `
-{
-  "data": {
-    "canonicalUrl": null,
     "children": [
       {
         "id": "n2",
@@ -684,180 +136,74 @@ exports[`sync data for a node bulk Stage 2 (fetchSourceData) 1`] = `
         "slug": "glass",
       },
     ],
-    "createdAt": 2026-10-01T10:00:00.000Z,
     "descriptionHtml": "<p>Fix</p>",
     "entity": {
-      "children": [
-        {
-          "id": "e2",
-          "image": null,
-          "name": "iPhone 15 Pro",
-          "position": 2,
-          "slug": "iphone-15-pro",
-        },
-      ],
-      "createdAt": 2026-10-01T10:00:00.000Z,
       "entityType": {
         "id": "et1",
         "key": "device",
         "label": "Device",
       },
-      "entityTypeId": "et1",
       "id": "e1",
       "image": "https://img.example/e1.png",
-      "isActive": true,
-      "isPrimary": false,
-      "metadata": {
-        "year": 2023,
-      },
       "name": "iPhone 15",
-      "nodes": [
-        {
-          "descriptionHtml": "<p>Fix</p>",
-          "id": "n1",
-          "image": null,
-          "isActive": true,
-          "name": "Screen",
-          "nodeGroup": {
-            "iconUrl": null,
-            "id": "g1",
-            "name": "Repairs",
-          },
-          "shortDescription": "Fix it",
-          "slug": "screen",
-          "title": "Screen repair",
-        },
-      ],
-      "parent": {
-        "id": "e0",
-        "image": null,
-        "name": "iPhone",
-        "position": 0,
-        "slug": "iphone",
-      },
-      "parentId": "e0",
-      "position": 1,
       "services": [
         {
-          "createdAt": 2026-10-01T10:00:00.000Z,
           "currency": "SEK",
-          "entity": {
-            "id": "e1",
-            "name": "iPhone 15",
-            "slug": "iphone-15",
-          },
-          "entityId": "e1",
           "entityVariant": {
             "id": "v1",
-            "key": "pro",
             "name": "Pro",
-            "position": 1,
           },
-          "entityVariantId": "v1",
           "id": "s1",
           "image": "https://img.example/s1.png",
           "isActive": true,
-          "metadata": {
-            "warranty": "12m",
-          },
           "name": "Screen repair Pro",
-          "price": "99.5",
+          "price": 99.5,
           "serviceTemplate": {
             "id": "st1",
             "key": "repair",
             "name": "Repair",
             "position": 3,
-            "variantSchema": {
-              "options": [
-                {
-                  "key": "pro",
-                  "label": "Pro",
-                  "position": 2,
-                },
-                {
-                  "key": "base",
-                  "label": "Base",
-                  "position": 1,
-                },
-              ],
-            },
           },
-          "serviceTemplateId": "st1",
           "sku": "SR-PRO",
           "slug": "screen-repair-pro",
-          "tenantId": "t1",
-          "updatedAt": 2026-10-01T10:00:00.000Z,
           "variantKey": "pro",
         },
         {
-          "createdAt": 2026-10-01T10:00:00.000Z,
           "currency": "SEK",
-          "entity": {
-            "id": "e1",
-            "name": "iPhone 15",
-            "slug": "iphone-15",
-          },
-          "entityId": "e1",
           "entityVariant": {
             "id": "v1",
-            "key": "pro",
             "name": "Pro",
-            "position": 1,
           },
-          "entityVariantId": "v1",
           "id": "s2",
           "image": "https://img.example/s1.png",
           "isActive": true,
-          "metadata": {
-            "warranty": "12m",
-          },
           "name": "Screen repair Base",
-          "price": "79",
+          "price": 79,
           "serviceTemplate": {
             "id": "st1",
             "key": "repair",
             "name": "Repair",
             "position": 3,
-            "variantSchema": {
-              "options": [
-                {
-                  "key": "pro",
-                  "label": "Pro",
-                  "position": 2,
-                },
-                {
-                  "key": "base",
-                  "label": "Base",
-                  "position": 1,
-                },
-              ],
-            },
           },
-          "serviceTemplateId": "st1",
           "sku": "SR-PRO",
           "slug": "screen-repair-base",
-          "tenantId": "t1",
-          "updatedAt": 2026-10-01T10:00:00.000Z,
           "variantKey": "base",
         },
       ],
       "slug": "iphone-15",
-      "tenantId": "t1",
-      "updatedAt": 2026-10-01T10:00:00.000Z,
     },
-    "entityId": "e1",
     "id": "n1",
     "image": "https://img.example/n1.png",
+    "imageAltText": undefined,
     "isActive": true,
     "isMenuItem": true,
-    "metadata": null,
+    "isPrimary": undefined,
     "name": "Screen",
     "nodeGroup": {
       "iconUrl": null,
       "id": "g1",
       "name": "Repairs",
     },
-    "nodeGroupId": "g1",
     "nodeType": {
       "id": "nt1",
       "key": "repair-page",
@@ -866,6 +212,9 @@ exports[`sync data for a node bulk Stage 2 (fetchSourceData) 1`] = `
     "nodeTypeId": "nt1",
     "parent": null,
     "parentId": null,
+    "pathSlugs": [
+      "screen",
+    ],
     "position": 4,
     "relatedNodes": [
       {
@@ -887,9 +236,7 @@ exports[`sync data for a node bulk Stage 2 (fetchSourceData) 1`] = `
     "seoTitle": "Screen repair",
     "shortDescription": "Fix it",
     "slug": "screen",
-    "tenantId": "t1",
     "title": "Screen repair",
-    "updatedAt": 2026-10-01T10:00:00.000Z,
   },
   "queries": [
     {
@@ -918,197 +265,14 @@ exports[`sync data for a node bulk Stage 2 (fetchSourceData) 1`] = `
             },
           },
           "nodeGroup": true,
-          "nodeType": true,
-          "parent": true,
-        },
-        "where": {
-          "id": "n1",
-          "tenantId": "t1",
-        },
-      },
-      "method": "findFirst",
-      "model": "node",
-    },
-    {
-      "args": {
-        "orderBy": {
-          "position": "desc",
-        },
-        "select": {
-          "id": true,
-          "image": true,
-          "isActive": true,
-          "isPrimary": true,
-          "name": true,
           "nodeType": {
             "select": {
+              "description": true,
+              "id": true,
               "key": true,
               "label": true,
             },
           },
-          "shortDescription": true,
-          "slug": true,
-          "title": true,
-        },
-        "where": {
-          "entityId": "e1",
-          "id": {
-            "not": "n1",
-          },
-          "nodeGroupId": "g1",
-          "tenantId": "t1",
-        },
-      },
-      "method": "findMany",
-      "model": "node",
-    },
-  ],
-}
-`;
-
-exports[`sync data for a node manual sync 1`] = `
-{
-  "published": [
-    {
-      "action": "updated",
-      "data": {
-        "children": [
-          {
-            "id": "n3",
-            "image": null,
-            "isActive": true,
-            "name": "Battery",
-            "nodeType": {
-              "id": "nt1",
-              "key": "repair-page",
-              "label": "Repair page",
-            },
-            "position": 2,
-            "slug": "battery",
-            "title": "Battery swap",
-          },
-        ],
-        "descriptionHtml": "<p>Fix</p>",
-        "entity": {
-          "entityType": {
-            "id": "et1",
-            "key": "device",
-            "label": "Device",
-          },
-          "id": "e1",
-          "image": "https://img.example/e1.png",
-          "name": "iPhone 15",
-          "services": [
-            {
-              "currency": "SEK",
-              "entityVariant": {
-                "id": "v1",
-                "name": "Pro",
-              },
-              "id": "s1",
-              "image": "https://img.example/s1.png",
-              "isActive": true,
-              "name": "Screen repair Pro",
-              "price": 99.5,
-              "serviceTemplate": {
-                "id": "st1",
-                "key": "repair",
-                "name": "Repair",
-              },
-              "sku": "SR-PRO",
-              "slug": "screen-repair-pro",
-              "variantKey": "pro",
-            },
-            {
-              "currency": "SEK",
-              "entityVariant": {
-                "id": "v1",
-                "name": "Pro",
-              },
-              "id": "s2",
-              "image": "https://img.example/s1.png",
-              "isActive": true,
-              "name": "Screen repair Base",
-              "price": 79,
-              "serviceTemplate": {
-                "id": "st1",
-                "key": "repair",
-                "name": "Repair",
-              },
-              "sku": "SR-PRO",
-              "slug": "screen-repair-base",
-              "variantKey": "base",
-            },
-          ],
-          "slug": "iphone-15",
-        },
-        "id": "n1",
-        "image": "https://img.example/n1.png",
-        "imageAltText": undefined,
-        "isActive": true,
-        "isMenuItem": true,
-        "isPrimary": undefined,
-        "name": "Screen",
-        "nodeGroup": {
-          "iconUrl": null,
-          "id": "g1",
-          "name": "Repairs",
-        },
-        "nodeType": {
-          "id": "nt1",
-          "key": "repair-page",
-          "label": "Repair page",
-        },
-        "nodeTypeId": "nt1",
-        "parent": null,
-        "parentId": null,
-        "pathSlugs": [
-          "screen",
-        ],
-        "position": 4,
-        "relatedNodes": [
-          {
-            "id": "n3",
-            "image": null,
-            "isActive": true,
-            "name": "Battery",
-            "nodeType": {
-              "id": "nt1",
-              "key": "repair-page",
-              "label": "Repair page",
-            },
-            "position": 2,
-            "slug": "battery",
-            "title": "Battery swap",
-          },
-        ],
-        "seoDescription": "Fast screen repair",
-        "seoTitle": "Screen repair",
-        "shortDescription": "Fix it",
-        "slug": "screen",
-        "title": "Screen repair",
-      },
-      "resourceId": "n1",
-      "resourceType": "node",
-      "tenantId": "t1",
-    },
-  ],
-  "queries": [
-    {
-      "args": {
-        "include": {
-          "entity": {
-            "include": {
-              "entityType": true,
-              "services": {
-                "include": {
-                  "entityVariant": true,
-                  "serviceTemplate": true,
-                },
-              },
-            },
-          },
-          "nodeGroup": true,
           "parent": {
             "select": {
               "id": true,
@@ -1123,41 +287,6 @@ exports[`sync data for a node manual sync 1`] = `
         },
       },
       "method": "findFirst",
-      "model": "node",
-    },
-    {
-      "args": {
-        "select": {
-          "description": true,
-          "id": true,
-          "key": true,
-          "label": true,
-        },
-        "where": {
-          "id": "nt1",
-          "tenantId": "t1",
-        },
-      },
-      "method": "findFirst",
-      "model": "nodeType",
-    },
-    {
-      "args": {
-        "orderBy": {
-          "position": "desc",
-        },
-        "select": {
-          "id": true,
-          "name": true,
-          "position": true,
-          "slug": true,
-        },
-        "where": {
-          "parentId": "n1",
-          "tenantId": "t1",
-        },
-      },
-      "method": "findMany",
       "model": "node",
     },
     {
@@ -1210,226 +339,50 @@ exports[`sync data for a node manual sync 1`] = `
       "model": "node",
     },
   ],
-  "result": {
-    "message": "Sync event published for node Screen",
-    "success": true,
-  },
 }
 `;
 
-exports[`sync data for a service bulk Stage 1 (publishSyncEvent) 1`] = `
-{
-  "published": [
-    {
-      "action": "updated",
-      "data": {
-        "currency": "SEK",
-        "entity": {
-          "entityType": null,
-          "id": "e1",
-          "image": undefined,
-          "name": "iPhone 15",
-          "parent": null,
-          "slug": "iphone-15",
-        },
-        "entityVariant": {
-          "id": "v1",
-          "name": "Pro",
-          "slug": undefined,
-        },
-        "icon": undefined,
-        "id": "s1",
-        "image": "https://img.example/s1.png",
-        "isActive": true,
-        "name": "Screen repair Pro",
-        "price": 99.5,
-        "relatedServices": [
-          {
-            "createdAt": 2026-10-01T10:00:00.000Z,
-            "currency": "SEK",
-            "entity": {
-              "id": "e1",
-              "name": "iPhone 15",
-              "slug": "iphone-15",
-            },
-            "entityId": "e1",
-            "entityVariant": {
-              "id": "v1",
-              "key": "pro",
-              "name": "Pro",
-              "position": 1,
-            },
-            "entityVariantId": "v1",
-            "id": "s2",
-            "image": "https://img.example/s1.png",
-            "isActive": true,
-            "metadata": {
-              "warranty": "12m",
-            },
-            "name": "Screen repair Base",
-            "price": 79,
-            "serviceTemplate": {
-              "id": "st1",
-              "key": "repair",
-              "name": "Repair",
-              "position": 3,
-              "variantSchema": {
-                "options": [
-                  {
-                    "key": "pro",
-                    "label": "Pro",
-                    "position": 2,
-                  },
-                  {
-                    "key": "base",
-                    "label": "Base",
-                    "position": 1,
-                  },
-                ],
-              },
-            },
-            "serviceTemplateId": "st1",
-            "sku": "SR-PRO",
-            "slug": "screen-repair-base",
-            "tenantId": "t1",
-            "updatedAt": 2026-10-01T10:00:00.000Z,
-            "variantKey": "base",
-          },
-        ],
-        "seoDescription": undefined,
-        "seoTitle": undefined,
-        "serviceTemplate": {
-          "description": undefined,
-          "hasVariants": undefined,
-          "id": "st1",
-          "isPrimary": undefined,
-          "key": "repair",
-          "metadata": undefined,
-          "name": "Repair",
-          "slug": undefined,
-          "ui": undefined,
-          "variantSchema": {
-            "options": [
-              {
-                "key": "pro",
-                "label": "Pro",
-                "position": 2,
-              },
-              {
-                "key": "base",
-                "label": "Base",
-                "position": 1,
-              },
-            ],
-          },
-        },
-        "sku": "SR-PRO",
-        "slug": "screen-repair-pro",
-        "variantKey": "pro",
-        "variantLabel": "Pro",
-      },
-      "metadata": {
-        "bulkOperationId": "op1",
-        "provider": "shopify",
-        "syncStage": "stage1_creation",
-      },
-      "resourceId": "s1",
-      "resourceType": "service",
-      "tenantId": "t1",
-    },
-  ],
-  "queries": [
-    {
-      "args": {
-        "include": {
-          "entity": {
-            "include": {
-              "entityType": true,
-              "parent": true,
-            },
-          },
-          "entityVariant": true,
-          "serviceTemplate": true,
-        },
-        "where": {
-          "id": "s1",
-          "tenantId": "t1",
-        },
-      },
-      "method": "findFirst",
-      "model": "service",
-    },
-    {
-      "args": {
-        "select": {
-          "currency": true,
-          "id": true,
-          "image": true,
-          "isActive": true,
-          "name": true,
-          "price": true,
-          "serviceTemplate": {
-            "select": {
-              "id": true,
-              "key": true,
-              "name": true,
-              "position": true,
-              "variantSchema": true,
-            },
-          },
-          "sku": true,
-          "slug": true,
-          "variantKey": true,
-        },
-        "where": {
-          "entityId": "e1",
-          "entityVariantId": "v1",
-          "id": {
-            "not": "s1",
-          },
-          "tenantId": "t1",
-        },
-      },
-      "method": "findMany",
-      "model": "service",
-    },
-  ],
-}
-`;
-
-exports[`sync data for a service bulk Stage 2 (fetchSourceData) 1`] = `
+exports[`sync data for a service is loaded by SourceDataService (also bulk Stage 2 and retries) 1`] = `
 {
   "data": {
-    "createdAt": 2026-10-01T10:00:00.000Z,
     "currency": "SEK",
     "entity": {
+      "entityType": {
+        "id": "et1",
+        "key": "device",
+        "label": "Device",
+      },
       "id": "e1",
+      "image": null,
       "name": "iPhone 15",
+      "parent": null,
       "slug": "iphone-15",
     },
-    "entityId": "e1",
     "entityVariant": {
       "id": "v1",
-      "key": "pro",
       "name": "Pro",
-      "position": 1,
+      "slug": undefined,
     },
-    "entityVariantId": "v1",
+    "icon": undefined,
     "id": "s1",
     "image": "https://img.example/s1.png",
     "isActive": true,
-    "metadata": {
-      "warranty": "12m",
-    },
     "name": "Screen repair Pro",
-    "price": "99.5",
+    "price": 99.5,
     "relatedServices": [
       {
         "createdAt": 2026-10-01T10:00:00.000Z,
         "currency": "SEK",
         "entity": {
+          "entityType": {
+            "id": "et1",
+            "key": "device",
+            "label": "Device",
+          },
           "id": "e1",
+          "image": null,
           "name": "iPhone 15",
+          "parent": null,
           "slug": "iphone-15",
         },
         "entityId": "e1",
@@ -1476,11 +429,18 @@ exports[`sync data for a service bulk Stage 2 (fetchSourceData) 1`] = `
         "variantKey": "base",
       },
     ],
+    "seoDescription": undefined,
+    "seoTitle": undefined,
     "serviceTemplate": {
+      "description": undefined,
+      "hasVariants": undefined,
       "id": "st1",
+      "isPrimary": undefined,
       "key": "repair",
+      "metadata": undefined,
       "name": "Repair",
-      "position": 3,
+      "slug": undefined,
+      "ui": undefined,
       "variantSchema": {
         "options": [
           {
@@ -1496,184 +456,11 @@ exports[`sync data for a service bulk Stage 2 (fetchSourceData) 1`] = `
         ],
       },
     },
-    "serviceTemplateId": "st1",
     "sku": "SR-PRO",
     "slug": "screen-repair-pro",
-    "tenantId": "t1",
-    "updatedAt": 2026-10-01T10:00:00.000Z,
     "variantKey": "pro",
     "variantLabel": "Pro",
   },
-  "queries": [
-    {
-      "args": {
-        "include": {
-          "entity": true,
-          "entityVariant": true,
-          "serviceTemplate": true,
-        },
-        "where": {
-          "id": "s1",
-          "tenantId": "t1",
-        },
-      },
-      "method": "findFirst",
-      "model": "service",
-    },
-    {
-      "args": {
-        "select": {
-          "currency": true,
-          "id": true,
-          "image": true,
-          "isActive": true,
-          "name": true,
-          "price": true,
-          "serviceTemplate": {
-            "select": {
-              "id": true,
-              "key": true,
-              "name": true,
-              "position": true,
-              "variantSchema": true,
-            },
-          },
-          "sku": true,
-          "slug": true,
-          "variantKey": true,
-        },
-        "where": {
-          "entityId": "e1",
-          "entityVariantId": "v1",
-          "id": {
-            "not": "s1",
-          },
-          "tenantId": "t1",
-        },
-      },
-      "method": "findMany",
-      "model": "service",
-    },
-  ],
-}
-`;
-
-exports[`sync data for a service manual sync 1`] = `
-{
-  "published": [
-    {
-      "action": "updated",
-      "data": {
-        "currency": "SEK",
-        "entity": {
-          "entityType": null,
-          "id": "e1",
-          "image": undefined,
-          "name": "iPhone 15",
-          "parent": null,
-          "slug": "iphone-15",
-        },
-        "entityVariant": {
-          "id": "v1",
-          "name": "Pro",
-          "slug": undefined,
-        },
-        "icon": undefined,
-        "id": "s1",
-        "image": "https://img.example/s1.png",
-        "isActive": true,
-        "name": "Screen repair Pro",
-        "price": 99.5,
-        "relatedServices": [
-          {
-            "createdAt": 2026-10-01T10:00:00.000Z,
-            "currency": "SEK",
-            "entity": {
-              "id": "e1",
-              "name": "iPhone 15",
-              "slug": "iphone-15",
-            },
-            "entityId": "e1",
-            "entityVariant": {
-              "id": "v1",
-              "key": "pro",
-              "name": "Pro",
-              "position": 1,
-            },
-            "entityVariantId": "v1",
-            "id": "s2",
-            "image": "https://img.example/s1.png",
-            "isActive": true,
-            "metadata": {
-              "warranty": "12m",
-            },
-            "name": "Screen repair Base",
-            "price": 79,
-            "serviceTemplate": {
-              "id": "st1",
-              "key": "repair",
-              "name": "Repair",
-              "position": 3,
-              "variantSchema": {
-                "options": [
-                  {
-                    "key": "pro",
-                    "label": "Pro",
-                    "position": 2,
-                  },
-                  {
-                    "key": "base",
-                    "label": "Base",
-                    "position": 1,
-                  },
-                ],
-              },
-            },
-            "serviceTemplateId": "st1",
-            "sku": "SR-PRO",
-            "slug": "screen-repair-base",
-            "tenantId": "t1",
-            "updatedAt": 2026-10-01T10:00:00.000Z,
-            "variantKey": "base",
-          },
-        ],
-        "seoDescription": undefined,
-        "seoTitle": undefined,
-        "serviceTemplate": {
-          "description": undefined,
-          "hasVariants": undefined,
-          "id": "st1",
-          "isPrimary": undefined,
-          "key": "repair",
-          "metadata": undefined,
-          "name": "Repair",
-          "slug": undefined,
-          "ui": undefined,
-          "variantSchema": {
-            "options": [
-              {
-                "key": "pro",
-                "label": "Pro",
-                "position": 2,
-              },
-              {
-                "key": "base",
-                "label": "Base",
-                "position": 1,
-              },
-            ],
-          },
-        },
-        "sku": "SR-PRO",
-        "slug": "screen-repair-pro",
-        "variantKey": "pro",
-        "variantLabel": "Pro",
-      },
-      "resourceId": "s1",
-      "resourceType": "service",
-      "tenantId": "t1",
-    },
-  ],
   "queries": [
     {
       "args": {
@@ -1737,9 +524,5 @@ exports[`sync data for a service manual sync 1`] = `
       "model": "service",
     },
   ],
-  "result": {
-    "message": "Sync event published for service Screen repair Pro",
-    "success": true,
-  },
 }
 `;

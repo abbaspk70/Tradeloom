@@ -1,6 +1,6 @@
 # Split the large integration-service files
 
-**Status:** In progress — steps 1–4 done (2026-10-30) · **Effort:** L
+**Status:** In progress — steps 1–4 done (2026-10-30), step 5 copies 2–4 done (2026-10-31) · **Effort:** L
 
 ## Problem
 
@@ -78,50 +78,4 @@ Each step is one commit with no behaviour change unless it says so.
 | 2 | Done 2026-10-30: `shopify-api.service.ts` (1,542 lines) is now a 100-line facade over `shopify-graphql.client.ts` and seven area files; all 29 methods moved unchanged (checked token by token), characterization specs and snapshots pass untouched. The facade uses explicitly typed delegates: `bind()` returns `any` because `strictBindCallApply` is off, which silently untyped every caller. |
 | 3 | Done 2026-10-30: the Shopify side of a sync (`syncToShopify`, metafield extraction, deletes; ~420 lines) moved verbatim from `sync-processor.service.ts` (1,322 → 905 lines) into `providers/shopify/shopify-sync-target.ts`, registered in `ProvidersModule` (which now imports `CollectionRulesModule`; no cycle). Specs build the real target over the stubbed Shopify API; a throwaway stack boots with all services healthy. |
 | 4 | Done 2026-10-30: characterization specs first (4f7ef35), then `retryAllPendingRelationships` / `forceRebuildAllRelationships` moved verbatim into `sync-engine/relationship-retry.service.ts` (builder 1,384 → 836 lines); their snapshots pass unchanged. To avoid a builder ↔ retry cycle, the retry after each Stage 2 moved from `completeStage2` to the Stage 2 job (same order: mark complete, then retry; failures still only logged). The unused single-resource `retryRelationships` was deleted. `fetchSourceData` is public until step 5 replaces it. |
-
-Known differences between the copies, pinned as they are today (fix them in step 5,
-deliberately, not as a side effect of moving code):
-
-- **Bulk Stage 1 has no `relatedNodes` for nodes.** `publishSyncEvent` never
-  computes it, although `relatedNodes[].name` / `.slug` are documented source fields
-  usable as data fields: a bulk sync sends them empty, manual and event sync fill them.
-- Stage 2 (`fetchSourceData`) omits several data-only fields (e.g. a node's
-  `pathSlugs`, a service's SEO fields). Harmless today because Stage 2 only maps
-  reference fields, but a single loader should return the same shape everywhere.
-
-## Open behaviour fixes (from the 2026-10-30 Shopify client review)
-
-Fix these before or between the steps above, each with its own spec:
-
-- ~~**D1**~~ — done 2026-10-30: sync saves metaobjects and collections through
-  `saveMetaobject` / `saveCollection`, which update the stored external id (handle
-  included) and fall back to the handle only when that id no longer exists in
-  Shopify. Without a real store this is verified by specs only.
-- ~~**D3**~~ — done 2026-10-30: definitions and the menu lookup follow
-  `pageInfo` cursors (`allPages`, capped at 50 pages; the menu lookup stops at the
-  first page with a match).
-- ~~**D4**~~ — done 2026-10-30: one `toMetaobjectFields` for create/update/upsert;
-  null/undefined values are left out (the field keeps its Shopify value) instead
-  of sent as the text `"null"`.
-- **D2** (needs a decision) — collection handles collide across resource types
-  (an entity and a node with the same slug share one collection).
-- **R2** (needs a development store) — the Admin API version is pinned to
-  `2024-01`, long out of support.
-- **R3** — a network-error retry can repeat a non-idempotent write; record in Known
-  Debt unless it shows up.
-
-## Risks
-
-- Moving code and changing it in one commit hides regressions: steps 2–4 only move.
-- Nest DI: new providers must be registered in `SyncEngineModule` /
-  `ProvidersModule` without creating a module cycle (see the module table in
-  `apps/integration-service/CLAUDE.md`).
-- The source-data snapshots must cover nodes with related nodes and services with
-  variants, the computed fields most likely to differ between copies.
-
-## Verification
-
-- Step 1 specs pass unchanged after every move.
-- `npm run build:all`, typecheck, backend lint at zero.
-- After step 5: on a throwaway stack, a bulk sync and a manual sync of the same
-  seeded resources produce identical event data (compare the queued job data).
+| 5 | Copies 2–4 done 2026-10-31: `source-data/source-data.service.ts` (`SourceDataService`) is the one loader for bulk Stage 1, Stage 2, relationship retries and manual sync; the orchestrator (883 → 448 lines), builder (836 → 555) and manual sync (739 → 214) lost their copies. The variant label/position helpers and the service order are shared (`variantOptionLabel`, `compareServicesForSync` in `@app/shared`). Deliberate changes: bulk Stage 1 now sends `relatedNodes`; Stage 2 gets the event shape instead of raw Prisma rows (every source field mapped in the dev database is in it); `entity.services` is sorted in manual sync too and carries `serviceTemplate.position`. Verified on a throwaway stack: bulk and manual sync queue identical data for every seeded entity, node and service. |

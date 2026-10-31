@@ -2,18 +2,18 @@ import { Prisma } from '@prisma/client';
 import type { EventBusService, PrismaService } from '@app/shared';
 import { TwoStageSyncOrchestratorService } from './two-stage-sync-orchestrator.service';
 import type { Stage2QueueService } from './stage2-queue.service';
-import { RelationshipBuilderService } from '../sync-engine/relationship-builder.service';
 import type { FieldMappingFilterService } from '../sync-engine/field-mapping-filter.service';
+import { SourceDataService } from '../source-data/source-data.service';
 import type { RelationshipRetryService } from '../sync-engine/relationship-retry.service';
 import { ManualSyncService } from '../manual-sync/manual-sync.service';
 
-// Characterization specs for the three integration-service copies of "the data a
-// resource syncs with" (see docs/tech-debt/integration-service-split.md):
+// The data a resource syncs with (see docs/tech-debt/integration-service-split.md).
+// SourceDataService is the one loader behind:
 //   bulk Stage 1  - TwoStageSyncOrchestratorService.publishSyncEvent
-//   bulk Stage 2  - RelationshipBuilderService.fetchSourceData
+//   bulk Stage 2  - RelationshipBuilderService / RelationshipRetryService
 //   manual sync   - ManualSyncService.syncEntity / syncNode / syncService
-// Each snapshot holds the Prisma queries a copy makes and the data it produces,
-// so moving or merging the copies cannot change either unnoticed.
+// The snapshot holds the Prisma queries the loader makes and the data it
+// produces; the other tests check that bulk and manual sync publish exactly it.
 
 // The services import ProviderRegistry for DI, which pulls in jsdom (ESM-only deps)
 jest.mock('../providers/shopify/html-to-richtext.util', () => ({
@@ -55,7 +55,14 @@ const service = {
   updatedAt: at,
   serviceTemplate: template,
   entityVariant: variant,
-  entity: { id: 'e1', name: 'iPhone 15', slug: 'iphone-15' },
+  entity: {
+    id: 'e1',
+    name: 'iPhone 15',
+    slug: 'iphone-15',
+    image: null,
+    entityType: { id: 'et1', key: 'device', label: 'Device' },
+    parent: null,
+  },
 };
 const relatedService = {
   ...service,
@@ -211,27 +218,21 @@ const setup = () => {
   const published: unknown[] = [];
   const prisma = recordingPrisma(queries);
   const eventBus = recordingEventBus(published);
+  const sourceData = new SourceDataService(prisma);
   const orchestrator = new TwoStageSyncOrchestratorService(
     prisma,
     eventBus,
     {} as Stage2QueueService,
     {} as FieldMappingFilterService,
-  );
-  const builder = new RelationshipBuilderService(
-    {} as never,
-    prisma,
-    {} as never,
-    {} as never,
-    {} as never,
-    {} as never,
+    sourceData,
   );
   const manual = new ManualSyncService(
-    prisma,
+    sourceData,
     eventBus,
     orchestrator,
     {} as RelationshipRetryService,
   );
-  return { queries, published, orchestrator, builder, manual };
+  return { queries, published, sourceData, orchestrator, manual };
 };
 
 type ResourceType = 'entity' | 'node' | 'service';
@@ -244,8 +245,22 @@ const ids: Record<ResourceType, string> = {
 describe.each(['entity', 'node', 'service'] as const)(
   'sync data for a %s',
   (resourceType: ResourceType) => {
-    it('bulk Stage 1 (publishSyncEvent)', async () => {
-      const { queries, published, orchestrator } = setup();
+    const load = async () => {
+      const { queries, sourceData } = setup();
+      const data = await sourceData.load(
+        TENANT,
+        resourceType,
+        ids[resourceType],
+      );
+      return { queries, data };
+    };
+
+    it('is loaded by SourceDataService (also bulk Stage 2 and retries)', async () => {
+      expect(await load()).toMatchSnapshot();
+    });
+
+    it('is what bulk Stage 1 publishes', async () => {
+      const { published, orchestrator } = setup();
       await (
         orchestrator as unknown as {
           publishSyncEvent(...args: unknown[]): Promise<void>;
@@ -258,28 +273,40 @@ describe.each(['entity', 'node', 'service'] as const)(
         'op1',
         'stage1_creation',
       );
-      expect({ queries, published }).toMatchSnapshot();
+      expect(published).toEqual([
+        {
+          tenantId: TENANT,
+          resourceType,
+          resourceId: ids[resourceType],
+          action: 'updated',
+          data: (await load()).data,
+          metadata: {
+            bulkOperationId: 'op1',
+            syncStage: 'stage1_creation',
+            provider: 'shopify',
+          },
+        },
+      ]);
     });
 
-    it('bulk Stage 2 (fetchSourceData)', async () => {
-      const { queries, builder } = setup();
-      const data = await (
-        builder as unknown as {
-          fetchSourceData(...args: unknown[]): Promise<unknown>;
-        }
-      ).fetchSourceData(TENANT, resourceType, ids[resourceType]);
-      expect({ queries, data }).toMatchSnapshot();
-    });
-
-    it('manual sync', async () => {
-      const { queries, published, manual } = setup();
+    it('is what manual sync publishes', async () => {
+      const { published, manual } = setup();
       const sync = {
         entity: () => manual.syncEntity(TENANT, 'e1'),
         node: () => manual.syncNode(TENANT, 'n1'),
         service: () => manual.syncService(TENANT, 's1'),
       }[resourceType];
       const result = await sync();
-      expect({ queries, published, result }).toMatchSnapshot();
+      expect(result.success).toBe(true);
+      expect(published).toEqual([
+        {
+          tenantId: TENANT,
+          resourceType,
+          resourceId: ids[resourceType],
+          action: 'updated',
+          data: (await load()).data,
+        },
+      ]);
     });
   },
 );

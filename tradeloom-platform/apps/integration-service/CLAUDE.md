@@ -26,8 +26,9 @@ One NestJS module per feature folder; `integration.module.ts` only imports them 
 | `sync-jobs/` `SyncJobsModule` | SyncJob records | — | — |
 | `mappings/` `MappingsModule` | MappingSet, FieldMapping, SyncTargetConfig CRUD, `MappingService` | `MappingService` | Providers |
 | `collection-rules/` `CollectionRulesModule` | Rule set templates, overrides, resolver | `CollectionRuleResolverService` | — |
-| `sync-engine/` `SyncEngineModule` | BullMQ processor, two-stage orchestrator (`sync-orchestrator/`), relationship builder, relationship retry/rebuild (`RelationshipRetryService`), field-mapping filter, sync engine, queue monitor | `TwoStageSyncOrchestratorService`, `RelationshipRetryService` | Providers, SyncResources, Mappings, Logs, CollectionRules |
-| `manual-sync/` `ManualSyncModule` | Manual sync / unsync | — | SyncEngine, Providers, Logs |
+| `sync-engine/` `SyncEngineModule` | BullMQ processor, two-stage orchestrator (`sync-orchestrator/`), relationship builder, relationship retry/rebuild (`RelationshipRetryService`), field-mapping filter, sync engine, queue monitor | `TwoStageSyncOrchestratorService`, `RelationshipRetryService` | Providers, SyncResources, Mappings, Logs, CollectionRules, SourceData |
+| `source-data/` `SourceDataModule` | `SourceDataService`: the data an entity/node/service syncs with (bulk Stage 1, Stage 2, relationship retries, manual sync) | `SourceDataService` | — |
+| `manual-sync/` `ManualSyncModule` | Manual sync / unsync | — | SyncEngine, Providers, Logs, SourceData |
 | `shopify/` `ShopifyModule` | Shopify config, collection publishing, menu sync | — | Providers, SyncResources |
 
 Rules:
@@ -105,7 +106,8 @@ Non-bulk (individual) syncs have no metadata — all fields are processed in a s
 |------|---------------|
 | `sync-engine/sync-processor.service.ts` | BullMQ worker and job lifecycle. Consumes sync events, finds connections, loops mapping sets, transforms data, updates SyncResource; hands the provider call to `ShopifySyncTarget` (`providers/shopify/shopify-sync-target.ts`). |
 | `sync-orchestrator/two-stage-sync-orchestrator.service.ts` | Bulk sync lifecycle. Creates BulkSyncOperation, tracks Stage 1 progress atomically, triggers Stage 2. |
-| `sync-engine/relationship-builder.service.ts` | Stage 2 executor (~40KB). Loops SyncResources, fetches source data, transforms reference fields, updates Shopify. |
+| `sync-engine/relationship-builder.service.ts` | Stage 2 executor. Loops SyncResources, loads source data (`SourceDataService`), transforms reference fields, updates Shopify. |
+| `source-data/source-data.service.ts` | The one loader for the data a resource syncs with: `entity()` / `node()` / `service()` return the event `data` shape; `load()` dispatches on a SyncResource's `resourceType`. |
 | `sync-engine/field-mapping-filter.service.ts` | Splits field mappings into `dataFields` (Stage 1) and `referenceFields` (Stage 2). Reference = `shopify_reference_gid` transformer. |
 
 ### Provider Layer
@@ -253,17 +255,15 @@ A single resourceType (e.g., `node`) can have multiple active MappingSets with d
 
 ---
 
-## Relationship Building — `fetchSourceData`
+## Source Data — `SourceDataService`
 
-`RelationshipBuilderService.fetchSourceData()` fetches fresh DB data for Stage 2. It must include all fields that reference field mappings need. Current inclusions:
+`source-data/source-data.service.ts` builds the data a resource syncs with, in the same shape as the sync event's `data` (`EntitySyncEvent['data']` etc.). Bulk Stage 1 publishes it, Stage 2 and the relationship retries transform it, manual sync publishes it — so every integration-service path sends the same fields in the same order:
 
-**Entity:** entityType, parent, children, nodes (with nodeGroup)
-**Node:** nodeType, nodeGroup, parent, children, entity (with services + templates), **relatedNodes** (same entityId + nodeGroupId)
-**Service:** serviceTemplate, entity, entityVariant, **relatedServices** (same entityId + entityVariantId)
+**Entity:** entityType, parent, children (position desc), nodes (nodeGroup position desc, with nodeType and nodeGroup)
+**Node:** nodeType, nodeGroup, parent, children (position desc), entity with services (sorted by `compareServicesForSync`: template position, then variant option position, both desc), **relatedNodes** (same entityId + nodeGroupId, position desc), **pathSlugs**
+**Service:** serviceTemplate, entity (entityType, parent), entityVariant, **variantLabel**, **relatedServices** (same entityId + entityVariantId, sorted like services)
 
-> **Important:** If you add a new source field that is computed (not a direct Prisma relation), you must add it to `fetchSourceData` for Stage 2 to work. Event-based sync gets the data from the published event; Stage 2 re-fetches independently.
-
----
+Prices are numbers (`0` stays `0`; only a missing price is `null`). Event-based sync builds the same shape in the owning service (`emit*Event` in entity/node/service-service).
 
 ## Retry & Rebuild Flows
 
@@ -273,7 +273,7 @@ Processes all SyncResources with `syncStage = 'relationships_pending'`. Called a
 ### `forceRebuildRelationships(tenantId, provider, resourceType?)`
 Re-runs Stage 2 for ALL synced resources regardless of `syncStage`. Groups by resourceType for efficient mapping set lookup. Supports optional `clearFirst` flag to zero out reference fields before rebuilding (useful for reordering).
 
-Both live in `sync-engine/relationship-retry.service.ts` (`RelationshipRetryService`), which uses the builder's `buildRelationships` / `fetchSourceData`. The retry after each Stage 2 is run by the Stage 2 job (`Stage2QueueService`) once `buildBulkRelationships` returns, so the builder does not depend on the retry service. (A single-resource `retryRelationships` had no callers and was removed.)
+Both live in `sync-engine/relationship-retry.service.ts` (`RelationshipRetryService`), which loads data through `SourceDataService` and builds through the builder's `buildRelationships`. The retry after each Stage 2 is run by the Stage 2 job (`Stage2QueueService`) once `buildBulkRelationships` returns, so the builder does not depend on the retry service. (A single-resource `retryRelationships` had no callers and was removed.)
 
 ## Shopify Menu Sync
 
@@ -296,11 +296,10 @@ Both live in `sync-engine/relationship-retry.service.ts` (`RelationshipRetryServ
 
 ### Adding a new source field
 1. Add definition in `providers/source-fields.constants.ts`
-2. If computed (not a direct DB relation), add the computation to:
-   - `node-service/src/node.service.ts` → `emitSingleNodeEvent()` and `emitRelatedNodesEvents()` for event-based sync
-   - `manual-sync/manual-sync.service.ts` → the resource-specific sync method
-   - `sync-orchestrator/two-stage-sync-orchestrator.service.ts` → `publishSyncEvent()`
-   - `sync-engine/relationship-builder.service.ts` → `fetchSourceData()` for Stage 2
+2. Add it to the event data type (`libs/shared/src/events/events.types.ts`), then load it in both places that build that type:
+   - `source-data/source-data.service.ts` — bulk sync, Stage 2, retries and manual sync
+   - the owning service's event emitter for event-based sync: `entity-service` `emitEntityEvent()`, `node-service` `emitSingleNodeEvent()` / `emitRelatedNodesEvents()`, `service-service` `emitServiceEvent()`
+   `sync-data.characterization.spec.ts` snapshots the loader's output; update it deliberately.
 
 ### Adding a new provider
 `provider` is the Prisma enum `Provider` and the contract list `PROVIDERS` (`packages/contracts/src/common.contracts.ts`); type it as `Provider` from `@app/shared`, never `string`. A new provider needs both: add it to `PROVIDERS`, add the value to the enum in `schema.prisma`, and create a migration (`ALTER TYPE "Provider" ADD VALUE '...'`), then `npm run contracts:generate` and register its adapter in `ProviderRegistry`. Integration logs that are not about one provider use `provider: null`, never a made-up value such as `'system'`.
@@ -315,11 +314,11 @@ Both live in `sync-engine/relationship-retry.service.ts` (`RelationshipRetryServ
 ### Debugging relationship building
 Check logs for these DEBUG lines:
 - `Reference field mappings: ...` — which fields are being processed
-- `Extracted value: undefined (type: undefined)` — source field not in fetchSourceData
+- `Extracted value: undefined (type: undefined)` — source field not in `SourceDataService`
 - `[shopify_reference_gid] Field: X → Y, Extracted value: ...` — GID lookup detail
 - `Transformed reference fields for ...: {...}` — result of transformation
 
-If `relatedServices[].id` or `relatedNodes[].id` returns `undefined`, the computed field is missing from `fetchSourceData`.
+If `relatedServices[].id` or `relatedNodes[].id` returns `undefined`, the computed field is missing from `SourceDataService` (bulk/Stage 2/manual) or the owning service's emitter (event sync).
 
 ---
 

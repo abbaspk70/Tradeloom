@@ -271,6 +271,8 @@ A sync sends one resource's data, but that data lists or copies others: a servic
 
 Dependent jobs carry `metadata.dependentOf` (logged on `sync_started` / `sync_completed`) and `data: null`. They are debounced (`DEPENDENT_SYNC_DELAY_MS` = 10 s, BullMQ deduplication with `extend` + `replace`), so a burst such as an import or a series of edits syncs each dependent once after it settles. The processor loads their data with `SourceDataService` when the job runs (skipped if the resource was deleted meanwhile), and they never schedule dependents of their own, so re-syncs cannot cascade. Bulk sync schedules none: it syncs everything anyway. A dependent node is re-synced to all its targets (metaobject and collection), not only the one whose field changed.
 
+A job that creates a resource's first provider object schedules its dependents as a `created` change, whatever the event's action: lists synced while the resource had no Shopify object (a create Shopify rejected, e.g. a missing required SKU) left the reference out, and the later fix or retry is otherwise a plain update.
+
 Reordering entities or nodes re-syncs the parent (its `children` order) from entity/node-service, with the parent's unchanged snapshot as `previous`, so nothing else follows.
 
 Known gaps: deleting an entity cascades to its child entities and services and unlinks its nodes without events for them; `service.entity.parent` (two levels up) is not followed; bulk-import updates send no `previous`, so every column counts as changed.

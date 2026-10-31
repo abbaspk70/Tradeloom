@@ -270,6 +270,10 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
       return;
     }
 
+    const scheduleDependents = !event.metadata;
+    const wasInProvider =
+      scheduleDependents && (await this.isInProvider(event));
+
     // Process sync for each active connection (credentials decrypted once, here)
     for (const connection of connections) {
       await this.syncToProvider(event, {
@@ -278,7 +282,28 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
       });
     }
 
-    if (!event.metadata) await this.dependentSync.scheduleDependents(event);
+    if (!scheduleDependents) return;
+    // Lists that reference this resource left it out while it had no provider
+    // object (a create Shopify rejected), so its first one counts as a create
+    const appeared =
+      !wasInProvider &&
+      event.action !== 'deleted' &&
+      (await this.isInProvider(event));
+    await this.dependentSync.scheduleDependents(
+      appeared ? { ...event, action: 'created' } : event,
+    );
+  }
+
+  private async isInProvider(event: SyncEvent): Promise<boolean> {
+    const count = await this.prisma.syncResource.count({
+      where: {
+        tenantId: event.tenantId,
+        resourceType: event.resourceType,
+        resourceId: event.resourceId,
+        externalId: { not: null },
+      },
+    });
+    return count > 0;
   }
 
   /**

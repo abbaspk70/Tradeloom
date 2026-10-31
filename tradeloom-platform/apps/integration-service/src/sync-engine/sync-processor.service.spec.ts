@@ -44,6 +44,7 @@ describe('SyncProcessorService bulk progress', () => {
       },
       // No mapping set for this provider: nothing to sync, the job is still done
       mappingSet: { findMany: jest.fn().mockResolvedValue([]) },
+      syncResource: { count: jest.fn().mockResolvedValue(0) },
     };
     const orchestrator = { onStage1ResourceComplete: jest.fn() };
     const dependentSync = { scheduleDependents: jest.fn() };
@@ -168,6 +169,7 @@ describe('SyncProcessorService sync statuses', () => {
         }),
         update: jest.fn().mockResolvedValue({}),
         delete: jest.fn().mockResolvedValue({}),
+        count: jest.fn().mockResolvedValue(0),
       },
     };
     const logs = { create: jest.fn().mockResolvedValue({}) };
@@ -282,11 +284,23 @@ describe('SyncProcessorService sync statuses', () => {
 
   it('schedules the dependents of a change after syncing it', async () => {
     const { prisma, dependentSync, run } = setup('metaobject');
+    prisma.syncResource.count.mockResolvedValue(1);
     const changed = event('updated');
     await run(changed);
 
     expect(prisma.syncResource.upsert).toHaveBeenCalled();
     expect(dependentSync.scheduleDependents).toHaveBeenCalledWith(changed);
+  });
+
+  it('treats the first provider object of a resource as a create for its dependents', async () => {
+    const { prisma, dependentSync, run } = setup('metaobject');
+    // No Shopify object before this sync (an earlier create was rejected), one after
+    prisma.syncResource.count.mockResolvedValueOnce(0).mockResolvedValueOnce(1);
+    await run(event('updated'));
+
+    expect(dependentSync.scheduleDependents).toHaveBeenCalledWith(
+      expect.objectContaining({ action: 'created' }),
+    );
   });
 
   it('syncs a dependent with its current data and schedules nothing further', async () => {

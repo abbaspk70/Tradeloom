@@ -2,6 +2,7 @@ import { Logger } from '@nestjs/common';
 import { ShopifyAdapter } from './shopify.adapter';
 import { ShopifyCredentials } from './shopify-api.service';
 import { SyncResourceService } from '../../sync-resources/sync-resource.service';
+import { ShopifyTransientError } from './shopify-errors';
 
 // jsdom pulls in ESM-only dependencies Jest cannot load; rich text isn't covered here.
 jest.mock('./html-to-richtext.util', () => ({
@@ -288,6 +289,65 @@ describe('ShopifyAdapter', () => {
 
       expect(data).toEqual({ fields: { title: 'Screen' } });
       expect(errors).toHaveLength(1);
+    });
+  });
+
+  describe('shopify_image_gid upload failures', () => {
+    const imageMapping = [
+      {
+        internalField: 'image',
+        externalField: 'fields.image',
+        transformer: 'shopify_image_gid',
+        enabled: true,
+      },
+      {
+        internalField: 'name',
+        externalField: 'fields.name',
+        transformer: 'string',
+        enabled: true,
+      },
+    ];
+    const adapterUploading = (upload: jest.Mock) =>
+      new ShopifyAdapter(
+        { uploadImageFromUrl: upload } as never,
+        {
+          // Not uploaded before
+          findByResource: jest.fn().mockResolvedValue(null),
+          upsert: jest.fn(),
+        } as unknown as SyncResourceService,
+      );
+    const source = { image: 'https://res.cloudinary.com/x/a.jpg', name: 'A' };
+
+    it('fails the record on a transient Shopify error, so the target is retried', async () => {
+      const adapter = adapterUploading(
+        jest.fn().mockRejectedValue(new ShopifyTransientError('503', true)),
+      );
+      await expect(
+        adapter.transformRecordAsync(
+          source,
+          imageMapping,
+          't1',
+          {} as ShopifyCredentials,
+        ),
+      ).rejects.toBeInstanceOf(ShopifyTransientError);
+    });
+
+    it('leaves out only the image when its URL cannot be uploaded', async () => {
+      const adapter = adapterUploading(
+        jest
+          .fn()
+          .mockRejectedValue(new Error('Download refused: private address')),
+      );
+      const result = await adapter.transformRecordAsync(
+        source,
+        imageMapping,
+        't1',
+        {} as ShopifyCredentials,
+      );
+      expect(result.data).toEqual({ fields: { name: 'A' } });
+      expect(result.errors).toEqual([
+        'Image upload error for image: Download refused: private address',
+      ]);
     });
   });
 });

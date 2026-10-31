@@ -185,13 +185,16 @@ describe('SyncProcessorService sync statuses', () => {
     };
     const dependentSync = { scheduleDependents: jest.fn() };
     const eventBus = { publishRetrySync: jest.fn() };
+    const registry = {
+      transformRecordAsync: jest
+        .fn()
+        .mockResolvedValue({ data: {}, errors: [] as string[] }),
+    };
     const service = new SyncProcessorService(
       { read: () => ({}) } as unknown as ConnectionCredentialsService,
       prisma as unknown as PrismaService,
       {} as never,
-      {
-        transformRecordAsync: () => Promise.resolve({ data: {}, errors: [] }),
-      } as never,
+      registry as never,
       logs as never,
       // The real Shopify sync target over a stubbed Shopify API
       new ShopifySyncTarget(
@@ -217,7 +220,16 @@ describe('SyncProcessorService sync statuses', () => {
           processSyncJob(j: Job<SyncEvent>): Promise<void>;
         }
       ).processSyncJob(job(e));
-    return { prisma, ruleResolver, sourceData, dependentSync, eventBus, run };
+    return {
+      prisma,
+      ruleResolver,
+      sourceData,
+      dependentSync,
+      eventBus,
+      registry,
+      logs,
+      run,
+    };
   };
 
   it('does not attempt or record a collection for a type without a rule template', async () => {
@@ -366,7 +378,7 @@ describe('SyncProcessorService sync statuses', () => {
       expect(prisma.syncResource.upsert).toHaveBeenCalledTimes(2);
       expect(prisma.syncResource.update).toHaveBeenCalledWith({
         where: { id: 'sr1' },
-        data: { syncStatus: 'failed' },
+        data: { syncStatus: 'failed', errorMessage: 'Shopify API error: 503' },
       });
       expect(eventBus.publishRetrySync).toHaveBeenCalledTimes(1);
       expect(eventBus.publishRetrySync).toHaveBeenCalledWith(
@@ -450,6 +462,68 @@ describe('SyncProcessorService sync statuses', () => {
       expect(dependentSync.scheduleDependents).toHaveBeenCalledWith(
         expect.objectContaining({ action: 'created' }),
       );
+    });
+  });
+
+  describe('failure reasons', () => {
+    it('stores why a target failed', async () => {
+      const saveMetaobject = jest
+        .fn()
+        .mockRejectedValue(
+          new Error("Failed to upsert metaobject: SKU can't be blank"),
+        );
+      const { prisma, run } = setup('metaobject', 'repairs', {
+        saveMetaobject,
+      });
+      await run(event('updated'));
+
+      expect(prisma.syncResource.update).toHaveBeenCalledWith({
+        where: { id: 'sr1' },
+        data: {
+          syncStatus: 'failed',
+          errorMessage: "Failed to upsert metaobject: SKU can't be blank",
+        },
+      });
+    });
+
+    it('syncs without fields that failed to transform, and says which', async () => {
+      const saveMetaobject = jest
+        .fn()
+        .mockResolvedValue({ id: 'gid://shopify/Metaobject/1', handle: 'n1' });
+      const { prisma, registry, logs, run } = setup('metaobject', 'page', {
+        saveMetaobject,
+      });
+      registry.transformRecordAsync.mockResolvedValue({
+        data: { fields: { name: 'A' } },
+        errors: ['Image upload error for image: Download refused'],
+      });
+      await run(event('updated'));
+
+      expect(prisma.syncResource.update).toHaveBeenLastCalledWith({
+        where: { id: 'sr1' },
+        data: expect.objectContaining({
+          syncStatus: 'synced',
+          errorMessage: 'Image upload error for image: Download refused',
+        }) as unknown,
+      });
+      expect(logs.create).toHaveBeenCalledWith(
+        TENANT,
+        expect.objectContaining({ level: 'warning' }),
+      );
+    });
+
+    it('marks the target failed when the transform itself fails, so a retry finds it', async () => {
+      const { prisma, registry, eventBus, run } = setup('metaobject', 'page');
+      registry.transformRecordAsync.mockRejectedValue(
+        new ShopifyTransientError('Rate limited by Shopify', false),
+      );
+      await run(event('updated'));
+
+      expect(prisma.syncResource.update).toHaveBeenCalledWith({
+        where: { id: 'sr1' },
+        data: { syncStatus: 'failed', errorMessage: 'Rate limited by Shopify' },
+      });
+      expect(eventBus.publishRetrySync).toHaveBeenCalledTimes(1);
     });
   });
 });

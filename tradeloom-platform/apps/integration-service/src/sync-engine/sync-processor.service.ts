@@ -648,25 +648,6 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
     // Transform the data using the provider's transformer
     const fieldMappings = fieldMappingsToUse;
 
-    // Use async transformation for Shopify (supports image upload and other async operations)
-    let transformedData: { data: Record<string, unknown>; errors: string[] };
-    if (connection.provider === 'shopify') {
-      transformedData = await this.providerRegistry.transformRecordAsync(
-        connection.provider,
-        preparedData,
-        fieldMappings,
-        event.tenantId,
-        connection.credentials as ShopifyCredentials,
-      );
-    } else {
-      // Use synchronous transformation for other providers
-      transformedData = this.providerRegistry.transformRecord(
-        connection.provider,
-        preparedData,
-        fieldMappings,
-      );
-    }
-
     // Get the resource type key for sync_target_config lookup
     const resourceTypeKey = this.getResourceTypeKey(event);
 
@@ -691,22 +672,39 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
       }
     }
 
-    // Update or create sync resource
+    // Update or create sync resource (before the transform: an image upload in it
+    // can fail, and a failed record is what a retry looks for)
     const syncResource = await this.upsertSyncResource(
       event,
       connection,
       mappingSet,
     );
 
-    // Call the provider API to sync the data
+    let transformedData:
+      { data: Record<string, unknown>; errors: string[] } | undefined;
     let syncResult: {
       externalId: string | null;
       externalHandle: string | null;
-    } = {
-      externalId: null,
-      externalHandle: null,
     };
     try {
+      // Use async transformation for Shopify (supports image upload and other async operations)
+      transformedData =
+        connection.provider === 'shopify'
+          ? await this.providerRegistry.transformRecordAsync(
+              connection.provider,
+              preparedData,
+              fieldMappings,
+              event.tenantId,
+              connection.credentials as ShopifyCredentials,
+            )
+          : // Use synchronous transformation for other providers
+            this.providerRegistry.transformRecord(
+              connection.provider,
+              preparedData,
+              fieldMappings,
+            );
+
+      // Call the provider API to sync the data
       syncResult = await this.syncToProviderApi(
         connection.provider,
         connection.credentials,
@@ -725,12 +723,15 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
         fieldMappings, // Pass field mappings for metafield type resolution
       );
     } catch (apiError) {
-      // Mark the SyncResource as failed so its status accurately reflects reality.
-      // Without this the record stays stuck in 'syncing' indefinitely.
+      // Mark the SyncResource as failed, with the reason, so its status reflects
+      // reality (and a retry finds it). Without this it stays 'syncing'.
       await this.prisma.syncResource
         .update({
           where: { id: syncResource.id },
-          data: { syncStatus: 'failed' },
+          data: {
+            syncStatus: 'failed',
+            errorMessage: getErrorMessage(apiError),
+          },
         })
         .catch((updateErr) => {
           this.logger.error(
@@ -752,6 +753,22 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
         },
       });
       throw apiError;
+    }
+
+    // Fields that could not be transformed (e.g. an image that would not upload) were
+    // left out of the write; the rest synced
+    const fieldErrors = transformedData.errors.length
+      ? transformedData.errors.join('; ')
+      : null;
+    if (fieldErrors) {
+      await this.integrationLogService.create(event.tenantId, {
+        provider: connection.provider,
+        resourceType: event.resourceType,
+        resourceId: event.resourceId,
+        level: 'warning',
+        message: `Synced ${mappingSet.targetType} without some fields: ${fieldErrors}`,
+        payload: { targetSubtype: mappingSet.targetSubtype },
+      });
     }
 
     // No provider record exists (no collection rule template, or a target type the
@@ -791,6 +808,7 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
     // Update sync resource status with external ID, handle, and stage tracking
     const updateData: Prisma.SyncResourceUpdateInput = {
       syncStatus: 'synced',
+      errorMessage: fieldErrors,
       lastSyncedAt: new Date(),
       externalId: syncResult.externalId || syncResource.externalId,
       externalHandle: syncResult.externalHandle || syncResource.externalHandle,

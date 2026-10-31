@@ -1,6 +1,6 @@
 # Reliable Shopify writes: retry what is safe, never duplicate
 
-Status: steps 1–2 done 2026-10-31; steps 3–4 proposed. Effort: M (four steps, each shippable alone).
+Status: steps 1–3 done 2026-10-31; step 4 proposed. Effort: M (four steps, each shippable alone).
 
 Covers two root `CLAUDE.md` Known Debt rows, **Sync API retries** and **Shopify network
 retries (R3)**, which are one problem seen from two ends: the job retries too little,
@@ -124,5 +124,5 @@ Closes "Sync API retries".
 |---|---|
 | 1 | Done 2026-10-31. `ShopifyTransientError` / `ShopifyTimeoutError` (`providers/shopify/shopify-errors.ts`) with `mayHaveRun`; `ShopifyGraphqlClient.graphql` re-sends a mutation only after a throttle or a connection that failed before sending (`ECONNREFUSED`, `ENOTFOUND`, `EAI_AGAIN`, `UND_ERR_CONNECT_TIMEOUT`); queries also retry dropped connections and 5xx. Specs: `shopify-graphql.client.spec.ts`. Closes R3 |
 | 2 | Done 2026-10-31. `syncToProvider` returns the first `ShopifyTransientError`; `processSyncEvent` queues one retry per provider (`EventBusService.publishRetrySync`, `metadata: { retryFailed, provider }`, `SYNC_RETRY_JOB_OPTIONS`: first after 30 s, then 1–8 min, 5 attempts, deduplicated per resource and provider). Instead of carrying target types, a retry re-syncs the targets that are `failed` when it runs, so later failures join a queued retry. A retry throws on another transient error; it schedules dependents only when it creates the first Shopify object. Logged as `sync_retry_scheduled`. Specs in `sync-processor.service.spec.ts`; dedup and delay checked on a throwaway Redis. No live check: failures are not forced on the store |
-| 3 | — |
+| 3 | Done 2026-10-31. A failed target stores `getErrorMessage(error)` in `errorMessage`; a success stores the transform errors (fields left out, e.g. an image whose URL would not download) or clears it, and logs them as a warning. The SyncResource is created before the transform, so a failure there is recorded and retried too. `shopify_image_gid` rethrows a `ShopifyTransientError` (the target fails and is retried); other image errors only drop the field. Manual Unsync shows the reason under each record (red when failed, amber when synced with field errors) |
 | 4 | — |

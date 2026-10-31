@@ -20,6 +20,7 @@ import { htmlToShopifyRichText } from './html-to-richtext.util';
 import { ShopifyApiService, ShopifyCredentials } from './shopify-api.service';
 import { SyncResourceService } from '../../sync-resources/sync-resource.service';
 import { createHash } from 'crypto';
+import { ShopifyTransientError } from './shopify-errors';
 
 export class ShopifyAdapter extends BaseProviderAdapter {
   private readonly logger = new Logger(ShopifyAdapter.name);
@@ -491,6 +492,9 @@ export class ShopifyAdapter extends BaseProviderAdapter {
 
         return { field: externalField, value: imageGid };
       } catch (error) {
+        // Shopify trouble fails the whole target, so it is retried (with the image);
+        // anything else (a broken or unsafe image URL) only drops this field
+        if (error instanceof ShopifyTransientError) throw error;
         return {
           field: externalField,
           value: null,

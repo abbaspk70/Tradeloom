@@ -10,7 +10,12 @@ import type {
   ReorderEntityVariantsDto,
   UpdateEntityVariantDto,
 } from '@app/shared';
-import { toSlug, capped, MAX_LIST_RESULTS } from '@app/shared';
+import {
+  toSlug,
+  capped,
+  MAX_LIST_RESULTS,
+  refuseDeleteInUse,
+} from '@app/shared';
 
 @Injectable()
 export class EntityVariantService {
@@ -122,6 +127,13 @@ export class EntityVariantService {
 
   async delete(tenantId: string, id: string): Promise<{ success: boolean }> {
     await this.findOne(tenantId, id);
+    refuseDeleteInUse(
+      await this.prisma.service.count({
+        where: { tenantId, entityVariantId: id },
+      }),
+      'entity variant',
+      ['service', 'services'],
+    );
     await this.prisma.entityVariant.delete({ where: { id } });
     return { success: true };
   }

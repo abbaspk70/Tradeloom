@@ -5,12 +5,15 @@ import {
   toSlug,
   capped,
   MAX_LIST_RESULTS,
+  confirmDelete,
+  NO_DELETE_IMPACT,
 } from '@app/shared';
 import type {
   BulkImportServiceTemplatesDto,
   CreateServiceTemplateDto,
   ReorderServiceTemplatesDto,
   UpdateServiceTemplateDto,
+  DeleteImpact,
 } from '@app/shared';
 import { Prisma } from '@prisma/client';
 
@@ -138,13 +141,22 @@ export class ServiceTemplateService {
     return { success: true };
   }
 
-  async delete(tenantId: string, id: string) {
+  // What deleting a template takes with it: the database cascade removes its services
+  async deleteImpact(tenantId: string, id: string): Promise<DeleteImpact> {
     const existing = await this.prisma.serviceTemplate.findFirst({
       where: { id, tenantId },
     });
     if (!existing) {
       throw new NotFoundException('Service template not found');
     }
+    const services = await this.prisma.service.count({
+      where: { tenantId, serviceTemplateId: id },
+    });
+    return { ...NO_DELETE_IMPACT, services };
+  }
+
+  async delete(tenantId: string, id: string, cascade: boolean) {
+    confirmDelete(await this.deleteImpact(tenantId, id), cascade);
 
     await this.prisma.serviceTemplate.delete({
       where: { id },

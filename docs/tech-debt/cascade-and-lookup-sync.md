@@ -1,6 +1,6 @@
 # Cascades and lookups reach the store
 
-Status: proposed 2026-10-31. Effort: L (four steps, each shippable alone).
+Status: step 1 done 2026-11-01; steps 2–4 proposed. Effort: L (four steps, each shippable alone).
 
 Replaces the root `CLAUDE.md` Known Debt row **Dependent sync gaps**. Dependent sync
 (storefront-outputs step 2) refreshes the pages that list a changed entity, node or
@@ -143,7 +143,7 @@ Once step 2 makes cascades reach Shopify, deleting "Apple" by mistake would remo
 
 | Step | State |
 |---|---|
-| 1 | — |
+| 1 | Done 2026-11-01. `deleteImpact` + `GET /:id/delete-impact` for entities, nodes and service templates (`DeleteImpactSchema`, counts from the database rules: descendants via `descendantIds`, the subtree's services and linked nodes); `DELETE` without `?cascade=true` is a 409 from `confirmDelete` naming what would go (`describeDeleteImpact`, shared with the frontend). Entity variants, node types, node groups and entity types in use are refused (`refuseDeleteInUse`). The three pages confirm with the counts (`confirmDeleteWithImpact`). Browser-checked on the throwaway stack: cancel deletes nothing, confirm deletes the subtree, a group in use says why. Store unchanged: removed records still keep their Shopify objects until step 2 |
 | 2 | — |
 | 3 | — |
 | 4 | — |

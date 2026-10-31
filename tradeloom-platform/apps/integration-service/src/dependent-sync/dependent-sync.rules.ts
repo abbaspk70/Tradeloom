@@ -1,3 +1,4 @@
+import { descendantIds } from '@app/shared';
 import type {
   EntitySnapshot,
   EventAction,
@@ -148,25 +149,6 @@ const SERVICE_LIST_COLUMNS: (keyof ServiceSnapshot)[] = [
   'isActive',
 ];
 
-async function descendantIds(
-  prisma: PrismaService,
-  tenantId: string,
-  nodeId: string,
-): Promise<string[]> {
-  const found = new Set<string>([nodeId]);
-  let parents = [nodeId];
-  while (parents.length > 0) {
-    const children = await prisma.node.findMany({
-      where: { tenantId, parentId: { in: parents } },
-      select: { id: true },
-    });
-    parents = ids(children).filter((id) => !found.has(id));
-    parents.forEach((id) => found.add(id));
-  }
-  found.delete(nodeId);
-  return [...found];
-}
-
 /**
  * What each change makes stale. Mirrors the data SourceDataService builds: when it
  * gains a field copied from another resource, add the rule here.
@@ -259,7 +241,14 @@ export const NODE_RULES: DependencyRule<NodeSnapshot>[] = [
     membership: [],
     copied: ['slug', 'parentId'],
     find: ({ prisma, tenantId, resourceId }) =>
-      descendantIds(prisma, tenantId, resourceId),
+      descendantIds(resourceId, async (parentIds) =>
+        ids(
+          await prisma.node.findMany({
+            where: { tenantId, parentId: { in: parentIds } },
+            select: { id: true },
+          }),
+        ),
+      ),
   },
   {
     dependent: 'node',

@@ -38,8 +38,13 @@ export const serviceTemplateApi = {
       body: JSON.stringify(data),
     }),
 
-  delete: (token: string, id: string) =>
-    fetchParsed(Contracts.SuccessResponseSchema, `/service-templates/${id}`, {
+  // What deleting it would also remove or unlink, for the confirm dialog
+  deleteImpact: (token: string, id: string) =>
+    fetchParsed(Contracts.DeleteImpactSchema, `/service-templates/${id}/delete-impact`, { token }),
+
+  // cascade confirms a delete that removes or unlinks other records (409 otherwise)
+  delete: (token: string, id: string, options: { cascade?: boolean } = {}) =>
+    fetchParsed(Contracts.SuccessResponseSchema, `/service-templates/${id}${options.cascade ? '?cascade=true' : ''}`, {
       method: 'DELETE',
       token,
     }),

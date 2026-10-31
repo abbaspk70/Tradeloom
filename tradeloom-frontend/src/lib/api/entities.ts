@@ -59,8 +59,13 @@ export const entityApi = {
       body: JSON.stringify({ entityIds }),
     }),
 
-  delete: (token: string, id: string) =>
-    fetchParsed(Contracts.SuccessResponseSchema, `/entities/${id}`, {
+  // What deleting it would also remove or unlink, for the confirm dialog
+  deleteImpact: (token: string, id: string) =>
+    fetchParsed(Contracts.DeleteImpactSchema, `/entities/${id}/delete-impact`, { token }),
+
+  // cascade confirms a delete that removes or unlinks other records (409 otherwise)
+  delete: (token: string, id: string, options: { cascade?: boolean } = {}) =>
+    fetchParsed(Contracts.SuccessResponseSchema, `/entities/${id}${options.cascade ? '?cascade=true' : ''}`, {
       method: 'DELETE',
       token,
     }),

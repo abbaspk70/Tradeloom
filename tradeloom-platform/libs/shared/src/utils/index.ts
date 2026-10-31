@@ -5,3 +5,5 @@ export * from './pagination';
 export * from './to-text';
 export * from './node-path';
 export * from './variant-options';
+export * from './descendants';
+export * from './delete-impact';

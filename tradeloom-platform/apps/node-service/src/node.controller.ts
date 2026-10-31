@@ -86,7 +86,14 @@ export class NodeController {
 
   @MessagePattern(MESSAGE_PATTERNS.NODE_DELETE)
   delete(@Payload() data: MessagePayload<typeof MESSAGE_PATTERNS.NODE_DELETE>) {
-    return this.nodeService.delete(data.tenantId, data.id);
+    return this.nodeService.delete(data.tenantId, data.id, data.cascade);
+  }
+
+  @MessagePattern(MESSAGE_PATTERNS.NODE_DELETE_IMPACT)
+  deleteImpact(
+    @Payload() data: MessagePayload<typeof MESSAGE_PATTERNS.NODE_DELETE_IMPACT>,
+  ) {
+    return this.nodeService.deleteImpact(data.tenantId, data.id);
   }
 
   @MessagePattern(MESSAGE_PATTERNS.NODE_BULK_IMPORT)

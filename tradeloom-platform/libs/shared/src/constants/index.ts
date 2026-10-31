@@ -43,6 +43,7 @@ export const MESSAGE_PATTERNS = {
   ENTITY_UPDATE_IMAGE: 'entity.update_image',
   ENTITY_REORDER: 'entity.reorder',
   ENTITY_DELETE: 'entity.delete',
+  ENTITY_DELETE_IMPACT: 'entity.delete_impact',
 
   // EntityType patterns
   ENTITY_TYPE_CREATE: 'entity_type.create',
@@ -117,6 +118,7 @@ export const MESSAGE_PATTERNS = {
   NODE_UPDATE_IMAGE: 'node.update_image',
   NODE_REORDER: 'node.reorder',
   NODE_DELETE: 'node.delete',
+  NODE_DELETE_IMPACT: 'node.delete_impact',
   NODE_BULK_IMPORT: 'node.bulk_import',
 
   // Image patterns
@@ -135,6 +137,7 @@ export const MESSAGE_PATTERNS = {
   SERVICE_TEMPLATE_UPDATE: 'service_template.update',
   SERVICE_TEMPLATE_REORDER: 'service_template.reorder',
   SERVICE_TEMPLATE_DELETE: 'service_template.delete',
+  SERVICE_TEMPLATE_DELETE_IMPACT: 'service_template.delete_impact',
   SERVICE_TEMPLATE_BULK_IMPORT: 'service_template.bulk_import',
 
   // Service patterns

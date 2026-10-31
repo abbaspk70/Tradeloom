@@ -22,6 +22,7 @@ import {
   TreeQuerySchema,
   UpdateEntitySchema,
   sendMessage,
+  DeleteQuerySchema,
 } from '@app/shared';
 import type {
   AuthenticatedUser,
@@ -32,6 +33,7 @@ import type {
   SetEntityVariantsDto,
   TreeQuery,
   UpdateEntityDto,
+  DeleteQuery,
 } from '@app/shared';
 import { CurrentUser } from '../decorators/current-user.decorator';
 import { ZodBody, ZodQuery } from '../decorators/zod.decorator';
@@ -180,15 +182,31 @@ export class EntityController {
     });
   }
 
+  // What the delete would also remove or unlink, for the confirm dialog
+  @Get(':id/delete-impact')
+  async deleteImpact(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+  ) {
+    return sendMessage(
+      this.entityClient,
+      MESSAGE_PATTERNS.ENTITY_DELETE_IMPACT,
+      { tenantId: user.tenantId, id },
+    );
+  }
+
+  // A delete that would remove or unlink other records needs ?cascade=true (409 otherwise)
   @Delete(':id')
   @HttpCode(HttpStatus.OK)
   async delete(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
+    @ZodQuery(DeleteQuerySchema) query: DeleteQuery,
   ) {
     return sendMessage(this.entityClient, MESSAGE_PATTERNS.ENTITY_DELETE, {
       tenantId: user.tenantId,
       id,
+      cascade: query.cascade ?? false,
     });
   }
 

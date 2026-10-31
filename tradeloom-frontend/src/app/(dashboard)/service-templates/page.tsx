@@ -7,6 +7,7 @@ import { RichTextEditor, stripTrailingEmptyBlocks } from '@/components/ui';
 import type { ServiceTemplate, CreateServiceTemplateData, UpdateServiceTemplateData } from '@/types';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Button } from '@/components/ui/Button';
+import { confirmDeleteWithImpact } from '@/lib/delete-confirm';
 
 interface VariantOption {
   key: string;
@@ -117,21 +118,28 @@ export default function ServiceTemplatesPage() {
   const [draggedId, setDraggedId] = useState<string | null>(null);
   const [dragOverId, setDragOverId] = useState<string | null>(null);
 
+  const fetchTemplates = useCallback(
+    (token: string) =>
+      serviceTemplateApi
+        .getAll(token)
+        .then(setTemplates)
+        .catch((err: unknown) => setError(err instanceof Error ? err.message : 'Failed to load templates'))
+        .finally(() => setIsLoading(false)),
+    [],
+  );
+
   const loadTemplates = useCallback(async () => {
     const token = getToken();
     if (!token) return;
-    try {
-      setIsLoading(true);
-      const data = await serviceTemplateApi.getAll(token);
-      setTemplates(data);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load templates');
-    } finally {
-      setIsLoading(false);
-    }
-  }, [getToken]);
+    setIsLoading(true);
+    await fetchTemplates(token);
+  }, [getToken, fetchTemplates]);
 
-  useEffect(() => { loadTemplates(); }, [loadTemplates]);
+  // The first load sets state only when the answer arrives
+  useEffect(() => {
+    const token = getToken();
+    if (token) fetchTemplates(token);
+  }, [getToken, fetchTemplates]);
 
   const openCreate = () => {
     setEditingTemplate(null);
@@ -191,11 +199,16 @@ export default function ServiceTemplatesPage() {
     }
   };
 
-  const handleDelete = async (id: string) => {
+  const handleDelete = async (template: { id: string; name: string }) => {
     const token = getToken();
-    if (!token || !confirm('Delete this template?')) return;
+    if (!token) return;
     try {
-      await serviceTemplateApi.delete(token, id);
+      const confirmed = confirmDeleteWithImpact(
+        template.name,
+        await serviceTemplateApi.deleteImpact(token, template.id),
+      );
+      if (!confirmed) return;
+      await serviceTemplateApi.delete(token, template.id, confirmed);
       await loadTemplates();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to delete');
@@ -373,7 +386,7 @@ export default function ServiceTemplatesPage() {
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                   <button onClick={() => openEdit(t)} className="text-indigo-600 hover:text-indigo-900 mr-4">Edit</button>
-                  <button onClick={() => handleDelete(t.id)} className="text-red-600 hover:text-red-900">Delete</button>
+                  <button onClick={() => handleDelete(t)} className="text-red-600 hover:text-red-900">Delete</button>
                 </td>
               </tr>
             ))}

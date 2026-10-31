@@ -72,7 +72,15 @@ export class EntityController {
   delete(
     @Payload() data: MessagePayload<typeof MESSAGE_PATTERNS.ENTITY_DELETE>,
   ) {
-    return this.entityService.delete(data.tenantId, data.id);
+    return this.entityService.delete(data.tenantId, data.id, data.cascade);
+  }
+
+  @MessagePattern(MESSAGE_PATTERNS.ENTITY_DELETE_IMPACT)
+  deleteImpact(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.ENTITY_DELETE_IMPACT>,
+  ) {
+    return this.entityService.deleteImpact(data.tenantId, data.id);
   }
 
   @MessagePattern(MESSAGE_PATTERNS.ENTITY_BULK_IMPORT)

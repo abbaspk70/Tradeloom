@@ -1,3 +1,4 @@
+import { describeDeleteImpact } from './common.contracts';
 import { LoginSchema } from './auth.contracts';
 import { CreateEntitySchema, UpdateEntitySchema } from './entity.contracts';
 import {
@@ -118,5 +119,32 @@ describe('resource contracts', () => {
         entityVariantSelections: [],
       }).success,
     ).toBe(false);
+  });
+});
+
+describe('describeDeleteImpact', () => {
+  const none = { entities: 0, nodes: 0, services: 0, unlinkedNodes: 0 };
+
+  it('is null when nothing else goes', () => {
+    expect(describeDeleteImpact(none)).toBeNull();
+  });
+
+  it('lists what is deleted and unlinked', () => {
+    expect(
+      describeDeleteImpact({
+        ...none,
+        entities: 3,
+        services: 25,
+        unlinkedNodes: 4,
+      }),
+    ).toBe(
+      'Also deletes 3 child entities and 25 services, and unlinks 4 nodes',
+    );
+    expect(describeDeleteImpact({ ...none, nodes: 1 })).toBe(
+      'Also deletes 1 child node',
+    );
+    expect(describeDeleteImpact({ ...none, unlinkedNodes: 1 })).toBe(
+      'Also unlinks 1 node',
+    );
   });
 });

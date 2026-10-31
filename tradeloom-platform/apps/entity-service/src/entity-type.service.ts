@@ -4,7 +4,12 @@ import {
   ConflictException,
   Logger,
 } from '@nestjs/common';
-import { PrismaService, capped, MAX_LIST_RESULTS } from '@app/shared';
+import {
+  PrismaService,
+  capped,
+  MAX_LIST_RESULTS,
+  refuseDeleteInUse,
+} from '@app/shared';
 import type { CreateEntityTypeDto, UpdateEntityTypeDto } from '@app/shared';
 import { EntityType } from '@prisma/client';
 
@@ -126,6 +131,11 @@ export class EntityTypeService {
 
   async delete(tenantId: string, id: string): Promise<{ success: boolean }> {
     await this.findOne(tenantId, id);
+    refuseDeleteInUse(
+      await this.prisma.entity.count({ where: { tenantId, entityTypeId: id } }),
+      'entity type',
+      ['entity', 'entities'],
+    );
     await this.prisma.entityType.delete({ where: { id } });
     return { success: true };
   }

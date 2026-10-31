@@ -1,0 +1,69 @@
+import { ClientProxy } from '@nestjs/microservices';
+import { EventBusService, PrismaService } from '@app/shared';
+import { NodeService } from './node.service';
+import { NodeGroupService } from './node-group.service';
+
+const TENANT = '11111111-1111-4111-8111-111111111111';
+
+describe('NodeService.delete', () => {
+  const children: Record<string, string[]> = {
+    hemteknik: ['gaming', 'natverk'],
+  };
+  const prisma = {
+    node: {
+      findFirst: jest
+        .fn()
+        .mockResolvedValue({ id: 'hemteknik', tenantId: TENANT }),
+      findMany: jest.fn(
+        ({ where }: { where: { parentId: { in: string[] } } }) =>
+          Promise.resolve(
+            where.parentId.in.flatMap((id) =>
+              (children[id] ?? []).map((child) => ({ id: child })),
+            ),
+          ),
+      ),
+      delete: jest.fn().mockResolvedValue({}),
+    },
+  };
+  const service = new NodeService(
+    prisma as unknown as PrismaService,
+    {} as ClientProxy,
+    { publishNodeEvent: jest.fn() } as unknown as EventBusService,
+  );
+
+  it('refuses to delete a node with children until confirmed', async () => {
+    await expect(
+      service.deleteImpact(TENANT, 'hemteknik'),
+    ).resolves.toMatchObject({
+      nodes: 2,
+    });
+    await expect(service.delete(TENANT, 'hemteknik', false)).rejects.toThrow(
+      'Also deletes 2 child nodes',
+    );
+    expect(prisma.node.delete).not.toHaveBeenCalled();
+    await service.delete(TENANT, 'hemteknik', true);
+    expect(prisma.node.delete).toHaveBeenCalledWith({
+      where: { id: 'hemteknik' },
+    });
+  });
+});
+
+describe('NodeGroupService.delete', () => {
+  it('refuses to delete a group that nodes still use', async () => {
+    const prisma = {
+      nodeGroup: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'g1', tenantId: TENANT }),
+        delete: jest.fn(),
+      },
+      node: { count: jest.fn().mockResolvedValue(446) },
+    };
+    const service = new NodeGroupService(prisma as unknown as PrismaService);
+    await expect(service.delete(TENANT, 'g1')).rejects.toThrow(
+      'This node group is used by 446 nodes. Move them to another node group first.',
+    );
+    expect(prisma.nodeGroup.delete).not.toHaveBeenCalled();
+    expect(prisma.node.count).toHaveBeenCalledWith({
+      where: { tenantId: TENANT, nodeGroupId: 'g1' },
+    });
+  });
+});

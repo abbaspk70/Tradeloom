@@ -1,5 +1,10 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { PrismaService, capped, MAX_LIST_RESULTS } from '@app/shared';
+import {
+  PrismaService,
+  capped,
+  MAX_LIST_RESULTS,
+  refuseDeleteInUse,
+} from '@app/shared';
 import type {
   CreateNodeGroupDto,
   ReorderNodeGroupsDto,
@@ -92,6 +97,11 @@ export class NodeGroupService {
 
   async delete(tenantId: string, id: string): Promise<{ success: boolean }> {
     const group = await this.findOne(tenantId, id);
+    refuseDeleteInUse(
+      await this.prisma.node.count({ where: { tenantId, nodeGroupId: id } }),
+      'node group',
+      ['node', 'nodes'],
+    );
 
     await this.prisma.nodeGroup.delete({
       where: { id: group.id },

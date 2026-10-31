@@ -58,6 +58,44 @@ export const QueryLimitSchema = z.coerce.number().int().min(1).max(100);
 export const SuccessResponseSchema = z.object({ success: z.boolean() });
 export type SuccessResponse = z.infer<typeof SuccessResponseSchema>;
 
+// DELETE ?cascade=true confirms a delete that also removes or unlinks other records
+export const DeleteQuerySchema = z.object({
+  cascade: z.stringbool().optional(),
+});
+export type DeleteQuery = z.infer<typeof DeleteQuerySchema>;
+
+// What a delete would take with it (GET /:id/delete-impact), so the UI can say so first
+export const DeleteImpactSchema = z.object({
+  entities: z.number().int(), // descendant entities removed
+  nodes: z.number().int(), // descendant nodes removed
+  services: z.number().int(), // services removed
+  unlinkedNodes: z.number().int(), // nodes that lose their entity
+});
+export type DeleteImpact = z.infer<typeof DeleteImpactSchema>;
+
+const countOf = (n: number, one: string, many: string) =>
+  `${n} ${n === 1 ? one : many}`;
+
+/**
+ * "Also deletes 3 child entities and 25 services, and unlinks 4 nodes", or null when
+ * the delete takes nothing else with it. Used by the 409 and the confirm dialog.
+ */
+export function describeDeleteImpact(impact: DeleteImpact): string | null {
+  const removed = [
+    impact.entities &&
+      countOf(impact.entities, 'child entity', 'child entities'),
+    impact.nodes && countOf(impact.nodes, 'child node', 'child nodes'),
+    impact.services && countOf(impact.services, 'service', 'services'),
+  ].filter((part): part is string => !!part);
+  const parts = [
+    removed.length > 0 &&
+      `deletes ${removed.slice(0, -1).join(', ')}${removed.length > 1 ? ' and ' : ''}${removed[removed.length - 1]}`,
+    impact.unlinkedNodes > 0 &&
+      `unlinks ${countOf(impact.unlinkedNodes, 'node', 'nodes')}`,
+  ].filter((part): part is string => !!part);
+  return parts.length > 0 ? `Also ${parts.join(', and ')}` : null;
+}
+
 // ==================== Pagination ====================
 
 /** `?page=1&limit=50` on paginated list endpoints; limit is capped at 100. */

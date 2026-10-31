@@ -63,7 +63,21 @@ export class ServiceTemplateController {
     @Payload()
     data: MessagePayload<typeof MESSAGE_PATTERNS.SERVICE_TEMPLATE_DELETE>,
   ) {
-    return this.serviceTemplateService.delete(data.tenantId, data.id);
+    return this.serviceTemplateService.delete(
+      data.tenantId,
+      data.id,
+      data.cascade,
+    );
+  }
+
+  @MessagePattern(MESSAGE_PATTERNS.SERVICE_TEMPLATE_DELETE_IMPACT)
+  deleteImpact(
+    @Payload()
+    data: MessagePayload<
+      typeof MESSAGE_PATTERNS.SERVICE_TEMPLATE_DELETE_IMPACT
+    >,
+  ) {
+    return this.serviceTemplateService.deleteImpact(data.tenantId, data.id);
   }
 
   @MessagePattern(MESSAGE_PATTERNS.SERVICE_TEMPLATE_BULK_IMPORT)

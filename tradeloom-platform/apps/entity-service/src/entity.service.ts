@@ -22,10 +22,14 @@ import {
   toPage,
   message$,
   toEntitySnapshot,
+  confirmDelete,
+  descendantIds,
+  NO_DELETE_IMPACT,
 } from '@app/shared';
 import type {
   BulkImportEntitiesDto,
   CreateEntityDto,
+  DeleteImpact,
   EntitySnapshot,
   EntityQuery,
   ImageUploadJob,
@@ -473,7 +477,45 @@ export class EntityService {
     return this.findChildren(tenantId, parentId);
   }
 
-  async delete(tenantId: string, id: string): Promise<{ success: boolean }> {
+  /**
+   * What deleting an entity takes with it: the database cascades remove its
+   * descendants and every service of the subtree, and unlink the subtree's nodes.
+   * (Reads services and nodes only to describe this entity's own cascade.)
+   */
+  async deleteImpact(tenantId: string, id: string): Promise<DeleteImpact> {
+    await this.findOne(tenantId, id);
+    const descendants = await descendantIds(id, async (parentIds) =>
+      (
+        await this.prisma.entity.findMany({
+          where: { tenantId, parentId: { in: parentIds } },
+          select: { id: true },
+        })
+      ).map((child) => child.id),
+    );
+    const subtree = [id, ...descendants];
+    const [services, unlinkedNodes] = await Promise.all([
+      this.prisma.service.count({
+        where: { tenantId, entityId: { in: subtree } },
+      }),
+      this.prisma.node.count({
+        where: { tenantId, entityId: { in: subtree } },
+      }),
+    ]);
+    return {
+      ...NO_DELETE_IMPACT,
+      entities: descendants.length,
+      services,
+      unlinkedNodes,
+    };
+  }
+
+  async delete(
+    tenantId: string,
+    id: string,
+    cascade: boolean,
+  ): Promise<{ success: boolean }> {
+    confirmDelete(await this.deleteImpact(tenantId, id), cascade);
+
     // Fetch entity with relations before deleting for the event
     const entity = await this.prisma.entity.findFirst({
       where: { id, tenantId },

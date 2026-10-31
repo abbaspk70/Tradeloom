@@ -22,10 +22,14 @@ import {
   message$,
   compareServicesForSync,
   toNodeSnapshot,
+  confirmDelete,
+  descendantIds,
+  NO_DELETE_IMPACT,
 } from '@app/shared';
 import type {
   BulkImportNodesDto,
   CreateNodeDto,
+  DeleteImpact,
   NodeSnapshot,
   ImageUploadJob,
   ReorderNodesDto,
@@ -558,7 +562,26 @@ export class NodeService {
     return this.findChildren(tenantId, parentId);
   }
 
-  async delete(tenantId: string, id: string): Promise<{ success: boolean }> {
+  // What deleting a node takes with it: the database cascade removes its descendants
+  async deleteImpact(tenantId: string, id: string): Promise<DeleteImpact> {
+    await this.findOne(tenantId, id);
+    const descendants = await descendantIds(id, async (parentIds) =>
+      (
+        await this.prisma.node.findMany({
+          where: { tenantId, parentId: { in: parentIds } },
+          select: { id: true },
+        })
+      ).map((child) => child.id),
+    );
+    return { ...NO_DELETE_IMPACT, nodes: descendants.length };
+  }
+
+  async delete(
+    tenantId: string,
+    id: string,
+    cascade: boolean,
+  ): Promise<{ success: boolean }> {
+    confirmDelete(await this.deleteImpact(tenantId, id), cascade);
     const node = await this.findOne(tenantId, id);
 
     // Delete will cascade to children due to onDelete: Cascade

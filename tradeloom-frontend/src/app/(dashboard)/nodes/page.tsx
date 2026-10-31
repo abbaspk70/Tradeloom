@@ -10,6 +10,7 @@ import type { ColumnDef, ImportResult } from '@/components/import-export/ImportE
 import { generateCSV, downloadCSV } from '@/lib/csv';
 import type { NodeTreeNode, Entity, NodeGroup, NodeType, CreateNodeData } from '@/types';
 import { findInTree, flattenTree } from '@/lib/tree';
+import { confirmDeleteWithImpact } from '@/lib/delete-confirm';
 
 // ---------------------------------------------------------------------------
 // Column definitions
@@ -143,28 +144,32 @@ export default function NodesPage() {
   // Data fetching
   // ---------------------------------------------------------------------------
 
+  const loadData = useCallback(
+    (token: string) =>
+      Promise.all([nodeApi.getTree(token), nodeGroupApi.getAll(token), nodeTypeApi.getAll(token)])
+        .then(([nodesData, nodeGroupsData, nodeTypesData]) => {
+          setTreeData(nodesData);
+          setNodeGroups(nodeGroupsData);
+          setNodeTypes(nodeTypesData);
+          // Refresh the selected node from the new tree (null if it is gone)
+          setSelectedNode((prev) => (prev ? findInTree(prev.id, nodesData) : null));
+        })
+        .catch((err: unknown) => {
+          if (err instanceof ApiError) setError(err.message);
+        })
+        .finally(() => setIsLoading(false)),
+    [],
+  );
+
   const fetchData = useCallback(async () => {
     const token = getToken();
-    if (!token) return;
-    try {
-      const [nodesData, nodeGroupsData, nodeTypesData] = await Promise.all([
-        nodeApi.getTree(token),
-        nodeGroupApi.getAll(token),
-        nodeTypeApi.getAll(token),
-      ]);
-      setTreeData(nodesData);
-      setNodeGroups(nodeGroupsData);
-      setNodeTypes(nodeTypesData);
-      // Refresh the selected node from the new tree (null if it is gone)
-      setSelectedNode((prev) => (prev ? findInTree(prev.id, nodesData) : null));
-    } catch (err) {
-      if (err instanceof ApiError) setError(err.message);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [getToken]);
+    if (token) await loadData(token);
+  }, [getToken, loadData]);
 
-  useEffect(() => { fetchData(); }, [fetchData]);
+  useEffect(() => {
+    const token = getToken();
+    if (token) loadData(token);
+  }, [getToken, loadData]);
 
   // ---------------------------------------------------------------------------
   // Tree helpers
@@ -193,11 +198,12 @@ export default function NodesPage() {
   };
 
   const handleDelete = async (node: NodeTreeNode) => {
-    if (!confirm(`Are you sure you want to delete "${node.name}"? This will also delete all children.`)) return;
     const token = getToken();
     if (!token) return;
     try {
-      await nodeApi.delete(token, node.id);
+      const confirmed = confirmDeleteWithImpact(node.name, await nodeApi.deleteImpact(token, node.id));
+      if (!confirmed) return;
+      await nodeApi.delete(token, node.id, confirmed);
       if (selectedNode?.id === node.id) setSelectedNode(null);
       await fetchData();
     } catch (err) {

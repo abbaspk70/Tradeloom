@@ -17,6 +17,7 @@ import type { ColumnDef, ImportResult } from '@/components/import-export/ImportE
 import { generateCSV, downloadCSV } from '@/lib/csv';
 import type { EntityTreeNode, Entity, EntityAttribute, EntityAttributeValue, EntityType, EntityVariant } from '@/types';
 import { findInTree, flattenTree } from '@/lib/tree';
+import { confirmDeleteWithImpact } from '@/lib/delete-confirm';
 
 // ---------------------------------------------------------------------------
 // Column definitions
@@ -113,20 +114,26 @@ export default function EntitiesPage() {
   // Data fetching
   // ---------------------------------------------------------------------------
 
+  const loadTree = useCallback(
+    (token: string) =>
+      entityApi
+        .getTree(token)
+        .then((data) => {
+          setTreeData(data);
+          // Refresh the selected entity from the new tree (null if it is gone)
+          setSelectedEntity((prev) => (prev ? findInTree(prev.id, data) : null));
+        })
+        .catch((err: unknown) => {
+          if (err instanceof ApiError) setError(err.message);
+        })
+        .finally(() => setIsLoading(false)),
+    [],
+  );
+
   const fetchTree = useCallback(async () => {
     const token = getToken();
-    if (!token) return;
-    try {
-      const data = await entityApi.getTree(token);
-      setTreeData(data);
-      // Refresh the selected entity from the new tree (null if it is gone)
-      setSelectedEntity((prev) => (prev ? findInTree(prev.id, data) : null));
-    } catch (err) {
-      if (err instanceof ApiError) setError(err.message);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [getToken]);
+    if (token) await loadTree(token);
+  }, [getToken, loadTree]);
 
   useEffect(() => {
     const token = getToken();
@@ -136,8 +143,8 @@ export default function EntitiesPage() {
       entityVariantApi.getAll(token).then(setEntityVariants).catch(() => {}),
       entityAttributeApi.getAll(token).then(setEntityAttributes).catch(() => {}),
     ]);
-    fetchTree();
-  }, [fetchTree, getToken]);
+    loadTree(token);
+  }, [getToken, loadTree]);
 
   // ---------------------------------------------------------------------------
   // Tree helpers
@@ -199,11 +206,12 @@ export default function EntitiesPage() {
   };
 
   const handleDelete = async (entity: EntityTreeNode) => {
-    if (!confirm(`Are you sure you want to delete "${entity.name}"? This will also delete all children.`)) return;
     const token = getToken();
     if (!token) return;
     try {
-      await entityApi.delete(token, entity.id);
+      const confirmed = confirmDeleteWithImpact(entity.name, await entityApi.deleteImpact(token, entity.id));
+      if (!confirmed) return;
+      await entityApi.delete(token, entity.id, confirmed);
       if (selectedEntity?.id === entity.id) setSelectedEntity(null);
       await fetchTree();
     } catch (err) {

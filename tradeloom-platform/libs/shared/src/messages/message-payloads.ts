@@ -538,7 +538,12 @@ export interface MessagePayloads {
     parentId: string | null;
     dto: ReorderNodesDto;
   };
-  [MESSAGE_PATTERNS.NODE_DELETE]: { tenantId: string; id: string };
+  [MESSAGE_PATTERNS.NODE_DELETE]: {
+    tenantId: string;
+    id: string;
+    cascade: boolean;
+  };
+  [MESSAGE_PATTERNS.NODE_DELETE_IMPACT]: { tenantId: string; id: string };
   [MESSAGE_PATTERNS.NODE_BULK_IMPORT]: {
     tenantId: string;
     dto: BulkImportNodesDto;
@@ -685,7 +690,12 @@ export interface MessagePayloads {
     parentId: string | null;
     dto: ReorderEntitiesDto;
   };
-  [MESSAGE_PATTERNS.ENTITY_DELETE]: { tenantId: string; id: string };
+  [MESSAGE_PATTERNS.ENTITY_DELETE]: {
+    tenantId: string;
+    id: string;
+    cascade: boolean;
+  };
+  [MESSAGE_PATTERNS.ENTITY_DELETE_IMPACT]: { tenantId: string; id: string };
   [MESSAGE_PATTERNS.ENTITY_BULK_IMPORT]: {
     tenantId: string;
     dto: BulkImportEntitiesDto;
@@ -771,7 +781,15 @@ export interface MessagePayloads {
     tenantId: string;
     dto: ReorderServiceTemplatesDto;
   };
-  [MESSAGE_PATTERNS.SERVICE_TEMPLATE_DELETE]: { tenantId: string; id: string };
+  [MESSAGE_PATTERNS.SERVICE_TEMPLATE_DELETE]: {
+    tenantId: string;
+    id: string;
+    cascade: boolean;
+  };
+  [MESSAGE_PATTERNS.SERVICE_TEMPLATE_DELETE_IMPACT]: {
+    tenantId: string;
+    id: string;
+  };
   [MESSAGE_PATTERNS.SERVICE_TEMPLATE_BULK_IMPORT]: {
     tenantId: string;
     dto: BulkImportServiceTemplatesDto;

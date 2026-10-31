@@ -19,6 +19,7 @@ import {
   SERVICES,
   UpdateServiceTemplateSchema,
   sendMessage,
+  DeleteQuerySchema,
 } from '@app/shared';
 import type {
   AuthenticatedUser,
@@ -26,9 +27,10 @@ import type {
   CreateServiceTemplateDto,
   ReorderServiceTemplatesDto,
   UpdateServiceTemplateDto,
+  DeleteQuery,
 } from '@app/shared';
 import { CurrentUser } from '../decorators/current-user.decorator';
-import { ZodBody } from '../decorators/zod.decorator';
+import { ZodBody, ZodQuery } from '../decorators/zod.decorator';
 
 @Controller('service-templates')
 export class ServiceTemplateController {
@@ -124,11 +126,26 @@ export class ServiceTemplateController {
     );
   }
 
+  // What the delete would also remove or unlink, for the confirm dialog
+  @Get(':id/delete-impact')
+  async deleteImpact(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+  ) {
+    return sendMessage(
+      this.serviceClient,
+      MESSAGE_PATTERNS.SERVICE_TEMPLATE_DELETE_IMPACT,
+      { tenantId: user.tenantId, id },
+    );
+  }
+
+  // A delete that would remove or unlink other records needs ?cascade=true (409 otherwise)
   @Delete(':id')
   @HttpCode(HttpStatus.OK)
   async delete(
     @CurrentUser() user: AuthenticatedUser,
     @Param('id') id: string,
+    @ZodQuery(DeleteQuerySchema) query: DeleteQuery,
   ) {
     return sendMessage(
       this.serviceClient,
@@ -136,6 +153,7 @@ export class ServiceTemplateController {
       {
         tenantId: user.tenantId,
         id,
+        cascade: query.cascade ?? false,
       },
     );
   }

@@ -17,6 +17,7 @@ import {
   NodeSyncEvent,
   runInJobContext,
   compareServicesForSync,
+  EventBusService,
 } from '@app/shared';
 import type { OrderedService } from '@app/shared';
 import { getErrorMessage, PrismaService } from '@app/shared';
@@ -31,6 +32,7 @@ import { CollectionRuleResolverService } from '../collection-rules/collection-ru
 import { ConnectionCredentialsService } from '../providers/connection-credentials.service';
 import { SourceDataService } from '../source-data/source-data.service';
 import { DependentSyncService } from '../dependent-sync/dependent-sync.service';
+import { ShopifyTransientError } from '../providers/shopify/shopify-errors';
 import type { Provider } from '@app/shared';
 
 /**
@@ -60,6 +62,7 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
     private readonly collectionRuleResolver: CollectionRuleResolverService,
     private readonly sourceData: SourceDataService,
     private readonly dependentSync: DependentSyncService,
+    private readonly eventBus: EventBusService,
   ) {}
 
   onModuleInit() {
@@ -249,9 +252,12 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
    * dependent jobs)
    */
   private async processSyncEvent(queuedEvent: SyncEvent): Promise<void> {
-    const event = queuedEvent.metadata?.dependentOf
-      ? await this.withCurrentData(queuedEvent)
-      : queuedEvent;
+    const { dependentOf, retryFailed, bulkOperationId } =
+      queuedEvent.metadata ?? {};
+    const event =
+      dependentOf || retryFailed
+        ? await this.withCurrentData(queuedEvent)
+        : queuedEvent;
     if (!event) return;
 
     // Active connections of the tenant; a bulk job goes to its operation's provider only
@@ -270,16 +276,26 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
       return;
     }
 
-    const scheduleDependents = !event.metadata;
+    // Bulk sync covers every resource and dependent jobs must not fan out again
+    const scheduleDependents = !bulkOperationId && !dependentOf;
     const wasInProvider =
       scheduleDependents && (await this.isInProvider(event));
 
     // Process sync for each active connection (credentials decrypted once, here)
+    const transientFailures = new Map<Provider, ShopifyTransientError>();
     for (const connection of connections) {
-      await this.syncToProvider(event, {
+      const failure = await this.syncToProvider(event, {
         ...connection,
         credentials: this.connectionCredentials.read(connection),
       });
+      if (failure) transientFailures.set(connection.provider, failure);
+    }
+
+    if (transientFailures.size > 0) {
+      // A retry job fails so BullMQ's backoff tries it again; anything else
+      // queues one, and its own job still succeeds (bulk counts it once)
+      if (retryFailed) throw transientFailures.values().next().value;
+      await this.scheduleRetries(event, [...transientFailures.keys()]);
     }
 
     if (!scheduleDependents) return;
@@ -289,9 +305,41 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
       !wasInProvider &&
       event.action !== 'deleted' &&
       (await this.isInProvider(event));
+    // A retry repeats a change whose dependents were already scheduled
+    if (retryFailed && !appeared) return;
     await this.dependentSync.scheduleDependents(
       appeared ? { ...event, action: 'created' } : event,
     );
+  }
+
+  private async scheduleRetries(
+    event: SyncEvent,
+    providers: Provider[],
+  ): Promise<void> {
+    for (const provider of providers) {
+      const base = {
+        tenantId: event.tenantId,
+        resourceId: event.resourceId,
+        action: 'updated' as const,
+        timestamp: new Date(),
+        data: null,
+        metadata: { retryFailed: true, provider },
+      };
+      await this.eventBus.publishRetrySync(
+        event.resourceType === 'entity'
+          ? { ...base, resourceType: 'entity' }
+          : event.resourceType === 'node'
+            ? { ...base, resourceType: 'node' }
+            : { ...base, resourceType: 'service' },
+      );
+      this.logger.log({
+        event: 'sync_retry_scheduled',
+        tenantId: event.tenantId,
+        resourceType: event.resourceType,
+        resourceId: event.resourceId,
+        provider,
+      });
+    }
   }
 
   private async isInProvider(event: SyncEvent): Promise<boolean> {
@@ -335,10 +383,13 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
    * one must never prevent the others from running.  Bulk progress is reported
    * once per job by processSyncJob, not here.
    */
+  /**
+   * Returns the first transient provider error (worth retrying later), if any.
+   */
   private async syncToProvider(
     event: SyncEvent,
     connection: { id: string; provider: Provider; credentials: unknown },
-  ): Promise<void> {
+  ): Promise<ShopifyTransientError | undefined> {
     // Infrastructure query — if this fails, let BullMQ retry the job.
     const allMappingSets = await this.prisma.mappingSet.findMany({
       where: {
@@ -362,20 +413,27 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
       return;
     }
 
-    // Handle delete action
+    // Handle delete action (a failed delete is kept as delete_failed for Manual Unsync)
     if (event.action === 'deleted') {
       await this.handleDeleteSync(event, connection, allMappingSets);
       return;
     }
 
+    // A retry syncs only the targets that are still failed
+    const mappingSets = event.metadata?.retryFailed
+      ? await this.failedMappingSets(event, connection.provider, allMappingSets)
+      : allMappingSets;
+    let transientFailure: ShopifyTransientError | undefined;
+
     // Process each mapping set INDEPENDENTLY.
     // A resource can map to multiple target types (e.g. metaobject AND collection).
     // Each mapping set has its own field mappings and must be processed on its own
     // merits — a failure in one must NOT block the remaining mapping sets.
-    for (const mappingSet of allMappingSets) {
+    for (const mappingSet of mappingSets) {
       try {
         await this.executeMappingSync(event, connection, mappingSet);
       } catch (error) {
+        if (error instanceof ShopifyTransientError) transientFailure ??= error;
         const errorMessage = getErrorMessage(error);
         // The other mapping sets still run
         this.logger.error({
@@ -391,6 +449,26 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
         // in integration logs inside executeMappingSync.  Other mapping sets proceed.
       }
     }
+    return transientFailure;
+  }
+
+  private async failedMappingSets<M extends { targetType: string }>(
+    event: SyncEvent,
+    provider: Provider,
+    mappingSets: M[],
+  ): Promise<M[]> {
+    const failed = await this.prisma.syncResource.findMany({
+      where: {
+        tenantId: event.tenantId,
+        provider,
+        resourceType: event.resourceType,
+        resourceId: event.resourceId,
+        syncStatus: 'failed',
+      },
+      select: { targetType: true },
+    });
+    const failedTargets = new Set(failed.map((row) => row.targetType));
+    return mappingSets.filter((set) => failedTargets.has(set.targetType));
   }
 
   /**

@@ -6,6 +6,7 @@ import {
   SYNC_QUEUES,
   DEFAULT_JOB_OPTIONS,
   REDIS_CONFIG,
+  SYNC_RETRY_JOB_OPTIONS,
 } from './events.constants';
 import {
   EntitySyncEvent,
@@ -123,12 +124,7 @@ export class EventBusService implements OnModuleDestroy {
    */
   async publishDependentSync(event: SyncEvent, delayMs: number): Promise<void> {
     const jobName: SyncJobName = `${event.resourceType}.${event.action}`;
-    const queue = {
-      entity: this.entityQueue,
-      service: this.serviceQueue,
-      node: this.nodeQueue,
-    }[event.resourceType];
-    await queue.add(jobName, withCorrelationId(event), {
+    await this.queueFor(event).add(jobName, withCorrelationId(event), {
       ...DEFAULT_JOB_OPTIONS,
       delay: delayMs,
       deduplication: {
@@ -138,6 +134,29 @@ export class EventBusService implements OnModuleDestroy {
         replace: true,
       },
     });
+  }
+
+  /**
+   * Retry of a resource's targets that failed with a transient provider error
+   * (`metadata.retryFailed`). One per resource and provider: while one is queued,
+   * later failures join it, since it retries whatever is failed when it runs.
+   */
+  async publishRetrySync(event: SyncEvent): Promise<void> {
+    const jobName: SyncJobName = `${event.resourceType}.${event.action}`;
+    await this.queueFor(event).add(jobName, withCorrelationId(event), {
+      ...SYNC_RETRY_JOB_OPTIONS,
+      deduplication: {
+        id: `retry-${event.tenantId}-${event.resourceType}-${event.resourceId}-${event.metadata?.provider}`,
+      },
+    });
+  }
+
+  private queueFor(event: SyncEvent): Queue {
+    return {
+      entity: this.entityQueue,
+      service: this.serviceQueue,
+      node: this.nodeQueue,
+    }[event.resourceType];
   }
 
   /**

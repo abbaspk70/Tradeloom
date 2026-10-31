@@ -48,6 +48,14 @@ export const DEFAULT_JOB_OPTIONS = {
   removeOnFail: false, // Don't remove failed jobs (for debugging/retry)
 };
 
+// Retries of targets that failed with a transient provider error: the first after
+// 30 s, then 1, 2, 4 and 8 minutes, so a provider incident has time to pass
+export const SYNC_RETRY_JOB_OPTIONS = {
+  ...DEFAULT_JOB_OPTIONS,
+  delay: 30_000,
+  backoff: { type: 'exponential' as const, delay: 30_000 },
+};
+
 // Redis connection configuration
 export const REDIS_CONFIG = {
   host: process.env.REDIS_HOST || 'localhost',

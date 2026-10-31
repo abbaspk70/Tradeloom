@@ -45,6 +45,12 @@ export interface SyncEventMetadata {
    * runs, and it schedules no dependents of its own, so re-syncs cannot cascade.
    */
   dependentOf?: string;
+  /**
+   * Set on a retry after a transient provider error: re-sync the resource's targets
+   * that are `failed` when the job runs (data loaded then), only for `provider`.
+   * Throws on another transient error so the job's backoff applies.
+   */
+  retryFailed?: boolean;
 }
 
 /**

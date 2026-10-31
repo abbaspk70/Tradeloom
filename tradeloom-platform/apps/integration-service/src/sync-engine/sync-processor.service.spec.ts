@@ -6,6 +6,7 @@ import { SyncProcessorService } from './sync-processor.service';
 import { ShopifySyncTarget } from '../providers/shopify/shopify-sync-target';
 import type { ConnectionCredentialsService } from '../providers/connection-credentials.service';
 import type { TwoStageSyncOrchestratorService } from '../sync-orchestrator/two-stage-sync-orchestrator.service';
+import { ShopifyTransientError } from '../providers/shopify/shopify-errors';
 
 // The service imports ProviderRegistry for DI, which pulls in jsdom (ESM-only deps)
 jest.mock('../providers/shopify/html-to-richtext.util', () => ({
@@ -61,6 +62,7 @@ describe('SyncProcessorService bulk progress', () => {
       {} as never,
       {} as never,
       dependentSync as never,
+      { publishRetrySync: jest.fn() } as never,
     );
     const run = (j: Job<SyncEvent>) =>
       (
@@ -182,6 +184,7 @@ describe('SyncProcessorService sync statuses', () => {
         .mockResolvedValue({ id: 'n1', nodeType: { key: 'service' } }),
     };
     const dependentSync = { scheduleDependents: jest.fn() };
+    const eventBus = { publishRetrySync: jest.fn() };
     const service = new SyncProcessorService(
       { read: () => ({}) } as unknown as ConnectionCredentialsService,
       prisma as unknown as PrismaService,
@@ -206,6 +209,7 @@ describe('SyncProcessorService sync statuses', () => {
       ruleResolver as never,
       sourceData as never,
       dependentSync as never,
+      eventBus as never,
     );
     const run = (e: SyncEvent) =>
       (
@@ -213,7 +217,7 @@ describe('SyncProcessorService sync statuses', () => {
           processSyncJob(j: Job<SyncEvent>): Promise<void>;
         }
       ).processSyncJob(job(e));
-    return { prisma, ruleResolver, sourceData, dependentSync, run };
+    return { prisma, ruleResolver, sourceData, dependentSync, eventBus, run };
   };
 
   it('does not attempt or record a collection for a type without a rule template', async () => {
@@ -327,5 +331,125 @@ describe('SyncProcessorService sync statuses', () => {
 
     expect(prisma.externalConnection.findMany).not.toHaveBeenCalled();
     expect(prisma.syncResource.upsert).not.toHaveBeenCalled();
+  });
+
+  describe('retries after a transient Shopify error', () => {
+    const transient = () =>
+      new ShopifyTransientError('Shopify API error: 503', true);
+    // A metaobject plus a target type that is not implemented (skipped, no API call)
+    const twoTargets = (prisma: ReturnType<typeof setup>['prisma']) =>
+      prisma.mappingSet.findMany.mockResolvedValue(
+        ['metaobject', 'product'].map((targetType, i) => ({
+          id: `ms${i}`,
+          targetType,
+          targetSubtype: targetType === 'metaobject' ? 'page' : null,
+          nodeTypeFilter: [],
+          fieldMappings: [],
+        })),
+      );
+    const retryEvent = () =>
+      ({
+        ...event('updated'),
+        data: null,
+        metadata: { retryFailed: true, provider: 'shopify' },
+      }) as SyncEvent;
+
+    it('queues one retry for the resource and still runs the other targets', async () => {
+      const saveMetaobject = jest.fn().mockRejectedValue(transient());
+      const { prisma, eventBus, run } = setup('metaobject', 'page', {
+        saveMetaobject,
+      });
+      twoTargets(prisma);
+
+      await expect(run(event('updated'))).resolves.toBeUndefined();
+
+      expect(prisma.syncResource.upsert).toHaveBeenCalledTimes(2);
+      expect(prisma.syncResource.update).toHaveBeenCalledWith({
+        where: { id: 'sr1' },
+        data: { syncStatus: 'failed' },
+      });
+      expect(eventBus.publishRetrySync).toHaveBeenCalledTimes(1);
+      expect(eventBus.publishRetrySync).toHaveBeenCalledWith(
+        expect.objectContaining({
+          tenantId: TENANT,
+          resourceType: 'node',
+          resourceId: 'n1',
+          data: null,
+          metadata: { retryFailed: true, provider: 'shopify' },
+        }),
+      );
+    });
+
+    it('does not retry a permanent error', async () => {
+      const saveMetaobject = jest
+        .fn()
+        .mockRejectedValue(
+          new Error("Failed to upsert metaobject: SKU can't be blank"),
+        );
+      const { eventBus, run } = setup('metaobject', 'page', { saveMetaobject });
+      await run(event('updated'));
+      expect(eventBus.publishRetrySync).not.toHaveBeenCalled();
+    });
+
+    it('a retry syncs only the failed targets, with current data', async () => {
+      const saveMetaobject = jest
+        .fn()
+        .mockResolvedValue({ id: 'gid://shopify/Metaobject/1', handle: 'n1' });
+      const { prisma, sourceData, eventBus, dependentSync, run } = setup(
+        'metaobject',
+        'page',
+        { saveMetaobject },
+      );
+      twoTargets(prisma);
+      (prisma.syncResource as Record<string, jest.Mock>).findMany = jest
+        .fn()
+        .mockResolvedValue([{ targetType: 'metaobject' }]);
+      prisma.syncResource.count.mockResolvedValue(1);
+
+      await run(retryEvent());
+
+      expect(sourceData.load).toHaveBeenCalledWith(TENANT, 'node', 'n1');
+      expect(prisma.syncResource.upsert).toHaveBeenCalledTimes(1);
+      expect(saveMetaobject).toHaveBeenCalledTimes(1);
+      expect(eventBus.publishRetrySync).not.toHaveBeenCalled();
+      // Its change's dependents were scheduled by the original job
+      expect(dependentSync.scheduleDependents).not.toHaveBeenCalled();
+    });
+
+    it('a retry fails on another transient error, so its backoff applies', async () => {
+      const saveMetaobject = jest.fn().mockRejectedValue(transient());
+      const { prisma, eventBus, run } = setup('metaobject', 'page', {
+        saveMetaobject,
+      });
+      (prisma.syncResource as Record<string, jest.Mock>).findMany = jest
+        .fn()
+        .mockResolvedValue([{ targetType: 'metaobject' }]);
+
+      await expect(run(retryEvent())).rejects.toBeInstanceOf(
+        ShopifyTransientError,
+      );
+      expect(eventBus.publishRetrySync).not.toHaveBeenCalled();
+    });
+
+    it('a retry that creates the first Shopify object refreshes the lists holding it', async () => {
+      const saveMetaobject = jest
+        .fn()
+        .mockResolvedValue({ id: 'gid://shopify/Metaobject/1', handle: 'n1' });
+      const { prisma, dependentSync, run } = setup('metaobject', 'page', {
+        saveMetaobject,
+      });
+      (prisma.syncResource as Record<string, jest.Mock>).findMany = jest
+        .fn()
+        .mockResolvedValue([{ targetType: 'metaobject' }]);
+      prisma.syncResource.count
+        .mockResolvedValueOnce(0)
+        .mockResolvedValueOnce(1);
+
+      await run(retryEvent());
+
+      expect(dependentSync.scheduleDependents).toHaveBeenCalledWith(
+        expect.objectContaining({ action: 'created' }),
+      );
+    });
   });
 });

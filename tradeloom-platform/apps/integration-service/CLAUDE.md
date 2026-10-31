@@ -258,6 +258,12 @@ A single resourceType (e.g., `node`) can have multiple active MappingSets with d
 
 ---
 
+## Retries after a transient provider error
+
+A failed provider call marks that SyncResource `failed`; the job still succeeds so the other mapping sets (and bulk counting) are unaffected. When the failure is a `ShopifyTransientError` (rate limit, 5xx, timeout, dropped connection; see `shopify-errors.ts`), `processSyncEvent` queues **one retry job** for the resource and provider (`EventBusService.publishRetrySync`, `metadata: { retryFailed: true, provider }`, `data: null`, `SYNC_RETRY_JOB_OPTIONS`: first after 30 s, then 1, 2, 4, 8 min). Permanent errors (userErrors such as a missing required field, other 4xx) are not retried.
+
+A retry job loads current data (`SourceDataService`), re-syncs only the targets that are `failed` when it runs, and throws on another transient error so BullMQ's backoff applies; after the last attempt the target stays `failed`. Retries are deduplicated per resource and provider, so a failure while one is queued joins it. A retry schedules dependents only when it creates the resource's first provider object (the original job scheduled them for the change). The HTTP client never re-sends a mutation that may have run; repeating a save is safe because saves look the object up by stored id or handle first. Deletes are not retried: `delete_failed` + Manual Unsync covers them.
+
 ## Dependent Sync — `DependentSyncService`
 
 A sync sends one resource's data, but that data lists or copies others: a service node's `entity.services` (the repair-price page), a parent's `children`, `relatedNodes` / `relatedServices`, an entity's `nodes`, a node's `entity.name`, descendants' `pathSlugs`. After a non-bulk, non-dependent job, `SyncProcessorService` calls `DependentSyncService.scheduleDependents(event)`, which:

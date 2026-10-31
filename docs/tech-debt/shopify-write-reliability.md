@@ -1,6 +1,6 @@
 # Reliable Shopify writes: retry what is safe, never duplicate
 
-Status: step 1 done 2026-10-31; steps 2–4 proposed. Effort: M (four steps, each shippable alone).
+Status: steps 1–2 done 2026-10-31; steps 3–4 proposed. Effort: M (four steps, each shippable alone).
 
 Covers two root `CLAUDE.md` Known Debt rows, **Sync API retries** and **Shopify network
 retries (R3)**, which are one problem seen from two ends: the job retries too little,
@@ -61,8 +61,9 @@ Closes R3.
   for the resource: `metadata.retryTargets: ['collection']`, `data: null`,
   `DEFAULT_JOB_OPTIONS` (5 attempts, exponential backoff from 1 s; add a longer
   first delay, e.g. 30 s, so a Shopify incident has time to pass).
-- A retry job loads its data when it runs (like `dependentOf`), syncs only the listed
-  targets, and **throws** on a transient error so BullMQ's backoff applies. Its last
+- A retry job loads its data when it runs (like `dependentOf`), syncs only the targets
+  still `failed` then (as built: `metadata.retryFailed` instead of a target list), and
+  **throws** on a transient error so BullMQ's backoff applies. Its last
   failed attempt leaves the SyncResource `failed` with the error.
 - The original job still succeeds, so bulk Stage 1 counts it once; a retry job never
   counts towards a bulk operation and is not part of Stage 2 (a late creation is
@@ -122,6 +123,6 @@ Closes "Sync API retries".
 | Step | State |
 |---|---|
 | 1 | Done 2026-10-31. `ShopifyTransientError` / `ShopifyTimeoutError` (`providers/shopify/shopify-errors.ts`) with `mayHaveRun`; `ShopifyGraphqlClient.graphql` re-sends a mutation only after a throttle or a connection that failed before sending (`ECONNREFUSED`, `ENOTFOUND`, `EAI_AGAIN`, `UND_ERR_CONNECT_TIMEOUT`); queries also retry dropped connections and 5xx. Specs: `shopify-graphql.client.spec.ts`. Closes R3 |
-| 2 | — |
+| 2 | Done 2026-10-31. `syncToProvider` returns the first `ShopifyTransientError`; `processSyncEvent` queues one retry per provider (`EventBusService.publishRetrySync`, `metadata: { retryFailed, provider }`, `SYNC_RETRY_JOB_OPTIONS`: first after 30 s, then 1–8 min, 5 attempts, deduplicated per resource and provider). Instead of carrying target types, a retry re-syncs the targets that are `failed` when it runs, so later failures join a queued retry. A retry throws on another transient error; it schedules dependents only when it creates the first Shopify object. Logged as `sync_retry_scheduled`. Specs in `sync-processor.service.spec.ts`; dedup and delay checked on a throwaway Redis. No live check: failures are not forced on the store |
 | 3 | — |
 | 4 | — |

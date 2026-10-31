@@ -32,6 +32,15 @@ interface MenuTreeNode extends NodeForMenu {
   children: MenuTreeNode[];
 }
 
+// What a menu item opens in Shopify
+interface MenuLink {
+  type: 'METAOBJECT' | 'COLLECTION';
+  resourceId: string;
+}
+
+// Records whose Shopify object is gone or going
+const UNLINKABLE_STATUSES = ['deleted', 'unsyncing', 'delete_failed'];
+
 /**
  * Valid dot-notation field paths that can be used as the menu item title.
  * All resolve to a single string scalar from the node or its linked tables.
@@ -159,34 +168,25 @@ export class MenuSyncService {
       `Found ${nodes.length} menu-eligible nodes for tenant ${tenantId}`,
     );
 
-    // 3. Look up Shopify GIDs for all nodes
-    const gidMap = new Map<string, string>();
+    // 3. Look up what each node links to in Shopify
+    const links = await this.menuLinks(
+      tenantId,
+      nodes.map((node) => node.id),
+    );
     let skippedCount = 0;
-
     for (const node of nodes) {
-      const sr = await this.syncResourceService.findByResource(
-        tenantId,
-        'shopify',
-        'node',
-        node.id,
-        'metaobject',
+      if (links.has(node.id)) continue;
+      this.logger.warn(
+        `Node "${node.name}" (${node.id}) has no synced Shopify GID, skipping`,
       );
-
-      if (sr?.externalId) {
-        gidMap.set(node.id, sr.externalId);
-      } else {
-        this.logger.warn(
-          `Node "${node.name}" (${node.id}) has no synced Shopify GID, skipping`,
-        );
-        skippedCount++;
-      }
+      skippedCount++;
     }
 
     // 4. Build hierarchy tree
     const tree = this.buildTree(nodes);
 
     // 5. Transform tree to Shopify menu items
-    const menuItems = this.treeToMenuItems(tree, gidMap, 1, titleField);
+    const menuItems = this.treeToMenuItems(tree, links, 1, titleField);
 
     if (menuItems.length === 0) {
       return {
@@ -246,6 +246,39 @@ export class MenuSyncService {
       itemCount: totalItems,
       skippedCount,
     };
+  }
+
+  /**
+   * A node with a collection links straight to it: its metaobject page would only
+   * forward there. Other nodes link to their metaobject page.
+   */
+  private async menuLinks(
+    tenantId: string,
+    nodeIds: string[],
+  ): Promise<Map<string, MenuLink>> {
+    const records = await this.prisma.syncResource.findMany({
+      where: {
+        tenantId,
+        provider: 'shopify',
+        resourceType: 'node',
+        resourceId: { in: nodeIds },
+        targetType: { in: ['metaobject', 'collection'] },
+        externalId: { not: null },
+        syncStatus: { notIn: UNLINKABLE_STATUSES },
+      },
+      select: { resourceId: true, targetType: true, externalId: true },
+    });
+    const links = new Map<string, MenuLink>();
+    for (const record of records) {
+      if (!record.externalId) continue;
+      const isCollection = record.targetType === 'collection';
+      if (!isCollection && links.has(record.resourceId)) continue;
+      links.set(record.resourceId, {
+        type: isCollection ? 'COLLECTION' : 'METAOBJECT',
+        resourceId: record.externalId,
+      });
+    }
+    return links;
   }
 
   /**
@@ -312,27 +345,26 @@ export class MenuSyncService {
    */
   private treeToMenuItems(
     nodes: MenuTreeNode[],
-    gidMap: Map<string, string>,
+    links: Map<string, MenuLink>,
     depth: number,
     titleField: string,
   ): ShopifyMenuItemInput[] {
     const items: ShopifyMenuItemInput[] = [];
 
     for (const node of nodes) {
-      const gid = gidMap.get(node.id);
-      if (!gid) continue; // Skip nodes without GID
+      const link = links.get(node.id);
+      if (!link) continue; // Skip nodes without GID
 
       const item: ShopifyMenuItemInput = {
         title: this.resolveTitleField(node, titleField),
-        type: 'METAOBJECT',
-        resourceId: gid,
+        ...link,
       };
 
       // Shopify allows max 3 levels of nesting
       if (depth < 3 && node.children.length > 0) {
         const childItems = this.treeToMenuItems(
           node.children,
-          gidMap,
+          links,
           depth + 1,
           titleField,
         );

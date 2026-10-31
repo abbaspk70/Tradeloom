@@ -8,7 +8,7 @@ import { ShopifyGraphqlClient } from './shopify-graphql.client';
  */
 export interface ShopifyMenuItemInput {
   title: string;
-  type: 'METAOBJECT' | 'HTTP' | 'FRONTPAGE';
+  type: 'METAOBJECT' | 'COLLECTION' | 'HTTP' | 'FRONTPAGE';
   resourceId?: string;
   url?: string;
   items?: ShopifyMenuItemInput[];

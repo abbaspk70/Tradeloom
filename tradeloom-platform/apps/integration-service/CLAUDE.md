@@ -305,12 +305,14 @@ Both live in `sync-engine/relationship-retry.service.ts` (`RelationshipRetryServ
 
 **Process:**
 1. Find nodes with `isMenuItem: true` and `isActive: true` (optionally filtered by nodeGroupId)
-2. Look up each node's Shopify GID from SyncResource (`resourceType: 'node'`, `targetType: 'metaobject'`)
+2. Look up each node's Shopify link in one query (`menuLinks`): its collection when it has one (product nodes: the metaobject page would only forward there), otherwise its metaobject. Records being deleted (`deleted`, `unsyncing`, `delete_failed`) are ignored
 3. Build hierarchy tree using `parentId` links
-4. Convert tree to Shopify `MenuItemInput[]` with `type: 'METAOBJECT'` and `resourceId: gid`
+4. Convert tree to Shopify `MenuItemInput[]` with `type: 'COLLECTION'` or `'METAOBJECT'` and that `resourceId` (Shopify menus mix both in one ordered list)
 5. Shopify enforces max 3 levels of nesting
 6. Find existing menu by listing all menus and matching by handle (Shopify API requires ID for direct fetch)
 7. Create or update menu, store resulting GID in SyncResource (`resourceType: 'menu'`)
+
+The menu's title, node group and title field are not stored: a re-sync must pass the same ones. phoneneed.se's `main-menu` and `test-menu` use all groups and `titleField: 'entity.name'` (the default `name` would rename about 300 items, e.g. "Apple" → "Apple Tillbehör").
 
 ---
 

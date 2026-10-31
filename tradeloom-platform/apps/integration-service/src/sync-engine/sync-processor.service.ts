@@ -175,6 +175,9 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
         durationMs: Date.now() - startedAt,
         error: getErrorMessage(error),
       });
+      if (this.isFinalAttempt(job) && event.metadata?.retryFailed) {
+        await this.reportRetryExhausted(event, job, error);
+      }
       // A job that has used up its retries still counts as done for its bulk
       // operation, or Stage 2 would never start
       if (this.isFinalAttempt(job)) {
@@ -192,6 +195,42 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
       durationMs: Date.now() - startedAt,
     });
     await this.reportStage1Done(event);
+  }
+
+  /**
+   * The last retry after a transient provider error failed too: the targets stay
+   * failed (with the reason) until the next change or a manual sync. Best effort:
+   * this only reports.
+   */
+  private async reportRetryExhausted(
+    event: SyncEvent,
+    job: Job<SyncEvent>,
+    error: unknown,
+  ): Promise<void> {
+    const attempts = job.attemptsMade + 1;
+    this.logger.error({
+      event: 'sync_retry_exhausted',
+      tenantId: event.tenantId,
+      resourceType: event.resourceType,
+      resourceId: event.resourceId,
+      provider: event.metadata?.provider,
+      attempts,
+      error: getErrorMessage(error),
+    });
+    await this.integrationLogService
+      .create(event.tenantId, {
+        provider: event.metadata?.provider ?? null,
+        resourceType: event.resourceType,
+        resourceId: event.resourceId,
+        level: 'error',
+        message: `Gave up retrying after ${attempts} attempts: ${getErrorMessage(error)}. Sync it again manually once ${event.metadata?.provider ?? 'the provider'} is reachable.`,
+        payload: { jobId: job.id },
+      })
+      .catch((logError) =>
+        this.logger.error(
+          `Could not log the exhausted retry of ${event.resourceType} ${event.resourceId}: ${getErrorMessage(logError)}`,
+        ),
+      );
   }
 
   /**

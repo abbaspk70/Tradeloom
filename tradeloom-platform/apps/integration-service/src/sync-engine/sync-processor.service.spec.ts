@@ -214,12 +214,12 @@ describe('SyncProcessorService sync statuses', () => {
       dependentSync as never,
       eventBus as never,
     );
-    const run = (e: SyncEvent) =>
+    const run = (e: SyncEvent, attemptsMade = 0) =>
       (
         service as unknown as {
           processSyncJob(j: Job<SyncEvent>): Promise<void>;
         }
-      ).processSyncJob(job(e));
+      ).processSyncJob(job(e, attemptsMade));
     return {
       prisma,
       ruleResolver,
@@ -441,6 +441,43 @@ describe('SyncProcessorService sync statuses', () => {
         ShopifyTransientError,
       );
       expect(eventBus.publishRetrySync).not.toHaveBeenCalled();
+    });
+
+    it('reports a retry that used up its attempts, and only then', async () => {
+      const saveMetaobject = jest.fn().mockRejectedValue(transient());
+      const { prisma, logs, run } = setup('metaobject', 'page', {
+        saveMetaobject,
+      });
+      (prisma.syncResource as Record<string, jest.Mock>).findMany = jest
+        .fn()
+        .mockResolvedValue([{ targetType: 'metaobject' }]);
+      const gaveUp = () =>
+        (logs.create.mock.calls as [string, { message: string }][]).filter(
+          ([, entry]) => entry.message.startsWith('Gave up retrying'),
+        );
+
+      // Attempt 4 of 5: BullMQ will try again
+      await expect(run(retryEvent(), 3)).rejects.toBeInstanceOf(
+        ShopifyTransientError,
+      );
+      expect(gaveUp()).toHaveLength(0);
+
+      // Attempt 5 of 5
+      await expect(run(retryEvent(), 4)).rejects.toBeInstanceOf(
+        ShopifyTransientError,
+      );
+      expect(gaveUp()).toEqual([
+        [
+          TENANT,
+          expect.objectContaining({
+            provider: 'shopify',
+            resourceType: 'node',
+            resourceId: 'n1',
+            level: 'error',
+            message: expect.stringContaining('after 5 attempts') as unknown,
+          }),
+        ],
+      ]);
     });
 
     it('a retry that creates the first Shopify object refreshes the lists holding it', async () => {

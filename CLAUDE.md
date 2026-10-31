@@ -192,7 +192,8 @@ New feature code in integration-service goes into a feature folder (`connections
 ### Sync events (BullMQ)
 
 - Published by entity/node/service services via `EventBusService` after commit; consumed by integration-service `SyncProcessorService`.
-- Shape: `SyncEvent` (`libs/shared/src/events/events.types.ts`) — `{ tenantId, resourceType, resourceId, action, timestamp, data, metadata? }`. `metadata` is set only by two-stage bulk sync (`{ bulkOperationId, syncStage, provider }`); a bulk job syncs to that provider only.
+- Shape: `SyncEvent` (`libs/shared/src/events/events.types.ts`) — `{ tenantId, resourceType, resourceId, action, timestamp, data, previous?, metadata? }`. `metadata` is set by two-stage bulk sync (`{ bulkOperationId, syncStage, provider }`; a bulk job syncs to that provider only) and by dependent re-syncs (`{ dependentOf }`, queued by integration-service with `data: null`).
+- Updates and deletes send `previous`: the resource's snapshot before the change (`toEntitySnapshot` / `toNodeSnapshot` / `toServiceSnapshot`, `libs/shared/src/events/sync-snapshots.ts`). integration-service compares it with the row after the change to re-sync the resources whose data lists or copies this one (a device's repair page after a repair is added). A new update or delete path passes the row it read before writing; without `previous` every column counts as changed.
 - Jobs always use `DEFAULT_JOB_OPTIONS` (attempts + exponential backoff). Never enqueue without retry config.
 - Event `data` must match its type exactly — e.g. `price` is a `number`, never a Prisma `Decimal` (it serialises to a string).
 - Adding a computed source field requires updating every publisher listed in `integration-service/CLAUDE.md` → "Adding a new source field".

@@ -21,10 +21,12 @@ import {
   pageArgs,
   toPage,
   message$,
+  toEntitySnapshot,
 } from '@app/shared';
 import type {
   BulkImportEntitiesDto,
   CreateEntityDto,
+  EntitySnapshot,
   EntityQuery,
   ImageUploadJob,
   ReorderEntitiesDto,
@@ -424,7 +426,12 @@ export class EntityService {
     });
 
     // Emit sync event
-    await this.emitEntityEvent(tenantId, entity, 'updated');
+    await this.emitEntityEvent(
+      tenantId,
+      entity,
+      'updated',
+      toEntitySnapshot(existingEntity),
+    );
 
     return entity;
   }
@@ -444,6 +451,23 @@ export class EntityService {
     );
 
     await this.prisma.$transaction(updates);
+
+    // The parent lists its children in position order. Its own columns are
+    // unchanged, so integration-service re-syncs nothing else.
+    if (parentId) {
+      const parent = await this.prisma.entity.findFirst({
+        where: { id: parentId, tenantId },
+        include: entityEventInclude,
+      });
+      if (parent) {
+        await this.emitEntityEvent(
+          tenantId,
+          parent,
+          'updated',
+          toEntitySnapshot(parent),
+        );
+      }
+    }
 
     // Return updated entities
     return this.findChildren(tenantId, parentId);
@@ -473,6 +497,7 @@ export class EntityService {
       action: 'deleted',
       timestamp: new Date(),
       data: null,
+      previous: toEntitySnapshot(entity),
     });
 
     return { success: true };
@@ -927,6 +952,8 @@ export class EntityService {
     tenantId: string,
     entity: EntityWithEventRelations,
     action: 'created' | 'updated',
+    // The entity before an update, so integration-service can tell what changed
+    previous?: EntitySnapshot,
   ): Promise<void> {
     try {
       // Fetch children for this entity
@@ -998,6 +1025,7 @@ export class EntityService {
           children: children.length > 0 ? children : [],
           nodes: nodes.length > 0 ? nodes : [],
         },
+        previous,
       });
     } catch (error) {
       this.logger.error(
@@ -1019,6 +1047,7 @@ export class EntityService {
     image: string,
   ): Promise<{ success: boolean }> {
     try {
+      const existing = await this.findOne(tenantId, id);
       const entity = await this.prisma.entity.update({
         where: { id, tenantId },
         data: { image },
@@ -1027,7 +1056,12 @@ export class EntityService {
       this.logger.log(`Updated image for entity ${id}`);
 
       // Emit sync event so integration service can sync the updated image
-      await this.emitEntityEvent(tenantId, entity, 'updated').catch((err) => {
+      await this.emitEntityEvent(
+        tenantId,
+        entity,
+        'updated',
+        toEntitySnapshot(existing),
+      ).catch((err) => {
         this.logger.warn(
           `Failed to emit image update event for entity ${id}`,
           err,

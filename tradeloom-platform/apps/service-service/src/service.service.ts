@@ -16,9 +16,11 @@ import {
   toPage,
   variantOptionLabel,
   compareServicesForSync,
+  toServiceSnapshot,
 } from '@app/shared';
 import type {
   BulkImportServicesDto,
+  ServiceSnapshot,
   CreateServiceDto,
   GenerateServiceRequestDto,
   ServiceQuery,
@@ -306,7 +308,12 @@ export class ServiceService {
     });
 
     // Emit sync event
-    await this.emitServiceEvent(tenantId, service, 'updated');
+    await this.emitServiceEvent(
+      tenantId,
+      service,
+      'updated',
+      toServiceSnapshot(existing),
+    );
 
     return service;
   }
@@ -331,6 +338,7 @@ export class ServiceService {
       action: 'deleted',
       timestamp: new Date(),
       data: null,
+      previous: toServiceSnapshot(existing),
     });
 
     return { success: true };
@@ -749,6 +757,8 @@ export class ServiceService {
     tenantId: string,
     service: ServiceWithEventRelations,
     action: 'created' | 'updated',
+    // The service before an update, so integration-service can tell what changed
+    previous?: ServiceSnapshot,
   ): Promise<void> {
     try {
       // Compute variantLabel from variantSchema.options[variantKey]
@@ -840,6 +850,7 @@ export class ServiceService {
           },
           relatedServices,
         },
+        previous,
       });
     } catch (error) {
       this.logger.error(

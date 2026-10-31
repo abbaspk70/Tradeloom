@@ -1,0 +1,309 @@
+import type { NodeSnapshot, ServiceSnapshot } from '@app/shared';
+import {
+  changedColumns,
+  ENTITY_RULES,
+  NODE_RULES,
+  SERVICE_RULES,
+  staleDependents,
+} from './dependent-sync.rules';
+import type { Change, DependencyRule, MappedSet } from './dependent-sync.rules';
+
+// The source fields phoneneed.se's mapping sets send that come from other resources
+const storeMappings: MappedSet[] = [
+  {
+    resourceType: 'entity',
+    nodeTypeFilter: [],
+    fields: ['name', 'image', 'children[].id', 'parent.id', 'nodes[].id'],
+  },
+  {
+    resourceType: 'node',
+    nodeTypeFilter: [],
+    fields: [
+      'title',
+      'entity.image',
+      'id',
+      'relatedNodes[].id',
+      'nodeGroup.name',
+    ],
+  },
+  {
+    resourceType: 'node',
+    nodeTypeFilter: ['service'],
+    fields: [
+      'name',
+      'entity.name',
+      'entity.services[].id',
+      'entity.id',
+      'entity.image',
+      'parent.id',
+      'children[].id',
+      'relatedNodes[].id',
+      'pathSlugs',
+    ],
+  },
+  {
+    resourceType: 'service',
+    nodeTypeFilter: [],
+    fields: ['name', 'price', 'entity.id', 'relatedServices[].id'],
+  },
+];
+
+const updated = (...changed: string[]): Change => ({
+  action: 'updated',
+  changed: new Set(changed),
+});
+
+// The dependents (type + list) a change makes stale, with the node types they are limited to
+function stale<S>(
+  rules: DependencyRule<S>[],
+  change: Change,
+  mappings: MappedSet[] = storeMappings,
+) {
+  return rules.flatMap((rule) => {
+    const result = staleDependents(rule, change, mappings);
+    return result
+      ? [
+          `${rule.dependent}.${rule.field}${result.nodeTypeKeys ? ` [${result.nodeTypeKeys.join(',')}]` : ''}`,
+        ]
+      : [];
+  });
+}
+
+describe('changedColumns', () => {
+  const node = { name: 'a', slug: 'a', position: 1 } as unknown as NodeSnapshot;
+
+  it('lists the columns an update changed, comparing JSON values', () => {
+    expect(changedColumns(node, { ...node, slug: 'b' })).toEqual(
+      new Set(['slug']),
+    );
+    expect(
+      changedColumns({ metadata: { a: 1 } }, { metadata: { a: 1 } }),
+    ).toEqual(new Set());
+  });
+
+  it('treats every column as changed when the publisher sent no snapshot', () => {
+    expect(changedColumns(undefined, node)).toEqual(
+      new Set(['name', 'slug', 'position']),
+    );
+  });
+});
+
+describe('staleDependents on the store’s mapping sets', () => {
+  it('a new or deleted repair refreshes its device’s service node and sibling repairs', () => {
+    for (const action of ['created', 'deleted'] as const) {
+      expect(stale(SERVICE_RULES, { action, changed: new Set() })).toEqual([
+        'node.entity.services [service]',
+        'service.relatedServices',
+      ]);
+    }
+  });
+
+  it('a price change refreshes nothing: the lists only reference repairs', () => {
+    expect(stale(SERVICE_RULES, updated('price'))).toEqual([]);
+  });
+
+  it('a repair moved to another device or variant refreshes both owners', () => {
+    expect(stale(SERVICE_RULES, updated('entityId'))).toEqual([
+      'node.entity.services [service]',
+      'service.relatedServices',
+    ]);
+    expect(stale(SERVICE_RULES, updated('entityVariantId'))).toEqual([
+      'service.relatedServices',
+    ]);
+  });
+
+  it('a renamed device refreshes its nodes (entity name and image), not its repairs', () => {
+    expect(stale(ENTITY_RULES, updated('name'))).toEqual(['node.entity']);
+    expect(stale(ENTITY_RULES, updated('image'))).toEqual(['node.entity']);
+  });
+
+  it('a new or moved entity refreshes its parent’s children', () => {
+    expect(
+      stale(ENTITY_RULES, { action: 'created', changed: new Set() }),
+    ).toContain('entity.children');
+    expect(stale(ENTITY_RULES, updated('parentId'))).toEqual([
+      'entity.children',
+    ]);
+    expect(stale(ENTITY_RULES, updated('position'))).toEqual([
+      'entity.children',
+    ]);
+  });
+
+  it('a node description change refreshes nothing', () => {
+    expect(stale(NODE_RULES, updated('descriptionHtml', 'title'))).toEqual([]);
+  });
+
+  it('a slug change refreshes the path slugs below it', () => {
+    expect(stale(NODE_RULES, updated('slug'))).toEqual(['node.pathSlugs']);
+  });
+
+  it('a node linked to another device refreshes the old and new lists', () => {
+    expect(stale(NODE_RULES, updated('entityId'))).toEqual([
+      'node.relatedNodes',
+      'entity.nodes',
+    ]);
+  });
+
+  it('a moved node refreshes its old and new parent and the paths below it', () => {
+    expect(stale(NODE_RULES, updated('parentId'))).toEqual([
+      'node.children',
+      'node.pathSlugs',
+    ]);
+  });
+});
+
+describe('staleDependents', () => {
+  const rule = SERVICE_RULES[0];
+
+  it('refreshes copied values (not only references) when they change', () => {
+    const mappings: MappedSet[] = [
+      {
+        resourceType: 'node',
+        nodeTypeFilter: [],
+        fields: ['entity.services[].price'],
+      },
+    ];
+    expect(staleDependents(rule, updated('price'), mappings)).toEqual({
+      nodeTypeKeys: null,
+    });
+    expect(staleDependents(rule, updated('name'), mappings)).toEqual({
+      nodeTypeKeys: null,
+    });
+    expect(staleDependents(rule, updated('image', 'name'), [])).toBeNull();
+  });
+
+  it('ignores mapping sets of other resource types and disabled lists', () => {
+    const mappings: MappedSet[] = [
+      {
+        resourceType: 'service',
+        nodeTypeFilter: [],
+        fields: ['entity.services[].id'],
+      },
+      { resourceType: 'node', nodeTypeFilter: [], fields: ['entity.name'] },
+    ];
+    expect(
+      staleDependents(
+        rule,
+        { action: 'created', changed: new Set() },
+        mappings,
+      ),
+    ).toBeNull();
+  });
+
+  it('limits node dependents to the node types whose data carries services', () => {
+    const mappings: MappedSet[] = [
+      {
+        resourceType: 'node',
+        nodeTypeFilter: ['service'],
+        fields: ['entity.services[].id'],
+      },
+      {
+        resourceType: 'node',
+        nodeTypeFilter: ['repair'],
+        fields: ['entity.services[].id'],
+      },
+    ];
+    expect(
+      staleDependents(
+        rule,
+        { action: 'created', changed: new Set() },
+        mappings,
+      ),
+    ).toEqual({ nodeTypeKeys: ['service', 'repair'] });
+  });
+
+  it('keeps a node’s own entity fields out of the entity rule’s services list', () => {
+    const entityToNode = ENTITY_RULES.find(
+      (r) => r.dependent === 'node' && r.field === 'entity',
+    )!;
+    const mappings: MappedSet[] = [
+      {
+        resourceType: 'node',
+        nodeTypeFilter: [],
+        fields: ['entity.services[].name'],
+      },
+    ];
+    expect(staleDependents(entityToNode, updated('name'), mappings)).toBeNull();
+  });
+});
+
+describe('dependency rule queries', () => {
+  const prisma = {
+    node: { findMany: jest.fn() },
+    service: { findMany: jest.fn() },
+    entity: { findMany: jest.fn() },
+  };
+  const context = <S>(owners: S[], nodeTypeKeys: string[] | null = null) => ({
+    prisma: prisma as never,
+    tenantId: 't1',
+    resourceId: 'r1',
+    owners,
+    nodeTypeKeys,
+  });
+  beforeEach(() => jest.resetAllMocks());
+
+  it('finds the device nodes of a repair’s old and new device, of the given types', async () => {
+    prisma.node.findMany.mockResolvedValue([{ id: 'n1' }]);
+    const owners = [
+      { entityId: 'e2' },
+      { entityId: 'e1' },
+    ] as ServiceSnapshot[];
+    await expect(
+      SERVICE_RULES[0].find(context(owners, ['service'])),
+    ).resolves.toEqual(['n1']);
+    expect(prisma.node.findMany).toHaveBeenCalledWith({
+      where: {
+        tenantId: 't1',
+        entityId: { in: ['e2', 'e1'] },
+        nodeType: { key: { in: ['service'] } },
+      },
+      select: { id: true },
+    });
+  });
+
+  it('finds sibling repairs by device and variant, including no variant', async () => {
+    prisma.service.findMany.mockResolvedValue([]);
+    const owners = [
+      { entityId: 'e1', entityVariantId: null },
+    ] as ServiceSnapshot[];
+    await SERVICE_RULES[1].find(context(owners));
+    expect(prisma.service.findMany).toHaveBeenCalledWith({
+      where: {
+        tenantId: 't1',
+        id: { not: 'r1' },
+        OR: [{ entityId: 'e1', entityVariantId: null }],
+      },
+      select: { id: true },
+    });
+  });
+
+  it('walks every descendant for path slugs, once each', async () => {
+    const pathRule = NODE_RULES.find((r) => r.field === 'pathSlugs')!;
+    prisma.node.findMany
+      .mockResolvedValueOnce([{ id: 'c1' }, { id: 'c2' }])
+      .mockResolvedValueOnce([{ id: 'g1' }, { id: 'r1' }])
+      .mockResolvedValueOnce([]);
+    await expect(pathRule.find(context([]))).resolves.toEqual([
+      'c1',
+      'c2',
+      'g1',
+    ]);
+    expect(prisma.node.findMany).toHaveBeenLastCalledWith({
+      where: { tenantId: 't1', parentId: { in: ['g1'] } },
+      select: { id: true },
+    });
+  });
+
+  it('takes parents from the snapshots before and after', async () => {
+    const childrenRule = NODE_RULES.find((r) => r.field === 'children')!;
+    const owners = [
+      { parentId: 'p2' },
+      { parentId: 'p1' },
+      { parentId: null },
+    ] as NodeSnapshot[];
+    await expect(childrenRule.find(context(owners))).resolves.toEqual([
+      'p2',
+      'p1',
+    ]);
+  });
+});

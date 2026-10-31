@@ -1,6 +1,7 @@
 import {
   Injectable,
   Logger,
+  NotFoundException,
   OnModuleInit,
   OnModuleDestroy,
 } from '@nestjs/common';
@@ -28,6 +29,8 @@ import { FieldMappingFilterService } from './field-mapping-filter.service';
 import { TwoStageSyncOrchestratorService } from '../sync-orchestrator/two-stage-sync-orchestrator.service';
 import { CollectionRuleResolverService } from '../collection-rules/collection-rule-resolver.service';
 import { ConnectionCredentialsService } from '../providers/connection-credentials.service';
+import { SourceDataService } from '../source-data/source-data.service';
+import { DependentSyncService } from '../dependent-sync/dependent-sync.service';
 import type { Provider } from '@app/shared';
 
 /**
@@ -55,6 +58,8 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
     private readonly fieldMappingFilter: FieldMappingFilterService,
     private readonly twoStageSyncOrchestrator: TwoStageSyncOrchestratorService,
     private readonly collectionRuleResolver: CollectionRuleResolverService,
+    private readonly sourceData: SourceDataService,
+    private readonly dependentSync: DependentSyncService,
   ) {}
 
   onModuleInit() {
@@ -152,6 +157,9 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
       jobId: job.id,
       attempt: job.attemptsMade + 1,
       ...(event.metadata?.syncStage && { syncStage: event.metadata.syncStage }),
+      ...(event.metadata?.dependentOf && {
+        dependentOf: event.metadata.dependentOf,
+      }),
     };
     const startedAt = Date.now();
     this.logger.log({ event: 'sync_started', ...fields });
@@ -236,9 +244,16 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
   }
 
   /**
-   * Process a sync event - finds active connections and syncs to each provider
+   * Process a sync event - finds active connections and syncs to each provider,
+   * then schedules the re-sync of resources that copy this one (not for bulk or
+   * dependent jobs)
    */
-  private async processSyncEvent(event: SyncEvent): Promise<void> {
+  private async processSyncEvent(queuedEvent: SyncEvent): Promise<void> {
+    const event = queuedEvent.metadata?.dependentOf
+      ? await this.withCurrentData(queuedEvent)
+      : queuedEvent;
+    if (!event) return;
+
     // Active connections of the tenant; a bulk job goes to its operation's provider only
     const connections = await this.prisma.externalConnection.findMany({
       where: {
@@ -261,6 +276,29 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
         ...connection,
         credentials: this.connectionCredentials.read(connection),
       });
+    }
+
+    if (!event.metadata) await this.dependentSync.scheduleDependents(event);
+  }
+
+  /**
+   * A dependent re-sync is queued without data, so the job syncs what the resource
+   * looks like when it runs. Null when the resource was deleted in the meantime.
+   */
+  private async withCurrentData(event: SyncEvent): Promise<SyncEvent | null> {
+    try {
+      const data = await this.sourceData.load(
+        event.tenantId,
+        event.resourceType,
+        event.resourceId,
+      );
+      return { ...event, data } as SyncEvent;
+    } catch (error) {
+      if (!(error instanceof NotFoundException)) throw error;
+      this.logger.debug(
+        `Dependent ${event.resourceType} ${event.resourceId} no longer exists, skipping`,
+      );
+      return null;
     }
   }
 

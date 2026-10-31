@@ -6,6 +6,11 @@
 
 import type { Provider } from '@tradeloom/contracts';
 import { EVENT_ACTIONS, RESOURCE_TYPES } from './events.constants';
+import type {
+  EntitySnapshot,
+  NodeSnapshot,
+  ServiceSnapshot,
+} from './sync-snapshots';
 
 // Type helpers
 export type EventAction = (typeof EVENT_ACTIONS)[keyof typeof EVENT_ACTIONS];
@@ -34,6 +39,12 @@ export interface SyncEventMetadata {
   syncStage?: BulkSyncStage;
   /** The bulk operation's provider: a bulk job syncs to this provider only */
   provider?: Provider;
+  /**
+   * Set on a debounced re-sync of a resource whose data copies another one
+   * (`<resourceType>:<resourceId>` of the change). Its data is loaded when the job
+   * runs, and it schedules no dependents of its own, so re-syncs cannot cascade.
+   */
+  dependentOf?: string;
 }
 
 /**
@@ -103,6 +114,8 @@ export interface EntitySyncEvent extends BaseSyncEvent {
       } | null;
     }>;
   } | null; // null for delete events
+  // The resource before an update or delete (see sync-snapshots.ts)
+  previous?: EntitySnapshot;
 }
 
 /**
@@ -184,6 +197,8 @@ export interface ServiceSyncEvent extends BaseSyncEvent {
         }[]
       | null;
   } | null; // null for delete events
+  // The resource before an update or delete (see sync-snapshots.ts)
+  previous?: ServiceSnapshot;
 }
 
 /**
@@ -288,6 +303,8 @@ export interface NodeSyncEvent extends BaseSyncEvent {
       } | null;
     }>;
   } | null; // null for delete events
+  // The resource before an update or delete (see sync-snapshots.ts)
+  previous?: NodeSnapshot;
 }
 
 // Union type for all sync events

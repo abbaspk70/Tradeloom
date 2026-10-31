@@ -33,13 +33,15 @@ Checked against phoneneed.se and the dev database on 2026-10-31.
 1. **Lists on pages go stale.** A sync sends one resource's data. Lists copied from
    *other* resources only refresh when the owner is saved again:
 
-   | Change | Stale until the owner is re-synced | Handled today |
+   | Change | Stale until the owner is re-synced | Handled (step 2) |
    |---|---|---|
-   | Service created, deleted, or moved to another device or variant | the device's service-node page (`repairs` list); the other repairs' `related_repairs` | no |
-   | Entity renamed or new image | its nodes' `entity_name`, `image`, collection image | no |
-   | Entity created, deleted or moved | its parent's `children` | no |
-   | Node created, deleted, moved or linked | its entity's `associated_categories`; its parent's `children` | no |
-   | Node saved | related nodes' `related_categories` / `related_collections` | yes (node-service emits related-node events) |
+   | Service created, deleted, or moved to another device or variant | the device's service-node page (`repairs` list); the other repairs' `related_repairs` | yes, old and new device |
+   | Entity renamed or new image | its nodes' `entity_name`, `image`, collection image | yes |
+   | Entity created, deleted or moved | its parent's `children` | yes |
+   | Node created, deleted, moved or linked | its entity's `associated_categories`; its parent's `children` | yes |
+   | Node saved | related nodes' `related_categories` / `related_collections` | yes (was node-service on save only; now also delete and move) |
+   | Node slug changed or moved | descendants' `path_slugs` | yes |
+   | Children reordered | the parent's `children` order | yes (reorder re-syncs the parent) |
 
    A repair added to a device does not appear on its price page until someone saves
    that node or runs a bulk sync. Price changes do show (the page references the
@@ -74,6 +76,11 @@ can refresh dependents itself; no new service-to-service calls.
 - After processing an entity, node or service event, the sync processor works out the
   dependents from the table above (tenant-scoped queries) and enqueues a sync job for
   each.
+- Only what the store would show differently: publishers send the resource's snapshot
+  before an update or delete (`previous`), and a rule fires only when the mapping sets
+  send a field it changed. Lists that only reference a resource (`children[].id`,
+  `entity.services[].id`) change only on create, delete, move or reorder, so a price
+  or description edit re-syncs nothing else.
 - Deduplication: BullMQ debounce, `delay: 10_000` with
   `deduplication: { id: '<type>:<id>', ttl: 10_000, extend: true, replace: true }`.
   Each new change replaces the waiting job (so its data is the latest) and restarts
@@ -110,7 +117,7 @@ collection in Liquid.
 | Step | State |
 |---|---|
 | 1 | Done 2026-10-31. Contract rule + form filter; skip in `SyncProcessorService.mayCreateCollection`; data fix `scripts/data-fixes/remove-node-collection-attempts.sql` (157 rows in dev, run by the user) |
-| 2 | — |
+| 2 | Code done 2026-10-31 (`dependent-sync/`, see integration-service CLAUDE.md). Throwaway stack: 20 repairs in a burst re-sync the device page once; price and description edits re-sync nothing; move, delete, slug change, rename and reorder reach the right pages. Dry run on dev data (read-only): adding or deleting a repair on iPhone 11 Pro Max = 11 rewrites (`laga-iphone-11-pro-max` + 10 sibling repairs); device rename = 9 (5 nodes, 4 of them also their collection); a top node's slug = 20; price, title, description edits = 0; no creates. Live check (one test repair on one device) pending |
 | 3 | — (precondition confirmed) |
 
 ## Live-store protocol

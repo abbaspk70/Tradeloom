@@ -11,6 +11,7 @@ import {
   EntitySyncEvent,
   ServiceSyncEvent,
   NodeSyncEvent,
+  SyncEvent,
   SyncJobName,
 } from './events.types';
 
@@ -112,6 +113,31 @@ export class EventBusService implements OnModuleDestroy {
       );
       throw error;
     }
+  }
+
+  /**
+   * Debounced re-sync of a resource whose sync data copies another resource (a
+   * device's service node lists its repairs). Each publish within `delayMs` replaces
+   * the waiting job and restarts the delay, so a burst of changes, such as an
+   * import, syncs the dependent once, after the burst settles.
+   */
+  async publishDependentSync(event: SyncEvent, delayMs: number): Promise<void> {
+    const jobName: SyncJobName = `${event.resourceType}.${event.action}`;
+    const queue = {
+      entity: this.entityQueue,
+      service: this.serviceQueue,
+      node: this.nodeQueue,
+    }[event.resourceType];
+    await queue.add(jobName, withCorrelationId(event), {
+      ...DEFAULT_JOB_OPTIONS,
+      delay: delayMs,
+      deduplication: {
+        id: `dependent-${event.tenantId}-${event.resourceType}-${event.resourceId}`,
+        ttl: delayMs,
+        extend: true,
+        replace: true,
+      },
+    });
   }
 
   /**

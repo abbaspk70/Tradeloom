@@ -5,6 +5,7 @@ import { MappingsModule } from '../mappings/mappings.module';
 import { LogsModule } from '../logs/logs.module';
 import { CollectionRulesModule } from '../collection-rules/collection-rules.module';
 import { SourceDataModule } from '../source-data/source-data.module';
+import { DependentSyncModule } from '../dependent-sync/dependent-sync.module';
 import { SyncEngineController } from './sync-engine.controller';
 import { QueueMonitorController } from './queue-monitor.controller';
 import { FieldMappingFilterService } from './field-mapping-filter.service';
@@ -29,6 +30,7 @@ import { QueueMonitorService } from './queue-monitor.service';
     LogsModule,
     CollectionRulesModule,
     SourceDataModule,
+    DependentSyncModule,
   ],
   controllers: [SyncEngineController, QueueMonitorController],
   providers: [

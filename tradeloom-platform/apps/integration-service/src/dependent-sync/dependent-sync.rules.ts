@@ -1,0 +1,346 @@
+import type {
+  EntitySnapshot,
+  EventAction,
+  NodeSnapshot,
+  PrismaService,
+  ResourceType,
+  ServiceSnapshot,
+} from '@app/shared';
+
+export interface FindContext<S> {
+  prisma: PrismaService;
+  tenantId: string;
+  resourceId: string;
+  // The changed resource after and before the change (one of them for a create or delete)
+  owners: S[];
+  // Node types whose data includes services (null: all), for rules with filteredByNodeType
+  nodeTypeKeys: string[] | null;
+}
+
+/**
+ * One list or copied value in a dependent's sync data that comes from the changed
+ * resource, e.g. a node's `entity.services` holds its device's repairs.
+ */
+export interface DependencyRule<S> {
+  dependent: ResourceType;
+  // Source field path in the dependent's data (as in FieldMapping.internalField)
+  field: string;
+  // Paths under `field` that come from other resources
+  exclude?: string[];
+  // Columns that decide whether the dependent holds the resource, and in which order
+  membership: (keyof S & string)[];
+  // Columns whose values the dependent copies
+  copied: (keyof S & string)[];
+  // Node data carries services only for the node types in a mapping set's nodeTypeFilter
+  filteredByNodeType?: boolean;
+  find(context: FindContext<S>): Promise<string[]>;
+}
+
+export interface MappedSet {
+  resourceType: string;
+  nodeTypeFilter: string[];
+  fields: string[];
+}
+
+export interface Change {
+  action: EventAction;
+  changed: Set<string>;
+}
+
+const isUnder = (field: string, path: string): boolean =>
+  field === path ||
+  field.startsWith(`${path}.`) ||
+  field.startsWith(`${path}[]`);
+
+// A reference to the resource (`children[].id`, `entity.id`) only changes when the
+// dependent gains or loses it, or the list is reordered
+const isReference = (field: string, path: string): boolean =>
+  field === `${path}.id` || field === `${path}[].id`;
+
+/**
+ * Columns that differ between the snapshot before and after an update. Without a
+ * snapshot from before (bulk imports) every column counts as changed.
+ */
+export function changedColumns<S extends object>(
+  previous: S | undefined,
+  current: S | null,
+): Set<string> {
+  if (!previous || !current)
+    return new Set(Object.keys(previous ?? current ?? {}));
+  const before = previous as Record<string, unknown>;
+  const after = current as Record<string, unknown>;
+  return new Set(
+    Object.keys(after).filter(
+      (column) =>
+        JSON.stringify(before[column]) !== JSON.stringify(after[column]),
+    ),
+  );
+}
+
+/**
+ * Whether a change makes the rule's dependents stale, judged by the fields their
+ * active mapping sets actually send. Returns null when nothing is stale, otherwise
+ * the node types to limit the dependents to (null: all).
+ */
+export function staleDependents<S>(
+  rule: DependencyRule<S>,
+  change: Change,
+  mappingSets: MappedSet[],
+): { nodeTypeKeys: string[] | null } | null {
+  const membershipChanged =
+    change.action !== 'updated' ||
+    rule.membership.some((column) => change.changed.has(column));
+  const copiedChanged = rule.copied.some((column) =>
+    change.changed.has(column),
+  );
+  if (!membershipChanged && !copiedChanged) return null;
+
+  let stale = false;
+  let allNodeTypes = false;
+  const nodeTypeKeys = new Set<string>();
+  for (const set of mappingSets) {
+    if (set.resourceType !== rule.dependent) continue;
+    const sendsChangedField = set.fields.some(
+      (field) =>
+        isUnder(field, rule.field) &&
+        !rule.exclude?.some((path) => isUnder(field, path)) &&
+        (membershipChanged || !isReference(field, rule.field)),
+    );
+    if (!sendsChangedField) continue;
+    stale = true;
+    if (rule.filteredByNodeType && set.nodeTypeFilter.length > 0) {
+      set.nodeTypeFilter.forEach((key) => nodeTypeKeys.add(key));
+    } else {
+      allNodeTypes = true;
+    }
+  }
+  if (!stale) return null;
+  return { nodeTypeKeys: allNodeTypes ? null : [...nodeTypeKeys] };
+}
+
+const present = (ids: (string | null)[]): string[] => [
+  ...new Set(ids.filter((id): id is string => id !== null)),
+];
+
+const ids = (rows: { id: string }[]): string[] => rows.map((row) => row.id);
+
+// Columns of a node that node lists (relatedNodes, an entity's nodes) copy
+const NODE_LIST_COLUMNS: (keyof NodeSnapshot)[] = [
+  'name',
+  'slug',
+  'title',
+  'shortDescription',
+  'descriptionHtml',
+  'image',
+  'isActive',
+  'isPrimary',
+  'nodeTypeId',
+];
+
+// Columns of a service that service lists (a node's entity.services, relatedServices) copy
+const SERVICE_LIST_COLUMNS: (keyof ServiceSnapshot)[] = [
+  'name',
+  'slug',
+  'sku',
+  'price',
+  'currency',
+  'image',
+  'isActive',
+];
+
+async function descendantIds(
+  prisma: PrismaService,
+  tenantId: string,
+  nodeId: string,
+): Promise<string[]> {
+  const found = new Set<string>([nodeId]);
+  let parents = [nodeId];
+  while (parents.length > 0) {
+    const children = await prisma.node.findMany({
+      where: { tenantId, parentId: { in: parents } },
+      select: { id: true },
+    });
+    parents = ids(children).filter((id) => !found.has(id));
+    parents.forEach((id) => found.add(id));
+  }
+  found.delete(nodeId);
+  return [...found];
+}
+
+/**
+ * What each change makes stale. Mirrors the data SourceDataService builds: when it
+ * gains a field copied from another resource, add the rule here.
+ */
+export const ENTITY_RULES: DependencyRule<EntitySnapshot>[] = [
+  {
+    dependent: 'entity',
+    field: 'children',
+    membership: ['parentId', 'position'],
+    copied: ['name', 'slug', 'image'],
+    find: ({ owners }) =>
+      Promise.resolve(present(owners.map((owner) => owner.parentId))),
+  },
+  {
+    dependent: 'entity',
+    field: 'parent',
+    membership: [],
+    copied: ['name', 'slug', 'image', 'entityTypeId'],
+    find: async ({ prisma, tenantId, resourceId }) =>
+      ids(
+        await prisma.entity.findMany({
+          where: { tenantId, parentId: resourceId },
+          select: { id: true },
+        }),
+      ),
+  },
+  {
+    dependent: 'node',
+    field: 'entity',
+    exclude: ['entity.services'],
+    membership: [],
+    copied: ['name', 'slug', 'image', 'entityTypeId'],
+    find: async ({ prisma, tenantId, resourceId }) =>
+      ids(
+        await prisma.node.findMany({
+          where: { tenantId, entityId: resourceId },
+          select: { id: true },
+        }),
+      ),
+  },
+  {
+    dependent: 'service',
+    field: 'entity',
+    membership: [],
+    copied: [
+      'name',
+      'slug',
+      'image',
+      'position',
+      'metadata',
+      'entityTypeId',
+      'parentId',
+    ],
+    find: async ({ prisma, tenantId, resourceId }) =>
+      ids(
+        await prisma.service.findMany({
+          where: { tenantId, entityId: resourceId },
+          select: { id: true },
+        }),
+      ),
+  },
+];
+
+export const NODE_RULES: DependencyRule<NodeSnapshot>[] = [
+  {
+    dependent: 'node',
+    field: 'children',
+    membership: ['parentId', 'position'],
+    copied: ['name', 'slug'],
+    find: ({ owners }) =>
+      Promise.resolve(present(owners.map((owner) => owner.parentId))),
+  },
+  {
+    dependent: 'node',
+    field: 'parent',
+    membership: [],
+    copied: ['name', 'slug'],
+    find: async ({ prisma, tenantId, resourceId }) =>
+      ids(
+        await prisma.node.findMany({
+          where: { tenantId, parentId: resourceId },
+          select: { id: true },
+        }),
+      ),
+  },
+  {
+    // Every descendant's path runs through this node
+    dependent: 'node',
+    field: 'pathSlugs',
+    membership: [],
+    copied: ['slug', 'parentId'],
+    find: ({ prisma, tenantId, resourceId }) =>
+      descendantIds(prisma, tenantId, resourceId),
+  },
+  {
+    dependent: 'node',
+    field: 'relatedNodes',
+    membership: ['entityId', 'nodeGroupId', 'position'],
+    copied: NODE_LIST_COLUMNS,
+    find: async ({ prisma, tenantId, resourceId, owners }) => {
+      const groups = owners.flatMap((owner) =>
+        owner.entityId && owner.nodeGroupId
+          ? [{ entityId: owner.entityId, nodeGroupId: owner.nodeGroupId }]
+          : [],
+      );
+      if (groups.length === 0) return [];
+      return ids(
+        await prisma.node.findMany({
+          where: { tenantId, id: { not: resourceId }, OR: groups },
+          select: { id: true },
+        }),
+      );
+    },
+  },
+  {
+    // An entity lists its nodes ordered by node group
+    dependent: 'entity',
+    field: 'nodes',
+    membership: ['entityId', 'nodeGroupId'],
+    copied: [
+      ...NODE_LIST_COLUMNS,
+      'seoTitle',
+      'seoDescription',
+      'isMenuItem',
+      'position',
+    ],
+    find: ({ owners }) =>
+      Promise.resolve(present(owners.map((owner) => owner.entityId))),
+  },
+];
+
+export const SERVICE_RULES: DependencyRule<ServiceSnapshot>[] = [
+  {
+    // e.g. a device's service-node page lists its repairs
+    dependent: 'node',
+    field: 'entity.services',
+    membership: ['entityId', 'serviceTemplateId', 'variantKey'],
+    copied: [...SERVICE_LIST_COLUMNS, 'entityVariantId'],
+    filteredByNodeType: true,
+    find: async ({ prisma, tenantId, owners, nodeTypeKeys }) =>
+      ids(
+        await prisma.node.findMany({
+          where: {
+            tenantId,
+            entityId: { in: present(owners.map((owner) => owner.entityId)) },
+            ...(nodeTypeKeys && { nodeType: { key: { in: nodeTypeKeys } } }),
+          },
+          select: { id: true },
+        }),
+      ),
+  },
+  {
+    dependent: 'service',
+    field: 'relatedServices',
+    membership: [
+      'entityId',
+      'entityVariantId',
+      'serviceTemplateId',
+      'variantKey',
+    ],
+    copied: SERVICE_LIST_COLUMNS,
+    find: async ({ prisma, tenantId, resourceId, owners }) =>
+      ids(
+        await prisma.service.findMany({
+          where: {
+            tenantId,
+            id: { not: resourceId },
+            OR: owners.map((owner) => ({
+              entityId: owner.entityId,
+              entityVariantId: owner.entityVariantId,
+            })),
+          },
+          select: { id: true },
+        }),
+      ),
+  },
+];

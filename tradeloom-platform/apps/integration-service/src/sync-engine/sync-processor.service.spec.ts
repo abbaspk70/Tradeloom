@@ -1,4 +1,5 @@
 import type { Job } from 'bullmq';
+import { NotFoundException } from '@nestjs/common';
 import { PrismaService } from '@app/shared';
 import type { SyncEvent } from '@app/shared';
 import { SyncProcessorService } from './sync-processor.service';
@@ -45,6 +46,7 @@ describe('SyncProcessorService bulk progress', () => {
       mappingSet: { findMany: jest.fn().mockResolvedValue([]) },
     };
     const orchestrator = { onStage1ResourceComplete: jest.fn() };
+    const dependentSync = { scheduleDependents: jest.fn() };
     const service = new SyncProcessorService(
       { read: () => ({}) } as unknown as ConnectionCredentialsService,
       prisma as unknown as PrismaService,
@@ -56,6 +58,8 @@ describe('SyncProcessorService bulk progress', () => {
       {} as never,
       orchestrator as unknown as TwoStageSyncOrchestratorService,
       {} as never,
+      {} as never,
+      dependentSync as never,
     );
     const run = (j: Job<SyncEvent>) =>
       (
@@ -67,12 +71,15 @@ describe('SyncProcessorService bulk progress', () => {
       (
         service as unknown as { onJobFailed(j: Job<SyncEvent>): Promise<void> }
       ).onJobFailed(j);
-    return { prisma, orchestrator, run, failed };
+    return { prisma, orchestrator, dependentSync, run, failed };
   };
 
   it('syncs a bulk job to its operation’s provider only and counts it once', async () => {
-    const { prisma, orchestrator, run } = setup();
+    const { prisma, orchestrator, dependentSync, run } = setup();
     await run(job(bulkEvent()));
+
+    // Bulk sync covers every resource already
+    expect(dependentSync.scheduleDependents).not.toHaveBeenCalled();
 
     expect(prisma.externalConnection.findMany).toHaveBeenCalledWith({
       where: { tenantId: TENANT, isActive: true, provider: 'shopify' },
@@ -167,6 +174,12 @@ describe('SyncProcessorService sync statuses', () => {
     const ruleResolver = {
       hasActiveTemplate: jest.fn().mockResolvedValue(false),
     };
+    const sourceData = {
+      load: jest
+        .fn()
+        .mockResolvedValue({ id: 'n1', nodeType: { key: 'service' } }),
+    };
+    const dependentSync = { scheduleDependents: jest.fn() };
     const service = new SyncProcessorService(
       { read: () => ({}) } as unknown as ConnectionCredentialsService,
       prisma as unknown as PrismaService,
@@ -189,6 +202,8 @@ describe('SyncProcessorService sync statuses', () => {
       {} as never,
       {} as never,
       ruleResolver as never,
+      sourceData as never,
+      dependentSync as never,
     );
     const run = (e: SyncEvent) =>
       (
@@ -196,7 +211,7 @@ describe('SyncProcessorService sync statuses', () => {
           processSyncJob(j: Job<SyncEvent>): Promise<void>;
         }
       ).processSyncJob(job(e));
-    return { prisma, ruleResolver, run };
+    return { prisma, ruleResolver, sourceData, dependentSync, run };
   };
 
   it('does not attempt or record a collection for a type without a rule template', async () => {
@@ -263,5 +278,40 @@ describe('SyncProcessorService sync statuses', () => {
       undefined,
       'gid://shopify/Metaobject/7',
     );
+  });
+
+  it('schedules the dependents of a change after syncing it', async () => {
+    const { prisma, dependentSync, run } = setup('metaobject');
+    const changed = event('updated');
+    await run(changed);
+
+    expect(prisma.syncResource.upsert).toHaveBeenCalled();
+    expect(dependentSync.scheduleDependents).toHaveBeenCalledWith(changed);
+  });
+
+  it('syncs a dependent with its current data and schedules nothing further', async () => {
+    const { prisma, sourceData, dependentSync, run } = setup('metaobject');
+    await run({
+      ...event('updated'),
+      data: null,
+      metadata: { dependentOf: 'service:s1' },
+    });
+
+    expect(sourceData.load).toHaveBeenCalledWith(TENANT, 'node', 'n1');
+    expect(prisma.syncResource.upsert).toHaveBeenCalled();
+    expect(dependentSync.scheduleDependents).not.toHaveBeenCalled();
+  });
+
+  it('skips a dependent deleted before its job ran', async () => {
+    const { prisma, sourceData, run } = setup('metaobject');
+    sourceData.load.mockRejectedValue(new NotFoundException('gone'));
+    await run({
+      ...event('updated'),
+      data: null,
+      metadata: { dependentOf: 'service:s1' },
+    });
+
+    expect(prisma.externalConnection.findMany).not.toHaveBeenCalled();
+    expect(prisma.syncResource.upsert).not.toHaveBeenCalled();
   });
 });

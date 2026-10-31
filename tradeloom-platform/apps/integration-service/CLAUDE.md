@@ -26,7 +26,8 @@ One NestJS module per feature folder; `integration.module.ts` only imports them 
 | `sync-jobs/` `SyncJobsModule` | SyncJob records | — | — |
 | `mappings/` `MappingsModule` | MappingSet, FieldMapping, SyncTargetConfig CRUD, `MappingService` | `MappingService` | Providers |
 | `collection-rules/` `CollectionRulesModule` | Rule set templates, overrides, resolver | `CollectionRuleResolverService` | — |
-| `sync-engine/` `SyncEngineModule` | BullMQ processor, two-stage orchestrator (`sync-orchestrator/`), relationship builder, relationship retry/rebuild (`RelationshipRetryService`), field-mapping filter, sync engine, queue monitor (sync, Stage 2 and dead-letter queues) | `TwoStageSyncOrchestratorService`, `RelationshipRetryService` | Providers, SyncResources, Mappings, Logs, CollectionRules, SourceData |
+| `sync-engine/` `SyncEngineModule` | BullMQ processor, two-stage orchestrator (`sync-orchestrator/`), relationship builder, relationship retry/rebuild (`RelationshipRetryService`), field-mapping filter, sync engine, queue monitor (sync, Stage 2 and dead-letter queues) | `TwoStageSyncOrchestratorService`, `RelationshipRetryService` | Providers, SyncResources, Mappings, Logs, CollectionRules, SourceData, DependentSync |
+| `dependent-sync/` `DependentSyncModule` | `DependentSyncService` + rule table: after a change, re-sync the resources whose sync data lists or copies it (debounced) | `DependentSyncService` | — |
 | `source-data/` `SourceDataModule` | `SourceDataService`: the data an entity/node/service syncs with (bulk Stage 1, Stage 2, relationship retries, manual sync) | `SourceDataService` | — |
 | `manual-sync/` `ManualSyncModule` | Manual sync / unsync | — | SyncEngine, Providers, Logs, SourceData |
 | `shopify/` `ShopifyModule` | Shopify config, collection publishing, menu sync | — | Providers, SyncResources |
@@ -257,6 +258,23 @@ A single resourceType (e.g., `node`) can have multiple active MappingSets with d
 
 ---
 
+## Dependent Sync — `DependentSyncService`
+
+A sync sends one resource's data, but that data lists or copies others: a service node's `entity.services` (the repair-price page), a parent's `children`, `relatedNodes` / `relatedServices`, an entity's `nodes`, a node's `entity.name`, descendants' `pathSlugs`. After a non-bulk, non-dependent job, `SyncProcessorService` calls `DependentSyncService.scheduleDependents(event)`, which:
+
+1. Compares the event's `previous` snapshot with the row now (`changedColumns`); a create or delete changes everything.
+2. For each rule of the changed type (`ENTITY_RULES`, `NODE_RULES`, `SERVICE_RULES` in `dependent-sync.rules.ts`), checks whether the change makes it stale **for the fields the tenant's active mapping sets actually send** (`staleDependents`):
+   - a reference (`children[].id`, `entity.id`) only changes when the dependent gains or loses the resource or the list is reordered — the rule's `membership` columns (e.g. a repair's `entityId`);
+   - any other field changes when one of the rule's `copied` columns does (e.g. a device's `name` for nodes mapping `entity.name`);
+   - `entity.services` rules respect each mapping set's `nodeTypeFilter` (product nodes carry no services on phoneneed.se).
+3. Finds the dependents for the resource before **and** after the change (old and new device of a moved repair; the device of a deleted one, from `previous`), and publishes one job each with `EventBusService.publishDependentSync`.
+
+Dependent jobs carry `metadata.dependentOf` (logged on `sync_started` / `sync_completed`) and `data: null`. They are debounced (`DEPENDENT_SYNC_DELAY_MS` = 10 s, BullMQ deduplication with `extend` + `replace`), so a burst such as an import or a series of edits syncs each dependent once after it settles. The processor loads their data with `SourceDataService` when the job runs (skipped if the resource was deleted meanwhile), and they never schedule dependents of their own, so re-syncs cannot cascade. Bulk sync schedules none: it syncs everything anyway. A dependent node is re-synced to all its targets (metaobject and collection), not only the one whose field changed.
+
+Reordering entities or nodes re-syncs the parent (its `children` order) from entity/node-service, with the parent's unchanged snapshot as `previous`, so nothing else follows.
+
+Known gaps: deleting an entity cascades to its child entities and services and unlinks its nodes without events for them; `service.entity.parent` (two levels up) is not followed; bulk-import updates send no `previous`, so every column counts as changed.
+
 ## Source Data — `SourceDataService`
 
 `source-data/source-data.service.ts` builds the data a resource syncs with, in the same shape as the sync event's `data` (`EntitySyncEvent['data']` etc.). Bulk Stage 1 publishes it, Stage 2 and the relationship retries transform it, manual sync publishes it — so every integration-service path sends the same fields in the same order:
@@ -300,7 +318,8 @@ Both live in `sync-engine/relationship-retry.service.ts` (`RelationshipRetryServ
 1. Add definition in `providers/source-fields.constants.ts`
 2. Add it to the event data type (`libs/shared/src/events/events.types.ts`), then load it in both places that build that type:
    - `source-data/source-data.service.ts` — bulk sync, Stage 2, retries and manual sync
-   - the owning service's event emitter for event-based sync: `entity-service` `emitEntityEvent()`, `node-service` `emitSingleNodeEvent()` / `emitRelatedNodesEvents()`, `service-service` `emitServiceEvent()`
+   - the owning service's event emitter for event-based sync: `entity-service` `emitEntityEvent()`, `node-service` `publishNodeEvent()`, `service-service` `emitServiceEvent()`
+   If the field is copied from another resource (like `relatedNodes` or `entity.services`), add a rule to `dependent-sync/dependent-sync.rules.ts`, or that list goes stale when the other resource changes.
    `sync-data.characterization.spec.ts` snapshots the loader's output; update it deliberately. Add the field to the fixtures in `source-fields-coverage.spec.ts`, which fails for any offered field the loader leaves empty.
    Never offer a field with no column behind it — a mapping to it silently sends nothing.
 

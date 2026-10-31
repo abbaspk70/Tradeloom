@@ -21,10 +21,12 @@ import {
   MAX_LIST_RESULTS,
   message$,
   compareServicesForSync,
+  toNodeSnapshot,
 } from '@app/shared';
 import type {
   BulkImportNodesDto,
   CreateNodeDto,
+  NodeSnapshot,
   ImageUploadJob,
   ReorderNodesDto,
   UpdateNodeDto,
@@ -510,7 +512,12 @@ export class NodeService {
     });
 
     // Emit sync event
-    await this.emitNodeEvent(tenantId, node, 'updated');
+    await this.emitNodeEvent(
+      tenantId,
+      node,
+      'updated',
+      toNodeSnapshot(existingNode),
+    );
 
     return node;
   }
@@ -531,6 +538,23 @@ export class NodeService {
 
     await this.prisma.$transaction(updates);
 
+    // The parent lists its children in position order. Its own columns are
+    // unchanged, so integration-service re-syncs nothing else.
+    if (parentId) {
+      const parent = await this.prisma.node.findFirst({
+        where: { id: parentId, tenantId },
+        include: nodeEventInclude,
+      });
+      if (parent) {
+        await this.emitNodeEvent(
+          tenantId,
+          parent,
+          'updated',
+          toNodeSnapshot(parent),
+        );
+      }
+    }
+
     return this.findChildren(tenantId, parentId);
   }
 
@@ -550,6 +574,7 @@ export class NodeService {
       action: 'deleted',
       timestamp: new Date(),
       data: null,
+      previous: toNodeSnapshot(node),
     });
 
     return { success: true };
@@ -828,25 +853,18 @@ export class NodeService {
   }
 
   /**
-   * Helper method to emit node sync events
+   * Helper method to emit node sync events. Related nodes, parents and the entity
+   * that list this node are re-synced by integration-service (dependent sync).
    */
   private async emitNodeEvent(
     tenantId: string,
     node: NodeWithEventRelations,
     action: 'created' | 'updated',
+    // The node before an update, so integration-service can tell what changed
+    previous?: NodeSnapshot,
   ): Promise<void> {
     try {
-      // Emit event for the main node
-      const relatedNodeIds = await this.emitSingleNodeEvent(
-        tenantId,
-        node,
-        action,
-      );
-
-      // Also emit update events for all related nodes so their relatedNodes field gets updated
-      if (relatedNodeIds.length > 0) {
-        await this.emitRelatedNodesEvents(tenantId, relatedNodeIds);
-      }
+      await this.publishNodeEvent(tenantId, node, action, previous);
     } catch (error) {
       this.logger.error(
         `Failed to emit node ${action} event for ${node.id}`,
@@ -856,14 +874,12 @@ export class NodeService {
     }
   }
 
-  /**
-   * Emit sync event for a single node and return IDs of related nodes
-   */
-  private async emitSingleNodeEvent(
+  private async publishNodeEvent(
     tenantId: string,
     node: NodeWithEventRelations,
     action: 'created' | 'updated',
-  ): Promise<string[]> {
+    previous: NodeSnapshot | undefined,
+  ): Promise<void> {
     // Fetch nodeType if nodeTypeId exists
     let nodeType: {
       id: string;
@@ -1005,34 +1021,8 @@ export class NodeService {
         children: children.length > 0 ? children : [],
         relatedNodes: relatedNodes.length > 0 ? relatedNodes : [],
       },
+      previous,
     });
-
-    return relatedNodes.map((rn) => rn.id);
-  }
-
-  /**
-   * Emit update events for related nodes so their relatedNodes field gets updated
-   */
-  private async emitRelatedNodesEvents(
-    tenantId: string,
-    relatedNodeIds: string[],
-  ): Promise<void> {
-    const relatedNodes = await this.prisma.node.findMany({
-      where: { tenantId, id: { in: relatedNodeIds } },
-      include: nodeEventInclude,
-    });
-
-    // Not emitNodeEvent: that would emit the related nodes' related nodes again
-    for (const relatedNode of relatedNodes) {
-      try {
-        await this.emitSingleNodeEvent(tenantId, relatedNode, 'updated');
-      } catch (error) {
-        this.logger.warn(
-          `Failed to emit related node update event for ${relatedNode.id}`,
-          error,
-        );
-      }
-    }
   }
 
   /**
@@ -1046,6 +1036,7 @@ export class NodeService {
     image: string,
   ): Promise<{ success: boolean }> {
     try {
+      const existing = await this.findOne(tenantId, id);
       const node = await this.prisma.node.update({
         where: { id, tenantId },
         data: { image },
@@ -1068,7 +1059,12 @@ export class NodeService {
       this.logger.log(`Updated image for node ${id}`);
 
       // Emit sync event so integration service can sync the updated image
-      await this.emitNodeEvent(tenantId, node, 'updated').catch((err) => {
+      await this.emitNodeEvent(
+        tenantId,
+        node,
+        'updated',
+        toNodeSnapshot(existing),
+      ).catch((err) => {
         this.logger.warn(
           `Failed to emit image update event for node ${id}`,
           err,

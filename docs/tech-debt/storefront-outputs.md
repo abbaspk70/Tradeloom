@@ -1,6 +1,6 @@
 # Storefront outputs: stale lists, explicit collections, direct links
 
-Status: proposed 2026-10-31. Effort: M (three independent steps).
+Status: steps 1–3 done in Tradeloom 2026-10-31; open items below. Effort: M (three independent steps).
 
 The dev database syncs to the **live store phoneneed.se**, and stays that way. Every
 step that changes what reaches Shopify follows the [live-store protocol](#live-store-protocol).
@@ -116,9 +116,24 @@ collection in Liquid.
 
 | Step | State |
 |---|---|
-| 1 | Done 2026-10-31. Contract rule + form filter; skip in `SyncProcessorService.mayCreateCollection`; data fix `scripts/data-fixes/remove-node-collection-attempts.sql` (157 rows in dev, run by the user) |
+| 1 | Done 2026-10-31. Contract rule + form filter; skip in `SyncProcessorService.mayCreateCollection`; data fix `scripts/data-fixes/remove-node-collection-attempts.sql` (157 rows in dev, not run yet — see Open items) |
 | 2 | Code done 2026-10-31 (`dependent-sync/`, see integration-service CLAUDE.md). Throwaway stack: 20 repairs in a burst re-sync the device page once; price and description edits re-sync nothing; move, delete, slug change, rename and reorder reach the right pages. Dry run on dev data (read-only): adding or deleting a repair on iPhone 11 Pro Max = 11 rewrites (`laga-iphone-11-pro-max` + 10 sibling repairs); device rename = 9 (5 nodes, 4 of them also their collection); a top node's slug = 20; price, title, description edits = 0; no creates. Live check 2026-10-31 on iPhone 6s: a test Glasbyte repair appeared on `/pages/categories/laga-iphone-6s` (12 repairs) and was gone after its delete (11), each time `laga-iphone-6s` + the 11 sibling repairs re-synced once. It found a gap, fixed: Shopify first rejected the repair (no SKU), and its later creation did not refresh the page; a first provider object now counts as a create for dependents. Rename redirects, R2 and R3 still unchecked |
 | 3 | Menus done in Tradeloom 2026-10-31: menu sync links a node with a collection to it (`COLLECTION` item), others to their metaobject. Dry run of `main-menu` (titles from `entity.name`): the same 346 items in the same order, 276 product items switch to their collection, 70 unchanged; 15 sampled collections answer 200. `test-menu` synced live and read back as planned. **`main-menu` not synced yet** (run Menu Sync with handle `main-menu`, title "Main menu", title field `entity.name`, no node group). Theme change (child links, canonical) by the user, later |
+
+## Open items
+
+Everything not done yet, in a sensible order. Check one off by recording it in Progress.
+
+| # | Item | Who | Notes |
+|---|---|---|---|
+| 1 | Sync `main-menu` | user, or Claude with permission | Menu Sync: handle `main-menu`, title "Main menu", title field `entity.name`, no node group. Dry run: 276 items switch to collections, nothing else changes. A pre-sync copy was taken 2026-10-31 (session scratchpad, not kept); fetch the menu again first if a rollback copy is wanted |
+| 2 | Theme: link children to their collection | user | Step 3 point 1 (`child.collection_gid.value.url \| default: child.url`) |
+| 3 | Theme: keep the forward script, add `<link rel="canonical">` to the collection | user | Step 3 point 3 |
+| 4 | Run the dev data fixes | user | `tradeloom-platform/scripts/data-fixes/`: `mark-phantom-synced-as-skipped.sql`, `remove-node-collection-attempts.sql` (157 empty node → collection rows), `mark-stuck-stage2-operations-failed.sql`. Database only; run each file's SELECT first |
+| 5 | Live check: rename redirect | needs approval | Rename one test node's slug, check the old `/collections/<old>` and `/pages/categories/<old>` URLs redirect (`redirectNewHandle`), rename back |
+| 6 | Live check: R2 (Admin API version) | needs approval | The client pins `2024-01`, which Shopify no longer serves; confirm which version answers and pin a supported one |
+| 7 | R3: retried creates can duplicate | code | Root `CLAUDE.md` Known Debt "Shopify network retries" |
+| 8 | Dependent sync gaps | code | Root `CLAUDE.md` Known Debt "Dependent sync gaps"; detail in integration-service CLAUDE.md → Dependent Sync |
 
 ## Live-store protocol
 
@@ -138,9 +153,6 @@ Nothing in Shopify is deleted without the user approving the list.
   nothing to keep. When a second repair shop signs up, add a seed with today's setup
   (entity types, node types, rule template, mapping sets) rather than hard-coding the
   model.
-- R2 (Admin API version), the rename redirects (`redirectNewHandle`) and R3 (retried
-  creates) need checking against the store. Fold them into step 2's rollout, which
-  follows the same protocol.
 
 ## Verification
 

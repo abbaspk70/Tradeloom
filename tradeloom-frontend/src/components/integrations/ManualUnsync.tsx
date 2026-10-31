@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { Card, Button, Modal, Pagination } from '@/components/ui';
 import { useAuth } from '@/contexts/AuthContext';
 import {
@@ -50,7 +50,6 @@ export function ManualUnsync({ onError, onSuccess }: ManualUnsyncProps) {
   const [pageMeta, setPageMeta] = useState<PageMeta | null>(null);
   const [page, setPage] = useState(1);
   const [connections, setConnections] = useState<ExternalConnection[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
 
   // Filters
   const [filterResourceType, setFilterResourceType] = useState<string>('');
@@ -72,36 +71,44 @@ export function ManualUnsync({ onError, onSuccess }: ManualUnsyncProps) {
   const [clearProvider, setClearProvider] = useState<IntegrationProvider | ''>('');
   const [isClearing, setIsClearing] = useState(false);
 
-  // Fetch data
-  const fetchData = useCallback(async () => {
-    const token = getToken();
-    if (!token) return;
-
-    setIsLoading(true);
-    try {
-      const [resourcesData, connectionsData] = await Promise.all([
-        syncResourceApi.getPage(token, {
-          page,
-          provider: filterProvider || undefined,
-          syncStatus: filterStatus || undefined,
-          resourceType: filterResourceType || undefined,
-        }),
-        externalConnectionApi.getAll(token),
-      ]);
-      setSyncResources(resourcesData.data);
-      setPageMeta(resourcesData.meta);
-      setSelectedIds(new Set());
-      setConnections(connectionsData);
-    } catch (err) {
-      onError(err instanceof Error ? err.message : 'Failed to load sync resources');
-    } finally {
-      setIsLoading(false);
-    }
-  }, [getToken, page, filterProvider, filterStatus, filterResourceType, onError]);
+  // Loading until the current query (page, filters, reloads) has answered
+  const [reloadCount, setReloadCount] = useState(0);
+  const requestKey = JSON.stringify([page, filterProvider, filterStatus, filterResourceType, reloadCount]);
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
+  const isLoading = loadedKey !== requestKey;
+  const reload = () => setReloadCount((count) => count + 1);
 
   useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+    const token = getToken();
+    if (!token) return;
+    // A slow answer for an older query must not overwrite a newer one
+    let cancelled = false;
+    Promise.all([
+      syncResourceApi.getPage(token, {
+        page,
+        provider: filterProvider || undefined,
+        syncStatus: filterStatus || undefined,
+        resourceType: filterResourceType || undefined,
+      }),
+      externalConnectionApi.getAll(token),
+    ])
+      .then(([resourcesData, connectionsData]) => {
+        if (cancelled) return;
+        setSyncResources(resourcesData.data);
+        setPageMeta(resourcesData.meta);
+        setSelectedIds(new Set());
+        setConnections(connectionsData);
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) onError(err instanceof Error ? err.message : 'Failed to load sync resources');
+      })
+      .finally(() => {
+        if (!cancelled) setLoadedKey(requestKey);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [getToken, page, filterProvider, filterStatus, filterResourceType, onError, requestKey]);
 
   // All filters run server-side; this is the current page
   const filteredResources = syncResources;
@@ -209,7 +216,7 @@ export function ManualUnsync({ onError, onSuccess }: ManualUnsyncProps) {
       }
 
       setShowUnsyncModal(false);
-      fetchData(); // Refresh the list
+      reload(); // Refresh the list
     } catch (err) {
       onError(err instanceof Error ? err.message : 'Failed to unsync resource(s)');
     } finally {
@@ -231,7 +238,7 @@ export function ManualUnsync({ onError, onSuccess }: ManualUnsyncProps) {
 
       onSuccess(result.message);
       setShowClearModal(false);
-      fetchData(); // Refresh the list
+      reload(); // Refresh the list
     } catch (err) {
       onError(err instanceof Error ? err.message : 'Failed to clear sync records');
     } finally {
@@ -394,6 +401,14 @@ export function ManualUnsync({ onError, onSuccess }: ManualUnsyncProps) {
                               </>
                             )}
                           </div>
+                          {resource.errorMessage && (
+                            <p
+                              className={`mt-1 text-xs truncate ${resource.syncStatus === 'synced' ? 'text-amber-700' : 'text-red-600'}`}
+                              title={resource.errorMessage}
+                            >
+                              {resource.errorMessage}
+                            </p>
+                          )}
                         </div>
 
                         <Button

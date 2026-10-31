@@ -22,6 +22,9 @@ import {
   toPage,
   message$,
   toEntitySnapshot,
+  toServiceSnapshot,
+  entitySnapshotSelect,
+  serviceSnapshotSelect,
   confirmDelete,
   descendantIds,
   NO_DELETE_IMPACT,
@@ -477,14 +480,9 @@ export class EntityService {
     return this.findChildren(tenantId, parentId);
   }
 
-  /**
-   * What deleting an entity takes with it: the database cascades remove its
-   * descendants and every service of the subtree, and unlink the subtree's nodes.
-   * (Reads services and nodes only to describe this entity's own cascade.)
-   */
-  async deleteImpact(tenantId: string, id: string): Promise<DeleteImpact> {
-    await this.findOne(tenantId, id);
-    const descendants = await descendantIds(id, async (parentIds) =>
+  // The entity's descendants, which its database cascade deletes with it
+  private descendantsOf(tenantId: string, id: string): Promise<string[]> {
+    return descendantIds(id, async (parentIds) =>
       (
         await this.prisma.entity.findMany({
           where: { tenantId, parentId: { in: parentIds } },
@@ -492,6 +490,16 @@ export class EntityService {
         })
       ).map((child) => child.id),
     );
+  }
+
+  /**
+   * What deleting an entity takes with it: the database cascades remove its
+   * descendants and every service of the subtree, and unlink the subtree's nodes.
+   * (Reads services and nodes only to describe this entity's own cascade.)
+   */
+  async deleteImpact(tenantId: string, id: string): Promise<DeleteImpact> {
+    await this.findOne(tenantId, id);
+    const descendants = await this.descendantsOf(tenantId, id);
     const subtree = [id, ...descendants];
     const [services, unlinkedNodes] = await Promise.all([
       this.prisma.service.count({
@@ -514,8 +522,6 @@ export class EntityService {
     id: string,
     cascade: boolean,
   ): Promise<{ success: boolean }> {
-    confirmDelete(await this.deleteImpact(tenantId, id), cascade);
-
     // Fetch entity with relations before deleting for the event
     const entity = await this.prisma.entity.findFirst({
       where: { id, tenantId },
@@ -526,7 +532,36 @@ export class EntityService {
       throw new NotFoundException('Entity not found');
     }
 
-    // Delete will cascade to children due to onDelete: Cascade
+    // What the database rules will remove or unlink, read while it still exists
+    const descendants = await this.descendantsOf(tenantId, id);
+    const subtree = [id, ...descendants];
+    const [removedEntities, removedServices, unlinkedNodes] = await Promise.all(
+      [
+        this.prisma.entity.findMany({
+          where: { tenantId, id: { in: descendants } },
+          select: { id: true, ...entitySnapshotSelect },
+        }),
+        this.prisma.service.findMany({
+          where: { tenantId, entityId: { in: subtree } },
+          select: { id: true, ...serviceSnapshotSelect },
+        }),
+        this.prisma.node.findMany({
+          where: { tenantId, entityId: { in: subtree } },
+          select: { id: true },
+        }),
+      ],
+    );
+    confirmDelete(
+      {
+        ...NO_DELETE_IMPACT,
+        entities: removedEntities.length,
+        services: removedServices.length,
+        unlinkedNodes: unlinkedNodes.length,
+      },
+      cascade,
+    );
+
+    // Cascades to the descendants and the subtree's services; unlinks its nodes
     await this.prisma.entity.delete({
       where: { id: entity.id },
     });
@@ -540,6 +575,18 @@ export class EntityService {
       timestamp: new Date(),
       data: null,
       previous: toEntitySnapshot(entity),
+    });
+    // So their Shopify objects go too, and the unlinked nodes stop naming it
+    await this.eventBusService.announceCascade(tenantId, `entity:${id}`, {
+      entities: removedEntities.map((row) => ({
+        id: row.id,
+        previous: toEntitySnapshot(row),
+      })),
+      services: removedServices.map((row) => ({
+        id: row.id,
+        previous: toServiceSnapshot(row),
+      })),
+      changedNodeIds: unlinkedNodes.map((node) => node.id),
     });
 
     return { success: true };

@@ -22,6 +22,7 @@ import {
   message$,
   compareServicesForSync,
   toNodeSnapshot,
+  nodeSnapshotSelect,
   confirmDelete,
   descendantIds,
   NO_DELETE_IMPACT,
@@ -562,10 +563,9 @@ export class NodeService {
     return this.findChildren(tenantId, parentId);
   }
 
-  // What deleting a node takes with it: the database cascade removes its descendants
-  async deleteImpact(tenantId: string, id: string): Promise<DeleteImpact> {
-    await this.findOne(tenantId, id);
-    const descendants = await descendantIds(id, async (parentIds) =>
+  // The node's descendants, which its database cascade deletes with it
+  private descendantsOf(tenantId: string, id: string): Promise<string[]> {
+    return descendantIds(id, async (parentIds) =>
       (
         await this.prisma.node.findMany({
           where: { tenantId, parentId: { in: parentIds } },
@@ -573,6 +573,12 @@ export class NodeService {
         })
       ).map((child) => child.id),
     );
+  }
+
+  // What deleting a node takes with it: the database cascade removes its descendants
+  async deleteImpact(tenantId: string, id: string): Promise<DeleteImpact> {
+    await this.findOne(tenantId, id);
+    const descendants = await this.descendantsOf(tenantId, id);
     return { ...NO_DELETE_IMPACT, nodes: descendants.length };
   }
 
@@ -581,8 +587,13 @@ export class NodeService {
     id: string,
     cascade: boolean,
   ): Promise<{ success: boolean }> {
-    confirmDelete(await this.deleteImpact(tenantId, id), cascade);
     const node = await this.findOne(tenantId, id);
+    // The descendants as they are, before the cascade removes them
+    const removedNodes = await this.prisma.node.findMany({
+      where: { tenantId, id: { in: await this.descendantsOf(tenantId, id) } },
+      select: { id: true, ...nodeSnapshotSelect },
+    });
+    confirmDelete({ ...NO_DELETE_IMPACT, nodes: removedNodes.length }, cascade);
 
     // Delete will cascade to children due to onDelete: Cascade
     await this.prisma.node.delete({
@@ -598,6 +609,13 @@ export class NodeService {
       timestamp: new Date(),
       data: null,
       previous: toNodeSnapshot(node),
+    });
+    // So the descendants' pages and collections go too
+    await this.eventBusService.announceCascade(tenantId, `node:${id}`, {
+      nodes: removedNodes.map((row) => ({
+        id: row.id,
+        previous: toNodeSnapshot(row),
+      })),
     });
 
     return { success: true };

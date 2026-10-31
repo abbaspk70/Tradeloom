@@ -281,7 +281,9 @@ A job that creates a resource's first provider object schedules its dependents a
 
 Reordering entities or nodes re-syncs the parent (its `children` order) from entity/node-service, with the parent's unchanged snapshot as `previous`, so nothing else follows.
 
-Known gaps (plan: `docs/tech-debt/cascade-and-lookup-sync.md`): deletes that cascade or `SetNull` publish an event only for the deleted resource; lookup edits (templates, variants, node groups and types, entity types) publish nothing; `service.entity.parent` (two levels up) is not followed; bulk-import updates send no `previous`, so every column counts as changed.
+Deletes that cascade announce what they removed (`EventBusService.announceCascade`): each removed record arrives as an ordinary `deleted` event with `previous`, each unlinked node as a `dependentOf` re-sync, so nothing here is specific to cascades.
+
+Known gaps (plan: `docs/tech-debt/cascade-and-lookup-sync.md`): lookup edits (templates, variants, node groups and types, entity types) publish nothing; `service.entity.parent` (two levels up) is not followed; bulk-import updates send no `previous`, so every column counts as changed.
 
 ## Source Data — `SourceDataService`
 

@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import {
+  DEPENDENT_SYNC_DELAY_MS,
   entitySnapshotSelect,
   EventBusService,
   nodeSnapshotSelect,
@@ -18,9 +19,6 @@ import {
   staleDependents,
 } from './dependent-sync.rules';
 import type { DependencyRule, MappedSet } from './dependent-sync.rules';
-
-// Long enough for a burst (an import, several quick edits) to settle into one sync
-export const DEPENDENT_SYNC_DELAY_MS = 10_000;
 
 type Dependents = Record<ResourceType, Set<string>>;
 

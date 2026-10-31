@@ -48,6 +48,10 @@ export const DEFAULT_JOB_OPTIONS = {
   removeOnFail: false, // Don't remove failed jobs (for debugging/retry)
 };
 
+// Delay of a dependent re-sync (a page that lists a changed record): long enough for
+// a burst (an import, several quick edits, a cascade) to settle into one sync
+export const DEPENDENT_SYNC_DELAY_MS = 10_000;
+
 // Retries of targets that failed with a transient provider error: the first after
 // 30 s, then 1, 2, 4 and 8 minutes, so a provider incident has time to pass
 export const SYNC_RETRY_JOB_OPTIONS = {

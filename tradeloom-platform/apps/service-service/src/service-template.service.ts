@@ -6,7 +6,10 @@ import {
   capped,
   MAX_LIST_RESULTS,
   confirmDelete,
+  EventBusService,
   NO_DELETE_IMPACT,
+  serviceSnapshotSelect,
+  toServiceSnapshot,
 } from '@app/shared';
 import type {
   BulkImportServiceTemplatesDto,
@@ -31,7 +34,10 @@ const parseJsonCell = (
 
 @Injectable()
 export class ServiceTemplateService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly eventBus: EventBusService,
+  ) {}
 
   async create(tenantId: string, dto: CreateServiceTemplateDto) {
     const slug = dto.slug || toSlug(dto.name);
@@ -156,10 +162,31 @@ export class ServiceTemplateService {
   }
 
   async delete(tenantId: string, id: string, cascade: boolean) {
-    confirmDelete(await this.deleteImpact(tenantId, id), cascade);
+    const existing = await this.prisma.serviceTemplate.findFirst({
+      where: { id, tenantId },
+    });
+    if (!existing) {
+      throw new NotFoundException('Service template not found');
+    }
+    // Its services as they are, before the cascade removes them
+    const removedServices = await this.prisma.service.findMany({
+      where: { tenantId, serviceTemplateId: id },
+      select: { id: true, ...serviceSnapshotSelect },
+    });
+    confirmDelete(
+      { ...NO_DELETE_IMPACT, services: removedServices.length },
+      cascade,
+    );
 
     await this.prisma.serviceTemplate.delete({
       where: { id },
+    });
+    // So their repair pages go too, and the pages listing them are refreshed
+    await this.eventBus.announceCascade(tenantId, `serviceTemplate:${id}`, {
+      services: removedServices.map((row) => ({
+        id: row.id,
+        previous: toServiceSnapshot(row),
+      })),
     });
     return { success: true };
   }

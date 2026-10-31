@@ -88,26 +88,66 @@ describe('EntityService.delete', () => {
     apple: ['iphone'],
     iphone: ['iphone-6s'],
   };
-  const setup = () => {
+  const entityRow = (id: string, parentId: string | null) => ({
+    id,
+    tenantId: TENANT,
+    parentId,
+    entityTypeId: null,
+    name: id,
+    slug: id,
+    image: null,
+    position: 0,
+    metadata: null,
+  });
+  const rows: Record<string, ReturnType<typeof entityRow>> = {
+    apple: entityRow('apple', null),
+    iphone: entityRow('iphone', 'apple'),
+    'iphone-6s': entityRow('iphone-6s', 'iphone'),
+  };
+  const repair = {
+    id: 's1',
+    entityId: 'iphone-6s',
+    entityVariantId: null,
+    serviceTemplateId: 't1',
+    variantKey: null,
+    name: 'Skärmbyte',
+    slug: 'skarmbyte',
+    sku: 'SKU',
+    price: { toString: () => '699' },
+    currency: 'SEK',
+    image: null,
+    isActive: true,
+  };
+  type Where = { parentId?: { in: string[] }; id?: { in: string[] } };
+  const setup = (services = [repair], nodes = [{ id: 'laga-iphone-6s' }]) => {
     const prisma = {
       entity: {
-        findFirst: jest
-          .fn()
-          .mockResolvedValue({ id: 'apple', tenantId: TENANT }),
-        findMany: jest.fn(
-          ({ where }: { where: { parentId: { in: string[] } } }) =>
-            Promise.resolve(
-              where.parentId.in.flatMap((id) =>
-                (children[id] ?? []).map((child) => ({ id: child })),
-              ),
-            ),
+        findFirst: jest.fn().mockResolvedValue(rows.apple),
+        // Children of some parents (descendant walk), or rows by id
+        findMany: jest.fn(({ where }: { where: Where }) =>
+          Promise.resolve(
+            where.parentId
+              ? where.parentId.in.flatMap((id) =>
+                  (children[id] ?? []).map((child) => ({ id: child })),
+                )
+              : (where.id?.in ?? []).map((id) => rows[id]),
+          ),
         ),
         delete: jest.fn().mockResolvedValue({}),
       },
-      service: { count: jest.fn().mockResolvedValue(11) },
-      node: { count: jest.fn().mockResolvedValue(5) },
+      service: {
+        count: jest.fn().mockResolvedValue(services.length),
+        findMany: jest.fn().mockResolvedValue(services),
+      },
+      node: {
+        count: jest.fn().mockResolvedValue(nodes.length),
+        findMany: jest.fn().mockResolvedValue(nodes),
+      },
     };
-    const eventBus = { publishEntityEvent: jest.fn() };
+    const eventBus = {
+      publishEntityEvent: jest.fn(),
+      announceCascade: jest.fn(),
+    };
     const service = new EntityService(
       prisma as unknown as PrismaService,
       {} as ClientProxy,
@@ -121,8 +161,8 @@ describe('EntityService.delete', () => {
     await expect(service.deleteImpact(TENANT, 'apple')).resolves.toEqual({
       entities: 2,
       nodes: 0,
-      services: 11,
-      unlinkedNodes: 5,
+      services: 1,
+      unlinkedNodes: 1,
     });
     expect(prisma.service.count).toHaveBeenCalledWith({
       where: {
@@ -135,27 +175,59 @@ describe('EntityService.delete', () => {
   it('refuses a cascading delete until confirmed', async () => {
     const { prisma, eventBus, service } = setup();
     await expect(service.delete(TENANT, 'apple', false)).rejects.toThrow(
-      'Also deletes 2 child entities and 11 services, and unlinks 5 nodes. Delete with cascade=true to confirm.',
+      'Also deletes 2 child entities and 1 service, and unlinks 1 node. Delete with cascade=true to confirm.',
     );
     expect(prisma.entity.delete).not.toHaveBeenCalled();
     expect(eventBus.publishEntityEvent).not.toHaveBeenCalled();
+    expect(eventBus.announceCascade).not.toHaveBeenCalled();
+  });
 
+  it('announces what the cascade removed and unlinked, as it was', async () => {
+    const { prisma, eventBus, service } = setup();
     await expect(service.delete(TENANT, 'apple', true)).resolves.toEqual({
       success: true,
     });
     expect(prisma.entity.delete).toHaveBeenCalledWith({
       where: { id: 'apple' },
     });
+    expect(eventBus.publishEntityEvent).toHaveBeenCalledWith(
+      expect.objectContaining({ resourceId: 'apple', action: 'deleted' }),
+    );
+    const [, cause, effects] = eventBus.announceCascade.mock.calls[0] as [
+      string,
+      string,
+      {
+        entities: { id: string; previous: { parentId: string | null } }[];
+        services: {
+          id: string;
+          previous: { entityId: string; price: number | null };
+        }[];
+        changedNodeIds: string[];
+      },
+    ];
+    expect(cause).toBe('entity:apple');
+    expect(
+      effects.entities.map(({ id, previous }) => [id, previous.parentId]),
+    ).toEqual([
+      ['iphone', 'apple'],
+      ['iphone-6s', 'iphone'],
+    ]);
+    // Prices travel as numbers
+    expect(effects.services).toEqual([
+      {
+        id: 's1',
+        previous: expect.objectContaining({
+          entityId: 'iphone-6s',
+          price: 699,
+        }) as unknown,
+      },
+    ]);
+    expect(effects.changedNodeIds).toEqual(['laga-iphone-6s']);
   });
 
   it('deletes an entity that takes nothing with it without confirmation', async () => {
-    const { prisma, service } = setup();
-    prisma.entity.findFirst.mockResolvedValue({
-      id: 'iphone-6s',
-      tenantId: TENANT,
-    });
-    prisma.service.count.mockResolvedValue(0);
-    prisma.node.count.mockResolvedValue(0);
+    const { prisma, service } = setup([], []);
+    prisma.entity.findFirst.mockResolvedValue(rows['iphone-6s']);
     await expect(service.delete(TENANT, 'iphone-6s', false)).resolves.toEqual({
       success: true,
     });

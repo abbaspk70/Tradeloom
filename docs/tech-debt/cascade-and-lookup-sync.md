@@ -1,6 +1,6 @@
 # Cascades and lookups reach the store
 
-Status: step 1 done 2026-11-01; steps 2–4 proposed. Effort: L (four steps, each shippable alone).
+Status: steps 1–2 done 2026-11-01 (step 2 not yet checked on the live store); steps 3–4 proposed. Effort: L (four steps, each shippable alone).
 
 Replaces the root `CLAUDE.md` Known Debt row **Dependent sync gaps**. Dependent sync
 (storefront-outputs step 2) refreshes the pages that list a changed entity, node or
@@ -133,9 +133,12 @@ Once step 2 makes cascades reach Shopify, deleting "Apple" by mistake would remo
 - Throwaway stack: delete a series with two devices, repairs and linked nodes; the logs
   show a `deleted` sync per removed row and a dependent sync per unlinked node. Edit a
   template's description; each of its services re-syncs once.
-- Live (live-store protocol): create a test device with one test repair and a test node,
-  sync them, delete the device, check the repair page is gone and the node page no longer
-  names the device; edit the test template's description and check one repair page.
+- Live (live-store protocol): create a test device with one test repair (with a SKU: the
+  `repairs` definition requires one) and a test service-type node linked to it, wait for
+  them to sync, delete the device with `cascade`, then check: the repair's SyncResource
+  and Shopify object are gone, the node's page no longer names the device or lists the
+  repair; finally delete the test node. Step 3: edit a test template's description and
+  check one repair page.
 - After rollout, the orphan query (SyncResources whose resource no longer exists) stays
   at zero.
 
@@ -144,6 +147,6 @@ Once step 2 makes cascades reach Shopify, deleting "Apple" by mistake would remo
 | Step | State |
 |---|---|
 | 1 | Done 2026-11-01. `deleteImpact` + `GET /:id/delete-impact` for entities, nodes and service templates (`DeleteImpactSchema`, counts from the database rules: descendants via `descendantIds`, the subtree's services and linked nodes); `DELETE` without `?cascade=true` is a 409 from `confirmDelete` naming what would go (`describeDeleteImpact`, shared with the frontend). Entity variants, node types, node groups and entity types in use are refused (`refuseDeleteInUse`). The three pages confirm with the counts (`confirmDeleteWithImpact`). Browser-checked on the throwaway stack: cancel deletes nothing, confirm deletes the subtree, a group in use says why. Store unchanged: removed records still keep their Shopify objects until step 2 |
-| 2 | — |
+| 2 | Code done 2026-11-01. Entity, node and template deletes read the rows their database rules remove (with snapshot selects) and the nodes an entity delete unlinks, check them against `cascade`, delete, then call `EventBusService.announceCascade` (`deleted` event with `previous` per removed record, a debounced `dependentOf` re-sync per unlinked node, `cascade_announced` log; a failed publish is logged and counted, not thrown). Throwaway stack: deleting a series synced deletes for exactly its 2 devices and 2 repairs and re-synced its unlinked node once; node and template deletes likewise; no job failed. **Live check pending**: the run on phoneneed.se (create a test device with a repair and a page, delete the device) was blocked by the session's permission check; script `live-cascade.js` in the 2026-11-01 session scratchpad, steps below |
 | 3 | — |
 | 4 | — |

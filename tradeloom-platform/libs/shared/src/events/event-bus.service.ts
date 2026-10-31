@@ -5,9 +5,15 @@ import { getErrorMessage } from '../utils/error-message';
 import {
   SYNC_QUEUES,
   DEFAULT_JOB_OPTIONS,
+  DEPENDENT_SYNC_DELAY_MS,
   REDIS_CONFIG,
   SYNC_RETRY_JOB_OPTIONS,
 } from './events.constants';
+import type {
+  EntitySnapshot,
+  NodeSnapshot,
+  ServiceSnapshot,
+} from './sync-snapshots';
 import {
   EntitySyncEvent,
   ServiceSyncEvent,
@@ -15,6 +21,15 @@ import {
   SyncEvent,
   SyncJobName,
 } from './events.types';
+
+// What a delete's database rules removed or changed, read before the delete ran
+export interface CascadeEffects {
+  entities?: { id: string; previous: EntitySnapshot }[];
+  nodes?: { id: string; previous: NodeSnapshot }[];
+  services?: { id: string; previous: ServiceSnapshot }[];
+  // Kept but changed (a SetNull): re-synced, not deleted
+  changedNodeIds?: string[];
+}
 
 /**
  * EventBusService
@@ -134,6 +149,85 @@ export class EventBusService implements OnModuleDestroy {
         replace: true,
       },
     });
+  }
+
+  /**
+   * After a delete commits, announce what its database rules took with it, read
+   * before the delete ran: a `deleted` event (with the record as it was) for every
+   * record removed, and a debounced re-sync for every record changed but kept (a
+   * SetNull). `cause` names the delete, e.g. `entity:<id>`. The delete already
+   * happened, so a failed publish is logged and counted, not thrown.
+   */
+  async announceCascade(
+    tenantId: string,
+    cause: string,
+    effects: CascadeEffects,
+  ): Promise<void> {
+    const base = {
+      tenantId,
+      action: 'deleted' as const,
+      timestamp: new Date(),
+      data: null,
+    };
+    const publishes = [
+      ...(effects.entities ?? []).map(({ id, previous }) =>
+        this.publishEntityEvent({
+          ...base,
+          resourceType: 'entity',
+          resourceId: id,
+          previous,
+        }),
+      ),
+      ...(effects.nodes ?? []).map(({ id, previous }) =>
+        this.publishNodeEvent({
+          ...base,
+          resourceType: 'node',
+          resourceId: id,
+          previous,
+        }),
+      ),
+      ...(effects.services ?? []).map(({ id, previous }) =>
+        this.publishServiceEvent({
+          ...base,
+          resourceType: 'service',
+          resourceId: id,
+          previous,
+        }),
+      ),
+      ...(effects.changedNodeIds ?? []).map((id) =>
+        this.publishDependentSync(
+          {
+            tenantId,
+            resourceType: 'node',
+            resourceId: id,
+            action: 'updated',
+            timestamp: new Date(),
+            data: null,
+            metadata: { dependentOf: cause },
+          },
+          DEPENDENT_SYNC_DELAY_MS,
+        ),
+      ),
+    ];
+    const results = await Promise.allSettled(publishes);
+    const failed = results.filter(
+      (result): result is PromiseRejectedResult => result.status === 'rejected',
+    );
+    this.logger.log({
+      event: 'cascade_announced',
+      tenantId,
+      cause,
+      removedEntities: effects.entities?.length ?? 0,
+      removedNodes: effects.nodes?.length ?? 0,
+      removedServices: effects.services?.length ?? 0,
+      changedNodes: effects.changedNodeIds?.length ?? 0,
+      failed: failed.length,
+    });
+    if (failed.length > 0) {
+      this.logger.error(
+        `Could not announce ${failed.length} of ${results.length} cascade effects of ${cause}: ${getErrorMessage(failed[0].reason)}`,
+      );
+    }
   }
 
   /**

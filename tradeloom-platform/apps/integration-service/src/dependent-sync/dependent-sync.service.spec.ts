@@ -1,8 +1,6 @@
 import type { ServiceSnapshot, SyncEvent } from '@app/shared';
-import {
-  DEPENDENT_SYNC_DELAY_MS,
-  DependentSyncService,
-} from './dependent-sync.service';
+import { DEPENDENT_SYNC_DELAY_MS } from '@app/shared';
+import { DependentSyncService } from './dependent-sync.service';
 
 const TENANT = 't1';
 

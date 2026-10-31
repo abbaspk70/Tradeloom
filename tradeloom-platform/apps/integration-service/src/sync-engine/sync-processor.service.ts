@@ -15,7 +15,9 @@ import {
   ServiceSyncEvent,
   NodeSyncEvent,
   runInJobContext,
+  compareServicesForSync,
 } from '@app/shared';
+import type { OrderedService } from '@app/shared';
 import { getErrorMessage, PrismaService } from '@app/shared';
 import { MappingService } from '../mappings/mapping.service';
 import { ProviderRegistry } from '../providers/provider.registry';
@@ -33,12 +35,6 @@ import type { Provider } from '@app/shared';
  * BullMQ worker that consumes sync events from queues.
  * Processes entity, service, and node sync events in real-time.
  */
-// Fields read when ordering services inside node event data
-type SortableService = {
-  variantKey?: string | null;
-  serviceTemplate?: { position?: number; variantSchema?: unknown } | null;
-};
-
 @Injectable()
 export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(SyncProcessorService.name);
@@ -394,25 +390,7 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
     if (preparedData.entity && typeof preparedData.entity === 'object') {
       const entity = preparedData.entity as Record<string, unknown>;
       if (Array.isArray(entity.services) && entity.services.length > 0) {
-        (entity.services as SortableService[]).sort((a, b) => {
-          // Primary sort: serviceTemplate.position
-          const templatePosA = a?.serviceTemplate?.position ?? 0;
-          const templatePosB = b?.serviceTemplate?.position ?? 0;
-          if (templatePosB !== templatePosA) {
-            return templatePosB - templatePosA; // Descending order
-          }
-
-          // Secondary sort: variant option position
-          const variantPosA = this.getVariantOptionPosition(
-            a?.variantKey,
-            a?.serviceTemplate?.variantSchema,
-          );
-          const variantPosB = this.getVariantOptionPosition(
-            b?.variantKey,
-            b?.serviceTemplate?.variantSchema,
-          );
-          return variantPosB - variantPosA; // Descending order
-        });
+        (entity.services as OrderedService[]).sort(compareServicesForSync);
         this.logger.debug(
           `Node ${event.resourceId}: Sorted ${entity.services.length} services by serviceTemplate.position and variant option position (desc)`,
         );
@@ -863,42 +841,5 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
         syncStatus: 'syncing',
       },
     });
-  }
-
-  /**
-   * Extract variant option position from variantSchema.options using variantKey.
-   * Supports both array format: [{ key: "k1", position: 1 }]
-   * and object format: { k1: { position: 1 } }
-   */
-  private getVariantOptionPosition(
-    variantKey: string | null | undefined,
-    variantSchema: unknown,
-  ): number {
-    if (!variantKey) return 0;
-
-    const schema = variantSchema as
-      | {
-          options?:
-            | Array<{ key: string; position?: number }>
-            | Record<string, { position?: number }>;
-        }
-      | null
-      | undefined;
-
-    if (!schema?.options) return 0;
-
-    // Handle array format: [{ key: "k1", position: 1 }]
-    if (Array.isArray(schema.options)) {
-      const option = schema.options.find((opt) => opt.key === variantKey);
-      return option?.position ?? 0;
-    }
-
-    // Handle object format: { k1: { position: 1 } }
-    if (typeof schema.options === 'object') {
-      const option = schema.options[variantKey];
-      return option?.position ?? 0;
-    }
-
-    return 0;
   }
 }

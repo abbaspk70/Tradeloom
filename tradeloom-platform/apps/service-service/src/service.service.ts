@@ -14,6 +14,8 @@ import {
   MAX_LIST_RESULTS,
   pageArgs,
   toPage,
+  variantOptionLabel,
+  compareServicesForSync,
 } from '@app/shared';
 import type {
   BulkImportServicesDto,
@@ -741,43 +743,6 @@ export class ServiceService {
   }
 
   /**
-   * Extract variant label from variantSchema.options using variantKey.
-   * Supports both array format: [{ key: "k1", label: "L1" }]
-   * and object format: { k1: { label: "L1" } } or { k1: { Label: "L1" } }
-   */
-  private getVariantLabel(
-    variantKey: string | null | undefined,
-    variantSchema: unknown,
-  ): string {
-    if (!variantKey) return '';
-
-    const schema = variantSchema as
-      | {
-          options?:
-            | Array<{ key: string; label?: string }>
-            | Record<string, { label?: string; Label?: string }>;
-        }
-      | null
-      | undefined;
-
-    if (!schema?.options) return variantKey;
-
-    // Handle array format: [{ key: "k1", label: "L1" }]
-    if (Array.isArray(schema.options)) {
-      const option = schema.options.find((opt) => opt.key === variantKey);
-      return option?.label || variantKey;
-    }
-
-    // Handle object format: { k1: { label: "L1" } } or { k1: { Label: "L1" } }
-    if (typeof schema.options === 'object') {
-      const option = schema.options[variantKey];
-      return option?.label || option?.Label || variantKey;
-    }
-
-    return variantKey;
-  }
-
-  /**
    * Helper method to emit service sync events
    */
   private async emitServiceEvent(
@@ -787,7 +752,7 @@ export class ServiceService {
   ): Promise<void> {
     try {
       // Compute variantLabel from variantSchema.options[variantKey]
-      const variantLabel = this.getVariantLabel(
+      const variantLabel = variantOptionLabel(
         service.variantKey,
         service.serviceTemplate?.variantSchema,
       );
@@ -921,59 +886,11 @@ export class ServiceService {
     });
 
     // Sort by serviceTemplate.position desc, then variant option position desc
-    related.sort((a, b) => {
-      const templatePosA = a.serviceTemplate?.position ?? 0;
-      const templatePosB = b.serviceTemplate?.position ?? 0;
-      if (templatePosB !== templatePosA) {
-        return templatePosB - templatePosA;
-      }
-      const variantPosA = this.getVariantOptionPosition(
-        a.variantKey,
-        a.serviceTemplate?.variantSchema,
-      );
-      const variantPosB = this.getVariantOptionPosition(
-        b.variantKey,
-        b.serviceTemplate?.variantSchema,
-      );
-      return variantPosB - variantPosA;
-    });
+    related.sort(compareServicesForSync);
 
     return related.map((s) => ({
       ...s,
       price: s.price ? Number(s.price) : null,
     }));
-  }
-
-  /**
-   * Extract variant option position from variantSchema.options using variantKey.
-   */
-  private getVariantOptionPosition(
-    variantKey: string | null | undefined,
-    variantSchema: unknown,
-  ): number {
-    if (!variantKey) return 0;
-
-    const schema = variantSchema as
-      | {
-          options?:
-            | Array<{ key: string; position?: number }>
-            | Record<string, { position?: number }>;
-        }
-      | null
-      | undefined;
-
-    if (!schema?.options) return 0;
-
-    if (Array.isArray(schema.options)) {
-      const option = schema.options.find((opt) => opt.key === variantKey);
-      return option?.position ?? 0;
-    }
-
-    if (typeof schema.options === 'object') {
-      const option = schema.options[variantKey];
-      return option?.position ?? 0;
-    }
-
-    return 0;
   }
 }

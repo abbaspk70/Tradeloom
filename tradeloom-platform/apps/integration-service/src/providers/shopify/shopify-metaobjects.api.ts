@@ -123,6 +123,9 @@ export class ShopifyMetaobjectsApi {
       id: metaobjectId,
       metaobject: {
         ...(options.handle && { handle: options.handle }),
+        // Only a metaobject with an online store page has a URL to redirect
+        ...(options.handle &&
+          options.capabilities?.onlineStore && { redirectNewHandle: true }),
         fields: fieldArray,
         ...(options.capabilities && { capabilities: options.capabilities }),
       },

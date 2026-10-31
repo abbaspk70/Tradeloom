@@ -283,6 +283,54 @@ describe('ShopifyApiService', () => {
       expect(requests()).toMatchSnapshot();
     });
 
+    it('redirects a renamed metaobject only when it has an online store page', async () => {
+      const metaobjectVariables = () =>
+        (lastRequest().variables as { metaobject: Record<string, unknown> })
+          .metaobject;
+      const page = { onlineStore: { templateSuffix: 'alt' } };
+
+      graphqlData({
+        metaobjectUpdate: { metaobject: created, userErrors: [] },
+      });
+      await service.saveMetaobject(
+        credentials,
+        'page',
+        'h2',
+        {},
+        page,
+        created.id,
+      );
+      expect(metaobjectVariables()).toMatchObject({
+        handle: 'h2',
+        redirectNewHandle: true,
+      });
+
+      graphqlData({
+        metaobjectUpdate: { metaobject: created, userErrors: [] },
+      });
+      await service.saveMetaobject(
+        credentials,
+        'page',
+        'h2',
+        {},
+        undefined,
+        created.id,
+      );
+      expect(metaobjectVariables()).not.toHaveProperty('redirectNewHandle');
+
+      // Field-only updates (Stage 2) never rename
+      graphqlData({
+        metaobjectUpdate: { metaobject: created, userErrors: [] },
+      });
+      await service.updateMetaobject(
+        credentials,
+        created.id,
+        {},
+        { capabilities: page },
+      );
+      expect(metaobjectVariables()).not.toHaveProperty('redirectNewHandle');
+    });
+
     it('throws user errors and missing results', async () => {
       graphqlData({
         metaobjectUpsert: {
@@ -670,7 +718,12 @@ describe('ShopifyApiService', () => {
       expect(requests()).toEqual([
         expect.objectContaining({
           variables: {
-            input: { id: collection.id, title: 'C', handle: 'new-slug' },
+            input: {
+              id: collection.id,
+              title: 'C',
+              handle: 'new-slug',
+              redirectNewHandle: true,
+            },
           },
         }),
       ]);

@@ -111,6 +111,8 @@ export class ShopifyCollectionsApi {
     input: {
       title?: string;
       handle?: string;
+      // Shopify redirects the old handle's URL when the handle changes
+      redirectNewHandle?: boolean;
       descriptionHtml?: string;
       templateSuffix?: string;
       seo?: { title?: string; description?: string };
@@ -227,9 +229,10 @@ export class ShopifyCollectionsApi {
   ): Promise<{ id: string; handle: string }> {
     if (existingId) {
       try {
+        // A renamed resource keeps its old collection URL working
         return await this.updateCollection(credentials, existingId, {
           ...input,
-          ...(handle && { handle }),
+          ...(handle && { handle, redirectNewHandle: true }),
         });
       } catch (error) {
         if (await this.client.nodeExists(credentials, existingId)) throw error;

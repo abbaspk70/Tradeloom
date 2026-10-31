@@ -894,7 +894,7 @@ export class EntityService {
     if (allEntityIds.length === 0) return;
 
     const entitiesWithRelations = await this.prisma.entity.findMany({
-      where: { id: { in: allEntityIds } },
+      where: { tenantId, id: { in: allEntityIds } },
       include: {
         entityType: true,
         parent: { select: { id: true, name: true, slug: true, image: true } },

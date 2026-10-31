@@ -33,6 +33,24 @@ import type {
 import { Entity, EntityVariant, Prisma } from '@prisma/client';
 
 // Tree response: entity with its flattened variants and nested children
+// Relations loaded for entities before emitting sync events
+const entityEventInclude = {
+  entityType: true,
+  parent: {
+    select: {
+      id: true,
+      name: true,
+      slug: true,
+      image: true,
+      entityType: { select: { key: true, label: true } },
+    },
+  },
+} satisfies Prisma.EntityInclude;
+
+type EntityWithEventRelations = Prisma.EntityGetPayload<{
+  include: typeof entityEventInclude;
+}>;
+
 type EntityTreeNode = Entity & {
   variants: EntityVariant[];
   children: EntityTreeNode[];
@@ -210,10 +228,7 @@ export class EntityService {
         position,
         tenantId,
       },
-      include: {
-        entityType: true,
-        parent: { select: { id: true, name: true, slug: true, image: true } },
-      },
+      include: entityEventInclude,
     });
 
     // Emit sync event
@@ -405,10 +420,7 @@ export class EntityService {
         }),
         ...(dto.position !== undefined && { position: dto.position }),
       },
-      include: {
-        entityType: true,
-        parent: { select: { id: true, name: true, slug: true, image: true } },
-      },
+      include: entityEventInclude,
     });
 
     // Emit sync event
@@ -441,10 +453,7 @@ export class EntityService {
     // Fetch entity with relations before deleting for the event
     const entity = await this.prisma.entity.findFirst({
       where: { id, tenantId },
-      include: {
-        entityType: true,
-        parent: { select: { id: true, name: true, slug: true, image: true } },
-      },
+      include: entityEventInclude,
     });
 
     if (!entity) {
@@ -895,10 +904,7 @@ export class EntityService {
 
     const entitiesWithRelations = await this.prisma.entity.findMany({
       where: { tenantId, id: { in: allEntityIds } },
-      include: {
-        entityType: true,
-        parent: { select: { id: true, name: true, slug: true, image: true } },
-      },
+      include: entityEventInclude,
     });
 
     const createdEntityIds = new Set(createdEntities.map((e) => e.id));
@@ -919,15 +925,7 @@ export class EntityService {
    */
   private async emitEntityEvent(
     tenantId: string,
-    entity: Entity & {
-      entityType?: { id: string; key: string; label: string } | null;
-      parent?: {
-        id: string;
-        name: string;
-        slug: string;
-        image: string | null;
-      } | null;
-    },
+    entity: EntityWithEventRelations,
     action: 'created' | 'updated',
   ): Promise<void> {
     try {
@@ -987,6 +985,8 @@ export class EntityService {
           position: entity.position,
           entityTypeId: entity.entityTypeId,
           parentId: entity.parentId,
+          createdAt: entity.createdAt.toISOString(),
+          updatedAt: entity.updatedAt.toISOString(),
           entityType: entity.entityType
             ? {
                 id: entity.entityType.id,
@@ -1022,10 +1022,7 @@ export class EntityService {
       const entity = await this.prisma.entity.update({
         where: { id, tenantId },
         data: { image },
-        include: {
-          entityType: true,
-          parent: { select: { id: true, name: true, slug: true, image: true } },
-        },
+        include: entityEventInclude,
       });
       this.logger.log(`Updated image for entity ${id}`);
 

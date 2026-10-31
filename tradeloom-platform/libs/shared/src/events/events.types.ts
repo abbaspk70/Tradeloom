@@ -50,6 +50,9 @@ export interface EntitySyncEvent extends BaseSyncEvent {
     position: number;
     entityTypeId?: string | null;
     parentId?: string | null;
+    // ISO 8601
+    createdAt?: string;
+    updatedAt?: string;
     // Include related data for mapping
     entityType?: {
       id: string;
@@ -61,6 +64,10 @@ export interface EntitySyncEvent extends BaseSyncEvent {
       name: string;
       slug: string;
       image?: string | null;
+      entityType?: {
+        key: string;
+        label: string;
+      } | null;
     } | null;
     // Children entities (position desc)
     children?: Array<{
@@ -117,12 +124,17 @@ export interface ServiceSyncEvent extends BaseSyncEvent {
     image?: string | null;
     icon?: string | null;
     isActive: boolean;
+    // ISO 8601
+    createdAt?: string;
+    updatedAt?: string;
     // Related data
     entity: {
       id: string;
       name: string;
       slug: string;
       image?: string | null;
+      position?: number;
+      metadata?: Record<string, unknown> | null;
       entityType?: {
         id: string;
         key: string;
@@ -196,6 +208,9 @@ export interface NodeSyncEvent extends BaseSyncEvent {
     image?: string | null;
     parentId?: string | null;
     nodeTypeId?: string | null;
+    // ISO 8601
+    createdAt?: string;
+    updatedAt?: string;
     // Related data
     entity?: {
       id: string;

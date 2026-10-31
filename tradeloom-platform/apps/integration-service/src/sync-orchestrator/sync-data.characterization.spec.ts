@@ -60,6 +60,8 @@ const service = {
     name: 'iPhone 15',
     slug: 'iphone-15',
     image: null,
+    position: 2,
+    metadata: { year: 2023 },
     entityType: { id: 'et1', key: 'device', label: 'Device' },
     parent: null,
   },

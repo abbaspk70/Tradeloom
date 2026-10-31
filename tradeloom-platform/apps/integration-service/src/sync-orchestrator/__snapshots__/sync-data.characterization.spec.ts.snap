@@ -12,6 +12,7 @@ exports[`sync data for a entity is loaded by SourceDataService (also bulk Stage 
         "slug": "iphone-15-pro",
       },
     ],
+    "createdAt": "2026-10-01T10:00:00.000Z",
     "entityType": {
       "id": "et1",
       "key": "device",
@@ -51,6 +52,7 @@ exports[`sync data for a entity is loaded by SourceDataService (also bulk Stage 
     "parentId": "e0",
     "position": 1,
     "slug": "iphone-15",
+    "updatedAt": "2026-10-01T10:00:00.000Z",
   },
   "queries": [
     {
@@ -106,6 +108,12 @@ exports[`sync data for a entity is loaded by SourceDataService (also bulk Stage 
           },
           "parent": {
             "select": {
+              "entityType": {
+                "select": {
+                  "key": true,
+                  "label": true,
+                },
+              },
               "id": true,
               "image": true,
               "name": true,
@@ -136,6 +144,7 @@ exports[`sync data for a node is loaded by SourceDataService (also bulk Stage 2 
         "slug": "glass",
       },
     ],
+    "createdAt": "2026-10-01T10:00:00.000Z",
     "descriptionHtml": "<p>Fix</p>",
     "entity": {
       "entityType": {
@@ -237,6 +246,7 @@ exports[`sync data for a node is loaded by SourceDataService (also bulk Stage 2 
     "shortDescription": "Fix it",
     "slug": "screen",
     "title": "Screen repair",
+    "updatedAt": "2026-10-01T10:00:00.000Z",
   },
   "queries": [
     {
@@ -345,6 +355,7 @@ exports[`sync data for a node is loaded by SourceDataService (also bulk Stage 2 
 exports[`sync data for a service is loaded by SourceDataService (also bulk Stage 2 and retries) 1`] = `
 {
   "data": {
+    "createdAt": "2026-10-01T10:00:00.000Z",
     "currency": "SEK",
     "entity": {
       "entityType": {
@@ -354,8 +365,12 @@ exports[`sync data for a service is loaded by SourceDataService (also bulk Stage
       },
       "id": "e1",
       "image": null,
+      "metadata": {
+        "year": 2023,
+      },
       "name": "iPhone 15",
       "parent": null,
+      "position": 2,
       "slug": "iphone-15",
     },
     "entityVariant": {
@@ -381,8 +396,12 @@ exports[`sync data for a service is loaded by SourceDataService (also bulk Stage
           },
           "id": "e1",
           "image": null,
+          "metadata": {
+            "year": 2023,
+          },
           "name": "iPhone 15",
           "parent": null,
+          "position": 2,
           "slug": "iphone-15",
         },
         "entityId": "e1",
@@ -458,6 +477,7 @@ exports[`sync data for a service is loaded by SourceDataService (also bulk Stage
     },
     "sku": "SR-PRO",
     "slug": "screen-repair-pro",
+    "updatedAt": "2026-10-01T10:00:00.000Z",
     "variantKey": "pro",
     "variantLabel": "Pro",
   },

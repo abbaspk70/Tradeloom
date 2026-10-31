@@ -950,6 +950,8 @@ export class NodeService {
         image: node.image,
         parentId: node.parentId,
         nodeTypeId: node.nodeTypeId,
+        createdAt: node.createdAt.toISOString(),
+        updatedAt: node.updatedAt.toISOString(),
         pathSlugs,
         entity: node.entity
           ? {

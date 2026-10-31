@@ -195,23 +195,23 @@ Maps a resourceTypeKey (e.g., `'treatment'`) to a targetType and templateSuffix.
 
 ## Source Fields
 
-Defined in `providers/source-fields.constants.ts`. Three resource types:
+Defined in `providers/source-fields.constants.ts`; the picker offers exactly this list. Every field must be filled by `SourceDataService` — `source-data/source-fields-coverage.spec.ts` resolves each one against fully populated rows and fails on an empty one. Three resource types (highlights; see the file for all):
 
 ### Entity fields
-Basic: `name`, `slug`, `image`, `isActive`, `isPrimary`, `position`, `metadata`
-Relations: `entityType.key`, `parent.id`, `children[].id`, `nodes[].id`
+Basic: `name`, `slug`, `image`, `position`, `metadata`, `createdAt`, `updatedAt` (ISO strings)
+Relations: `entityType.key`, `parent.id`, `parent.entityType.key`, `children[].id`, `nodes[].id`
 
 ### Node fields
-Basic: `name`, `slug`, `title`, `shortDescription`, `descriptionHtml`, `image`, `isActive`
-SEO: `seoTitle`, `seoDescription`, `canonicalUrl`
+Basic: `name`, `slug`, `title`, `shortDescription`, `descriptionHtml`, `image`, `isActive`, `createdAt`, `updatedAt`
+SEO: `seoTitle`, `seoDescription`
 Path: `pathSlugs` (computed — array of ancestor slugs from root to current node)
 Relations: `nodeType.key`, `nodeGroup.name`, `parent.id`, `children[].id`
 Entity: `entity.name`, `entity.slug`, `entity.services[].id`, `entity.services[].price`
 Related nodes: `relatedNodes[].id`, `relatedNodes[].slug` (same entityId + nodeGroupId)
 
 ### Service fields
-Basic: `name`, `slug`, `sku`, `price`, `currency`, `image`, `isActive`, `variantKey`, `variantLabel`
-Relations: `serviceTemplate.key`, `entity.name`, `entityVariant.label`
+Basic: `name`, `slug`, `sku`, `price`, `currency`, `image`, `isActive`, `variantKey`, `variantLabel`, `createdAt`, `updatedAt`
+Relations: `serviceTemplate.key`, `entity.name`, `entity.position`, `entity.metadata`, `entityVariant.name`
 Related services: `relatedServices[].id`, `relatedServices[].price` (same entityId + entityVariantId)
 
 ---
@@ -299,7 +299,8 @@ Both live in `sync-engine/relationship-retry.service.ts` (`RelationshipRetryServ
 2. Add it to the event data type (`libs/shared/src/events/events.types.ts`), then load it in both places that build that type:
    - `source-data/source-data.service.ts` — bulk sync, Stage 2, retries and manual sync
    - the owning service's event emitter for event-based sync: `entity-service` `emitEntityEvent()`, `node-service` `emitSingleNodeEvent()` / `emitRelatedNodesEvents()`, `service-service` `emitServiceEvent()`
-   `sync-data.characterization.spec.ts` snapshots the loader's output; update it deliberately.
+   `sync-data.characterization.spec.ts` snapshots the loader's output; update it deliberately. Add the field to the fixtures in `source-fields-coverage.spec.ts`, which fails for any offered field the loader leaves empty.
+   Never offer a field with no column behind it — a mapping to it silently sends nothing.
 
 ### Adding a new provider
 `provider` is the Prisma enum `Provider` and the contract list `PROVIDERS` (`packages/contracts/src/common.contracts.ts`); type it as `Provider` from `@app/shared`, never `string`. A new provider needs both: add it to `PROVIDERS`, add the value to the enum in `schema.prisma`, and create a migration (`ALTER TYPE "Provider" ADD VALUE '...'`), then `npm run contracts:generate` and register its adapter in `ProviderRegistry`. Integration logs that are not about one provider use `provider: null`, never a made-up value such as `'system'`.

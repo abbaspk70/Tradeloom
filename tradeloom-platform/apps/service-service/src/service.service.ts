@@ -785,11 +785,15 @@ export class ServiceService {
           image: service.image,
           icon: service.icon,
           isActive: service.isActive,
+          createdAt: service.createdAt.toISOString(),
+          updatedAt: service.updatedAt.toISOString(),
           entity: {
             id: service.entity.id,
             name: service.entity.name,
             slug: service.entity.slug,
             image: service.entity.image,
+            position: service.entity.position,
+            metadata: service.entity.metadata as Record<string, unknown> | null,
             entityType: service.entity.entityType
               ? {
                   id: service.entity.entityType.id,

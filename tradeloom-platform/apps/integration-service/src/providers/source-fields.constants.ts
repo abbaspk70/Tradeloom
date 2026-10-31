@@ -33,7 +33,6 @@ export const RESOURCE_TYPES: ResourceTypeDefinition[] = [
         group: 'Basic',
       },
       { key: 'position', label: 'Position', type: 'number', group: 'Basic' },
-      { key: 'isActive', label: 'Is Active', type: 'boolean', group: 'Basic' },
       { key: 'createdAt', label: 'Created At', type: 'date', group: 'Basic' },
       { key: 'updatedAt', label: 'Updated At', type: 'date', group: 'Basic' },
 
@@ -286,12 +285,6 @@ export const RESOURCE_TYPES: ResourceTypeDefinition[] = [
       {
         key: 'seoDescription',
         label: 'SEO Description',
-        type: 'string',
-        group: 'SEO',
-      },
-      {
-        key: 'seoKeywords',
-        label: 'SEO Keywords',
         type: 'string',
         group: 'SEO',
       },

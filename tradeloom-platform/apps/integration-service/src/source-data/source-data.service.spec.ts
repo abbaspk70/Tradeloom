@@ -44,6 +44,8 @@ const node = {
   nodeGroup: null,
   parent: null,
   children: [],
+  createdAt: new Date(0),
+  updatedAt: new Date(0),
   entity: {
     id: 'e1',
     name: 'iPhone',

@@ -18,7 +18,15 @@ export type ServiceSyncData = NonNullable<ServiceSyncEvent['data']>;
 
 const entityInclude = {
   entityType: true,
-  parent: { select: { id: true, name: true, slug: true, image: true } },
+  parent: {
+    select: {
+      id: true,
+      name: true,
+      slug: true,
+      image: true,
+      entityType: { select: { key: true, label: true } },
+    },
+  },
   // Arrays are sent to providers in this order (e.g. Shopify list fields)
   children: {
     select: { id: true, name: true, slug: true, image: true, position: true },
@@ -160,6 +168,8 @@ export class SourceDataService {
       position: entity.position,
       entityTypeId: entity.entityTypeId,
       parentId: entity.parentId,
+      createdAt: entity.createdAt.toISOString(),
+      updatedAt: entity.updatedAt.toISOString(),
       entityType: entity.entityType
         ? {
             id: entity.entityType.id,
@@ -223,6 +233,8 @@ export class SourceDataService {
       image: node.image,
       parentId: node.parentId,
       nodeTypeId: node.nodeTypeId,
+      createdAt: node.createdAt.toISOString(),
+      updatedAt: node.updatedAt.toISOString(),
       pathSlugs,
       entity: node.entity
         ? {
@@ -312,11 +324,15 @@ export class SourceDataService {
       image: service.image,
       icon: service.icon,
       isActive: service.isActive,
+      createdAt: service.createdAt.toISOString(),
+      updatedAt: service.updatedAt.toISOString(),
       entity: {
         id: service.entity.id,
         name: service.entity.name,
         slug: service.entity.slug,
         image: service.entity.image,
+        position: service.entity.position,
+        metadata: service.entity.metadata as JsonObject | null,
         entityType: service.entity.entityType
           ? {
               id: service.entity.entityType.id,

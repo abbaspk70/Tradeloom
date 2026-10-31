@@ -1,0 +1,151 @@
+import { Prisma } from '@prisma/client';
+import type { PrismaService } from '@app/shared';
+import { BaseProviderAdapter } from '../providers/base.adapter';
+import { getSourceFields } from '../providers/source-fields.constants';
+import { SourceDataService } from './source-data.service';
+
+// Exposes the path resolver the adapters use when they apply a field mapping
+class PathResolver extends BaseProviderAdapter {
+  readonly providerKey = 'test';
+  readonly metadata = {} as BaseProviderAdapter['metadata'];
+  getCredentialSchema = () =>
+    ({}) as ReturnType<BaseProviderAdapter['getCredentialSchema']>;
+  getTargetTypes = () => [];
+  getFieldsForTargetType = () => [];
+  getTransformers = () => [];
+  transformField = () =>
+    ({}) as ReturnType<BaseProviderAdapter['transformField']>;
+
+  resolve(data: object, path: string): unknown {
+    return this.getNestedValue(data as Record<string, unknown>, path);
+  }
+}
+
+// Every column and relation filled, so an empty value means the loader drops it
+const dates = { createdAt: new Date(0), updatedAt: new Date(0) };
+const entityType = { id: 'et1', key: 'device', label: 'Device' };
+const nodeType = { id: 'nt1', key: 'repair', label: 'Repair' };
+const template = {
+  id: 'st1',
+  key: 'repair',
+  name: 'Repair',
+  slug: 'repair',
+  position: 1,
+  isPrimary: true,
+  hasVariants: true,
+  description: { html_template: '<p>{{name}}</p>' },
+  variantSchema: { options: { base: { label: 'Base', position: 1 } } },
+  ui: { icon: 'wrench' },
+  metadata: { tier: 'gold' },
+};
+const service = {
+  id: 's1',
+  name: 'Repair base',
+  slug: 'repair-base',
+  sku: 'SKU1',
+  price: new Prisma.Decimal('99.50'),
+  currency: 'SEK',
+  variantKey: 'base',
+  seoTitle: 'Repair',
+  seoDescription: 'Repair it',
+  image: 'https://img/s1.png',
+  icon: 'https://img/s1-icon.png',
+  isActive: true,
+  entityId: 'e1',
+  entityVariantId: 'ev1',
+  serviceTemplate: template,
+  entityVariant: { id: 'ev1', name: '128 GB', slug: '128-gb' },
+  ...dates,
+};
+const linkedNode = {
+  id: 'n2',
+  name: 'Battery',
+  slug: 'battery',
+  title: 'Battery',
+  shortDescription: 'New battery',
+  descriptionHtml: '<p>Battery</p>',
+  image: 'https://img/n2.png',
+  seoTitle: 'Battery',
+  seoDescription: 'New battery',
+  isActive: true,
+  isPrimary: true,
+  isMenuItem: true,
+  position: 1,
+  nodeType: { key: nodeType.key, label: nodeType.label },
+  nodeGroup: { name: 'Repairs', iconUrl: 'https://img/g.png', position: 1 },
+};
+const entity = {
+  id: 'e1',
+  name: 'iPhone',
+  slug: 'iphone',
+  image: 'https://img/e1.png',
+  metadata: { year: 2024 },
+  position: 3,
+  entityTypeId: entityType.id,
+  parentId: 'e0',
+  entityType,
+  parent: {
+    id: 'e0',
+    name: 'Apple',
+    slug: 'apple',
+    image: 'https://img/e0.png',
+    entityType: { key: entityType.key, label: entityType.label },
+  },
+  children: [
+    { id: 'e2', name: 'iPhone 15', slug: 'iphone-15', image: 'x', position: 1 },
+  ],
+  nodes: [linkedNode],
+  services: [service],
+  ...dates,
+};
+const node = {
+  ...linkedNode,
+  id: 'n1',
+  imageAltText: 'Screen',
+  parentId: 'n0',
+  nodeTypeId: nodeType.id,
+  entityId: entity.id,
+  nodeGroupId: 'g1',
+  entity,
+  nodeGroup: { id: 'g1', ...linkedNode.nodeGroup },
+  nodeType: { ...nodeType, description: 'A repair' },
+  parent: { id: 'n0', name: 'Repairs', slug: 'repairs' },
+  children: [{ id: 'n3', name: 'Glass', slug: 'glass', position: 1 }],
+  ...dates,
+};
+
+const prisma = {
+  entity: { findFirst: () => Promise.resolve(entity) },
+  node: {
+    findFirst: (args: { select?: unknown }) =>
+      Promise.resolve(args.select ? { slug: node.slug, parentId: null } : node),
+    findMany: () => Promise.resolve([linkedNode]),
+  },
+  service: {
+    findFirst: () => Promise.resolve({ ...service, entity }),
+    findMany: () => Promise.resolve([service]),
+  },
+} as unknown as PrismaService;
+
+describe('source fields offered in the mapping picker', () => {
+  const loader = new SourceDataService(prisma);
+  const resolver = new PathResolver();
+
+  it.each(['entity', 'node', 'service'])(
+    'every %s field resolves against the data it syncs with',
+    async (resourceType) => {
+      const data = await loader.load('t1', resourceType, 'id');
+      const empty = getSourceFields(resourceType)
+        .map((field) => field.key)
+        .filter((path) => {
+          const value = resolver.resolve(data, path);
+          return (
+            value === undefined ||
+            value === null ||
+            (Array.isArray(value) && value.length === 0)
+          );
+        });
+      expect(empty).toEqual([]);
+    },
+  );
+});

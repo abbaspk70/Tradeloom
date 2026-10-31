@@ -20,6 +20,7 @@ import {
   capped,
   MAX_LIST_RESULTS,
   message$,
+  compareServicesForSync,
 } from '@app/shared';
 import type {
   BulkImportNodesDto,
@@ -880,7 +881,7 @@ export class NodeService {
     // Fetch children for this node
     const children = await this.prisma.node.findMany({
       where: { tenantId, parentId: node.id },
-      select: { id: true, name: true, slug: true },
+      select: { id: true, name: true, slug: true, position: true },
       orderBy: { position: 'desc' },
     });
 
@@ -895,6 +896,7 @@ export class NodeService {
       image: string | null;
       isActive: boolean;
       isPrimary: boolean;
+      position: number;
       nodeType: { key: string; label: string } | null;
     }[] = [];
     if (node.entityId && node.nodeGroupId) {
@@ -915,6 +917,7 @@ export class NodeService {
           image: true,
           isActive: true,
           isPrimary: true,
+          position: true,
           nodeType: { select: { key: true, label: true } },
         },
         orderBy: { position: 'desc' },
@@ -961,28 +964,31 @@ export class NodeService {
                     label: node.entity.entityType.label,
                   }
                 : null,
-              services: (node.entity.services || []).map((s) => ({
-                id: s.id,
-                name: s.name,
-                slug: s.slug,
-                sku: s.sku,
-                price: s.price ? Number(s.price) : null,
-                currency: s.currency,
-                variantKey: s.variantKey,
-                image: s.image,
-                isActive: s.isActive,
-                serviceTemplate: s.serviceTemplate
-                  ? {
-                      id: s.serviceTemplate.id,
-                      key: s.serviceTemplate.key,
-                      name: s.serviceTemplate.name,
-                      position: s.serviceTemplate.position,
-                    }
-                  : null,
-                entityVariant: s.entityVariant
-                  ? { id: s.entityVariant.id, name: s.entityVariant.name }
-                  : null,
-              })),
+              // Same order as integration-service's SourceDataService
+              services: [...(node.entity.services || [])]
+                .sort(compareServicesForSync)
+                .map((s) => ({
+                  id: s.id,
+                  name: s.name,
+                  slug: s.slug,
+                  sku: s.sku,
+                  price: s.price != null ? Number(s.price) : null,
+                  currency: s.currency,
+                  variantKey: s.variantKey,
+                  image: s.image,
+                  isActive: s.isActive,
+                  serviceTemplate: s.serviceTemplate
+                    ? {
+                        id: s.serviceTemplate.id,
+                        key: s.serviceTemplate.key,
+                        name: s.serviceTemplate.name,
+                        position: s.serviceTemplate.position,
+                      }
+                    : null,
+                  entityVariant: s.entityVariant
+                    ? { id: s.entityVariant.id, name: s.entityVariant.name }
+                    : null,
+                })),
             }
           : null,
         nodeGroup: node.nodeGroup
@@ -1009,157 +1015,15 @@ export class NodeService {
     tenantId: string,
     relatedNodeIds: string[],
   ): Promise<void> {
-    // Fetch full node data for each related node
-    const relatedNodesWithData = await this.prisma.node.findMany({
-      where: {
-        tenantId,
-        id: { in: relatedNodeIds },
-      },
-      include: {
-        entity: {
-          include: {
-            entityType: { select: { id: true, key: true, label: true } },
-            services: {
-              include: {
-                serviceTemplate: true,
-                entityVariant: true,
-              },
-            },
-          },
-        },
-        nodeGroup: { select: { id: true, name: true, iconUrl: true } },
-        nodeType: {
-          select: { id: true, key: true, label: true, description: true },
-        },
-        parent: { select: { id: true, name: true, slug: true } },
-      },
+    const relatedNodes = await this.prisma.node.findMany({
+      where: { tenantId, id: { in: relatedNodeIds } },
+      include: nodeEventInclude,
     });
 
-    // Emit update event for each related node (without triggering their related nodes again)
-    for (const relatedNode of relatedNodesWithData) {
+    // Not emitNodeEvent: that would emit the related nodes' related nodes again
+    for (const relatedNode of relatedNodes) {
       try {
-        // Fetch children for this related node
-        const children = await this.prisma.node.findMany({
-          where: { tenantId, parentId: relatedNode.id },
-          select: { id: true, name: true, slug: true },
-          orderBy: { position: 'desc' },
-        });
-
-        // Fetch related nodes for this related node
-        let relatedNodesForThis: {
-          id: string;
-          name: string;
-          slug: string;
-          title: string | null;
-          shortDescription: string | null;
-          descriptionHtml: string | null;
-          image: string | null;
-          isActive: boolean;
-          isPrimary: boolean;
-          nodeType: { key: string; label: string } | null;
-        }[] = [];
-        if (relatedNode.entityId && relatedNode.nodeGroupId) {
-          relatedNodesForThis = await this.prisma.node.findMany({
-            where: {
-              tenantId,
-              entityId: relatedNode.entityId,
-              nodeGroupId: relatedNode.nodeGroupId,
-              id: { not: relatedNode.id },
-            },
-            select: {
-              id: true,
-              name: true,
-              slug: true,
-              title: true,
-              shortDescription: true,
-              descriptionHtml: true,
-              image: true,
-              isActive: true,
-              isPrimary: true,
-              nodeType: { select: { key: true, label: true } },
-            },
-            orderBy: { position: 'desc' },
-          });
-        }
-
-        // Compute full slug path from root ancestor to current node
-        const pathSlugs = await this.getNodePathSlugs(tenantId, relatedNode.id);
-
-        await this.eventBusService.publishNodeEvent({
-          tenantId,
-          resourceType: 'node',
-          resourceId: relatedNode.id,
-          action: 'updated',
-          timestamp: new Date(),
-          data: {
-            id: relatedNode.id,
-            name: relatedNode.name,
-            slug: relatedNode.slug,
-            position: relatedNode.position,
-            isActive: relatedNode.isActive,
-            isMenuItem: relatedNode.isMenuItem,
-            isPrimary: relatedNode.isPrimary,
-            title: relatedNode.title,
-            shortDescription: relatedNode.shortDescription,
-            descriptionHtml: relatedNode.descriptionHtml,
-            seoTitle: relatedNode.seoTitle,
-            seoDescription: relatedNode.seoDescription,
-            imageAltText: relatedNode.imageAltText,
-            image: relatedNode.image,
-            parentId: relatedNode.parentId,
-            nodeTypeId: relatedNode.nodeTypeId,
-            pathSlugs,
-            entity: relatedNode.entity
-              ? {
-                  id: relatedNode.entity.id,
-                  name: relatedNode.entity.name,
-                  slug: relatedNode.entity.slug,
-                  image: relatedNode.entity.image,
-                  entityType: relatedNode.entity.entityType
-                    ? {
-                        id: relatedNode.entity.entityType.id,
-                        key: relatedNode.entity.entityType.key,
-                        label: relatedNode.entity.entityType.label,
-                      }
-                    : null,
-                  services: (relatedNode.entity.services || []).map((s) => ({
-                    id: s.id,
-                    name: s.name,
-                    slug: s.slug,
-                    sku: s.sku,
-                    price: s.price ? Number(s.price) : null,
-                    currency: s.currency,
-                    variantKey: s.variantKey,
-                    image: s.image,
-                    isActive: s.isActive,
-                    serviceTemplate: s.serviceTemplate
-                      ? {
-                          id: s.serviceTemplate.id,
-                          key: s.serviceTemplate.key,
-                          name: s.serviceTemplate.name,
-                          position: s.serviceTemplate.position,
-                        }
-                      : null,
-                    entityVariant: s.entityVariant
-                      ? { id: s.entityVariant.id, name: s.entityVariant.name }
-                      : null,
-                  })),
-                }
-              : null,
-            nodeGroup: relatedNode.nodeGroup
-              ? {
-                  id: relatedNode.nodeGroup.id,
-                  name: relatedNode.nodeGroup.name,
-                  iconUrl: relatedNode.nodeGroup.iconUrl,
-                }
-              : null,
-            nodeType: relatedNode.nodeType || null,
-            parent: relatedNode.parent || null,
-            children: children.length > 0 ? children : [],
-            relatedNodes:
-              relatedNodesForThis.length > 0 ? relatedNodesForThis : [],
-          },
-        });
+        await this.emitSingleNodeEvent(tenantId, relatedNode, 'updated');
       } catch (error) {
         this.logger.warn(
           `Failed to emit related node update event for ${relatedNode.id}`,

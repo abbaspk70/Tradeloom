@@ -62,14 +62,15 @@ export interface EntitySyncEvent extends BaseSyncEvent {
       slug: string;
       image?: string | null;
     } | null;
-    // Children entities
+    // Children entities (position desc)
     children?: Array<{
       id: string;
       name: string;
       slug: string;
       image?: string | null;
+      position?: number;
     }>;
-    // Nodes linked to this entity
+    // Nodes linked to this entity (nodeGroup position desc)
     nodes?: Array<{
       id: string;
       name: string;
@@ -83,12 +84,15 @@ export interface EntitySyncEvent extends BaseSyncEvent {
       isActive: boolean;
       isPrimary: boolean;
       isMenuItem: boolean;
+      position?: number;
       nodeType?: {
         key: string;
         label: string;
       } | null;
       nodeGroup?: {
         name: string;
+        iconUrl?: string | null;
+        position?: number;
       } | null;
     }>;
   } | null; // null for delete events
@@ -203,7 +207,7 @@ export interface NodeSyncEvent extends BaseSyncEvent {
         key: string;
         label: string;
       } | null;
-      // Services linked to this entity
+      // Services linked to this entity (compareServicesForSync order)
       services?: Array<{
         id: string;
         name: string;
@@ -244,13 +248,14 @@ export interface NodeSyncEvent extends BaseSyncEvent {
     } | null;
     // Full slug path from root to current node (e.g. ["services", "wellness", "massage"])
     pathSlugs?: string[] | null;
-    // Children nodes
+    // Children nodes (position desc)
     children?: Array<{
       id: string;
       name: string;
       slug: string;
+      position?: number;
     }>;
-    // Related nodes (nodes with same entityId and nodeGroupId)
+    // Related nodes (nodes with same entityId and nodeGroupId, position desc)
     relatedNodes?: Array<{
       id: string;
       name: string;
@@ -261,6 +266,7 @@ export interface NodeSyncEvent extends BaseSyncEvent {
       image?: string | null;
       isActive: boolean;
       isPrimary: boolean;
+      position?: number;
       nodeType?: {
         key: string;
         label: string;

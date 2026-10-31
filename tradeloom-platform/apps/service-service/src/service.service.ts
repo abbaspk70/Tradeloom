@@ -890,7 +890,7 @@ export class ServiceService {
 
     return related.map((s) => ({
       ...s,
-      price: s.price ? Number(s.price) : null,
+      price: s.price != null ? Number(s.price) : null,
     }));
   }
 }

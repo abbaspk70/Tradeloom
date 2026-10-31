@@ -12,7 +12,7 @@ debt lives in the Known Debt table in the root `CLAUDE.md`.
 | [Correlation ids and structured logs](correlation-ids.md) | Done | M |
 | [Pagination for list endpoints](pagination.md) | Done (sync resources, services, entities, sync jobs, logs) | L |
 | [Protect sensitive data at rest](data-encryption.md) — tokens, store credentials, user email/name | Done: tokens hashed, store credentials encrypted, logs audited; user email/name deliberately left to infrastructure encryption | L |
-| [Split the large integration-service files](integration-service-split.md) — one source-data loader instead of four | In progress (steps 1–4 and the integration-service source-data loader done; next: align event sync) | L |
+| [Split the large integration-service files](integration-service-split.md) — one source-data loader instead of four | Done 2026-10-31 | L |
 
 Effort: S ≈ under a day, M ≈ 1–3 days, L ≈ a week or more.
 

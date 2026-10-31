@@ -934,7 +934,13 @@ export class EntityService {
       // Fetch children for this entity
       const children = await this.prisma.entity.findMany({
         where: { tenantId, parentId: entity.id },
-        select: { id: true, name: true, slug: true, image: true },
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          image: true,
+          position: true,
+        },
         orderBy: { position: 'desc' },
       });
 
@@ -954,14 +960,16 @@ export class EntityService {
           isActive: true,
           isPrimary: true,
           isMenuItem: true,
+          position: true,
           nodeType: {
             select: { key: true, label: true },
           },
           nodeGroup: {
-            select: { name: true },
+            select: { name: true, iconUrl: true, position: true },
           },
         },
-        orderBy: { position: 'desc' },
+        // Same order as integration-service's SourceDataService
+        orderBy: { nodeGroup: { position: 'desc' } },
       });
 
       await this.eventBusService.publishEntityEvent({

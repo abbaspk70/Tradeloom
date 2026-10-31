@@ -263,7 +263,7 @@ A single resourceType (e.g., `node`) can have multiple active MappingSets with d
 **Node:** nodeType, nodeGroup, parent, children (position desc), entity with services (sorted by `compareServicesForSync`: template position, then variant option position, both desc), **relatedNodes** (same entityId + nodeGroupId, position desc), **pathSlugs**
 **Service:** serviceTemplate, entity (entityType, parent), entityVariant, **variantLabel**, **relatedServices** (same entityId + entityVariantId, sorted like services)
 
-Prices are numbers (`0` stays `0`; only a missing price is `null`). Event-based sync builds the same shape in the owning service (`emit*Event` in entity/node/service-service).
+Prices are numbers (only a missing price is `null`). Event-based sync builds the same shape, fields and order in the owning service (`emit*Event` in entity/node/service-service); keep the two in step when changing either.
 
 ## Retry & Rebuild Flows
 

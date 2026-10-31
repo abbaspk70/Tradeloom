@@ -1,5 +1,7 @@
 import { Logger } from '@nestjs/common';
+import { getErrorMessage } from '@app/shared';
 import { normalizeShopDomain } from './shop-domain';
+import { ShopifyTimeoutError, ShopifyTransientError } from './shopify-errors';
 
 // A hung connection must not hold a sync worker forever
 export const REQUEST_TIMEOUT_MS = 30_000;
@@ -67,10 +69,40 @@ interface GraphqlResponse<T> {
   errors?: { message: string; extensions?: { code?: string } }[];
 }
 
+const MAX_RETRIES = 3;
+const MUTATION = /^\s*mutation\b/;
+
+// Connection failures that happen before any byte of the request is sent
+const NOT_SENT_CODES = new Set([
+  'ECONNREFUSED',
+  'ENOTFOUND',
+  'EAI_AGAIN',
+  'UND_ERR_CONNECT_TIMEOUT',
+]);
+
+// fetch() rejects with TypeError('fetch failed') and the socket error as its cause
+// (an AggregateError when every address of the host was tried)
+function failedBeforeSending(error: TypeError): boolean {
+  const cause = error.cause as
+    { code?: string; errors?: { code?: string }[] } | undefined;
+  if (cause?.code && NOT_SENT_CODES.has(cause.code)) return true;
+  return (
+    !!cause?.errors?.length &&
+    cause.errors.every((e) => !!e.code && NOT_SENT_CODES.has(e.code))
+  );
+}
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
 /**
  * Transport for the Shopify Admin GraphQL API: shop-domain check, rate limiting,
- * timeout, retries (429, throttling, network errors) and cursor paging. The
- * per-area classes (metaobjects, collections, ...) send their queries through it.
+ * timeout, retries and cursor paging. The per-area classes (metaobjects,
+ * collections, ...) send their queries through it.
+ *
+ * Retries never repeat a write: a query is retried on a transient failure (not a
+ * timeout), a mutation only when Shopify cannot have run it (throttled, or the
+ * connection failed before sending). Otherwise the ShopifyTransientError reaches the caller,
+ * whose save looks the object up by handle before writing again.
  */
 export class ShopifyGraphqlClient {
   private readonly logger = new Logger(ShopifyGraphqlClient.name);
@@ -83,21 +115,11 @@ export class ShopifyGraphqlClient {
     parseInt(process.env.SHOPIFY_RATE_LIMIT_REFILL_RATE || '2'),
   );
 
-  /**
-   * Execute a GraphQL query against the Shopify Admin API with retry logic
-   * Includes rate limiting to prevent hitting Shopify API limits
-   */
   async graphql<T>(
     credentials: ShopifyCredentials,
     query: string,
     variables?: Record<string, unknown>,
-    retryCount = 0,
   ): Promise<T> {
-    const maxRetries = 3;
-
-    // Wait for rate limiter
-    await this.rateLimiter.waitForToken();
-
     // Connections are validated on write; this also covers older stored values
     const shopDomain = normalizeShopDomain(credentials.shop_domain);
     if (!shopDomain) {
@@ -105,12 +127,40 @@ export class ShopifyGraphqlClient {
         `Invalid Shopify shop domain '${credentials.shop_domain}': expected <store>.myshopify.com`,
       );
     }
-
     const url = `https://${shopDomain}/admin/api/2024-01/graphql.json`;
+    const isMutation = MUTATION.test(query);
+
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await this.request<T>(url, credentials, query, variables);
+      } catch (error) {
+        const retryable =
+          error instanceof ShopifyTransientError &&
+          !(error instanceof ShopifyTimeoutError) &&
+          (!isMutation || !error.mayHaveRun);
+        if (!retryable || attempt >= MAX_RETRIES) throw error;
+        const waitMs = error.retryAfterMs ?? Math.pow(2, attempt) * 1000;
+        this.logger.warn(
+          `${error.message}. Retrying after ${waitMs}ms (attempt ${attempt + 1}/${MAX_RETRIES})`,
+        );
+        await sleep(waitMs);
+      }
+    }
+  }
+
+  // One request; failures are classified, not retried
+  private async request<T>(
+    url: string,
+    credentials: ShopifyCredentials,
+    query: string,
+    variables: Record<string, unknown> | undefined,
+  ): Promise<T> {
+    await this.rateLimiter.waitForToken();
     this.logger.debug(`Shopify GraphQL URL: ${url}`);
 
+    let response: Response;
     try {
-      const response = await fetch(url, {
+      response = await fetch(url, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -119,89 +169,61 @@ export class ShopifyGraphqlClient {
         body: JSON.stringify({ query, variables }),
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
-
-      // Handle rate limiting with retry
-      if (response.status === 429) {
-        if (retryCount < maxRetries) {
-          const retryAfter = response.headers.get('Retry-After');
-          const waitTime = retryAfter
-            ? parseInt(retryAfter) * 1000
-            : Math.pow(2, retryCount) * 1000;
-
-          this.logger.warn(
-            `Rate limited by Shopify. Retrying after ${waitTime}ms (attempt ${retryCount + 1}/${maxRetries})`,
-          );
-          await new Promise((resolve) => setTimeout(resolve, waitTime));
-
-          return this.graphql<T>(credentials, query, variables, retryCount + 1);
-        } else {
-          throw new Error(
-            `Shopify API rate limit exceeded after ${maxRetries} retries`,
-          );
-        }
-      }
-
-      if (!response.ok) {
-        const text = await response.text();
-        this.logger.error(`Shopify API error: ${response.status} - ${text}`);
-        throw new Error(`Shopify API error: ${response.status}`);
-      }
-
-      const result = (await response.json()) as GraphqlResponse<T>;
-
-      // Check for throttling errors in GraphQL response
-      if (result.errors && result.errors.length > 0) {
-        const errorMessage = result.errors.map((e) => e.message).join(', ');
-
-        // Shopify answers a throttled query with message "Throttled" and code
-        // THROTTLED; the old check ('throttled' / 'THROTTLED') matched neither
-        if (
-          result.errors.some(
-            (e) =>
-              e.extensions?.code === 'THROTTLED' ||
-              e.message.toLowerCase().includes('throttled'),
-          )
-        ) {
-          if (retryCount < maxRetries) {
-            const waitTime = Math.pow(2, retryCount) * 1000;
-            this.logger.warn(
-              `Throttled by Shopify GraphQL. Retrying after ${waitTime}ms (attempt ${retryCount + 1}/${maxRetries})`,
-            );
-            await new Promise((resolve) => setTimeout(resolve, waitTime));
-
-            return this.graphql<T>(
-              credentials,
-              query,
-              variables,
-              retryCount + 1,
-            );
-          }
-        }
-
-        this.logger.error(`Shopify GraphQL errors: ${errorMessage}`);
-        throw new Error(`Shopify GraphQL error: ${errorMessage}`);
-      }
-
-      return result.data as T;
     } catch (error) {
       if (error instanceof DOMException && error.name === 'TimeoutError') {
-        throw new Error(
+        throw new ShopifyTimeoutError(
           `Shopify request timed out after ${REQUEST_TIMEOUT_MS / 1000}s`,
         );
       }
-      // Retry on network errors
-      if (retryCount < maxRetries && error instanceof TypeError) {
-        const waitTime = Math.pow(2, retryCount) * 1000;
-        this.logger.warn(
-          `Network error. Retrying after ${waitTime}ms (attempt ${retryCount + 1}/${maxRetries})`,
+      if (error instanceof TypeError) {
+        throw new ShopifyTransientError(
+          `Shopify network error: ${getErrorMessage(error.cause ?? error)}`,
+          !failedBeforeSending(error),
         );
-        await new Promise((resolve) => setTimeout(resolve, waitTime));
-
-        return this.graphql<T>(credentials, query, variables, retryCount + 1);
       }
-
       throw error;
     }
+
+    if (response.status === 429) {
+      const retryAfter = parseInt(response.headers.get('Retry-After') ?? '');
+      throw new ShopifyTransientError(
+        'Rate limited by Shopify',
+        false,
+        Number.isFinite(retryAfter) ? retryAfter * 1000 : undefined,
+      );
+    }
+
+    if (!response.ok) {
+      const text = await response.text();
+      this.logger.error(`Shopify API error: ${response.status} - ${text}`);
+      if (response.status >= 500) {
+        throw new ShopifyTransientError(
+          `Shopify API error: ${response.status}`,
+          true,
+        );
+      }
+      throw new Error(`Shopify API error: ${response.status}`);
+    }
+
+    const result = (await response.json()) as GraphqlResponse<T>;
+    if (result.errors && result.errors.length > 0) {
+      // A throttled request has message "Throttled" and code THROTTLED; Shopify
+      // ran none of it
+      if (
+        result.errors.some(
+          (e) =>
+            e.extensions?.code === 'THROTTLED' ||
+            e.message.toLowerCase().includes('throttled'),
+        )
+      ) {
+        throw new ShopifyTransientError('Throttled by Shopify GraphQL', false);
+      }
+      const errorMessage = result.errors.map((e) => e.message).join(', ');
+      this.logger.error(`Shopify GraphQL errors: ${errorMessage}`);
+      throw new Error(`Shopify GraphQL error: ${errorMessage}`);
+    }
+
+    return result.data as T;
   }
 
   /**

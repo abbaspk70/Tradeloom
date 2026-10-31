@@ -130,7 +130,7 @@ describe('ShopifyApiService', () => {
         replies.push(reply({}, 429, { 'Retry-After': '0' }));
       }
       await expect(service.graphql(credentials, 'q')).rejects.toThrow(
-        'Shopify API rate limit exceeded after 3 retries',
+        'Rate limited by Shopify',
       );
       expect(sent).toHaveLength(4);
     });

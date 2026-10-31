@@ -132,7 +132,7 @@ Everything not done yet, in a sensible order. Check one off by recording it in P
 | 4 | Run the dev data fixes | user | `tradeloom-platform/scripts/data-fixes/`: `mark-phantom-synced-as-skipped.sql`, `remove-node-collection-attempts.sql` (157 empty node → collection rows), `mark-stuck-stage2-operations-failed.sql`. Database only; run each file's SELECT first |
 | 5 | Live check: rename redirect | needs approval | Rename one test node's slug, check the old `/collections/<old>` and `/pages/categories/<old>` URLs redirect (`redirectNewHandle`), rename back |
 | 6 | Live check: R2 (Admin API version) | needs approval | The client pins `2024-01`, which Shopify no longer serves; confirm which version answers and pin a supported one |
-| 7 | R3: retried creates can duplicate | code | Root `CLAUDE.md` Known Debt "Shopify network retries" |
+| 7 | ~~R3: retried creates can duplicate~~ | done 2026-10-31 | [shopify-write-reliability.md](shopify-write-reliability.md) step 1 |
 | 8 | Dependent sync gaps | code | Root `CLAUDE.md` Known Debt "Dependent sync gaps"; detail in integration-service CLAUDE.md → Dependent Sync |
 
 ## Live-store protocol

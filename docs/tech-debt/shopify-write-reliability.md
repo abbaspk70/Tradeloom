@@ -1,6 +1,6 @@
 # Reliable Shopify writes: retry what is safe, never duplicate
 
-Status: proposed 2026-10-31. Effort: M (four steps, each shippable alone).
+Status: step 1 done 2026-10-31; steps 2–4 proposed. Effort: M (four steps, each shippable alone).
 
 Covers two root `CLAUDE.md` Known Debt rows, **Sync API retries** and **Shopify network
 retries (R3)**, which are one problem seen from two ends: the job retries too little,
@@ -46,8 +46,10 @@ in the HTTP client.
   a **mutation** only when the connection failed before the request was sent
   (`error.cause.code` is `ECONNREFUSED`, `ENOTFOUND`, `EAI_AGAIN`). Otherwise throw a
   `ShopifyTransientError` and let step 2 retry the whole save.
-- 5xx and timeouts also throw `ShopifyTransientError`; queries may retry them in the
-  client.
+- 5xx also throws `ShopifyTransientError`; a query retries it in the client.
+- A timeout throws `ShopifyTimeoutError` (a `ShopifyTransientError`) and is not
+  retried in the client, not even a query: a hung Shopify would hold a sync worker
+  for 30 s per attempt. Step 2 retries it later.
 - `userErrors` and other 4xx stay plain errors (permanent).
 
 Closes R3.
@@ -119,7 +121,7 @@ Closes "Sync API retries".
 
 | Step | State |
 |---|---|
-| 1 | — |
+| 1 | Done 2026-10-31. `ShopifyTransientError` / `ShopifyTimeoutError` (`providers/shopify/shopify-errors.ts`) with `mayHaveRun`; `ShopifyGraphqlClient.graphql` re-sends a mutation only after a throttle or a connection that failed before sending (`ECONNREFUSED`, `ENOTFOUND`, `EAI_AGAIN`, `UND_ERR_CONNECT_TIMEOUT`); queries also retry dropped connections and 5xx. Specs: `shopify-graphql.client.spec.ts`. Closes R3 |
 | 2 | — |
 | 3 | — |
 | 4 | — |

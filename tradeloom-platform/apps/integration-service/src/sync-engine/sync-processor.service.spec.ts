@@ -55,6 +55,7 @@ describe('SyncProcessorService bulk progress', () => {
       {} as never,
       {} as never,
       orchestrator as unknown as TwoStageSyncOrchestratorService,
+      {} as never,
     );
     const run = (j: Job<SyncEvent>) =>
       (
@@ -121,7 +122,7 @@ describe('SyncProcessorService sync statuses', () => {
       resourceId: 'n1',
       action,
       timestamp: new Date(),
-      data: { slug: 'n1' },
+      data: { slug: 'n1', nodeType: { key: 'service' } },
     }) as unknown as SyncEvent;
 
   const setup = (
@@ -148,7 +149,11 @@ describe('SyncProcessorService sync statuses', () => {
           },
         ]),
       },
+      // No template suffix configured
+      syncTargetConfig: { findFirst: jest.fn().mockResolvedValue(null) },
       syncResource: {
+        // No collection row from an earlier sync
+        findUnique: jest.fn().mockResolvedValue(null),
         upsert: jest.fn().mockResolvedValue({ id: 'sr1', externalId: null }),
         findFirst: jest.fn().mockResolvedValue({
           id: 'sr1',
@@ -159,6 +164,9 @@ describe('SyncProcessorService sync statuses', () => {
       },
     };
     const logs = { create: jest.fn().mockResolvedValue({}) };
+    const ruleResolver = {
+      hasActiveTemplate: jest.fn().mockResolvedValue(false),
+    };
     const service = new SyncProcessorService(
       { read: () => ({}) } as unknown as ConnectionCredentialsService,
       prisma as unknown as PrismaService,
@@ -180,6 +188,7 @@ describe('SyncProcessorService sync statuses', () => {
       ),
       {} as never,
       {} as never,
+      ruleResolver as never,
     );
     const run = (e: SyncEvent) =>
       (
@@ -187,11 +196,34 @@ describe('SyncProcessorService sync statuses', () => {
           processSyncJob(j: Job<SyncEvent>): Promise<void>;
         }
       ).processSyncJob(job(e));
-    return { prisma, run };
+    return { prisma, ruleResolver, run };
   };
+
+  it('does not attempt or record a collection for a type without a rule template', async () => {
+    const { prisma, ruleResolver, run } = setup('collection');
+    await run(event('updated'));
+
+    expect(ruleResolver.hasActiveTemplate).toHaveBeenCalledWith(
+      TENANT,
+      'shopify',
+      'node',
+      'service',
+    );
+    expect(prisma.syncResource.upsert).not.toHaveBeenCalled();
+    expect(prisma.syncResource.update).not.toHaveBeenCalled();
+  });
+
+  it('attempts a collection for a type with a rule template', async () => {
+    const { prisma, ruleResolver, run } = setup('collection');
+    ruleResolver.hasActiveTemplate.mockResolvedValue(true);
+    await run(event('updated'));
+    expect(prisma.syncResource.upsert).toHaveBeenCalled();
+  });
 
   it('marks a sync that created nothing in Shopify as skipped, not synced', async () => {
     const { prisma, run } = setup('collection');
+    // Synced to a collection before, but no rules resolve now
+    prisma.syncResource.findUnique.mockResolvedValue({ id: 'sr1' });
     await run(event('updated'));
 
     const statuses = prisma.syncResource.update.mock.calls.map(

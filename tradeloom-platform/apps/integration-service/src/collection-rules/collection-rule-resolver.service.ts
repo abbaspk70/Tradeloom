@@ -212,6 +212,26 @@ export class CollectionRuleResolverService {
     };
   }
 
+  /** Whether resources of this type get collections: an active template with rules. */
+  async hasActiveTemplate(
+    tenantId: string,
+    provider: Provider,
+    resourceType: string,
+    resourceTypeKey: string,
+  ): Promise<boolean> {
+    const template = await this.getTemplate(
+      tenantId,
+      provider,
+      resourceType,
+      resourceTypeKey,
+    );
+    return (
+      !!template?.isActive &&
+      Array.isArray(template.rules) &&
+      template.rules.length > 0
+    );
+  }
+
   private async getTemplate(
     tenantId: string,
     provider: Provider,

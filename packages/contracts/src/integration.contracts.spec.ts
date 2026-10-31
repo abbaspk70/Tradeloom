@@ -1,5 +1,6 @@
 import {
   CleanQueueBodySchema,
+  CreateMappingSetSchema,
   DeleteOldLogsQuerySchema,
   ForceRebuildRelationshipsBodySchema,
   IntegrationLogQuerySchema,
@@ -133,6 +134,33 @@ describe('integration contracts', () => {
         SyncMenuBodySchema.safeParse({ ...base, titleField: 'name[0]' })
           .success,
       ).toBe(false);
+    });
+  });
+
+  describe('CreateMappingSetSchema', () => {
+    const set = (resourceType: string, targetType: string) => ({
+      provider: 'shopify',
+      resourceType,
+      targetType,
+    });
+
+    it('accepts collections for nodes only', () => {
+      expect(
+        CreateMappingSetSchema.safeParse(set('node', 'collection')).success,
+      ).toBe(true);
+      expect(
+        CreateMappingSetSchema.safeParse(set('entity', 'metaobject')).success,
+      ).toBe(true);
+      for (const resourceType of ['entity', 'service']) {
+        const result = CreateMappingSetSchema.safeParse(
+          set(resourceType, 'collection'),
+        );
+        expect(result.success).toBe(false);
+        expect(result.error?.issues[0]).toMatchObject({
+          path: ['targetType'],
+          message: 'Only nodes can sync to collections',
+        });
+      }
     });
   });
 });

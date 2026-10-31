@@ -147,7 +147,7 @@ externalId     - Shopify GID (e.g., gid://shopify/Metaobject/123)
 externalHandle - Shopify handle
 
 syncStatus     - 'pending' | 'syncing' | 'synced' | 'failed' | 'unsyncing' | 'deleted'
-                 | 'skipped'        (nothing created in the provider: no rule template / target not implemented)
+                 | 'skipped'        (nothing created in the provider: rules resolved to none / target not implemented)
                  | 'delete_failed'  (provider rejected the delete; record kept so Manual Unsync can retry)
 syncStage      - 'created' (Stage 1 done) | 'relationships_pending' | 'complete'
 relationshipErrors - JSON array of error strings if Stage 2 had issues
@@ -187,6 +187,8 @@ stage1Completed  - Atomically incremented counter
 
 ### CollectionRuleSetTemplate + CollectionRuleOverride
 Templates define smart collection rules with placeholders (e.g., `{slug}`, `{entity_type}`). Overrides provide fully-resolved rules for specific resources.
+
+**A template also decides which types get collections.** Only nodes may target collections (`CreateMappingSetSchema` rejects other pairs, closing collection handle collisions between entities and nodes). The sync processor attempts a collection only for a node whose type has an active template with rules (`hasActiveTemplate`), or one already synced to a collection; other types (navigation, service nodes on phoneneed.se) are not attempted and get no SyncResource row.
 
 ### SyncTargetConfig
 Maps a resourceTypeKey (e.g., `'treatment'`) to a targetType and templateSuffix. Used by the sync processor to determine which Shopify target to create for a given resource.

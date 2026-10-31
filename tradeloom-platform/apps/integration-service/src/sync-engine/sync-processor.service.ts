@@ -26,6 +26,7 @@ import type { ShopifyCredentials } from '../providers/shopify/shopify-api.servic
 import { ShopifySyncTarget } from '../providers/shopify/shopify-sync-target';
 import { FieldMappingFilterService } from './field-mapping-filter.service';
 import { TwoStageSyncOrchestratorService } from '../sync-orchestrator/two-stage-sync-orchestrator.service';
+import { CollectionRuleResolverService } from '../collection-rules/collection-rule-resolver.service';
 import { ConnectionCredentialsService } from '../providers/connection-credentials.service';
 import type { Provider } from '@app/shared';
 
@@ -53,6 +54,7 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
     private readonly shopifySyncTarget: ShopifySyncTarget,
     private readonly fieldMappingFilter: FieldMappingFilterService,
     private readonly twoStageSyncOrchestrator: TwoStageSyncOrchestratorService,
+    private readonly collectionRuleResolver: CollectionRuleResolverService,
   ) {}
 
   onModuleInit() {
@@ -445,6 +447,16 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
       return;
     }
 
+    if (
+      mappingSet.targetType === 'collection' &&
+      !(await this.mayCreateCollection(event, connection.provider))
+    ) {
+      this.logger.debug(
+        `No collection for ${event.resourceType} ${event.resourceId}: its type has no collection rule template`,
+      );
+      return;
+    }
+
     // Prepare data - for node syncs, conditionally include services based on nodeTypeFilter
     const preparedData = this.prepareNodeDataForSync(
       event,
@@ -826,6 +838,41 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
    * Create or update sync resource record
    * Uses atomic upsert to prevent race conditions with unique constraint
    */
+  /**
+   * A collection is only made for a resource type with a collection rule template
+   * (product nodes on phoneneed.se). A resource synced to a collection before keeps
+   * syncing, so its collection and any per-resource rule override stay in step.
+   * Other types are not attempted and leave no SyncResource row.
+   */
+  private async mayCreateCollection(
+    event: SyncEvent,
+    provider: Provider,
+  ): Promise<boolean> {
+    const existing = await this.prisma.syncResource.findUnique({
+      where: {
+        tenantId_provider_resourceType_resourceId_targetType: {
+          tenantId: event.tenantId,
+          provider,
+          resourceType: event.resourceType,
+          resourceId: event.resourceId,
+          targetType: 'collection',
+        },
+      },
+      select: { id: true },
+    });
+    if (existing) return true;
+    const resourceTypeKey = this.getResourceTypeKey(event);
+    return (
+      !!resourceTypeKey &&
+      this.collectionRuleResolver.hasActiveTemplate(
+        event.tenantId,
+        provider,
+        event.resourceType,
+        resourceTypeKey,
+      )
+    );
+  }
+
   private async upsertSyncResource(
     event: SyncEvent,
     connection: { id: string; provider: Provider },

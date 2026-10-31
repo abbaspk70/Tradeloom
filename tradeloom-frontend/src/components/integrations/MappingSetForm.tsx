@@ -3,6 +3,7 @@
 import { useState, useEffect, useId } from 'react';
 import { Modal, Button } from '@/components/ui';
 import { useAuth } from '@/contexts/AuthContext';
+import { COLLECTION_SOURCE_TYPE } from '@tradeloom/contracts';
 import {
   providerMetadataApi,
   resourceTypeApi,
@@ -102,6 +103,9 @@ export function MappingSetForm({
 
   // Check if current target type is dynamic or has metafields
   const currentTargetTypeDef = targetTypes.find((tt) => tt.key === targetType);
+  // Only nodes may sync to collections (the API rejects other pairs)
+  const targetTypesFor = (source: string) =>
+    targetTypes.filter((tt) => tt.key !== 'collection' || source === COLLECTION_SOURCE_TYPE);
   const isDynamicTargetType = currentTargetTypeDef?.isDynamic ?? false;
   const hasMetafields = currentTargetTypeDef?.hasMetafields ?? false;
   // Need connection selector for either dynamic types (subtypes) or metafield types
@@ -544,7 +548,15 @@ export function MappingSetForm({
               <label className={labelClass}>Source Type</label>
               <select
                 value={resourceType}
-                onChange={(e) => setResourceType(e.target.value)}
+                onChange={(e) => {
+                  const source = e.target.value;
+                  setResourceType(source);
+                  const allowed = targetTypesFor(source);
+                  if (!allowed.some((tt) => tt.key === targetType) && allowed.length > 0) {
+                    setTargetType(allowed[0].key);
+                    setTargetSubtype('');
+                  }
+                }}
                 disabled={isEditing}
                 className={selectClass}
               >
@@ -565,7 +577,7 @@ export function MappingSetForm({
                 disabled={isEditing}
                 className={selectClass}
               >
-                {targetTypes.map((tt) => (
+                {targetTypesFor(resourceType).map((tt) => (
                   <option key={tt.key} value={tt.key}>
                     {tt.label}
                     {tt.isDynamic ? ' (Dynamic)' : ''}

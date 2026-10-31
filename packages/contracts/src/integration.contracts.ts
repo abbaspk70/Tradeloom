@@ -317,14 +317,28 @@ export const UpdateSyncJobSchema = z.strictObject({
 export type UpdateSyncJobDto = z.infer<typeof UpdateSyncJobSchema>;
 
 // MappingSet
-export const CreateMappingSetSchema = z.strictObject({
-  provider: ProviderSchema,
-  resourceType: z.string().min(1),
-  targetType: z.string().min(1),
-  targetSubtype: z.string().nullish(),
-  nodeTypeFilter: optionalNotNull(z.array(z.string())),
-  isActive: optionalNotNull(z.boolean()),
-});
+// Only nodes become collections; entities and services are metaobjects. An entity
+// and a node with the same slug would otherwise share one collection handle.
+export const COLLECTION_SOURCE_TYPE = 'node';
+
+export const CreateMappingSetSchema = z
+  .strictObject({
+    provider: ProviderSchema,
+    resourceType: z.string().min(1),
+    targetType: z.string().min(1),
+    targetSubtype: z.string().nullish(),
+    nodeTypeFilter: optionalNotNull(z.array(z.string())),
+    isActive: optionalNotNull(z.boolean()),
+  })
+  .refine(
+    (set) =>
+      set.targetType !== 'collection' ||
+      set.resourceType === COLLECTION_SOURCE_TYPE,
+    {
+      message: 'Only nodes can sync to collections',
+      path: ['targetType'],
+    },
+  );
 export type CreateMappingSetDto = z.infer<typeof CreateMappingSetSchema>;
 
 export const UpdateMappingSetSchema = z.strictObject({

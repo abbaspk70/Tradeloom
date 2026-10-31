@@ -105,6 +105,14 @@ collection in Liquid.
    indexed or shared keep working, and add `<link rel="canonical">` to the collection.
    A Shopify URL redirect does not apply, because the metaobject page still exists.
 
+## Progress
+
+| Step | State |
+|---|---|
+| 1 | Done 2026-10-31. Contract rule + form filter; skip in `SyncProcessorService.mayCreateCollection`; data fix `scripts/data-fixes/remove-node-collection-attempts.sql` (157 rows in dev, run by the user) |
+| 2 | — |
+| 3 | — (precondition confirmed) |
+
 ## Live-store protocol
 
 For every step that changes what reaches Shopify:

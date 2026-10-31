@@ -89,8 +89,9 @@ related repairs.
 
 ### Step 3 — link straight to collections (S in Tradeloom + theme change)
 
-Precondition: in Shopify admin (Content → Metaobjects → `category`), `collection_gid`
-is a **collection reference** field, not text.
+Precondition (confirmed 2026-10-31): `collection_gid` on the `category` metaobject
+definition is a **collection reference** field, so `child.collection_gid.value` is the
+collection in Liquid.
 
 1. **Theme** (outside this repo): where it lists children, link to the collection
    when the child has one:

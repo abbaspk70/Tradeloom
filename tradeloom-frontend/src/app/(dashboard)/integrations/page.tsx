@@ -96,7 +96,6 @@ const tabs = [
 export default function IntegrationsPage() {
   const { getToken } = useAuth();
   const [activeTab, setActiveTab] = useState<TabId>('connections');
-  const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
@@ -110,35 +109,37 @@ export default function IntegrationsPage() {
   const [isMappingModalOpen, setIsMappingModalOpen] = useState(false);
   const [editingMappingSet, setEditingMappingSet] = useState<MappingSet | null>(null);
 
-  const fetchData = useCallback(async () => {
-    const token = getToken();
-    if (!token) return;
+  // Bumped after every change; the effect below loads for the newest count
+  const [reloadCount, setReloadCount] = useState(0);
+  const [loadedCount, setLoadedCount] = useState<number | null>(null);
+  const isLoading = loadedCount !== reloadCount;
 
-    setIsLoading(true);
+  const reload = useCallback(() => {
     setError(null);
-
-    try {
-      const [connectionsData, setsData] = await Promise.all([
-        externalConnectionApi.getAll(token),
-        mappingSetApi.getAll(token),
-      ]);
-
-      setConnections(connectionsData);
-      setMappingSets(setsData);
-    } catch (err) {
-      if (err instanceof ApiError) {
-        setError(err.message);
-      } else {
-        setError('Failed to load integration data');
-      }
-    } finally {
-      setIsLoading(false);
-    }
-  }, [getToken]);
+    setReloadCount((count) => count + 1);
+  }, []);
 
   useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+    const token = getToken();
+    if (!token) return;
+    // A response for an older reload is ignored
+    let cancelled = false;
+    Promise.all([externalConnectionApi.getAll(token), mappingSetApi.getAll(token)])
+      .then(([connectionsData, setsData]) => {
+        if (cancelled) return;
+        setConnections(connectionsData);
+        setMappingSets(setsData);
+        setLoadedCount(reloadCount);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setError(err instanceof ApiError ? err.message : 'Failed to load integration data');
+        setLoadedCount(reloadCount);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [getToken, reloadCount]);
 
   // Connection handlers
   const handleCreateConnection = async (data: CreateExternalConnectionData | UpdateExternalConnectionData) => {
@@ -153,7 +154,7 @@ export default function IntegrationsPage() {
       setSuccessMessage('Connection created successfully');
     }
 
-    await fetchData();
+    reload();
     setEditingConnection(null);
   };
 
@@ -164,7 +165,7 @@ export default function IntegrationsPage() {
     try {
       await externalConnectionApi.delete(token, id);
       setSuccessMessage('Connection deleted successfully');
-      await fetchData();
+      reload();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Failed to delete connection');
     }
@@ -177,7 +178,7 @@ export default function IntegrationsPage() {
     try {
       await mappingSetApi.delete(token, id);
       setSuccessMessage('Mapping set deleted');
-      await fetchData();
+      reload();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Failed to delete mapping set');
     }
@@ -190,7 +191,7 @@ export default function IntegrationsPage() {
 
     const newSet = await mappingSetApi.create(token, data);
     setSuccessMessage('Mapping set created successfully');
-    await fetchData();
+    reload();
     return newSet;
   };
 
@@ -199,7 +200,7 @@ export default function IntegrationsPage() {
     if (!token) return;
 
     await mappingSetApi.update(token, id, data);
-    await fetchData();
+    reload();
   };
 
   const handleCreateFieldMapping = async (
@@ -355,9 +356,11 @@ export default function IntegrationsPage() {
 
       {/* Mapping Set Modal */}
       <MappingSetForm
+        // A new key on every open starts the form from the mapping set
+        key={isMappingModalOpen ? (editingMappingSet?.id ?? 'new') : 'closed'}
         mappingSet={editingMappingSet}
         isOpen={isMappingModalOpen}
-        onClose={() => { setIsMappingModalOpen(false); setEditingMappingSet(null); fetchData(); }}
+        onClose={() => { setIsMappingModalOpen(false); setEditingMappingSet(null); reload(); }}
         onCreateSet={handleCreateMappingSet}
         onUpdateSet={handleUpdateMappingSet}
         onCreateFieldMapping={handleCreateFieldMapping}

@@ -75,7 +75,8 @@ export function MappingSetForm({
   const [targetFields, setTargetFields] = useState<FieldDefinitionResponse[]>([]);
   const [transformers, setTransformers] = useState<TransformerResponse[]>([]);
   const [nodeTypes, setNodeTypes] = useState<Array<{ id: string; key: string; label: string }>>([]);
-  const [isLoadingMetadata, setIsLoadingMetadata] = useState(false);
+  // The page remounts the form (key) on every open, so state starts from the props
+  const [isLoadingMetadata, setIsLoadingMetadata] = useState(isOpen);
   const [isLoadingSubtypes, setIsLoadingSubtypes] = useState(false);
   const [isLoadingSourceFields, setIsLoadingSourceFields] = useState(false);
   const [isLoadingTargetFields, setIsLoadingTargetFields] = useState(false);
@@ -83,21 +84,24 @@ export function MappingSetForm({
   const [targetFieldsLoaded, setTargetFieldsLoaded] = useState(false);
 
   // Form state
-  const [provider, setProvider] = useState<IntegrationProvider>('shopify');
-  const [resourceType, setResourceType] = useState('entity');
-  const [targetType, setTargetType] = useState('');
-  const [targetSubtype, setTargetSubtype] = useState('');
+  const [provider, setProvider] = useState<IntegrationProvider>(mappingSet?.provider ?? 'shopify');
+  const [resourceType, setResourceType] = useState(mappingSet?.resourceType ?? 'entity');
+  const [targetType, setTargetType] = useState(mappingSet?.targetType ?? '');
+  const [targetSubtype, setTargetSubtype] = useState(mappingSet?.targetSubtype ?? '');
   const [selectedConnectionId, setSelectedConnectionId] = useState('');
-  const [nodeTypeFilter, setNodeTypeFilter] = useState<string[]>([]);
-  const [isActive, setIsActive] = useState(true);
-  const [fieldMappings, setFieldMappings] = useState<LocalFieldMapping[]>([]);
+  const [nodeTypeFilter, setNodeTypeFilter] = useState<string[]>(mappingSet?.nodeTypeFilter ?? []);
+  const [isActive, setIsActive] = useState(mappingSet?.isActive ?? true);
+  const [fieldMappings, setFieldMappings] = useState<LocalFieldMapping[]>(() =>
+    (mappingSet?.fieldMappings ?? []).map((fm) => ({
+      id: fm.id,
+      internalField: fm.internalField,
+      externalField: fm.externalField,
+      transformer: fm.transformer,
+      config: fm.config || undefined,
+      enabled: fm.enabled,
+    })),
+  );
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [mounted, setMounted] = useState(false);
-
-  // Ensure consistent hydration by only rendering after mount
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   const isEditing = !!mappingSet;
 
@@ -117,6 +121,10 @@ export function MappingSetForm({
   const availableConnections = connections.filter(
     (c) => c.provider === provider && c.isActive
   );
+  // The chosen connection, or the provider's first active one
+  const connectionId = availableConnections.some((c) => c.id === selectedConnectionId)
+    ? selectedConnectionId
+    : (availableConnections[0]?.id ?? '');
 
   // Fetch initial metadata (providers, resource types, and node types)
   useEffect(() => {
@@ -201,7 +209,7 @@ export function MappingSetForm({
   useEffect(() => {
     const fetchSubtypes = async () => {
       const token = getToken();
-      if (!token || !selectedConnectionId || !targetType || !isDynamicTargetType) {
+      if (!token || !connectionId || !targetType || !isDynamicTargetType) {
         setTargetSubtypes([]);
         setTargetSubtype('');
         return;
@@ -209,7 +217,7 @@ export function MappingSetForm({
 
       setIsLoadingSubtypes(true);
       try {
-        const subtypes = await providerMetadataApi.getTargetSubtypes(token, selectedConnectionId, targetType);
+        const subtypes = await providerMetadataApi.getTargetSubtypes(token, connectionId, targetType);
         setTargetSubtypes(subtypes);
         if (subtypes.length > 0 && !isEditing) {
           setTargetSubtype(subtypes[0].key);
@@ -223,7 +231,7 @@ export function MappingSetForm({
     };
 
     if (isOpen && targetType) fetchSubtypes();
-  }, [getToken, selectedConnectionId, targetType, isDynamicTargetType, isOpen, isEditing]);
+  }, [getToken, connectionId, targetType, isDynamicTargetType, isOpen, isEditing]);
 
   // Fetch target fields when provider, target type, or subtype changes
   useEffect(() => {
@@ -246,7 +254,7 @@ export function MappingSetForm({
       setIsLoadingTargetFields(true);
 
       // For types with metafields, need a connection selected
-      if (hasMetafields && !selectedConnectionId) {
+      if (hasMetafields && !connectionId) {
         // Fall back to static fields if no connection
         try {
           const fields = await providerMetadataApi.getTargetFields(token, provider, targetType);
@@ -263,20 +271,20 @@ export function MappingSetForm({
       try {
         let fields: FieldDefinitionResponse[];
 
-        if (isDynamicTargetType && selectedConnectionId && targetSubtype) {
+        if (isDynamicTargetType && connectionId && targetSubtype) {
           // Fetch dynamic fields for the subtype (e.g., metaobject types)
           fields = await providerMetadataApi.getTargetSubtypeFields(
             token,
-            selectedConnectionId,
+            connectionId,
             targetType,
             targetSubtype,
           );
-        } else if (hasMetafields && selectedConnectionId) {
+        } else if (hasMetafields && connectionId) {
           // Fetch base fields + metafield definitions (e.g., collection metafields)
           // Use 'default' as subtype since collections don't have subtypes
           fields = await providerMetadataApi.getTargetSubtypeFields(
             token,
-            selectedConnectionId,
+            connectionId,
             targetType,
             'default',
           );
@@ -295,55 +303,8 @@ export function MappingSetForm({
     };
 
     if (isOpen && targetType) fetchTargetFields();
-  }, [getToken, provider, targetType, targetSubtype, isDynamicTargetType, hasMetafields, selectedConnectionId, isOpen]);
+  }, [getToken, provider, targetType, targetSubtype, isDynamicTargetType, hasMetafields, connectionId, isOpen]);
 
-
-  // Initialize form state when editing or opening modal
-  useEffect(() => {
-    if (!isOpen) return; // Only initialize when modal is open
-
-    // Reset loaded flags so field mappings wait for fresh data
-    setSourceFieldsLoaded(false);
-    setTargetFieldsLoaded(false);
-    setIsLoadingMetadata(true); // Will be set to false by fetch effect
-
-    if (mappingSet) {
-      setProvider(mappingSet.provider);
-      setResourceType(mappingSet.resourceType);
-      setTargetType(mappingSet.targetType);
-      setTargetSubtype(mappingSet.targetSubtype || '');
-      setNodeTypeFilter(mappingSet.nodeTypeFilter || []);
-      setIsActive(mappingSet.isActive);
-      setFieldMappings(
-        (mappingSet.fieldMappings || []).map((fm) => ({
-          id: fm.id,
-          internalField: fm.internalField,
-          externalField: fm.externalField,
-          transformer: fm.transformer,
-          config: fm.config || undefined,
-          enabled: fm.enabled,
-        }))
-      );
-    } else {
-      setProvider('shopify');
-      setResourceType('entity');
-      setTargetType('');
-      setTargetSubtype('');
-      setSelectedConnectionId('');
-      setNodeTypeFilter([]);
-      setIsActive(true);
-      setFieldMappings([]);
-    }
-  }, [mappingSet, isOpen]);
-
-  // Auto-select first available connection when provider changes
-  useEffect(() => {
-    if (availableConnections.length > 0 && !selectedConnectionId) {
-      setSelectedConnectionId(availableConnections[0].id);
-    } else if (availableConnections.length === 0) {
-      setSelectedConnectionId('');
-    }
-  }, [availableConnections, selectedConnectionId]);
 
   const addFieldMapping = () => {
     setFieldMappings([
@@ -489,11 +450,6 @@ export function MappingSetForm({
   const selectSmClass = 'w-full px-2 py-1.5 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500';
   const labelClass = 'block text-sm font-medium text-gray-700 mb-1';
 
-  // Don't render until after hydration to prevent mismatch
-  if (!mounted) {
-    return null;
-  }
-
   if (isLoadingMetadata && isOpen) {
     return (
       <Modal isOpen={isOpen} onClose={onClose} title="Loading..." size="3xl">
@@ -608,7 +564,7 @@ export function MappingSetForm({
                   </div>
                 ) : (
                   <select
-                    value={selectedConnectionId}
+                    value={connectionId}
                     onChange={(e) => {
                       setSelectedConnectionId(e.target.value);
                       setTargetSubtype('');
@@ -623,7 +579,7 @@ export function MappingSetForm({
                   </select>
                 )}
                 {/* Show metafield count when loaded */}
-                {hasMetafields && selectedConnectionId && !isLoadingTargetFields && (
+                {hasMetafields && connectionId && !isLoadingTargetFields && (
                   <p className="text-xs text-blue-600 mt-1">
                     {(() => {
                       const metafieldCount = targetFields.filter(f => f.key.startsWith('metafields.')).length;
@@ -638,7 +594,7 @@ export function MappingSetForm({
             )}
 
             {/* Dynamic Subtype Selector */}
-            {isDynamicTargetType && selectedConnectionId && (
+            {isDynamicTargetType && connectionId && (
               <div>
                 <label className={labelClass}>
                   {currentTargetTypeDef?.subtypeLabel || 'Subtype'}

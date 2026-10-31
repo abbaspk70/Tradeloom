@@ -94,6 +94,7 @@ export const QUEUE_NAMES = [
   'entity',
   'service',
   'node',
+  'stage2',
   'dead-letter',
 ] as const;
 export const QueueNameSchema = z.enum(QUEUE_NAMES);

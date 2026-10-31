@@ -44,6 +44,9 @@ describe('QueueMonitorService', () => {
       waiting: jobs(OTHER, 5, 'other-wait'),
       completed: jobs(OWN, 3, 'own-done'),
     });
+    store.set('sync-stage2', {
+      failed: [...jobs(OTHER, 1, 'other-op'), ...jobs(OWN, 1, 'own-op')],
+    });
     service = new QueueMonitorService();
   });
 
@@ -58,6 +61,15 @@ describe('QueueMonitorService', () => {
       delayed: 0,
       paused: false,
     });
+  });
+
+  it('shows the caller’s own Stage 2 jobs', async () => {
+    const stats = await service.getAllQueueStats(OWN, false);
+    expect(stats.find((q) => q.name === 'stage2')).toMatchObject({
+      failed: 1,
+    });
+    const page = await service.getJobs(OWN, 'stage2', ['failed']);
+    expect(page.map((job) => job.id)).toEqual(['own-op-0']);
   });
 
   it('counts every tenant’s jobs for a super admin', async () => {

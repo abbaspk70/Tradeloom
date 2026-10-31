@@ -7,6 +7,7 @@ import {
 import { Queue, Job, JobType } from 'bullmq';
 import {
   SYNC_QUEUES,
+  STAGE2_QUEUE,
   DEAD_LETTER_QUEUE,
   REDIS_CONFIG,
   DEFAULT_JOB_OPTIONS,
@@ -25,6 +26,7 @@ export class QueueMonitorService implements OnModuleDestroy {
   private entityQueue: Queue;
   private serviceQueue: Queue;
   private nodeQueue: Queue;
+  private stage2Queue: Queue;
   private deadLetterQueue: Queue;
 
   private queues: Map<string, Queue>;
@@ -39,12 +41,14 @@ export class QueueMonitorService implements OnModuleDestroy {
     this.entityQueue = new Queue(SYNC_QUEUES.ENTITY, { connection });
     this.serviceQueue = new Queue(SYNC_QUEUES.SERVICE, { connection });
     this.nodeQueue = new Queue(SYNC_QUEUES.NODE, { connection });
+    this.stage2Queue = new Queue(STAGE2_QUEUE, { connection });
     this.deadLetterQueue = new Queue(DEAD_LETTER_QUEUE, { connection });
 
     this.queues = new Map([
       ['entity', this.entityQueue],
       ['service', this.serviceQueue],
       ['node', this.nodeQueue],
+      ['stage2', this.stage2Queue],
       ['dead-letter', this.deadLetterQueue],
     ]);
 
@@ -56,6 +60,7 @@ export class QueueMonitorService implements OnModuleDestroy {
       this.entityQueue.close(),
       this.serviceQueue.close(),
       this.nodeQueue.close(),
+      this.stage2Queue.close(),
       this.deadLetterQueue.close(),
     ]);
   }
@@ -181,7 +186,7 @@ export class QueueMonitorService implements OnModuleDestroy {
     return job && this.isOwnedBy(job, tenantId) ? this.mapJobToInfo(job) : null;
   }
 
-  // Sync and dead-letter jobs carry the publishing tenant in their data
+  // Sync, Stage 2 and dead-letter jobs carry the publishing tenant in their data
   private isOwnedBy(job: Job, tenantId: string): boolean {
     return (
       (job.data as { tenantId?: string } | undefined)?.tenantId === tenantId

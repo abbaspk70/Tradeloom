@@ -94,7 +94,10 @@ src/
       ManualSync.tsx                # Bulk sync by type (entity/node/service)
       ManualUnsync.tsx
       MappingConfigList.tsx
-      MappingSetForm.tsx
+      MappingSetForm.tsx            # Mapping set settings, metadata loading, save
+      FieldMappingEditor.tsx        # The set's field mappings (add/edit/remove rows)
+      FieldMappingRow.tsx           # One mapping row + transformer config; LocalFieldMapping
+      NodeTypeFilterPicker.tsx      # Node type filter chips of a node mapping set
       MenuSync.tsx
       QueueMonitor.tsx
       SalesChannelConfig.tsx

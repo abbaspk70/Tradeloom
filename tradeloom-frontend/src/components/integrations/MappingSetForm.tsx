@@ -43,6 +43,41 @@ interface MappingSetFormProps {
   connections?: ExternalConnection[];
 }
 
+/** A list loaded for one request (key); shown only while the form still asks for that key. */
+interface Loaded<T> {
+  key: string;
+  items: T[];
+}
+
+type TargetFieldsRequest =
+  | { kind: 'none' }
+  | { kind: 'static'; provider: IntegrationProvider; targetType: string }
+  | { kind: 'connection'; connectionId: string; targetType: string; subtype: string };
+
+/** Where the target fields come from for the form's current choices. */
+function targetFieldsRequest(
+  provider: IntegrationProvider,
+  targetType: string,
+  targetSubtype: string,
+  isDynamicTargetType: boolean,
+  hasMetafields: boolean,
+  connectionId: string,
+): TargetFieldsRequest | null {
+  if (!targetType) return null;
+  if (isDynamicTargetType) {
+    // A dynamic target type (e.g. metaobject types) needs a subtype selected
+    if (!targetSubtype) return { kind: 'none' };
+    // Dynamic fields for the subtype come from the store; without a connection, the static ones
+    return connectionId
+      ? { kind: 'connection', connectionId, targetType, subtype: targetSubtype }
+      : { kind: 'static', provider, targetType };
+  }
+  // Base fields + metafield definitions (e.g. collection metafields); collections have no
+  // subtypes, so 'default'. Without a connection, the static fields
+  if (hasMetafields && connectionId) return { kind: 'connection', connectionId, targetType, subtype: 'default' };
+  return { kind: 'static', provider, targetType };
+}
+
 export function MappingSetForm({
   mappingSet,
   isOpen,
@@ -60,18 +95,14 @@ export function MappingSetForm({
   const [providers, setProviders] = useState<ProviderMetadataResponse[]>([]);
   const [resourceTypes, setResourceTypes] = useState<ResourceTypeResponse[]>([]);
   const [targetTypes, setTargetTypes] = useState<TargetTypeResponse[]>([]);
-  const [targetSubtypes, setTargetSubtypes] = useState<TargetSubtypeResponse[]>([]);
-  const [sourceFields, setSourceFields] = useState<FieldDefinitionResponse[]>([]);
-  const [targetFields, setTargetFields] = useState<FieldDefinitionResponse[]>([]);
   const [transformers, setTransformers] = useState<TransformerResponse[]>([]);
   const [nodeTypes, setNodeTypes] = useState<Array<{ id: string; key: string; label: string }>>([]);
+  // Lists that depend on the form's choices, with the request they answer
+  const [loadedSourceFields, setLoadedSourceFields] = useState<Loaded<FieldDefinitionResponse> | null>(null);
+  const [loadedSubtypes, setLoadedSubtypes] = useState<Loaded<TargetSubtypeResponse> | null>(null);
+  const [loadedTargetFields, setLoadedTargetFields] = useState<Loaded<FieldDefinitionResponse> | null>(null);
   // The page remounts the form (key) on every open, so state starts from the props
   const [isLoadingMetadata, setIsLoadingMetadata] = useState(isOpen);
-  const [isLoadingSubtypes, setIsLoadingSubtypes] = useState(false);
-  const [isLoadingSourceFields, setIsLoadingSourceFields] = useState(false);
-  const [isLoadingTargetFields, setIsLoadingTargetFields] = useState(false);
-  const [sourceFieldsLoaded, setSourceFieldsLoaded] = useState(false);
-  const [targetFieldsLoaded, setTargetFieldsLoaded] = useState(false);
 
   // Form state
   const [provider, setProvider] = useState<IntegrationProvider>(mappingSet?.provider ?? 'shopify');
@@ -104,8 +135,6 @@ export function MappingSetForm({
   const hasMetafields = currentTargetTypeDef?.hasMetafields ?? false;
   // Need connection selector for either dynamic types (subtypes) or metafield types
   const needsConnectionForFields = isDynamicTargetType || hasMetafields;
-  const isLoadingFields = isLoadingSourceFields || isLoadingTargetFields;
-  const areFieldsReady = sourceFieldsLoaded && targetFieldsLoaded;
 
   // Filter connections by selected provider
   const availableConnections = connections.filter(
@@ -116,185 +145,144 @@ export function MappingSetForm({
     ? selectedConnectionId
     : (availableConnections[0]?.id ?? '');
 
+  // Each list below is shown once the answer for the current choices has arrived; until then
+  // the previous one stays on screen, and an answer for an earlier choice is ignored
+  const sourceFieldsKey = isOpen ? resourceType : null;
+  const sourceFields = loadedSourceFields?.items ?? [];
+  const isLoadingSourceFields = sourceFieldsKey !== null && loadedSourceFields?.key !== sourceFieldsKey;
+
+  // Subtypes exist for dynamic target types (e.g. metaobject types) and come from a connection
+  const subtypesKey =
+    isOpen && connectionId && targetType && isDynamicTargetType ? `${connectionId}/${targetType}` : null;
+  const targetSubtypes = subtypesKey !== null && loadedSubtypes?.key === subtypesKey ? loadedSubtypes.items : [];
+  const isLoadingSubtypes = subtypesKey !== null && loadedSubtypes?.key !== subtypesKey;
+
+  const fieldsRequest = isOpen
+    ? targetFieldsRequest(provider, targetType, targetSubtype, isDynamicTargetType, hasMetafields, connectionId)
+    : null;
+  // The request as a string: the effect below refetches only when it changes
+  const targetFieldsKey = fieldsRequest && JSON.stringify(fieldsRequest);
+  const targetFields = fieldsRequest?.kind === 'none' ? [] : (loadedTargetFields?.items ?? []);
+  const isLoadingTargetFields =
+    fieldsRequest !== null && fieldsRequest.kind !== 'none' && loadedTargetFields?.key !== targetFieldsKey;
+
+  const isLoadingFields = isLoadingSourceFields || isLoadingTargetFields;
+  const areFieldsReady = loadedSourceFields !== null && (fieldsRequest?.kind === 'none' || loadedTargetFields !== null);
+
   // Fetch initial metadata (providers, resource types, and node types)
   useEffect(() => {
-    const fetchMetadata = async () => {
-      const token = getToken();
-      if (!token || !isOpen) {
-        // Not ready to fetch - ensure loading state is false
-        setIsLoadingMetadata(false);
-        return;
-      }
-
-      setIsLoadingMetadata(true);
-      try {
-        const [providersData, resourceTypesData, nodeTypesData] = await Promise.all([
-          providerMetadataApi.getAllProviders(token),
-          resourceTypeApi.getAll(token),
-          nodeTypeApi.getAll(token),
-        ]);
+    const token = getToken();
+    if (!token || !isOpen) return;
+    let cancelled = false;
+    Promise.all([
+      providerMetadataApi.getAllProviders(token),
+      resourceTypeApi.getAll(token),
+      nodeTypeApi.getAll(token),
+    ])
+      .then(([providersData, resourceTypesData, nodeTypesData]) => {
+        if (cancelled) return;
         setProviders(providersData);
         setResourceTypes(resourceTypesData);
         setNodeTypes(nodeTypesData);
-      } catch (error) {
-        console.error('Failed to fetch metadata:', error);
-      } finally {
-        setIsLoadingMetadata(false);
-      }
+      })
+      .catch((error: unknown) => console.error('Failed to fetch metadata:', error))
+      .finally(() => {
+        if (!cancelled) setIsLoadingMetadata(false);
+      });
+    return () => {
+      cancelled = true;
     };
-
-    fetchMetadata();
   }, [getToken, isOpen]);
 
   // Fetch target types when provider changes
   useEffect(() => {
-    const fetchTargetTypes = async () => {
-      const token = getToken();
-      if (!token || !provider) return;
-
-      try {
-        const [targetTypesData, transformersData] = await Promise.all([
-          providerMetadataApi.getTargetTypes(token, provider),
-          providerMetadataApi.getTransformers(token, provider),
-        ]);
+    const token = getToken();
+    if (!token || !isOpen) return;
+    let cancelled = false;
+    Promise.all([
+      providerMetadataApi.getTargetTypes(token, provider),
+      providerMetadataApi.getTransformers(token, provider),
+    ])
+      .then(([targetTypesData, transformersData]) => {
+        if (cancelled) return;
         setTargetTypes(targetTypesData);
         setTransformers(transformersData);
         if (targetTypesData.length > 0 && !isEditing) {
           setTargetType(targetTypesData[0].key);
         }
-      } catch (error) {
-        console.error('Failed to fetch target types:', error);
-      }
+      })
+      .catch((error: unknown) => console.error('Failed to fetch target types:', error));
+    return () => {
+      cancelled = true;
     };
-
-    if (isOpen) fetchTargetTypes();
   }, [getToken, provider, isOpen, isEditing]);
 
   // Fetch source fields when resource type changes
   useEffect(() => {
-    const fetchSourceFields = async () => {
-      const token = getToken();
-      if (!token || !resourceType) {
-        setIsLoadingSourceFields(false);
-        setSourceFieldsLoaded(true);
-        return;
-      }
-
-      setIsLoadingSourceFields(true);
-      try {
-        const fields = await resourceTypeApi.getFields(token, resourceType);
-        setSourceFields(fields);
-      } catch (error) {
+    const token = getToken();
+    if (!token || sourceFieldsKey === null) return;
+    let cancelled = false;
+    resourceTypeApi
+      .getFields(token, sourceFieldsKey)
+      .then((items) => {
+        if (!cancelled) setLoadedSourceFields({ key: sourceFieldsKey, items });
+      })
+      .catch((error: unknown) => {
         console.error('Failed to fetch source fields:', error);
-      } finally {
-        setIsLoadingSourceFields(false);
-        setSourceFieldsLoaded(true);
-      }
+        if (!cancelled) setLoadedSourceFields((prev) => ({ key: sourceFieldsKey, items: prev?.items ?? [] }));
+      });
+    return () => {
+      cancelled = true;
     };
-
-    if (isOpen) fetchSourceFields();
-  }, [getToken, resourceType, isOpen]);
+  }, [getToken, sourceFieldsKey]);
 
   // Fetch subtypes for dynamic target types (e.g., metaobject types)
   useEffect(() => {
-    const fetchSubtypes = async () => {
-      const token = getToken();
-      // The subtype is kept: an edited set's subtype must survive the first run, before the
-      // target types load; the target type and connection selects clear it when changed
-      if (!token || !connectionId || !targetType || !isDynamicTargetType) {
-        setTargetSubtypes([]);
-        return;
-      }
-
-      setIsLoadingSubtypes(true);
-      try {
-        const subtypes = await providerMetadataApi.getTargetSubtypes(token, connectionId, targetType);
-        setTargetSubtypes(subtypes);
-        if (subtypes.length > 0 && !isEditing) {
-          setTargetSubtype(subtypes[0].key);
+    const token = getToken();
+    if (!token || subtypesKey === null) return;
+    let cancelled = false;
+    providerMetadataApi
+      .getTargetSubtypes(token, connectionId, targetType)
+      .then((items) => {
+        if (cancelled) return;
+        setLoadedSubtypes({ key: subtypesKey, items });
+        if (items.length > 0 && !isEditing) {
+          setTargetSubtype(items[0].key);
         }
-      } catch (error) {
+      })
+      .catch((error: unknown) => {
         console.error('Failed to fetch target subtypes:', error);
-        setTargetSubtypes([]);
-      } finally {
-        setIsLoadingSubtypes(false);
-      }
+        if (!cancelled) setLoadedSubtypes({ key: subtypesKey, items: [] });
+      });
+    return () => {
+      cancelled = true;
     };
+  }, [getToken, subtypesKey, connectionId, targetType, isEditing]);
 
-    if (isOpen && targetType) fetchSubtypes();
-  }, [getToken, connectionId, targetType, isDynamicTargetType, isOpen, isEditing]);
-
-  // Fetch target fields when provider, target type, or subtype changes
+  // Fetch target fields when provider, target type, subtype or connection changes
   useEffect(() => {
-    const fetchTargetFields = async () => {
-      const token = getToken();
-      if (!token || !provider || !targetType) {
-        setIsLoadingTargetFields(false);
-        setTargetFieldsLoaded(true);
-        return;
-      }
-
-      // For dynamic target types (with subtypes), need a subtype selected
-      if (isDynamicTargetType && !targetSubtype) {
-        setTargetFields([]);
-        setIsLoadingTargetFields(false);
-        setTargetFieldsLoaded(true);
-        return;
-      }
-
-      setIsLoadingTargetFields(true);
-
-      // For types with metafields, need a connection selected
-      if (hasMetafields && !connectionId) {
-        // Fall back to static fields if no connection
-        try {
-          const fields = await providerMetadataApi.getTargetFields(token, provider, targetType);
-          setTargetFields(fields);
-        } catch (error) {
-          console.error('Failed to fetch target fields:', error);
-        } finally {
-          setIsLoadingTargetFields(false);
-          setTargetFieldsLoaded(true);
-        }
-        return;
-      }
-
-      try {
-        let fields: FieldDefinitionResponse[];
-
-        if (isDynamicTargetType && connectionId && targetSubtype) {
-          // Fetch dynamic fields for the subtype (e.g., metaobject types)
-          fields = await providerMetadataApi.getTargetSubtypeFields(
-            token,
-            connectionId,
-            targetType,
-            targetSubtype,
-          );
-        } else if (hasMetafields && connectionId) {
-          // Fetch base fields + metafield definitions (e.g., collection metafields)
-          // Use 'default' as subtype since collections don't have subtypes
-          fields = await providerMetadataApi.getTargetSubtypeFields(
-            token,
-            connectionId,
-            targetType,
-            'default',
-          );
-        } else {
-          // Fetch static fields for the target type
-          fields = await providerMetadataApi.getTargetFields(token, provider, targetType);
-        }
-
-        setTargetFields(fields);
-      } catch (error) {
+    const token = getToken();
+    if (!token || !targetFieldsKey) return;
+    const key = targetFieldsKey;
+    const wanted = JSON.parse(key) as TargetFieldsRequest;
+    if (wanted.kind === 'none') return;
+    let cancelled = false;
+    const request =
+      wanted.kind === 'connection'
+        ? providerMetadataApi.getTargetSubtypeFields(token, wanted.connectionId, wanted.targetType, wanted.subtype)
+        : providerMetadataApi.getTargetFields(token, wanted.provider, wanted.targetType);
+    request
+      .then((items) => {
+        if (!cancelled) setLoadedTargetFields({ key, items });
+      })
+      .catch((error: unknown) => {
         console.error('Failed to fetch target fields:', error);
-      } finally {
-        setIsLoadingTargetFields(false);
-        setTargetFieldsLoaded(true);
-      }
+        if (!cancelled) setLoadedTargetFields((prev) => ({ key, items: prev?.items ?? [] }));
+      });
+    return () => {
+      cancelled = true;
     };
-
-    if (isOpen && targetType) fetchTargetFields();
-  }, [getToken, provider, targetType, targetSubtype, isDynamicTargetType, hasMetafields, connectionId, isOpen]);
+  }, [getToken, targetFieldsKey]);
 
   const handleSubmit = async () => {
     setIsSubmitting(true);

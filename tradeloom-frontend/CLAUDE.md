@@ -224,7 +224,7 @@ Never load all entities. Use `EntityPicker` (`components/entities/`) for a singl
 
 - **Loaded once** (lookups, a page's first data): fetch inside the effect with a promise chain and a `cancelled` flag; `isLoading` starts `true` and `.finally` clears it (Shopify connection page, `SalesChannelConfig`, `ManualSync`).
 - **Reloaded after a change** (create, delete, import): a `fetchX(token)` promise chain used by the effect, plus a `loadX()` wrapper for the handlers that sets loading first (service-templates, node-groups, collection-rule lists).
-- **Refetched when an input changes** (page, filter, selected queue, entity): derive loading instead of storing it — a request key from the inputs and a reload counter, `loadedKey` set in `.finally`, `isLoading = loadedKey !== requestKey`; handlers bump the counter (integrations page, `ManualUnsync`, `SyncedCollectionList`, Queue Monitor jobs, `ConnectionForm`).
+- **Refetched when an input changes** (page, filter, selected queue, entity): derive loading instead of storing it — a request key from the inputs and a reload counter, `loadedKey` set in `.finally`, `isLoading = loadedKey !== requestKey`; handlers bump the counter (integrations page, `ManualUnsync`, `SyncedCollectionList`, Queue Monitor jobs, `ConnectionForm`). When the data itself is keyed by its request, store `{ key, items }` and show it only while the key is current (`MappingSetForm`: source fields, subtypes, target fields).
 
 `AuthContext` knows it runs in the browser through `useSyncExternalStore` (no `mounted` effect) and derives `isLoading` from whether the stored token's user has been checked.
 

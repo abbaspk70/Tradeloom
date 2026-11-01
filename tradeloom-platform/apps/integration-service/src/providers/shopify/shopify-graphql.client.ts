@@ -5,9 +5,10 @@ import { ShopifyTimeoutError, ShopifyTransientError } from './shopify-errors';
 
 // A hung connection must not hold a sync worker forever
 export const REQUEST_TIMEOUT_MS = 30_000;
-// Admin API version requested. Shopify answers an unsupported one with its oldest
-// supported version (X-Shopify-API-Version), which the client logs once.
-export const SHOPIFY_API_VERSION = '2024-01';
+// Admin API version requested: the one Shopify served live on 2026-11-01. When it is
+// retired, Shopify answers with its oldest supported version instead
+// (X-Shopify-API-Version), which the client logs once; then pin the next one.
+export const SHOPIFY_API_VERSION = '2026-01';
 // Upper bound for following list cursors (100 per page → 5,000 items)
 const MAX_PAGES = 50;
 

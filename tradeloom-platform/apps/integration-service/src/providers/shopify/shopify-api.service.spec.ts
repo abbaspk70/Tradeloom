@@ -1,6 +1,7 @@
 import { ShopifyApiService } from './shopify-api.service';
 import type { ShopifyCredentials } from './shopify-api.service';
 import { downloadPublicUrl } from '../safe-download';
+import { SHOPIFY_API_VERSION } from './shopify-graphql.client';
 
 // Characterization specs: they pin the GraphQL each method sends (snapshots) and
 // how it reads Shopify's replies, so splitting this file cannot change either.
@@ -11,8 +12,7 @@ const credentials: ShopifyCredentials = {
   shop_domain: 'test-store.myshopify.com',
   access_token: 'shpat_test',
 };
-const ENDPOINT =
-  'https://test-store.myshopify.com/admin/api/2024-01/graphql.json';
+const ENDPOINT = `https://test-store.myshopify.com/admin/api/${SHOPIFY_API_VERSION}/graphql.json`;
 
 interface SentRequest {
   url: string;

@@ -171,7 +171,7 @@ describe('ShopifyGraphqlClient retries', () => {
     const versioned = () =>
       new Response(JSON.stringify({ data: {} }), {
         status: 200,
-        headers: { 'X-Shopify-API-Version': '2025-01' },
+        headers: { 'X-Shopify-API-Version': '2026-04' },
       });
     fetchMock.mockImplementation(() => Promise.resolve(versioned()));
     const client = new ShopifyGraphqlClient();
@@ -192,8 +192,8 @@ describe('ShopifyGraphqlClient retries', () => {
     expect(warn).toHaveBeenCalledTimes(1);
     expect(warn).toHaveBeenCalledWith({
       event: 'shopify_api_version_mismatch',
-      requested: '2024-01',
-      served: '2025-01',
+      requested: '2026-01',
+      served: '2026-04',
     });
   });
 });

@@ -269,7 +269,6 @@ Larger refactors have their own design notes in [`docs/tech-debt/`](docs/tech-de
 | Area | State | Rule |
 |---|---|---|
 | Pagination | `/integrations/sync-resources`, `/integrations/sync-jobs`, `/integrations/logs`, `/services` and `/entities` are paginated and entity pickers search the server; the remaining small lists are still capped at `MAX_LIST_RESULTS` = 1000 (`capped()` warns when hit); tree endpoints (`/entities/tree`, `/nodes/tree`) load the whole tenant — see [pagination.md](docs/tech-debt/pagination.md) | Bounded work |
-| Test run warning | `npm run test` (backend) sometimes ends with Jest's "A worker process has failed to exit gracefully" (1 of 4 runs on 2026-11-01; all tests pass): some spec leaves a timer or handle open. Not yet traced (`--detectOpenHandles`) | Testing |
 | Password reset email | `forgot-password` creates a token but no email service sends it, so users cannot complete a reset in production (outside production the token is logged by auth-service). **Skipped on purpose 2026-10-30** until a mail provider (SMTP, Resend, Postmark, SES, …) is chosen | — |
 
 ## Environment

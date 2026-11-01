@@ -64,7 +64,9 @@ describe('downloadPublicUrl', () => {
           res.writeHead(302, { location: '/loop' });
           res.end();
         } else if (req.url === '/slow') {
-          setTimeout(() => res.end('late'), 1500);
+          // Answers after the client gave up; the timer must not outlive the request
+          const late = setTimeout(() => res.end('late'), 1500);
+          res.on('close', () => clearTimeout(late));
         } else {
           res.writeHead(404).end();
         }
@@ -75,7 +77,12 @@ describe('downloadPublicUrl', () => {
       base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
     });
 
-    afterAll(() => new Promise((resolve) => server.close(resolve)));
+    // close() alone leaves keep-alive and aborted connections open, so the Jest
+    // worker running this file could not exit cleanly
+    afterAll(() => {
+      server.closeAllConnections();
+      return new Promise((resolve) => server.close(resolve));
+    });
 
     const get = (path: string, timeoutMs = 2000) =>
       downloadPublicUrl(`${base}${path}`, {

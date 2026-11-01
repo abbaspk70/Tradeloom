@@ -389,6 +389,13 @@ enum Provider {
 }
 
 // SyncResource.syncStatus
+// Whether a repair's part is at hand
+enum PartAvailability {
+  in_stock
+  order // ordered on demand; leadTimeDays says how long it takes
+  unavailable
+}
+
 enum SyncStatus {
   pending
   syncing
@@ -458,6 +465,9 @@ model ServiceTemplate {
   position      Int      @default(0)
   description   Json     @default("{}")
   variantSchema Json?
+  // Repair page details; a part type (variantSchema option) can override both
+  warrantyMonths  Int?
+  durationMinutes Int? // usual time on the bench
   ui            Json     @default("{}")
   metadata      Json     @default("{}")
   createdAt     DateTime @default(now())
@@ -490,6 +500,10 @@ model Service {
   image            String?
   icon             String?
   isActive         Boolean  @default(true)
+  // Repair page details
+  availability     PartAvailability @default(in_stock)
+  leadTimeDays     Int? // days to get the part when availability is 'order'
+  durationMinutes  Int? // overrides the part type's and template's usual time
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 

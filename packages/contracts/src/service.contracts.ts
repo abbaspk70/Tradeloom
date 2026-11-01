@@ -4,16 +4,26 @@ import {
   optionalNotNull,
   PageQuerySchema,
 } from './common.contracts';
+import { PartAvailabilityValues } from './records.generated';
 
 // Conventions: see auth.contracts.ts. Nested objects are strict too: the global
 // ValidationPipe applied whitelist/forbidNonWhitelisted to @ValidateNested DTOs.
 
 // ==================== ServiceTemplate ====================
 
+// Repair page details, entered on a template and overridable per part type or repair
+export const WarrantyMonthsSchema = z.number().int().min(0).max(120);
+// Up to 30 days
+export const DurationMinutesSchema = z.number().int().min(1).max(43_200);
+export const LeadTimeDaysSchema = z.number().int().min(0).max(365);
+export const PartAvailabilitySchema = z.enum(PartAvailabilityValues);
+export type PartAvailability = z.infer<typeof PartAvailabilitySchema>;
+
 export const VariantSchemaOptionSchema = z.strictObject({
   key: z.string(),
   label: z.string(),
-  warranty: z.string().nullish(),
+  warrantyMonths: WarrantyMonthsSchema.nullish(),
+  durationMinutes: DurationMinutesSchema.nullish(),
   position: z.number().nullish(),
   active: z.boolean().nullish(),
 });
@@ -51,6 +61,8 @@ const ServiceTemplateSchemasShape = {
   variantSchema: VariantSchemaSchema.nullish(),
   ui: UiSchemaSchema.nullish(),
   metadata: optionalNotNull(jsonObject()),
+  warrantyMonths: WarrantyMonthsSchema.nullish(),
+  durationMinutes: DurationMinutesSchema.nullish(),
 };
 
 export const CreateServiceTemplateSchema = z.strictObject({
@@ -92,6 +104,8 @@ export const BulkCreateServiceTemplateSchema = z.strictObject({
   variantSchema: z.string().nullish(), // ignored if hasVariants is false
   ui: z.string().nullish(),
   metadata: z.string().nullish(),
+  warrantyMonths: WarrantyMonthsSchema.nullish(),
+  durationMinutes: DurationMinutesSchema.nullish(),
 });
 export type BulkCreateServiceTemplateDto = z.infer<
   typeof BulkCreateServiceTemplateSchema
@@ -116,6 +130,9 @@ const ServiceContentShape = {
   image: z.string().nullish(),
   icon: z.string().nullish(),
   isActive: optionalNotNull(z.boolean()),
+  availability: optionalNotNull(PartAvailabilitySchema),
+  leadTimeDays: LeadTimeDaysSchema.nullish(),
+  durationMinutes: DurationMinutesSchema.nullish(),
 };
 
 export const CreateServiceSchema = z.strictObject({

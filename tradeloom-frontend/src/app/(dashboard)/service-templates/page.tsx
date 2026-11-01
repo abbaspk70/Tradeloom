@@ -9,13 +9,31 @@ import { PageHeader } from '@/components/ui/PageHeader';
 import { Button } from '@/components/ui/Button';
 import { confirmDeleteWithImpact } from '@/lib/delete-confirm';
 
+// Number fields are kept as typed text and converted on save ('' = not set)
 interface VariantOption {
   key: string;
   label: string;
-  warranty: string;
+  warrantyMonths: string;
+  durationMinutes: string;
   position: number;
   active: boolean;
 }
+
+interface StoredVariantOption {
+  key?: string;
+  label?: string;
+  warrantyMonths?: number | null;
+  durationMinutes?: number | null;
+  position?: number;
+  active?: boolean;
+}
+
+const numberText = (value: number | null | undefined): string => (value == null ? '' : String(value));
+
+const toOptionalInt = (value: string): number | null => {
+  const parsed = Number.parseInt(value, 10);
+  return Number.isNaN(parsed) ? null : parsed;
+};
 
 interface VariantSchema {
   type: string;
@@ -47,10 +65,11 @@ const parseVariantSchema = (json: string): VariantSchema => {
         type: parsed.type || 'enum',
         key: parsed.key || '',
         label: parsed.label || '',
-        options: Array.isArray(parsed.options) ? parsed.options.map((o: VariantOption, i: number) => ({
+        options: Array.isArray(parsed.options) ? parsed.options.map((o: StoredVariantOption, i: number) => ({
           key: o.key || '',
           label: o.label || '',
-          warranty: o.warranty || '',
+          warrantyMonths: numberText(o.warrantyMonths),
+          durationMinutes: numberText(o.durationMinutes),
           position: o.position ?? i + 1,
           active: o.active ?? true,
         })) : [],
@@ -107,7 +126,8 @@ export default function ServiceTemplatesPage() {
   const [showModal, setShowModal] = useState(false);
   const [editingTemplate, setEditingTemplate] = useState<ServiceTemplate | null>(null);
   const [formData, setFormData] = useState({
-    key: '', slug: '', name: '', isActive: true, isPrimary: false, hasVariants: false, metadata: '{}'
+    key: '', slug: '', name: '', isActive: true, isPrimary: false, hasVariants: false, metadata: '{}',
+    warrantyMonths: '', durationMinutes: '',
   });
   const [variantSchema, setVariantSchema] = useState<VariantSchema>({ ...emptyVariantSchema });
   const [description, setDescription] = useState<DescriptionSchema>({ ...emptyDescription });
@@ -143,7 +163,10 @@ export default function ServiceTemplatesPage() {
 
   const openCreate = () => {
     setEditingTemplate(null);
-    setFormData({ key: '', slug: '', name: '', isActive: true, isPrimary: false, hasVariants: false, metadata: '{}' });
+    setFormData({
+      key: '', slug: '', name: '', isActive: true, isPrimary: false, hasVariants: false, metadata: '{}',
+      warrantyMonths: '', durationMinutes: '',
+    });
     setVariantSchema({ ...emptyVariantSchema });
     setDescription({ ...emptyDescription });
     setUiSchema({ ...emptyUiSchema });
@@ -156,6 +179,7 @@ export default function ServiceTemplatesPage() {
     setFormData({
       key: t.key, slug: t.slug, name: t.name, isActive: t.isActive, isPrimary: t.isPrimary, hasVariants: t.hasVariants,
       metadata: JSON.stringify(t.metadata, null, 2),
+      warrantyMonths: numberText(t.warrantyMonths), durationMinutes: numberText(t.durationMinutes),
     });
     setVariantSchema(t.variantSchema ? parseVariantSchema(JSON.stringify(t.variantSchema)) : { ...emptyVariantSchema });
     setDescription(parseDescription(JSON.stringify(t.description)));
@@ -171,7 +195,16 @@ export default function ServiceTemplatesPage() {
     try {
       setIsSaving(true);
       // Build variantSchema from structured data - null if hasVariants is false
-      const schemaData = formData.hasVariants && variantSchema.key ? variantSchema : null;
+      const schemaData = formData.hasVariants && variantSchema.key
+        ? {
+            ...variantSchema,
+            options: variantSchema.options.map((o) => ({
+              ...o,
+              warrantyMonths: toOptionalInt(o.warrantyMonths),
+              durationMinutes: toOptionalInt(o.durationMinutes),
+            })),
+          }
+        : null;
       // Build description from structured data — strip trailing empty blocks
       const cleanedTemplate = stripTrailingEmptyBlocks(description.html_template);
       const descData = cleanedTemplate ? { ...description, html_template: cleanedTemplate } : {};
@@ -184,6 +217,8 @@ export default function ServiceTemplatesPage() {
         variantSchema: schemaData,
         ui: uiData,
         metadata: JSON.parse(formData.metadata || '{}'),
+        warrantyMonths: toOptionalInt(formData.warrantyMonths),
+        durationMinutes: toOptionalInt(formData.durationMinutes),
       };
       if (editingTemplate) {
         await serviceTemplateApi.update(token, editingTemplate.id, payload as UpdateServiceTemplateData);
@@ -216,10 +251,11 @@ export default function ServiceTemplatesPage() {
   };
 
   const handleExport = () => {
-    const headers = ['key', 'slug', 'name', 'isActive', 'isPrimary', 'description', 'variantSchema', 'ui', 'metadata'];
+    const headers = ['key', 'slug', 'name', 'isActive', 'isPrimary', 'description', 'variantSchema', 'ui', 'metadata', 'warrantyMonths', 'durationMinutes'];
     const rows = templates.map(t => [
       t.key, t.slug, t.name, String(t.isActive), String(t.isPrimary),
-      JSON.stringify(t.description), JSON.stringify(t.variantSchema), JSON.stringify(t.ui), JSON.stringify(t.metadata)
+      JSON.stringify(t.description), JSON.stringify(t.variantSchema), JSON.stringify(t.ui), JSON.stringify(t.metadata),
+      numberText(t.warrantyMonths), numberText(t.durationMinutes),
     ]);
     const csv = [headers, ...rows].map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
@@ -242,6 +278,7 @@ export default function ServiceTemplatesPage() {
     if (keyIdx === -1 || nameIdx === -1) { setError('CSV needs key and name columns'); return; }
     const slugIdx = headers.indexOf('slug'), activeIdx = headers.indexOf('isActive'), primaryIdx = headers.indexOf('isPrimary');
     const descIdx = headers.indexOf('description'), schemaIdx = headers.indexOf('variantSchema'), uiIdx = headers.indexOf('ui'), metaIdx = headers.indexOf('metadata');
+    const warrantyIdx = headers.indexOf('warrantyMonths'), durationIdx = headers.indexOf('durationMinutes');
     const toImport = [];
     for (let i = 1; i < lines.length; i++) {
       const vals = lines[i].match(/("([^"]|"")*"|[^,]*)/g)?.map(v => v.replace(/^"|"$/g, '').replace(/""/g, '"').trim()) || [];
@@ -254,6 +291,9 @@ export default function ServiceTemplatesPage() {
         variantSchema: schemaIdx >= 0 ? vals[schemaIdx] : undefined,
         ui: uiIdx >= 0 ? vals[uiIdx] : undefined,
         metadata: metaIdx >= 0 ? vals[metaIdx] : undefined,
+        // A file without the column keeps the stored value; an empty cell clears it
+        warrantyMonths: warrantyIdx >= 0 ? toOptionalInt(vals[warrantyIdx]) : undefined,
+        durationMinutes: durationIdx >= 0 ? toOptionalInt(vals[durationIdx]) : undefined,
       });
     }
     if (!toImport.length) { setError('No valid templates in CSV'); return; }
@@ -425,6 +465,14 @@ export default function ServiceTemplatesPage() {
                     <label className="flex items-center gap-2"><input type="checkbox" checked={formData.isPrimary} onChange={e => setFormData({ ...formData, isPrimary: e.target.checked })} className="rounded" /> Primary</label>
                     <label className="flex items-center gap-2"><input type="checkbox" checked={formData.hasVariants} onChange={e => setFormData({ ...formData, hasVariants: e.target.checked })} className="rounded" /> Has Variants</label>
                   </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div><label className="block text-sm font-medium text-gray-700 mb-1">Warranty (months)</label>
+                      <input type="number" min={0} max={120} value={formData.warrantyMonths} onChange={e => setFormData({ ...formData, warrantyMonths: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg" placeholder="12" />
+                      <p className="mt-1 text-xs text-gray-500">Used when the part type sets none</p></div>
+                    <div><label className="block text-sm font-medium text-gray-700 mb-1">Usual repair time (minutes)</label>
+                      <input type="number" min={1} max={43200} value={formData.durationMinutes} onChange={e => setFormData({ ...formData, durationMinutes: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg" placeholder="30" />
+                      <p className="mt-1 text-xs text-gray-500">A part type or a single repair can override it</p></div>
+                  </div>
                 </>}
                 {activeTab === 'schema' && <>
                   {/* Description Template Editor */}
@@ -529,7 +577,7 @@ export default function ServiceTemplatesPage() {
                           <label className="text-xs font-medium text-gray-600">Options</label>
                           <button type="button" onClick={() => setVariantSchema({
                             ...variantSchema,
-                            options: [...variantSchema.options, { key: '', label: '', warranty: '', position: variantSchema.options.length + 1, active: true }]
+                            options: [...variantSchema.options, { key: '', label: '', warrantyMonths: '', durationMinutes: '', position: variantSchema.options.length + 1, active: true }]
                           })} className="text-xs text-indigo-600 hover:text-indigo-800 font-medium">+ Add Option</button>
                         </div>
                         {variantSchema.options.length === 0 ? (
@@ -538,8 +586,9 @@ export default function ServiceTemplatesPage() {
                           <div className="space-y-2">
                             <div className="grid grid-cols-12 gap-2 text-xs font-medium text-gray-500 px-1">
                               <div className="col-span-2">Key</div>
-                              <div className="col-span-3">Label</div>
-                              <div className="col-span-3">Warranty</div>
+                              <div className="col-span-2">Label</div>
+                              <div className="col-span-2">Warranty (months)</div>
+                              <div className="col-span-2">Time (min)</div>
                               <div className="col-span-1">Pos</div>
                               <div className="col-span-2">Active</div>
                               <div className="col-span-1"></div>
@@ -555,12 +604,17 @@ export default function ServiceTemplatesPage() {
                                   const newOpts = [...variantSchema.options];
                                   newOpts[idx] = { ...newOpts[idx], label: e.target.value };
                                   setVariantSchema({ ...variantSchema, options: newOpts });
-                                }} className="col-span-3 px-2 py-1 border border-gray-300 rounded text-sm" placeholder="Original" />
-                                <input type="text" value={opt.warranty} onChange={e => {
+                                }} className="col-span-2 px-2 py-1 border border-gray-300 rounded text-sm" placeholder="Original" />
+                                <input type="number" min={0} max={120} value={opt.warrantyMonths} onChange={e => {
                                   const newOpts = [...variantSchema.options];
-                                  newOpts[idx] = { ...newOpts[idx], warranty: e.target.value };
+                                  newOpts[idx] = { ...newOpts[idx], warrantyMonths: e.target.value };
                                   setVariantSchema({ ...variantSchema, options: newOpts });
-                                }} className="col-span-3 px-2 py-1 border border-gray-300 rounded text-sm" placeholder="12 månader" />
+                                }} className="col-span-2 px-2 py-1 border border-gray-300 rounded text-sm" placeholder="12" />
+                                <input type="number" min={1} max={43200} value={opt.durationMinutes} onChange={e => {
+                                  const newOpts = [...variantSchema.options];
+                                  newOpts[idx] = { ...newOpts[idx], durationMinutes: e.target.value };
+                                  setVariantSchema({ ...variantSchema, options: newOpts });
+                                }} className="col-span-2 px-2 py-1 border border-gray-300 rounded text-sm" placeholder="—" />
                                 <input type="number" value={opt.position} onChange={e => {
                                   const newOpts = [...variantSchema.options];
                                   newOpts[idx] = { ...newOpts[idx], position: parseInt(e.target.value) || 0 };

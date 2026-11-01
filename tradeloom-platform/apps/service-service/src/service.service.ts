@@ -123,6 +123,9 @@ export class ServiceService {
         image: dto.image,
         icon: dto.icon,
         isActive: dto.isActive ?? true,
+        availability: dto.availability,
+        leadTimeDays: dto.leadTimeDays,
+        durationMinutes: dto.durationMinutes,
         tenant: { connect: { id: tenantId } },
         serviceTemplate: { connect: { id: dto.serviceTemplateId } },
         entity: { connect: { id: dto.entityId } },
@@ -257,6 +260,15 @@ export class ServiceService {
         ...(dto.image !== undefined && { image: dto.image }),
         ...(dto.icon !== undefined && { icon: dto.icon }),
         ...(dto.isActive !== undefined && { isActive: dto.isActive }),
+        ...(dto.availability !== undefined && {
+          availability: dto.availability,
+        }),
+        ...(dto.leadTimeDays !== undefined && {
+          leadTimeDays: dto.leadTimeDays,
+        }),
+        ...(dto.durationMinutes !== undefined && {
+          durationMinutes: dto.durationMinutes,
+        }),
         ...(dto.serviceTemplateId && {
           serviceTemplate: { connect: { id: dto.serviceTemplateId } },
         }),

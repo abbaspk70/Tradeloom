@@ -10,6 +10,8 @@ export const AttributeDataTypeValues = ['STRING', 'NUMBER', 'BOOLEAN', 'ENUM'] a
 
 export const ProviderValues = ['shopify', 'woocommerce'] as const;
 
+export const PartAvailabilityValues = ['in_stock', 'order', 'unavailable'] as const;
+
 export const SyncStatusValues = ['pending', 'syncing', 'synced', 'failed', 'unsyncing', 'deleted', 'skipped', 'delete_failed'] as const;
 
 export const SyncStageValues = ['created', 'relationships_pending', 'complete'] as const;
@@ -191,6 +193,8 @@ export const ServiceTemplateRecordSchema = z.object({
   position: z.number().int(),
   description: z.json(),
   variantSchema: z.json().nullable(),
+  warrantyMonths: z.number().int().nullable(),
+  durationMinutes: z.number().int().nullable(),
   ui: z.json(),
   metadata: z.json(),
   createdAt: z.iso.datetime(),
@@ -212,6 +216,9 @@ export const ServiceRecordSchema = z.object({
   image: z.string().nullable(),
   icon: z.string().nullable(),
   isActive: z.boolean(),
+  availability: z.enum(PartAvailabilityValues),
+  leadTimeDays: z.number().int().nullable(),
+  durationMinutes: z.number().int().nullable(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
   serviceTemplateId: z.string(),

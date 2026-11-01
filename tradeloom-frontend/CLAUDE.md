@@ -75,7 +75,11 @@ src/
 
     services/                   # Service feature components
       GenerateServiceModal.tsx
-      ServiceImportModal.tsx
+      ServiceFilters.tsx        # Search, template/entity/status filters, result count
+      ServiceTable.tsx          # One page of services + pager
+      ServiceForm.tsx           # Create/edit modal (owns its form state; mount with a key per service)
+      service-csv.ts            # Import/export columns and CSV row mapping
+      icons.tsx
 
     entity-attributes/          # Attribute management
     integrations/               # Integration feature components

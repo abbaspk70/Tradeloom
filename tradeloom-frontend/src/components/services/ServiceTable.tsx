@@ -1,0 +1,132 @@
+'use client';
+
+import { Pagination } from '@/components/ui';
+import type { PageMeta, Service } from '@/types';
+import { EditIcon, TrashIcon } from './icons';
+
+interface ServiceTableProps {
+  services: Service[];
+  pageMeta: PageMeta | null;
+  loading: boolean;
+  hasActiveFilters: boolean;
+  onPageChange: (page: number) => void;
+  onEdit: (service: Service) => void;
+  onDelete: (id: string) => void;
+}
+
+/** One page of services with edit/delete actions and the pager. */
+export function ServiceTable({ services, pageMeta, loading, hasActiveFilters, onPageChange, onEdit, onDelete }: ServiceTableProps) {
+  return (
+    <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+      <div className="overflow-x-auto">
+        <table className="min-w-full divide-y divide-gray-200">
+          <thead className="bg-gray-50">
+            <tr>
+              <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Service</th>
+              <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Template</th>
+              <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Entity</th>
+              <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Variant</th>
+              <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Price</th>
+              <th className="px-6 py-3 text-center text-xs font-semibold text-gray-600 uppercase tracking-wider">Status</th>
+              <th className="px-6 py-3 text-right text-xs font-semibold text-gray-600 uppercase tracking-wider">Actions</th>
+            </tr>
+          </thead>
+          <tbody className="bg-white divide-y divide-gray-200">
+            {services.map((service) => (
+              <tr key={service.id} className="hover:bg-gray-50 transition-colors">
+                <td className="px-6 py-4">
+                  <div className="flex items-center">
+                    {service.icon && (
+                      <img src={service.icon} alt="" className="w-8 h-8 rounded mr-3 object-contain bg-gray-100" />
+                    )}
+                    <div>
+                      <div className="text-sm font-medium text-gray-900">{service.name}</div>
+                      <div className="text-xs text-gray-500">{service.slug}</div>
+                      {service.sku && <div className="text-xs text-gray-400">SKU: {service.sku}</div>}
+                    </div>
+                  </div>
+                </td>
+                <td className="px-6 py-4">
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                    {service.serviceTemplate?.name || '-'}
+                  </span>
+                </td>
+                <td className="px-6 py-4 text-sm text-gray-700">
+                  {service.entity?.name || '-'}
+                </td>
+                <td className="px-6 py-4">
+                  {service.entityVariant ? (
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-purple-100 text-purple-800">
+                      {service.entityVariant.name}
+                    </span>
+                  ) : (
+                    <span className="text-sm text-gray-400">-</span>
+                  )}
+                </td>
+                <td className="px-6 py-4">
+                  {service.price ? (
+                    <div className="text-sm font-medium text-gray-900">
+                      {parseFloat(service.price.toString()).toLocaleString('sv-SE')} {service.currency}
+                    </div>
+                  ) : (
+                    <span className="text-sm text-gray-400">-</span>
+                  )}
+                </td>
+                <td className="px-6 py-4 text-center">
+                  <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold ${
+                    service.isActive
+                      ? 'bg-green-100 text-green-800'
+                      : 'bg-gray-100 text-gray-600'
+                  }`}>
+                    <span className={`w-1.5 h-1.5 rounded-full mr-1.5 ${service.isActive ? 'bg-green-500' : 'bg-gray-400'}`}></span>
+                    {service.isActive ? 'Active' : 'Inactive'}
+                  </span>
+                </td>
+                <td className="px-6 py-4 text-right">
+                  <div className="flex items-center justify-end gap-2">
+                    <button
+                      onClick={() => onEdit(service)}
+                      className="p-2 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                      title="Edit"
+                    >
+                      <EditIcon />
+                    </button>
+                    <button
+                      onClick={() => onDelete(service.id)}
+                      className="p-2 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                      title="Delete"
+                    >
+                      <TrashIcon />
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+            {!loading && services.length === 0 && (
+              <tr>
+                <td colSpan={7} className="px-6 py-12 text-center">
+                  <div className="text-gray-400 mb-2">
+                    <svg className="w-12 h-12 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M12 12h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                  </div>
+                  <p className="text-gray-500 font-medium">No services found</p>
+                  <p className="text-gray-400 text-sm mt-1">
+                    {!hasActiveFilters
+                      ? 'Click "Add Service" to create your first service.'
+                      : 'Try adjusting your search or filters.'}
+                  </p>
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+      {pageMeta && (
+        <div className="px-6 pb-4">
+          <Pagination meta={pageMeta} onPageChange={onPageChange} disabled={loading} />
+        </div>
+      )}
+    </div>
+  );
+}

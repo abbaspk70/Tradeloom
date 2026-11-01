@@ -1,5 +1,5 @@
 import { Logger } from '@nestjs/common';
-import { ShopifyAdapter } from './shopify.adapter';
+import { isPendingReference, ShopifyAdapter } from './shopify.adapter';
 import { ShopifyCredentials } from './shopify-api.service';
 import { SyncResourceService } from '../../sync-resources/sync-resource.service';
 import { ShopifyTransientError } from './shopify-errors';
@@ -230,6 +230,8 @@ describe('ShopifyAdapter', () => {
       const result = await run({ parent: 'missing' }, 'parent');
       expect(result.value).toBe('');
       expect(result.error).toMatch(/has not been synced/);
+      // Stage 2 marks it pending; an event sync does not store it as a field error
+      expect(isPendingReference(result.error ?? '')).toBe(true);
     });
 
     it('maps arrays of objects in descending position order', async () => {

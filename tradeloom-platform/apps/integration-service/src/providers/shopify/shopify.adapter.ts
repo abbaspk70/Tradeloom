@@ -22,6 +22,12 @@ import { SyncResourceService } from '../../sync-resources/sync-resource.service'
 import { createHash } from 'crypto';
 import { ShopifyTransientError } from './shopify-errors';
 
+// A reference to a record with no Shopify object yet. Not a failure: Stage 2 marks
+// it pending, and an event sync is repeated when the referenced object appears.
+const PENDING_REFERENCE = 'has not been synced yet';
+export const isPendingReference = (transformError: string): boolean =>
+  transformError.includes(PENDING_REFERENCE);
+
 export class ShopifyAdapter extends BaseProviderAdapter {
   private readonly logger = new Logger(ShopifyAdapter.name);
 
@@ -614,7 +620,7 @@ export class ShopifyAdapter extends BaseProviderAdapter {
             return {
               field: externalField,
               value: gids,
-              error: `Some referenced resources have not been synced yet: ${errors.join(', ')}`,
+              error: `Some referenced resources ${PENDING_REFERENCE}: ${errors.join(', ')}`,
             };
           }
 
@@ -650,8 +656,8 @@ export class ShopifyAdapter extends BaseProviderAdapter {
             field: externalField,
             value: '',
             error:
-              `Referenced ${config.resourceType} (${resourceId}) with targetType '${config.targetType}' has not been synced to Shopify. ` +
-              `Verify the targetType in your field mapping config matches the targetType used for syncing ${config.resourceType}s.`,
+              `Referenced ${config.resourceType} (${resourceId}) with targetType '${config.targetType}' ${PENDING_REFERENCE}. ` +
+              `If it never will be, verify the targetType in your field mapping config matches the targetType used for syncing ${config.resourceType}s.`,
           };
         }
 

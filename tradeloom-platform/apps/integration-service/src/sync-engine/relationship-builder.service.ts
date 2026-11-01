@@ -11,6 +11,7 @@ import { FieldMappingFilterService } from './field-mapping-filter.service';
 import { ConnectionCredentialsService } from '../providers/connection-credentials.service';
 import { SourceDataService } from '../source-data/source-data.service';
 import type { Provider } from '@app/shared';
+import { isPendingReference } from '../providers/shopify/shopify.adapter';
 
 /**
  * Relationship Builder Service
@@ -282,9 +283,8 @@ export class RelationshipBuilderService {
 
       // 4. Update sync resource status
       // Check if there are missing reference errors (cross-resource GIDs not yet available)
-      const hasMissingReferences = transformResult.errors.some((err) =>
-        err.includes('not been synced yet'),
-      );
+      const hasMissingReferences =
+        transformResult.errors.some(isPendingReference);
 
       if (hasMissingReferences) {
         // Keep as pending for retry when other resource types are synced

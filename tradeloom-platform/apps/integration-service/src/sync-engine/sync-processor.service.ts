@@ -18,6 +18,7 @@ import {
   runInJobContext,
   compareServicesForSync,
   EventBusService,
+  DEPENDENT_SYNC_DELAY_MS,
 } from '@app/shared';
 import type { OrderedService } from '@app/shared';
 import { getErrorMessage, PrismaService } from '@app/shared';
@@ -33,6 +34,7 @@ import { ConnectionCredentialsService } from '../providers/connection-credential
 import { SourceDataService } from '../source-data/source-data.service';
 import { DependentSyncService } from '../dependent-sync/dependent-sync.service';
 import { ShopifyTransientError } from '../providers/shopify/shopify-errors';
+import { isPendingReference } from '../providers/shopify/shopify.adapter';
 import type { Provider } from '@app/shared';
 
 /**
@@ -317,8 +319,9 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
 
     // Bulk sync covers every resource and dependent jobs must not fan out again
     const scheduleDependents = !bulkOperationId && !dependentOf;
-    const wasInProvider =
-      scheduleDependents && (await this.isInProvider(event));
+    const objectsBefore = scheduleDependents
+      ? await this.providerObjects(event)
+      : 0;
 
     // Process sync for each active connection (credentials decrypted once, here)
     const transientFailures = new Map<Provider, ShopifyTransientError>();
@@ -337,13 +340,32 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
       await this.scheduleRetries(event, [...transientFailures.keys()]);
     }
 
-    if (!scheduleDependents) return;
+    if (!scheduleDependents || event.action === 'deleted') {
+      if (scheduleDependents)
+        await this.dependentSync.scheduleDependents(event);
+      return;
+    }
+    const objectsAfter = await this.providerObjects(event);
+    // A resource's targets reference each other (a category page links its own
+    // collection, the collection its page). One written before the other existed
+    // left that link out, so a new object next to another one means syncing again
+    if (objectsAfter > objectsBefore && objectsAfter > 1) {
+      await this.eventBus.publishDependentSync(
+        {
+          ...event,
+          action: 'updated',
+          data: null,
+          previous: undefined,
+          metadata: {
+            dependentOf: `${event.resourceType}:${event.resourceId}`,
+          },
+        },
+        DEPENDENT_SYNC_DELAY_MS,
+      );
+    }
     // Lists that reference this resource left it out while it had no provider
     // object (a create Shopify rejected), so its first one counts as a create
-    const appeared =
-      !wasInProvider &&
-      event.action !== 'deleted' &&
-      (await this.isInProvider(event));
+    const appeared = objectsBefore === 0 && objectsAfter > 0;
     // A retry repeats a change whose dependents were already scheduled
     if (retryFailed && !appeared) return;
     await this.dependentSync.scheduleDependents(
@@ -381,8 +403,9 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  private async isInProvider(event: SyncEvent): Promise<boolean> {
-    const count = await this.prisma.syncResource.count({
+  // How many of the resource's targets have an object in a provider
+  private providerObjects(event: SyncEvent): Promise<number> {
+    return this.prisma.syncResource.count({
       where: {
         tenantId: event.tenantId,
         resourceType: event.resourceType,
@@ -390,7 +413,6 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
         externalId: { not: null },
       },
     });
-    return count > 0;
   }
 
   /**
@@ -795,10 +817,12 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
     }
 
     // Fields that could not be transformed (e.g. an image that would not upload) were
-    // left out of the write; the rest synced
-    const fieldErrors = transformedData.errors.length
-      ? transformedData.errors.join('; ')
-      : null;
+    // left out of the write; the rest synced. References to records with no Shopify
+    // object yet are not failures: the write is repeated when the object appears
+    const failedFields = transformedData.errors.filter(
+      (error) => !isPendingReference(error),
+    );
+    const fieldErrors = failedFields.length ? failedFields.join('; ') : null;
     if (fieldErrors) {
       await this.integrationLogService.create(event.tenantId, {
         provider: connection.provider,

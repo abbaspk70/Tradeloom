@@ -130,10 +130,13 @@ Everything not done yet, in a sensible order. Check one off by recording it in P
 | 2 | Theme: link children to their collection | user | Step 3 point 1 (`child.collection_gid.value.url \| default: child.url`) |
 | 3 | Theme: keep the forward script, add `<link rel="canonical">` to the collection | user | Step 3 point 3 |
 | 4 | Run the dev data fixes | user | `tradeloom-platform/scripts/data-fixes/`: `mark-phantom-synced-as-skipped.sql`, `remove-node-collection-attempts.sql` (157 empty node → collection rows), `mark-stuck-stage2-operations-failed.sql`. Database only; run each file's SELECT first |
-| 5 | Live check: rename redirect | needs approval | Rename one test node's slug, check the old `/collections/<old>` and `/pages/categories/<old>` URLs redirect (`redirectNewHandle`), rename back |
-| 6 | Live check: R2 (Admin API version) | needs approval | The client pins `2024-01`, which Shopify no longer serves; confirm which version answers and pin a supported one |
+| 5 | ~~Live check: rename redirect~~ | done 2026-11-01 | On test data: renaming a test repair page and a test product category made both old URLs answer 301 to the new ones |
+| 6 | R2 (Admin API version) | code, 2026-11-01 | Answered live: Shopify serves `2026-01` for the requested `2024-01` (`shopify_api_version_mismatch` log). Pin `2026-01` so the version stops moving under Tradeloom |
 | 7 | ~~R3: retried creates can duplicate~~ | done 2026-10-31 | [shopify-write-reliability.md](shopify-write-reliability.md) step 1 |
 | 8 | ~~Dependent sync gaps~~ | done 2026-11-01 (live check of cascaded deletes pending) | [cascade-and-lookup-sync.md](cascade-and-lookup-sync.md) |
+| 9 | Remove the two test URL redirects | user | The 2026-11-01 live tests renamed `laga-tradeloom-testenhet` and `tradeloom-testkategori` (pages and collection since deleted); Shopify kept redirects from the old to the new handles, which now 404. Shopify admin → Online Store → Navigation → URL redirects, search "tradeloom" |
+| 10 | ~~A new product category misses its own collection link~~ | fixed 2026-11-01 | One sync wrote the category metaobject before its collection existed, so `collection_gid` stayed empty until the node was synced again. Now a job that creates a new provider object next to another one re-syncs the resource once (debounced, as a dependent job, so it cannot repeat) |
+| 11 | ~~False field warnings on nodes without a collection~~ | fixed 2026-11-01 | References to records with no Shopify object yet (`isPendingReference`) are no longer stored as field errors on event syncs; they heal when the object appears (dependent sync, item 10). Single-value missing references now use the same wording as lists, so bulk Stage 2 marks them pending too |
 
 ## Live-store protocol
 

@@ -125,7 +125,7 @@ describe('SyncProcessorService bulk progress', () => {
 });
 
 describe('SyncProcessorService sync statuses', () => {
-  const event = (action: 'updated' | 'deleted'): SyncEvent =>
+  const event = (action: 'created' | 'updated' | 'deleted'): SyncEvent =>
     ({
       tenantId: TENANT,
       resourceType: 'node',
@@ -184,7 +184,10 @@ describe('SyncProcessorService sync statuses', () => {
         .mockResolvedValue({ id: 'n1', nodeType: { key: 'service' } }),
     };
     const dependentSync = { scheduleDependents: jest.fn() };
-    const eventBus = { publishRetrySync: jest.fn() };
+    const eventBus = {
+      publishRetrySync: jest.fn(),
+      publishDependentSync: jest.fn(),
+    };
     const registry = {
       transformRecordAsync: jest
         .fn()
@@ -561,6 +564,78 @@ describe('SyncProcessorService sync statuses', () => {
         data: { syncStatus: 'failed', errorMessage: 'Rate limited by Shopify' },
       });
       expect(eventBus.publishRetrySync).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('a resource whose targets reference each other', () => {
+    const saved = () =>
+      jest
+        .fn()
+        .mockResolvedValue({ id: 'gid://shopify/Metaobject/1', handle: 'n1' });
+
+    it('syncs again once when a new object appears next to another', async () => {
+      const { prisma, eventBus, run } = setup('metaobject', 'page', {
+        saveMetaobject: saved(),
+      });
+      // The page existed; this job added the collection
+      prisma.syncResource.count
+        .mockResolvedValueOnce(1)
+        .mockResolvedValueOnce(2);
+      await run(event('updated'));
+
+      expect(eventBus.publishDependentSync).toHaveBeenCalledTimes(1);
+      const [selfSync] = eventBus.publishDependentSync.mock.calls[0] as [
+        SyncEvent,
+      ];
+      expect(selfSync).toMatchObject({
+        resourceType: 'node',
+        resourceId: 'n1',
+        action: 'updated',
+        data: null,
+        metadata: { dependentOf: 'node:n1' },
+      });
+    });
+
+    it('does not for a first and only object', async () => {
+      const { prisma, eventBus, dependentSync, run } = setup(
+        'metaobject',
+        'page',
+        { saveMetaobject: saved() },
+      );
+      prisma.syncResource.count
+        .mockResolvedValueOnce(0)
+        .mockResolvedValueOnce(1);
+      await run(event('created'));
+
+      expect(eventBus.publishDependentSync).not.toHaveBeenCalled();
+      expect(dependentSync.scheduleDependents).toHaveBeenCalledWith(
+        expect.objectContaining({ action: 'created' }),
+      );
+    });
+  });
+
+  it('does not store references to records not synced yet as field errors', async () => {
+    const { prisma, registry, run } = setup('metaobject', 'page', {
+      saveMetaobject: jest
+        .fn()
+        .mockResolvedValue({ id: 'gid://shopify/Metaobject/1', handle: 'n1' }),
+    });
+    registry.transformRecordAsync.mockResolvedValue({
+      data: { fields: { name: 'A' } },
+      errors: [
+        "Referenced node (n1) with targetType 'collection' has not been synced yet. If it never will be, verify the targetType.",
+        'Some referenced resources has not been synced yet: node:n2',
+        'Image upload error for image: Download refused',
+      ],
+    });
+    await run(event('updated'));
+
+    expect(prisma.syncResource.update).toHaveBeenLastCalledWith({
+      where: { id: 'sr1' },
+      data: expect.objectContaining({
+        syncStatus: 'synced',
+        errorMessage: 'Image upload error for image: Download refused',
+      }) as unknown,
     });
   });
 });

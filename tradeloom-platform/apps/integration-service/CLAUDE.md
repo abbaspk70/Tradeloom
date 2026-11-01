@@ -231,7 +231,7 @@ Looks up Shopify GID for an internal resource ID via SyncResource table.
 
 **Supports arrays:** If the source field returns `["id1", "id2"]` (via `[]` accessor), returns `["gid://...", "gid://..."]`.
 
-**Pending behavior:** If a referenced resource hasn't been synced yet, the SyncResource is marked `syncStage: 'relationships_pending'` for retry later.
+**Pending behavior:** If a referenced resource hasn't been synced yet, the transformer returns an error containing `has not been synced yet` (`isPendingReference`). In bulk Stage 2 the SyncResource is marked `syncStage: 'relationships_pending'` for retry later; an event sync leaves the field out without recording it as a field error, because the reference heals itself: when the referenced record gets its first Shopify object its dependents are re-synced, and when a job creates a new object next to another target of the same resource (a category page and its collection reference each other) the resource is re-synced once.
 
 ### `shopify_image_gid`
 Uploads an image URL to Shopify's file storage and returns the resulting GID. Runs in Stage 1 (it's a data field, not a reference field).

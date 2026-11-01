@@ -1,0 +1,2175 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`SyncProcessorService job flow (characterization) creates, updates, retries, re-syncs as a dependent and deletes a product node 1`] = `
+[
+  "--- create: page and collection",
+  [
+    "externalConnection.findMany",
+    {
+      "where": {
+        "isActive": true,
+        "tenantId": "11111111-1111-4111-8111-111111111111",
+      },
+    },
+  ],
+  [
+    "syncResource.count",
+    {
+      "where": {
+        "externalId": {
+          "not": null,
+        },
+        "resourceId": "n1",
+        "resourceType": "node",
+        "tenantId": "11111111-1111-4111-8111-111111111111",
+      },
+    },
+  ],
+  [
+    "mappingSet.findMany",
+    {
+      "include": {
+        "fieldMappings": {
+          "orderBy": {
+            "position": "asc",
+          },
+          "where": {
+            "enabled": true,
+          },
+        },
+      },
+      "where": {
+        "isActive": true,
+        "provider": "shopify",
+        "resourceType": "node",
+        "tenantId": "11111111-1111-4111-8111-111111111111",
+      },
+    },
+  ],
+  [
+    "syncTargetConfig.findFirst",
+    {
+      "where": {
+        "provider": "shopify",
+        "resourceType": "node",
+        "resourceTypeKey": "product",
+        "targetType": "metaobject",
+        "tenantId": "11111111-1111-4111-8111-111111111111",
+      },
+    },
+  ],
+  [
+    "syncResource.upsert",
+    {
+      "create": {
+        "provider": "shopify",
+        "resourceId": "n1",
+        "resourceType": "node",
+        "syncStatus": "syncing",
+        "targetType": "metaobject",
+        "tenantId": "11111111-1111-4111-8111-111111111111",
+      },
+      "update": {
+        "errorMessage": null,
+        "syncStatus": "syncing",
+      },
+      "where": {
+        "tenantId_provider_resourceType_resourceId_targetType": {
+          "provider": "shopify",
+          "resourceId": "n1",
+          "resourceType": "node",
+          "targetType": "metaobject",
+          "tenantId": "11111111-1111-4111-8111-111111111111",
+        },
+      },
+    },
+  ],
+  [
+    "registry.transformRecordAsync",
+    [
+      "shopify",
+      {
+        "id": "n1",
+        "name": "Laga",
+        "nodeType": {
+          "key": "product",
+        },
+        "slug": "laga",
+        "title": "Laga",
+      },
+      [
+        {
+          "enabled": true,
+          "externalField": "fields.name",
+          "id": "name",
+          "internalField": "name",
+          "transformer": "string",
+        },
+      ],
+    ],
+  ],
+  [
+    "shopify.saveMetaobject",
+    [
+      {},
+      "category",
+      "laga",
+      {
+        "name": "Laga",
+      },
+      null,
+      null,
+    ],
+  ],
+  [
+    "logs.create",
+    [
+      "11111111-1111-4111-8111-111111111111",
+      {
+        "level": "info",
+        "message": "Synced created to metaobject",
+        "payload": {
+          "externalHandle": "laga",
+          "externalId": "gid://shopify/Metaobject/1",
+          "targetSubtype": "category",
+          "templateSuffix": null,
+          "transformedData": {
+            "data": {
+              "fields": {
+                "name": "Laga",
+              },
+              "title": "Laga",
+            },
+            "errors": [],
+          },
+        },
+        "provider": "shopify",
+        "resourceId": "n1",
+        "resourceType": "node",
+      },
+    ],
+  ],
+  [
+    "syncResource.update",
+    {
+      "data": {
+        "errorMessage": null,
+        "externalHandle": "laga",
+        "externalId": "gid://shopify/Metaobject/1",
+        "lastSyncedAt": "<date>",
+        "syncStatus": "synced",
+      },
+      "where": {
+        "id": "sr-metaobject",
+      },
+    },
+  ],
+  [
+    "syncResource.findUnique",
+    {
+      "select": {
+        "id": true,
+      },
+      "where": {
+        "tenantId_provider_resourceType_resourceId_targetType": {
+          "provider": "shopify",
+          "resourceId": "n1",
+          "resourceType": "node",
+          "targetType": "collection",
+          "tenantId": "11111111-1111-4111-8111-111111111111",
+        },
+      },
+    },
+  ],
+  [
+    "rules.hasActiveTemplate",
+    [
+      "11111111-1111-4111-8111-111111111111",
+      "shopify",
+      "node",
+      "product",
+    ],
+  ],
+  [
+    "syncTargetConfig.findFirst",
+    {
+      "where": {
+        "provider": "shopify",
+        "resourceType": "node",
+        "resourceTypeKey": "product",
+        "targetType": "collection",
+        "tenantId": "11111111-1111-4111-8111-111111111111",
+      },
+    },
+  ],
+  [
+    "syncResource.upsert",
+    {
+      "create": {
+        "provider": "shopify",
+        "resourceId": "n1",
+        "resourceType": "node",
+        "syncStatus": "syncing",
+        "targetType": "collection",
+        "tenantId": "11111111-1111-4111-8111-111111111111",
+      },
+      "update": {
+        "errorMessage": null,
+        "syncStatus": "syncing",
+      },
+      "where": {
+        "tenantId_provider_resourceType_resourceId_targetType": {
+          "provider": "shopify",
+          "resourceId": "n1",
+          "resourceType": "node",
+          "targetType": "collection",
+          "tenantId": "11111111-1111-4111-8111-111111111111",
+        },
+      },
+    },
+  ],
+  [
+    "registry.transformRecordAsync",
+    [
+      "shopify",
+      {
+        "id": "n1",
+        "name": "Laga",
+        "nodeType": {
+          "key": "product",
+        },
+        "slug": "laga",
+        "title": "Laga",
+      },
+      [
+        {
+          "enabled": true,
+          "externalField": "title",
+          "id": "title",
+          "internalField": "title",
+          "transformer": "string",
+        },
+      ],
+    ],
+  ],
+  [
+    "rules.getResolvedRules",
+    [
+      "11111111-1111-4111-8111-111111111111",
+      "shopify",
+      "sr-collection",
+      "node",
+      "product",
+      {
+        "id": "n1",
+        "name": "Laga",
+        "nodeType": {
+          "key": "product",
+        },
+        "slug": "laga",
+        "title": "Laga",
+      },
+    ],
+  ],
+  [
+    "shopify.saveCollection",
+    [
+      {},
+      "laga",
+      {
+        "ruleSet": {
+          "appliedDisjunctively": true,
+          "rules": [
+            {
+              "column": "TAG",
+              "condition": "Laga",
+              "relation": "EQUALS",
+            },
+          ],
+        },
+        "title": "Laga",
+      },
+      null,
+    ],
+  ],
+  [
+    "logs.create",
+    [
+      "11111111-1111-4111-8111-111111111111",
+      {
+        "level": "info",
+        "message": "Synced created to collection",
+        "payload": {
+          "externalHandle": "laga",
+          "externalId": "gid://shopify/Collection/2",
+          "targetSubtype": null,
+          "templateSuffix": null,
+          "transformedData": {
+            "data": {
+              "fields": {
+                "name": "Laga",
+              },
+              "title": "Laga",
+            },
+            "errors": [],
+          },
+        },
+        "provider": "shopify",
+        "resourceId": "n1",
+        "resourceType": "node",
+      },
+    ],
+  ],
+  [
+    "syncResource.update",
+    {
+      "data": {
+        "errorMessage": null,
+        "externalHandle": "laga",
+        "externalId": "gid://shopify/Collection/2",
+        "lastSyncedAt": "<date>",
+        "syncStatus": "synced",
+      },
+      "where": {
+        "id": "sr-collection",
+      },
+    },
+  ],
+  [
+    "syncResource.count",
+    {
+      "where": {
+        "externalId": {
+          "not": null,
+        },
+        "resourceId": "n1",
+        "resourceType": "node",
+        "tenantId": "11111111-1111-4111-8111-111111111111",
+      },
+    },
+  ],
+  [
+    "eventBus.publishDependentSync",
+    [
+      {
+        "action": "updated",
+        "data": null,
+        "metadata": {
+          "dependentOf": "node:n1",
+        },
+        "resourceId": "n1",
+        "resourceType": "node",
+        "tenantId": "11111111-1111-4111-8111-111111111111",
+        "timestamp": "<date>",
+      },
+      10000,
+    ],
+  ],
+  [
+    "dependentSync.scheduleDependents",
+    {
+      "action": "created",
+      "data": {
+        "id": "n1",
+        "name": "Laga",
+        "nodeType": {
+          "key": "product",
+        },
+        "slug": "laga",
+        "title": "Laga",
+      },
+      "resourceId": "n1",
+      "resourceType": "node",
+      "tenantId": "11111111-1111-4111-8111-111111111111",
+      "timestamp": "<date>",
+    },
+  ],
+  "--- update",
+  [
+    "externalConnection.findMany",
+    {
+      "where": {
+        "isActive": true,
+        "tenantId": "11111111-1111-4111-8111-111111111111",
+      },
+    },
+  ],
+  [
+    "syncResource.count",
+    {
+      "where": {
+        "externalId": {
+          "not": null,
+        },
+        "resourceId": "n1",
+        "resourceType": "node",
+        "tenantId": "11111111-1111-4111-8111-111111111111",
+      },
+    },
+  ],
+  [
+    "mappingSet.findMany",
+    {
+      "include": {
+        "fieldMappings": {
+          "orderBy": {
+            "position": "asc",
+          },
+          "where": {
+            "enabled": true,
+          },
+        },
+      },
+      "where": {
+        "isActive": true,
+        "provider": "shopify",
+        "resourceType": "node",
+        "tenantId": "11111111-1111-4111-8111-111111111111",
+      },
+    },
+  ],
+  [
+    "syncTargetConfig.findFirst",
+    {
+      "where": {
+        "provider": "shopify",
+        "resourceType": "node",
+        "resourceTypeKey": "product",
+        "targetType": "metaobject",
+        "tenantId": "11111111-1111-4111-8111-111111111111",
+      },
+    },
+  ],
+  [
+    "syncResource.upsert",
+    {
+      "create": {
+        "provider": "shopify",
+        "resourceId": "n1",
+        "resourceType": "node",
+        "syncStatus": "syncing",
+        "targetType": "metaobject",
+        "tenantId": "11111111-1111-4111-8111-111111111111",
+      },
+      "update": {
+        "errorMessage": null,
+        "syncStatus": "syncing",
+      },
+      "where": {
+        "tenantId_provider_resourceType_resourceId_targetType": {
+          "provider": "shopify",
+          "resourceId": "n1",
+          "resourceType": "node",
+          "targetType": "metaobject",
+          "tenantId": "11111111-1111-4111-8111-111111111111",
+        },
+      },
+    },
+  ],
+  [
+    "registry.transformRecordAsync",
+    [
+      "shopify",
+      {
+        "id": "n1",
+        "name": "Laga",
+        "nodeType": {
+          "key": "product",
+        },
+        "slug": "laga",
+        "title": "Laga",
+      },
+      [
+        {
+          "enabled": true,
+          "externalField": "fields.name",
+          "id": "name",
+          "internalField": "name",
+          "transformer": "string",
+        },
+      ],
+    ],
+  ],
+  [
+    "shopify.saveMetaobject",
+    [
+      {},
+      "category",
+      "laga",
+      {
+        "name": "Laga",
+      },
+      null,
+      "gid://shopify/Metaobject/1",
+    ],
+  ],
+  [
+    "logs.create",
+    [
+      "11111111-1111-4111-8111-111111111111",
+      {
+        "level": "info",
+        "message": "Synced updated to metaobject",
+        "payload": {
+          "externalHandle": "laga",
+          "externalId": "gid://shopify/Metaobject/1",
+          "targetSubtype": "category",
+          "templateSuffix": null,
+          "transformedData": {
+            "data": {
+              "fields": {
+                "name": "Laga",
+              },
+              "title": "Laga",
+            },
+            "errors": [],
+          },
+        },
+        "provider": "shopify",
+        "resourceId": "n1",
+        "resourceType": "node",
+      },
+    ],
+  ],
+  [
+    "syncResource.update",
+    {
+      "data": {
+        "errorMessage": null,
+        "externalHandle": "laga",
+        "externalId": "gid://shopify/Metaobject/1",
+        "lastSyncedAt": "<date>",
+        "syncStatus": "synced",
+      },
+      "where": {
+        "id": "sr-metaobject",
+      },
+    },
+  ],
+  [
+    "syncResource.findUnique",
+    {
+      "select": {
+        "id": true,
+      },
+      "where": {
+        "tenantId_provider_resourceType_resourceId_targetType": {
+          "provider": "shopify",
+          "resourceId": "n1",
+          "resourceType": "node",
+          "targetType": "collection",
+          "tenantId": "11111111-1111-4111-8111-111111111111",
+        },
+      },
+    },
+  ],
+  [
+    "syncTargetConfig.findFirst",
+    {
+      "where": {
+        "provider": "shopify",
+        "resourceType": "node",
+        "resourceTypeKey": "product",
+        "targetType": "collection",
+        "tenantId": "11111111-1111-4111-8111-111111111111",
+      },
+    },
+  ],
+  [
+    "syncResource.upsert",
+    {
+      "create": {
+        "provider": "shopify",
+        "resourceId": "n1",
+        "resourceType": "node",
+        "syncStatus": "syncing",
+        "targetType": "collection",
+        "tenantId": "11111111-1111-4111-8111-111111111111",
+      },
+      "update": {
+        "errorMessage": null,
+        "syncStatus": "syncing",
+      },
+      "where": {
+        "tenantId_provider_resourceType_resourceId_targetType": {
+          "provider": "shopify",
+          "resourceId": "n1",
+          "resourceType": "node",
+          "targetType": "collection",
+          "tenantId": "11111111-1111-4111-8111-111111111111",
+        },
+      },
+    },
+  ],
+  [
+    "registry.transformRecordAsync",
+    [
+      "shopify",
+      {
+        "id": "n1",
+        "name": "Laga",
+        "nodeType": {
+          "key": "product",
+        },
+        "slug": "laga",
+        "title": "Laga",
+      },
+      [
+        {
+          "enabled": true,
+          "externalField": "title",
+          "id": "title",
+          "internalField": "title",
+          "transformer": "string",
+        },
+      ],
+    ],
+  ],
+  [
+    "rules.getResolvedRules",
+    [
+      "11111111-1111-4111-8111-111111111111",
+      "shopify",
+      "sr-collection",
+      "node",
+      "product",
+      {
+        "id": "n1",
+        "name": "Laga",
+        "nodeType": {
+          "key": "product",
+        },
+        "slug": "laga",
+        "title": "Laga",
+      },
+    ],
+  ],
+  [
+    "shopify.saveCollection",
+    [
+      {},
+      "laga",
+      {
+        "ruleSet": {
+          "appliedDisjunctively": true,
+          "rules": [
+            {
+              "column": "TAG",
+              "condition": "Laga",
+              "relation": "EQUALS",
+            },
+          ],
+        },
+        "title": "Laga",
+      },
+      "gid://shopify/Collection/2",
+    ],
+  ],
+  [
+    "logs.create",
+    [
+      "11111111-1111-4111-8111-111111111111",
+      {
+        "level": "info",
+        "message": "Synced updated to collection",
+        "payload": {
+          "externalHandle": "laga",
+          "externalId": "gid://shopify/Collection/2",
+          "targetSubtype": null,
+          "templateSuffix": null,
+          "transformedData": {
+            "data": {
+              "fields": {
+                "name": "Laga",
+              },
+              "title": "Laga",
+            },
+            "errors": [],
+          },
+        },
+        "provider": "shopify",
+        "resourceId": "n1",
+        "resourceType": "node",
+      },
+    ],
+  ],
+  [
+    "syncResource.update",
+    {
+      "data": {
+        "errorMessage": null,
+        "externalHandle": "laga",
+        "externalId": "gid://shopify/Collection/2",
+        "lastSyncedAt": "<date>",
+        "syncStatus": "synced",
+      },
+      "where": {
+        "id": "sr-collection",
+      },
+    },
+  ],
+  [
+    "syncResource.count",
+    {
+      "where": {
+        "externalId": {
+          "not": null,
+        },
+        "resourceId": "n1",
+        "resourceType": "node",
+        "tenantId": "11111111-1111-4111-8111-111111111111",
+      },
+    },
+  ],
+  [
+    "dependentSync.scheduleDependents",
+    {
+      "action": "updated",
+      "data": {
+        "id": "n1",
+        "name": "Laga",
+        "nodeType": {
+          "key": "product",
+        },
+        "slug": "laga",
+        "title": "Laga",
+      },
+      "previous": {
+        "name": "Old",
+      },
+      "resourceId": "n1",
+      "resourceType": "node",
+      "tenantId": "11111111-1111-4111-8111-111111111111",
+      "timestamp": "<date>",
+    },
+  ],
+  "--- update with Shopify down for the collection",
+  [
+    "externalConnection.findMany",
+    {
+      "where": {
+        "isActive": true,
+        "tenantId": "11111111-1111-4111-8111-111111111111",
+      },
+    },
+  ],
+  [
+    "syncResource.count",
+    {
+      "where": {
+        "externalId": {
+          "not": null,
+        },
+        "resourceId": "n1",
+        "resourceType": "node",
+        "tenantId": "11111111-1111-4111-8111-111111111111",
+      },
+    },
+  ],
+  [
+    "mappingSet.findMany",
+    {
+      "include": {
+        "fieldMappings": {
+          "orderBy": {
+            "position": "asc",
+          },
+          "where": {
+            "enabled": true,
+          },
+        },
+      },
+      "where": {
+        "isActive": true,
+        "provider": "shopify",
+        "resourceType": "node",
+        "tenantId": "11111111-1111-4111-8111-111111111111",
+      },
+    },
+  ],
+  [
+    "syncTargetConfig.findFirst",
+    {
+      "where": {
+        "provider": "shopify",
+        "resourceType": "node",
+        "resourceTypeKey": "product",
+        "targetType": "metaobject",
+        "tenantId": "11111111-1111-4111-8111-111111111111",
+      },
+    },
+  ],
+  [
+    "syncResource.upsert",
+    {
+      "create": {
+        "provider": "shopify",
+        "resourceId": "n1",
+        "resourceType": "node",
+        "syncStatus": "syncing",
+        "targetType": "metaobject",
+        "tenantId": "11111111-1111-4111-8111-111111111111",
+      },
+      "update": {
+        "errorMessage": null,
+        "syncStatus": "syncing",
+      },
+      "where": {
+        "tenantId_provider_resourceType_resourceId_targetType": {
+          "provider": "shopify",
+          "resourceId": "n1",
+          "resourceType": "node",
+          "targetType": "metaobject",
+          "tenantId": "11111111-1111-4111-8111-111111111111",
+        },
+      },
+    },
+  ],
+  [
+    "registry.transformRecordAsync",
+    [
+      "shopify",
+      {
+        "id": "n1",
+        "name": "Laga",
+        "nodeType": {
+          "key": "product",
+        },
+        "slug": "laga",
+        "title": "Laga",
+      },
+      [
+        {
+          "enabled": true,
+          "externalField": "fields.name",
+          "id": "name",
+          "internalField": "name",
+          "transformer": "string",
+        },
+      ],
+    ],
+  ],
+  [
+    "shopify.saveMetaobject",
+    [
+      {},
+      "category",
+      "laga",
+      {
+        "name": "Laga",
+      },
+      null,
+      "gid://shopify/Metaobject/1",
+    ],
+  ],
+  [
+    "logs.create",
+    [
+      "11111111-1111-4111-8111-111111111111",
+      {
+        "level": "info",
+        "message": "Synced updated to metaobject",
+        "payload": {
+          "externalHandle": "laga",
+          "externalId": "gid://shopify/Metaobject/1",
+          "targetSubtype": "category",
+          "templateSuffix": null,
+          "transformedData": {
+            "data": {
+              "fields": {
+                "name": "Laga",
+              },
+              "title": "Laga",
+            },
+            "errors": [],
+          },
+        },
+        "provider": "shopify",
+        "resourceId": "n1",
+        "resourceType": "node",
+      },
+    ],
+  ],
+  [
+    "syncResource.update",
+    {
+      "data": {
+        "errorMessage": null,
+        "externalHandle": "laga",
+        "externalId": "gid://shopify/Metaobject/1",
+        "lastSyncedAt": "<date>",
+        "syncStatus": "synced",
+      },
+      "where": {
+        "id": "sr-metaobject",
+      },
+    },
+  ],
+  [
+    "syncResource.findUnique",
+    {
+      "select": {
+        "id": true,
+      },
+      "where": {
+        "tenantId_provider_resourceType_resourceId_targetType": {
+          "provider": "shopify",
+          "resourceId": "n1",
+          "resourceType": "node",
+          "targetType": "collection",
+          "tenantId": "11111111-1111-4111-8111-111111111111",
+        },
+      },
+    },
+  ],
+  [
+    "syncTargetConfig.findFirst",
+    {
+      "where": {
+        "provider": "shopify",
+        "resourceType": "node",
+        "resourceTypeKey": "product",
+        "targetType": "collection",
+        "tenantId": "11111111-1111-4111-8111-111111111111",
+      },
+    },
+  ],
+  [
+    "syncResource.upsert",
+    {
+      "create": {
+        "provider": "shopify",
+        "resourceId": "n1",
+        "resourceType": "node",
+        "syncStatus": "syncing",
+        "targetType": "collection",
+        "tenantId": "11111111-1111-4111-8111-111111111111",
+      },
+      "update": {
+        "errorMessage": null,
+        "syncStatus": "syncing",
+      },
+      "where": {
+        "tenantId_provider_resourceType_resourceId_targetType": {
+          "provider": "shopify",
+          "resourceId": "n1",
+          "resourceType": "node",
+          "targetType": "collection",
+          "tenantId": "11111111-1111-4111-8111-111111111111",
+        },
+      },
+    },
+  ],
+  [
+    "registry.transformRecordAsync",
+    [
+      "shopify",
+      {
+        "id": "n1",
+        "name": "Laga",
+        "nodeType": {
+          "key": "product",
+        },
+        "slug": "laga",
+        "title": "Laga",
+      },
+      [
+        {
+          "enabled": true,
+          "externalField": "title",
+          "id": "title",
+          "internalField": "title",
+          "transformer": "string",
+        },
+      ],
+    ],
+  ],
+  [
+    "rules.getResolvedRules",
+    [
+      "11111111-1111-4111-8111-111111111111",
+      "shopify",
+      "sr-collection",
+      "node",
+      "product",
+      {
+        "id": "n1",
+        "name": "Laga",
+        "nodeType": {
+          "key": "product",
+        },
+        "slug": "laga",
+        "title": "Laga",
+      },
+    ],
+  ],
+  [
+    "shopify.saveCollection",
+    [
+      {},
+      "laga",
+      {
+        "ruleSet": {
+          "appliedDisjunctively": true,
+          "rules": [
+            {
+              "column": "TAG",
+              "condition": "Laga",
+              "relation": "EQUALS",
+            },
+          ],
+        },
+        "title": "Laga",
+      },
+      "gid://shopify/Collection/2",
+    ],
+  ],
+  [
+    "syncResource.update",
+    {
+      "data": {
+        "errorMessage": "Shopify API error: 503",
+        "syncStatus": "failed",
+      },
+      "where": {
+        "id": "sr-collection",
+      },
+    },
+  ],
+  [
+    "logs.create",
+    [
+      "11111111-1111-4111-8111-111111111111",
+      {
+        "level": "error",
+        "message": "API sync failed: Shopify API error: 503",
+        "payload": {
+          "error": "ShopifyTransientError: Shopify API error: 503",
+          "targetSubtype": null,
+          "transformedData": {
+            "data": {
+              "fields": {
+                "name": "Laga",
+              },
+              "title": "Laga",
+            },
+            "errors": [],
+          },
+        },
+        "provider": "shopify",
+        "resourceId": "n1",
+        "resourceType": "node",
+      },
+    ],
+  ],
+  [
+    "eventBus.publishRetrySync",
+    {
+      "action": "updated",
+      "data": null,
+      "metadata": {
+        "provider": "shopify",
+        "retryFailed": true,
+      },
+      "resourceId": "n1",
+      "resourceType": "node",
+      "tenantId": "11111111-1111-4111-8111-111111111111",
+      "timestamp": "<date>",
+    },
+  ],
+  [
+    "syncResource.count",
+    {
+      "where": {
+        "externalId": {
+          "not": null,
+        },
+        "resourceId": "n1",
+        "resourceType": "node",
+        "tenantId": "11111111-1111-4111-8111-111111111111",
+      },
+    },
+  ],
+  [
+    "dependentSync.scheduleDependents",
+    {
+      "action": "updated",
+      "data": {
+        "id": "n1",
+        "name": "Laga",
+        "nodeType": {
+          "key": "product",
+        },
+        "slug": "laga",
+        "title": "Laga",
+      },
+      "resourceId": "n1",
+      "resourceType": "node",
+      "tenantId": "11111111-1111-4111-8111-111111111111",
+      "timestamp": "<date>",
+    },
+  ],
+  "--- the retry",
+  [
+    "sourceData.load",
+    [
+      "11111111-1111-4111-8111-111111111111",
+      "node",
+      "n1",
+    ],
+  ],
+  [
+    "externalConnection.findMany",
+    {
+      "where": {
+        "isActive": true,
+        "provider": "shopify",
+        "tenantId": "11111111-1111-4111-8111-111111111111",
+      },
+    },
+  ],
+  [
+    "syncResource.count",
+    {
+      "where": {
+        "externalId": {
+          "not": null,
+        },
+        "resourceId": "n1",
+        "resourceType": "node",
+        "tenantId": "11111111-1111-4111-8111-111111111111",
+      },
+    },
+  ],
+  [
+    "mappingSet.findMany",
+    {
+      "include": {
+        "fieldMappings": {
+          "orderBy": {
+            "position": "asc",
+          },
+          "where": {
+            "enabled": true,
+          },
+        },
+      },
+      "where": {
+        "isActive": true,
+        "provider": "shopify",
+        "resourceType": "node",
+        "tenantId": "11111111-1111-4111-8111-111111111111",
+      },
+    },
+  ],
+  [
+    "syncResource.findMany",
+    {
+      "select": {
+        "targetType": true,
+      },
+      "where": {
+        "provider": "shopify",
+        "resourceId": "n1",
+        "resourceType": "node",
+        "syncStatus": "failed",
+        "tenantId": "11111111-1111-4111-8111-111111111111",
+      },
+    },
+  ],
+  [
+    "syncResource.findUnique",
+    {
+      "select": {
+        "id": true,
+      },
+      "where": {
+        "tenantId_provider_resourceType_resourceId_targetType": {
+          "provider": "shopify",
+          "resourceId": "n1",
+          "resourceType": "node",
+          "targetType": "collection",
+          "tenantId": "11111111-1111-4111-8111-111111111111",
+        },
+      },
+    },
+  ],
+  [
+    "syncTargetConfig.findFirst",
+    {
+      "where": {
+        "provider": "shopify",
+        "resourceType": "node",
+        "resourceTypeKey": "product",
+        "targetType": "collection",
+        "tenantId": "11111111-1111-4111-8111-111111111111",
+      },
+    },
+  ],
+  [
+    "syncResource.upsert",
+    {
+      "create": {
+        "provider": "shopify",
+        "resourceId": "n1",
+        "resourceType": "node",
+        "syncStatus": "syncing",
+        "targetType": "collection",
+        "tenantId": "11111111-1111-4111-8111-111111111111",
+      },
+      "update": {
+        "errorMessage": null,
+        "syncStatus": "syncing",
+      },
+      "where": {
+        "tenantId_provider_resourceType_resourceId_targetType": {
+          "provider": "shopify",
+          "resourceId": "n1",
+          "resourceType": "node",
+          "targetType": "collection",
+          "tenantId": "11111111-1111-4111-8111-111111111111",
+        },
+      },
+    },
+  ],
+  [
+    "registry.transformRecordAsync",
+    [
+      "shopify",
+      {
+        "id": "n1",
+        "name": "Laga",
+        "nodeType": {
+          "key": "product",
+        },
+        "slug": "laga",
+        "title": "Laga",
+      },
+      [
+        {
+          "enabled": true,
+          "externalField": "title",
+          "id": "title",
+          "internalField": "title",
+          "transformer": "string",
+        },
+      ],
+    ],
+  ],
+  [
+    "rules.getResolvedRules",
+    [
+      "11111111-1111-4111-8111-111111111111",
+      "shopify",
+      "sr-collection",
+      "node",
+      "product",
+      {
+        "id": "n1",
+        "name": "Laga",
+        "nodeType": {
+          "key": "product",
+        },
+        "slug": "laga",
+        "title": "Laga",
+      },
+    ],
+  ],
+  [
+    "shopify.saveCollection",
+    [
+      {},
+      "laga",
+      {
+        "ruleSet": {
+          "appliedDisjunctively": true,
+          "rules": [
+            {
+              "column": "TAG",
+              "condition": "Laga",
+              "relation": "EQUALS",
+            },
+          ],
+        },
+        "title": "Laga",
+      },
+      "gid://shopify/Collection/2",
+    ],
+  ],
+  [
+    "logs.create",
+    [
+      "11111111-1111-4111-8111-111111111111",
+      {
+        "level": "info",
+        "message": "Synced updated to collection",
+        "payload": {
+          "externalHandle": "laga",
+          "externalId": "gid://shopify/Collection/2",
+          "targetSubtype": null,
+          "templateSuffix": null,
+          "transformedData": {
+            "data": {
+              "fields": {
+                "name": "Laga",
+              },
+              "title": "Laga",
+            },
+            "errors": [],
+          },
+        },
+        "provider": "shopify",
+        "resourceId": "n1",
+        "resourceType": "node",
+      },
+    ],
+  ],
+  [
+    "syncResource.update",
+    {
+      "data": {
+        "errorMessage": null,
+        "externalHandle": "laga",
+        "externalId": "gid://shopify/Collection/2",
+        "lastSyncedAt": "<date>",
+        "syncStatus": "synced",
+      },
+      "where": {
+        "id": "sr-collection",
+      },
+    },
+  ],
+  [
+    "syncResource.count",
+    {
+      "where": {
+        "externalId": {
+          "not": null,
+        },
+        "resourceId": "n1",
+        "resourceType": "node",
+        "tenantId": "11111111-1111-4111-8111-111111111111",
+      },
+    },
+  ],
+  "--- a dependent re-sync",
+  [
+    "sourceData.load",
+    [
+      "11111111-1111-4111-8111-111111111111",
+      "node",
+      "n1",
+    ],
+  ],
+  [
+    "externalConnection.findMany",
+    {
+      "where": {
+        "isActive": true,
+        "tenantId": "11111111-1111-4111-8111-111111111111",
+      },
+    },
+  ],
+  [
+    "mappingSet.findMany",
+    {
+      "include": {
+        "fieldMappings": {
+          "orderBy": {
+            "position": "asc",
+          },
+          "where": {
+            "enabled": true,
+          },
+        },
+      },
+      "where": {
+        "isActive": true,
+        "provider": "shopify",
+        "resourceType": "node",
+        "tenantId": "11111111-1111-4111-8111-111111111111",
+      },
+    },
+  ],
+  [
+    "syncTargetConfig.findFirst",
+    {
+      "where": {
+        "provider": "shopify",
+        "resourceType": "node",
+        "resourceTypeKey": "product",
+        "targetType": "metaobject",
+        "tenantId": "11111111-1111-4111-8111-111111111111",
+      },
+    },
+  ],
+  [
+    "syncResource.upsert",
+    {
+      "create": {
+        "provider": "shopify",
+        "resourceId": "n1",
+        "resourceType": "node",
+        "syncStatus": "syncing",
+        "targetType": "metaobject",
+        "tenantId": "11111111-1111-4111-8111-111111111111",
+      },
+      "update": {
+        "errorMessage": null,
+        "syncStatus": "syncing",
+      },
+      "where": {
+        "tenantId_provider_resourceType_resourceId_targetType": {
+          "provider": "shopify",
+          "resourceId": "n1",
+          "resourceType": "node",
+          "targetType": "metaobject",
+          "tenantId": "11111111-1111-4111-8111-111111111111",
+        },
+      },
+    },
+  ],
+  [
+    "registry.transformRecordAsync",
+    [
+      "shopify",
+      {
+        "id": "n1",
+        "name": "Laga",
+        "nodeType": {
+          "key": "product",
+        },
+        "slug": "laga",
+        "title": "Laga",
+      },
+      [
+        {
+          "enabled": true,
+          "externalField": "fields.name",
+          "id": "name",
+          "internalField": "name",
+          "transformer": "string",
+        },
+      ],
+    ],
+  ],
+  [
+    "shopify.saveMetaobject",
+    [
+      {},
+      "category",
+      "laga",
+      {
+        "name": "Laga",
+      },
+      null,
+      "gid://shopify/Metaobject/1",
+    ],
+  ],
+  [
+    "logs.create",
+    [
+      "11111111-1111-4111-8111-111111111111",
+      {
+        "level": "info",
+        "message": "Synced updated to metaobject",
+        "payload": {
+          "externalHandle": "laga",
+          "externalId": "gid://shopify/Metaobject/1",
+          "targetSubtype": "category",
+          "templateSuffix": null,
+          "transformedData": {
+            "data": {
+              "fields": {
+                "name": "Laga",
+              },
+              "title": "Laga",
+            },
+            "errors": [],
+          },
+        },
+        "provider": "shopify",
+        "resourceId": "n1",
+        "resourceType": "node",
+      },
+    ],
+  ],
+  [
+    "syncResource.update",
+    {
+      "data": {
+        "errorMessage": null,
+        "externalHandle": "laga",
+        "externalId": "gid://shopify/Metaobject/1",
+        "lastSyncedAt": "<date>",
+        "syncStatus": "synced",
+      },
+      "where": {
+        "id": "sr-metaobject",
+      },
+    },
+  ],
+  [
+    "syncResource.findUnique",
+    {
+      "select": {
+        "id": true,
+      },
+      "where": {
+        "tenantId_provider_resourceType_resourceId_targetType": {
+          "provider": "shopify",
+          "resourceId": "n1",
+          "resourceType": "node",
+          "targetType": "collection",
+          "tenantId": "11111111-1111-4111-8111-111111111111",
+        },
+      },
+    },
+  ],
+  [
+    "syncTargetConfig.findFirst",
+    {
+      "where": {
+        "provider": "shopify",
+        "resourceType": "node",
+        "resourceTypeKey": "product",
+        "targetType": "collection",
+        "tenantId": "11111111-1111-4111-8111-111111111111",
+      },
+    },
+  ],
+  [
+    "syncResource.upsert",
+    {
+      "create": {
+        "provider": "shopify",
+        "resourceId": "n1",
+        "resourceType": "node",
+        "syncStatus": "syncing",
+        "targetType": "collection",
+        "tenantId": "11111111-1111-4111-8111-111111111111",
+      },
+      "update": {
+        "errorMessage": null,
+        "syncStatus": "syncing",
+      },
+      "where": {
+        "tenantId_provider_resourceType_resourceId_targetType": {
+          "provider": "shopify",
+          "resourceId": "n1",
+          "resourceType": "node",
+          "targetType": "collection",
+          "tenantId": "11111111-1111-4111-8111-111111111111",
+        },
+      },
+    },
+  ],
+  [
+    "registry.transformRecordAsync",
+    [
+      "shopify",
+      {
+        "id": "n1",
+        "name": "Laga",
+        "nodeType": {
+          "key": "product",
+        },
+        "slug": "laga",
+        "title": "Laga",
+      },
+      [
+        {
+          "enabled": true,
+          "externalField": "title",
+          "id": "title",
+          "internalField": "title",
+          "transformer": "string",
+        },
+      ],
+    ],
+  ],
+  [
+    "rules.getResolvedRules",
+    [
+      "11111111-1111-4111-8111-111111111111",
+      "shopify",
+      "sr-collection",
+      "node",
+      "product",
+      {
+        "id": "n1",
+        "name": "Laga",
+        "nodeType": {
+          "key": "product",
+        },
+        "slug": "laga",
+        "title": "Laga",
+      },
+    ],
+  ],
+  [
+    "shopify.saveCollection",
+    [
+      {},
+      "laga",
+      {
+        "ruleSet": {
+          "appliedDisjunctively": true,
+          "rules": [
+            {
+              "column": "TAG",
+              "condition": "Laga",
+              "relation": "EQUALS",
+            },
+          ],
+        },
+        "title": "Laga",
+      },
+      "gid://shopify/Collection/2",
+    ],
+  ],
+  [
+    "logs.create",
+    [
+      "11111111-1111-4111-8111-111111111111",
+      {
+        "level": "info",
+        "message": "Synced updated to collection",
+        "payload": {
+          "externalHandle": "laga",
+          "externalId": "gid://shopify/Collection/2",
+          "targetSubtype": null,
+          "templateSuffix": null,
+          "transformedData": {
+            "data": {
+              "fields": {
+                "name": "Laga",
+              },
+              "title": "Laga",
+            },
+            "errors": [],
+          },
+        },
+        "provider": "shopify",
+        "resourceId": "n1",
+        "resourceType": "node",
+      },
+    ],
+  ],
+  [
+    "syncResource.update",
+    {
+      "data": {
+        "errorMessage": null,
+        "externalHandle": "laga",
+        "externalId": "gid://shopify/Collection/2",
+        "lastSyncedAt": "<date>",
+        "syncStatus": "synced",
+      },
+      "where": {
+        "id": "sr-collection",
+      },
+    },
+  ],
+  "--- a bulk Stage 1 job",
+  [
+    "externalConnection.findMany",
+    {
+      "where": {
+        "isActive": true,
+        "provider": "shopify",
+        "tenantId": "11111111-1111-4111-8111-111111111111",
+      },
+    },
+  ],
+  [
+    "mappingSet.findMany",
+    {
+      "include": {
+        "fieldMappings": {
+          "orderBy": {
+            "position": "asc",
+          },
+          "where": {
+            "enabled": true,
+          },
+        },
+      },
+      "where": {
+        "isActive": true,
+        "provider": "shopify",
+        "resourceType": "node",
+        "tenantId": "11111111-1111-4111-8111-111111111111",
+      },
+    },
+  ],
+  [
+    "syncTargetConfig.findFirst",
+    {
+      "where": {
+        "provider": "shopify",
+        "resourceType": "node",
+        "resourceTypeKey": "product",
+        "targetType": "metaobject",
+        "tenantId": "11111111-1111-4111-8111-111111111111",
+      },
+    },
+  ],
+  [
+    "syncResource.upsert",
+    {
+      "create": {
+        "provider": "shopify",
+        "resourceId": "n1",
+        "resourceType": "node",
+        "syncStatus": "syncing",
+        "targetType": "metaobject",
+        "tenantId": "11111111-1111-4111-8111-111111111111",
+      },
+      "update": {
+        "errorMessage": null,
+        "syncStatus": "syncing",
+      },
+      "where": {
+        "tenantId_provider_resourceType_resourceId_targetType": {
+          "provider": "shopify",
+          "resourceId": "n1",
+          "resourceType": "node",
+          "targetType": "metaobject",
+          "tenantId": "11111111-1111-4111-8111-111111111111",
+        },
+      },
+    },
+  ],
+  [
+    "registry.transformRecordAsync",
+    [
+      "shopify",
+      {
+        "id": "n1",
+        "name": "Laga",
+        "nodeType": {
+          "key": "product",
+        },
+        "slug": "laga",
+        "title": "Laga",
+      },
+      [
+        {
+          "enabled": true,
+          "externalField": "fields.name",
+          "id": "name",
+          "internalField": "name",
+          "transformer": "string",
+        },
+      ],
+    ],
+  ],
+  [
+    "shopify.saveMetaobject",
+    [
+      {},
+      "category",
+      "laga",
+      {
+        "name": "Laga",
+      },
+      null,
+      "gid://shopify/Metaobject/1",
+    ],
+  ],
+  [
+    "logs.create",
+    [
+      "11111111-1111-4111-8111-111111111111",
+      {
+        "level": "info",
+        "message": "Synced updated to metaobject",
+        "payload": {
+          "externalHandle": "laga",
+          "externalId": "gid://shopify/Metaobject/1",
+          "targetSubtype": "category",
+          "templateSuffix": null,
+          "transformedData": {
+            "data": {
+              "fields": {
+                "name": "Laga",
+              },
+              "title": "Laga",
+            },
+            "errors": [],
+          },
+        },
+        "provider": "shopify",
+        "resourceId": "n1",
+        "resourceType": "node",
+      },
+    ],
+  ],
+  [
+    "syncResource.update",
+    {
+      "data": {
+        "creationSyncedAt": "<date>",
+        "errorMessage": null,
+        "externalHandle": "laga",
+        "externalId": "gid://shopify/Metaobject/1",
+        "lastSyncedAt": "<date>",
+        "syncStage": "created",
+        "syncStatus": "synced",
+      },
+      "where": {
+        "id": "sr-metaobject",
+      },
+    },
+  ],
+  [
+    "syncResource.findUnique",
+    {
+      "select": {
+        "id": true,
+      },
+      "where": {
+        "tenantId_provider_resourceType_resourceId_targetType": {
+          "provider": "shopify",
+          "resourceId": "n1",
+          "resourceType": "node",
+          "targetType": "collection",
+          "tenantId": "11111111-1111-4111-8111-111111111111",
+        },
+      },
+    },
+  ],
+  [
+    "syncTargetConfig.findFirst",
+    {
+      "where": {
+        "provider": "shopify",
+        "resourceType": "node",
+        "resourceTypeKey": "product",
+        "targetType": "collection",
+        "tenantId": "11111111-1111-4111-8111-111111111111",
+      },
+    },
+  ],
+  [
+    "syncResource.upsert",
+    {
+      "create": {
+        "provider": "shopify",
+        "resourceId": "n1",
+        "resourceType": "node",
+        "syncStatus": "syncing",
+        "targetType": "collection",
+        "tenantId": "11111111-1111-4111-8111-111111111111",
+      },
+      "update": {
+        "errorMessage": null,
+        "syncStatus": "syncing",
+      },
+      "where": {
+        "tenantId_provider_resourceType_resourceId_targetType": {
+          "provider": "shopify",
+          "resourceId": "n1",
+          "resourceType": "node",
+          "targetType": "collection",
+          "tenantId": "11111111-1111-4111-8111-111111111111",
+        },
+      },
+    },
+  ],
+  [
+    "registry.transformRecordAsync",
+    [
+      "shopify",
+      {
+        "id": "n1",
+        "name": "Laga",
+        "nodeType": {
+          "key": "product",
+        },
+        "slug": "laga",
+        "title": "Laga",
+      },
+      [
+        {
+          "enabled": true,
+          "externalField": "title",
+          "id": "title",
+          "internalField": "title",
+          "transformer": "string",
+        },
+      ],
+    ],
+  ],
+  [
+    "rules.getResolvedRules",
+    [
+      "11111111-1111-4111-8111-111111111111",
+      "shopify",
+      "sr-collection",
+      "node",
+      "product",
+      {
+        "id": "n1",
+        "name": "Laga",
+        "nodeType": {
+          "key": "product",
+        },
+        "slug": "laga",
+        "title": "Laga",
+      },
+    ],
+  ],
+  [
+    "shopify.saveCollection",
+    [
+      {},
+      "laga",
+      {
+        "ruleSet": {
+          "appliedDisjunctively": true,
+          "rules": [
+            {
+              "column": "TAG",
+              "condition": "Laga",
+              "relation": "EQUALS",
+            },
+          ],
+        },
+        "title": "Laga",
+      },
+      "gid://shopify/Collection/2",
+    ],
+  ],
+  [
+    "logs.create",
+    [
+      "11111111-1111-4111-8111-111111111111",
+      {
+        "level": "info",
+        "message": "Synced updated to collection",
+        "payload": {
+          "externalHandle": "laga",
+          "externalId": "gid://shopify/Collection/2",
+          "targetSubtype": null,
+          "templateSuffix": null,
+          "transformedData": {
+            "data": {
+              "fields": {
+                "name": "Laga",
+              },
+              "title": "Laga",
+            },
+            "errors": [],
+          },
+        },
+        "provider": "shopify",
+        "resourceId": "n1",
+        "resourceType": "node",
+      },
+    ],
+  ],
+  [
+    "syncResource.update",
+    {
+      "data": {
+        "creationSyncedAt": "<date>",
+        "errorMessage": null,
+        "externalHandle": "laga",
+        "externalId": "gid://shopify/Collection/2",
+        "lastSyncedAt": "<date>",
+        "syncStage": "created",
+        "syncStatus": "synced",
+      },
+      "where": {
+        "id": "sr-collection",
+      },
+    },
+  ],
+  [
+    "orchestrator.onStage1ResourceComplete",
+    [
+      "op1",
+    ],
+  ],
+  "--- delete",
+  [
+    "externalConnection.findMany",
+    {
+      "where": {
+        "isActive": true,
+        "tenantId": "11111111-1111-4111-8111-111111111111",
+      },
+    },
+  ],
+  [
+    "syncResource.count",
+    {
+      "where": {
+        "externalId": {
+          "not": null,
+        },
+        "resourceId": "n1",
+        "resourceType": "node",
+        "tenantId": "11111111-1111-4111-8111-111111111111",
+      },
+    },
+  ],
+  [
+    "mappingSet.findMany",
+    {
+      "include": {
+        "fieldMappings": {
+          "orderBy": {
+            "position": "asc",
+          },
+          "where": {
+            "enabled": true,
+          },
+        },
+      },
+      "where": {
+        "isActive": true,
+        "provider": "shopify",
+        "resourceType": "node",
+        "tenantId": "11111111-1111-4111-8111-111111111111",
+      },
+    },
+  ],
+  [
+    "syncResource.findFirst",
+    {
+      "where": {
+        "provider": "shopify",
+        "resourceId": "n1",
+        "resourceType": "node",
+        "targetType": "metaobject",
+        "tenantId": "11111111-1111-4111-8111-111111111111",
+      },
+    },
+  ],
+  [
+    "shopify.deleteMetaobject",
+    [
+      {},
+      "gid://shopify/Metaobject/1",
+    ],
+  ],
+  [
+    "logs.create",
+    [
+      "11111111-1111-4111-8111-111111111111",
+      {
+        "level": "info",
+        "message": "Deleted from metaobject",
+        "payload": {
+          "externalId": "gid://shopify/Metaobject/1",
+        },
+        "provider": "shopify",
+        "resourceId": "n1",
+        "resourceType": "node",
+      },
+    ],
+  ],
+  [
+    "syncResource.delete",
+    {
+      "where": {
+        "id": "sr-metaobject",
+      },
+    },
+  ],
+  [
+    "logs.create",
+    [
+      "11111111-1111-4111-8111-111111111111",
+      {
+        "level": "info",
+        "message": "Sync record deleted for metaobject",
+        "payload": {
+          "externalId": "gid://shopify/Metaobject/1",
+          "syncResourceId": "sr-metaobject",
+        },
+        "provider": "shopify",
+        "resourceId": "n1",
+        "resourceType": "node",
+      },
+    ],
+  ],
+  [
+    "syncResource.findFirst",
+    {
+      "where": {
+        "provider": "shopify",
+        "resourceId": "n1",
+        "resourceType": "node",
+        "targetType": "collection",
+        "tenantId": "11111111-1111-4111-8111-111111111111",
+      },
+    },
+  ],
+  [
+    "shopify.deleteCollection",
+    [
+      {},
+      "gid://shopify/Collection/2",
+    ],
+  ],
+  [
+    "logs.create",
+    [
+      "11111111-1111-4111-8111-111111111111",
+      {
+        "level": "info",
+        "message": "Deleted from collection",
+        "payload": {
+          "externalId": "gid://shopify/Collection/2",
+        },
+        "provider": "shopify",
+        "resourceId": "n1",
+        "resourceType": "node",
+      },
+    ],
+  ],
+  [
+    "syncResource.delete",
+    {
+      "where": {
+        "id": "sr-collection",
+      },
+    },
+  ],
+  [
+    "logs.create",
+    [
+      "11111111-1111-4111-8111-111111111111",
+      {
+        "level": "info",
+        "message": "Sync record deleted for collection",
+        "payload": {
+          "externalId": "gid://shopify/Collection/2",
+          "syncResourceId": "sr-collection",
+        },
+        "provider": "shopify",
+        "resourceId": "n1",
+        "resourceType": "node",
+      },
+    ],
+  ],
+  [
+    "dependentSync.scheduleDependents",
+    {
+      "action": "deleted",
+      "data": null,
+      "previous": {
+        "name": "Laga",
+      },
+      "resourceId": "n1",
+      "resourceType": "node",
+      "tenantId": "11111111-1111-4111-8111-111111111111",
+      "timestamp": "<date>",
+    },
+  ],
+]
+`;

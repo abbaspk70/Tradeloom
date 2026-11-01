@@ -102,4 +102,42 @@ describe('ServiceTemplateService lookup changes', () => {
       [TENANT, 'serviceTemplate', { id: 'c', position: 0 }, { position: 0 }],
     ]);
   });
+
+  it('publishes a template that an import updated, with the row before and after', async () => {
+    const before = { id: 'st1', slug: 'battery', name: 'Battery', ui: {} };
+    const after = { ...before, name: 'Batteribyte' };
+    const prisma = {
+      serviceTemplate: {
+        aggregate: jest.fn().mockResolvedValue({ _max: { position: 0 } }),
+        findUnique: jest.fn().mockResolvedValue(before),
+        update: jest.fn().mockResolvedValue(after),
+      },
+    };
+    const eventBus = { publishLookupChange: jest.fn() };
+    const service = new ServiceTemplateService(
+      prisma as unknown as PrismaService,
+      eventBus as unknown as EventBusService,
+    );
+
+    const result = await service.bulkImport(TENANT, {
+      templates: [
+        {
+          key: 'battery',
+          slug: 'battery',
+          name: 'Batteribyte',
+          isActive: true,
+          isPrimary: false,
+          hasVariants: false,
+        },
+      ],
+    });
+
+    expect(result.updated).toBe(1);
+    expect(eventBus.publishLookupChange).toHaveBeenCalledWith(
+      TENANT,
+      'serviceTemplate',
+      before,
+      after,
+    );
+  });
 });

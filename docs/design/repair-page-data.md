@@ -111,6 +111,7 @@ Each new field goes into `source-fields.constants.ts`, both builders, the covera
 - **Repair type edits** (warranty, time, content, SEO templates, badge) re-sync the repairs of that type: the new columns join `LOOKUP_SYNCED_COLUMNS.serviceTemplate` and `LOOKUP_RULES`.
 - **Repair edits** that the price page copies (`availability`, campaign, price) re-sync the device's page: they join the `entity.services` rule's copied columns.
 - **Campaigns start and end on time:** saving a repair with campaign dates queues a delayed re-sync at the start and at the end (BullMQ delayed jobs with `DEFAULT_JOB_OPTIONS`, deduplicated per repair and moment). Editing or removing the campaign replaces them.
+- **Repair type CSV imports** announce their changes like an edit (fixed 2026-11-01: an import updated rows without re-syncing anything).
 - **Attribute edits** re-sync the entity and its repairs (a new lookup rule for attribute values).
 - **Shop profile edits** re-sync only the profile; repairs refer to the business by `@id` in their structured data instead of copying the address.
 

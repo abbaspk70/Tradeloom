@@ -266,10 +266,17 @@ export class ServiceTemplateService {
         };
 
         if (existing) {
-          await this.prisma.serviceTemplate.update({
+          const updated = await this.prisma.serviceTemplate.update({
             where: { id: existing.id },
             data,
           });
+          // Like an edit: re-sync what shows the columns the file changed
+          await this.eventBus.publishLookupChange(
+            tenantId,
+            'serviceTemplate',
+            existing,
+            updated,
+          );
           results.updated++;
         } else {
           await this.prisma.serviceTemplate.create({

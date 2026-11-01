@@ -93,21 +93,22 @@ export function ServiceForm({ service, templates, templateOptions, onClose, onSa
       const token = getToken();
       if (!token) return;
 
+      // An emptied optional field is sent as null so an edit clears it (undefined would keep the old value)
       const data: CreateServiceData | UpdateServiceData = {
         name: formData.name,
         slug: formData.slug || undefined,
-        sku: formData.sku || undefined,
-        variantKey: formData.variantKey || undefined,
-        price: formData.price ? parseFloat(formData.price) : undefined,
+        sku: formData.sku || null,
+        variantKey: formData.variantKey || null,
+        price: formData.price ? parseFloat(formData.price) : null,
         currency: formData.currency,
-        seoTitle: formData.seoTitle || undefined,
-        seoDescription: formData.seoDescription || undefined,
-        image: formData.image || undefined,
-        icon: formData.icon || undefined,
+        seoTitle: formData.seoTitle || null,
+        seoDescription: formData.seoDescription || null,
+        image: formData.image || null,
+        icon: formData.icon || null,
         isActive: formData.isActive,
         serviceTemplateId: formData.serviceTemplateId,
         entityId: formData.entityId,
-        entityVariantId: formData.entityVariantId || undefined,
+        entityVariantId: formData.entityVariantId || null,
       };
 
       if (service) {

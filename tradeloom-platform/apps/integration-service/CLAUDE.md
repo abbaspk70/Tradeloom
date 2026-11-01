@@ -24,9 +24,9 @@ One NestJS module per feature folder; `integration.module.ts` only imports them 
 | `connections/` `ConnectionsModule` | ExternalConnection CRUD (secrets masked in responses) | — | Providers |
 | `logs/` `LogsModule` | IntegrationLog | `IntegrationLogService` | — |
 | `sync-jobs/` `SyncJobsModule` | SyncJob records | — | — |
-| `mappings/` `MappingsModule` | MappingSet, FieldMapping, SyncTargetConfig CRUD, `MappingService` | `MappingService` | Providers |
+| `mappings/` `MappingsModule` | MappingSet, FieldMapping, SyncTargetConfig CRUD | — | — |
 | `collection-rules/` `CollectionRulesModule` | Rule set templates, overrides, resolver | `CollectionRuleResolverService` | — |
-| `sync-engine/` `SyncEngineModule` | BullMQ processor, two-stage orchestrator (`sync-orchestrator/`), relationship builder, relationship retry/rebuild (`RelationshipRetryService`), field-mapping filter, queue monitor (sync, Stage 2, lookup and dead-letter queues) | `TwoStageSyncOrchestratorService`, `RelationshipRetryService` | Providers, SyncResources, Mappings, Logs, CollectionRules, SourceData, DependentSync |
+| `sync-engine/` `SyncEngineModule` | BullMQ processor, two-stage orchestrator (`sync-orchestrator/`), relationship builder, relationship retry/rebuild (`RelationshipRetryService`), field-mapping filter, queue monitor (sync, Stage 2, lookup and dead-letter queues) | `TwoStageSyncOrchestratorService`, `RelationshipRetryService` | Providers, SyncResources, Logs, CollectionRules, SourceData, DependentSync |
 | `dependent-sync/` `DependentSyncModule` | `DependentSyncService` + rule tables (`dependent-sync.rules.ts`, `lookup.rules.ts`) and `LookupChangeWorker` (`sync-lookup` queue): after a change to a record or a lookup, re-sync the resources whose sync data lists or copies it (debounced) | `DependentSyncService` | — |
 | `source-data/` `SourceDataModule` | `SourceDataService`: the data an entity/node/service syncs with (bulk Stage 1, Stage 2, relationship retries, manual sync) | `SourceDataService` | — |
 | `manual-sync/` `ManualSyncModule` | Manual sync / unsync | — | SyncEngine, Providers, Logs, SourceData |

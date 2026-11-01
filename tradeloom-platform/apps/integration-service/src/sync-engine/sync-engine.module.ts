@@ -1,7 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ProvidersModule } from '../providers/providers.module';
 import { SyncResourcesModule } from '../sync-resources/sync-resources.module';
-import { MappingsModule } from '../mappings/mappings.module';
 import { LogsModule } from '../logs/logs.module';
 import { CollectionRulesModule } from '../collection-rules/collection-rules.module';
 import { SourceDataModule } from '../source-data/source-data.module';
@@ -27,7 +26,6 @@ import { QueueMonitorService } from './queue-monitor.service';
   imports: [
     ProvidersModule,
     SyncResourcesModule,
-    MappingsModule,
     LogsModule,
     CollectionRulesModule,
     SourceDataModule,

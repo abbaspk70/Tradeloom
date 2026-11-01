@@ -1,6 +1,9 @@
 import { ClientProxy } from '@nestjs/microservices';
 import { EventBusService, PrismaService } from '@app/shared';
 import { NodeService } from './node.service';
+import { NodeEvents } from './node-events';
+import type { Node } from '@prisma/client';
+import type { NodeSnapshot } from '@app/shared';
 import { NodeGroupService } from './node-group.service';
 
 const TENANT = '11111111-1111-4111-8111-111111111111';
@@ -52,6 +55,7 @@ describe('NodeService.delete', () => {
     prisma as unknown as PrismaService,
     {} as ClientProxy,
     eventBus as unknown as EventBusService,
+    {} as NodeEvents,
   );
 
   it('refuses to delete a node with children until confirmed, then announces them', async () => {
@@ -106,7 +110,7 @@ describe('NodeGroupService.delete', () => {
   });
 });
 
-describe('NodeService bulk import events', () => {
+describe('NodeEvents.publishBulk (bulk import events)', () => {
   it('sends updated nodes with how they were, tenant-scoped', async () => {
     const prisma = {
       node: {
@@ -115,27 +119,17 @@ describe('NodeService bulk import events', () => {
           .mockResolvedValue([{ id: 'created' }, { id: 'updated' }]),
       },
     };
-    const service = new NodeService(
+    const events = new NodeEvents(
       prisma as unknown as PrismaService,
-      {} as ClientProxy,
       {} as EventBusService,
     );
-    const internals = service as unknown as {
-      emitBulkNodeEvents(
-        tenantId: string,
-        created: { id: string }[],
-        updated: { id: string }[],
-        previousById: Map<string, unknown>,
-      ): Promise<void>;
-      emitNodeEvent: jest.Mock;
-    };
-    internals.emitNodeEvent = jest.fn().mockResolvedValue(undefined);
-    const before = { slug: 'old-slug' };
+    const publish = jest.spyOn(events, 'publish').mockResolvedValue(undefined);
+    const before = { slug: 'old-slug' } as unknown as NodeSnapshot;
 
-    await internals.emitBulkNodeEvents(
+    await events.publishBulk(
       TENANT,
-      [{ id: 'created' }],
-      [{ id: 'updated' }],
+      [{ id: 'created' }] as Node[],
+      [{ id: 'updated' }] as Node[],
       new Map([['updated', before]]),
     );
 
@@ -144,7 +138,7 @@ describe('NodeService bulk import events', () => {
         where: { tenantId: TENANT, id: { in: ['created', 'updated'] } },
       }),
     );
-    expect(internals.emitNodeEvent.mock.calls).toEqual([
+    expect(publish.mock.calls).toEqual([
       [TENANT, { id: 'created' }, 'created', undefined],
       [TENANT, { id: 'updated' }, 'updated', before],
     ]);

@@ -14,8 +14,6 @@ import {
   MAX_LIST_RESULTS,
   pageArgs,
   toPage,
-  variantOptionLabel,
-  compareServicesForSync,
   toServiceSnapshot,
 } from '@app/shared';
 import type {
@@ -27,6 +25,7 @@ import type {
   UpdateServiceDto,
 } from '@app/shared';
 import { Prisma, ServiceTemplate } from '@prisma/client';
+import { ServiceEvents, serviceEventInclude } from './service-events';
 
 interface VariantSchemaOption {
   key: string;
@@ -41,28 +40,12 @@ interface VariantSchema {
   options?: VariantSchemaOption[];
 }
 
-// Relations loaded for services before emitting sync events
-const serviceEventInclude = {
-  serviceTemplate: true,
-  entity: {
-    include: {
-      entityType: true,
-      parent: { select: { id: true, name: true, slug: true, image: true } },
-    },
-  },
-  entityVariant: true,
-} satisfies Prisma.ServiceInclude;
-
 // Relations returned with a service by the read endpoints
 const serviceListInclude = {
   serviceTemplate: true,
   entity: true,
   entityVariant: true,
 } satisfies Prisma.ServiceInclude;
-
-type ServiceWithEventRelations = Prisma.ServiceGetPayload<{
-  include: typeof serviceEventInclude;
-}>;
 
 type EntityWithVariants = Prisma.EntityGetPayload<{
   include: { entityVariants: { include: { entityVariant: true } } };
@@ -75,6 +58,7 @@ export class ServiceService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly eventBusService: EventBusService,
+    private readonly events: ServiceEvents,
   ) {}
 
   private getValidVariantKeys(variantSchema: unknown): string[] {
@@ -171,7 +155,7 @@ export class ServiceService {
     });
 
     // Emit sync event
-    await this.emitServiceEvent(tenantId, service, 'created');
+    await this.events.publish(tenantId, service, 'created');
 
     return service;
   }
@@ -308,7 +292,7 @@ export class ServiceService {
     });
 
     // Emit sync event
-    await this.emitServiceEvent(
+    await this.events.publish(
       tenantId,
       service,
       'updated',
@@ -510,55 +494,16 @@ export class ServiceService {
     }
 
     // Emit events for created/updated services asynchronously
-    void this.emitBulkServiceEvents(
-      tenantId,
-      createdServiceIds,
-      updatedServices,
-    ).catch((error) =>
-      this.logger.error(
-        `Failed to emit sync events after bulk import of services: ${getErrorMessage(error)}`,
-        getErrorStack(error),
-      ),
-    );
+    void this.events
+      .publishBulk(tenantId, createdServiceIds, updatedServices)
+      .catch((error) =>
+        this.logger.error(
+          `Failed to emit sync events after bulk import of services: ${getErrorMessage(error)}`,
+          getErrorStack(error),
+        ),
+      );
 
     return results;
-  }
-
-  /**
-   * Emit events for bulk imported services (async, non-blocking)
-   */
-  private async emitBulkServiceEvents(
-    tenantId: string,
-    createdServiceIds: string[],
-    updatedServices: Map<string, ServiceSnapshot>,
-  ): Promise<void> {
-    const allServiceIds = [...createdServiceIds, ...updatedServices.keys()];
-
-    if (allServiceIds.length === 0) return;
-
-    const servicesWithRelations = await this.prisma.service.findMany({
-      where: { tenantId, id: { in: allServiceIds } },
-      include: serviceEventInclude,
-    });
-
-    const createdServiceIdSet = new Set(createdServiceIds);
-
-    for (const service of servicesWithRelations) {
-      const action = createdServiceIdSet.has(service.id)
-        ? 'created'
-        : 'updated';
-      await this.emitServiceEvent(
-        tenantId,
-        service,
-        action,
-        updatedServices.get(service.id),
-      ).catch((err) => {
-        this.logger.warn(
-          `Failed to emit bulk ${action} event for service ${service.id}`,
-          err,
-        );
-      });
-    }
   }
 
   async generate(tenantId: string, dto: GenerateServiceRequestDto) {
@@ -751,167 +696,8 @@ export class ServiceService {
     });
 
     // Emit sync event for generated service
-    await this.emitServiceEvent(tenantId, service, 'created');
+    await this.events.publish(tenantId, service, 'created');
 
     return service;
-  }
-
-  /**
-   * Helper method to emit service sync events
-   */
-  private async emitServiceEvent(
-    tenantId: string,
-    service: ServiceWithEventRelations,
-    action: 'created' | 'updated',
-    // The service before an update, so integration-service can tell what changed
-    previous?: ServiceSnapshot,
-  ): Promise<void> {
-    try {
-      // Compute variantLabel from variantSchema.options[variantKey]
-      const variantLabel = variantOptionLabel(
-        service.variantKey,
-        service.serviceTemplate?.variantSchema,
-      );
-
-      // Fetch related services (same entity + same entityVariant, excluding current)
-      const relatedServices = await this.getRelatedServices(
-        tenantId,
-        service.id,
-        service.entityId,
-        service.entityVariantId,
-      );
-
-      await this.eventBusService.publishServiceEvent({
-        tenantId,
-        resourceType: 'service',
-        resourceId: service.id,
-        action,
-        timestamp: new Date(),
-        data: {
-          id: service.id,
-          name: service.name,
-          slug: service.slug,
-          sku: service.sku,
-          variantKey: service.variantKey,
-          variantLabel,
-          price: service.price != null ? Number(service.price) : null,
-          currency: service.currency,
-          seoTitle: service.seoTitle,
-          seoDescription: service.seoDescription,
-          image: service.image,
-          icon: service.icon,
-          isActive: service.isActive,
-          createdAt: service.createdAt.toISOString(),
-          updatedAt: service.updatedAt.toISOString(),
-          entity: {
-            id: service.entity.id,
-            name: service.entity.name,
-            slug: service.entity.slug,
-            image: service.entity.image,
-            position: service.entity.position,
-            metadata: service.entity.metadata as Record<string, unknown> | null,
-            entityType: service.entity.entityType
-              ? {
-                  id: service.entity.entityType.id,
-                  key: service.entity.entityType.key,
-                  label: service.entity.entityType.label,
-                }
-              : null,
-            parent: service.entity.parent
-              ? {
-                  id: service.entity.parent.id,
-                  name: service.entity.parent.name,
-                  slug: service.entity.parent.slug,
-                  image: service.entity.parent.image,
-                }
-              : null,
-          },
-          entityVariant: service.entityVariant
-            ? {
-                id: service.entityVariant.id,
-                name: service.entityVariant.name,
-                slug: service.entityVariant.slug,
-              }
-            : null,
-          serviceTemplate: {
-            id: service.serviceTemplate.id,
-            key: service.serviceTemplate.key,
-            name: service.serviceTemplate.name,
-            slug: service.serviceTemplate.slug,
-            isPrimary: service.serviceTemplate.isPrimary,
-            hasVariants: service.serviceTemplate.hasVariants,
-            description: service.serviceTemplate.description as Record<
-              string,
-              unknown
-            >,
-            variantSchema: service.serviceTemplate.variantSchema as Record<
-              string,
-              unknown
-            > | null,
-            ui: service.serviceTemplate.ui as Record<string, unknown>,
-            metadata: service.serviceTemplate.metadata as Record<
-              string,
-              unknown
-            >,
-          },
-          relatedServices,
-        },
-        previous,
-      });
-    } catch (error) {
-      this.logger.error(
-        `Failed to emit service ${action} event for ${service.id}`,
-        error,
-      );
-      // Don't throw - event emission failure shouldn't fail the main operation
-    }
-  }
-
-  /**
-   * Fetch related services — same entity + same entityVariant, excluding the given service.
-   * Sorted by serviceTemplate.position desc, then variant option position desc.
-   */
-  private async getRelatedServices(
-    tenantId: string,
-    serviceId: string,
-    entityId: string,
-    entityVariantId: string | null,
-  ) {
-    const related = await this.prisma.service.findMany({
-      where: {
-        tenantId,
-        entityId,
-        entityVariantId: entityVariantId ?? null,
-        id: { not: serviceId },
-      },
-      select: {
-        id: true,
-        name: true,
-        slug: true,
-        sku: true,
-        variantKey: true,
-        price: true,
-        currency: true,
-        image: true,
-        isActive: true,
-        serviceTemplate: {
-          select: {
-            id: true,
-            key: true,
-            name: true,
-            position: true,
-            variantSchema: true,
-          },
-        },
-      },
-    });
-
-    // Sort by serviceTemplate.position desc, then variant option position desc
-    related.sort(compareServicesForSync);
-
-    return related.map((s) => ({
-      ...s,
-      price: s.price != null ? Number(s.price) : null,
-    }));
   }
 }

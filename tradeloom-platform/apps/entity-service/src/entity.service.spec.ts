@@ -1,6 +1,7 @@
 import { ClientProxy } from '@nestjs/microservices';
 import { EventBusService, PrismaService } from '@app/shared';
 import { EntityService } from './entity.service';
+import type { EntityEvents } from './entity-events';
 
 const TENANT = '11111111-1111-4111-8111-111111111111';
 
@@ -25,6 +26,7 @@ describe('EntityService.findPage', () => {
       prisma as unknown as PrismaService,
       {} as ClientProxy,
       {} as EventBusService,
+      {} as EntityEvents,
     );
     return { prisma, service };
   };
@@ -152,6 +154,7 @@ describe('EntityService.delete', () => {
       prisma as unknown as PrismaService,
       {} as ClientProxy,
       eventBus as unknown as EventBusService,
+      {} as EntityEvents,
     );
     return { prisma, eventBus, service };
   };

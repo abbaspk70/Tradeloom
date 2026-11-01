@@ -33,32 +33,15 @@ import type {
   BulkImportEntitiesDto,
   CreateEntityDto,
   DeleteImpact,
-  EntitySnapshot,
   EntityQuery,
   ImageUploadJob,
   ReorderEntitiesDto,
   UpdateEntityDto,
 } from '@app/shared';
 import { Entity, EntityVariant, Prisma } from '@prisma/client';
+import { EntityEvents, entityEventInclude } from './entity-events';
 
 // Tree response: entity with its flattened variants and nested children
-// Relations loaded for entities before emitting sync events
-const entityEventInclude = {
-  entityType: true,
-  parent: {
-    select: {
-      id: true,
-      name: true,
-      slug: true,
-      image: true,
-      entityType: { select: { key: true, label: true } },
-    },
-  },
-} satisfies Prisma.EntityInclude;
-
-type EntityWithEventRelations = Prisma.EntityGetPayload<{
-  include: typeof entityEventInclude;
-}>;
 
 type EntityTreeNode = Entity & {
   variants: EntityVariant[];
@@ -73,6 +56,7 @@ export class EntityService {
     private readonly prisma: PrismaService,
     @Inject(SERVICES.IMAGE) private readonly imageClient: ClientProxy,
     private readonly eventBusService: EventBusService,
+    private readonly events: EntityEvents,
   ) {}
 
   /**
@@ -241,7 +225,7 @@ export class EntityService {
     });
 
     // Emit sync event
-    await this.emitEntityEvent(tenantId, entity, 'created');
+    await this.events.publish(tenantId, entity, 'created');
 
     return entity;
   }
@@ -433,7 +417,7 @@ export class EntityService {
     });
 
     // Emit sync event
-    await this.emitEntityEvent(
+    await this.events.publish(
       tenantId,
       entity,
       'updated',
@@ -467,7 +451,7 @@ export class EntityService {
         include: entityEventInclude,
       });
       if (parent) {
-        await this.emitEntityEvent(
+        await this.events.publish(
           tenantId,
           parent,
           'updated',
@@ -982,158 +966,26 @@ export class EntityService {
 
     // Emit events for created/updated entities asynchronously
     // Skip entities with pending image uploads - they will emit events after image upload
-    void this.emitBulkEntityEvents(
-      tenantId,
-      createdEntities,
-      updatedEntities,
-      previousById,
-      entitiesWithPendingImageUpload,
-    ).catch((error) =>
-      this.logger.error(
-        `Failed to emit sync events after bulk import of entities: ${getErrorMessage(error)}`,
-        getErrorStack(error),
-      ),
-    );
+    void this.events
+      .publishBulk(
+        tenantId,
+        createdEntities,
+        updatedEntities,
+        previousById,
+        entitiesWithPendingImageUpload,
+      )
+      .catch((error) =>
+        this.logger.error(
+          `Failed to emit sync events after bulk import of entities: ${getErrorMessage(error)}`,
+          getErrorStack(error),
+        ),
+      );
 
     return {
       created: createdEntities.length,
       updated: updatedEntities.length,
       errors,
     };
-  }
-
-  /**
-   * Emit events for bulk imported entities (async, non-blocking)
-   * Skips entities with pending image uploads - they will emit events after image upload
-   */
-  private async emitBulkEntityEvents(
-    tenantId: string,
-    createdEntities: Entity[],
-    updatedEntities: Entity[],
-    previousById: Map<string, EntitySnapshot>,
-    skipEntityIds: Set<string> = new Set(),
-  ): Promise<void> {
-    // Fetch full entity data with relations for all created/updated entities
-    // Exclude entities with pending image uploads
-    const allEntityIds = [
-      ...createdEntities.map((e) => e.id),
-      ...updatedEntities.map((e) => e.id),
-    ].filter((id) => !skipEntityIds.has(id));
-
-    if (allEntityIds.length === 0) return;
-
-    const entitiesWithRelations = await this.prisma.entity.findMany({
-      where: { tenantId, id: { in: allEntityIds } },
-      include: entityEventInclude,
-    });
-
-    const createdEntityIds = new Set(createdEntities.map((e) => e.id));
-
-    for (const entity of entitiesWithRelations) {
-      const action = createdEntityIds.has(entity.id) ? 'created' : 'updated';
-      await this.emitEntityEvent(
-        tenantId,
-        entity,
-        action,
-        previousById.get(entity.id),
-      ).catch((err) => {
-        this.logger.warn(
-          `Failed to emit bulk ${action} event for entity ${entity.id}`,
-          err,
-        );
-      });
-    }
-  }
-
-  /**
-   * Helper method to emit entity sync events
-   */
-  private async emitEntityEvent(
-    tenantId: string,
-    entity: EntityWithEventRelations,
-    action: 'created' | 'updated',
-    // The entity before an update, so integration-service can tell what changed
-    previous?: EntitySnapshot,
-  ): Promise<void> {
-    try {
-      // Fetch children for this entity
-      const children = await this.prisma.entity.findMany({
-        where: { tenantId, parentId: entity.id },
-        select: {
-          id: true,
-          name: true,
-          slug: true,
-          image: true,
-          position: true,
-        },
-        orderBy: { position: 'desc' },
-      });
-
-      // Fetch nodes linked to this entity
-      const nodes = await this.prisma.node.findMany({
-        where: { tenantId, entityId: entity.id },
-        select: {
-          id: true,
-          name: true,
-          slug: true,
-          title: true,
-          shortDescription: true,
-          descriptionHtml: true,
-          image: true,
-          seoTitle: true,
-          seoDescription: true,
-          isActive: true,
-          isPrimary: true,
-          isMenuItem: true,
-          position: true,
-          nodeType: {
-            select: { key: true, label: true },
-          },
-          nodeGroup: {
-            select: { name: true, iconUrl: true, position: true },
-          },
-        },
-        // Same order as integration-service's SourceDataService
-        orderBy: { nodeGroup: { position: 'desc' } },
-      });
-
-      await this.eventBusService.publishEntityEvent({
-        tenantId,
-        resourceType: 'entity',
-        resourceId: entity.id,
-        action,
-        timestamp: new Date(),
-        data: {
-          id: entity.id,
-          name: entity.name,
-          slug: entity.slug,
-          image: entity.image,
-          metadata: entity.metadata as Record<string, unknown> | null,
-          position: entity.position,
-          entityTypeId: entity.entityTypeId,
-          parentId: entity.parentId,
-          createdAt: entity.createdAt.toISOString(),
-          updatedAt: entity.updatedAt.toISOString(),
-          entityType: entity.entityType
-            ? {
-                id: entity.entityType.id,
-                key: entity.entityType.key,
-                label: entity.entityType.label,
-              }
-            : null,
-          parent: entity.parent || null,
-          children: children.length > 0 ? children : [],
-          nodes: nodes.length > 0 ? nodes : [],
-        },
-        previous,
-      });
-    } catch (error) {
-      this.logger.error(
-        `Failed to emit entity ${action} event for ${entity.id}`,
-        error,
-      );
-      // Don't throw - event emission failure shouldn't fail the main operation
-    }
   }
 
   /**
@@ -1156,17 +1008,14 @@ export class EntityService {
       this.logger.log(`Updated image for entity ${id}`);
 
       // Emit sync event so integration service can sync the updated image
-      await this.emitEntityEvent(
-        tenantId,
-        entity,
-        'updated',
-        toEntitySnapshot(existing),
-      ).catch((err) => {
-        this.logger.warn(
-          `Failed to emit image update event for entity ${id}`,
-          err,
-        );
-      });
+      await this.events
+        .publish(tenantId, entity, 'updated', toEntitySnapshot(existing))
+        .catch((err) => {
+          this.logger.warn(
+            `Failed to emit image update event for entity ${id}`,
+            err,
+          );
+        });
 
       return { success: true };
     } catch (error) {

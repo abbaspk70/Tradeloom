@@ -2,6 +2,7 @@ import { Prisma } from '@prisma/client';
 import { EventBusService, PrismaService } from '@app/shared';
 import type { UpdateServiceDto } from '@app/shared';
 import { ServiceService } from './service.service';
+import { ServiceEvents } from './service-events';
 
 // Pins what service-service publishes for a sync (event data and the queries behind it),
 // so moving the event code cannot change it unnoticed
@@ -111,6 +112,10 @@ describe('ServiceService sync event (characterization)', () => {
     const service = new ServiceService(
       prisma as unknown as PrismaService,
       eventBus as unknown as EventBusService,
+      new ServiceEvents(
+        prisma as unknown as PrismaService,
+        eventBus as unknown as EventBusService,
+      ),
     );
 
     // A price change only: no relation lookups

@@ -1,6 +1,7 @@
 import { ClientProxy } from '@nestjs/microservices';
 import { EventBusService, PrismaService } from '@app/shared';
 import { EntityService } from './entity.service';
+import { EntityEvents } from './entity-events';
 
 // Pins what entity-service publishes for a sync (event data and the queries behind it),
 // so moving the event code cannot change it unnoticed
@@ -97,6 +98,10 @@ describe('EntityService sync event (characterization)', () => {
       prisma as unknown as PrismaService,
       {} as ClientProxy,
       eventBus as unknown as EventBusService,
+      new EntityEvents(
+        prisma as unknown as PrismaService,
+        eventBus as unknown as EventBusService,
+      ),
     );
 
     await service.updateImage(TENANT, 'e1', 'https://img/new.jpg');

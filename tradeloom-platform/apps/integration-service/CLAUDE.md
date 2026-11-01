@@ -295,7 +295,7 @@ Bulk imports send `previous` for updated rows like single edits do, so an import
 **Node:** nodeType, nodeGroup, parent, children (position desc), entity with services (sorted by `compareServicesForSync`: template position, then variant option position, both desc), **relatedNodes** (same entityId + nodeGroupId, position desc), **pathSlugs**
 **Service:** serviceTemplate, entity (entityType, parent), entityVariant, **variantLabel**, **relatedServices** (same entityId + entityVariantId, sorted like services)
 
-Prices are numbers (only a missing price is `null`). Event-based sync builds the same shape, fields and order in the owning service (`emit*Event` in entity/node/service-service); keep the two in step when changing either.
+Prices are numbers (only a missing price is `null`). Event-based sync builds the same shape, fields and order in the owning service (`EntityEvents` / `NodeEvents` / `ServiceEvents` in entity/node/service-service); keep the two in step when changing either.
 
 ## Retry & Rebuild Flows
 
@@ -332,7 +332,7 @@ The menu's title, node group and title field are not stored: a re-sync must pass
 1. Add definition in `providers/source-fields.constants.ts`
 2. Add it to the event data type (`libs/shared/src/events/events.types.ts`), then load it in both places that build that type:
    - `source-data/source-data.service.ts` — bulk sync, Stage 2, retries and manual sync
-   - the owning service's event emitter for event-based sync: `entity-service` `emitEntityEvent()`, `node-service` `publishNodeEvent()`, `service-service` `emitServiceEvent()`
+   - the owning service's event emitter for event-based sync: `entity-service` `EntityEvents` (`entity-events.ts`), `node-service` `NodeEvents` (`node-events.ts`), `service-service` `ServiceEvents` (`service-events.ts`); their `*-events.characterization.spec.ts` snapshot the published data
    If the field is copied from another resource (like `relatedNodes` or `entity.services`), add a rule to `dependent-sync/dependent-sync.rules.ts`, or that list goes stale when the other resource changes.
    `sync-data.characterization.spec.ts` snapshots the loader's output; update it deliberately. Add the field to the fixtures in `source-fields-coverage.spec.ts`, which fails for any offered field the loader leaves empty.
    Never offer a field with no column behind it — a mapping to it silently sends nothing.

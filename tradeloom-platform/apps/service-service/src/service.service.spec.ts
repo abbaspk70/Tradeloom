@@ -1,7 +1,12 @@
 import { NotFoundException } from '@nestjs/common';
 import { EventBusService, PrismaService } from '@app/shared';
-import type { CreateServiceDto, UpdateServiceDto } from '@app/shared';
+import type {
+  CreateServiceDto,
+  ServiceSnapshot,
+  UpdateServiceDto,
+} from '@app/shared';
 import { ServiceService } from './service.service';
+import { ServiceEvents } from './service-events';
 
 const TENANT = '11111111-1111-4111-8111-111111111111';
 
@@ -58,9 +63,13 @@ describe('ServiceService relation scoping', () => {
         update: jest.fn().mockResolvedValue({ id: 'own-service' }),
       },
     };
+    const eventBus = {
+      publishServiceEvent: jest.fn(),
+    } as unknown as EventBusService;
     service = new ServiceService(
       prisma as unknown as PrismaService,
-      { publishServiceEvent: jest.fn() } as unknown as EventBusService,
+      eventBus,
+      new ServiceEvents(prisma as unknown as PrismaService, eventBus),
     );
   });
 
@@ -130,6 +139,7 @@ describe('ServiceService.findPage', () => {
     const service = new ServiceService(
       prisma as unknown as PrismaService,
       {} as EventBusService,
+      {} as ServiceEvents,
     );
 
     const page = await service.findPage(TENANT, {
@@ -162,7 +172,7 @@ describe('ServiceService.findPage', () => {
   });
 });
 
-describe('ServiceService bulk import events', () => {
+describe('ServiceEvents.publishBulk (bulk import events)', () => {
   it('sends updated services with how they were, tenant-scoped', async () => {
     const prisma = {
       service: {
@@ -171,22 +181,14 @@ describe('ServiceService bulk import events', () => {
           .mockResolvedValue([{ id: 'created' }, { id: 'updated' }]),
       },
     };
-    const service = new ServiceService(
+    const events = new ServiceEvents(
       prisma as unknown as PrismaService,
       {} as EventBusService,
     );
-    const internals = service as unknown as {
-      emitBulkServiceEvents(
-        tenantId: string,
-        created: string[],
-        updated: Map<string, unknown>,
-      ): Promise<void>;
-      emitServiceEvent: jest.Mock;
-    };
-    internals.emitServiceEvent = jest.fn().mockResolvedValue(undefined);
-    const before = { entityId: 'device1', price: 499 };
+    const publish = jest.spyOn(events, 'publish').mockResolvedValue(undefined);
+    const before = { entityId: 'device1', price: 499 } as ServiceSnapshot;
 
-    await internals.emitBulkServiceEvents(
+    await events.publishBulk(
       TENANT,
       ['created'],
       new Map([['updated', before]]),
@@ -197,7 +199,7 @@ describe('ServiceService bulk import events', () => {
         where: { tenantId: TENANT, id: { in: ['created', 'updated'] } },
       }),
     );
-    expect(internals.emitServiceEvent.mock.calls).toEqual([
+    expect(publish.mock.calls).toEqual([
       [TENANT, { id: 'created' }, 'created', undefined],
       [TENANT, { id: 'updated' }, 'updated', before],
     ]);

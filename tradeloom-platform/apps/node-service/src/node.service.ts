@@ -9,7 +9,6 @@ import { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom, timeout, catchError } from 'rxjs';
 import { of } from 'rxjs';
 import {
-  nodePathSlugs,
   EventBusService,
   MESSAGE_PATTERNS,
   PrismaService,
@@ -20,7 +19,6 @@ import {
   capped,
   MAX_LIST_RESULTS,
   message$,
-  compareServicesForSync,
   toNodeSnapshot,
   nodeSnapshotSelect,
   confirmDelete,
@@ -31,37 +29,12 @@ import type {
   BulkImportNodesDto,
   CreateNodeDto,
   DeleteImpact,
-  NodeSnapshot,
   ImageUploadJob,
   ReorderNodesDto,
   UpdateNodeDto,
 } from '@app/shared';
-import { Node, NodeGroup, Prisma } from '@prisma/client';
-
-// Relations loaded for nodes before emitting sync events
-const nodeEventInclude = {
-  entity: {
-    include: {
-      entityType: true,
-      services: {
-        include: {
-          serviceTemplate: true,
-          entityVariant: true,
-        },
-      },
-    },
-  },
-  nodeGroup: true,
-  parent: { select: { id: true, name: true, slug: true } },
-} satisfies Prisma.NodeInclude;
-
-// Event emission only reads id/name/iconUrl from nodeGroup, so callers may select just those
-type NodeWithEventRelations = Omit<
-  Prisma.NodeGetPayload<{ include: typeof nodeEventInclude }>,
-  'nodeGroup'
-> & {
-  nodeGroup: Pick<NodeGroup, 'id' | 'name' | 'iconUrl'> | null;
-};
+import { Node } from '@prisma/client';
+import { NodeEvents, nodeEventInclude } from './node-events';
 
 type NodeTreeNode = Node & { children: NodeTreeNode[] };
 
@@ -73,6 +46,7 @@ export class NodeService {
     private readonly prisma: PrismaService,
     @Inject(SERVICES.IMAGE) private readonly imageClient: ClientProxy,
     private readonly eventBusService: EventBusService,
+    private readonly events: NodeEvents,
   ) {}
 
   /**
@@ -270,7 +244,7 @@ export class NodeService {
     });
 
     // Emit sync event
-    await this.emitNodeEvent(tenantId, node, 'created');
+    await this.events.publish(tenantId, node, 'created');
 
     return node;
   }
@@ -517,7 +491,7 @@ export class NodeService {
     });
 
     // Emit sync event
-    await this.emitNodeEvent(
+    await this.events.publish(
       tenantId,
       node,
       'updated',
@@ -551,7 +525,7 @@ export class NodeService {
         include: nodeEventInclude,
       });
       if (parent) {
-        await this.emitNodeEvent(
+        await this.events.publish(
           tenantId,
           parent,
           'updated',
@@ -841,240 +815,26 @@ export class NodeService {
 
     // Emit events for created/updated nodes asynchronously
     // Skip nodes with pending image uploads - they will emit events after image upload
-    void this.emitBulkNodeEvents(
-      tenantId,
-      createdNodes,
-      updatedNodes,
-      previousById,
-      nodesWithPendingImageUpload,
-    ).catch((error) =>
-      this.logger.error(
-        `Failed to emit sync events after bulk import of nodes: ${getErrorMessage(error)}`,
-        getErrorStack(error),
-      ),
-    );
+    void this.events
+      .publishBulk(
+        tenantId,
+        createdNodes,
+        updatedNodes,
+        previousById,
+        nodesWithPendingImageUpload,
+      )
+      .catch((error) =>
+        this.logger.error(
+          `Failed to emit sync events after bulk import of nodes: ${getErrorMessage(error)}`,
+          getErrorStack(error),
+        ),
+      );
 
     return {
       created: createdNodes.length,
       updated: updatedNodes.length,
       errors,
     };
-  }
-
-  /**
-   * Emit events for bulk imported nodes (async, non-blocking)
-   * Skips nodes with pending image uploads - they will emit events after image upload
-   */
-  private async emitBulkNodeEvents(
-    tenantId: string,
-    createdNodes: Node[],
-    updatedNodes: Node[],
-    previousById: Map<string, NodeSnapshot>,
-    skipNodeIds: Set<string> = new Set(),
-  ): Promise<void> {
-    // Fetch full node data with relations for all created/updated nodes
-    // Exclude nodes with pending image uploads
-    const allNodeIds = [
-      ...createdNodes.map((n) => n.id),
-      ...updatedNodes.map((n) => n.id),
-    ].filter((id) => !skipNodeIds.has(id));
-
-    if (allNodeIds.length === 0) return;
-
-    const nodesWithRelations = await this.prisma.node.findMany({
-      where: { tenantId, id: { in: allNodeIds } },
-      include: nodeEventInclude,
-    });
-
-    const createdNodeIds = new Set(createdNodes.map((n) => n.id));
-
-    for (const node of nodesWithRelations) {
-      const action = createdNodeIds.has(node.id) ? 'created' : 'updated';
-      await this.emitNodeEvent(
-        tenantId,
-        node,
-        action,
-        previousById.get(node.id),
-      ).catch((err) => {
-        this.logger.warn(
-          `Failed to emit bulk ${action} event for node ${node.id}`,
-          err,
-        );
-      });
-    }
-  }
-
-  /**
-   * Helper method to emit node sync events. Related nodes, parents and the entity
-   * that list this node are re-synced by integration-service (dependent sync).
-   */
-  private async emitNodeEvent(
-    tenantId: string,
-    node: NodeWithEventRelations,
-    action: 'created' | 'updated',
-    // The node before an update, so integration-service can tell what changed
-    previous?: NodeSnapshot,
-  ): Promise<void> {
-    try {
-      await this.publishNodeEvent(tenantId, node, action, previous);
-    } catch (error) {
-      this.logger.error(
-        `Failed to emit node ${action} event for ${node.id}`,
-        error,
-      );
-      // Don't throw - event emission failure shouldn't fail the main operation
-    }
-  }
-
-  private async publishNodeEvent(
-    tenantId: string,
-    node: NodeWithEventRelations,
-    action: 'created' | 'updated',
-    previous: NodeSnapshot | undefined,
-  ): Promise<void> {
-    // Fetch nodeType if nodeTypeId exists
-    let nodeType: {
-      id: string;
-      key: string;
-      label: string;
-      description: string | null;
-    } | null = null;
-    if (node.nodeTypeId) {
-      nodeType = await this.prisma.nodeType.findFirst({
-        where: { id: node.nodeTypeId, tenantId },
-        select: { id: true, key: true, label: true, description: true },
-      });
-    }
-
-    // Fetch children for this node
-    const children = await this.prisma.node.findMany({
-      where: { tenantId, parentId: node.id },
-      select: { id: true, name: true, slug: true, position: true },
-      orderBy: { position: 'desc' },
-    });
-
-    // Fetch related nodes (nodes with same entityId and nodeGroupId, excluding current node)
-    let relatedNodes: {
-      id: string;
-      name: string;
-      slug: string;
-      title: string | null;
-      shortDescription: string | null;
-      descriptionHtml: string | null;
-      image: string | null;
-      isActive: boolean;
-      isPrimary: boolean;
-      position: number;
-      nodeType: { key: string; label: string } | null;
-    }[] = [];
-    if (node.entityId && node.nodeGroupId) {
-      relatedNodes = await this.prisma.node.findMany({
-        where: {
-          tenantId,
-          entityId: node.entityId,
-          nodeGroupId: node.nodeGroupId,
-          id: { not: node.id }, // Exclude current node
-        },
-        select: {
-          id: true,
-          name: true,
-          slug: true,
-          title: true,
-          shortDescription: true,
-          descriptionHtml: true,
-          image: true,
-          isActive: true,
-          isPrimary: true,
-          position: true,
-          nodeType: { select: { key: true, label: true } },
-        },
-        orderBy: { position: 'desc' },
-      });
-    }
-
-    // Compute full slug path from root ancestor to current node
-    const pathSlugs = await this.getNodePathSlugs(tenantId, node.id);
-
-    await this.eventBusService.publishNodeEvent({
-      tenantId,
-      resourceType: 'node',
-      resourceId: node.id,
-      action,
-      timestamp: new Date(),
-      data: {
-        id: node.id,
-        name: node.name,
-        slug: node.slug,
-        position: node.position,
-        isActive: node.isActive,
-        isMenuItem: node.isMenuItem,
-        isPrimary: node.isPrimary,
-        title: node.title,
-        shortDescription: node.shortDescription,
-        descriptionHtml: node.descriptionHtml,
-        seoTitle: node.seoTitle,
-        seoDescription: node.seoDescription,
-        imageAltText: node.imageAltText,
-        image: node.image,
-        parentId: node.parentId,
-        nodeTypeId: node.nodeTypeId,
-        createdAt: node.createdAt.toISOString(),
-        updatedAt: node.updatedAt.toISOString(),
-        pathSlugs,
-        entity: node.entity
-          ? {
-              id: node.entity.id,
-              name: node.entity.name,
-              slug: node.entity.slug,
-              image: node.entity.image,
-              entityType: node.entity.entityType
-                ? {
-                    id: node.entity.entityType.id,
-                    key: node.entity.entityType.key,
-                    label: node.entity.entityType.label,
-                  }
-                : null,
-              // Same order as integration-service's SourceDataService
-              services: [...(node.entity.services || [])]
-                .sort(compareServicesForSync)
-                .map((s) => ({
-                  id: s.id,
-                  name: s.name,
-                  slug: s.slug,
-                  sku: s.sku,
-                  price: s.price != null ? Number(s.price) : null,
-                  currency: s.currency,
-                  variantKey: s.variantKey,
-                  image: s.image,
-                  isActive: s.isActive,
-                  serviceTemplate: s.serviceTemplate
-                    ? {
-                        id: s.serviceTemplate.id,
-                        key: s.serviceTemplate.key,
-                        name: s.serviceTemplate.name,
-                        position: s.serviceTemplate.position,
-                      }
-                    : null,
-                  entityVariant: s.entityVariant
-                    ? { id: s.entityVariant.id, name: s.entityVariant.name }
-                    : null,
-                })),
-            }
-          : null,
-        nodeGroup: node.nodeGroup
-          ? {
-              id: node.nodeGroup.id,
-              name: node.nodeGroup.name,
-              iconUrl: node.nodeGroup.iconUrl,
-            }
-          : null,
-        nodeType: nodeType || null,
-        parent: node.parent || null,
-        children: children.length > 0 ? children : [],
-        relatedNodes: relatedNodes.length > 0 ? relatedNodes : [],
-      },
-      previous,
-    });
   }
 
   /**
@@ -1111,17 +871,14 @@ export class NodeService {
       this.logger.log(`Updated image for node ${id}`);
 
       // Emit sync event so integration service can sync the updated image
-      await this.emitNodeEvent(
-        tenantId,
-        node,
-        'updated',
-        toNodeSnapshot(existing),
-      ).catch((err) => {
-        this.logger.warn(
-          `Failed to emit image update event for node ${id}`,
-          err,
-        );
-      });
+      await this.events
+        .publish(tenantId, node, 'updated', toNodeSnapshot(existing))
+        .catch((err) => {
+          this.logger.warn(
+            `Failed to emit image update event for node ${id}`,
+            err,
+          );
+        });
 
       return { success: true };
     } catch (error) {
@@ -1130,18 +887,5 @@ export class NodeService {
       );
       return { success: false };
     }
-  }
-
-  // Slugs from the root down to the node, e.g. ["services", "wellness", "massage"]
-  private getNodePathSlugs(
-    tenantId: string,
-    nodeId: string,
-  ): Promise<string[]> {
-    return nodePathSlugs(nodeId, (id) =>
-      this.prisma.node.findFirst({
-        where: { id, tenantId },
-        select: { slug: true, parentId: true },
-      }),
-    );
   }
 }

@@ -9,6 +9,7 @@ import {
 } from '@app/shared';
 import { EntityController } from './entity.controller';
 import { EntityService } from './entity.service';
+import { EntityEvents } from './entity-events';
 import { EntityTypeController } from './entity-type.controller';
 import { EntityTypeService } from './entity-type.service';
 import { EntityAttributeController } from './entity-attribute.controller';
@@ -54,6 +55,7 @@ import { EntityVariantService } from './entity-variant.service';
   ],
   providers: [
     EntityService,
+    EntityEvents,
     EntityTypeService,
     EntityAttributeService,
     EntityAttributeValueService,

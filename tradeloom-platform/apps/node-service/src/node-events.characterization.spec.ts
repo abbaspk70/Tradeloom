@@ -2,6 +2,7 @@ import { ClientProxy } from '@nestjs/microservices';
 import { Prisma } from '@prisma/client';
 import { EventBusService, PrismaService } from '@app/shared';
 import { NodeService } from './node.service';
+import { NodeEvents } from './node-events';
 
 // Pins what node-service publishes for a sync (event data and the queries behind it),
 // so moving the event code cannot change it unnoticed
@@ -156,6 +157,10 @@ describe('NodeService sync event (characterization)', () => {
       prisma as unknown as PrismaService,
       {} as ClientProxy,
       eventBus as unknown as EventBusService,
+      new NodeEvents(
+        prisma as unknown as PrismaService,
+        eventBus as unknown as EventBusService,
+      ),
     );
 
     await service.updateImage(TENANT, 'n1', 'https://img/new.jpg');

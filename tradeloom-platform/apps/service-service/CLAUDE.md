@@ -25,6 +25,7 @@ src/
   service-template.service.ts
   service.controller.ts          # TCP handlers for Service CRUD
   service.service.ts
+  service-events.ts                     # ServiceEvents: builds and publishes the sync events (data integration-service syncs with)
   main.ts
 ```
 

@@ -144,9 +144,9 @@ Non-bulk (individual) syncs have no metadata — all fields are processed in a s
 Tracks the state of every synced object. Unique constraint: `(tenantId, provider, resourceType, resourceId, targetType)`.
 
 ```
-resourceType   - 'entity' | 'node' | 'service' | 'menu'
+resourceType   - 'entity' | 'node' | 'service' | 'menu' | 'image' (an uploaded image, see shopify_image_gid)
 resourceId     - internal UUID
-targetType     - 'metaobject' | 'collection' | 'product' | 'menu'
+targetType     - 'metaobject' | 'collection' | 'product' | 'menu' | 'file'
 externalId     - Shopify GID (e.g., gid://shopify/Metaobject/123)
 externalHandle - Shopify handle
 
@@ -224,6 +224,8 @@ Related services: `relatedServices[].id`, `relatedServices[].price` (same entity
 
 ## Field Transformers
 
+The transformers a field mapping can use, with the descriptions the mapping form shows, are `TRANSFORMERS` in `providers/shopify/shopify.constants.ts`; `ShopifyAdapter.transformRecordAsync` applies them. Those with settings (`configSchema`): `price` takes an optional `multiplier` (e.g. 100 for cents; the result has 2 decimals), `template` fills `{{path}}` placeholders from the source data (dot and `[]` paths; the mapping's internal field is not used), `shopify_reference_gid` needs `resourceType` and `targetType`.
+
 ### `shopify_reference_gid` (Stage 2 only)
 Looks up Shopify GID for an internal resource ID via SyncResource table.
 
@@ -234,10 +236,12 @@ Looks up Shopify GID for an internal resource ID via SyncResource table.
 
 **Supports arrays:** If the source field returns `["id1", "id2"]` (via `[]` accessor), returns `["gid://...", "gid://..."]`.
 
+**Config must match the referenced record's SyncResource** (`resourceType` + `targetType`, e.g. `node` + `collection` for a category's collection); a mismatch never resolves and reads like a pending reference — the error says to check it. A single reference that cannot be resolved returns `''` with the error; a list returns the GIDs it found, in the source list's order (`SourceDataService` sorts lists by position), and names the missing ids.
+
 **Pending behavior:** If a referenced resource hasn't been synced yet, the transformer returns an error containing `has not been synced yet` (`isPendingReference`). In bulk Stage 2 the SyncResource is marked `syncStage: 'relationships_pending'` for retry later; an event sync leaves the field out without recording it as a field error, because the reference heals itself: when the referenced record gets its first Shopify object its dependents are re-synced, and when a job creates a new object next to another target of the same resource (a category page and its collection reference each other) the resource is re-synced once.
 
 ### `shopify_image_gid`
-Uploads an image URL to Shopify's file storage and returns the resulting GID. Runs in Stage 1 (it's a data field, not a reference field).
+Uploads an image URL to Shopify's file storage and returns the resulting GID. Runs in Stage 1 (it's a data field, not a reference field). Each URL is uploaded once per tenant: the upload is recorded as a SyncResource (`resourceType: 'image'`, `resourceId` = SHA-256 of the URL, `targetType: 'file'`, `externalHandle` = the URL), and later syncs reuse its GID. A changed URL is a new upload; the old file stays in Shopify.
 
 ### `getNestedValue` — Array accessor syntax
 Source field paths support `[]` to iterate arrays:
@@ -368,6 +372,8 @@ Key env vars for this service:
 ```
 INTEGRATION_SERVICE_HOST / PORT  — TCP binding (default: 4007)
 SYNC_WORKER_CONCURRENCY          — BullMQ worker concurrency (default: 2)
+SHOPIFY_RATE_LIMIT_MAX_TOKENS    — Shopify request token bucket size (default: 10)
+SHOPIFY_RATE_LIMIT_REFILL_RATE   — tokens added per second (default: 2)
 DATA_ENCRYPTION_KEYS / _ACTIVE_KEY — required; encrypt connection secrets (see root CLAUDE.md rule 11)
 REDIS_HOST / REDIS_PORT          — BullMQ queue broker
 DATABASE_URL                     — PostgreSQL via Prisma

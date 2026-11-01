@@ -248,7 +248,6 @@ export const SyncResourceRecordSchema = z.object({
   creationSyncedAt: z.iso.datetime().nullable(),
   relationshipsSyncedAt: z.iso.datetime().nullable(),
   syncStage: z.enum(SyncStageValues).nullable(),
-  pendingRelationships: z.json().nullable(),
   relationshipErrors: z.json().nullable(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),

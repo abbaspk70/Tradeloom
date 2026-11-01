@@ -50,7 +50,6 @@ describe('integration responses', () => {
       creationSyncedAt: null,
       relationshipsSyncedAt: null,
       syncStage: null,
-      pendingRelationships: null,
       relationshipErrors: null,
       createdAt: created,
       updatedAt: created,

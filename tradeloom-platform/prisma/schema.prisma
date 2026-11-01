@@ -556,7 +556,6 @@ model SyncResource {
   creationSyncedAt      DateTime? // When Stage 1 (resource creation) completed
   relationshipsSyncedAt DateTime? // When Stage 2 (relationship building) completed
   syncStage             SyncStage?
-  pendingRelationships  Json?     // List of fields needing relationship updates
   relationshipErrors    Json?     // Errors during Stage 2
 
   createdAt      DateTime  @default(now())

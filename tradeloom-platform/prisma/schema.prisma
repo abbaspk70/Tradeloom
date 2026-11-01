@@ -542,9 +542,9 @@ model ExternalConnection {
 model SyncResource {
   id             String    @id @default(uuid())
   provider       Provider
-  resourceType   String    // category | entity | service
-  resourceId     String    // UUID of the local resource
-  targetType     String    // metaobject | collection | product
+  resourceType   String    // entity | node | service | menu | image (an uploaded image)
+  resourceId     String    // UUID of the local resource; SHA-256 of the URL for an image
+  targetType     String    // metaobject | collection | product | menu | file (an uploaded image)
   externalId     String?   // Shopify GID
   externalHandle String?
   syncStatus     SyncStatus

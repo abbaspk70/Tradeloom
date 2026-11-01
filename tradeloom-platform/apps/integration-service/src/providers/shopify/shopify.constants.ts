@@ -154,9 +154,9 @@ export const SHOPIFY_TRANSFORMERS: TransformerDefinition[] = [
       properties: {
         resourceType: {
           type: 'string',
-          enum: ['entity', 'node', 'service', 'category'],
+          enum: ['entity', 'node', 'service'],
           description:
-            'Type of resource being referenced (entity, node, service, category)',
+            'Type of resource being referenced (entity, node, service)',
         },
         targetType: {
           type: 'string',

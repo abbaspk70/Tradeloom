@@ -11,22 +11,6 @@ import { FieldMappingFilterService } from '../field-mapping-filter.service';
 import { SourceDataService } from '../../source-data/source-data.service';
 import type { Provider } from '@app/shared';
 
-export interface BulkSyncProgress {
-  operationId: string;
-  currentStage: string;
-  totalResources: number;
-  stage1: {
-    status: string;
-    completed: number;
-    percentage: number;
-  };
-  stage2: {
-    status: string | null;
-    completed: number;
-    percentage: number;
-  };
-}
-
 /**
  * Two-Stage Sync Orchestrator Service
  *
@@ -302,44 +286,6 @@ export class TwoStageSyncOrchestratorService {
     });
 
     this.logger.log(`Bulk sync operation ${operationId} completed`);
-  }
-
-  /**
-   * Get progress for a bulk sync operation
-   *
-   * @param operationId - Bulk sync operation ID
-   * @returns Progress information
-   */
-  async getProgress(operationId: string): Promise<BulkSyncProgress> {
-    const operation = await this.prisma.bulkSyncOperation.findUnique({
-      where: { id: operationId },
-    });
-
-    if (!operation) {
-      throw new Error(`Bulk sync operation ${operationId} not found`);
-    }
-
-    return {
-      operationId,
-      currentStage: operation.currentStage,
-      totalResources: operation.totalResources,
-      stage1: {
-        status: operation.stage1Status,
-        completed: operation.stage1Completed,
-        percentage:
-          operation.totalResources > 0
-            ? (operation.stage1Completed / operation.totalResources) * 100
-            : 0,
-      },
-      stage2: {
-        status: operation.stage2Status,
-        completed: operation.stage2Completed,
-        percentage:
-          operation.totalResources > 0
-            ? (operation.stage2Completed / operation.totalResources) * 100
-            : 0,
-      },
-    };
   }
 
   /**

@@ -105,3 +105,48 @@ describe('NodeGroupService.delete', () => {
     });
   });
 });
+
+describe('NodeService bulk import events', () => {
+  it('sends updated nodes with how they were, tenant-scoped', async () => {
+    const prisma = {
+      node: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ id: 'created' }, { id: 'updated' }]),
+      },
+    };
+    const service = new NodeService(
+      prisma as unknown as PrismaService,
+      {} as ClientProxy,
+      {} as EventBusService,
+    );
+    const internals = service as unknown as {
+      emitBulkNodeEvents(
+        tenantId: string,
+        created: { id: string }[],
+        updated: { id: string }[],
+        previousById: Map<string, unknown>,
+      ): Promise<void>;
+      emitNodeEvent: jest.Mock;
+    };
+    internals.emitNodeEvent = jest.fn().mockResolvedValue(undefined);
+    const before = { slug: 'old-slug' };
+
+    await internals.emitBulkNodeEvents(
+      TENANT,
+      [{ id: 'created' }],
+      [{ id: 'updated' }],
+      new Map([['updated', before]]),
+    );
+
+    expect(prisma.node.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { tenantId: TENANT, id: { in: ['created', 'updated'] } },
+      }),
+    );
+    expect(internals.emitNodeEvent.mock.calls).toEqual([
+      [TENANT, { id: 'created' }, 'created', undefined],
+      [TENANT, { id: 'updated' }, 'updated', before],
+    ]);
+  });
+});

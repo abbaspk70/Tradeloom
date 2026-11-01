@@ -654,8 +654,12 @@ export class EntityService {
     // Get existing entities for name and slug lookups
     const existingEntities = await this.prisma.entity.findMany({
       where: { tenantId },
-      select: { id: true, name: true, slug: true },
+      select: { id: true, ...entitySnapshotSelect },
     });
+    // As they were, so the update events say what the import changed
+    const previousById = new Map(
+      existingEntities.map((e) => [e.id, toEntitySnapshot(e)]),
+    );
     const slugToIdMap = new Map(existingEntities.map((e) => [e.slug, e.id]));
     const nameToIdMap = new Map(
       existingEntities.map((e) => [e.name.toLowerCase(), e.id]),
@@ -982,6 +986,7 @@ export class EntityService {
       tenantId,
       createdEntities,
       updatedEntities,
+      previousById,
       entitiesWithPendingImageUpload,
     ).catch((error) =>
       this.logger.error(
@@ -1005,6 +1010,7 @@ export class EntityService {
     tenantId: string,
     createdEntities: Entity[],
     updatedEntities: Entity[],
+    previousById: Map<string, EntitySnapshot>,
     skipEntityIds: Set<string> = new Set(),
   ): Promise<void> {
     // Fetch full entity data with relations for all created/updated entities
@@ -1025,7 +1031,12 @@ export class EntityService {
 
     for (const entity of entitiesWithRelations) {
       const action = createdEntityIds.has(entity.id) ? 'created' : 'updated';
-      await this.emitEntityEvent(tenantId, entity, action).catch((err) => {
+      await this.emitEntityEvent(
+        tenantId,
+        entity,
+        action,
+        previousById.get(entity.id),
+      ).catch((err) => {
         this.logger.warn(
           `Failed to emit bulk ${action} event for entity ${entity.id}`,
           err,

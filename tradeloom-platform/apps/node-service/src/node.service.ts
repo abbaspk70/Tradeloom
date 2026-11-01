@@ -639,8 +639,12 @@ export class NodeService {
     // Get existing nodes for name and slug lookups
     const existingNodes = await this.prisma.node.findMany({
       where: { tenantId },
-      select: { id: true, name: true, slug: true },
+      select: { id: true, ...nodeSnapshotSelect },
     });
+    // As they were, so the update events say what the import changed
+    const previousById = new Map(
+      existingNodes.map((n) => [n.id, toNodeSnapshot(n)]),
+    );
     const nodeSlugToIdMap = new Map(existingNodes.map((n) => [n.slug, n.id]));
     const nodeNameToIdMap = new Map(
       existingNodes.map((n) => [n.name.toLowerCase(), n.id]),
@@ -841,6 +845,7 @@ export class NodeService {
       tenantId,
       createdNodes,
       updatedNodes,
+      previousById,
       nodesWithPendingImageUpload,
     ).catch((error) =>
       this.logger.error(
@@ -864,6 +869,7 @@ export class NodeService {
     tenantId: string,
     createdNodes: Node[],
     updatedNodes: Node[],
+    previousById: Map<string, NodeSnapshot>,
     skipNodeIds: Set<string> = new Set(),
   ): Promise<void> {
     // Fetch full node data with relations for all created/updated nodes
@@ -876,7 +882,7 @@ export class NodeService {
     if (allNodeIds.length === 0) return;
 
     const nodesWithRelations = await this.prisma.node.findMany({
-      where: { id: { in: allNodeIds } },
+      where: { tenantId, id: { in: allNodeIds } },
       include: nodeEventInclude,
     });
 
@@ -884,7 +890,12 @@ export class NodeService {
 
     for (const node of nodesWithRelations) {
       const action = createdNodeIds.has(node.id) ? 'created' : 'updated';
-      await this.emitNodeEvent(tenantId, node, action).catch((err) => {
+      await this.emitNodeEvent(
+        tenantId,
+        node,
+        action,
+        previousById.get(node.id),
+      ).catch((err) => {
         this.logger.warn(
           `Failed to emit bulk ${action} event for node ${node.id}`,
           err,

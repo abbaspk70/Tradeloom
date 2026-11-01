@@ -285,7 +285,7 @@ Deletes that cascade announce what they removed (`EventBusService.announceCascad
 
 Lookup edits (service templates, entity variants, node groups and types, entity types) arrive on the `sync-lookup` queue as `LookupChangedEvent { lookupType, lookupId, changedColumns }`. `LookupChangeWorker` (`dependent-sync/lookup-change.worker.ts`) calls `scheduleLookupDependents`, which applies `LOOKUP_RULES` (`dependent-sync/lookup.rules.ts`) the same way: each rule names the source field a lookup feeds (`serviceTemplate`, `entity.services[].serviceTemplate`, `nodeGroup`, `nodes[].nodeType`, …) and how to find the records; `copiedByPath` rules count a mapped field stale only when the column it names changed (`serviceTemplate.ui.icon` → `ui`); lists ordered by a lookup (repairs by template position and variant schema, an entity's nodes by group position) have a separate order-only rule. When SourceDataService copies a new lookup column, add it to `LOOKUP_SYNCED_COLUMNS` (shared) and a rule here.
 
-Known gaps (plan: `docs/tech-debt/cascade-and-lookup-sync.md`): `service.entity.parent` (two levels up) is not followed; bulk-import updates send no `previous`, so every column counts as changed.
+Bulk imports send `previous` for updated rows like single edits do, so an import re-syncs only what it changed.
 
 ## Source Data — `SourceDataService`
 

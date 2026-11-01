@@ -161,3 +161,45 @@ describe('ServiceService.findPage', () => {
     expect(page.meta).toEqual({ total: 61, page: 2, limit: 20, totalPages: 4 });
   });
 });
+
+describe('ServiceService bulk import events', () => {
+  it('sends updated services with how they were, tenant-scoped', async () => {
+    const prisma = {
+      service: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ id: 'created' }, { id: 'updated' }]),
+      },
+    };
+    const service = new ServiceService(
+      prisma as unknown as PrismaService,
+      {} as EventBusService,
+    );
+    const internals = service as unknown as {
+      emitBulkServiceEvents(
+        tenantId: string,
+        created: string[],
+        updated: Map<string, unknown>,
+      ): Promise<void>;
+      emitServiceEvent: jest.Mock;
+    };
+    internals.emitServiceEvent = jest.fn().mockResolvedValue(undefined);
+    const before = { entityId: 'device1', price: 499 };
+
+    await internals.emitBulkServiceEvents(
+      TENANT,
+      ['created'],
+      new Map([['updated', before]]),
+    );
+
+    expect(prisma.service.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { tenantId: TENANT, id: { in: ['created', 'updated'] } },
+      }),
+    );
+    expect(internals.emitServiceEvent.mock.calls).toEqual([
+      [TENANT, { id: 'created' }, 'created', undefined],
+      [TENANT, { id: 'updated' }, 'updated', before],
+    ]);
+  });
+});

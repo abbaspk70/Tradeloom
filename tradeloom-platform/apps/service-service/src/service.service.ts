@@ -352,7 +352,8 @@ export class ServiceService {
     };
 
     const createdServiceIds: string[] = [];
-    const updatedServiceIds: string[] = [];
+    // Updated services as they were, so their events say what changed
+    const updatedServices = new Map<string, ServiceSnapshot>();
 
     for (const service of dto.services) {
       try {
@@ -473,7 +474,7 @@ export class ServiceService {
                 : { entityVariant: { disconnect: true } }),
             },
           });
-          updatedServiceIds.push(existing.id);
+          updatedServices.set(existing.id, toServiceSnapshot(existing));
           results.updated++;
         } else {
           // Create new service
@@ -512,7 +513,7 @@ export class ServiceService {
     void this.emitBulkServiceEvents(
       tenantId,
       createdServiceIds,
-      updatedServiceIds,
+      updatedServices,
     ).catch((error) =>
       this.logger.error(
         `Failed to emit sync events after bulk import of services: ${getErrorMessage(error)}`,
@@ -529,14 +530,14 @@ export class ServiceService {
   private async emitBulkServiceEvents(
     tenantId: string,
     createdServiceIds: string[],
-    updatedServiceIds: string[],
+    updatedServices: Map<string, ServiceSnapshot>,
   ): Promise<void> {
-    const allServiceIds = [...createdServiceIds, ...updatedServiceIds];
+    const allServiceIds = [...createdServiceIds, ...updatedServices.keys()];
 
     if (allServiceIds.length === 0) return;
 
     const servicesWithRelations = await this.prisma.service.findMany({
-      where: { id: { in: allServiceIds } },
+      where: { tenantId, id: { in: allServiceIds } },
       include: serviceEventInclude,
     });
 
@@ -546,7 +547,12 @@ export class ServiceService {
       const action = createdServiceIdSet.has(service.id)
         ? 'created'
         : 'updated';
-      await this.emitServiceEvent(tenantId, service, action).catch((err) => {
+      await this.emitServiceEvent(
+        tenantId,
+        service,
+        action,
+        updatedServices.get(service.id),
+      ).catch((err) => {
         this.logger.warn(
           `Failed to emit bulk ${action} event for service ${service.id}`,
           err,

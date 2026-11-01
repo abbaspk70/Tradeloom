@@ -307,3 +307,41 @@ describe('dependency rule queries', () => {
     ]);
   });
 });
+
+describe('entity.parent on services (two levels up)', () => {
+  const rule = ENTITY_RULES.find((r) => r.field === 'entity.parent')!;
+  const sending = (fields: string[]): MappedSet[] => [
+    { resourceType: 'service', nodeTypeFilter: [], fields },
+  ];
+
+  it('a series rename re-syncs its devices’ repairs only when they send the series name', () => {
+    expect(
+      staleDependents(rule, updated('name'), sending(['entity.parent.name'])),
+    ).toEqual({ nodeTypeKeys: null });
+    expect(
+      staleDependents(rule, updated('image'), sending(['entity.parent.name'])),
+    ).toBeNull();
+    expect(
+      staleDependents(rule, updated('name'), sending(['entity.parent.id'])),
+    ).toBeNull();
+  });
+
+  it('finds the services of the entity’s children', async () => {
+    const prisma = {
+      service: { findMany: jest.fn().mockResolvedValue([{ id: 's1' }]) },
+    };
+    await expect(
+      rule.find({
+        prisma: prisma as never,
+        tenantId: 't1',
+        resourceId: 'series1',
+        owners: [],
+        nodeTypeKeys: null,
+      }),
+    ).resolves.toEqual(['s1']);
+    expect(prisma.service.findMany).toHaveBeenCalledWith({
+      where: { tenantId: 't1', entity: { parentId: 'series1' } },
+      select: { id: true },
+    });
+  });
+});

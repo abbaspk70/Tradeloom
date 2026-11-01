@@ -223,6 +223,21 @@ export const ENTITY_RULES: DependencyRule<EntitySnapshot>[] = [
         }),
       ),
   },
+  {
+    // A service's entity.parent is its device's series: two levels up
+    dependent: 'service',
+    field: 'entity.parent',
+    membership: [],
+    copied: ['name', 'slug', 'image'],
+    copiedByPath: true,
+    find: async ({ prisma, tenantId, resourceId }) =>
+      ids(
+        await prisma.service.findMany({
+          where: { tenantId, entity: { parentId: resourceId } },
+          select: { id: true },
+        }),
+      ),
+  },
 ];
 
 export const NODE_RULES: DependencyRule<NodeSnapshot>[] = [

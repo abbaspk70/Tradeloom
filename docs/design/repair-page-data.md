@@ -1,6 +1,6 @@
 # Repair page data
 
-Status: proposed 2026-11-01, waiting for approval. Owner of the theme changes: the shop.
+Status: approved 2026-11-01 (all five phases); phase 1 in progress. Owner of the theme changes: the shop.
 
 ## Goal
 
@@ -167,10 +167,32 @@ Each phase ships alone and is committed, tested and checked live before the next
 
 ## Open questions
 
-1. Warranty for repair types without part types (Batteribyte, Byte baksida, …): the same 12 months, or different per type?
-2. Repair time as one usual value ("30 min") or a range ("30–60 min")?
-3. Are `in_stock` / `order` (with days) / `unavailable` enough? Should `unavailable` hide the booking button?
-4. Campaigns per repair only, or also a rule such as "all screen repairs −10 %" (a repair-type or filter-wide campaign)?
-5. Swedish only, or English pages too?
-6. One shop location, or plan for several?
-7. Should Tradeloom build the structured data (proposed: the theme only prints it) or should the theme build it from the fields?
+Phase 1 goes ahead with the recommended answers to 1–3 (noted 2026-11-01; say if any should change):
+
+1. Warranty for repair types without part types: entered by the shop per repair type in the template editor; no code decision.
+2. Repair time: one usual value (minutes), not a range. A range can be added later as a second column without changing the first.
+3. Availability: `in_stock`, `order` (with days) and `unavailable`. Tradeloom always sends the state; whether `unavailable` hides the booking button is decided in the theme.
+
+Still open (needed before the phase that uses them):
+
+4. Campaigns per repair only, or also a rule such as "all screen repairs −10 %" (phase 5)?
+5. Swedish only, or English pages too (labels in phase 1 are Swedish; the formatter takes a locale)?
+6. One shop location, or plan for several (phase 4)?
+7. Should Tradeloom build the structured data (proposed: the theme only prints it) or should the theme build it from the fields (phase 3)?
+
+## Future improvements
+
+Found 2026-11-01 while checking the data and the live pages; noted for later, not part of the five phases.
+
+| # | Improvement | What was found |
+|---|---|---|
+| F1 | Deactivating a repair or repair type hides it on the store | Inactive repairs stay in a device's `entity.services` (no `isActive` filter in `SourceDataService` or `NodeEvents`) and repairs do not send `isActive`, so the theme cannot hide them. None are inactive today |
+| F2 | Booking knows the chosen device and repair | Every "Boka reparation" / "Skicka in för reparation" button links to `/pages/skicka-in-din-mobil-for-reparation-snabb` without parameters. The profile's `bookingUrl` placeholders (phase 4) are the data side; the booking page must read them |
+| F3 | Share and search image per page | Repair pages use the shop logo as `og:image`; all 454 devices have an image, which the repair pages do not show either |
+| F4 | Reviews on repair pages | Judge.me store reviews exist but are not shown with repairs. Display only: Google does not show self-serving ratings of a business as rich results |
+| F5 | Coverage report | Only Apple devices have repairs (75 of 85; 0 of 344 devices of 8 other brands); 37 devices have 2–4 repair types; "Laga iPhone 16e" has no repairs but still shows the fixed warranty and time texts. A Tradeloom report of devices without repairs or with missing repair types; a decision on pages without repairs (hide, noindex, or "ask for price") |
+| F6 | Opening-hours exceptions | Holidays and special days in the shop profile; "open now" |
+| F7 | "Prices updated" date | A visible last-updated date per page (repairs already record `updatedAt`) |
+| F8 | Accessories on repair pages | Link a repair page to the same device's product collections (screen protectors after a screen repair); `relatedNodes` only links nodes in the same node group |
+| F9 | Shop policies | Data privacy during repair, "no fix, no fee", payment methods, mail-in shipping and return, as shop-profile texts |
+| F10 | Trade-in | The unused `isTradeinKey` flag on entity attributes; buy-back prices per device |

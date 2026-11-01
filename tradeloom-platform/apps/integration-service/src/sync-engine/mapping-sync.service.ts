@@ -18,6 +18,51 @@ import { CollectionRuleResolverService } from '../collection-rules/collection-ru
 import { isPendingReference } from '../providers/shopify/shopify.adapter';
 import type { Provider } from '@app/shared';
 
+interface ConnectionToSync {
+  id: string;
+  provider: Provider;
+  credentials: unknown;
+}
+
+interface MappingSetToSync {
+  id: string;
+  targetType: string;
+  targetSubtype: string | null;
+  nodeTypeFilter: string[];
+  fieldMappings: Array<{
+    internalField: string;
+    externalField: string;
+    transformer: string;
+    config: unknown;
+    enabled: boolean;
+  }>;
+}
+
+interface FieldMappingToSync {
+  id: string;
+  internalField: string;
+  externalField: string;
+  transformer: string;
+  config?: Record<string, unknown>;
+  enabled: boolean;
+}
+
+interface TransformResult {
+  data: Record<string, unknown>;
+  errors: string[];
+}
+
+interface SyncResourceState {
+  id: string;
+  externalId: string | null;
+  externalHandle: string | null;
+}
+
+interface ProviderSyncResult {
+  externalId: string | null;
+  externalHandle: string | null;
+}
+
 /**
  * Syncs one resource to one mapping set's target: prepares the data, transforms it
  * with the provider adapter, records the SyncResource and calls the provider. A
@@ -131,20 +176,8 @@ export class MappingSyncService {
    */
   async executeMappingSync(
     event: SyncEvent,
-    connection: { id: string; provider: Provider; credentials: unknown },
-    mappingSet: {
-      id: string;
-      targetType: string;
-      targetSubtype: string | null;
-      nodeTypeFilter: string[];
-      fieldMappings: Array<{
-        internalField: string;
-        externalField: string;
-        transformer: string;
-        config: unknown;
-        enabled: boolean;
-      }>;
-    },
+    connection: ConnectionToSync,
+    mappingSet: MappingSetToSync,
   ): Promise<void> {
     if (!event.data) {
       this.logger.warn(
@@ -168,27 +201,93 @@ export class MappingSyncService {
       event,
       mappingSet.nodeTypeFilter,
     );
+    // Part of a two-stage sync operation, or null
+    const syncStage = event.metadata?.syncStage || null;
+    const fieldMappings = this.fieldMappingsForStage(mappingSet, syncStage);
+    const resourceTypeKey = this.getResourceTypeKey(event);
+    const templateSuffix = await this.findTemplateSuffix(
+      event,
+      connection,
+      mappingSet,
+      resourceTypeKey,
+    );
 
-    // Check if this is part of a two-stage sync operation
-    const metadata = event.metadata;
-    const syncStage = metadata?.syncStage || null;
+    // Update or create sync resource (before the transform: an image upload in it
+    // can fail, and a failed record is what a retry looks for)
+    const syncResource = await this.upsertSyncResource(
+      event,
+      connection,
+      mappingSet,
+    );
 
-    // Prepare field mappings - filter based on stage if applicable
-    let fieldMappingsToUse: Array<{
-      id: string;
-      internalField: string;
-      externalField: string;
-      transformer: string;
-      config?: Record<string, unknown>;
-      enabled: boolean;
-    }> = mappingSet.fieldMappings.map((fm) => ({
-      id: fm.internalField, // Add id for filtering
-      internalField: fm.internalField,
-      externalField: fm.externalField,
-      transformer: fm.transformer,
-      config: (fm.config as Record<string, unknown> | null) ?? undefined,
-      enabled: fm.enabled,
-    }));
+    let transformedData: TransformResult | undefined;
+    let syncResult: ProviderSyncResult;
+    try {
+      transformedData = await this.transform(
+        event,
+        connection,
+        preparedData,
+        fieldMappings,
+      );
+      // Call the provider API to sync the data
+      syncResult = await this.syncToProviderApi(
+        connection.provider,
+        connection.credentials,
+        mappingSet.targetType,
+        mappingSet.targetSubtype,
+        transformedData.data,
+        syncResource.externalId,
+        preparedData,
+        templateSuffix,
+        {
+          tenantId: event.tenantId,
+          syncResourceId: syncResource.id,
+          resourceType: event.resourceType,
+          resourceTypeKey: resourceTypeKey || '',
+        },
+        fieldMappings, // Pass field mappings for metafield type resolution
+      );
+    } catch (apiError) {
+      await this.recordFailure(
+        event,
+        connection,
+        mappingSet,
+        syncResource.id,
+        transformedData,
+        apiError,
+      );
+      throw apiError;
+    }
+
+    await this.recordResult(
+      event,
+      connection,
+      mappingSet,
+      syncResource,
+      transformedData,
+      syncResult,
+      templateSuffix,
+      syncStage,
+    );
+    // Bulk progress is reported once per job (processSyncJob), not per mapping set:
+    // a resource can have several target types (e.g. metaobject + collection).
+  }
+
+  // Stage 1 of a bulk sync sends data fields only, Stage 2 reference fields only
+  private fieldMappingsForStage(
+    mappingSet: MappingSetToSync,
+    syncStage: string | null,
+  ): FieldMappingToSync[] {
+    let fieldMappingsToUse: FieldMappingToSync[] = mappingSet.fieldMappings.map(
+      (fm) => ({
+        id: fm.internalField, // Add id for filtering
+        internalField: fm.internalField,
+        externalField: fm.externalField,
+        transformer: fm.transformer,
+        config: (fm.config as Record<string, unknown> | null) ?? undefined,
+        enabled: fm.enabled,
+      }),
+    );
 
     // Filter field mappings based on sync stage
     if (syncStage === 'stage1_creation') {
@@ -209,13 +308,16 @@ export class MappingSyncService {
       );
     }
     // else: No stage specified - use all fields (backward compatible with non-bulk syncs)
+    return fieldMappingsToUse;
+  }
 
-    // Transform the data using the provider's transformer
-    const fieldMappings = fieldMappingsToUse;
-
-    // Get the resource type key for sync_target_config lookup
-    const resourceTypeKey = this.getResourceTypeKey(event);
-
+  // The sync_target_config's templateSuffix for this resource type key, if any
+  private async findTemplateSuffix(
+    event: SyncEvent,
+    connection: ConnectionToSync,
+    mappingSet: MappingSetToSync,
+    resourceTypeKey: string | null,
+  ): Promise<string | null> {
     // Look up sync_target_config to get templateSuffix
     let templateSuffix: string | null = null;
     if (resourceTypeKey) {
@@ -236,90 +338,120 @@ export class MappingSyncService {
         );
       }
     }
+    return templateSuffix;
+  }
 
-    // Update or create sync resource (before the transform: an image upload in it
-    // can fail, and a failed record is what a retry looks for)
-    const syncResource = await this.upsertSyncResource(
+  private async transform(
+    event: SyncEvent,
+    connection: ConnectionToSync,
+    preparedData: Record<string, unknown>,
+    fieldMappings: FieldMappingToSync[],
+  ): Promise<TransformResult> {
+    // Use async transformation for Shopify (supports image upload and other async operations)
+    if (connection.provider === 'shopify') {
+      return this.providerRegistry.transformRecordAsync(
+        connection.provider,
+        preparedData,
+        fieldMappings,
+        event.tenantId,
+        connection.credentials as ShopifyCredentials,
+      );
+    }
+    // Use synchronous transformation for other providers
+    return this.providerRegistry.transformRecord(
+      connection.provider,
+      preparedData,
+      fieldMappings,
+    );
+  }
+
+  private async recordFailure(
+    event: SyncEvent,
+    connection: ConnectionToSync,
+    mappingSet: MappingSetToSync,
+    syncResourceId: string,
+    transformedData: TransformResult | undefined,
+    apiError: unknown,
+  ): Promise<void> {
+    // Mark the SyncResource as failed, with the reason, so its status reflects
+    // reality (and a retry finds it). Without this it stays 'syncing'.
+    await this.prisma.syncResource
+      .update({
+        where: { id: syncResourceId },
+        data: {
+          syncStatus: 'failed',
+          errorMessage: getErrorMessage(apiError),
+        },
+      })
+      .catch((updateErr) => {
+        this.logger.error(
+          `Failed to mark sync resource ${syncResourceId} as failed: ${getErrorMessage(updateErr)}`,
+        );
+      });
+
+    // Log the API error
+    await this.integrationLogService.create(event.tenantId, {
+      provider: connection.provider,
+      resourceType: event.resourceType,
+      resourceId: event.resourceId,
+      level: 'error',
+      message: `API sync failed: ${getErrorMessage(apiError)}`,
+      payload: {
+        targetSubtype: mappingSet.targetSubtype,
+        transformedData,
+        error: String(apiError),
+      },
+    });
+  }
+
+  private async recordResult(
+    event: SyncEvent,
+    connection: ConnectionToSync,
+    mappingSet: MappingSetToSync,
+    syncResource: SyncResourceState,
+    transformedData: TransformResult,
+    syncResult: ProviderSyncResult,
+    templateSuffix: string | null,
+    syncStage: string | null,
+  ): Promise<void> {
+    const fieldErrors = await this.logFieldErrors(
       event,
       connection,
       mappingSet,
+      transformedData,
     );
-
-    let transformedData:
-      { data: Record<string, unknown>; errors: string[] } | undefined;
-    let syncResult: {
-      externalId: string | null;
-      externalHandle: string | null;
-    };
-    try {
-      // Use async transformation for Shopify (supports image upload and other async operations)
-      transformedData =
-        connection.provider === 'shopify'
-          ? await this.providerRegistry.transformRecordAsync(
-              connection.provider,
-              preparedData,
-              fieldMappings,
-              event.tenantId,
-              connection.credentials as ShopifyCredentials,
-            )
-          : // Use synchronous transformation for other providers
-            this.providerRegistry.transformRecord(
-              connection.provider,
-              preparedData,
-              fieldMappings,
-            );
-
-      // Call the provider API to sync the data
-      syncResult = await this.syncToProviderApi(
-        connection.provider,
-        connection.credentials,
-        mappingSet.targetType,
-        mappingSet.targetSubtype,
-        transformedData.data,
-        syncResource.externalId,
-        preparedData,
+    if (
+      await this.recordSkipped(
+        event,
+        connection,
+        mappingSet,
+        syncResource,
+        syncResult,
         templateSuffix,
-        {
-          tenantId: event.tenantId,
-          syncResourceId: syncResource.id,
-          resourceType: event.resourceType,
-          resourceTypeKey: resourceTypeKey || '',
-        },
-        fieldMappings, // Pass field mappings for metafield type resolution
-      );
-    } catch (apiError) {
-      // Mark the SyncResource as failed, with the reason, so its status reflects
-      // reality (and a retry finds it). Without this it stays 'syncing'.
-      await this.prisma.syncResource
-        .update({
-          where: { id: syncResource.id },
-          data: {
-            syncStatus: 'failed',
-            errorMessage: getErrorMessage(apiError),
-          },
-        })
-        .catch((updateErr) => {
-          this.logger.error(
-            `Failed to mark sync resource ${syncResource.id} as failed: ${getErrorMessage(updateErr)}`,
-          );
-        });
-
-      // Log the API error
-      await this.integrationLogService.create(event.tenantId, {
-        provider: connection.provider,
-        resourceType: event.resourceType,
-        resourceId: event.resourceId,
-        level: 'error',
-        message: `API sync failed: ${getErrorMessage(apiError)}`,
-        payload: {
-          targetSubtype: mappingSet.targetSubtype,
-          transformedData,
-          error: String(apiError),
-        },
-      });
-      throw apiError;
+      )
+    ) {
+      return;
     }
+    await this.recordSynced(
+      event,
+      connection,
+      mappingSet,
+      syncResource,
+      transformedData,
+      syncResult,
+      templateSuffix,
+      syncStage,
+      fieldErrors,
+    );
+  }
 
+  // The fields left out of the write, logged as a warning; null when none
+  private async logFieldErrors(
+    event: SyncEvent,
+    connection: ConnectionToSync,
+    mappingSet: MappingSetToSync,
+    transformedData: TransformResult,
+  ): Promise<string | null> {
     // Fields that could not be transformed (e.g. an image that would not upload) were
     // left out of the write; the rest synced. References to records with no Shopify
     // object yet are not failures: the write is repeated when the object appears
@@ -337,7 +469,18 @@ export class MappingSyncService {
         payload: { targetSubtype: mappingSet.targetSubtype },
       });
     }
+    return fieldErrors;
+  }
 
+  // True when nothing exists in the provider, so the record is skipped, not synced
+  private async recordSkipped(
+    event: SyncEvent,
+    connection: ConnectionToSync,
+    mappingSet: MappingSetToSync,
+    syncResource: SyncResourceState,
+    syncResult: ProviderSyncResult,
+    templateSuffix: string | null,
+  ): Promise<boolean> {
     // No provider record exists (no collection rule template, or a target type the
     // provider does not implement yet): not synced, and not listed as synced
     if (!syncResult.externalId && !syncResource.externalId) {
@@ -353,9 +496,22 @@ export class MappingSyncService {
         message: `Skipped ${mappingSet.targetType}: nothing was created in ${connection.provider}`,
         payload: { targetSubtype: mappingSet.targetSubtype, templateSuffix },
       });
-      return;
+      return true;
     }
+    return false;
+  }
 
+  private async recordSynced(
+    event: SyncEvent,
+    connection: ConnectionToSync,
+    mappingSet: MappingSetToSync,
+    syncResource: SyncResourceState,
+    transformedData: TransformResult,
+    syncResult: ProviderSyncResult,
+    templateSuffix: string | null,
+    syncStage: string | null,
+    fieldErrors: string | null,
+  ): Promise<void> {
     // Log success
     await this.integrationLogService.create(event.tenantId, {
       provider: connection.provider,
@@ -400,9 +556,6 @@ export class MappingSyncService {
       where: { id: syncResource.id },
       data: updateData,
     });
-
-    // Bulk progress is reported once per job (processSyncJob), not per mapping set:
-    // a resource can have several target types (e.g. metaobject + collection).
   }
 
   /**

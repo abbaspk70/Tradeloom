@@ -242,92 +242,54 @@ export class ServiceImportService {
         dto.entityVariantSelections?.[entity.id] || [];
 
       for (const template of templates) {
-        try {
-          // If template has variants, generate one service per selected variant option
-          if (template.hasVariants && template.variantSchema) {
-            const schema = template.variantSchema as VariantSchema;
-            const selectedVariantKeys =
-              dto.variantSelections?.[template.id] || [];
+        // A template with variants makes one service per selected option
+        let options: (VariantSchemaOption | null)[] = [null];
+        if (template.hasVariants && template.variantSchema) {
+          const schema = template.variantSchema as VariantSchema;
+          const selectedVariantKeys =
+            dto.variantSelections?.[template.id] || [];
 
-            if (selectedVariantKeys.length === 0) {
-              results.errors.push(
-                `Template "${template.name}" has variants but no variant options selected`,
-              );
-              continue;
-            }
-
-            // Get valid variant options
-            const validOptions = (schema.options || []).filter(
-              (opt) =>
-                opt.active !== false && selectedVariantKeys.includes(opt.key),
+          if (selectedVariantKeys.length === 0) {
+            results.errors.push(
+              `Template "${template.name}" has variants but no variant options selected`,
             );
+            continue;
+          }
 
-            // If entity has selected variants, create one service per entity variant + template variant combination
-            if (selectedEntityVariantIds.length > 0) {
-              for (const entityVariantId of selectedEntityVariantIds) {
-                for (const option of validOptions) {
-                  await this.createGeneratedService(
-                    tenantId,
-                    entity,
-                    template,
-                    option,
-                    entityVariantId,
-                    dto.price,
-                    dto.currency,
-                  );
-                  results.created++;
-                }
-              }
-            } else {
-              // No entity variants selected, create one service per template variant
-              for (const option of validOptions) {
-                await this.createGeneratedService(
-                  tenantId,
-                  entity,
-                  template,
-                  option,
-                  undefined,
-                  dto.price,
-                  dto.currency,
-                );
-                results.created++;
-              }
-            }
-          } else {
-            // No template variants, create single service per entity variant (if any)
-            if (selectedEntityVariantIds.length > 0) {
-              for (const entityVariantId of selectedEntityVariantIds) {
-                await this.createGeneratedService(
-                  tenantId,
-                  entity,
-                  template,
-                  null,
-                  entityVariantId,
-                  dto.price,
-                  dto.currency,
-                );
-                results.created++;
-              }
-            } else {
-              // No variants at all, create single service
+          // Get valid variant options
+          options = (schema.options || []).filter(
+            (opt) =>
+              opt.active !== false && selectedVariantKeys.includes(opt.key),
+          );
+        }
+        // ...times each selected entity variant, if any
+        const entityVariantIds: (string | undefined)[] =
+          selectedEntityVariantIds.length > 0
+            ? selectedEntityVariantIds
+            : [undefined];
+
+        // Each combination on its own: one that already exists must not stop the rest
+        for (const entityVariantId of entityVariantIds) {
+          for (const option of options) {
+            try {
               await this.createGeneratedService(
                 tenantId,
                 entity,
                 template,
-                null,
-                undefined,
+                option,
+                entityVariantId,
                 dto.price,
                 dto.currency,
               );
               results.created++;
+            } catch (err) {
+              results.errors.push(
+                `Entity "${entity.name}" + Template "${template.name}": ${getErrorMessage(
+                  err,
+                )}`,
+              );
             }
           }
-        } catch (err) {
-          results.errors.push(
-            `Entity "${entity.name}" + Template "${template.name}": ${getErrorMessage(
-              err,
-            )}`,
-          );
         }
       }
     }

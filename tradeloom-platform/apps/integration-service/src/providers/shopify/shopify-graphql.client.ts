@@ -5,6 +5,9 @@ import { ShopifyTimeoutError, ShopifyTransientError } from './shopify-errors';
 
 // A hung connection must not hold a sync worker forever
 export const REQUEST_TIMEOUT_MS = 30_000;
+// Admin API version requested. Shopify answers an unsupported one with its oldest
+// supported version (X-Shopify-API-Version), which the client logs once.
+export const SHOPIFY_API_VERSION = '2024-01';
 // Upper bound for following list cursors (100 per page → 5,000 items)
 const MAX_PAGES = 50;
 
@@ -106,6 +109,7 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
  */
 export class ShopifyGraphqlClient {
   private readonly logger = new Logger(ShopifyGraphqlClient.name);
+  private servedVersionLogged = false;
 
   // Rate limiter: Shopify GraphQL allows ~50 cost points per second
   // Being conservative with 2 requests per second to stay well under limits
@@ -127,7 +131,7 @@ export class ShopifyGraphqlClient {
         `Invalid Shopify shop domain '${credentials.shop_domain}': expected <store>.myshopify.com`,
       );
     }
-    const url = `https://${shopDomain}/admin/api/2024-01/graphql.json`;
+    const url = `https://${shopDomain}/admin/api/${SHOPIFY_API_VERSION}/graphql.json`;
     const isMutation = MUTATION.test(query);
 
     for (let attempt = 0; ; attempt++) {
@@ -184,6 +188,8 @@ export class ShopifyGraphqlClient {
       throw error;
     }
 
+    this.noteServedVersion(response);
+
     if (response.status === 429) {
       const retryAfter = parseInt(response.headers.get('Retry-After') ?? '');
       throw new ShopifyTransientError(
@@ -224,6 +230,20 @@ export class ShopifyGraphqlClient {
     }
 
     return result.data as T;
+  }
+
+  // Once per process: the version Shopify served when it differs from the one asked for
+  private noteServedVersion(response: Response): void {
+    const served = response.headers.get('X-Shopify-API-Version');
+    if (!served || served === SHOPIFY_API_VERSION || this.servedVersionLogged) {
+      return;
+    }
+    this.servedVersionLogged = true;
+    this.logger.warn({
+      event: 'shopify_api_version_mismatch',
+      requested: SHOPIFY_API_VERSION,
+      served,
+    });
   }
 
   /**

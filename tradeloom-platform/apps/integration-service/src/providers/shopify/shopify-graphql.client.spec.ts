@@ -166,4 +166,34 @@ describe('ShopifyGraphqlClient retries', () => {
     expect(error).toBeInstanceOf(Error);
     expect(fetchMock).not.toHaveBeenCalled();
   });
+
+  it('logs once when Shopify serves another API version than requested', async () => {
+    const versioned = () =>
+      new Response(JSON.stringify({ data: {} }), {
+        status: 200,
+        headers: { 'X-Shopify-API-Version': '2025-01' },
+      });
+    fetchMock.mockImplementation(() => Promise.resolve(versioned()));
+    const client = new ShopifyGraphqlClient();
+    const warn = jest
+      .spyOn(
+        (client as unknown as { logger: { warn: (m: unknown) => void } })
+          .logger,
+        'warn',
+      )
+      .mockImplementation(() => undefined);
+
+    for (let i = 0; i < 2; i++) {
+      const done = client.graphql(credentials, QUERY);
+      await jest.runAllTimersAsync();
+      await done;
+    }
+
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith({
+      event: 'shopify_api_version_mismatch',
+      requested: '2024-01',
+      served: '2025-01',
+    });
+  });
 });

@@ -81,6 +81,13 @@ src/
       service-csv.ts            # Import/export columns and CSV row mapping
       icons.tsx
 
+    import-export/              # CSV import/export drawer shared by entities, nodes and services
+      ImportExportDrawer.tsx    # Drawer shell and tabs; re-exports the types
+      ImportTab.tsx             # Upload, preview, import, result
+      ExportTab.tsx             # Scope, columns (ColumnSelector.tsx), download
+      parse-csv-file.ts         # CSV text → rows keyed by column key (key, label or alias headers)
+      types.ts                  # ColumnDef, ImportResult, ImportExportDrawerProps
+
     entity-attributes/          # Attribute management
     integrations/               # Integration feature components
       ConnectionForm.tsx

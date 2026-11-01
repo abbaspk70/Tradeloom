@@ -199,9 +199,10 @@ export function MappingSetForm({
   useEffect(() => {
     const fetchSubtypes = async () => {
       const token = getToken();
+      // The subtype is kept: an edited set's subtype must survive the first run, before the
+      // target types load; the target type and connection selects clear it when changed
       if (!token || !connectionId || !targetType || !isDynamicTargetType) {
         setTargetSubtypes([]);
-        setTargetSubtype('');
         return;
       }
 

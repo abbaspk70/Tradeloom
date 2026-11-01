@@ -15,7 +15,7 @@ debt lives in the Known Debt table in the root `CLAUDE.md`.
 | [Split the large integration-service files](integration-service-split.md) — one source-data loader instead of four | Done 2026-10-31 | L |
 | [Cascades and lookups reach the store](cascade-and-lookup-sync.md): deletes say and sync what they remove, lookup edits (templates, groups, types, variants) re-sync their users | Done 2026-11-01 (deletes say what they remove and sync it; lookups in use cannot be deleted; lookup edits re-sync their users; series changes reach repairs; imports send the before-state); live check of cascaded deletes pending | L |
 | [Reliable Shopify writes](shopify-write-reliability.md): retry failed targets with backoff, never re-send a create, store why a sync failed | Done 2026-10-31 (no duplicate creates; transient failures retried; failure reasons stored and shown; retries logged) | M |
-| [Storefront outputs](storefront-outputs.md): stale lists on pages, collections only for node types with rules, menus linking straight to collections | Steps 1–3 done 2026-10-31; open: `main-menu` sync, theme change, data fixes, live checks (see its Open items) | M |
+| [Storefront outputs](storefront-outputs.md): stale lists on pages, collections only for node types with rules, menus linking straight to collections | Done 2026-11-01 (main-menu synced, data fixes run, live-checked); open for the user: the theme change and two test URL redirects (see its Open items) | M |
 
 Effort: S ≈ under a day, M ≈ 1–3 days, L ≈ a week or more.
 

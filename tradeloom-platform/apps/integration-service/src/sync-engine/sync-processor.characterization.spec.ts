@@ -9,7 +9,7 @@ import { FieldMappingFilterService } from './field-mapping-filter.service';
 import { ShopifySyncTarget } from '../providers/shopify/shopify-sync-target';
 import { ShopifyTransientError } from '../providers/shopify/shopify-errors';
 import type { ConnectionCredentialsService } from '../providers/connection-credentials.service';
-import type { TwoStageSyncOrchestratorService } from '../sync-orchestrator/two-stage-sync-orchestrator.service';
+import type { TwoStageSyncOrchestratorService } from './orchestrator/two-stage-sync-orchestrator.service';
 
 // The service imports ProviderRegistry for DI, which pulls in jsdom (ESM-only deps)
 jest.mock('../providers/shopify/html-to-richtext.util', () => ({

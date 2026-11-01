@@ -26,7 +26,7 @@ One NestJS module per feature folder; `integration.module.ts` only imports them 
 | `sync-jobs/` `SyncJobsModule` | SyncJob records | — | — |
 | `mappings/` `MappingsModule` | MappingSet, FieldMapping, SyncTargetConfig CRUD | — | — |
 | `collection-rules/` `CollectionRulesModule` | Rule set templates, overrides, resolver | `CollectionRuleResolverService` | — |
-| `sync-engine/` `SyncEngineModule` | BullMQ processor, two-stage orchestrator (`sync-orchestrator/`), relationship builder, relationship retry/rebuild (`RelationshipRetryService`), field-mapping filter, queue monitor (sync, Stage 2, lookup and dead-letter queues) | `TwoStageSyncOrchestratorService`, `RelationshipRetryService` | Providers, SyncResources, Logs, CollectionRules, SourceData, DependentSync |
+| `sync-engine/` `SyncEngineModule` | BullMQ processor, two-stage orchestrator and Stage 2 queue (`sync-engine/orchestrator/`), relationship builder, relationship retry/rebuild (`RelationshipRetryService`), field-mapping filter, queue monitor (sync, Stage 2, lookup and dead-letter queues) | `TwoStageSyncOrchestratorService`, `RelationshipRetryService` | Providers, SyncResources, Logs, CollectionRules, SourceData, DependentSync |
 | `dependent-sync/` `DependentSyncModule` | `DependentSyncService` + rule tables (`dependent-sync.rules.ts`, `lookup.rules.ts`) and `LookupChangeWorker` (`sync-lookup` queue): after a change to a record or a lookup, re-sync the resources whose sync data lists or copies it (debounced) | `DependentSyncService` | — |
 | `source-data/` `SourceDataModule` | `SourceDataService`: the data an entity/node/service syncs with (bulk Stage 1, Stage 2, relationship retries, manual sync) | `SourceDataService` | — |
 | `manual-sync/` `ManualSyncModule` | Manual sync / unsync | — | SyncEngine, Providers, Logs, SourceData |
@@ -35,7 +35,7 @@ One NestJS module per feature folder; `integration.module.ts` only imports them 
 Rules:
 - **Never fetch a user-supplied URL with `fetch`.** Image URLs and other values from entity/node/service data are typed by tenant users; download them with `downloadPublicUrl` (`providers/safe-download.ts`), which refuses non-public addresses on every hop (no reaching internal services or cloud metadata), caps the size and has a deadline. Every Shopify request has a timeout (`REQUEST_TIMEOUT_MS`), and Shopify shop domains must be `*.myshopify.com` (`normalizeShopDomain`, checked on connection create/update and before each request).
 - A new provider or controller goes into exactly one module; inject from another module only through that module's `exports`.
-- Keep the graph acyclic (no `forwardRef`). The orchestrator lives in `SyncEngineModule` because it and the processor depend on each other's neighbours; splitting them would create a module cycle.
+- Keep the graph acyclic (no `forwardRef`). The orchestrator lives in `SyncEngineModule` (folder `sync-engine/orchestrator/`) because it and the processor depend on each other's neighbours; splitting them would create a module cycle. A folder is a module: a part of another module's graph goes into a subfolder of it.
 
 ## Architecture Overview
 
@@ -77,7 +77,7 @@ This is the most important concept in the service. Bulk sync is split into two s
 - Looks up Shopify GIDs from the `SyncResource` table for related internal IDs
 - Updates the Shopify resource with relationship data (e.g., related nodes, related services)
 - Sets `SyncResource.syncStage = 'complete'`
-- Runs as one BullMQ job per operation on the `sync-stage2` queue (`STAGE2_QUEUE`, `sync-orchestrator/stage2-queue.service.ts`, job id `stage2-<operationId>`), never in the process that finished Stage 1: a restart or deploy leaves a stalled job that BullMQ runs again. A rerun only sees resources still at `syncStage: 'created'`, so it resumes where it stopped; `stage2Completed` is incremented, never set. The last failed attempt, or a failure to queue, sets `stage2Status: 'failed'`.
+- Runs as one BullMQ job per operation on the `sync-stage2` queue (`STAGE2_QUEUE`, `sync-engine/orchestrator/stage2-queue.service.ts`, job id `stage2-<operationId>`), never in the process that finished Stage 1: a restart or deploy leaves a stalled job that BullMQ runs again. A rerun only sees resources still at `syncStage: 'created'`, so it resumes where it stopped; `stage2Completed` is incremented, never set. The last failed attempt, or a failure to queue, sets `stage2Status: 'failed'`.
 
 ### Event Metadata
 
@@ -109,7 +109,7 @@ Non-bulk (individual) syncs have no metadata — all fields are processed in a s
 | `sync-engine/mapping-sync.service.ts` | `MappingSyncService`: one resource to one mapping set's target — prepare data, transform, record the SyncResource, call the provider (`ShopifySyncTarget`, `providers/shopify/shopify-sync-target.ts`), record the result or the failure. |
 | `sync-engine/sync-delete.service.ts` | `SyncDeleteService`: a deleted resource's provider objects and SyncResources (`delete_failed` kept for Manual Unsync). |
 | `sync-engine/sync-follow-up.service.ts` | `SyncFollowUpService`: current data for retry and dependent jobs, provider-object counts, queuing retries, and `afterSync` (dependents, self re-sync). |
-| `sync-orchestrator/two-stage-sync-orchestrator.service.ts` | Bulk sync lifecycle. Creates BulkSyncOperation, tracks Stage 1 progress atomically, triggers Stage 2. |
+| `sync-engine/orchestrator/two-stage-sync-orchestrator.service.ts` | Bulk sync lifecycle. Creates BulkSyncOperation, tracks Stage 1 progress atomically, triggers Stage 2. |
 | `sync-engine/relationship-builder.service.ts` | Stage 2 executor. Loops SyncResources, loads source data (`SourceDataService`), transforms reference fields, updates Shopify. |
 | `source-data/source-data.service.ts` | The one loader for the data a resource syncs with: `entity()` / `node()` / `service()` return the event `data` shape; `load()` dispatches on a SyncResource's `resourceType`. |
 | `sync-engine/field-mapping-filter.service.ts` | Splits field mappings into `dataFields` (Stage 1) and `referenceFields` (Stage 2). Reference = `shopify_reference_gid` transformer. |

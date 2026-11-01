@@ -8,7 +8,7 @@ import { SyncDeleteService } from './sync-delete.service';
 import { SyncFollowUpService } from './sync-follow-up.service';
 import { ShopifySyncTarget } from '../providers/shopify/shopify-sync-target';
 import type { ConnectionCredentialsService } from '../providers/connection-credentials.service';
-import type { TwoStageSyncOrchestratorService } from '../sync-orchestrator/two-stage-sync-orchestrator.service';
+import type { TwoStageSyncOrchestratorService } from './orchestrator/two-stage-sync-orchestrator.service';
 import { ShopifyTransientError } from '../providers/shopify/shopify-errors';
 
 // The service imports ProviderRegistry for DI, which pulls in jsdom (ESM-only deps)

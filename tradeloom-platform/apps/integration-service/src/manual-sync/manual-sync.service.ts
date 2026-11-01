@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { EventBusService } from '@app/shared';
-import { TwoStageSyncOrchestratorService } from '../sync-orchestrator/two-stage-sync-orchestrator.service';
+import { TwoStageSyncOrchestratorService } from '../sync-engine/orchestrator/two-stage-sync-orchestrator.service';
 import { RelationshipRetryService } from '../sync-engine/relationship-retry.service';
 import { SourceDataService } from '../source-data/source-data.service';
 import type {

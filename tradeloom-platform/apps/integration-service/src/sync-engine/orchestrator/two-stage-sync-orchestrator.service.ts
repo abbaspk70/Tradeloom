@@ -7,8 +7,8 @@ import {
 } from '@app/shared';
 import { BulkSyncOperation, Prisma } from '@prisma/client';
 import { Stage2QueueService } from './stage2-queue.service';
-import { FieldMappingFilterService } from '../sync-engine/field-mapping-filter.service';
-import { SourceDataService } from '../source-data/source-data.service';
+import { FieldMappingFilterService } from '../field-mapping-filter.service';
+import { SourceDataService } from '../../source-data/source-data.service';
 import type { Provider } from '@app/shared';
 
 export interface BulkSyncProgress {

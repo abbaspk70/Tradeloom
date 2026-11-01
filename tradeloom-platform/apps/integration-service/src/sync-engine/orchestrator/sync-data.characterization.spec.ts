@@ -2,10 +2,10 @@ import { Prisma } from '@prisma/client';
 import type { EventBusService, PrismaService } from '@app/shared';
 import { TwoStageSyncOrchestratorService } from './two-stage-sync-orchestrator.service';
 import type { Stage2QueueService } from './stage2-queue.service';
-import type { FieldMappingFilterService } from '../sync-engine/field-mapping-filter.service';
-import { SourceDataService } from '../source-data/source-data.service';
-import type { RelationshipRetryService } from '../sync-engine/relationship-retry.service';
-import { ManualSyncService } from '../manual-sync/manual-sync.service';
+import type { FieldMappingFilterService } from '../field-mapping-filter.service';
+import { SourceDataService } from '../../source-data/source-data.service';
+import type { RelationshipRetryService } from '../relationship-retry.service';
+import { ManualSyncService } from '../../manual-sync/manual-sync.service';
 
 // The data a resource syncs with (see docs/tech-debt/integration-service-split.md).
 // SourceDataService is the one loader behind:
@@ -16,7 +16,7 @@ import { ManualSyncService } from '../manual-sync/manual-sync.service';
 // produces; the other tests check that bulk and manual sync publish exactly it.
 
 // The services import ProviderRegistry for DI, which pulls in jsdom (ESM-only deps)
-jest.mock('../providers/shopify/html-to-richtext.util', () => ({
+jest.mock('../../providers/shopify/html-to-richtext.util', () => ({
   htmlToShopifyRichText: jest.fn(),
 }));
 

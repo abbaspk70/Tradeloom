@@ -2,11 +2,11 @@ import type { Job } from 'bullmq';
 import { PrismaService } from '@app/shared';
 import { Stage2QueueService } from './stage2-queue.service';
 import type { Stage2Job } from './stage2-queue.service';
-import type { RelationshipBuilderService } from '../sync-engine/relationship-builder.service';
-import type { RelationshipRetryService } from '../sync-engine/relationship-retry.service';
+import type { RelationshipBuilderService } from '../relationship-builder.service';
+import type { RelationshipRetryService } from '../relationship-retry.service';
 
 // The service imports RelationshipBuilderService for DI, which pulls in jsdom (ESM-only deps)
-jest.mock('../providers/shopify/html-to-richtext.util', () => ({
+jest.mock('../../providers/shopify/html-to-richtext.util', () => ({
   htmlToShopifyRichText: jest.fn(),
 }));
 

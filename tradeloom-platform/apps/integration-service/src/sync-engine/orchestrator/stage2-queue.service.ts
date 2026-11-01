@@ -15,8 +15,8 @@ import {
   withCorrelationId,
   PrismaService,
 } from '@app/shared';
-import { RelationshipBuilderService } from '../sync-engine/relationship-builder.service';
-import { RelationshipRetryService } from '../sync-engine/relationship-retry.service';
+import { RelationshipBuilderService } from '../relationship-builder.service';
+import { RelationshipRetryService } from '../relationship-retry.service';
 
 export interface Stage2Job {
   tenantId: string;

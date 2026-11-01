@@ -1,11 +1,11 @@
 import { EventBusService, PrismaService } from '@app/shared';
 import { TwoStageSyncOrchestratorService } from './two-stage-sync-orchestrator.service';
 import type { Stage2QueueService } from './stage2-queue.service';
-import type { FieldMappingFilterService } from '../sync-engine/field-mapping-filter.service';
-import type { SourceDataService } from '../source-data/source-data.service';
+import type { FieldMappingFilterService } from '../field-mapping-filter.service';
+import type { SourceDataService } from '../../source-data/source-data.service';
 
 // The service's imports reach ProviderRegistry, which pulls in jsdom (ESM-only deps)
-jest.mock('../providers/shopify/html-to-richtext.util', () => ({
+jest.mock('../../providers/shopify/html-to-richtext.util', () => ({
   htmlToShopifyRichText: jest.fn(),
 }));
 

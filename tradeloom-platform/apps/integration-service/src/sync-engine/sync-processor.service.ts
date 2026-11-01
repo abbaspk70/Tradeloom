@@ -14,7 +14,7 @@ import {
 } from '@app/shared';
 import { getErrorMessage, PrismaService } from '@app/shared';
 import { IntegrationLogService } from '../logs/integration-log.service';
-import { TwoStageSyncOrchestratorService } from '../sync-orchestrator/two-stage-sync-orchestrator.service';
+import { TwoStageSyncOrchestratorService } from './orchestrator/two-stage-sync-orchestrator.service';
 import { ConnectionCredentialsService } from '../providers/connection-credentials.service';
 import { ShopifyTransientError } from '../providers/shopify/shopify-errors';
 import type { Provider } from '@app/shared';

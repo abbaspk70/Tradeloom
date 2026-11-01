@@ -4,6 +4,7 @@ import {
   compareServicesForSync,
   EventBusService,
   PrismaService,
+  repairDetails,
   variantOptionLabel,
 } from '@app/shared';
 import type { ServiceSnapshot } from '@app/shared';
@@ -120,6 +121,7 @@ export class ServiceEvents {
           image: service.image,
           icon: service.icon,
           isActive: service.isActive,
+          ...repairDetails(service),
           createdAt: service.createdAt.toISOString(),
           updatedAt: service.updatedAt.toISOString(),
           entity: {

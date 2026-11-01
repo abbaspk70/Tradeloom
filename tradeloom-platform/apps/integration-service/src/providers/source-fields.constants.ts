@@ -657,6 +657,58 @@ export const RESOURCE_TYPES: ResourceTypeDefinition[] = [
       { key: 'createdAt', label: 'Created At', type: 'date', group: 'Basic' },
       { key: 'updatedAt', label: 'Updated At', type: 'date', group: 'Basic' },
 
+      // Repair page details, resolved (repairDetails in @app/shared)
+      {
+        key: 'warrantyMonths',
+        label: 'Warranty (months)',
+        type: 'number',
+        group: 'Repair details',
+        description: 'From the part type, else the service template',
+      },
+      {
+        key: 'warrantyLabel',
+        label: 'Warranty text',
+        type: 'string',
+        group: 'Repair details',
+        description: 'e.g. "12 månaders garanti"; empty without a warranty',
+      },
+      {
+        key: 'durationMinutes',
+        label: 'Repair time (minutes)',
+        type: 'number',
+        group: 'Repair details',
+        description:
+          'From the service, else the part type, else the service template',
+      },
+      {
+        key: 'durationLabel',
+        label: 'Repair time text',
+        type: 'string',
+        group: 'Repair details',
+        description: 'e.g. "30 min", "2 timmar", "3 dagar"',
+      },
+      {
+        key: 'availability',
+        label: 'Part availability',
+        type: 'string',
+        group: 'Repair details',
+        description: 'in_stock, order or unavailable',
+      },
+      {
+        key: 'availabilityLabel',
+        label: 'Part availability text',
+        type: 'string',
+        group: 'Repair details',
+        description: 'e.g. "I lager", "Beställs, 3 dagar"',
+      },
+      {
+        key: 'leadTimeDays',
+        label: 'Part lead time (days)',
+        type: 'number',
+        group: 'Repair details',
+        description: 'Only while the part is ordered on demand',
+      },
+
       // Entity linked fields
       { key: 'entity.id', label: 'Entity ID', type: 'string', group: 'Entity' },
       {

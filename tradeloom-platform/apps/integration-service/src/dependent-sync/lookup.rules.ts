@@ -74,6 +74,15 @@ async function entitiesWithNodes(
   return rows.flatMap((row) => (row.entityId ? [row.entityId] : []));
 }
 
+// A repair's resolved warranty and repair time (repairDetails): from its part type
+// in variantSchema, else the template's own column
+const REPAIR_DETAIL_FIELDS: [string, 'warrantyMonths' | 'durationMinutes'][] = [
+  ['warrantyMonths', 'warrantyMonths'],
+  ['warrantyLabel', 'warrantyMonths'],
+  ['durationMinutes', 'durationMinutes'],
+  ['durationLabel', 'durationMinutes'],
+];
+
 const SERVICE_TEMPLATE_COLUMNS: (keyof Columns<'serviceTemplate'>)[] = [
   'key',
   'name',
@@ -126,6 +135,21 @@ export const LOOKUP_RULES: {
           }),
         ),
     },
+    ...REPAIR_DETAIL_FIELDS.map(
+      ([field, column]): DependencyRule<Columns<'serviceTemplate'>> => ({
+        dependent: 'service',
+        field,
+        membership: [],
+        copied: ['variantSchema', column],
+        find: async ({ prisma, tenantId, resourceId }) =>
+          ids(
+            await prisma.service.findMany({
+              where: { tenantId, serviceTemplateId: resourceId },
+              select: { id: true },
+            }),
+          ),
+      }),
+    ),
     {
       // Sorted by template position, then variant option position
       dependent: 'service',

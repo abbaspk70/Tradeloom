@@ -30,10 +30,12 @@ const template = {
   position: 3,
   variantSchema: {
     options: [
-      { key: 'pro', label: 'Pro', position: 2 },
+      { key: 'pro', label: 'Pro', position: 2, durationMinutes: 45 },
       { key: 'base', label: 'Base', position: 1 },
     ],
   },
+  warrantyMonths: 12,
+  durationMinutes: 30,
 };
 const variant = { id: 'v1', name: 'Pro', key: 'pro', position: 1 };
 const service = {
@@ -46,6 +48,9 @@ const service = {
   currency: 'SEK',
   image: 'https://img.example/s1.png',
   isActive: true,
+  availability: 'in_stock',
+  leadTimeDays: null,
+  durationMinutes: null,
   variantKey: 'pro',
   entityId: 'e1',
   entityVariantId: 'v1',

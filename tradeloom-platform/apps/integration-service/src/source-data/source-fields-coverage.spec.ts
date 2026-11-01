@@ -37,6 +37,8 @@ const template = {
   variantSchema: { options: { base: { label: 'Base', position: 1 } } },
   ui: { icon: 'wrench' },
   metadata: { tier: 'gold' },
+  warrantyMonths: 12,
+  durationMinutes: 30,
 };
 const service = {
   id: 's1',
@@ -51,6 +53,10 @@ const service = {
   image: 'https://img/s1.png',
   icon: 'https://img/s1-icon.png',
   isActive: true,
+  // Ordered, so the lead time is sent too
+  availability: 'order',
+  leadTimeDays: 2,
+  durationMinutes: null,
   entityId: 'e1',
   entityVariantId: 'ev1',
   serviceTemplate: template,

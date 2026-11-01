@@ -355,8 +355,12 @@ exports[`sync data for a node is loaded by SourceDataService (also bulk Stage 2 
 exports[`sync data for a service is loaded by SourceDataService (also bulk Stage 2 and retries) 1`] = `
 {
   "data": {
+    "availability": "in_stock",
+    "availabilityLabel": "I lager",
     "createdAt": "2026-10-01T10:00:00.000Z",
     "currency": "SEK",
+    "durationLabel": "45 min",
+    "durationMinutes": 45,
     "entity": {
       "entityType": {
         "id": "et1",
@@ -382,12 +386,15 @@ exports[`sync data for a service is loaded by SourceDataService (also bulk Stage
     "id": "s1",
     "image": "https://img.example/s1.png",
     "isActive": true,
+    "leadTimeDays": null,
     "name": "Screen repair Pro",
     "price": 99.5,
     "relatedServices": [
       {
+        "availability": "in_stock",
         "createdAt": 2026-10-01T10:00:00.000Z,
         "currency": "SEK",
+        "durationMinutes": null,
         "entity": {
           "entityType": {
             "id": "et1",
@@ -415,12 +422,14 @@ exports[`sync data for a service is loaded by SourceDataService (also bulk Stage
         "id": "s2",
         "image": "https://img.example/s1.png",
         "isActive": true,
+        "leadTimeDays": null,
         "metadata": {
           "warranty": "12m",
         },
         "name": "Screen repair Base",
         "price": 79,
         "serviceTemplate": {
+          "durationMinutes": 30,
           "id": "st1",
           "key": "repair",
           "name": "Repair",
@@ -428,6 +437,7 @@ exports[`sync data for a service is loaded by SourceDataService (also bulk Stage
           "variantSchema": {
             "options": [
               {
+                "durationMinutes": 45,
                 "key": "pro",
                 "label": "Pro",
                 "position": 2,
@@ -439,6 +449,7 @@ exports[`sync data for a service is loaded by SourceDataService (also bulk Stage
               },
             ],
           },
+          "warrantyMonths": 12,
         },
         "serviceTemplateId": "st1",
         "sku": "SR-PRO",
@@ -463,6 +474,7 @@ exports[`sync data for a service is loaded by SourceDataService (also bulk Stage
       "variantSchema": {
         "options": [
           {
+            "durationMinutes": 45,
             "key": "pro",
             "label": "Pro",
             "position": 2,
@@ -480,6 +492,8 @@ exports[`sync data for a service is loaded by SourceDataService (also bulk Stage
     "updatedAt": "2026-10-01T10:00:00.000Z",
     "variantKey": "pro",
     "variantLabel": "Pro",
+    "warrantyLabel": "12 månaders garanti",
+    "warrantyMonths": 12,
   },
   "queries": [
     {

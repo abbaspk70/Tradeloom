@@ -6,9 +6,11 @@ interface VariantOption {
   label?: string;
   Label?: string;
   position?: number;
+  warrantyMonths?: number | null;
+  durationMinutes?: number | null;
 }
 
-function findVariantOption(
+export function findVariantOption(
   variantKey: string,
   variantSchema: unknown,
 ): VariantOption | undefined {

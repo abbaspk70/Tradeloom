@@ -42,8 +42,21 @@ const storeMappings: MappedSet[] = [
   },
 ];
 
+// The repair fields phase 1 of docs/design/repair-page-data.md maps
+const withRepairDetails: MappedSet[] = storeMappings.map((set) =>
+  set.resourceType === 'service'
+    ? { ...set, fields: [...set.fields, 'warrantyLabel', 'durationLabel'] }
+    : set,
+);
+
 // The dependents (type + field) an edit of these columns makes stale
 const stale = (lookupType: LookupType, ...changed: string[]) =>
+  staleWith(storeMappings, lookupType, ...changed);
+const staleWith = (
+  mappings: MappedSet[],
+  lookupType: LookupType,
+  ...changed: string[]
+) =>
   (
     LOOKUP_RULES[lookupType] as unknown as DependencyRule<
       Record<string, unknown>
@@ -52,7 +65,7 @@ const stale = (lookupType: LookupType, ...changed: string[]) =>
     const result = staleDependents(
       rule,
       { action: 'updated', changed: new Set(changed) },
-      storeMappings,
+      mappings,
     );
     return result
       ? [
@@ -77,6 +90,26 @@ describe('LOOKUP_RULES on the store’s mapping sets', () => {
       'service.relatedServices',
       'node.entity.services [service]',
     ]);
+  });
+
+  it('a template’s or part type’s warranty and time re-sync its repairs when mapped', () => {
+    expect(
+      staleWith(withRepairDetails, 'serviceTemplate', 'warrantyMonths'),
+    ).toEqual(['service.warrantyLabel']);
+    expect(
+      staleWith(withRepairDetails, 'serviceTemplate', 'durationMinutes'),
+    ).toEqual(['service.durationLabel']);
+    expect(
+      staleWith(withRepairDetails, 'serviceTemplate', 'variantSchema'),
+    ).toEqual([
+      'service.variantLabel',
+      'service.warrantyLabel',
+      'service.durationLabel',
+      'service.relatedServices',
+      'node.entity.services [service]',
+    ]);
+    // Not mapped: nothing to re-sync
+    expect(stale('serviceTemplate', 'warrantyMonths')).toEqual([]);
   });
 
   it('reordering templates re-sorts every device’s repair list', () => {

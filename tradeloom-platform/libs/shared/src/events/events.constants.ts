@@ -40,6 +40,8 @@ export const LOOKUP_SYNCED_COLUMNS = {
     'variantSchema',
     'ui',
     'metadata',
+    'warrantyMonths',
+    'durationMinutes',
   ],
   entityVariant: ['name', 'slug'],
   nodeGroup: ['name', 'iconUrl', 'position'],

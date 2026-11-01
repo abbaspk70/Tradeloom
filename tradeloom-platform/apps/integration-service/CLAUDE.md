@@ -217,6 +217,7 @@ Related nodes: `relatedNodes[].id`, `relatedNodes[].slug` (same entityId + nodeG
 
 ### Service fields
 Basic: `name`, `slug`, `sku`, `price`, `currency`, `image`, `isActive`, `variantKey`, `variantLabel`, `createdAt`, `updatedAt`
+Repair details (resolved by `repairDetails` in `@app/shared`): `warrantyMonths` / `warrantyLabel` (part type → template), `durationMinutes` / `durationLabel` (repair → part type → template), `availability` / `availabilityLabel`, `leadTimeDays` (only while `order`)
 Relations: `serviceTemplate.key`, `entity.name`, `entity.position`, `entity.metadata`, `entityVariant.name`
 Related services: `relatedServices[].id`, `relatedServices[].price` (same entityId + entityVariantId)
 
@@ -300,7 +301,7 @@ Bulk imports send `previous` for updated rows like single edits do, so an import
 
 **Entity:** entityType, parent, children (position desc), nodes (nodeGroup position desc, with nodeType and nodeGroup)
 **Node:** nodeType, nodeGroup, parent, children (position desc), entity with services (sorted by `compareServicesForSync`: template position, then variant option position, both desc), **relatedNodes** (same entityId + nodeGroupId, position desc), **pathSlugs**
-**Service:** serviceTemplate, entity (entityType, parent), entityVariant, **variantLabel**, **relatedServices** (same entityId + entityVariantId, sorted like services)
+**Service:** serviceTemplate, entity (entityType, parent), entityVariant, **variantLabel**, **repair details** (`repairDetails`: warranty, repair time, availability, with Swedish labels), **relatedServices** (same entityId + entityVariantId, sorted like services)
 
 Prices are numbers (only a missing price is `null`). Event-based sync builds the same shape, fields and order in the owning service (`EntityEvents` / `NodeEvents` / `ServiceEvents` in entity/node/service-service); keep the two in step when changing either.
 

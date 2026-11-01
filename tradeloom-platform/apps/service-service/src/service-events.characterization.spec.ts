@@ -20,9 +20,15 @@ const template = {
   isPrimary: true,
   hasVariants: true,
   description: { html_template: '<p>{name}</p>' },
-  variantSchema: { options: { original: { label: 'Original', position: 2 } } },
+  variantSchema: {
+    options: {
+      original: { label: 'Original', position: 2, warrantyMonths: 12 },
+    },
+  },
   ui: { icon: 'screen' },
   metadata: { a: 1 },
+  warrantyMonths: 6,
+  durationMinutes: 30,
 };
 const row = {
   id: 's1',
@@ -38,6 +44,9 @@ const row = {
   image: null,
   icon: null,
   isActive: true,
+  availability: 'order',
+  leadTimeDays: 3,
+  durationMinutes: null,
   serviceTemplateId: 'tpl1',
   entityId: 'e1',
   entityVariantId: 'v1',

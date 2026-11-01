@@ -81,8 +81,12 @@ exports[`ServiceService sync event (characterization) publishes the service with
     {
       "action": "updated",
       "data": {
+        "availability": "order",
+        "availabilityLabel": "Beställs, 3 dagar",
         "createdAt": "2026-01-02T03:04:05.000Z",
         "currency": "SEK",
+        "durationLabel": "30 min",
+        "durationMinutes": 30,
         "entity": {
           "entityType": {
             "id": "t1",
@@ -113,6 +117,7 @@ exports[`ServiceService sync event (characterization) publishes the service with
         "id": "s1",
         "image": null,
         "isActive": true,
+        "leadTimeDays": 3,
         "name": "iPhone 15 Skärmbyte Original",
         "price": 649,
         "relatedServices": [
@@ -158,6 +163,7 @@ exports[`ServiceService sync event (characterization) publishes the service with
               "original": {
                 "label": "Original",
                 "position": 2,
+                "warrantyMonths": 12,
               },
             },
           },
@@ -167,6 +173,8 @@ exports[`ServiceService sync event (characterization) publishes the service with
         "updatedAt": "2026-01-02T03:04:05.000Z",
         "variantKey": "original",
         "variantLabel": "Original",
+        "warrantyLabel": "12 månaders garanti",
+        "warrantyMonths": 12,
       },
       "previous": {
         "currency": "SEK",

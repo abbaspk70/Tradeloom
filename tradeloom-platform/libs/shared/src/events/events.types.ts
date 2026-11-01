@@ -5,6 +5,7 @@
  */
 
 import type { Provider } from '@tradeloom/contracts';
+import type { RepairDetails } from '../utils/repair-details';
 import {
   EVENT_ACTIONS,
   LOOKUP_SYNCED_COLUMNS,
@@ -133,80 +134,83 @@ export interface EntitySyncEvent extends BaseSyncEvent {
  */
 export interface ServiceSyncEvent extends BaseSyncEvent {
   resourceType: 'service';
-  data: {
-    id: string;
-    name: string;
-    slug: string;
-    sku?: string | null;
-    variantKey?: string | null;
-    variantLabel?: string | null;
-    price?: number | null;
-    currency: string;
-    seoTitle?: string | null;
-    seoDescription?: string | null;
-    image?: string | null;
-    icon?: string | null;
-    isActive: boolean;
-    // ISO 8601
-    createdAt?: string;
-    updatedAt?: string;
-    // Related data
-    entity: {
-      id: string;
-      name: string;
-      slug: string;
-      image?: string | null;
-      position?: number;
-      metadata?: Record<string, unknown> | null;
-      entityType?: {
-        id: string;
-        key: string;
-        label: string;
-      } | null;
-      parent?: {
+  // RepairDetails: warranty, repair time and availability as the repair page shows them
+  data:
+    | (RepairDetails & {
         id: string;
         name: string;
         slug: string;
+        sku?: string | null;
+        variantKey?: string | null;
+        variantLabel?: string | null;
+        price?: number | null;
+        currency: string;
+        seoTitle?: string | null;
+        seoDescription?: string | null;
         image?: string | null;
-      } | null;
-    };
-    entityVariant?: {
-      id: string;
-      name: string;
-      slug: string;
-    } | null;
-    serviceTemplate: {
-      id: string;
-      key: string;
-      name: string;
-      slug: string;
-      isPrimary: boolean;
-      hasVariants: boolean;
-      description?: Record<string, unknown>;
-      variantSchema?: Record<string, unknown> | null;
-      ui?: Record<string, unknown>;
-      metadata?: Record<string, unknown>;
-    };
-    // Related services (same entity + same entityVariant, excluding current)
-    relatedServices?:
-      | {
+        icon?: string | null;
+        isActive: boolean;
+        // ISO 8601
+        createdAt?: string;
+        updatedAt?: string;
+        // Related data
+        entity: {
           id: string;
           name: string;
           slug: string;
-          sku?: string | null;
-          variantKey?: string | null;
-          price?: number | null;
-          currency: string;
           image?: string | null;
-          isActive: boolean;
-          serviceTemplate?: {
+          position?: number;
+          metadata?: Record<string, unknown> | null;
+          entityType?: {
             id: string;
             key: string;
-            name: string;
+            label: string;
           } | null;
-        }[]
-      | null;
-  } | null; // null for delete events
+          parent?: {
+            id: string;
+            name: string;
+            slug: string;
+            image?: string | null;
+          } | null;
+        };
+        entityVariant?: {
+          id: string;
+          name: string;
+          slug: string;
+        } | null;
+        serviceTemplate: {
+          id: string;
+          key: string;
+          name: string;
+          slug: string;
+          isPrimary: boolean;
+          hasVariants: boolean;
+          description?: Record<string, unknown>;
+          variantSchema?: Record<string, unknown> | null;
+          ui?: Record<string, unknown>;
+          metadata?: Record<string, unknown>;
+        };
+        // Related services (same entity + same entityVariant, excluding current)
+        relatedServices?:
+          | {
+              id: string;
+              name: string;
+              slug: string;
+              sku?: string | null;
+              variantKey?: string | null;
+              price?: number | null;
+              currency: string;
+              image?: string | null;
+              isActive: boolean;
+              serviceTemplate?: {
+                id: string;
+                key: string;
+                name: string;
+              } | null;
+            }[]
+          | null;
+      })
+    | null; // null for delete events
   // The resource before an update or delete (see sync-snapshots.ts)
   previous?: ServiceSnapshot;
 }

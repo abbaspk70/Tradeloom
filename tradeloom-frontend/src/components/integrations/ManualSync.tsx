@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { Card, Button } from '@/components/ui';
 import { useAuth } from '@/contexts/AuthContext';
 import { manualSyncApi, entityTypeApi, nodeTypeApi, serviceTemplateApi } from '@/lib/api';
@@ -30,28 +30,19 @@ export function ManualSync({ onError, onSuccess }: ManualSyncProps) {
   const [selectedServiceTemplate, setSelectedServiceTemplate] = useState<string>('');
 
   // Fetch filter options
-  const fetchOptions = useCallback(async () => {
+  useEffect(() => {
     const token = getToken();
     if (!token) return;
-
-    try {
-      const [entityTypesData, nodeTypesData, templatesData] = await Promise.all([
-        entityTypeApi.getAll(token),
-        nodeTypeApi.getAll(token),
-        serviceTemplateApi.getAll(token),
-      ]);
-
-      setEntityTypes(entityTypesData.map((t) => ({ key: t.key, label: t.label })));
-      setNodeTypes(nodeTypesData.map((t) => ({ key: t.key, label: t.label })));
-      setServiceTemplates(templatesData.map((t) => ({ key: t.key, label: t.name })));
-    } catch {
-      // Silently fail - filter options are optional
-    }
+    Promise.all([entityTypeApi.getAll(token), nodeTypeApi.getAll(token), serviceTemplateApi.getAll(token)])
+      .then(([entityTypesData, nodeTypesData, templatesData]) => {
+        setEntityTypes(entityTypesData.map((t) => ({ key: t.key, label: t.label })));
+        setNodeTypes(nodeTypesData.map((t) => ({ key: t.key, label: t.label })));
+        setServiceTemplates(templatesData.map((t) => ({ key: t.key, label: t.name })));
+      })
+      // Filter options are optional
+      .catch(() => {});
   }, [getToken]);
 
-  useEffect(() => {
-    fetchOptions();
-  }, [fetchOptions]);
 
   const handleSync = async (
     type: 'entity' | 'node' | 'service',

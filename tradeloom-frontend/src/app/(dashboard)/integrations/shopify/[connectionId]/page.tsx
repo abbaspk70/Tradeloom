@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/contexts/AuthContext';
@@ -74,37 +74,32 @@ export default function ShopifyConnectionPage() {
   const [isRetryingRelationships, setIsRetryingRelationships] = useState(false);
   const [isForceRebuilding, setIsForceRebuilding] = useState(false);
 
-  const fetchConnection = useCallback(async () => {
+  // State is set only when the answer arrives (isLoading starts true)
+  useEffect(() => {
     const token = getToken();
     if (!token) return;
-
-    setIsLoading(true);
-    setError(null);
-
-    try {
-      const data = await externalConnectionApi.getOne(token, connectionId);
-
-      // Verify this is a Shopify connection
-      if (data.provider !== 'shopify') {
-        setError('This page is only for Shopify connections');
-        return;
-      }
-
-      setConnection(data);
-    } catch (err) {
-      if (err instanceof ApiError) {
-        setError(err.message);
-      } else {
-        setError('Failed to load connection');
-      }
-    } finally {
-      setIsLoading(false);
-    }
+    let cancelled = false;
+    externalConnectionApi
+      .getOne(token, connectionId)
+      .then((data) => {
+        if (cancelled) return;
+        // Verify this is a Shopify connection
+        if (data.provider !== 'shopify') {
+          setError('This page is only for Shopify connections');
+          return;
+        }
+        setConnection(data);
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) setError(err instanceof ApiError ? err.message : 'Failed to load connection');
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [getToken, connectionId]);
-
-  useEffect(() => {
-    fetchConnection();
-  }, [fetchConnection]);
 
   // Clear messages after 5 seconds
   useEffect(() => {

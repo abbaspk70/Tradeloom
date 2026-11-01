@@ -54,69 +54,66 @@ function countItems(items: ShopifyMenuItem[]): number {
 }
 
 // Uses the tenant's Shopify connection (one per provider per tenant)
+// The menu the form opens with; menu-sync defaults to the store's main menu
+const DEFAULT_MENU_HANDLE = 'main-menu';
+
 export function MenuSync() {
   const { getToken } = useAuth();
   const [nodeGroups, setNodeGroups] = useState<NodeGroup[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSyncing, setIsSyncing] = useState(false);
-  const [isLoadingMenu, setIsLoadingMenu] = useState(false);
+  // True for the first load of the default menu
+  const [isLoadingMenu, setIsLoadingMenu] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [currentMenu, setCurrentMenu] = useState<ShopifyMenu | null>(null);
 
   // Form state
-  const [menuHandle, setMenuHandle] = useState('main-menu');
+  const [menuHandle, setMenuHandle] = useState(DEFAULT_MENU_HANDLE);
   const [menuTitle, setMenuTitle] = useState('Main Menu');
   const [selectedNodeGroupId, setSelectedNodeGroupId] = useState<string>('');
   const [titleField, setTitleField] = useState<string>('name');
 
-  const loadNodeGroups = useCallback(async () => {
+
+
+  // Sets state only when the answer arrives
+  const requestMenu = useCallback(
+    (token: string, handle: string) =>
+      shopifyApi
+        .getMenu(token, handle)
+        .then((menu) => {
+          setCurrentMenu(menu);
+          if (menu) setMenuTitle(menu.title);
+        })
+        // Menu may not exist yet — that's fine
+        .catch(() => setCurrentMenu(null))
+        .finally(() => setIsLoadingMenu(false)),
+    [],
+  );
+
+  const loadCurrentMenu = useCallback(
+    async (handle?: string) => {
+      const token = getToken();
+      if (!token) return;
+      const h = (handle ?? menuHandle).trim();
+      if (!h) return;
+      setIsLoadingMenu(true);
+      await requestMenu(token, h);
+    },
+    [getToken, menuHandle, requestMenu],
+  );
+
+  // First load: the node groups and the default menu, state set when they answer
+  useEffect(() => {
     const token = getToken();
     if (!token) return;
-
-    setIsLoading(true);
-    try {
-      const groups = await nodeGroupApi.getAll(token);
-      setNodeGroups(groups);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load node groups');
-    } finally {
-      setIsLoading(false);
-    }
-  }, [getToken]);
-
-  const loadCurrentMenu = useCallback(async (handle?: string) => {
-    const token = getToken();
-    if (!token) return;
-
-    const h = handle ?? menuHandle;
-    if (!h.trim()) return;
-
-    setIsLoadingMenu(true);
-    try {
-      const menu = await shopifyApi.getMenu(token, h.trim());
-      setCurrentMenu(menu);
-      if (menu) {
-        setMenuTitle(menu.title);
-      }
-    } catch {
-      // Menu may not exist yet — that's fine
-      setCurrentMenu(null);
-    } finally {
-      setIsLoadingMenu(false);
-    }
-  }, [getToken, menuHandle]);
-
-  useEffect(() => {
-    loadNodeGroups();
-  }, [loadNodeGroups]);
-
-  // Load menu after initial load
-  useEffect(() => {
-    if (!isLoading) {
-      loadCurrentMenu();
-    }
-  }, [isLoading]); // eslint-disable-line react-hooks/exhaustive-deps
+    nodeGroupApi
+      .getAll(token)
+      .then(setNodeGroups)
+      .catch((err: unknown) => setError(err instanceof Error ? err.message : 'Failed to load node groups'))
+      .finally(() => setIsLoading(false));
+    requestMenu(token, DEFAULT_MENU_HANDLE);
+  }, [getToken, requestMenu]);
 
   // Clear messages after 5 seconds
   useEffect(() => {

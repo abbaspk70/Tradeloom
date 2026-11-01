@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useEffect, useState, useCallback, ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, useCallback, useSyncExternalStore, ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { authApi } from '@/lib/api';
 import type { User, AuthTokens } from '@/types';
@@ -56,16 +56,19 @@ function storeTenantId(tenantId: string) {
   localStorage.setItem(TENANT_KEY, tenantId);
 }
 
+// Nothing to subscribe to: only whether this render runs in the browser
+const subscribeToNothing = () => () => {};
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [mounted, setMounted] = useState(false);
+  // Whether the stored token's user has been looked up (or failed to be)
+  const [userChecked, setUserChecked] = useState(false);
   const router = useRouter();
 
-  // Ensure we only run on client
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  // Tokens live in localStorage: false on the server and while hydrating, then true
+  const mounted = useSyncExternalStore(subscribeToNothing, () => true, () => false);
+  const hasStoredToken = mounted && !!getStoredTokens()?.accessToken;
+  const isLoading = !mounted || (hasStoredToken && !userChecked);
 
   const getToken = useCallback(() => {
     const tokens = getStoredTokens();
@@ -76,32 +79,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return user?.tenantId || getStoredTenantId();
   }, [user?.tenantId]);
 
-  const fetchUser = useCallback(async (token: string) => {
-    try {
-      // Token refresh is now handled automatically by the API layer
-      const userData = await authApi.me(token);
-      setUser(userData as User);
-      // Store tenant ID for API calls
-      if (userData.tenantId) {
-        storeTenantId(userData.tenantId);
-      }
-    } catch {
-      // If we get here after the API layer's refresh attempt failed,
-      // clear tokens and user state
-      clearTokens();
-      setUser(null);
-    }
-  }, []);
+  // Sets state only when the answer arrives
+  const fetchUser = useCallback(
+    (token: string) =>
+      // Token refresh is handled by the API layer
+      authApi
+        .me(token)
+        .then((userData) => {
+          setUser(userData as User);
+          // Store tenant ID for API calls
+          if (userData.tenantId) storeTenantId(userData.tenantId);
+        })
+        .catch(() => {
+          // The API layer's refresh attempt failed: clear tokens and user state
+          clearTokens();
+          setUser(null);
+        })
+        .finally(() => setUserChecked(true)),
+    [],
+  );
 
   useEffect(() => {
     if (!mounted) return;
-
     const tokens = getStoredTokens();
-    if (tokens?.accessToken) {
-      fetchUser(tokens.accessToken).finally(() => setIsLoading(false));
-    } else {
-      setIsLoading(false);
-    }
+    if (tokens?.accessToken) fetchUser(tokens.accessToken);
   }, [mounted, fetchUser]);
 
   const login = async (email: string, password: string) => {

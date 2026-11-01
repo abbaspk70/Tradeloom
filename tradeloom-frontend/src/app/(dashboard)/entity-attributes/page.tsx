@@ -27,23 +27,20 @@ export default function EntityAttributesPage() {
     isTradeinKey: false,
   });
 
-  const loadAttributes = useCallback(async () => {
-    const token = getToken();
-    if (!token) return;
-    try {
-      setIsLoading(true);
-      const data = await entityAttributeApi.getAll(token);
-      setAttributes(data);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load attributes');
-    } finally {
-      setIsLoading(false);
-    }
-  }, [getToken]);
+  const fetchAttributes = useCallback(
+    (token: string) =>
+      entityAttributeApi.getAll(token)
+        .then(setAttributes)
+        .catch((err: unknown) => setError(err instanceof Error ? err.message : 'Failed to load attributes'))
+        .finally(() => setIsLoading(false)),
+    [],
+  );
 
+  // The first load sets state only when the answer arrives
   useEffect(() => {
-    loadAttributes();
-  }, [loadAttributes]);
+    const token = getToken();
+    if (token) fetchAttributes(token);
+  }, [getToken, fetchAttributes]);
 
   const resetForm = () => {
     setFormData({

@@ -254,6 +254,7 @@ Key models: Tenant, User, EntityType, Entity, EntityAttribute, AttributeValue, E
 ## Code Conventions
 
 - **TypeScript strict null checks**; single quotes, trailing commas (Prettier)
+- **Lint at zero** in backend and frontend (reached 2026-10-30 / 2026-11-01): a change adds no ESLint problem. SDKs that return `any` (Cloudinary, Shopify GraphQL) are typed once at the boundary with a local interface; frontend effects follow the loading patterns in `tradeloom-frontend/CLAUDE.md`
 - **NestJS**: Module → Controller → Service per feature
 - **Request validation**: Zod contracts in `packages/contracts` (`@tradeloom/contracts`); class-validator, class-transformer and the global ValidationPipe were removed. The frontend derives request types with `z.input<typeof Contracts.XSchema>` (input, not infer: requests are pre-transform)
 - **Frontend**: App Router, feature-based component folders, Context API for auth; API calls only through `@/lib/api`
@@ -269,7 +270,6 @@ Larger refactors have their own design notes in [`docs/tech-debt/`](docs/tech-de
 |---|---|---|
 | Pagination | `/integrations/sync-resources`, `/integrations/sync-jobs`, `/integrations/logs`, `/services` and `/entities` are paginated and entity pickers search the server; the remaining small lists are still capped at `MAX_LIST_RESULTS` = 1000 (`capped()` warns when hit); tree endpoints (`/entities/tree`, `/nodes/tree`) load the whole tenant — see [pagination.md](docs/tech-debt/pagination.md) | Bounded work |
 | Password reset email | `forgot-password` creates a token but no email service sends it, so users cannot complete a reset in production (outside production the token is logged by auth-service). **Skipped on purpose 2026-10-30** until a mail provider (SMTP, Resend, Postmark, SES, …) is chosen | — |
-| Lint baseline | Backend: none (was 324 before typed TCP contracts; cleared 2026-10-30) — keep it at zero. SDKs that return `any` (Cloudinary, Shopify GraphQL) are typed once at the boundary with a local interface. Frontend: 25 `react-hooks/set-state-in-effect` in total (`<img>` is allowed on purpose — see `eslint.config.mjs`), from screens that call a `load()` starting with `setIsLoading(true)` from an effect (a no-op on mount, so not worth a blind rewrite), plus `AuthContext`'s hydration flag. The integrations page, `MappingSetForm` and `ManualUnsync` were cleared 2026-10-31; the entities, nodes and service-templates pages 2026-11-01 (first load inside the effect, the reload function kept for callers). When you touch such a screen, fetch inside the effect as the services page does; reset forms with a `key` from the parent (collection-rule forms, `MappingSetForm`). Fix them in files you touch | DoD |
 
 ## Environment
 

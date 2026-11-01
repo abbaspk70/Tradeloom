@@ -42,26 +42,33 @@ export function CollectionRuleTemplateList({ provider = 'shopify' }: CollectionR
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingTemplate, setEditingTemplate] = useState<CollectionRuleSetTemplateResponse | null>(null);
 
+  // Sets state only when the answer arrives
+  const requestTemplates = useCallback(
+    (token: string) =>
+      collectionRuleSetTemplateApi.getAll(token, provider)
+        .then((rows) => {
+          setTemplates(rows);
+          setError(null);
+        })
+        .catch((err: unknown) => {
+          setError('Failed to load collection rule templates');
+          console.error(err);
+        })
+        .finally(() => setIsLoading(false)),
+    [provider],
+  );
+
   const fetchTemplates = useCallback(async () => {
     const token = getToken();
     if (!token) return;
-
     setIsLoading(true);
-    try {
-      const data = await collectionRuleSetTemplateApi.getAll(token, provider);
-      setTemplates(data);
-      setError(null);
-    } catch (err) {
-      setError('Failed to load collection rule templates');
-      console.error(err);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [getToken, provider]);
+    await requestTemplates(token);
+  }, [getToken, requestTemplates]);
 
   useEffect(() => {
-    fetchTemplates();
-  }, [fetchTemplates]);
+    const token = getToken();
+    if (token) requestTemplates(token);
+  }, [getToken, requestTemplates]);
 
   const handleDelete = async (id: string) => {
     if (!confirm('Are you sure you want to delete this template?')) return;

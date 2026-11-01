@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { Card, Button, Pagination } from '@/components/ui';
 import { shopifyApi, syncResourceApi } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
@@ -24,7 +24,6 @@ export function SyncedCollectionList({ connectionId }: SyncedCollectionListProps
   const { getToken } = useAuth();
   const [collections, setCollections] = useState<CollectionWithStatus[]>([]);
   const [channels, setChannels] = useState<ShopifySalesChannel[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [pageMeta, setPageMeta] = useState<PageMeta | null>(null);
   const [isBulkPublishing, setIsBulkPublishing] = useState(false);
@@ -32,37 +31,43 @@ export function SyncedCollectionList({ connectionId }: SyncedCollectionListProps
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
-  const loadData = useCallback(async () => {
-    const token = getToken();
-    if (!token) return;
-
-    setIsLoading(true);
-    setError(null);
-
-    try {
-      const [syncResources, channelsResult] = await Promise.all([
-        syncResourceApi.getPage(token, {
-          page,
-          provider: 'shopify',
-          targetType: 'collection',
-          syncStatus: 'synced',
-        }),
-        shopifyApi.getSalesChannels(token, connectionId),
-      ]);
-
-      setCollections(syncResources.data);
-      setPageMeta(syncResources.meta);
-      setChannels(channelsResult);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load collections');
-    } finally {
-      setIsLoading(false);
-    }
-  }, [getToken, connectionId, page]);
+  // Loading until the current page (or a reload) has answered
+  const [reloadCount, setReloadCount] = useState(0);
+  const requestKey = `${page}:${reloadCount}`;
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
+  const isLoading = loadedKey !== requestKey;
 
   useEffect(() => {
-    loadData();
-  }, [loadData]);
+    const token = getToken();
+    if (!token) return;
+    // A slow answer for an older page must not overwrite a newer one
+    let cancelled = false;
+    Promise.all([
+      syncResourceApi.getPage(token, {
+        page,
+        provider: 'shopify',
+        targetType: 'collection',
+        syncStatus: 'synced',
+      }),
+      shopifyApi.getSalesChannels(token, connectionId),
+    ])
+      .then(([syncResources, channelsResult]) => {
+        if (cancelled) return;
+        setCollections(syncResources.data);
+        setPageMeta(syncResources.meta);
+        setChannels(channelsResult);
+        setError(null);
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) setError(err instanceof Error ? err.message : 'Failed to load collections');
+      })
+      .finally(() => {
+        if (!cancelled) setLoadedKey(requestKey);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [getToken, connectionId, page, requestKey]);
 
   const loadPublicationStatus = async (syncResourceId: string) => {
     const token = getToken();
@@ -148,7 +153,7 @@ export function SyncedCollectionList({ connectionId }: SyncedCollectionListProps
       }
 
       // Reload all data
-      await loadData();
+      setReloadCount((count) => count + 1);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to bulk publish');
     } finally {

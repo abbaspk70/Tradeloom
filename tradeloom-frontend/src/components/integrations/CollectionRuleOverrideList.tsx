@@ -42,26 +42,34 @@ export function CollectionRuleOverrideList({ provider = 'shopify' }: CollectionR
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingOverride, setEditingOverride] = useState<CollectionRuleOverrideResponse | null>(null);
 
+  // Sets state only when the answer arrives
+  const requestOverrides = useCallback(
+    (token: string) =>
+      // Each override carries the name of the node/entity/service behind its collection
+      collectionRuleOverrideApi.getAll(token, provider)
+        .then((rows) => {
+          setOverrides(rows);
+          setError(null);
+        })
+        .catch((err: unknown) => {
+          setError('Failed to load collection rule overrides');
+          console.error(err);
+        })
+        .finally(() => setIsLoading(false)),
+    [provider],
+  );
+
   const fetchOverrides = useCallback(async () => {
     const token = getToken();
     if (!token) return;
-
     setIsLoading(true);
-    try {
-      // Each override carries the name of the node/entity/service behind its collection
-      setOverrides(await collectionRuleOverrideApi.getAll(token, provider));
-      setError(null);
-    } catch (err) {
-      setError('Failed to load collection rule overrides');
-      console.error(err);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [getToken, provider]);
+    await requestOverrides(token);
+  }, [getToken, requestOverrides]);
 
   useEffect(() => {
-    fetchOverrides();
-  }, [fetchOverrides]);
+    const token = getToken();
+    if (token) requestOverrides(token);
+  }, [getToken, requestOverrides]);
 
   const handleDelete = async (id: string) => {
     if (!confirm('Are you sure you want to delete this override?')) return;

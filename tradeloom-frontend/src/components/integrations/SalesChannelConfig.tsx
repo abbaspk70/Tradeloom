@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { Card, Button } from '@/components/ui';
 import { shopifyApi } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
@@ -21,33 +21,30 @@ export function SalesChannelConfig({ connectionId }: SalesChannelConfigProps) {
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
-  const loadData = useCallback(async () => {
+  // State is set only when the answer arrives (isLoading starts true)
+  useEffect(() => {
     const token = getToken();
     if (!token) return;
-
-    setIsLoading(true);
-    setError(null);
-
-    try {
-      const [channelsResult, configResult] = await Promise.all([
-        shopifyApi.getSalesChannels(token, connectionId),
-        shopifyApi.getConfig(token, connectionId),
-      ]);
-
-      setChannels(channelsResult);
-      setConfig(configResult);
-      setSelectedChannelIds(configResult.salesChannelIds || []);
-      setAutoPublish(configResult.autoPublishCollections);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load sales channels');
-    } finally {
-      setIsLoading(false);
-    }
+    let cancelled = false;
+    Promise.all([shopifyApi.getSalesChannels(token, connectionId), shopifyApi.getConfig(token, connectionId)])
+      .then(([channelsResult, configResult]) => {
+        if (cancelled) return;
+        setChannels(channelsResult);
+        setConfig(configResult);
+        setSelectedChannelIds(configResult.salesChannelIds || []);
+        setAutoPublish(configResult.autoPublishCollections);
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) setError(err instanceof Error ? err.message : 'Failed to load sales channels');
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [getToken, connectionId]);
 
-  useEffect(() => {
-    loadData();
-  }, [loadData]);
 
   const handleToggleChannel = (channelId: string) => {
     setSelectedChannelIds((prev) =>

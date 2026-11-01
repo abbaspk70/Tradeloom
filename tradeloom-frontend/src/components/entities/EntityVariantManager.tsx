@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { entityAttributeValueApi, entityAttributeApi } from '@/lib/api';
 import type { Entity, EntityAttributeValue, EntityAttribute } from '@/types';
@@ -15,34 +15,37 @@ export function EntityAttributeManager({ entity, onBack }: EntityAttributeManage
   const { getToken } = useAuth();
   const [entityAttributes, setEntityAttributes] = useState<EntityAttributeValue[]>([]);
   const [allAttributes, setAllAttributes] = useState<EntityAttribute[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  // Loading until the data for this entity has answered
+  const [loadedFor, setLoadedFor] = useState<string | null>(null);
+  const isLoading = loadedFor !== entity.id;
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showAddModal, setShowAddModal] = useState(false);
   const [selectedAttributeId, setSelectedAttributeId] = useState<string>('');
   const [selectedValueId, setSelectedValueId] = useState<string>('');
 
-  const loadData = useCallback(async () => {
+  useEffect(() => {
     const token = getToken();
     if (!token) return;
-    try {
-      setIsLoading(true);
-      const [entityAttrsData, allAttrsData] = await Promise.all([
-        entityAttributeValueApi.getAll(token, entity.id),
-        entityAttributeApi.getAll(token),
-      ]);
-      setEntityAttributes(entityAttrsData);
-      setAllAttributes(allAttrsData);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load data');
-    } finally {
-      setIsLoading(false);
-    }
+    const entityId = entity.id;
+    // A slow answer for another entity must not overwrite this one
+    let cancelled = false;
+    Promise.all([entityAttributeValueApi.getAll(token, entityId), entityAttributeApi.getAll(token)])
+      .then(([entityAttrsData, allAttrsData]) => {
+        if (cancelled) return;
+        setEntityAttributes(entityAttrsData);
+        setAllAttributes(allAttrsData);
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) setError(err instanceof Error ? err.message : 'Failed to load data');
+      })
+      .finally(() => {
+        if (!cancelled) setLoadedFor(entityId);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [getToken, entity.id]);
-
-  useEffect(() => {
-    loadData();
-  }, [loadData]);
 
   const handleAddAttribute = async () => {
     const token = getToken();

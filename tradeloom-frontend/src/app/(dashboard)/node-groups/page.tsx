@@ -171,24 +171,29 @@ export default function NodeGroupsPage() {
     })
   );
 
+  const loadGroups = useCallback(
+    (token: string) =>
+      nodeGroupApi
+        .getAll(token)
+        // Sort by position descending
+        .then((data) => setNodeGroups([...data].sort((a, b) => b.position - a.position)))
+        .catch((err: unknown) => {
+          if (err instanceof ApiError) setError(err.message);
+        })
+        .finally(() => setIsLoading(false)),
+    [],
+  );
+
   const fetchData = useCallback(async () => {
     const token = getToken();
-    if (!token) return;
-    try {
-      const data = await nodeGroupApi.getAll(token);
-      // Sort by position descending
-      const sorted = [...data].sort((a, b) => b.position - a.position);
-      setNodeGroups(sorted);
-    } catch (err) {
-      if (err instanceof ApiError) setError(err.message);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [getToken]);
+    if (token) await loadGroups(token);
+  }, [getToken, loadGroups]);
 
+  // The first load sets state only when the answer arrives
   useEffect(() => {
-    fetchData();
-  }, [fetchData]);
+    const token = getToken();
+    if (token) loadGroups(token);
+  }, [getToken, loadGroups]);
 
   const handleCreate = async (data: CreateNodeGroupData) => {
     const token = getToken();

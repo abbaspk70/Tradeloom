@@ -32,7 +32,11 @@ export function SyncTargetConfigList({ provider: filterProvider, onError, onSucc
   const [providers, setProviders] = useState<ProviderMetadataResponse[]>([]);
   const [resourceTypes, setResourceTypes] = useState<ResourceTypeResponse[]>([]);
   const [targetTypes, setTargetTypes] = useState<TargetTypeResponse[]>([]);
-  const [resourceTypeKeys, setResourceTypeKeys] = useState<ResourceTypeKeyResponse[]>([]);
+  // Keys of the resource type they were loaded for; none shown for another type
+  const [loadedKeys, setLoadedKeys] = useState<{ resourceType: string; keys: ResourceTypeKeyResponse[] }>({
+    resourceType: '',
+    keys: [],
+  });
 
   // Form state
   const [formData, setFormData] = useState<CreateSyncTargetConfigData>({
@@ -43,83 +47,59 @@ export function SyncTargetConfigList({ provider: filterProvider, onError, onSucc
     templateSuffix: null,
   });
 
+  const resourceTypeKeys = loadedKeys.resourceType === formData.resourceType ? loadedKeys.keys : [];
+
+  // Sets state only when the answer arrives
+  const requestConfigs = useCallback(
+    (token: string) =>
+      syncTargetConfigApi
+        .getAll(token, filterProvider)
+        .then(setConfigs)
+        .catch((err: unknown) => onError(err instanceof ApiError ? err.message : 'Failed to load sync target configs'))
+        .finally(() => setIsLoading(false)),
+    [onError, filterProvider],
+  );
+
   const fetchConfigs = useCallback(async () => {
     const token = getToken();
     if (!token) return;
-
     setIsLoading(true);
-    try {
-      const data = await syncTargetConfigApi.getAll(token, filterProvider);
-      setConfigs(data);
-    } catch (err) {
-      onError(err instanceof ApiError ? err.message : 'Failed to load sync target configs');
-    } finally {
-      setIsLoading(false);
-    }
-  }, [getToken, onError, filterProvider]);
+    await requestConfigs(token);
+  }, [getToken, requestConfigs]);
 
-  const fetchDropdownData = useCallback(async () => {
+  useEffect(() => {
     const token = getToken();
     if (!token) return;
+    requestConfigs(token);
+    Promise.all([providerMetadataApi.getAllProviders(token), resourceTypeApi.getAll(token)])
+      .then(([providerData, resourceTypeData]) => {
+        setProviders(providerData);
+        setResourceTypes(resourceTypeData);
+      })
+      .catch((err: unknown) => console.error('Failed to load dropdown data:', err));
+  }, [getToken, requestConfigs]);
 
-    try {
-      const [providerData, resourceTypeData] = await Promise.all([
-        providerMetadataApi.getAllProviders(token),
-        resourceTypeApi.getAll(token),
-      ]);
-      setProviders(providerData);
-      setResourceTypes(resourceTypeData);
-    } catch (err) {
-      console.error('Failed to load dropdown data:', err);
-    }
-  }, [getToken]);
-
-  const fetchTargetTypes = useCallback(async (provider: string) => {
+  useEffect(() => {
     const token = getToken();
-    if (!token || !provider) return;
+    if (!token || !formData.provider) return;
+    providerMetadataApi
+      .getTargetTypes(token, formData.provider)
+      .then(setTargetTypes)
+      .catch((err: unknown) => console.error('Failed to load target types:', err));
+  }, [getToken, formData.provider]);
 
-    try {
-      const data = await providerMetadataApi.getTargetTypes(token, provider);
-      setTargetTypes(data);
-    } catch (err) {
-      console.error('Failed to load target types:', err);
-    }
-  }, [getToken]);
-
-  const fetchResourceTypeKeys = useCallback(async (resourceType: string) => {
+  useEffect(() => {
     const token = getToken();
-    if (!token || !resourceType) {
-      setResourceTypeKeys([]);
-      return;
-    }
-
-    try {
-      const data = await resourceTypeApi.getKeys(token, resourceType);
-      setResourceTypeKeys(data);
-    } catch (err) {
-      console.error('Failed to load resource type keys:', err);
-      setResourceTypeKeys([]);
-    }
-  }, [getToken]);
-
-  useEffect(() => {
-    fetchConfigs();
-    fetchDropdownData();
-  }, [fetchConfigs, fetchDropdownData]);
-
-  useEffect(() => {
-    if (formData.provider) {
-      fetchTargetTypes(formData.provider);
-    }
-  }, [formData.provider, fetchTargetTypes]);
-
-  useEffect(() => {
-    if (formData.resourceType) {
-      fetchResourceTypeKeys(formData.resourceType);
-    } else {
-      setResourceTypeKeys([]);
-    }
-  }, [formData.resourceType, fetchResourceTypeKeys]);
+    const resourceType = formData.resourceType;
+    if (!token || !resourceType) return;
+    resourceTypeApi
+      .getKeys(token, resourceType)
+      .then((keys) => setLoadedKeys({ resourceType, keys }))
+      .catch((err: unknown) => {
+        console.error('Failed to load resource type keys:', err);
+        setLoadedKeys({ resourceType, keys: [] });
+      });
+  }, [getToken, formData.resourceType]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

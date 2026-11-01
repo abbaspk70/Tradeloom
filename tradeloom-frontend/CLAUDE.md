@@ -204,6 +204,16 @@ For lists too long to load (sync resources, later entities/nodes), pass `onSearc
 
 Never load all entities. Use `EntityPicker` (`components/entities/`) for a single entity — it searches `GET /entities` and resolves the selected id — and `useEntitySearch(search)` for custom lists such as checklists (debounced, cancellable, paged; render `<Pagination>` with its `meta`). To show one known entity, look it up with `entityApi.getPage(token, { ids: [id], limit: 1 })`; for whole-list exports use `entityApi.getAllPages`.
 
+### Loading data in effects
+
+`react-hooks/set-state-in-effect` is at zero; keep it there. Set state only when an answer arrives (in `.then` / `.catch` / `.finally`), never synchronously in an effect body, and never from an `async` function the effect calls. Three patterns, by need:
+
+- **Loaded once** (lookups, a page's first data): fetch inside the effect with a promise chain and a `cancelled` flag; `isLoading` starts `true` and `.finally` clears it (Shopify connection page, `SalesChannelConfig`, `ManualSync`).
+- **Reloaded after a change** (create, delete, import): a `fetchX(token)` promise chain used by the effect, plus a `loadX()` wrapper for the handlers that sets loading first (service-templates, node-groups, collection-rule lists).
+- **Refetched when an input changes** (page, filter, selected queue, entity): derive loading instead of storing it — a request key from the inputs and a reload counter, `loadedKey` set in `.finally`, `isLoading = loadedKey !== requestKey`; handlers bump the counter (integrations page, `ManualUnsync`, `SyncedCollectionList`, Queue Monitor jobs, `ConnectionForm`).
+
+`AuthContext` knows it runs in the browser through `useSyncExternalStore` (no `mounted` effect) and derives `isLoading` from whether the stored token's user has been checked.
+
 ### Paginated lists
 
 Paginated endpoints return `{ data, meta }`. Keep `page` in state, pass it and the filters to the API's `getPage(...)`, reset `page` to 1 whenever a filter changes, and render `<Pagination meta={meta} onPageChange={setPage} />`. Bulk selection works on the current page. Whole-list actions (CSV export) fetch every matching row with `fetchAllPages` (see `serviceApi.getAllPages`); give the export drawer `preSelectedCount` instead of an id set. Fetch the page inside the effect with a cancel flag so a slow response for an old query cannot overwrite a newer one (services page).

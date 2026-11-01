@@ -16,42 +16,27 @@ export function QueueMonitor({ onError }: QueueMonitorProps) {
   const [selectedQueue, setSelectedQueue] = useState<string | null>(null);
   const [jobs, setJobs] = useState<JobInfo[]>([]);
   const [jobType, setJobType] = useState<string>("failed");
-  const [loading, setLoading] = useState(false);
+  // The job list is loading until the selected queue, type and reloads have answered
+  const [jobsReload, setJobsReload] = useState(0);
+  const jobsKey = `${selectedQueue}:${jobType}:${jobsReload}`;
+  const [loadedJobsKey, setLoadedJobsKey] = useState<string | null>(null);
+  const loading = !!selectedQueue && loadedJobsKey !== jobsKey;
+  const reloadJobs = () => setJobsReload((count) => count + 1);
   const [refreshing, setRefreshing] = useState(false);
 
-  const loadStats = useCallback(async () => {
-    try {
-      const token = getToken();
-      if (!token) return;
-      const data = await queueMonitorApi.getAllStats(token);
-      setStats(data);
-    } catch (err) {
-      onError?.(
-        err instanceof Error ? err.message : "Failed to load queue stats",
+  // Sets state only when the answer arrives
+  const loadStats = useCallback(() => {
+    const token = getToken();
+    if (!token) return Promise.resolve();
+    return queueMonitorApi
+      .getAllStats(token)
+      .then(setStats)
+      .catch((err: unknown) =>
+        onError?.(
+          err instanceof Error ? err.message : "Failed to load queue stats",
+        ),
       );
-    }
   }, [getToken, onError]);
-
-  const loadJobs = useCallback(
-    async (queueName: string, type: string) => {
-      try {
-        setLoading(true);
-        const token = getToken();
-        if (!token) return;
-        const data = await queueMonitorApi.getJobs(token, queueName, {
-          type,
-          start: 0,
-          end: 50,
-        });
-        setJobs(data);
-      } catch (err) {
-        onError?.(err instanceof Error ? err.message : "Failed to load jobs");
-      } finally {
-        setLoading(false);
-      }
-    },
-    [getToken, onError],
-  );
 
   useEffect(() => {
     loadStats();
@@ -60,17 +45,33 @@ export function QueueMonitor({ onError }: QueueMonitorProps) {
   }, [loadStats]);
 
   useEffect(() => {
-    if (selectedQueue) {
-      loadJobs(selectedQueue, jobType);
-    }
-  }, [selectedQueue, jobType, loadJobs]);
+    const token = getToken();
+    if (!selectedQueue || !token) return;
+    // A slow answer for another queue or type must not overwrite a newer one
+    let cancelled = false;
+    queueMonitorApi
+      .getJobs(token, selectedQueue, { type: jobType, start: 0, end: 50 })
+      .then((data) => {
+        if (!cancelled) setJobs(data);
+      })
+      .catch((err: unknown) => {
+        if (!cancelled)
+          onError?.(err instanceof Error ? err.message : "Failed to load jobs");
+      })
+      .finally(() => {
+        if (!cancelled) setLoadedJobsKey(jobsKey);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [getToken, onError, selectedQueue, jobType, jobsKey]);
 
   const handleRetryJob = async (queueName: string, jobId: string) => {
     try {
       const token = getToken();
       if (!token) return;
       await queueMonitorApi.retryJob(token, queueName, jobId);
-      loadJobs(queueName, jobType);
+      reloadJobs();
       loadStats();
     } catch (err) {
       onError?.(err instanceof Error ? err.message : "Failed to retry job");
@@ -82,7 +83,7 @@ export function QueueMonitor({ onError }: QueueMonitorProps) {
       const token = getToken();
       if (!token) return;
       await queueMonitorApi.retryAllFailed(token, queueName);
-      loadJobs(queueName, jobType);
+      reloadJobs();
       loadStats();
     } catch (err) {
       onError?.(
@@ -121,7 +122,7 @@ export function QueueMonitor({ onError }: QueueMonitorProps) {
         status,
         24 * 60 * 60 * 1000,
       ); // 24 hours
-      loadJobs(queueName, jobType);
+      reloadJobs();
       loadStats();
     } catch (err) {
       onError?.(err instanceof Error ? err.message : "Failed to clean queue");
@@ -130,10 +131,8 @@ export function QueueMonitor({ onError }: QueueMonitorProps) {
 
   const handleRefresh = async () => {
     setRefreshing(true);
+    reloadJobs();
     await loadStats();
-    if (selectedQueue) {
-      await loadJobs(selectedQueue, jobType);
-    }
     setRefreshing(false);
   };
 

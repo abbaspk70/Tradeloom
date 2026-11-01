@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { Modal, Button } from '@/components/ui';
 import { useAuth } from '@/contexts/AuthContext';
 import {
@@ -25,7 +25,8 @@ interface ConnectionFormProps {
 export function ConnectionForm({ connection, isOpen, onClose, onSubmit }: ConnectionFormProps) {
   const { getToken } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
-  const [isLoadingSchema, setIsLoadingSchema] = useState(false);
+  // Provider whose credential schema has answered (loading until it matches)
+  const [schemaLoadedFor, setSchemaLoadedFor] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   // Provider list from API
@@ -62,38 +63,37 @@ export function ConnectionForm({ connection, isOpen, onClose, onSubmit }: Connec
     }
   }, [isOpen, getToken]);
 
-  // Fetch credential schema when provider changes
-  const fetchCredentialSchema = useCallback(async (provider: string) => {
-    setIsLoadingSchema(true);
-    try {
-      const token = await getToken();
-      if (!token) return;
-      const schema = await providerMetadataApi.getCredentialSchema(token, provider);
-      if (schema && schema.fields) {
+  const schemaProvider = isOpen && formData.provider ? formData.provider : null;
+  const isLoadingSchema = schemaProvider !== null && schemaLoadedFor !== schemaProvider;
+
+  // Fetch the credential schema when the provider changes
+  useEffect(() => {
+    if (!schemaProvider) return;
+    let cancelled = false;
+    Promise.resolve(getToken())
+      .then((token) => (token ? providerMetadataApi.getCredentialSchema(token, schemaProvider) : null))
+      .then((schema) => {
+        if (cancelled || !schema?.fields) return;
         setCredentialFields(schema.fields);
         // Initialize credentials with empty values for all fields
         const initialCredentials: Record<string, string> = {};
         schema.fields.forEach((field) => {
           initialCredentials[field.key] = '';
         });
-        setFormData((prev) => ({
-          ...prev,
-          credentials: initialCredentials,
-        }));
-      }
-    } catch (err) {
-      console.error('Failed to fetch credential schema:', err);
-      setCredentialFields([]);
-    } finally {
-      setIsLoadingSchema(false);
-    }
-  }, [getToken]);
-
-  useEffect(() => {
-    if (isOpen && formData.provider) {
-      fetchCredentialSchema(formData.provider);
-    }
-  }, [isOpen, formData.provider, fetchCredentialSchema]);
+        setFormData((prev) => ({ ...prev, credentials: initialCredentials }));
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        console.error('Failed to fetch credential schema:', err);
+        setCredentialFields([]);
+      })
+      .finally(() => {
+        if (!cancelled) setSchemaLoadedFor(schemaProvider);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [getToken, schemaProvider]);
 
   const handleProviderChange = (provider: IntegrationProvider) => {
     setFormData((prev) => ({

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/contexts/AuthContext';
 import { entityApi } from '@/lib/api';
@@ -11,26 +11,20 @@ export default function DashboardPage() {
   const [stats, setStats] = useState({ totalEntities: 0, rootEntities: 0 });
   const [recentEntities, setRecentEntities] = useState<Array<{ id: string; name: string; slug: string }>>([]);
 
-  const fetchStats = useCallback(async () => {
+  useEffect(() => {
     const token = getToken();
     if (!token) return;
-
-    try {
-      // Counts come from the page totals; only five rows are transferred
-      const [recent, roots] = await Promise.all([
-        entityApi.getPage(token, { sort: 'recent', limit: 5 }),
-        entityApi.getPage(token, { roots: true, limit: 1 }),
-      ]);
-      setStats({ totalEntities: recent.meta.total, rootEntities: roots.meta.total });
-      setRecentEntities(recent.data);
-    } catch (err) {
-      console.error('Failed to fetch stats:', err);
-    }
+    // Counts come from the page totals; only five rows are transferred
+    Promise.all([
+      entityApi.getPage(token, { sort: 'recent', limit: 5 }),
+      entityApi.getPage(token, { roots: true, limit: 1 }),
+    ])
+      .then(([recent, roots]) => {
+        setStats({ totalEntities: recent.meta.total, rootEntities: roots.meta.total });
+        setRecentEntities(recent.data);
+      })
+      .catch((err: unknown) => console.error('Failed to fetch stats:', err));
   }, [getToken]);
-
-  useEffect(() => {
-    fetchStats();
-  }, [fetchStats]);
 
   return (
     <div className="space-y-6">

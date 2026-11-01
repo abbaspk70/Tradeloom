@@ -22,23 +22,20 @@ export default function EntityTypesPage() {
     description: '',
   });
 
-  const loadTypes = useCallback(async () => {
-    const token = getToken();
-    if (!token) return;
-    try {
-      setIsLoading(true);
-      const data = await entityTypeApi.getAll(token);
-      setTypes(data);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load entity types');
-    } finally {
-      setIsLoading(false);
-    }
-  }, [getToken]);
+  const fetchTypes = useCallback(
+    (token: string) =>
+      entityTypeApi.getAll(token)
+        .then(setTypes)
+        .catch((err: unknown) => setError(err instanceof Error ? err.message : 'Failed to load entity types'))
+        .finally(() => setIsLoading(false)),
+    [],
+  );
 
+  // The first load sets state only when the answer arrives
   useEffect(() => {
-    loadTypes();
-  }, [loadTypes]);
+    const token = getToken();
+    if (token) fetchTypes(token);
+  }, [getToken, fetchTypes]);
 
   const resetForm = () => {
     setFormData({ key: '', label: '', description: '' });

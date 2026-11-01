@@ -36,23 +36,20 @@ export default function EntityVariantsPage() {
     slug: '',
   });
 
-  const loadVariants = useCallback(async () => {
-    const token = getToken();
-    if (!token) return;
-    try {
-      setIsLoading(true);
-      const data = await entityVariantApi.getAll(token);
-      setVariants(data);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load entity variants');
-    } finally {
-      setIsLoading(false);
-    }
-  }, [getToken]);
+  const fetchVariants = useCallback(
+    (token: string) =>
+      entityVariantApi.getAll(token)
+        .then(setVariants)
+        .catch((err: unknown) => setError(err instanceof Error ? err.message : 'Failed to load entity variants'))
+        .finally(() => setIsLoading(false)),
+    [],
+  );
 
+  // The first load sets state only when the answer arrives
   useEffect(() => {
-    loadVariants();
-  }, [loadVariants]);
+    const token = getToken();
+    if (token) fetchVariants(token);
+  }, [getToken, fetchVariants]);
 
   const resetForm = () => {
     setFormData({ name: '', slug: '' });

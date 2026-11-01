@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { entityAttributeApi } from '@/lib/api';
 import type { EntityAttribute, AttributeValue, CreateAttributeValueData, UpdateAttributeValueData } from '@/types';
@@ -14,7 +14,9 @@ interface AttributeValueManagerProps {
 export function AttributeValueManager({ attribute, onBack }: AttributeValueManagerProps) {
   const { getToken } = useAuth();
   const [values, setValues] = useState<AttributeValue[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  // Loading until the data for this attribute has answered
+  const [loadedFor, setLoadedFor] = useState<string | null>(null);
+  const isLoading = loadedFor !== attribute.id;
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
@@ -27,23 +29,27 @@ export function AttributeValueManager({ attribute, onBack }: AttributeValueManag
     meta: '',
   });
 
-  const loadValues = useCallback(async () => {
+  useEffect(() => {
     const token = getToken();
     if (!token) return;
-    try {
-      setIsLoading(true);
-      const data = await entityAttributeApi.getValues(token, attribute.id);
-      setValues(data);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load values');
-    } finally {
-      setIsLoading(false);
-    }
+    const attributeId = attribute.id;
+    // A slow answer for another attribute must not overwrite this one
+    let cancelled = false;
+    entityAttributeApi
+      .getValues(token, attributeId)
+      .then((data) => {
+        if (!cancelled) setValues(data);
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) setError(err instanceof Error ? err.message : 'Failed to load values');
+      })
+      .finally(() => {
+        if (!cancelled) setLoadedFor(attributeId);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [getToken, attribute.id]);
-
-  useEffect(() => {
-    loadValues();
-  }, [loadValues]);
 
   const resetForm = () => {
     setFormData({ value: '', label: '', meta: '' });

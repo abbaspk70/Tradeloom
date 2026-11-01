@@ -290,21 +290,26 @@ export default function ServicesPage() {
   }, [getToken, serviceQuery, page, requestKey]);
 
   // Templates feed the filter and the form; entities are searched by EntityPicker
-  const loadLookups = useCallback(async () => {
-    try {
-      const token = getToken();
-      if (!token) return;
-      setTemplates(await serviceTemplateApi.getAll(token));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load data');
-    } finally {
-      setLoading(false);
-    }
-  }, [getToken]);
+  const fetchLookups = useCallback(
+    (token: string) =>
+      serviceTemplateApi
+        .getAll(token)
+        .then(setTemplates)
+        .catch((err: unknown) => setError(err instanceof Error ? err.message : 'Failed to load data'))
+        .finally(() => setLoading(false)),
+    [],
+  );
 
+  const loadLookups = useCallback(async () => {
+    const token = getToken();
+    if (token) await fetchLookups(token);
+  }, [getToken, fetchLookups]);
+
+  // The first load sets state only when the answer arrives
   useEffect(() => {
-    loadLookups();
-  }, [loadLookups]);
+    const token = getToken();
+    if (token) fetchLookups(token);
+  }, [getToken, fetchLookups]);
 
   // After a create/update/delete/import/generate
   const loadData = useCallback(async () => {

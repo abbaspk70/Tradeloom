@@ -237,7 +237,6 @@ export interface MessagePayloads {
     resourceType: 'entity' | 'node' | 'service';
     provider?: Provider;
   };
-  [MESSAGE_PATTERNS.SYNC_ENGINE_PROCESS_JOB]: { jobId: string };
   [MESSAGE_PATTERNS.QUEUE_GET_ALL_STATS]: {
     tenantId: string;
     /** Super admins see every tenant's jobs; everyone else only their own */

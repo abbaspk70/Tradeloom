@@ -205,9 +205,6 @@ export const MESSAGE_PATTERNS = {
   RESOURCE_TYPE_GET_ALL: 'resource_type.get_all',
   RESOURCE_TYPE_GET_FIELDS: 'resource_type.get_fields',
 
-  // Sync engine patterns
-  SYNC_ENGINE_PROCESS_JOB: 'sync_engine.process_job',
-
   // IntegrationLog patterns
   INTEGRATION_LOG_CREATE: 'integration_log.create',
   INTEGRATION_LOG_FIND_ALL: 'integration_log.find_all',

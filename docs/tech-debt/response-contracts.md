@@ -72,7 +72,7 @@ Hand-written duplicate enums go too (`AttributeDataType` is now derived from
   (`PROVIDERS`, `SYNC_RESOURCE_STATUSES`, `SYNC_JOB_STATUSES`, `LOG_LEVELS`,
   `MatchPolicySchema`) are now the generated `*Values`, so `schema.prisma` is the one
   list. Typing the writes surfaced one invalid value: `SyncEngineService` marked a
-  failed resource `'error'`, which no screen knows; it now writes `'failed'`.
+  failed resource `'error'`, which no screen knows; it wrote `'failed'` until the unreachable service was removed (2026-11-01).
 
 ## Risks
 

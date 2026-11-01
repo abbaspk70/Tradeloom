@@ -547,7 +547,7 @@ export default function EntitiesPage() {
         isOpen={drawerOpen}
         defaultTab={drawerTab}
         onClose={handleDrawerClose}
-        onImportSuccess={() => { fetchTree(); handleDrawerClose(); }}
+        onImportSuccess={fetchTree}
         getToken={getToken}
         domainLabel="Entity"
         importColumns={ENTITY_IMPORT_COLUMNS}

@@ -507,7 +507,7 @@ export default function NodesPage() {
         isOpen={drawerOpen}
         defaultTab={drawerTab}
         onClose={handleDrawerClose}
-        onImportSuccess={() => { fetchData(); handleDrawerClose(); }}
+        onImportSuccess={fetchData}
         getToken={getToken}
         domainLabel="Node"
         importColumns={NODE_IMPORT_COLUMNS}

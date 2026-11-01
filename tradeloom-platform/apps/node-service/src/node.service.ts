@@ -6,28 +6,24 @@ import {
   Logger,
 } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
-import { firstValueFrom, timeout, catchError } from 'rxjs';
-import { of } from 'rxjs';
 import {
   EventBusService,
-  MESSAGE_PATTERNS,
   PrismaService,
   SERVICES,
   getErrorMessage,
   toSlug,
   capped,
   MAX_LIST_RESULTS,
-  message$,
   toNodeSnapshot,
   nodeSnapshotSelect,
   confirmDelete,
   descendantIds,
   NO_DELETE_IMPACT,
+  queueImageUpload,
 } from '@app/shared';
 import type {
   CreateNodeDto,
   DeleteImpact,
-  ImageUploadJob,
   ReorderNodesDto,
   UpdateNodeDto,
 } from '@app/shared';
@@ -48,56 +44,6 @@ export class NodeService {
   ) {}
 
   /**
-   * Upload image from URL to Cloudinary if it's an external URL
-   * @param imageUrl - The source URL of the image
-   * @param tenantId - Tenant ID for multi-tenancy isolation
-   * @param slug - Optional slug to use as the image name in Cloudinary
-   */
-  private async uploadImageIfNeeded(
-    imageUrl: string | null | undefined,
-    tenantId: string,
-    slug?: string,
-  ): Promise<string | null> {
-    if (!imageUrl || imageUrl.trim() === '') {
-      return null;
-    }
-
-    // If it's already a Cloudinary URL, don't re-upload
-    if (
-      imageUrl.includes('cloudinary.com') ||
-      imageUrl.includes('res.cloudinary')
-    ) {
-      return imageUrl;
-    }
-
-    try {
-      const result = await firstValueFrom(
-        message$(this.imageClient, MESSAGE_PATTERNS.IMAGE_UPLOAD_FROM_URL, {
-          sourceUrl: imageUrl,
-          folder: 'nodes',
-          publicId: slug, // Use slug as the image name if provided
-          tenantId, // Include tenant ID for isolation
-        }).pipe(
-          timeout(30000), // 30 second timeout for image upload
-          catchError((err) => {
-            this.logger.warn(
-              `Failed to upload image from URL: ${imageUrl}`,
-              err,
-            );
-            throw err;
-          }),
-        ),
-      );
-      return result.url;
-    } catch (error) {
-      this.logger.warn(
-        `Could not upload image from URL: ${imageUrl}, using original URL: ${getErrorMessage(error)}`,
-      );
-      return imageUrl; // Fall back to original URL if upload fails
-    }
-  }
-
-  /**
    * Queue image upload for async processing (non-blocking)
    * The image will be uploaded in the background and the node will be updated when complete
    */
@@ -107,42 +53,13 @@ export class NodeService {
     nodeId: string,
     slug: string,
   ): void {
-    if (!imageUrl || imageUrl.trim() === '') {
-      return;
-    }
-
-    // If it's already a Cloudinary URL, don't re-upload
-    if (
-      imageUrl.includes('cloudinary.com') ||
-      imageUrl.includes('res.cloudinary')
-    ) {
-      return;
-    }
-
-    const job: ImageUploadJob = {
+    queueImageUpload(this.imageClient, this.logger, {
       tenantId,
       resourceType: 'node',
       resourceId: nodeId,
       sourceUrl: imageUrl,
       folder: 'nodes',
       publicId: slug,
-    };
-
-    // Queue the image upload (fire and forget; errors are logged)
-    void firstValueFrom(
-      message$(this.imageClient, MESSAGE_PATTERNS.IMAGE_QUEUE_UPLOAD, job).pipe(
-        timeout(5000),
-        catchError((err) => {
-          this.logger.warn(
-            `Failed to queue image upload for node ${nodeId}: ${getErrorMessage(err)}`,
-          );
-          return of(null);
-        }),
-      ),
-    ).catch((err) => {
-      this.logger.warn(
-        `Failed to queue image upload for node ${nodeId}: ${getErrorMessage(err)}`,
-      );
     });
   }
 

@@ -8,4 +8,5 @@ export * from './errors/index';
 export * from './health/index';
 export * from './crypto/index';
 export * from './messages/message-payloads';
+export * from './messages/queue-image-upload';
 export * from './correlation/index';

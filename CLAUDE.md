@@ -219,7 +219,7 @@ New feature code in integration-service goes into a feature folder (`connections
 | Gateway guards/controllers | Unit or e2e via compose stack | TCP clients |
 
 - Specs live next to the code as `*.spec.ts`; Jest roots are `apps/` and `libs/`.
-- Security-relevant fixes (tenant scoping, roles) are verified end-to-end against a throwaway stack: `API_GATEWAY_HOST_PORT=4900 docker compose -p tradeloom-test up -d --build`, then `docker compose -p tradeloom-test down -v --rmi local`. Never test with signups in the shared dev database.
+- Security-relevant fixes (tenant scoping, roles) are verified end-to-end against a throwaway stack: `API_GATEWAY_HOST_PORT=4900 CLOUDINARY_CLOUD_NAME= CLOUDINARY_API_KEY= CLOUDINARY_API_SECRET= docker compose -p tradeloom-test up -d --build` (compose otherwise takes the real Cloudinary credentials from `tradeloom-platform/.env`, and any image URL in test data is sent to that account; the empty shell variables win), then `docker compose -p tradeloom-test down -v --rmi local`. Never test with signups in the shared dev database.
 
 ## Definition of Done
 
@@ -270,7 +270,7 @@ Larger refactors have their own design notes in [`docs/tech-debt/`](docs/tech-de
 |---|---|---|
 | Pagination | `/integrations/sync-resources`, `/integrations/sync-jobs`, `/integrations/logs`, `/services` and `/entities` are paginated and entity pickers search the server; the remaining small lists are still capped at `MAX_LIST_RESULTS` = 1000 (`capped()` warns when hit); tree endpoints (`/entities/tree`, `/nodes/tree`) load the whole tenant — see [pagination.md](docs/tech-debt/pagination.md) | Bounded work |
 | Password reset email | `forgot-password` creates a token but no email service sends it, so users cannot complete a reset in production (outside production the token is logged by auth-service). **Skipped on purpose 2026-10-30** until a mail provider (SMTP, Resend, Postmark, SES, …) is chosen | — |
-| Large files | `entity.service.ts` (658 lines), `node.service.ts` (647) and `service.service.ts` (309) are down to CRUD and image upload (sync events and imports moved out 2026-11-01); `sync-processor.service.ts` grew back to 1,128 (`executeMappingSync` 279 lines); `services/page.tsx` (1,155), `MappingSetForm.tsx` (926) and `ImportExportDrawer.tsx` (794) hold whole features in one component. Found 2026-11-01. Plan: [split-domain-services.md](docs/tech-debt/split-domain-services.md) | SRP |
+| Large files | `entity.service.ts` (575 lines), `node.service.ts` (564) and `service.service.ts` (309) are down to CRUD (sync events, imports and the image queue moved out 2026-11-01); `sync-processor.service.ts` grew back to 1,128 (`executeMappingSync` 279 lines); `services/page.tsx` (1,155), `MappingSetForm.tsx` (926) and `ImportExportDrawer.tsx` (794) hold whole features in one component. Found 2026-11-01. Plan: [split-domain-services.md](docs/tech-debt/split-domain-services.md) | SRP |
 
 ## Environment
 

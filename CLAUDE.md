@@ -147,7 +147,7 @@ Each service follows Controller → Service → Prisma. There is no repository l
 | `@app/shared` | Types, DTOs, constants, pure helpers | Import from `apps/*`, NestJS app modules |
 | BullMQ processor (`sync-engine/`) | Job lifecycle + orchestration | Trust event payloads without tenant scoping |
 
-New feature code in integration-service goes into a feature folder (`connections/`, `mappings/`, `collection-rules/`, `sync-resources/`, `sync-jobs/`, `logs/`, `manual-sync/`, `shopify/`), not into `src/` root.
+New feature code in integration-service goes into a feature folder, one module each (`connections/`, `mappings/`, `collection-rules/`, `sync-resources/`, `sync-jobs/`, `logs/`, `manual-sync/`, `shopify/`, `providers/`, `sync-engine/`, `dependent-sync/`, `source-data/`), not into `src/` root; see `integration-service/CLAUDE.md` → Source Layout & Modules.
 
 ## Engineering Principles
 
@@ -269,6 +269,7 @@ Larger refactors have their own design notes in [`docs/tech-debt/`](docs/tech-de
 | Area | State | Rule |
 |---|---|---|
 | Pagination | `/integrations/sync-resources`, `/integrations/sync-jobs`, `/integrations/logs`, `/services` and `/entities` are paginated and entity pickers search the server; the remaining small lists are still capped at `MAX_LIST_RESULTS` = 1000 (`capped()` warns when hit); tree endpoints (`/entities/tree`, `/nodes/tree`) load the whole tenant — see [pagination.md](docs/tech-debt/pagination.md) | Bounded work |
+| Old integration-service guides | `apps/integration-service/` holds six markdown files besides `CLAUDE.md` (`API_REFERENCE.md`, `FIX_SUMMARY.md`, `IMPLEMENTATION_SUMMARY.md`, `SHOPIFY_GID_TRANSFORMERS.md`, `TRANSFORMER_REFERENCE.md`, `TWO_STAGE_SYNC_GUIDE.md`; about 2,500 lines) written for the February 2026 two-stage sync work and not maintained since; nothing links to them and `IMPLEMENTATION_SUMMARY.md` names three files that no longer exist. `CLAUDE.md` is the maintained description. To do: keep what is still true and missing from `CLAUDE.md`, delete the rest. Found 2026-11-01 | — |
 | Password reset email | `forgot-password` creates a token but no email service sends it, so users cannot complete a reset in production (outside production the token is logged by auth-service). **Skipped on purpose 2026-10-30** until a mail provider (SMTP, Resend, Postmark, SES, …) is chosen | — |
 
 ## Environment

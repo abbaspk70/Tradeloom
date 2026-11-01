@@ -7,6 +7,7 @@ import type {
   BulkImportServiceTemplateRow,
   CreateServiceData,
   CreateServiceTemplateData,
+  BulkUpdateServicesData,
   GenerateServicesData,
   UpdateServiceData,
   UpdateServiceTemplateData,
@@ -121,6 +122,20 @@ export const serviceApi = {
         body: JSON.stringify({ services }),
       }
     ),
+
+  /** The same change to any number of services, sent in chunks the API accepts. */
+  bulkUpdate: async (token: string, ids: string[], data: BulkUpdateServicesData['data']) => {
+    let updated = 0;
+    for (let start = 0; start < ids.length; start += Contracts.BULK_UPDATE_SERVICES_MAX) {
+      const result = await fetchParsed(Contracts.BulkUpdateServicesResultSchema, '/services/bulk-update', {
+        method: 'POST',
+        token,
+        body: JSON.stringify({ ids: ids.slice(start, start + Contracts.BULK_UPDATE_SERVICES_MAX), data }),
+      });
+      updated += result.updated;
+    }
+    return { updated };
+  },
 
   generate: (token: string, data: GenerateServicesData) =>
     fetchParsed(

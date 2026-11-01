@@ -44,6 +44,13 @@ export type BulkImportServicesResult = z.infer<
   typeof BulkImportServicesResultSchema
 >;
 
+export const BulkUpdateServicesResultSchema = z.object({
+  updated: z.number().int(),
+});
+export type BulkUpdateServicesResult = z.infer<
+  typeof BulkUpdateServicesResultSchema
+>;
+
 export const GenerateServicesResultSchema = z.object({
   created: z.number().int(),
   errors: z.array(z.string()),

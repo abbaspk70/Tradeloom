@@ -107,6 +107,8 @@ export type CreateServiceData = z.input<typeof Contracts.CreateServiceSchema>;
 export type UpdateServiceData = z.input<typeof Contracts.UpdateServiceSchema>;
 
 export type BulkImportServiceRow = z.input<typeof Contracts.BulkCreateServiceSchema>;
+export type BulkUpdateServicesData = z.input<typeof Contracts.BulkUpdateServicesSchema>;
+export type PartAvailability = Contracts.PartAvailability;
 
 // ==================== Entity Attribute Types ====================
 

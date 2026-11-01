@@ -8,6 +8,7 @@ import { ServiceFilters } from '@/components/services/ServiceFilters';
 import type { ServiceStatusFilter } from '@/components/services/ServiceFilters';
 import { ServiceForm } from '@/components/services/ServiceForm';
 import { ServiceTable } from '@/components/services/ServiceTable';
+import { BulkEditServicesModal } from '@/components/services/BulkEditServicesModal';
 import { CloseIcon, DownloadIcon, PlusIcon, UploadIcon } from '@/components/services/icons';
 import {
   SERVICE_EXPORT_COLUMNS,
@@ -20,7 +21,7 @@ import { ImportExportDrawer } from '@/components/import-export/ImportExportDrawe
 import type { ImportResult } from '@/components/import-export/ImportExportDrawer';
 import { generateCSV, downloadCSV } from '@/lib/csv';
 import type { SearchableSelectOption } from '@/components/ui';
-import type { Service, ServiceTemplate, PageMeta, ServicePageQuery } from '@/types';
+import type { BulkUpdateServicesData, PartAvailability, Service, ServiceTemplate, PageMeta, ServicePageQuery } from '@/types';
 
 export default function ServicesPage() {
   const { getToken } = useAuth();
@@ -43,6 +44,11 @@ export default function ServicesPage() {
   const [filterTemplateId, setFilterTemplateId] = useState('');
   const [filterEntityId, setFilterEntityId] = useState('');
   const [filterStatus, setFilterStatus] = useState<ServiceStatusFilter>('all');
+  const [filterAvailability, setFilterAvailability] = useState<PartAvailability | ''>('');
+
+  // Bulk edit: rows checked across pages, and which set the open dialog changes
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [bulkScope, setBulkScope] = useState<'selected' | 'filtered' | null>(null);
 
   // Import/Export drawer
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -73,8 +79,9 @@ export default function ServicesPage() {
       serviceTemplateId: filterTemplateId || undefined,
       entityId: filterEntityId || undefined,
       isActive: filterStatus === 'all' ? undefined : filterStatus === 'active',
+      availability: filterAvailability || undefined,
     }),
-    [debouncedSearch, filterTemplateId, filterEntityId, filterStatus],
+    [debouncedSearch, filterTemplateId, filterEntityId, filterStatus, filterAvailability],
   );
 
   // Typing waits 300 ms before searching; any filter change starts at page 1
@@ -176,6 +183,23 @@ export default function ServicesPage() {
     setFilterTemplateId('');
     setFilterEntityId('');
     setFilterStatus('all');
+    setFilterAvailability('');
+  };
+
+  // Every chosen service gets the same change; the "filtered" set is fetched in full
+  const applyBulkEdit = async (changes: BulkUpdateServicesData['data']) => {
+    const token = getToken();
+    if (!token) return;
+    const ids =
+      bulkScope === 'selected'
+        ? [...selectedIds]
+        : (await serviceApi.getAllPages(token, serviceQuery)).map((s) => s.id);
+    const result = await serviceApi.bulkUpdate(token, ids, changes);
+    setBulkScope(null);
+    setSelectedIds(new Set());
+    setSuccessMessage(`Updated ${result.updated} service(s)`);
+    setTimeout(() => setSuccessMessage(null), 5000);
+    loadData();
   };
 
   const handleImport = useCallback(
@@ -190,7 +214,9 @@ export default function ServicesPage() {
     [],
   );
 
-  const hasActiveFilters = !!(searchQuery || filterTemplateId || filterEntityId || filterStatus !== 'all');
+  const hasActiveFilters = !!(
+    searchQuery || filterTemplateId || filterEntityId || filterStatus !== 'all' || filterAvailability
+  );
 
   const handleExport = useCallback(
     async (_token: string, selectedColumnKeys: string[], scope: 'all' | 'selected') => {
@@ -322,11 +348,34 @@ export default function ServicesPage() {
         onEntityChange={setFilterEntityId}
         status={filterStatus}
         onStatusChange={setFilterStatus}
+        availability={filterAvailability}
+        onAvailabilityChange={setFilterAvailability}
         onClear={clearFilters}
         templateOptions={templateSelectOptions}
         pageMeta={pageMeta}
         hasActiveFilters={hasActiveFilters}
       />
+
+      {(selectedIds.size > 0 || (hasActiveFilters && !!pageMeta?.total)) && (
+        <div className="mb-4 flex flex-wrap items-center gap-3 rounded-lg border border-blue-200 bg-blue-50 px-4 py-2 text-sm text-blue-900">
+          {selectedIds.size > 0 && (
+            <>
+              <span>{selectedIds.size} selected</span>
+              <button onClick={() => setBulkScope('selected')} className="font-medium text-blue-700 hover:underline">
+                Edit selected
+              </button>
+              <button onClick={() => setSelectedIds(new Set())} className="text-blue-700 hover:underline">
+                Clear selection
+              </button>
+            </>
+          )}
+          {hasActiveFilters && !!pageMeta?.total && (
+            <button onClick={() => setBulkScope('filtered')} className="font-medium text-blue-700 hover:underline">
+              Edit all {pageMeta.total.toLocaleString()} matching the filters
+            </button>
+          )}
+        </div>
+      )}
 
       <ServiceTable
         services={services}
@@ -336,7 +385,18 @@ export default function ServicesPage() {
         onPageChange={setPage}
         onEdit={openEditModal}
         onDelete={handleDelete}
+        selectedIds={selectedIds}
+        onSelectionChange={setSelectedIds}
       />
+
+      {bulkScope && (
+        <BulkEditServicesModal
+          count={bulkScope === 'selected' ? selectedIds.size : (pageMeta?.total ?? 0)}
+          scopeLabel={bulkScope === 'selected' ? 'the selected services' : 'every service matching the filters'}
+          onClose={() => setBulkScope(null)}
+          onApply={applyBulkEdit}
+        />
+      )}
 
       {isModalOpen && (
         <ServiceForm

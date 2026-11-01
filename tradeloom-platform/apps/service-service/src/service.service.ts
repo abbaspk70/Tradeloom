@@ -15,6 +15,8 @@ import {
   toServiceSnapshot,
 } from '@app/shared';
 import type {
+  BulkUpdateServicesDto,
+  BulkUpdateServicesResult,
   CreateServiceDto,
   ServiceQuery,
   UpdateServiceDto,
@@ -150,6 +152,7 @@ export class ServiceService {
       }),
       ...(query.entityId && { entityId: query.entityId }),
       ...(query.isActive !== undefined && { isActive: query.isActive }),
+      ...(query.availability && { availability: query.availability }),
       ...(query.search && {
         OR: (['name', 'slug', 'sku'] as const).map((field) => ({
           [field]: { contains: query.search, mode: 'insensitive' as const },
@@ -291,6 +294,36 @@ export class ServiceService {
     );
 
     return service;
+  }
+
+  /**
+   * The same change to many services, e.g. their part availability. Every id must
+   * belong to the tenant, or nothing changes. Each service gets an update event with
+   * its row before the change.
+   */
+  async bulkUpdate(
+    tenantId: string,
+    dto: BulkUpdateServicesDto,
+  ): Promise<BulkUpdateServicesResult> {
+    const ids = [...new Set(dto.ids)];
+    const before = await this.prisma.service.findMany({
+      where: { tenantId, id: { in: ids } },
+    });
+    if (before.length !== ids.length) {
+      throw new NotFoundException('Service not found');
+    }
+
+    const { count } = await this.prisma.service.updateMany({
+      where: { tenantId, id: { in: ids } },
+      data: dto.data,
+    });
+
+    await this.events.publishBulk(
+      tenantId,
+      [],
+      new Map(before.map((row) => [row.id, toServiceSnapshot(row)])),
+    );
+    return { updated: count };
   }
 
   async delete(tenantId: string, id: string) {

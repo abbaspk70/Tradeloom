@@ -3,6 +3,13 @@
 import { Pagination } from '@/components/ui';
 import type { PageMeta, Service } from '@/types';
 import { EditIcon, TrashIcon } from './icons';
+import { PART_AVAILABILITY_LABELS } from './part-availability';
+
+const AVAILABILITY_STYLES: Record<Service['availability'], string> = {
+  in_stock: 'text-green-700',
+  order: 'text-amber-700',
+  unavailable: 'text-red-700',
+};
 
 interface ServiceTableProps {
   services: Service[];
@@ -12,21 +19,51 @@ interface ServiceTableProps {
   onPageChange: (page: number) => void;
   onEdit: (service: Service) => void;
   onDelete: (id: string) => void;
+  // Rows checked for bulk edit (may include rows of other pages)
+  selectedIds: Set<string>;
+  onSelectionChange: (selectedIds: Set<string>) => void;
 }
 
 /** One page of services with edit/delete actions and the pager. */
-export function ServiceTable({ services, pageMeta, loading, hasActiveFilters, onPageChange, onEdit, onDelete }: ServiceTableProps) {
+export function ServiceTable({
+  services,
+  pageMeta,
+  loading,
+  hasActiveFilters,
+  onPageChange,
+  onEdit,
+  onDelete,
+  selectedIds,
+  onSelectionChange,
+}: ServiceTableProps) {
+  const allOnPageSelected = services.length > 0 && services.every((s) => selectedIds.has(s.id));
+  const toggle = (ids: string[], selected: boolean) => {
+    const next = new Set(selectedIds);
+    ids.forEach((id) => (selected ? next.add(id) : next.delete(id)));
+    onSelectionChange(next);
+  };
+
   return (
     <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
       <div className="overflow-x-auto">
         <table className="min-w-full divide-y divide-gray-200">
           <thead className="bg-gray-50">
             <tr>
+              <th className="pl-6 py-3 w-8">
+                <input
+                  type="checkbox"
+                  aria-label="Select all on this page"
+                  checked={allOnPageSelected}
+                  onChange={(e) => toggle(services.map((s) => s.id), e.target.checked)}
+                  className="rounded border-gray-300"
+                />
+              </th>
               <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Service</th>
               <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Template</th>
               <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Entity</th>
               <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Variant</th>
               <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Price</th>
+              <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Part</th>
               <th className="px-6 py-3 text-center text-xs font-semibold text-gray-600 uppercase tracking-wider">Status</th>
               <th className="px-6 py-3 text-right text-xs font-semibold text-gray-600 uppercase tracking-wider">Actions</th>
             </tr>
@@ -34,6 +71,15 @@ export function ServiceTable({ services, pageMeta, loading, hasActiveFilters, on
           <tbody className="bg-white divide-y divide-gray-200">
             {services.map((service) => (
               <tr key={service.id} className="hover:bg-gray-50 transition-colors">
+                <td className="pl-6 py-4">
+                  <input
+                    type="checkbox"
+                    aria-label={`Select ${service.name}`}
+                    checked={selectedIds.has(service.id)}
+                    onChange={(e) => toggle([service.id], e.target.checked)}
+                    className="rounded border-gray-300"
+                  />
+                </td>
                 <td className="px-6 py-4">
                   <div className="flex items-center">
                     {service.icon && (
@@ -72,6 +118,15 @@ export function ServiceTable({ services, pageMeta, loading, hasActiveFilters, on
                     <span className="text-sm text-gray-400">-</span>
                   )}
                 </td>
+                <td className="px-6 py-4 text-sm">
+                  <div className={AVAILABILITY_STYLES[service.availability]}>
+                    {PART_AVAILABILITY_LABELS[service.availability]}
+                    {service.availability === 'order' && service.leadTimeDays != null && `, ${service.leadTimeDays} d`}
+                  </div>
+                  {service.durationMinutes != null && (
+                    <div className="text-xs text-gray-500">{service.durationMinutes} min</div>
+                  )}
+                </td>
                 <td className="px-6 py-4 text-center">
                   <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold ${
                     service.isActive
@@ -104,7 +159,7 @@ export function ServiceTable({ services, pageMeta, loading, hasActiveFilters, on
             ))}
             {!loading && services.length === 0 && (
               <tr>
-                <td colSpan={7} className="px-6 py-12 text-center">
+                <td colSpan={9} className="px-6 py-12 text-center">
                   <div className="text-gray-400 mb-2">
                     <svg className="w-12 h-12 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M12 12h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />

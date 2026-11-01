@@ -1,5 +1,26 @@
 import type { ColumnDef } from '@/components/import-export/ImportExportDrawer';
-import type { Service, BulkImportServiceRow } from '@/types';
+import type { Service, BulkImportServiceRow, PartAvailability } from '@/types';
+
+const PART_AVAILABILITIES: PartAvailability[] = ['in_stock', 'order', 'unavailable'];
+
+// Empty cells are not provided (the stored value stays); anything unreadable stops the
+// import with the row and column, instead of being dropped or sent as a clear
+function optionalInt(value: string | undefined, column: string, rowNumber: number): number | undefined {
+  const text = value?.trim();
+  if (!text) return undefined;
+  if (!/^\d+$/.test(text)) throw new Error(`Row ${rowNumber}: ${column} "${text}" is not a whole number`);
+  return Number(text);
+}
+
+function optionalAvailability(value: string | undefined, rowNumber: number): PartAvailability | undefined {
+  const text = value?.trim().toLowerCase();
+  if (!text) return undefined;
+  const availability = PART_AVAILABILITIES.find((a) => a === text);
+  if (!availability) {
+    throw new Error(`Row ${rowNumber}: availability "${value}" must be one of ${PART_AVAILABILITIES.join(', ')}`);
+  }
+  return availability;
+}
 
 export const SERVICE_IMPORT_COLUMNS: ColumnDef[] = [
   { key: 'name', label: 'Name', required: true, group: 'Basic' },
@@ -12,6 +33,9 @@ export const SERVICE_IMPORT_COLUMNS: ColumnDef[] = [
   { key: 'currency', label: 'Currency', group: 'Basic' },
   { key: 'entityVariant', label: 'Entity Variant', aliases: ['entityvariant', 'entity_variant'], group: 'Basic' },
   { key: 'isActive', label: 'Active', aliases: ['isactive', 'is_active', 'active'], group: 'Basic' },
+  { key: 'availability', label: 'Availability', aliases: ['availability', 'part_availability'], group: 'Repair details' },
+  { key: 'leadTimeDays', label: 'Lead Time (days)', aliases: ['leadtimedays', 'lead_time_days', 'leadtime'], group: 'Repair details' },
+  { key: 'durationMinutes', label: 'Repair Time (minutes)', aliases: ['durationminutes', 'duration_minutes', 'repairtime'], group: 'Repair details' },
   { key: 'seoTitle', label: 'SEO Title', aliases: ['seotitle', 'seo_title'], group: 'SEO' },
   { key: 'seoDescription', label: 'SEO Description', aliases: ['seodescription', 'seo_description'], group: 'SEO' },
   { key: 'image', label: 'Image', group: 'Media' },
@@ -29,6 +53,9 @@ export const SERVICE_EXPORT_COLUMNS: ColumnDef[] = [
   { key: 'price', label: 'Price', group: 'Basic', defaultSelected: true },
   { key: 'currency', label: 'Currency', group: 'Basic', defaultSelected: true },
   { key: 'isActive', label: 'Active', group: 'Basic', defaultSelected: true },
+  { key: 'availability', label: 'Availability', group: 'Repair details', defaultSelected: true },
+  { key: 'leadTimeDays', label: 'Lead Time (days)', group: 'Repair details', defaultSelected: true },
+  { key: 'durationMinutes', label: 'Repair Time (minutes)', group: 'Repair details', defaultSelected: false },
   { key: 'seoTitle', label: 'SEO Title', group: 'SEO', defaultSelected: false },
   { key: 'seoDescription', label: 'SEO Description', group: 'SEO', defaultSelected: false },
   { key: 'image', label: 'Image', group: 'Media', defaultSelected: false },
@@ -71,7 +98,9 @@ export const SERVICE_IMPORT_TEMPLATE_ROWS: Record<string, string>[] = [
 ];
 
 /** A CSV row as the bulk-import endpoint takes it. */
-export function toServiceImportRow(row: Record<string, string>): BulkImportServiceRow {
+export function toServiceImportRow(row: Record<string, string>, index: number): BulkImportServiceRow {
+  // Row 1 is the header
+  const rowNumber = index + 2;
   return {
     name: row.name,
     serviceTemplate: row.serviceTemplate,
@@ -85,6 +114,9 @@ export function toServiceImportRow(row: Record<string, string>): BulkImportServi
     isActive: row.isActive
       ? row.isActive.trim().toLowerCase() === 'true' || row.isActive.trim() === '1' || row.isActive.trim().toLowerCase() === 'yes'
       : undefined,
+    availability: optionalAvailability(row.availability, rowNumber),
+    leadTimeDays: optionalInt(row.leadTimeDays, 'Lead Time (days)', rowNumber),
+    durationMinutes: optionalInt(row.durationMinutes, 'Repair Time (minutes)', rowNumber),
     seoTitle: row.seoTitle,
     seoDescription: row.seoDescription,
     image: row.image,
@@ -114,6 +146,9 @@ export function serviceExportValue(s: Service, key: string): string {
     case 'price': return s.price?.toString() ?? '';
     case 'currency': return s.currency;
     case 'isActive': return s.isActive ? 'true' : 'false';
+    case 'availability': return s.availability;
+    case 'leadTimeDays': return s.leadTimeDays?.toString() ?? '';
+    case 'durationMinutes': return s.durationMinutes?.toString() ?? '';
     case 'seoTitle': return s.seoTitle ?? '';
     case 'seoDescription': return s.seoDescription ?? '';
     case 'image': return s.image ?? '';

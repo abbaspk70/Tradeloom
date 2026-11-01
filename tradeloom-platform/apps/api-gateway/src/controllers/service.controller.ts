@@ -14,6 +14,7 @@ import { JwtAuthGuard, TenantGuard } from '../guards';
 import { TenantId } from '../decorators/tenant.decorator';
 import {
   BulkImportServicesSchema,
+  BulkUpdateServicesSchema,
   CreateServiceSchema,
   GenerateServiceRequestSchema,
   MESSAGE_PATTERNS,
@@ -23,6 +24,7 @@ import {
 } from '@app/shared';
 import type {
   BulkImportServicesDto,
+  BulkUpdateServicesDto,
   CreateServiceDto,
   GenerateServiceRequestDto,
   ServiceQuery,
@@ -142,6 +144,18 @@ export class ServiceController {
         tenantId,
         dto,
       },
+    );
+  }
+
+  @Post('bulk-update')
+  bulkUpdate(
+    @TenantId() tenantId: string,
+    @ZodBody(BulkUpdateServicesSchema) dto: BulkUpdateServicesDto,
+  ) {
+    return sendMessage(
+      this.serviceClient,
+      MESSAGE_PATTERNS.SERVICE_BULK_UPDATE,
+      { tenantId, dto },
     );
   }
 

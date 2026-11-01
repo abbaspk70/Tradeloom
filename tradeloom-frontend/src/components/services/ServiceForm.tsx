@@ -6,8 +6,9 @@ import { entityApi, serviceApi } from '@/lib/api';
 import { SearchableSelect } from '@/components/ui';
 import type { SearchableSelectOption } from '@/components/ui';
 import { EntityPicker } from '@/components/entities/EntityPicker';
-import type { CreateServiceData, Entity, Service, ServiceTemplate, UpdateServiceData } from '@/types';
+import type { CreateServiceData, Entity, PartAvailability, Service, ServiceTemplate, UpdateServiceData } from '@/types';
 import { CloseIcon } from './icons';
+import { PART_AVAILABILITY_OPTIONS, toOptionalInt } from './part-availability';
 
 interface ServiceFormProps {
   /** The service to edit, or null to create one. Mount with a key per service so the form starts fresh. */
@@ -33,6 +34,9 @@ function initialFormData(service: Service | null) {
     image: service?.image || '',
     icon: service?.icon || '',
     isActive: service?.isActive ?? true,
+    availability: service?.availability ?? ('in_stock' as PartAvailability),
+    leadTimeDays: service?.leadTimeDays?.toString() ?? '',
+    durationMinutes: service?.durationMinutes?.toString() ?? '',
     serviceTemplateId: service?.serviceTemplateId ?? '',
     entityId: service?.entityId ?? '',
     entityVariantId: service?.entityVariantId || '',
@@ -109,6 +113,9 @@ export function ServiceForm({ service, templates, templateOptions, onClose, onSa
         serviceTemplateId: formData.serviceTemplateId,
         entityId: formData.entityId,
         entityVariantId: formData.entityVariantId || null,
+        availability: formData.availability,
+        leadTimeDays: toOptionalInt(formData.leadTimeDays),
+        durationMinutes: toOptionalInt(formData.durationMinutes),
       };
 
       if (service) {
@@ -320,6 +327,54 @@ export function ServiceForm({ service, templates, templateOptions, onClose, onSa
                       />
                     </div>
                   </div>
+                </div>
+
+                {/* Repair details */}
+                <div className="p-4 bg-gray-50 rounded-lg border border-gray-200">
+                  <h4 className="text-sm font-medium text-gray-700 mb-3">Repair details</h4>
+                  <div className="grid grid-cols-3 gap-4">
+                    <div>
+                      <label className="block text-xs font-medium text-gray-600 mb-1">Part availability</label>
+                      <select
+                        value={formData.availability}
+                        onChange={(e) => setFormData({ ...formData, availability: e.target.value as PartAvailability })}
+                        className="block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm"
+                      >
+                        {PART_AVAILABILITY_OPTIONS.map((option) => (
+                          <option key={option.value} value={option.value}>{option.label}</option>
+                        ))}
+                      </select>
+                    </div>
+                    {formData.availability === 'order' && (
+                      <div>
+                        <label className="block text-xs font-medium text-gray-600 mb-1">Lead time (days)</label>
+                        <input
+                          type="number"
+                          min={0}
+                          max={365}
+                          value={formData.leadTimeDays}
+                          onChange={(e) => setFormData({ ...formData, leadTimeDays: e.target.value })}
+                          className="block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm"
+                          placeholder="3"
+                        />
+                      </div>
+                    )}
+                    <div>
+                      <label className="block text-xs font-medium text-gray-600 mb-1">Repair time (minutes)</label>
+                      <input
+                        type="number"
+                        min={1}
+                        max={43200}
+                        value={formData.durationMinutes}
+                        onChange={(e) => setFormData({ ...formData, durationMinutes: e.target.value })}
+                        className="block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm"
+                        placeholder="From template"
+                      />
+                    </div>
+                  </div>
+                  <p className="mt-2 text-xs text-gray-500">
+                    Warranty and the usual repair time come from the template and its part types; set a time here only when this repair differs.
+                  </p>
                 </div>
 
                 {/* Status Toggle */}

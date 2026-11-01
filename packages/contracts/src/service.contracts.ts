@@ -176,6 +176,23 @@ export const BulkImportServicesSchema = z.strictObject({
 });
 export type BulkImportServicesDto = z.infer<typeof BulkImportServicesSchema>;
 
+// POST /services/bulk-update: the same change to many services (e.g. all Standard
+// screens are ordered on demand). Larger selections are sent in chunks.
+export const BULK_UPDATE_SERVICES_MAX = 500;
+export const BulkUpdateServicesSchema = z.strictObject({
+  ids: z.array(z.guid()).min(1).max(BULK_UPDATE_SERVICES_MAX),
+  data: z
+    .strictObject({
+      availability: optionalNotNull(PartAvailabilitySchema),
+      leadTimeDays: LeadTimeDaysSchema.nullish(),
+      durationMinutes: DurationMinutesSchema.nullish(),
+    })
+    .refine((data) => Object.values(data).some((v) => v !== undefined), {
+      message: 'Nothing to change',
+    }),
+});
+export type BulkUpdateServicesDto = z.infer<typeof BulkUpdateServicesSchema>;
+
 // GET /services: one page, filtered and searched in the database
 export const ServiceQuerySchema = PageQuerySchema.extend({
   // Matches name, slug or SKU
@@ -186,6 +203,7 @@ export const ServiceQuerySchema = PageQuerySchema.extend({
     .enum(['true', 'false'])
     .transform((value) => value === 'true')
     .optional(),
+  availability: PartAvailabilitySchema.optional(),
 });
 export type ServiceQuery = z.infer<typeof ServiceQuerySchema>;
 

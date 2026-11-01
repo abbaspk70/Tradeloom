@@ -7,6 +7,7 @@ import type {
   BulkImportNodesDto,
   BulkImportServiceTemplatesDto,
   BulkImportServicesDto,
+  BulkUpdateServicesDto,
   ChangePasswordDto,
   CreateAttributeValueDto,
   CreateCollectionRuleOverrideBody,
@@ -753,6 +754,10 @@ export interface MessagePayloads {
   [MESSAGE_PATTERNS.SERVICE_BULK_IMPORT]: {
     tenantId: string;
     dto: BulkImportServicesDto;
+  };
+  [MESSAGE_PATTERNS.SERVICE_BULK_UPDATE]: {
+    tenantId: string;
+    dto: BulkUpdateServicesDto;
   };
   [MESSAGE_PATTERNS.SERVICE_GENERATE]: {
     tenantId: string;

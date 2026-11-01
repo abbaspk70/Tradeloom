@@ -205,3 +205,64 @@ describe('ServiceEvents.publishBulk (bulk import events)', () => {
     ]);
   });
 });
+
+describe('ServiceService.bulkUpdate', () => {
+  const OWN = [
+    '22222222-2222-4222-8222-222222222221',
+    '22222222-2222-4222-8222-222222222222',
+  ];
+  const row = (id: string) => ({ id, tenantId: TENANT, price: null });
+
+  const setup = (found: string[]) => {
+    const prisma = {
+      service: {
+        findMany: jest.fn().mockResolvedValue(found.map(row)),
+        updateMany: jest.fn().mockResolvedValue({ count: found.length }),
+      },
+    };
+    const events = { publishBulk: jest.fn() };
+    const service = new ServiceService(
+      prisma as unknown as PrismaService,
+      {} as EventBusService,
+      events as unknown as ServiceEvents,
+    );
+    return { prisma, events, service };
+  };
+
+  it('updates only the tenant’s services and publishes each with its row before', async () => {
+    const { prisma, events, service } = setup(OWN);
+
+    const result = await service.bulkUpdate(TENANT, {
+      ids: [...OWN, OWN[0]],
+      data: { availability: 'order', leadTimeDays: 3 },
+    });
+
+    expect(result).toEqual({ updated: 2 });
+    expect(prisma.service.findMany).toHaveBeenCalledWith({
+      where: { tenantId: TENANT, id: { in: OWN } },
+    });
+    expect(prisma.service.updateMany).toHaveBeenCalledWith({
+      where: { tenantId: TENANT, id: { in: OWN } },
+      data: { availability: 'order', leadTimeDays: 3 },
+    });
+    const [tenant, created, updated] = events.publishBulk.mock.calls[0] as [
+      string,
+      string[],
+      Map<string, ServiceSnapshot>,
+    ];
+    expect([tenant, created, [...updated.keys()]]).toEqual([TENANT, [], OWN]);
+  });
+
+  it('changes nothing when an id belongs to another tenant or does not exist', async () => {
+    const { prisma, events, service } = setup([OWN[0]]);
+
+    await expect(
+      service.bulkUpdate(TENANT, {
+        ids: OWN,
+        data: { availability: 'unavailable' },
+      }),
+    ).rejects.toThrow(NotFoundException);
+    expect(prisma.service.updateMany).not.toHaveBeenCalled();
+    expect(events.publishBulk).not.toHaveBeenCalled();
+  });
+});

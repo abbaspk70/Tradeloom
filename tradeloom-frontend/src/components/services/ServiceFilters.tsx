@@ -3,7 +3,8 @@
 import { SearchableSelect } from '@/components/ui';
 import type { SearchableSelectOption } from '@/components/ui';
 import { EntityPicker } from '@/components/entities/EntityPicker';
-import type { PageMeta } from '@/types';
+import type { PageMeta, PartAvailability } from '@/types';
+import { PART_AVAILABILITY_OPTIONS } from './part-availability';
 import { SearchIcon } from './icons';
 
 export type ServiceStatusFilter = 'all' | 'active' | 'inactive';
@@ -17,6 +18,8 @@ interface ServiceFiltersProps {
   onEntityChange: (entityId: string) => void;
   status: ServiceStatusFilter;
   onStatusChange: (status: ServiceStatusFilter) => void;
+  availability: PartAvailability | '';
+  onAvailabilityChange: (availability: PartAvailability | '') => void;
   onClear: () => void;
   templateOptions: SearchableSelectOption[];
   pageMeta: PageMeta | null;
@@ -33,6 +36,8 @@ export function ServiceFilters({
   onEntityChange,
   status,
   onStatusChange,
+  availability,
+  onAvailabilityChange,
   onClear,
   templateOptions,
   pageMeta,
@@ -75,6 +80,15 @@ export function ServiceFilters({
               value={entityId}
               onChange={(entity) => onEntityChange(entity?.id ?? '')}
               placeholder="All Entities"
+            />
+          </div>
+
+          <div className="w-44">
+            <SearchableSelect
+              options={PART_AVAILABILITY_OPTIONS}
+              value={availability}
+              onChange={(v) => onAvailabilityChange(v as PartAvailability | '')}
+              placeholder="All Parts"
             />
           </div>
 

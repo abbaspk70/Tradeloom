@@ -150,6 +150,7 @@ export const MESSAGE_PATTERNS = {
   SERVICE_UPDATE: 'service.update',
   SERVICE_DELETE: 'service.delete',
   SERVICE_BULK_IMPORT: 'service.bulk_import',
+  SERVICE_BULK_UPDATE: 'service.bulk_update',
   SERVICE_GENERATE: 'service.generate',
 
   // ExternalConnection patterns

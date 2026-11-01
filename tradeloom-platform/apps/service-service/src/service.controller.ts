@@ -89,6 +89,14 @@ export class ServiceController {
     return this.serviceImportService.bulkImport(payload.tenantId, payload.dto);
   }
 
+  @MessagePattern(MESSAGE_PATTERNS.SERVICE_BULK_UPDATE)
+  bulkUpdate(
+    @Payload()
+    payload: MessagePayload<typeof MESSAGE_PATTERNS.SERVICE_BULK_UPDATE>,
+  ) {
+    return this.serviceService.bulkUpdate(payload.tenantId, payload.dto);
+  }
+
   @MessagePattern(MESSAGE_PATTERNS.SERVICE_GENERATE)
   generate(
     @Payload()

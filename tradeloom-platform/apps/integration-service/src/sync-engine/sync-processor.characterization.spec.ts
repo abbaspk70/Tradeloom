@@ -2,6 +2,9 @@ import type { Job } from 'bullmq';
 import { PrismaService } from '@app/shared';
 import type { SyncEvent } from '@app/shared';
 import { SyncProcessorService } from './sync-processor.service';
+import { MappingSyncService } from './mapping-sync.service';
+import { SyncDeleteService } from './sync-delete.service';
+import { SyncFollowUpService } from './sync-follow-up.service';
 import { FieldMappingFilterService } from './field-mapping-filter.service';
 import { ShopifySyncTarget } from '../providers/shopify/shopify-sync-target';
 import { ShopifyTransientError } from '../providers/shopify/shopify-errors';
@@ -236,16 +239,27 @@ function world() {
   const processor = new SyncProcessorService(
     { read: () => ({}) } as unknown as ConnectionCredentialsService,
     prisma as unknown as PrismaService,
-    {} as never,
-    registry as never,
     logs as never,
-    new ShopifySyncTarget(api as never, ruleResolver as never),
-    new FieldMappingFilterService(),
     orchestrator as unknown as TwoStageSyncOrchestratorService,
-    ruleResolver as never,
-    sourceData as never,
-    dependentSync as never,
-    eventBus as never,
+    new MappingSyncService(
+      prisma as unknown as PrismaService,
+      registry as never,
+      logs as never,
+      new ShopifySyncTarget(api as never, ruleResolver as never),
+      new FieldMappingFilterService(),
+      ruleResolver as never,
+    ),
+    new SyncDeleteService(
+      prisma as unknown as PrismaService,
+      logs as never,
+      new ShopifySyncTarget(api as never, ruleResolver as never),
+    ),
+    new SyncFollowUpService(
+      prisma as unknown as PrismaService,
+      eventBus as never,
+      sourceData as never,
+      dependentSync as never,
+    ),
   );
   const run = async (label: string, event: SyncEvent, attemptsMade = 0) => {
     calls.push(`--- ${label}`);

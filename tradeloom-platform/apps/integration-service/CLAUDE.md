@@ -105,7 +105,10 @@ Non-bulk (individual) syncs have no metadata — all fields are processed in a s
 
 | File | Responsibility |
 |------|---------------|
-| `sync-engine/sync-processor.service.ts` | BullMQ worker and job lifecycle. Consumes sync events, finds connections, loops mapping sets, transforms data, updates SyncResource; hands the provider call to `ShopifySyncTarget` (`providers/shopify/shopify-sync-target.ts`). |
+| `sync-engine/sync-processor.service.ts` | BullMQ workers and job lifecycle: bulk counting, retries exhausted, dead letters, and the order of a job's steps (connections → mapping sets → follow-ups). |
+| `sync-engine/mapping-sync.service.ts` | `MappingSyncService`: one resource to one mapping set's target — prepare data, transform, record the SyncResource, call the provider (`ShopifySyncTarget`, `providers/shopify/shopify-sync-target.ts`), record the result or the failure. |
+| `sync-engine/sync-delete.service.ts` | `SyncDeleteService`: a deleted resource's provider objects and SyncResources (`delete_failed` kept for Manual Unsync). |
+| `sync-engine/sync-follow-up.service.ts` | `SyncFollowUpService`: current data for retry and dependent jobs, provider-object counts, queuing retries, and `afterSync` (dependents, self re-sync). |
 | `sync-orchestrator/two-stage-sync-orchestrator.service.ts` | Bulk sync lifecycle. Creates BulkSyncOperation, tracks Stage 1 progress atomically, triggers Stage 2. |
 | `sync-engine/relationship-builder.service.ts` | Stage 2 executor. Loops SyncResources, loads source data (`SourceDataService`), transforms reference fields, updates Shopify. |
 | `source-data/source-data.service.ts` | The one loader for the data a resource syncs with: `entity()` / `node()` / `service()` return the event `data` shape; `load()` dispatches on a SyncResource's `resourceType`. |

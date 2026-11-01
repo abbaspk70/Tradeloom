@@ -3,6 +3,9 @@ import { NotFoundException } from '@nestjs/common';
 import { PrismaService } from '@app/shared';
 import type { SyncEvent } from '@app/shared';
 import { SyncProcessorService } from './sync-processor.service';
+import { MappingSyncService } from './mapping-sync.service';
+import { SyncDeleteService } from './sync-delete.service';
+import { SyncFollowUpService } from './sync-follow-up.service';
 import { ShopifySyncTarget } from '../providers/shopify/shopify-sync-target';
 import type { ConnectionCredentialsService } from '../providers/connection-credentials.service';
 import type { TwoStageSyncOrchestratorService } from '../sync-orchestrator/two-stage-sync-orchestrator.service';
@@ -52,17 +55,27 @@ describe('SyncProcessorService bulk progress', () => {
     const service = new SyncProcessorService(
       { read: () => ({}) } as unknown as ConnectionCredentialsService,
       prisma as unknown as PrismaService,
-      // mapping, provider registry, logs, Shopify sync target, field filter
-      {} as never,
-      {} as never,
-      {} as never,
-      {} as never,
       {} as never,
       orchestrator as unknown as TwoStageSyncOrchestratorService,
-      {} as never,
-      {} as never,
-      dependentSync as never,
-      { publishRetrySync: jest.fn() } as never,
+      new MappingSyncService(
+        prisma as unknown as PrismaService,
+        {} as never,
+        {} as never,
+        {} as never,
+        {} as never,
+        {} as never,
+      ),
+      new SyncDeleteService(
+        prisma as unknown as PrismaService,
+        {} as never,
+        {} as never,
+      ),
+      new SyncFollowUpService(
+        prisma as unknown as PrismaService,
+        { publishRetrySync: jest.fn() } as never,
+        {} as never,
+        dependentSync as never,
+      ),
     );
     const run = (j: Job<SyncEvent>) =>
       (
@@ -196,26 +209,45 @@ describe('SyncProcessorService sync statuses', () => {
     const service = new SyncProcessorService(
       { read: () => ({}) } as unknown as ConnectionCredentialsService,
       prisma as unknown as PrismaService,
-      {} as never,
-      registry as never,
       logs as never,
-      // The real Shopify sync target over a stubbed Shopify API
-      new ShopifySyncTarget(
-        {
-          deleteMetaobject: jest
-            .fn()
-            .mockRejectedValue(new Error('Shopify timeout')),
-          ...api,
-        } as never,
-        // No collection rule template for this resource
-        { getResolvedRules: () => Promise.resolve(null) } as never,
+      {} as never,
+      new MappingSyncService(
+        prisma as unknown as PrismaService,
+        registry as never,
+        logs as never,
+        new ShopifySyncTarget(
+          {
+            deleteMetaobject: jest
+              .fn()
+              .mockRejectedValue(new Error('Shopify timeout')),
+            ...api,
+          } as never,
+
+          { getResolvedRules: () => Promise.resolve(null) } as never,
+        ),
+        {} as never,
+        ruleResolver as never,
       ),
-      {} as never,
-      {} as never,
-      ruleResolver as never,
-      sourceData as never,
-      dependentSync as never,
-      eventBus as never,
+      new SyncDeleteService(
+        prisma as unknown as PrismaService,
+        logs as never,
+        new ShopifySyncTarget(
+          {
+            deleteMetaobject: jest
+              .fn()
+              .mockRejectedValue(new Error('Shopify timeout')),
+            ...api,
+          } as never,
+
+          { getResolvedRules: () => Promise.resolve(null) } as never,
+        ),
+      ),
+      new SyncFollowUpService(
+        prisma as unknown as PrismaService,
+        eventBus as never,
+        sourceData as never,
+        dependentSync as never,
+      ),
     );
     const run = (e: SyncEvent, attemptsMade = 0) =>
       (

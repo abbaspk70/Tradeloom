@@ -13,6 +13,9 @@ import { RelationshipRetryService } from './relationship-retry.service';
 import { TwoStageSyncOrchestratorService } from '../sync-orchestrator/two-stage-sync-orchestrator.service';
 import { Stage2QueueService } from '../sync-orchestrator/stage2-queue.service';
 import { SyncProcessorService } from './sync-processor.service';
+import { MappingSyncService } from './mapping-sync.service';
+import { SyncDeleteService } from './sync-delete.service';
+import { SyncFollowUpService } from './sync-follow-up.service';
 import { QueueMonitorService } from './queue-monitor.service';
 
 /**
@@ -38,6 +41,9 @@ import { QueueMonitorService } from './queue-monitor.service';
     TwoStageSyncOrchestratorService,
     Stage2QueueService,
     SyncProcessorService,
+    MappingSyncService,
+    SyncDeleteService,
+    SyncFollowUpService,
     QueueMonitorService,
   ],
   exports: [TwoStageSyncOrchestratorService, RelationshipRetryService],

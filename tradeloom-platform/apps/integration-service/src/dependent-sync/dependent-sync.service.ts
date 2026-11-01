@@ -10,7 +10,7 @@ import {
   toNodeSnapshot,
   toServiceSnapshot,
 } from '@app/shared';
-import type { ResourceType, SyncEvent } from '@app/shared';
+import type { LookupChangedEvent, ResourceType, SyncEvent } from '@app/shared';
 import {
   changedColumns,
   ENTITY_RULES,
@@ -19,6 +19,7 @@ import {
   staleDependents,
 } from './dependent-sync.rules';
 import type { DependencyRule, MappedSet } from './dependent-sync.rules';
+import { LOOKUP_RULES } from './lookup.rules';
 
 type Dependents = Record<ResourceType, Set<string>>;
 
@@ -99,6 +100,71 @@ export class DependentSyncService {
     // The resource's own sync just ran
     dependents[event.resourceType].delete(event.resourceId);
 
+    await this.publish(
+      event.tenantId,
+      dependents,
+      `${event.resourceType}:${event.resourceId}`,
+      {
+        resourceType: event.resourceType,
+        resourceId: event.resourceId,
+        action: event.action,
+      },
+    );
+  }
+
+  /**
+   * A lookup (template, variant, node group or type, entity type) changed columns
+   * that synced records copy: re-sync the records whose mapped fields show them.
+   */
+  async scheduleLookupDependents(event: LookupChangedEvent): Promise<void> {
+    const mappingSets = await this.mappedSets(event.tenantId);
+    if (mappingSets.length === 0) return;
+
+    const dependents: Dependents = {
+      entity: new Set(),
+      node: new Set(),
+      service: new Set(),
+    };
+    const change = {
+      action: 'updated' as const,
+      changed: new Set(event.changedColumns),
+    };
+    // Typed by each lookup's columns where they are written; any column name here
+    const rules = LOOKUP_RULES[event.lookupType] as unknown as DependencyRule<
+      Record<string, unknown>
+    >[];
+    for (const rule of rules) {
+      const stale = staleDependents(rule, change, mappingSets);
+      if (!stale) continue;
+      const found = await rule.find({
+        prisma: this.prisma,
+        tenantId: event.tenantId,
+        resourceId: event.lookupId,
+        owners: [],
+        nodeTypeKeys: stale.nodeTypeKeys,
+      });
+      found.forEach((id) => dependents[rule.dependent].add(id));
+    }
+
+    await this.publish(
+      event.tenantId,
+      dependents,
+      `${event.lookupType}:${event.lookupId}`,
+      {
+        lookupType: event.lookupType,
+        lookupId: event.lookupId,
+        changedColumns: event.changedColumns.join(','),
+      },
+    );
+  }
+
+  // One debounced re-sync per dependent, logged as one event
+  private async publish(
+    tenantId: string,
+    dependents: Dependents,
+    dependentOf: string,
+    cause: Record<string, string>,
+  ): Promise<void> {
     const counts = {
       entities: dependents.entity.size,
       nodes: dependents.node.size,
@@ -106,13 +172,12 @@ export class DependentSyncService {
     };
     if (counts.entities + counts.nodes + counts.services === 0) return;
 
-    const dependentOf = `${event.resourceType}:${event.resourceId}`;
     await Promise.all(
       (Object.keys(dependents) as ResourceType[]).flatMap((resourceType) =>
         [...dependents[resourceType]].map((resourceId) =>
           this.eventBus.publishDependentSync(
             this.dependentEvent(
-              event.tenantId,
+              tenantId,
               resourceType,
               resourceId,
               dependentOf,
@@ -124,10 +189,8 @@ export class DependentSyncService {
     );
     this.logger.log({
       event: 'dependents_scheduled',
-      tenantId: event.tenantId,
-      resourceType: event.resourceType,
-      resourceId: event.resourceId,
-      action: event.action,
+      tenantId,
+      ...cause,
       ...counts,
     });
   }

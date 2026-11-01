@@ -117,3 +117,48 @@ describe('DependentSyncService', () => {
     expect(published()).toEqual([]);
   });
 });
+
+describe('DependentSyncService.scheduleLookupDependents', () => {
+  it('re-syncs the repairs of an edited template, debounced', async () => {
+    const prisma = {
+      mappingSet: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            resourceType: 'service',
+            nodeTypeFilter: [],
+            fieldMappings: [{ internalField: 'serviceTemplate.description' }],
+          },
+        ]),
+      },
+      service: {
+        findMany: jest.fn().mockResolvedValue([{ id: 's1' }, { id: 's2' }]),
+      },
+    };
+    const eventBus = { publishDependentSync: jest.fn() };
+    const service = new DependentSyncService(
+      prisma as never,
+      eventBus as never,
+    );
+
+    await service.scheduleLookupDependents({
+      tenantId: TENANT,
+      lookupType: 'serviceTemplate',
+      lookupId: 'tpl1',
+      changedColumns: ['description'],
+      timestamp: new Date(),
+    });
+
+    const published = (
+      eventBus.publishDependentSync.mock.calls as [SyncEvent, number][]
+    ).map(([event, delay]) => [
+      event.resourceType,
+      event.resourceId,
+      event.metadata?.dependentOf,
+      delay,
+    ]);
+    expect(published).toEqual([
+      ['service', 's1', 'serviceTemplate:tpl1', DEPENDENT_SYNC_DELAY_MS],
+      ['service', 's2', 'serviceTemplate:tpl1', DEPENDENT_SYNC_DELAY_MS],
+    ]);
+  });
+});

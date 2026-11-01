@@ -108,7 +108,7 @@ export class ServiceTemplateService {
       throw new NotFoundException('Service template not found');
     }
 
-    return this.prisma.serviceTemplate.update({
+    const updated = await this.prisma.serviceTemplate.update({
       where: { id },
       data: {
         ...(dto.key && { key: dto.key }),
@@ -132,10 +132,22 @@ export class ServiceTemplateService {
         }),
       },
     });
+    // Its repairs copy its name, description, icon and variant labels
+    await this.eventBus.publishLookupChange(
+      tenantId,
+      'serviceTemplate',
+      existing,
+      updated,
+    );
+    return updated;
   }
 
   async reorder(tenantId: string, dto: ReorderServiceTemplatesDto) {
     const totalItems = dto.templateIds.length;
+    const before = await this.prisma.serviceTemplate.findMany({
+      where: { tenantId, id: { in: dto.templateIds } },
+      select: { id: true, position: true },
+    });
     await Promise.all(
       dto.templateIds.map((id, index) =>
         this.prisma.serviceTemplate.updateMany({
@@ -144,6 +156,16 @@ export class ServiceTemplateService {
         }),
       ),
     );
+    // Repairs are listed in template order on device pages
+    for (const template of before) {
+      const index = dto.templateIds.indexOf(template.id);
+      await this.eventBus.publishLookupChange(
+        tenantId,
+        'serviceTemplate',
+        template,
+        { position: totalItems - 1 - index },
+      );
+    }
     return { success: true };
   }
 

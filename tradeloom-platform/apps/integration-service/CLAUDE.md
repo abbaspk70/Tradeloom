@@ -26,8 +26,8 @@ One NestJS module per feature folder; `integration.module.ts` only imports them 
 | `sync-jobs/` `SyncJobsModule` | SyncJob records | — | — |
 | `mappings/` `MappingsModule` | MappingSet, FieldMapping, SyncTargetConfig CRUD, `MappingService` | `MappingService` | Providers |
 | `collection-rules/` `CollectionRulesModule` | Rule set templates, overrides, resolver | `CollectionRuleResolverService` | — |
-| `sync-engine/` `SyncEngineModule` | BullMQ processor, two-stage orchestrator (`sync-orchestrator/`), relationship builder, relationship retry/rebuild (`RelationshipRetryService`), field-mapping filter, sync engine, queue monitor (sync, Stage 2 and dead-letter queues) | `TwoStageSyncOrchestratorService`, `RelationshipRetryService` | Providers, SyncResources, Mappings, Logs, CollectionRules, SourceData, DependentSync |
-| `dependent-sync/` `DependentSyncModule` | `DependentSyncService` + rule table: after a change, re-sync the resources whose sync data lists or copies it (debounced) | `DependentSyncService` | — |
+| `sync-engine/` `SyncEngineModule` | BullMQ processor, two-stage orchestrator (`sync-orchestrator/`), relationship builder, relationship retry/rebuild (`RelationshipRetryService`), field-mapping filter, sync engine, queue monitor (sync, Stage 2, lookup and dead-letter queues) | `TwoStageSyncOrchestratorService`, `RelationshipRetryService` | Providers, SyncResources, Mappings, Logs, CollectionRules, SourceData, DependentSync |
+| `dependent-sync/` `DependentSyncModule` | `DependentSyncService` + rule tables (`dependent-sync.rules.ts`, `lookup.rules.ts`) and `LookupChangeWorker` (`sync-lookup` queue): after a change to a record or a lookup, re-sync the resources whose sync data lists or copies it (debounced) | `DependentSyncService` | — |
 | `source-data/` `SourceDataModule` | `SourceDataService`: the data an entity/node/service syncs with (bulk Stage 1, Stage 2, relationship retries, manual sync) | `SourceDataService` | — |
 | `manual-sync/` `ManualSyncModule` | Manual sync / unsync | — | SyncEngine, Providers, Logs, SourceData |
 | `shopify/` `ShopifyModule` | Shopify config, collection publishing, menu sync | — | Providers, SyncResources |
@@ -283,7 +283,9 @@ Reordering entities or nodes re-syncs the parent (its `children` order) from ent
 
 Deletes that cascade announce what they removed (`EventBusService.announceCascade`): each removed record arrives as an ordinary `deleted` event with `previous`, each unlinked node as a `dependentOf` re-sync, so nothing here is specific to cascades.
 
-Known gaps (plan: `docs/tech-debt/cascade-and-lookup-sync.md`): lookup edits (templates, variants, node groups and types, entity types) publish nothing; `service.entity.parent` (two levels up) is not followed; bulk-import updates send no `previous`, so every column counts as changed.
+Lookup edits (service templates, entity variants, node groups and types, entity types) arrive on the `sync-lookup` queue as `LookupChangedEvent { lookupType, lookupId, changedColumns }`. `LookupChangeWorker` (`dependent-sync/lookup-change.worker.ts`) calls `scheduleLookupDependents`, which applies `LOOKUP_RULES` (`dependent-sync/lookup.rules.ts`) the same way: each rule names the source field a lookup feeds (`serviceTemplate`, `entity.services[].serviceTemplate`, `nodeGroup`, `nodes[].nodeType`, …) and how to find the records; `copiedByPath` rules count a mapped field stale only when the column it names changed (`serviceTemplate.ui.icon` → `ui`); lists ordered by a lookup (repairs by template position and variant schema, an entity's nodes by group position) have a separate order-only rule. When SourceDataService copies a new lookup column, add it to `LOOKUP_SYNCED_COLUMNS` (shared) and a rule here.
+
+Known gaps (plan: `docs/tech-debt/cascade-and-lookup-sync.md`): `service.entity.parent` (two levels up) is not followed; bulk-import updates send no `previous`, so every column counts as changed.
 
 ## Source Data — `SourceDataService`
 

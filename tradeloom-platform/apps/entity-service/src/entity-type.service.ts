@@ -9,6 +9,7 @@ import {
   capped,
   MAX_LIST_RESULTS,
   refuseDeleteInUse,
+  EventBusService,
 } from '@app/shared';
 import type { CreateEntityTypeDto, UpdateEntityTypeDto } from '@app/shared';
 import { EntityType } from '@prisma/client';
@@ -17,7 +18,10 @@ import { EntityType } from '@prisma/client';
 export class EntityTypeService {
   private readonly logger = new Logger(EntityTypeService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly eventBus: EventBusService,
+  ) {}
 
   private async getNextPosition(tenantId: string): Promise<number> {
     const maxType = await this.prisma.entityType.findFirst({
@@ -90,7 +94,7 @@ export class EntityTypeService {
     id: string,
     dto: UpdateEntityTypeDto,
   ): Promise<EntityType> {
-    await this.findOne(tenantId, id);
+    const before = await this.findOne(tenantId, id);
 
     // Check for key uniqueness if updating key
     if (dto.key) {
@@ -104,7 +108,7 @@ export class EntityTypeService {
       }
     }
 
-    return this.prisma.entityType.update({
+    const updated = await this.prisma.entityType.update({
       where: { id },
       data: {
         key: dto.key,
@@ -113,6 +117,14 @@ export class EntityTypeService {
         position: dto.position,
       },
     });
+    // Entities of this type, and their nodes and services, send its key
+    await this.eventBus.publishLookupChange(
+      tenantId,
+      'entityType',
+      before,
+      updated,
+    );
+    return updated;
   }
 
   async reorder(tenantId: string, typeIds: string[]): Promise<EntityType[]> {

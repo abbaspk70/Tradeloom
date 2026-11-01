@@ -72,3 +72,74 @@ describe('EventBusService.announceCascade', () => {
     );
   });
 });
+
+describe('EventBusService.publishLookupChange', () => {
+  const setup = () => {
+    const lookupQueue = { add: jest.fn().mockResolvedValue(undefined) };
+    const logger = { log: jest.fn(), error: jest.fn() };
+    const service = Object.assign(
+      Object.create(EventBusService.prototype) as object,
+      { lookupQueue, logger },
+    ) as unknown as EventBusService;
+    return { service, lookupQueue, logger };
+  };
+
+  it('publishes the copied columns that changed', async () => {
+    const { service, lookupQueue } = setup();
+    await service.publishLookupChange(
+      't1',
+      'nodeGroup',
+      {
+        id: 'g1',
+        name: 'Reservdelar',
+        iconUrl: null,
+        position: 2,
+        tenantId: 't1',
+      },
+      {
+        id: 'g1',
+        name: 'Spare parts',
+        iconUrl: null,
+        position: 2,
+        tenantId: 't1',
+      },
+    );
+    expect(lookupQueue.add).toHaveBeenCalledWith(
+      'nodeGroup.updated',
+      expect.objectContaining({
+        tenantId: 't1',
+        lookupType: 'nodeGroup',
+        lookupId: 'g1',
+        changedColumns: ['name'],
+      }),
+      expect.objectContaining({ attempts: 5 }),
+    );
+  });
+
+  it('publishes nothing when no copied column changed', async () => {
+    const { service, lookupQueue } = setup();
+    await service.publishLookupChange(
+      't1',
+      'entityVariant',
+      { id: 'v1', name: 'Pro', slug: 'pro', position: 1 },
+      { id: 'v1', name: 'Pro', slug: 'pro', position: 5 },
+    );
+    expect(lookupQueue.add).not.toHaveBeenCalled();
+  });
+
+  it('logs instead of failing the saved edit when the queue is down', async () => {
+    const { service, lookupQueue, logger } = setup();
+    lookupQueue.add.mockRejectedValue(new Error('redis down'));
+    await expect(
+      service.publishLookupChange(
+        't1',
+        'nodeType',
+        { id: 'n1', key: 'a' },
+        { id: 'n1', key: 'b' },
+      ),
+    ).resolves.toBeUndefined();
+    expect(logger.error).toHaveBeenCalledWith(
+      'Failed to publish nodeType n1 change: redis down',
+    );
+  });
+});

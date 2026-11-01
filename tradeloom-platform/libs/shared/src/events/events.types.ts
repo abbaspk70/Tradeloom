@@ -5,7 +5,11 @@
  */
 
 import type { Provider } from '@tradeloom/contracts';
-import { EVENT_ACTIONS, RESOURCE_TYPES } from './events.constants';
+import {
+  EVENT_ACTIONS,
+  LOOKUP_SYNCED_COLUMNS,
+  RESOURCE_TYPES,
+} from './events.constants';
 import type {
   EntitySnapshot,
   NodeSnapshot,
@@ -311,6 +315,19 @@ export interface NodeSyncEvent extends BaseSyncEvent {
   } | null; // null for delete events
   // The resource before an update or delete (see sync-snapshots.ts)
   previous?: NodeSnapshot;
+}
+
+export type LookupType = keyof typeof LOOKUP_SYNCED_COLUMNS;
+
+/** A lookup edit that changed columns synced records copy (LOOKUP_QUEUE) */
+export interface LookupChangedEvent {
+  tenantId: string;
+  lookupType: LookupType;
+  lookupId: string;
+  changedColumns: string[];
+  timestamp: Date;
+  // Correlation id of the request that caused the event (set by EventBusService)
+  correlationId?: string;
 }
 
 // Union type for all sync events

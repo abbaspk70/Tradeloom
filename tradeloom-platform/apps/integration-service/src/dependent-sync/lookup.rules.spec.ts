@@ -1,0 +1,161 @@
+import type { LookupType } from '@app/shared';
+import { staleDependents } from './dependent-sync.rules';
+import type { DependencyRule, MappedSet } from './dependent-sync.rules';
+import { LOOKUP_RULES } from './lookup.rules';
+
+// The fields phoneneed.se's mapping sets send that come from lookups
+const storeMappings: MappedSet[] = [
+  {
+    resourceType: 'entity',
+    nodeTypeFilter: [],
+    fields: ['name', 'entityType.key', 'children[].id', 'nodes[].id'],
+  },
+  {
+    resourceType: 'node',
+    nodeTypeFilter: [],
+    fields: ['title', 'relatedNodes[].id', 'nodeGroup.name'],
+  },
+  {
+    resourceType: 'node',
+    nodeTypeFilter: ['service'],
+    fields: [
+      'name',
+      'entity.services[].id',
+      'nodeGroup.name',
+      'nodeGroup.iconUrl',
+      'relatedNodes[].id',
+      'nodeType.key',
+    ],
+  },
+  {
+    resourceType: 'service',
+    nodeTypeFilter: [],
+    fields: [
+      'name',
+      'variantLabel',
+      'serviceTemplate.name',
+      'serviceTemplate.description',
+      'serviceTemplate.ui.icon',
+      'entityVariant.name',
+      'relatedServices[].id',
+    ],
+  },
+];
+
+// The dependents (type + field) an edit of these columns makes stale
+const stale = (lookupType: LookupType, ...changed: string[]) =>
+  (
+    LOOKUP_RULES[lookupType] as unknown as DependencyRule<
+      Record<string, unknown>
+    >[]
+  ).flatMap((rule) => {
+    const result = staleDependents(
+      rule,
+      { action: 'updated', changed: new Set(changed) },
+      storeMappings,
+    );
+    return result
+      ? [
+          `${rule.dependent}.${rule.field}${result.nodeTypeKeys ? ` [${result.nodeTypeKeys.join(',')}]` : ''}`,
+        ]
+      : [];
+  });
+
+describe('LOOKUP_RULES on the store’s mapping sets', () => {
+  it('a template’s description or icon re-syncs its repairs only', () => {
+    expect(stale('serviceTemplate', 'description')).toEqual([
+      'service.serviceTemplate',
+    ]);
+    expect(stale('serviceTemplate', 'ui')).toEqual(['service.serviceTemplate']);
+  });
+
+  it('a template’s variant labels re-sync its repairs, and the lists ordered by them', () => {
+    // Not service.serviceTemplate: the mapped template fields (name, description,
+    // icon) did not change
+    expect(stale('serviceTemplate', 'variantSchema')).toEqual([
+      'service.variantLabel',
+      'service.relatedServices',
+      'node.entity.services [service]',
+    ]);
+  });
+
+  it('reordering templates re-sorts every device’s repair list', () => {
+    expect(stale('serviceTemplate', 'position')).toEqual([
+      'service.relatedServices',
+      'node.entity.services [service]',
+    ]);
+  });
+
+  it('a template key nobody maps re-syncs nothing', () => {
+    expect(stale('serviceTemplate', 'slug', 'isPrimary', 'metadata')).toEqual(
+      [],
+    );
+  });
+
+  it('a variant rename re-syncs its repairs', () => {
+    expect(stale('entityVariant', 'name')).toEqual(['service.entityVariant']);
+  });
+
+  it('a group rename re-syncs its nodes; reordering groups re-sorts entities’ node lists', () => {
+    expect(stale('nodeGroup', 'name')).toEqual(['node.nodeGroup']);
+    expect(stale('nodeGroup', 'position')).toEqual(['entity.nodes']);
+  });
+
+  it('a type key change re-syncs the records showing it; a label nobody maps nothing', () => {
+    expect(stale('nodeType', 'key')).toEqual(['node.nodeType']);
+    expect(stale('entityType', 'key')).toEqual(['entity.entityType']);
+    expect(stale('entityType', 'label')).toEqual([]);
+  });
+});
+
+describe('LOOKUP_RULES queries', () => {
+  const prisma = {
+    service: { findMany: jest.fn() },
+    node: { findMany: jest.fn() },
+  };
+  const context = (nodeTypeKeys: string[] | null = null) => ({
+    prisma: prisma as never,
+    tenantId: 't1',
+    resourceId: 'tpl1',
+    owners: [],
+    nodeTypeKeys,
+  });
+  beforeEach(() => jest.resetAllMocks());
+
+  it('finds the device pages of every device with a repair of the template', async () => {
+    const rule = LOOKUP_RULES.serviceTemplate.find(
+      (r) => r.field === 'entity.services',
+    )!;
+    prisma.service.findMany.mockResolvedValue([
+      { entityId: 'iphone-6s' },
+      { entityId: 'iphone-7' },
+    ]);
+    prisma.node.findMany.mockResolvedValue([{ id: 'laga-iphone-6s' }]);
+
+    await expect(rule.find(context(['service']))).resolves.toEqual([
+      'laga-iphone-6s',
+    ]);
+    expect(prisma.service.findMany).toHaveBeenCalledWith({
+      where: { tenantId: 't1', serviceTemplateId: 'tpl1' },
+      select: { entityId: true },
+      distinct: ['entityId'],
+    });
+    expect(prisma.node.findMany).toHaveBeenCalledWith({
+      where: {
+        tenantId: 't1',
+        entityId: { in: ['iphone-6s', 'iphone-7'] },
+        nodeType: { key: { in: ['service'] } },
+      },
+      select: { id: true },
+    });
+  });
+
+  it('queries nothing more when no device has the template', async () => {
+    const rule = LOOKUP_RULES.serviceTemplate.find(
+      (r) => r.field === 'entity.services',
+    )!;
+    prisma.service.findMany.mockResolvedValue([]);
+    await expect(rule.find(context())).resolves.toEqual([]);
+    expect(prisma.node.findMany).not.toHaveBeenCalled();
+  });
+});

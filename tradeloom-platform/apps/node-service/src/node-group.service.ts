@@ -4,6 +4,7 @@ import {
   capped,
   MAX_LIST_RESULTS,
   refuseDeleteInUse,
+  EventBusService,
 } from '@app/shared';
 import type {
   CreateNodeGroupDto,
@@ -14,7 +15,10 @@ import { NodeGroup } from '@prisma/client';
 
 @Injectable()
 export class NodeGroupService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly eventBus: EventBusService,
+  ) {}
 
   // Get next position for node groups
   private async getNextPosition(tenantId: string): Promise<number> {
@@ -67,9 +71,9 @@ export class NodeGroupService {
     id: string,
     dto: UpdateNodeGroupDto,
   ): Promise<NodeGroup> {
-    await this.findOne(tenantId, id);
+    const before = await this.findOne(tenantId, id);
 
-    return this.prisma.nodeGroup.update({
+    const updated = await this.prisma.nodeGroup.update({
       where: { id },
       data: {
         ...(dto.name !== undefined && { name: dto.name }),
@@ -77,12 +81,24 @@ export class NodeGroupService {
         ...(dto.position !== undefined && { position: dto.position }),
       },
     });
+    // Its nodes show its name and icon; entities list their nodes in group order
+    await this.eventBus.publishLookupChange(
+      tenantId,
+      'nodeGroup',
+      before,
+      updated,
+    );
+    return updated;
   }
 
   async reorder(
     tenantId: string,
     dto: ReorderNodeGroupsDto,
   ): Promise<NodeGroup[]> {
+    const before = await this.prisma.nodeGroup.findMany({
+      where: { tenantId, id: { in: dto.nodeGroupIds } },
+      select: { id: true, position: true },
+    });
     const updates = dto.nodeGroupIds.map((groupId, index) =>
       this.prisma.nodeGroup.updateMany({
         where: { id: groupId, tenantId },
@@ -91,6 +107,11 @@ export class NodeGroupService {
     );
 
     await this.prisma.$transaction(updates);
+    for (const group of before) {
+      await this.eventBus.publishLookupChange(tenantId, 'nodeGroup', group, {
+        position: dto.nodeGroupIds.indexOf(group.id),
+      });
+    }
 
     return this.findAll(tenantId);
   }

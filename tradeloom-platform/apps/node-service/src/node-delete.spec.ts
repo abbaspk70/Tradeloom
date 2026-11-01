@@ -92,7 +92,10 @@ describe('NodeGroupService.delete', () => {
       },
       node: { count: jest.fn().mockResolvedValue(446) },
     };
-    const service = new NodeGroupService(prisma as unknown as PrismaService);
+    const service = new NodeGroupService(
+      prisma as unknown as PrismaService,
+      {} as EventBusService,
+    );
     await expect(service.delete(TENANT, 'g1')).rejects.toThrow(
       'This node group is used by 446 nodes. Move them to another node group first.',
     );

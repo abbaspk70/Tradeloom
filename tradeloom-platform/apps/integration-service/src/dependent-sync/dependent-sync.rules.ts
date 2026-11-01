@@ -34,6 +34,9 @@ export interface DependencyRule<S> {
   copied: (keyof S & string)[];
   // Node data carries services only for the node types in a mapping set's nodeTypeFilter
   filteredByNodeType?: boolean;
+  // The segment after `field` names the copied column (`serviceTemplate.description`
+  // is the template's `description`), so a field is stale only when its column changed
+  copiedByPath?: boolean;
   find(context: FindContext<S>): Promise<string[]>;
 }
 
@@ -47,6 +50,13 @@ export interface Change {
   action: EventAction;
   changed: Set<string>;
 }
+
+// `serviceTemplate.ui.icon` under `serviceTemplate` → `ui`
+const columnOf = (field: string, path: string): string =>
+  field
+    .slice(path.length)
+    .replace(/^(\[\])?\./, '')
+    .split(/[.[]/)[0];
 
 const isUnder = (field: string, path: string): boolean =>
   field === path ||
@@ -105,7 +115,10 @@ export function staleDependents<S>(
       (field) =>
         isUnder(field, rule.field) &&
         !rule.exclude?.some((path) => isUnder(field, path)) &&
-        (membershipChanged || !isReference(field, rule.field)),
+        (membershipChanged ||
+          (!isReference(field, rule.field) &&
+            (!rule.copiedByPath ||
+              change.changed.has(columnOf(field, rule.field))))),
     );
     if (!sendsChangedField) continue;
     stale = true;

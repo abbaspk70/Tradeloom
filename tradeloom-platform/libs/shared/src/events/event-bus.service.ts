@@ -6,6 +6,8 @@ import {
   SYNC_QUEUES,
   DEFAULT_JOB_OPTIONS,
   DEPENDENT_SYNC_DELAY_MS,
+  LOOKUP_QUEUE,
+  LOOKUP_SYNCED_COLUMNS,
   REDIS_CONFIG,
   SYNC_RETRY_JOB_OPTIONS,
 } from './events.constants';
@@ -16,6 +18,8 @@ import type {
 } from './sync-snapshots';
 import {
   EntitySyncEvent,
+  LookupChangedEvent,
+  LookupType,
   ServiceSyncEvent,
   NodeSyncEvent,
   SyncEvent,
@@ -44,6 +48,7 @@ export class EventBusService implements OnModuleDestroy {
   private entityQueue: Queue;
   private serviceQueue: Queue;
   private nodeQueue: Queue;
+  private lookupQueue: Queue;
 
   constructor() {
     const connection = {
@@ -55,6 +60,7 @@ export class EventBusService implements OnModuleDestroy {
     this.entityQueue = new Queue(SYNC_QUEUES.ENTITY, { connection });
     this.serviceQueue = new Queue(SYNC_QUEUES.SERVICE, { connection });
     this.nodeQueue = new Queue(SYNC_QUEUES.NODE, { connection });
+    this.lookupQueue = new Queue(LOOKUP_QUEUE, { connection });
 
     this.logger.log('EventBusService initialized with Redis queues');
   }
@@ -64,6 +70,7 @@ export class EventBusService implements OnModuleDestroy {
       this.entityQueue.close(),
       this.serviceQueue.close(),
       this.nodeQueue.close(),
+      this.lookupQueue.close(),
     ]);
     this.logger.log('EventBusService queues closed');
   }
@@ -149,6 +156,43 @@ export class EventBusService implements OnModuleDestroy {
         replace: true,
       },
     });
+  }
+
+  /**
+   * After a lookup (template, variant, node group or type, entity type) was updated:
+   * if a column synced records copy changed, tell integration-service, which
+   * re-syncs those records. Best effort like the other emitters: the edit is
+   * already saved, so a failed publish is logged, not thrown.
+   */
+  async publishLookupChange(
+    tenantId: string,
+    lookupType: LookupType,
+    before: { id: string } & Record<string, unknown>,
+    after: Record<string, unknown>,
+  ): Promise<void> {
+    const changedColumns = LOOKUP_SYNCED_COLUMNS[lookupType].filter(
+      (column) =>
+        JSON.stringify(before[column]) !== JSON.stringify(after[column]),
+    );
+    if (changedColumns.length === 0) return;
+    const event: LookupChangedEvent = {
+      tenantId,
+      lookupType,
+      lookupId: before.id,
+      changedColumns,
+      timestamp: new Date(),
+    };
+    try {
+      await this.lookupQueue.add(
+        `${lookupType}.updated`,
+        withCorrelationId(event),
+        DEFAULT_JOB_OPTIONS,
+      );
+    } catch (error) {
+      this.logger.error(
+        `Failed to publish ${lookupType} ${before.id} change: ${getErrorMessage(error)}`,
+      );
+    }
   }
 
   /**

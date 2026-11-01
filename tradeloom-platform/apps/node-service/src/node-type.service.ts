@@ -9,6 +9,7 @@ import {
   capped,
   MAX_LIST_RESULTS,
   refuseDeleteInUse,
+  EventBusService,
 } from '@app/shared';
 import type { CreateNodeTypeDto, UpdateNodeTypeDto } from '@app/shared';
 import { NodeType } from '@prisma/client';
@@ -17,7 +18,10 @@ import { NodeType } from '@prisma/client';
 export class NodeTypeService {
   private readonly logger = new Logger(NodeTypeService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly eventBus: EventBusService,
+  ) {}
 
   private async getNextPosition(tenantId: string): Promise<number> {
     const maxType = await this.prisma.nodeType.findFirst({
@@ -87,7 +91,7 @@ export class NodeTypeService {
     id: string,
     dto: UpdateNodeTypeDto,
   ): Promise<NodeType> {
-    await this.findOne(tenantId, id);
+    const before = await this.findOne(tenantId, id);
 
     // Check for key uniqueness if updating key
     if (dto.key) {
@@ -101,7 +105,7 @@ export class NodeTypeService {
       }
     }
 
-    return this.prisma.nodeType.update({
+    const updated = await this.prisma.nodeType.update({
       where: { id },
       data: {
         key: dto.key,
@@ -110,6 +114,14 @@ export class NodeTypeService {
         position: dto.position,
       },
     });
+    // Nodes of this type send its key
+    await this.eventBus.publishLookupChange(
+      tenantId,
+      'nodeType',
+      before,
+      updated,
+    );
+    return updated;
   }
 
   async reorder(tenantId: string, typeIds: string[]): Promise<NodeType[]> {

@@ -73,3 +73,33 @@ describe('ServiceTemplateService.delete', () => {
     expect(prisma.serviceTemplate.delete).toHaveBeenCalled();
   });
 });
+
+describe('ServiceTemplateService lookup changes', () => {
+  it('publishes the templates whose position a reorder changed', async () => {
+    const prisma = {
+      serviceTemplate: {
+        // Before: a at 2, b at 1, c at 0
+        findMany: jest.fn().mockResolvedValue([
+          { id: 'a', position: 2 },
+          { id: 'b', position: 1 },
+          { id: 'c', position: 0 },
+        ]),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+    };
+    const eventBus = { publishLookupChange: jest.fn() };
+    const service = new ServiceTemplateService(
+      prisma as unknown as PrismaService,
+      eventBus as unknown as EventBusService,
+    );
+
+    // b first: b 2, a 1, c 0
+    await service.reorder(TENANT, { templateIds: ['b', 'a', 'c'] });
+
+    expect(eventBus.publishLookupChange.mock.calls).toEqual([
+      [TENANT, 'serviceTemplate', { id: 'a', position: 2 }, { position: 1 }],
+      [TENANT, 'serviceTemplate', { id: 'b', position: 1 }, { position: 2 }],
+      [TENANT, 'serviceTemplate', { id: 'c', position: 0 }, { position: 0 }],
+    ]);
+  });
+});

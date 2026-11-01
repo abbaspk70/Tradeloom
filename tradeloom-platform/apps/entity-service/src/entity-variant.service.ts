@@ -15,11 +15,15 @@ import {
   capped,
   MAX_LIST_RESULTS,
   refuseDeleteInUse,
+  EventBusService,
 } from '@app/shared';
 
 @Injectable()
 export class EntityVariantService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly eventBus: EventBusService,
+  ) {}
 
   private async getNextPosition(tenantId: string): Promise<number> {
     const maxPosition = await this.prisma.entityVariant.aggregate({
@@ -98,7 +102,7 @@ export class EntityVariantService {
       }
     }
 
-    return this.prisma.entityVariant.update({
+    const updated = await this.prisma.entityVariant.update({
       where: { id },
       data: {
         ...(dto.name && { name: dto.name }),
@@ -106,6 +110,14 @@ export class EntityVariantService {
         ...(dto.position !== undefined && { position: dto.position }),
       },
     });
+    // Repairs of this variant show its name
+    await this.eventBus.publishLookupChange(
+      tenantId,
+      'entityVariant',
+      variant,
+      updated,
+    );
+    return updated;
   }
 
   async reorder(

@@ -20,6 +20,33 @@ export const DEAD_LETTER_QUEUE = 'sync-dead-letter';
 // Stage 2 (relationship building) of a two-stage bulk sync, one job per operation
 export const STAGE2_QUEUE = 'sync-stage2';
 
+// Edits to lookups (templates, variants, node groups and types, entity types) whose
+// columns synced records copy; integration-service re-syncs those records
+export const LOOKUP_QUEUE = 'sync-lookup';
+
+/**
+ * The columns of each lookup that entity, node or service sync data copies, or is
+ * ordered by (see SourceDataService). An edit that changes none of them re-syncs nothing.
+ */
+export const LOOKUP_SYNCED_COLUMNS = {
+  serviceTemplate: [
+    'key',
+    'name',
+    'slug',
+    'position',
+    'isPrimary',
+    'hasVariants',
+    'description',
+    'variantSchema',
+    'ui',
+    'metadata',
+  ],
+  entityVariant: ['name', 'slug'],
+  nodeGroup: ['name', 'iconUrl', 'position'],
+  nodeType: ['key', 'label', 'description'],
+  entityType: ['key', 'label'],
+} as const;
+
 // Event action types
 export const EVENT_ACTIONS = {
   CREATED: 'created',

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MatchPolicyValues } from './records.generated';
 import {
   jsonObject,
   KeySchema,
@@ -402,7 +403,7 @@ export type CreateIntegrationLogDto = z.infer<
 
 // ── Collection rules and sync target configs (previously unvalidated) ──
 
-export const MatchPolicySchema = z.enum(['all', 'any']);
+export const MatchPolicySchema = z.enum(MatchPolicyValues);
 
 // Unknown keys inside rule items are dropped (the UI sends exactly these fields).
 export const CollectionRuleTemplateRuleSchema = z.object({

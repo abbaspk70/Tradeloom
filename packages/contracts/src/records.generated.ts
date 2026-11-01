@@ -10,6 +10,20 @@ export const AttributeDataTypeValues = ['STRING', 'NUMBER', 'BOOLEAN', 'ENUM'] a
 
 export const ProviderValues = ['shopify', 'woocommerce'] as const;
 
+export const SyncStatusValues = ['pending', 'syncing', 'synced', 'failed', 'unsyncing', 'deleted', 'skipped', 'delete_failed'] as const;
+
+export const SyncStageValues = ['created', 'relationships_pending', 'complete'] as const;
+
+export const SyncJobStatusValues = ['pending', 'processing', 'completed', 'failed'] as const;
+
+export const BulkSyncStageValues = ['stage1_creation', 'stage2_relationships', 'complete'] as const;
+
+export const BulkStageStatusValues = ['in_progress', 'completed', 'failed'] as const;
+
+export const LogLevelValues = ['info', 'warning', 'error'] as const;
+
+export const MatchPolicyValues = ['all', 'any'] as const;
+
 export const UserRoleValues = ['SUPER_ADMIN', 'TENANT_ADMIN', 'USER'] as const;
 
 export const TenantRecordSchema = z.object({
@@ -227,13 +241,13 @@ export const SyncResourceRecordSchema = z.object({
   targetType: z.string(),
   externalId: z.string().nullable(),
   externalHandle: z.string().nullable(),
-  syncStatus: z.string(),
+  syncStatus: z.enum(SyncStatusValues),
   syncHash: z.string().nullable(),
   lastSyncedAt: z.iso.datetime().nullable(),
   errorMessage: z.string().nullable(),
   creationSyncedAt: z.iso.datetime().nullable(),
   relationshipsSyncedAt: z.iso.datetime().nullable(),
-  syncStage: z.string().nullable(),
+  syncStage: z.enum(SyncStageValues).nullable(),
   pendingRelationships: z.json().nullable(),
   relationshipErrors: z.json().nullable(),
   createdAt: z.iso.datetime(),
@@ -249,7 +263,7 @@ export const SyncJobRecordSchema = z.object({
   resourceId: z.string(),
   targetType: z.string(),
   action: z.string(),
-  status: z.string(),
+  status: z.enum(SyncJobStatusValues),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
   tenantId: z.string(),
@@ -260,9 +274,9 @@ export const BulkSyncOperationRecordSchema = z.object({
   id: z.string(),
   provider: z.enum(ProviderValues),
   resourceType: z.string(),
-  currentStage: z.string(),
-  stage1Status: z.string(),
-  stage2Status: z.string().nullable(),
+  currentStage: z.enum(BulkSyncStageValues),
+  stage1Status: z.enum(BulkStageStatusValues),
+  stage2Status: z.enum(BulkStageStatusValues).nullable(),
   totalResources: z.number().int(),
   stage1Completed: z.number().int(),
   stage2Completed: z.number().int(),
@@ -309,7 +323,7 @@ export const IntegrationLogRecordSchema = z.object({
   provider: z.enum(ProviderValues).nullable(),
   resourceType: z.string().nullable(),
   resourceId: z.string().nullable(),
-  level: z.string(),
+  level: z.enum(LogLevelValues),
   message: z.string(),
   payload: z.json().nullable(),
   createdAt: z.iso.datetime(),
@@ -335,7 +349,7 @@ export const CollectionRuleSetTemplateRecordSchema = z.object({
   provider: z.enum(ProviderValues),
   resourceType: z.string(),
   resourceTypeKey: z.string(),
-  matchPolicy: z.string(),
+  matchPolicy: z.enum(MatchPolicyValues),
   rules: z.json(),
   isActive: z.boolean(),
   createdAt: z.iso.datetime(),
@@ -347,7 +361,7 @@ export type CollectionRuleSetTemplateRecord = z.infer<typeof CollectionRuleSetTe
 export const CollectionRuleOverrideRecordSchema = z.object({
   id: z.string(),
   provider: z.enum(ProviderValues),
-  matchPolicy: z.string().nullable(),
+  matchPolicy: z.enum(MatchPolicyValues).nullable(),
   rules: z.json(),
   isActive: z.boolean(),
   createdAt: z.iso.datetime(),

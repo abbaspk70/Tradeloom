@@ -338,7 +338,7 @@ The menu's title, node group and title field are not stored: a re-sync must pass
    Never offer a field with no column behind it — a mapping to it silently sends nothing.
 
 ### Adding a new provider
-`provider` is the Prisma enum `Provider` and the contract list `PROVIDERS` (`packages/contracts/src/common.contracts.ts`); type it as `Provider` from `@app/shared`, never `string`. A new provider needs both: add it to `PROVIDERS`, add the value to the enum in `schema.prisma`, and create a migration (`ALTER TYPE "Provider" ADD VALUE '...'`), then `npm run contracts:generate` and register its adapter in `ProviderRegistry`. Integration logs that are not about one provider use `provider: null`, never a made-up value such as `'system'`.
+`provider` is the Prisma enum `Provider`; the contract list `PROVIDERS` (`packages/contracts/src/common.contracts.ts`) is generated from it. Type it as `Provider` from `@app/shared`, never `string`. A new provider: add the value to the enum in `schema.prisma` and create a migration (`ALTER TYPE "Provider" ADD VALUE '...'`), run `npm run contracts:generate`, and register its adapter in `ProviderRegistry`. Integration logs that are not about one provider use `provider: null`, never a made-up value such as `'system'`. The same holds for every closed set stored here (`SyncStatus`, `SyncStage`, `SyncJobStatus`, `BulkSyncStage`, `BulkStageStatus`, `LogLevel`, `MatchPolicy`): `schema.prisma` is the one list, and a write of any other value fails to compile.
 
 ### Adding a new message pattern (TCP endpoint)
 1. Add constant to `libs/shared/src/constants/index.ts` under `MESSAGE_PATTERNS`

@@ -1,6 +1,6 @@
 # Response contracts and runtime parsing
 
-**Status:** Done (2026-10-29) — every frontend call parses its response strictly; step 3 deliberately deferred (see Outcome) · **Effort:** M
+**Status:** Done (2026-10-29; step 3 2026-10-30 and 2026-11-01) — every frontend call parses its response strictly, and closed sets are database enums · **Effort:** M
 
 ## Problem
 
@@ -64,9 +64,15 @@ Hand-written duplicate enums go too (`AttributeDataType` is now derived from
   integration-service types provider as `Provider` end to end. This surfaced two writes
   that would have broken the Logs tab: dead-letter jobs logged provider `'system'` and
   clearing sync records for every provider logged `'all'`; both now log `null`.
-- **Step 3, remaining:** statuses, log level and match policy are still strings in the
-  database; the API narrows them on read and write. Same recipe if they are ever
-  converted.
+- **Step 3, statuses (done 2026-11-01):** `SyncStatus`, `SyncStage`, `SyncJobStatus`,
+  `BulkSyncStage`, `BulkStageStatus`, `LogLevel` and `MatchPolicy` are Prisma enums on
+  ten columns (migration `20261101120000_status_enums`, same recipe: one transaction, a
+  check naming any unknown value). Tested on a copy of the dev data first (3,477 sync
+  records, 52,631 logs, no drift), then applied to dev. The contract lists
+  (`PROVIDERS`, `SYNC_RESOURCE_STATUSES`, `SYNC_JOB_STATUSES`, `LOG_LEVELS`,
+  `MatchPolicySchema`) are now the generated `*Values`, so `schema.prisma` is the one
+  list. Typing the writes surfaced one invalid value: `SyncEngineService` marked a
+  failed resource `'error'`, which no screen knows; it now writes `'failed'`.
 
 ## Risks
 

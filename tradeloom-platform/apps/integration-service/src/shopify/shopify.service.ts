@@ -1,5 +1,6 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { ExternalConnection, Prisma } from '@prisma/client';
+import type { SyncStatus } from '@prisma/client';
 import { getErrorMessage, PrismaService } from '@app/shared';
 import {
   ShopifyApiService,
@@ -250,7 +251,7 @@ export class ShopifyService {
       tenantId: string;
       provider: Provider;
       targetType: string;
-      syncStatus: string;
+      syncStatus: SyncStatus;
       externalId: { not: null };
       id?: { in: string[] };
     } = {

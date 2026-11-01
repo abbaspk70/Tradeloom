@@ -1,4 +1,5 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import type { SyncStatus } from '@prisma/client';
 import { PrismaService } from '@app/shared';
 import {
   ShopifyApiService,
@@ -39,7 +40,11 @@ interface MenuLink {
 }
 
 // Records whose Shopify object is gone or going
-const UNLINKABLE_STATUSES = ['deleted', 'unsyncing', 'delete_failed'];
+const UNLINKABLE_STATUSES: SyncStatus[] = [
+  'deleted',
+  'unsyncing',
+  'delete_failed',
+];
 
 /**
  * Valid dot-notation field paths that can be used as the menu item title.

@@ -1,33 +1,23 @@
 import { z } from 'zod';
+import {
+  LogLevelValues,
+  ProviderValues,
+  SyncJobStatusValues,
+  SyncStatusValues,
+} from './records.generated';
 
 // Zod-only module: no NestJS or class-validator imports, so it can move into a
 // framework-agnostic contracts package shared with the frontend.
 
-export const PROVIDERS = ['shopify', 'woocommerce'] as const;
+// Closed sets are Prisma enums: schema.prisma is the one list (with what each value
+// means), generated into records.generated.ts by `npm run contracts:generate`
+export const PROVIDERS = ProviderValues;
 export const ProviderSchema = z.enum(PROVIDERS);
 export type Provider = z.infer<typeof ProviderSchema>;
 
-export const SYNC_RESOURCE_STATUSES = [
-  'pending',
-  'syncing',
-  'synced',
-  'failed',
-  'unsyncing',
-  'deleted',
-  // Nothing was created in the provider (no collection rule template, or a target
-  // type the provider adapter does not implement)
-  'skipped',
-  // The resource was deleted here but the provider rejected the delete; unsync it
-  // again from Manual Unsync
-  'delete_failed',
-] as const;
-export const SYNC_JOB_STATUSES = [
-  'pending',
-  'processing',
-  'completed',
-  'failed',
-] as const;
-export const LOG_LEVELS = ['info', 'warning', 'error'] as const;
+export const SYNC_RESOURCE_STATUSES = SyncStatusValues;
+export const SYNC_JOB_STATUSES = SyncJobStatusValues;
+export const LOG_LEVELS = LogLevelValues;
 export const SYNCABLE_RESOURCE_TYPES = ['entity', 'node', 'service'] as const;
 
 /** Free-form identifier such as a resource type key or target type. */

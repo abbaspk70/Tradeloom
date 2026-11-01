@@ -388,6 +388,58 @@ enum Provider {
   woocommerce
 }
 
+// SyncResource.syncStatus
+enum SyncStatus {
+  pending
+  syncing
+  synced
+  failed
+  unsyncing
+  deleted
+  skipped // nothing was created in the provider
+  delete_failed // the provider rejected the delete; Manual Unsync retries it
+}
+
+// SyncResource.syncStage: where a resource is in a two-stage bulk sync
+enum SyncStage {
+  created
+  relationships_pending
+  complete
+}
+
+enum SyncJobStatus {
+  pending
+  processing
+  completed
+  failed
+}
+
+// BulkSyncOperation.currentStage
+enum BulkSyncStage {
+  stage1_creation
+  stage2_relationships
+  complete
+}
+
+// BulkSyncOperation.stage1Status / stage2Status
+enum BulkStageStatus {
+  in_progress
+  completed
+  failed
+}
+
+enum LogLevel {
+  info
+  warning
+  error
+}
+
+// Collection rules: every rule must match, or any one
+enum MatchPolicy {
+  all
+  any
+}
+
 enum UserRole {
   SUPER_ADMIN
   TENANT_ADMIN
@@ -495,7 +547,7 @@ model SyncResource {
   targetType     String    // metaobject | collection | product
   externalId     String?   // Shopify GID
   externalHandle String?
-  syncStatus     String    // pending | synced | failed
+  syncStatus     SyncStatus
   syncHash       String?
   lastSyncedAt   DateTime?
   errorMessage   String?
@@ -503,7 +555,7 @@ model SyncResource {
   // Two-stage sync tracking
   creationSyncedAt      DateTime? // When Stage 1 (resource creation) completed
   relationshipsSyncedAt DateTime? // When Stage 2 (relationship building) completed
-  syncStage             String?   // 'created' | 'relationships_pending' | 'complete'
+  syncStage             SyncStage?
   pendingRelationships  Json?     // List of fields needing relationship updates
   relationshipErrors    Json?     // Errors during Stage 2
 
@@ -533,7 +585,7 @@ model SyncJob {
   resourceId   String
   targetType   String
   action       String   // create | update | delete
-  status       String   // pending | processing | completed | failed
+  status       SyncJobStatus
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
@@ -553,9 +605,9 @@ model BulkSyncOperation {
   resourceType String   // entity | node | service
 
   // Stage tracking
-  currentStage String   // 'stage1_creation' | 'stage2_relationships' | 'complete'
-  stage1Status String   // 'in_progress' | 'completed' | 'failed'
-  stage2Status String?  // 'in_progress' | 'completed' | 'failed'
+  currentStage BulkSyncStage
+  stage1Status BulkStageStatus
+  stage2Status BulkStageStatus?
 
   // Resource counts
   totalResources  Int @default(0)
@@ -630,7 +682,7 @@ model IntegrationLog {
   provider     Provider?
   resourceType String?
   resourceId   String?
-  level        String   // info | warning | error
+  level        LogLevel
   message      String
   payload      Json?
   createdAt    DateTime @default(now())
@@ -671,7 +723,7 @@ model CollectionRuleSetTemplate {
   provider        Provider
   resourceType    String   // entity | category | service | node
   resourceTypeKey String   // device | repair | accessory
-  matchPolicy     String   // all | any
+  matchPolicy     MatchPolicy
   rules           Json     // template rules with placeholders
   isActive        Boolean  @default(true)
   createdAt       DateTime @default(now())
@@ -689,7 +741,7 @@ model CollectionRuleSetTemplate {
 model CollectionRuleOverride {
   id             String   @id @default(uuid())
   provider       Provider
-  matchPolicy    String?  // optional override for match policy
+  matchPolicy    MatchPolicy? // overrides the template's
   rules          Json     // fully resolved rules (no templates)
   isActive       Boolean  @default(true)
   createdAt      DateTime @default(now())

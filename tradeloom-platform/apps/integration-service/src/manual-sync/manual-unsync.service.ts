@@ -4,6 +4,7 @@ import {
   NotFoundException,
   BadRequestException,
 } from '@nestjs/common';
+import type { SyncStatus } from '@prisma/client';
 import { getErrorMessage, PrismaService } from '@app/shared';
 import {
   ShopifyApiService,
@@ -202,7 +203,7 @@ export class ManualUnsyncService {
       tenantId: string;
       resourceType: string;
       resourceId: string;
-      syncStatus?: { not: string };
+      syncStatus?: { not: SyncStatus };
       provider?: Provider;
     } = {
       tenantId,

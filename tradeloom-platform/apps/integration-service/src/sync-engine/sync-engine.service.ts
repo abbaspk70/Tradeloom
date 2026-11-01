@@ -3,6 +3,7 @@ import { getErrorMessage, PrismaService } from '@app/shared';
 import { MappingService, MappingResult } from '../mappings/mapping.service';
 import { ProviderRegistry } from '../providers/provider.registry';
 import { SyncJob } from '@prisma/client';
+import type { SyncJobStatus, SyncStatus } from '@prisma/client';
 
 export interface SyncPayload {
   resourceType: string;
@@ -76,7 +77,7 @@ export class SyncEngineService {
         this.logger.error(`Job ${jobId} failed: ${result.error}`);
         await this.updateJobStatus(jobId, 'failed');
         if (syncResource) {
-          await this.updateResourceStatus(syncResource.id, 'error');
+          await this.updateResourceStatus(syncResource.id, 'failed');
         }
       }
 
@@ -86,7 +87,7 @@ export class SyncEngineService {
       this.logger.error(`Job ${jobId} failed: ${errorMessage}`);
       await this.updateJobStatus(jobId, 'failed');
       if (syncResource) {
-        await this.updateResourceStatus(syncResource.id, 'error');
+        await this.updateResourceStatus(syncResource.id, 'failed');
       }
       return { success: false, error: errorMessage };
     }
@@ -159,7 +160,10 @@ export class SyncEngineService {
   /**
    * Update job status
    */
-  private async updateJobStatus(jobId: string, status: string): Promise<void> {
+  private async updateJobStatus(
+    jobId: string,
+    status: SyncJobStatus,
+  ): Promise<void> {
     await this.prisma.syncJob.update({
       where: { id: jobId },
       data: { status },
@@ -171,11 +175,11 @@ export class SyncEngineService {
    */
   private async updateResourceStatus(
     resourceId: string,
-    status: string,
+    status: SyncStatus,
     externalId?: string,
   ): Promise<void> {
     const updateData: {
-      syncStatus: string;
+      syncStatus: SyncStatus;
       lastSyncedAt: Date;
       externalId?: string;
     } = {

@@ -26,6 +26,8 @@ src/
   service.controller.ts          # TCP handlers for Service CRUD
   service.service.ts
   service-events.ts              # ServiceEvents: builds and publishes the sync events (data integration-service syncs with)
+  service-import.service.ts      # ServiceImportService: CSV bulk import and generation from templates
+  variant-schema.ts              # A service template's variantSchema JSON as the code reads it
   main.ts
 ```
 

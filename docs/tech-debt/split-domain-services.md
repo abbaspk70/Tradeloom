@@ -1,6 +1,6 @@
 # Split the large domain services, the sync processor and three screens
 
-Status: step 1 done 2026-11-01; steps 2–5 proposed. Effort: L (each step shippable alone).
+Status: steps 1–2 done 2026-11-01; steps 3–5 proposed. Effort: L (each step shippable alone).
 
 [integration-service-split.md](integration-service-split.md) (done 2026-10-31) split the
 four large integration-service files. It never covered the domain services or the
@@ -66,7 +66,7 @@ seeded records (as in integration-service-split step 5); for screens, a browser 
 | Step | State |
 |---|---|
 | 1 | Done 2026-11-01. Characterization first (`*-events.characterization.spec.ts`: one publishing path per service, snapshotting every Prisma call and the published event; b616c13), then `EntityEvents` / `NodeEvents` / `ServiceEvents` (`entity-events.ts`, `node-events.ts`, `service-events.ts`) took the event include, its row type and the emitters verbatim (node: also the path-slug helper; service: the related-services query); the snapshots pass unchanged. `entity.service.ts` 1,179 → 1,029 lines, `node.service.ts` 1,147 → 894, `service.service.ts` 917 → 705. The throwaway-stack dependent, cascade and lookup suites pass. Left for later: node `updateImage` still repeats the event include inline (rule 7) |
-| 2 | — |
+| 2 | Done 2026-11-01. `EntityImportService` / `NodeImportService` / `ServiceImportService` (`*-import.service.ts`) took `bulkImport` (and, for services, `generate` + `createGeneratedService`) verbatim; the controllers call them; entity and node imports reach `getNextPosition` / `queueImageUpload` through the domain service (one-way). The service-template variant types moved to `variant-schema.ts`. Checked with a golden run on the throwaway stack before and after (imports in two rounds with failing rows, generation with template and entity variants; results, every resulting row and the published events): identical. `entity.service.ts` → 658 lines, `node.service.ts` → 647, `service.service.ts` → 309. Found by the golden run: generation stops a template's remaining variants for a device at the first one that already exists (fixed separately) |
 | 3 | — |
 | 4 | — |
 | 5 | — |

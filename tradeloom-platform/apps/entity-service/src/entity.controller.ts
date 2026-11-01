@@ -1,12 +1,16 @@
 import { Controller } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
 import { EntityService } from './entity.service';
+import { EntityImportService } from './entity-import.service';
 import { MESSAGE_PATTERNS } from '@app/shared';
 import type { MessagePayload } from '@app/shared';
 
 @Controller()
 export class EntityController {
-  constructor(private readonly entityService: EntityService) {}
+  constructor(
+    private readonly entityService: EntityService,
+    private readonly entityImportService: EntityImportService,
+  ) {}
 
   @MessagePattern(MESSAGE_PATTERNS.ENTITY_CREATE)
   create(
@@ -87,7 +91,7 @@ export class EntityController {
   bulkImport(
     @Payload() data: MessagePayload<typeof MESSAGE_PATTERNS.ENTITY_BULK_IMPORT>,
   ) {
-    return this.entityService.bulkImport(data.tenantId, data.dto);
+    return this.entityImportService.bulkImport(data.tenantId, data.dto);
   }
 
   @MessagePattern(MESSAGE_PATTERNS.ENTITY_SET_VARIANTS)

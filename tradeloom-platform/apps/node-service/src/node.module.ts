@@ -9,6 +9,7 @@ import {
 } from '@app/shared';
 import { NodeController } from './node.controller';
 import { NodeService } from './node.service';
+import { NodeImportService } from './node-import.service';
 import { NodeEvents } from './node-events';
 import { NodeGroupController } from './node-group.controller';
 import { NodeGroupService } from './node-group.service';
@@ -47,6 +48,12 @@ import { NodeTypeService } from './node-type.service';
     NodeGroupController,
     NodeTypeController,
   ],
-  providers: [NodeService, NodeEvents, NodeGroupService, NodeTypeService],
+  providers: [
+    NodeImportService,
+    NodeService,
+    NodeEvents,
+    NodeGroupService,
+    NodeTypeService,
+  ],
 })
 export class NodeModule {}

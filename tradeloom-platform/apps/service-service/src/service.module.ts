@@ -6,6 +6,7 @@ import { ServiceTemplateService } from './service-template.service';
 import { ServiceController } from './service.controller';
 import { ServiceService } from './service.service';
 import { ServiceEvents } from './service-events';
+import { ServiceImportService } from './service-import.service';
 
 @Module({
   imports: [
@@ -16,6 +17,11 @@ import { ServiceEvents } from './service-events';
     EventBusModule,
   ],
   controllers: [HealthController, ServiceTemplateController, ServiceController],
-  providers: [ServiceTemplateService, ServiceService, ServiceEvents],
+  providers: [
+    ServiceTemplateService,
+    ServiceService,
+    ServiceImportService,
+    ServiceEvents,
+  ],
 })
 export class ServiceModule {}

@@ -1,0 +1,72 @@
+# Split the large domain services, the sync processor and three screens
+
+Status: proposed 2026-11-01. Effort: L (each step shippable alone).
+
+[integration-service-split.md](integration-service-split.md) (done 2026-10-31) split the
+four large integration-service files. It never covered the domain services or the
+frontend, and the sync processor has grown again with the features added since
+(retries, dependent sync, collection checks).
+
+## Where the size is
+
+Measured 2026-11-01 (non-test source; method sizes in lines):
+
+| File | Lines | Largest parts |
+|---|---|---|
+| `entity-service/src/entity.service.ts` | 1,179 | `bulkImport` 370, `emitEntityEvent` 93, `update` 77, `delete` 75, image upload 48 |
+| `node-service/src/node.service.ts` | 1,147 | `bulkImport` 244, `publishNodeEvent` 156, `update` 119, `create` 86, image upload 48 + `updateImage` 51 |
+| `service-service/src/service.service.ts` | 917 | `bulkImport` 183, `generate` 126 + `createGeneratedService` 72, `emitServiceEvent` 112 |
+| `integration-service/src/sync-engine/sync-processor.service.ts` | 1,128 (905 after the earlier split) | `executeMappingSync` 279, `syncToProvider` 89, `handleDeleteSync` 88, `processSyncEvent` 81, `prepareNodeDataForSync` 60 |
+| `tradeloom-frontend/.../services/page.tsx` | 1,155 | 25 `useState`: list, filters, form, import, generate in one component |
+| `tradeloom-frontend/.../integrations/MappingSetForm.tsx` | 926 | 24 `useState`: set settings, field-mapping editor, metadata loading |
+| `tradeloom-frontend/.../import-export/ImportExportDrawer.tsx` | 794 | import steps, export, column mapping |
+
+Each domain service mixes CRUD, bulk import, sync-event building and image upload; CLAUDE.md
+asks for a private helper past ~40 lines and one responsibility per service. Long lists
+(`source-fields.constants.ts`, `message-payloads.ts`) are long by nature and stay.
+
+## Approach
+
+Moves, not rewrites, each behind specs first (as in the integration split): characterize,
+move verbatim, keep the snapshots passing.
+
+1. **Sync events per domain** — `entity-events.ts` / `node-events.ts` / `service-events.ts`
+   in each service: the event include, building the event `data` (`emitXEvent` /
+   `publishNodeEvent`), bulk emitters and snapshots. The domain service calls it after
+   commit. Characterize the published data first (the shapes `SourceDataService` must
+   match).
+2. **Bulk import per domain** — `entity-import.service.ts`, `node-import.service.ts`,
+   `service-import.service.ts`: row validation, lookups by name/slug, create/update, result
+   counts; it calls the events module. `generate` moves with the service import (it is a
+   bulk create from templates).
+3. **Image upload** — the shared `uploadImageIfNeeded` (entity and node) into one helper
+   both use.
+4. **Sync processor** — `executeMappingSync` (279 lines) into a mapping-sync class
+   (prepare data, transform, provider call, record result); delete handling and the
+   after-sync follow-ups (retries, dependents, self re-sync) into their own small classes.
+   The processor keeps the worker lifecycle and the order of steps.
+5. **Screens** — split `services/page.tsx` into list + filters, form modal, import and
+   generate components; `MappingSetForm` into the set settings and a field-mapping editor;
+   `ImportExportDrawer` into import and export parts. Browser pass per screen.
+
+## Risks
+
+- Behaviour drift while moving: specs and characterization snapshots first, verbatim moves.
+- Circular imports inside a service: the events module depends on Prisma and EventBus only;
+  import depends on events, never the reverse.
+
+## Verification
+
+Per step: `tsc`, lint at zero, all tests (characterization snapshots unchanged), `build:all`,
+a throwaway stack boot; for events, event / bulk / manual sync still queue identical data for
+seeded records (as in integration-service-split step 5); for screens, a browser pass.
+
+## Progress
+
+| Step | State |
+|---|---|
+| 1 | — |
+| 2 | — |
+| 3 | — |
+| 4 | — |
+| 5 | — |

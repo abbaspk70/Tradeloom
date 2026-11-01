@@ -270,6 +270,7 @@ Larger refactors have their own design notes in [`docs/tech-debt/`](docs/tech-de
 |---|---|---|
 | Pagination | `/integrations/sync-resources`, `/integrations/sync-jobs`, `/integrations/logs`, `/services` and `/entities` are paginated and entity pickers search the server; the remaining small lists are still capped at `MAX_LIST_RESULTS` = 1000 (`capped()` warns when hit); tree endpoints (`/entities/tree`, `/nodes/tree`) load the whole tenant — see [pagination.md](docs/tech-debt/pagination.md) | Bounded work |
 | Password reset email | `forgot-password` creates a token but no email service sends it, so users cannot complete a reset in production (outside production the token is logged by auth-service). **Skipped on purpose 2026-10-30** until a mail provider (SMTP, Resend, Postmark, SES, …) is chosen | — |
+| Large files | `entity.service.ts` (1,179 lines), `node.service.ts` (1,147) and `service.service.ts` (917) each mix CRUD, bulk import (183–370-line methods), sync-event building and image upload; `sync-processor.service.ts` grew back to 1,128 (`executeMappingSync` 279 lines); `services/page.tsx` (1,155), `MappingSetForm.tsx` (926) and `ImportExportDrawer.tsx` (794) hold whole features in one component. Found 2026-11-01. Plan: [split-domain-services.md](docs/tech-debt/split-domain-services.md) | SRP |
 
 ## Environment
 

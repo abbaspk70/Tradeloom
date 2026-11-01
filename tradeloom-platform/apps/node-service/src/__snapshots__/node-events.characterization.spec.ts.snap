@@ -1,0 +1,294 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`NodeService sync event (characterization) publishes the node with its type, entity services, group, family and path 1`] = `
+{
+  "calls": [
+    [
+      "node.findFirst",
+      {
+        "where": {
+          "id": "n1",
+          "tenantId": "11111111-1111-4111-8111-111111111111",
+        },
+      },
+    ],
+    [
+      "node.update",
+      {
+        "data": {
+          "image": "https://img/new.jpg",
+        },
+        "include": {
+          "entity": {
+            "include": {
+              "entityType": true,
+              "services": {
+                "include": {
+                  "entityVariant": true,
+                  "serviceTemplate": true,
+                },
+              },
+            },
+          },
+          "nodeGroup": {
+            "select": {
+              "iconUrl": true,
+              "id": true,
+              "name": true,
+            },
+          },
+          "parent": {
+            "select": {
+              "id": true,
+              "name": true,
+              "slug": true,
+            },
+          },
+        },
+        "where": {
+          "id": "n1",
+          "tenantId": "11111111-1111-4111-8111-111111111111",
+        },
+      },
+    ],
+    [
+      "nodeType.findFirst",
+      {
+        "select": {
+          "description": true,
+          "id": true,
+          "key": true,
+          "label": true,
+        },
+        "where": {
+          "id": "nt1",
+          "tenantId": "11111111-1111-4111-8111-111111111111",
+        },
+      },
+    ],
+    [
+      "node.findMany",
+      {
+        "orderBy": {
+          "position": "desc",
+        },
+        "select": {
+          "id": true,
+          "name": true,
+          "position": true,
+          "slug": true,
+        },
+        "where": {
+          "parentId": "n1",
+          "tenantId": "11111111-1111-4111-8111-111111111111",
+        },
+      },
+    ],
+    [
+      "node.findMany",
+      {
+        "orderBy": {
+          "position": "desc",
+        },
+        "select": {
+          "descriptionHtml": true,
+          "id": true,
+          "image": true,
+          "isActive": true,
+          "isPrimary": true,
+          "name": true,
+          "nodeType": {
+            "select": {
+              "key": true,
+              "label": true,
+            },
+          },
+          "position": true,
+          "shortDescription": true,
+          "slug": true,
+          "title": true,
+        },
+        "where": {
+          "entityId": "e1",
+          "id": {
+            "not": "n1",
+          },
+          "nodeGroupId": "g1",
+          "tenantId": "11111111-1111-4111-8111-111111111111",
+        },
+      },
+    ],
+    [
+      "node.findFirst",
+      {
+        "select": {
+          "parentId": true,
+          "slug": true,
+        },
+        "where": {
+          "id": "n1",
+          "tenantId": "11111111-1111-4111-8111-111111111111",
+        },
+      },
+    ],
+    [
+      "node.findFirst",
+      {
+        "select": {
+          "parentId": true,
+          "slug": true,
+        },
+        "where": {
+          "id": "p1",
+          "tenantId": "11111111-1111-4111-8111-111111111111",
+        },
+      },
+    ],
+  ],
+  "published": [
+    {
+      "action": "updated",
+      "data": {
+        "children": [
+          {
+            "id": "c1",
+            "name": "Child",
+            "position": 0,
+            "slug": "child",
+          },
+        ],
+        "createdAt": "2026-01-02T03:04:05.000Z",
+        "descriptionHtml": "<p>x</p>",
+        "entity": {
+          "entityType": {
+            "id": "t1",
+            "key": "device",
+            "label": "Device",
+          },
+          "id": "e1",
+          "image": null,
+          "name": "iPhone 15",
+          "services": [
+            {
+              "currency": "SEK",
+              "entityVariant": {
+                "id": "v1",
+                "name": "Pro",
+              },
+              "id": "s2",
+              "image": null,
+              "isActive": true,
+              "name": "Skärmbyte",
+              "price": 599,
+              "serviceTemplate": {
+                "id": "tpl1",
+                "key": "skarmbyte",
+                "name": "Skärmbyte",
+                "position": 5,
+              },
+              "sku": null,
+              "slug": "skarmbyte",
+              "variantKey": null,
+            },
+            {
+              "currency": "SEK",
+              "entityVariant": null,
+              "id": "s1",
+              "image": null,
+              "isActive": true,
+              "name": "Batteribyte",
+              "price": 399,
+              "serviceTemplate": {
+                "id": "tpl2",
+                "key": "batteribyte",
+                "name": "Batteribyte",
+                "position": 4,
+              },
+              "sku": null,
+              "slug": "batteribyte",
+              "variantKey": null,
+            },
+          ],
+          "slug": "iphone-15",
+        },
+        "id": "n1",
+        "image": "https://img/new.jpg",
+        "imageAltText": null,
+        "isActive": true,
+        "isMenuItem": true,
+        "isPrimary": false,
+        "name": "Laga iPhone 15",
+        "nodeGroup": {
+          "iconUrl": "https://icon",
+          "id": "g1",
+          "name": "Reparation",
+        },
+        "nodeType": {
+          "description": null,
+          "id": "nt1",
+          "key": "service",
+          "label": "Service",
+        },
+        "nodeTypeId": "nt1",
+        "parent": {
+          "id": "p1",
+          "name": "Laga",
+          "slug": "laga",
+        },
+        "parentId": "p1",
+        "pathSlugs": [
+          "laga",
+          "laga-iphone-15",
+        ],
+        "position": 2,
+        "relatedNodes": [
+          {
+            "descriptionHtml": null,
+            "id": "n2",
+            "image": null,
+            "isActive": true,
+            "isPrimary": false,
+            "name": "iPhone 15 Skal",
+            "nodeType": {
+              "key": "product",
+              "label": "Product",
+            },
+            "position": 1,
+            "shortDescription": null,
+            "slug": "iphone-15-skal",
+            "title": null,
+          },
+        ],
+        "seoDescription": null,
+        "seoTitle": null,
+        "shortDescription": null,
+        "slug": "laga-iphone-15",
+        "title": "Laga iPhone 15",
+        "updatedAt": "2026-01-02T03:04:05.000Z",
+      },
+      "previous": {
+        "descriptionHtml": "<p>x</p>",
+        "entityId": "e1",
+        "image": "https://img/old.jpg",
+        "isActive": true,
+        "isMenuItem": true,
+        "isPrimary": false,
+        "name": "Laga iPhone 15",
+        "nodeGroupId": "g1",
+        "nodeTypeId": "nt1",
+        "parentId": "p1",
+        "position": 2,
+        "seoDescription": null,
+        "seoTitle": null,
+        "shortDescription": null,
+        "slug": "laga-iphone-15",
+        "title": "Laga iPhone 15",
+      },
+      "resourceId": "n1",
+      "resourceType": "node",
+      "tenantId": "11111111-1111-4111-8111-111111111111",
+      "timestamp": "<now>",
+    },
+  ],
+}
+`;

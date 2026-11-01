@@ -1,0 +1,191 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`EntityService sync event (characterization) publishes the entity with its type, parent, children and nodes 1`] = `
+{
+  "calls": [
+    [
+      "entity.findFirst",
+      {
+        "where": {
+          "id": "e1",
+          "tenantId": "11111111-1111-4111-8111-111111111111",
+        },
+      },
+    ],
+    [
+      "entity.update",
+      {
+        "data": {
+          "image": "https://img/new.jpg",
+        },
+        "include": {
+          "entityType": true,
+          "parent": {
+            "select": {
+              "entityType": {
+                "select": {
+                  "key": true,
+                  "label": true,
+                },
+              },
+              "id": true,
+              "image": true,
+              "name": true,
+              "slug": true,
+            },
+          },
+        },
+        "where": {
+          "id": "e1",
+          "tenantId": "11111111-1111-4111-8111-111111111111",
+        },
+      },
+    ],
+    [
+      "entity.findMany",
+      {
+        "orderBy": {
+          "position": "desc",
+        },
+        "select": {
+          "id": true,
+          "image": true,
+          "name": true,
+          "position": true,
+          "slug": true,
+        },
+        "where": {
+          "parentId": "e1",
+          "tenantId": "11111111-1111-4111-8111-111111111111",
+        },
+      },
+    ],
+    [
+      "node.findMany",
+      {
+        "orderBy": {
+          "nodeGroup": {
+            "position": "desc",
+          },
+        },
+        "select": {
+          "descriptionHtml": true,
+          "id": true,
+          "image": true,
+          "isActive": true,
+          "isMenuItem": true,
+          "isPrimary": true,
+          "name": true,
+          "nodeGroup": {
+            "select": {
+              "iconUrl": true,
+              "name": true,
+              "position": true,
+            },
+          },
+          "nodeType": {
+            "select": {
+              "key": true,
+              "label": true,
+            },
+          },
+          "position": true,
+          "seoDescription": true,
+          "seoTitle": true,
+          "shortDescription": true,
+          "slug": true,
+          "title": true,
+        },
+        "where": {
+          "entityId": "e1",
+          "tenantId": "11111111-1111-4111-8111-111111111111",
+        },
+      },
+    ],
+  ],
+  "published": [
+    {
+      "action": "updated",
+      "data": {
+        "children": [
+          {
+            "id": "c1",
+            "image": null,
+            "name": "iPhone 15 Pro",
+            "position": 1,
+            "slug": "iphone-15-pro",
+          },
+        ],
+        "createdAt": "2026-01-02T03:04:05.000Z",
+        "entityType": {
+          "id": "t1",
+          "key": "device",
+          "label": "Device",
+        },
+        "entityTypeId": "t1",
+        "id": "e1",
+        "image": "https://img/new.jpg",
+        "metadata": {
+          "year": 2023,
+        },
+        "name": "iPhone 15",
+        "nodes": [
+          {
+            "descriptionHtml": null,
+            "id": "n1",
+            "image": null,
+            "isActive": true,
+            "isMenuItem": true,
+            "isPrimary": false,
+            "name": "Laga iPhone 15",
+            "nodeGroup": {
+              "iconUrl": null,
+              "name": "Reparation",
+              "position": 2,
+            },
+            "nodeType": {
+              "key": "service",
+              "label": "Service",
+            },
+            "position": 0,
+            "seoDescription": null,
+            "seoTitle": null,
+            "shortDescription": null,
+            "slug": "laga-iphone-15",
+            "title": "Laga",
+          },
+        ],
+        "parent": {
+          "entityType": {
+            "key": "series",
+            "label": "Series",
+          },
+          "id": "p1",
+          "image": null,
+          "name": "iPhone",
+          "slug": "iphone",
+        },
+        "parentId": "p1",
+        "position": 3,
+        "slug": "iphone-15",
+        "updatedAt": "2026-01-02T03:04:05.000Z",
+      },
+      "previous": {
+        "entityTypeId": "t1",
+        "image": "https://img/old.jpg",
+        "metadata": {
+          "year": 2023,
+        },
+        "name": "iPhone 15",
+        "parentId": "p1",
+        "position": 3,
+        "slug": "iphone-15",
+      },
+      "resourceId": "e1",
+      "resourceType": "entity",
+      "tenantId": "11111111-1111-4111-8111-111111111111",
+      "timestamp": "<now>",
+    },
+  ],
+}
+`;

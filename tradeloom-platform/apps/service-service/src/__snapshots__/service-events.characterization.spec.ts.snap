@@ -1,0 +1,191 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`ServiceService sync event (characterization) publishes the service with its entity, variant, template and related services 1`] = `
+{
+  "calls": [
+    [
+      "service.findFirst",
+      {
+        "include": {
+          "serviceTemplate": true,
+        },
+        "where": {
+          "id": "s1",
+          "tenantId": "11111111-1111-4111-8111-111111111111",
+        },
+      },
+    ],
+    [
+      "service.update",
+      {
+        "data": {
+          "price": 649,
+        },
+        "include": {
+          "entity": {
+            "include": {
+              "entityType": true,
+              "parent": {
+                "select": {
+                  "id": true,
+                  "image": true,
+                  "name": true,
+                  "slug": true,
+                },
+              },
+            },
+          },
+          "entityVariant": true,
+          "serviceTemplate": true,
+        },
+        "where": {
+          "id": "s1",
+        },
+      },
+    ],
+    [
+      "service.findMany",
+      {
+        "select": {
+          "currency": true,
+          "id": true,
+          "image": true,
+          "isActive": true,
+          "name": true,
+          "price": true,
+          "serviceTemplate": {
+            "select": {
+              "id": true,
+              "key": true,
+              "name": true,
+              "position": true,
+              "variantSchema": true,
+            },
+          },
+          "sku": true,
+          "slug": true,
+          "variantKey": true,
+        },
+        "where": {
+          "entityId": "e1",
+          "entityVariantId": "v1",
+          "id": {
+            "not": "s1",
+          },
+          "tenantId": "11111111-1111-4111-8111-111111111111",
+        },
+      },
+    ],
+  ],
+  "published": [
+    {
+      "action": "updated",
+      "data": {
+        "createdAt": "2026-01-02T03:04:05.000Z",
+        "currency": "SEK",
+        "entity": {
+          "entityType": {
+            "id": "t1",
+            "key": "device",
+            "label": "Device",
+          },
+          "id": "e1",
+          "image": null,
+          "metadata": {
+            "year": 2023,
+          },
+          "name": "iPhone 15",
+          "parent": {
+            "id": "p1",
+            "image": null,
+            "name": "iPhone",
+            "slug": "iphone",
+          },
+          "position": 3,
+          "slug": "iphone-15",
+        },
+        "entityVariant": {
+          "id": "v1",
+          "name": "Pro",
+          "slug": "pro",
+        },
+        "icon": null,
+        "id": "s1",
+        "image": null,
+        "isActive": true,
+        "name": "iPhone 15 Skärmbyte Original",
+        "price": 649,
+        "relatedServices": [
+          {
+            "currency": "SEK",
+            "id": "s2",
+            "image": null,
+            "isActive": true,
+            "name": "iPhone 15 Batteribyte",
+            "price": 399,
+            "serviceTemplate": {
+              "id": "tpl2",
+              "key": "batteribyte",
+              "name": "Batteribyte",
+              "position": 4,
+              "variantSchema": null,
+            },
+            "sku": null,
+            "slug": "iphone-15-batteribyte",
+            "variantKey": null,
+          },
+        ],
+        "seoDescription": null,
+        "seoTitle": null,
+        "serviceTemplate": {
+          "description": {
+            "html_template": "<p>{name}</p>",
+          },
+          "hasVariants": true,
+          "id": "tpl1",
+          "isPrimary": true,
+          "key": "skarmbyte",
+          "metadata": {
+            "a": 1,
+          },
+          "name": "Skärmbyte",
+          "slug": "skarmbyte",
+          "ui": {
+            "icon": "screen",
+          },
+          "variantSchema": {
+            "options": {
+              "original": {
+                "label": "Original",
+                "position": 2,
+              },
+            },
+          },
+        },
+        "sku": "SKU-1",
+        "slug": "iphone-15-skarmbyte-original",
+        "updatedAt": "2026-01-02T03:04:05.000Z",
+        "variantKey": "original",
+        "variantLabel": "Original",
+      },
+      "previous": {
+        "currency": "SEK",
+        "entityId": "e1",
+        "entityVariantId": "v1",
+        "image": null,
+        "isActive": true,
+        "name": "iPhone 15 Skärmbyte Original",
+        "price": 599,
+        "serviceTemplateId": "tpl1",
+        "sku": "SKU-1",
+        "slug": "iphone-15-skarmbyte-original",
+        "variantKey": "original",
+      },
+      "resourceId": "s1",
+      "resourceType": "service",
+      "tenantId": "11111111-1111-4111-8111-111111111111",
+      "timestamp": "<now>",
+    },
+  ],
+}
+`;

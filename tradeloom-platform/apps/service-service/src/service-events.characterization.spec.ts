@@ -1,0 +1,121 @@
+import { Prisma } from '@prisma/client';
+import { EventBusService, PrismaService } from '@app/shared';
+import type { UpdateServiceDto } from '@app/shared';
+import { ServiceService } from './service.service';
+
+// Pins what service-service publishes for a sync (event data and the queries behind it),
+// so moving the event code cannot change it unnoticed
+const TENANT = '11111111-1111-4111-8111-111111111111';
+const at = new Date('2026-01-02T03:04:05.000Z');
+
+const template = {
+  id: 'tpl1',
+  tenantId: TENANT,
+  key: 'skarmbyte',
+  name: 'Skärmbyte',
+  slug: 'skarmbyte',
+  position: 5,
+  isActive: true,
+  isPrimary: true,
+  hasVariants: true,
+  description: { html_template: '<p>{name}</p>' },
+  variantSchema: { options: { original: { label: 'Original', position: 2 } } },
+  ui: { icon: 'screen' },
+  metadata: { a: 1 },
+};
+const row = {
+  id: 's1',
+  tenantId: TENANT,
+  name: 'iPhone 15 Skärmbyte Original',
+  slug: 'iphone-15-skarmbyte-original',
+  sku: 'SKU-1',
+  variantKey: 'original',
+  price: new Prisma.Decimal('599'),
+  currency: 'SEK',
+  seoTitle: null,
+  seoDescription: null,
+  image: null,
+  icon: null,
+  isActive: true,
+  serviceTemplateId: 'tpl1',
+  entityId: 'e1',
+  entityVariantId: 'v1',
+  createdAt: at,
+  updatedAt: at,
+};
+
+describe('ServiceService sync event (characterization)', () => {
+  it('publishes the service with its entity, variant, template and related services', async () => {
+    const calls: [string, unknown][] = [];
+    const record = (name: string, result: unknown) => (args: unknown) => {
+      calls.push([name, args]);
+      return Promise.resolve(result);
+    };
+    const prisma = {
+      service: {
+        findFirst: jest.fn(
+          record('service.findFirst', { ...row, serviceTemplate: template }),
+        ),
+        update: jest.fn(
+          record('service.update', {
+            ...row,
+            price: new Prisma.Decimal('649'),
+            serviceTemplate: template,
+            entity: {
+              id: 'e1',
+              tenantId: TENANT,
+              name: 'iPhone 15',
+              slug: 'iphone-15',
+              image: null,
+              position: 3,
+              metadata: { year: 2023 },
+              entityTypeId: 't1',
+              parentId: 'p1',
+              entityType: { id: 't1', key: 'device', label: 'Device' },
+              parent: { id: 'p1', name: 'iPhone', slug: 'iphone', image: null },
+            },
+            entityVariant: { id: 'v1', name: 'Pro', slug: 'pro' },
+          }),
+        ),
+        findMany: jest.fn(
+          record('service.findMany', [
+            {
+              id: 's2',
+              name: 'iPhone 15 Batteribyte',
+              slug: 'iphone-15-batteribyte',
+              sku: null,
+              variantKey: null,
+              price: new Prisma.Decimal('399'),
+              currency: 'SEK',
+              image: null,
+              isActive: true,
+              serviceTemplate: {
+                id: 'tpl2',
+                key: 'batteribyte',
+                name: 'Batteribyte',
+                position: 4,
+                variantSchema: null,
+              },
+            },
+          ]),
+        ),
+      },
+    };
+    const published: unknown[] = [];
+    const eventBus = {
+      publishServiceEvent: jest.fn((event: { timestamp: Date }) => {
+        published.push({ ...event, timestamp: '<now>' });
+        return Promise.resolve();
+      }),
+    };
+    const service = new ServiceService(
+      prisma as unknown as PrismaService,
+      eventBus as unknown as EventBusService,
+    );
+
+    // A price change only: no relation lookups
+    await service.update(TENANT, 's1', { price: 649 } as UpdateServiceDto);
+
+    expect({ calls, published }).toMatchSnapshot();
+  });
+});

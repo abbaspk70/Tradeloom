@@ -12,6 +12,7 @@ import type { BulkImportEntitiesDto } from '@app/shared';
 import { EntityEvents } from './entity-events';
 import { EntityService } from './entity.service';
 
+import { refuseUnlinkInUse } from './entity-variant-links';
 /**
  * CSV bulk import of entities: resolves parents, types, attributes and variants by name, creates or updates each row, and reports per-row errors.
  */
@@ -352,18 +353,22 @@ export class EntityImportService {
     // Assign variants to entities (replace existing)
     for (const assignment of entityVariantAssignments) {
       try {
-        // Delete existing variant links for this entity
-        await this.prisma.entityEntityVariant.deleteMany({
-          where: { tenantId, entityId: assignment.entityId },
-        });
-
-        // Create new variant links
-        await this.prisma.entityEntityVariant.createMany({
-          data: assignment.variantIds.map((entityVariantId) => ({
-            entityId: assignment.entityId,
-            entityVariantId,
-            tenantId,
-          })),
+        // Replace the entity's variant links, keeping those its services use
+        await this.prisma.$transaction(async (tx) => {
+          await refuseUnlinkInUse(tx, tenantId, assignment.entityId, {
+            not: null,
+            notIn: assignment.variantIds,
+          });
+          await tx.entityEntityVariant.deleteMany({
+            where: { tenantId, entityId: assignment.entityId },
+          });
+          await tx.entityEntityVariant.createMany({
+            data: assignment.variantIds.map((entityVariantId) => ({
+              entityId: assignment.entityId,
+              entityVariantId,
+              tenantId,
+            })),
+          });
         });
       } catch (error) {
         errors.push({

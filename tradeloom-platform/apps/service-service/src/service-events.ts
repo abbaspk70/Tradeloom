@@ -2,25 +2,27 @@ import { Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import {
   campaignMoments,
-  compareServicesForSync,
   currentPrice,
   entityAttributesArgs,
   EventBusService,
   PrismaService,
+  relatedServiceSelect,
   repairDetails,
   repairJsonLd,
   repairPlaceholderValues,
   repairTexts,
+  serviceOptionsArgs,
+  templateOptionColumns,
   toCustomFieldValues,
   toEntityAttributes,
-  variantOptionLabel,
-  withCurrentPrice,
+  toRelatedServices,
 } from '@app/shared';
 import type { ServiceSnapshot } from '@app/shared';
 
 // Relations loaded for services before emitting sync events
 export const serviceEventInclude = {
-  serviceTemplate: true,
+  serviceTemplate: { include: { options: serviceOptionsArgs } },
+  serviceOption: true,
   entity: {
     include: {
       entityType: true,
@@ -97,11 +99,8 @@ export class ServiceEvents {
     previous?: ServiceSnapshot,
   ): Promise<void> {
     try {
-      // Compute variantLabel from variantSchema.options[variantKey]
-      const variantLabel = variantOptionLabel(
-        service.variantKey,
-        service.serviceTemplate?.variantSchema,
-      );
+      // The option's label ('' for the unnamed option of a type without options)
+      const variantLabel = service.serviceOption.label ?? '';
 
       // Fetch related services (same entity + same entityVariant, excluding current)
       const relatedServices = await this.getRelatedServices(
@@ -137,7 +136,7 @@ export class ServiceEvents {
           name: service.name,
           slug: service.slug,
           sku: service.sku,
-          variantKey: service.variantKey,
+          variantKey: service.serviceOption.key,
           variantLabel,
           ...pricing,
           currency: service.currency,
@@ -192,15 +191,11 @@ export class ServiceEvents {
             name: service.serviceTemplate.name,
             slug: service.serviceTemplate.slug,
             isPrimary: service.serviceTemplate.isPrimary,
-            hasVariants: service.serviceTemplate.hasVariants,
             description: service.serviceTemplate.description as Record<
               string,
               unknown
             >,
-            variantSchema: service.serviceTemplate.variantSchema as Record<
-              string,
-              unknown
-            > | null,
+            ...templateOptionColumns(service.serviceTemplate),
             ui: service.serviceTemplate.ui as Record<string, unknown>,
             customFields: toCustomFieldValues(
               service.serviceTemplate.customFields,
@@ -225,7 +220,7 @@ export class ServiceEvents {
 
   /**
    * Fetch related services — same entity + same entityVariant, excluding the given service.
-   * Sorted by serviceTemplate.position desc, then variant option position desc.
+   * Sorted by serviceTemplate.position desc, then option position desc.
    */
   private async getRelatedServices(
     tenantId: string,
@@ -240,34 +235,8 @@ export class ServiceEvents {
         entityVariantId: entityVariantId ?? null,
         id: { not: serviceId },
       },
-      select: {
-        id: true,
-        name: true,
-        slug: true,
-        sku: true,
-        variantKey: true,
-        price: true,
-        campaignPrice: true,
-        campaignStartsAt: true,
-        campaignEndsAt: true,
-        currency: true,
-        image: true,
-        isActive: true,
-        serviceTemplate: {
-          select: {
-            id: true,
-            key: true,
-            name: true,
-            position: true,
-            variantSchema: true,
-          },
-        },
-      },
+      select: relatedServiceSelect,
     });
-
-    // Sort by serviceTemplate.position desc, then variant option position desc
-    related.sort(compareServicesForSync);
-
-    return related.map((s) => withCurrentPrice(s));
+    return toRelatedServices(related);
   }
 }

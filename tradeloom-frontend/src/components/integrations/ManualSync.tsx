@@ -153,7 +153,7 @@ export function ManualSync({ onError, onSuccess }: ManualSyncProps) {
               <div className="flex-1">
                 <h4 className="text-sm font-medium text-gray-900">Sync Services</h4>
                 <p className="text-xs text-gray-500 mt-1">
-                  Sync all services or filter by service template
+                  Sync all services or filter by service type
                 </p>
               </div>
               <div className="flex items-center gap-3">
@@ -162,7 +162,7 @@ export function ManualSync({ onError, onSuccess }: ManualSyncProps) {
                   onChange={(e) => setSelectedServiceTemplate(e.target.value)}
                   className="text-sm border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500"
                 >
-                  <option value="">All Service Templates</option>
+                  <option value="">All Service Types</option>
                   {serviceTemplates.map((t) => (
                     <option key={t.key} value={t.key}>{t.label}</option>
                   ))}

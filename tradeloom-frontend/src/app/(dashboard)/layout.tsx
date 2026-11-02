@@ -115,7 +115,7 @@ const navItems = [
   { name: 'Nodes', href: '/nodes', icon: NodesIcon },
   { name: 'Node Types', href: '/node-types', icon: NodeTypesIcon },
   { name: 'Node Groups', href: '/node-groups', icon: NodeGroupsIcon },
-  { name: 'Service Templates', href: '/service-templates', icon: ServiceTemplatesIcon },
+  { name: 'Service Types', href: '/service-templates', icon: ServiceTemplatesIcon },
   { name: 'Services', href: '/services', icon: ServicesIcon },
   { name: 'Custom Fields', href: '/custom-fields', icon: CustomFieldsIcon },
   { name: 'Integrations', href: '/integrations', icon: IntegrationsIcon },

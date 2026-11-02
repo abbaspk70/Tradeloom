@@ -4,7 +4,7 @@ export * from './list-cap';
 export * from './pagination';
 export * from './to-text';
 export * from './node-path';
-export * from './variant-options';
+export * from './service-options';
 export * from './repair-details';
 export * from './descendants';
 export * from './delete-impact';

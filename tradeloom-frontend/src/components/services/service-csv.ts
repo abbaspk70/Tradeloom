@@ -184,13 +184,9 @@ export function toServiceImportRow(
   };
 }
 
-/** The label of a service's variant key in its template's variantSchema. */
+/** The name of a service's option ('' for the unnamed option of a type without options). */
 export function serviceVariantLabel(service: Service): string {
-  if (!service.variantKey || !service.serviceTemplate?.variantSchema) return '';
-  const schema = service.serviceTemplate.variantSchema as { options?: Array<{ key: string; label?: string; active?: boolean }> };
-  if (!schema.options) return service.variantKey;
-  const option = schema.options.find(opt => opt.key === service.variantKey && opt.active !== false);
-  return option?.label ?? service.variantKey;
+  return service.serviceOption?.label ?? '';
 }
 
 /** One export column's value for a service. */

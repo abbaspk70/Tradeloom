@@ -33,25 +33,40 @@ export const FAQ_MAX = 30;
 export const FaqSchema = z.array(FaqItemSchema).max(FAQ_MAX);
 export type FaqItem = z.infer<typeof FaqItemSchema>;
 
-export const VariantSchemaOptionSchema = z.strictObject({
-  key: z.string(),
-  label: z.string(),
+// A service type's options (a repair's part types), in display order: the first is
+// listed first. A type has at least one; while it has one, it may be unnamed
+export const ServiceOptionKeySchema = z
+  .string()
+  .regex(/^[a-z0-9][a-z0-9_-]{0,49}$/, 'Lowercase letters, digits, - and _');
+export const SERVICE_OPTIONS_MAX = 50;
+export const ServiceOptionInputSchema = z.strictObject({
+  // An existing option; without, a new one
+  id: z.guid().optional(),
+  // Fixed once set; a new named option without one gets it from its label
+  key: ServiceOptionKeySchema.nullish(),
+  label: z.string().trim().min(1).max(100).nullish(),
+  isActive: optionalNotNull(z.boolean()),
   warrantyMonths: WarrantyMonthsSchema.nullish(),
   durationMinutes: DurationMinutesSchema.nullish(),
   // What the part type means, e.g. "Originaldel från Apple"; placeholders allowed
   description: z.string().max(1000).nullish(),
-  position: z.number().nullish(),
-  active: z.boolean().nullish(),
 });
-export type VariantSchemaOptionDto = z.infer<typeof VariantSchemaOptionSchema>;
-
-export const VariantSchemaSchema = z.strictObject({
-  type: z.string().nullish(), // 'enum', 'boolean', 'string'
-  key: z.string().nullish(),
-  label: z.string().nullish(),
-  options: z.array(VariantSchemaOptionSchema).nullish(),
-});
-export type VariantSchemaDto = z.infer<typeof VariantSchemaSchema>;
+export type ServiceOptionInput = z.infer<typeof ServiceOptionInputSchema>;
+export const ServiceOptionsSchema = z
+  .array(ServiceOptionInputSchema)
+  .min(1, 'A service type needs at least one option')
+  .max(SERVICE_OPTIONS_MAX)
+  .refine(
+    (options) =>
+      options.length === 1 || options.every((option) => option.label),
+    'With more than one option, every option needs a name',
+  )
+  .refine((options) => {
+    const labels = options.flatMap((option) =>
+      option.label ? [option.label.toLowerCase()] : [],
+    );
+    return new Set(labels).size === labels.length;
+  }, 'Two options have the same name');
 
 export const DescriptionSchemaSchema = z.strictObject({
   html_template: z.string().nullish(),
@@ -69,12 +84,14 @@ export type UiSchemaDto = z.infer<typeof UiSchemaSchema>;
 const ServiceTemplateFlagsShape = {
   isActive: optionalNotNull(z.boolean()),
   isPrimary: optionalNotNull(z.boolean()),
-  hasVariants: optionalNotNull(z.boolean()),
 };
 
 const ServiceTemplateSchemasShape = {
   description: DescriptionSchemaSchema.nullish(),
-  variantSchema: VariantSchemaSchema.nullish(),
+  // What its options are called, e.g. "Skärmtyp"
+  optionsLabel: z.string().trim().max(100).nullish(),
+  // The whole list: options left out are deleted (refused while services use them)
+  options: optionalNotNull(ServiceOptionsSchema),
   ui: UiSchemaSchema.nullish(),
   warrantyMonths: WarrantyMonthsSchema.nullish(),
   durationMinutes: DurationMinutesSchema.nullish(),
@@ -121,7 +138,9 @@ export const BulkCreateServiceTemplateSchema = z.strictObject({
   ...ServiceTemplateFlagsShape,
   // JSON-encoded strings from CSV cells; the service parses them (invalid JSON → {})
   description: z.string().nullish(),
-  variantSchema: z.string().nullish(), // ignored if hasVariants is false
+  // Option names, e.g. "Original|Premium": names not on the type yet are added
+  options: z.string().nullish(),
+  optionsLabel: z.string().trim().max(100).nullish(),
   ui: z.string().nullish(),
   warrantyMonths: WarrantyMonthsSchema.nullish(),
   durationMinutes: DurationMinutesSchema.nullish(),
@@ -165,7 +184,8 @@ const ServiceContentShape = {
 
 export const CreateServiceSchema = z.strictObject({
   name: z.string(),
-  variantKey: z.string().nullish(),
+  // One of its type's options; may be left out when the type has only one
+  serviceOptionId: optionalNotNull(z.guid()),
   ...ServiceContentShape,
   serviceTemplateId: z.string(),
   entityId: z.string(),
@@ -175,7 +195,8 @@ export type CreateServiceDto = z.infer<typeof CreateServiceSchema>;
 
 export const UpdateServiceSchema = z.strictObject({
   name: optionalNotNull(z.string()),
-  variantKey: z.string().nullish(),
+  // Required with a new type that has more than one option
+  serviceOptionId: optionalNotNull(z.guid()),
   ...ServiceContentShape,
   serviceTemplateId: optionalNotNull(z.string()),
   entityId: optionalNotNull(z.string()),
@@ -190,7 +211,7 @@ export type ReorderServicesDto = z.infer<typeof ReorderServicesSchema>;
 
 export const BulkCreateServiceSchema = z.strictObject({
   name: z.string(),
-  // Template variant option label (e.g., "Original", "Premium")
+  // The option (part type) by name or key, e.g. "Original"; may be empty when the type has one
   serviceVariant: z.string().nullish(),
   ...ServiceContentShape,
   serviceTemplate: z.string(), // template name (CSV import)
@@ -273,8 +294,8 @@ export type ServiceQuery = z.infer<typeof ServiceQuerySchema>;
 export const GenerateServiceRequestSchema = z.strictObject({
   entityIds: z.array(z.string()),
   templateIds: z.array(z.string()),
-  // templateId -> selected variant option keys
-  variantSelections: z.record(z.string(), z.array(z.string())).nullish(),
+  // templateId -> selected option ids; may be left out for a type with one option
+  optionSelections: z.record(z.string(), z.array(z.guid())).nullish(),
   // entityId -> selected entity variant IDs
   entityVariantSelections: z.record(z.string(), z.array(z.string())).nullish(),
   price: z.number().nullish(),

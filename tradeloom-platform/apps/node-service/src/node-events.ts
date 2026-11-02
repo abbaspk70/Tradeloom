@@ -22,6 +22,7 @@ export const nodeEventInclude = {
       services: {
         include: {
           serviceTemplate: true,
+          serviceOption: true,
           entityVariant: true,
         },
       },
@@ -197,7 +198,7 @@ export class NodeEvents {
         sku: s.sku,
         price: currentPrice(s).price,
         currency: s.currency,
-        variantKey: s.variantKey,
+        variantKey: s.serviceOption.key,
         image: s.image,
         isActive: s.isActive,
         serviceTemplate: s.serviceTemplate

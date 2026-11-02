@@ -36,17 +36,20 @@ const template = {
   slug: 'repair',
   position: 1,
   isPrimary: true,
-  hasVariants: true,
   description: { html_template: '<p>{{name}}</p>' },
-  variantSchema: {
-    options: {
-      base: {
-        label: 'Base',
-        position: 1,
-        description: 'Bas till {entity_name}',
-      },
+  optionsLabel: 'Skärmtyp',
+  options: [
+    {
+      id: 'o1',
+      key: 'base',
+      label: 'Base',
+      position: 1,
+      isActive: true,
+      warrantyMonths: null,
+      durationMinutes: null,
+      description: 'Bas till {entity_name}',
     },
-  },
+  ],
   ui: { icon: 'wrench', badge: 'Populärast', color: '#f00' },
   warrantyMonths: 12,
   durationMinutes: 30,
@@ -62,7 +65,7 @@ const service = {
   sku: 'SKU1',
   price: new Prisma.Decimal('99.50'),
   currency: 'SEK',
-  variantKey: 'base',
+  serviceOption: template.options[0],
   seoTitle: 'Repair',
   seoDescription: 'Repair it',
   image: 'https://img/s1.png',

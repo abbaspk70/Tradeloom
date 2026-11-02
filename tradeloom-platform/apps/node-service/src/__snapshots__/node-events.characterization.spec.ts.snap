@@ -40,6 +40,7 @@ exports[`NodeService sync event (characterization) publishes the node with its t
               "services": {
                 "include": {
                   "entityVariant": true,
+                  "serviceOption": true,
                   "serviceTemplate": true,
                 },
               },

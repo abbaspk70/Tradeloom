@@ -5,7 +5,6 @@ import type {
   PlaceholderValues,
 } from '@tradeloom/contracts';
 import { resolveCustomFields } from './custom-fields';
-import { findVariantOption } from './variant-options';
 
 /** What a repair's placeholders are filled with: values its sync data already holds. */
 export interface RepairPlaceholderSource {
@@ -62,13 +61,13 @@ export type RepairTexts = {
 };
 
 export interface RepairTextsSource {
-  variantKey: string | null;
+  // Its part type
+  serviceOption: { description: string | null };
   seoTitle: string | null;
   seoDescription: string | null;
   customFields: unknown;
   serviceTemplate: {
     description: unknown;
-    variantSchema: unknown;
     seoTitleTemplate: string | null;
     seoDescriptionTemplate: string | null;
     customFields: unknown;
@@ -96,9 +95,6 @@ export function repairTexts(
   const template = service.serviceTemplate;
   const fill = (text: string | null | undefined) =>
     text ? fillPlaceholders(text, values) : '';
-  const option = service.variantKey
-    ? findVariantOption(service.variantKey, template.variantSchema)
-    : undefined;
   const customFields = Object.fromEntries(
     Object.entries(
       resolveCustomFields(template.customFields, service.customFields),
@@ -117,7 +113,7 @@ export function repairTexts(
       values,
       { html: true },
     ),
-    partDescription: fill(option?.description),
+    partDescription: fill(service.serviceOption.description),
     seoTitle: orNull(service.seoTitle || fill(template.seoTitleTemplate)),
     seoDescription: orNull(
       service.seoDescription || fill(template.seoDescriptionTemplate),

@@ -1,0 +1,125 @@
+import type { Prisma } from '@prisma/client';
+import { withCurrentPrice } from './campaign';
+
+// A service type's options (a repair's part types) as sync data uses them. Options are
+// rows since 2026-11-03 (docs/design/service-model.md); sync data still sends them in
+// the shape of the old variantSchema JSON, so store mappings and themes see no change.
+
+export interface ServiceOptionFields {
+  key: string | null;
+  label: string | null;
+  position: number;
+  isActive: boolean;
+  warrantyMonths: number | null;
+  durationMinutes: number | null;
+  description: string | null;
+}
+
+// Include as `options: serviceOptionsArgs` on a template read: sync order
+export const serviceOptionsArgs = {
+  orderBy: [{ position: 'desc' }, { id: 'asc' }],
+} satisfies Prisma.ServiceTemplate$optionsArgs;
+
+/** A type with only its unnamed option has no options to choose from. */
+export const hasNamedOptions = (options: { label: string | null }[]): boolean =>
+  options.some((option) => option.label != null);
+
+/**
+ * The options as sync data's `serviceTemplate.variantSchema`: null while the type has
+ * only its unnamed option, as the column was for types without variants.
+ */
+export function optionsAsVariantSchema(
+  optionsLabel: string | null,
+  options: ServiceOptionFields[],
+): Record<string, unknown> | null {
+  if (!hasNamedOptions(options)) return null;
+  return {
+    ...(optionsLabel && { label: optionsLabel }),
+    options: options.map((option) => ({
+      key: option.key,
+      label: option.label,
+      position: option.position,
+      active: option.isActive,
+      ...(option.warrantyMonths != null && {
+        warrantyMonths: option.warrantyMonths,
+      }),
+      ...(option.durationMinutes != null && {
+        durationMinutes: option.durationMinutes,
+      }),
+      ...(option.description && { description: option.description }),
+    })),
+  };
+}
+
+/**
+ * A template's columns as sync data sends them: `hasVariants` and `variantSchema`
+ * built from its options. Also the before/after of a lookup change, so an option edit
+ * re-syncs what it did as a variantSchema edit.
+ */
+export function templateOptionColumns(template: {
+  optionsLabel: string | null;
+  options: ServiceOptionFields[];
+}): { hasVariants: boolean; variantSchema: Record<string, unknown> | null } {
+  return {
+    hasVariants: hasNamedOptions(template.options),
+    variantSchema: optionsAsVariantSchema(
+      template.optionsLabel,
+      template.options,
+    ),
+  };
+}
+
+export interface OrderedService {
+  serviceTemplate?: { position?: number } | null;
+  serviceOption?: { position?: number } | null;
+}
+
+/**
+ * Sort comparator for services as they are sent to providers: serviceTemplate
+ * position descending, then option position descending.
+ */
+export function compareServicesForSync(
+  a: OrderedService | null | undefined,
+  b: OrderedService | null | undefined,
+): number {
+  const templateDiff =
+    (b?.serviceTemplate?.position ?? 0) - (a?.serviceTemplate?.position ?? 0);
+  if (templateDiff !== 0) return templateDiff;
+  return (b?.serviceOption?.position ?? 0) - (a?.serviceOption?.position ?? 0);
+}
+
+// Select for the services listed in another service's sync data (relatedServices)
+export const relatedServiceSelect = {
+  id: true,
+  name: true,
+  slug: true,
+  sku: true,
+  price: true,
+  campaignPrice: true,
+  campaignStartsAt: true,
+  campaignEndsAt: true,
+  currency: true,
+  image: true,
+  isActive: true,
+  serviceOption: { select: { key: true, position: true } },
+  serviceTemplate: {
+    select: { id: true, key: true, name: true, position: true },
+  },
+} satisfies Prisma.ServiceSelect;
+
+export type RelatedServiceRow = Prisma.ServiceGetPayload<{
+  select: typeof relatedServiceSelect;
+}>;
+
+/**
+ * The related services of a service's sync data, sorted like every service list:
+ * the current price, and the option's key as variantKey.
+ */
+export function toRelatedServices(rows: RelatedServiceRow[], at?: Date) {
+  return [...rows]
+    .sort(compareServicesForSync)
+    .map(({ serviceOption, ...row }) => ({
+      ...withCurrentPrice(row, at),
+      variantKey: serviceOption.key,
+    }));
+}

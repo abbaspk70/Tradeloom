@@ -17,41 +17,21 @@ import {
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Button } from '@/components/ui/Button';
 import { confirmDeleteWithImpact } from '@/lib/delete-confirm';
+import {
+  ServiceOptionsEditor,
+  newTypeOptions,
+  toOptionInputs,
+  toOptionRows,
+} from '@/components/services/ServiceOptionsEditor';
+import type { OptionRow } from '@/components/services/ServiceOptionsEditor';
 
 // Number fields are kept as typed text and converted on save ('' = not set)
-interface VariantOption {
-  key: string;
-  label: string;
-  warrantyMonths: string;
-  durationMinutes: string;
-  description: string;
-  position: number;
-  active: boolean;
-}
-
-interface StoredVariantOption {
-  key?: string;
-  label?: string;
-  warrantyMonths?: number | null;
-  durationMinutes?: number | null;
-  description?: string | null;
-  position?: number;
-  active?: boolean;
-}
-
 const numberText = (value: number | null | undefined): string => (value == null ? '' : String(value));
 
 const toOptionalInt = (value: string): number | null => {
   const parsed = Number.parseInt(value, 10);
   return Number.isNaN(parsed) ? null : parsed;
 };
-
-interface VariantSchema {
-  type: string;
-  key: string;
-  label: string;
-  options: VariantOption[];
-}
 
 interface DescriptionSchema {
   html_template: string;
@@ -64,32 +44,8 @@ interface UiSchema {
   color: string;
 }
 
-const emptyVariantSchema: VariantSchema = { type: 'enum', key: '', label: '', options: [] };
 const emptyDescription: DescriptionSchema = { html_template: '', placeholders: [] };
 const emptyUiSchema: UiSchema = { icon: '', badge: '', color: '' };
-
-const parseVariantSchema = (json: string): VariantSchema => {
-  try {
-    const parsed = JSON.parse(json);
-    if (parsed && typeof parsed === 'object' && parsed.type) {
-      return {
-        type: parsed.type || 'enum',
-        key: parsed.key || '',
-        label: parsed.label || '',
-        options: Array.isArray(parsed.options) ? parsed.options.map((o: StoredVariantOption, i: number) => ({
-          key: o.key || '',
-          label: o.label || '',
-          warrantyMonths: numberText(o.warrantyMonths),
-          durationMinutes: numberText(o.durationMinutes),
-          description: o.description ?? '',
-          position: o.position ?? i + 1,
-          active: o.active ?? true,
-        })) : [],
-      };
-    }
-  } catch { /* ignore */ }
-  return { ...emptyVariantSchema };
-};
 
 const parseDescription = (json: string): DescriptionSchema => {
   try {
@@ -138,10 +94,11 @@ export default function ServiceTemplatesPage() {
   const [showModal, setShowModal] = useState(false);
   const [editingTemplate, setEditingTemplate] = useState<ServiceTemplate | null>(null);
   const [formData, setFormData] = useState({
-    key: '', slug: '', name: '', isActive: true, isPrimary: false, hasVariants: false,
+    key: '', slug: '', name: '', isActive: true, isPrimary: false,
     warrantyMonths: '', durationMinutes: '', seoTitleTemplate: '', seoDescriptionTemplate: '',
   });
-  const [variantSchema, setVariantSchema] = useState<VariantSchema>({ ...emptyVariantSchema });
+  const [options, setOptions] = useState<OptionRow[]>(newTypeOptions);
+  const [optionsLabel, setOptionsLabel] = useState('');
   const [description, setDescription] = useState<DescriptionSchema>({ ...emptyDescription });
   const [uiSchema, setUiSchema] = useState<UiSchema>({ ...emptyUiSchema });
   const [activeTab, setActiveTab] = useState<'basic' | 'schema' | 'ui'>('basic');
@@ -156,7 +113,7 @@ export default function ServiceTemplatesPage() {
     service_name: `iPhone 15 ${formData.name}`,
     entity_name: 'iPhone 15',
     entity_variant_name: '',
-    variant_name: variantSchema.options[0]?.label ?? '',
+    variant_name: options[0]?.label ?? '',
     price: '1 299',
     warranty: formData.warrantyMonths ? `${formData.warrantyMonths} månaders garanti` : '',
     duration: formData.durationMinutes ? `${formData.durationMinutes} min` : '',
@@ -203,10 +160,11 @@ export default function ServiceTemplatesPage() {
   const openCreate = () => {
     setEditingTemplate(null);
     setFormData({
-      key: '', slug: '', name: '', isActive: true, isPrimary: false, hasVariants: false,
+      key: '', slug: '', name: '', isActive: true, isPrimary: false,
       warrantyMonths: '', durationMinutes: '', seoTitleTemplate: '', seoDescriptionTemplate: '',
     });
-    setVariantSchema({ ...emptyVariantSchema });
+    setOptions(newTypeOptions());
+    setOptionsLabel('');
     setDescription({ ...emptyDescription });
     setUiSchema({ ...emptyUiSchema });
     setCustomValues({});
@@ -218,11 +176,12 @@ export default function ServiceTemplatesPage() {
   const openEdit = (t: ServiceTemplate) => {
     setEditingTemplate(t);
     setFormData({
-      key: t.key, slug: t.slug, name: t.name, isActive: t.isActive, isPrimary: t.isPrimary, hasVariants: t.hasVariants,
+      key: t.key, slug: t.slug, name: t.name, isActive: t.isActive, isPrimary: t.isPrimary,
       warrantyMonths: numberText(t.warrantyMonths), durationMinutes: numberText(t.durationMinutes),
       seoTitleTemplate: t.seoTitleTemplate ?? '', seoDescriptionTemplate: t.seoDescriptionTemplate ?? '',
     });
-    setVariantSchema(t.variantSchema ? parseVariantSchema(JSON.stringify(t.variantSchema)) : { ...emptyVariantSchema });
+    setOptions(toOptionRows(t.options));
+    setOptionsLabel(t.optionsLabel ?? '');
     setDescription(parseDescription(JSON.stringify(t.description)));
     setUiSchema(parseUiSchema(JSON.stringify(t.ui)));
     setCustomValues(t.customFields);
@@ -237,18 +196,6 @@ export default function ServiceTemplatesPage() {
     if (!token) return;
     try {
       setIsSaving(true);
-      // Build variantSchema from structured data - null if hasVariants is false
-      const schemaData = formData.hasVariants && variantSchema.key
-        ? {
-            ...variantSchema,
-            options: variantSchema.options.map((o) => ({
-              ...o,
-              warrantyMonths: toOptionalInt(o.warrantyMonths),
-              durationMinutes: toOptionalInt(o.durationMinutes),
-              description: o.description.trim() || null,
-            })),
-          }
-        : null;
       // Build description from structured data — strip trailing empty blocks
       const cleanedTemplate = stripTrailingEmptyBlocks(description.html_template);
       const descData = cleanedTemplate ? { ...description, html_template: cleanedTemplate } : {};
@@ -256,9 +203,10 @@ export default function ServiceTemplatesPage() {
       const uiData = (uiSchema.icon || uiSchema.badge || uiSchema.color) ? uiSchema : {};
       const payload = {
         key: formData.key, slug: formData.slug || undefined, name: formData.name,
-        isActive: formData.isActive, isPrimary: formData.isPrimary, hasVariants: formData.hasVariants,
+        isActive: formData.isActive, isPrimary: formData.isPrimary,
         description: descData,
-        variantSchema: schemaData,
+        optionsLabel: optionsLabel.trim() || null,
+        options: toOptionInputs(options),
         ui: uiData,
         warrantyMonths: toOptionalInt(formData.warrantyMonths),
         durationMinutes: toOptionalInt(formData.durationMinutes),
@@ -276,7 +224,7 @@ export default function ServiceTemplatesPage() {
       setShowModal(false);
       await loadTemplates();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save template');
+      setError(err instanceof Error ? err.message : 'Failed to save the service type');
     } finally {
       setIsSaving(false);
     }
@@ -300,12 +248,12 @@ export default function ServiceTemplatesPage() {
 
   const handleExport = () => {
     const headers = [
-      'key', 'slug', 'name', 'isActive', 'isPrimary', 'description', 'variantSchema', 'ui', 'warrantyMonths', 'durationMinutes', 'seoTitleTemplate', 'seoDescriptionTemplate', 'faq',
+      'key', 'slug', 'name', 'isActive', 'isPrimary', 'description', 'options', 'optionsLabel', 'ui', 'warrantyMonths', 'durationMinutes', 'seoTitleTemplate', 'seoDescriptionTemplate', 'faq',
       ...templateFields.map(customFieldColumnKey),
     ];
     const rows = templates.map(t => [
       t.key, t.slug, t.name, String(t.isActive), String(t.isPrimary),
-      JSON.stringify(t.description), JSON.stringify(t.variantSchema), JSON.stringify(t.ui),
+      JSON.stringify(t.description), t.options.flatMap((o) => o.label ?? []).join('|'), t.optionsLabel ?? '', JSON.stringify(t.ui),
       numberText(t.warrantyMonths), numberText(t.durationMinutes), t.seoTitleTemplate ?? '', t.seoDescriptionTemplate ?? '', JSON.stringify(t.faq),
       ...templateFields.map((f) => formatCustomFieldCell(t.customFields[f.key])),
     ]);
@@ -329,7 +277,8 @@ export default function ServiceTemplatesPage() {
     const keyIdx = headers.indexOf('key'), nameIdx = headers.indexOf('name');
     if (keyIdx === -1 || nameIdx === -1) { setError('CSV needs key and name columns'); return; }
     const slugIdx = headers.indexOf('slug'), activeIdx = headers.indexOf('isActive'), primaryIdx = headers.indexOf('isPrimary');
-    const descIdx = headers.indexOf('description'), schemaIdx = headers.indexOf('variantSchema'), uiIdx = headers.indexOf('ui');
+    const descIdx = headers.indexOf('description'), uiIdx = headers.indexOf('ui');
+    const optionsIdx = headers.indexOf('options'), optionsLabelIdx = headers.indexOf('optionsLabel');
     const warrantyIdx = headers.indexOf('warrantyMonths'), durationIdx = headers.indexOf('durationMinutes');
     const seoTitleIdx = headers.indexOf('seoTitleTemplate'), seoDescriptionIdx = headers.indexOf('seoDescriptionTemplate');
     const faqIdx = headers.indexOf('faq');
@@ -356,10 +305,13 @@ export default function ServiceTemplatesPage() {
       }
       toImport.push({
         key: vals[keyIdx], name: vals[nameIdx], slug: slugIdx >= 0 ? vals[slugIdx] : undefined,
-        isActive: activeIdx >= 0 ? vals[activeIdx] !== 'false' : true,
-        isPrimary: primaryIdx >= 0 ? vals[primaryIdx] === 'true' : false,
+        // A file without the column keeps the stored value
+        isActive: activeIdx >= 0 ? vals[activeIdx] !== 'false' : undefined,
+        isPrimary: primaryIdx >= 0 ? vals[primaryIdx] === 'true' : undefined,
         description: descIdx >= 0 ? vals[descIdx] : undefined,
-        variantSchema: schemaIdx >= 0 ? vals[schemaIdx] : undefined,
+        // Option names, e.g. "Original|Premium": names the type lacks are added
+        options: optionsIdx >= 0 ? vals[optionsIdx] || undefined : undefined,
+        optionsLabel: optionsLabelIdx >= 0 ? vals[optionsLabelIdx] || null : undefined,
         ui: uiIdx >= 0 ? vals[uiIdx] : undefined,
         // A file without the column keeps the stored value; an empty cell clears it
         warrantyMonths: warrantyIdx >= 0 ? toOptionalInt(vals[warrantyIdx]) : undefined,
@@ -448,13 +400,13 @@ export default function ServiceTemplatesPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Service Templates" description="Manage service templates with schemas and UI configurations" actions={
+      <PageHeader title="Service Types" description="What every service of a type shares: options, texts, SEO, FAQ and display" actions={
         <div className="flex gap-2">
           <Button variant="secondary" onClick={handleExport}>Export CSV</Button>
           <label className="inline-flex items-center px-4 py-2 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 cursor-pointer">
             Import CSV<input type="file" accept=".csv" onChange={handleImport} className="hidden" />
           </label>
-          <Button onClick={openCreate}>Add Template</Button>
+          <Button onClick={openCreate}>Add Service Type</Button>
         </div>
       } />
       {error && <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">{error}<button onClick={() => setError(null)} className="ml-2">×</button></div>}
@@ -504,7 +456,7 @@ export default function ServiceTemplatesPage() {
                 </td>
               </tr>
             ))}
-            {templates.length === 0 && <tr><td colSpan={6} className="px-6 py-8 text-center text-gray-500">No templates yet</td></tr>}
+            {templates.length === 0 && <tr><td colSpan={6} className="px-6 py-8 text-center text-gray-500">No service types yet</td></tr>}
           </tbody>
         </table>
       </div>
@@ -512,14 +464,14 @@ export default function ServiceTemplatesPage() {
       {showModal && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-lg shadow-xl w-full max-w-4xl max-h-[90vh] overflow-y-auto">
-            <div className="p-6 border-b"><h2 className="text-xl font-semibold">{editingTemplate ? 'Edit Template' : 'Create Template'}</h2></div>
+            <div className="p-6 border-b"><h2 className="text-xl font-semibold">{editingTemplate ? 'Edit Service Type' : 'Create Service Type'}</h2></div>
             <form onSubmit={handleSubmit}>
               <div className="border-b">
                 <nav className="flex -mb-px">
                   {(['basic', 'schema', 'ui'] as const).map(tab => (
                     <button key={tab} type="button" onClick={() => setActiveTab(tab)}
                       className={`px-6 py-3 text-sm font-medium ${activeTab === tab ? 'border-b-2 border-indigo-500 text-indigo-600' : 'text-gray-500 hover:text-gray-700'}`}>
-                      {tab === 'basic' ? '📋 Basic' : tab === 'schema' ? '📐 Schema' : '🎨 UI & Meta'}
+                      {tab === 'basic' ? '📋 Basic' : tab === 'schema' ? '📐 Content & options' : '🎨 UI & Meta'}
                     </button>
                   ))}
                 </nav>
@@ -537,7 +489,6 @@ export default function ServiceTemplatesPage() {
                   <div className="flex gap-6">
                     <label className="flex items-center gap-2"><input type="checkbox" checked={formData.isActive} onChange={e => setFormData({ ...formData, isActive: e.target.checked })} className="rounded" /> Active</label>
                     <label className="flex items-center gap-2"><input type="checkbox" checked={formData.isPrimary} onChange={e => setFormData({ ...formData, isPrimary: e.target.checked })} className="rounded" /> Primary</label>
-                    <label className="flex items-center gap-2"><input type="checkbox" checked={formData.hasVariants} onChange={e => setFormData({ ...formData, hasVariants: e.target.checked })} className="rounded" /> Has Variants</label>
                   </div>
                   <div className="grid grid-cols-2 gap-4">
                     <div><label className="block text-sm font-medium text-gray-700 mb-1">Warranty (months)</label>
@@ -583,7 +534,7 @@ export default function ServiceTemplatesPage() {
                   {templateFields.length > 0 && (
                     <div className="border-t pt-4">
                       <h3 className="text-sm font-semibold text-gray-800 mb-1">Custom fields</h3>
-                      <p className="text-xs text-gray-500 mb-3">Shown on every service of this template unless the service sets its own</p>
+                      <p className="text-xs text-gray-500 mb-3">Shown on every service of this type unless the service sets its own</p>
                       <CustomFieldInputs fields={templateFields} values={customValues} onChange={setCustomValues} />
                     </div>
                   )}
@@ -659,111 +610,11 @@ export default function ServiceTemplatesPage() {
                     </div>
                   </div>
 
-                  {/* Variant Schema Structured Editor - only shown when hasVariants is true */}
-                  {formData.hasVariants ? (
-                  <div className="border border-gray-200 rounded-lg p-4 bg-gray-50">
-                    <h3 className="text-sm font-semibold text-gray-800 mb-4">Variant Schema</h3>
-                    <div className="grid grid-cols-3 gap-4 mb-4">
-                      <div>
-                        <label className="block text-xs font-medium text-gray-600 mb-1">Type</label>
-                        <select value={variantSchema.type} onChange={e => setVariantSchema({ ...variantSchema, type: e.target.value })}
-                          className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white">
-                          <option value="enum">Enum</option>
-                          <option value="boolean">Boolean</option>
-                          <option value="string">String</option>
-                        </select>
-                      </div>
-                      <div>
-                        <label className="block text-xs font-medium text-gray-600 mb-1">Key</label>
-                        <input type="text" value={variantSchema.key} onChange={e => setVariantSchema({ ...variantSchema, key: e.target.value })}
-                          className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" placeholder="e.g. part_type" />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-medium text-gray-600 mb-1">Label</label>
-                        <input type="text" value={variantSchema.label} onChange={e => setVariantSchema({ ...variantSchema, label: e.target.value })}
-                          className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" placeholder="e.g. Skärmtyp" />
-                      </div>
-                    </div>
-
-                    {variantSchema.type === 'enum' && (
-                      <div>
-                        <div className="flex items-center justify-between mb-2">
-                          <label className="text-xs font-medium text-gray-600">Options</label>
-                          <button type="button" onClick={() => setVariantSchema({
-                            ...variantSchema,
-                            options: [...variantSchema.options, { key: '', label: '', warrantyMonths: '', durationMinutes: '', description: '', position: variantSchema.options.length + 1, active: true }]
-                          })} className="text-xs text-indigo-600 hover:text-indigo-800 font-medium">+ Add Option</button>
-                        </div>
-                        {variantSchema.options.length === 0 ? (
-                          <p className="text-xs text-gray-400 italic py-2">No options yet. Click &quot;Add Option&quot; to create one.</p>
-                        ) : (
-                          <div className="space-y-2">
-                            <div className="grid grid-cols-12 gap-2 text-xs font-medium text-gray-500 px-1">
-                              <div className="col-span-2">Key</div>
-                              <div className="col-span-2">Label</div>
-                              <div className="col-span-2">Warranty (months)</div>
-                              <div className="col-span-2">Time (min)</div>
-                              <div className="col-span-1">Pos</div>
-                              <div className="col-span-2">Active</div>
-                              <div className="col-span-1"></div>
-                            </div>
-                            {variantSchema.options.map((opt, idx) => (
-                              <div key={idx} className="grid grid-cols-12 gap-2 items-center bg-white p-2 rounded border border-gray-200">
-                                <input type="text" value={opt.key} onChange={e => {
-                                  const newOpts = [...variantSchema.options];
-                                  newOpts[idx] = { ...newOpts[idx], key: e.target.value };
-                                  setVariantSchema({ ...variantSchema, options: newOpts });
-                                }} className="col-span-2 px-2 py-1 border border-gray-300 rounded text-sm" placeholder="original" />
-                                <input type="text" value={opt.label} onChange={e => {
-                                  const newOpts = [...variantSchema.options];
-                                  newOpts[idx] = { ...newOpts[idx], label: e.target.value };
-                                  setVariantSchema({ ...variantSchema, options: newOpts });
-                                }} className="col-span-2 px-2 py-1 border border-gray-300 rounded text-sm" placeholder="Original" />
-                                <input type="number" min={0} max={120} value={opt.warrantyMonths} onChange={e => {
-                                  const newOpts = [...variantSchema.options];
-                                  newOpts[idx] = { ...newOpts[idx], warrantyMonths: e.target.value };
-                                  setVariantSchema({ ...variantSchema, options: newOpts });
-                                }} className="col-span-2 px-2 py-1 border border-gray-300 rounded text-sm" placeholder="12" />
-                                <input type="number" min={1} max={43200} value={opt.durationMinutes} onChange={e => {
-                                  const newOpts = [...variantSchema.options];
-                                  newOpts[idx] = { ...newOpts[idx], durationMinutes: e.target.value };
-                                  setVariantSchema({ ...variantSchema, options: newOpts });
-                                }} className="col-span-2 px-2 py-1 border border-gray-300 rounded text-sm" placeholder="—" />
-                                <input type="number" value={opt.position} onChange={e => {
-                                  const newOpts = [...variantSchema.options];
-                                  newOpts[idx] = { ...newOpts[idx], position: parseInt(e.target.value) || 0 };
-                                  setVariantSchema({ ...variantSchema, options: newOpts });
-                                }} className="col-span-1 px-2 py-1 border border-gray-300 rounded text-sm text-center" />
-                                <div className="col-span-2 flex justify-center">
-                                  <input type="checkbox" checked={opt.active} onChange={e => {
-                                    const newOpts = [...variantSchema.options];
-                                    newOpts[idx] = { ...newOpts[idx], active: e.target.checked };
-                                    setVariantSchema({ ...variantSchema, options: newOpts });
-                                  }} className="rounded" />
-                                </div>
-                                <div className="col-span-1 flex justify-center">
-                                  <button type="button" onClick={() => {
-                                    const newOpts = variantSchema.options.filter((_, i) => i !== idx);
-                                    setVariantSchema({ ...variantSchema, options: newOpts });
-                                  }} className="text-red-500 hover:text-red-700 text-lg">×</button>
-                                </div>
-                                <input type="text" value={opt.description} onChange={e => {
-                                  const newOpts = [...variantSchema.options];
-                                  newOpts[idx] = { ...newOpts[idx], description: e.target.value };
-                                  setVariantSchema({ ...variantSchema, options: newOpts });
-                                }} className="col-span-12 px-2 py-1 border border-gray-300 rounded text-sm" placeholder="Description, e.g. Originaldel till {entity_name}" />
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                  ) : (
-                    <div className="border border-gray-200 rounded-lg p-4 bg-gray-50">
-                      <p className="text-sm text-gray-500 italic">Enable &quot;Has Variants&quot; in the Basic tab to configure variant schema.</p>
-                    </div>
-                  )}
+                  <ServiceOptionsEditor
+                    options={options}
+                    optionsLabel={optionsLabel}
+                    onChange={(rows, label) => { setOptions(rows); setOptionsLabel(label); }}
+                  />
                 </>}
                 {activeTab === 'ui' && <>
                   {/* UI Configuration Structured Editor */}

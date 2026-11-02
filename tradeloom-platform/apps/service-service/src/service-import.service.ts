@@ -1,9 +1,10 @@
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
-import { Prisma, ServiceTemplate } from '@prisma/client';
+import { Prisma, ServiceOption, ServiceTemplate } from '@prisma/client';
 import {
   getErrorMessage,
   getErrorStack,
   PrismaService,
+  serviceOptionsArgs,
   toServiceSnapshot,
   toSlug,
 } from '@app/shared';
@@ -15,7 +16,7 @@ import type {
 import { ServiceEvents, serviceEventInclude } from './service-events';
 import { CustomFieldService } from './custom-field.service';
 import { campaignColumns } from './campaign-columns';
-import type { VariantSchema, VariantSchemaOption } from './variant-schema';
+import { ServiceIntegrity } from './service-integrity';
 
 type EntityWithVariants = Prisma.EntityGetPayload<{
   include: { entityVariants: { include: { entityVariant: true } } };
@@ -32,6 +33,7 @@ export class ServiceImportService {
     private readonly prisma: PrismaService,
     private readonly events: ServiceEvents,
     private readonly customFields: CustomFieldService,
+    private readonly integrity: ServiceIntegrity,
   ) {}
 
   async bulkImport(tenantId: string, dto: BulkImportServicesDto) {
@@ -72,38 +74,6 @@ export class ServiceImportService {
           continue;
         }
 
-        // Resolve service variant (label) to variantKey
-        let variantKey: string | undefined;
-        if (
-          service.serviceVariant &&
-          template.hasVariants &&
-          template.variantSchema
-        ) {
-          const schema = template.variantSchema as VariantSchema;
-          if (schema.options && Array.isArray(schema.options)) {
-            // Find variant option by label or key (case-insensitive)
-            const option = schema.options.find(
-              (opt) =>
-                opt.active !== false &&
-                (opt.label?.toLowerCase() ===
-                  service.serviceVariant?.toLowerCase() ||
-                  opt.key.toLowerCase() ===
-                    service.serviceVariant?.toLowerCase()),
-            );
-            if (option) {
-              variantKey = option.key;
-            } else {
-              const validLabels = schema.options
-                .filter((opt) => opt.active !== false)
-                .map((opt) => opt.label || opt.key);
-              results.errors.push(
-                `Service "${service.name}": Invalid service variant "${service.serviceVariant}". Valid options: ${validLabels.join(', ')}`,
-              );
-              continue;
-            }
-          }
-        }
-
         // Find entity by name
         const entity = await this.prisma.entity.findFirst({
           where: {
@@ -118,28 +88,62 @@ export class ServiceImportService {
           continue;
         }
 
-        // Find entity variant by name (optional)
-        let entityVariantId: string | null = null;
+        // Entity variant by name, among the entity's own (optional)
+        let entityVariantId: string | null | undefined =
+          service.entityVariant === undefined ? undefined : null;
         if (service.entityVariant) {
-          const entityVariant = await this.prisma.entityVariant.findFirst({
+          const link = await this.prisma.entityEntityVariant.findFirst({
             where: {
               tenantId,
-              name: { equals: service.entityVariant, mode: 'insensitive' },
+              entityId: entity.id,
+              entityVariant: {
+                name: { equals: service.entityVariant, mode: 'insensitive' },
+              },
             },
+            select: { entityVariantId: true },
           });
-          if (!entityVariant) {
+          if (!link) {
             results.errors.push(
-              `Service "${service.name}": Entity variant "${service.entityVariant}" not found`,
+              `Service "${service.name}": Entity variant "${service.entityVariant}" is not one of ${entity.name}'s variants`,
             );
             continue;
           }
-          entityVariantId = entityVariant.id;
+          entityVariantId = link.entityVariantId;
         }
 
         // Check if service with this slug already exists
         const existing = await this.prisma.service.findUnique({
           where: { tenantId_slug: { tenantId, slug } },
         });
+
+        // The option by name or key; without one, the row keeps its option (same type)
+        // or gets the type's only option
+        const option = await this.optionOf(
+          tenantId,
+          template,
+          service.serviceVariant,
+          existing?.serviceTemplateId === template.id
+            ? existing.serviceOptionId
+            : undefined,
+        );
+        if (typeof option === 'string') {
+          results.errors.push(`Service "${service.name}": ${option}`);
+          continue;
+        }
+        await this.integrity.assertCombinationFree(
+          tenantId,
+          {
+            entityId: entity.id,
+            serviceTemplateId: template.id,
+            serviceOptionId: option.id,
+            entityVariantId:
+              entityVariantId === undefined
+                ? (existing?.entityVariantId ?? null)
+                : entityVariantId,
+          },
+          existing?.id,
+        );
+
         // Columns the file has change; the others keep their values
         const customFields = await this.customFields.applyChanges(
           tenantId,
@@ -156,7 +160,6 @@ export class ServiceImportService {
               name: service.name,
               slug,
               sku: service.sku,
-              variantKey,
               price: service.price,
               // A column the file does not have keeps its value (undefined is not written)
               currency: service.currency || undefined,
@@ -171,11 +174,12 @@ export class ServiceImportService {
               ...campaignColumns(service, existing),
               ...(customFields && { customFields }),
               serviceTemplate: { connect: { id: template.id } },
+              serviceOption: { connect: { id: option.id } },
               entity: { connect: { id: entity.id } },
               // Not in the file: kept; null or empty: cleared
               ...(entityVariantId
                 ? { entityVariant: { connect: { id: entityVariantId } } }
-                : service.entityVariant !== undefined && {
+                : entityVariantId === null && {
                     entityVariant: { disconnect: true },
                   }),
             },
@@ -189,7 +193,6 @@ export class ServiceImportService {
               name: service.name,
               slug,
               sku: service.sku,
-              variantKey,
               price: service.price,
               currency: service.currency || 'SEK',
               seoTitle: service.seoTitle,
@@ -204,6 +207,7 @@ export class ServiceImportService {
               ...(customFields && { customFields }),
               tenant: { connect: { id: tenantId } },
               serviceTemplate: { connect: { id: template.id } },
+              serviceOption: { connect: { id: option.id } },
               entity: { connect: { id: entity.id } },
               ...(entityVariantId && {
                 entityVariant: { connect: { id: entityVariantId } },
@@ -233,6 +237,45 @@ export class ServiceImportService {
     return results;
   }
 
+  /**
+   * A CSV row's option: by name or key among its type's active options; without one,
+   * the row's current option (same type) or the type's only option. A string is the
+   * row's error.
+   */
+  private async optionOf(
+    tenantId: string,
+    template: ServiceTemplate,
+    name: string | null | undefined,
+    current: string | undefined,
+  ): Promise<ServiceOption | string> {
+    const options = await this.prisma.serviceOption.findMany({
+      where: { tenantId, serviceTemplateId: template.id },
+      ...serviceOptionsArgs,
+    });
+    // Named options a row may choose
+    const choosable = options.filter(
+      (option) => option.label && option.isActive,
+    );
+    if (name) {
+      const wanted = name.toLowerCase();
+      const option = choosable.find(
+        (o) => o.label?.toLowerCase() === wanted || o.key === wanted,
+      );
+      return (
+        option ??
+        `Invalid service variant "${name}". Valid options: ${choosable
+          .map((o) => o.label)
+          .join(', ')}`
+      );
+    }
+    const kept = options.find((option) => option.id === current);
+    if (kept) return kept;
+    if (options.length === 1) return options[0];
+    return `Template "${template.name}" has options; choose one of ${choosable
+      .map((o) => o.label)
+      .join(', ')}`;
+  }
+
   async generate(tenantId: string, dto: GenerateServiceRequestDto) {
     const results = { created: 0, errors: [] as string[] };
 
@@ -247,9 +290,10 @@ export class ServiceImportService {
       },
     });
 
-    // Fetch all templates
+    // Fetch all templates with their options
     const templates = await this.prisma.serviceTemplate.findMany({
       where: { id: { in: dto.templateIds }, tenantId },
+      include: { options: serviceOptionsArgs },
     });
 
     // Validate all entities and templates exist
@@ -282,25 +326,21 @@ export class ServiceImportService {
       }
 
       for (const template of templates) {
-        // A template with variants makes one service per selected option
-        let options: (VariantSchemaOption | null)[] = [null];
-        if (template.hasVariants && template.variantSchema) {
-          const schema = template.variantSchema as VariantSchema;
-          const selectedVariantKeys =
-            dto.variantSelections?.[template.id] || [];
-
-          if (selectedVariantKeys.length === 0) {
+        // A template with several options makes one service per selected option
+        // (only its own, active ones); one with a single option needs no choice
+        let options: ServiceOption[] = template.options;
+        if (template.options.length > 1) {
+          const selectedOptionIds = dto.optionSelections?.[template.id] || [];
+          options = template.options.filter(
+            (option) =>
+              option.isActive && selectedOptionIds.includes(option.id),
+          );
+          if (options.length === 0) {
             results.errors.push(
               `Template "${template.name}" has variants but no variant options selected`,
             );
             continue;
           }
-
-          // Get valid variant options
-          options = (schema.options || []).filter(
-            (opt) =>
-              opt.active !== false && selectedVariantKeys.includes(opt.key),
-          );
         }
         // ...times each selected entity variant, if any
         const entityVariantIds: (string | undefined)[] =
@@ -341,12 +381,12 @@ export class ServiceImportService {
     tenantId: string,
     entity: EntityWithVariants,
     template: ServiceTemplate,
-    variantOption: VariantSchemaOption | null,
+    option: ServiceOption,
     entityVariantId?: string,
     price?: number | null,
     currency?: string,
   ) {
-    // Build service name: entity.name entity_variant.name (if any) template.name variant_option.label
+    // Build service name: entity.name entity_variant.name (if any) template.name option.label
     const nameParts = [entity.name];
 
     // Add entity variant name if provided
@@ -362,15 +402,21 @@ export class ServiceImportService {
     // Add template name
     nameParts.push(template.name);
 
-    // Add variant option label if present
-    if (variantOption) {
-      nameParts.push(variantOption.label || variantOption.key);
+    // Add the option's name (an unnamed option adds none)
+    if (option.label) {
+      nameParts.push(option.label);
     }
 
     const name = nameParts.join(' ');
     const slug = toSlug(name);
 
-    // Check if service already exists
+    // The same combination under another name (a renamed entity or option) is a duplicate too
+    await this.integrity.assertCombinationFree(tenantId, {
+      entityId: entity.id,
+      serviceTemplateId: template.id,
+      serviceOptionId: option.id,
+      entityVariantId: entityVariantId ?? null,
+    });
     const existing = await this.prisma.service.findUnique({
       where: { tenantId_slug: { tenantId, slug } },
     });
@@ -386,13 +432,13 @@ export class ServiceImportService {
       data: {
         name,
         slug,
-        variantKey: variantOption?.key,
         // No price: not offered on the store until one is set
         price: price ?? null,
         currency: currency ?? 'SEK',
         isActive: true,
         tenant: { connect: { id: tenantId } },
         serviceTemplate: { connect: { id: template.id } },
+        serviceOption: { connect: { id: option.id } },
         entity: { connect: { id: entity.id } },
         ...(entityVariantId && {
           entityVariant: { connect: { id: entityVariantId } },

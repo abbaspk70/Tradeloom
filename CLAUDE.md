@@ -235,7 +235,7 @@ Before a change is complete:
 
 PostgreSQL with Prisma ORM (`prisma-client-js` generator, `@prisma/adapter-pg`, URL from `prisma.config.ts`). Schema at `tradeloom-platform/prisma/schema.prisma`.
 
-Key models: Tenant, User, EntityType, Entity, EntityAttribute, AttributeValue, EntityVariant, NodeType, Node, NodeGroup, ServiceTemplate, Service, CustomField, ExternalConnection, SyncResource, SyncJob, BulkSyncOperation, MappingSet, FieldMapping, IntegrationLog, SyncTargetConfig, CollectionRuleSetTemplate, CollectionRuleOverride.
+Key models: Tenant, User, EntityType, Entity, EntityAttribute, AttributeValue, EntityVariant, NodeType, Node, NodeGroup, ServiceTemplate, ServiceOption, Service, CustomField, ExternalConnection, SyncResource, SyncJob, BulkSyncOperation, MappingSet, FieldMapping, IntegrationLog, SyncTargetConfig, CollectionRuleSetTemplate, CollectionRuleOverride.
 
 - Every tenant-owned model has `tenantId`; unique constraints are scoped per tenant (e.g. `@@unique([tenantId, slug])`).
 - Schema change workflow: edit `schema.prisma` → `npm run prisma:migrate` (creates + applies the migration) → services pick up the regenerated client. Migrations must be backwards-compatible: remove code using a column before dropping the column.
@@ -247,6 +247,7 @@ Key models: Tenant, User, EntityType, Entity, EntityAttribute, AttributeValue, E
 ## Other Architecture Notes
 
 - **Hierarchical data**: Entity and Node both support parent/child via `parentId`.
+- **Service types and options**: the screens call `ServiceTemplate` a *service type* (the code keeps the name; store mappings use `serviceTemplate.*`). Every type has at least one `ServiceOption` (a repair's part type); while it has one, that one may be unnamed. Every service points to an option of its type, its entity variant is one of its entity's, and the database allows one service per entity, type, option and entity variant (`ServiceIntegrity` checks all three on every write). Sync data still sends `variantKey`, `variantLabel` and `serviceTemplate.variantSchema`, built from the options — see `docs/design/service-model.md`.
 - **Shop-defined data**: devices carry entity attributes (option lists); repair types and repairs carry custom fields (`CustomField` definitions, values in each record's `customFields` map, checked on write by `CustomFieldService.applyChanges`). Both reach the store without code changes: the mapping picker lists one source field per attribute and per custom field (`SourceFieldsService`). A value Tradeloom calculates, checks, filters or bulk-edits is a column instead — see `docs/design/repair-page-data.md` principle 4.
 - **Two-stage sync**: Stage 1 (create/update resources) → Stage 2 (build GID relationships). See `integration-service/CLAUDE.md`.
 - **Collection rules**: `CollectionRuleSetTemplate` (tenant-wide defaults) and `CollectionRuleOverride` (per-resource); overrides take full precedence.
@@ -270,7 +271,7 @@ Larger refactors have their own design notes in [`docs/tech-debt/`](docs/tech-de
 | Area | State | Rule |
 |---|---|---|
 | Pagination | `/integrations/sync-resources`, `/integrations/sync-jobs`, `/integrations/logs`, `/services` and `/entities` are paginated and entity pickers search the server; the remaining small lists are still capped at `MAX_LIST_RESULTS` = 1000 (`capped()` warns when hit); tree endpoints (`/entities/tree`, `/nodes/tree`) load the whole tenant — see [pagination.md](docs/tech-debt/pagination.md) | Bounded work |
-| Service model | Part types (options) live in `ServiceTemplate.variantSchema` JSON with `Service.variantKey` as a free string (no foreign key); no unique rule per entity × type × option × entity variant; service sync data built twice (`ServiceEvents` and `SourceDataService`); every service needs an entity (`entityId` required), so services not tied to a device cannot be modelled — see [service-model.md](docs/design/service-model.md) (proposed 2026-11-02) | Layering, DRY |
+| Service model | Options are rows since 2026-11-03 (`ServiceOption`, one service per combination); still open: service sync data is built twice (`ServiceEvents` and `SourceDataService`), names and slugs are copied at generation (G6), the service CSV matches devices by name (G8) one row at a time (G9), and every service needs an entity (`entityId` required) so services not tied to a device cannot be modelled — see [service-model.md](docs/design/service-model.md) | Layering, DRY |
 | Password reset email | `forgot-password` creates a token but no email service sends it, so users cannot complete a reset in production (outside production the token is logged by auth-service). **Skipped on purpose 2026-10-30** until a mail provider (SMTP, Resend, Postmark, SES, …) is chosen | — |
 
 ## Environment

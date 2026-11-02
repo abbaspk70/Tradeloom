@@ -42,7 +42,7 @@ src/
       node-types/page.tsx
       node-groups/page.tsx
       services/page.tsx
-      service-templates/page.tsx
+      service-templates/page.tsx   # "Service Types" on screen (the route and API keep "templates")
       custom-fields/page.tsx    # Custom field definitions (repair types and repairs)
       settings/page.tsx
       integrations/
@@ -80,7 +80,8 @@ src/
       GenerateServiceModal.tsx
       ServiceFilters.tsx        # Search, template/entity/status filters, result count
       ServiceTable.tsx          # One page of services + pager
-      ServiceForm.tsx           # Create/edit modal (owns its form state; mount with a key per service)
+      ServiceForm.tsx           # Create/edit modal (owns its form state; mount with a key per service); option select for types with named options
+      ServiceOptionsEditor.tsx  # A service type's options (rows ↔ API list); "+ Add options" names the unnamed one first
       service-csv.ts            # Import/export columns and CSV row mapping
       icons.tsx
 

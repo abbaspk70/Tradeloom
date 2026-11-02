@@ -18,7 +18,7 @@ const repairSnapshot = {
   entityId: 'e1',
   entityVariantId: null,
   serviceTemplateId: 't1',
-  variantKey: null,
+  serviceOptionId: 'o1',
   name: 'Skärmbyte',
   slug: 'skarmbyte',
   sku: null,

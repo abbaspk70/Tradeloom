@@ -153,9 +153,8 @@ describe('ShopifyAdapter', () => {
         name: 'Battery',
         entity: { name: 'iPhone 15' },
         variantKey: 'oem',
-        serviceTemplate: {
-          variantSchema: { options: [{ key: 'oem', label: 'Original' }] },
-        },
+        // Sync data sends the option's label
+        variantLabel: 'Original',
         description: {
           html_template:
             '<p>{service_name} for {entity_name} ({variant_name})</p>',

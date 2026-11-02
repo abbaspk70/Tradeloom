@@ -7,16 +7,12 @@ const template = (id: string, position: number) => ({
   key: id,
   name: id,
   position,
-  variantSchema: {
-    options: [
-      { key: 'base', position: 1 },
-      { key: 'pro', position: 2 },
-    ],
-  },
 });
+// The template's options: base below pro
+const optionPositions: Record<string, number> = { base: 1, pro: 2 };
 const service = (
   id: string,
-  variantKey: string,
+  optionKey: string,
   templatePosition: number,
   price: string | null,
 ) => ({
@@ -26,7 +22,7 @@ const service = (
   sku: null,
   price: price === null ? null : new Prisma.Decimal(price),
   currency: 'SEK',
-  variantKey,
+  serviceOption: { key: optionKey, position: optionPositions[optionKey] },
   image: null,
   isActive: true,
   serviceTemplate: template(`t${templatePosition}`, templatePosition),

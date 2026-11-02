@@ -350,6 +350,7 @@ exports[`sync data for a node is loaded by SourceDataService (also bulk Stage 2 
               "services": {
                 "include": {
                   "entityVariant": true,
+                  "serviceOption": true,
                   "serviceTemplate": true,
                 },
               },
@@ -573,6 +574,7 @@ exports[`sync data for a service is loaded by SourceDataService (also bulk Stage
         "leadTimeDays": null,
         "name": "Screen repair Base",
         "price": 89,
+        "serviceOptionId": "o-base",
         "serviceTemplate": {
           "customFields": {
             "included": "Test",
@@ -590,24 +592,32 @@ exports[`sync data for a service is loaded by SourceDataService (also bulk Stage
           "id": "st1",
           "key": "repair",
           "name": "Repair",
+          "options": [
+            {
+              "description": null,
+              "durationMinutes": 45,
+              "id": "o-pro",
+              "isActive": true,
+              "key": "pro",
+              "label": "Pro",
+              "position": 2,
+              "warrantyMonths": null,
+            },
+            {
+              "description": null,
+              "durationMinutes": null,
+              "id": "o-base",
+              "isActive": true,
+              "key": "base",
+              "label": "Base",
+              "position": 1,
+              "warrantyMonths": null,
+            },
+          ],
+          "optionsLabel": null,
           "position": 3,
           "seoDescriptionTemplate": null,
           "seoTitleTemplate": "{template_name} {entity_name} – {price} kr",
-          "variantSchema": {
-            "options": [
-              {
-                "durationMinutes": 45,
-                "key": "pro",
-                "label": "Pro",
-                "position": 2,
-              },
-              {
-                "key": "base",
-                "label": "Base",
-                "position": 1,
-              },
-            ],
-          },
           "warrantyMonths": 12,
         },
         "serviceTemplateId": "st1",
@@ -628,7 +638,7 @@ exports[`sync data for a service is loaded by SourceDataService (also bulk Stage
         ],
       },
       "description": undefined,
-      "hasVariants": undefined,
+      "hasVariants": true,
       "id": "st1",
       "isPrimary": undefined,
       "key": "repair",
@@ -638,12 +648,14 @@ exports[`sync data for a service is loaded by SourceDataService (also bulk Stage
       "variantSchema": {
         "options": [
           {
+            "active": true,
             "durationMinutes": 45,
             "key": "pro",
             "label": "Pro",
             "position": 2,
           },
           {
+            "active": true,
             "key": "base",
             "label": "Base",
             "position": 1,
@@ -692,7 +704,21 @@ exports[`sync data for a service is loaded by SourceDataService (also bulk Stage
             },
           },
           "entityVariant": true,
-          "serviceTemplate": true,
+          "serviceOption": true,
+          "serviceTemplate": {
+            "include": {
+              "options": {
+                "orderBy": [
+                  {
+                    "position": "desc",
+                  },
+                  {
+                    "id": "asc",
+                  },
+                ],
+              },
+            },
+          },
         },
         "where": {
           "id": "s1",
@@ -714,18 +740,22 @@ exports[`sync data for a service is loaded by SourceDataService (also bulk Stage
           "isActive": true,
           "name": true,
           "price": true,
+          "serviceOption": {
+            "select": {
+              "key": true,
+              "position": true,
+            },
+          },
           "serviceTemplate": {
             "select": {
               "id": true,
               "key": true,
               "name": true,
               "position": true,
-              "variantSchema": true,
             },
           },
           "sku": true,
           "slug": true,
-          "variantKey": true,
         },
         "where": {
           "entityId": "e1",

@@ -14,10 +14,9 @@ const template = {
   name: 'Battery replacement',
   isActive: true,
   isPrimary: false,
-  hasVariants: true,
   position: 0,
   description: {},
-  variantSchema: { options: [{ key: 'original', label: 'Original' }] },
+  optionsLabel: null,
   ui: {},
   metadata: {},
   warrantyMonths: 12,
@@ -30,12 +29,26 @@ const template = {
   updatedAt: created,
   tenantId: 't1',
 };
+const option = {
+  id: 'o1',
+  key: 'original',
+  label: 'Original',
+  position: 0,
+  isActive: true,
+  warrantyMonths: null,
+  durationMinutes: null,
+  description: null,
+  createdAt: created,
+  updatedAt: created,
+  serviceTemplateId: 'st1',
+  tenantId: 't1',
+};
 const serviceRow = {
   id: 's1',
   name: 'iPhone 15 battery',
   slug: 'iphone-15-battery',
   sku: null,
-  variantKey: 'original',
+  serviceOptionId: 'o1',
   price: '899.5', // Prisma Decimal serialises as a string
   currency: 'SEK',
   seoTitle: null,
@@ -64,6 +77,7 @@ describe('service responses', () => {
       asJson({
         ...serviceRow,
         serviceTemplate: template,
+        serviceOption: option,
         entity: {
           id: 'e1',
           name: 'iPhone 15',
@@ -90,10 +104,21 @@ describe('service responses', () => {
     ).toBe(false);
   });
 
+  it('accepts a template with its options, and requires them', () => {
+    expect(
+      ServiceTemplateResponseSchema.safeParse(
+        asJson({ ...template, options: [option] }),
+      ).success,
+    ).toBe(true);
+    expect(
+      ServiceTemplateResponseSchema.safeParse(asJson(template)).success,
+    ).toBe(false);
+  });
+
   it('rejects a template whose JSON column is not an object', () => {
     expect(
       ServiceTemplateResponseSchema.safeParse(
-        asJson({ ...template, ui: 'not-an-object' }),
+        asJson({ ...template, options: [option], ui: 'not-an-object' }),
       ).success,
     ).toBe(false);
   });

@@ -205,10 +205,9 @@ export const ServiceTemplateRecordSchema = z.object({
   name: z.string(),
   isActive: z.boolean(),
   isPrimary: z.boolean(),
-  hasVariants: z.boolean(),
   position: z.number().int(),
   description: z.json(),
-  variantSchema: z.json().nullable(),
+  optionsLabel: z.string().nullable(),
   warrantyMonths: z.number().int().nullable(),
   durationMinutes: z.number().int().nullable(),
   seoTitleTemplate: z.string().nullable(),
@@ -222,12 +221,27 @@ export const ServiceTemplateRecordSchema = z.object({
 });
 export type ServiceTemplateRecord = z.infer<typeof ServiceTemplateRecordSchema>;
 
+export const ServiceOptionRecordSchema = z.object({
+  id: z.string(),
+  key: z.string().nullable(),
+  label: z.string().nullable(),
+  position: z.number().int(),
+  isActive: z.boolean(),
+  warrantyMonths: z.number().int().nullable(),
+  durationMinutes: z.number().int().nullable(),
+  description: z.string().nullable(),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+  serviceTemplateId: z.string(),
+  tenantId: z.string(),
+});
+export type ServiceOptionRecord = z.infer<typeof ServiceOptionRecordSchema>;
+
 export const ServiceRecordSchema = z.object({
   id: z.string(),
   name: z.string(),
   slug: z.string(),
   sku: z.string().nullable(),
-  variantKey: z.string().nullable(),
   price: z.string().nullable(),
   currency: z.string(),
   seoTitle: z.string().nullable(),
@@ -247,6 +261,7 @@ export const ServiceRecordSchema = z.object({
   serviceTemplateId: z.string(),
   entityId: z.string(),
   entityVariantId: z.string().nullable(),
+  serviceOptionId: z.string(),
   tenantId: z.string(),
 });
 export type ServiceRecord = z.infer<typeof ServiceRecordSchema>;

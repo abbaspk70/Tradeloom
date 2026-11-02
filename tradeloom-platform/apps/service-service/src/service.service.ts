@@ -1,9 +1,4 @@
-import {
-  Injectable,
-  BadRequestException,
-  Logger,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import {
   EventBusService,
   PrismaService,
@@ -22,15 +17,16 @@ import type {
   ServiceQuery,
   UpdateServiceDto,
 } from '@app/shared';
-import { Prisma, ServiceTemplate } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import { ServiceEvents, serviceEventInclude } from './service-events';
 import { CustomFieldService } from './custom-field.service';
 import { campaignColumns } from './campaign-columns';
-import type { VariantSchema } from './variant-schema';
+import { ServiceIntegrity } from './service-integrity';
 
 // Relations returned with a service by the read endpoints
 const serviceListInclude = {
   serviceTemplate: true,
+  serviceOption: true,
   entity: true,
   entityVariant: true,
 } satisfies Prisma.ServiceInclude;
@@ -53,20 +49,8 @@ export class ServiceService {
     private readonly eventBusService: EventBusService,
     private readonly events: ServiceEvents,
     private readonly customFields: CustomFieldService,
+    private readonly integrity: ServiceIntegrity,
   ) {}
-
-  private getValidVariantKeys(variantSchema: unknown): string[] {
-    if (!variantSchema || typeof variantSchema !== 'object') {
-      return [];
-    }
-    const schema = variantSchema as VariantSchema;
-    if (!schema.options || !Array.isArray(schema.options)) {
-      return [];
-    }
-    return schema.options
-      .filter((opt) => opt.active !== false)
-      .map((opt) => opt.key);
-  }
 
   // The ids come from the client: connect() alone would link another tenant's
   // template, entity or variant and return its data in the response and sync event.
@@ -77,11 +61,12 @@ export class ServiceService {
       entityId?: string;
       entityVariantId?: string | null;
     },
-  ): Promise<ServiceTemplate | null> {
+  ): Promise<void> {
     const [template, entity, entityVariant] = await Promise.all([
       ids.serviceTemplateId
         ? this.prisma.serviceTemplate.findFirst({
             where: { id: ids.serviceTemplateId, tenantId },
+            select: { id: true },
           })
         : null,
       ids.entityId
@@ -106,24 +91,28 @@ export class ServiceService {
     if (ids.entityVariantId && !entityVariant) {
       throw new NotFoundException('Entity variant not found');
     }
-    return template;
   }
 
   async create(tenantId: string, dto: CreateServiceDto) {
     const slug = dto.slug || toSlug(dto.name);
-    const template = await this.verifyRelationsBelongToTenant(tenantId, dto);
-
-    // Validate variantKey against template's variant schema
-    if (dto.variantKey) {
-      if (template && template.hasVariants && template.variantSchema) {
-        const validKeys = this.getValidVariantKeys(template.variantSchema);
-        if (validKeys.length > 0 && !validKeys.includes(dto.variantKey)) {
-          throw new BadRequestException(
-            `Invalid variantKey "${dto.variantKey}". Valid options: ${validKeys.join(', ')}`,
-          );
-        }
-      }
-    }
+    await this.verifyRelationsBelongToTenant(tenantId, dto);
+    const option = await this.integrity.resolveOption(
+      tenantId,
+      dto.serviceTemplateId,
+      dto.serviceOptionId,
+    );
+    const entityVariantId = dto.entityVariantId ?? null;
+    await this.integrity.assertVariantOfEntity(
+      tenantId,
+      dto.entityId,
+      entityVariantId,
+    );
+    await this.integrity.assertCombinationFree(tenantId, {
+      entityId: dto.entityId,
+      serviceTemplateId: dto.serviceTemplateId,
+      serviceOptionId: option.id,
+      entityVariantId,
+    });
 
     const customFields = await this.customFields.applyChanges(
       tenantId,
@@ -137,7 +126,6 @@ export class ServiceService {
         name: dto.name,
         slug,
         sku: dto.sku,
-        variantKey: dto.variantKey,
         price: dto.price,
         currency: dto.currency ?? 'SEK',
         seoTitle: dto.seoTitle,
@@ -152,9 +140,10 @@ export class ServiceService {
         ...(customFields && { customFields }),
         tenant: { connect: { id: tenantId } },
         serviceTemplate: { connect: { id: dto.serviceTemplateId } },
+        serviceOption: { connect: { id: option.id } },
         entity: { connect: { id: dto.entityId } },
-        ...(dto.entityVariantId && {
-          entityVariant: { connect: { id: dto.entityVariantId } },
+        ...(entityVariantId && {
+          entityVariant: { connect: { id: entityVariantId } },
         }),
       },
       include: serviceEventInclude,
@@ -243,30 +232,49 @@ export class ServiceService {
   async update(tenantId: string, id: string, dto: UpdateServiceDto) {
     const existing = await this.prisma.service.findFirst({
       where: { id, tenantId },
-      include: { serviceTemplate: true },
     });
     if (!existing) {
       throw new NotFoundException('Service not found');
     }
 
-    const newTemplate = await this.verifyRelationsBelongToTenant(tenantId, dto);
-
-    // Validate variantKey against template's variant schema
-    if (dto.variantKey !== undefined) {
-      const template = newTemplate ?? existing.serviceTemplate;
-
-      if (template && template.hasVariants && template.variantSchema) {
-        const validKeys = this.getValidVariantKeys(template.variantSchema);
-        if (
-          dto.variantKey &&
-          validKeys.length > 0 &&
-          !validKeys.includes(dto.variantKey)
-        ) {
-          throw new BadRequestException(
-            `Invalid variantKey "${dto.variantKey}". Valid options: ${validKeys.join(', ')}`,
-          );
-        }
+    await this.verifyRelationsBelongToTenant(tenantId, dto);
+    // The service as it will be: a new type needs one of its options (G4), a variant
+    // must be its entity's (G5), and the combination must stay free. A change that
+    // touches none of them (a price, a text) skips the checks.
+    const serviceTemplateId =
+      dto.serviceTemplateId ?? existing.serviceTemplateId;
+    const templateChanged = serviceTemplateId !== existing.serviceTemplateId;
+    let serviceOptionId = existing.serviceOptionId;
+    const combinationChanged =
+      templateChanged ||
+      dto.serviceOptionId !== undefined ||
+      dto.entityId !== undefined ||
+      dto.entityVariantId !== undefined;
+    if (combinationChanged) {
+      if (dto.serviceOptionId || templateChanged) {
+        serviceOptionId = (
+          await this.integrity.resolveOption(
+            tenantId,
+            serviceTemplateId,
+            dto.serviceOptionId,
+          )
+        ).id;
       }
+      const entityId = dto.entityId ?? existing.entityId;
+      const entityVariantId =
+        dto.entityVariantId !== undefined
+          ? dto.entityVariantId
+          : existing.entityVariantId;
+      await this.integrity.assertVariantOfEntity(
+        tenantId,
+        entityId,
+        entityVariantId,
+      );
+      await this.integrity.assertCombinationFree(
+        tenantId,
+        { entityId, serviceTemplateId, serviceOptionId, entityVariantId },
+        id,
+      );
     }
 
     const customFields = await this.customFields.applyChanges(
@@ -282,7 +290,6 @@ export class ServiceService {
         ...(dto.name && { name: dto.name }),
         ...(dto.slug && { slug: dto.slug }),
         ...(dto.sku !== undefined && { sku: dto.sku }),
-        ...(dto.variantKey !== undefined && { variantKey: dto.variantKey }),
         ...(dto.price !== undefined && { price: dto.price }),
         ...(dto.currency !== undefined && { currency: dto.currency }),
         ...(dto.seoTitle !== undefined && { seoTitle: dto.seoTitle }),
@@ -305,6 +312,9 @@ export class ServiceService {
         ...(customFields && { customFields }),
         ...(dto.serviceTemplateId && {
           serviceTemplate: { connect: { id: dto.serviceTemplateId } },
+        }),
+        ...(serviceOptionId !== existing.serviceOptionId && {
+          serviceOption: { connect: { id: serviceOptionId } },
         }),
         ...(dto.entityId && { entity: { connect: { id: dto.entityId } } }),
         ...(dto.entityVariantId !== undefined && {

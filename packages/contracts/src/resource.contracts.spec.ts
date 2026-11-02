@@ -5,6 +5,7 @@ import {
   BulkCreateServiceTemplateSchema,
   CreateServiceTemplateSchema,
   GenerateServiceRequestSchema,
+  ServiceOptionsSchema,
 } from './service.contracts';
 
 describe('resource contracts', () => {
@@ -94,13 +95,13 @@ describe('resource contracts', () => {
     expect(
       GenerateServiceRequestSchema.safeParse({
         ...base,
-        variantSelections: { t1: ['oem'] },
+        optionSelections: { t1: ['8f1d6b52-0d2c-4c5e-9a43-3f0f1c2b7a11'] },
       }).success,
     ).toBe(true);
     expect(
       GenerateServiceRequestSchema.safeParse({
         ...base,
-        variantSelections: { t1: 'oem' },
+        optionSelections: { t1: 'oem' },
       }).success,
     ).toBe(false);
     expect(
@@ -109,6 +110,28 @@ describe('resource contracts', () => {
         entityVariantSelections: [],
       }).success,
     ).toBe(false);
+  });
+});
+
+describe('ServiceOptionsSchema', () => {
+  const ok = (options: unknown) =>
+    ServiceOptionsSchema.safeParse(options).success;
+
+  it('takes one option, named or not', () => {
+    expect(ok([{}])).toBe(true);
+    expect(ok([{ label: 'Original' }])).toBe(true);
+  });
+
+  it('needs at least one option, a name on each of several, and distinct names', () => {
+    expect(ok([])).toBe(false);
+    expect(ok([{ label: 'Original' }, {}])).toBe(false);
+    expect(ok([{ label: 'Original' }, { label: 'original' }])).toBe(false);
+    expect(ok([{ label: 'Original' }, { label: 'Premium' }])).toBe(true);
+  });
+
+  it('keeps keys lowercase', () => {
+    expect(ok([{ label: 'Original', key: 'Original' }])).toBe(false);
+    expect(ok([{ label: 'Original', key: 'original_1' }])).toBe(true);
   });
 });
 

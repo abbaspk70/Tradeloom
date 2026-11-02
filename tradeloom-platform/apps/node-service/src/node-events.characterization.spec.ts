@@ -79,7 +79,7 @@ describe('NodeService sync event (characterization)', () => {
                   sku: null,
                   price: new Prisma.Decimal('399'),
                   currency: 'SEK',
-                  variantKey: null,
+                  serviceOption: { key: null, position: 0 },
                   image: null,
                   isActive: true,
                   serviceTemplate: {
@@ -87,7 +87,6 @@ describe('NodeService sync event (characterization)', () => {
                     key: 'batteribyte',
                     name: 'Batteribyte',
                     position: 4,
-                    variantSchema: null,
                   },
                   entityVariant: null,
                 },
@@ -98,7 +97,7 @@ describe('NodeService sync event (characterization)', () => {
                   sku: null,
                   price: new Prisma.Decimal('599'),
                   currency: 'SEK',
-                  variantKey: null,
+                  serviceOption: { key: null, position: 0 },
                   image: null,
                   isActive: true,
                   serviceTemplate: {
@@ -106,7 +105,6 @@ describe('NodeService sync event (characterization)', () => {
                     key: 'skarmbyte',
                     name: 'Skärmbyte',
                     position: 5,
-                    variantSchema: null,
                   },
                   entityVariant: { id: 'v1', name: 'Pro' },
                 },

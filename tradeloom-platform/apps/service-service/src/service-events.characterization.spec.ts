@@ -4,6 +4,7 @@ import type { UpdateServiceDto } from '@app/shared';
 import { ServiceService } from './service.service';
 import { ServiceEvents } from './service-events';
 import type { CustomFieldService } from './custom-field.service';
+import type { ServiceIntegrity } from './service-integrity';
 
 // Pins what service-service publishes for a sync (event data and the queries behind it),
 // so moving the event code cannot change it unnoticed
@@ -19,13 +20,20 @@ const template = {
   position: 5,
   isActive: true,
   isPrimary: true,
-  hasVariants: true,
   description: { html_template: '<p>{name}</p>' },
-  variantSchema: {
-    options: {
-      original: { label: 'Original', position: 2, warrantyMonths: 12 },
+  optionsLabel: null,
+  options: [
+    {
+      id: 'o1',
+      key: 'original',
+      label: 'Original',
+      position: 2,
+      isActive: true,
+      warrantyMonths: 12,
+      durationMinutes: null,
+      description: null,
     },
-  },
+  ],
   ui: { icon: 'screen' },
   warrantyMonths: 6,
   seoTitleTemplate: '{template_name} {entity_name} – {price} kr',
@@ -45,7 +53,7 @@ const row = {
   name: 'iPhone 15 Skärmbyte Original',
   slug: 'iphone-15-skarmbyte-original',
   sku: 'SKU-1',
-  variantKey: 'original',
+  serviceOptionId: 'o1',
   price: new Prisma.Decimal('599'),
   currency: 'SEK',
   seoTitle: null,
@@ -76,14 +84,13 @@ describe('ServiceService sync event (characterization)', () => {
     };
     const prisma = {
       service: {
-        findFirst: jest.fn(
-          record('service.findFirst', { ...row, serviceTemplate: template }),
-        ),
+        findFirst: jest.fn(record('service.findFirst', row)),
         update: jest.fn(
           record('service.update', {
             ...row,
             price: new Prisma.Decimal('649'),
             serviceTemplate: template,
+            serviceOption: template.options[0],
             entity: {
               id: 'e1',
               tenantId: TENANT,
@@ -115,7 +122,7 @@ describe('ServiceService sync event (characterization)', () => {
               name: 'iPhone 15 Batteribyte',
               slug: 'iphone-15-batteribyte',
               sku: null,
-              variantKey: null,
+              serviceOption: { key: null, position: 0 },
               price: new Prisma.Decimal('399'),
               currency: 'SEK',
               image: null,
@@ -125,7 +132,6 @@ describe('ServiceService sync event (characterization)', () => {
                 key: 'batteribyte',
                 name: 'Batteribyte',
                 position: 4,
-                variantSchema: null,
               },
             },
           ]),
@@ -149,6 +155,8 @@ describe('ServiceService sync event (characterization)', () => {
       {
         applyChanges: () => Promise.resolve(undefined),
       } as unknown as CustomFieldService,
+      // A price change checks no combination
+      {} as ServiceIntegrity,
     );
 
     // A price change only: no relation lookups

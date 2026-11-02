@@ -221,6 +221,7 @@ export interface ServiceSyncEvent extends BaseSyncEvent {
                   id: string;
                   key: string;
                   name: string;
+                  position: number;
                 } | null;
               }[]
             | null;

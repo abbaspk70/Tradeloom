@@ -94,7 +94,7 @@ export default function CustomFieldsPage() {
       const usage = await customFieldApi.usage(token, field.id);
       const used = usage.serviceTemplates + usage.services;
       const message = used
-        ? `Delete "${field.label}"? Its value is cleared on ${usage.serviceTemplates} service templates and ${usage.services} services, and synced pages stop showing it.`
+        ? `Delete "${field.label}"? Its value is cleared on ${usage.serviceTemplates} service types and ${usage.services} services, and synced pages stop showing it.`
         : `Delete "${field.label}"?`;
       if (!confirm(message)) return;
       await customFieldApi.delete(token, field.id, { cascade: used > 0 });
@@ -131,7 +131,7 @@ export default function CustomFieldsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Custom Fields"
-        description="Extra data for service templates and services, such as symptoms or what is included. Map a field in an integration to show it in the store."
+        description="Extra data for service types and services, such as symptoms or what is included. Map a field in an integration to show it in the store."
         actions={<Button onClick={openCreate}>Add Custom Field</Button>}
       />
 

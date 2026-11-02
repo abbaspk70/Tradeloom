@@ -46,6 +46,7 @@ type EntityTreeNode = Entity & {
   children: EntityTreeNode[];
 };
 
+import { refuseUnlinkInUse } from './entity-variant-links';
 @Injectable()
 export class EntityService {
   private readonly logger = new Logger(EntityService.name);
@@ -520,6 +521,10 @@ export class EntityService {
 
     // Delete existing links and create new ones in a transaction
     await this.prisma.$transaction(async (tx) => {
+      await refuseUnlinkInUse(tx, tenantId, entityId, {
+        not: null,
+        notIn: variantIds,
+      });
       await tx.entityEntityVariant.deleteMany({
         where: { entityId, tenantId },
       });

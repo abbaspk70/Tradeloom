@@ -41,7 +41,7 @@ function initialFormData(service: Service | null) {
     name: service?.name ?? '',
     slug: service?.slug ?? '',
     sku: service?.sku || '',
-    variantKey: service?.variantKey || '',
+    serviceOptionId: service?.serviceOptionId ?? '',
     price: service?.price?.toString() || '',
     currency: service?.currency ?? 'SEK',
     seoTitle: service?.seoTitle || '',
@@ -72,25 +72,16 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
   // Template values show as placeholders: the service inherits them unless it sets its own
   const inheritedValues = templates.find((t) => t.id === formData.serviceTemplateId)?.customFields ?? {};
 
-  // Get variant key options from selected template's variant schema
-  interface VariantSchemaOption {
-    key: string;
-    label?: string;
-    active?: boolean;
-  }
-
-  const variantKeyOptions = useMemo(() => {
-    if (!formData.serviceTemplateId) return [];
-    const selectedTemplate = templates.find((t) => t.id === formData.serviceTemplateId);
-    if (!selectedTemplate?.hasVariants || !selectedTemplate?.variantSchema) return [];
-
-    const schema = selectedTemplate.variantSchema as { options?: VariantSchemaOption[] };
-    if (!schema.options || !Array.isArray(schema.options)) return [];
-
-    return schema.options
-      .filter((opt) => opt.active !== false)
-      .map((opt) => ({ key: opt.key, label: opt.label || opt.key }));
-  }, [formData.serviceTemplateId, templates]);
+  // The selected type's named options to choose from (active ones, and the service's
+  // own even if deactivated); a type with only its unnamed option has none
+  const selectedTemplate = templates.find((t) => t.id === formData.serviceTemplateId);
+  const optionChoices = useMemo(
+    () =>
+      (selectedTemplate?.options ?? []).filter(
+        (option) => option.label && (option.isActive || option.id === service?.serviceOptionId),
+      ),
+    [selectedTemplate, service?.serviceOptionId],
+  );
 
   // Get entity variants filtered by selected entity
   const entityVariantOptions =
@@ -98,13 +89,12 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
 
   // The SEO texts the template generates when this service sets none (warranty and
   // time are filled in by the server, so a preview leaves them as placeholders)
-  const selectedTemplate = templates.find((t) => t.id === formData.serviceTemplateId);
   const placeholderValues = {
     service_name: formData.name,
     template_name: selectedTemplate?.name ?? '',
     entity_name: formEntity?.id === formData.entityId ? formEntity.name : '',
     entity_variant_name: entityVariantOptions.find((v) => v.id === formData.entityVariantId)?.name ?? '',
-    variant_name: variantKeyOptions.find((o) => o.key === formData.variantKey)?.label ?? '',
+    variant_name: optionChoices.find((o) => o.id === formData.serviceOptionId)?.label ?? '',
     price: formData.price ? Number(formData.price).toLocaleString('sv-SE') : '',
   };
   const generatedSeoTitle = selectedTemplate?.seoTitleTemplate
@@ -141,7 +131,8 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
         name: formData.name,
         slug: formData.slug || undefined,
         sku: formData.sku || null,
-        variantKey: formData.variantKey || null,
+        // Left out for a type with one option: the server takes it
+        serviceOptionId: formData.serviceOptionId || undefined,
         price: formData.price ? parseFloat(formData.price) : null,
         currency: formData.currency,
         seoTitle: formData.seoTitle || null,
@@ -249,14 +240,14 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">
-                      Service Template <span className="text-red-500">*</span>
+                      Service Type <span className="text-red-500">*</span>
                     </label>
                     <SearchableSelect
                       options={templateOptions}
                       value={formData.serviceTemplateId}
-                      onChange={(value) => setFormData({ ...formData, serviceTemplateId: value })}
-                      placeholder="Select template..."
-                      searchPlaceholder="Search templates..."
+                      onChange={(value) => setFormData({ ...formData, serviceTemplateId: value, serviceOptionId: '' })}
+                      placeholder="Select service type..."
+                      searchPlaceholder="Search service types..."
                       emptyMessage="No templates available"
                       required
                     />
@@ -303,37 +294,25 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
                         : 'Variants linked to the selected entity'}
                     </p>
                   </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Variant Key</label>
-                    {variantKeyOptions.length > 0 ? (
+                  {optionChoices.length > 0 && (
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        {selectedTemplate?.optionsLabel || 'Option'} *
+                      </label>
                       <select
-                        value={formData.variantKey}
-                        onChange={(e) => setFormData({ ...formData, variantKey: e.target.value })}
+                        value={formData.serviceOptionId}
+                        onChange={(e) => setFormData({ ...formData, serviceOptionId: e.target.value })}
+                        required
                         className="block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm"
                       >
-                        <option value="">Select variant key...</option>
-                        {variantKeyOptions.map((opt) => (
-                          <option key={opt.key} value={opt.key}>{opt.label}</option>
+                        <option value="">Select...</option>
+                        {optionChoices.map((option) => (
+                          <option key={option.id} value={option.id}>{option.label}</option>
                         ))}
                       </select>
-                    ) : (
-                      <input
-                        type="text"
-                        value={formData.variantKey}
-                        onChange={(e) => setFormData({ ...formData, variantKey: e.target.value })}
-                        className="block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm bg-gray-50"
-                        placeholder="No variant options available"
-                        disabled={!formData.serviceTemplateId}
-                      />
-                    )}
-                    <p className="mt-1 text-xs text-gray-500">
-                      {variantKeyOptions.length > 0
-                        ? 'Select from template variant options'
-                        : formData.serviceTemplateId
-                          ? 'Template has no variant options'
-                          : 'Select a template first'}
-                    </p>
-                  </div>
+                      <p className="mt-1 text-xs text-gray-500">The service type&apos;s options</p>
+                    </div>
+                  )}
                 </div>
 
                 {/* Pricing */}

@@ -1,6 +1,8 @@
 # Service model: service types, options and generation
 
-Status: proposed 2026-11-02, direction agreed with the user; open for discussion before any code. Options rule (at least one per type, the first unnamed) agreed 2026-11-02. Nothing changes on the store: the sync output stays identical.
+Status: approved 2026-11-02 (open questions stay open; they do not block step 1). Options rule (at least one per type, the first unnamed) agreed 2026-11-02. Nothing changes on the store: the sync output stays identical.
+
+Progress: step 1 (options as rows, one service per combination, G3–G5, steps 1–4 and 6 of the migration) coded and verified 2026-11-03, see **Step 1 as built**; the dev database migration and the one-repair live check wait for the user. Next: generation as its own action with name patterns (G6), CSV matching (G8, G9), then the one builder.
 
 ## Why
 
@@ -199,9 +201,9 @@ Found by reading service-service and checking the dev database (549 repairs on 7
 | # | Gap | Fix |
 |---|---|---|
 | G2 | **A generated repair without a price gets 0 kr** (`price ?? 0`). It would show "0 kr", become the device page's "från 0 kr" and be offered at 0 in structured data. None today: every generation so far sent a price. | **Fixed 2026-11-02:** generation saves `price: null` when none is given; the generate screen starts empty ("No price") and says the repairs are not offered until priced. |
-| G3 | **Generation finds duplicates by slug only.** A renamed device, variant or option gives a new slug, so the same combination is created again. | The unique combination index (above); generation counts skips. |
-| G4 | **Changing a repair's type keeps its old `variantKey`**, which then points at an option of another type. | Options as rows: an option of another type is refused; changing the type requires an option of the new type (its unnamed default when it has one). |
-| G5 | **A repair's entity variant is not checked against its device** (create, update, CSV import: any variant of the tenant is accepted; CSV matches the variant by name tenant-wide). 0 mismatches today. | Accept only variants linked to the repair's entity; unlinking a variant from a device that repairs use is refused with `refuseDeleteInUse`. |
+| G3 | **Generation finds duplicates by slug only.** A renamed device, variant or option gives a new slug, so the same combination is created again. | **Fixed 2026-11-03 (step 1):** the unique indexes refuse a second service for a combination, and generation, CSV import, create and update check it first (`ServiceIntegrity.assertCombinationFree`, a 409 naming the service that has it). |
+| G4 | **Changing a repair's type keeps its old `variantKey`**, which then points at an option of another type. | **Fixed 2026-11-03 (step 1):** a service moved to another type gets that type's only option, or the request must name one of its options (400 otherwise). |
+| G5 | **A repair's entity variant is not checked against its device** (create, update, CSV import: any variant of the tenant is accepted; CSV matches the variant by name tenant-wide). 0 mismatches today. | **Fixed 2026-11-03 (step 1):** create, update and CSV import accept only a variant linked to the service's entity (CSV looks it up among the entity's variants); unlinking a variant, setting an entity's variants or an entity CSV import that would take away a variant its services use is a 409 (`refuseUnlinkInUse`, entity-service). |
 | G6 | **Names and slugs are copied at generation** ("iPhone 15 Skärmbyte Original"); renaming a device, type, variant or option leaves them. Both are mapped on the store, and `slug` is the page handle (its URL). | A name pattern on the service type (default `{entity_name} {entity_variant} {template_name} {option}`, the placeholders of `REPAIR_PLACEHOLDERS`), used by generation and by a **Rename repairs** action with a preview: names follow; slugs change only when chosen, and a changed handle gets its redirect (`redirectNewHandle`). Names stay stored, so a hand-written name is kept until renamed again. |
 
 ### CSV import
@@ -222,6 +224,24 @@ Found by reading service-service and checking the dev database (549 repairs on 7
 | G13 | **Unused columns:** `Service.icon` and `Service.image` are empty on all 549 repairs and not mapped; the type's `ui.icon` is what the store shows. | Keep `image` (another business may show a picture per service); drop `icon` after checking no other tenant uses it. |
 | G14 | **Price is set per repair only:** generation sets one price for every device; there is no price on the type or option to start from. | Not needed while bulk edit covers it; a default price per option is the natural place if shops ask. Location prices stay F11. |
 | G15 | **Two unused list endpoints:** `GET /services/by-entity/:id` and `/services/by-template/:id` are capped at `MAX_LIST_RESULTS` and nothing in the frontend calls them; the paginated `GET /services?entityId=&serviceTemplateId=` does the same. | Remove both (gateway routes, message patterns, service methods). |
+
+### Found while building step 1
+
+| # | Gap | State |
+|---|---|---|
+| G16 | **The service-type CSV import reset columns the file did not have**, like G7: `isActive` became true, `isPrimary` false, `description` and `ui` were emptied. | **Fixed 2026-11-03** with the options import (same code): those columns are written only when the file has them. |
+| G17 | **The source fields `serviceTemplate.variantSchema.options[variantKey]` and `….label` never resolved on live data:** the lookup only worked on the old object format; phoneneed.se stores the array format. Not mapped anywhere. | **Fixed 2026-11-03:** a `[key]` lookup on a list finds the item with that `key` (`base.adapter.ts`). |
+
+## Step 1 as built (2026-11-03)
+
+- **Schema:** `ServiceOption` as designed, with `key` and `label` nullable (the unnamed option). `ServiceTemplate.optionsLabel` holds what the options are called (the old `variantSchema.label`, "Skärmtyp"); the old `key`/`type` of the JSON are dropped (unused). `Service.serviceOptionId` is required, its relation `NoAction` so a template's delete takes its services and options together. `Service.variantKey`, `ServiceTemplate.variantSchema` and `hasVariants` are dropped (`20261103090100_drop_variant_schema`), so the compiler found every reader.
+- **Uniqueness without drift:** two unique indexes, both in `schema.prisma`: `Service_combination_key` on all five columns, and the partial `Service_combination_no_variant_key` (`WHERE "entityVariantId" IS NULL`, preview feature `partialIndexes`). An expression or `NULLS NOT DISTINCT` index would not be modelled and `prisma migrate diff` would drop it.
+- **Sync data unchanged:** `variantKey` (the option's key), `variantLabel` (its label, '' when unnamed), `serviceTemplate.hasVariants` (has named options) and `serviceTemplate.variantSchema` (the options in the old array shape, null without named options) are built from the rows (`templateOptionColumns`, `@app/shared` `service-options.ts`). `relatedServices[].serviceTemplate` no longer carries `variantSchema` (not a source field).
+- **Lookups:** instead of a new `serviceOption` lookup type, a template write publishes the `serviceTemplate` lookup change with `hasVariants` and `variantSchema` built from its options before and after, so option edits re-sync exactly what a `variantSchema` edit did and the existing rules and specs apply unchanged.
+- **Writes:** `ServiceOptionWriter` (`service-options.ts`) saves a type's whole option list (keys from labels, fixed once set; a name kept once given; options in use cannot be removed); `ServiceIntegrity` (`service-integrity.ts`) holds the option, variant and combination checks every service write runs. The update skips them when the combination does not change.
+- **Screens:** "Service Types" in the navigation and headings; the type form's **Content & options** tab edits options (`ServiceOptionsEditor`): a type with only its unnamed option shows "+ Add options", which asks for the current option's name first. The repair form shows the option select only for types with named options, labelled with `optionsLabel`; the generate screen asks for options only for types with several.
+- **CSV:** services keep the `Service Variant` column (option by name or key); service types have `options` ("Original|Premium": names the type lacks are added, the first naming its unnamed option) and `optionsLabel` columns instead of `variantSchema`.
+- **Verified:** 475 backend tests, the three sync-data characterization snapshots reviewed (option rows loaded; no change to `variantKey`, `variantLabel`, prices or texts), migration run on a copy of the dev database (549 repairs, 0 differences in key, label, warranty, time, description, position and active per repair against the old JSON; the indexes refuse a duplicate; `migrate diff` empty), e2e on the throwaway stack (21 checks) and the screens in a browser (7 checks).
 
 ## Open questions
 

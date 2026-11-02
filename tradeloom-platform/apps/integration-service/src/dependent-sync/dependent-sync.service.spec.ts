@@ -8,7 +8,7 @@ const snapshot: ServiceSnapshot = {
   entityId: 'device1',
   entityVariantId: null,
   serviceTemplateId: 'tpl1',
-  variantKey: null,
+  serviceOptionId: 'o1',
   name: 'Screen',
   slug: 'screen',
   sku: null,

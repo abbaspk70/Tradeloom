@@ -4,7 +4,6 @@ import {
   getErrorMessage,
   repairPlaceholderValues,
   toText,
-  variantOptionLabel,
 } from '@app/shared';
 import type { RepairPlaceholderSource } from '@app/shared';
 import {
@@ -224,31 +223,15 @@ export class ShopifyAdapter extends BaseProviderAdapter {
     placeholders: string[],
     sourceData: Record<string, unknown>,
   ): string {
-    const data = sourceData as unknown as RepairPlaceholderSource & {
-      variantKey?: string | null;
-      serviceTemplate?: { variantSchema?: unknown } | null;
-    };
-    return fillPlaceholders(
-      html,
-      repairPlaceholderValues({
-        ...data,
-        // Sync data sends variantLabel; older data only the key
-        variantLabel:
-          data.variantLabel ??
-          variantOptionLabel(
-            data.variantKey,
-            data.serviceTemplate?.variantSchema,
-          ),
-      }),
-      {
-        // The value goes into HTML (rich text and multi-line text decode it again)
-        html: true,
-        fallback: (name) =>
-          placeholders.includes(name)
-            ? toText(this.getNestedValue(sourceData, name, sourceData))
-            : undefined,
-      },
-    );
+    const data = sourceData as unknown as RepairPlaceholderSource;
+    return fillPlaceholders(html, repairPlaceholderValues(data), {
+      // The value goes into HTML (rich text and multi-line text decode it again)
+      html: true,
+      fallback: (name) =>
+        placeholders.includes(name)
+          ? toText(this.getNestedValue(sourceData, name, sourceData))
+          : undefined,
+    });
   }
 
   private isValidUrl(str: string): boolean {

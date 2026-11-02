@@ -8,7 +8,9 @@ import {
   confirmDelete,
   EventBusService,
   NO_DELETE_IMPACT,
+  serviceOptionsArgs,
   serviceSnapshotSelect,
+  templateOptionColumns,
   toServiceSnapshot,
 } from '@app/shared';
 import type {
@@ -20,6 +22,29 @@ import type {
 } from '@app/shared';
 import { Prisma } from '@prisma/client';
 import { CustomFieldService } from './custom-field.service';
+import { ServiceOptionWriter } from './service-options';
+
+// A template is always read with its options (display order)
+const templateInclude = {
+  options: serviceOptionsArgs,
+} satisfies Prisma.ServiceTemplateInclude;
+
+type TemplateWithOptions = Prisma.ServiceTemplateGetPayload<{
+  include: typeof templateInclude;
+}>;
+
+// A template's synced columns, its options as sync data sends them
+const syncedColumns = (template: TemplateWithOptions) => ({
+  ...template,
+  ...templateOptionColumns(template),
+});
+
+// A CSV cell of option names: "Original|Premium"
+const optionNames = (cell?: string | null): string[] =>
+  (cell ?? '')
+    .split('|')
+    .map((name) => name.trim())
+    .filter(Boolean);
 
 // CSV cells hold JSON text; an empty or invalid cell falls back to the column default
 const parseJsonCell = (
@@ -39,6 +64,7 @@ export class ServiceTemplateService {
     private readonly prisma: PrismaService,
     private readonly eventBus: EventBusService,
     private readonly customFields: CustomFieldService,
+    private readonly options: ServiceOptionWriter,
   ) {}
 
   async create(tenantId: string, dto: CreateServiceTemplateDto) {
@@ -57,28 +83,32 @@ export class ServiceTemplateService {
       'serviceTemplate',
     );
 
-    return this.prisma.serviceTemplate.create({
-      data: {
-        tenantId,
-        key: dto.key,
-        slug,
-        name: dto.name,
-        isActive: dto.isActive ?? true,
-        isPrimary: dto.isPrimary ?? false,
-        hasVariants: dto.hasVariants ?? false,
-        position,
-        description: dto.description ?? {},
-        variantSchema: dto.hasVariants
-          ? ((dto.variantSchema ?? Prisma.JsonNull) as Prisma.InputJsonValue)
-          : Prisma.JsonNull,
-        ui: dto.ui ?? {},
-        warrantyMonths: dto.warrantyMonths,
-        durationMinutes: dto.durationMinutes,
-        seoTitleTemplate: dto.seoTitleTemplate,
-        seoDescriptionTemplate: dto.seoDescriptionTemplate,
-        ...(dto.faq && { faq: dto.faq }),
-        ...(customFields && { customFields }),
-      },
+    return this.prisma.$transaction(async (tx) => {
+      const template = await tx.serviceTemplate.create({
+        data: {
+          tenantId,
+          key: dto.key,
+          slug,
+          name: dto.name,
+          isActive: dto.isActive ?? true,
+          isPrimary: dto.isPrimary ?? false,
+          position,
+          description: dto.description ?? {},
+          optionsLabel: dto.optionsLabel,
+          ui: dto.ui ?? {},
+          warrantyMonths: dto.warrantyMonths,
+          durationMinutes: dto.durationMinutes,
+          seoTitleTemplate: dto.seoTitleTemplate,
+          seoDescriptionTemplate: dto.seoDescriptionTemplate,
+          ...(dto.faq && { faq: dto.faq }),
+          ...(customFields && { customFields }),
+        },
+      });
+      await this.options.create(tx, tenantId, template.id, dto.options);
+      return tx.serviceTemplate.findUniqueOrThrow({
+        where: { id: template.id },
+        include: templateInclude,
+      });
     });
   }
 
@@ -86,6 +116,7 @@ export class ServiceTemplateService {
     return capped(
       await this.prisma.serviceTemplate.findMany({
         where: { tenantId },
+        include: templateInclude,
         orderBy: { position: 'desc' },
         take: MAX_LIST_RESULTS,
       }),
@@ -96,6 +127,7 @@ export class ServiceTemplateService {
   async findOne(tenantId: string, id: string) {
     const template = await this.prisma.serviceTemplate.findFirst({
       where: { id, tenantId },
+      include: templateInclude,
     });
     if (!template) {
       throw new NotFoundException('Service template not found');
@@ -106,6 +138,7 @@ export class ServiceTemplateService {
   async findBySlug(tenantId: string, slug: string) {
     const template = await this.prisma.serviceTemplate.findUnique({
       where: { tenantId_slug: { tenantId, slug } },
+      include: templateInclude,
     });
     if (!template) {
       throw new NotFoundException('Service template not found');
@@ -114,12 +147,7 @@ export class ServiceTemplateService {
   }
 
   async update(tenantId: string, id: string, dto: UpdateServiceTemplateDto) {
-    const existing = await this.prisma.serviceTemplate.findFirst({
-      where: { id, tenantId },
-    });
-    if (!existing) {
-      throw new NotFoundException('Service template not found');
-    }
+    const existing = await this.findOne(tenantId, id);
     const customFields = await this.customFields.applyChanges(
       tenantId,
       existing.customFields,
@@ -127,47 +155,52 @@ export class ServiceTemplateService {
       'serviceTemplate',
     );
 
-    const updated = await this.prisma.serviceTemplate.update({
-      where: { id },
-      data: {
-        ...(dto.key && { key: dto.key }),
-        ...(dto.slug && { slug: dto.slug }),
-        ...(dto.name && { name: dto.name }),
-        ...(dto.isActive !== undefined && { isActive: dto.isActive }),
-        ...(dto.isPrimary !== undefined && { isPrimary: dto.isPrimary }),
-        ...(dto.hasVariants !== undefined && { hasVariants: dto.hasVariants }),
-        ...(dto.description !== undefined && {
-          description: dto.description as Prisma.InputJsonValue,
-        }),
-        ...(dto.variantSchema !== undefined && {
-          variantSchema:
-            dto.variantSchema === null
-              ? Prisma.JsonNull
-              : (dto.variantSchema as Prisma.InputJsonValue),
-        }),
-        ...(dto.ui !== undefined && { ui: dto.ui as Prisma.InputJsonValue }),
-        ...(dto.warrantyMonths !== undefined && {
-          warrantyMonths: dto.warrantyMonths,
-        }),
-        ...(dto.durationMinutes !== undefined && {
-          durationMinutes: dto.durationMinutes,
-        }),
-        ...(dto.seoTitleTemplate !== undefined && {
-          seoTitleTemplate: dto.seoTitleTemplate,
-        }),
-        ...(dto.seoDescriptionTemplate !== undefined && {
-          seoDescriptionTemplate: dto.seoDescriptionTemplate,
-        }),
-        ...(dto.faq !== undefined && { faq: dto.faq }),
-        ...(customFields && { customFields }),
-      },
+    const updated = await this.prisma.$transaction(async (tx) => {
+      await tx.serviceTemplate.update({
+        where: { id },
+        data: {
+          ...(dto.key && { key: dto.key }),
+          ...(dto.slug && { slug: dto.slug }),
+          ...(dto.name && { name: dto.name }),
+          ...(dto.isActive !== undefined && { isActive: dto.isActive }),
+          ...(dto.isPrimary !== undefined && { isPrimary: dto.isPrimary }),
+          ...(dto.description !== undefined && {
+            description: dto.description as Prisma.InputJsonValue,
+          }),
+          ...(dto.optionsLabel !== undefined && {
+            optionsLabel: dto.optionsLabel || null,
+          }),
+          ...(dto.ui !== undefined && { ui: dto.ui as Prisma.InputJsonValue }),
+          ...(dto.warrantyMonths !== undefined && {
+            warrantyMonths: dto.warrantyMonths,
+          }),
+          ...(dto.durationMinutes !== undefined && {
+            durationMinutes: dto.durationMinutes,
+          }),
+          ...(dto.seoTitleTemplate !== undefined && {
+            seoTitleTemplate: dto.seoTitleTemplate,
+          }),
+          ...(dto.seoDescriptionTemplate !== undefined && {
+            seoDescriptionTemplate: dto.seoDescriptionTemplate,
+          }),
+          ...(dto.faq !== undefined && { faq: dto.faq }),
+          ...(customFields && { customFields }),
+        },
+      });
+      if (dto.options) {
+        await this.options.replace(tx, tenantId, id, dto.options);
+      }
+      return tx.serviceTemplate.findUniqueOrThrow({
+        where: { id },
+        include: templateInclude,
+      });
     });
-    // Its repairs copy its name, description, icon and variant labels
+    // Its repairs copy its name, description, icon and option labels
     await this.eventBus.publishLookupChange(
       tenantId,
       'serviceTemplate',
-      existing,
-      updated,
+      syncedColumns(existing),
+      syncedColumns(updated),
     );
     return updated;
   }
@@ -262,9 +295,9 @@ export class ServiceTemplateService {
         const slug = template.slug || toSlug(template.name);
         const existing = await this.prisma.serviceTemplate.findUnique({
           where: { tenantId_slug: { tenantId, slug } },
+          include: templateInclude,
         });
 
-        const hasVariants = template.hasVariants ?? false;
         // Columns the file has change; the others keep their values
         const customFields = await this.customFields.applyChanges(
           tenantId,
@@ -272,19 +305,23 @@ export class ServiceTemplateService {
           template.customFields,
           'serviceTemplate',
         );
+        const description = parseJsonCell(template.description);
+        const ui = parseJsonCell(template.ui);
         const data = {
           key: template.key,
           slug,
           name: template.name,
-          isActive: template.isActive ?? true,
-          isPrimary: template.isPrimary ?? false,
-          hasVariants,
-          description: parseJsonCell(template.description) ?? {},
-          variantSchema: hasVariants
-            ? (parseJsonCell(template.variantSchema) ?? Prisma.JsonNull)
-            : Prisma.JsonNull,
-          ui: parseJsonCell(template.ui) ?? {},
-          // A file without these columns keeps the stored values
+          ...(template.isActive !== undefined && {
+            isActive: template.isActive,
+          }),
+          ...(template.isPrimary !== undefined && {
+            isPrimary: template.isPrimary,
+          }),
+          ...(description !== undefined && { description }),
+          ...(ui !== undefined && { ui }),
+          ...(template.optionsLabel !== undefined && {
+            optionsLabel: template.optionsLabel || null,
+          }),
           ...(template.warrantyMonths !== undefined && {
             warrantyMonths: template.warrantyMonths,
           }),
@@ -300,23 +337,45 @@ export class ServiceTemplateService {
           ...(template.faq !== undefined && { faq: template.faq }),
           ...(customFields && { customFields }),
         };
+        const names = optionNames(template.options);
 
         if (existing) {
-          const updated = await this.prisma.serviceTemplate.update({
-            where: { id: existing.id },
-            data,
+          const updated = await this.prisma.$transaction(async (tx) => {
+            await tx.serviceTemplate.update({
+              where: { id: existing.id },
+              data,
+            });
+            await this.options.addNames(tx, tenantId, existing.id, names);
+            return tx.serviceTemplate.findUniqueOrThrow({
+              where: { id: existing.id },
+              include: templateInclude,
+            });
           });
           // Like an edit: re-sync what shows the columns the file changed
           await this.eventBus.publishLookupChange(
             tenantId,
             'serviceTemplate',
-            existing,
-            updated,
+            syncedColumns(existing),
+            syncedColumns(updated),
           );
           results.updated++;
         } else {
-          await this.prisma.serviceTemplate.create({
-            data: { ...data, tenantId, position: nextPosition++ },
+          await this.prisma.$transaction(async (tx) => {
+            const created = await tx.serviceTemplate.create({
+              data: {
+                ...data,
+                description: description ?? {},
+                ui: ui ?? {},
+                tenantId,
+                position: nextPosition++,
+              },
+            });
+            await this.options.create(
+              tx,
+              tenantId,
+              created.id,
+              names.length > 0 ? names.map((label) => ({ label })) : undefined,
+            );
           });
           results.created++;
         }

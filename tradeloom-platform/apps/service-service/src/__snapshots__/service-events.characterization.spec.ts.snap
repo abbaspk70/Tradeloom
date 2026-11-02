@@ -6,9 +6,6 @@ exports[`ServiceService sync event (characterization) publishes the service with
     [
       "service.findFirst",
       {
-        "include": {
-          "serviceTemplate": true,
-        },
         "where": {
           "id": "s1",
           "tenantId": "11111111-1111-4111-8111-111111111111",
@@ -51,7 +48,21 @@ exports[`ServiceService sync event (characterization) publishes the service with
             },
           },
           "entityVariant": true,
-          "serviceTemplate": true,
+          "serviceOption": true,
+          "serviceTemplate": {
+            "include": {
+              "options": {
+                "orderBy": [
+                  {
+                    "position": "desc",
+                  },
+                  {
+                    "id": "asc",
+                  },
+                ],
+              },
+            },
+          },
         },
         "where": {
           "id": "s1",
@@ -71,18 +82,22 @@ exports[`ServiceService sync event (characterization) publishes the service with
           "isActive": true,
           "name": true,
           "price": true,
+          "serviceOption": {
+            "select": {
+              "key": true,
+              "position": true,
+            },
+          },
           "serviceTemplate": {
             "select": {
               "id": true,
               "key": true,
               "name": true,
               "position": true,
-              "variantSchema": true,
             },
           },
           "sku": true,
           "slug": true,
-          "variantKey": true,
         },
         "where": {
           "entityId": "e1",
@@ -206,7 +221,6 @@ exports[`ServiceService sync event (characterization) publishes the service with
               "key": "batteribyte",
               "name": "Batteribyte",
               "position": 4,
-              "variantSchema": null,
             },
             "sku": null,
             "slug": "iphone-15-batteribyte",
@@ -235,13 +249,15 @@ exports[`ServiceService sync event (characterization) publishes the service with
             "icon": "screen",
           },
           "variantSchema": {
-            "options": {
-              "original": {
+            "options": [
+              {
+                "active": true,
+                "key": "original",
                 "label": "Original",
                 "position": 2,
                 "warrantyMonths": 12,
               },
-            },
+            ],
           },
         },
         "sku": "SKU-1",
@@ -260,10 +276,10 @@ exports[`ServiceService sync event (characterization) publishes the service with
         "isActive": true,
         "name": "iPhone 15 Skärmbyte Original",
         "price": 599,
+        "serviceOptionId": "o1",
         "serviceTemplateId": "tpl1",
         "sku": "SKU-1",
         "slug": "iphone-15-skarmbyte-original",
-        "variantKey": "original",
       },
       "resourceId": "s1",
       "resourceType": "service",

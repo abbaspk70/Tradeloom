@@ -65,7 +65,7 @@ Defines attribute schemas and their predefined values.
 - `EntityAttributeValue` — junction: which `AttributeValue` is assigned to which `Entity`
 
 ### EntityVariant + EntityEntityVariant
-Variants are tenant-scoped items that can be linked to multiple entities. `EntityEntityVariant` is the M:N junction.
+Variants are tenant-scoped items that can be linked to multiple entities. `EntityEntityVariant` is the M:N junction. A service's entity variant must be one of its entity's, so removing a link its services use is refused (409) by unlink, set-variants and the entity CSV import alike (`refuseUnlinkInUse`, `entity-variant-links.ts`).
 
 ## Events Emitted
 

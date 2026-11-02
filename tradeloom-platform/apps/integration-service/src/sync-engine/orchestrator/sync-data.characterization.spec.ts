@@ -23,17 +23,26 @@ jest.mock('../../providers/shopify/html-to-richtext.util', () => ({
 const TENANT = 't1';
 const at = new Date('2026-10-01T10:00:00.000Z');
 
+// The template's options (rows since docs/design/service-model.md)
+const option = (key: string, label: string, position: number) => ({
+  id: `o-${key}`,
+  key,
+  label,
+  position,
+  isActive: true,
+  warrantyMonths: null,
+  durationMinutes: null,
+  description: null,
+});
+const proOption = { ...option('pro', 'Pro', 2), durationMinutes: 45 };
+const baseOption = option('base', 'Base', 1);
 const template = {
   id: 'st1',
   key: 'repair',
   name: 'Repair',
   position: 3,
-  variantSchema: {
-    options: [
-      { key: 'pro', label: 'Pro', position: 2, durationMinutes: 45 },
-      { key: 'base', label: 'Base', position: 1 },
-    ],
-  },
+  optionsLabel: null,
+  options: [proOption, baseOption],
   warrantyMonths: 12,
   seoTitleTemplate: '{template_name} {entity_name} – {price} kr',
   seoDescriptionTemplate: null,
@@ -65,7 +74,8 @@ const service = {
   campaignStartsAt: new Date('2020-01-01T00:00:00.000Z'),
   campaignEndsAt: new Date('2099-01-01T00:00:00.000Z'),
   customFields: { included: 'Test och rengöring' },
-  variantKey: 'pro',
+  serviceOptionId: proOption.id,
+  serviceOption: proOption,
   entityId: 'e1',
   entityVariantId: 'v1',
   serviceTemplateId: 'st1',
@@ -97,7 +107,8 @@ const relatedService = {
   id: 's2',
   name: 'Screen repair Base',
   slug: 'screen-repair-base',
-  variantKey: 'base',
+  serviceOptionId: baseOption.id,
+  serviceOption: baseOption,
   price: new Prisma.Decimal('79.00'),
 };
 const nodeGroup = { id: 'g1', name: 'Repairs', iconUrl: null };

@@ -9,12 +9,20 @@ import type {
 import { ServiceService } from './service.service';
 import { ServiceEvents } from './service-events';
 import type { CustomFieldService } from './custom-field.service';
+import type { ServiceIntegrity } from './service-integrity';
 
 const TENANT = '11111111-1111-4111-8111-111111111111';
 
 // Payloads after gateway parsing; tests set only the fields they exercise
 const asCreate = (dto: Partial<CreateServiceDto>) => dto as CreateServiceDto;
 const asUpdate = (dto: Partial<UpdateServiceDto>) => dto as UpdateServiceDto;
+
+// The option, variant and combination rules (service-integrity.spec.ts tests them)
+const integrityStub = () => ({
+  resolveOption: jest.fn().mockResolvedValue({ id: 'own-option' }),
+  assertVariantOfEntity: jest.fn().mockResolvedValue(undefined),
+  assertCombinationFree: jest.fn().mockResolvedValue(undefined),
+});
 
 // Only the "own-*" ids belong to the caller's tenant
 const ownedBy =
@@ -39,6 +47,7 @@ describe('ServiceService relation scoping', () => {
     };
   };
   let service: ServiceService;
+  let integrity: ReturnType<typeof integrityStub>;
 
   const createDto = {
     name: 'Battery replacement',
@@ -49,16 +58,17 @@ describe('ServiceService relation scoping', () => {
   beforeEach(() => {
     prisma = {
       serviceTemplate: {
-        findFirst: jest.fn(
-          ownedBy({ hasVariants: false, variantSchema: null }),
-        ),
+        findFirst: jest.fn(ownedBy()),
       },
       entity: { findFirst: jest.fn(ownedBy()) },
       entityVariant: { findFirst: jest.fn(ownedBy()) },
       service: {
         findFirst: jest.fn().mockResolvedValue({
           id: 'own-service',
-          serviceTemplate: { hasVariants: false, variantSchema: null },
+          serviceTemplateId: 'own-template',
+          serviceOptionId: 'own-option',
+          entityId: 'own-entity',
+          entityVariantId: null,
         }),
         findMany: jest.fn().mockResolvedValue([]),
         create: jest.fn().mockResolvedValue({ id: 'new' }),
@@ -68,6 +78,7 @@ describe('ServiceService relation scoping', () => {
     const eventBus = {
       publishServiceEvent: jest.fn(),
     } as unknown as EventBusService;
+    integrity = integrityStub();
     service = new ServiceService(
       prisma as unknown as PrismaService,
       eventBus,
@@ -75,6 +86,7 @@ describe('ServiceService relation scoping', () => {
       {
         applyChanges: () => Promise.resolve(undefined),
       } as unknown as CustomFieldService,
+      integrity as unknown as ServiceIntegrity,
     );
   });
 
@@ -108,6 +120,24 @@ describe('ServiceService relation scoping', () => {
     expect(prisma.service.create).toHaveBeenCalled();
     expect(prisma.serviceTemplate.findFirst).toHaveBeenCalledWith({
       where: { id: 'own-template', tenantId: TENANT },
+      select: { id: true },
+    });
+    // Its type's only option, its entity's variant, a free combination
+    expect(integrity.resolveOption).toHaveBeenCalledWith(
+      TENANT,
+      'own-template',
+      undefined,
+    );
+    expect(integrity.assertVariantOfEntity).toHaveBeenCalledWith(
+      TENANT,
+      'own-entity',
+      'own-variant',
+    );
+    expect(integrity.assertCombinationFree).toHaveBeenCalledWith(TENANT, {
+      entityId: 'own-entity',
+      serviceTemplateId: 'own-template',
+      serviceOptionId: 'own-option',
+      entityVariantId: 'own-variant',
     });
     expect(prisma.entity.findFirst).toHaveBeenCalledWith({
       where: { id: 'own-entity', tenantId: TENANT },
@@ -127,6 +157,44 @@ describe('ServiceService relation scoping', () => {
     );
     expect(prisma.entityVariant.findFirst).not.toHaveBeenCalled();
     expect(prisma.service.update).toHaveBeenCalled();
+  });
+
+  it('gives a service moved to another type an option of that type', async () => {
+    integrity.resolveOption.mockResolvedValue({ id: 'own-option-2' });
+    await service.update(
+      TENANT,
+      'own-service',
+      asUpdate({ serviceTemplateId: 'own-template-2' }),
+    );
+    expect(integrity.resolveOption).toHaveBeenCalledWith(
+      TENANT,
+      'own-template-2',
+      undefined,
+    );
+    expect(integrity.assertCombinationFree).toHaveBeenCalledWith(
+      TENANT,
+      {
+        entityId: 'own-entity',
+        serviceTemplateId: 'own-template-2',
+        serviceOptionId: 'own-option-2',
+        entityVariantId: null,
+      },
+      'own-service',
+    );
+    const [{ data }] = prisma.service.update.mock.calls[0] as [
+      { data: Record<string, unknown> },
+    ];
+    expect(data.serviceOption).toEqual({ connect: { id: 'own-option-2' } });
+  });
+
+  it('checks nothing more for a change that keeps the combination', async () => {
+    await service.update(TENANT, 'own-service', asUpdate({ price: 499 }));
+    expect(integrity.resolveOption).not.toHaveBeenCalled();
+    expect(integrity.assertCombinationFree).not.toHaveBeenCalled();
+    const [{ data }] = prisma.service.update.mock.calls[0] as [
+      { data: Record<string, unknown> },
+    ];
+    expect(data.serviceOption).toBeUndefined();
   });
 });
 
@@ -148,6 +216,7 @@ describe('ServiceService.findPage', () => {
       {
         applyChanges: () => Promise.resolve(undefined),
       } as unknown as CustomFieldService,
+      {} as ServiceIntegrity,
     );
 
     const page = await service.findPage(TENANT, {
@@ -170,7 +239,12 @@ describe('ServiceService.findPage', () => {
     };
     expect(prisma.service.findMany).toHaveBeenCalledWith({
       where,
-      include: { serviceTemplate: true, entity: true, entityVariant: true },
+      include: {
+        serviceTemplate: true,
+        serviceOption: true,
+        entity: true,
+        entityVariant: true,
+      },
       orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
       skip: 20,
       take: 20,
@@ -246,6 +320,7 @@ describe('ServiceService.bulkUpdate', () => {
       {
         applyChanges: () => Promise.resolve(undefined),
       } as unknown as CustomFieldService,
+      {} as ServiceIntegrity,
     );
     return { prisma, events, service };
   };

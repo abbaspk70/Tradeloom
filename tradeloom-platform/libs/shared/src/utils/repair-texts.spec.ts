@@ -19,7 +19,7 @@ const repair = (
   overrides: Partial<RepairTextsSource> = {},
   template: Partial<RepairTextsSource['serviceTemplate']> = {},
 ): RepairTextsSource => ({
-  variantKey: 'original',
+  serviceOption: { description: 'Originaldel till {entity_name}' },
   seoTitle: null,
   seoDescription: null,
   customFields: {},
@@ -28,15 +28,6 @@ const repair = (
     description: {
       html_template: '<p>{variant_name} skärm för <b>{entity_name}</b></p>',
       placeholders: ['variant_name', 'entity_name'],
-    },
-    variantSchema: {
-      options: [
-        {
-          key: 'original',
-          label: 'Original',
-          description: 'Originaldel till {entity_name}',
-        },
-      ],
     },
     seoTitleTemplate: '{template_name} {entity_name} – {price} kr',
     seoDescriptionTemplate: null,
@@ -109,7 +100,10 @@ describe('repairTexts', () => {
 
   it('sends empty texts when nothing is set', () => {
     const texts = repairTexts(
-      repair({ variantKey: null }, { description: {}, seoTitleTemplate: null }),
+      repair(
+        { serviceOption: { description: null } },
+        { description: {}, seoTitleTemplate: null },
+      ),
       values,
     );
     expect([

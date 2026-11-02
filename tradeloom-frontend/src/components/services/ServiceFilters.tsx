@@ -69,8 +69,8 @@ export function ServiceFilters({
               options={templateOptions}
               value={templateId}
               onChange={onTemplateChange}
-              placeholder="All Templates"
-              searchPlaceholder="Search templates..."
+              placeholder="All Service Types"
+              searchPlaceholder="Search service types..."
               emptyMessage="No templates found"
             />
           </div>

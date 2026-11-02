@@ -1,7 +1,9 @@
 // Prisma schema for Tradeloom
 
 generator client {
-  provider = "prisma-client-js"
+  provider        = "prisma-client-js"
+  // Service_combination_no_variant_key (one service per combination without a variant)
+  previewFeatures = ["partialIndexes"]
 }
 
 datasource db {
@@ -34,6 +36,7 @@ model Tenant {
   entityVariants         EntityVariant[]
   entityEntityVariants   EntityEntityVariant[]   @relation("TenantEntityEntityVariants")
   serviceTemplates       ServiceTemplate[]
+  serviceOptions         ServiceOption[]
   services               Service[]
   customFields           CustomField[]
 
@@ -493,11 +496,11 @@ model ServiceTemplate {
   name          String
   isActive      Boolean  @default(true)
   isPrimary     Boolean  @default(false)
-  hasVariants   Boolean  @default(false)
   position      Int      @default(0)
   description   Json     @default("{}")
-  variantSchema Json?
-  // Repair page details; a part type (variantSchema option) can override both
+  // What its options are called, e.g. "Skärmtyp" (sent as serviceTemplate.variantSchema.label)
+  optionsLabel  String?
+  // Repair page details; an option (part type) can override both
   warrantyMonths  Int?
   durationMinutes Int? // usual time on the bench
   // A repair's SEO title and description unless it sets its own; placeholders allowed
@@ -515,7 +518,8 @@ model ServiceTemplate {
   tenantId String
   tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
-  // Services using this template
+  // Its options (at least one) and the services using it
+  options  ServiceOption[]
   services Service[]
 
   // Unique key and slug per tenant
@@ -525,12 +529,40 @@ model ServiceTemplate {
 }
 
 // Service model - actual services linked to templates, entities, and optionally entity variants
+// A service type's option, e.g. a repair's part type (Original, Premium). Every type
+// has at least one; while it has only one, that one may be unnamed (key and label
+// null). docs/design/service-model.md
+model ServiceOption {
+  id              String   @id @default(uuid())
+  key             String? // sent as the service's variantKey; fixed once set
+  label           String?
+  position        Int      @default(0)
+  isActive        Boolean  @default(true)
+  // Override the type's values for every service with this option
+  warrantyMonths  Int?
+  durationMinutes Int?
+  description     String? // placeholders allowed
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  serviceTemplateId String
+  serviceTemplate   ServiceTemplate @relation(fields: [serviceTemplateId], references: [id], onDelete: Cascade)
+
+  tenantId String
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  services Service[]
+
+  @@unique([serviceTemplateId, key])
+  @@index([tenantId])
+  @@index([serviceTemplateId])
+}
+
 model Service {
   id               String   @id @default(uuid())
   name             String
   slug             String
   sku              String?
-  variantKey       String?
   price            Decimal? @db.Decimal(10, 2)
   currency         String   @default("SEK")
   seoTitle         String?
@@ -561,16 +593,26 @@ model Service {
   entityVariantId String?
   entityVariant   EntityVariant? @relation(fields: [entityVariantId], references: [id], onDelete: SetNull)
 
+  // An option of its serviceTemplate; one in use cannot be deleted (NoAction: checked
+  // after the statement, so deleting a template takes its services and options together)
+  serviceOptionId String
+  serviceOption   ServiceOption @relation(fields: [serviceOptionId], references: [id], onDelete: NoAction)
+
   // Tenant relation - multi-tenant isolation
   tenantId String
   tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
   // Unique slug per tenant
   @@unique([tenantId, slug])
+  // One service per entity, type, option and entity variant; no variant (= every
+  // variant of the entity) counts as one value, hence the partial index
+  @@unique([tenantId, entityId, serviceTemplateId, serviceOptionId, entityVariantId], map: "Service_combination_key")
+  @@unique([tenantId, entityId, serviceTemplateId, serviceOptionId], map: "Service_combination_no_variant_key", where: raw("\"entityVariantId\" IS NULL"))
   @@index([tenantId])
   @@index([serviceTemplateId])
   @@index([entityId])
   @@index([entityVariantId])
+  @@index([serviceOptionId])
 }
 
 // ============================================================================

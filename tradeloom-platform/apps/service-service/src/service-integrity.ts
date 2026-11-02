@@ -1,0 +1,93 @@
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+} from '@nestjs/common';
+import { ServiceOption } from '@prisma/client';
+import { PrismaService, serviceOptionsArgs } from '@app/shared';
+
+// What makes a service unique (database: Service_combination_key and
+// Service_combination_no_variant_key)
+export interface ServiceCombination {
+  entityId: string;
+  serviceTemplateId: string;
+  serviceOptionId: string;
+  entityVariantId: string | null;
+}
+
+/**
+ * The rules every write of a service follows, whichever path it takes (form, CSV,
+ * generation): its option belongs to its type, its entity variant to its entity, and
+ * no other service has the same combination (docs/design/service-model.md).
+ */
+@Injectable()
+export class ServiceIntegrity {
+  constructor(private readonly prisma: PrismaService) {}
+
+  /**
+   * The option a service gets: the one named (it must belong to the type), else the
+   * type's only option. A type with several needs a choice.
+   */
+  async resolveOption(
+    tenantId: string,
+    serviceTemplateId: string,
+    serviceOptionId?: string,
+  ): Promise<ServiceOption> {
+    const options = await this.prisma.serviceOption.findMany({
+      where: { tenantId, serviceTemplateId },
+      ...serviceOptionsArgs,
+    });
+    if (serviceOptionId) {
+      const option = options.find((o) => o.id === serviceOptionId);
+      if (!option) {
+        throw new BadRequestException(
+          'The option does not belong to the service type',
+        );
+      }
+      return option;
+    }
+    if (options.length === 1) return options[0];
+    throw new BadRequestException(
+      `Choose an option: ${options.map((o) => o.label).join(', ')}`,
+    );
+  }
+
+  /** An entity variant must be one of its entity's own (linked) variants. */
+  async assertVariantOfEntity(
+    tenantId: string,
+    entityId: string,
+    entityVariantId: string | null | undefined,
+  ): Promise<void> {
+    if (!entityVariantId) return;
+    const link = await this.prisma.entityEntityVariant.findFirst({
+      where: { tenantId, entityId, entityVariantId },
+      select: { id: true },
+    });
+    if (!link) {
+      throw new BadRequestException(
+        'The entity variant is not linked to the entity',
+      );
+    }
+  }
+
+  /** 409 naming the service that already has this combination. */
+  async assertCombinationFree(
+    tenantId: string,
+    combination: ServiceCombination,
+    exceptServiceId?: string,
+  ): Promise<void> {
+    const existing = await this.prisma.service.findFirst({
+      where: {
+        tenantId,
+        ...combination,
+        ...(exceptServiceId && { id: { not: exceptServiceId } }),
+      },
+      select: { name: true },
+    });
+    if (existing) {
+      throw new ConflictException(
+        `"${existing.name}" already exists for this entity, type, option and variant`,
+      );
+    }
+  }
+}

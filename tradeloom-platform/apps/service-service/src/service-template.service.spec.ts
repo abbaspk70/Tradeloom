@@ -1,6 +1,7 @@
 import { EventBusService, PrismaService } from '@app/shared';
 import { ServiceTemplateService } from './service-template.service';
 import type { CustomFieldService } from './custom-field.service';
+import { ServiceOptionWriter } from './service-options';
 
 const TENANT = '11111111-1111-4111-8111-111111111111';
 
@@ -19,7 +20,7 @@ describe('ServiceTemplateService.delete', () => {
             entityId: `device${i}`,
             entityVariantId: null,
             serviceTemplateId: 't1',
-            variantKey: null,
+            serviceOptionId: 'o1',
             name: 'Glasbyte',
             slug: `glasbyte-${i}`,
             sku: null,
@@ -41,6 +42,7 @@ describe('ServiceTemplateService.delete', () => {
         {
           applyChanges: () => Promise.resolve(undefined),
         } as unknown as CustomFieldService,
+        new ServiceOptionWriter(),
       ),
     };
   };
@@ -98,6 +100,7 @@ describe('ServiceTemplateService lookup changes', () => {
       {
         applyChanges: () => Promise.resolve(undefined),
       } as unknown as CustomFieldService,
+      new ServiceOptionWriter(),
     );
 
     // b first: b 2, a 1, c 0
@@ -110,24 +113,70 @@ describe('ServiceTemplateService lookup changes', () => {
     ]);
   });
 
-  it('publishes a template that an import updated, with the row before and after', async () => {
-    const before = { id: 'st1', slug: 'battery', name: 'Battery', ui: {} };
-    const after = { ...before, name: 'Batteribyte' };
+  // An option row of a template
+  const option = (id: string, key: string | null, label: string | null) => ({
+    id,
+    key,
+    label,
+    position: 0,
+    isActive: true,
+    warrantyMonths: null,
+    durationMinutes: null,
+    description: null,
+  });
+  // A prisma stub whose transaction runs on itself
+  const prismaWith = (
+    before: Record<string, unknown>,
+    after: Record<string, unknown>,
+  ) => {
     const prisma = {
       serviceTemplate: {
         aggregate: jest.fn().mockResolvedValue({ _max: { position: 0 } }),
+        findFirst: jest.fn().mockResolvedValue(before),
         findUnique: jest.fn().mockResolvedValue(before),
         update: jest.fn().mockResolvedValue(after),
+        findUniqueOrThrow: jest.fn().mockResolvedValue(after),
       },
+      serviceOption: {
+        findMany: jest.fn().mockResolvedValue(before.options),
+        create: jest.fn().mockResolvedValue({}),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
+      },
+      service: { count: jest.fn().mockResolvedValue(0) },
+      $transaction: jest.fn(
+        (run: (tx: unknown) => Promise<unknown>): Promise<unknown> =>
+          run(prisma),
+      ),
     };
+    return prisma;
+  };
+  const serviceWith = (prisma: unknown) => {
     const eventBus = { publishLookupChange: jest.fn() };
     const service = new ServiceTemplateService(
-      prisma as unknown as PrismaService,
+      prisma as PrismaService,
       eventBus as unknown as EventBusService,
       {
         applyChanges: () => Promise.resolve(undefined),
       } as unknown as CustomFieldService,
+      new ServiceOptionWriter(),
     );
+    return { service, eventBus };
+  };
+
+  it('publishes a template that an import updated, with the row before and after', async () => {
+    const unnamed = [option('o1', null, null)];
+    const before = {
+      id: 'st1',
+      slug: 'battery',
+      name: 'Battery',
+      ui: {},
+      optionsLabel: null,
+      options: unnamed,
+    };
+    const after = { ...before, name: 'Batteribyte' };
+    const prisma = prismaWith(before, after);
+    const { service, eventBus } = serviceWith(prisma);
 
     const result = await service.bulkImport(TENANT, {
       templates: [
@@ -135,9 +184,8 @@ describe('ServiceTemplateService lookup changes', () => {
           key: 'battery',
           slug: 'battery',
           name: 'Batteribyte',
-          isActive: true,
-          isPrimary: false,
-          hasVariants: false,
+          isActive: undefined,
+          isPrimary: undefined,
           customFields: undefined,
           faq: undefined,
         },
@@ -145,11 +193,69 @@ describe('ServiceTemplateService lookup changes', () => {
     });
 
     expect(result.updated).toBe(1);
+    // A file without those columns keeps them
+    const [{ data }] = prisma.serviceTemplate.update.mock.calls[0] as [
+      { data: Record<string, unknown> },
+    ];
+    expect(data).not.toHaveProperty('isActive');
+    expect(data).not.toHaveProperty('description');
+    expect(data).not.toHaveProperty('ui');
+    const columns = { hasVariants: false, variantSchema: null };
     expect(eventBus.publishLookupChange).toHaveBeenCalledWith(
       TENANT,
       'serviceTemplate',
-      before,
-      after,
+      { ...before, ...columns },
+      { ...after, ...columns },
     );
+  });
+
+  it('publishes an option edit as a change of the options sync data sends', async () => {
+    const before = {
+      id: 'st1',
+      name: 'Skärmbyte',
+      customFields: {},
+      optionsLabel: null,
+      options: [option('o1', null, null)],
+    };
+    const after = {
+      ...before,
+      options: [option('o1', 'original', 'Original')],
+    };
+    const prisma = prismaWith(before, after);
+    const { service, eventBus } = serviceWith(prisma);
+
+    await service.update(TENANT, 'st1', {
+      options: [{ id: 'o1', label: 'Original', isActive: undefined }],
+      faq: undefined,
+      customFields: undefined,
+      isActive: undefined,
+      isPrimary: undefined,
+      key: undefined,
+      slug: undefined,
+      name: undefined,
+    });
+
+    expect(prisma.serviceOption.updateMany).toHaveBeenCalledWith({
+      where: { tenantId: TENANT, id: 'o1' },
+      data: { key: 'original', label: 'Original', position: 0 },
+    });
+    const [, , published, now] = eventBus.publishLookupChange.mock.calls[0] as [
+      string,
+      string,
+      Record<string, unknown>,
+      Record<string, unknown>,
+    ];
+    expect([published.hasVariants, published.variantSchema]).toEqual([
+      false,
+      null,
+    ]);
+    expect([now.hasVariants, now.variantSchema]).toEqual([
+      true,
+      {
+        options: [
+          { key: 'original', label: 'Original', position: 0, active: true },
+        ],
+      },
+    ]);
   });
 });

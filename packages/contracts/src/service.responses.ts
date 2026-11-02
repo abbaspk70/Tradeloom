@@ -5,6 +5,7 @@ import { CustomFieldValuesSchema } from './custom-field.contracts';
 import { FaqSchema } from './service.contracts';
 import {
   EntityVariantRecordSchema,
+  ServiceOptionRecordSchema,
   ServiceRecordSchema,
   ServiceTemplateRecordSchema,
 } from './records.generated';
@@ -14,10 +15,11 @@ import {
 export const ServiceTemplateResponseSchema = ServiceTemplateRecordSchema.extend(
   {
     description: jsonObject(),
-    variantSchema: jsonObject().nullable(),
     ui: jsonObject(),
     customFields: CustomFieldValuesSchema,
     faq: FaqSchema,
+    // Display order (position desc)
+    options: z.array(ServiceOptionRecordSchema),
   },
 );
 export type ServiceTemplateResponse = z.infer<
@@ -26,8 +28,11 @@ export type ServiceTemplateResponse = z.infer<
 
 export const ServiceResponseSchema = ServiceRecordSchema.extend({
   customFields: CustomFieldValuesSchema,
-  // Reads include all three; create/update also include the entity's type and parent
-  serviceTemplate: ServiceTemplateResponseSchema.optional(),
+  // Reads include these; create/update also include the entity's type and parent
+  serviceTemplate: ServiceTemplateResponseSchema.extend({
+    options: z.array(ServiceOptionRecordSchema).optional(),
+  }).optional(),
+  serviceOption: ServiceOptionRecordSchema.optional(),
   entity: EntityResponseSchema.optional(),
   entityVariant: EntityVariantRecordSchema.nullish(),
 });

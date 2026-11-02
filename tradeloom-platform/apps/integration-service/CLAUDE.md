@@ -303,6 +303,8 @@ Bulk imports send `previous` for updated rows like single edits do, so an import
 **Node:** nodeType, nodeGroup, parent, children (position desc), entity with services (sorted by `compareServicesForSync`: template position, then variant option position, both desc), **relatedNodes** (same entityId + nodeGroupId, position desc), **pathSlugs**
 **Service:** serviceTemplate, entity (entityType, parent), entityVariant, **variantLabel**, **repair details** (`repairDetails`: warranty, repair time, availability, with Swedish labels), **relatedServices** (same entityId + entityVariantId, sorted like services)
 
+A service's option (part type) is a `ServiceOption` row since 2026-11-03; sync data sends it as before: `variantKey` (the option's key, null for a type's unnamed option), `variantLabel` (its label, ''), `serviceTemplate.hasVariants` and `serviceTemplate.variantSchema` (the options in the old array shape, null without named options), built by `templateOptionColumns` / `toRelatedServices` (`@app/shared` `service-options.ts`). Option edits arrive as `serviceTemplate` lookup changes of `hasVariants` / `variantSchema`, so the existing lookup rules cover them. A `[key]` path step on a list (`serviceTemplate.variantSchema.options[variantKey]`) finds the item whose `key` matches (`base.adapter.ts`).
+
 Prices are numbers (only a missing price is `null`). Event-based sync builds the same shape, fields and order in the owning service (`EntityEvents` / `NodeEvents` / `ServiceEvents` in entity/node/service-service); keep the two in step when changing either.
 
 ## Retry & Rebuild Flows

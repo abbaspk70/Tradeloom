@@ -2,7 +2,7 @@
 
 ## Overview
 
-Manages service templates and service instances. A `ServiceTemplate` defines a reusable service schema; a `Service` is an instance of that template linked to a specific entity and optionally an entity variant.
+Manages service types (`ServiceTemplate`; the screens say "Service Types"), their options and services. A type holds what all its services share and is read live by them (an edit re-syncs them); a `Service` is one entity's service of a type and one of its options, optionally for one entity variant. See `docs/design/service-model.md`.
 
 ## Port
 
@@ -12,7 +12,7 @@ Manages service templates and service instances. A `ServiceTemplate` defines a r
 
 ## Responsibilities
 
-- CRUD for `ServiceTemplate` and `Service`
+- CRUD for `ServiceTemplate` (with its `ServiceOption`s) and `Service`
 - Linking services to entities and entity variants
 - Emits domain events via `EventBusService` on create/update/delete
 
@@ -27,9 +27,10 @@ src/
   service.service.ts
   service-events.ts              # ServiceEvents: builds and publishes the sync events (data integration-service syncs with)
   service-import.service.ts      # ServiceImportService: CSV bulk import and generation from templates
+  service-options.ts             # ServiceOptionWriter: saves a type's option list (create, replace, CSV names)
+  service-integrity.ts           # ServiceIntegrity: option of the type, variant of the entity, combination free
   custom-field.controller.ts     # TCP handlers for CustomField CRUD, usage, delete
   custom-field.service.ts        # CustomFieldService: definitions; applyChanges checks and merges customFields on every write
-  variant-schema.ts              # A service template's variantSchema JSON as the code reads it
   main.ts
 ```
 
@@ -42,6 +43,20 @@ Defines the schema/configuration for a category of services.
 |-------------|---------------------------|
 | `key`       | Unique per tenant         |
 | `name`      | Display name              |
+| `optionsLabel` | What its options are called, e.g. "Skärmtyp" |
+| `options`   | Its `ServiceOption`s, at least one |
+
+### ServiceOption
+A type's option, e.g. a repair's part type (Original, Premium). Every type has at least one; while it has only one, that one may be unnamed (`key` and `label` null) and the screens offer no choice. A new type gets one unnamed option.
+
+| Field | Notes |
+|-------|-------|
+| `key` | Set when the option gets a name (from the label, `optionKeyFromLabel`), fixed from then on; sent as the service's `variantKey` |
+| `label` | Required on every option of a type with several; kept once given |
+| `position` | Display and sync order (desc); the list sent is the order |
+| `warrantyMonths`, `durationMinutes`, `description` | Override the type's values for its services |
+
+A template's create, update and CSV import write the options through `ServiceOptionWriter`: the update takes the whole list (`id` for a saved option); options left out are deleted, which a service still using one refuses (409). Adding options first names the unnamed one, so its services keep it. A template write publishes its `serviceTemplate` lookup change with `hasVariants` and `variantSchema` built from the options before and after (`templateOptionColumns`), so integration-service re-syncs what the options feed.
 
 ### Service
 An instance of a service template.
@@ -50,7 +65,8 @@ An instance of a service template.
 |---------------------|------------------------------------------|
 | `serviceTemplateId` | FK → ServiceTemplate                    |
 | `entityId`          | FK → Entity (required)                  |
-| `entityVariantId`   | FK → EntityVariant (optional)           |
+| `serviceOptionId`   | FK → ServiceOption of its template (required) |
+| `entityVariantId`   | FK → EntityVariant (optional; must be linked to the entity) |
 | `availability`, `leadTimeDays`, `durationMinutes` | Repair page details |
 | `campaignPrice`, `campaignStartsAt`, `campaignEndsAt` | A campaign (no start = from now, no end = until removed); `campaignColumns` checks the order. `ServiceEvents.publish` queues a re-sync at each future start and end |
 
@@ -64,6 +80,15 @@ A field the shop adds to repair types and repairs, for data the store only shows
 | `type`      | `text`, `number`, `boolean`, `textList` |
 
 `ServiceTemplate.customFields` and `Service.customFields` hold the values (`{ key: value }`, empty values removed). Every write that takes `customFields` (create, update, CSV imports) goes through `CustomFieldService.applyChanges`: unknown keys, a per-service field on a template, or a value of the wrong type are a 400 naming each problem; a key not sent keeps its value, `null` clears it. A service's sync data sends `customFields` resolved (its own values over its template's, `resolveCustomFields`) and the template's own under `serviceTemplate.customFields`; a template edit re-syncs its services through the `serviceTemplate` lookup rules. Deleting a field in use needs `cascade` (409 otherwise, `GET /custom-fields/:id/usage` counts the records): its values are cleared in the same transaction and the affected templates and services are re-synced after commit.
+
+## The rules every service write follows
+
+Create, update, CSV import and generation go through `ServiceIntegrity`:
+- **Option:** the one named must belong to the service's type; without one, the type's only option (a type with several needs a choice, 400). A service moved to another type gets an option of that type.
+- **Entity variant:** must be one of the entity's own (linked) variants; entity-service refuses unlinking a variant its services use.
+- **One per combination:** entity, type, option and entity variant (no variant counts as a value) — 409 naming the existing service, backed by the unique indexes `Service_combination_key` and `Service_combination_no_variant_key`.
+
+An update that changes none of these (a price, a text) skips the checks.
 
 ## Service ↔ Entity/Variant Relationship
 

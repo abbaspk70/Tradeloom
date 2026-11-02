@@ -5,12 +5,6 @@ import { Modal, Pagination } from '@/components/ui';
 import { useEntitySearch } from '@/components/entities/useEntitySearch';
 import type { GenerateServicesData, ServiceTemplate } from '@/types';
 
-interface VariantSchemaOption {
-  key: string;
-  label?: string;
-  active?: boolean;
-}
-
 interface GenerateServiceModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -28,7 +22,7 @@ export function GenerateServiceModal({
 }: GenerateServiceModalProps) {
   const [selectedEntities, setSelectedEntities] = useState<Set<string>>(new Set());
   const [selectedTemplates, setSelectedTemplates] = useState<Set<string>>(new Set());
-  const [variantSelections, setVariantSelections] = useState<Record<string, Set<string>>>({});
+  const [optionSelections, setOptionSelections] = useState<Record<string, Set<string>>>({});
   const [entityVariantSelections, setEntityVariantSelections] = useState<Record<string, Set<string>>>({});
   const [entitySearchQuery, setEntitySearchQuery] = useState('');
   const [price, setPrice] = useState('');
@@ -43,11 +37,16 @@ export function GenerateServiceModal({
     setPage: setEntityPage,
   } = useEntitySearch(entitySearchQuery, { enabled: isOpen });
 
-  // Get templates with variants that are selected
-  const selectedTemplatesWithVariants = useMemo(() => {
+  // A type's options to choose from: its active named ones (none for a type with only
+  // its unnamed option, which needs no choice)
+  const choosableOptions = (template: ServiceTemplate) =>
+    template.options.filter((option) => option.label && option.isActive);
+
+  // Selected types that need options chosen
+  const selectedTemplatesWithOptions = useMemo(() => {
     return Array.from(selectedTemplates)
       .map((id) => templates.find((t) => t.id === id))
-      .filter((t) => t?.hasVariants && t?.variantSchema);
+      .filter((t) => t && t.options.length > 1);
   }, [selectedTemplates, templates]);
 
   const handleEntityToggle = (entityId: string) => {
@@ -65,28 +64,28 @@ export function GenerateServiceModal({
     if (newSet.has(templateId)) {
       newSet.delete(templateId);
       // Clear variant selections for this template
-      const newVariants = { ...variantSelections };
+      const newVariants = { ...optionSelections };
       delete newVariants[templateId];
-      setVariantSelections(newVariants);
+      setOptionSelections(newVariants);
     } else {
       newSet.add(templateId);
     }
     setSelectedTemplates(newSet);
   };
 
-  const handleVariantOptionToggle = (templateId: string, optionKey: string) => {
-    const newVariants = { ...variantSelections };
+  const handleOptionToggle = (templateId: string, optionId: string) => {
+    const newVariants = { ...optionSelections };
     if (!newVariants[templateId]) {
       newVariants[templateId] = new Set();
     }
     const optionSet = new Set(newVariants[templateId]);
-    if (optionSet.has(optionKey)) {
-      optionSet.delete(optionKey);
+    if (optionSet.has(optionId)) {
+      optionSet.delete(optionId);
     } else {
-      optionSet.add(optionKey);
+      optionSet.add(optionId);
     }
     newVariants[templateId] = optionSet;
-    setVariantSelections(newVariants);
+    setOptionSelections(newVariants);
   };
 
   const handleEntityVariantToggle = (entityId: string, variantId: string) => {
@@ -113,16 +112,16 @@ export function GenerateServiceModal({
     }
 
     if (selectedTemplates.size === 0) {
-      setError('Please select at least one template');
+      setError('Please select at least one service type');
       return;
     }
 
     // Validate variant selections for templates with variants
-    for (const template of selectedTemplatesWithVariants) {
+    for (const template of selectedTemplatesWithOptions) {
       if (!template) continue;
-      const selectedVariants = variantSelections[template.id];
+      const selectedVariants = optionSelections[template.id];
       if (!selectedVariants || selectedVariants.size === 0) {
-        setError(`Please select at least one variant option for "${template.name}"`);
+        setError(`Please select at least one option for "${template.name}"`);
         return;
       }
     }
@@ -131,8 +130,8 @@ export function GenerateServiceModal({
       await onGenerate({
         entityIds: Array.from(selectedEntities),
         templateIds: Array.from(selectedTemplates),
-        variantSelections: Object.fromEntries(
-          Object.entries(variantSelections).map(([key, set]) => [key, Array.from(set)])
+        optionSelections: Object.fromEntries(
+          Object.entries(optionSelections).map(([key, set]) => [key, Array.from(set)])
         ),
         entityVariantSelections: Object.fromEntries(
           Object.entries(entityVariantSelections).map(([key, set]) => [key, Array.from(set)])
@@ -145,7 +144,7 @@ export function GenerateServiceModal({
       // Reset form
       setSelectedEntities(new Set());
       setSelectedTemplates(new Set());
-      setVariantSelections({});
+      setOptionSelections({});
       setEntityVariantSelections({});
       setEntitySearchQuery('');
       setPrice('');
@@ -157,7 +156,7 @@ export function GenerateServiceModal({
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Generate Services from Templates">
+    <Modal isOpen={isOpen} onClose={onClose} title="Generate Services">
       <div className="space-y-6 max-h-[70vh] overflow-y-auto">
         {error && (
           <div className="p-4 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
@@ -229,7 +228,7 @@ export function GenerateServiceModal({
 
         {/* Templates Selection */}
         <div>
-          <h3 className="text-sm font-semibold text-gray-900 mb-3">Select Templates</h3>
+          <h3 className="text-sm font-semibold text-gray-900 mb-3">Select Service Types</h3>
           <div className="space-y-2 max-h-48 overflow-y-auto border border-gray-200 rounded-lg p-3">
             {templates.length === 0 ? (
               <p className="text-sm text-gray-500">No templates available</p>
@@ -247,29 +246,23 @@ export function GenerateServiceModal({
                   </label>
 
                   {/* Variant Options for this Template */}
-                  {selectedTemplates.has(template.id) && template.hasVariants && template.variantSchema && (
+                  {selectedTemplates.has(template.id) && template.options.length > 1 && (
                     <div className="ml-6 mt-2 space-y-2 p-2 bg-gray-50 rounded">
-                      {(() => {
-                        const schema = template.variantSchema as { options?: VariantSchemaOption[] };
-                        const options = (schema?.options || []).filter((opt) => opt.active !== false);
-                        return options.length === 0 ? (
-                          <p className="text-xs text-gray-500">No variant options available</p>
-                        ) : (
-                          options.map((option) => (
-                            <label key={option.key} className="flex items-center gap-2 cursor-pointer">
-                              <input
-                                type="checkbox"
-                                checked={variantSelections[template.id]?.has(option.key) || false}
-                                onChange={() => handleVariantOptionToggle(template.id, option.key)}
-                                className="w-3 h-3 rounded border-gray-300"
-                              />
-                              <span className="text-xs text-gray-600">
-                                {option.label || option.key}
-                              </span>
-                            </label>
-                          ))
-                        );
-                      })()}
+                      {choosableOptions(template).length === 0 ? (
+                        <p className="text-xs text-gray-500">No active options</p>
+                      ) : (
+                        choosableOptions(template).map((option) => (
+                          <label key={option.id} className="flex items-center gap-2 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={optionSelections[template.id]?.has(option.id) || false}
+                              onChange={() => handleOptionToggle(template.id, option.id)}
+                              className="w-3 h-3 rounded border-gray-300"
+                            />
+                            <span className="text-xs text-gray-600">{option.label}</span>
+                          </label>
+                        ))
+                      )}
                     </div>
                   )}
                 </div>
@@ -277,7 +270,7 @@ export function GenerateServiceModal({
             )}
           </div>
           <p className="text-xs text-gray-500 mt-2">
-            Selected: {selectedTemplates.size} template/templates
+            Selected: {selectedTemplates.size} service type(s)
           </p>
         </div>
 

@@ -9,6 +9,8 @@ import { ServiceEvents } from './service-events';
 import { ServiceImportService } from './service-import.service';
 import { CustomFieldController } from './custom-field.controller';
 import { CustomFieldService } from './custom-field.service';
+import { ServiceOptionWriter } from './service-options';
+import { ServiceIntegrity } from './service-integrity';
 
 @Module({
   imports: [
@@ -30,6 +32,8 @@ import { CustomFieldService } from './custom-field.service';
     ServiceImportService,
     ServiceEvents,
     CustomFieldService,
+    ServiceOptionWriter,
+    ServiceIntegrity,
   ],
 })
 export class ServiceModule {}

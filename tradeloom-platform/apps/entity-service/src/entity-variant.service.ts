@@ -17,6 +17,7 @@ import {
   refuseDeleteInUse,
   EventBusService,
 } from '@app/shared';
+import { refuseUnlinkInUse } from './entity-variant-links';
 
 @Injectable()
 export class EntityVariantService {
@@ -195,6 +196,9 @@ export class EntityVariantService {
     if (!link) {
       throw new NotFoundException('Link not found');
     }
+    await refuseUnlinkInUse(this.prisma, tenantId, entityId, {
+      equals: entityVariantId,
+    });
 
     await this.prisma.entityEntityVariant.delete({ where: { id: link.id } });
     return { success: true };

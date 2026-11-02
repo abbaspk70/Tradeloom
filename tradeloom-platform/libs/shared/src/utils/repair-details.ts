@@ -1,5 +1,4 @@
 import type { PartAvailability } from '@tradeloom/contracts';
-import { findVariantOption } from './variant-options';
 
 /**
  * What a repair page shows about one repair, resolved from the repair, its part type
@@ -17,12 +16,15 @@ export type RepairDetails = {
 };
 
 export interface RepairDetailsSource {
-  variantKey: string | null;
   availability: PartAvailability;
   leadTimeDays: number | null;
   durationMinutes: number | null;
+  // Its part type
+  serviceOption: {
+    warrantyMonths: number | null;
+    durationMinutes: number | null;
+  };
   serviceTemplate: {
-    variantSchema: unknown;
     warrantyMonths: number | null;
     durationMinutes: number | null;
   };
@@ -35,13 +37,11 @@ export interface RepairDetailsSource {
  */
 export function repairDetails(service: RepairDetailsSource): RepairDetails {
   const template = service.serviceTemplate;
-  const option = service.variantKey
-    ? findVariantOption(service.variantKey, template.variantSchema)
-    : undefined;
-  const warrantyMonths = option?.warrantyMonths ?? template.warrantyMonths;
+  const option = service.serviceOption;
+  const warrantyMonths = option.warrantyMonths ?? template.warrantyMonths;
   const durationMinutes =
     service.durationMinutes ??
-    option?.durationMinutes ??
+    option.durationMinutes ??
     template.durationMinutes;
   const leadTimeDays =
     service.availability === 'order' ? service.leadTimeDays : null;

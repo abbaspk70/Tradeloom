@@ -6,15 +6,17 @@ import {
   entityAttributesArgs,
   nodePathSlugs,
   PrismaService,
+  relatedServiceSelect,
   repairDetails,
   repairJsonLd,
   repairPlaceholderValues,
   repairPriceSummary,
   repairTexts,
+  serviceOptionsArgs,
+  templateOptionColumns,
   toCustomFieldValues,
   toEntityAttributes,
-  variantOptionLabel,
-  withCurrentPrice,
+  toRelatedServices,
 } from '@app/shared';
 import type {
   EntitySyncEvent,
@@ -71,7 +73,13 @@ const nodeInclude = {
     include: {
       entityType: true,
       attributeValues: entityAttributesArgs,
-      services: { include: { serviceTemplate: true, entityVariant: true } },
+      services: {
+        include: {
+          serviceTemplate: true,
+          serviceOption: true,
+          entityVariant: true,
+        },
+      },
     },
   },
   nodeGroup: true,
@@ -98,7 +106,8 @@ const relatedNodeSelect = {
 } satisfies Prisma.NodeSelect;
 
 const serviceInclude = {
-  serviceTemplate: true,
+  serviceTemplate: { include: { options: serviceOptionsArgs } },
+  serviceOption: true,
   entity: {
     include: {
       entityType: true,
@@ -108,30 +117,6 @@ const serviceInclude = {
   },
   entityVariant: true,
 } satisfies Prisma.ServiceInclude;
-
-const relatedServiceSelect = {
-  id: true,
-  name: true,
-  slug: true,
-  sku: true,
-  variantKey: true,
-  price: true,
-  campaignPrice: true,
-  campaignStartsAt: true,
-  campaignEndsAt: true,
-  currency: true,
-  image: true,
-  isActive: true,
-  serviceTemplate: {
-    select: {
-      id: true,
-      key: true,
-      name: true,
-      position: true,
-      variantSchema: true,
-    },
-  },
-} satisfies Prisma.ServiceSelect;
 
 type JsonObject = Record<string, unknown>;
 
@@ -234,7 +219,7 @@ export class SourceDataService {
         sku: s.sku,
         price: currentPrice(s).price,
         currency: s.currency,
-        variantKey: s.variantKey,
+        variantKey: s.serviceOption.key,
         image: s.image,
         isActive: s.isActive,
         serviceTemplate: {
@@ -319,15 +304,11 @@ export class SourceDataService {
       },
       select: relatedServiceSelect,
     });
-    const relatedServices = related
-      .sort(compareServicesForSync)
-      .map((s) => withCurrentPrice(s));
+    const relatedServices = toRelatedServices(related);
 
     const template = service.serviceTemplate;
-    const variantLabel = variantOptionLabel(
-      service.variantKey,
-      template.variantSchema,
-    );
+    // The option's label ('' for the unnamed option of a type without options)
+    const variantLabel = service.serviceOption.label ?? '';
     // The campaign price while one runs, with the normal price as regularPrice
     const pricing = currentPrice(service);
     const { price } = pricing;
@@ -342,7 +323,7 @@ export class SourceDataService {
       name: service.name,
       slug: service.slug,
       sku: service.sku,
-      variantKey: service.variantKey,
+      variantKey: service.serviceOption.key,
       variantLabel,
       ...pricing,
       currency: service.currency,
@@ -390,9 +371,8 @@ export class SourceDataService {
         name: template.name,
         slug: template.slug,
         isPrimary: template.isPrimary,
-        hasVariants: template.hasVariants,
         description: template.description as JsonObject | undefined,
-        variantSchema: template.variantSchema as JsonObject | null,
+        ...templateOptionColumns(template),
         ui: template.ui as JsonObject | undefined,
         customFields: toCustomFieldValues(template.customFields),
       },

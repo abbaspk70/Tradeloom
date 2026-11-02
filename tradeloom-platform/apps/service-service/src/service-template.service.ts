@@ -72,7 +72,6 @@ export class ServiceTemplateService {
           ? ((dto.variantSchema ?? Prisma.JsonNull) as Prisma.InputJsonValue)
           : Prisma.JsonNull,
         ui: dto.ui ?? {},
-        metadata: (dto.metadata ?? {}) as Prisma.InputJsonValue,
         warrantyMonths: dto.warrantyMonths,
         durationMinutes: dto.durationMinutes,
         ...(customFields && { customFields }),
@@ -144,9 +143,6 @@ export class ServiceTemplateService {
               : (dto.variantSchema as Prisma.InputJsonValue),
         }),
         ...(dto.ui !== undefined && { ui: dto.ui as Prisma.InputJsonValue }),
-        ...(dto.metadata !== undefined && {
-          metadata: dto.metadata as Prisma.InputJsonValue,
-        }),
         ...(dto.warrantyMonths !== undefined && {
           warrantyMonths: dto.warrantyMonths,
         }),
@@ -278,7 +274,6 @@ export class ServiceTemplateService {
             ? (parseJsonCell(template.variantSchema) ?? Prisma.JsonNull)
             : Prisma.JsonNull,
           ui: parseJsonCell(template.ui) ?? {},
-          metadata: parseJsonCell(template.metadata) ?? {},
           // A file without these columns keeps the stored values
           ...(template.warrantyMonths !== undefined && {
             warrantyMonths: template.warrantyMonths,

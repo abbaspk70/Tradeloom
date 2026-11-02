@@ -67,7 +67,6 @@ The core content record.
 | `parentId`    | Self-referential hierarchy               |
 | `seoTitle`    | SEO metadata                             |
 | `seoDescription` | SEO metadata                          |
-| `metadata`    | Arbitrary JSON                           |
 
 ## Node ↔ Entity Relationship
 

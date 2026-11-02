@@ -42,7 +42,6 @@ Defines the schema/configuration for a category of services.
 |-------------|---------------------------|
 | `key`       | Unique per tenant         |
 | `name`      | Display name              |
-| `metadata`  | Arbitrary JSON config     |
 
 ### Service
 An instance of a service template.
@@ -52,8 +51,7 @@ An instance of a service template.
 | `serviceTemplateId` | FK → ServiceTemplate                    |
 | `entityId`          | FK → Entity (required)                  |
 | `entityVariantId`   | FK → EntityVariant (optional)           |
-| `status`            | Current service status                  |
-| `metadata`          | Instance-specific JSON data             |
+| `availability`, `leadTimeDays`, `durationMinutes` | Repair page details |
 
 ### CustomField
 A field the shop adds to repair types and repairs, for data the store only shows (symptoms, what is included).

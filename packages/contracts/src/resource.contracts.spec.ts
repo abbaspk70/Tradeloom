@@ -55,20 +55,10 @@ describe('resource contracts', () => {
   describe('service templates', () => {
     const base = { key: 'screen', name: 'Screen' };
 
-    it('requires metadata to be a JSON object', () => {
+    // Free-form metadata was retired for custom fields (docs/design/repair-page-data.md)
+    it('no longer takes metadata', () => {
       expect(
-        CreateServiceTemplateSchema.parse({ ...base, metadata: { a: 1 } })
-          .metadata,
-      ).toEqual({ a: 1 });
-      expect(
-        CreateServiceTemplateSchema.parse({ ...base, metadata: null }).metadata,
-      ).toBeUndefined();
-      expect(
-        CreateServiceTemplateSchema.safeParse({ ...base, metadata: [1] })
-          .success,
-      ).toBe(false);
-      expect(
-        CreateServiceTemplateSchema.safeParse({ ...base, metadata: 'x' })
+        CreateServiceTemplateSchema.safeParse({ ...base, metadata: { a: 1 } })
           .success,
       ).toBe(false);
     });

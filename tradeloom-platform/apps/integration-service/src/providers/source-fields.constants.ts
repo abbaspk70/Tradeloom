@@ -27,12 +27,6 @@ export const RESOURCE_TYPES: ResourceTypeDefinition[] = [
       { key: 'slug', label: 'Slug', type: 'string', group: 'Basic' },
       { key: 'image', label: 'Image URL', type: 'image', group: 'Basic' },
       {
-        key: 'metadata',
-        label: 'Metadata (JSON)',
-        type: 'json',
-        group: 'Basic',
-      },
-      {
         key: 'attributes',
         label: 'Attributes (all)',
         type: 'json',
@@ -764,12 +758,6 @@ export const RESOURCE_TYPES: ResourceTypeDefinition[] = [
         group: 'Entity',
       },
       {
-        key: 'entity.metadata',
-        label: 'Entity Metadata',
-        type: 'json',
-        group: 'Entity',
-      },
-      {
         key: 'entity.entityType.key',
         label: 'Entity Type Key',
         type: 'string',
@@ -890,12 +878,6 @@ export const RESOURCE_TYPES: ResourceTypeDefinition[] = [
         type: 'image',
         group: 'Template',
         description: 'Icon URL from serviceTemplate.ui.icon',
-      },
-      {
-        key: 'serviceTemplate.metadata',
-        label: 'Template Metadata',
-        type: 'json',
-        group: 'Template',
       },
       {
         key: 'serviceTemplate.customFields',

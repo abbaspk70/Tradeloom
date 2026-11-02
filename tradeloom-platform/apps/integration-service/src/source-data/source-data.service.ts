@@ -172,7 +172,6 @@ export class SourceDataService {
       name: entity.name,
       slug: entity.slug,
       image: entity.image,
-      metadata: entity.metadata as JsonObject | null,
       attributes: toEntityAttributes(entity.attributeValues),
       position: entity.position,
       entityTypeId: entity.entityTypeId,
@@ -347,7 +346,6 @@ export class SourceDataService {
         slug: service.entity.slug,
         image: service.entity.image,
         position: service.entity.position,
-        metadata: service.entity.metadata as JsonObject | null,
         attributes: toEntityAttributes(service.entity.attributeValues),
         entityType: service.entity.entityType
           ? {
@@ -375,7 +373,6 @@ export class SourceDataService {
         description: template.description as JsonObject | undefined,
         variantSchema: template.variantSchema as JsonObject | null,
         ui: template.ui as JsonObject | undefined,
-        metadata: template.metadata as JsonObject | undefined,
         customFields: toCustomFieldValues(template.customFields),
       },
       relatedServices,

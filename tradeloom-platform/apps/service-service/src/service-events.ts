@@ -139,7 +139,6 @@ export class ServiceEvents {
             slug: service.entity.slug,
             image: service.entity.image,
             position: service.entity.position,
-            metadata: service.entity.metadata as Record<string, unknown> | null,
             attributes: toEntityAttributes(service.entity.attributeValues),
             entityType: service.entity.entityType
               ? {
@@ -180,10 +179,6 @@ export class ServiceEvents {
               unknown
             > | null,
             ui: service.serviceTemplate.ui as Record<string, unknown>,
-            metadata: service.serviceTemplate.metadata as Record<
-              string,
-              unknown
-            >,
             customFields: toCustomFieldValues(
               service.serviceTemplate.customFields,
             ),

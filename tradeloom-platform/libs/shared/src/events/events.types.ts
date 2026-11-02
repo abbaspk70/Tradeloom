@@ -69,7 +69,6 @@ export interface EntitySyncEvent extends BaseSyncEvent {
     name: string;
     slug: string;
     image?: string | null;
-    metadata?: Record<string, unknown> | null;
     // Attribute value labels per attribute key
     attributes: EntityAttributes;
     position: number;
@@ -165,7 +164,6 @@ export interface ServiceSyncEvent extends BaseSyncEvent {
           slug: string;
           image?: string | null;
           position?: number;
-          metadata?: Record<string, unknown> | null;
           attributes: EntityAttributes;
           entityType?: {
             id: string;
@@ -194,7 +192,6 @@ export interface ServiceSyncEvent extends BaseSyncEvent {
           description?: Record<string, unknown>;
           variantSchema?: Record<string, unknown> | null;
           ui?: Record<string, unknown>;
-          metadata?: Record<string, unknown>;
           customFields: CustomFieldValues;
         };
         // Related services (same entity + same entityVariant, excluding current)

@@ -93,7 +93,6 @@ const SERVICE_TEMPLATE_COLUMNS: (keyof Columns<'serviceTemplate'>)[] = [
   'description',
   'variantSchema',
   'ui',
-  'metadata',
   'customFields',
 ];
 

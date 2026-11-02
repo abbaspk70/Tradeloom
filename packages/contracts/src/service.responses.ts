@@ -15,7 +15,6 @@ export const ServiceTemplateResponseSchema = ServiceTemplateRecordSchema.extend(
     description: jsonObject(),
     variantSchema: jsonObject().nullable(),
     ui: jsonObject(),
-    metadata: jsonObject(),
     customFields: CustomFieldValuesSchema,
   },
 );

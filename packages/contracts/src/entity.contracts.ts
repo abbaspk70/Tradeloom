@@ -19,7 +19,6 @@ export const CreateEntitySchema = z.strictObject({
   image: z.string().nullish(),
   parentId: z.guid().nullish(),
   entityTypeId: z.guid().nullish(),
-  metadata: jsonObject().nullish(),
   position: optionalNotNull(PositionSchema),
 });
 export type CreateEntityDto = z.infer<typeof CreateEntitySchema>;
@@ -30,7 +29,6 @@ export const UpdateEntitySchema = z.strictObject({
   image: z.string().nullish(),
   parentId: z.guid().nullish(), // null to move to root
   entityTypeId: z.guid().nullish(), // null to remove type
-  metadata: jsonObject().nullish(),
   position: optionalNotNull(PositionSchema),
 });
 export type UpdateEntityDto = z.infer<typeof UpdateEntitySchema>;
@@ -48,7 +46,6 @@ export interface BulkCreateEntityDto {
   image?: string;
   parentName?: string; // Reference parent by name for CSV imports
   entityType?: string; // Entity type key for CSV imports
-  metadata?: Record<string, unknown>;
   attributes?: Record<string, string>; // { attributeKey: valueLabel }
   variants?: string; // Comma-separated variant names
 }

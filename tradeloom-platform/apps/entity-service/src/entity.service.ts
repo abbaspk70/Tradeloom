@@ -136,7 +136,6 @@ export class EntityService {
         image: dto.image,
         parentId: dto.parentId || null,
         entityTypeId: dto.entityTypeId || null,
-        metadata: (dto.metadata as Prisma.InputJsonValue) || {},
         position,
         tenantId,
       },
@@ -339,9 +338,6 @@ export class EntityService {
         ...(dto.parentId !== undefined && { parentId: dto.parentId }),
         ...(dto.entityTypeId !== undefined && {
           entityTypeId: dto.entityTypeId,
-        }),
-        ...(dto.metadata && {
-          metadata: dto.metadata as Prisma.InputJsonValue,
         }),
         ...(dto.position !== undefined && { position: dto.position }),
       },

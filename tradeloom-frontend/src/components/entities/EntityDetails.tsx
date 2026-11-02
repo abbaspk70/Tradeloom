@@ -78,17 +78,6 @@ export function EntityDetails({ entity, onEdit, onDelete, onAddChild, onManageAt
         )}
       </div>
 
-      {/* Metadata */}
-      {entity.metadata && Object.keys(entity.metadata).length > 0 && (
-        <div>
-          <h3 className="text-sm font-medium text-gray-900 mb-2">Metadata</h3>
-          <div className="bg-gray-50 rounded-lg p-4">
-            <pre className="text-sm text-gray-700 overflow-auto">
-              {JSON.stringify(entity.metadata, null, 2)}
-            </pre>
-          </div>
-        </div>
-      )}
 
       {/* Children List */}
       {entity.children && entity.children.length > 0 && (

@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { Entity, Prisma } from '@prisma/client';
+import { Entity } from '@prisma/client';
 import {
   entitySnapshotSelect,
   getErrorMessage,
@@ -168,9 +168,6 @@ export class EntityImportService {
               ...(entity.image !== undefined && { image: originalImageUrl }),
               ...(entity.parentName !== undefined && { parentId }),
               ...(entity.entityType !== undefined && { entityTypeId }),
-              ...(entity.metadata !== undefined && {
-                metadata: (entity.metadata as Prisma.InputJsonValue) || {},
-              }),
             },
           });
           updatedEntities.push(updated);
@@ -192,7 +189,6 @@ export class EntityImportService {
               image: originalImageUrl,
               parentId,
               entityTypeId,
-              metadata: (entity.metadata as Prisma.InputJsonValue) || {},
               position,
               tenantId,
             },

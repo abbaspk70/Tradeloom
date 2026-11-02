@@ -188,7 +188,6 @@ export class EntityEvents {
           name: entity.name,
           slug: entity.slug,
           image: entity.image,
-          metadata: entity.metadata as Record<string, unknown> | null,
           attributes: toEntityAttributes(entity.attributeValues),
           position: entity.position,
           entityTypeId: entity.entityTypeId,

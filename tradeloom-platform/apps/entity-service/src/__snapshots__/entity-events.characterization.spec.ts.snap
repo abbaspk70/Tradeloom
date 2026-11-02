@@ -181,9 +181,6 @@ exports[`EntityService sync event (characterization) publishes the entity with i
         "entityTypeId": "t1",
         "id": "e1",
         "image": "https://img/new.jpg",
-        "metadata": {
-          "year": 2023,
-        },
         "name": "iPhone 15",
         "nodes": [
           {
@@ -238,9 +235,6 @@ exports[`EntityService sync event (characterization) publishes the entity with i
         },
         "entityTypeId": "t1",
         "image": "https://img/old.jpg",
-        "metadata": {
-          "year": 2023,
-        },
         "name": "iPhone 15",
         "parentId": "p1",
         "position": 3,

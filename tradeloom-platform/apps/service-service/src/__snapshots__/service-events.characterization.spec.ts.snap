@@ -121,9 +121,6 @@ exports[`ServiceService sync event (characterization) publishes the service with
           },
           "id": "e1",
           "image": null,
-          "metadata": {
-            "year": 2023,
-          },
           "name": "iPhone 15",
           "parent": {
             "id": "p1",
@@ -182,9 +179,6 @@ exports[`ServiceService sync event (characterization) publishes the service with
           "id": "tpl1",
           "isPrimary": true,
           "key": "skarmbyte",
-          "metadata": {
-            "a": 1,
-          },
           "name": "Skärmbyte",
           "slug": "skarmbyte",
           "ui": {

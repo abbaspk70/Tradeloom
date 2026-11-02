@@ -61,7 +61,6 @@ const ServiceTemplateSchemasShape = {
   description: DescriptionSchemaSchema.nullish(),
   variantSchema: VariantSchemaSchema.nullish(),
   ui: UiSchemaSchema.nullish(),
-  metadata: optionalNotNull(jsonObject()),
   warrantyMonths: WarrantyMonthsSchema.nullish(),
   durationMinutes: DurationMinutesSchema.nullish(),
   customFields: optionalNotNull(CustomFieldChangesSchema),
@@ -105,7 +104,6 @@ export const BulkCreateServiceTemplateSchema = z.strictObject({
   description: z.string().nullish(),
   variantSchema: z.string().nullish(), // ignored if hasVariants is false
   ui: z.string().nullish(),
-  metadata: z.string().nullish(),
   warrantyMonths: WarrantyMonthsSchema.nullish(),
   durationMinutes: DurationMinutesSchema.nullish(),
   customFields: optionalNotNull(CustomFieldChangesSchema),

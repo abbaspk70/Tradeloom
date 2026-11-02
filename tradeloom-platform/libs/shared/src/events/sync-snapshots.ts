@@ -19,7 +19,6 @@ export const entitySnapshotSelect = {
   slug: true,
   image: true,
   position: true,
-  metadata: true,
   attributeValues: entityAttributesArgs,
 } satisfies Prisma.EntitySelect;
 
@@ -66,13 +65,8 @@ type ServiceSnapshotRow = Prisma.ServiceGetPayload<{
   select: typeof serviceSnapshotSelect;
 }>;
 
-// Event payloads travel as JSON: metadata as plain JSON, attributes as the map sync
-// data sends, price as a number
-export type EntitySnapshot = Omit<
-  EntitySnapshotRow,
-  'metadata' | 'attributeValues'
-> & {
-  metadata: unknown;
+// Event payloads travel as JSON: attributes as the map sync data sends, price as a number
+export type EntitySnapshot = Omit<EntitySnapshotRow, 'attributeValues'> & {
   attributes: EntityAttributes;
 };
 export type NodeSnapshot = NodeSnapshotRow;
@@ -88,7 +82,6 @@ export const toEntitySnapshot = (row: EntitySnapshotRow): EntitySnapshot => ({
   slug: row.slug,
   image: row.image,
   position: row.position,
-  metadata: row.metadata,
   attributes: toEntityAttributes(row.attributeValues),
 });
 

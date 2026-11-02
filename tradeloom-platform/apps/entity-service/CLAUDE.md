@@ -56,7 +56,6 @@ The core item record.
 | `slug`         | Unique per tenant                       |
 | `entityTypeId` | Optional FK → EntityType                |
 | `parentId`     | Self-referential hierarchy              |
-| `metadata`     | Arbitrary JSON                          |
 
 ### EntityAttribute + AttributeValue
 Defines attribute schemas and their predefined values.

@@ -20,7 +20,6 @@ export const EntityVariantResponseSchema = EntityVariantRecordSchema;
 export type EntityVariantResponse = z.infer<typeof EntityVariantResponseSchema>;
 
 export const EntityResponseSchema = EntityRecordSchema.extend({
-  metadata: jsonObject().nullable(),
   // create/update/delete include these for the sync event
   entityType: EntityTypeRecordSchema.nullish(),
   parent: EntityRecordSchema.pick({

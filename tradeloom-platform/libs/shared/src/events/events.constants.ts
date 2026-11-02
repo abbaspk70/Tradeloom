@@ -39,7 +39,6 @@ export const LOOKUP_SYNCED_COLUMNS = {
     'description',
     'variantSchema',
     'ui',
-    'metadata',
     'warrantyMonths',
     'durationMinutes',
     'customFields',

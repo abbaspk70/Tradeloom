@@ -133,7 +133,7 @@ export default function ServiceTemplatesPage() {
   const [showModal, setShowModal] = useState(false);
   const [editingTemplate, setEditingTemplate] = useState<ServiceTemplate | null>(null);
   const [formData, setFormData] = useState({
-    key: '', slug: '', name: '', isActive: true, isPrimary: false, hasVariants: false, metadata: '{}',
+    key: '', slug: '', name: '', isActive: true, isPrimary: false, hasVariants: false,
     warrantyMonths: '', durationMinutes: '',
   });
   const [variantSchema, setVariantSchema] = useState<VariantSchema>({ ...emptyVariantSchema });
@@ -186,7 +186,7 @@ export default function ServiceTemplatesPage() {
   const openCreate = () => {
     setEditingTemplate(null);
     setFormData({
-      key: '', slug: '', name: '', isActive: true, isPrimary: false, hasVariants: false, metadata: '{}',
+      key: '', slug: '', name: '', isActive: true, isPrimary: false, hasVariants: false,
       warrantyMonths: '', durationMinutes: '',
     });
     setVariantSchema({ ...emptyVariantSchema });
@@ -201,7 +201,6 @@ export default function ServiceTemplatesPage() {
     setEditingTemplate(t);
     setFormData({
       key: t.key, slug: t.slug, name: t.name, isActive: t.isActive, isPrimary: t.isPrimary, hasVariants: t.hasVariants,
-      metadata: JSON.stringify(t.metadata, null, 2),
       warrantyMonths: numberText(t.warrantyMonths), durationMinutes: numberText(t.durationMinutes),
     });
     setVariantSchema(t.variantSchema ? parseVariantSchema(JSON.stringify(t.variantSchema)) : { ...emptyVariantSchema });
@@ -240,7 +239,6 @@ export default function ServiceTemplatesPage() {
         description: descData,
         variantSchema: schemaData,
         ui: uiData,
-        metadata: JSON.parse(formData.metadata || '{}'),
         warrantyMonths: toOptionalInt(formData.warrantyMonths),
         durationMinutes: toOptionalInt(formData.durationMinutes),
         customFields: customFieldChanges(templateFields, customValues),
@@ -277,12 +275,12 @@ export default function ServiceTemplatesPage() {
 
   const handleExport = () => {
     const headers = [
-      'key', 'slug', 'name', 'isActive', 'isPrimary', 'description', 'variantSchema', 'ui', 'metadata', 'warrantyMonths', 'durationMinutes',
+      'key', 'slug', 'name', 'isActive', 'isPrimary', 'description', 'variantSchema', 'ui', 'warrantyMonths', 'durationMinutes',
       ...templateFields.map(customFieldColumnKey),
     ];
     const rows = templates.map(t => [
       t.key, t.slug, t.name, String(t.isActive), String(t.isPrimary),
-      JSON.stringify(t.description), JSON.stringify(t.variantSchema), JSON.stringify(t.ui), JSON.stringify(t.metadata),
+      JSON.stringify(t.description), JSON.stringify(t.variantSchema), JSON.stringify(t.ui),
       numberText(t.warrantyMonths), numberText(t.durationMinutes),
       ...templateFields.map((f) => formatCustomFieldCell(t.customFields[f.key])),
     ]);
@@ -306,7 +304,7 @@ export default function ServiceTemplatesPage() {
     const keyIdx = headers.indexOf('key'), nameIdx = headers.indexOf('name');
     if (keyIdx === -1 || nameIdx === -1) { setError('CSV needs key and name columns'); return; }
     const slugIdx = headers.indexOf('slug'), activeIdx = headers.indexOf('isActive'), primaryIdx = headers.indexOf('isPrimary');
-    const descIdx = headers.indexOf('description'), schemaIdx = headers.indexOf('variantSchema'), uiIdx = headers.indexOf('ui'), metaIdx = headers.indexOf('metadata');
+    const descIdx = headers.indexOf('description'), schemaIdx = headers.indexOf('variantSchema'), uiIdx = headers.indexOf('ui');
     const warrantyIdx = headers.indexOf('warrantyMonths'), durationIdx = headers.indexOf('durationMinutes');
     // Custom field columns in the file; the others keep their stored values
     const customColumns = templateFields
@@ -333,7 +331,6 @@ export default function ServiceTemplatesPage() {
         description: descIdx >= 0 ? vals[descIdx] : undefined,
         variantSchema: schemaIdx >= 0 ? vals[schemaIdx] : undefined,
         ui: uiIdx >= 0 ? vals[uiIdx] : undefined,
-        metadata: metaIdx >= 0 ? vals[metaIdx] : undefined,
         // A file without the column keeps the stored value; an empty cell clears it
         warrantyMonths: warrantyIdx >= 0 ? toOptionalInt(vals[warrantyIdx]) : undefined,
         durationMinutes: durationIdx >= 0 ? toOptionalInt(vals[durationIdx]) : undefined,
@@ -761,9 +758,6 @@ export default function ServiceTemplatesPage() {
                       )}
                     </div>
                   </div>
-
-                  <div><label className="block text-sm font-medium text-gray-700 mb-1">Metadata (JSON)</label>
-                    <textarea value={formData.metadata} onChange={e => setFormData({ ...formData, metadata: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg font-mono text-sm" rows={4} /></div>
                 </>}
               </div>
               <div className="p-6 border-t flex justify-end gap-3">

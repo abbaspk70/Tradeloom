@@ -542,6 +542,10 @@ model Service {
   availability     PartAvailability @default(in_stock)
   leadTimeDays     Int? // days to get the part when availability is 'order'
   durationMinutes  Int? // overrides the part type's and template's usual time
+  // A campaign: this price between the dates (no start = from now, no end = until removed)
+  campaignPrice    Decimal? @db.Decimal(10, 2)
+  campaignStartsAt DateTime?
+  campaignEndsAt   DateTime?
   // Values of the tenant's CustomFields by key; override the template's
   customFields     Json     @default("{}")
   createdAt        DateTime @default(now())

@@ -273,10 +273,11 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
    * dependent jobs)
    */
   private async processSyncEvent(queuedEvent: SyncEvent): Promise<void> {
-    const { dependentOf, retryFailed, bulkOperationId } =
+    const { dependentOf, retryFailed, bulkOperationId, campaignAt } =
       queuedEvent.metadata ?? {};
-    const event =
-      dependentOf || retryFailed
+    const event = campaignAt
+      ? await this.followUps.withCampaignSwitch(queuedEvent, campaignAt)
+      : dependentOf || retryFailed
         ? await this.followUps.withCurrentData(queuedEvent)
         : queuedEvent;
     if (!event) return;

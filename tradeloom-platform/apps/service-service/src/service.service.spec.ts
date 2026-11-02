@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import { NotFoundException } from '@nestjs/common';
 import { EventBusService, PrismaService } from '@app/shared';
 import type {
@@ -218,14 +219,24 @@ describe('ServiceService.bulkUpdate', () => {
     '22222222-2222-4222-8222-222222222221',
     '22222222-2222-4222-8222-222222222222',
   ];
-  const row = (id: string) => ({ id, tenantId: TENANT, price: null });
+  const row = (id: string, index = 0) => ({
+    id,
+    tenantId: TENANT,
+    // The second service has no price
+    price: index === 0 ? new Prisma.Decimal('1299') : null,
+  });
 
   const setup = (found: string[]) => {
     const prisma = {
       service: {
         findMany: jest.fn().mockResolvedValue(found.map(row)),
-        updateMany: jest.fn().mockResolvedValue({ count: found.length }),
+        updateMany: jest.fn((args: unknown) =>
+          Promise.resolve({ count: found.length, args }),
+        ),
       },
+      $transaction: jest.fn((updates: Promise<{ count: number }>[]) =>
+        Promise.all(updates.map((update) => update.then(() => ({ count: 1 })))),
+      ),
     };
     const events = { publishBulk: jest.fn() };
     const service = new ServiceService(
@@ -261,6 +272,77 @@ describe('ServiceService.bulkUpdate', () => {
       Map<string, ServiceSnapshot>,
     ];
     expect([tenant, created, [...updated.keys()]]).toEqual([TENANT, [], OWN]);
+  });
+
+  it('sets a percentage off each service’s own price, rounded, in one transaction', async () => {
+    const { prisma, service } = setup(OWN);
+    const result = await service.bulkUpdate(TENANT, {
+      ids: OWN,
+      data: {
+        availability: undefined,
+        campaign: {
+          mode: 'percentOff',
+          percent: 10,
+          startsAt: '2026-12-01T00:00:00.000Z',
+          endsAt: null,
+        },
+      },
+    });
+    expect(result).toEqual({ updated: 2 });
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+    expect(prisma.service.updateMany.mock.calls.map(([args]) => args)).toEqual([
+      {
+        where: { tenantId: TENANT, id: OWN[0] },
+        data: {
+          campaignPrice: 1169,
+          campaignStartsAt: new Date('2026-12-01T00:00:00.000Z'),
+          campaignEndsAt: null,
+        },
+      },
+      // No price: no campaign
+      {
+        where: { tenantId: TENANT, id: OWN[1] },
+        data: {
+          campaignPrice: null,
+          campaignStartsAt: new Date('2026-12-01T00:00:00.000Z'),
+          campaignEndsAt: null,
+        },
+      },
+    ]);
+  });
+
+  it('sets one campaign price for all, or clears the campaign, in one update', async () => {
+    const { prisma, service } = setup(OWN);
+    await service.bulkUpdate(TENANT, {
+      ids: OWN,
+      data: {
+        availability: undefined,
+        campaign: { mode: 'price', price: 999 },
+      },
+    });
+    await service.bulkUpdate(TENANT, {
+      ids: OWN,
+      data: { availability: 'in_stock', campaign: { mode: 'clear' } },
+    });
+    expect(prisma.service.updateMany.mock.calls.map(([args]) => args)).toEqual([
+      {
+        where: { tenantId: TENANT, id: { in: OWN } },
+        data: {
+          campaignPrice: 999,
+          campaignStartsAt: null,
+          campaignEndsAt: null,
+        },
+      },
+      {
+        where: { tenantId: TENANT, id: { in: OWN } },
+        data: {
+          availability: 'in_stock',
+          campaignPrice: null,
+          campaignStartsAt: null,
+          campaignEndsAt: null,
+        },
+      },
+    ]);
   });
 
   it('changes nothing when an id belongs to another tenant or does not exist', async () => {

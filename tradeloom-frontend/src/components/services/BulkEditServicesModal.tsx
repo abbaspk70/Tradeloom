@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Button, Modal } from '@/components/ui';
 import type { BulkUpdateServicesData, PartAvailability } from '@/types';
 import { PART_AVAILABILITY_OPTIONS, toOptionalInt } from './part-availability';
+import { fromDateTimeLocal } from './campaign';
 
 type ServiceChanges = BulkUpdateServicesData['data'];
 
@@ -27,6 +28,10 @@ export function BulkEditServicesModal({ count, scopeLabel, onClose, onApply }: B
   const [leadTimeDays, setLeadTimeDays] = useState('');
   const [durationMode, setDurationMode] = useState<'keep' | 'set' | 'clear'>('keep');
   const [durationMinutes, setDurationMinutes] = useState('');
+  const [campaignMode, setCampaignMode] = useState<'keep' | 'price' | 'percentOff' | 'clear'>('keep');
+  const [campaignValue, setCampaignValue] = useState('');
+  const [campaignStartsAt, setCampaignStartsAt] = useState('');
+  const [campaignEndsAt, setCampaignEndsAt] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -38,6 +43,23 @@ export function BulkEditServicesModal({ count, scopeLabel, onClose, onApply }: B
       durationMinutes: toOptionalInt(durationMinutes),
     }),
     ...(durationMode === 'clear' && { durationMinutes: null }),
+    ...(campaignMode === 'clear' && { campaign: { mode: 'clear' as const } }),
+    ...(campaignMode === 'price' && campaignValue !== '' && {
+      campaign: {
+        mode: 'price' as const,
+        price: Number(campaignValue),
+        startsAt: fromDateTimeLocal(campaignStartsAt),
+        endsAt: fromDateTimeLocal(campaignEndsAt),
+      },
+    }),
+    ...(campaignMode === 'percentOff' && toOptionalInt(campaignValue) != null && {
+      campaign: {
+        mode: 'percentOff' as const,
+        percent: toOptionalInt(campaignValue) as number,
+        startsAt: fromDateTimeLocal(campaignStartsAt),
+        endsAt: fromDateTimeLocal(campaignEndsAt),
+      },
+    }),
   };
   const hasChanges = Object.keys(changes).length > 0;
 
@@ -115,6 +137,58 @@ export function BulkEditServicesModal({ count, scopeLabel, onClose, onApply }: B
                 placeholder="60"
               />
             </div>
+          )}
+        </div>
+
+        <div className="space-y-3 border-t border-gray-200 pt-4">
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Campaign</label>
+              <select
+                value={campaignMode}
+                onChange={(e) => setCampaignMode(e.target.value as 'keep' | 'price' | 'percentOff' | 'clear')}
+                className={fieldClass}
+              >
+                <option value="keep">Don&apos;t change</option>
+                <option value="price">Campaign price…</option>
+                <option value="percentOff">Percent off each price…</option>
+                <option value="clear">Remove the campaign</option>
+              </select>
+            </div>
+            {(campaignMode === 'price' || campaignMode === 'percentOff') && (
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  {campaignMode === 'price' ? 'Price' : 'Percent off'}
+                </label>
+                <input
+                  type="number"
+                  min={campaignMode === 'price' ? 0 : 1}
+                  max={campaignMode === 'price' ? undefined : 90}
+                  value={campaignValue}
+                  onChange={(e) => setCampaignValue(e.target.value)}
+                  className={fieldClass}
+                  placeholder={campaignMode === 'price' ? '999' : '10'}
+                />
+              </div>
+            )}
+          </div>
+          {(campaignMode === 'price' || campaignMode === 'percentOff') && (
+            <>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Starts</label>
+                  <input type="datetime-local" value={campaignStartsAt} onChange={(e) => setCampaignStartsAt(e.target.value)} className={fieldClass} />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Ends</label>
+                  <input type="datetime-local" value={campaignEndsAt} onChange={(e) => setCampaignEndsAt(e.target.value)} className={fieldClass} />
+                </div>
+              </div>
+              <p className="text-xs text-gray-500">
+                No start: from now. No end: until removed.
+                {campaignMode === 'percentOff' && ' Rounded to whole kronor; services without a price get no campaign.'}
+              </p>
+            </>
           )}
         </div>
 

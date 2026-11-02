@@ -194,7 +194,7 @@ exports[`sync data for a node is loaded by SourceDataService (also bulk Stage 2 
           "image": "https://img.example/s1.png",
           "isActive": true,
           "name": "Screen repair Pro",
-          "price": 99.5,
+          "price": 89,
           "serviceTemplate": {
             "id": "st1",
             "key": "repair",
@@ -215,7 +215,7 @@ exports[`sync data for a node is loaded by SourceDataService (also bulk Stage 2 
           "image": "https://img.example/s1.png",
           "isActive": true,
           "name": "Screen repair Base",
-          "price": 79,
+          "price": 89,
           "serviceTemplate": {
             "id": "st1",
             "key": "repair",
@@ -247,7 +247,7 @@ exports[`sync data for a node is loaded by SourceDataService (also bulk Stage 2 
               "@type": "Service",
               "name": "Screen repair Pro",
             },
-            "price": 99.5,
+            "price": 89,
             "priceCurrency": "SEK",
           },
           {
@@ -256,7 +256,7 @@ exports[`sync data for a node is loaded by SourceDataService (also bulk Stage 2 
               "@type": "Service",
               "name": "Screen repair Base",
             },
-            "price": 79,
+            "price": 89,
             "priceCurrency": "SEK",
           },
         ],
@@ -265,8 +265,8 @@ exports[`sync data for a node is loaded by SourceDataService (also bulk Stage 2 
       "name": "Screen repair",
       "offers": {
         "@type": "AggregateOffer",
-        "highPrice": 99.5,
-        "lowPrice": 79,
+        "highPrice": 89,
+        "lowPrice": 89,
         "offerCount": 2,
         "priceCurrency": "SEK",
       },
@@ -289,7 +289,7 @@ exports[`sync data for a node is loaded by SourceDataService (also bulk Stage 2 
       "screen",
     ],
     "position": 4,
-    "priceFrom": 79,
+    "priceFrom": 89,
     "relatedNodes": [
       {
         "id": "n3",
@@ -438,6 +438,7 @@ exports[`sync data for a service is loaded by SourceDataService (also bulk Stage
   "data": {
     "availability": "in_stock",
     "availabilityLabel": "I lager",
+    "campaignEndsAt": "2099-01-01T00:00:00.000Z",
     "createdAt": "2026-10-01T10:00:00.000Z",
     "currency": "SEK",
     "customFields": {
@@ -491,8 +492,9 @@ exports[`sync data for a service is loaded by SourceDataService (also bulk Stage
           "offers": {
             "@type": "Offer",
             "availability": "https://schema.org/InStock",
-            "price": 99.5,
+            "price": 89,
             "priceCurrency": "SEK",
+            "priceValidUntil": "2099-01-01",
             "warranty": {
               "@type": "WarrantyPromise",
               "durationOfWarranty": {
@@ -522,7 +524,8 @@ exports[`sync data for a service is loaded by SourceDataService (also bulk Stage
     "leadTimeDays": null,
     "name": "Screen repair Pro",
     "partDescription": "",
-    "price": 99.5,
+    "price": 89,
+    "regularPrice": 99.5,
     "relatedServices": [
       {
         "availability": "in_stock",
@@ -569,7 +572,7 @@ exports[`sync data for a service is loaded by SourceDataService (also bulk Stage
         "isActive": true,
         "leadTimeDays": null,
         "name": "Screen repair Base",
-        "price": 79,
+        "price": 89,
         "serviceTemplate": {
           "customFields": {
             "included": "Test",
@@ -616,7 +619,7 @@ exports[`sync data for a service is loaded by SourceDataService (also bulk Stage
       },
     ],
     "seoDescription": null,
-    "seoTitle": "Repair iPhone 15 – 99,50 kr",
+    "seoTitle": "Repair iPhone 15 – 89 kr",
     "serviceTemplate": {
       "customFields": {
         "included": "Test",
@@ -702,6 +705,9 @@ exports[`sync data for a service is loaded by SourceDataService (also bulk Stage
     {
       "args": {
         "select": {
+          "campaignEndsAt": true,
+          "campaignPrice": true,
+          "campaignStartsAt": true,
           "currency": true,
           "id": true,
           "image": true,

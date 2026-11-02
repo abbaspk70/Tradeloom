@@ -4,6 +4,7 @@ import {
   toEntityAttributes,
   type EntityAttributes,
 } from './entity-attributes';
+import { currentPrice } from '../utils/campaign';
 
 /**
  * The columns of a resource that other resources' sync data copies or is grouped
@@ -50,6 +51,9 @@ export const serviceSnapshotSelect = {
   slug: true,
   sku: true,
   price: true,
+  campaignPrice: true,
+  campaignStartsAt: true,
+  campaignEndsAt: true,
   currency: true,
   image: true,
   isActive: true,
@@ -70,7 +74,12 @@ export type EntitySnapshot = Omit<EntitySnapshotRow, 'attributeValues'> & {
   attributes: EntityAttributes;
 };
 export type NodeSnapshot = NodeSnapshotRow;
-export type ServiceSnapshot = Omit<ServiceSnapshotRow, 'price'> & {
+// A service's price is the one it has at the snapshot's moment (a campaign price
+// while one runs), so a campaign starting or ending counts as a price change
+export type ServiceSnapshot = Omit<
+  ServiceSnapshotRow,
+  'price' | 'campaignPrice' | 'campaignStartsAt' | 'campaignEndsAt'
+> & {
   price: number | null;
 };
 
@@ -106,6 +115,7 @@ export const toNodeSnapshot = (row: NodeSnapshotRow): NodeSnapshot => ({
 
 export const toServiceSnapshot = (
   row: ServiceSnapshotRow,
+  at: Date = new Date(),
 ): ServiceSnapshot => ({
   entityId: row.entityId,
   entityVariantId: row.entityVariantId,
@@ -114,7 +124,7 @@ export const toServiceSnapshot = (
   name: row.name,
   slug: row.slug,
   sku: row.sku,
-  price: row.price != null ? Number(row.price) : null,
+  price: currentPrice(row, at).price,
   currency: row.currency,
   image: row.image,
   isActive: row.isActive,

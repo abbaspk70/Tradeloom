@@ -193,7 +193,7 @@ Re-planned 2026-11-02: custom fields come second so the later phases add fewer c
 | 3 | **Done** 2026-11-02: one placeholder helper (`fillPlaceholders`, contracts) used by both sync builders, the Shopify adapter and the screens' previews; repairs send `descriptionHtml` (HTML-escaped values), `partDescription` (new per part type), `seoTitle` / `seoDescription` (the repair's own, else the repair type's SEO template filled) and custom text values filled; badge, colour and `isPrimary` offered in the mapping picker. Re-syncs: a device rename, a device variant rename and the repair type's name, part types, warranty, time, description and SEO templates re-sync the repairs whose mapped texts use them. **Fixed on the way:** a device rename never re-synced its repairs' descriptions on the store (`serviceTemplate.description` is filled with `{entity_name}` by the adapter); it now does. Nothing is sent differently until texts are mapped, except that rename. Checked on the throwaway stack (`fe-repair-texts.js`) |
 | 4 | **Done** 2026-11-02: repair types have a FAQ (checked list, editor with reorder, CSV column), sent filled as `faq`; repairs send `jsonLd` (Service with Offer: price, currency, availability, warranty in months; FAQPage when there are questions); device pages (nodes with an entity) send `priceFrom`, `repairCount` and `jsonLd` (Service with AggregateOffer and the active priced repairs as an OfferCatalog). Re-syncs: a repair's price, active state, name, currency or device change re-syncs its device's pages that send these; FAQ and SEO template edits re-sync the repair type's repairs. No `provider` / `@id` yet: the shop profile (phase 5) adds the business. Checked on the throwaway stack (`fe-faq-jsonld.js`) |
 | 5 | **On hold** (2026-11-02, the user's call): designed for any number of locations (see Shop), not built. Until it is, repairs' and device pages' structured data name no business (`provider`) or locations, labels stay Swedish, and the theme keeps its fixed address, hours and booking texts |
-| 6 | Not started |
+| 6 | **Done** 2026-11-02: repairs have `campaignPrice`, `campaignStartsAt`, `campaignEndsAt` (form, bulk edit with price / percent off / remove, CSV columns; a campaign ending before it starts is refused). While one runs a repair sends the campaign price as `price`, with `regularPrice` and `campaignEndsAt`; the `{price}` placeholder, structured data (`priceValidUntil`), sibling repairs and device pages ("från" price, price range) use it. A delayed job per repair and moment (`campaignAt`) re-syncs at the start and the end, with the price just before as `previous`, so device pages and sibling repairs follow. The list shows running campaigns struck through and scheduled ones. Checked on the throwaway stack (`fe-campaigns.js`) |
 
 ## Waiting on the shop
 
@@ -206,7 +206,8 @@ What the code is ready for but needs the shop (recorded 2026-11-02; remove a lin
 5. **Phase 2, optional:** create custom fields (e.g. Symptoms and What's included, set on repair types) and device attributes (e.g. model numbers), fill them in, add matching `repairs` fields in Shopify; then mappings and a one-repair live check as in 3.
 6. **Phase 3, optional:** write SEO title and description templates and part type descriptions on the repair types; add `seo_title`, `seo_description`, `part_description` (and, if wanted, `description` switched to the filled `descriptionHtml`, `badge`, `is_primary`) to the `repairs` metaobject; then mappings and a one-repair live check as in 3. The theme then outputs `seo_title` / `seo_description` in the page head.
 7. **Phase 4, optional:** write FAQs on the repair types; add `faq` (JSON) and `json_ld` (JSON) to `repairs`, and `price_from` (number), `repair_count` (integer) and `json_ld` (JSON) to the device page definition (`category`); then mappings and a one-page live check. The theme prints each page's `json_ld` in `<script type="application/ld+json">{{ … | json }}</script>`, shows the FAQ and "från {price_from} kr".
-8. **Earlier theme items** in `storefront-outputs.md` (open items 2, 3, 9, 10) and open questions 4–7 below.
+8. **Phase 6, optional:** add `regular_price` (number) and `campaign_ends_at` (date) to `repairs`, map them, and in the theme strike through `regular_price` and show "t.o.m. {campaign_ends_at}" when set.
+9. **Earlier theme items** in `storefront-outputs.md` (open items 2, 3, 9, 10) and open questions 4–7 below.
 
 ## Tests
 
@@ -236,7 +237,7 @@ Phase 1 goes ahead with the recommended answers to 1–3 (noted 2026-11-01; say 
 
 Still open (needed before the phase that uses them):
 
-4. Campaigns per repair only, or also a rule such as "all screen repairs −10 %" (phase 6)?
+4. ~~Campaign rules or per repair?~~ Decided 2026-11-02: per repair, set in bulk on the selected or filtered repairs as one price or a percentage off each price (rounded to whole units); repairs added later do not join a running campaign.
 5. Swedish only, or English pages too (labels in phase 1 are Swedish; the formatter takes a locale)? Custom text values would then need a value per language.
 6. ~~One location or several?~~ Decided 2026-11-02: any number per shop; every repair is offered at every active location for now (F11).
 7. ~~Who builds the structured data?~~ Decided 2026-11-02: Tradeloom builds it, the theme only prints it.

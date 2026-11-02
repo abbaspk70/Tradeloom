@@ -14,6 +14,7 @@ import type {
 } from '@app/shared';
 import { ServiceEvents, serviceEventInclude } from './service-events';
 import { CustomFieldService } from './custom-field.service';
+import { campaignColumns } from './campaign-columns';
 import type { VariantSchema, VariantSchemaOption } from './variant-schema';
 
 type EntityWithVariants = Prisma.EntityGetPayload<{
@@ -166,6 +167,7 @@ export class ServiceImportService {
               availability: service.availability,
               leadTimeDays: service.leadTimeDays,
               durationMinutes: service.durationMinutes,
+              ...campaignColumns(service, existing),
               ...(customFields && { customFields }),
               serviceTemplate: { connect: { id: template.id } },
               entity: { connect: { id: entity.id } },
@@ -194,6 +196,7 @@ export class ServiceImportService {
               availability: service.availability,
               leadTimeDays: service.leadTimeDays,
               durationMinutes: service.durationMinutes,
+              ...campaignColumns(service),
               ...(customFields && { customFields }),
               tenant: { connect: { id: tenantId } },
               serviceTemplate: { connect: { id: template.id } },

@@ -83,6 +83,18 @@ const repairs = [
   { name: 'Gammal', price: 99, currency: 'SEK', isActive: false },
 ];
 
+describe('repairJsonLd during a campaign', () => {
+  it('says until when the campaign price holds', () => {
+    const graph = repairJsonLd({
+      ...repair,
+      price: 999,
+      campaignEndsAt: '2026-12-15T00:00:00.000Z',
+    })['@graph'] as { offers: { price: number; priceValidUntil: string } }[];
+    expect(graph[0].offers.price).toBe(999);
+    expect(graph[0].offers.priceValidUntil).toBe('2026-12-15');
+  });
+});
+
 describe('repairPriceSummary', () => {
   it('takes the lowest price and counts the active repairs', () => {
     expect(repairPriceSummary(repairs)).toEqual({

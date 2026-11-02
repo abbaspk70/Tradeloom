@@ -3,6 +3,8 @@ import {
   SyncEvent,
   EventBusService,
   DEPENDENT_SYNC_DELAY_MS,
+  serviceSnapshotSelect,
+  toServiceSnapshot,
 } from '@app/shared';
 import { PrismaService } from '@app/shared';
 import { SourceDataService } from '../source-data/source-data.service';
@@ -87,6 +89,29 @@ export class SyncFollowUpService {
       );
       return null;
     }
+  }
+
+  /**
+   * A service's campaign starting or ending: its data now, and `previous` as it was
+   * just before the moment, so the price change re-syncs the lists showing it.
+   * Null when the service was deleted in the meantime.
+   */
+  async withCampaignSwitch(
+    event: SyncEvent,
+    campaignAt: string,
+  ): Promise<SyncEvent | null> {
+    const current = await this.withCurrentData(event);
+    if (!current) return null;
+    const row = await this.prisma.service.findFirst({
+      where: { tenantId: event.tenantId, id: event.resourceId },
+      select: serviceSnapshotSelect,
+    });
+    if (!row) return null;
+    const justBefore = new Date(Date.parse(campaignAt) - 1);
+    return {
+      ...current,
+      previous: toServiceSnapshot(row, justBefore),
+    } as SyncEvent;
   }
 
   /**

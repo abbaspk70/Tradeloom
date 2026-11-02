@@ -7,6 +7,7 @@
 import type { CustomFieldValues, Provider } from '@tradeloom/contracts';
 import type { RepairDetails } from '../utils/repair-details';
 import type { RepairTexts } from '../utils/repair-texts';
+import type { CurrentPrice } from '../utils/campaign';
 import type { JsonLd, RepairPriceSummary } from '../utils/structured-data';
 import type { EntityAttributes } from './entity-attributes';
 import {
@@ -59,6 +60,12 @@ export interface SyncEventMetadata {
    * Throws on another transient error so the job's backoff applies.
    */
   retryFailed?: boolean;
+  /**
+   * Set on a service job queued for the moment its campaign starts or ends (ISO
+   * 8601): its data is loaded when the job runs and `previous` is the service just
+   * before that moment, so lists showing its price are re-synced too.
+   */
+  campaignAt?: string;
 }
 
 /**
@@ -139,10 +146,12 @@ export interface EntitySyncEvent extends BaseSyncEvent {
 export interface ServiceSyncEvent extends BaseSyncEvent {
   resourceType: 'service';
   // RepairDetails: warranty, repair time and availability as the repair page shows them;
-  // RepairTexts: description, part type, SEO and custom fields with placeholders filled
+  // RepairTexts: description, part type, SEO and custom fields with placeholders filled;
+  // CurrentPrice: price is the campaign price while one runs (regularPrice the normal one)
   data:
     | (RepairDetails &
-        RepairTexts & {
+        RepairTexts &
+        CurrentPrice & {
           id: string;
           name: string;
           slug: string;

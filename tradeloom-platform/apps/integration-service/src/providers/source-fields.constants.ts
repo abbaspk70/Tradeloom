@@ -673,8 +673,28 @@ export const RESOURCE_TYPES: ResourceTypeDefinition[] = [
         description:
           'Resolved label from serviceTemplate.variantSchema.options[variantKey]',
       },
-      { key: 'price', label: 'Price', type: 'number', group: 'Basic' },
+      {
+        key: 'price',
+        label: 'Price',
+        type: 'number',
+        group: 'Basic',
+        description: 'The current price: the campaign price while one runs',
+      },
       { key: 'currency', label: 'Currency', type: 'string', group: 'Basic' },
+      {
+        key: 'regularPrice',
+        label: 'Regular price (during a campaign)',
+        type: 'number',
+        group: 'Campaign',
+        description: 'The normal price while a campaign runs, else empty',
+      },
+      {
+        key: 'campaignEndsAt',
+        label: 'Campaign ends',
+        type: 'date',
+        group: 'Campaign',
+        description: 'While a campaign with an end runs, else empty',
+      },
       {
         key: 'seoTitle',
         label: 'SEO Title',

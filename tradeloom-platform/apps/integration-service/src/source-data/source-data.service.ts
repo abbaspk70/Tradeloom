@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import {
   compareServicesForSync,
+  currentPrice,
   deviceRepairsJsonLd,
   entityAttributesArgs,
   nodePathSlugs,
@@ -13,6 +14,7 @@ import {
   toCustomFieldValues,
   toEntityAttributes,
   variantOptionLabel,
+  withCurrentPrice,
 } from '@app/shared';
 import type {
   EntitySyncEvent,
@@ -114,6 +116,9 @@ const relatedServiceSelect = {
   sku: true,
   variantKey: true,
   price: true,
+  campaignPrice: true,
+  campaignStartsAt: true,
+  campaignEndsAt: true,
   currency: true,
   image: true,
   isActive: true,
@@ -127,10 +132,6 @@ const relatedServiceSelect = {
     },
   },
 } satisfies Prisma.ServiceSelect;
-
-// Event data must carry prices as numbers: a Decimal serialises to a string
-const toPrice = (price: Prisma.Decimal | null): number | null =>
-  price != null ? Number(price) : null;
 
 type JsonObject = Record<string, unknown>;
 
@@ -231,7 +232,7 @@ export class SourceDataService {
         name: s.name,
         slug: s.slug,
         sku: s.sku,
-        price: toPrice(s.price),
+        price: currentPrice(s).price,
         currency: s.currency,
         variantKey: s.variantKey,
         image: s.image,
@@ -320,14 +321,16 @@ export class SourceDataService {
     });
     const relatedServices = related
       .sort(compareServicesForSync)
-      .map((s) => ({ ...s, price: toPrice(s.price) }));
+      .map((s) => withCurrentPrice(s));
 
     const template = service.serviceTemplate;
     const variantLabel = variantOptionLabel(
       service.variantKey,
       template.variantSchema,
     );
-    const price = toPrice(service.price);
+    // The campaign price while one runs, with the normal price as regularPrice
+    const pricing = currentPrice(service);
+    const { price } = pricing;
     const details = repairDetails(service);
     // Texts are sent filled in, so a store never resolves placeholders
     const texts = repairTexts(
@@ -341,7 +344,7 @@ export class SourceDataService {
       sku: service.sku,
       variantKey: service.variantKey,
       variantLabel,
-      price,
+      ...pricing,
       currency: service.currency,
       image: service.image,
       icon: service.icon,
@@ -352,7 +355,7 @@ export class SourceDataService {
         ...details,
         ...texts,
         name: service.name,
-        price,
+        ...pricing,
         currency: service.currency,
         serviceTemplate: template,
       }),

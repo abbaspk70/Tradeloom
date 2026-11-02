@@ -27,6 +27,23 @@ function optionalAvailability(value: string | undefined, rowNumber: number): Par
   return availability;
 }
 
+function optionalPrice(value: string | undefined, column: string, rowNumber: number): number | undefined {
+  const text = value?.trim();
+  if (!text) return undefined;
+  const price = Number(text.replace(',', '.'));
+  if (!Number.isFinite(price) || price < 0) throw new Error(`Row ${rowNumber}: ${column} "${text}" is not a price`);
+  return price;
+}
+
+// "2026-12-01", "2026-12-01 08:00" (local time) or ISO 8601
+function optionalDate(value: string | undefined, column: string, rowNumber: number): string | undefined {
+  const text = value?.trim();
+  if (!text) return undefined;
+  const date = new Date(/^\d{4}-\d{2}-\d{2}$/.test(text) ? `${text}T00:00` : text.replace(' ', 'T'));
+  if (Number.isNaN(date.getTime())) throw new Error(`Row ${rowNumber}: ${column} "${text}" is not a date`);
+  return date.toISOString();
+}
+
 export const SERVICE_IMPORT_COLUMNS: ColumnDef[] = [
   { key: 'name', label: 'Name', required: true, group: 'Basic' },
   { key: 'serviceTemplate', label: 'Service Template', required: true, aliases: ['servicetemplate', 'service_template', 'template'], group: 'Basic' },
@@ -41,6 +58,9 @@ export const SERVICE_IMPORT_COLUMNS: ColumnDef[] = [
   { key: 'availability', label: 'Availability', aliases: ['availability', 'part_availability'], group: 'Repair details' },
   { key: 'leadTimeDays', label: 'Lead Time (days)', aliases: ['leadtimedays', 'lead_time_days', 'leadtime'], group: 'Repair details' },
   { key: 'durationMinutes', label: 'Repair Time (minutes)', aliases: ['durationminutes', 'duration_minutes', 'repairtime'], group: 'Repair details' },
+  { key: 'campaignPrice', label: 'Campaign Price', aliases: ['campaignprice', 'campaign_price'], group: 'Campaign' },
+  { key: 'campaignStartsAt', label: 'Campaign Start', aliases: ['campaignstartsat', 'campaign_start', 'campaignstart'], group: 'Campaign' },
+  { key: 'campaignEndsAt', label: 'Campaign End', aliases: ['campaignendsat', 'campaign_end', 'campaignend'], group: 'Campaign' },
   { key: 'seoTitle', label: 'SEO Title', aliases: ['seotitle', 'seo_title'], group: 'SEO' },
   { key: 'seoDescription', label: 'SEO Description', aliases: ['seodescription', 'seo_description'], group: 'SEO' },
   { key: 'image', label: 'Image', group: 'Media' },
@@ -61,6 +81,9 @@ export const SERVICE_EXPORT_COLUMNS: ColumnDef[] = [
   { key: 'availability', label: 'Availability', group: 'Repair details', defaultSelected: true },
   { key: 'leadTimeDays', label: 'Lead Time (days)', group: 'Repair details', defaultSelected: true },
   { key: 'durationMinutes', label: 'Repair Time (minutes)', group: 'Repair details', defaultSelected: false },
+  { key: 'campaignPrice', label: 'Campaign Price', group: 'Campaign', defaultSelected: false },
+  { key: 'campaignStartsAt', label: 'Campaign Start', group: 'Campaign', defaultSelected: false },
+  { key: 'campaignEndsAt', label: 'Campaign End', group: 'Campaign', defaultSelected: false },
   { key: 'seoTitle', label: 'SEO Title', group: 'SEO', defaultSelected: false },
   { key: 'seoDescription', label: 'SEO Description', group: 'SEO', defaultSelected: false },
   { key: 'image', label: 'Image', group: 'Media', defaultSelected: false },
@@ -150,6 +173,9 @@ export function toServiceImportRow(
     availability: optionalAvailability(row.availability, rowNumber),
     leadTimeDays: optionalInt(row.leadTimeDays, 'Lead Time (days)', rowNumber),
     durationMinutes: optionalInt(row.durationMinutes, 'Repair Time (minutes)', rowNumber),
+    campaignPrice: optionalPrice(row.campaignPrice, 'Campaign Price', rowNumber),
+    campaignStartsAt: optionalDate(row.campaignStartsAt, 'Campaign Start', rowNumber),
+    campaignEndsAt: optionalDate(row.campaignEndsAt, 'Campaign End', rowNumber),
     customFields: customFieldCells(row, customFields, rowNumber),
     seoTitle: row.seoTitle,
     seoDescription: row.seoDescription,
@@ -185,6 +211,9 @@ export function serviceExportValue(s: Service, key: string): string {
     case 'availability': return s.availability;
     case 'leadTimeDays': return s.leadTimeDays?.toString() ?? '';
     case 'durationMinutes': return s.durationMinutes?.toString() ?? '';
+    case 'campaignPrice': return s.campaignPrice ?? '';
+    case 'campaignStartsAt': return s.campaignStartsAt ?? '';
+    case 'campaignEndsAt': return s.campaignEndsAt ?? '';
     case 'seoTitle': return s.seoTitle ?? '';
     case 'seoDescription': return s.seoDescription ?? '';
     case 'image': return s.image ?? '';

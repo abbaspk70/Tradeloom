@@ -143,3 +143,41 @@ describe('EventBusService.publishLookupChange', () => {
     );
   });
 });
+
+describe('EventBusService.scheduleCampaignSync', () => {
+  const setup = () => {
+    const queue = { add: jest.fn().mockResolvedValue(undefined) };
+    const service = Object.assign(
+      Object.create(EventBusService.prototype) as object,
+      { serviceQueue: queue, logger: { error: jest.fn() } },
+    ) as unknown as EventBusService;
+    return { service, queue };
+  };
+
+  it('queues one delayed re-sync per service and moment, loaded when it runs', async () => {
+    const { service, queue } = setup();
+    const at = new Date(Date.now() + 60_000);
+    await service.scheduleCampaignSync('t1', 's1', at);
+
+    const [name, event, options] = queue.add.mock.calls[0] as [
+      string,
+      { resourceId: string; data: unknown; metadata: unknown },
+      { delay: number; jobId: string; attempts: number },
+    ];
+    expect(name).toBe('service.updated');
+    expect(event).toMatchObject({
+      resourceId: 's1',
+      data: null,
+      metadata: { campaignAt: at.toISOString() },
+    });
+    expect(options.jobId).toBe(`campaign-t1-s1-${at.getTime()}`);
+    expect(options.delay).toBeGreaterThan(55_000);
+    expect(options.attempts).toBeGreaterThan(1);
+  });
+
+  it('queues nothing for a moment already past', async () => {
+    const { service, queue } = setup();
+    await service.scheduleCampaignSync('t1', 's1', new Date(Date.now() - 1));
+    expect(queue.add).not.toHaveBeenCalled();
+  });
+});

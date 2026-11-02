@@ -159,6 +159,44 @@ export class EventBusService implements OnModuleDestroy {
   }
 
   /**
+   * Re-sync a service when its campaign starts or ends, so its price switches on
+   * time without an edit. One job per service and moment (saving twice queues it
+   * once); a moment that is no longer the campaign's still re-syncs, harmlessly.
+   */
+  async scheduleCampaignSync(
+    tenantId: string,
+    serviceId: string,
+    at: Date,
+  ): Promise<void> {
+    const delay = at.getTime() - Date.now();
+    if (delay <= 0) return;
+    const event: SyncEvent = {
+      tenantId,
+      resourceType: 'service',
+      resourceId: serviceId,
+      action: 'updated',
+      timestamp: new Date(),
+      data: null,
+      metadata: { campaignAt: at.toISOString() },
+    };
+    try {
+      await this.queueFor(event).add(
+        'service.updated',
+        withCorrelationId(event),
+        {
+          ...DEFAULT_JOB_OPTIONS,
+          delay,
+          jobId: `campaign-${tenantId}-${serviceId}-${at.getTime()}`,
+        },
+      );
+    } catch (error) {
+      this.logger.error(
+        `Failed to schedule the campaign re-sync of service ${serviceId} at ${at.toISOString()}: ${getErrorMessage(error)}`,
+      );
+    }
+  }
+
+  /**
    * After a lookup (template, variant, node group or type, entity type) was updated:
    * if a column synced records copy changed, tell integration-service, which
    * re-syncs those records. Best effort like the other emitters: the edit is

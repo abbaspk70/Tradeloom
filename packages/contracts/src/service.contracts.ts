@@ -18,6 +18,8 @@ export const WarrantyMonthsSchema = z.number().int().min(0).max(120);
 export const DurationMinutesSchema = z.number().int().min(1).max(43_200);
 export const LeadTimeDaysSchema = z.number().int().min(0).max(365);
 export const PartAvailabilitySchema = z.enum(PartAvailabilityValues);
+export const CampaignPriceSchema = z.number().min(0);
+const CampaignDateSchema = z.iso.datetime({ offset: true });
 export type PartAvailability = z.infer<typeof PartAvailabilitySchema>;
 
 export const SeoTemplateSchema = z.string().max(500);
@@ -154,6 +156,10 @@ const ServiceContentShape = {
   availability: optionalNotNull(PartAvailabilitySchema),
   leadTimeDays: LeadTimeDaysSchema.nullish(),
   durationMinutes: DurationMinutesSchema.nullish(),
+  // A campaign: no start = from now, no end = until removed; null clears
+  campaignPrice: CampaignPriceSchema.nullish(),
+  campaignStartsAt: CampaignDateSchema.nullish(),
+  campaignEndsAt: CampaignDateSchema.nullish(),
   customFields: optionalNotNull(CustomFieldChangesSchema),
 };
 
@@ -201,6 +207,38 @@ export type BulkImportServicesDto = z.infer<typeof BulkImportServicesSchema>;
 // POST /services/bulk-update: the same change to many services (e.g. all Standard
 // screens are ordered on demand). Larger selections are sent in chunks.
 export const BULK_UPDATE_SERVICES_MAX = 500;
+
+// A campaign on many repairs: one price for all, a percentage off each repair's
+// price (rounded to whole units), or removing it
+const CampaignWindowShape = {
+  startsAt: CampaignDateSchema.nullish(),
+  endsAt: CampaignDateSchema.nullish(),
+};
+const endsAfterStart = (window: {
+  startsAt?: string | null;
+  endsAt?: string | null;
+}) =>
+  !window.startsAt ||
+  !window.endsAt ||
+  Date.parse(window.endsAt) > Date.parse(window.startsAt);
+export const BulkCampaignSchema = z.discriminatedUnion('mode', [
+  z
+    .strictObject({
+      mode: z.literal('price'),
+      price: CampaignPriceSchema,
+      ...CampaignWindowShape,
+    })
+    .refine(endsAfterStart, 'The campaign must end after it starts'),
+  z
+    .strictObject({
+      mode: z.literal('percentOff'),
+      percent: z.number().int().min(1).max(90),
+      ...CampaignWindowShape,
+    })
+    .refine(endsAfterStart, 'The campaign must end after it starts'),
+  z.strictObject({ mode: z.literal('clear') }),
+]);
+export type BulkCampaignDto = z.infer<typeof BulkCampaignSchema>;
 export const BulkUpdateServicesSchema = z.strictObject({
   ids: z.array(z.guid()).min(1).max(BULK_UPDATE_SERVICES_MAX),
   data: z
@@ -208,6 +246,7 @@ export const BulkUpdateServicesSchema = z.strictObject({
       availability: optionalNotNull(PartAvailabilitySchema),
       leadTimeDays: LeadTimeDaysSchema.nullish(),
       durationMinutes: DurationMinutesSchema.nullish(),
+      campaign: BulkCampaignSchema.optional(),
     })
     .refine((data) => Object.values(data).some((v) => v !== undefined), {
       message: 'Nothing to change',

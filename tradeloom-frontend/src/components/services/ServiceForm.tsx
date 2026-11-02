@@ -21,6 +21,7 @@ import { CustomFieldInputs } from '@/components/custom-fields/CustomFieldInputs'
 import { customFieldChanges } from '@/components/custom-fields/custom-field-values';
 import { CloseIcon } from './icons';
 import { PART_AVAILABILITY_OPTIONS, toOptionalInt } from './part-availability';
+import { campaignStatus, fromDateTimeLocal, toDateTimeLocal } from './campaign';
 
 interface ServiceFormProps {
   /** The service to edit, or null to create one. Mount with a key per service so the form starts fresh. */
@@ -51,6 +52,9 @@ function initialFormData(service: Service | null) {
     availability: service?.availability ?? ('in_stock' as PartAvailability),
     leadTimeDays: service?.leadTimeDays?.toString() ?? '',
     durationMinutes: service?.durationMinutes?.toString() ?? '',
+    campaignPrice: service?.campaignPrice ?? '',
+    campaignStartsAt: toDateTimeLocal(service?.campaignStartsAt),
+    campaignEndsAt: toDateTimeLocal(service?.campaignEndsAt),
     serviceTemplateId: service?.serviceTemplateId ?? '',
     entityId: service?.entityId ?? '',
     entityVariantId: service?.entityVariantId || '',
@@ -151,6 +155,10 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
         availability: formData.availability,
         leadTimeDays: toOptionalInt(formData.leadTimeDays),
         durationMinutes: toOptionalInt(formData.durationMinutes),
+        // Without a price there is no campaign, so its dates go too
+        campaignPrice: formData.campaignPrice !== '' ? Number(formData.campaignPrice) : null,
+        campaignStartsAt: formData.campaignPrice !== '' ? fromDateTimeLocal(formData.campaignStartsAt) : null,
+        campaignEndsAt: formData.campaignPrice !== '' ? fromDateTimeLocal(formData.campaignEndsAt) : null,
         customFields: customFieldChanges(customFields, customValues),
       };
 
@@ -410,6 +418,52 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
                   </div>
                   <p className="mt-2 text-xs text-gray-500">
                     Warranty and the usual repair time come from the template and its part types; set a time here only when this repair differs.
+                  </p>
+                </div>
+
+                <div className="p-4 bg-gray-50 rounded-lg border border-gray-200">
+                  <h4 className="text-sm font-medium text-gray-700 mb-3">
+                    Campaign
+                    {service && campaignStatus(service) && (
+                      <span className="ml-2 text-xs font-normal text-gray-500">
+                        ({{ running: 'running now', scheduled: 'not started yet', ended: 'ended' }[campaignStatus(service)!]})
+                      </span>
+                    )}
+                  </h4>
+                  <div className="grid grid-cols-3 gap-4">
+                    <div>
+                      <label className="block text-xs font-medium text-gray-600 mb-1">Campaign price</label>
+                      <input
+                        type="number"
+                        min={0}
+                        step="0.01"
+                        value={formData.campaignPrice}
+                        onChange={(e) => setFormData({ ...formData, campaignPrice: e.target.value })}
+                        className="block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm"
+                        placeholder="No campaign"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-gray-600 mb-1">Starts</label>
+                      <input
+                        type="datetime-local"
+                        value={formData.campaignStartsAt}
+                        onChange={(e) => setFormData({ ...formData, campaignStartsAt: e.target.value })}
+                        className="block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-gray-600 mb-1">Ends</label>
+                      <input
+                        type="datetime-local"
+                        value={formData.campaignEndsAt}
+                        onChange={(e) => setFormData({ ...formData, campaignEndsAt: e.target.value })}
+                        className="block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm"
+                      />
+                    </div>
+                  </div>
+                  <p className="mt-2 text-xs text-gray-500">
+                    The store shows this price, with the normal one struck through, between the dates. No start: from now; no end: until removed.
                   </p>
                 </div>
 

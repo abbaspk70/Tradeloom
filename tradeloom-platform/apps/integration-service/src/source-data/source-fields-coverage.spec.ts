@@ -72,6 +72,10 @@ const service = {
   availability: 'order',
   leadTimeDays: 2,
   durationMinutes: null,
+  // A campaign running whenever the test runs, so the campaign fields resolve
+  campaignPrice: new Prisma.Decimal('79.00'),
+  campaignStartsAt: new Date('2020-01-01T00:00:00Z'),
+  campaignEndsAt: new Date('2099-01-01T00:00:00Z'),
   customFields: { note: 'Snabb' },
   entityId: 'e1',
   entityVariantId: 'ev1',

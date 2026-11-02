@@ -60,6 +60,10 @@ const service = {
   availability: 'in_stock',
   leadTimeDays: null,
   durationMinutes: null,
+  // Runs 2020–2099, so the snapshot does not depend on today
+  campaignPrice: new Prisma.Decimal('89.00'),
+  campaignStartsAt: new Date('2020-01-01T00:00:00.000Z'),
+  campaignEndsAt: new Date('2099-01-01T00:00:00.000Z'),
   customFields: { included: 'Test och rengöring' },
   variantKey: 'pro',
   entityId: 'e1',

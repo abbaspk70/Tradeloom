@@ -1,7 +1,9 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import {
+  campaignMoments,
   compareServicesForSync,
+  currentPrice,
   entityAttributesArgs,
   EventBusService,
   PrismaService,
@@ -12,6 +14,7 @@ import {
   toCustomFieldValues,
   toEntityAttributes,
   variantOptionLabel,
+  withCurrentPrice,
 } from '@app/shared';
 import type { ServiceSnapshot } from '@app/shared';
 
@@ -108,7 +111,9 @@ export class ServiceEvents {
         service.entityVariantId,
       );
 
-      const price = service.price != null ? Number(service.price) : null;
+      // The campaign price while one runs, with the normal price as regularPrice
+      const pricing = currentPrice(service);
+      const { price } = pricing;
       const details = repairDetails(service);
       // Texts are sent filled in, so a store never resolves placeholders
       const texts = repairTexts(
@@ -134,7 +139,7 @@ export class ServiceEvents {
           sku: service.sku,
           variantKey: service.variantKey,
           variantLabel,
-          price,
+          ...pricing,
           currency: service.currency,
           image: service.image,
           icon: service.icon,
@@ -145,7 +150,7 @@ export class ServiceEvents {
             ...details,
             ...texts,
             name: service.name,
-            price,
+            ...pricing,
             currency: service.currency,
             serviceTemplate: service.serviceTemplate,
           }),
@@ -205,6 +210,10 @@ export class ServiceEvents {
         },
         previous,
       });
+      // Its price switches when the campaign starts and ends
+      for (const at of campaignMoments(service)) {
+        await this.eventBus.scheduleCampaignSync(tenantId, service.id, at);
+      }
     } catch (error) {
       this.logger.error(
         `Failed to emit service ${action} event for ${service.id}`,
@@ -238,6 +247,9 @@ export class ServiceEvents {
         sku: true,
         variantKey: true,
         price: true,
+        campaignPrice: true,
+        campaignStartsAt: true,
+        campaignEndsAt: true,
         currency: true,
         image: true,
         isActive: true,
@@ -256,9 +268,6 @@ export class ServiceEvents {
     // Sort by serviceTemplate.position desc, then variant option position desc
     related.sort(compareServicesForSync);
 
-    return related.map((s) => ({
-      ...s,
-      price: s.price != null ? Number(s.price) : null,
-    }));
+    return related.map((s) => withCurrentPrice(s));
   }
 }

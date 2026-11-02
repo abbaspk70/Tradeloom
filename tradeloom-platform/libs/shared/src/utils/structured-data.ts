@@ -16,6 +16,8 @@ export interface RepairJsonLdSource {
   name: string;
   price?: number | null;
   currency: string;
+  // ISO 8601: the running campaign's end, so the offer says until when it holds
+  campaignEndsAt?: string | null;
   availability: PartAvailability;
   warrantyMonths: number | null;
   seoDescription: string | null;
@@ -36,6 +38,9 @@ export function repairJsonLd(repair: RepairJsonLdSource): JsonLd {
         price: repair.price,
         priceCurrency: repair.currency,
         availability: AVAILABILITY[repair.availability],
+        ...(repair.campaignEndsAt && {
+          priceValidUntil: repair.campaignEndsAt.slice(0, 10),
+        }),
         ...(repair.warrantyMonths && {
           warranty: {
             '@type': 'WarrantyPromise',

@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { Node, NodeGroup, Prisma } from '@prisma/client';
 import {
   compareServicesForSync,
+  currentPrice,
   deviceRepairsJsonLd,
   entityAttributesArgs,
   EventBusService,
@@ -194,7 +195,7 @@ export class NodeEvents {
         name: s.name,
         slug: s.slug,
         sku: s.sku,
-        price: s.price != null ? Number(s.price) : null,
+        price: currentPrice(s).price,
         currency: s.currency,
         variantKey: s.variantKey,
         image: s.image,

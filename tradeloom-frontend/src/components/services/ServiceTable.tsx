@@ -4,6 +4,7 @@ import { Pagination } from '@/components/ui';
 import type { PageMeta, Service } from '@/types';
 import { EditIcon, TrashIcon } from './icons';
 import { PART_AVAILABILITY_LABELS } from './part-availability';
+import { campaignStatus } from './campaign';
 
 const AVAILABILITY_STYLES: Record<Service['availability'], string> = {
   in_stock: 'text-green-700',
@@ -110,12 +111,26 @@ export function ServiceTable({
                   )}
                 </td>
                 <td className="px-6 py-4">
-                  {service.price ? (
+                  {campaignStatus(service) === 'running' && service.campaignPrice != null ? (
+                    <div className="text-sm">
+                      <span className="font-medium text-red-700">
+                        {Number(service.campaignPrice).toLocaleString('sv-SE')} {service.currency}
+                      </span>
+                      {service.price && (
+                        <span className="ml-1 text-gray-400 line-through">{Number(service.price).toLocaleString('sv-SE')}</span>
+                      )}
+                    </div>
+                  ) : service.price ? (
                     <div className="text-sm font-medium text-gray-900">
                       {parseFloat(service.price.toString()).toLocaleString('sv-SE')} {service.currency}
                     </div>
                   ) : (
                     <span className="text-sm text-gray-400">-</span>
+                  )}
+                  {campaignStatus(service) === 'scheduled' && service.campaignStartsAt && (
+                    <div className="text-xs text-gray-500">
+                      Campaign from {new Date(service.campaignStartsAt).toLocaleDateString('sv-SE')}
+                    </div>
                   )}
                 </td>
                 <td className="px-6 py-4 text-sm">

@@ -13,6 +13,7 @@ import {
   pageArgs,
   toPage,
   toServiceSnapshot,
+  percentOff,
 } from '@app/shared';
 import type {
   BulkUpdateServicesDto,
@@ -24,6 +25,7 @@ import type {
 import { Prisma, ServiceTemplate } from '@prisma/client';
 import { ServiceEvents, serviceEventInclude } from './service-events';
 import { CustomFieldService } from './custom-field.service';
+import { campaignColumns } from './campaign-columns';
 import type { VariantSchema } from './variant-schema';
 
 // Relations returned with a service by the read endpoints
@@ -32,6 +34,15 @@ const serviceListInclude = {
   entity: true,
   entityVariant: true,
 } satisfies Prisma.ServiceInclude;
+
+// A bulk campaign's dates (the contract checks it ends after it starts)
+const campaignWindow = (campaign: {
+  startsAt?: string | null;
+  endsAt?: string | null;
+}) => ({
+  campaignStartsAt: campaign.startsAt ? new Date(campaign.startsAt) : null,
+  campaignEndsAt: campaign.endsAt ? new Date(campaign.endsAt) : null,
+});
 
 @Injectable()
 export class ServiceService {
@@ -137,6 +148,7 @@ export class ServiceService {
         availability: dto.availability,
         leadTimeDays: dto.leadTimeDays,
         durationMinutes: dto.durationMinutes,
+        ...campaignColumns(dto),
         ...(customFields && { customFields }),
         tenant: { connect: { id: tenantId } },
         serviceTemplate: { connect: { id: dto.serviceTemplateId } },
@@ -289,6 +301,7 @@ export class ServiceService {
         ...(dto.durationMinutes !== undefined && {
           durationMinutes: dto.durationMinutes,
         }),
+        ...campaignColumns(dto, existing),
         ...(customFields && { customFields }),
         ...(dto.serviceTemplateId && {
           serviceTemplate: { connect: { id: dto.serviceTemplateId } },
@@ -331,10 +344,43 @@ export class ServiceService {
       throw new NotFoundException('Service not found');
     }
 
-    const { count } = await this.prisma.service.updateMany({
-      where: { tenantId, id: { in: ids } },
-      data: dto.data,
-    });
+    const { campaign, ...columns } = dto.data;
+    let count: number;
+    if (campaign?.mode === 'percentOff') {
+      // Off each repair's own price; one without a price gets no campaign
+      const updates = await this.prisma.$transaction(
+        before.map((row) =>
+          this.prisma.service.updateMany({
+            where: { tenantId, id: row.id },
+            data: {
+              ...columns,
+              campaignPrice:
+                row.price != null
+                  ? percentOff(Number(row.price), campaign.percent)
+                  : null,
+              ...campaignWindow(campaign),
+            },
+          }),
+        ),
+      );
+      count = updates.reduce((sum, update) => sum + update.count, 0);
+    } else {
+      ({ count } = await this.prisma.service.updateMany({
+        where: { tenantId, id: { in: ids } },
+        data: {
+          ...columns,
+          ...(campaign?.mode === 'price' && {
+            campaignPrice: campaign.price,
+            ...campaignWindow(campaign),
+          }),
+          ...(campaign?.mode === 'clear' && {
+            campaignPrice: null,
+            campaignStartsAt: null,
+            campaignEndsAt: null,
+          }),
+        },
+      }));
+    }
 
     await this.events.publishBulk(
       tenantId,

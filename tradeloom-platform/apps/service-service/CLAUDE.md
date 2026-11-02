@@ -52,6 +52,7 @@ An instance of a service template.
 | `entityId`          | FK → Entity (required)                  |
 | `entityVariantId`   | FK → EntityVariant (optional)           |
 | `availability`, `leadTimeDays`, `durationMinutes` | Repair page details |
+| `campaignPrice`, `campaignStartsAt`, `campaignEndsAt` | A campaign (no start = from now, no end = until removed); `campaignColumns` checks the order. `ServiceEvents.publish` queues a re-sync at each future start and end |
 
 ### CustomField
 A field the shop adds to repair types and repairs, for data the store only shows (symptoms, what is included).

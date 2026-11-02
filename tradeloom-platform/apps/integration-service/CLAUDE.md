@@ -349,6 +349,8 @@ A repair's texts (`descriptionHtml`, `partDescription`, `seoTitle`, `seoDescript
 
 Structured data (`jsonLd`) is built in `@app/shared` (`structured-data.ts`): a repair's from its own sync data, a device page's (`priceFrom`, `repairCount`, `jsonLd`) from its entity's active priced repairs; stores only print it. The node rules for these fields live in `SERVICE_RULES` (a repair's price, active state, name, currency or device).
 
+A repair's `price` in sync data is its current price (`currentPrice`, `@app/shared`): the campaign price while a campaign runs, with `regularPrice` and `campaignEndsAt`; service snapshots carry the same current price. service-service queues a delayed `service.updated` job for each future campaign start and end (`EventBusService.scheduleCampaignSync`, `metadata.campaignAt`); the processor loads it with `SyncFollowUpService.withCampaignSwitch`, which sets `previous` to the price just before the moment, so dependents re-sync like after a price edit.
+
 Fields the tenant defines are not listed in the constants: `SourceFieldsService.forTenant` adds one field per entity attribute (`attributes.<key>` on entities, `entity.attributes.<key>` on nodes and services: the value labels as a list, from `toEntityAttributes`). A device's attribute links and labels reach integration-service as entity updates whose snapshots carry `attributes` (entity-service `EntityEvents.publishChanged`), and the `entity.attributes` dependency rules re-sync the nodes and services that send them.
 
 ### Adding a new provider

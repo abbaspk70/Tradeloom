@@ -22,7 +22,7 @@ import { ImportExportDrawer } from '@/components/import-export/ImportExportDrawe
 import type { ImportResult } from '@/components/import-export/ImportExportDrawer';
 import { generateCSV, downloadCSV } from '@/lib/csv';
 import type { SearchableSelectOption } from '@/components/ui';
-import type { BulkUpdateServicesData, CustomField, PartAvailability, Service, ServiceTemplate, PageMeta, ServicePageQuery } from '@/types';
+import type { BulkUpdateServicesData, CustomField, GenerateServicesData, PartAvailability, Service, ServiceTemplate, PageMeta, ServicePageQuery } from '@/types';
 
 export default function ServicesPage() {
   const { getToken } = useAuth();
@@ -252,14 +252,7 @@ export default function ServicesPage() {
   );
 
   // Service Generation
-  const handleGenerate = async (data: {
-    entityIds: string[];
-    templateIds: string[];
-    variantSelections?: Record<string, string[]>;
-    entityVariantSelections?: Record<string, string[]>;
-    price?: number;
-    currency?: string;
-  }) => {
+  const handleGenerate = async (data: GenerateServicesData) => {
     try {
       setGenerating(true);
       const token = getToken();

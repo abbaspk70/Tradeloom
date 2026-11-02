@@ -198,7 +198,7 @@ Found by reading service-service and checking the dev database (549 repairs on 7
 
 | # | Gap | Fix |
 |---|---|---|
-| G2 | **A generated repair without a price gets 0 kr** (`price ?? 0`). It would show "0 kr", become the device page's "från 0 kr" and be offered at 0 in structured data. None today: every generation so far sent a price. | Generate with `price: null` (not offered until priced, like `offered()` in `structured-data.ts`); the generate screen warns when no price is given. |
+| G2 | **A generated repair without a price gets 0 kr** (`price ?? 0`). It would show "0 kr", become the device page's "från 0 kr" and be offered at 0 in structured data. None today: every generation so far sent a price. | **Fixed 2026-11-02:** generation saves `price: null` when none is given; the generate screen starts empty ("No price") and says the repairs are not offered until priced. |
 | G3 | **Generation finds duplicates by slug only.** A renamed device, variant or option gives a new slug, so the same combination is created again. | The unique combination index (above); generation counts skips. |
 | G4 | **Changing a repair's type keeps its old `variantKey`**, which then points at an option of another type. | Options as rows: an option of another type is refused; changing the type requires an option of the new type (its unnamed default when it has one). |
 | G5 | **A repair's entity variant is not checked against its device** (create, update, CSV import: any variant of the tenant is accepted; CSV matches the variant by name tenant-wide). 0 mismatches today. | Accept only variants linked to the repair's entity; unlinking a variant from a device that repairs use is refused with `refuseDeleteInUse`. |
@@ -208,7 +208,7 @@ Found by reading service-service and checking the dev database (549 repairs on 7
 
 | # | Gap | Fix |
 |---|---|---|
-| G7 | **A file without a column resets it on update:** `isActive` becomes true, `currency` SEK, the entity variant is removed. Importing a price list would reactivate deactivated repairs. | Columns missing from the file keep their values (as custom fields already do); only an empty cell in a present column clears. |
+| G7 | **A file without a column resets it on update:** `isActive` becomes true, `currency` SEK, the entity variant is removed. Importing a price list would reactivate deactivated repairs. | **Fixed 2026-11-02:** on update, `isActive`, `currency` and the entity variant are written only when the row has them; a new row still gets active and SEK. `entityVariant: null` clears the variant through the API. The screen drops empty cells (`parseCSVFile`), so in a file an empty variant cell keeps the variant, like every other column; clear it in the form. |
 | G8 | **Rows are matched by name:** the device by name (names are not unique; 0 duplicates today, but e.g. two "iPhone SE" in different series are allowed), the type by name or key, the repair by slug. | Accept the id or slug for device, type and option; a name matching more than one device is an error naming them. The repair is matched by id when the file has one (the export writes it), else by slug. |
 | G9 | **4–6 queries per row, one row at a time.** Fine at 549 rows; slow at 20,000 (a whole shop's price list). | Resolve devices, types, variants and existing repairs in one query each, then write in chunks. Same pattern for the entity and node imports. |
 

@@ -189,3 +189,116 @@ describe('ServiceImportService.generate', () => {
     ]);
   });
 });
+
+describe('ServiceImportService: what a write keeps', () => {
+  // The data of the first create or update call
+  const written = (mock: jest.Mock) =>
+    (mock.mock.calls as [{ data: Record<string, unknown> }][])[0][0].data;
+  const existing = {
+    id: 's1',
+    slug: 'iphone-15-batteribyte',
+    isActive: false,
+    currency: 'EUR',
+    entityVariantId: 'v1',
+    price: null,
+    campaignPrice: null,
+    campaignStartsAt: null,
+    campaignEndsAt: null,
+    customFields: {},
+  };
+  const setup = () => {
+    const prisma = {
+      serviceTemplate: {
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ id: 'tpl2', hasVariants: false }),
+      },
+      entity: { findFirst: jest.fn().mockResolvedValue({ id: 'e1' }) },
+      entityVariant: { findFirst: jest.fn() },
+      service: {
+        findUnique: jest.fn(),
+        update: jest.fn().mockResolvedValue({}),
+        create: jest.fn().mockResolvedValue({ id: 'new' }),
+      },
+    };
+    const events = {
+      publish: jest.fn().mockResolvedValue(undefined),
+      publishBulk: jest.fn().mockResolvedValue(undefined),
+    };
+    const service = new ServiceImportService(
+      prisma as unknown as PrismaService,
+      events as unknown as ServiceEvents,
+      {
+        applyChanges: () => Promise.resolve(undefined),
+      } as unknown as CustomFieldService,
+    );
+    return { service, prisma };
+  };
+  const row = {
+    name: 'iPhone 15 Batteribyte',
+    serviceTemplate: 'Batteribyte',
+    entity: 'iPhone 15',
+    // optionalNotNull keys are required in the parsed type; undefined = not in the file
+    slug: undefined,
+    currency: undefined,
+    isActive: undefined,
+    availability: undefined,
+    customFields: undefined,
+  };
+
+  it('keeps the columns a CSV file does not have (a price list)', async () => {
+    const { service, prisma } = setup();
+    prisma.service.findUnique.mockResolvedValue(existing);
+    await service.bulkImport(TENANT, { services: [{ ...row, price: 549 }] });
+    const data = written(prisma.service.update);
+    expect(data.price).toBe(549);
+    // undefined is not written: the repair stays inactive, in EUR, on its variant
+    expect(data.isActive).toBeUndefined();
+    expect(data.currency).toBeUndefined();
+    expect(data.entityVariant).toBeUndefined();
+  });
+
+  it('clears the entity variant only when the row says so', async () => {
+    const { service, prisma } = setup();
+    prisma.service.findUnique.mockResolvedValue(existing);
+    await service.bulkImport(TENANT, {
+      services: [{ ...row, entityVariant: null }],
+    });
+    expect(written(prisma.service.update).entityVariant).toEqual({
+      disconnect: true,
+    });
+  });
+
+  it('creates with the defaults when the file has no such column', async () => {
+    const { service, prisma } = setup();
+    prisma.service.findUnique.mockResolvedValue(null);
+    await service.bulkImport(TENANT, { services: [row] });
+    const data = written(prisma.service.create);
+    expect(data.isActive).toBe(true);
+    expect(data.currency).toBe('SEK');
+  });
+
+  it('generates without a price as not priced, never 0', async () => {
+    const { service, prisma } = setup();
+    prisma.service.findUnique.mockResolvedValue(null);
+    const internals = service as unknown as {
+      createGeneratedService: (
+        tenantId: string,
+        entity: unknown,
+        template: unknown,
+        option: null,
+        entityVariantId?: string,
+        price?: number | null,
+      ) => Promise<unknown>;
+    };
+    await internals.createGeneratedService(
+      TENANT,
+      { id: 'e1', name: 'iPhone 15', entityVariants: [] },
+      { id: 'tpl2', name: 'Batteribyte' },
+      null,
+      undefined,
+      null,
+    );
+    expect(written(prisma.service.create).price).toBeNull();
+  });
+});

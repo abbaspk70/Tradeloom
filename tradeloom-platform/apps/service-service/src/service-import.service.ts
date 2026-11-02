@@ -158,12 +158,13 @@ export class ServiceImportService {
               sku: service.sku,
               variantKey,
               price: service.price,
-              currency: service.currency ?? 'SEK',
+              // A column the file does not have keeps its value (undefined is not written)
+              currency: service.currency || undefined,
               seoTitle: service.seoTitle,
               seoDescription: service.seoDescription,
               image: service.image,
               icon: service.icon,
-              isActive: service.isActive ?? true,
+              isActive: service.isActive,
               availability: service.availability,
               leadTimeDays: service.leadTimeDays,
               durationMinutes: service.durationMinutes,
@@ -171,9 +172,12 @@ export class ServiceImportService {
               ...(customFields && { customFields }),
               serviceTemplate: { connect: { id: template.id } },
               entity: { connect: { id: entity.id } },
+              // Not in the file: kept; null or empty: cleared
               ...(entityVariantId
                 ? { entityVariant: { connect: { id: entityVariantId } } }
-                : { entityVariant: { disconnect: true } }),
+                : service.entityVariant !== undefined && {
+                    entityVariant: { disconnect: true },
+                  }),
             },
           });
           updatedServices.set(existing.id, toServiceSnapshot(existing));
@@ -187,7 +191,7 @@ export class ServiceImportService {
               sku: service.sku,
               variantKey,
               price: service.price,
-              currency: service.currency ?? 'SEK',
+              currency: service.currency || 'SEK',
               seoTitle: service.seoTitle,
               seoDescription: service.seoDescription,
               image: service.image,
@@ -383,7 +387,8 @@ export class ServiceImportService {
         name,
         slug,
         variantKey: variantOption?.key,
-        price: price ?? 0,
+        // No price: not offered on the store until one is set
+        price: price ?? null,
         currency: currency ?? 'SEK',
         isActive: true,
         tenant: { connect: { id: tenantId } },

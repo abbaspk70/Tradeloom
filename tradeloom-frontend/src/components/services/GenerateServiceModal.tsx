@@ -3,7 +3,7 @@
 import { useState, useMemo } from 'react';
 import { Modal, Pagination } from '@/components/ui';
 import { useEntitySearch } from '@/components/entities/useEntitySearch';
-import type { ServiceTemplate } from '@/types';
+import type { GenerateServicesData, ServiceTemplate } from '@/types';
 
 interface VariantSchemaOption {
   key: string;
@@ -14,14 +14,7 @@ interface VariantSchemaOption {
 interface GenerateServiceModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onGenerate: (data: {
-    entityIds: string[];
-    templateIds: string[];
-    variantSelections?: Record<string, string[]>;
-    entityVariantSelections?: Record<string, string[]>;
-    price?: number;
-    currency?: string;
-  }) => Promise<void>;
+  onGenerate: (data: GenerateServicesData) => Promise<void>;
   templates: ServiceTemplate[];
   isLoading?: boolean;
 }
@@ -38,7 +31,7 @@ export function GenerateServiceModal({
   const [variantSelections, setVariantSelections] = useState<Record<string, Set<string>>>({});
   const [entityVariantSelections, setEntityVariantSelections] = useState<Record<string, Set<string>>>({});
   const [entitySearchQuery, setEntitySearchQuery] = useState('');
-  const [price, setPrice] = useState<string>('0');
+  const [price, setPrice] = useState('');
   const [currency, setCurrency] = useState('SEK');
   const [error, setError] = useState<string | null>(null);
 
@@ -144,7 +137,8 @@ export function GenerateServiceModal({
         entityVariantSelections: Object.fromEntries(
           Object.entries(entityVariantSelections).map(([key, set]) => [key, Array.from(set)])
         ),
-        price: price ? parseFloat(price) : 0,
+        // No price: the repairs are not offered on the store until priced
+        price: price.trim() ? parseFloat(price) : null,
         currency,
       });
 
@@ -154,7 +148,7 @@ export function GenerateServiceModal({
       setVariantSelections({});
       setEntityVariantSelections({});
       setEntitySearchQuery('');
-      setPrice('0');
+      setPrice('');
       setCurrency('SEK');
       onClose();
     } catch (err) {
@@ -295,9 +289,12 @@ export function GenerateServiceModal({
               type="number"
               value={price}
               onChange={(e) => setPrice(e.target.value)}
-              placeholder="0"
+              placeholder="No price"
               className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
             />
+            {!price.trim() && (
+              <p className="mt-1 text-xs text-gray-500">Without a price the repairs are not offered on the store until one is set.</p>
+            )}
           </div>
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">Currency</label>

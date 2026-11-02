@@ -1,6 +1,6 @@
 # Repair page data
 
-Status: approved 2026-11-01 (all five phases); phase 1 in progress. Owner of the theme changes: the shop.
+Status: approved 2026-11-01 (all five phases); phase 1 code done 2026-11-02, live rollout waiting on the shop. Owner of the theme changes: the shop.
 
 ## Goal
 
@@ -149,6 +149,13 @@ Each phase ships alone and is committed, tested and checked live before the next
 3. **Content and structured data.** Symptoms, included, FAQ; `jsonLd` for repairs and repair-price pages; `priceFrom`, `repairCount`.
 4. **Shop profile and attributes.** `BusinessProfile`, its sync resource and `shop_profile` definition; entity attributes in sync data.
 5. **Campaigns.** Campaign columns, scheduled start and end re-syncs, the campaign fields in bulk edit.
+
+## Progress
+
+| Phase | State |
+|---|---|
+| 1 | Code done 2026-11-02 (6b769bd, c8f507f, cd2328e; fixes found on the way: f043624 template CSV import re-syncs, 0170d1f CSV picked again loads). Dev database migrated; Skärmbyte's part types converted to 12 / 12 / 6 months. Checked on the throwaway stack (`fe-repair-details.js`). **Left, needs the shop:** warranty and usual repair time per repair type in Tradeloom (all empty today); the seven `repairs` metaobject fields in the Shopify admin; then field mappings, one repair synced and checked live, the rollout sync of all repairs, and the theme switching from the fixed texts to the labels |
+| 2–5 | Not started |
 
 ## Tests
 

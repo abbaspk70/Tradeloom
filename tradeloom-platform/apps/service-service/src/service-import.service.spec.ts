@@ -96,6 +96,73 @@ describe('ServiceImportService.generate', () => {
     });
   });
 
+  it('only links entity variants of the entity itself, reporting the others', async () => {
+    const { service, internals, created } = setup();
+    const record = jest.fn(
+      (
+        _t: string,
+        _e: unknown,
+        template: { name: string },
+        _option: unknown,
+        entityVariantId?: string,
+      ) => {
+        created.push(`${template.name}/${entityVariantId ?? '-'}`);
+        return Promise.resolve();
+      },
+    );
+    internals.createGeneratedService = record;
+
+    // 'other-tenant' is not linked to e1 (it could belong to another tenant)
+    const mixed = await service.generate(TENANT, {
+      entityIds: ['e1'],
+      templateIds: ['tpl1', 'tpl2'],
+      variantSelections: { tpl1: ['original'] },
+      entityVariantSelections: { e1: ['v1', 'other-tenant'] },
+      currency: 'SEK',
+    });
+    expect(created).toEqual(['Skärmbyte/v1', 'Batteribyte/v1']);
+    expect(mixed.errors).toEqual([
+      'Entity "iPhone 15": 1 selected entity variant(s) not linked to it',
+    ]);
+
+    // None of the chosen variants is linked: nothing, not a service without one
+    created.length = 0;
+    const foreign = await service.generate(TENANT, {
+      entityIds: ['e1'],
+      templateIds: ['tpl1', 'tpl2'],
+      variantSelections: { tpl1: ['original'] },
+      entityVariantSelections: { e1: ['other-tenant'] },
+      currency: 'SEK',
+    });
+    expect(created).toEqual([]);
+    expect(foreign.created).toBe(0);
+  });
+
+  it('reads the entity variant links of the tenant only', async () => {
+    const { service, internals } = setup();
+    internals.createGeneratedService = jest.fn(() => Promise.resolve());
+    await service.generate(TENANT, {
+      entityIds: ['e1'],
+      templateIds: ['tpl1', 'tpl2'],
+      variantSelections: { tpl1: ['original'] },
+      currency: 'SEK',
+    });
+    const prisma = (
+      service as unknown as { prisma: { entity: { findMany: jest.Mock } } }
+    ).prisma;
+    expect(prisma.entity.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: { in: ['e1'] }, tenantId: TENANT },
+        include: {
+          entityVariants: {
+            where: { tenantId: TENANT },
+            include: { entityVariant: true },
+          },
+        },
+      }),
+    );
+  });
+
   it('reports a template with variants but none selected, and skips it', async () => {
     const { service, internals, created } = setup();
     internals.createGeneratedService = jest.fn(

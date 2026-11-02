@@ -237,6 +237,7 @@ export class ServiceImportService {
       where: { id: { in: dto.entityIds }, tenantId },
       include: {
         entityVariants: {
+          where: { tenantId },
           include: { entityVariant: true },
         },
       },
@@ -257,9 +258,24 @@ export class ServiceImportService {
 
     // Generate services for each combination
     for (const entity of entities) {
-      // Get selected entity variants for this entity
-      const selectedEntityVariantIds =
+      // The ids come from the client: only the entity's own variants may be linked
+      const requestedEntityVariantIds =
         dto.entityVariantSelections?.[entity.id] || [];
+      const linkedEntityVariantIds = new Set(
+        entity.entityVariants.map((link) => link.entityVariant.id),
+      );
+      const selectedEntityVariantIds = requestedEntityVariantIds.filter((id) =>
+        linkedEntityVariantIds.has(id),
+      );
+      const unlinkedCount =
+        requestedEntityVariantIds.length - selectedEntityVariantIds.length;
+      if (unlinkedCount > 0) {
+        results.errors.push(
+          `Entity "${entity.name}": ${unlinkedCount} selected entity variant(s) not linked to it`,
+        );
+        // Generating without a variant instead would create services nobody chose
+        if (selectedEntityVariantIds.length === 0) continue;
+      }
 
       for (const template of templates) {
         // A template with variants makes one service per selected option

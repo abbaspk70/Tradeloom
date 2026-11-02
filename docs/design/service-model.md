@@ -178,11 +178,11 @@ Each step is its own commit; steps 1–3 must ship together on a database the st
 
 Found by reading service-service and checking the dev database (549 repairs on 75 of 429 devices, 1 tenant). Grouped by what to do with them.
 
-### Fix now (bug)
+### Fixed (bug)
 
 | # | Gap | Where | Fix |
 |---|---|---|---|
-| G1 | **Generation links any entity variant id it is sent.** `entityVariantSelections` ids are passed to `connect` without checking that they belong to the tenant or are linked to the entity (the name lookup uses the entity's links, the `connect` does not). Another tenant's variant would be linked and its name returned in the response and sync data. Breaks root rule 2. | `ServiceImportService.generate` / `createGeneratedService` | Keep only ids among the entity's own linked variants; report the others per entity. Separate security commit, e2e on the throwaway stack. |
+| G1 | **Generation links any entity variant id it is sent.** `entityVariantSelections` ids are passed to `connect` without checking that they belong to the tenant or are linked to the entity (the name lookup uses the entity's links, the `connect` does not). Another tenant's variant would be linked and its name returned in the response and sync data. Breaks root rule 2. | `ServiceImportService.generate` / `createGeneratedService` | **Fixed 2026-11-02:** only the entity's own linked variants (links read with `tenantId`) are used; the others are reported per entity, and an entity whose chosen variants are all unlinked gets nothing. Unit specs plus e2e on the throwaway stack (two tenants). |
 
 ### Part of the restructuring (fits the steps above)
 

@@ -2,7 +2,7 @@
 
 Status: approved 2026-11-02 (open questions stay open; they do not block step 1). Options rule (at least one per type, the first unnamed) agreed 2026-11-02. Nothing changes on the store: the sync output stays identical.
 
-Progress: step 1 (options as rows, one service per combination, G3–G5, steps 1–4 and 6 of the migration) coded and verified 2026-11-03, see **Step 1 as built**; the dev database migration and the one-repair live check wait for the user. Next: generation as its own action with name patterns (G6), CSV matching (G8, G9), then the one builder.
+Progress: step 1 (options as rows, one service per combination, G3–G5, steps 1–4 and 6 of the migration) coded and verified 2026-11-03, see **Step 1 as built**; dev database migrated and one repair live-checked on phoneneed.se the same day (**Live rollout**). Next: generation as its own action with name patterns (G6), CSV matching (G8, G9), then the one builder.
 
 ## Why
 
@@ -242,6 +242,13 @@ Found by reading service-service and checking the dev database (549 repairs on 7
 - **Screens:** "Service Types" in the navigation and headings; the type form's **Content & options** tab edits options (`ServiceOptionsEditor`): a type with only its unnamed option shows "+ Add options", which asks for the current option's name first. The repair form shows the option select only for types with named options, labelled with `optionsLabel`; the generate screen asks for options only for types with several.
 - **CSV:** services keep the `Service Variant` column (option by name or key); service types have `options` ("Original|Premium": names the type lacks are added, the first naming its unnamed option) and `optionsLabel` columns instead of `variantSchema`.
 - **Verified:** 475 backend tests, the three sync-data characterization snapshots reviewed (option rows loaded; no change to `variantKey`, `variantLabel`, prices or texts), migration run on a copy of the dev database (549 repairs, 0 differences in key, label, warranty, time, description, position and active per repair against the old JSON; the indexes refuse a duplicate; `migrate diff` empty), e2e on the throwaway stack (21 checks) and the screens in a browser (7 checks).
+
+## Live rollout (2026-11-03)
+
+- Backup: the dev database copied to `tradeloom_before_options` in the same Postgres before migrating (drop it once step 1 has run a while without problems).
+- `npm run db:deploy` applied both migrations; `prisma migrate diff` empty; the repairs per option match the dry run (384 unnamed, 81 Original, 46 Standard, 38 Premium).
+- One repair synced manually (Apple Watch SE (2022) 40mm Skärmbyte Original): `part_type` Original and every other field as before. Its page changed in one way only: the description now shows **Original** and the device in bold, because the Skärmbyte description template (edited 2026-02-25) was never synced to this repair (last sync 2026-02-17).
+- **Open for the user:** 152 of the 165 Skärmbyte repair pages were last synced before that template edit, so they still show the older description. A sync of the Skärmbyte repairs (Manual Sync → services, filtered by the type) would bring them up to date; not started, as it writes 165 pages.
 
 ## Open questions
 

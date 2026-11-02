@@ -6,6 +6,7 @@ import {
   EventBusService,
   PrismaService,
   repairDetails,
+  repairJsonLd,
   repairPlaceholderValues,
   repairTexts,
   toCustomFieldValues,
@@ -140,6 +141,14 @@ export class ServiceEvents {
           isActive: service.isActive,
           ...details,
           ...texts,
+          jsonLd: repairJsonLd({
+            ...details,
+            ...texts,
+            name: service.name,
+            price,
+            currency: service.currency,
+            serviceTemplate: service.serviceTemplate,
+          }),
           createdAt: service.createdAt.toISOString(),
           updatedAt: service.updatedAt.toISOString(),
           entity: {

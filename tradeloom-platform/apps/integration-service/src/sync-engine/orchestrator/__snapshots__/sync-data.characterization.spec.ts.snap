@@ -235,6 +235,42 @@ exports[`sync data for a node is loaded by SourceDataService (also bulk Stage 2 
     "isActive": true,
     "isMenuItem": true,
     "isPrimary": undefined,
+    "jsonLd": {
+      "@context": "https://schema.org",
+      "@type": "Service",
+      "hasOfferCatalog": {
+        "@type": "OfferCatalog",
+        "itemListElement": [
+          {
+            "@type": "Offer",
+            "itemOffered": {
+              "@type": "Service",
+              "name": "Screen repair Pro",
+            },
+            "price": 99.5,
+            "priceCurrency": "SEK",
+          },
+          {
+            "@type": "Offer",
+            "itemOffered": {
+              "@type": "Service",
+              "name": "Screen repair Base",
+            },
+            "price": 79,
+            "priceCurrency": "SEK",
+          },
+        ],
+        "name": "Screen repair",
+      },
+      "name": "Screen repair",
+      "offers": {
+        "@type": "AggregateOffer",
+        "highPrice": 99.5,
+        "lowPrice": 79,
+        "offerCount": 2,
+        "priceCurrency": "SEK",
+      },
+    },
     "name": "Screen",
     "nodeGroup": {
       "iconUrl": null,
@@ -253,6 +289,7 @@ exports[`sync data for a node is loaded by SourceDataService (also bulk Stage 2 
       "screen",
     ],
     "position": 4,
+    "priceFrom": 79,
     "relatedNodes": [
       {
         "id": "n3",
@@ -269,6 +306,7 @@ exports[`sync data for a node is loaded by SourceDataService (also bulk Stage 2 
         "title": "Battery swap",
       },
     ],
+    "repairCount": 2,
     "seoDescription": "Fast screen repair",
     "seoTitle": "Screen repair",
     "shortDescription": "Fix it",
@@ -434,10 +472,53 @@ exports[`sync data for a service is loaded by SourceDataService (also bulk Stage
       "name": "Pro",
       "slug": undefined,
     },
+    "faq": [
+      {
+        "answer": "<p>Cirka 45 min</p>",
+        "question": "Hur länge tar det för iPhone 15?",
+      },
+    ],
     "icon": undefined,
     "id": "s1",
     "image": "https://img.example/s1.png",
     "isActive": true,
+    "jsonLd": {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "Service",
+          "name": "Screen repair Pro",
+          "offers": {
+            "@type": "Offer",
+            "availability": "https://schema.org/InStock",
+            "price": 99.5,
+            "priceCurrency": "SEK",
+            "warranty": {
+              "@type": "WarrantyPromise",
+              "durationOfWarranty": {
+                "@type": "QuantitativeValue",
+                "unitCode": "MON",
+                "value": 12,
+              },
+            },
+          },
+          "serviceType": "Repair",
+        },
+        {
+          "@type": "FAQPage",
+          "mainEntity": [
+            {
+              "@type": "Question",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "<p>Cirka 45 min</p>",
+              },
+              "name": "Hur länge tar det för iPhone 15?",
+            },
+          ],
+        },
+      ],
+    },
     "leadTimeDays": null,
     "name": "Screen repair Pro",
     "partDescription": "",
@@ -497,6 +578,12 @@ exports[`sync data for a service is loaded by SourceDataService (also bulk Stage
             ],
           },
           "durationMinutes": 30,
+          "faq": [
+            {
+              "answer": "<p>Cirka {duration}</p>",
+              "question": "Hur länge tar det för {entity_name}?",
+            },
+          ],
           "id": "st1",
           "key": "repair",
           "name": "Repair",

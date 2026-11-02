@@ -52,6 +52,7 @@ const template = {
   durationMinutes: 30,
   seoTitleTemplate: '{template_name} {entity_name}',
   seoDescriptionTemplate: 'Laga {entity_name}',
+  faq: [{ question: 'Hur länge?', answer: 'En timme' }],
   customFields: { symptoms: ['Sprucken skärm'] },
 };
 const service = {

@@ -43,6 +43,7 @@ export const LOOKUP_SYNCED_COLUMNS = {
     'durationMinutes',
     'seoTitleTemplate',
     'seoDescriptionTemplate',
+    'faq',
     'customFields',
   ],
   entityVariant: ['name', 'slug'],

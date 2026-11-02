@@ -139,6 +139,7 @@ describe('ServiceTemplateService lookup changes', () => {
           isPrimary: false,
           hasVariants: false,
           customFields: undefined,
+          faq: undefined,
         },
       ],
     });

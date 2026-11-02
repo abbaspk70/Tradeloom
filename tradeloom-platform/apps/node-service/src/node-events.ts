@@ -2,10 +2,12 @@ import { Injectable, Logger } from '@nestjs/common';
 import { Node, NodeGroup, Prisma } from '@prisma/client';
 import {
   compareServicesForSync,
+  deviceRepairsJsonLd,
   entityAttributesArgs,
   EventBusService,
   nodePathSlugs,
   PrismaService,
+  repairPriceSummary,
   toEntityAttributes,
 } from '@app/shared';
 import type { NodeSnapshot } from '@app/shared';
@@ -184,6 +186,32 @@ export class NodeEvents {
     // Compute full slug path from root ancestor to current node
     const pathSlugs = await this.getNodePathSlugs(tenantId, node.id);
 
+    // Same order as integration-service's SourceDataService
+    const services = [...(node.entity?.services ?? [])]
+      .sort(compareServicesForSync)
+      .map((s) => ({
+        id: s.id,
+        name: s.name,
+        slug: s.slug,
+        sku: s.sku,
+        price: s.price != null ? Number(s.price) : null,
+        currency: s.currency,
+        variantKey: s.variantKey,
+        image: s.image,
+        isActive: s.isActive,
+        serviceTemplate: s.serviceTemplate
+          ? {
+              id: s.serviceTemplate.id,
+              key: s.serviceTemplate.key,
+              name: s.serviceTemplate.name,
+              position: s.serviceTemplate.position,
+            }
+          : null,
+        entityVariant: s.entityVariant
+          ? { id: s.entityVariant.id, name: s.entityVariant.name }
+          : null,
+      }));
+
     await this.eventBus.publishNodeEvent({
       tenantId,
       resourceType: 'node',
@@ -224,33 +252,12 @@ export class NodeEvents {
                     label: node.entity.entityType.label,
                   }
                 : null,
-              // Same order as integration-service's SourceDataService
-              services: [...(node.entity.services || [])]
-                .sort(compareServicesForSync)
-                .map((s) => ({
-                  id: s.id,
-                  name: s.name,
-                  slug: s.slug,
-                  sku: s.sku,
-                  price: s.price != null ? Number(s.price) : null,
-                  currency: s.currency,
-                  variantKey: s.variantKey,
-                  image: s.image,
-                  isActive: s.isActive,
-                  serviceTemplate: s.serviceTemplate
-                    ? {
-                        id: s.serviceTemplate.id,
-                        key: s.serviceTemplate.key,
-                        name: s.serviceTemplate.name,
-                        position: s.serviceTemplate.position,
-                      }
-                    : null,
-                  entityVariant: s.entityVariant
-                    ? { id: s.entityVariant.id, name: s.entityVariant.name }
-                    : null,
-                })),
+              services,
             }
           : null,
+        // A device's repair-price page: "från" price, count and structured data
+        ...repairPriceSummary(services),
+        jsonLd: deviceRepairsJsonLd(node.title || node.name, services),
         nodeGroup: node.nodeGroup
           ? {
               id: node.nodeGroup.id,

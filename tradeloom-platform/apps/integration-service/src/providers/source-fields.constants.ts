@@ -376,6 +376,29 @@ export const RESOURCE_TYPES: ResourceTypeDefinition[] = [
         group: 'Node Type',
       },
 
+      // A device's repair-price page (from the entity's active repairs)
+      {
+        key: 'priceFrom',
+        label: 'Repairs: price from',
+        type: 'number',
+        group: 'Repairs',
+        description: 'Lowest price of the active repairs ("från 499 kr")',
+      },
+      {
+        key: 'repairCount',
+        label: 'Repairs: count',
+        type: 'number',
+        group: 'Repairs',
+        description: 'Number of active repairs',
+      },
+      {
+        key: 'jsonLd',
+        label: 'Repairs: structured data (JSON-LD)',
+        type: 'json',
+        group: 'Repairs',
+        description: 'The repairs as offers, for the page head',
+      },
+
       // Computed path fields
       {
         key: 'pathSlugs',
@@ -681,6 +704,21 @@ export const RESOURCE_TYPES: ResourceTypeDefinition[] = [
         type: 'string',
         group: 'Texts',
         description: 'What the part type means, placeholders filled',
+      },
+      {
+        key: 'faq',
+        label: 'FAQ',
+        type: 'json',
+        group: 'Texts',
+        description:
+          "The repair type's questions and answers, placeholders filled",
+      },
+      {
+        key: 'jsonLd',
+        label: 'Structured data (JSON-LD)',
+        type: 'json',
+        group: 'Texts',
+        description: 'Service, offer and FAQ for the page head',
       },
       { key: 'image', label: 'Image URL', type: 'image', group: 'Basic' },
       { key: 'icon', label: 'Icon URL', type: 'image', group: 'Basic' },

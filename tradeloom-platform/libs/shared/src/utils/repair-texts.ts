@@ -1,6 +1,7 @@
 import { fillPlaceholders } from '@tradeloom/contracts';
 import type {
   CustomFieldValues,
+  FaqItem,
   PlaceholderValues,
 } from '@tradeloom/contracts';
 import { resolveCustomFields } from './custom-fields';
@@ -56,6 +57,8 @@ export type RepairTexts = {
   seoDescription: string | null;
   // The repair's custom field values over its type's, text filled
   customFields: CustomFieldValues;
+  // The repair type's questions and answers
+  faq: FaqItem[];
 };
 
 export interface RepairTextsSource {
@@ -69,6 +72,7 @@ export interface RepairTextsSource {
     seoTitleTemplate: string | null;
     seoDescriptionTemplate: string | null;
     customFields: unknown;
+    faq: unknown;
   };
 }
 
@@ -80,6 +84,10 @@ const descriptionHtmlOf = (description: unknown): string => {
 };
 
 const orNull = (text: string): string | null => (text.trim() ? text : null);
+
+// The stored faq column (checked on write); anything else counts as none
+const faqOf = (faq: unknown): FaqItem[] =>
+  Array.isArray(faq) ? (faq as FaqItem[]) : [];
 
 export function repairTexts(
   service: RepairTextsSource,
@@ -115,5 +123,10 @@ export function repairTexts(
       service.seoDescription || fill(template.seoDescriptionTemplate),
     ),
     customFields,
+    // Answers may hold simple HTML, so their values are escaped
+    faq: faqOf(template.faq).map((item) => ({
+      question: fill(item.question),
+      answer: fillPlaceholders(item.answer, values, { html: true }),
+    })),
   };
 }

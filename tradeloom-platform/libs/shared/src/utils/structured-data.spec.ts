@@ -1,0 +1,116 @@
+import {
+  deviceRepairsJsonLd,
+  repairJsonLd,
+  repairPriceSummary,
+} from './structured-data';
+
+const repair = {
+  name: 'iPhone 15 Skärmbyte Original',
+  price: 1299,
+  currency: 'SEK',
+  availability: 'order' as const,
+  warrantyMonths: 12,
+  seoDescription: 'Originalskärm till iPhone 15',
+  faq: [{ question: 'Hur lång tid?', answer: '<p>45 min</p>' }],
+  serviceTemplate: { name: 'Skärmbyte' },
+};
+
+describe('repairJsonLd', () => {
+  it('describes the repair, its offer with warranty, and its FAQ', () => {
+    expect(repairJsonLd(repair)).toEqual({
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'Service',
+          name: 'iPhone 15 Skärmbyte Original',
+          serviceType: 'Skärmbyte',
+          description: 'Originalskärm till iPhone 15',
+          offers: {
+            '@type': 'Offer',
+            price: 1299,
+            priceCurrency: 'SEK',
+            availability: 'https://schema.org/BackOrder',
+            warranty: {
+              '@type': 'WarrantyPromise',
+              durationOfWarranty: {
+                '@type': 'QuantitativeValue',
+                value: 12,
+                unitCode: 'MON',
+              },
+            },
+          },
+        },
+        {
+          '@type': 'FAQPage',
+          mainEntity: [
+            {
+              '@type': 'Question',
+              name: 'Hur lång tid?',
+              acceptedAnswer: { '@type': 'Answer', text: '<p>45 min</p>' },
+            },
+          ],
+        },
+      ],
+    });
+  });
+
+  it('leaves out what is not set: no price, no warranty, no FAQ', () => {
+    expect(
+      repairJsonLd({
+        ...repair,
+        price: null,
+        warrantyMonths: null,
+        seoDescription: null,
+        faq: [],
+      }),
+    ).toEqual({
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'Service',
+          name: 'iPhone 15 Skärmbyte Original',
+          serviceType: 'Skärmbyte',
+        },
+      ],
+    });
+  });
+});
+
+const repairs = [
+  { name: 'Skärmbyte', price: 1299, currency: 'SEK', isActive: true },
+  { name: 'Batteribyte', price: 499, currency: 'SEK', isActive: true },
+  { name: 'Pris på förfrågan', price: null, currency: 'SEK', isActive: true },
+  { name: 'Gammal', price: 99, currency: 'SEK', isActive: false },
+];
+
+describe('repairPriceSummary', () => {
+  it('takes the lowest price and counts the active repairs', () => {
+    expect(repairPriceSummary(repairs)).toEqual({
+      priceFrom: 499,
+      repairCount: 3,
+    });
+    expect(repairPriceSummary([])).toEqual({ priceFrom: null, repairCount: 0 });
+  });
+});
+
+describe('deviceRepairsJsonLd', () => {
+  it('offers the active priced repairs with their range', () => {
+    const jsonLd = deviceRepairsJsonLd('Laga iPhone 15', repairs);
+    expect(jsonLd?.offers).toEqual({
+      '@type': 'AggregateOffer',
+      lowPrice: 499,
+      highPrice: 1299,
+      priceCurrency: 'SEK',
+      offerCount: 2,
+    });
+    expect(
+      (
+        jsonLd?.hasOfferCatalog as { itemListElement: { price: number }[] }
+      ).itemListElement.map((offer) => offer.price),
+    ).toEqual([1299, 499]);
+  });
+
+  it('is null for a page without a priced repair', () => {
+    expect(deviceRepairsJsonLd('Laga iPhone 16e', [])).toBeNull();
+  });
+});

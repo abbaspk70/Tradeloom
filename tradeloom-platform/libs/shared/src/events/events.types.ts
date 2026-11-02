@@ -7,6 +7,7 @@
 import type { CustomFieldValues, Provider } from '@tradeloom/contracts';
 import type { RepairDetails } from '../utils/repair-details';
 import type { RepairTexts } from '../utils/repair-texts';
+import type { JsonLd, RepairPriceSummary } from '../utils/structured-data';
 import type { EntityAttributes } from './entity-attributes';
 import {
   EVENT_ACTIONS,
@@ -153,6 +154,8 @@ export interface ServiceSyncEvent extends BaseSyncEvent {
           image?: string | null;
           icon?: string | null;
           isActive: boolean;
+          // Structured data for the repair page (the store prints it)
+          jsonLd: JsonLd;
           // ISO 8601
           createdAt?: string;
           updatedAt?: string;
@@ -223,104 +226,109 @@ export interface ServiceSyncEvent extends BaseSyncEvent {
  */
 export interface NodeSyncEvent extends BaseSyncEvent {
   resourceType: 'node';
-  data: {
-    id: string;
-    name: string;
-    slug: string;
-    position: number;
-    isActive: boolean;
-    isMenuItem: boolean;
-    isPrimary: boolean;
-    title?: string | null;
-    shortDescription?: string | null;
-    descriptionHtml?: string | null;
-    seoTitle?: string | null;
-    seoDescription?: string | null;
-    imageAltText?: string | null;
-    image?: string | null;
-    parentId?: string | null;
-    nodeTypeId?: string | null;
-    // ISO 8601
-    createdAt?: string;
-    updatedAt?: string;
-    // Related data
-    entity?: {
-      id: string;
-      name: string;
-      slug: string;
-      image?: string | null;
-      attributes: EntityAttributes;
-      entityType?: {
-        id: string;
-        key: string;
-        label: string;
-      } | null;
-      // Services linked to this entity (compareServicesForSync order)
-      services?: Array<{
+  // RepairPriceSummary: a device page's "från" price and repair count
+  data:
+    | (RepairPriceSummary & {
+        // Structured data for a device's repair-price page; null without priced repairs
+        jsonLd: JsonLd | null;
         id: string;
         name: string;
         slug: string;
-        sku?: string | null;
-        price?: number | null;
-        currency: string;
-        variantKey?: string | null;
-        image?: string | null;
+        position: number;
         isActive: boolean;
-        serviceTemplate?: {
+        isMenuItem: boolean;
+        isPrimary: boolean;
+        title?: string | null;
+        shortDescription?: string | null;
+        descriptionHtml?: string | null;
+        seoTitle?: string | null;
+        seoDescription?: string | null;
+        imageAltText?: string | null;
+        image?: string | null;
+        parentId?: string | null;
+        nodeTypeId?: string | null;
+        // ISO 8601
+        createdAt?: string;
+        updatedAt?: string;
+        // Related data
+        entity?: {
+          id: string;
+          name: string;
+          slug: string;
+          image?: string | null;
+          attributes: EntityAttributes;
+          entityType?: {
+            id: string;
+            key: string;
+            label: string;
+          } | null;
+          // Services linked to this entity (compareServicesForSync order)
+          services?: Array<{
+            id: string;
+            name: string;
+            slug: string;
+            sku?: string | null;
+            price?: number | null;
+            currency: string;
+            variantKey?: string | null;
+            image?: string | null;
+            isActive: boolean;
+            serviceTemplate?: {
+              id: string;
+              key: string;
+              name: string;
+              position?: number;
+            } | null;
+            entityVariant?: {
+              id: string;
+              name: string;
+            } | null;
+          }>;
+        } | null;
+        nodeGroup?: {
+          id: string;
+          name: string;
+          iconUrl?: string | null;
+        } | null;
+        nodeType?: {
           id: string;
           key: string;
-          name: string;
-          position?: number;
+          label: string;
+          description?: string | null;
         } | null;
-        entityVariant?: {
+        parent?: {
           id: string;
           name: string;
+          slug: string;
         } | null;
-      }>;
-    } | null;
-    nodeGroup?: {
-      id: string;
-      name: string;
-      iconUrl?: string | null;
-    } | null;
-    nodeType?: {
-      id: string;
-      key: string;
-      label: string;
-      description?: string | null;
-    } | null;
-    parent?: {
-      id: string;
-      name: string;
-      slug: string;
-    } | null;
-    // Full slug path from root to current node (e.g. ["services", "wellness", "massage"])
-    pathSlugs?: string[] | null;
-    // Children nodes (position desc)
-    children?: Array<{
-      id: string;
-      name: string;
-      slug: string;
-      position?: number;
-    }>;
-    // Related nodes (nodes with same entityId and nodeGroupId, position desc)
-    relatedNodes?: Array<{
-      id: string;
-      name: string;
-      slug: string;
-      title?: string | null;
-      shortDescription?: string | null;
-      descriptionHtml?: string | null;
-      image?: string | null;
-      isActive: boolean;
-      isPrimary: boolean;
-      position?: number;
-      nodeType?: {
-        key: string;
-        label: string;
-      } | null;
-    }>;
-  } | null; // null for delete events
+        // Full slug path from root to current node (e.g. ["services", "wellness", "massage"])
+        pathSlugs?: string[] | null;
+        // Children nodes (position desc)
+        children?: Array<{
+          id: string;
+          name: string;
+          slug: string;
+          position?: number;
+        }>;
+        // Related nodes (nodes with same entityId and nodeGroupId, position desc)
+        relatedNodes?: Array<{
+          id: string;
+          name: string;
+          slug: string;
+          title?: string | null;
+          shortDescription?: string | null;
+          descriptionHtml?: string | null;
+          image?: string | null;
+          isActive: boolean;
+          isPrimary: boolean;
+          position?: number;
+          nodeType?: {
+            key: string;
+            label: string;
+          } | null;
+        }>;
+      })
+    | null; // null for delete events
   // The resource before an update or delete (see sync-snapshots.ts)
   previous?: NodeSnapshot;
 }

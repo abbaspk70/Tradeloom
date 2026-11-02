@@ -76,6 +76,7 @@ export class ServiceTemplateService {
         durationMinutes: dto.durationMinutes,
         seoTitleTemplate: dto.seoTitleTemplate,
         seoDescriptionTemplate: dto.seoDescriptionTemplate,
+        ...(dto.faq && { faq: dto.faq }),
         ...(customFields && { customFields }),
       },
     });
@@ -157,6 +158,7 @@ export class ServiceTemplateService {
         ...(dto.seoDescriptionTemplate !== undefined && {
           seoDescriptionTemplate: dto.seoDescriptionTemplate,
         }),
+        ...(dto.faq !== undefined && { faq: dto.faq }),
         ...(customFields && { customFields }),
       },
     });
@@ -295,6 +297,7 @@ export class ServiceTemplateService {
           ...(template.seoDescriptionTemplate !== undefined && {
             seoDescriptionTemplate: template.seoDescriptionTemplate,
           }),
+          ...(template.faq !== undefined && { faq: template.faq }),
           ...(customFields && { customFields }),
         };
 

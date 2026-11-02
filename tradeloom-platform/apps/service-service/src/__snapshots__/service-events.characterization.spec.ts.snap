@@ -137,10 +137,53 @@ exports[`ServiceService sync event (characterization) publishes the service with
           "name": "Pro",
           "slug": "pro",
         },
+        "faq": [
+          {
+            "answer": "<p>Cirka 30 min</p>",
+            "question": "Hur länge tar det för iPhone 15?",
+          },
+        ],
         "icon": null,
         "id": "s1",
         "image": null,
         "isActive": true,
+        "jsonLd": {
+          "@context": "https://schema.org",
+          "@graph": [
+            {
+              "@type": "Service",
+              "name": "iPhone 15 Skärmbyte Original",
+              "offers": {
+                "@type": "Offer",
+                "availability": "https://schema.org/BackOrder",
+                "price": 649,
+                "priceCurrency": "SEK",
+                "warranty": {
+                  "@type": "WarrantyPromise",
+                  "durationOfWarranty": {
+                    "@type": "QuantitativeValue",
+                    "unitCode": "MON",
+                    "value": 12,
+                  },
+                },
+              },
+              "serviceType": "Skärmbyte",
+            },
+            {
+              "@type": "FAQPage",
+              "mainEntity": [
+                {
+                  "@type": "Question",
+                  "acceptedAnswer": {
+                    "@type": "Answer",
+                    "text": "<p>Cirka 30 min</p>",
+                  },
+                  "name": "Hur länge tar det för iPhone 15?",
+                },
+              ],
+            },
+          ],
+        },
         "leadTimeDays": 3,
         "name": "iPhone 15 Skärmbyte Original",
         "partDescription": "",

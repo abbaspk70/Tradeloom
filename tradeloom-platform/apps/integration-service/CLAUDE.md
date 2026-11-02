@@ -347,6 +347,8 @@ The menu's title, node group and title field are not stored: a re-sync must pass
 
 A repair's texts (`descriptionHtml`, `partDescription`, `seoTitle`, `seoDescription`, custom text values) are sent with their placeholders filled (`repairTexts` / `repairPlaceholderValues` in `@app/shared`, `fillPlaceholders` in `@tradeloom/contracts`); the Shopify adapter fills `serviceTemplate.description` objects with the same helper. Every field filled from another record is in `FILLED_TEXT_FIELDS` (`dependent-sync/lookup.rules.ts`), which the device, device-variant and repair-type rules re-sync: a new placeholder source needs its column added there.
 
+Structured data (`jsonLd`) is built in `@app/shared` (`structured-data.ts`): a repair's from its own sync data, a device page's (`priceFrom`, `repairCount`, `jsonLd`) from its entity's active priced repairs; stores only print it. The node rules for these fields live in `SERVICE_RULES` (a repair's price, active state, name, currency or device).
+
 Fields the tenant defines are not listed in the constants: `SourceFieldsService.forTenant` adds one field per entity attribute (`attributes.<key>` on entities, `entity.attributes.<key>` on nodes and services: the value labels as a list, from `toEntityAttributes`). A device's attribute links and labels reach integration-service as entity updates whose snapshots carry `attributes` (entity-service `EntityEvents.publishChanged`), and the `entity.attributes` dependency rules re-sync the nodes and services that send them.
 
 ### Adding a new provider

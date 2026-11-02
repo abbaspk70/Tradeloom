@@ -503,6 +503,8 @@ model ServiceTemplate {
   // A repair's SEO title and description unless it sets its own; placeholders allowed
   seoTitleTemplate       String?
   seoDescriptionTemplate String?
+  // Questions and answers shown on every repair of this type (FaqSchema)
+  faq           Json     @default("[]")
   ui            Json     @default("{}")
   // Values of the tenant's CustomFields that apply to repair types, by key
   customFields  Json     @default("{}")

@@ -1,0 +1,136 @@
+import type { FaqItem, PartAvailability } from '@tradeloom/contracts';
+
+// Structured data (schema.org JSON-LD) Tradeloom builds for a page; the store only
+// prints it in a <script type="application/ld+json"> (docs/design/repair-page-data.md).
+export type JsonLd = Record<string, unknown>;
+
+const SCHEMA = 'https://schema.org';
+
+const AVAILABILITY: Record<PartAvailability, string> = {
+  in_stock: `${SCHEMA}/InStock`,
+  order: `${SCHEMA}/BackOrder`,
+  unavailable: `${SCHEMA}/OutOfStock`,
+};
+
+export interface RepairJsonLdSource {
+  name: string;
+  price?: number | null;
+  currency: string;
+  availability: PartAvailability;
+  warrantyMonths: number | null;
+  seoDescription: string | null;
+  faq: FaqItem[];
+  serviceTemplate: { name: string };
+}
+
+/** A repair page: the repair as a Service with its Offer, and its FAQ. */
+export function repairJsonLd(repair: RepairJsonLdSource): JsonLd {
+  const service: JsonLd = {
+    '@type': 'Service',
+    name: repair.name,
+    serviceType: repair.serviceTemplate.name,
+    ...(repair.seoDescription && { description: repair.seoDescription }),
+    ...(repair.price != null && {
+      offers: {
+        '@type': 'Offer',
+        price: repair.price,
+        priceCurrency: repair.currency,
+        availability: AVAILABILITY[repair.availability],
+        ...(repair.warrantyMonths && {
+          warranty: {
+            '@type': 'WarrantyPromise',
+            durationOfWarranty: {
+              '@type': 'QuantitativeValue',
+              value: repair.warrantyMonths,
+              unitCode: 'MON',
+            },
+          },
+        }),
+      },
+    }),
+  };
+  const faq: JsonLd[] =
+    repair.faq.length > 0
+      ? [
+          {
+            '@type': 'FAQPage',
+            mainEntity: repair.faq.map((item) => ({
+              '@type': 'Question',
+              name: item.question,
+              acceptedAnswer: { '@type': 'Answer', text: item.answer },
+            })),
+          },
+        ]
+      : [];
+  return { '@context': SCHEMA, '@graph': [service, ...faq] };
+}
+
+export interface PricedRepair {
+  name: string;
+  price?: number | null;
+  currency: string;
+  isActive: boolean;
+}
+
+// Only active repairs with a price are offered
+const offered = (repairs: PricedRepair[]) =>
+  repairs.filter(
+    (repair): repair is PricedRepair & { price: number } =>
+      repair.isActive && repair.price != null,
+  );
+
+/**
+ * What a device's repair-price page shows about its repairs: the lowest price of
+ * its active repairs ("från 499 kr") and how many there are. A type, not an
+ * interface: sync data must stay a Record.
+ */
+export type RepairPriceSummary = {
+  priceFrom: number | null;
+  repairCount: number;
+};
+
+export function repairPriceSummary(
+  repairs: PricedRepair[],
+): RepairPriceSummary {
+  const prices = offered(repairs).map((repair) => repair.price);
+  return {
+    priceFrom: prices.length > 0 ? Math.min(...prices) : null,
+    repairCount: repairs.filter((repair) => repair.isActive).length,
+  };
+}
+
+/**
+ * A device's repair-price page: one Service named like the page, with the price
+ * range of its repairs and each repair as an offer. Null without a priced repair.
+ */
+export function deviceRepairsJsonLd(
+  pageName: string,
+  repairs: PricedRepair[],
+): JsonLd | null {
+  const priced = offered(repairs);
+  if (priced.length === 0) return null;
+  const prices = priced.map((repair) => repair.price);
+  const currency = priced[0].currency;
+  return {
+    '@context': SCHEMA,
+    '@type': 'Service',
+    name: pageName,
+    offers: {
+      '@type': 'AggregateOffer',
+      lowPrice: Math.min(...prices),
+      highPrice: Math.max(...prices),
+      priceCurrency: currency,
+      offerCount: priced.length,
+    },
+    hasOfferCatalog: {
+      '@type': 'OfferCatalog',
+      name: pageName,
+      itemListElement: priced.map((repair) => ({
+        '@type': 'Offer',
+        price: repair.price,
+        priceCurrency: repair.currency,
+        itemOffered: { '@type': 'Service', name: repair.name },
+      })),
+    },
+  };
+}

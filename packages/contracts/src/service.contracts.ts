@@ -22,6 +22,15 @@ export type PartAvailability = z.infer<typeof PartAvailabilitySchema>;
 
 export const SeoTemplateSchema = z.string().max(500);
 
+// A repair type's questions and answers; answers allow simple HTML, both placeholders
+export const FaqItemSchema = z.strictObject({
+  question: z.string().trim().min(1).max(500),
+  answer: z.string().trim().min(1).max(5000),
+});
+export const FAQ_MAX = 30;
+export const FaqSchema = z.array(FaqItemSchema).max(FAQ_MAX);
+export type FaqItem = z.infer<typeof FaqItemSchema>;
+
 export const VariantSchemaOptionSchema = z.strictObject({
   key: z.string(),
   label: z.string(),
@@ -70,6 +79,7 @@ const ServiceTemplateSchemasShape = {
   // A repair's SEO title and description, unless it sets its own; placeholders allowed
   seoTitleTemplate: SeoTemplateSchema.nullish(),
   seoDescriptionTemplate: SeoTemplateSchema.nullish(),
+  faq: optionalNotNull(FaqSchema),
   customFields: optionalNotNull(CustomFieldChangesSchema),
 };
 
@@ -115,6 +125,7 @@ export const BulkCreateServiceTemplateSchema = z.strictObject({
   durationMinutes: DurationMinutesSchema.nullish(),
   seoTitleTemplate: SeoTemplateSchema.nullish(),
   seoDescriptionTemplate: SeoTemplateSchema.nullish(),
+  faq: optionalNotNull(FaqSchema),
   customFields: optionalNotNull(CustomFieldChangesSchema),
 });
 export type BulkCreateServiceTemplateDto = z.infer<

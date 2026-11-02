@@ -41,6 +41,12 @@ const repair = (
     seoTitleTemplate: '{template_name} {entity_name} – {price} kr',
     seoDescriptionTemplate: null,
     customFields: {},
+    faq: [
+      {
+        question: 'Hur lång tid tar det för {entity_name}?',
+        answer: '<p>Cirka {duration} för {entity_name}.</p>',
+      },
+    ],
     ...template,
   },
 });
@@ -58,13 +64,20 @@ describe('repairPlaceholderValues', () => {
 });
 
 describe('repairTexts', () => {
-  it('fills the description (escaped), the part type and the SEO template', () => {
+  it('fills the description (escaped), the part type, the SEO template and the FAQ', () => {
     expect(repairTexts(repair(), values)).toEqual({
       descriptionHtml: '<p>Original skärm för <b>iPhone 15 &amp; Plus</b></p>',
       partDescription: 'Originaldel till iPhone 15 & Plus',
       seoTitle: 'Skärmbyte iPhone 15 & Plus – 1\u00a0299 kr',
       seoDescription: null,
       customFields: {},
+      // The answer is HTML: its values are escaped, the question's are not
+      faq: [
+        {
+          question: 'Hur lång tid tar det för iPhone 15 & Plus?',
+          answer: '<p>Cirka 45 min för iPhone 15 &amp; Plus.</p>',
+        },
+      ],
     });
   });
 

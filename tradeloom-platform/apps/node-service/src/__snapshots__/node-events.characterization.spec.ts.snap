@@ -237,6 +237,42 @@ exports[`NodeService sync event (characterization) publishes the node with its t
         "isActive": true,
         "isMenuItem": true,
         "isPrimary": false,
+        "jsonLd": {
+          "@context": "https://schema.org",
+          "@type": "Service",
+          "hasOfferCatalog": {
+            "@type": "OfferCatalog",
+            "itemListElement": [
+              {
+                "@type": "Offer",
+                "itemOffered": {
+                  "@type": "Service",
+                  "name": "Skärmbyte",
+                },
+                "price": 599,
+                "priceCurrency": "SEK",
+              },
+              {
+                "@type": "Offer",
+                "itemOffered": {
+                  "@type": "Service",
+                  "name": "Batteribyte",
+                },
+                "price": 399,
+                "priceCurrency": "SEK",
+              },
+            ],
+            "name": "Laga iPhone 15",
+          },
+          "name": "Laga iPhone 15",
+          "offers": {
+            "@type": "AggregateOffer",
+            "highPrice": 599,
+            "lowPrice": 399,
+            "offerCount": 2,
+            "priceCurrency": "SEK",
+          },
+        },
         "name": "Laga iPhone 15",
         "nodeGroup": {
           "iconUrl": "https://icon",
@@ -261,6 +297,7 @@ exports[`NodeService sync event (characterization) publishes the node with its t
           "laga-iphone-15",
         ],
         "position": 2,
+        "priceFrom": 399,
         "relatedNodes": [
           {
             "descriptionHtml": null,
@@ -279,6 +316,7 @@ exports[`NodeService sync event (characterization) publishes the node with its t
             "title": null,
           },
         ],
+        "repairCount": 2,
         "seoDescription": null,
         "seoTitle": null,
         "shortDescription": null,

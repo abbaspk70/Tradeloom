@@ -24,6 +24,7 @@ const template = {
   durationMinutes: null,
   seoTitleTemplate: null,
   seoDescriptionTemplate: null,
+  faq: [],
   customFields: { symptoms: ['Sprucken skärm'] },
   createdAt: created,
   updatedAt: created,

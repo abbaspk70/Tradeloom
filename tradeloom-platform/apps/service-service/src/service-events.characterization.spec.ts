@@ -30,6 +30,12 @@ const template = {
   warrantyMonths: 6,
   seoTitleTemplate: '{template_name} {entity_name} – {price} kr',
   seoDescriptionTemplate: null,
+  faq: [
+    {
+      question: 'Hur länge tar det för {entity_name}?',
+      answer: '<p>Cirka {duration}</p>',
+    },
+  ],
   durationMinutes: 30,
   customFields: { symptoms: ['Sprucken skärm'], included: 'Test' },
 };

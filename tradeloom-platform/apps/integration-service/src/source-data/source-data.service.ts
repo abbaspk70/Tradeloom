@@ -1,11 +1,14 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import {
   compareServicesForSync,
+  deviceRepairsJsonLd,
   entityAttributesArgs,
   nodePathSlugs,
   PrismaService,
   repairDetails,
+  repairJsonLd,
   repairPlaceholderValues,
+  repairPriceSummary,
   repairTexts,
   toCustomFieldValues,
   toEntityAttributes,
@@ -221,9 +224,28 @@ export class SourceDataService {
       }),
     );
 
-    const services = [...(node.entity?.services ?? [])].sort(
-      compareServicesForSync,
-    );
+    const services = [...(node.entity?.services ?? [])]
+      .sort(compareServicesForSync)
+      .map((s) => ({
+        id: s.id,
+        name: s.name,
+        slug: s.slug,
+        sku: s.sku,
+        price: toPrice(s.price),
+        currency: s.currency,
+        variantKey: s.variantKey,
+        image: s.image,
+        isActive: s.isActive,
+        serviceTemplate: {
+          id: s.serviceTemplate.id,
+          key: s.serviceTemplate.key,
+          name: s.serviceTemplate.name,
+          position: s.serviceTemplate.position,
+        },
+        entityVariant: s.entityVariant
+          ? { id: s.entityVariant.id, name: s.entityVariant.name }
+          : null,
+      }));
 
     return {
       id: node.id,
@@ -259,28 +281,12 @@ export class SourceDataService {
                   label: node.entity.entityType.label,
                 }
               : null,
-            services: services.map((s) => ({
-              id: s.id,
-              name: s.name,
-              slug: s.slug,
-              sku: s.sku,
-              price: toPrice(s.price),
-              currency: s.currency,
-              variantKey: s.variantKey,
-              image: s.image,
-              isActive: s.isActive,
-              serviceTemplate: {
-                id: s.serviceTemplate.id,
-                key: s.serviceTemplate.key,
-                name: s.serviceTemplate.name,
-                position: s.serviceTemplate.position,
-              },
-              entityVariant: s.entityVariant
-                ? { id: s.entityVariant.id, name: s.entityVariant.name }
-                : null,
-            })),
+            services,
           }
         : null,
+      // A device's repair-price page: "från" price, count and structured data
+      ...repairPriceSummary(services),
+      jsonLd: deviceRepairsJsonLd(node.title || node.name, services),
       nodeGroup: node.nodeGroup
         ? {
             id: node.nodeGroup.id,
@@ -342,6 +348,14 @@ export class SourceDataService {
       isActive: service.isActive,
       ...details,
       ...texts,
+      jsonLd: repairJsonLd({
+        ...details,
+        ...texts,
+        name: service.name,
+        price,
+        currency: service.currency,
+        serviceTemplate: template,
+      }),
       createdAt: service.createdAt.toISOString(),
       updatedAt: service.updatedAt.toISOString(),
       entity: {

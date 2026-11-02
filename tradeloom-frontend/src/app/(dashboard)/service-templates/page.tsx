@@ -3,7 +3,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { customFieldApi, serviceTemplateApi } from '@/lib/api';
-import { REPAIR_PLACEHOLDERS, fillPlaceholders } from '@tradeloom/contracts';
+import { FAQ_MAX, REPAIR_PLACEHOLDERS, fillPlaceholders } from '@tradeloom/contracts';
+import type { FaqItem } from '@tradeloom/contracts';
 import { RichTextEditor, stripTrailingEmptyBlocks } from '@/components/ui';
 import type { CustomField, CustomFieldValues, ServiceTemplate, CreateServiceTemplateData, UpdateServiceTemplateData } from '@/types';
 import { CustomFieldInputs } from '@/components/custom-fields/CustomFieldInputs';
@@ -147,6 +148,7 @@ export default function ServiceTemplatesPage() {
   // The tenant's custom fields that are set on templates, and the form's values
   const [customFields, setCustomFields] = useState<CustomField[]>([]);
   const [customValues, setCustomValues] = useState<CustomFieldValues>({});
+  const [faq, setFaq] = useState<FaqItem[]>([]);
   const templateFields = customFields.filter((f) => f.appliesTo === 'serviceTemplate');
   // Placeholder values of an example repair, for the SEO previews
   const exampleValues = {
@@ -208,6 +210,7 @@ export default function ServiceTemplatesPage() {
     setDescription({ ...emptyDescription });
     setUiSchema({ ...emptyUiSchema });
     setCustomValues({});
+    setFaq([]);
     setActiveTab('basic');
     setShowModal(true);
   };
@@ -223,6 +226,7 @@ export default function ServiceTemplatesPage() {
     setDescription(parseDescription(JSON.stringify(t.description)));
     setUiSchema(parseUiSchema(JSON.stringify(t.ui)));
     setCustomValues(t.customFields);
+    setFaq(t.faq);
     setActiveTab('basic');
     setShowModal(true);
   };
@@ -260,6 +264,8 @@ export default function ServiceTemplatesPage() {
         durationMinutes: toOptionalInt(formData.durationMinutes),
         seoTitleTemplate: formData.seoTitleTemplate.trim() || null,
         seoDescriptionTemplate: formData.seoDescriptionTemplate.trim() || null,
+        // Rows left empty are dropped
+        faq: faq.filter((item) => item.question.trim() && item.answer.trim()),
         customFields: customFieldChanges(templateFields, customValues),
       };
       if (editingTemplate) {
@@ -294,13 +300,13 @@ export default function ServiceTemplatesPage() {
 
   const handleExport = () => {
     const headers = [
-      'key', 'slug', 'name', 'isActive', 'isPrimary', 'description', 'variantSchema', 'ui', 'warrantyMonths', 'durationMinutes', 'seoTitleTemplate', 'seoDescriptionTemplate',
+      'key', 'slug', 'name', 'isActive', 'isPrimary', 'description', 'variantSchema', 'ui', 'warrantyMonths', 'durationMinutes', 'seoTitleTemplate', 'seoDescriptionTemplate', 'faq',
       ...templateFields.map(customFieldColumnKey),
     ];
     const rows = templates.map(t => [
       t.key, t.slug, t.name, String(t.isActive), String(t.isPrimary),
       JSON.stringify(t.description), JSON.stringify(t.variantSchema), JSON.stringify(t.ui),
-      numberText(t.warrantyMonths), numberText(t.durationMinutes), t.seoTitleTemplate ?? '', t.seoDescriptionTemplate ?? '',
+      numberText(t.warrantyMonths), numberText(t.durationMinutes), t.seoTitleTemplate ?? '', t.seoDescriptionTemplate ?? '', JSON.stringify(t.faq),
       ...templateFields.map((f) => formatCustomFieldCell(t.customFields[f.key])),
     ]);
     const csv = [headers, ...rows].map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
@@ -326,6 +332,7 @@ export default function ServiceTemplatesPage() {
     const descIdx = headers.indexOf('description'), schemaIdx = headers.indexOf('variantSchema'), uiIdx = headers.indexOf('ui');
     const warrantyIdx = headers.indexOf('warrantyMonths'), durationIdx = headers.indexOf('durationMinutes');
     const seoTitleIdx = headers.indexOf('seoTitleTemplate'), seoDescriptionIdx = headers.indexOf('seoDescriptionTemplate');
+    const faqIdx = headers.indexOf('faq');
     // Custom field columns in the file; the others keep their stored values
     const customColumns = templateFields
       .map((field) => ({ field, index: headers.indexOf(customFieldColumnKey(field)) }))
@@ -335,7 +342,10 @@ export default function ServiceTemplatesPage() {
       const vals = lines[i].match(/("([^"]|"")*"|[^,]*)/g)?.map(v => v.replace(/^"|"$/g, '').replace(/""/g, '"').trim()) || [];
       if (!vals[keyIdx] || !vals[nameIdx]) continue;
       let customValues;
+      let faqCell: FaqItem[] | undefined;
       try {
+        // A JSON list of { question, answer }; the server checks each item
+        faqCell = faqIdx >= 0 && vals[faqIdx] ? (JSON.parse(vals[faqIdx]) as FaqItem[]) : undefined;
         customValues = customColumns.length
           ? Object.fromEntries(customColumns.map(({ field, index }) => [field.key, parseCustomFieldCell(field, vals[index] ?? '')]))
           : undefined;
@@ -356,6 +366,7 @@ export default function ServiceTemplatesPage() {
         durationMinutes: durationIdx >= 0 ? toOptionalInt(vals[durationIdx]) : undefined,
         seoTitleTemplate: seoTitleIdx >= 0 ? vals[seoTitleIdx] || null : undefined,
         seoDescriptionTemplate: seoDescriptionIdx >= 0 ? vals[seoDescriptionIdx] || null : undefined,
+        faq: faqCell,
         customFields: customValues,
       });
     }
@@ -550,6 +561,24 @@ export default function ServiceTemplatesPage() {
                     <div><label className="block text-sm font-medium text-gray-700 mb-1">SEO description</label>
                       <textarea maxLength={500} value={formData.seoDescriptionTemplate} onChange={e => setFormData({ ...formData, seoDescriptionTemplate: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg" rows={2} placeholder="Laga din {entity_name}: {template_name} med {warranty}." />
                       {formData.seoDescriptionTemplate && <p className="mt-1 text-xs text-gray-500">Example: {fillPlaceholders(formData.seoDescriptionTemplate, exampleValues)}</p>}</div>
+                  </div>
+                  <div className="border-t pt-4 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-sm font-semibold text-gray-800">FAQ</h3>
+                      <button type="button" disabled={faq.length >= FAQ_MAX} onClick={() => setFaq([...faq, { question: '', answer: '' }])} className="text-sm text-indigo-600 hover:text-indigo-800 disabled:text-gray-400">+ Add question</button>
+                    </div>
+                    <p className="text-xs text-gray-500">Shown on every repair of this type. Answers can use simple HTML; both can use the placeholders above.</p>
+                    {faq.map((item, idx) => (
+                      <div key={idx} className="border border-gray-200 rounded-lg p-3 space-y-2 bg-gray-50">
+                        <div className="flex gap-2">
+                          <input type="text" maxLength={500} value={item.question} onChange={e => setFaq(faq.map((q, i) => (i === idx ? { ...q, question: e.target.value } : q)))} className="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm" placeholder="Question, e.g. Hur lång tid tar ett skärmbyte på {entity_name}?" />
+                          <button type="button" title="Move up" disabled={idx === 0} onClick={() => setFaq(faq.map((q, i) => (i === idx - 1 ? faq[idx] : i === idx ? faq[idx - 1] : q)))} className="px-2 text-gray-500 disabled:text-gray-300">↑</button>
+                          <button type="button" title="Move down" disabled={idx === faq.length - 1} onClick={() => setFaq(faq.map((q, i) => (i === idx + 1 ? faq[idx] : i === idx ? faq[idx + 1] : q)))} className="px-2 text-gray-500 disabled:text-gray-300">↓</button>
+                          <button type="button" title="Remove" onClick={() => setFaq(faq.filter((_, i) => i !== idx))} className="px-2 text-red-500 hover:text-red-700">×</button>
+                        </div>
+                        <textarea maxLength={5000} value={item.answer} onChange={e => setFaq(faq.map((q, i) => (i === idx ? { ...q, answer: e.target.value } : q)))} rows={2} className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" placeholder="Answer" />
+                      </div>
+                    ))}
                   </div>
                   {templateFields.length > 0 && (
                     <div className="border-t pt-4">

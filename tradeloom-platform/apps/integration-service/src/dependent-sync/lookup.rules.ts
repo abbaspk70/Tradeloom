@@ -92,6 +92,9 @@ const REPAIR_TEXT_FIELDS: [string, (keyof Columns<'serviceTemplate'>)[]][] = [
   ['seoTitle', ['seoTitleTemplate']],
   ['seoDescription', ['seoDescriptionTemplate']],
   ['customFields', ['customFields']],
+  ['faq', ['faq']],
+  // Built from the repair's SEO description and FAQ (repairJsonLd)
+  ['jsonLd', ['faq', 'seoDescriptionTemplate']],
 ];
 // Every field of a repair's data with placeholders filled from other records: the
 // texts above, and the template description the Shopify adapter fills itself
@@ -118,6 +121,7 @@ const SERVICE_TEMPLATE_COLUMNS: (keyof Columns<'serviceTemplate'>)[] = [
   'ui',
   'seoTitleTemplate',
   'seoDescriptionTemplate',
+  'faq',
   'customFields',
 ];
 

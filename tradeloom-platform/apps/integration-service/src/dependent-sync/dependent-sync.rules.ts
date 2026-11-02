@@ -370,6 +370,30 @@ export const SERVICE_RULES: DependencyRule<ServiceSnapshot>[] = [
         }),
       ),
   },
+  // A device page's "från" price, repair count and structured data (repairPriceSummary,
+  // deviceRepairsJsonLd) come from its active priced repairs
+  ...(['priceFrom', 'repairCount', 'jsonLd'] as const).map(
+    (field): DependencyRule<ServiceSnapshot> => ({
+      dependent: 'node',
+      field,
+      membership: ['entityId'],
+      copied: ['price', 'isActive', 'name', 'currency'],
+      filteredByNodeType: true,
+      find: async ({ prisma, tenantId, owners, nodeTypeKeys }) =>
+        ids(
+          await prisma.node.findMany({
+            where: {
+              tenantId,
+              entityId: {
+                in: present(owners.map((owner) => owner.entityId)),
+              },
+              ...(nodeTypeKeys && { nodeType: { key: { in: nodeTypeKeys } } }),
+            },
+            select: { id: true },
+          }),
+        ),
+    }),
+  ),
   {
     dependent: 'service',
     field: 'relatedServices',

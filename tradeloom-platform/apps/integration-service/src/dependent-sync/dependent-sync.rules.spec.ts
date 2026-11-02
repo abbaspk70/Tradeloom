@@ -307,7 +307,10 @@ describe('dependency rule queries', () => {
     const owners = [
       { entityId: 'e1', entityVariantId: null },
     ] as ServiceSnapshot[];
-    await SERVICE_RULES[1].find(context(owners));
+    const siblings = SERVICE_RULES.find(
+      (rule) => rule.field === 'relatedServices',
+    );
+    await siblings!.find(context(owners));
     expect(prisma.service.findMany).toHaveBeenCalledWith({
       where: {
         tenantId: 't1',

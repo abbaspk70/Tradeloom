@@ -178,6 +178,17 @@ Re-planned 2026-11-02: custom fields come second so the later phases add fewer c
 | 2 | **2a done** 2026-11-02 (b608e97): device attributes in entity, node and repair sync data (`attributes`, `entity.attributes`), one mapping source field per attribute, re-syncs on link, key, label, order and delete changes. **2b + 2c done** 2026-11-02: `CustomField` definitions (screen, API, usage and cascade delete), values on repair types and repairs (forms, CSV columns, checked on write), resolved `customFields` in repair sync data, one source field per custom field, re-syncs on template edits and deletes. Built smaller than described above: types are text, number, yes/no and text list (no `option` type, no `unit` yet); device pages do not list their repairs' custom fields. Dev database migrated; no fields are defined, so nothing synced changes. Checked on the throwaway stack (`fe-custom-fields.js`). **2d:** `metadata` removed from the code 2026-11-02 (forms, CSV, API, sync data, mapping picker; still empty and unmapped); columns dropped by migration `20261102150000_drop_metadata` (stops if any row has a value). **Phase 2 code complete**; nothing synced to the store changes until the shop defines attributes or custom fields and maps them |
 | 3–6 | Not started |
 
+## Waiting on the shop
+
+What the code is ready for but needs the shop (recorded 2026-11-02; remove a line when it is done):
+
+1. **Phase 1 values:** warranty in months and usual repair time (minutes) on each of the 10 repair types (Service Templates screen); all are empty. Today the theme promises "12 månaders garanti" and "30 minuter" for every repair.
+2. **Phase 1 Shopify fields:** add to the `repairs` metaobject definition (Settings → Custom data → Metaobjects → repairs): `warranty_months` (integer), `warranty_label` (single line text), `duration_minutes` (integer), `duration_label` (single line text), `availability` (single line text), `availability_label` (single line text), `lead_time_days` (integer). Tradeloom can only read definitions.
+3. **Then, with approval at each step:** add the seven field mappings, sync one repair and check it live, then sync all 549 repairs (live-store routine).
+4. **Theme:** replace the fixed warranty, time and "Testad reservdel" texts with `warranty_label`, `duration_label`, `availability_label`.
+5. **Phase 2, optional:** create custom fields (e.g. Symptoms and What's included, set on repair types) and device attributes (e.g. model numbers), fill them in, add matching `repairs` fields in Shopify; then mappings and a one-repair live check as in 3.
+6. **Earlier theme items** in `storefront-outputs.md` (open items 2, 3, 9, 10) and open questions 4–7 below.
+
 ## Tests
 
 - Unit specs for the shared resolvers: override order, labels in `sv-SE`, placeholder filling, JSON-LD shape, campaign windows (before, during, after, no end).

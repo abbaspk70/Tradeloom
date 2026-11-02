@@ -59,6 +59,8 @@ export function ImportTab({
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
     if (f) processFile(f);
+    // Browsers fire no change for the same file again; a corrected file picked again must load
+    e.target.value = '';
   };
 
   const handleDrop = (e: React.DragEvent) => {

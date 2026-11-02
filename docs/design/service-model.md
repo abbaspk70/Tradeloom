@@ -174,6 +174,45 @@ Each step is its own commit; steps 1–3 must ship together on a database the st
   - a CSV import with a duplicate row reports it.
 - Live: dry run plus one repair checked on phoneneed.se before rollout.
 
+## Further gaps (review 2026-11-02)
+
+Found by reading service-service and checking the dev database (549 repairs on 75 of 429 devices, 1 tenant). Grouped by what to do with them.
+
+### Fix now (bug)
+
+| # | Gap | Where | Fix |
+|---|---|---|---|
+| G1 | **Generation links any entity variant id it is sent.** `entityVariantSelections` ids are passed to `connect` without checking that they belong to the tenant or are linked to the entity (the name lookup uses the entity's links, the `connect` does not). Another tenant's variant would be linked and its name returned in the response and sync data. Breaks root rule 2. | `ServiceImportService.generate` / `createGeneratedService` | Keep only ids among the entity's own linked variants; report the others per entity. Separate security commit, e2e on the throwaway stack. |
+
+### Part of the restructuring (fits the steps above)
+
+| # | Gap | Fix |
+|---|---|---|
+| G2 | **A generated repair without a price gets 0 kr** (`price ?? 0`). It would show "0 kr", become the device page's "från 0 kr" and be offered at 0 in structured data. None today: every generation so far sent a price. | Generate with `price: null` (not offered until priced, like `offered()` in `structured-data.ts`); the generate screen warns when no price is given. |
+| G3 | **Generation finds duplicates by slug only.** A renamed device, variant or option gives a new slug, so the same combination is created again. | The unique combination index (above); generation counts skips. |
+| G4 | **Changing a repair's type keeps its old `variantKey`**, which then points at an option of another type. | Options as rows: an option of another type is refused; changing the type requires an option of the new type (its unnamed default when it has one). |
+| G5 | **A repair's entity variant is not checked against its device** (create, update, CSV import: any variant of the tenant is accepted; CSV matches the variant by name tenant-wide). 0 mismatches today. | Accept only variants linked to the repair's entity; unlinking a variant from a device that repairs use is refused with `refuseDeleteInUse`. |
+| G6 | **Names and slugs are copied at generation** ("iPhone 15 Skärmbyte Original"); renaming a device, type, variant or option leaves them. Both are mapped on the store, and `slug` is the page handle (its URL). | A name pattern on the service type (default `{entity_name} {entity_variant} {template_name} {option}`, the placeholders of `REPAIR_PLACEHOLDERS`), used by generation and by a **Rename repairs** action with a preview: names follow; slugs change only when chosen, and a changed handle gets its redirect (`redirectNewHandle`). Names stay stored, so a hand-written name is kept until renamed again. |
+
+### CSV import
+
+| # | Gap | Fix |
+|---|---|---|
+| G7 | **A file without a column resets it on update:** `isActive` becomes true, `currency` SEK, the entity variant is removed. Importing a price list would reactivate deactivated repairs. | Columns missing from the file keep their values (as custom fields already do); only an empty cell in a present column clears. |
+| G8 | **Rows are matched by name:** the device by name (names are not unique; 0 duplicates today, but e.g. two "iPhone SE" in different series are allowed), the type by name or key, the repair by slug. | Accept the id or slug for device, type and option; a name matching more than one device is an error naming them. The repair is matched by id when the file has one (the export writes it), else by slug. |
+| G9 | **4–6 queries per row, one row at a time.** Fine at 549 rows; slow at 20,000 (a whole shop's price list). | Resolve devices, types, variants and existing repairs in one query each, then write in chunks. Same pattern for the entity and node imports. |
+
+### Later (record, design when needed)
+
+| # | Gap | Note |
+|---|---|---|
+| G10 | **Currency is stored on each repair** (default SEK). A shop has one currency; mixed currencies would make `priceFrom` and the device page's offers wrong (they take the first repair's currency). | A tenant setting with the phase 5 business profile; the column then drops. |
+| G11 | **Deleting a repair removes its store page and URL** at once, with no redirect. A repair no longer offered is usually better hidden (F1) than deleted. | Make **deactivate** the default action in the screen, and delete a deliberate second step; on delete, redirect the old URL to the device page (the store target already redirects renamed handles). |
+| G12 | **No history** of prices or campaigns. A shop cannot see what a price was or who changed it. | A small `ServicePriceChange` log (old, new, user, time) written by every price path, once a shop asks. |
+| G13 | **Unused columns:** `Service.icon` and `Service.image` are empty on all 549 repairs and not mapped; the type's `ui.icon` is what the store shows. | Keep `image` (another business may show a picture per service); drop `icon` after checking no other tenant uses it. |
+| G14 | **Price is set per repair only:** generation sets one price for every device; there is no price on the type or option to start from. | Not needed while bulk edit covers it; a default price per option is the natural place if shops ask. Location prices stay F11. |
+| G15 | **Two unused list endpoints:** `GET /services/by-entity/:id` and `/services/by-template/:id` are capped at `MAX_LIST_RESULTS` and nothing in the frontend calls them; the paginated `GET /services?entityId=&serviceTemplateId=` does the same. | Remove both (gateway routes, message patterns, service methods). |
+
 ## Open questions
 
 1. Order: the one builder first (it makes every later step one edit instead of two), or options first (the integrity gap)? Proposal: options and uniqueness first, since they are the data risk; the one builder next.

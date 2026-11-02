@@ -270,6 +270,7 @@ Larger refactors have their own design notes in [`docs/tech-debt/`](docs/tech-de
 | Area | State | Rule |
 |---|---|---|
 | Pagination | `/integrations/sync-resources`, `/integrations/sync-jobs`, `/integrations/logs`, `/services` and `/entities` are paginated and entity pickers search the server; the remaining small lists are still capped at `MAX_LIST_RESULTS` = 1000 (`capped()` warns when hit); tree endpoints (`/entities/tree`, `/nodes/tree`) load the whole tenant — see [pagination.md](docs/tech-debt/pagination.md) | Bounded work |
+| Generation tenant scoping | `POST /services/generate` links any `entityVariantSelections` id without checking it belongs to the tenant or the entity (G1 in [service-model.md](docs/design/service-model.md)); found 2026-11-02, fix pending | Rule 2 |
 | Service model | Part types (options) live in `ServiceTemplate.variantSchema` JSON with `Service.variantKey` as a free string (no foreign key); no unique rule per entity × type × option × entity variant; service sync data built twice (`ServiceEvents` and `SourceDataService`); every service needs an entity (`entityId` required), so services not tied to a device cannot be modelled — see [service-model.md](docs/design/service-model.md) (proposed 2026-11-02) | Layering, DRY |
 | Password reset email | `forgot-password` creates a token but no email service sends it, so users cannot complete a reset in production (outside production the token is logged by auth-service). **Skipped on purpose 2026-10-30** until a mail provider (SMTP, Resend, Postmark, SES, …) is chosen | — |
 

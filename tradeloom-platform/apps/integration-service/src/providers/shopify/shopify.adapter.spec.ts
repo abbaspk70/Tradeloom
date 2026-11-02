@@ -57,6 +57,29 @@ describe('ShopifyAdapter', () => {
       ).toBe('128 GB');
     });
 
+    it("resolves [key] lookups in a list by the items' key (variantSchema options)", () => {
+      const source = {
+        variantKey: 'premium',
+        serviceTemplate: {
+          variantSchema: {
+            options: [
+              { key: 'original', label: 'Original' },
+              { key: 'premium', label: 'Premium' },
+            ],
+          },
+        },
+      };
+
+      expect(
+        transform(
+          adapter,
+          source,
+          'serviceTemplate.variantSchema.options[variantKey].label',
+          'string',
+        ).value,
+      ).toBe('Premium');
+    });
+
     it('string: missing values become an empty string', () => {
       expect(transform(adapter, {}, 'missing', 'string').value).toBe('');
       expect(transform(adapter, { n: 5 }, 'n', 'string').value).toBe('5');

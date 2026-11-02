@@ -196,7 +196,13 @@ export abstract class BaseProviderAdapter {
         const keyFieldName = dynamicKeyMatch[1];
         const dynamicKey = this.getNestedValue(root, keyFieldName, root);
         if (dynamicKey === null || dynamicKey === undefined) return undefined;
-        current = (current as Record<string, unknown>)[toText(dynamicKey)];
+        const key = toText(dynamicKey);
+        // A list (variantSchema options) is looked up by its items' `key`
+        current = Array.isArray(current)
+          ? current.find(
+              (item) => (item as { key?: unknown } | null)?.key === key,
+            )
+          : (current as Record<string, unknown>)[key];
       } else {
         current = (current as Record<string, unknown>)[part];
       }

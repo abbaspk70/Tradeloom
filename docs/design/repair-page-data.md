@@ -188,7 +188,8 @@ What the code is ready for but needs the shop (recorded 2026-11-02; remove a lin
 3. **Then, with approval at each step:** add the seven field mappings, sync one repair and check it live, then sync all 549 repairs (live-store routine).
 4. **Theme:** replace the fixed warranty, time and "Testad reservdel" texts with `warranty_label`, `duration_label`, `availability_label`.
 5. **Phase 2, optional:** create custom fields (e.g. Symptoms and What's included, set on repair types) and device attributes (e.g. model numbers), fill them in, add matching `repairs` fields in Shopify; then mappings and a one-repair live check as in 3.
-6. **Earlier theme items** in `storefront-outputs.md` (open items 2, 3, 9, 10) and open questions 4–7 below.
+6. **Phase 3, optional:** write SEO title and description templates and part type descriptions on the repair types; add `seo_title`, `seo_description`, `part_description` (and, if wanted, `description` switched to the filled `descriptionHtml`, `badge`, `is_primary`) to the `repairs` metaobject; then mappings and a one-repair live check as in 3. The theme then outputs `seo_title` / `seo_description` in the page head.
+7. **Earlier theme items** in `storefront-outputs.md` (open items 2, 3, 9, 10) and open questions 4–7 below.
 
 ## Tests
 

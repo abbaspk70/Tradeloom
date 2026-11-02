@@ -14,7 +14,6 @@ const row = {
   name: 'iPhone 15',
   slug: 'iphone-15',
   image: 'https://img/old.jpg',
-  metadata: { year: 2023 },
   position: 3,
   entityTypeId: 't1',
   parentId: 'p1',

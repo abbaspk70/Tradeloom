@@ -40,7 +40,6 @@ const template = {
   description: { html_template: '<p>{{name}}</p>' },
   variantSchema: { options: { base: { label: 'Base', position: 1 } } },
   ui: { icon: 'wrench' },
-  metadata: { tier: 'gold' },
   warrantyMonths: 12,
   durationMinutes: 30,
   customFields: { symptoms: ['Sprucken skärm'] },
@@ -91,7 +90,6 @@ const entity = {
   name: 'iPhone',
   slug: 'iphone',
   image: 'https://img/e1.png',
-  metadata: { year: 2024 },
   attributeValues: [
     {
       attributeValue: {

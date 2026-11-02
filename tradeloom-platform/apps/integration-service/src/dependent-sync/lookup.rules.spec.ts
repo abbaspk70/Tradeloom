@@ -132,9 +132,9 @@ describe('LOOKUP_RULES on the store’s mapping sets', () => {
   });
 
   it('a template key nobody maps re-syncs nothing', () => {
-    expect(stale('serviceTemplate', 'slug', 'isPrimary', 'metadata')).toEqual(
-      [],
-    );
+    expect(
+      stale('serviceTemplate', 'slug', 'isPrimary', 'hasVariants'),
+    ).toEqual([]);
   });
 
   it('a variant rename re-syncs its repairs', () => {

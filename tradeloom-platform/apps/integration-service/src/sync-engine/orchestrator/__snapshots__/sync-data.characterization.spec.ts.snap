@@ -468,9 +468,6 @@ exports[`sync data for a service is loaded by SourceDataService (also bulk Stage
           },
           "id": "e1",
           "image": null,
-          "metadata": {
-            "year": 2023,
-          },
           "name": "iPhone 15",
           "parent": null,
           "position": 2,
@@ -488,9 +485,6 @@ exports[`sync data for a service is loaded by SourceDataService (also bulk Stage
         "image": "https://img.example/s1.png",
         "isActive": true,
         "leadTimeDays": null,
-        "metadata": {
-          "warranty": "12m",
-        },
         "name": "Screen repair Base",
         "price": 79,
         "serviceTemplate": {

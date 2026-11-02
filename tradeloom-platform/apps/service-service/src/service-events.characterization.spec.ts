@@ -27,7 +27,6 @@ const template = {
     },
   },
   ui: { icon: 'screen' },
-  metadata: { a: 1 },
   warrantyMonths: 6,
   durationMinutes: 30,
   customFields: { symptoms: ['Sprucken skärm'], included: 'Test' },
@@ -81,7 +80,6 @@ describe('ServiceService sync event (characterization)', () => {
               slug: 'iphone-15',
               image: null,
               position: 3,
-              metadata: { year: 2023 },
               attributeValues: [
                 {
                   attributeValue: {

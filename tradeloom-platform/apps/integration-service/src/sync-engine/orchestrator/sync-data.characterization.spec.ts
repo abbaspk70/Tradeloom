@@ -57,7 +57,6 @@ const service = {
   entityId: 'e1',
   entityVariantId: 'v1',
   serviceTemplateId: 'st1',
-  metadata: { warranty: '12m' },
   createdAt: at,
   updatedAt: at,
   serviceTemplate: template,
@@ -68,7 +67,6 @@ const service = {
     slug: 'iphone-15',
     image: null,
     position: 2,
-    metadata: { year: 2023 },
     attributeValues: [
       {
         attributeValue: {
@@ -101,7 +99,6 @@ const entity = {
   position: 1,
   isActive: true,
   isPrimary: false,
-  metadata: { year: 2023 },
   attributeValues: [
     {
       attributeValue: {
@@ -169,7 +166,6 @@ const node = {
   seoTitle: 'Screen repair',
   seoDescription: 'Fast screen repair',
   canonicalUrl: null,
-  metadata: null,
   entityId: 'e1',
   nodeGroupId: 'g1',
   nodeTypeId: 'nt1',

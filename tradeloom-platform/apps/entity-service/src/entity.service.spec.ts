@@ -99,7 +99,6 @@ describe('EntityService.delete', () => {
     slug: id,
     image: null,
     position: 0,
-    metadata: null,
     attributeValues: [],
   });
   const rows: Record<string, ReturnType<typeof entityRow>> = {

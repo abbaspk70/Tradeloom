@@ -124,7 +124,6 @@ model Entity {
   name      String
   slug      String
   image     String?
-  metadata  Json?
   position  Int      @default(0)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -502,7 +501,6 @@ model ServiceTemplate {
   warrantyMonths  Int?
   durationMinutes Int? // usual time on the bench
   ui            Json     @default("{}")
-  metadata      Json     @default("{}")
   // Values of the tenant's CustomFields that apply to repair types, by key
   customFields  Json     @default("{}")
   createdAt     DateTime @default(now())

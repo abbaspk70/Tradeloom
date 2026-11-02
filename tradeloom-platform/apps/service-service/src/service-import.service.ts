@@ -1,5 +1,5 @@
-import { BadRequestException, Injectable, Logger } from '@nestjs/common';
-import { Prisma, ServiceOption, ServiceTemplate } from '@prisma/client';
+import { Injectable, Logger } from '@nestjs/common';
+import { ServiceOption, ServiceTemplate } from '@prisma/client';
 import {
   getErrorMessage,
   getErrorStack,
@@ -8,22 +8,15 @@ import {
   toServiceSnapshot,
   toSlug,
 } from '@app/shared';
-import type {
-  BulkImportServicesDto,
-  GenerateServiceRequestDto,
-  ServiceSnapshot,
-} from '@app/shared';
-import { ServiceEvents, serviceEventInclude } from './service-events';
+import type { BulkImportServicesDto, ServiceSnapshot } from '@app/shared';
+import { ServiceEvents } from './service-events';
 import { CustomFieldService } from './custom-field.service';
 import { campaignColumns } from './campaign-columns';
 import { ServiceIntegrity } from './service-integrity';
 
-type EntityWithVariants = Prisma.EntityGetPayload<{
-  include: { entityVariants: { include: { entityVariant: true } } };
-}>;
-
 /**
- * Bulk creation of services: CSV import (templates, entities and variants by name; create or update per row) and generation from templates for chosen entities and variants.
+ * CSV bulk import of services: templates, entities, variants and options by name;
+ * creates or updates each row (generation: ServiceGenerationService).
  */
 @Injectable()
 export class ServiceImportService {
@@ -274,182 +267,5 @@ export class ServiceImportService {
     return `Template "${template.name}" has options; choose one of ${choosable
       .map((o) => o.label)
       .join(', ')}`;
-  }
-
-  async generate(tenantId: string, dto: GenerateServiceRequestDto) {
-    const results = { created: 0, errors: [] as string[] };
-
-    // Fetch all entities with their variants
-    const entities = await this.prisma.entity.findMany({
-      where: { id: { in: dto.entityIds }, tenantId },
-      include: {
-        entityVariants: {
-          where: { tenantId },
-          include: { entityVariant: true },
-        },
-      },
-    });
-
-    // Fetch all templates with their options
-    const templates = await this.prisma.serviceTemplate.findMany({
-      where: { id: { in: dto.templateIds }, tenantId },
-      include: { options: serviceOptionsArgs },
-    });
-
-    // Validate all entities and templates exist
-    if (entities.length !== dto.entityIds.length) {
-      throw new BadRequestException('One or more entities not found');
-    }
-    if (templates.length !== dto.templateIds.length) {
-      throw new BadRequestException('One or more templates not found');
-    }
-
-    // Generate services for each combination
-    for (const entity of entities) {
-      // The ids come from the client: only the entity's own variants may be linked
-      const requestedEntityVariantIds =
-        dto.entityVariantSelections?.[entity.id] || [];
-      const linkedEntityVariantIds = new Set(
-        entity.entityVariants.map((link) => link.entityVariant.id),
-      );
-      const selectedEntityVariantIds = requestedEntityVariantIds.filter((id) =>
-        linkedEntityVariantIds.has(id),
-      );
-      const unlinkedCount =
-        requestedEntityVariantIds.length - selectedEntityVariantIds.length;
-      if (unlinkedCount > 0) {
-        results.errors.push(
-          `Entity "${entity.name}": ${unlinkedCount} selected entity variant(s) not linked to it`,
-        );
-        // Generating without a variant instead would create services nobody chose
-        if (selectedEntityVariantIds.length === 0) continue;
-      }
-
-      for (const template of templates) {
-        // A template with several options makes one service per selected option
-        // (only its own, active ones); one with a single option needs no choice
-        let options: ServiceOption[] = template.options;
-        if (template.options.length > 1) {
-          const selectedOptionIds = dto.optionSelections?.[template.id] || [];
-          options = template.options.filter(
-            (option) =>
-              option.isActive && selectedOptionIds.includes(option.id),
-          );
-          if (options.length === 0) {
-            results.errors.push(
-              `Template "${template.name}" has variants but no variant options selected`,
-            );
-            continue;
-          }
-        }
-        // ...times each selected entity variant, if any
-        const entityVariantIds: (string | undefined)[] =
-          selectedEntityVariantIds.length > 0
-            ? selectedEntityVariantIds
-            : [undefined];
-
-        // Each combination on its own: one that already exists must not stop the rest
-        for (const entityVariantId of entityVariantIds) {
-          for (const option of options) {
-            try {
-              await this.createGeneratedService(
-                tenantId,
-                entity,
-                template,
-                option,
-                entityVariantId,
-                dto.price,
-                dto.currency,
-              );
-              results.created++;
-            } catch (err) {
-              results.errors.push(
-                `Entity "${entity.name}" + Template "${template.name}": ${getErrorMessage(
-                  err,
-                )}`,
-              );
-            }
-          }
-        }
-      }
-    }
-
-    return results;
-  }
-
-  private async createGeneratedService(
-    tenantId: string,
-    entity: EntityWithVariants,
-    template: ServiceTemplate,
-    option: ServiceOption,
-    entityVariantId?: string,
-    price?: number | null,
-    currency?: string,
-  ) {
-    // Build service name: entity.name entity_variant.name (if any) template.name option.label
-    const nameParts = [entity.name];
-
-    // Add entity variant name if provided
-    if (entityVariantId) {
-      const entityVariant = entity.entityVariants.find(
-        (ev) => ev.entityVariant.id === entityVariantId,
-      );
-      if (entityVariant) {
-        nameParts.push(entityVariant.entityVariant.name);
-      }
-    }
-
-    // Add template name
-    nameParts.push(template.name);
-
-    // Add the option's name (an unnamed option adds none)
-    if (option.label) {
-      nameParts.push(option.label);
-    }
-
-    const name = nameParts.join(' ');
-    const slug = toSlug(name);
-
-    // The same combination under another name (a renamed entity or option) is a duplicate too
-    await this.integrity.assertCombinationFree(tenantId, {
-      entityId: entity.id,
-      serviceTemplateId: template.id,
-      serviceOptionId: option.id,
-      entityVariantId: entityVariantId ?? null,
-    });
-    const existing = await this.prisma.service.findUnique({
-      where: { tenantId_slug: { tenantId, slug } },
-    });
-
-    if (existing) {
-      throw new BadRequestException(
-        `Service with slug "${slug}" already exists`,
-      );
-    }
-
-    // Create the service
-    const service = await this.prisma.service.create({
-      data: {
-        name,
-        slug,
-        // No price: not offered on the store until one is set
-        price: price ?? null,
-        currency: currency ?? 'SEK',
-        isActive: true,
-        tenant: { connect: { id: tenantId } },
-        serviceTemplate: { connect: { id: template.id } },
-        serviceOption: { connect: { id: option.id } },
-        entity: { connect: { id: entity.id } },
-        ...(entityVariantId && {
-          entityVariant: { connect: { id: entityVariantId } },
-        }),
-      },
-      include: serviceEventInclude,
-    });
-
-    // Emit sync event for generated service
-    await this.events.publish(tenantId, service, 'created');
-
-    return service;
   }
 }

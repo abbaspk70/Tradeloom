@@ -17,6 +17,7 @@ import {
   BulkUpdateServicesSchema,
   CreateServiceSchema,
   GenerateServiceRequestSchema,
+  RenameServicesSchema,
   MESSAGE_PATTERNS,
   ServiceQuerySchema,
   UpdateServiceSchema,
@@ -27,6 +28,7 @@ import type {
   BulkUpdateServicesDto,
   CreateServiceDto,
   GenerateServiceRequestDto,
+  RenameServicesDto,
   ServiceQuery,
   UpdateServiceDto,
 } from '@app/shared';
@@ -157,6 +159,30 @@ export class ServiceController {
       MESSAGE_PATTERNS.SERVICE_BULK_UPDATE,
       { tenantId, dto },
     );
+  }
+
+  // Name the services of a type or a device from their type's pattern again
+  @Post('rename/preview')
+  renamePreview(
+    @TenantId() tenantId: string,
+    @ZodBody(RenameServicesSchema) dto: RenameServicesDto,
+  ) {
+    return sendMessage(
+      this.serviceClient,
+      MESSAGE_PATTERNS.SERVICE_RENAME_PREVIEW,
+      { tenantId, dto },
+    );
+  }
+
+  @Post('rename')
+  rename(
+    @TenantId() tenantId: string,
+    @ZodBody(RenameServicesSchema) dto: RenameServicesDto,
+  ) {
+    return sendMessage(this.serviceClient, MESSAGE_PATTERNS.SERVICE_RENAME, {
+      tenantId,
+      dto,
+    });
   }
 
   @Post('generate')

@@ -208,6 +208,7 @@ export const ServiceTemplateRecordSchema = z.object({
   position: z.number().int(),
   description: z.json(),
   optionsLabel: z.string().nullable(),
+  namePattern: z.string().nullable(),
   warrantyMonths: z.number().int().nullable(),
   durationMinutes: z.number().int().nullable(),
   seoTitleTemplate: z.string().nullable(),

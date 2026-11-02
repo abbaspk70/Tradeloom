@@ -82,6 +82,7 @@ src/
       ServiceTable.tsx          # One page of services + pager
       ServiceForm.tsx           # Create/edit modal (owns its form state; mount with a key per service); option select for types with named options
       ServiceOptionsEditor.tsx  # A service type's options (rows ↔ API list); "+ Add options" names the unnamed one first
+      RenameServicesModal.tsx   # "Rename services" on a service type: preview, optional slugs, apply
       service-csv.ts            # Import/export columns and CSV row mapping
       icons.tsx
 

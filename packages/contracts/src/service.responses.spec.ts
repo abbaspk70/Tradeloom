@@ -17,6 +17,7 @@ const template = {
   position: 0,
   description: {},
   optionsLabel: null,
+  namePattern: null,
   ui: {},
   metadata: {},
   warrantyMonths: 12,

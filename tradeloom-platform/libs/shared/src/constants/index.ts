@@ -160,6 +160,8 @@ export const MESSAGE_PATTERNS = {
   SERVICE_BULK_IMPORT: 'service.bulk_import',
   SERVICE_BULK_UPDATE: 'service.bulk_update',
   SERVICE_GENERATE: 'service.generate',
+  SERVICE_RENAME_PREVIEW: 'service.rename_preview',
+  SERVICE_RENAME: 'service.rename',
 
   // ExternalConnection patterns
   EXTERNAL_CONNECTION_CREATE: 'external_connection.create',

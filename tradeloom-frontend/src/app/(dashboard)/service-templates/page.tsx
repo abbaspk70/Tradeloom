@@ -3,7 +3,14 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { customFieldApi, serviceTemplateApi } from '@/lib/api';
-import { FAQ_MAX, REPAIR_PLACEHOLDERS, fillPlaceholders } from '@tradeloom/contracts';
+import {
+  DEFAULT_SERVICE_NAME_PATTERN,
+  FAQ_MAX,
+  REPAIR_PLACEHOLDERS,
+  SERVICE_NAME_PLACEHOLDERS,
+  fillPlaceholders,
+  serviceName,
+} from '@tradeloom/contracts';
 import type { FaqItem } from '@tradeloom/contracts';
 import { RichTextEditor, stripTrailingEmptyBlocks } from '@/components/ui';
 import type { CustomField, CustomFieldValues, ServiceTemplate, CreateServiceTemplateData, UpdateServiceTemplateData } from '@/types';
@@ -24,6 +31,7 @@ import {
   toOptionRows,
 } from '@/components/services/ServiceOptionsEditor';
 import type { OptionRow } from '@/components/services/ServiceOptionsEditor';
+import { RenameServicesModal } from '@/components/services/RenameServicesModal';
 
 // Number fields are kept as typed text and converted on save ('' = not set)
 const numberText = (value: number | null | undefined): string => (value == null ? '' : String(value));
@@ -94,9 +102,11 @@ export default function ServiceTemplatesPage() {
   const [showModal, setShowModal] = useState(false);
   const [editingTemplate, setEditingTemplate] = useState<ServiceTemplate | null>(null);
   const [formData, setFormData] = useState({
-    key: '', slug: '', name: '', isActive: true, isPrimary: false,
+    key: '', slug: '', name: '', isActive: true, isPrimary: false, namePattern: '',
     warrantyMonths: '', durationMinutes: '', seoTitleTemplate: '', seoDescriptionTemplate: '',
   });
+  // The type whose services the rename dialog is open for
+  const [renaming, setRenaming] = useState<ServiceTemplate | null>(null);
   const [options, setOptions] = useState<OptionRow[]>(newTypeOptions);
   const [optionsLabel, setOptionsLabel] = useState('');
   const [description, setDescription] = useState<DescriptionSchema>({ ...emptyDescription });
@@ -160,7 +170,7 @@ export default function ServiceTemplatesPage() {
   const openCreate = () => {
     setEditingTemplate(null);
     setFormData({
-      key: '', slug: '', name: '', isActive: true, isPrimary: false,
+      key: '', slug: '', name: '', isActive: true, isPrimary: false, namePattern: '',
       warrantyMonths: '', durationMinutes: '', seoTitleTemplate: '', seoDescriptionTemplate: '',
     });
     setOptions(newTypeOptions());
@@ -176,7 +186,7 @@ export default function ServiceTemplatesPage() {
   const openEdit = (t: ServiceTemplate) => {
     setEditingTemplate(t);
     setFormData({
-      key: t.key, slug: t.slug, name: t.name, isActive: t.isActive, isPrimary: t.isPrimary,
+      key: t.key, slug: t.slug, name: t.name, isActive: t.isActive, isPrimary: t.isPrimary, namePattern: t.namePattern ?? '',
       warrantyMonths: numberText(t.warrantyMonths), durationMinutes: numberText(t.durationMinutes),
       seoTitleTemplate: t.seoTitleTemplate ?? '', seoDescriptionTemplate: t.seoDescriptionTemplate ?? '',
     });
@@ -206,6 +216,7 @@ export default function ServiceTemplatesPage() {
         isActive: formData.isActive, isPrimary: formData.isPrimary,
         description: descData,
         optionsLabel: optionsLabel.trim() || null,
+        namePattern: formData.namePattern.trim() || null,
         options: toOptionInputs(options),
         ui: uiData,
         warrantyMonths: toOptionalInt(formData.warrantyMonths),
@@ -452,6 +463,7 @@ export default function ServiceTemplatesPage() {
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                   <button onClick={() => openEdit(t)} className="text-indigo-600 hover:text-indigo-900 mr-4">Edit</button>
+                  <button onClick={() => setRenaming(t)} className="text-indigo-600 hover:text-indigo-900 mr-4">Rename services</button>
                   <button onClick={() => handleDelete(t)} className="text-red-600 hover:text-red-900">Delete</button>
                 </td>
               </tr>
@@ -460,6 +472,14 @@ export default function ServiceTemplatesPage() {
           </tbody>
         </table>
       </div>
+
+      {renaming && (
+        <RenameServicesModal
+          template={renaming}
+          onClose={() => setRenaming(null)}
+          onRenamed={(message) => { setRenaming(null); alert(message); }}
+        />
+      )}
 
       {showModal && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
@@ -486,6 +506,12 @@ export default function ServiceTemplatesPage() {
                   </div>
                   <div><label className="block text-sm font-medium text-gray-700 mb-1">Name *</label>
                     <input type="text" value={formData.name} onChange={e => setFormData({ ...formData, name: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg" required /></div>
+                  <div><label className="block text-sm font-medium text-gray-700 mb-1">Service name pattern</label>
+                    <input type="text" value={formData.namePattern} onChange={e => setFormData({ ...formData, namePattern: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg font-mono text-sm" placeholder={DEFAULT_SERVICE_NAME_PATTERN} />
+                    <p className="mt-1 text-xs text-gray-500">
+                      E.g. <span className="font-medium text-gray-700">{serviceName(formData.namePattern, { entity_name: 'iPhone 15', entity_variant_name: 'Pro', template_name: formData.name || 'Skärmbyte', variant_name: options.find((o) => o.label)?.label })}</span>
+                      {' '}· {SERVICE_NAME_PLACEHOLDERS.map((name) => `{${name}}`).join(' ')} · New services get it; &quot;Rename services&quot; applies it to existing ones.
+                    </p></div>
                   <div className="flex gap-6">
                     <label className="flex items-center gap-2"><input type="checkbox" checked={formData.isActive} onChange={e => setFormData({ ...formData, isActive: e.target.checked })} className="rounded" /> Active</label>
                     <label className="flex items-center gap-2"><input type="checkbox" checked={formData.isPrimary} onChange={e => setFormData({ ...formData, isPrimary: e.target.checked })} className="rounded" /> Primary</label>

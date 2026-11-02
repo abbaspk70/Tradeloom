@@ -26,7 +26,8 @@ src/
   service.controller.ts          # TCP handlers for Service CRUD
   service.service.ts
   service-events.ts              # ServiceEvents: builds and publishes the sync events (data integration-service syncs with)
-  service-import.service.ts      # ServiceImportService: CSV bulk import and generation from templates
+  service-import.service.ts      # ServiceImportService: CSV bulk import
+  service-generation.service.ts  # ServiceGenerationService: generation, and renaming services from their type's name pattern
   service-options.ts             # ServiceOptionWriter: saves a type's option list (create, replace, CSV names)
   service-integrity.ts           # ServiceIntegrity: option of the type, variant of the entity, combination free
   custom-field.controller.ts     # TCP handlers for CustomField CRUD, usage, delete
@@ -44,6 +45,7 @@ Defines the schema/configuration for a category of services.
 | `key`       | Unique per tenant         |
 | `name`      | Display name              |
 | `optionsLabel` | What its options are called, e.g. "Skärmtyp" |
+| `namePattern` | How its services are named (null = `DEFAULT_SERVICE_NAME_PATTERN`); `serviceName` fills it. Names are stored: generation applies the pattern, and **rename** (`renamePreview` / `rename`, by type or entity; slugs only when asked) applies it to existing services |
 | `options`   | Its `ServiceOption`s, at least one |
 
 ### ServiceOption

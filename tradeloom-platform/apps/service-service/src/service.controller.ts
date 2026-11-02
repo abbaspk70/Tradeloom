@@ -2,6 +2,7 @@ import { Controller } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
 import { ServiceService } from './service.service';
 import { ServiceImportService } from './service-import.service';
+import { ServiceGenerationService } from './service-generation.service';
 import { MESSAGE_PATTERNS } from '@app/shared';
 import type { MessagePayload } from '@app/shared';
 
@@ -10,6 +11,7 @@ export class ServiceController {
   constructor(
     private readonly serviceService: ServiceService,
     private readonly serviceImportService: ServiceImportService,
+    private readonly serviceGeneration: ServiceGenerationService,
   ) {}
 
   @MessagePattern(MESSAGE_PATTERNS.SERVICE_CREATE)
@@ -102,6 +104,22 @@ export class ServiceController {
     @Payload()
     payload: MessagePayload<typeof MESSAGE_PATTERNS.SERVICE_GENERATE>,
   ) {
-    return this.serviceImportService.generate(payload.tenantId, payload.dto);
+    return this.serviceGeneration.generate(payload.tenantId, payload.dto);
+  }
+
+  @MessagePattern(MESSAGE_PATTERNS.SERVICE_RENAME_PREVIEW)
+  renamePreview(
+    @Payload()
+    payload: MessagePayload<typeof MESSAGE_PATTERNS.SERVICE_RENAME_PREVIEW>,
+  ) {
+    return this.serviceGeneration.renamePreview(payload.tenantId, payload.dto);
+  }
+
+  @MessagePattern(MESSAGE_PATTERNS.SERVICE_RENAME)
+  rename(
+    @Payload()
+    payload: MessagePayload<typeof MESSAGE_PATTERNS.SERVICE_RENAME>,
+  ) {
+    return this.serviceGeneration.rename(payload.tenantId, payload.dto);
   }
 }

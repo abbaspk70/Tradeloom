@@ -7,6 +7,7 @@ import { ServiceController } from './service.controller';
 import { ServiceService } from './service.service';
 import { ServiceEvents } from './service-events';
 import { ServiceImportService } from './service-import.service';
+import { ServiceGenerationService } from './service-generation.service';
 import { CustomFieldController } from './custom-field.controller';
 import { CustomFieldService } from './custom-field.service';
 import { ServiceOptionWriter } from './service-options';
@@ -30,6 +31,7 @@ import { ServiceIntegrity } from './service-integrity';
     ServiceTemplateService,
     ServiceService,
     ServiceImportService,
+    ServiceGenerationService,
     ServiceEvents,
     CustomFieldService,
     ServiceOptionWriter,

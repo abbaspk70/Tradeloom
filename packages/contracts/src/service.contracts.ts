@@ -6,6 +6,7 @@ import {
 } from './common.contracts';
 import { PartAvailabilityValues } from './records.generated';
 import { CustomFieldChangesSchema } from './custom-field.contracts';
+import { placeholdersIn, SERVICE_NAME_PLACEHOLDERS } from './placeholders';
 
 // Conventions: see auth.contracts.ts. Nested objects are strict too: the global
 // ValidationPipe applied whitelist/forbidNonWhitelisted to @ValidateNested DTOs.
@@ -68,6 +69,23 @@ export const ServiceOptionsSchema = z
     return new Set(labels).size === labels.length;
   }, 'Two options have the same name');
 
+// How a type names its services; {entity_name} keeps names (and slugs) apart per device
+export const ServiceNamePatternSchema = z
+  .string()
+  .trim()
+  .max(200)
+  .refine(
+    (pattern) => placeholdersIn(pattern).includes('entity_name'),
+    'The name pattern needs {entity_name}',
+  )
+  .refine(
+    (pattern) =>
+      placeholdersIn(pattern).every((name) =>
+        (SERVICE_NAME_PLACEHOLDERS as readonly string[]).includes(name),
+      ),
+    `A name pattern can use ${SERVICE_NAME_PLACEHOLDERS.map((name) => `{${name}}`).join(', ')}`,
+  );
+
 export const DescriptionSchemaSchema = z.strictObject({
   html_template: z.string().nullish(),
   placeholders: z.array(z.string()).nullish(),
@@ -90,6 +108,8 @@ const ServiceTemplateSchemasShape = {
   description: DescriptionSchemaSchema.nullish(),
   // What its options are called, e.g. "Skärmtyp"
   optionsLabel: z.string().trim().max(100).nullish(),
+  // null = the default pattern
+  namePattern: ServiceNamePatternSchema.nullish(),
   // The whole list: options left out are deleted (refused while services use them)
   options: optionalNotNull(ServiceOptionsSchema),
   ui: UiSchemaSchema.nullish(),
@@ -141,6 +161,7 @@ export const BulkCreateServiceTemplateSchema = z.strictObject({
   // Option names, e.g. "Original|Premium": names not on the type yet are added
   options: z.string().nullish(),
   optionsLabel: z.string().trim().max(100).nullish(),
+  namePattern: ServiceNamePatternSchema.nullish(),
   ui: z.string().nullish(),
   warrantyMonths: WarrantyMonthsSchema.nullish(),
   durationMinutes: DurationMinutesSchema.nullish(),
@@ -288,6 +309,22 @@ export const ServiceQuerySchema = PageQuerySchema.extend({
   availability: PartAvailabilitySchema.optional(),
 });
 export type ServiceQuery = z.infer<typeof ServiceQuerySchema>;
+
+// ==================== Renaming services ====================
+
+// POST /services/rename/preview and /services/rename: the services of a type or of a
+// device named from their type's pattern again; slugs (store URLs) only when asked
+export const RenameServicesSchema = z
+  .strictObject({
+    serviceTemplateId: z.guid().optional(),
+    entityId: z.guid().optional(),
+    slugs: z.boolean().default(false),
+  })
+  .refine(
+    (scope) => scope.serviceTemplateId || scope.entityId,
+    'Name a service type or an entity',
+  );
+export type RenameServicesDto = z.infer<typeof RenameServicesSchema>;
 
 // ==================== Service Generation ====================
 

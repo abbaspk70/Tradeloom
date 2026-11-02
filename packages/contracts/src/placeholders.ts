@@ -49,3 +49,32 @@ export function fillPlaceholders(
 export function placeholdersIn(text: string): string[] {
   return [...new Set([...text.matchAll(PLACEHOLDER)].map((match) => match[1]))];
 }
+
+// A service's name from its type's pattern: the placeholders a name may use, and the
+// pattern every type starts with (the order generation has always used)
+export const SERVICE_NAME_PLACEHOLDERS = [
+  'entity_name',
+  'entity_variant_name',
+  'template_name',
+  'variant_name',
+] as const satisfies readonly RepairPlaceholder[];
+export const DEFAULT_SERVICE_NAME_PATTERN =
+  '{entity_name} {entity_variant_name} {template_name} {variant_name}';
+
+/**
+ * A service's name from a pattern (the default when none): an empty value (no device
+ * variant, an unnamed option) leaves no double space.
+ */
+export function serviceName(
+  pattern: string | null | undefined,
+  values: Partial<Record<(typeof SERVICE_NAME_PLACEHOLDERS)[number], string>>,
+): string {
+  // Every name placeholder has a value, '' when missing, so none is left as written
+  const filled = fillPlaceholders(
+    pattern || DEFAULT_SERVICE_NAME_PATTERN,
+    Object.fromEntries(
+      SERVICE_NAME_PLACEHOLDERS.map((name) => [name, values[name] ?? '']),
+    ),
+  );
+  return filled.replace(/\s+/g, ' ').trim();
+}

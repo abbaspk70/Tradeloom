@@ -9,6 +9,7 @@ import type {
   CreateServiceTemplateData,
   BulkUpdateServicesData,
   GenerateServicesData,
+  RenameServicesData,
   UpdateServiceData,
   UpdateServiceTemplateData,
 } from '@/types';
@@ -136,6 +137,21 @@ export const serviceApi = {
     }
     return { updated };
   },
+
+  // Name the services of a type or a device from their type's pattern again
+  renamePreview: (token: string, data: RenameServicesData) =>
+    fetchParsed(Contracts.RenameServicesPreviewSchema, '/services/rename/preview', {
+      method: 'POST',
+      token,
+      body: JSON.stringify(data),
+    }),
+
+  rename: (token: string, data: RenameServicesData) =>
+    fetchParsed(Contracts.RenameServicesResultSchema, '/services/rename', {
+      method: 'POST',
+      token,
+      body: JSON.stringify(data),
+    }),
 
   generate: (token: string, data: GenerateServicesData) =>
     fetchParsed(

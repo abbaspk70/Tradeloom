@@ -31,6 +31,7 @@ import type {
   CreateTenantDto,
   ForgotPasswordDto,
   GenerateServiceRequestDto,
+  RenameServicesDto,
   LoginDto,
   RefreshTokenDto,
   ReorderEntitiesDto,
@@ -767,6 +768,14 @@ export interface MessagePayloads {
   [MESSAGE_PATTERNS.SERVICE_GENERATE]: {
     tenantId: string;
     dto: GenerateServiceRequestDto;
+  };
+  [MESSAGE_PATTERNS.SERVICE_RENAME_PREVIEW]: {
+    tenantId: string;
+    dto: RenameServicesDto;
+  };
+  [MESSAGE_PATTERNS.SERVICE_RENAME]: {
+    tenantId: string;
+    dto: RenameServicesDto;
   };
   [MESSAGE_PATTERNS.SERVICE_TEMPLATE_CREATE]: {
     tenantId: string;

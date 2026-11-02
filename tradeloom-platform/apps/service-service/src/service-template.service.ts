@@ -95,6 +95,7 @@ export class ServiceTemplateService {
           position,
           description: dto.description ?? {},
           optionsLabel: dto.optionsLabel,
+          namePattern: dto.namePattern || null,
           ui: dto.ui ?? {},
           warrantyMonths: dto.warrantyMonths,
           durationMinutes: dto.durationMinutes,
@@ -169,6 +170,11 @@ export class ServiceTemplateService {
           }),
           ...(dto.optionsLabel !== undefined && {
             optionsLabel: dto.optionsLabel || null,
+          }),
+          // A changed pattern applies to new services; the rename action applies it
+          // to existing ones
+          ...(dto.namePattern !== undefined && {
+            namePattern: dto.namePattern || null,
           }),
           ...(dto.ui !== undefined && { ui: dto.ui as Prisma.InputJsonValue }),
           ...(dto.warrantyMonths !== undefined && {
@@ -321,6 +327,9 @@ export class ServiceTemplateService {
           ...(ui !== undefined && { ui }),
           ...(template.optionsLabel !== undefined && {
             optionsLabel: template.optionsLabel || null,
+          }),
+          ...(template.namePattern !== undefined && {
+            namePattern: template.namePattern || null,
           }),
           ...(template.warrantyMonths !== undefined && {
             warrantyMonths: template.warrantyMonths,

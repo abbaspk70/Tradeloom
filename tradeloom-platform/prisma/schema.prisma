@@ -500,6 +500,10 @@ model ServiceTemplate {
   description   Json     @default("{}")
   // What its options are called, e.g. "Skärmtyp" (sent as serviceTemplate.variantSchema.label)
   optionsLabel  String?
+  // How its services are named, e.g. "{entity_name} {template_name} {variant_name}";
+  // null = the default (DEFAULT_SERVICE_NAME_PATTERN). Names are stored: generation and
+  // the rename action apply it
+  namePattern   String?
   // Repair page details; an option (part type) can override both
   warrantyMonths  Int?
   durationMinutes Int? // usual time on the bench

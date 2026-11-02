@@ -237,3 +237,6 @@ export type ShopifyMenu = Contracts.ShopifyMenu;
 
 export type UpdateProfileData = z.input<typeof Contracts.UpdateProfileSchema>;
 export type GenerateServicesData = z.input<typeof Contracts.GenerateServiceRequestSchema>;
+export type RenameServicesData = z.input<typeof Contracts.RenameServicesSchema>;
+export type RenameServicesPreview = Contracts.RenameServicesPreview;
+export type RenameServicesResult = Contracts.RenameServicesResult;

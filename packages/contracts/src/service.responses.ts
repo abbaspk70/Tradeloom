@@ -67,3 +67,26 @@ export const GenerateServicesResultSchema = z.object({
 export type GenerateServicesResult = z.infer<
   typeof GenerateServicesResultSchema
 >;
+
+// The preview lists the first changes; the rename applies all of them
+export const RENAME_PREVIEW_MAX = 100;
+export const RenameServicesPreviewSchema = z.object({
+  total: z.number().int(),
+  changes: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      newName: z.string(),
+      slug: z.string(),
+      newSlug: z.string(),
+    }),
+  ),
+});
+export type RenameServicesPreview = z.infer<typeof RenameServicesPreviewSchema>;
+
+export const RenameServicesResultSchema = z.object({
+  renamed: z.number().int(),
+  // A service whose new slug another service has keeps its name and slug
+  skipped: z.array(z.string()),
+});
+export type RenameServicesResult = z.infer<typeof RenameServicesResultSchema>;

@@ -1,4 +1,10 @@
-import { fillPlaceholders, placeholdersIn } from './placeholders';
+import {
+  DEFAULT_SERVICE_NAME_PATTERN,
+  fillPlaceholders,
+  placeholdersIn,
+  serviceName,
+} from './placeholders';
+import { ServiceNamePatternSchema } from './service.contracts';
 
 describe('fillPlaceholders', () => {
   const values = {
@@ -39,5 +45,44 @@ describe('fillPlaceholders', () => {
 describe('placeholdersIn', () => {
   it('lists each placeholder once', () => {
     expect(placeholdersIn('{a} och {b_c} och {a}')).toEqual(['a', 'b_c']);
+  });
+});
+
+describe('serviceName', () => {
+  const values = {
+    entity_name: 'iPhone 15',
+    template_name: 'Skärmbyte',
+    variant_name: 'Original',
+  };
+
+  it('names like generation always has, without double spaces for empty parts', () => {
+    expect(serviceName(null, values)).toBe('iPhone 15 Skärmbyte Original');
+    expect(
+      serviceName(DEFAULT_SERVICE_NAME_PATTERN, {
+        ...values,
+        entity_variant_name: 'Pro',
+      }),
+    ).toBe('iPhone 15 Pro Skärmbyte Original');
+    // No variant, an unnamed option
+    expect(serviceName(undefined, { ...values, variant_name: undefined })).toBe(
+      'iPhone 15 Skärmbyte',
+    );
+  });
+
+  it("follows a type's own pattern", () => {
+    expect(
+      serviceName('{template_name} {entity_name} ({variant_name})', values),
+    ).toBe('Skärmbyte iPhone 15 (Original)');
+  });
+});
+
+describe('ServiceNamePatternSchema', () => {
+  const ok = (pattern: string) =>
+    ServiceNamePatternSchema.safeParse(pattern).success;
+
+  it('needs the device and only the name placeholders', () => {
+    expect(ok('{entity_name} {template_name}')).toBe(true);
+    expect(ok('{template_name} {variant_name}')).toBe(false);
+    expect(ok('{entity_name} {price} kr')).toBe(false);
   });
 });

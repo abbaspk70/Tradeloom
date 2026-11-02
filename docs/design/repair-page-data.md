@@ -27,7 +27,7 @@ Placeholders in repair-type texts (`{entity_name}`, `{variant_name}`) are filled
 1. **Enter each value where it is true for the most repairs.** A repair type's repair time applies to every device; a part type's warranty to every device with that part; availability to one repair. More specific values override less specific ones.
 2. **Each repair sends the resolved value.** Tradeloom works out the final warranty, repair time, texts and SEO for each repair (shared helpers in `@app/shared`, used by both sync paths, like `variantOptionLabel` today). A platform never repeats the override rules.
 3. **Numbers stay numbers.** Warranty is months, repair time is minutes, prices are numbers. A formatted label in the shop's language is sent next to each (`12 månaders garanti`, `30 min`), so a theme can show it as is while another platform can format its own.
-4. **A column when Tradeloom works with the value, a custom field when it only shows it.** Columns for values Tradeloom calculates, labels, checks, filters, bulk-edits or builds structured data from (months, minutes, availability, campaign dates, FAQ). Everything that is only displayed (symptoms, what is included, model numbers, a sales line) is a custom field the shop defines itself: a new one needs no code change. The free-form `metadata` JSON is retired (empty on all 454 devices and 10 repair types, mapped nowhere, 2026-11-02).
+4. **A column when Tradeloom works with the value, a custom field when it only shows it.** Columns for values Tradeloom calculates, labels, checks, filters, bulk-edits or builds structured data from (months, minutes, availability, campaign dates, FAQ). Everything about a repair that is only displayed (symptoms, what is included, a sales line) is a custom field the shop defines itself; everything describing a device (colours, storage, RAM, processor, model numbers) is an entity attribute. Either way a new one needs no code change. The free-form `metadata` JSON is retired (empty on all 454 devices and 10 repair types, mapped nowhere, 2026-11-02).
 5. **Placeholders work in every repair-type text** (descriptions, custom text values such as symptoms and included, FAQ, SEO templates), resolved by one shared helper. The Shopify adapter keeps resolving old description objects through the same helper.
 
 ## The data
@@ -66,18 +66,22 @@ Placeholders in repair-type texts (`{entity_name}`, `{variant_name}`) are filled
 
 ### Device and other entities (`Entity`)
 
-No new columns. Model numbers (`A2846, A3089`), release year and the like are custom fields on devices.
+No new columns. A device's specifications are **entity attributes** (decided 2026-11-02): colour, storage, RAM and processor options, model numbers (`A2846, A3089`), release year. They exist today (an attribute with its allowed values, linked to devices; 0 defined so far) and keep their own screens, filtering and trade-in flags. Phase 2 makes them reach the store:
+
+- **Sync data**: an entity sends `attributes: { <key>: [labels] }` (a device can have several values, e.g. three colours); a repair's and a page's `entity.attributes` carry the device's.
+- **Mapping**: one source field per attribute (`attributes.<key>`, `entity.attributes.<key>`), listed from the tenant's attributes.
+- **Keeping pages current**: linking or unlinking a value re-syncs the device and its repairs and pages; renaming a value's label re-syncs every device using it (a lookup rule).
 
 ### Custom fields (phase 2)
 
 Fields the shop adds without a code change, for values that are only displayed.
 
-- **Definitions** (`CustomField`, per tenant): `key` (unique per tenant and record kind), `label`, `appliesTo` (`entity`, `serviceTemplate` or `service`), `type` (`text`, `number`, `boolean`, `textList`, `option` with a list of allowed values), `unit` (optional, e.g. "GB"), `position`. The key is fixed once created, because mappings refer to it.
+- **Definitions** (`CustomField`, per tenant): `key` (unique per tenant and record kind), `label`, `appliesTo` (`serviceTemplate` or `service`), `type` (`text`, `number`, `boolean`, `textList`, `option` with a list of allowed values), `unit` (optional, e.g. "GB"), `position`. The key is fixed once created, because mappings refer to it.
 - **Values**: a `customFields` JSON column on `Entity`, `ServiceTemplate` and `Service`, `{ <key>: value }`. The domain service checks every write against the tenant's definitions (unknown key or wrong type → 400), so the JSON is never free-form. One column per model keeps sync data and CSV simple; nothing filters on these values (a value that needs filtering becomes a column).
 - **Repair inherits from its repair type**: a definition with `appliesTo: serviceTemplate` can also be set on a single repair; the repair's value wins (principle 1). A repair sends the resolved map.
-- **Sync data**: `customFields` on every entity, repair type and repair; a repair also carries `entity.customFields` and `serviceTemplate.customFields`. The mapping editor lists one source field per definition (`customFields.<key>`, with its label and type), read from the definitions, so no path is typed by hand.
-- **Keeping pages current**: `customFields` joins `LOOKUP_SYNCED_COLUMNS.serviceTemplate` and the entity rules repairs and pages copy from, so an edit re-syncs what shows it. Deleting a definition shows what it removes (values on N records, M mappings) through `deleteImpact` and re-syncs the records that had a value.
-- **Entity attributes**: the existing attribute screens (option lists per device; 0 attributes defined today) and custom fields would be two ways to do the same thing. Open question 8 decides whether custom fields replace them.
+- **Sync data**: `customFields` on every repair type and repair; a repair also carries `serviceTemplate.customFields`. The mapping editor lists one source field per definition (`customFields.<key>`, with its label and type), read from the definitions, so no path is typed by hand.
+- **Keeping pages current**: `customFields` joins `LOOKUP_SYNCED_COLUMNS.serviceTemplate` and the rule a device's page uses to copy its repairs, so an edit re-syncs what shows it. Deleting a definition shows what it removes (values on N records, M mappings) through `deleteImpact` and re-syncs the records that had a value.
+- **Devices use entity attributes, not custom fields** (see Device), so each kind of record has one way to add data.
 - **Retiring `metadata`**: after custom fields ship, `metadata` is removed from the forms, CSV, source fields and sync data in one change, and the columns are dropped by a later migration (code first, column after, as the database rules require). Both are empty and unmapped today; the migration checks again and stops if any row has a value.
 
 ### Shop (`BusinessProfile`, one per tenant)
@@ -108,7 +112,7 @@ New fields in a repair's sync data (`ServiceSyncData`, built by `SourceDataServi
 | `seoTitle`, `seoDescription` | repair's own value → repair type template, filled |
 | `isPrimary`, `badge`, `color` | repair type |
 | `customFields` | repair → repair type (text values with placeholders filled from phase 3); e.g. symptoms and what is included |
-| `entity.customFields` | device custom fields, e.g. model numbers |
+| `entity.attributes` | device attributes, e.g. model numbers, colours, storage |
 | `jsonLd` | `Service` with `Offer` (price, currency, availability, warranty, `priceValidUntil` during a campaign) and `FAQPage`, as one JSON value |
 
 New fields for a device's repair-price page (node sync data, service nodes): `priceFrom` (lowest current price of its active repairs), `repairCount`, `jsonLd` (`ItemList` of the repairs with an `AggregateOffer`).
@@ -123,7 +127,8 @@ Each new field goes into `source-fields.constants.ts`, both builders, the covera
 - **Repair edits** that the price page copies (`availability`, campaign, price) re-sync the device's page: they join the `entity.services` rule's copied columns.
 - **Campaigns start and end on time:** saving a repair with campaign dates queues a delayed re-sync at the start and at the end (BullMQ delayed jobs with `DEFAULT_JOB_OPTIONS`, deduplicated per repair and moment). Editing or removing the campaign replaces them.
 - **Repair type CSV imports** announce their changes like an edit (fixed 2026-11-01: an import updated rows without re-syncing anything).
-- **Custom field edits** re-sync the record and what copies it (repairs of a repair type, a device's repairs and pages); see Custom fields.
+- **Custom field edits** re-sync the record and what copies it (repairs of a repair type, a device's page); see Custom fields.
+- **Attribute edits** re-sync the device and its repairs and pages; see Device.
 - **Shop profile edits** re-sync only the profile; repairs refer to the business by `@id` in their structured data instead of copying the address.
 
 ## Where the shop enters it
@@ -135,7 +140,7 @@ Each new field goes into `source-fields.constants.ts`, both builders, the covera
 | Services list | Availability column and filter; **bulk edit** of the selected or filtered repairs (availability, lead time, campaign price and dates). Needs a new tenant-scoped bulk update endpoint that publishes one update event per repair with `previous` |
 | Service form | Availability, lead time, time override, campaign, SEO overrides with the generated value shown as placeholder, custom fields (the repair type's value shown as placeholder) |
 | CSV import/export | Columns for availability, lead time, time override, campaign; one column per custom field (lists separated by `\|`) |
-| Entity form | One input per device custom field |
+| Entity attributes | Unchanged screens; the values a device has are sent from phase 2 |
 | Settings | New "Business profile" section |
 
 ## Shopify
@@ -157,13 +162,13 @@ Field mappings for these are added in Tradeloom's mapping sets like the existing
 Each phase ships alone and is committed, tested and checked live before the next.
 
 1. **Warranty, repair time, availability.** Columns, the part-type warranty conversion, the bulk edit endpoint and UI, CSV columns, source fields, the `repairs` fields, mappings. The theme can then drop the three fixed texts (fixes the Standard screen warranty).
-2. **Custom fields.** Definitions and their screen; `customFields` on devices, repair types and repairs, checked on write; inputs in the forms and CSV columns; sync data and one mapping source field per definition; re-syncs on edits and definition deletes; then `metadata` retired (code, later the columns). From here the shop adds display fields itself — symptoms, included and model numbers are the first.
+2. **Custom fields.** Definitions and their screen; `customFields` on repair types and repairs, checked on write; inputs in the forms and CSV columns; entity attributes in sync data; one mapping source field per definition and per attribute; re-syncs on edits, attribute changes and definition deletes; then `metadata` retired (code, later the columns). From here the shop adds display fields itself — symptoms and included on repairs, model numbers on devices are the first.
 3. **Texts and SEO.** Placeholder resolution moves to a shared helper (also filling custom text values); part-type descriptions; SEO templates and overrides; `isPrimary`, badge and colour sent.
 4. **FAQ and structured data.** FAQ; `jsonLd` for repairs and repair-price pages; `priceFrom`, `repairCount`.
 5. **Shop profile.** `BusinessProfile`, its sync resource and `shop_profile` definition.
 6. **Campaigns.** Campaign columns, scheduled start and end re-syncs, the campaign fields in bulk edit.
 
-Re-planned 2026-11-02: custom fields come second so the later phases add fewer columns; symptoms and included (were phase 3) and device attributes (were phase 4) became custom fields.
+Re-planned 2026-11-02: custom fields come second so the later phases add fewer columns; symptoms and included (were phase 3) became custom fields, and entity attributes in sync data moved up from phase 4.
 
 ## Progress
 
@@ -204,7 +209,6 @@ Still open (needed before the phase that uses them):
 5. Swedish only, or English pages too (labels in phase 1 are Swedish; the formatter takes a locale)? Custom text values would then need a value per language.
 6. One shop location, or plan for several (phase 5)?
 7. Should Tradeloom build the structured data (proposed: the theme only prints it) or should the theme build it from the fields (phase 4)?
-8. Do custom fields replace the entity attribute screens (proposed: yes; none are defined today, and `isFilterable` / `isTradeinKey` would become definition flags), or do both stay (phase 2)?
 
 ## Future improvements
 
@@ -221,4 +225,4 @@ Found 2026-11-01 while checking the data and the live pages; noted for later, no
 | F7 | "Prices updated" date | A visible last-updated date per page (repairs already record `updatedAt`) |
 | F8 | Accessories on repair pages | Link a repair page to the same device's product collections (screen protectors after a screen repair); `relatedNodes` only links nodes in the same node group |
 | F9 | Shop policies | Data privacy during repair, "no fix, no fee", payment methods, mail-in shipping and return, as shop-profile texts |
-| F10 | Trade-in | The unused `isTradeinKey` flag on entity attributes (a definition flag if custom fields replace them, open question 8); buy-back prices per device |
+| F10 | Trade-in | The unused `isTradeinKey` flag on entity attributes; buy-back prices per device |

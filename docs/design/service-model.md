@@ -121,6 +121,16 @@ The sync data of a service, node and entity is built only by `SourceDataService`
 
 This is the largest step and independent of the others; it can also go first.
 
+### Device variants (entity variants) — no default option
+
+Asked 2026-11-02 whether the options rule (at least one, the first unnamed) should also apply to device variants. Not now:
+
+- **They already avoid the problem options had.** `EntityVariant` is its own table: a tenant-wide list ("Pro", "Max") linked to devices through `EntityEntityVariant`. A service points to one by foreign key (`SetNull` on delete). Nothing lives in JSON.
+- **"No variant" has a meaning.** A repair without an entity variant applies to every variant of its device (513 of today's 549 repairs; 36 name a variant), so a default variant would replace that meaning with a fake record. That is why `entityVariantId` stays optional and the unique index uses `COALESCE` for it.
+- **What they still need is in the gaps:** G1 (fixed: generation links only the device's own variants) and G5 (create, update and CSV import accept only variants linked to the repair's device; unlinking one that repairs use is refused).
+
+**When it would change:** if device variants ever carry their own data per device (stock, a price per storage size, an image per colour), they become per-device records like options: a row per device and variant with its own values, and the same "at least one" rule. Designed when a shop needs it.
+
 ### Service without an entity — not now
 
 `Service.entityId` is required: every service belongs to an entity (a device). A business with general services ("Diagnostics", "Data recovery" for any device) cannot model them. Making it optional touches names and slugs (generated from the entity), device pages (`entity.services`), dependency rules keyed on `entityId`, and the unique rule. Recorded in Known Debt as a limitation; designed when a real case needs it.

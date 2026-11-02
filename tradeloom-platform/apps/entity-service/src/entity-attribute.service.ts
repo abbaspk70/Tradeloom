@@ -274,11 +274,12 @@ export class EntityAttributeService {
   ): Promise<AttributeValue[]> {
     await this.findOneAttribute(tenantId, attributeId);
 
+    // The ids come from the client: each is scoped to this tenant's attribute
     const totalItems = valueIds.length;
-    await Promise.all(
+    await this.prisma.$transaction(
       valueIds.map((id, index) =>
-        this.prisma.attributeValue.update({
-          where: { id },
+        this.prisma.attributeValue.updateMany({
+          where: { id, attributeId, tenantId },
           data: { position: totalItems - 1 - index },
         }),
       ),

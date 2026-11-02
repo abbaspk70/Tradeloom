@@ -1,0 +1,171 @@
+# Service model: service types, options and generation
+
+Status: proposed 2026-11-02, direction agreed with the user; open for discussion before any code. Nothing changes on the store: the sync output stays identical.
+
+## Why
+
+Tradeloom may serve businesses other than repair shops (undecided, 2026-11-02). Their own data already needs no code: custom fields for services and attributes for entities ([repair-page-data.md](repair-page-data.md), principle 4). The structure around services is the part still shaped for one business and one use:
+
+- `ServiceTemplate` does five jobs in one table:
+  1. a category (name, position, `ui`);
+  2. shared content every service reads live (description, FAQ, SEO templates, warranty, duration, custom fields);
+  3. the list of part types;
+  4. the generator's input;
+  5. the values the generator copies once into each service (name, slug, price).
+  The name "template" suggests a one-time copy, but a template is a live parent: an edit re-syncs all of its services.
+- Part types are options inside `ServiceTemplate.variantSchema` (JSON). Phases 1 and 3 gave them warranty, repair time and a description, so they are records without a record's protection:
+  - `Service.variantKey` is a free string with no foreign key, so renaming or removing an option orphans its services without an error;
+  - the options come in two formats (array and object, `variant-options.ts`);
+  - they cannot be filtered or reported on in SQL.
+- Nothing prevents a duplicate service. The only unique rule is `(tenantId, slug)`, and generation checks for duplicates itself; CSV import and the API do not.
+- A service's sync data is built twice: by `ServiceEvents` (event sync) and by `SourceDataService` (bulk, Stage 2, retries, manual). Every phase of the repair-page work changed both.
+
+## Today (dev database, 2026-11-02)
+
+| | |
+|---|---|
+| Service templates | 10; 1 with options (array format, 3 options), 9 without |
+| Services | 549; 165 with a `variantKey`, 36 with an entity variant; 0 duplicate combinations, 0 `variantKey` missing from its template |
+| Active store mappings touching templates or options | `serviceTemplate.name`, `serviceTemplate.description`, `serviceTemplate.ui.icon`, `variantLabel`, `entityVariant.name` (all on the `repairs` metaobject) |
+
+## Principles
+
+1. **A service type is a live parent, not a copy.** It holds what is true for all its services; each service and option overrides only what differs. It is the same as `EntityType` and `NodeType`, and generic: "Screen repair", "Haircut", "Window cleaning".
+2. **Options are rows.** A service type's options (a repair shop calls them part types; a salon might call them length or stylist level) are a table with a foreign key, a position and their own overrides.
+3. **Generation is an action, not a model.** It creates services from a choice of entities × types × options; no column exists only for it.
+4. **One combination, one service.** The database refuses a second service for the same entity, type, option and entity variant.
+5. **One builder per resource's sync data.** Defined once and used by every sync path.
+6. **Store mappings never break.** Source field paths (`serviceTemplate.*`, `variantKey`, `variantLabel`) keep their names and values. A rename on the screens is free; a rename of a source field needs both names working side by side until the shop has moved its mappings (not part of this plan).
+
+## Proposed model
+
+### Service type (table `ServiceTemplate`, unchanged name)
+
+Keeps its columns: `key`, `slug`, `name`, `isActive`, `isPrimary`, `position`, `ui`, `description`, `warrantyMonths`, `durationMinutes`, SEO templates, `faq`, `customFields`.
+
+- `hasVariants` becomes derived: a type has options when it has `ServiceOption` rows. The column stays while `serviceTemplate.hasVariants` is a source field and is written by the code from the rows (it is not mapped on phoneneed.se).
+- `variantSchema` stops being the source of options (see migration). The source field `serviceTemplate.variantSchema` keeps sending the same JSON, built from the rows in the array format.
+
+Renaming the table and the Prisma model is not worth what it touches (every query, contract, response type, source field and lookup rule). The screens, docs and API descriptions say "Service type"; the code keeps `ServiceTemplate`, with a comment on the model saying so.
+
+### Service option (new table)
+
+```prisma
+model ServiceOption {
+  id                String   @id @default(uuid())
+  key               String   // the old variantKey; sent as variantKey
+  label             String
+  position          Int      @default(0)
+  isActive          Boolean  @default(true)
+  // Override the type's values for every service with this option
+  warrantyMonths    Int?
+  durationMinutes   Int?
+  description       String?  // placeholders allowed
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  serviceTemplateId String
+  serviceTemplate   ServiceTemplate @relation(fields: [serviceTemplateId], references: [id], onDelete: Cascade)
+
+  tenantId String
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  services Service[]
+
+  @@unique([serviceTemplateId, key])
+  @@index([tenantId])
+}
+```
+
+`Service` gains `serviceOptionId String?` (relation `onDelete: Restrict`: an option in use is refused with `refuseDeleteInUse`, like the other lookups). `Service.variantKey` stays during the migration and is then dropped (step 6); sync data still sends `variantKey` = the option's key, so mappings and themes see no change.
+
+Custom fields for options (`CustomFieldScope.serviceOption`) are left out until a shop needs one (YAGNI); the override order (service → option → type) already exists for the columns.
+
+### Uniqueness
+
+```sql
+CREATE UNIQUE INDEX "Service_combination_key" ON "Service"
+  ("tenantId", "entityId", "serviceTemplateId",
+   COALESCE("serviceOptionId", ''), COALESCE("entityVariantId", ''));
+```
+
+An expression index, because Postgres treats NULLs as distinct in a plain unique constraint (`NULLS NOT DISTINCT` would also do it on Postgres 15+; check the production version first). Prisma does not model expression indexes: it lives in the migration only, with a comment in `schema.prisma`, and `migrate diff` ignores it. A violation surfaces as `P2002` → 409 through `RpcExceptionsFilter`. Generation and CSV import report it per row instead of failing the batch.
+
+### Generation (an action)
+
+`POST /services/generate` and `GenerateServiceModal` stay; what changes:
+
+- the request names options by id (`serviceOptionIds`); the old `variantKeys` are accepted for one release and resolved to ids;
+- it is moved out of `service-import.service.ts` into its own `ServiceGenerationService` (it is not an import);
+- existing combinations are skipped and counted by the unique rule, not by a pre-read only.
+
+Later, without model changes: generate for every entity of a type or with an attribute value, and a "missing combinations" view (entities × types × options that have no service yet).
+
+### One builder for sync data
+
+The sync data of a service, node and entity is built only by `SourceDataService` in integration-service. Events carry only what changed:
+
+- `SyncEvent.data` becomes `null` for create and update events published by entity/node/service-service. The processor already loads data when `data` is null (dependent, retry and campaign jobs). `previous` (the snapshot) stays and is still built by the publisher, because only it has the row before the change.
+- Deletes keep sending `data`: the row is gone when the job runs.
+- `ServiceEvents` / `NodeEvents` / `EntityEvents` shrink to choosing what to publish (snapshot, campaign moments, cascades); their data builders and the `*-events.characterization.spec.ts` snapshots of data are removed. `sync-data.characterization.spec.ts` remains the one snapshot.
+- Cost: one more read per event in integration-service (the same queries the publisher runs today, moved). It also makes event sync pick up writes that commit between publish and processing, which today's copied data misses.
+
+This is the largest step and independent of the others; it can also go first.
+
+### Service without an entity — not now
+
+`Service.entityId` is required: every service belongs to an entity (a device). A business with general services ("Diagnostics", "Data recovery" for any device) cannot model them. Making it optional touches names and slugs (generated from the entity), device pages (`entity.services`), dependency rules keyed on `entityId`, and the unique rule. Recorded in Known Debt as a limitation; designed when a real case needs it.
+
+## Migration
+
+1. **Migration `service_options`**:
+   - creates the table and `Service.serviceOptionId`;
+   - copies each template's `variantSchema.options` into rows, handling both formats, with `label`/`Label`, `position`, `warrantyMonths`, `durationMinutes`, `description` and `active`;
+   - sets `serviceOptionId` from `(serviceTemplateId, variantKey)`;
+   - raises an exception if any service keeps a `variantKey` with no matching option (0 today), so it can never orphan silently.
+2. **Code reads options from rows**:
+   - `repairDetails`, `repairTexts`, `variantOptionLabel` / position, `compareServicesForSync`, `SourceDataService`, `ServiceEvents`, `NodeEvents`;
+   - lookup rules move from the `variantSchema` column to a new `serviceOption` lookup type (`LOOKUP_SYNCED_COLUMNS.serviceOption`: `key`, `label`, `position`, `warrantyMonths`, `durationMinutes`, `description`), publishing on option create, update, reorder and delete.
+   - `serviceTemplate.variantSchema` in sync data is built from the rows. Characterization snapshots must not change.
+3. **Screens**:
+   - the service type page edits options as rows (add, rename label, reorder, deactivate; the key fixed once created, like custom fields);
+   - the CSV columns keep `variantKey` and resolve it to the option;
+   - "Service templates" becomes "Service types" in nav, headings and docs.
+4. **Unique combination index** (migration), after checking duplicates are 0 on every database it runs on; the migration aborts with the duplicates listed otherwise.
+5. **Generation** moves to `ServiceGenerationService` and takes option ids.
+6. **Cleanup migration**: drops `Service.variantKey` and `ServiceTemplate.variantSchema` once no code reads them (backwards-compatible order, root CLAUDE.md → Database).
+7. **One builder** (independent; see above).
+
+Each step is its own commit; steps 1–3 must ship together on a database the store syncs from.
+
+## Risks
+
+- **The live store.** `variantLabel` and `serviceTemplate.description` (placeholders `{variant_name}`) are mapped on phoneneed.se. Verify with:
+  - the characterization snapshots unchanged;
+  - a dry-run list of the 165 repairs with an option, comparing old and new `variantLabel` and description;
+  - a one-resource live check.
+  No bulk sync is needed: the data does not change.
+- **Two option formats.** The object format exists in older data only; the migration handles both and the test covers both.
+- **Lookup rules.** Option edits must re-sync exactly the services they did as `variantSchema` edits. Port the existing lookup rule specs to the new lookup type before changing the code.
+- **One builder.** Event jobs read the database when they run. A service deleted in between is already handled (skipped). A job that runs after a later edit sends the newer data, which is correct for a sync.
+
+## Verification
+
+- Definition of Done (root CLAUDE.md), including `npm run build:all` and `npm run contracts:generate`.
+- Specs:
+  - the migration's copy on both formats;
+  - the unique index (P2002 → 409; generation and import count skips);
+  - the option lookup rules;
+  - `sync-data.characterization.spec.ts` unchanged by steps 1–6.
+- Throwaway stack (port 4900) e2e:
+  - create a type with options, generate, rename an option label and check the services re-sync with the new `variantLabel`;
+  - deleting an option in use → 409;
+  - generating twice creates nothing new;
+  - a CSV import with a duplicate row reports it.
+- Live: dry run plus one repair checked on phoneneed.se before rollout.
+
+## Open questions
+
+1. Order: the one builder first (it makes every later step one edit instead of two), or options first (the integrity gap)? Proposal: options and uniqueness first, since they are the data risk; the one builder next.
+2. Should "Service" itself be called something else on the screens for repair shops ("Repairs") through the phase 5 business profile, while the model stays generic?
+3. Do options need custom fields (e.g. a part's supplier or a colour swatch)? Proposal: not until a shop asks.

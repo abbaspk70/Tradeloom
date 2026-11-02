@@ -1,6 +1,6 @@
 # Service model: service types, options and generation
 
-Status: proposed 2026-11-02, direction agreed with the user; open for discussion before any code. Nothing changes on the store: the sync output stays identical.
+Status: proposed 2026-11-02, direction agreed with the user; open for discussion before any code. Options rule (at least one per type, the first unnamed) agreed 2026-11-02. Nothing changes on the store: the sync output stays identical.
 
 ## Why
 
@@ -43,7 +43,7 @@ Tradeloom may serve businesses other than repair shops (undecided, 2026-11-02). 
 
 Keeps its columns: `key`, `slug`, `name`, `isActive`, `isPrimary`, `position`, `ui`, `description`, `warrantyMonths`, `durationMinutes`, SEO templates, `faq`, `customFields`.
 
-- `hasVariants` becomes derived: a type has options when it has `ServiceOption` rows. The column stays while `serviceTemplate.hasVariants` is a source field and is written by the code from the rows (it is not mapped on phoneneed.se).
+- `hasVariants` becomes derived: a type has variants when it has named `ServiceOption` rows. The column stays while `serviceTemplate.hasVariants` is a source field and is written by the code from the rows (it is not mapped on phoneneed.se).
 - `variantSchema` stops being the source of options (see migration). The source field `serviceTemplate.variantSchema` keeps sending the same JSON, built from the rows in the array format.
 
 Renaming the table and the Prisma model is not worth what it touches (every query, contract, response type, source field and lookup rule). The screens, docs and API descriptions say "Service type"; the code keeps `ServiceTemplate`, with a comment on the model saying so.
@@ -77,7 +77,16 @@ model ServiceOption {
 }
 ```
 
-`Service` gains `serviceOptionId String?` (relation `onDelete: Restrict`: an option in use is refused with `refuseDeleteInUse`, like the other lookups). `Service.variantKey` stays during the migration and is then dropped (step 6); sync data still sends `variantKey` = the option's key, so mappings and themes see no change.
+**Every service type has at least one option; every service has one** (agreed 2026-11-02, the same as a Shopify product's default variant):
+
+- The first option has **no name** (`label` empty, `key` null in sync data). While a type has only that one, the screens hide options, and its services send `variantKey` null and `variantLabel` empty, as today. A default name such as "Standard" would appear on the 384 repair pages that send an empty label today.
+- **Add option** first asks for a name for the existing one ("Original"), then for the new one. With two or more options, every option needs a name. Existing services stay on the first option, so nothing moves.
+- **The last option cannot be deleted.** It can be renamed, and with two or more, an option no service uses can be deleted.
+- `hasVariants` means "has named options".
+- **Renaming an option does not rename the services generated with it.** Their names were copied at generation, as with a renamed device. The rename screen may offer to update them; that is decided later.
+- Generation and CSV import need no option choice for a type with one option.
+
+`Service` gains `serviceOptionId String` (required once the migration has filled it) (relation `onDelete: Restrict`: an option in use is refused with `refuseDeleteInUse`, like the other lookups). `Service.variantKey` stays during the migration and is then dropped (step 6); sync data still sends `variantKey` = the option's key, so mappings and themes see no change.
 
 Custom fields for options (`CustomFieldScope.serviceOption`) are left out until a shop needs one (YAGNI); the override order (service → option → type) already exists for the columns.
 
@@ -85,11 +94,11 @@ Custom fields for options (`CustomFieldScope.serviceOption`) are left out until 
 
 ```sql
 CREATE UNIQUE INDEX "Service_combination_key" ON "Service"
-  ("tenantId", "entityId", "serviceTemplateId",
-   COALESCE("serviceOptionId", ''), COALESCE("entityVariantId", ''));
+  ("tenantId", "entityId", "serviceTemplateId", "serviceOptionId",
+   COALESCE("entityVariantId", ''));
 ```
 
-An expression index, because Postgres treats NULLs as distinct in a plain unique constraint (`NULLS NOT DISTINCT` would also do it on Postgres 15+; check the production version first). Prisma does not model expression indexes: it lives in the migration only, with a comment in `schema.prisma`, and `migrate diff` ignores it. A violation surfaces as `P2002` → 409 through `RpcExceptionsFilter`. Generation and CSV import report it per row instead of failing the batch.
+An expression index for the entity variant, which stays optional (no variant = the service applies to every variant of the device): Postgres treats NULLs as distinct in a plain unique constraint (`NULLS NOT DISTINCT` would also do it on Postgres 15+; check the production version first). The option needs no expression, since every service has one. Prisma does not model expression indexes: it lives in the migration only, with a comment in `schema.prisma`, and `migrate diff` ignores it. A violation surfaces as `P2002` → 409 through `RpcExceptionsFilter`. Generation and CSV import report it per row instead of failing the batch.
 
 ### Generation (an action)
 
@@ -121,7 +130,8 @@ This is the largest step and independent of the others; it can also go first.
 1. **Migration `service_options`**:
    - creates the table and `Service.serviceOptionId`;
    - copies each template's `variantSchema.options` into rows, handling both formats, with `label`/`Label`, `position`, `warrantyMonths`, `durationMinutes`, `description` and `active`;
-   - sets `serviceOptionId` from `(serviceTemplateId, variantKey)`;
+   - gives each template without options one unnamed option (9 today);
+   - sets `serviceOptionId` from `(serviceTemplateId, variantKey)`, and services without a `variantKey` get their type's unnamed option (384 today); then makes the column NOT NULL;
    - raises an exception if any service keeps a `variantKey` with no matching option (0 today), so it can never orphan silently.
 2. **Code reads options from rows**:
    - `repairDetails`, `repairTexts`, `variantOptionLabel` / position, `compareServicesForSync`, `SourceDataService`, `ServiceEvents`, `NodeEvents`;

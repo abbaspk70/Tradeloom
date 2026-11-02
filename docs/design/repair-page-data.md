@@ -84,17 +84,31 @@ Fields the shop adds without a code change, for values that are only displayed.
 - **Devices use entity attributes, not custom fields** (see Device), so each kind of record has one way to add data.
 - **Retiring `metadata`**: after custom fields ship, `metadata` is removed from the forms, CSV, source fields and sync data in one change, and the columns are dropped by a later migration (code first, column after, as the database rules require). Both are empty and unmapped today; the migration checks again and stops if any row has a value.
 
-### Shop (`BusinessProfile`, one per tenant)
+### Shop: business profile and locations
+
+Any shop using Tradeloom can have one location or many (decided 2026-11-02; phoneneed.se has one today and may add more).
+
+**Business profile** (`BusinessProfile`, one per tenant): what is the same for every location.
 
 | Field | Notes |
 |---|---|
-| `name`, `phone`, `email`, `website` | |
-| `street`, `postalCode`, `city`, `country`, `latitude`, `longitude` | |
-| `openingHours` | Per weekday: open/close times or closed |
-| `bookingUrl` | Optionally with `{service_slug}` / `{entity_slug}` so a booking link opens on the right repair |
+| `name`, `website`, `email`, `phone` | The business; a location can have its own phone and e-mail |
+| `bookingUrl` | Optionally with `{service_slug}` / `{entity_slug}` / `{location_slug}` so a booking link opens on the right repair and shop |
 | `locale`, `currency` | `sv-SE`, `SEK`: used for the formatted labels |
 
-A typed table rather than `Tenant.settings` (free JSON today). One location per tenant for now; a second shop location would turn this into a list (open question 6).
+**Locations** (`ShopLocation`, any number per tenant):
+
+| Field | Notes |
+|---|---|
+| `name`, `slug` | e.g. "PhoneNeed Södermalm", `sodermalm` |
+| `street`, `postalCode`, `city`, `country`, `latitude`, `longitude` | |
+| `phone`, `email` | Optional; the profile's when empty |
+| `openingHours` | Per weekday: open/close times or closed (checked JSON) |
+| `isActive`, `position` | Order on the store; an inactive location is not offered |
+
+Typed tables rather than `Tenant.settings` (free JSON today). **Every repair is offered at every active location** for now; per-location availability or prices are future item F11.
+
+**Sync**: each location is its own synced record (a new resource type `location`, one metaobject entry per location, handle = slug), so the theme can list them, give each a page or map pin, and a booking form can offer them. Location data carries the business profile fields too (`business.name`, `business.website`, …), so one mapping set covers both; editing the profile re-syncs every location. A location sends `jsonLd`: a `LocalBusiness` (name, address, geo, phone, opening hours) that is `department` of the business `Organization` (`@id` = website + `#organization`). Repairs and device pages name the business as `provider` by that `@id` and list the active locations as `availableAtOrFrom`, so their structured data never copies an address.
 
 ## What each repair sends
 
@@ -117,7 +131,7 @@ New fields in a repair's sync data (`ServiceSyncData`, built by `SourceDataServi
 
 New fields for a device's repair-price page (node sync data, service nodes): `priceFrom` (lowest current price of its active repairs), `repairCount`, `jsonLd` (`ItemList` of the repairs with an `AggregateOffer`).
 
-The shop profile syncs as its own resource (`resourceType: 'shop'`, one per tenant) with the profile fields and a `LocalBusiness` `jsonLd`.
+Each location syncs as its own resource (`resourceType: 'location'`) with the business profile fields and a `LocalBusiness` `jsonLd` (see Shop).
 
 Each new field goes into `source-fields.constants.ts`, both builders, the coverage spec, and the characterization snapshots (updated deliberately), as `integration-service/CLAUDE.md` → "Adding a new source field" describes.
 
@@ -129,7 +143,7 @@ Each new field goes into `source-fields.constants.ts`, both builders, the covera
 - **Repair type CSV imports** announce their changes like an edit (fixed 2026-11-01: an import updated rows without re-syncing anything).
 - **Custom field edits** re-sync the record and what copies it (repairs of a repair type, a device's page); see Custom fields.
 - **Attribute edits** re-sync the device and its repairs and pages; see Device.
-- **Shop profile edits** re-sync only the profile; repairs refer to the business by `@id` in their structured data instead of copying the address.
+- **Business profile and location edits** re-sync the locations; repairs and device pages refer to the business by `@id` and list locations by reference, so only adding, removing or (de)activating a location or changing the business name or website re-syncs their structured data.
 
 ## Where the shop enters it
 
@@ -151,11 +165,11 @@ Changes to the live store follow the live-store routine: throwaway stack, a dry-
 |---|---|
 | `repairs` | warranty_months, warranty_label, duration_minutes, duration_label, availability, availability_label, lead_time_days, regular_price, campaign_ends_at, part_description, faq (JSON), seo_title, seo_description, is_primary, badge, color, json_ld (JSON); plus one field per custom field the shop maps (e.g. symptoms and included as lists, model_numbers) |
 | `category` (service nodes) | price_from, repair_count, json_ld |
-| `shop_profile` (new, one entry with handle `main`) | the profile fields, opening_hours (JSON), json_ld |
+| `shop_location` (new, one entry per location, handle = slug) | name, address fields, latitude, longitude, phone, email, opening_hours (JSON), business_name, booking_url, json_ld |
 
 Field mappings for these are added in Tradeloom's mapping sets like the existing ones.
 
-**Theme (the shop's part):** replace the three fixed texts with `warranty_label`, `duration_label` and `availability_label`; show the part description, symptoms, included and FAQ on the single repair page; show "från {price_from} kr" and the badges on the list page; strike through `regular_price` during a campaign; read the address, hours and booking link from `shop_profile`; output each page's `json_ld` in a `<script type="application/ld+json">`. A reference snippet will come with phase 3.
+**Theme (the shop's part):** replace the three fixed texts with `warranty_label`, `duration_label` and `availability_label`; show the part description, symptoms, included and FAQ on the single repair page; show "från {price_from} kr" and the badges on the list page; strike through `regular_price` during a campaign; read addresses, hours and the booking link from the `shop_location` entries; output each page's `json_ld` in a `<script type="application/ld+json">`. A reference snippet will come with phase 3.
 
 ## Phases
 
@@ -165,7 +179,7 @@ Each phase ships alone and is committed, tested and checked live before the next
 2. **Custom fields.** Definitions and their screen; `customFields` on repair types and repairs, checked on write; inputs in the forms and CSV columns; entity attributes in sync data; one mapping source field per definition and per attribute; re-syncs on edits, attribute changes and definition deletes; then `metadata` retired (code, later the columns). From here the shop adds display fields itself — symptoms and included on repairs, model numbers on devices are the first.
 3. **Texts and SEO.** Placeholder resolution moves to a shared helper (also filling custom text values); part-type descriptions; SEO templates and overrides; `isPrimary`, badge and colour sent.
 4. **FAQ and structured data.** FAQ; `jsonLd` for repairs and repair-price pages; `priceFrom`, `repairCount`.
-5. **Shop profile.** `BusinessProfile`, its sync resource and `shop_profile` definition.
+5. **Business profile and locations.** `BusinessProfile` and `ShopLocation` with their Settings screens; the `location` resource type through the sync engine (queue, loader, manual and bulk sync, mapping sets); location `jsonLd`; repairs' and device pages' `provider` and `availableAtOrFrom`; labels in the profile's locale.
 6. **Campaigns.** Campaign columns, scheduled start and end re-syncs, the campaign fields in bulk edit.
 
 Re-planned 2026-11-02: custom fields come second so the later phases add fewer columns; symptoms and included (were phase 3) became custom fields, and entity attributes in sync data moved up from phase 4.
@@ -223,7 +237,7 @@ Still open (needed before the phase that uses them):
 
 4. Campaigns per repair only, or also a rule such as "all screen repairs −10 %" (phase 6)?
 5. Swedish only, or English pages too (labels in phase 1 are Swedish; the formatter takes a locale)? Custom text values would then need a value per language.
-6. One shop location, or plan for several (phase 5)?
+6. ~~One location or several?~~ Decided 2026-11-02: any number per shop; every repair is offered at every active location for now (F11).
 7. ~~Who builds the structured data?~~ Decided 2026-11-02: Tradeloom builds it, the theme only prints it.
 
 ## Future improvements
@@ -241,4 +255,5 @@ Found 2026-11-01 while checking the data and the live pages; noted for later, no
 | F7 | "Prices updated" date | A visible last-updated date per page (repairs already record `updatedAt`) |
 | F8 | Accessories on repair pages | Link a repair page to the same device's product collections (screen protectors after a screen repair); `relatedNodes` only links nodes in the same node group |
 | F9 | Shop policies | Data privacy during repair, "no fix, no fee", payment methods, mail-in shipping and return, as shop-profile texts |
+| F11 | Repairs per location | Which repairs (or prices, availability) each location offers; today every repair is offered at every active location |
 | F10 | Trade-in | The unused `isTradeinKey` flag on entity attributes; buy-back prices per device |

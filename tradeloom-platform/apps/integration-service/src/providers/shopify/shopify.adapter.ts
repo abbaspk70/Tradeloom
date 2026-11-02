@@ -1,5 +1,12 @@
 import { Logger } from '@nestjs/common';
-import { toText, getErrorMessage } from '@app/shared';
+import {
+  fillPlaceholders,
+  getErrorMessage,
+  repairPlaceholderValues,
+  toText,
+  variantOptionLabel,
+} from '@app/shared';
+import type { RepairPlaceholderSource } from '@app/shared';
 import {
   BaseProviderAdapter,
   CredentialSchema,
@@ -208,90 +215,40 @@ export class ShopifyAdapter extends BaseProviderAdapter {
   }
 
   /**
-   * Resolve placeholders in a description HTML template using service sourceData.
-   * Handles well-known placeholders (variant_name, entity_name, etc.) and falls back
-   * to dot-notation path lookup on sourceData for unknown ones.
+   * Resolve placeholders in a description HTML template from service sourceData:
+   * the shared repair placeholders, escaped as the sync data's descriptionHtml fills them,
+   * and the template's other listed names as paths on sourceData.
    */
   private resolveDescriptionPlaceholders(
     html: string,
     placeholders: string[],
     sourceData: Record<string, unknown>,
   ): string {
-    let resolved = html;
-
-    for (const placeholder of placeholders) {
-      let value = '';
-
-      switch (placeholder) {
-        case 'variant_name': {
-          const variantKey = sourceData.variantKey as string | undefined;
-          if (variantKey) {
-            const template = sourceData.serviceTemplate as
-              Record<string, unknown> | undefined;
-            const schema = template?.variantSchema as
-              | {
-                  options?:
-                    | Array<{ key: string; label?: string }>
-                    | Record<string, { label?: string; Label?: string }>;
-                }
-              | undefined;
-
-            // Handle both array format: [{ key: "k1", label: "L1" }]
-            // and object format: { k1: { label: "L1" } } or { k1: { Label: "L1" } }
-            if (Array.isArray(schema?.options)) {
-              const option = schema.options.find(
-                (opt) => opt.key === variantKey,
-              );
-              value = option?.label || variantKey;
-            } else if (schema?.options && typeof schema.options === 'object') {
-              const option = schema.options[variantKey];
-              // Support both "label" and "Label" (case variations)
-              value = option?.label || option?.Label || variantKey;
-            }
-          }
-          break;
-        }
-        case 'entity_name': {
-          const entity = sourceData.entity as
-            Record<string, unknown> | undefined;
-          value = entity?.name ? toText(entity.name) : '';
-          break;
-        }
-        case 'entity_variant_name': {
-          const entityVariant = sourceData.entityVariant as
-            Record<string, unknown> | undefined;
-          value = entityVariant?.name ? toText(entityVariant.name) : '';
-          break;
-        }
-        case 'service_name': {
-          value = sourceData.name ? toText(sourceData.name) : '';
-          break;
-        }
-        case 'template_name': {
-          const template = sourceData.serviceTemplate as
-            Record<string, unknown> | undefined;
-          value = template?.name ? toText(template.name) : '';
-          break;
-        }
-        default: {
-          // Fallback: try resolving as a dot-notation path on sourceData
-          const resolved = this.getNestedValue(
-            sourceData,
-            placeholder,
-            sourceData,
-          );
-          value = toText(resolved);
-          break;
-        }
-      }
-
-      resolved = resolved.replace(
-        new RegExp(`\\{${placeholder}\\}`, 'g'),
-        value,
-      );
-    }
-
-    return resolved;
+    const data = sourceData as unknown as RepairPlaceholderSource & {
+      variantKey?: string | null;
+      serviceTemplate?: { variantSchema?: unknown } | null;
+    };
+    return fillPlaceholders(
+      html,
+      repairPlaceholderValues({
+        ...data,
+        // Sync data sends variantLabel; older data only the key
+        variantLabel:
+          data.variantLabel ??
+          variantOptionLabel(
+            data.variantKey,
+            data.serviceTemplate?.variantSchema,
+          ),
+      }),
+      {
+        // The value goes into HTML (rich text and multi-line text decode it again)
+        html: true,
+        fallback: (name) =>
+          placeholders.includes(name)
+            ? toText(this.getNestedValue(sourceData, name, sourceData))
+            : undefined,
+      },
+    );
   }
 
   private isValidUrl(str: string): boolean {

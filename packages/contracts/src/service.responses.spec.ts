@@ -22,6 +22,8 @@ const template = {
   metadata: {},
   warrantyMonths: 12,
   durationMinutes: null,
+  seoTitleTemplate: null,
+  seoDescriptionTemplate: null,
   customFields: { symptoms: ['Sprucken skärm'] },
   createdAt: created,
   updatedAt: created,

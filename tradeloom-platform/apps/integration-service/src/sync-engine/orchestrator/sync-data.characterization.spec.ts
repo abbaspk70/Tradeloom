@@ -35,6 +35,8 @@ const template = {
     ],
   },
   warrantyMonths: 12,
+  seoTitleTemplate: '{template_name} {entity_name} – {price} kr',
+  seoDescriptionTemplate: null,
   durationMinutes: 30,
   customFields: { symptoms: ['Sprucken skärm'], included: 'Test' },
 };

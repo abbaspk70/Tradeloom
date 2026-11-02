@@ -38,10 +38,20 @@ const template = {
   isPrimary: true,
   hasVariants: true,
   description: { html_template: '<p>{{name}}</p>' },
-  variantSchema: { options: { base: { label: 'Base', position: 1 } } },
-  ui: { icon: 'wrench' },
+  variantSchema: {
+    options: {
+      base: {
+        label: 'Base',
+        position: 1,
+        description: 'Bas till {entity_name}',
+      },
+    },
+  },
+  ui: { icon: 'wrench', badge: 'Populärast', color: '#f00' },
   warrantyMonths: 12,
   durationMinutes: 30,
+  seoTitleTemplate: '{template_name} {entity_name}',
+  seoDescriptionTemplate: 'Laga {entity_name}',
   customFields: { symptoms: ['Sprucken skärm'] },
 };
 const service = {

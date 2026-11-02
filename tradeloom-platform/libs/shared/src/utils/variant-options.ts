@@ -8,6 +8,7 @@ interface VariantOption {
   position?: number;
   warrantyMonths?: number | null;
   durationMinutes?: number | null;
+  description?: string | null;
 }
 
 export function findVariantOption(

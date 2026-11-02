@@ -20,11 +20,15 @@ export const LeadTimeDaysSchema = z.number().int().min(0).max(365);
 export const PartAvailabilitySchema = z.enum(PartAvailabilityValues);
 export type PartAvailability = z.infer<typeof PartAvailabilitySchema>;
 
+export const SeoTemplateSchema = z.string().max(500);
+
 export const VariantSchemaOptionSchema = z.strictObject({
   key: z.string(),
   label: z.string(),
   warrantyMonths: WarrantyMonthsSchema.nullish(),
   durationMinutes: DurationMinutesSchema.nullish(),
+  // What the part type means, e.g. "Originaldel från Apple"; placeholders allowed
+  description: z.string().max(1000).nullish(),
   position: z.number().nullish(),
   active: z.boolean().nullish(),
 });
@@ -63,6 +67,9 @@ const ServiceTemplateSchemasShape = {
   ui: UiSchemaSchema.nullish(),
   warrantyMonths: WarrantyMonthsSchema.nullish(),
   durationMinutes: DurationMinutesSchema.nullish(),
+  // A repair's SEO title and description, unless it sets its own; placeholders allowed
+  seoTitleTemplate: SeoTemplateSchema.nullish(),
+  seoDescriptionTemplate: SeoTemplateSchema.nullish(),
   customFields: optionalNotNull(CustomFieldChangesSchema),
 };
 
@@ -106,6 +113,8 @@ export const BulkCreateServiceTemplateSchema = z.strictObject({
   ui: z.string().nullish(),
   warrantyMonths: WarrantyMonthsSchema.nullish(),
   durationMinutes: DurationMinutesSchema.nullish(),
+  seoTitleTemplate: SeoTemplateSchema.nullish(),
+  seoDescriptionTemplate: SeoTemplateSchema.nullish(),
   customFields: optionalNotNull(CustomFieldChangesSchema),
 });
 export type BulkCreateServiceTemplateDto = z.infer<

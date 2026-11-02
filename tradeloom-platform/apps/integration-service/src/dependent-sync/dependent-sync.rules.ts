@@ -1,4 +1,5 @@
 import { descendantIds } from '@app/shared';
+import { FILLED_TEXT_FIELDS } from './lookup.rules';
 import type {
   EntitySnapshot,
   EventAction,
@@ -216,6 +217,20 @@ export const ENTITY_RULES: DependencyRule<EntitySnapshot>[] = [
         }),
       ),
   },
+  // {entity_name} in a repair's filled-in texts
+  ...FILLED_TEXT_FIELDS.map((field): DependencyRule<EntitySnapshot> => ({
+    dependent: 'service',
+    field,
+    membership: [],
+    copied: ['name'],
+    find: async ({ prisma, tenantId, resourceId }) =>
+      ids(
+        await prisma.service.findMany({
+          where: { tenantId, entityId: resourceId },
+          select: { id: true },
+        }),
+      ),
+  })),
   {
     // A device's attribute value labels, on its nodes and repairs
     dependent: 'node',

@@ -6,7 +6,8 @@ import {
   EventBusService,
   PrismaService,
   repairDetails,
-  resolveCustomFields,
+  repairPlaceholderValues,
+  repairTexts,
   toCustomFieldValues,
   toEntityAttributes,
   variantOptionLabel,
@@ -106,6 +107,19 @@ export class ServiceEvents {
         service.entityVariantId,
       );
 
+      const price = service.price != null ? Number(service.price) : null;
+      const details = repairDetails(service);
+      // Texts are sent filled in, so a store never resolves placeholders
+      const texts = repairTexts(
+        service,
+        repairPlaceholderValues({
+          ...service,
+          ...details,
+          price,
+          variantLabel,
+        }),
+      );
+
       await this.eventBus.publishServiceEvent({
         tenantId,
         resourceType: 'service',
@@ -119,18 +133,13 @@ export class ServiceEvents {
           sku: service.sku,
           variantKey: service.variantKey,
           variantLabel,
-          price: service.price != null ? Number(service.price) : null,
+          price,
           currency: service.currency,
-          seoTitle: service.seoTitle,
-          seoDescription: service.seoDescription,
           image: service.image,
           icon: service.icon,
           isActive: service.isActive,
-          ...repairDetails(service),
-          customFields: resolveCustomFields(
-            service.serviceTemplate.customFields,
-            service.customFields,
-          ),
+          ...details,
+          ...texts,
           createdAt: service.createdAt.toISOString(),
           updatedAt: service.updatedAt.toISOString(),
           entity: {

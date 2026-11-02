@@ -16,6 +16,7 @@ import type {
   ServiceTemplate,
   UpdateServiceData,
 } from '@/types';
+import { fillPlaceholders } from '@tradeloom/contracts';
 import { CustomFieldInputs } from '@/components/custom-fields/CustomFieldInputs';
 import { customFieldChanges } from '@/components/custom-fields/custom-field-values';
 import { CloseIcon } from './icons';
@@ -90,6 +91,24 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
   // Get entity variants filtered by selected entity
   const entityVariantOptions =
     formData.entityId && formEntity?.id === formData.entityId ? (formEntity.variants ?? []) : [];
+
+  // The SEO texts the template generates when this service sets none (warranty and
+  // time are filled in by the server, so a preview leaves them as placeholders)
+  const selectedTemplate = templates.find((t) => t.id === formData.serviceTemplateId);
+  const placeholderValues = {
+    service_name: formData.name,
+    template_name: selectedTemplate?.name ?? '',
+    entity_name: formEntity?.id === formData.entityId ? formEntity.name : '',
+    entity_variant_name: entityVariantOptions.find((v) => v.id === formData.entityVariantId)?.name ?? '',
+    variant_name: variantKeyOptions.find((o) => o.key === formData.variantKey)?.label ?? '',
+    price: formData.price ? Number(formData.price).toLocaleString('sv-SE') : '',
+  };
+  const generatedSeoTitle = selectedTemplate?.seoTitleTemplate
+    ? fillPlaceholders(selectedTemplate.seoTitleTemplate, placeholderValues)
+    : '';
+  const generatedSeoDescription = selectedTemplate?.seoDescriptionTemplate
+    ? fillPlaceholders(selectedTemplate.seoDescriptionTemplate, placeholderValues)
+    : '';
 
   useEffect(() => {
     if (!formData.entityId || formEntity?.id === formData.entityId) return;
@@ -444,9 +463,12 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
                     value={formData.seoTitle}
                     onChange={(e) => setFormData({ ...formData, seoTitle: e.target.value })}
                     className="block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm"
-                    placeholder="Enter SEO title (50-60 characters recommended)"
+                    placeholder={generatedSeoTitle || 'Enter SEO title (50-60 characters recommended)'}
                   />
-                  <p className="mt-1 text-xs text-gray-500">{formData.seoTitle.length}/60 characters</p>
+                  <p className="mt-1 text-xs text-gray-500">
+                    {formData.seoTitle.length}/60 characters
+                    {generatedSeoTitle && !formData.seoTitle && ' · empty: the template’s title is used'}
+                  </p>
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">SEO Description</label>
@@ -455,9 +477,12 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
                     onChange={(e) => setFormData({ ...formData, seoDescription: e.target.value })}
                     rows={4}
                     className="block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm"
-                    placeholder="Enter meta description (150-160 characters recommended)"
+                    placeholder={generatedSeoDescription || 'Enter meta description (150-160 characters recommended)'}
                   />
-                  <p className="mt-1 text-xs text-gray-500">{formData.seoDescription.length}/160 characters</p>
+                  <p className="mt-1 text-xs text-gray-500">
+                    {formData.seoDescription.length}/160 characters
+                    {generatedSeoDescription && !formData.seoDescription && ' · empty: the template’s description is used'}
+                  </p>
                 </div>
 
                 {/* SEO Preview */}
@@ -465,11 +490,11 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
                   <h4 className="text-xs font-medium text-gray-500 uppercase mb-2">Search Preview</h4>
                   <div className="space-y-1">
                     <p className="text-blue-700 text-lg font-medium truncate">
-                      {formData.seoTitle || formData.name || 'Service Title'}
+                      {formData.seoTitle || generatedSeoTitle || formData.name || 'Service Title'}
                     </p>
                     <p className="text-green-700 text-sm">example.com/services/{formData.slug || 'service-slug'}</p>
                     <p className="text-gray-600 text-sm line-clamp-2">
-                      {formData.seoDescription || 'Service description will appear here...'}
+                      {formData.seoDescription || generatedSeoDescription || 'Service description will appear here...'}
                     </p>
                   </div>
                 </div>

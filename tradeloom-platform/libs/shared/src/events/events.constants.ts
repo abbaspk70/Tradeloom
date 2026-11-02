@@ -41,6 +41,8 @@ export const LOOKUP_SYNCED_COLUMNS = {
     'ui',
     'warrantyMonths',
     'durationMinutes',
+    'seoTitleTemplate',
+    'seoDescriptionTemplate',
     'customFields',
   ],
   entityVariant: ['name', 'slug'],

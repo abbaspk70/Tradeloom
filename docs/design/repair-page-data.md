@@ -47,11 +47,11 @@ Placeholders in repair-type texts (`{entity_name}`, `{variant_name}`) are filled
 | `warrantyMonths` | integer column, optional | Used when the part type has none (repair types without part types) |
 | `durationMinutes` | integer column, optional | Usual time on the bench |
 | `content.faq` | list of `{ question, answer }` | Answers allow simple HTML; typed because the `FAQPage` structured data is built from it |
-| `content.seoTitle`, `content.seoDescription` | text templates | e.g. `{service_name} {entity_name} i Stockholm – {price} kr \| PhoneNeed` |
+| `seoTitleTemplate`, `seoDescriptionTemplate` | text columns (max 500) | e.g. `{template_name} {entity_name} i Stockholm – {price} kr \| PhoneNeed`; columns rather than JSON (one meaning each, principle 4) |
 | `ui.badge`, `ui.color` | existing, now sent | e.g. "Populärast" |
 | `isPrimary` | existing, now sent | Highlights the common repairs on the list page |
 
-`content` is a new JSON column validated by `ServiceTemplateContentSchema` in `@tradeloom/contracts`.
+Placeholders (`REPAIR_PLACEHOLDERS` in `@tradeloom/contracts`): `{entity_name}`, `{variant_name}`, `{entity_variant_name}`, `{service_name}`, `{template_name}`, `{price}` ("1 299", "99,50"), `{warranty}`, `{duration}`. One placeholder without a value is left as written so a typo shows. The FAQ (phase 4) will be a checked JSON column of its own.
 
 ### Repair (`Service`)
 
@@ -176,7 +176,8 @@ Re-planned 2026-11-02: custom fields come second so the later phases add fewer c
 |---|---|
 | 1 | Code done 2026-11-02 (6b769bd, c8f507f, cd2328e; fixes found on the way: f043624 template CSV import re-syncs, 0170d1f CSV picked again loads). Dev database migrated; Skärmbyte's part types converted to 12 / 12 / 6 months. Checked on the throwaway stack (`fe-repair-details.js`). **Left, needs the shop:** warranty and usual repair time per repair type in Tradeloom (all empty today); the seven `repairs` metaobject fields in the Shopify admin; then field mappings, one repair synced and checked live, the rollout sync of all repairs, and the theme switching from the fixed texts to the labels |
 | 2 | **2a done** 2026-11-02 (b608e97): device attributes in entity, node and repair sync data (`attributes`, `entity.attributes`), one mapping source field per attribute, re-syncs on link, key, label, order and delete changes. **2b + 2c done** 2026-11-02: `CustomField` definitions (screen, API, usage and cascade delete), values on repair types and repairs (forms, CSV columns, checked on write), resolved `customFields` in repair sync data, one source field per custom field, re-syncs on template edits and deletes. Built smaller than described above: types are text, number, yes/no and text list (no `option` type, no `unit` yet); device pages do not list their repairs' custom fields. Dev database migrated; no fields are defined, so nothing synced changes. Checked on the throwaway stack (`fe-custom-fields.js`). **2d:** `metadata` removed from the code 2026-11-02 (forms, CSV, API, sync data, mapping picker; still empty and unmapped); columns dropped by migration `20261102150000_drop_metadata` (stops if any row has a value). **Phase 2 code complete**; nothing synced to the store changes until the shop defines attributes or custom fields and maps them |
-| 3–6 | Not started |
+| 3 | **Done** 2026-11-02: one placeholder helper (`fillPlaceholders`, contracts) used by both sync builders, the Shopify adapter and the screens' previews; repairs send `descriptionHtml` (HTML-escaped values), `partDescription` (new per part type), `seoTitle` / `seoDescription` (the repair's own, else the repair type's SEO template filled) and custom text values filled; badge, colour and `isPrimary` offered in the mapping picker. Re-syncs: a device rename, a device variant rename and the repair type's name, part types, warranty, time, description and SEO templates re-sync the repairs whose mapped texts use them. **Fixed on the way:** a device rename never re-synced its repairs' descriptions on the store (`serviceTemplate.description` is filled with `{entity_name}` by the adapter); it now does. Nothing is sent differently until texts are mapped, except that rename. Checked on the throwaway stack (`fe-repair-texts.js`) |
+| 4–6 | Not started |
 
 ## Waiting on the shop
 

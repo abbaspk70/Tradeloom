@@ -652,12 +652,35 @@ export const RESOURCE_TYPES: ResourceTypeDefinition[] = [
       },
       { key: 'price', label: 'Price', type: 'number', group: 'Basic' },
       { key: 'currency', label: 'Currency', type: 'string', group: 'Basic' },
-      { key: 'seoTitle', label: 'SEO Title', type: 'string', group: 'Basic' },
+      {
+        key: 'seoTitle',
+        label: 'SEO Title',
+        type: 'string',
+        group: 'Texts',
+        description:
+          "The repair's own, else the template's SEO title filled in",
+      },
       {
         key: 'seoDescription',
         label: 'SEO Description',
         type: 'string',
-        group: 'Basic',
+        group: 'Texts',
+        description:
+          "The repair's own, else the template's SEO description filled in",
+      },
+      {
+        key: 'descriptionHtml',
+        label: 'Description (filled in)',
+        type: 'html',
+        group: 'Texts',
+        description: "The template's description with placeholders filled",
+      },
+      {
+        key: 'partDescription',
+        label: 'Part type description',
+        type: 'string',
+        group: 'Texts',
+        description: 'What the part type means, placeholders filled',
       },
       { key: 'image', label: 'Image URL', type: 'image', group: 'Basic' },
       { key: 'icon', label: 'Icon URL', type: 'image', group: 'Basic' },
@@ -878,6 +901,19 @@ export const RESOURCE_TYPES: ResourceTypeDefinition[] = [
         type: 'image',
         group: 'Template',
         description: 'Icon URL from serviceTemplate.ui.icon',
+      },
+      {
+        key: 'serviceTemplate.ui.badge',
+        label: 'Template Badge',
+        type: 'string',
+        group: 'Template',
+        description: 'e.g. "Populärast"',
+      },
+      {
+        key: 'serviceTemplate.ui.color',
+        label: 'Template Colour',
+        type: 'string',
+        group: 'Template',
       },
       {
         key: 'serviceTemplate.customFields',

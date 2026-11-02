@@ -211,6 +211,8 @@ export const ServiceTemplateRecordSchema = z.object({
   variantSchema: z.json().nullable(),
   warrantyMonths: z.number().int().nullable(),
   durationMinutes: z.number().int().nullable(),
+  seoTitleTemplate: z.string().nullable(),
+  seoDescriptionTemplate: z.string().nullable(),
   ui: z.json(),
   customFields: z.json(),
   createdAt: z.iso.datetime(),

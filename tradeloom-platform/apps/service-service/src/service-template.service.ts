@@ -74,6 +74,8 @@ export class ServiceTemplateService {
         ui: dto.ui ?? {},
         warrantyMonths: dto.warrantyMonths,
         durationMinutes: dto.durationMinutes,
+        seoTitleTemplate: dto.seoTitleTemplate,
+        seoDescriptionTemplate: dto.seoDescriptionTemplate,
         ...(customFields && { customFields }),
       },
     });
@@ -148,6 +150,12 @@ export class ServiceTemplateService {
         }),
         ...(dto.durationMinutes !== undefined && {
           durationMinutes: dto.durationMinutes,
+        }),
+        ...(dto.seoTitleTemplate !== undefined && {
+          seoTitleTemplate: dto.seoTitleTemplate,
+        }),
+        ...(dto.seoDescriptionTemplate !== undefined && {
+          seoDescriptionTemplate: dto.seoDescriptionTemplate,
         }),
         ...(customFields && { customFields }),
       },
@@ -280,6 +288,12 @@ export class ServiceTemplateService {
           }),
           ...(template.durationMinutes !== undefined && {
             durationMinutes: template.durationMinutes,
+          }),
+          ...(template.seoTitleTemplate !== undefined && {
+            seoTitleTemplate: template.seoTitleTemplate,
+          }),
+          ...(template.seoDescriptionTemplate !== undefined && {
+            seoDescriptionTemplate: template.seoDescriptionTemplate,
           }),
           ...(customFields && { customFields }),
         };

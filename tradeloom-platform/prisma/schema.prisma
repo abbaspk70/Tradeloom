@@ -500,6 +500,9 @@ model ServiceTemplate {
   // Repair page details; a part type (variantSchema option) can override both
   warrantyMonths  Int?
   durationMinutes Int? // usual time on the bench
+  // A repair's SEO title and description unless it sets its own; placeholders allowed
+  seoTitleTemplate       String?
+  seoDescriptionTemplate String?
   ui            Json     @default("{}")
   // Values of the tenant's CustomFields that apply to repair types, by key
   customFields  Json     @default("{}")

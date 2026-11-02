@@ -83,6 +83,29 @@ const REPAIR_DETAIL_FIELDS: [string, 'warrantyMonths' | 'durationMinutes'][] = [
   ['durationLabel', 'durationMinutes'],
 ];
 
+// A repair's filled-in texts (repairTexts) and the template columns each is built
+// from, besides the placeholders' sources: the template's name and part types
+// (template_name, variant_name, warranty, duration)
+const REPAIR_TEXT_FIELDS: [string, (keyof Columns<'serviceTemplate'>)[]][] = [
+  ['descriptionHtml', ['description']],
+  ['partDescription', []],
+  ['seoTitle', ['seoTitleTemplate']],
+  ['seoDescription', ['seoDescriptionTemplate']],
+  ['customFields', ['customFields']],
+];
+// Every field of a repair's data with placeholders filled from other records: the
+// texts above, and the template description the Shopify adapter fills itself
+export const FILLED_TEXT_FIELDS = [
+  ...REPAIR_TEXT_FIELDS.map(([field]) => field),
+  'serviceTemplate.description',
+];
+const PLACEHOLDER_COLUMNS: (keyof Columns<'serviceTemplate'>)[] = [
+  'name',
+  'variantSchema',
+  'warrantyMonths',
+  'durationMinutes',
+];
+
 const SERVICE_TEMPLATE_COLUMNS: (keyof Columns<'serviceTemplate'>)[] = [
   'key',
   'name',
@@ -93,6 +116,8 @@ const SERVICE_TEMPLATE_COLUMNS: (keyof Columns<'serviceTemplate'>)[] = [
   'description',
   'variantSchema',
   'ui',
+  'seoTitleTemplate',
+  'seoDescriptionTemplate',
   'customFields',
 ];
 
@@ -121,12 +146,27 @@ export const LOOKUP_RULES: {
           }),
         ),
     },
+    ...REPAIR_TEXT_FIELDS.map(
+      ([field, columns]): DependencyRule<Columns<'serviceTemplate'>> => ({
+        dependent: 'service',
+        field,
+        membership: [],
+        copied: [...columns, ...PLACEHOLDER_COLUMNS],
+        find: async ({ prisma, tenantId, resourceId }) =>
+          ids(
+            await prisma.service.findMany({
+              where: { tenantId, serviceTemplateId: resourceId },
+              select: { id: true },
+            }),
+          ),
+      }),
+    ),
     {
-      // The repair's own values over its template's (resolveCustomFields)
+      // The adapter fills the template's own description per repair
       dependent: 'service',
-      field: 'customFields',
+      field: 'serviceTemplate.description',
       membership: [],
-      copied: ['customFields'],
+      copied: PLACEHOLDER_COLUMNS,
       find: async ({ prisma, tenantId, resourceId }) =>
         ids(
           await prisma.service.findMany({
@@ -230,6 +270,22 @@ export const LOOKUP_RULES: {
     },
   ],
   entityVariant: [
+    // {entity_variant_name} in a repair's texts
+    ...FILLED_TEXT_FIELDS.map(
+      (field): DependencyRule<Columns<'entityVariant'>> => ({
+        dependent: 'service',
+        field,
+        membership: [],
+        copied: ['name'],
+        find: async ({ prisma, tenantId, resourceId }) =>
+          ids(
+            await prisma.service.findMany({
+              where: { tenantId, entityVariantId: resourceId },
+              select: { id: true },
+            }),
+          ),
+      }),
+    ),
     {
       dependent: 'service',
       field: 'entityVariant',

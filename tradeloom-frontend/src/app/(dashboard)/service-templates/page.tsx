@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { customFieldApi, serviceTemplateApi } from '@/lib/api';
+import { REPAIR_PLACEHOLDERS, fillPlaceholders } from '@tradeloom/contracts';
 import { RichTextEditor, stripTrailingEmptyBlocks } from '@/components/ui';
 import type { CustomField, CustomFieldValues, ServiceTemplate, CreateServiceTemplateData, UpdateServiceTemplateData } from '@/types';
 import { CustomFieldInputs } from '@/components/custom-fields/CustomFieldInputs';
@@ -22,6 +23,7 @@ interface VariantOption {
   label: string;
   warrantyMonths: string;
   durationMinutes: string;
+  description: string;
   position: number;
   active: boolean;
 }
@@ -31,6 +33,7 @@ interface StoredVariantOption {
   label?: string;
   warrantyMonths?: number | null;
   durationMinutes?: number | null;
+  description?: string | null;
   position?: number;
   active?: boolean;
 }
@@ -77,6 +80,7 @@ const parseVariantSchema = (json: string): VariantSchema => {
           label: o.label || '',
           warrantyMonths: numberText(o.warrantyMonths),
           durationMinutes: numberText(o.durationMinutes),
+          description: o.description ?? '',
           position: o.position ?? i + 1,
           active: o.active ?? true,
         })) : [],
@@ -134,7 +138,7 @@ export default function ServiceTemplatesPage() {
   const [editingTemplate, setEditingTemplate] = useState<ServiceTemplate | null>(null);
   const [formData, setFormData] = useState({
     key: '', slug: '', name: '', isActive: true, isPrimary: false, hasVariants: false,
-    warrantyMonths: '', durationMinutes: '',
+    warrantyMonths: '', durationMinutes: '', seoTitleTemplate: '', seoDescriptionTemplate: '',
   });
   const [variantSchema, setVariantSchema] = useState<VariantSchema>({ ...emptyVariantSchema });
   const [description, setDescription] = useState<DescriptionSchema>({ ...emptyDescription });
@@ -144,6 +148,17 @@ export default function ServiceTemplatesPage() {
   const [customFields, setCustomFields] = useState<CustomField[]>([]);
   const [customValues, setCustomValues] = useState<CustomFieldValues>({});
   const templateFields = customFields.filter((f) => f.appliesTo === 'serviceTemplate');
+  // Placeholder values of an example repair, for the SEO previews
+  const exampleValues = {
+    template_name: formData.name,
+    service_name: `iPhone 15 ${formData.name}`,
+    entity_name: 'iPhone 15',
+    entity_variant_name: '',
+    variant_name: variantSchema.options[0]?.label ?? '',
+    price: '1 299',
+    warranty: formData.warrantyMonths ? `${formData.warrantyMonths} månaders garanti` : '',
+    duration: formData.durationMinutes ? `${formData.durationMinutes} min` : '',
+  };
 
   // Drag and drop state
   const [draggedId, setDraggedId] = useState<string | null>(null);
@@ -187,7 +202,7 @@ export default function ServiceTemplatesPage() {
     setEditingTemplate(null);
     setFormData({
       key: '', slug: '', name: '', isActive: true, isPrimary: false, hasVariants: false,
-      warrantyMonths: '', durationMinutes: '',
+      warrantyMonths: '', durationMinutes: '', seoTitleTemplate: '', seoDescriptionTemplate: '',
     });
     setVariantSchema({ ...emptyVariantSchema });
     setDescription({ ...emptyDescription });
@@ -202,6 +217,7 @@ export default function ServiceTemplatesPage() {
     setFormData({
       key: t.key, slug: t.slug, name: t.name, isActive: t.isActive, isPrimary: t.isPrimary, hasVariants: t.hasVariants,
       warrantyMonths: numberText(t.warrantyMonths), durationMinutes: numberText(t.durationMinutes),
+      seoTitleTemplate: t.seoTitleTemplate ?? '', seoDescriptionTemplate: t.seoDescriptionTemplate ?? '',
     });
     setVariantSchema(t.variantSchema ? parseVariantSchema(JSON.stringify(t.variantSchema)) : { ...emptyVariantSchema });
     setDescription(parseDescription(JSON.stringify(t.description)));
@@ -225,6 +241,7 @@ export default function ServiceTemplatesPage() {
               ...o,
               warrantyMonths: toOptionalInt(o.warrantyMonths),
               durationMinutes: toOptionalInt(o.durationMinutes),
+              description: o.description.trim() || null,
             })),
           }
         : null;
@@ -241,6 +258,8 @@ export default function ServiceTemplatesPage() {
         ui: uiData,
         warrantyMonths: toOptionalInt(formData.warrantyMonths),
         durationMinutes: toOptionalInt(formData.durationMinutes),
+        seoTitleTemplate: formData.seoTitleTemplate.trim() || null,
+        seoDescriptionTemplate: formData.seoDescriptionTemplate.trim() || null,
         customFields: customFieldChanges(templateFields, customValues),
       };
       if (editingTemplate) {
@@ -275,13 +294,13 @@ export default function ServiceTemplatesPage() {
 
   const handleExport = () => {
     const headers = [
-      'key', 'slug', 'name', 'isActive', 'isPrimary', 'description', 'variantSchema', 'ui', 'warrantyMonths', 'durationMinutes',
+      'key', 'slug', 'name', 'isActive', 'isPrimary', 'description', 'variantSchema', 'ui', 'warrantyMonths', 'durationMinutes', 'seoTitleTemplate', 'seoDescriptionTemplate',
       ...templateFields.map(customFieldColumnKey),
     ];
     const rows = templates.map(t => [
       t.key, t.slug, t.name, String(t.isActive), String(t.isPrimary),
       JSON.stringify(t.description), JSON.stringify(t.variantSchema), JSON.stringify(t.ui),
-      numberText(t.warrantyMonths), numberText(t.durationMinutes),
+      numberText(t.warrantyMonths), numberText(t.durationMinutes), t.seoTitleTemplate ?? '', t.seoDescriptionTemplate ?? '',
       ...templateFields.map((f) => formatCustomFieldCell(t.customFields[f.key])),
     ]);
     const csv = [headers, ...rows].map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
@@ -306,6 +325,7 @@ export default function ServiceTemplatesPage() {
     const slugIdx = headers.indexOf('slug'), activeIdx = headers.indexOf('isActive'), primaryIdx = headers.indexOf('isPrimary');
     const descIdx = headers.indexOf('description'), schemaIdx = headers.indexOf('variantSchema'), uiIdx = headers.indexOf('ui');
     const warrantyIdx = headers.indexOf('warrantyMonths'), durationIdx = headers.indexOf('durationMinutes');
+    const seoTitleIdx = headers.indexOf('seoTitleTemplate'), seoDescriptionIdx = headers.indexOf('seoDescriptionTemplate');
     // Custom field columns in the file; the others keep their stored values
     const customColumns = templateFields
       .map((field) => ({ field, index: headers.indexOf(customFieldColumnKey(field)) }))
@@ -334,6 +354,8 @@ export default function ServiceTemplatesPage() {
         // A file without the column keeps the stored value; an empty cell clears it
         warrantyMonths: warrantyIdx >= 0 ? toOptionalInt(vals[warrantyIdx]) : undefined,
         durationMinutes: durationIdx >= 0 ? toOptionalInt(vals[durationIdx]) : undefined,
+        seoTitleTemplate: seoTitleIdx >= 0 ? vals[seoTitleIdx] || null : undefined,
+        seoDescriptionTemplate: seoDescriptionIdx >= 0 ? vals[seoDescriptionIdx] || null : undefined,
         customFields: customValues,
       });
     }
@@ -514,6 +536,21 @@ export default function ServiceTemplatesPage() {
                       <input type="number" min={1} max={43200} value={formData.durationMinutes} onChange={e => setFormData({ ...formData, durationMinutes: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg" placeholder="30" />
                       <p className="mt-1 text-xs text-gray-500">A part type or a single repair can override it</p></div>
                   </div>
+                  <div className="border-t pt-4 space-y-3">
+                    <h3 className="text-sm font-semibold text-gray-800">SEO</h3>
+                    <p className="text-xs text-gray-500">
+                      Used by every repair of this type that has no SEO text of its own. Placeholders:{' '}
+                      {Object.keys(REPAIR_PLACEHOLDERS).map((name) => (
+                        <code key={name} title={REPAIR_PLACEHOLDERS[name as keyof typeof REPAIR_PLACEHOLDERS]} className="mx-0.5 px-1 bg-gray-100 rounded">{`{${name}}`}</code>
+                      ))}
+                    </p>
+                    <div><label className="block text-sm font-medium text-gray-700 mb-1">SEO title</label>
+                      <input type="text" maxLength={500} value={formData.seoTitleTemplate} onChange={e => setFormData({ ...formData, seoTitleTemplate: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg" placeholder="{template_name} {entity_name} – {price} kr" />
+                      {formData.seoTitleTemplate && <p className="mt-1 text-xs text-gray-500">Example: {fillPlaceholders(formData.seoTitleTemplate, exampleValues)}</p>}</div>
+                    <div><label className="block text-sm font-medium text-gray-700 mb-1">SEO description</label>
+                      <textarea maxLength={500} value={formData.seoDescriptionTemplate} onChange={e => setFormData({ ...formData, seoDescriptionTemplate: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg" rows={2} placeholder="Laga din {entity_name}: {template_name} med {warranty}." />
+                      {formData.seoDescriptionTemplate && <p className="mt-1 text-xs text-gray-500">Example: {fillPlaceholders(formData.seoDescriptionTemplate, exampleValues)}</p>}</div>
+                  </div>
                   {templateFields.length > 0 && (
                     <div className="border-t pt-4">
                       <h3 className="text-sm font-semibold text-gray-800 mb-1">Custom fields</h3>
@@ -625,7 +662,7 @@ export default function ServiceTemplatesPage() {
                           <label className="text-xs font-medium text-gray-600">Options</label>
                           <button type="button" onClick={() => setVariantSchema({
                             ...variantSchema,
-                            options: [...variantSchema.options, { key: '', label: '', warrantyMonths: '', durationMinutes: '', position: variantSchema.options.length + 1, active: true }]
+                            options: [...variantSchema.options, { key: '', label: '', warrantyMonths: '', durationMinutes: '', description: '', position: variantSchema.options.length + 1, active: true }]
                           })} className="text-xs text-indigo-600 hover:text-indigo-800 font-medium">+ Add Option</button>
                         </div>
                         {variantSchema.options.length === 0 ? (
@@ -681,6 +718,11 @@ export default function ServiceTemplatesPage() {
                                     setVariantSchema({ ...variantSchema, options: newOpts });
                                   }} className="text-red-500 hover:text-red-700 text-lg">×</button>
                                 </div>
+                                <input type="text" value={opt.description} onChange={e => {
+                                  const newOpts = [...variantSchema.options];
+                                  newOpts[idx] = { ...newOpts[idx], description: e.target.value };
+                                  setVariantSchema({ ...variantSchema, options: newOpts });
+                                }} className="col-span-12 px-2 py-1 border border-gray-300 rounded text-sm" placeholder="Description, e.g. Originaldel till {entity_name}" />
                               </div>
                             ))}
                           </div>

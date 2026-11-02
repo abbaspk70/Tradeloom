@@ -83,9 +83,10 @@ describe('LOOKUP_RULES on the store’s mapping sets', () => {
   });
 
   it('a template’s variant labels re-sync its repairs, and the lists ordered by them', () => {
-    // Not service.serviceTemplate: the mapped template fields (name, description,
-    // icon) did not change
+    // The mapped description is filled per repair ({variant_name}), so it is stale;
+    // the other mapped template fields (name, icon) did not change
     expect(stale('serviceTemplate', 'variantSchema')).toEqual([
+      'service.serviceTemplate.description',
       'service.variantLabel',
       'service.relatedServices',
       'node.entity.services [service]',
@@ -95,21 +96,24 @@ describe('LOOKUP_RULES on the store’s mapping sets', () => {
   it('a template’s or part type’s warranty and time re-sync its repairs when mapped', () => {
     expect(
       staleWith(withRepairDetails, 'serviceTemplate', 'warrantyMonths'),
-    ).toEqual(['service.warrantyLabel']);
+    ).toEqual(['service.serviceTemplate.description', 'service.warrantyLabel']);
     expect(
       staleWith(withRepairDetails, 'serviceTemplate', 'durationMinutes'),
-    ).toEqual(['service.durationLabel']);
+    ).toEqual(['service.serviceTemplate.description', 'service.durationLabel']);
     expect(
       staleWith(withRepairDetails, 'serviceTemplate', 'variantSchema'),
     ).toEqual([
+      'service.serviceTemplate.description',
       'service.variantLabel',
       'service.warrantyLabel',
       'service.durationLabel',
       'service.relatedServices',
       'node.entity.services [service]',
     ]);
-    // Not mapped: nothing to re-sync
-    expect(stale('serviceTemplate', 'warrantyMonths')).toEqual([]);
+    // Not mapped: only the description, which can show {warranty}
+    expect(stale('serviceTemplate', 'warrantyMonths')).toEqual([
+      'service.serviceTemplate.description',
+    ]);
   });
 
   it('a template’s custom field values re-sync its repairs when one is mapped', () => {
@@ -138,7 +142,11 @@ describe('LOOKUP_RULES on the store’s mapping sets', () => {
   });
 
   it('a variant rename re-syncs its repairs', () => {
-    expect(stale('entityVariant', 'name')).toEqual(['service.entityVariant']);
+    // ...and the description, which can show {entity_variant_name}
+    expect(stale('entityVariant', 'name')).toEqual([
+      'service.serviceTemplate.description',
+      'service.entityVariant',
+    ]);
   });
 
   it('a group rename re-syncs its nodes; reordering groups re-sorts entities’ node lists', () => {

@@ -1,0 +1,51 @@
+// Placeholders a repair type's texts can use (description, part type descriptions,
+// SEO templates, custom text fields), filled per repair. Tradeloom sends the filled
+// text, so a store never repeats this; the screens use it for previews.
+
+export const REPAIR_PLACEHOLDERS = {
+  entity_name: 'Device name, e.g. iPhone 15',
+  variant_name: 'Part type, e.g. Original',
+  entity_variant_name: 'Device variant, e.g. Pro',
+  service_name: 'The repair’s name',
+  template_name: 'Repair type, e.g. Skärmbyte',
+  price: 'Price, e.g. 1 299',
+  warranty: 'Warranty, e.g. 12 månaders garanti',
+  duration: 'Repair time, e.g. 45 min',
+} as const;
+export type RepairPlaceholder = keyof typeof REPAIR_PLACEHOLDERS;
+export type PlaceholderValues = Partial<Record<RepairPlaceholder, string>>;
+
+// {entity_name}; dots allow the Shopify adapter's older path placeholders
+const PLACEHOLDER = /\{([a-zA-Z_][a-zA-Z0-9_.]*)\}/g;
+
+const escapeHtml = (text: string): string =>
+  text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+
+/**
+ * The text with its placeholders filled. `html` escapes the values (a device named
+ * "A & B" stays valid HTML). A placeholder without a value is left as written, so a
+ * typo shows instead of disappearing; `fallback` can resolve others.
+ */
+export function fillPlaceholders(
+  text: string,
+  values: PlaceholderValues,
+  options: {
+    html?: boolean;
+    fallback?: (name: string) => string | undefined;
+  } = {},
+): string {
+  return text.replace(PLACEHOLDER, (written, name: string) => {
+    const value = values[name as RepairPlaceholder] ?? options.fallback?.(name);
+    if (value === undefined) return written;
+    return options.html ? escapeHtml(value) : value;
+  });
+}
+
+/** The placeholder names used in a text (for the editors' hints). */
+export function placeholdersIn(text: string): string[] {
+  return [...new Set([...text.matchAll(PLACEHOLDER)].map((match) => match[1]))];
+}

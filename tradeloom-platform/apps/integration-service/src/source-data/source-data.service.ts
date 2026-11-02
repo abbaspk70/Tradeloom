@@ -5,7 +5,8 @@ import {
   nodePathSlugs,
   PrismaService,
   repairDetails,
-  resolveCustomFields,
+  repairPlaceholderValues,
+  repairTexts,
   toCustomFieldValues,
   toEntityAttributes,
   variantOptionLabel,
@@ -316,28 +317,31 @@ export class SourceDataService {
       .map((s) => ({ ...s, price: toPrice(s.price) }));
 
     const template = service.serviceTemplate;
+    const variantLabel = variantOptionLabel(
+      service.variantKey,
+      template.variantSchema,
+    );
+    const price = toPrice(service.price);
+    const details = repairDetails(service);
+    // Texts are sent filled in, so a store never resolves placeholders
+    const texts = repairTexts(
+      service,
+      repairPlaceholderValues({ ...service, ...details, price, variantLabel }),
+    );
     return {
       id: service.id,
       name: service.name,
       slug: service.slug,
       sku: service.sku,
       variantKey: service.variantKey,
-      variantLabel: variantOptionLabel(
-        service.variantKey,
-        template.variantSchema,
-      ),
-      price: toPrice(service.price),
+      variantLabel,
+      price,
       currency: service.currency,
-      seoTitle: service.seoTitle,
-      seoDescription: service.seoDescription,
       image: service.image,
       icon: service.icon,
       isActive: service.isActive,
-      ...repairDetails(service),
-      customFields: resolveCustomFields(
-        template.customFields,
-        service.customFields,
-      ),
+      ...details,
+      ...texts,
       createdAt: service.createdAt.toISOString(),
       updatedAt: service.updatedAt.toISOString(),
       entity: {

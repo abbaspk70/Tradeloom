@@ -408,6 +408,7 @@ exports[`sync data for a service is loaded by SourceDataService (also bulk Stage
         "Sprucken skärm",
       ],
     },
+    "descriptionHtml": "",
     "durationLabel": "45 min",
     "durationMinutes": 45,
     "entity": {
@@ -439,6 +440,7 @@ exports[`sync data for a service is loaded by SourceDataService (also bulk Stage
     "isActive": true,
     "leadTimeDays": null,
     "name": "Screen repair Pro",
+    "partDescription": "",
     "price": 99.5,
     "relatedServices": [
       {
@@ -499,6 +501,8 @@ exports[`sync data for a service is loaded by SourceDataService (also bulk Stage
           "key": "repair",
           "name": "Repair",
           "position": 3,
+          "seoDescriptionTemplate": null,
+          "seoTitleTemplate": "{template_name} {entity_name} – {price} kr",
           "variantSchema": {
             "options": [
               {
@@ -524,8 +528,8 @@ exports[`sync data for a service is loaded by SourceDataService (also bulk Stage
         "variantKey": "base",
       },
     ],
-    "seoDescription": undefined,
-    "seoTitle": undefined,
+    "seoDescription": null,
+    "seoTitle": "Repair iPhone 15 – 99,50 kr",
     "serviceTemplate": {
       "customFields": {
         "included": "Test",

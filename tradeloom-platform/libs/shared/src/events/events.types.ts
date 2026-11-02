@@ -6,6 +6,7 @@
 
 import type { CustomFieldValues, Provider } from '@tradeloom/contracts';
 import type { RepairDetails } from '../utils/repair-details';
+import type { RepairTexts } from '../utils/repair-texts';
 import type { EntityAttributes } from './entity-attributes';
 import {
   EVENT_ACTIONS,
@@ -136,84 +137,82 @@ export interface EntitySyncEvent extends BaseSyncEvent {
  */
 export interface ServiceSyncEvent extends BaseSyncEvent {
   resourceType: 'service';
-  // RepairDetails: warranty, repair time and availability as the repair page shows them
+  // RepairDetails: warranty, repair time and availability as the repair page shows them;
+  // RepairTexts: description, part type, SEO and custom fields with placeholders filled
   data:
-    | (RepairDetails & {
-        id: string;
-        name: string;
-        slug: string;
-        sku?: string | null;
-        variantKey?: string | null;
-        variantLabel?: string | null;
-        price?: number | null;
-        currency: string;
-        seoTitle?: string | null;
-        seoDescription?: string | null;
-        image?: string | null;
-        icon?: string | null;
-        isActive: boolean;
-        // The tenant's custom fields: the repair's own values over its template's
-        customFields: CustomFieldValues;
-        // ISO 8601
-        createdAt?: string;
-        updatedAt?: string;
-        // Related data
-        entity: {
+    | (RepairDetails &
+        RepairTexts & {
           id: string;
           name: string;
           slug: string;
+          sku?: string | null;
+          variantKey?: string | null;
+          variantLabel?: string | null;
+          price?: number | null;
+          currency: string;
           image?: string | null;
-          position?: number;
-          attributes: EntityAttributes;
-          entityType?: {
-            id: string;
-            key: string;
-            label: string;
-          } | null;
-          parent?: {
+          icon?: string | null;
+          isActive: boolean;
+          // ISO 8601
+          createdAt?: string;
+          updatedAt?: string;
+          // Related data
+          entity: {
             id: string;
             name: string;
             slug: string;
             image?: string | null;
-          } | null;
-        };
-        entityVariant?: {
-          id: string;
-          name: string;
-          slug: string;
-        } | null;
-        serviceTemplate: {
-          id: string;
-          key: string;
-          name: string;
-          slug: string;
-          isPrimary: boolean;
-          hasVariants: boolean;
-          description?: Record<string, unknown>;
-          variantSchema?: Record<string, unknown> | null;
-          ui?: Record<string, unknown>;
-          customFields: CustomFieldValues;
-        };
-        // Related services (same entity + same entityVariant, excluding current)
-        relatedServices?:
-          | {
+            position?: number;
+            attributes: EntityAttributes;
+            entityType?: {
+              id: string;
+              key: string;
+              label: string;
+            } | null;
+            parent?: {
               id: string;
               name: string;
               slug: string;
-              sku?: string | null;
-              variantKey?: string | null;
-              price?: number | null;
-              currency: string;
               image?: string | null;
-              isActive: boolean;
-              serviceTemplate?: {
+            } | null;
+          };
+          entityVariant?: {
+            id: string;
+            name: string;
+            slug: string;
+          } | null;
+          serviceTemplate: {
+            id: string;
+            key: string;
+            name: string;
+            slug: string;
+            isPrimary: boolean;
+            hasVariants: boolean;
+            description?: Record<string, unknown>;
+            variantSchema?: Record<string, unknown> | null;
+            ui?: Record<string, unknown>;
+            customFields: CustomFieldValues;
+          };
+          // Related services (same entity + same entityVariant, excluding current)
+          relatedServices?:
+            | {
                 id: string;
-                key: string;
                 name: string;
-              } | null;
-            }[]
-          | null;
-      })
+                slug: string;
+                sku?: string | null;
+                variantKey?: string | null;
+                price?: number | null;
+                currency: string;
+                image?: string | null;
+                isActive: boolean;
+                serviceTemplate?: {
+                  id: string;
+                  key: string;
+                  name: string;
+                } | null;
+              }[]
+            | null;
+        })
     | null; // null for delete events
   // The resource before an update or delete (see sync-snapshots.ts)
   previous?: ServiceSnapshot;

@@ -345,6 +345,8 @@ The menu's title, node group and title field are not stored: a re-sync must pass
    `sync-data.characterization.spec.ts` snapshots the loader's output; update it deliberately. Add the field to the fixtures in `source-fields-coverage.spec.ts`, which fails for any offered field the loader leaves empty.
    Never offer a field with no column behind it — a mapping to it silently sends nothing.
 
+A repair's texts (`descriptionHtml`, `partDescription`, `seoTitle`, `seoDescription`, custom text values) are sent with their placeholders filled (`repairTexts` / `repairPlaceholderValues` in `@app/shared`, `fillPlaceholders` in `@tradeloom/contracts`); the Shopify adapter fills `serviceTemplate.description` objects with the same helper. Every field filled from another record is in `FILLED_TEXT_FIELDS` (`dependent-sync/lookup.rules.ts`), which the device, device-variant and repair-type rules re-sync: a new placeholder source needs its column added there.
+
 Fields the tenant defines are not listed in the constants: `SourceFieldsService.forTenant` adds one field per entity attribute (`attributes.<key>` on entities, `entity.attributes.<key>` on nodes and services: the value labels as a list, from `toEntityAttributes`). A device's attribute links and labels reach integration-service as entity updates whose snapshots carry `attributes` (entity-service `EntityEvents.publishChanged`), and the `entity.attributes` dependency rules re-sync the nodes and services that send them.
 
 ### Adding a new provider

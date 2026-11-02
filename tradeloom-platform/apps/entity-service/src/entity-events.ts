@@ -1,6 +1,13 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Entity, Prisma } from '@prisma/client';
-import { EventBusService, PrismaService } from '@app/shared';
+import {
+  EventBusService,
+  PrismaService,
+  entityAttributesArgs,
+  entitySnapshotSelect,
+  toEntityAttributes,
+  toEntitySnapshot,
+} from '@app/shared';
 import type { EntitySnapshot } from '@app/shared';
 
 // Relations loaded for entities before emitting sync events
@@ -15,6 +22,7 @@ export const entityEventInclude = {
       entityType: { select: { key: true, label: true } },
     },
   },
+  attributeValues: entityAttributesArgs,
 } satisfies Prisma.EntityInclude;
 
 export type EntityWithEventRelations = Prisma.EntityGetPayload<{
@@ -75,6 +83,45 @@ export class EntityEvents {
           err,
         );
       });
+    }
+  }
+
+  /**
+   * Snapshots of the entities a change to a related record (an attribute or its
+   * values) may alter, read before the change and passed to publishChanged after it.
+   */
+  async snapshots(
+    tenantId: string,
+    where: Prisma.EntityWhereInput,
+  ): Promise<Map<string, EntitySnapshot>> {
+    const rows = await this.prisma.entity.findMany({
+      where: { tenantId, ...where },
+      select: { id: true, ...entitySnapshotSelect },
+    });
+    return new Map(rows.map((row) => [row.id, toEntitySnapshot(row)]));
+  }
+
+  /**
+   * Publishes an update for each entity whose data now differs from its snapshot;
+   * the others keep their synced data, so nothing is re-synced for them.
+   */
+  async publishChanged(
+    tenantId: string,
+    previousById: Map<string, EntitySnapshot>,
+  ): Promise<void> {
+    if (previousById.size === 0) return;
+    const entities = await this.prisma.entity.findMany({
+      where: { tenantId, id: { in: [...previousById.keys()] } },
+      include: entityEventInclude,
+    });
+    for (const entity of entities) {
+      const previous = previousById.get(entity.id);
+      if (
+        JSON.stringify(toEntitySnapshot(entity)) === JSON.stringify(previous)
+      ) {
+        continue;
+      }
+      await this.publish(tenantId, entity, 'updated', previous);
     }
   }
 
@@ -142,6 +189,7 @@ export class EntityEvents {
           slug: entity.slug,
           image: entity.image,
           metadata: entity.metadata as Record<string, unknown> | null,
+          attributes: toEntityAttributes(entity.attributeValues),
           position: entity.position,
           entityTypeId: entity.entityTypeId,
           parentId: entity.parentId,

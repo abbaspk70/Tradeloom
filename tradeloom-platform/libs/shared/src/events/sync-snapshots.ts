@@ -1,4 +1,9 @@
 import type { Prisma } from '@prisma/client';
+import {
+  entityAttributesArgs,
+  toEntityAttributes,
+  type EntityAttributes,
+} from './entity-attributes';
 
 /**
  * The columns of a resource that other resources' sync data copies or is grouped
@@ -15,6 +20,7 @@ export const entitySnapshotSelect = {
   image: true,
   position: true,
   metadata: true,
+  attributeValues: entityAttributesArgs,
 } satisfies Prisma.EntitySelect;
 
 export const nodeSnapshotSelect = {
@@ -60,9 +66,14 @@ type ServiceSnapshotRow = Prisma.ServiceGetPayload<{
   select: typeof serviceSnapshotSelect;
 }>;
 
-// Event payloads travel as JSON: metadata as plain JSON, price as a number
-export type EntitySnapshot = Omit<EntitySnapshotRow, 'metadata'> & {
+// Event payloads travel as JSON: metadata as plain JSON, attributes as the map sync
+// data sends, price as a number
+export type EntitySnapshot = Omit<
+  EntitySnapshotRow,
+  'metadata' | 'attributeValues'
+> & {
   metadata: unknown;
+  attributes: EntityAttributes;
 };
 export type NodeSnapshot = NodeSnapshotRow;
 export type ServiceSnapshot = Omit<ServiceSnapshotRow, 'price'> & {
@@ -78,6 +89,7 @@ export const toEntitySnapshot = (row: EntitySnapshotRow): EntitySnapshot => ({
   image: row.image,
   position: row.position,
   metadata: row.metadata,
+  attributes: toEntityAttributes(row.attributeValues),
 });
 
 export const toNodeSnapshot = (row: NodeSnapshotRow): NodeSnapshot => ({

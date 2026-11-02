@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService, capped, MAX_LIST_RESULTS } from '@app/shared';
 import { EntityAttributeValue } from '@prisma/client';
+import { EntityEvents } from './entity-events';
 
 type EntityAttributeValueWithDetails = EntityAttributeValue & {
   attributeValue: {
@@ -20,7 +21,10 @@ type EntityAttributeValueWithDetails = EntityAttributeValue & {
 export class EntityAttributeValueService {
   private readonly logger = new Logger(EntityAttributeValueService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly events: EntityEvents,
+  ) {}
 
   private async verifyEntityBelongsToTenant(
     tenantId: string,
@@ -87,6 +91,7 @@ export class EntityAttributeValueService {
   ): Promise<EntityAttributeValueWithDetails[]> {
     await this.verifyEntityBelongsToTenant(tenantId, entityId);
     await this.verifyAttributeValuesBelongToTenant(tenantId, attributeValueIds);
+    const previous = await this.events.snapshots(tenantId, { id: entityId });
 
     // Delete existing attribute values and create new ones in a transaction
     await this.prisma.$transaction(async (tx) => {
@@ -106,6 +111,7 @@ export class EntityAttributeValueService {
         });
       }
     });
+    await this.events.publishChanged(tenantId, previous);
 
     return this.getEntityAttributes(tenantId, entityId);
   }
@@ -134,7 +140,8 @@ export class EntityAttributeValueService {
       );
     }
 
-    return this.prisma.entityAttributeValue.create({
+    const previous = await this.events.snapshots(tenantId, { id: entityId });
+    const link = await this.prisma.entityAttributeValue.create({
       data: {
         tenantId,
         entityId,
@@ -150,6 +157,8 @@ export class EntityAttributeValueService {
         },
       },
     });
+    await this.events.publishChanged(tenantId, previous);
+    return link;
   }
 
   /**
@@ -172,9 +181,11 @@ export class EntityAttributeValueService {
       );
     }
 
+    const previous = await this.events.snapshots(tenantId, { id: entityId });
     await this.prisma.entityAttributeValue.delete({
       where: { id: existing.id },
     });
+    await this.events.publishChanged(tenantId, previous);
 
     return { success: true };
   }

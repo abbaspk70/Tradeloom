@@ -39,6 +39,7 @@ export class ResourceTypeController {
    */
   @Get(':resourceType/fields')
   async getSourceFields(
+    @CurrentUser() user: AuthenticatedUser,
     @ZodParam('resourceType', SyncableResourceTypeSchema)
     resourceType: SyncableResourceType,
   ) {
@@ -46,6 +47,7 @@ export class ResourceTypeController {
       this.integrationClient,
       MESSAGE_PATTERNS.RESOURCE_TYPE_GET_FIELDS,
       {
+        tenantId: user.tenantId,
         resourceType,
       },
     );

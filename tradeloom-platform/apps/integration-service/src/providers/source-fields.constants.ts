@@ -32,6 +32,13 @@ export const RESOURCE_TYPES: ResourceTypeDefinition[] = [
         type: 'json',
         group: 'Basic',
       },
+      {
+        key: 'attributes',
+        label: 'Attributes (all)',
+        type: 'json',
+        group: 'Attributes',
+        description: 'Value labels per attribute key',
+      },
       { key: 'position', label: 'Position', type: 'number', group: 'Basic' },
       { key: 'createdAt', label: 'Created At', type: 'date', group: 'Basic' },
       { key: 'updatedAt', label: 'Updated At', type: 'date', group: 'Basic' },
@@ -308,6 +315,13 @@ export const RESOURCE_TYPES: ResourceTypeDefinition[] = [
         label: 'Entity Image',
         type: 'image',
         group: 'Entity',
+      },
+      {
+        key: 'entity.attributes',
+        label: 'Entity Attributes (all)',
+        type: 'json',
+        group: 'Attributes',
+        description: 'Value labels per attribute key',
       },
       {
         key: 'entity.entityType.key',
@@ -730,6 +744,13 @@ export const RESOURCE_TYPES: ResourceTypeDefinition[] = [
         group: 'Entity',
       },
       {
+        key: 'entity.attributes',
+        label: 'Entity Attributes (all)',
+        type: 'json',
+        group: 'Attributes',
+        description: 'Value labels per attribute key',
+      },
+      {
         key: 'entity.position',
         label: 'Entity Position',
         type: 'number',
@@ -953,4 +974,24 @@ export function getSourceFields(
 ): SourceFieldDefinition[] {
   const resourceType = getResourceType(resourceTypeKey);
   return resourceType?.fields || [];
+}
+
+/**
+ * One source field per entity attribute the tenant defined: its value labels, as a
+ * list (a `string` mapping joins them with commas). Entities send their own;
+ * nodes and services send their entity's.
+ */
+export function attributeSourceFields(
+  resourceTypeKey: string,
+  attributes: { key: string; name: string }[],
+): SourceFieldDefinition[] {
+  const prefix =
+    resourceTypeKey === 'entity' ? 'attributes' : 'entity.attributes';
+  return attributes.map((attribute) => ({
+    key: `${prefix}.${attribute.key}`,
+    label: attribute.name,
+    type: 'json',
+    group: 'Attributes',
+    description: `Values of the ${attribute.key} attribute (list)`,
+  }));
 }

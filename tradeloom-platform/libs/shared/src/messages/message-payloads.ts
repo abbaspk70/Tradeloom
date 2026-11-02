@@ -126,6 +126,7 @@ export interface MessagePayloads {
   };
   [MESSAGE_PATTERNS.RESOURCE_TYPE_GET_ALL]: EmptyPayload;
   [MESSAGE_PATTERNS.RESOURCE_TYPE_GET_FIELDS]: {
+    tenantId: string;
     resourceType: SyncableResourceType;
   };
   [MESSAGE_PATTERNS.SHOPIFY_GET_SALES_CHANNELS]: {

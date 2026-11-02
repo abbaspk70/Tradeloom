@@ -334,7 +334,7 @@ export class EntityImportService {
       try {
         // Delete existing attribute values for this entity
         await this.prisma.entityAttributeValue.deleteMany({
-          where: { entityId: assignment.entityId },
+          where: { tenantId, entityId: assignment.entityId },
         });
 
         // Create new attribute value assignments
@@ -358,7 +358,7 @@ export class EntityImportService {
       try {
         // Delete existing variant links for this entity
         await this.prisma.entityEntityVariant.deleteMany({
-          where: { entityId: assignment.entityId },
+          where: { tenantId, entityId: assignment.entityId },
         });
 
         // Create new variant links

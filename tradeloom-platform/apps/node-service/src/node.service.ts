@@ -526,17 +526,7 @@ export class NodeService {
         where: { id, tenantId },
         data: { image },
         include: {
-          entity: {
-            include: {
-              entityType: true,
-              services: {
-                include: {
-                  serviceTemplate: true,
-                  entityVariant: true,
-                },
-              },
-            },
-          },
+          entity: nodeEventInclude.entity,
           nodeGroup: { select: { id: true, name: true, iconUrl: true } },
           parent: { select: { id: true, name: true, slug: true } },
         },

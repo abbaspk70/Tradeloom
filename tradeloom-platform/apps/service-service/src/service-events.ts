@@ -2,9 +2,11 @@ import { Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import {
   compareServicesForSync,
+  entityAttributesArgs,
   EventBusService,
   PrismaService,
   repairDetails,
+  toEntityAttributes,
   variantOptionLabel,
 } from '@app/shared';
 import type { ServiceSnapshot } from '@app/shared';
@@ -16,6 +18,7 @@ export const serviceEventInclude = {
     include: {
       entityType: true,
       parent: { select: { id: true, name: true, slug: true, image: true } },
+      attributeValues: entityAttributesArgs,
     },
   },
   entityVariant: true,
@@ -131,6 +134,7 @@ export class ServiceEvents {
             image: service.entity.image,
             position: service.entity.position,
             metadata: service.entity.metadata as Record<string, unknown> | null,
+            attributes: toEntityAttributes(service.entity.attributeValues),
             entityType: service.entity.entityType
               ? {
                   id: service.entity.entityType.id,

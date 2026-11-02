@@ -3,6 +3,14 @@
 exports[`sync data for a entity is loaded by SourceDataService (also bulk Stage 2 and retries) 1`] = `
 {
   "data": {
+    "attributes": {
+      "color": [
+        "Svart",
+      ],
+      "model_numbers": [
+        "A3090",
+      ],
+    },
     "children": [
       {
         "id": "e2",
@@ -58,6 +66,21 @@ exports[`sync data for a entity is loaded by SourceDataService (also bulk Stage 
     {
       "args": {
         "include": {
+          "attributeValues": {
+            "select": {
+              "attributeValue": {
+                "select": {
+                  "attribute": {
+                    "select": {
+                      "key": true,
+                    },
+                  },
+                  "label": true,
+                  "position": true,
+                },
+              },
+            },
+          },
           "children": {
             "orderBy": {
               "position": "desc",
@@ -147,6 +170,14 @@ exports[`sync data for a node is loaded by SourceDataService (also bulk Stage 2 
     "createdAt": "2026-10-01T10:00:00.000Z",
     "descriptionHtml": "<p>Fix</p>",
     "entity": {
+      "attributes": {
+        "color": [
+          "Svart",
+        ],
+        "model_numbers": [
+          "A3090",
+        ],
+      },
       "entityType": {
         "id": "et1",
         "key": "device",
@@ -265,6 +296,21 @@ exports[`sync data for a node is loaded by SourceDataService (also bulk Stage 2 
           },
           "entity": {
             "include": {
+              "attributeValues": {
+                "select": {
+                  "attributeValue": {
+                    "select": {
+                      "attribute": {
+                        "select": {
+                          "key": true,
+                        },
+                      },
+                      "label": true,
+                      "position": true,
+                    },
+                  },
+                },
+              },
               "entityType": true,
               "services": {
                 "include": {
@@ -362,6 +408,11 @@ exports[`sync data for a service is loaded by SourceDataService (also bulk Stage
     "durationLabel": "45 min",
     "durationMinutes": 45,
     "entity": {
+      "attributes": {
+        "model_numbers": [
+          "A3090",
+        ],
+      },
       "entityType": {
         "id": "et1",
         "key": "device",
@@ -396,6 +447,17 @@ exports[`sync data for a service is loaded by SourceDataService (also bulk Stage
         "currency": "SEK",
         "durationMinutes": null,
         "entity": {
+          "attributeValues": [
+            {
+              "attributeValue": {
+                "attribute": {
+                  "key": "model_numbers",
+                },
+                "label": "A3090",
+                "position": 0,
+              },
+            },
+          ],
           "entityType": {
             "id": "et1",
             "key": "device",
@@ -501,6 +563,21 @@ exports[`sync data for a service is loaded by SourceDataService (also bulk Stage
         "include": {
           "entity": {
             "include": {
+              "attributeValues": {
+                "select": {
+                  "attributeValue": {
+                    "select": {
+                      "attribute": {
+                        "select": {
+                          "key": true,
+                        },
+                      },
+                      "label": true,
+                      "position": true,
+                    },
+                  },
+                },
+              },
               "entityType": true,
               "parent": {
                 "select": {

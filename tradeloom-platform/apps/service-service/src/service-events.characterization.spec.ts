@@ -79,6 +79,15 @@ describe('ServiceService sync event (characterization)', () => {
               image: null,
               position: 3,
               metadata: { year: 2023 },
+              attributeValues: [
+                {
+                  attributeValue: {
+                    label: 'A3090',
+                    position: 0,
+                    attribute: { key: 'model_numbers' },
+                  },
+                },
+              ],
               entityTypeId: 't1',
               parentId: 'p1',
               entityType: { id: 't1', key: 'device', label: 'Device' },

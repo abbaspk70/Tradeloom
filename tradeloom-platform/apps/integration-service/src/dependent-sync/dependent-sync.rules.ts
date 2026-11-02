@@ -191,7 +191,7 @@ export const ENTITY_RULES: DependencyRule<EntitySnapshot>[] = [
   {
     dependent: 'node',
     field: 'entity',
-    exclude: ['entity.services'],
+    exclude: ['entity.services', 'entity.attributes'],
     membership: [],
     copied: ['name', 'slug', 'image', 'entityTypeId'],
     find: async ({ prisma, tenantId, resourceId }) =>
@@ -205,6 +205,7 @@ export const ENTITY_RULES: DependencyRule<EntitySnapshot>[] = [
   {
     dependent: 'service',
     field: 'entity',
+    exclude: ['entity.attributes'],
     membership: [],
     copied: [
       'name',
@@ -215,6 +216,33 @@ export const ENTITY_RULES: DependencyRule<EntitySnapshot>[] = [
       'entityTypeId',
       'parentId',
     ],
+    find: async ({ prisma, tenantId, resourceId }) =>
+      ids(
+        await prisma.service.findMany({
+          where: { tenantId, entityId: resourceId },
+          select: { id: true },
+        }),
+      ),
+  },
+  {
+    // A device's attribute value labels, on its nodes and repairs
+    dependent: 'node',
+    field: 'entity.attributes',
+    membership: [],
+    copied: ['attributes'],
+    find: async ({ prisma, tenantId, resourceId }) =>
+      ids(
+        await prisma.node.findMany({
+          where: { tenantId, entityId: resourceId },
+          select: { id: true },
+        }),
+      ),
+  },
+  {
+    dependent: 'service',
+    field: 'entity.attributes',
+    membership: [],
+    copied: ['attributes'],
     find: async ({ prisma, tenantId, resourceId }) =>
       ids(
         await prisma.service.findMany({

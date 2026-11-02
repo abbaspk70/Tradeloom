@@ -21,6 +21,21 @@ exports[`NodeService sync event (characterization) publishes the node with its t
         "include": {
           "entity": {
             "include": {
+              "attributeValues": {
+                "select": {
+                  "attributeValue": {
+                    "select": {
+                      "attribute": {
+                        "select": {
+                          "key": true,
+                        },
+                      },
+                      "label": true,
+                      "position": true,
+                    },
+                  },
+                },
+              },
               "entityType": true,
               "services": {
                 "include": {
@@ -160,6 +175,11 @@ exports[`NodeService sync event (characterization) publishes the node with its t
         "createdAt": "2026-01-02T03:04:05.000Z",
         "descriptionHtml": "<p>x</p>",
         "entity": {
+          "attributes": {
+            "model_numbers": [
+              "A3090",
+            ],
+          },
           "entityType": {
             "id": "t1",
             "key": "device",

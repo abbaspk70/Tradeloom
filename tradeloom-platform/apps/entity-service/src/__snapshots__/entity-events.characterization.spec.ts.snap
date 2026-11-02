@@ -6,6 +6,38 @@ exports[`EntityService sync event (characterization) publishes the entity with i
     [
       "entity.findFirst",
       {
+        "include": {
+          "attributeValues": {
+            "select": {
+              "attributeValue": {
+                "select": {
+                  "attribute": {
+                    "select": {
+                      "key": true,
+                    },
+                  },
+                  "label": true,
+                  "position": true,
+                },
+              },
+            },
+          },
+          "entityType": true,
+          "parent": {
+            "select": {
+              "entityType": {
+                "select": {
+                  "key": true,
+                  "label": true,
+                },
+              },
+              "id": true,
+              "image": true,
+              "name": true,
+              "slug": true,
+            },
+          },
+        },
         "where": {
           "id": "e1",
           "tenantId": "11111111-1111-4111-8111-111111111111",
@@ -19,6 +51,21 @@ exports[`EntityService sync event (characterization) publishes the entity with i
           "image": "https://img/new.jpg",
         },
         "include": {
+          "attributeValues": {
+            "select": {
+              "attributeValue": {
+                "select": {
+                  "attribute": {
+                    "select": {
+                      "key": true,
+                    },
+                  },
+                  "label": true,
+                  "position": true,
+                },
+              },
+            },
+          },
           "entityType": true,
           "parent": {
             "select": {
@@ -107,6 +154,15 @@ exports[`EntityService sync event (characterization) publishes the entity with i
     {
       "action": "updated",
       "data": {
+        "attributes": {
+          "color": [
+            "Svart",
+            "Blå",
+          ],
+          "model_numbers": [
+            "A3090",
+          ],
+        },
         "children": [
           {
             "id": "c1",
@@ -171,6 +227,15 @@ exports[`EntityService sync event (characterization) publishes the entity with i
         "updatedAt": "2026-01-02T03:04:05.000Z",
       },
       "previous": {
+        "attributes": {
+          "color": [
+            "Svart",
+            "Blå",
+          ],
+          "model_numbers": [
+            "A3090",
+          ],
+        },
         "entityTypeId": "t1",
         "image": "https://img/old.jpg",
         "metadata": {

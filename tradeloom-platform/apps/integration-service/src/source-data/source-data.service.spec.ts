@@ -51,6 +51,7 @@ const node = {
     name: 'iPhone',
     slug: 'iphone',
     image: null,
+    attributeValues: [],
     entityType: null,
     services: [
       service('free-base', 'base', 1, '0'),

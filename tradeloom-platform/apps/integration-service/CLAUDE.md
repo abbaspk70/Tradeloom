@@ -345,6 +345,8 @@ The menu's title, node group and title field are not stored: a re-sync must pass
    `sync-data.characterization.spec.ts` snapshots the loader's output; update it deliberately. Add the field to the fixtures in `source-fields-coverage.spec.ts`, which fails for any offered field the loader leaves empty.
    Never offer a field with no column behind it — a mapping to it silently sends nothing.
 
+Fields the tenant defines are not listed in the constants: `SourceFieldsService.forTenant` adds one field per entity attribute (`attributes.<key>` on entities, `entity.attributes.<key>` on nodes and services: the value labels as a list, from `toEntityAttributes`). A device's attribute links and labels reach integration-service as entity updates whose snapshots carry `attributes` (entity-service `EntityEvents.publishChanged`), and the `entity.attributes` dependency rules re-sync the nodes and services that send them.
+
 ### Adding a new provider
 `provider` is the Prisma enum `Provider`; the contract list `PROVIDERS` (`packages/contracts/src/common.contracts.ts`) is generated from it. Type it as `Provider` from `@app/shared`, never `string`. A new provider: add the value to the enum in `schema.prisma` and create a migration (`ALTER TYPE "Provider" ADD VALUE '...'`), run `npm run contracts:generate`, and register its adapter in `ProviderRegistry`. Integration logs that are not about one provider use `provider: null`, never a made-up value such as `'system'`. The same holds for every closed set stored here (`SyncStatus`, `SyncStage`, `SyncJobStatus`, `BulkSyncStage`, `BulkStageStatus`, `LogLevel`, `MatchPolicy`): `schema.prisma` is the one list, and a write of any other value fails to compile.
 

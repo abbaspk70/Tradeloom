@@ -61,6 +61,15 @@ describe('NodeService sync event (characterization)', () => {
               name: 'iPhone 15',
               slug: 'iphone-15',
               image: null,
+              attributeValues: [
+                {
+                  attributeValue: {
+                    label: 'A3090',
+                    position: 0,
+                    attribute: { key: 'model_numbers' },
+                  },
+                },
+              ],
               entityType: { id: 't1', key: 'device', label: 'Device' },
               services: [
                 {

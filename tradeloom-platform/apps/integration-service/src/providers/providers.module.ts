@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { SyncResourcesModule } from '../sync-resources/sync-resources.module';
 import { CollectionRulesModule } from '../collection-rules/collection-rules.module';
 import { ProviderMetadataController } from './provider-metadata.controller';
+import { SourceFieldsService } from './source-fields.service';
 import { ShopifyApiService } from './shopify/shopify-api.service';
 import { ShopifySyncTarget } from './shopify/shopify-sync-target';
 import { ProviderRegistry } from './provider.registry';
@@ -21,6 +22,7 @@ import { CredentialsEncryptionMigration } from './credentials-encryption.migrati
     ProviderRegistry,
     ConnectionCredentialsService,
     CredentialsEncryptionMigration,
+    SourceFieldsService,
   ],
   exports: [
     ShopifyApiService,

@@ -67,6 +67,15 @@ const service = {
     image: null,
     position: 2,
     metadata: { year: 2023 },
+    attributeValues: [
+      {
+        attributeValue: {
+          label: 'A3090',
+          position: 0,
+          attribute: { key: 'model_numbers' },
+        },
+      },
+    ],
     entityType: { id: 'et1', key: 'device', label: 'Device' },
     parent: null,
   },
@@ -91,6 +100,22 @@ const entity = {
   isActive: true,
   isPrimary: false,
   metadata: { year: 2023 },
+  attributeValues: [
+    {
+      attributeValue: {
+        label: 'Svart',
+        position: 1,
+        attribute: { key: 'color' },
+      },
+    },
+    {
+      attributeValue: {
+        label: 'A3090',
+        position: 0,
+        attribute: { key: 'model_numbers' },
+      },
+    },
+  ],
   entityTypeId: 'et1',
   parentId: 'e0',
   createdAt: at,

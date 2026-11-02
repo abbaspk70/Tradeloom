@@ -1,9 +1,11 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import {
   compareServicesForSync,
+  entityAttributesArgs,
   nodePathSlugs,
   PrismaService,
   repairDetails,
+  toEntityAttributes,
   variantOptionLabel,
 } from '@app/shared';
 import type {
@@ -28,6 +30,7 @@ const entityInclude = {
       entityType: { select: { key: true, label: true } },
     },
   },
+  attributeValues: entityAttributesArgs,
   // Arrays are sent to providers in this order (e.g. Shopify list fields)
   children: {
     select: { id: true, name: true, slug: true, image: true, position: true },
@@ -59,6 +62,7 @@ const nodeInclude = {
   entity: {
     include: {
       entityType: true,
+      attributeValues: entityAttributesArgs,
       services: { include: { serviceTemplate: true, entityVariant: true } },
     },
   },
@@ -91,6 +95,7 @@ const serviceInclude = {
     include: {
       entityType: true,
       parent: { select: { id: true, name: true, slug: true, image: true } },
+      attributeValues: entityAttributesArgs,
     },
   },
   entityVariant: true,
@@ -166,6 +171,7 @@ export class SourceDataService {
       slug: entity.slug,
       image: entity.image,
       metadata: entity.metadata as JsonObject | null,
+      attributes: toEntityAttributes(entity.attributeValues),
       position: entity.position,
       entityTypeId: entity.entityTypeId,
       parentId: entity.parentId,
@@ -243,6 +249,7 @@ export class SourceDataService {
             name: node.entity.name,
             slug: node.entity.slug,
             image: node.entity.image,
+            attributes: toEntityAttributes(node.entity.attributeValues),
             entityType: node.entity.entityType
               ? {
                   id: node.entity.entityType.id,
@@ -335,6 +342,7 @@ export class SourceDataService {
         image: service.entity.image,
         position: service.entity.position,
         metadata: service.entity.metadata as JsonObject | null,
+        attributes: toEntityAttributes(service.entity.attributeValues),
         entityType: service.entity.entityType
           ? {
               id: service.entity.entityType.id,

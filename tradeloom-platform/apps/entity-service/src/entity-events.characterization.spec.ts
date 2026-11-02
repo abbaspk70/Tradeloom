@@ -20,6 +20,29 @@ const row = {
   parentId: 'p1',
   createdAt: at,
   updatedAt: at,
+  attributeValues: [
+    {
+      attributeValue: {
+        label: 'Blå',
+        position: 0,
+        attribute: { key: 'color' },
+      },
+    },
+    {
+      attributeValue: {
+        label: 'A3090',
+        position: 0,
+        attribute: { key: 'model_numbers' },
+      },
+    },
+    {
+      attributeValue: {
+        label: 'Svart',
+        position: 1,
+        attribute: { key: 'color' },
+      },
+    },
+  ],
 };
 
 describe('EntityService sync event (characterization)', () => {

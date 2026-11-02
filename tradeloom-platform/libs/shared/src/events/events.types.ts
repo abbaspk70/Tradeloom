@@ -6,6 +6,7 @@
 
 import type { Provider } from '@tradeloom/contracts';
 import type { RepairDetails } from '../utils/repair-details';
+import type { EntityAttributes } from './entity-attributes';
 import {
   EVENT_ACTIONS,
   LOOKUP_SYNCED_COLUMNS,
@@ -69,6 +70,8 @@ export interface EntitySyncEvent extends BaseSyncEvent {
     slug: string;
     image?: string | null;
     metadata?: Record<string, unknown> | null;
+    // Attribute value labels per attribute key
+    attributes: EntityAttributes;
     position: number;
     entityTypeId?: string | null;
     parentId?: string | null;
@@ -161,6 +164,7 @@ export interface ServiceSyncEvent extends BaseSyncEvent {
           image?: string | null;
           position?: number;
           metadata?: Record<string, unknown> | null;
+          attributes: EntityAttributes;
           entityType?: {
             id: string;
             key: string;
@@ -246,6 +250,7 @@ export interface NodeSyncEvent extends BaseSyncEvent {
       name: string;
       slug: string;
       image?: string | null;
+      attributes: EntityAttributes;
       entityType?: {
         id: string;
         key: string;

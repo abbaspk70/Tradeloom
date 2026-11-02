@@ -33,7 +33,11 @@ import type {
   UpdateEntityDto,
 } from '@app/shared';
 import { Entity, EntityVariant, Prisma } from '@prisma/client';
-import { EntityEvents, entityEventInclude } from './entity-events';
+import {
+  EntityEvents,
+  entityEventInclude,
+  type EntityWithEventRelations,
+} from './entity-events';
 
 // Tree response: entity with its flattened variants and nested children
 
@@ -193,6 +197,19 @@ export class EntityService {
     return entity;
   }
 
+  // The entity with what its sync event and snapshot need
+  private async findForEvent(
+    tenantId: string,
+    id: string,
+  ): Promise<EntityWithEventRelations> {
+    const entity = await this.prisma.entity.findFirst({
+      where: { id, tenantId },
+      include: entityEventInclude,
+    });
+    if (!entity) throw new NotFoundException('Entity not found');
+    return entity;
+  }
+
   async findBySlug(tenantId: string, slug: string): Promise<Entity> {
     const entity = await this.prisma.entity.findUnique({
       where: { tenantId_slug: { tenantId, slug } },
@@ -270,7 +287,7 @@ export class EntityService {
     id: string,
     dto: UpdateEntityDto,
   ): Promise<Entity> {
-    const existingEntity = await this.findOne(tenantId, id);
+    const existingEntity = await this.findForEvent(tenantId, id);
 
     // Check slug uniqueness if changing
     if (dto.slug && dto.slug !== existingEntity.slug) {
@@ -546,7 +563,7 @@ export class EntityService {
     image: string,
   ): Promise<{ success: boolean }> {
     try {
-      const existing = await this.findOne(tenantId, id);
+      const existing = await this.findForEvent(tenantId, id);
       const entity = await this.prisma.entity.update({
         where: { id, tenantId },
         data: { image },

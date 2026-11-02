@@ -175,7 +175,8 @@ Re-planned 2026-11-02: custom fields come second so the later phases add fewer c
 | Phase | State |
 |---|---|
 | 1 | Code done 2026-11-02 (6b769bd, c8f507f, cd2328e; fixes found on the way: f043624 template CSV import re-syncs, 0170d1f CSV picked again loads). Dev database migrated; Skärmbyte's part types converted to 12 / 12 / 6 months. Checked on the throwaway stack (`fe-repair-details.js`). **Left, needs the shop:** warranty and usual repair time per repair type in Tradeloom (all empty today); the seven `repairs` metaobject fields in the Shopify admin; then field mappings, one repair synced and checked live, the rollout sync of all repairs, and the theme switching from the fixed texts to the labels |
-| 2–6 | Not started |
+| 2 | **2a done** 2026-11-02: device attributes in entity, node and repair sync data (`attributes`, `entity.attributes`), one mapping source field per attribute, re-syncs on link, key, label, order and delete changes. No attributes are defined in the dev database yet, so nothing synced changes. Next: 2b custom field definitions, 2c values on repair types and repairs, 2d `metadata` retired |
+| 3–6 | Not started |
 
 ## Tests
 

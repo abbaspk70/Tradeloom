@@ -1,7 +1,10 @@
 import { Prisma } from '@prisma/client';
 import type { PrismaService } from '@app/shared';
 import { BaseProviderAdapter } from '../providers/base.adapter';
-import { getSourceFields } from '../providers/source-fields.constants';
+import {
+  attributeSourceFields,
+  getSourceFields,
+} from '../providers/source-fields.constants';
 import { SourceDataService } from './source-data.service';
 
 // Exposes the path resolver the adapters use when they apply a field mapping
@@ -86,6 +89,15 @@ const entity = {
   slug: 'iphone',
   image: 'https://img/e1.png',
   metadata: { year: 2024 },
+  attributeValues: [
+    {
+      attributeValue: {
+        label: 'A3090',
+        position: 0,
+        attribute: { key: 'model_numbers' },
+      },
+    },
+  ],
   position: 3,
   entityTypeId: entityType.id,
   parentId: 'e0',
@@ -141,7 +153,13 @@ describe('source fields offered in the mapping picker', () => {
     'every %s field resolves against the data it syncs with',
     async (resourceType) => {
       const data = await loader.load('t1', resourceType, 'id');
-      const empty = getSourceFields(resourceType)
+      const empty = [
+        ...getSourceFields(resourceType),
+        // The fixture entity has a model_numbers value
+        ...attributeSourceFields(resourceType, [
+          { key: 'model_numbers', name: 'Model numbers' },
+        ]),
+      ]
         .map((field) => field.key)
         .filter((path) => {
           const value = resolver.resolve(data, path);

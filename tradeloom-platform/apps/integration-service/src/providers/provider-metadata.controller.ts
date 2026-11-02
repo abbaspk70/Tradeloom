@@ -6,7 +6,8 @@ import {
   ShopifyApiService,
   ShopifyCredentials,
 } from './shopify/shopify-api.service';
-import { RESOURCE_TYPES, getSourceFields } from './source-fields.constants';
+import { RESOURCE_TYPES } from './source-fields.constants';
+import { SourceFieldsService } from './source-fields.service';
 import { SHOPIFY_PROVIDER_KEY } from './shopify/shopify.constants';
 import { ConnectionCredentialsService } from './connection-credentials.service';
 import type { MessagePayload } from '@app/shared';
@@ -18,6 +19,7 @@ export class ProviderMetadataController {
     private readonly providerRegistry: ProviderRegistry,
     private readonly shopifyApiService: ShopifyApiService,
     private readonly prisma: PrismaService,
+    private readonly sourceFields: SourceFieldsService,
   ) {}
 
   @MessagePattern(MESSAGE_PATTERNS.PROVIDER_GET_ALL)
@@ -206,6 +208,6 @@ export class ProviderMetadataController {
     @Payload()
     data: MessagePayload<typeof MESSAGE_PATTERNS.RESOURCE_TYPE_GET_FIELDS>,
   ) {
-    return getSourceFields(data.resourceType);
+    return this.sourceFields.forTenant(data.tenantId, data.resourceType);
   }
 }

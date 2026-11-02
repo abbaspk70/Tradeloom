@@ -1,6 +1,7 @@
 import { NotFoundException } from '@nestjs/common';
 import { PrismaService } from '@app/shared';
 import { EntityAttributeValueService } from './entity-attribute-value.service';
+import type { EntityEvents } from './entity-events';
 
 const TENANT = '11111111-1111-4111-8111-111111111111';
 const ENTITY = 'e1';
@@ -18,6 +19,8 @@ describe('EntityAttributeValueService', () => {
     $transaction: jest.Mock;
   };
   let service: EntityAttributeValueService;
+  let events: { snapshots: jest.Mock; publishChanged: jest.Mock };
+  const before = new Map([[ENTITY, { name: 'iPhone 15' }]]);
 
   beforeEach(() => {
     prisma = {
@@ -41,8 +44,13 @@ describe('EntityAttributeValueService', () => {
     prisma.$transaction.mockImplementation(
       (fn: (tx: typeof prisma) => Promise<unknown>) => fn(prisma),
     );
+    events = {
+      snapshots: jest.fn().mockResolvedValue(before),
+      publishChanged: jest.fn(),
+    };
     service = new EntityAttributeValueService(
       prisma as unknown as PrismaService,
+      events as unknown as EntityEvents,
     );
   });
 
@@ -56,6 +64,26 @@ describe('EntityAttributeValueService', () => {
       }),
     );
     expect(prisma.entityAttributeValue.create).not.toHaveBeenCalled();
+    expect(events.publishChanged).not.toHaveBeenCalled();
+  });
+
+  it('publishes the entity with its snapshot from before each link change', async () => {
+    await service.setEntityAttributes(TENANT, ENTITY, ['av-own']);
+    await service.addEntityAttribute(TENANT, ENTITY, 'av-own');
+    prisma.entityAttributeValue.findUnique.mockResolvedValue({ id: 'link' });
+    Object.assign(prisma.entityAttributeValue, { delete: jest.fn() });
+    await service.removeEntityAttribute(TENANT, ENTITY, 'av-own');
+
+    expect(events.snapshots.mock.calls).toEqual([
+      [TENANT, { id: ENTITY }],
+      [TENANT, { id: ENTITY }],
+      [TENANT, { id: ENTITY }],
+    ]);
+    expect(events.publishChanged.mock.calls).toEqual([
+      [TENANT, before],
+      [TENANT, before],
+      [TENANT, before],
+    ]);
   });
 
   it('links an attribute value of the caller', async () => {

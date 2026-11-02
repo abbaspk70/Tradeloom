@@ -17,12 +17,27 @@ import {
   AttributeDataType as PrismaAttributeDataType,
   Prisma,
 } from '@prisma/client';
+import { EntityEvents } from './entity-events';
+import type { EntitySnapshot } from '@app/shared';
+
+// Entities linked to any value of an attribute, or to one value
+const withAttribute = (attributeId: string): Prisma.EntityWhereInput => ({
+  attributeValues: { some: { attributeValue: { attributeId } } },
+});
+const withValue = (attributeValueId: string): Prisma.EntityWhereInput => ({
+  attributeValues: { some: { attributeValueId } },
+});
 
 @Injectable()
 export class EntityAttributeService {
   private readonly logger = new Logger(EntityAttributeService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  // Sync data sends each device's value labels per attribute key, so a key or label
+  // change, a value reorder or a delete re-publishes the devices it changes
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly events: EntityEvents,
+  ) {}
 
   // ==================== EntityAttribute Methods ====================
 
@@ -103,7 +118,7 @@ export class EntityAttributeService {
     id: string,
     dto: UpdateEntityAttributeDto,
   ): Promise<EntityAttribute> {
-    await this.findOneAttribute(tenantId, id);
+    const attribute = await this.findOneAttribute(tenantId, id);
 
     // Check for key uniqueness if updating key
     if (dto.key) {
@@ -117,7 +132,11 @@ export class EntityAttributeService {
       }
     }
 
-    return this.prisma.entityAttribute.update({
+    const keyChanged = dto.key !== undefined && dto.key !== attribute.key;
+    const previous = keyChanged
+      ? await this.events.snapshots(tenantId, withAttribute(id))
+      : new Map<string, EntitySnapshot>();
+    const updated = await this.prisma.entityAttribute.update({
       where: { id },
       data: {
         key: dto.key,
@@ -130,6 +149,8 @@ export class EntityAttributeService {
       },
       include: { values: { orderBy: { position: 'desc' } } },
     });
+    await this.events.publishChanged(tenantId, previous);
+    return updated;
   }
 
   async reorderAttributes(
@@ -154,7 +175,10 @@ export class EntityAttributeService {
     id: string,
   ): Promise<{ success: boolean }> {
     await this.findOneAttribute(tenantId, id);
+    const previous = await this.events.snapshots(tenantId, withAttribute(id));
+    // Cascades to its values and their links to entities
     await this.prisma.entityAttribute.delete({ where: { id } });
+    await this.events.publishChanged(tenantId, previous);
     return { success: true };
   }
 
@@ -242,7 +266,7 @@ export class EntityAttributeService {
     id: string,
     dto: UpdateAttributeValueDto,
   ): Promise<AttributeValue> {
-    await this.findOneValue(tenantId, attributeId, id);
+    const value = await this.findOneValue(tenantId, attributeId, id);
 
     // Check for value uniqueness if updating value
     if (dto.value) {
@@ -256,7 +280,14 @@ export class EntityAttributeService {
       }
     }
 
-    return this.prisma.attributeValue.update({
+    // Labels are sent; the position orders a device's labels
+    const sentChanged =
+      (dto.label !== undefined && dto.label !== value.label) ||
+      (dto.position !== undefined && dto.position !== value.position);
+    const previous = sentChanged
+      ? await this.events.snapshots(tenantId, withValue(id))
+      : new Map<string, EntitySnapshot>();
+    const updated = await this.prisma.attributeValue.update({
       where: { id },
       data: {
         value: dto.value,
@@ -265,6 +296,8 @@ export class EntityAttributeService {
         position: dto.position,
       },
     });
+    await this.events.publishChanged(tenantId, previous);
+    return updated;
   }
 
   async reorderValues(
@@ -274,6 +307,10 @@ export class EntityAttributeService {
   ): Promise<AttributeValue[]> {
     await this.findOneAttribute(tenantId, attributeId);
 
+    const previous = await this.events.snapshots(
+      tenantId,
+      withAttribute(attributeId),
+    );
     // The ids come from the client: each is scoped to this tenant's attribute
     const totalItems = valueIds.length;
     await this.prisma.$transaction(
@@ -284,6 +321,7 @@ export class EntityAttributeService {
         }),
       ),
     );
+    await this.events.publishChanged(tenantId, previous);
 
     return this.findAllValues(tenantId, attributeId);
   }
@@ -294,7 +332,10 @@ export class EntityAttributeService {
     id: string,
   ): Promise<{ success: boolean }> {
     await this.findOneValue(tenantId, attributeId, id);
+    const previous = await this.events.snapshots(tenantId, withValue(id));
+    // Cascades to its links to entities
     await this.prisma.attributeValue.delete({ where: { id } });
+    await this.events.publishChanged(tenantId, previous);
     return { success: true };
   }
 }

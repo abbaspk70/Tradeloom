@@ -117,6 +117,27 @@ describe('staleDependents on the store’s mapping sets', () => {
     expect(stale(ENTITY_RULES, updated('image'))).toEqual(['node.entity']);
   });
 
+  it('a device’s attribute change refreshes its repairs and nodes only where they send attributes', () => {
+    expect(stale(ENTITY_RULES, updated('attributes'))).toEqual([]);
+    const withAttributes: MappedSet[] = [
+      ...storeMappings,
+      {
+        resourceType: 'service',
+        nodeTypeFilter: [],
+        fields: ['entity.attributes.model_numbers'],
+      },
+      {
+        resourceType: 'node',
+        nodeTypeFilter: ['service'],
+        fields: ['entity.attributes.color'],
+      },
+    ];
+    expect(stale(ENTITY_RULES, updated('attributes'), withAttributes)).toEqual([
+      'node.entity.attributes',
+      'service.entity.attributes',
+    ]);
+  });
+
   it('a new or moved entity refreshes its parent’s children', () => {
     expect(
       stale(ENTITY_RULES, { action: 'created', changed: new Set() }),

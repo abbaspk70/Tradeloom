@@ -72,6 +72,8 @@ Variants are tenant-scoped items that can be linked to multiple entities. `Entit
 
 Entity create/update/delete events go through `EventBusService` for downstream consumers (e.g. integration-service sync triggers).
 
+An entity's sync data and snapshot carry its attribute value labels (`attributes: { <key>: [labels] }`). A change that alters them without touching the entity row — linking or unlinking a value, an attribute's key, a value's label or order, deleting an attribute or value — reads the affected entities' snapshots first (`EntityEvents.snapshots`) and publishes an update after the write for each entity whose data changed (`EntityEvents.publishChanged`).
+
 ## Image Integration
 
 Entity images are uploaded via the image-service. The entity module injects the `SERVICES.IMAGE` TCP client for this purpose.

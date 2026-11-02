@@ -24,6 +24,21 @@ exports[`ServiceService sync event (characterization) publishes the service with
         "include": {
           "entity": {
             "include": {
+              "attributeValues": {
+                "select": {
+                  "attributeValue": {
+                    "select": {
+                      "attribute": {
+                        "select": {
+                          "key": true,
+                        },
+                      },
+                      "label": true,
+                      "position": true,
+                    },
+                  },
+                },
+              },
               "entityType": true,
               "parent": {
                 "select": {
@@ -88,6 +103,11 @@ exports[`ServiceService sync event (characterization) publishes the service with
         "durationLabel": "30 min",
         "durationMinutes": 30,
         "entity": {
+          "attributes": {
+            "model_numbers": [
+              "A3090",
+            ],
+          },
           "entityType": {
             "id": "t1",
             "key": "device",

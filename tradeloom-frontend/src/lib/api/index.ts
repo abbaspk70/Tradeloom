@@ -8,3 +8,4 @@ export * from './mappings';
 export * from './sync';
 export * from './collection-rules';
 export * from './shopify';
+export * from './custom-fields';

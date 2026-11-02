@@ -100,6 +100,12 @@ exports[`ServiceService sync event (characterization) publishes the service with
         "availabilityLabel": "Beställs, 3 dagar",
         "createdAt": "2026-01-02T03:04:05.000Z",
         "currency": "SEK",
+        "customFields": {
+          "included": "Test och rengöring",
+          "symptoms": [
+            "Sprucken skärm",
+          ],
+        },
         "durationLabel": "30 min",
         "durationMinutes": 30,
         "entity": {
@@ -163,6 +169,12 @@ exports[`ServiceService sync event (characterization) publishes the service with
         "seoDescription": null,
         "seoTitle": null,
         "serviceTemplate": {
+          "customFields": {
+            "included": "Test",
+            "symptoms": [
+              "Sprucken skärm",
+            ],
+          },
           "description": {
             "html_template": "<p>{name}</p>",
           },

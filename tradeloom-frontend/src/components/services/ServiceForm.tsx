@@ -6,7 +6,18 @@ import { entityApi, serviceApi } from '@/lib/api';
 import { SearchableSelect } from '@/components/ui';
 import type { SearchableSelectOption } from '@/components/ui';
 import { EntityPicker } from '@/components/entities/EntityPicker';
-import type { CreateServiceData, Entity, PartAvailability, Service, ServiceTemplate, UpdateServiceData } from '@/types';
+import type {
+  CreateServiceData,
+  CustomField,
+  CustomFieldValues,
+  Entity,
+  PartAvailability,
+  Service,
+  ServiceTemplate,
+  UpdateServiceData,
+} from '@/types';
+import { CustomFieldInputs } from '@/components/custom-fields/CustomFieldInputs';
+import { customFieldChanges } from '@/components/custom-fields/custom-field-values';
 import { CloseIcon } from './icons';
 import { PART_AVAILABILITY_OPTIONS, toOptionalInt } from './part-availability';
 
@@ -15,6 +26,8 @@ interface ServiceFormProps {
   service: Service | null;
   templates: ServiceTemplate[];
   templateOptions: SearchableSelectOption[];
+  // The tenant's custom fields (both those set per service and per template)
+  customFields: CustomField[];
   onClose: () => void;
   /** Saved: the caller closes the form and reloads. */
   onSaved: () => void;
@@ -44,12 +57,15 @@ function initialFormData(service: Service | null) {
 }
 
 /** Create/edit modal for one service (basic info, SEO, media). */
-export function ServiceForm({ service, templates, templateOptions, onClose, onSaved, onError }: ServiceFormProps) {
+export function ServiceForm({ service, templates, templateOptions, customFields, onClose, onSaved, onError }: ServiceFormProps) {
   const { getToken } = useAuth();
   const [activeTab, setActiveTab] = useState<'basic' | 'seo' | 'media'>('basic');
   // The form's entity with its variants (looked up by id when editing)
   const [formEntity, setFormEntity] = useState<Entity | null>(null);
   const [formData, setFormData] = useState(() => initialFormData(service));
+  const [customValues, setCustomValues] = useState<CustomFieldValues>(() => service?.customFields ?? {});
+  // Template values show as placeholders: the service inherits them unless it sets its own
+  const inheritedValues = templates.find((t) => t.id === formData.serviceTemplateId)?.customFields ?? {};
 
   // Get variant key options from selected template's variant schema
   interface VariantSchemaOption {
@@ -116,6 +132,7 @@ export function ServiceForm({ service, templates, templateOptions, onClose, onSa
         availability: formData.availability,
         leadTimeDays: toOptionalInt(formData.leadTimeDays),
         durationMinutes: toOptionalInt(formData.durationMinutes),
+        customFields: customFieldChanges(customFields, customValues),
       };
 
       if (service) {
@@ -376,6 +393,19 @@ export function ServiceForm({ service, templates, templateOptions, onClose, onSa
                     Warranty and the usual repair time come from the template and its part types; set a time here only when this repair differs.
                   </p>
                 </div>
+
+                {customFields.length > 0 && (
+                  <div className="p-4 bg-gray-50 rounded-lg border border-gray-200">
+                    <h4 className="text-sm font-medium text-gray-700 mb-1">Custom fields</h4>
+                    <p className="text-xs text-gray-500 mb-3">Empty fields use the template&apos;s value</p>
+                    <CustomFieldInputs
+                      fields={customFields}
+                      values={customValues}
+                      onChange={setCustomValues}
+                      inherited={inheritedValues}
+                    />
+                  </div>
+                )}
 
                 {/* Status Toggle */}
                 <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg border border-gray-200">

@@ -19,6 +19,7 @@ import type {
   DeleteImpact,
 } from '@app/shared';
 import { Prisma } from '@prisma/client';
+import { CustomFieldService } from './custom-field.service';
 
 // CSV cells hold JSON text; an empty or invalid cell falls back to the column default
 const parseJsonCell = (
@@ -37,6 +38,7 @@ export class ServiceTemplateService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly eventBus: EventBusService,
+    private readonly customFields: CustomFieldService,
   ) {}
 
   async create(tenantId: string, dto: CreateServiceTemplateDto) {
@@ -48,6 +50,12 @@ export class ServiceTemplateService {
       _max: { position: true },
     });
     const position = (maxPosition._max.position ?? -1) + 1;
+    const customFields = await this.customFields.applyChanges(
+      tenantId,
+      {},
+      dto.customFields,
+      'serviceTemplate',
+    );
 
     return this.prisma.serviceTemplate.create({
       data: {
@@ -67,6 +75,7 @@ export class ServiceTemplateService {
         metadata: (dto.metadata ?? {}) as Prisma.InputJsonValue,
         warrantyMonths: dto.warrantyMonths,
         durationMinutes: dto.durationMinutes,
+        ...(customFields && { customFields }),
       },
     });
   }
@@ -109,6 +118,12 @@ export class ServiceTemplateService {
     if (!existing) {
       throw new NotFoundException('Service template not found');
     }
+    const customFields = await this.customFields.applyChanges(
+      tenantId,
+      existing.customFields,
+      dto.customFields,
+      'serviceTemplate',
+    );
 
     const updated = await this.prisma.serviceTemplate.update({
       where: { id },
@@ -138,6 +153,7 @@ export class ServiceTemplateService {
         ...(dto.durationMinutes !== undefined && {
           durationMinutes: dto.durationMinutes,
         }),
+        ...(customFields && { customFields }),
       },
     });
     // Its repairs copy its name, description, icon and variant labels
@@ -243,6 +259,13 @@ export class ServiceTemplateService {
         });
 
         const hasVariants = template.hasVariants ?? false;
+        // Columns the file has change; the others keep their values
+        const customFields = await this.customFields.applyChanges(
+          tenantId,
+          existing?.customFields,
+          template.customFields,
+          'serviceTemplate',
+        );
         const data = {
           key: template.key,
           slug,
@@ -263,6 +286,7 @@ export class ServiceTemplateService {
           ...(template.durationMinutes !== undefined && {
             durationMinutes: template.durationMinutes,
           }),
+          ...(customFields && { customFields }),
         };
 
         if (existing) {

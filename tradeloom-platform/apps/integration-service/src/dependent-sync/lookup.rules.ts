@@ -94,6 +94,7 @@ const SERVICE_TEMPLATE_COLUMNS: (keyof Columns<'serviceTemplate'>)[] = [
   'variantSchema',
   'ui',
   'metadata',
+  'customFields',
 ];
 
 /**
@@ -113,6 +114,20 @@ export const LOOKUP_RULES: {
       membership: [],
       copied: SERVICE_TEMPLATE_COLUMNS,
       copiedByPath: true,
+      find: async ({ prisma, tenantId, resourceId }) =>
+        ids(
+          await prisma.service.findMany({
+            where: { tenantId, serviceTemplateId: resourceId },
+            select: { id: true },
+          }),
+        ),
+    },
+    {
+      // The repair's own values over its template's (resolveCustomFields)
+      dependent: 'service',
+      field: 'customFields',
+      membership: [],
+      copied: ['customFields'],
       find: async ({ prisma, tenantId, resourceId }) =>
         ids(
           await prisma.service.findMany({

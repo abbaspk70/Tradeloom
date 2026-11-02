@@ -3,6 +3,7 @@ import { EventBusService, PrismaService } from '@app/shared';
 import type { UpdateServiceDto } from '@app/shared';
 import { ServiceService } from './service.service';
 import { ServiceEvents } from './service-events';
+import type { CustomFieldService } from './custom-field.service';
 
 // Pins what service-service publishes for a sync (event data and the queries behind it),
 // so moving the event code cannot change it unnoticed
@@ -29,6 +30,7 @@ const template = {
   metadata: { a: 1 },
   warrantyMonths: 6,
   durationMinutes: 30,
+  customFields: { symptoms: ['Sprucken skärm'], included: 'Test' },
 };
 const row = {
   id: 's1',
@@ -47,6 +49,7 @@ const row = {
   availability: 'order',
   leadTimeDays: 3,
   durationMinutes: null,
+  customFields: { included: 'Test och rengöring' },
   serviceTemplateId: 'tpl1',
   entityId: 'e1',
   entityVariantId: 'v1',
@@ -134,6 +137,9 @@ describe('ServiceService sync event (characterization)', () => {
         prisma as unknown as PrismaService,
         eventBus as unknown as EventBusService,
       ),
+      {
+        applyChanges: () => Promise.resolve(undefined),
+      } as unknown as CustomFieldService,
     );
 
     // A price change only: no relation lookups

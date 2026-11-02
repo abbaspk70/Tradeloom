@@ -405,6 +405,12 @@ exports[`sync data for a service is loaded by SourceDataService (also bulk Stage
     "availabilityLabel": "I lager",
     "createdAt": "2026-10-01T10:00:00.000Z",
     "currency": "SEK",
+    "customFields": {
+      "included": "Test och rengöring",
+      "symptoms": [
+        "Sprucken skärm",
+      ],
+    },
     "durationLabel": "45 min",
     "durationMinutes": 45,
     "entity": {
@@ -445,6 +451,9 @@ exports[`sync data for a service is loaded by SourceDataService (also bulk Stage
         "availability": "in_stock",
         "createdAt": 2026-10-01T10:00:00.000Z,
         "currency": "SEK",
+        "customFields": {
+          "included": "Test och rengöring",
+        },
         "durationMinutes": null,
         "entity": {
           "attributeValues": [
@@ -491,6 +500,12 @@ exports[`sync data for a service is loaded by SourceDataService (also bulk Stage
         "name": "Screen repair Base",
         "price": 79,
         "serviceTemplate": {
+          "customFields": {
+            "included": "Test",
+            "symptoms": [
+              "Sprucken skärm",
+            ],
+          },
           "durationMinutes": 30,
           "id": "st1",
           "key": "repair",
@@ -524,6 +539,12 @@ exports[`sync data for a service is loaded by SourceDataService (also bulk Stage
     "seoDescription": undefined,
     "seoTitle": undefined,
     "serviceTemplate": {
+      "customFields": {
+        "included": "Test",
+        "symptoms": [
+          "Sprucken skärm",
+        ],
+      },
       "description": undefined,
       "hasVariants": undefined,
       "id": "st1",

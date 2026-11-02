@@ -13,6 +13,7 @@ import type {
   ServiceSnapshot,
 } from '@app/shared';
 import { ServiceEvents, serviceEventInclude } from './service-events';
+import { CustomFieldService } from './custom-field.service';
 import type { VariantSchema, VariantSchemaOption } from './variant-schema';
 
 type EntityWithVariants = Prisma.EntityGetPayload<{
@@ -29,6 +30,7 @@ export class ServiceImportService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly events: ServiceEvents,
+    private readonly customFields: CustomFieldService,
   ) {}
 
   async bulkImport(tenantId: string, dto: BulkImportServicesDto) {
@@ -137,6 +139,13 @@ export class ServiceImportService {
         const existing = await this.prisma.service.findUnique({
           where: { tenantId_slug: { tenantId, slug } },
         });
+        // Columns the file has change; the others keep their values
+        const customFields = await this.customFields.applyChanges(
+          tenantId,
+          existing?.customFields,
+          service.customFields,
+          'service',
+        );
 
         if (existing) {
           // Update existing service
@@ -157,6 +166,7 @@ export class ServiceImportService {
               availability: service.availability,
               leadTimeDays: service.leadTimeDays,
               durationMinutes: service.durationMinutes,
+              ...(customFields && { customFields }),
               serviceTemplate: { connect: { id: template.id } },
               entity: { connect: { id: entity.id } },
               ...(entityVariantId
@@ -184,6 +194,7 @@ export class ServiceImportService {
               availability: service.availability,
               leadTimeDays: service.leadTimeDays,
               durationMinutes: service.durationMinutes,
+              ...(customFields && { customFields }),
               tenant: { connect: { id: tenantId } },
               serviceTemplate: { connect: { id: template.id } },
               entity: { connect: { id: entity.id } },

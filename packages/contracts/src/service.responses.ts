@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { jsonObject, paginatedResponse } from './common.contracts';
 import { EntityResponseSchema } from './entity.responses';
+import { CustomFieldValuesSchema } from './custom-field.contracts';
 import {
   EntityVariantRecordSchema,
   ServiceRecordSchema,
@@ -15,6 +16,7 @@ export const ServiceTemplateResponseSchema = ServiceTemplateRecordSchema.extend(
     variantSchema: jsonObject().nullable(),
     ui: jsonObject(),
     metadata: jsonObject(),
+    customFields: CustomFieldValuesSchema,
   },
 );
 export type ServiceTemplateResponse = z.infer<
@@ -22,6 +24,7 @@ export type ServiceTemplateResponse = z.infer<
 >;
 
 export const ServiceResponseSchema = ServiceRecordSchema.extend({
+  customFields: CustomFieldValuesSchema,
   // Reads include all three; create/update also include the entity's type and parent
   serviceTemplate: ServiceTemplateResponseSchema.optional(),
   entity: EntityResponseSchema.optional(),

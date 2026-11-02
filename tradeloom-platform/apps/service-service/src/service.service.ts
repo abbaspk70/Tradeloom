@@ -23,6 +23,7 @@ import type {
 } from '@app/shared';
 import { Prisma, ServiceTemplate } from '@prisma/client';
 import { ServiceEvents, serviceEventInclude } from './service-events';
+import { CustomFieldService } from './custom-field.service';
 import type { VariantSchema } from './variant-schema';
 
 // Relations returned with a service by the read endpoints
@@ -40,6 +41,7 @@ export class ServiceService {
     private readonly prisma: PrismaService,
     private readonly eventBusService: EventBusService,
     private readonly events: ServiceEvents,
+    private readonly customFields: CustomFieldService,
   ) {}
 
   private getValidVariantKeys(variantSchema: unknown): string[] {
@@ -112,6 +114,13 @@ export class ServiceService {
       }
     }
 
+    const customFields = await this.customFields.applyChanges(
+      tenantId,
+      {},
+      dto.customFields,
+      'service',
+    );
+
     const service = await this.prisma.service.create({
       data: {
         name: dto.name,
@@ -128,6 +137,7 @@ export class ServiceService {
         availability: dto.availability,
         leadTimeDays: dto.leadTimeDays,
         durationMinutes: dto.durationMinutes,
+        ...(customFields && { customFields }),
         tenant: { connect: { id: tenantId } },
         serviceTemplate: { connect: { id: dto.serviceTemplateId } },
         entity: { connect: { id: dto.entityId } },
@@ -247,6 +257,13 @@ export class ServiceService {
       }
     }
 
+    const customFields = await this.customFields.applyChanges(
+      tenantId,
+      existing.customFields,
+      dto.customFields,
+      'service',
+    );
+
     const service = await this.prisma.service.update({
       where: { id },
       data: {
@@ -272,6 +289,7 @@ export class ServiceService {
         ...(dto.durationMinutes !== undefined && {
           durationMinutes: dto.durationMinutes,
         }),
+        ...(customFields && { customFields }),
         ...(dto.serviceTemplateId && {
           serviceTemplate: { connect: { id: dto.serviceTemplateId } },
         }),

@@ -2,9 +2,16 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
-import { serviceTemplateApi } from '@/lib/api';
+import { customFieldApi, serviceTemplateApi } from '@/lib/api';
 import { RichTextEditor, stripTrailingEmptyBlocks } from '@/components/ui';
-import type { ServiceTemplate, CreateServiceTemplateData, UpdateServiceTemplateData } from '@/types';
+import type { CustomField, CustomFieldValues, ServiceTemplate, CreateServiceTemplateData, UpdateServiceTemplateData } from '@/types';
+import { CustomFieldInputs } from '@/components/custom-fields/CustomFieldInputs';
+import {
+  customFieldChanges,
+  customFieldColumnKey,
+  formatCustomFieldCell,
+  parseCustomFieldCell,
+} from '@/components/custom-fields/custom-field-values';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Button } from '@/components/ui/Button';
 import { confirmDeleteWithImpact } from '@/lib/delete-confirm';
@@ -133,6 +140,10 @@ export default function ServiceTemplatesPage() {
   const [description, setDescription] = useState<DescriptionSchema>({ ...emptyDescription });
   const [uiSchema, setUiSchema] = useState<UiSchema>({ ...emptyUiSchema });
   const [activeTab, setActiveTab] = useState<'basic' | 'schema' | 'ui'>('basic');
+  // The tenant's custom fields that are set on templates, and the form's values
+  const [customFields, setCustomFields] = useState<CustomField[]>([]);
+  const [customValues, setCustomValues] = useState<CustomFieldValues>({});
+  const templateFields = customFields.filter((f) => f.appliesTo === 'serviceTemplate');
 
   // Drag and drop state
   const [draggedId, setDraggedId] = useState<string | null>(null);
@@ -161,6 +172,17 @@ export default function ServiceTemplatesPage() {
     if (token) fetchTemplates(token);
   }, [getToken, fetchTemplates]);
 
+  useEffect(() => {
+    const token = getToken();
+    if (!token) return;
+    let cancelled = false;
+    customFieldApi
+      .getAll(token)
+      .then((fields) => { if (!cancelled) setCustomFields(fields); })
+      .catch((err: unknown) => { if (!cancelled) setError(err instanceof Error ? err.message : 'Failed to load custom fields'); });
+    return () => { cancelled = true; };
+  }, [getToken]);
+
   const openCreate = () => {
     setEditingTemplate(null);
     setFormData({
@@ -170,6 +192,7 @@ export default function ServiceTemplatesPage() {
     setVariantSchema({ ...emptyVariantSchema });
     setDescription({ ...emptyDescription });
     setUiSchema({ ...emptyUiSchema });
+    setCustomValues({});
     setActiveTab('basic');
     setShowModal(true);
   };
@@ -184,6 +207,7 @@ export default function ServiceTemplatesPage() {
     setVariantSchema(t.variantSchema ? parseVariantSchema(JSON.stringify(t.variantSchema)) : { ...emptyVariantSchema });
     setDescription(parseDescription(JSON.stringify(t.description)));
     setUiSchema(parseUiSchema(JSON.stringify(t.ui)));
+    setCustomValues(t.customFields);
     setActiveTab('basic');
     setShowModal(true);
   };
@@ -219,6 +243,7 @@ export default function ServiceTemplatesPage() {
         metadata: JSON.parse(formData.metadata || '{}'),
         warrantyMonths: toOptionalInt(formData.warrantyMonths),
         durationMinutes: toOptionalInt(formData.durationMinutes),
+        customFields: customFieldChanges(templateFields, customValues),
       };
       if (editingTemplate) {
         await serviceTemplateApi.update(token, editingTemplate.id, payload as UpdateServiceTemplateData);
@@ -251,11 +276,15 @@ export default function ServiceTemplatesPage() {
   };
 
   const handleExport = () => {
-    const headers = ['key', 'slug', 'name', 'isActive', 'isPrimary', 'description', 'variantSchema', 'ui', 'metadata', 'warrantyMonths', 'durationMinutes'];
+    const headers = [
+      'key', 'slug', 'name', 'isActive', 'isPrimary', 'description', 'variantSchema', 'ui', 'metadata', 'warrantyMonths', 'durationMinutes',
+      ...templateFields.map(customFieldColumnKey),
+    ];
     const rows = templates.map(t => [
       t.key, t.slug, t.name, String(t.isActive), String(t.isPrimary),
       JSON.stringify(t.description), JSON.stringify(t.variantSchema), JSON.stringify(t.ui), JSON.stringify(t.metadata),
       numberText(t.warrantyMonths), numberText(t.durationMinutes),
+      ...templateFields.map((f) => formatCustomFieldCell(t.customFields[f.key])),
     ]);
     const csv = [headers, ...rows].map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
@@ -279,10 +308,24 @@ export default function ServiceTemplatesPage() {
     const slugIdx = headers.indexOf('slug'), activeIdx = headers.indexOf('isActive'), primaryIdx = headers.indexOf('isPrimary');
     const descIdx = headers.indexOf('description'), schemaIdx = headers.indexOf('variantSchema'), uiIdx = headers.indexOf('ui'), metaIdx = headers.indexOf('metadata');
     const warrantyIdx = headers.indexOf('warrantyMonths'), durationIdx = headers.indexOf('durationMinutes');
+    // Custom field columns in the file; the others keep their stored values
+    const customColumns = templateFields
+      .map((field) => ({ field, index: headers.indexOf(customFieldColumnKey(field)) }))
+      .filter((column) => column.index >= 0);
     const toImport = [];
     for (let i = 1; i < lines.length; i++) {
       const vals = lines[i].match(/("([^"]|"")*"|[^,]*)/g)?.map(v => v.replace(/^"|"$/g, '').replace(/""/g, '"').trim()) || [];
       if (!vals[keyIdx] || !vals[nameIdx]) continue;
+      let customValues;
+      try {
+        customValues = customColumns.length
+          ? Object.fromEntries(customColumns.map(({ field, index }) => [field.key, parseCustomFieldCell(field, vals[index] ?? '')]))
+          : undefined;
+      } catch (err) {
+        setError(`Row ${i + 1}: ${err instanceof Error ? err.message : 'unreadable cell'}`);
+        e.target.value = '';
+        return;
+      }
       toImport.push({
         key: vals[keyIdx], name: vals[nameIdx], slug: slugIdx >= 0 ? vals[slugIdx] : undefined,
         isActive: activeIdx >= 0 ? vals[activeIdx] !== 'false' : true,
@@ -294,6 +337,7 @@ export default function ServiceTemplatesPage() {
         // A file without the column keeps the stored value; an empty cell clears it
         warrantyMonths: warrantyIdx >= 0 ? toOptionalInt(vals[warrantyIdx]) : undefined,
         durationMinutes: durationIdx >= 0 ? toOptionalInt(vals[durationIdx]) : undefined,
+        customFields: customValues,
       });
     }
     if (!toImport.length) { setError('No valid templates in CSV'); return; }
@@ -473,6 +517,13 @@ export default function ServiceTemplatesPage() {
                       <input type="number" min={1} max={43200} value={formData.durationMinutes} onChange={e => setFormData({ ...formData, durationMinutes: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg" placeholder="30" />
                       <p className="mt-1 text-xs text-gray-500">A part type or a single repair can override it</p></div>
                   </div>
+                  {templateFields.length > 0 && (
+                    <div className="border-t pt-4">
+                      <h3 className="text-sm font-semibold text-gray-800 mb-1">Custom fields</h3>
+                      <p className="text-xs text-gray-500 mb-3">Shown on every service of this template unless the service sets its own</p>
+                      <CustomFieldInputs fields={templateFields} values={customValues} onChange={setCustomValues} />
+                    </div>
+                  )}
                 </>}
                 {activeTab === 'schema' && <>
                   {/* Description Template Editor */}

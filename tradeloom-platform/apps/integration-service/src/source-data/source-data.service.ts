@@ -5,6 +5,8 @@ import {
   nodePathSlugs,
   PrismaService,
   repairDetails,
+  resolveCustomFields,
+  toCustomFieldValues,
   toEntityAttributes,
   variantOptionLabel,
 } from '@app/shared';
@@ -333,6 +335,10 @@ export class SourceDataService {
       icon: service.icon,
       isActive: service.isActive,
       ...repairDetails(service),
+      customFields: resolveCustomFields(
+        template.customFields,
+        service.customFields,
+      ),
       createdAt: service.createdAt.toISOString(),
       updatedAt: service.updatedAt.toISOString(),
       entity: {
@@ -370,6 +376,7 @@ export class SourceDataService {
         variantSchema: template.variantSchema as JsonObject | null,
         ui: template.ui as JsonObject | undefined,
         metadata: template.metadata as JsonObject | undefined,
+        customFields: toCustomFieldValues(template.customFields),
       },
       relatedServices,
     };

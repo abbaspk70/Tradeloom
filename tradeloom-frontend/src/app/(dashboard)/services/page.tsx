@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
-import { serviceApi, serviceTemplateApi } from '@/lib/api';
+import { customFieldApi, serviceApi, serviceTemplateApi } from '@/lib/api';
 import { GenerateServiceModal } from '@/components/services/GenerateServiceModal';
 import { ServiceFilters } from '@/components/services/ServiceFilters';
 import type { ServiceStatusFilter } from '@/components/services/ServiceFilters';
@@ -14,6 +14,7 @@ import {
   SERVICE_EXPORT_COLUMNS,
   SERVICE_IMPORT_COLUMNS,
   SERVICE_IMPORT_TEMPLATE_ROWS,
+  customFieldColumns,
   serviceExportValue,
   toServiceImportRow,
 } from '@/components/services/service-csv';
@@ -21,7 +22,7 @@ import { ImportExportDrawer } from '@/components/import-export/ImportExportDrawe
 import type { ImportResult } from '@/components/import-export/ImportExportDrawer';
 import { generateCSV, downloadCSV } from '@/lib/csv';
 import type { SearchableSelectOption } from '@/components/ui';
-import type { BulkUpdateServicesData, PartAvailability, Service, ServiceTemplate, PageMeta, ServicePageQuery } from '@/types';
+import type { BulkUpdateServicesData, CustomField, PartAvailability, Service, ServiceTemplate, PageMeta, ServicePageQuery } from '@/types';
 
 export default function ServicesPage() {
   const { getToken } = useAuth();
@@ -32,6 +33,7 @@ export default function ServicesPage() {
   const [reloadCount, setReloadCount] = useState(0);
   const [loadedKey, setLoadedKey] = useState('');
   const [templates, setTemplates] = useState<ServiceTemplate[]>([]);
+  const [customFields, setCustomFields] = useState<CustomField[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -121,12 +123,15 @@ export default function ServicesPage() {
     };
   }, [getToken, serviceQuery, page, requestKey]);
 
-  // Templates feed the filter and the form; entities are searched by EntityPicker
+  // Templates feed the filter and the form, custom fields the form and CSV columns;
+  // entities are searched by EntityPicker
   const fetchLookups = useCallback(
     (token: string) =>
-      serviceTemplateApi
-        .getAll(token)
-        .then(setTemplates)
+      Promise.all([serviceTemplateApi.getAll(token), customFieldApi.getAll(token)])
+        .then(([templateList, fieldList]) => {
+          setTemplates(templateList);
+          setCustomFields(fieldList);
+        })
         .catch((err: unknown) => setError(err instanceof Error ? err.message : 'Failed to load data'))
         .finally(() => setLoading(false)),
     [],
@@ -204,15 +209,21 @@ export default function ServicesPage() {
 
   const handleImport = useCallback(
     async (token: string, rows: Record<string, string>[]): Promise<ImportResult> => {
-      const result = await serviceApi.bulkImport(token, rows.map(toServiceImportRow));
+      const result = await serviceApi.bulkImport(
+        token,
+        rows.map((row, index) => toServiceImportRow(row, index, customFields)),
+      );
       return {
         created: result.created,
         updated: result.updated,
         errors: result.errors.map(e => ({ error: e })),
       };
     },
-    [],
+    [customFields],
   );
+
+  const importColumns = useMemo(() => [...SERVICE_IMPORT_COLUMNS, ...customFieldColumns(customFields)], [customFields]);
+  const exportColumns = useMemo(() => [...SERVICE_EXPORT_COLUMNS, ...customFieldColumns(customFields)], [customFields]);
 
   const hasActiveFilters = !!(
     searchQuery || filterTemplateId || filterEntityId || filterStatus !== 'all' || filterAvailability
@@ -227,7 +238,7 @@ export default function ServicesPage() {
       if (servicesToExport.length === 0) return;
 
       const headers = selectedColumnKeys.map(key => {
-        const col = SERVICE_EXPORT_COLUMNS.find(c => c.key === key);
+        const col = exportColumns.find(c => c.key === key);
         return col?.label ?? key;
       });
       const rows = servicesToExport.map(s => selectedColumnKeys.map(key => serviceExportValue(s, key)));
@@ -237,7 +248,7 @@ export default function ServicesPage() {
         `services-export-${new Date().toISOString().split('T')[0]}.csv`,
       );
     },
-    [getToken, serviceQuery],
+    [getToken, serviceQuery, exportColumns],
   );
 
   // Service Generation
@@ -404,6 +415,7 @@ export default function ServicesPage() {
           service={editingService}
           templates={templates}
           templateOptions={templateSelectOptions}
+          customFields={customFields}
           onClose={() => setIsModalOpen(false)}
           onSaved={handleSaved}
           onError={setError}
@@ -418,10 +430,10 @@ export default function ServicesPage() {
         onImportSuccess={loadData}
         getToken={getToken}
         domainLabel="Service"
-        importColumns={SERVICE_IMPORT_COLUMNS}
+        importColumns={importColumns}
         templateRows={SERVICE_IMPORT_TEMPLATE_ROWS}
         onImport={handleImport}
-        exportColumns={SERVICE_EXPORT_COLUMNS}
+        exportColumns={exportColumns}
         onExport={handleExport}
         preSelectedCount={hasActiveFilters ? pageMeta?.total : undefined}
         preSelectedLabel="Filtered results"

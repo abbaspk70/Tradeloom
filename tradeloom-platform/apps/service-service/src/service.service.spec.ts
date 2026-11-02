@@ -7,6 +7,7 @@ import type {
 } from '@app/shared';
 import { ServiceService } from './service.service';
 import { ServiceEvents } from './service-events';
+import type { CustomFieldService } from './custom-field.service';
 
 const TENANT = '11111111-1111-4111-8111-111111111111';
 
@@ -70,6 +71,9 @@ describe('ServiceService relation scoping', () => {
       prisma as unknown as PrismaService,
       eventBus,
       new ServiceEvents(prisma as unknown as PrismaService, eventBus),
+      {
+        applyChanges: () => Promise.resolve(undefined),
+      } as unknown as CustomFieldService,
     );
   });
 
@@ -140,6 +144,9 @@ describe('ServiceService.findPage', () => {
       prisma as unknown as PrismaService,
       {} as EventBusService,
       {} as ServiceEvents,
+      {
+        applyChanges: () => Promise.resolve(undefined),
+      } as unknown as CustomFieldService,
     );
 
     const page = await service.findPage(TENANT, {
@@ -225,6 +232,9 @@ describe('ServiceService.bulkUpdate', () => {
       prisma as unknown as PrismaService,
       {} as EventBusService,
       events as unknown as ServiceEvents,
+      {
+        applyChanges: () => Promise.resolve(undefined),
+      } as unknown as CustomFieldService,
     );
     return { prisma, events, service };
   };

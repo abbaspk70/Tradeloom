@@ -73,6 +73,10 @@ import type {
   NodeTypeRecord,
   TenantRecord,
 } from '@tradeloom/contracts';
+import type {
+  CreateCustomFieldDto,
+  UpdateCustomFieldDto,
+} from '@tradeloom/contracts';
 import { MESSAGE_PATTERNS } from '../constants';
 import type { ImageUploadJob } from '../events/events.types';
 import type { ServiceHealth } from '../health/health.controller';
@@ -798,6 +802,23 @@ export interface MessagePayloads {
   [MESSAGE_PATTERNS.SERVICE_TEMPLATE_BULK_IMPORT]: {
     tenantId: string;
     dto: BulkImportServiceTemplatesDto;
+  };
+  [MESSAGE_PATTERNS.CUSTOM_FIELD_CREATE]: {
+    tenantId: string;
+    dto: CreateCustomFieldDto;
+  };
+  [MESSAGE_PATTERNS.CUSTOM_FIELD_FIND_ALL]: { tenantId: string };
+  [MESSAGE_PATTERNS.CUSTOM_FIELD_UPDATE]: {
+    tenantId: string;
+    id: string;
+    dto: UpdateCustomFieldDto;
+  };
+  [MESSAGE_PATTERNS.CUSTOM_FIELD_REORDER]: { tenantId: string; ids: string[] };
+  [MESSAGE_PATTERNS.CUSTOM_FIELD_USAGE]: { tenantId: string; id: string };
+  [MESSAGE_PATTERNS.CUSTOM_FIELD_DELETE]: {
+    tenantId: string;
+    id: string;
+    cascade: boolean;
   };
   [MESSAGE_PATTERNS.AUTH_LOGIN]: LoginDto;
   [MESSAGE_PATTERNS.AUTH_SIGNUP]: SignupDto;

@@ -2,6 +2,7 @@ import { ConflictException } from '@nestjs/common';
 import { PrismaService } from '@app/shared';
 import { ServiceImportService } from './service-import.service';
 import type { ServiceEvents } from './service-events';
+import type { CustomFieldService } from './custom-field.service';
 
 const TENANT = '11111111-1111-4111-8111-111111111111';
 
@@ -37,6 +38,9 @@ describe('ServiceImportService.generate', () => {
     const service = new ServiceImportService(
       prisma as unknown as PrismaService,
       {} as ServiceEvents,
+      {
+        applyChanges: () => Promise.resolve(undefined),
+      } as unknown as CustomFieldService,
     );
     const created: string[] = [];
     const internals = service as unknown as {

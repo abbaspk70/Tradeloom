@@ -27,6 +27,8 @@ src/
   service.service.ts
   service-events.ts              # ServiceEvents: builds and publishes the sync events (data integration-service syncs with)
   service-import.service.ts      # ServiceImportService: CSV bulk import and generation from templates
+  custom-field.controller.ts     # TCP handlers for CustomField CRUD, usage, delete
+  custom-field.service.ts        # CustomFieldService: definitions; applyChanges checks and merges customFields on every write
   variant-schema.ts              # A service template's variantSchema JSON as the code reads it
   main.ts
 ```
@@ -52,6 +54,17 @@ An instance of a service template.
 | `entityVariantId`   | FK → EntityVariant (optional)           |
 | `status`            | Current service status                  |
 | `metadata`          | Instance-specific JSON data             |
+
+### CustomField
+A field the shop adds to repair types and repairs, for data the store only shows (symptoms, what is included).
+
+| Field       | Notes |
+|-------------|-------|
+| `key`       | Unique per tenant; the key in `customFields` maps and in mappings (`customFields.<key>`). Fixed once created, like `type` and `appliesTo` |
+| `appliesTo` | `serviceTemplate` (set on a template, overridable per service) or `service` (per service only) |
+| `type`      | `text`, `number`, `boolean`, `textList` |
+
+`ServiceTemplate.customFields` and `Service.customFields` hold the values (`{ key: value }`, empty values removed). Every write that takes `customFields` (create, update, CSV imports) goes through `CustomFieldService.applyChanges`: unknown keys, a per-service field on a template, or a value of the wrong type are a 400 naming each problem; a key not sent keeps its value, `null` clears it. A service's sync data sends `customFields` resolved (its own values over its template's, `resolveCustomFields`) and the template's own under `serviceTemplate.customFields`; a template edit re-syncs its services through the `serviceTemplate` lookup rules. Deleting a field in use needs `cascade` (409 otherwise, `GET /custom-fields/:id/usage` counts the records): its values are cleared in the same transaction and the affected templates and services are re-synced after commit.
 
 ## Service ↔ Entity/Variant Relationship
 

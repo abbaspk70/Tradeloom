@@ -140,6 +140,14 @@ export const MESSAGE_PATTERNS = {
   SERVICE_TEMPLATE_DELETE_IMPACT: 'service_template.delete_impact',
   SERVICE_TEMPLATE_BULK_IMPORT: 'service_template.bulk_import',
 
+  // Custom fields (repair types and repairs)
+  CUSTOM_FIELD_CREATE: 'custom_field.create',
+  CUSTOM_FIELD_FIND_ALL: 'custom_field.find_all',
+  CUSTOM_FIELD_UPDATE: 'custom_field.update',
+  CUSTOM_FIELD_REORDER: 'custom_field.reorder',
+  CUSTOM_FIELD_USAGE: 'custom_field.usage',
+  CUSTOM_FIELD_DELETE: 'custom_field.delete',
+
   // Service patterns
   SERVICE_CREATE: 'service.create',
   SERVICE_FIND_ALL: 'service.find_all',

@@ -14,6 +14,7 @@ import { NodeGroupController } from './controllers/node-group.controller';
 import { NodeTypeController } from './controllers/node-type.controller';
 import { ImageController } from './controllers/image.controller';
 import { ServiceTemplateController } from './controllers/service-template.controller';
+import { CustomFieldController } from './controllers/custom-field.controller';
 import { ServiceController } from './controllers/service.controller';
 import { EntityTypeController } from './controllers/entity-type.controller';
 import { EntityAttributeController } from './controllers/entity-attribute.controller';
@@ -86,6 +87,7 @@ const tcpClient = (
     NodeTypeController,
     ImageController,
     ServiceTemplateController,
+    CustomFieldController,
     ServiceController,
     EntityAttributeController,
     EntityAttributeValueController,

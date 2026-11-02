@@ -35,6 +35,7 @@ model Tenant {
   entityEntityVariants   EntityEntityVariant[]   @relation("TenantEntityEntityVariants")
   serviceTemplates       ServiceTemplate[]
   services               Service[]
+  customFields           CustomField[]
 
   // Integration service relations
   externalConnections          ExternalConnection[]
@@ -396,6 +397,38 @@ enum PartAvailability {
   unavailable
 }
 
+// A field the shop adds to repair types or repairs, for data the store only shows
+// (symptoms, what is included). Values live in the records' customFields maps.
+model CustomField {
+  id        String           @id @default(uuid())
+  key       String // the key in customFields and in mappings; fixed once created
+  label     String
+  appliesTo CustomFieldScope
+  type      CustomFieldType
+  position  Int              @default(0)
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+
+  tenantId String
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  // One key per tenant: a repair's resolved map holds both scopes
+  @@unique([tenantId, key])
+  @@index([tenantId])
+}
+
+enum CustomFieldScope {
+  serviceTemplate // set on a repair type, overridable per repair
+  service // set per repair only
+}
+
+enum CustomFieldType {
+  text
+  number
+  boolean
+  textList
+}
+
 enum SyncStatus {
   pending
   syncing
@@ -470,6 +503,8 @@ model ServiceTemplate {
   durationMinutes Int? // usual time on the bench
   ui            Json     @default("{}")
   metadata      Json     @default("{}")
+  // Values of the tenant's CustomFields that apply to repair types, by key
+  customFields  Json     @default("{}")
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
@@ -504,6 +539,8 @@ model Service {
   availability     PartAvailability @default(in_stock)
   leadTimeDays     Int? // days to get the part when availability is 'order'
   durationMinutes  Int? // overrides the part type's and template's usual time
+  // Values of the tenant's CustomFields by key; override the template's
+  customFields     Json     @default("{}")
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
 

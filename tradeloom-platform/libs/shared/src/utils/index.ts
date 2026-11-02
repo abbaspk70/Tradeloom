@@ -8,3 +8,4 @@ export * from './variant-options';
 export * from './repair-details';
 export * from './descendants';
 export * from './delete-impact';
+export * from './custom-fields';

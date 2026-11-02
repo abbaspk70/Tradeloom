@@ -4,7 +4,7 @@
  * Defines the structure of events published to the message broker
  */
 
-import type { Provider } from '@tradeloom/contracts';
+import type { CustomFieldValues, Provider } from '@tradeloom/contracts';
 import type { RepairDetails } from '../utils/repair-details';
 import type { EntityAttributes } from './entity-attributes';
 import {
@@ -153,6 +153,8 @@ export interface ServiceSyncEvent extends BaseSyncEvent {
         image?: string | null;
         icon?: string | null;
         isActive: boolean;
+        // The tenant's custom fields: the repair's own values over its template's
+        customFields: CustomFieldValues;
         // ISO 8601
         createdAt?: string;
         updatedAt?: string;
@@ -193,6 +195,7 @@ export interface ServiceSyncEvent extends BaseSyncEvent {
           variantSchema?: Record<string, unknown> | null;
           ui?: Record<string, unknown>;
           metadata?: Record<string, unknown>;
+          customFields: CustomFieldValues;
         };
         // Related services (same entity + same entityVariant, excluding current)
         relatedServices?:

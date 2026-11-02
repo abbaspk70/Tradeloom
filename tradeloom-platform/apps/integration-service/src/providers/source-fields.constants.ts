@@ -1,4 +1,4 @@
-import type { FieldDefinition } from '@app/shared';
+import type { CustomFieldType, FieldDefinition } from '@app/shared';
 /**
  * Source Fields Constants
  *
@@ -722,6 +722,13 @@ export const RESOURCE_TYPES: ResourceTypeDefinition[] = [
         group: 'Repair details',
         description: 'Only while the part is ordered on demand',
       },
+      {
+        key: 'customFields',
+        label: 'Custom fields (all)',
+        type: 'json',
+        group: 'Custom fields',
+        description: "Values by key: the repair's own over its template's",
+      },
 
       // Entity linked fields
       { key: 'entity.id', label: 'Entity ID', type: 'string', group: 'Entity' },
@@ -890,6 +897,12 @@ export const RESOURCE_TYPES: ResourceTypeDefinition[] = [
         type: 'json',
         group: 'Template',
       },
+      {
+        key: 'serviceTemplate.customFields',
+        label: 'Template Custom Fields',
+        type: 'json',
+        group: 'Template',
+      },
 
       // Related services (same entity + same entityVariant, excluding current)
       {
@@ -981,6 +994,37 @@ export function getSourceFields(
  * list (a `string` mapping joins them with commas). Entities send their own;
  * nodes and services send their entity's.
  */
+const CUSTOM_FIELD_SOURCE_TYPES: Record<
+  CustomFieldType,
+  SourceFieldDefinition['type']
+> = {
+  text: 'string',
+  number: 'number',
+  boolean: 'boolean',
+  textList: 'json',
+};
+
+/**
+ * One source field per custom field the tenant defined, on services: the repair's
+ * resolved value (its own over its template's).
+ */
+export function customFieldSourceFields(
+  resourceTypeKey: string,
+  fields: { key: string; label: string; type: CustomFieldType }[],
+): SourceFieldDefinition[] {
+  if (resourceTypeKey !== 'service') return [];
+  return fields.map((field) => ({
+    key: `customFields.${field.key}`,
+    label: field.label,
+    type: CUSTOM_FIELD_SOURCE_TYPES[field.type],
+    group: 'Custom fields',
+    description:
+      field.type === 'textList'
+        ? `The ${field.key} custom field (list)`
+        : `The ${field.key} custom field`,
+  }));
+}
+
 export function attributeSourceFields(
   resourceTypeKey: string,
   attributes: { key: string; name: string }[],

@@ -1,5 +1,10 @@
 import type { ColumnDef } from '@/components/import-export/ImportExportDrawer';
-import type { Service, BulkImportServiceRow, PartAvailability } from '@/types';
+import type { Service, BulkImportServiceRow, CustomField, PartAvailability } from '@/types';
+import {
+  customFieldColumnKey,
+  formatCustomFieldCell,
+  parseCustomFieldCell,
+} from '@/components/custom-fields/custom-field-values';
 
 const PART_AVAILABILITIES: PartAvailability[] = ['in_stock', 'order', 'unavailable'];
 
@@ -62,6 +67,30 @@ export const SERVICE_EXPORT_COLUMNS: ColumnDef[] = [
   { key: 'icon', label: 'Icon', group: 'Media', defaultSelected: false },
 ];
 
+/** One column per custom field, after the fixed ones (import and export). */
+export function customFieldColumns(fields: CustomField[]): ColumnDef[] {
+  return fields.map((field) => ({
+    key: customFieldColumnKey(field),
+    label: field.label,
+    group: 'Custom fields',
+    defaultSelected: true,
+  }));
+}
+
+// A service's custom field cells; an empty cell keeps the stored value, like the other columns
+function customFieldCells(row: Record<string, string>, fields: CustomField[], rowNumber: number) {
+  const values = fields.flatMap((field) => {
+    const cell = row[customFieldColumnKey(field)];
+    if (!cell) return [];
+    try {
+      return [[field.key, parseCustomFieldCell(field, cell)] as const];
+    } catch (err) {
+      throw new Error(`Row ${rowNumber}: ${err instanceof Error ? err.message : 'unreadable cell'}`);
+    }
+  });
+  return values.length > 0 ? Object.fromEntries(values) : undefined;
+}
+
 export const SERVICE_IMPORT_TEMPLATE_ROWS: Record<string, string>[] = [
   {
     name: 'Battery Replacement iPhone 15',
@@ -98,7 +127,11 @@ export const SERVICE_IMPORT_TEMPLATE_ROWS: Record<string, string>[] = [
 ];
 
 /** A CSV row as the bulk-import endpoint takes it. */
-export function toServiceImportRow(row: Record<string, string>, index: number): BulkImportServiceRow {
+export function toServiceImportRow(
+  row: Record<string, string>,
+  index: number,
+  customFields: CustomField[] = [],
+): BulkImportServiceRow {
   // Row 1 is the header
   const rowNumber = index + 2;
   return {
@@ -117,6 +150,7 @@ export function toServiceImportRow(row: Record<string, string>, index: number): 
     availability: optionalAvailability(row.availability, rowNumber),
     leadTimeDays: optionalInt(row.leadTimeDays, 'Lead Time (days)', rowNumber),
     durationMinutes: optionalInt(row.durationMinutes, 'Repair Time (minutes)', rowNumber),
+    customFields: customFieldCells(row, customFields, rowNumber),
     seoTitle: row.seoTitle,
     seoDescription: row.seoDescription,
     image: row.image,
@@ -135,6 +169,8 @@ export function serviceVariantLabel(service: Service): string {
 
 /** One export column's value for a service. */
 export function serviceExportValue(s: Service, key: string): string {
+  // The service's own values (a template's value is exported with the template)
+  if (key.startsWith('custom.')) return formatCustomFieldCell(s.customFields[key.slice('custom.'.length)]);
   switch (key) {
     case 'name': return s.name;
     case 'slug': return s.slug;

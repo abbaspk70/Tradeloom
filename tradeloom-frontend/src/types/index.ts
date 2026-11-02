@@ -110,6 +110,18 @@ export type BulkImportServiceRow = z.input<typeof Contracts.BulkCreateServiceSch
 export type BulkUpdateServicesData = z.input<typeof Contracts.BulkUpdateServicesSchema>;
 export type PartAvailability = Contracts.PartAvailability;
 
+// ==================== Custom Field Types ====================
+
+export type CustomField = Contracts.CustomFieldResponse;
+export type CustomFieldUsage = Contracts.CustomFieldUsage;
+export type CustomFieldType = Contracts.CustomFieldType;
+export type CustomFieldScope = Contracts.CustomFieldScope;
+export type CustomFieldValue = Contracts.CustomFieldValue;
+export type CustomFieldValues = Contracts.CustomFieldValues;
+export type CustomFieldChanges = Contracts.CustomFieldChanges;
+export type CreateCustomFieldData = z.input<typeof Contracts.CreateCustomFieldSchema>;
+export type UpdateCustomFieldData = z.input<typeof Contracts.UpdateCustomFieldSchema>;
+
 // ==================== Entity Attribute Types ====================
 
 export type AttributeDataType = (typeof Contracts.AttributeDataTypeValues)[number];

@@ -235,7 +235,7 @@ Before a change is complete:
 
 PostgreSQL with Prisma ORM (`prisma-client-js` generator, `@prisma/adapter-pg`, URL from `prisma.config.ts`). Schema at `tradeloom-platform/prisma/schema.prisma`.
 
-Key models: Tenant, User, EntityType, Entity, EntityAttribute, AttributeValue, EntityVariant, NodeType, Node, NodeGroup, ServiceTemplate, Service, ExternalConnection, SyncResource, SyncJob, BulkSyncOperation, MappingSet, FieldMapping, IntegrationLog, SyncTargetConfig, CollectionRuleSetTemplate, CollectionRuleOverride.
+Key models: Tenant, User, EntityType, Entity, EntityAttribute, AttributeValue, EntityVariant, NodeType, Node, NodeGroup, ServiceTemplate, Service, CustomField, ExternalConnection, SyncResource, SyncJob, BulkSyncOperation, MappingSet, FieldMapping, IntegrationLog, SyncTargetConfig, CollectionRuleSetTemplate, CollectionRuleOverride.
 
 - Every tenant-owned model has `tenantId`; unique constraints are scoped per tenant (e.g. `@@unique([tenantId, slug])`).
 - Schema change workflow: edit `schema.prisma` → `npm run prisma:migrate` (creates + applies the migration) → services pick up the regenerated client. Migrations must be backwards-compatible: remove code using a column before dropping the column.
@@ -247,6 +247,7 @@ Key models: Tenant, User, EntityType, Entity, EntityAttribute, AttributeValue, E
 ## Other Architecture Notes
 
 - **Hierarchical data**: Entity and Node both support parent/child via `parentId`.
+- **Shop-defined data**: devices carry entity attributes (option lists); repair types and repairs carry custom fields (`CustomField` definitions, values in each record's `customFields` map, checked on write by `CustomFieldService.applyChanges`). Both reach the store without code changes: the mapping picker lists one source field per attribute and per custom field (`SourceFieldsService`). A value Tradeloom calculates, checks, filters or bulk-edits is a column instead — see `docs/design/repair-page-data.md` principle 4.
 - **Two-stage sync**: Stage 1 (create/update resources) → Stage 2 (build GID relationships). See `integration-service/CLAUDE.md`.
 - **Collection rules**: `CollectionRuleSetTemplate` (tenant-wide defaults) and `CollectionRuleOverride` (per-resource); overrides take full precedence.
 - **Per-service CLAUDE.md files**: each service and the frontend has its own with service-specific detail.

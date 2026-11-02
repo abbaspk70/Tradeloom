@@ -112,6 +112,18 @@ describe('LOOKUP_RULES on the store’s mapping sets', () => {
     expect(stale('serviceTemplate', 'warrantyMonths')).toEqual([]);
   });
 
+  it('a template’s custom field values re-sync its repairs when one is mapped', () => {
+    const withCustomField: MappedSet[] = storeMappings.map((set) =>
+      set.resourceType === 'service'
+        ? { ...set, fields: [...set.fields, 'customFields.symptoms'] }
+        : set,
+    );
+    expect(
+      staleWith(withCustomField, 'serviceTemplate', 'customFields'),
+    ).toEqual(['service.customFields']);
+    expect(stale('serviceTemplate', 'customFields')).toEqual([]);
+  });
+
   it('reordering templates re-sorts every device’s repair list', () => {
     expect(stale('serviceTemplate', 'position')).toEqual([
       'service.relatedServices',

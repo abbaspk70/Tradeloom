@@ -6,6 +6,8 @@ import {
   EventBusService,
   PrismaService,
   repairDetails,
+  resolveCustomFields,
+  toCustomFieldValues,
   toEntityAttributes,
   variantOptionLabel,
 } from '@app/shared';
@@ -125,6 +127,10 @@ export class ServiceEvents {
           icon: service.icon,
           isActive: service.isActive,
           ...repairDetails(service),
+          customFields: resolveCustomFields(
+            service.serviceTemplate.customFields,
+            service.customFields,
+          ),
           createdAt: service.createdAt.toISOString(),
           updatedAt: service.updatedAt.toISOString(),
           entity: {
@@ -178,6 +184,9 @@ export class ServiceEvents {
               string,
               unknown
             >,
+            customFields: toCustomFieldValues(
+              service.serviceTemplate.customFields,
+            ),
           },
           relatedServices,
         },

@@ -43,6 +43,7 @@ src/
       node-groups/page.tsx
       services/page.tsx
       service-templates/page.tsx
+      custom-fields/page.tsx    # Custom field definitions (repair types and repairs)
       settings/page.tsx
       integrations/
         page.tsx                # Integration hub
@@ -73,6 +74,8 @@ src/
       NodeDetails.tsx
       NodeImportModal.tsx
 
+    custom-fields/              # CustomFieldInputs (one input per field; a service shows its template's value as placeholder),
+                                # custom-field-values.ts (form changes, CSV cells: lists joined with |), labels
     services/                   # Service feature components
       GenerateServiceModal.tsx
       ServiceFilters.tsx        # Search, template/entity/status filters, result count
@@ -157,6 +160,7 @@ auth.ts              authApi
 entities.ts          entityApi, entityTypeApi, entityVariantApi, entityAttributeApi, entityAttributeValueApi
 nodes.ts             nodeApi, nodeTypeApi, nodeGroupApi
 services.ts          serviceApi, serviceTemplateApi
+custom-fields.ts     customFieldApi
 connections.ts       externalConnectionApi, providerMetadataApi, resourceTypeApi
 mappings.ts          mappingSetApi, fieldMappingApi, syncTargetConfigApi
 sync.ts              syncResourceApi, syncJobApi, integrationLogApi, queueMonitorApi, manualSyncApi, manualUnsyncApi

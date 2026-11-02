@@ -9,6 +9,7 @@ export * from './node.contracts';
 export * from './node.responses';
 export * from './service.contracts';
 export * from './service.responses';
+export * from './custom-field.contracts';
 export * from './image.contracts';
 export * from './integration.contracts';
 export * from './integration.responses';

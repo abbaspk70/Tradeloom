@@ -36,6 +36,7 @@ const template = {
   },
   warrantyMonths: 12,
   durationMinutes: 30,
+  customFields: { symptoms: ['Sprucken skärm'], included: 'Test' },
 };
 const variant = { id: 'v1', name: 'Pro', key: 'pro', position: 1 };
 const service = {
@@ -51,6 +52,7 @@ const service = {
   availability: 'in_stock',
   leadTimeDays: null,
   durationMinutes: null,
+  customFields: { included: 'Test och rengöring' },
   variantKey: 'pro',
   entityId: 'e1',
   entityVariantId: 'v1',

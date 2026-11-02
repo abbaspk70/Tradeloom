@@ -12,6 +12,10 @@ export const ProviderValues = ['shopify', 'woocommerce'] as const;
 
 export const PartAvailabilityValues = ['in_stock', 'order', 'unavailable'] as const;
 
+export const CustomFieldScopeValues = ['serviceTemplate', 'service'] as const;
+
+export const CustomFieldTypeValues = ['text', 'number', 'boolean', 'textList'] as const;
+
 export const SyncStatusValues = ['pending', 'syncing', 'synced', 'failed', 'unsyncing', 'deleted', 'skipped', 'delete_failed'] as const;
 
 export const SyncStageValues = ['created', 'relationships_pending', 'complete'] as const;
@@ -182,6 +186,19 @@ export const NodeRecordSchema = z.object({
 });
 export type NodeRecord = z.infer<typeof NodeRecordSchema>;
 
+export const CustomFieldRecordSchema = z.object({
+  id: z.string(),
+  key: z.string(),
+  label: z.string(),
+  appliesTo: z.enum(CustomFieldScopeValues),
+  type: z.enum(CustomFieldTypeValues),
+  position: z.number().int(),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+  tenantId: z.string(),
+});
+export type CustomFieldRecord = z.infer<typeof CustomFieldRecordSchema>;
+
 export const ServiceTemplateRecordSchema = z.object({
   id: z.string(),
   key: z.string(),
@@ -197,6 +214,7 @@ export const ServiceTemplateRecordSchema = z.object({
   durationMinutes: z.number().int().nullable(),
   ui: z.json(),
   metadata: z.json(),
+  customFields: z.json(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
   tenantId: z.string(),
@@ -219,6 +237,7 @@ export const ServiceRecordSchema = z.object({
   availability: z.enum(PartAvailabilityValues),
   leadTimeDays: z.number().int().nullable(),
   durationMinutes: z.number().int().nullable(),
+  customFields: z.json(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
   serviceTemplateId: z.string(),

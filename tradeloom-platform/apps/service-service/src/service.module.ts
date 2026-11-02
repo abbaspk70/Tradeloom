@@ -7,6 +7,8 @@ import { ServiceController } from './service.controller';
 import { ServiceService } from './service.service';
 import { ServiceEvents } from './service-events';
 import { ServiceImportService } from './service-import.service';
+import { CustomFieldController } from './custom-field.controller';
+import { CustomFieldService } from './custom-field.service';
 
 @Module({
   imports: [
@@ -16,12 +18,18 @@ import { ServiceImportService } from './service-import.service';
     PrismaModule,
     EventBusModule,
   ],
-  controllers: [HealthController, ServiceTemplateController, ServiceController],
+  controllers: [
+    HealthController,
+    ServiceTemplateController,
+    ServiceController,
+    CustomFieldController,
+  ],
   providers: [
     ServiceTemplateService,
     ServiceService,
     ServiceImportService,
     ServiceEvents,
+    CustomFieldService,
   ],
 })
 export class ServiceModule {}

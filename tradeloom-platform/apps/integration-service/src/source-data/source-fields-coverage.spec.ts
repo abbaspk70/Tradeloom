@@ -3,6 +3,7 @@ import type { PrismaService } from '@app/shared';
 import { BaseProviderAdapter } from '../providers/base.adapter';
 import {
   attributeSourceFields,
+  customFieldSourceFields,
   getSourceFields,
 } from '../providers/source-fields.constants';
 import { SourceDataService } from './source-data.service';
@@ -42,6 +43,7 @@ const template = {
   metadata: { tier: 'gold' },
   warrantyMonths: 12,
   durationMinutes: 30,
+  customFields: { symptoms: ['Sprucken skärm'] },
 };
 const service = {
   id: 's1',
@@ -60,6 +62,7 @@ const service = {
   availability: 'order',
   leadTimeDays: 2,
   durationMinutes: null,
+  customFields: { note: 'Snabb' },
   entityId: 'e1',
   entityVariantId: 'ev1',
   serviceTemplate: template,
@@ -158,6 +161,11 @@ describe('source fields offered in the mapping picker', () => {
         // The fixture entity has a model_numbers value
         ...attributeSourceFields(resourceType, [
           { key: 'model_numbers', name: 'Model numbers' },
+        ]),
+        // One from the template, one from the repair
+        ...customFieldSourceFields(resourceType, [
+          { key: 'symptoms', label: 'Symptoms', type: 'textList' },
+          { key: 'note', label: 'Note', type: 'text' },
         ]),
       ]
         .map((field) => field.key)

@@ -1,5 +1,6 @@
 import { EventBusService, PrismaService } from '@app/shared';
 import { ServiceTemplateService } from './service-template.service';
+import type { CustomFieldService } from './custom-field.service';
 
 const TENANT = '11111111-1111-4111-8111-111111111111';
 
@@ -37,6 +38,9 @@ describe('ServiceTemplateService.delete', () => {
       service: new ServiceTemplateService(
         prisma as unknown as PrismaService,
         eventBus as unknown as EventBusService,
+        {
+          applyChanges: () => Promise.resolve(undefined),
+        } as unknown as CustomFieldService,
       ),
     };
   };
@@ -91,6 +95,9 @@ describe('ServiceTemplateService lookup changes', () => {
     const service = new ServiceTemplateService(
       prisma as unknown as PrismaService,
       eventBus as unknown as EventBusService,
+      {
+        applyChanges: () => Promise.resolve(undefined),
+      } as unknown as CustomFieldService,
     );
 
     // b first: b 2, a 1, c 0
@@ -117,6 +124,9 @@ describe('ServiceTemplateService lookup changes', () => {
     const service = new ServiceTemplateService(
       prisma as unknown as PrismaService,
       eventBus as unknown as EventBusService,
+      {
+        applyChanges: () => Promise.resolve(undefined),
+      } as unknown as CustomFieldService,
     );
 
     const result = await service.bulkImport(TENANT, {
@@ -128,6 +138,7 @@ describe('ServiceTemplateService lookup changes', () => {
           isActive: true,
           isPrimary: false,
           hasVariants: false,
+          customFields: undefined,
         },
       ],
     });

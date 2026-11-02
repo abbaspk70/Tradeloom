@@ -42,6 +42,7 @@ export const LOOKUP_SYNCED_COLUMNS = {
     'metadata',
     'warrantyMonths',
     'durationMinutes',
+    'customFields',
   ],
   entityVariant: ['name', 'slug'],
   nodeGroup: ['name', 'iconUrl', 'position'],

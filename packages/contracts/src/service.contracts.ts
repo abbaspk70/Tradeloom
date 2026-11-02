@@ -5,6 +5,7 @@ import {
   PageQuerySchema,
 } from './common.contracts';
 import { PartAvailabilityValues } from './records.generated';
+import { CustomFieldChangesSchema } from './custom-field.contracts';
 
 // Conventions: see auth.contracts.ts. Nested objects are strict too: the global
 // ValidationPipe applied whitelist/forbidNonWhitelisted to @ValidateNested DTOs.
@@ -63,6 +64,7 @@ const ServiceTemplateSchemasShape = {
   metadata: optionalNotNull(jsonObject()),
   warrantyMonths: WarrantyMonthsSchema.nullish(),
   durationMinutes: DurationMinutesSchema.nullish(),
+  customFields: optionalNotNull(CustomFieldChangesSchema),
 };
 
 export const CreateServiceTemplateSchema = z.strictObject({
@@ -106,6 +108,7 @@ export const BulkCreateServiceTemplateSchema = z.strictObject({
   metadata: z.string().nullish(),
   warrantyMonths: WarrantyMonthsSchema.nullish(),
   durationMinutes: DurationMinutesSchema.nullish(),
+  customFields: optionalNotNull(CustomFieldChangesSchema),
 });
 export type BulkCreateServiceTemplateDto = z.infer<
   typeof BulkCreateServiceTemplateSchema
@@ -133,6 +136,7 @@ const ServiceContentShape = {
   availability: optionalNotNull(PartAvailabilitySchema),
   leadTimeDays: LeadTimeDaysSchema.nullish(),
   durationMinutes: DurationMinutesSchema.nullish(),
+  customFields: optionalNotNull(CustomFieldChangesSchema),
 };
 
 export const CreateServiceSchema = z.strictObject({

@@ -743,14 +743,6 @@ export interface MessagePayloads {
   [MESSAGE_PATTERNS.SERVICE_FIND_ALL]: { tenantId: string } & ServiceQuery;
   [MESSAGE_PATTERNS.SERVICE_FIND_ONE]: { tenantId: string; id: string };
   [MESSAGE_PATTERNS.SERVICE_FIND_BY_SLUG]: { tenantId: string; slug: string };
-  [MESSAGE_PATTERNS.SERVICE_FIND_BY_ENTITY]: {
-    tenantId: string;
-    entityId: string;
-  };
-  [MESSAGE_PATTERNS.SERVICE_FIND_BY_TEMPLATE]: {
-    tenantId: string;
-    serviceTemplateId: string;
-  };
   [MESSAGE_PATTERNS.SERVICE_UPDATE]: {
     tenantId: string;
     id: string;

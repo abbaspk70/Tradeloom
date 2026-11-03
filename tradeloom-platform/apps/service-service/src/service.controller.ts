@@ -46,25 +46,6 @@ export class ServiceController {
     return this.serviceService.findBySlug(payload.tenantId, payload.slug);
   }
 
-  @MessagePattern(MESSAGE_PATTERNS.SERVICE_FIND_BY_ENTITY)
-  findByEntity(
-    @Payload()
-    payload: MessagePayload<typeof MESSAGE_PATTERNS.SERVICE_FIND_BY_ENTITY>,
-  ) {
-    return this.serviceService.findByEntity(payload.tenantId, payload.entityId);
-  }
-
-  @MessagePattern(MESSAGE_PATTERNS.SERVICE_FIND_BY_TEMPLATE)
-  findByTemplate(
-    @Payload()
-    payload: MessagePayload<typeof MESSAGE_PATTERNS.SERVICE_FIND_BY_TEMPLATE>,
-  ) {
-    return this.serviceService.findByTemplate(
-      payload.tenantId,
-      payload.serviceTemplateId,
-    );
-  }
-
   @MessagePattern(MESSAGE_PATTERNS.SERVICE_UPDATE)
   update(
     @Payload() payload: MessagePayload<typeof MESSAGE_PATTERNS.SERVICE_UPDATE>,

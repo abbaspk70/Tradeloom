@@ -87,12 +87,6 @@ export const serviceApi = {
   getBySlug: (token: string, slug: string) =>
     fetchParsed(Contracts.ServiceResponseSchema, `/services/slug/${slug}`, { token }),
 
-  getByEntity: (token: string, entityId: string) =>
-    fetchParsed(z.array(Contracts.ServiceResponseSchema), `/services/by-entity/${entityId}`, { token }),
-
-  getByTemplate: (token: string, serviceTemplateId: string) =>
-    fetchParsed(z.array(Contracts.ServiceResponseSchema), `/services/by-template/${serviceTemplateId}`, { token }),
-
   create: (token: string, data: CreateServiceData) =>
     fetchParsed(Contracts.ServiceResponseSchema, '/services', {
       method: 'POST',

@@ -83,36 +83,6 @@ export class ServiceController {
     );
   }
 
-  @Get('by-entity/:entityId')
-  findByEntity(
-    @TenantId() tenantId: string,
-    @Param('entityId') entityId: string,
-  ) {
-    return sendMessage(
-      this.serviceClient,
-      MESSAGE_PATTERNS.SERVICE_FIND_BY_ENTITY,
-      {
-        tenantId,
-        entityId,
-      },
-    );
-  }
-
-  @Get('by-template/:serviceTemplateId')
-  findByTemplate(
-    @TenantId() tenantId: string,
-    @Param('serviceTemplateId') serviceTemplateId: string,
-  ) {
-    return sendMessage(
-      this.serviceClient,
-      MESSAGE_PATTERNS.SERVICE_FIND_BY_TEMPLATE,
-      {
-        tenantId,
-        serviceTemplateId,
-      },
-    );
-  }
-
   @Put(':id')
   update(
     @TenantId() tenantId: string,

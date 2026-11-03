@@ -153,8 +153,6 @@ export const MESSAGE_PATTERNS = {
   SERVICE_FIND_ALL: 'service.find_all',
   SERVICE_FIND_ONE: 'service.find_one',
   SERVICE_FIND_BY_SLUG: 'service.find_by_slug',
-  SERVICE_FIND_BY_ENTITY: 'service.find_by_entity',
-  SERVICE_FIND_BY_TEMPLATE: 'service.find_by_template',
   SERVICE_UPDATE: 'service.update',
   SERVICE_DELETE: 'service.delete',
   SERVICE_BULK_IMPORT: 'service.bulk_import',

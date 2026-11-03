@@ -3,8 +3,6 @@ import {
   EventBusService,
   PrismaService,
   toSlug,
-  capped,
-  MAX_LIST_RESULTS,
   pageArgs,
   toPage,
   toServiceSnapshot,
@@ -219,30 +217,6 @@ export class ServiceService {
       throw new NotFoundException('Service not found');
     }
     return service;
-  }
-
-  async findByEntity(tenantId: string, entityId: string) {
-    return capped(
-      await this.prisma.service.findMany({
-        where: { tenantId, entityId },
-        include: serviceListInclude,
-        orderBy: { createdAt: 'desc' },
-        take: MAX_LIST_RESULTS,
-      }),
-      'service.findByEntity',
-    );
-  }
-
-  async findByTemplate(tenantId: string, serviceTemplateId: string) {
-    return capped(
-      await this.prisma.service.findMany({
-        where: { tenantId, serviceTemplateId },
-        include: serviceListInclude,
-        orderBy: { createdAt: 'desc' },
-        take: MAX_LIST_RESULTS,
-      }),
-      'service.findByTemplate',
-    );
   }
 
   async update(tenantId: string, id: string, dto: UpdateServiceDto) {

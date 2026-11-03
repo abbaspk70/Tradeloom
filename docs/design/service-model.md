@@ -2,7 +2,7 @@
 
 Status: approved 2026-11-02 (open questions stay open; they do not block step 1). Options rule (at least one per type, the first unnamed) agreed 2026-11-02. Nothing changes on the store: the sync output stays identical.
 
-Progress: step 1 (options as rows, one service per combination, G3–G5, steps 1–4 and 6 of the migration) coded and verified 2026-11-03, see **Step 1 as built**; dev database migrated and one repair live-checked on phoneneed.se the same day (**Live rollout**). G6 (name patterns, rename, generation as its own service) done 2026-11-03. G8 and G9 (CSV matching by id, handle or name; lookups once per request) done 2026-11-03. Step 7 (one builder for sync data) done 2026-11-03, see **One builder as built**; not yet live-checked on phoneneed.se (the dev services were not running). G18 (entity and node CSV matching) done 2026-11-03. G15, G13, G19 and G20 done 2026-11-03; G11 built the same day; hiding a deactivated repair's own page (option 1, Shopify statuses) built, tested on the development store and rolled out on phoneneed.se. Next: that decision, or the gaps that wait (G10, G12, G14).
+Progress: step 1 (options as rows, one service per combination, G3–G5, steps 1–4 and 6 of the migration) coded and verified 2026-11-03, see **Step 1 as built**; dev database migrated and one repair live-checked on phoneneed.se the same day (**Live rollout**). G6 (name patterns, rename, generation as its own service) done 2026-11-03. G8 and G9 (CSV matching by id, handle or name; lookups once per request) done 2026-11-03. Step 7 (one builder for sync data) done 2026-11-03, see **One builder as built**; live-checked on phoneneed.se the same day. G18 (entity and node CSV matching) done 2026-11-03. G15, G13, G19 and G20 done 2026-11-03; G11 built the same day; hiding a deactivated repair's own page (option 1, Shopify statuses) built, tested on the development store and rolled out on phoneneed.se. Next: that decision, or the gaps that wait (G10, G12, G14).
 
 ## Why
 
@@ -129,7 +129,7 @@ This is the largest step and independent of the others; it can also go first.
 - **Processor:** a create or update job without data loads it with `SourceDataService` when it runs (`withCurrentData`, the path dependent and retry jobs already took); a resource deleted meanwhile is skipped. Jobs queued with data (bulk Stage 1, manual sync, and any queued before the change) are synced as before.
 - **Dry run (dev database, read-only):** both builders run for every record: 454 entities, 1,009 nodes, 549 services, 0 differences, byte for byte including key order. Event sync therefore sends the store exactly what it sent before.
 - **Throwaway stack:** 10 checks on the publishing paths (create, update, reorder, attribute links, CSV imports, campaign re-sync, a service deleted before its job ran: every job queued without data and completed); the dependent (16), cascade (7) and lookup (6) suites pass.
-- **Still to do:** a one-resource live check on phoneneed.se when the dev services run again (edit one repair, compare its page before and after).
+- **Live check done 2026-11-03:** the user edited a repair with the dev services running; its page on phoneneed.se updated as before.
 
 ### Device variants (entity variants) — no default option
 

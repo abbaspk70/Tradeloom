@@ -19,13 +19,6 @@ export const mappingSetApi = {
   getOne: (token: string, id: string) =>
     fetchParsed(Contracts.MappingSetResponseSchema, `/integrations/mapping-sets/${id}`, { token }),
 
-  getByProvider: (token: string, provider: string, resourceType: string, targetType: string) => {
-    const params = new URLSearchParams();
-    params.append('resourceType', resourceType);
-    params.append('targetType', targetType);
-    return fetchParsed(Contracts.MappingSetResponseSchema, `/integrations/mapping-sets/by-provider/${provider}?${params.toString()}`, { token });
-  },
-
   create: (token: string, data: CreateMappingSetData) =>
     fetchParsed(Contracts.MappingSetResponseSchema, '/integrations/mapping-sets', {
       method: 'POST',
@@ -96,11 +89,6 @@ export const syncTargetConfigApi = {
   getOne: (token: string, id: string) =>
     fetchParsed(Contracts.SyncTargetConfigResponseSchema, `/integrations/sync-target-configs/${id}`, { token }),
 
-  getByResourceTypeKey: (token: string, provider: string, resourceType: string, resourceTypeKey: string) =>
-    fetchParsed(Contracts.SyncTargetConfigResponseSchema.nullable(), `/integrations/sync-target-configs/by-key/${provider}/${resourceType}/${resourceTypeKey}`,
-      { token }
-    ),
-
   create: (token: string, data: CreateSyncTargetConfigData) =>
     fetchParsed(Contracts.SyncTargetConfigResponseSchema, '/integrations/sync-target-configs', {
       method: 'POST',
@@ -119,12 +107,5 @@ export const syncTargetConfigApi = {
     fetchParsed(Contracts.SuccessResponseSchema, `/integrations/sync-target-configs/${id}`, {
       method: 'DELETE',
       token,
-    }),
-
-  upsert: (token: string, data: CreateSyncTargetConfigData) =>
-    fetchParsed(Contracts.SyncTargetConfigResponseSchema, '/integrations/sync-target-configs/upsert', {
-      method: 'POST',
-      token,
-      body: JSON.stringify(data),
     }),
 };

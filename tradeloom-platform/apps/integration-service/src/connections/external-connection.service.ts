@@ -123,21 +123,6 @@ export class ExternalConnectionService {
     return this.toPublic(await this.findOwned(tenantId, id));
   }
 
-  async findByProvider(
-    tenantId: string,
-    provider: Provider,
-  ): Promise<PublicExternalConnection | null> {
-    const connection = await this.prisma.externalConnection.findUnique({
-      where: {
-        tenantId_provider: {
-          tenantId,
-          provider,
-        },
-      },
-    });
-    return connection ? this.toPublic(connection) : null;
-  }
-
   async update(
     tenantId: string,
     id: string,

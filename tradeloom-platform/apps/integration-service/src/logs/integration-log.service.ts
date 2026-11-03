@@ -49,23 +49,6 @@ export class IntegrationLogService {
     return toPage(rows, total, query);
   }
 
-  async findByResource(
-    tenantId: string,
-    resourceType: string,
-    resourceId: string,
-    limit: number = 50,
-  ): Promise<IntegrationLog[]> {
-    return this.prisma.integrationLog.findMany({
-      where: {
-        tenantId,
-        resourceType,
-        resourceId,
-      },
-      orderBy: { createdAt: 'desc' },
-      take: limit,
-    });
-  }
-
   async deleteOld(
     tenantId: string,
     olderThanDays: number,

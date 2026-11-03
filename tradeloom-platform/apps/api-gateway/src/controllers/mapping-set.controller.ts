@@ -15,21 +15,17 @@ import { TenantId } from '../decorators/tenant.decorator';
 import {
   CreateMappingSetSchema,
   MESSAGE_PATTERNS,
-  MappingSetByProviderQuerySchema,
   ProviderQuerySchema,
-  ProviderSchema,
   SERVICES,
   UpdateMappingSetSchema,
   sendMessage,
 } from '@app/shared';
 import type {
   CreateMappingSetDto,
-  MappingSetByProviderQuery,
-  Provider,
   ProviderQuery,
   UpdateMappingSetDto,
 } from '@app/shared';
-import { ZodBody, ZodParam, ZodQuery } from '../decorators/zod.decorator';
+import { ZodBody, ZodQuery } from '../decorators/zod.decorator';
 
 @Controller('integrations/mapping-sets')
 @UseGuards(JwtAuthGuard, TenantGuard)
@@ -77,23 +73,6 @@ export class MappingSetController {
       {
         tenantId,
         id,
-      },
-    );
-  }
-
-  @Get('by-provider/:provider')
-  findByProvider(
-    @TenantId() tenantId: string,
-    @ZodParam('provider', ProviderSchema) provider: Provider,
-    @ZodQuery(MappingSetByProviderQuerySchema) query: MappingSetByProviderQuery,
-  ) {
-    return sendMessage(
-      this.integrationClient,
-      MESSAGE_PATTERNS.MAPPING_SET_FIND_BY_PROVIDER,
-      {
-        tenantId,
-        provider,
-        ...query,
       },
     );
   }

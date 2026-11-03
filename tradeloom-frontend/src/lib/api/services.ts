@@ -23,9 +23,6 @@ export const serviceTemplateApi = {
   getById: (token: string, id: string) =>
     fetchParsed(Contracts.ServiceTemplateResponseSchema, `/service-templates/${id}`, { token }),
 
-  getBySlug: (token: string, slug: string) =>
-    fetchParsed(Contracts.ServiceTemplateResponseSchema, `/service-templates/slug/${slug}`, { token }),
-
   create: (token: string, data: CreateServiceTemplateData) =>
     fetchParsed(Contracts.ServiceTemplateResponseSchema, '/service-templates', {
       method: 'POST',
@@ -83,9 +80,6 @@ export const serviceApi = {
 
   getById: (token: string, id: string) =>
     fetchParsed(Contracts.ServiceResponseSchema, `/services/${id}`, { token }),
-
-  getBySlug: (token: string, slug: string) =>
-    fetchParsed(Contracts.ServiceResponseSchema, `/services/slug/${slug}`, { token }),
 
   create: (token: string, data: CreateServiceData) =>
     fetchParsed(Contracts.ServiceResponseSchema, '/services', {

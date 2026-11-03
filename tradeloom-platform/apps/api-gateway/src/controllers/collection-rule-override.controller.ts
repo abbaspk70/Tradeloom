@@ -16,7 +16,6 @@ import {
   CollectionRuleOverrideQuerySchema,
   CreateCollectionRuleOverrideSchema,
   MESSAGE_PATTERNS,
-  ProviderSchema,
   SERVICES,
   UpdateCollectionRuleOverrideSchema,
   sendMessage,
@@ -24,10 +23,9 @@ import {
 import type {
   CollectionRuleOverrideQuery,
   CreateCollectionRuleOverrideBody,
-  Provider,
   UpdateCollectionRuleOverrideBody,
 } from '@app/shared';
-import { ZodBody, ZodParam, ZodQuery } from '../decorators/zod.decorator';
+import { ZodBody, ZodQuery } from '../decorators/zod.decorator';
 
 @Controller('integrations/collection-rule-overrides')
 @UseGuards(JwtAuthGuard, TenantGuard)
@@ -81,23 +79,6 @@ export class CollectionRuleOverrideController {
     );
   }
 
-  @Get('by-sync-resource/:provider/:syncResourceId')
-  findBySyncResource(
-    @TenantId() tenantId: string,
-    @ZodParam('provider', ProviderSchema) provider: Provider,
-    @Param('syncResourceId') syncResourceId: string,
-  ) {
-    return sendMessage(
-      this.integrationClient,
-      MESSAGE_PATTERNS.COLLECTION_RULE_OVERRIDE.FIND_BY_SYNC_RESOURCE,
-      {
-        tenantId,
-        provider,
-        syncResourceId,
-      },
-    );
-  }
-
   @Put(':id')
   update(
     @TenantId() tenantId: string,
@@ -124,22 +105,6 @@ export class CollectionRuleOverrideController {
       {
         tenantId,
         id,
-      },
-    );
-  }
-
-  @Post('upsert')
-  upsert(
-    @TenantId() tenantId: string,
-    @ZodBody(CreateCollectionRuleOverrideSchema)
-    dto: CreateCollectionRuleOverrideBody,
-  ) {
-    return sendMessage(
-      this.integrationClient,
-      MESSAGE_PATTERNS.COLLECTION_RULE_OVERRIDE.UPSERT,
-      {
-        tenantId,
-        dto,
       },
     );
   }

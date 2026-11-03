@@ -186,18 +186,6 @@ export class NodeService {
     return node;
   }
 
-  async findBySlug(tenantId: string, slug: string): Promise<Node> {
-    const node = await this.prisma.node.findUnique({
-      where: { tenantId_slug: { tenantId, slug } },
-    });
-
-    if (!node) {
-      throw new NotFoundException('Node not found');
-    }
-
-    return node;
-  }
-
   async findChildren(
     tenantId: string,
     parentId: string | null,
@@ -210,52 +198,6 @@ export class NodeService {
       }),
       'node.findChildren',
     );
-  }
-
-  async findByEntity(tenantId: string, entityId: string): Promise<Node[]> {
-    return capped(
-      await this.prisma.node.findMany({
-        where: { tenantId, entityId },
-        orderBy: { position: 'desc' },
-        take: MAX_LIST_RESULTS,
-      }),
-      'node.findByEntity',
-    );
-  }
-
-  async findByNodeGroup(
-    tenantId: string,
-    nodeGroupId: string,
-  ): Promise<Node[]> {
-    return capped(
-      await this.prisma.node.findMany({
-        where: { tenantId, nodeGroupId },
-        orderBy: { position: 'desc' },
-        take: MAX_LIST_RESULTS,
-      }),
-      'node.findByNodeGroup',
-    );
-  }
-
-  // Find related nodes (same nodeGroupId and entityId)
-  async findRelated(tenantId: string, nodeId: string): Promise<Node[]> {
-    const node = await this.findOne(tenantId, nodeId);
-
-    if (!node.nodeGroupId || !node.entityId) {
-      return [];
-    }
-
-    const related = await this.prisma.node.findMany({
-      where: {
-        tenantId,
-        nodeGroupId: node.nodeGroupId,
-        entityId: node.entityId,
-        id: { not: nodeId }, // Exclude the node itself
-      },
-      orderBy: { position: 'desc' },
-    });
-
-    return related;
   }
 
   async findTree(tenantId: string, rootId?: string): Promise<NodeTreeNode[]> {

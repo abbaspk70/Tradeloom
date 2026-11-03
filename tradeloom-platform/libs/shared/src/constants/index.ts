@@ -36,8 +36,6 @@ export const MESSAGE_PATTERNS = {
   ENTITY_BULK_IMPORT: 'entity.bulk_import',
   ENTITY_FIND_ALL: 'entity.find_all',
   ENTITY_FIND_ONE: 'entity.find_one',
-  ENTITY_FIND_BY_SLUG: 'entity.find_by_slug',
-  ENTITY_FIND_CHILDREN: 'entity.find_children',
   ENTITY_FIND_TREE: 'entity.find_tree',
   ENTITY_UPDATE: 'entity.update',
   ENTITY_UPDATE_IMAGE: 'entity.update_image',
@@ -108,12 +106,7 @@ export const MESSAGE_PATTERNS = {
   NODE_CREATE: 'node.create',
   NODE_FIND_ALL: 'node.find_all',
   NODE_FIND_ONE: 'node.find_one',
-  NODE_FIND_BY_SLUG: 'node.find_by_slug',
-  NODE_FIND_CHILDREN: 'node.find_children',
   NODE_FIND_TREE: 'node.find_tree',
-  NODE_FIND_BY_ENTITY: 'node.find_by_entity',
-  NODE_FIND_BY_NODE_GROUP: 'node.find_by_node_group',
-  NODE_FIND_RELATED: 'node.find_related',
   NODE_UPDATE: 'node.update',
   NODE_UPDATE_IMAGE: 'node.update_image',
   NODE_REORDER: 'node.reorder',
@@ -133,7 +126,6 @@ export const MESSAGE_PATTERNS = {
   SERVICE_TEMPLATE_CREATE: 'service_template.create',
   SERVICE_TEMPLATE_FIND_ALL: 'service_template.find_all',
   SERVICE_TEMPLATE_FIND_ONE: 'service_template.find_one',
-  SERVICE_TEMPLATE_FIND_BY_SLUG: 'service_template.find_by_slug',
   SERVICE_TEMPLATE_UPDATE: 'service_template.update',
   SERVICE_TEMPLATE_REORDER: 'service_template.reorder',
   SERVICE_TEMPLATE_DELETE: 'service_template.delete',
@@ -152,7 +144,6 @@ export const MESSAGE_PATTERNS = {
   SERVICE_CREATE: 'service.create',
   SERVICE_FIND_ALL: 'service.find_all',
   SERVICE_FIND_ONE: 'service.find_one',
-  SERVICE_FIND_BY_SLUG: 'service.find_by_slug',
   SERVICE_UPDATE: 'service.update',
   SERVICE_DELETE: 'service.delete',
   SERVICE_BULK_IMPORT: 'service.bulk_import',
@@ -165,7 +156,6 @@ export const MESSAGE_PATTERNS = {
   EXTERNAL_CONNECTION_CREATE: 'external_connection.create',
   EXTERNAL_CONNECTION_FIND_ALL: 'external_connection.find_all',
   EXTERNAL_CONNECTION_FIND_ONE: 'external_connection.find_one',
-  EXTERNAL_CONNECTION_FIND_BY_PROVIDER: 'external_connection.find_by_provider',
   EXTERNAL_CONNECTION_UPDATE: 'external_connection.update',
   EXTERNAL_CONNECTION_DELETE: 'external_connection.delete',
 
@@ -173,7 +163,6 @@ export const MESSAGE_PATTERNS = {
   SYNC_RESOURCE_CREATE: 'sync_resource.create',
   SYNC_RESOURCE_FIND_ALL: 'sync_resource.find_all',
   SYNC_RESOURCE_FIND_ONE: 'sync_resource.find_one',
-  SYNC_RESOURCE_FIND_BY_RESOURCE: 'sync_resource.find_by_resource',
   SYNC_RESOURCE_UPDATE: 'sync_resource.update',
   SYNC_RESOURCE_DELETE: 'sync_resource.delete',
 
@@ -181,7 +170,6 @@ export const MESSAGE_PATTERNS = {
   SYNC_JOB_CREATE: 'sync_job.create',
   SYNC_JOB_FIND_ALL: 'sync_job.find_all',
   SYNC_JOB_FIND_ONE: 'sync_job.find_one',
-  SYNC_JOB_FIND_PENDING: 'sync_job.find_pending',
   SYNC_JOB_UPDATE: 'sync_job.update',
   SYNC_JOB_DELETE: 'sync_job.delete',
 
@@ -189,7 +177,6 @@ export const MESSAGE_PATTERNS = {
   MAPPING_SET_CREATE: 'mapping_set.create',
   MAPPING_SET_FIND_ALL: 'mapping_set.find_all',
   MAPPING_SET_FIND_ONE: 'mapping_set.find_one',
-  MAPPING_SET_FIND_BY_PROVIDER: 'mapping_set.find_by_provider',
   MAPPING_SET_UPDATE: 'mapping_set.update',
   MAPPING_SET_DELETE: 'mapping_set.delete',
 
@@ -217,7 +204,6 @@ export const MESSAGE_PATTERNS = {
   // IntegrationLog patterns
   INTEGRATION_LOG_CREATE: 'integration_log.create',
   INTEGRATION_LOG_FIND_ALL: 'integration_log.find_all',
-  INTEGRATION_LOG_FIND_BY_RESOURCE: 'integration_log.find_by_resource',
   INTEGRATION_LOG_DELETE_OLD: 'integration_log.delete_old',
 
   // Queue monitoring patterns
@@ -237,11 +223,9 @@ export const MESSAGE_PATTERNS = {
   SYNC_TARGET_CONFIG: {
     FIND_ALL: 'sync_target_config.find_all',
     FIND_ONE: 'sync_target_config.find_one',
-    FIND_BY_RESOURCE_TYPE_KEY: 'sync_target_config.find_by_resource_type_key',
     CREATE: 'sync_target_config.create',
     UPDATE: 'sync_target_config.update',
     DELETE: 'sync_target_config.delete',
-    UPSERT: 'sync_target_config.upsert',
   },
 
   // Manual Sync patterns
@@ -279,23 +263,18 @@ export const MESSAGE_PATTERNS = {
   COLLECTION_RULE_SET_TEMPLATE: {
     FIND_ALL: 'collection_rule_set_template.find_all',
     FIND_ONE: 'collection_rule_set_template.find_one',
-    FIND_BY_RESOURCE_TYPE_KEY:
-      'collection_rule_set_template.find_by_resource_type_key',
     CREATE: 'collection_rule_set_template.create',
     UPDATE: 'collection_rule_set_template.update',
     DELETE: 'collection_rule_set_template.delete',
-    UPSERT: 'collection_rule_set_template.upsert',
   },
 
   // CollectionRuleOverride patterns
   COLLECTION_RULE_OVERRIDE: {
     FIND_ALL: 'collection_rule_override.find_all',
     FIND_ONE: 'collection_rule_override.find_one',
-    FIND_BY_SYNC_RESOURCE: 'collection_rule_override.find_by_sync_resource',
     CREATE: 'collection_rule_override.create',
     UPDATE: 'collection_rule_override.update',
     DELETE: 'collection_rule_override.delete',
-    UPSERT: 'collection_rule_override.upsert',
   },
 } as const;
 

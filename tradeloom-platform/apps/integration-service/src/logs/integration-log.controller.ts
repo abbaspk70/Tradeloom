@@ -25,21 +25,6 @@ export class IntegrationLogController {
     return this.integrationLogService.findPage(tenantId, query);
   }
 
-  @MessagePattern(MESSAGE_PATTERNS.INTEGRATION_LOG_FIND_BY_RESOURCE)
-  findByResource(
-    @Payload()
-    data: MessagePayload<
-      typeof MESSAGE_PATTERNS.INTEGRATION_LOG_FIND_BY_RESOURCE
-    >,
-  ) {
-    return this.integrationLogService.findByResource(
-      data.tenantId,
-      data.resourceType,
-      data.resourceId,
-      data.limit,
-    );
-  }
-
   @MessagePattern(MESSAGE_PATTERNS.INTEGRATION_LOG_DELETE_OLD)
   deleteOld(
     @Payload()

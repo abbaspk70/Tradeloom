@@ -30,14 +30,6 @@ export class SyncJobController {
     return this.syncJobService.findOne(data.tenantId, data.id);
   }
 
-  @MessagePattern(MESSAGE_PATTERNS.SYNC_JOB_FIND_PENDING)
-  findPending(
-    @Payload()
-    data: MessagePayload<typeof MESSAGE_PATTERNS.SYNC_JOB_FIND_PENDING>,
-  ) {
-    return this.syncJobService.findPending(data.tenantId, data.provider);
-  }
-
   @MessagePattern(MESSAGE_PATTERNS.SYNC_JOB_UPDATE)
   update(
     @Payload() data: MessagePayload<typeof MESSAGE_PATTERNS.SYNC_JOB_UPDATE>,

@@ -21,9 +21,6 @@ export const syncResourceApi = {
   getOne: (token: string, id: string) =>
     fetchParsed(Contracts.SyncResourceResponseSchema, `/integrations/sync-resources/${id}`, { token }),
 
-  getByResource: (token: string, provider: string, resourceType: string, resourceId: string, targetType: string) =>
-    fetchParsed(Contracts.SyncResourceResponseSchema, `/integrations/sync-resources/by-resource/${provider}/${resourceType}/${resourceId}/${targetType}`, { token }),
-
   create: (token: string, data: CreateSyncResourceData) =>
     fetchParsed(Contracts.SyncResourceResponseSchema, '/integrations/sync-resources', {
       method: 'POST',
@@ -53,9 +50,6 @@ export const syncJobApi = {
   getOne: (token: string, id: string) =>
     fetchParsed(Contracts.SyncJobResponseSchema, `/integrations/sync-jobs/${id}`, { token }),
 
-  getPending: (token: string, provider?: string) =>
-    fetchParsed(z.array(Contracts.SyncJobResponseSchema), `/integrations/sync-jobs/pending${provider ? `?provider=${provider}` : ''}`, { token }),
-
   create: (token: string, data: CreateSyncJobData) =>
     fetchParsed(Contracts.SyncJobResponseSchema, '/integrations/sync-jobs', {
       method: 'POST',
@@ -81,9 +75,6 @@ export const syncJobApi = {
 export const integrationLogApi = {
   getPage: (token: string, query: IntegrationLogPageQuery = {}) =>
     fetchParsed(Contracts.IntegrationLogPageResponseSchema, `/integrations/logs${toQueryString(query)}`, { token }),
-
-  getByResource: (token: string, resourceType: string, resourceId: string, limit?: number) =>
-    fetchParsed(z.array(Contracts.IntegrationLogResponseSchema), `/integrations/logs/by-resource/${resourceType}/${resourceId}${limit ? `?limit=${limit}` : ''}`, { token }),
 
   create: (token: string, data: CreateIntegrationLogData) =>
     fetchParsed(Contracts.IntegrationLogResponseSchema, '/integrations/logs', {

@@ -16,18 +16,16 @@ import {
   CreateSyncTargetConfigSchema,
   MESSAGE_PATTERNS,
   ProviderResourceTypeQuerySchema,
-  ProviderSchema,
   SERVICES,
   UpdateSyncTargetConfigSchema,
   sendMessage,
 } from '@app/shared';
 import type {
   CreateSyncTargetConfigBody,
-  Provider,
   ProviderResourceTypeQuery,
   UpdateSyncTargetConfigBody,
 } from '@app/shared';
-import { ZodBody, ZodParam, ZodQuery } from '../decorators/zod.decorator';
+import { ZodBody, ZodQuery } from '../decorators/zod.decorator';
 
 @Controller('integrations/sync-target-configs')
 @UseGuards(JwtAuthGuard, TenantGuard)
@@ -79,25 +77,6 @@ export class SyncTargetConfigController {
     );
   }
 
-  @Get('by-key/:provider/:resourceType/:resourceTypeKey')
-  findByResourceTypeKey(
-    @TenantId() tenantId: string,
-    @ZodParam('provider', ProviderSchema) provider: Provider,
-    @Param('resourceType') resourceType: string,
-    @Param('resourceTypeKey') resourceTypeKey: string,
-  ) {
-    return sendMessage(
-      this.integrationClient,
-      MESSAGE_PATTERNS.SYNC_TARGET_CONFIG.FIND_BY_RESOURCE_TYPE_KEY,
-      {
-        tenantId,
-        provider,
-        resourceType,
-        resourceTypeKey,
-      },
-    );
-  }
-
   @Put(':id')
   update(
     @TenantId() tenantId: string,
@@ -123,21 +102,6 @@ export class SyncTargetConfigController {
       {
         tenantId,
         id,
-      },
-    );
-  }
-
-  @Post('upsert')
-  upsert(
-    @TenantId() tenantId: string,
-    @ZodBody(CreateSyncTargetConfigSchema) dto: CreateSyncTargetConfigBody,
-  ) {
-    return sendMessage(
-      this.integrationClient,
-      MESSAGE_PATTERNS.SYNC_TARGET_CONFIG.UPSERT,
-      {
-        tenantId,
-        dto,
       },
     );
   }

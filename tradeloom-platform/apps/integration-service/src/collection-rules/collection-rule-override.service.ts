@@ -80,23 +80,6 @@ export class CollectionRuleOverrideService {
     return override;
   }
 
-  async findBySyncResource(
-    tenantId: string,
-    provider: Provider,
-    syncResourceId: string,
-  ) {
-    return this.prisma.collectionRuleOverride.findFirst({
-      where: {
-        tenantId,
-        provider,
-        syncResourceId,
-      },
-      include: {
-        syncResource: true,
-      },
-    });
-  }
-
   // The id comes from the client: an override on another tenant's sync resource
   // would return that resource through the include.
   private async verifySyncResourceBelongsToTenant(
@@ -148,34 +131,5 @@ export class CollectionRuleOverrideService {
     await this.findOwned(tenantId, id);
     await this.prisma.collectionRuleOverride.delete({ where: { id } });
     return { success: true };
-  }
-
-  async upsert(tenantId: string, dto: CreateCollectionRuleOverrideBody) {
-    await this.verifySyncResourceBelongsToTenant(tenantId, dto.syncResourceId);
-    return this.prisma.collectionRuleOverride.upsert({
-      where: {
-        tenantId_provider_syncResourceId: {
-          tenantId,
-          provider: dto.provider,
-          syncResourceId: dto.syncResourceId,
-        },
-      },
-      create: {
-        tenantId,
-        provider: dto.provider,
-        syncResourceId: dto.syncResourceId,
-        matchPolicy: dto.matchPolicy,
-        rules: dto.rules,
-        isActive: dto.isActive ?? true,
-      },
-      update: {
-        matchPolicy: dto.matchPolicy,
-        rules: dto.rules,
-        isActive: dto.isActive,
-      },
-      include: {
-        syncResource: true,
-      },
-    });
   }
 }

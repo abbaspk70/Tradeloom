@@ -34,22 +34,6 @@ export class CollectionRuleOverrideController {
     return this.collectionRuleOverrideService.findOne(data.tenantId, data.id);
   }
 
-  @MessagePattern(
-    MESSAGE_PATTERNS.COLLECTION_RULE_OVERRIDE.FIND_BY_SYNC_RESOURCE,
-  )
-  async findBySyncResource(
-    @Payload()
-    data: MessagePayload<
-      typeof MESSAGE_PATTERNS.COLLECTION_RULE_OVERRIDE.FIND_BY_SYNC_RESOURCE
-    >,
-  ) {
-    return this.collectionRuleOverrideService.findBySyncResource(
-      data.tenantId,
-      data.provider,
-      data.syncResourceId,
-    );
-  }
-
   @MessagePattern(MESSAGE_PATTERNS.COLLECTION_RULE_OVERRIDE.CREATE)
   async create(
     @Payload()
@@ -82,15 +66,5 @@ export class CollectionRuleOverrideController {
     >,
   ) {
     return this.collectionRuleOverrideService.remove(data.tenantId, data.id);
-  }
-
-  @MessagePattern(MESSAGE_PATTERNS.COLLECTION_RULE_OVERRIDE.UPSERT)
-  async upsert(
-    @Payload()
-    data: MessagePayload<
-      typeof MESSAGE_PATTERNS.COLLECTION_RULE_OVERRIDE.UPSERT
-    >,
-  ) {
-    return this.collectionRuleOverrideService.upsert(data.tenantId, data.dto);
   }
 }

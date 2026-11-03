@@ -33,22 +33,6 @@ export class SyncResourceController {
     return this.syncResourceService.findOne(data.tenantId, data.id);
   }
 
-  @MessagePattern(MESSAGE_PATTERNS.SYNC_RESOURCE_FIND_BY_RESOURCE)
-  findByResource(
-    @Payload()
-    data: MessagePayload<
-      typeof MESSAGE_PATTERNS.SYNC_RESOURCE_FIND_BY_RESOURCE
-    >,
-  ) {
-    return this.syncResourceService.findByResource(
-      data.tenantId,
-      data.provider,
-      data.resourceType,
-      data.resourceId,
-      data.targetType,
-    );
-  }
-
   @MessagePattern(MESSAGE_PATTERNS.SYNC_RESOURCE_UPDATE)
   update(
     @Payload()

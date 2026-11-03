@@ -63,8 +63,9 @@ const files = SOURCE_DIRS.flatMap(sourceFiles);
 const handlers = files.flatMap(handlersIn);
 
 describe('TCP message contracts', () => {
+  // A floor, not a count: it fails when the scan stops finding handlers (198 on 2026-11-03)
   it('finds the handlers', () => {
-    expect(handlers.length).toBeGreaterThan(200);
+    expect(handlers.length).toBeGreaterThan(150);
   });
 
   it('declares every handler payload as MessagePayload of its own pattern', () => {

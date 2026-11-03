@@ -38,14 +38,6 @@ export class ServiceController {
     return this.serviceService.findOne(payload.tenantId, payload.id);
   }
 
-  @MessagePattern(MESSAGE_PATTERNS.SERVICE_FIND_BY_SLUG)
-  findBySlug(
-    @Payload()
-    payload: MessagePayload<typeof MESSAGE_PATTERNS.SERVICE_FIND_BY_SLUG>,
-  ) {
-    return this.serviceService.findBySlug(payload.tenantId, payload.slug);
-  }
-
   @MessagePattern(MESSAGE_PATTERNS.SERVICE_UPDATE)
   update(
     @Payload() payload: MessagePayload<typeof MESSAGE_PATTERNS.SERVICE_UPDATE>,

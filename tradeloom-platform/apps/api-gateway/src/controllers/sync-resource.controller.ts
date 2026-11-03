@@ -15,7 +15,6 @@ import { TenantId } from '../decorators/tenant.decorator';
 import {
   CreateSyncResourceSchema,
   MESSAGE_PATTERNS,
-  ProviderSchema,
   SERVICES,
   SyncResourceQuerySchema,
   UpdateSyncResourceSchema,
@@ -23,11 +22,10 @@ import {
 } from '@app/shared';
 import type {
   CreateSyncResourceDto,
-  Provider,
   SyncResourceQuery,
   UpdateSyncResourceDto,
 } from '@app/shared';
-import { ZodBody, ZodParam, ZodQuery } from '../decorators/zod.decorator';
+import { ZodBody, ZodQuery } from '../decorators/zod.decorator';
 
 @Controller('integrations/sync-resources')
 @UseGuards(JwtAuthGuard, TenantGuard)
@@ -75,27 +73,6 @@ export class SyncResourceController {
       {
         tenantId,
         id,
-      },
-    );
-  }
-
-  @Get('by-resource/:provider/:resourceType/:resourceId/:targetType')
-  findByResource(
-    @TenantId() tenantId: string,
-    @ZodParam('provider', ProviderSchema) provider: Provider,
-    @Param('resourceType') resourceType: string,
-    @Param('resourceId') resourceId: string,
-    @Param('targetType') targetType: string,
-  ) {
-    return sendMessage(
-      this.integrationClient,
-      MESSAGE_PATTERNS.SYNC_RESOURCE_FIND_BY_RESOURCE,
-      {
-        tenantId,
-        provider,
-        resourceType,
-        resourceId,
-        targetType,
       },
     );
   }

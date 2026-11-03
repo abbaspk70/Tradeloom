@@ -39,22 +39,6 @@ export class SyncTargetConfigService {
     return config;
   }
 
-  async findByResourceTypeKey(
-    tenantId: string,
-    provider: Provider,
-    resourceType: string,
-    resourceTypeKey: string,
-  ) {
-    return this.prisma.syncTargetConfig.findFirst({
-      where: {
-        tenantId,
-        provider,
-        resourceType,
-        resourceTypeKey,
-      },
-    });
-  }
-
   async create(tenantId: string, dto: CreateSyncTargetConfigBody) {
     return this.prisma.syncTargetConfig.create({
       data: {
@@ -80,30 +64,5 @@ export class SyncTargetConfigService {
     await this.findOne(tenantId, id);
     await this.prisma.syncTargetConfig.delete({ where: { id } });
     return { success: true };
-  }
-
-  async upsert(tenantId: string, dto: CreateSyncTargetConfigBody) {
-    return this.prisma.syncTargetConfig.upsert({
-      where: {
-        tenantId_provider_resourceType_resourceTypeKey_targetType: {
-          tenantId,
-          provider: dto.provider,
-          resourceType: dto.resourceType,
-          resourceTypeKey: dto.resourceTypeKey,
-          targetType: dto.targetType,
-        },
-      },
-      create: {
-        tenantId,
-        provider: dto.provider,
-        resourceType: dto.resourceType,
-        resourceTypeKey: dto.resourceTypeKey,
-        targetType: dto.targetType,
-        templateSuffix: dto.templateSuffix,
-      },
-      update: {
-        templateSuffix: dto.templateSuffix,
-      },
-    });
   }
 }

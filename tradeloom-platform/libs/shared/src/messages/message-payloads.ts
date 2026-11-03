@@ -100,10 +100,6 @@ export interface MessagePayloads {
   };
   [MESSAGE_PATTERNS.SYNC_JOB_FIND_ALL]: { tenantId: string } & SyncJobQuery;
   [MESSAGE_PATTERNS.SYNC_JOB_FIND_ONE]: { tenantId: string; id: string };
-  [MESSAGE_PATTERNS.SYNC_JOB_FIND_PENDING]: {
-    tenantId: string;
-    provider?: Provider;
-  };
   [MESSAGE_PATTERNS.SYNC_JOB_UPDATE]: {
     tenantId: string;
     id: string;
@@ -300,10 +296,6 @@ export interface MessagePayloads {
     tenantId: string;
     id: string;
   };
-  [MESSAGE_PATTERNS.EXTERNAL_CONNECTION_FIND_BY_PROVIDER]: {
-    tenantId: string;
-    provider: Provider;
-  };
   [MESSAGE_PATTERNS.EXTERNAL_CONNECTION_UPDATE]: {
     tenantId: string;
     id: string;
@@ -320,12 +312,6 @@ export interface MessagePayloads {
   [MESSAGE_PATTERNS.INTEGRATION_LOG_FIND_ALL]: {
     tenantId: string;
   } & IntegrationLogQuery;
-  [MESSAGE_PATTERNS.INTEGRATION_LOG_FIND_BY_RESOURCE]: {
-    tenantId: string;
-    resourceType: string;
-    resourceId: string;
-    limit?: number;
-  };
   [MESSAGE_PATTERNS.INTEGRATION_LOG_DELETE_OLD]: {
     tenantId: string;
     olderThanDays: number;
@@ -339,12 +325,6 @@ export interface MessagePayloads {
     provider?: Provider;
   };
   [MESSAGE_PATTERNS.MAPPING_SET_FIND_ONE]: { tenantId: string; id: string };
-  [MESSAGE_PATTERNS.MAPPING_SET_FIND_BY_PROVIDER]: {
-    tenantId: string;
-    provider: Provider;
-    resourceType: string;
-    targetType: string;
-  };
   [MESSAGE_PATTERNS.MAPPING_SET_UPDATE]: {
     tenantId: string;
     id: string;
@@ -380,12 +360,6 @@ export interface MessagePayloads {
     tenantId: string;
     id: string;
   };
-  [MESSAGE_PATTERNS.SYNC_TARGET_CONFIG.FIND_BY_RESOURCE_TYPE_KEY]: {
-    tenantId: string;
-    provider: Provider;
-    resourceType: string;
-    resourceTypeKey: string;
-  };
   [MESSAGE_PATTERNS.SYNC_TARGET_CONFIG.CREATE]: {
     tenantId: string;
     dto: CreateSyncTargetConfigBody;
@@ -399,10 +373,6 @@ export interface MessagePayloads {
     tenantId: string;
     id: string;
   };
-  [MESSAGE_PATTERNS.SYNC_TARGET_CONFIG.UPSERT]: {
-    tenantId: string;
-    dto: CreateSyncTargetConfigBody;
-  };
   [MESSAGE_PATTERNS.COLLECTION_RULE_OVERRIDE.FIND_ALL]: {
     tenantId: string;
     provider?: Provider;
@@ -411,11 +381,6 @@ export interface MessagePayloads {
   [MESSAGE_PATTERNS.COLLECTION_RULE_OVERRIDE.FIND_ONE]: {
     tenantId: string;
     id: string;
-  };
-  [MESSAGE_PATTERNS.COLLECTION_RULE_OVERRIDE.FIND_BY_SYNC_RESOURCE]: {
-    tenantId: string;
-    provider: Provider;
-    syncResourceId: string;
   };
   [MESSAGE_PATTERNS.COLLECTION_RULE_OVERRIDE.CREATE]: {
     tenantId: string;
@@ -430,10 +395,6 @@ export interface MessagePayloads {
     tenantId: string;
     id: string;
   };
-  [MESSAGE_PATTERNS.COLLECTION_RULE_OVERRIDE.UPSERT]: {
-    tenantId: string;
-    dto: CreateCollectionRuleOverrideBody;
-  };
   [MESSAGE_PATTERNS.COLLECTION_RULE_SET_TEMPLATE.FIND_ALL]: {
     tenantId: string;
     provider?: Provider;
@@ -442,12 +403,6 @@ export interface MessagePayloads {
   [MESSAGE_PATTERNS.COLLECTION_RULE_SET_TEMPLATE.FIND_ONE]: {
     tenantId: string;
     id: string;
-  };
-  [MESSAGE_PATTERNS.COLLECTION_RULE_SET_TEMPLATE.FIND_BY_RESOURCE_TYPE_KEY]: {
-    tenantId: string;
-    provider: Provider;
-    resourceType: string;
-    resourceTypeKey: string;
   };
   [MESSAGE_PATTERNS.COLLECTION_RULE_SET_TEMPLATE.CREATE]: {
     tenantId: string;
@@ -462,10 +417,6 @@ export interface MessagePayloads {
     tenantId: string;
     id: string;
   };
-  [MESSAGE_PATTERNS.COLLECTION_RULE_SET_TEMPLATE.UPSERT]: {
-    tenantId: string;
-    dto: CreateCollectionRuleSetTemplateBody;
-  };
   [MESSAGE_PATTERNS.SYNC_RESOURCE_CREATE]: {
     tenantId: string;
     dto: CreateSyncResourceDto;
@@ -474,13 +425,6 @@ export interface MessagePayloads {
     tenantId: string;
   } & SyncResourceQuery;
   [MESSAGE_PATTERNS.SYNC_RESOURCE_FIND_ONE]: { tenantId: string; id: string };
-  [MESSAGE_PATTERNS.SYNC_RESOURCE_FIND_BY_RESOURCE]: {
-    tenantId: string;
-    provider: Provider;
-    resourceType: string;
-    resourceId: string;
-    targetType: string;
-  };
   [MESSAGE_PATTERNS.SYNC_RESOURCE_UPDATE]: {
     tenantId: string;
     id: string;
@@ -519,21 +463,7 @@ export interface MessagePayloads {
   [MESSAGE_PATTERNS.NODE_CREATE]: { tenantId: string; dto: CreateNodeDto };
   [MESSAGE_PATTERNS.NODE_FIND_ALL]: { tenantId: string };
   [MESSAGE_PATTERNS.NODE_FIND_ONE]: { tenantId: string; id: string };
-  [MESSAGE_PATTERNS.NODE_FIND_BY_SLUG]: { tenantId: string; slug: string };
-  [MESSAGE_PATTERNS.NODE_FIND_CHILDREN]: {
-    tenantId: string;
-    parentId: string | null;
-  };
   [MESSAGE_PATTERNS.NODE_FIND_TREE]: { tenantId: string; rootId?: string };
-  [MESSAGE_PATTERNS.NODE_FIND_BY_ENTITY]: {
-    tenantId: string;
-    entityId: string;
-  };
-  [MESSAGE_PATTERNS.NODE_FIND_BY_NODE_GROUP]: {
-    tenantId: string;
-    nodeGroupId: string;
-  };
-  [MESSAGE_PATTERNS.NODE_FIND_RELATED]: { tenantId: string; nodeId: string };
   [MESSAGE_PATTERNS.NODE_UPDATE]: {
     tenantId: string;
     id: string;
@@ -680,11 +610,6 @@ export interface MessagePayloads {
   [MESSAGE_PATTERNS.ENTITY_CREATE]: { tenantId: string; dto: CreateEntityDto };
   [MESSAGE_PATTERNS.ENTITY_FIND_ALL]: { tenantId: string } & EntityQuery;
   [MESSAGE_PATTERNS.ENTITY_FIND_ONE]: { tenantId: string; id: string };
-  [MESSAGE_PATTERNS.ENTITY_FIND_BY_SLUG]: { tenantId: string; slug: string };
-  [MESSAGE_PATTERNS.ENTITY_FIND_CHILDREN]: {
-    tenantId: string;
-    parentId: string | null;
-  };
   [MESSAGE_PATTERNS.ENTITY_FIND_TREE]: { tenantId: string; rootId?: string };
   [MESSAGE_PATTERNS.ENTITY_UPDATE]: {
     tenantId: string;
@@ -742,7 +667,6 @@ export interface MessagePayloads {
   };
   [MESSAGE_PATTERNS.SERVICE_FIND_ALL]: { tenantId: string } & ServiceQuery;
   [MESSAGE_PATTERNS.SERVICE_FIND_ONE]: { tenantId: string; id: string };
-  [MESSAGE_PATTERNS.SERVICE_FIND_BY_SLUG]: { tenantId: string; slug: string };
   [MESSAGE_PATTERNS.SERVICE_UPDATE]: {
     tenantId: string;
     id: string;
@@ -777,10 +701,6 @@ export interface MessagePayloads {
   [MESSAGE_PATTERNS.SERVICE_TEMPLATE_FIND_ONE]: {
     tenantId: string;
     id: string;
-  };
-  [MESSAGE_PATTERNS.SERVICE_TEMPLATE_FIND_BY_SLUG]: {
-    tenantId: string;
-    slug: string;
   };
   [MESSAGE_PATTERNS.SERVICE_TEMPLATE_UPDATE]: {
     tenantId: string;

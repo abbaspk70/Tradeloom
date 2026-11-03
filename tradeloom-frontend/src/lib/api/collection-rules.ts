@@ -27,16 +27,6 @@ export const collectionRuleSetTemplateApi = {
       { token }
     ),
 
-  getByResourceTypeKey: (
-    token: string,
-    provider: string,
-    resourceType: string,
-    resourceTypeKey: string
-  ) =>
-    fetchParsed(Contracts.CollectionRuleSetTemplateResponseSchema.nullable(), `/integrations/collection-rule-set-templates/by-key/${provider}/${resourceType}/${resourceTypeKey}`,
-      { token }
-    ),
-
   create: (token: string, dto: CreateCollectionRuleSetTemplateDto) =>
     fetchParsed(Contracts.CollectionRuleSetTemplateResponseSchema, '/integrations/collection-rule-set-templates',
       { method: 'POST', token, body: JSON.stringify(dto) }
@@ -52,11 +42,6 @@ export const collectionRuleSetTemplateApi = {
       method: 'DELETE',
       token,
     }),
-
-  upsert: (token: string, dto: CreateCollectionRuleSetTemplateDto) =>
-    fetchParsed(Contracts.CollectionRuleSetTemplateResponseSchema, '/integrations/collection-rule-set-templates/upsert',
-      { method: 'POST', token, body: JSON.stringify(dto) }
-    ),
 };
 
 // Collection Rule Override types and API
@@ -84,11 +69,6 @@ export const collectionRuleOverrideApi = {
       { token }
     ),
 
-  getBySyncResource: (token: string, provider: string, syncResourceId: string) =>
-    fetchParsed(Contracts.CollectionRuleOverrideResponseSchema.nullable(), `/integrations/collection-rule-overrides/by-sync-resource/${provider}/${syncResourceId}`,
-      { token }
-    ),
-
   create: (token: string, dto: CreateCollectionRuleOverrideDto) =>
     fetchParsed(Contracts.CollectionRuleOverrideResponseSchema, '/integrations/collection-rule-overrides',
       { method: 'POST', token, body: JSON.stringify(dto) }
@@ -104,9 +84,4 @@ export const collectionRuleOverrideApi = {
       method: 'DELETE',
       token,
     }),
-
-  upsert: (token: string, dto: CreateCollectionRuleOverrideDto) =>
-    fetchParsed(Contracts.CollectionRuleOverrideResponseSchema, '/integrations/collection-rule-overrides/upsert',
-      { method: 'POST', token, body: JSON.stringify(dto) }
-    ),
 };

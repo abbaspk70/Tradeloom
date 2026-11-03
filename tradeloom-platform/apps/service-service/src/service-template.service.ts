@@ -136,17 +136,6 @@ export class ServiceTemplateService {
     return template;
   }
 
-  async findBySlug(tenantId: string, slug: string) {
-    const template = await this.prisma.serviceTemplate.findUnique({
-      where: { tenantId_slug: { tenantId, slug } },
-      include: templateInclude,
-    });
-    if (!template) {
-      throw new NotFoundException('Service template not found');
-    }
-    return template;
-  }
-
   async update(tenantId: string, id: string, dto: UpdateServiceTemplateDto) {
     const existing = await this.findOne(tenantId, id);
     const customFields = await this.customFields.applyChanges(

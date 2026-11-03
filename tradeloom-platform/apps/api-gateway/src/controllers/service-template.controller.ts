@@ -79,21 +79,6 @@ export class ServiceTemplateController {
     );
   }
 
-  @Get('slug/:slug')
-  async findBySlug(
-    @CurrentUser() user: AuthenticatedUser,
-    @Param('slug') slug: string,
-  ) {
-    return sendMessage(
-      this.serviceClient,
-      MESSAGE_PATTERNS.SERVICE_TEMPLATE_FIND_BY_SLUG,
-      {
-        tenantId: user.tenantId,
-        slug,
-      },
-    );
-  }
-
   @Put('reorder')
   async reorder(
     @CurrentUser() user: AuthenticatedUser,

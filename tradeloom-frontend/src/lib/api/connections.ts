@@ -14,9 +14,6 @@ export const externalConnectionApi = {
   getOne: (token: string, id: string) =>
     fetchParsed(Contracts.ExternalConnectionResponseSchema, `/integrations/connections/${id}`, { token }),
 
-  getByProvider: (token: string, provider: string) =>
-    fetchParsed(Contracts.ExternalConnectionResponseSchema, `/integrations/connections/provider/${provider}`, { token }),
-
   create: (token: string, data: CreateExternalConnectionData) =>
     fetchParsed(Contracts.ExternalConnectionResponseSchema, '/integrations/connections', {
       method: 'POST',

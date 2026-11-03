@@ -37,23 +37,6 @@ export class CollectionRuleSetTemplateController {
     );
   }
 
-  @MessagePattern(
-    MESSAGE_PATTERNS.COLLECTION_RULE_SET_TEMPLATE.FIND_BY_RESOURCE_TYPE_KEY,
-  )
-  async findByResourceTypeKey(
-    @Payload()
-    data: MessagePayload<
-      typeof MESSAGE_PATTERNS.COLLECTION_RULE_SET_TEMPLATE.FIND_BY_RESOURCE_TYPE_KEY
-    >,
-  ) {
-    return this.collectionRuleSetTemplateService.findByResourceTypeKey(
-      data.tenantId,
-      data.provider,
-      data.resourceType,
-      data.resourceTypeKey,
-    );
-  }
-
   @MessagePattern(MESSAGE_PATTERNS.COLLECTION_RULE_SET_TEMPLATE.CREATE)
   async create(
     @Payload()
@@ -89,18 +72,5 @@ export class CollectionRuleSetTemplateController {
     >,
   ) {
     return this.collectionRuleSetTemplateService.remove(data.tenantId, data.id);
-  }
-
-  @MessagePattern(MESSAGE_PATTERNS.COLLECTION_RULE_SET_TEMPLATE.UPSERT)
-  async upsert(
-    @Payload()
-    data: MessagePayload<
-      typeof MESSAGE_PATTERNS.COLLECTION_RULE_SET_TEMPLATE.UPSERT
-    >,
-  ) {
-    return this.collectionRuleSetTemplateService.upsert(
-      data.tenantId,
-      data.dto,
-    );
   }
 }

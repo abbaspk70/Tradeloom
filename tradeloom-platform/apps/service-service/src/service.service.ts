@@ -191,17 +191,6 @@ export class ServiceService {
     return service;
   }
 
-  async findBySlug(tenantId: string, slug: string) {
-    const service = await this.prisma.service.findUnique({
-      where: { tenantId_slug: { tenantId, slug } },
-      include: serviceListInclude,
-    });
-    if (!service) {
-      throw new NotFoundException('Service not found');
-    }
-    return service;
-  }
-
   async update(tenantId: string, id: string, dto: UpdateServiceDto) {
     const existing = await this.prisma.service.findFirst({
       where: { id, tenantId },

@@ -3,7 +3,6 @@ import {
   Get,
   Post,
   Delete,
-  Param,
   UseGuards,
   Inject,
 } from '@nestjs/common';
@@ -15,7 +14,6 @@ import {
   CreateIntegrationLogSchema,
   DeleteOldLogsQuerySchema,
   IntegrationLogQuerySchema,
-  LimitQuerySchema,
   MESSAGE_PATTERNS,
   SERVICES,
   sendMessage,
@@ -24,7 +22,6 @@ import type {
   CreateIntegrationLogDto,
   DeleteOldLogsQuery,
   IntegrationLogQuery,
-  LimitQuery,
 } from '@app/shared';
 import { ZodBody, ZodQuery } from '../decorators/zod.decorator';
 
@@ -62,25 +59,6 @@ export class IntegrationLogController {
       {
         tenantId,
         ...query,
-      },
-    );
-  }
-
-  @Get('by-resource/:resourceType/:resourceId')
-  findByResource(
-    @TenantId() tenantId: string,
-    @Param('resourceType') resourceType: string,
-    @Param('resourceId') resourceId: string,
-    @ZodQuery(LimitQuerySchema) query: LimitQuery,
-  ) {
-    return sendMessage(
-      this.integrationClient,
-      MESSAGE_PATTERNS.INTEGRATION_LOG_FIND_BY_RESOURCE,
-      {
-        tenantId,
-        resourceType,
-        resourceId,
-        limit: query.limit,
       },
     );
   }

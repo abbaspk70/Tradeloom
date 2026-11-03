@@ -34,19 +34,6 @@ export class ExternalConnectionController {
     return this.externalConnectionService.findOne(data.tenantId, data.id);
   }
 
-  @MessagePattern(MESSAGE_PATTERNS.EXTERNAL_CONNECTION_FIND_BY_PROVIDER)
-  findByProvider(
-    @Payload()
-    data: MessagePayload<
-      typeof MESSAGE_PATTERNS.EXTERNAL_CONNECTION_FIND_BY_PROVIDER
-    >,
-  ) {
-    return this.externalConnectionService.findByProvider(
-      data.tenantId,
-      data.provider,
-    );
-  }
-
   @MessagePattern(MESSAGE_PATTERNS.EXTERNAL_CONNECTION_UPDATE)
   update(
     @Payload()

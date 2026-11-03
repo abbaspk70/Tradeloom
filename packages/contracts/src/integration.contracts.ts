@@ -7,7 +7,6 @@ import {
   PageQuerySchema,
   ProviderSchema,
   QueryIntSchema,
-  QueryLimitSchema,
   SYNC_JOB_STATUSES,
   SYNC_RESOURCE_STATUSES,
   SYNCABLE_RESOURCE_TYPES,
@@ -40,14 +39,6 @@ export type CollectionRuleOverrideQuery = z.infer<
   typeof CollectionRuleOverrideQuerySchema
 >;
 
-export const MappingSetByProviderQuerySchema = z.object({
-  resourceType: KeySchema,
-  targetType: KeySchema,
-});
-export type MappingSetByProviderQuery = z.infer<
-  typeof MappingSetByProviderQuerySchema
->;
-
 export const SyncResourceQuerySchema = PageQuerySchema.extend({
   provider: ProviderSchema.optional(),
   syncStatus: z.enum(SYNC_RESOURCE_STATUSES).optional(),
@@ -69,11 +60,6 @@ export const IntegrationLogQuerySchema = PageQuerySchema.extend({
   level: z.enum(LOG_LEVELS).optional(),
 });
 export type IntegrationLogQuery = z.infer<typeof IntegrationLogQuerySchema>;
-
-export const LimitQuerySchema = z.object({
-  limit: QueryLimitSchema.optional(),
-});
-export type LimitQuery = z.infer<typeof LimitQuerySchema>;
 
 export const DeleteOldLogsQuerySchema = z.object({
   olderThanDays: z.coerce.number().int().min(1).max(3650).default(30),

@@ -34,14 +34,6 @@ export class ServiceTemplateController {
     return this.serviceTemplateService.findOne(data.tenantId, data.id);
   }
 
-  @MessagePattern(MESSAGE_PATTERNS.SERVICE_TEMPLATE_FIND_BY_SLUG)
-  findBySlug(
-    @Payload()
-    data: MessagePayload<typeof MESSAGE_PATTERNS.SERVICE_TEMPLATE_FIND_BY_SLUG>,
-  ) {
-    return this.serviceTemplateService.findBySlug(data.tenantId, data.slug);
-  }
-
   @MessagePattern(MESSAGE_PATTERNS.SERVICE_TEMPLATE_UPDATE)
   update(
     @Payload()

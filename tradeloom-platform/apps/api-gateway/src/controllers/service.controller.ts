@@ -71,18 +71,6 @@ export class ServiceController {
     });
   }
 
-  @Get('slug/:slug')
-  findBySlug(@TenantId() tenantId: string, @Param('slug') slug: string) {
-    return sendMessage(
-      this.serviceClient,
-      MESSAGE_PATTERNS.SERVICE_FIND_BY_SLUG,
-      {
-        tenantId,
-        slug,
-      },
-    );
-  }
-
   @Put(':id')
   update(
     @TenantId() tenantId: string,

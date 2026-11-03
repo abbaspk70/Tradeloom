@@ -88,23 +88,8 @@ export const nodeApi = {
   getTree: (token: string, rootId?: string) =>
     fetchParsed(z.array(Contracts.NodeTreeNodeResponseSchema), `/nodes/tree${rootId ? `?rootId=${rootId}` : ''}`, { token }),
 
-  getChildren: (token: string, parentId?: string) =>
-    fetchParsed(z.array(Contracts.NodeResponseSchema), parentId ? `/nodes/children/${parentId}` : '/nodes/children', { token }),
-
   getOne: (token: string, id: string) =>
     fetchParsed(Contracts.NodeResponseSchema, `/nodes/${id}`, { token }),
-
-  getBySlug: (token: string, slug: string) =>
-    fetchParsed(Contracts.NodeResponseSchema, `/nodes/slug/${slug}`, { token }),
-
-  getByEntity: (token: string, entityId: string) =>
-    fetchParsed(z.array(Contracts.NodeResponseSchema), `/nodes/by-entity/${entityId}`, { token }),
-
-  getByNodeGroup: (token: string, nodeGroupId: string) =>
-    fetchParsed(z.array(Contracts.NodeResponseSchema), `/nodes/by-node-group/${nodeGroupId}`, { token }),
-
-  getRelated: (token: string, nodeId: string) =>
-    fetchParsed(z.array(Contracts.NodeResponseSchema), `/nodes/related/${nodeId}`, { token }),
 
   create: (token: string, data: CreateNodeData) =>
     fetchParsed(Contracts.NodeResponseSchema, '/nodes', {

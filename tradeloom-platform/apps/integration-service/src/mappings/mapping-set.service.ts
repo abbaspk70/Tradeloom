@@ -64,30 +64,6 @@ export class MappingSetService {
     return mappingSet;
   }
 
-  async findByProviderAndTypes(
-    tenantId: string,
-    provider: Provider,
-    resourceType: string,
-    targetType: string,
-    targetSubtype?: string | null,
-  ): Promise<MappingSet | null> {
-    return this.prisma.mappingSet.findFirst({
-      where: {
-        tenantId,
-        provider,
-        resourceType,
-        targetType,
-        targetSubtype: targetSubtype ?? null,
-      },
-      include: {
-        fieldMappings: {
-          where: { enabled: true },
-          orderBy: { position: 'asc' },
-        },
-      },
-    });
-  }
-
   async update(
     tenantId: string,
     id: string,

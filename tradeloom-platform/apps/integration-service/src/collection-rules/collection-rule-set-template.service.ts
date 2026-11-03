@@ -39,22 +39,6 @@ export class CollectionRuleSetTemplateService {
     return template;
   }
 
-  async findByResourceTypeKey(
-    tenantId: string,
-    provider: Provider,
-    resourceType: string,
-    resourceTypeKey: string,
-  ) {
-    return this.prisma.collectionRuleSetTemplate.findFirst({
-      where: {
-        tenantId,
-        provider,
-        resourceType,
-        resourceTypeKey,
-      },
-    });
-  }
-
   async create(tenantId: string, dto: CreateCollectionRuleSetTemplateBody) {
     return this.prisma.collectionRuleSetTemplate.create({
       data: {
@@ -85,32 +69,5 @@ export class CollectionRuleSetTemplateService {
     await this.findOne(tenantId, id);
     await this.prisma.collectionRuleSetTemplate.delete({ where: { id } });
     return { success: true };
-  }
-
-  async upsert(tenantId: string, dto: CreateCollectionRuleSetTemplateBody) {
-    return this.prisma.collectionRuleSetTemplate.upsert({
-      where: {
-        tenantId_provider_resourceType_resourceTypeKey: {
-          tenantId,
-          provider: dto.provider,
-          resourceType: dto.resourceType,
-          resourceTypeKey: dto.resourceTypeKey,
-        },
-      },
-      create: {
-        tenantId,
-        provider: dto.provider,
-        resourceType: dto.resourceType,
-        resourceTypeKey: dto.resourceTypeKey,
-        matchPolicy: dto.matchPolicy,
-        rules: dto.rules,
-        isActive: dto.isActive ?? true,
-      },
-      update: {
-        matchPolicy: dto.matchPolicy,
-        rules: dto.rules,
-        isActive: dto.isActive,
-      },
-    });
   }
 }

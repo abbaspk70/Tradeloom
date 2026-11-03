@@ -1,13 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import {
-  PrismaService,
-  capped,
-  MAX_LIST_RESULTS,
-  pageArgs,
-  toPage,
-} from '@app/shared';
+import { PrismaService, pageArgs, toPage } from '@app/shared';
 import type {
-  Provider,
   CreateSyncJobDto,
   Paginated,
   SyncJobQuery,
@@ -64,21 +57,6 @@ export class SyncJobService {
     }
 
     return job;
-  }
-
-  async findPending(tenantId: string, provider?: Provider): Promise<SyncJob[]> {
-    return capped(
-      await this.prisma.syncJob.findMany({
-        where: {
-          tenantId,
-          status: 'pending',
-          ...(provider && { provider }),
-        },
-        orderBy: { createdAt: 'asc' },
-        take: MAX_LIST_RESULTS,
-      }),
-      'sync-job.findPending',
-    );
   }
 
   async update(

@@ -29,14 +29,8 @@ export const entityApi = {
   getTree: (token: string, rootId?: string) =>
     fetchParsed(z.array(Contracts.EntityTreeNodeResponseSchema), `/entities/tree${rootId ? `?rootId=${rootId}` : ''}`, { token }),
 
-  getChildren: (token: string, parentId?: string) =>
-    fetchParsed(z.array(Contracts.EntityResponseSchema), parentId ? `/entities/children/${parentId}` : '/entities/children', { token }),
-
   getOne: (token: string, id: string) =>
     fetchParsed(Contracts.EntityResponseSchema, `/entities/${id}`, { token }),
-
-  getBySlug: (token: string, slug: string) =>
-    fetchParsed(Contracts.EntityResponseSchema, `/entities/slug/${slug}`, { token }),
 
   create: (token: string, data: CreateEntityData) =>
     fetchParsed(Contracts.EntityResponseSchema, '/entities', {

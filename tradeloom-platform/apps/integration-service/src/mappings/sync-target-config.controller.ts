@@ -30,21 +30,6 @@ export class SyncTargetConfigController {
     return this.syncTargetConfigService.findOne(data.tenantId, data.id);
   }
 
-  @MessagePattern(MESSAGE_PATTERNS.SYNC_TARGET_CONFIG.FIND_BY_RESOURCE_TYPE_KEY)
-  async findByResourceTypeKey(
-    @Payload()
-    data: MessagePayload<
-      typeof MESSAGE_PATTERNS.SYNC_TARGET_CONFIG.FIND_BY_RESOURCE_TYPE_KEY
-    >,
-  ) {
-    return this.syncTargetConfigService.findByResourceTypeKey(
-      data.tenantId,
-      data.provider,
-      data.resourceType,
-      data.resourceTypeKey,
-    );
-  }
-
   @MessagePattern(MESSAGE_PATTERNS.SYNC_TARGET_CONFIG.CREATE)
   async create(
     @Payload()
@@ -71,13 +56,5 @@ export class SyncTargetConfigController {
     data: MessagePayload<typeof MESSAGE_PATTERNS.SYNC_TARGET_CONFIG.DELETE>,
   ) {
     return this.syncTargetConfigService.remove(data.tenantId, data.id);
-  }
-
-  @MessagePattern(MESSAGE_PATTERNS.SYNC_TARGET_CONFIG.UPSERT)
-  async upsert(
-    @Payload()
-    data: MessagePayload<typeof MESSAGE_PATTERNS.SYNC_TARGET_CONFIG.UPSERT>,
-  ) {
-    return this.syncTargetConfigService.upsert(data.tenantId, data.dto);
   }
 }

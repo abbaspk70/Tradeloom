@@ -202,18 +202,6 @@ export class EntityService {
     return entity;
   }
 
-  async findBySlug(tenantId: string, slug: string): Promise<Entity> {
-    const entity = await this.prisma.entity.findUnique({
-      where: { tenantId_slug: { tenantId, slug } },
-    });
-
-    if (!entity) {
-      throw new NotFoundException('Entity not found');
-    }
-
-    return entity;
-  }
-
   async findChildren(
     tenantId: string,
     parentId: string | null,

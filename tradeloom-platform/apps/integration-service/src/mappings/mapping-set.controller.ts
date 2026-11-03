@@ -32,21 +32,6 @@ export class MappingSetController {
     return this.mappingSetService.findOne(payload.tenantId, payload.id);
   }
 
-  @MessagePattern(MESSAGE_PATTERNS.MAPPING_SET_FIND_BY_PROVIDER)
-  async findByProvider(
-    @Payload()
-    payload: MessagePayload<
-      typeof MESSAGE_PATTERNS.MAPPING_SET_FIND_BY_PROVIDER
-    >,
-  ) {
-    return this.mappingSetService.findByProviderAndTypes(
-      payload.tenantId,
-      payload.provider,
-      payload.resourceType,
-      payload.targetType,
-    );
-  }
-
   @MessagePattern(MESSAGE_PATTERNS.MAPPING_SET_UPDATE)
   async update(
     @Payload()

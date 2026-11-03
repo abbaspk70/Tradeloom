@@ -34,22 +34,6 @@ export class EntityController {
     return this.entityService.findOne(data.tenantId, data.id);
   }
 
-  @MessagePattern(MESSAGE_PATTERNS.ENTITY_FIND_BY_SLUG)
-  findBySlug(
-    @Payload()
-    data: MessagePayload<typeof MESSAGE_PATTERNS.ENTITY_FIND_BY_SLUG>,
-  ) {
-    return this.entityService.findBySlug(data.tenantId, data.slug);
-  }
-
-  @MessagePattern(MESSAGE_PATTERNS.ENTITY_FIND_CHILDREN)
-  findChildren(
-    @Payload()
-    data: MessagePayload<typeof MESSAGE_PATTERNS.ENTITY_FIND_CHILDREN>,
-  ) {
-    return this.entityService.findChildren(data.tenantId, data.parentId);
-  }
-
   @MessagePattern(MESSAGE_PATTERNS.ENTITY_FIND_TREE)
   findTree(
     @Payload() data: MessagePayload<typeof MESSAGE_PATTERNS.ENTITY_FIND_TREE>,

@@ -89,48 +89,6 @@ export class EntityController {
     });
   }
 
-  @Get('children')
-  async findRootChildren(@CurrentUser() user: AuthenticatedUser) {
-    return sendMessage(
-      this.entityClient,
-      MESSAGE_PATTERNS.ENTITY_FIND_CHILDREN,
-      {
-        tenantId: user.tenantId,
-        parentId: null,
-      },
-    );
-  }
-
-  @Get('children/:parentId')
-  async findChildren(
-    @CurrentUser() user: AuthenticatedUser,
-    @Param('parentId') parentId: string,
-  ) {
-    return sendMessage(
-      this.entityClient,
-      MESSAGE_PATTERNS.ENTITY_FIND_CHILDREN,
-      {
-        tenantId: user.tenantId,
-        parentId,
-      },
-    );
-  }
-
-  @Get('slug/:slug')
-  async findBySlug(
-    @CurrentUser() user: AuthenticatedUser,
-    @Param('slug') slug: string,
-  ) {
-    return sendMessage(
-      this.entityClient,
-      MESSAGE_PATTERNS.ENTITY_FIND_BY_SLUG,
-      {
-        tenantId: user.tenantId,
-        slug,
-      },
-    );
-  }
-
   @Get(':id')
   async findOne(
     @CurrentUser() user: AuthenticatedUser,

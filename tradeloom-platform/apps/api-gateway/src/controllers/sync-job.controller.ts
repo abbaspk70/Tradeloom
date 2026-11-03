@@ -15,7 +15,6 @@ import { TenantId } from '../decorators/tenant.decorator';
 import {
   CreateSyncJobSchema,
   MESSAGE_PATTERNS,
-  ProviderQuerySchema,
   SERVICES,
   SyncJobQuerySchema,
   UpdateSyncJobSchema,
@@ -23,7 +22,6 @@ import {
 } from '@app/shared';
 import type {
   CreateSyncJobDto,
-  ProviderQuery,
   SyncJobQuery,
   UpdateSyncJobDto,
 } from '@app/shared';
@@ -60,21 +58,6 @@ export class SyncJobController {
     return sendMessage(
       this.integrationClient,
       MESSAGE_PATTERNS.SYNC_JOB_FIND_ALL,
-      {
-        tenantId,
-        ...query,
-      },
-    );
-  }
-
-  @Get('pending')
-  findPending(
-    @TenantId() tenantId: string,
-    @ZodQuery(ProviderQuerySchema) query: ProviderQuery,
-  ) {
-    return sendMessage(
-      this.integrationClient,
-      MESSAGE_PATTERNS.SYNC_JOB_FIND_PENDING,
       {
         tenantId,
         ...query,

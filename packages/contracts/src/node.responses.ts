@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { EntityResponseSchema } from './entity.responses';
 import {
   NodeGroupRecordSchema,
   NodeRecordSchema,
@@ -14,13 +13,8 @@ export type NodeTypeResponse = z.infer<typeof NodeTypeResponseSchema>;
 export const NodeGroupResponseSchema = NodeGroupRecordSchema;
 export type NodeGroupResponse = z.infer<typeof NodeGroupResponseSchema>;
 
-export const NodeResponseSchema = NodeRecordSchema.extend({
-  // create/update include these (entity also carries its services, which the UI
-  // does not read from here)
-  entity: EntityResponseSchema.nullish(),
-  nodeGroup: NodeGroupRecordSchema.nullish(),
-  parent: NodeRecordSchema.pick({ id: true, name: true, slug: true }).nullish(),
-});
+// Every node endpoint returns the node's own columns
+export const NodeResponseSchema = NodeRecordSchema;
 export type NodeResponse = z.infer<typeof NodeResponseSchema>;
 
 export type NodeTreeNodeResponse = NodeResponse & {

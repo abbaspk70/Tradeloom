@@ -20,14 +20,6 @@ export const EntityVariantResponseSchema = EntityVariantRecordSchema;
 export type EntityVariantResponse = z.infer<typeof EntityVariantResponseSchema>;
 
 export const EntityResponseSchema = EntityRecordSchema.extend({
-  // create, update and findOne include these
-  entityType: EntityTypeRecordSchema.nullish(),
-  parent: EntityRecordSchema.pick({
-    id: true,
-    name: true,
-    slug: true,
-    image: true,
-  }).nullish(),
   // list and setVariants flatten the entity ↔ variant links into this
   variants: z.array(EntityVariantRecordSchema).optional(),
 });

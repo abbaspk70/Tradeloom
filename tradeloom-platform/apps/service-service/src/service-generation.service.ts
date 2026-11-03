@@ -16,7 +16,6 @@ import type {
   ServiceSnapshot,
 } from '@app/shared';
 import { ServiceEvents } from './service-events';
-import { serviceResponseInclude } from './service.service';
 import { ServiceIntegrity } from './service-integrity';
 
 type EntityWithVariants = Prisma.EntityGetPayload<{
@@ -206,7 +205,6 @@ export class ServiceGenerationService {
           entityVariant: { connect: { id: entityVariantId } },
         }),
       },
-      include: serviceResponseInclude,
     });
 
     // Emit sync event for generated service

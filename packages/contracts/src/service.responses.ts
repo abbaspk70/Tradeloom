@@ -28,7 +28,7 @@ export type ServiceTemplateResponse = z.infer<
 
 export const ServiceResponseSchema = ServiceRecordSchema.extend({
   customFields: CustomFieldValuesSchema,
-  // Reads include these; create/update also include the entity's type and parent
+  // Reads, create and update include these (the type without its options)
   serviceTemplate: ServiceTemplateResponseSchema.extend({
     options: z.array(ServiceOptionRecordSchema).optional(),
   }).optional(),

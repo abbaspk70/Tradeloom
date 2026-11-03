@@ -20,7 +20,6 @@ import {
   descendantIds,
   NO_DELETE_IMPACT,
   queueImageUpload,
-  entityAttributesArgs,
 } from '@app/shared';
 import type {
   CreateNodeDto,
@@ -28,27 +27,8 @@ import type {
   ReorderNodesDto,
   UpdateNodeDto,
 } from '@app/shared';
-import { Node, Prisma } from '@prisma/client';
+import { Node } from '@prisma/client';
 import { NodeEvents } from './node-events';
-
-// Relations returned with a node by create and update
-const nodeResponseInclude = {
-  entity: {
-    include: {
-      entityType: true,
-      attributeValues: entityAttributesArgs,
-      services: {
-        include: {
-          serviceTemplate: true,
-          serviceOption: true,
-          entityVariant: true,
-        },
-      },
-    },
-  },
-  nodeGroup: true,
-  parent: { select: { id: true, name: true, slug: true } },
-} satisfies Prisma.NodeInclude;
 
 type NodeTreeNode = Node & { children: NodeTreeNode[] };
 
@@ -175,7 +155,6 @@ export class NodeService {
         image: dto.image || null,
         tenantId,
       },
-      include: nodeResponseInclude,
     });
 
     // Emit sync event
@@ -422,7 +401,6 @@ export class NodeService {
         ...(dto.image !== undefined && { image: dto.image }),
         ...(dto.position !== undefined && { position: dto.position }),
       },
-      include: nodeResponseInclude,
     });
 
     // Emit sync event

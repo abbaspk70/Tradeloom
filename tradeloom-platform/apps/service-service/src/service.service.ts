@@ -7,8 +7,6 @@ import {
   toPage,
   toServiceSnapshot,
   percentOff,
-  entityAttributesArgs,
-  serviceOptionsArgs,
 } from '@app/shared';
 import type {
   BulkUpdateServicesDto,
@@ -23,21 +21,7 @@ import { CustomFieldService } from './custom-field.service';
 import { campaignColumns } from './campaign-columns';
 import { ServiceIntegrity } from './service-integrity';
 
-// Relations returned with a service by create and update (and generation)
-export const serviceResponseInclude = {
-  serviceTemplate: { include: { options: serviceOptionsArgs } },
-  serviceOption: true,
-  entity: {
-    include: {
-      entityType: true,
-      parent: { select: { id: true, name: true, slug: true, image: true } },
-      attributeValues: entityAttributesArgs,
-    },
-  },
-  entityVariant: true,
-} satisfies Prisma.ServiceInclude;
-
-// Relations returned with a service by the read endpoints
+// Relations returned with a service by the reads, create and update
 const serviceListInclude = {
   serviceTemplate: true,
   serviceOption: true,
@@ -159,7 +143,7 @@ export class ServiceService {
           entityVariant: { connect: { id: entityVariantId } },
         }),
       },
-      include: serviceResponseInclude,
+      include: serviceListInclude,
     });
 
     // Emit sync event
@@ -311,7 +295,7 @@ export class ServiceService {
             : { disconnect: true },
         }),
       },
-      include: serviceResponseInclude,
+      include: serviceListInclude,
     });
 
     // Emit sync event

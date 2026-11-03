@@ -24,7 +24,6 @@ import {
   descendantIds,
   NO_DELETE_IMPACT,
   queueImageUpload,
-  entityAttributesArgs,
 } from '@app/shared';
 import type {
   CreateEntityDto,
@@ -35,25 +34,6 @@ import type {
 } from '@app/shared';
 import { Entity, EntityVariant, Prisma } from '@prisma/client';
 import { EntityEvents } from './entity-events';
-
-// Relations returned with an entity by create, update and findOne; the attribute
-// values also give its snapshot
-const entityResponseInclude = {
-  entityType: true,
-  parent: {
-    select: {
-      id: true,
-      name: true,
-      slug: true,
-      image: true,
-      entityType: { select: { key: true, label: true } },
-    },
-  },
-  attributeValues: entityAttributesArgs,
-} satisfies Prisma.EntityInclude;
-type EntityWithRelations = Prisma.EntityGetPayload<{
-  include: typeof entityResponseInclude;
-}>;
 
 // Tree response: entity with its flattened variants and nested children
 
@@ -156,7 +136,6 @@ export class EntityService {
         position,
         tenantId,
       },
-      include: entityResponseInclude,
     });
 
     // Emit sync event
@@ -213,14 +192,11 @@ export class EntityService {
     return entity;
   }
 
-  // The entity with what its sync event and snapshot need
-  private async findForEvent(
-    tenantId: string,
-    id: string,
-  ): Promise<EntityWithRelations> {
+  // The entity's columns its sync snapshot needs (attribute values included)
+  private async findForEvent(tenantId: string, id: string) {
     const entity = await this.prisma.entity.findFirst({
       where: { id, tenantId },
-      include: entityResponseInclude,
+      select: { id: true, ...entitySnapshotSelect },
     });
     if (!entity) throw new NotFoundException('Entity not found');
     return entity;
@@ -358,7 +334,6 @@ export class EntityService {
         }),
         ...(dto.position !== undefined && { position: dto.position }),
       },
-      include: entityResponseInclude,
     });
 
     // Emit sync event
@@ -451,10 +426,10 @@ export class EntityService {
     id: string,
     cascade: boolean,
   ): Promise<{ success: boolean }> {
-    // Fetch entity with relations before deleting for the event
+    // The entity as it was, for the delete event's snapshot
     const entity = await this.prisma.entity.findFirst({
       where: { id, tenantId },
-      include: entityResponseInclude,
+      select: { id: true, ...entitySnapshotSelect },
     });
 
     if (!entity) {

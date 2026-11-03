@@ -69,7 +69,6 @@ const service = {
   seoTitle: 'Repair',
   seoDescription: 'Repair it',
   image: 'https://img/s1.png',
-  icon: 'https://img/s1-icon.png',
   isActive: true,
   // Ordered, so the lead time is sent too
   availability: 'order',

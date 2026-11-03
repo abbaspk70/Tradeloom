@@ -83,9 +83,6 @@ export function ServiceTable({
                 </td>
                 <td className="px-6 py-4">
                   <div className="flex items-center">
-                    {service.icon && (
-                      <img src={service.icon} alt="" className="w-8 h-8 rounded mr-3 object-contain bg-gray-100" />
-                    )}
                     <div>
                       <div className="text-sm font-medium text-gray-900">{service.name}</div>
                       <div className="text-xs text-gray-500">{service.slug}</div>

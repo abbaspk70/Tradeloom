@@ -76,7 +76,6 @@ export const SERVICE_IMPORT_COLUMNS: ColumnDef[] = [
   { key: 'seoTitle', label: 'SEO Title', aliases: ['seotitle', 'seo_title'], group: 'SEO' },
   { key: 'seoDescription', label: 'SEO Description', aliases: ['seodescription', 'seo_description'], group: 'SEO' },
   { key: 'image', label: 'Image', group: 'Media' },
-  { key: 'icon', label: 'Icon', group: 'Media' },
 ];
 
 export const SERVICE_EXPORT_COLUMNS: ColumnDef[] = [
@@ -100,7 +99,6 @@ export const SERVICE_EXPORT_COLUMNS: ColumnDef[] = [
   { key: 'seoTitle', label: 'SEO Title', group: 'SEO', defaultSelected: false },
   { key: 'seoDescription', label: 'SEO Description', group: 'SEO', defaultSelected: false },
   { key: 'image', label: 'Image', group: 'Media', defaultSelected: false },
-  { key: 'icon', label: 'Icon', group: 'Media', defaultSelected: false },
 ];
 
 /** One column per custom field, after the fixed ones (import and export). */
@@ -142,7 +140,6 @@ export const SERVICE_IMPORT_TEMPLATE_ROWS: Record<string, string>[] = [
     seoTitle: 'Battery Replacement Service',
     seoDescription: 'Professional battery replacement for iPhone 15',
     image: '',
-    icon: '',
   },
   {
     name: 'Screen Repair iPhone 15 Pro',
@@ -158,7 +155,6 @@ export const SERVICE_IMPORT_TEMPLATE_ROWS: Record<string, string>[] = [
     seoTitle: 'Screen Repair Service',
     seoDescription: 'Expert screen repair for iPhone 15 Pro',
     image: '',
-    icon: '',
   },
 ];
 
@@ -194,7 +190,6 @@ export function toServiceImportRow(
     seoTitle: row.seoTitle,
     seoDescription: row.seoDescription,
     image: row.image,
-    icon: row.icon,
   };
 }
 
@@ -228,7 +223,6 @@ export function serviceExportValue(s: Service, key: string): string {
     case 'seoTitle': return s.seoTitle ?? '';
     case 'seoDescription': return s.seoDescription ?? '';
     case 'image': return s.image ?? '';
-    case 'icon': return s.icon ?? '';
     default: return '';
   }
 }

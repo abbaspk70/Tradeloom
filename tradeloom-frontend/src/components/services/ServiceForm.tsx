@@ -47,7 +47,6 @@ function initialFormData(service: Service | null) {
     seoTitle: service?.seoTitle || '',
     seoDescription: service?.seoDescription || '',
     image: service?.image || '',
-    icon: service?.icon || '',
     isActive: service?.isActive ?? true,
     availability: service?.availability ?? ('in_stock' as PartAvailability),
     leadTimeDays: service?.leadTimeDays?.toString() ?? '',
@@ -138,7 +137,6 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
         seoTitle: formData.seoTitle || null,
         seoDescription: formData.seoDescription || null,
         image: formData.image || null,
-        icon: formData.icon || null,
         isActive: formData.isActive,
         serviceTemplateId: formData.serviceTemplateId,
         entityId: formData.entityId,
@@ -537,7 +535,7 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
             {activeTab === 'media' && (
               <div className="space-y-5">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  {/* Image */}
+                  {/* Image (the store shows the repair type's icon) */}
                   <div className="p-4 bg-gray-50 rounded-lg border border-gray-200">
                     <label className="block text-sm font-medium text-gray-700 mb-2">Service Image</label>
                     <input
@@ -552,25 +550,6 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
                         <img src={formData.image} alt="Preview" className="max-h-28 object-contain" />
                       ) : (
                         <span className="text-gray-400 text-sm">Image preview</span>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Icon */}
-                  <div className="p-4 bg-gray-50 rounded-lg border border-gray-200">
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Service Icon</label>
-                    <input
-                      type="text"
-                      value={formData.icon}
-                      onChange={(e) => setFormData({ ...formData, icon: e.target.value })}
-                      className="block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm"
-                      placeholder="https://example.com/icon.svg"
-                    />
-                    <div className="mt-3 flex items-center justify-center h-32 bg-white rounded-lg border-2 border-dashed border-gray-300">
-                      {formData.icon ? (
-                        <img src={formData.icon} alt="Icon Preview" className="max-h-16 object-contain" />
-                      ) : (
-                        <span className="text-gray-400 text-sm">Icon preview</span>
                       )}
                     </div>
                   </div>

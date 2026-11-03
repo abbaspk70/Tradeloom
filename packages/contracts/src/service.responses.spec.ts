@@ -55,7 +55,6 @@ const serviceRow = {
   seoTitle: null,
   seoDescription: null,
   image: null,
-  icon: null,
   isActive: true,
   availability: 'order',
   leadTimeDays: 3,

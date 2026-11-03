@@ -161,7 +161,6 @@ export interface ServiceSyncEvent extends BaseSyncEvent {
           price?: number | null;
           currency: string;
           image?: string | null;
-          icon?: string | null;
           isActive: boolean;
           // Structured data for the repair page (the store prints it)
           jsonLd: JsonLd;

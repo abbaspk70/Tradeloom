@@ -741,7 +741,6 @@ export const RESOURCE_TYPES: ResourceTypeDefinition[] = [
         description: 'Service, offer and FAQ for the page head',
       },
       { key: 'image', label: 'Image URL', type: 'image', group: 'Basic' },
-      { key: 'icon', label: 'Icon URL', type: 'image', group: 'Basic' },
       { key: 'isActive', label: 'Is Active', type: 'boolean', group: 'Basic' },
       { key: 'createdAt', label: 'Created At', type: 'date', group: 'Basic' },
       { key: 'updatedAt', label: 'Updated At', type: 'date', group: 'Basic' },

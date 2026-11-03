@@ -572,7 +572,6 @@ model Service {
   seoTitle         String?
   seoDescription   String?
   image            String?
-  icon             String?
   isActive         Boolean  @default(true)
   // Repair page details
   availability     PartAvailability @default(in_stock)

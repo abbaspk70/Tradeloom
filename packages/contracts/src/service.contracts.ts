@@ -191,7 +191,6 @@ const ServiceContentShape = {
   seoTitle: z.string().nullish(),
   seoDescription: z.string().nullish(),
   image: z.string().nullish(),
-  icon: z.string().nullish(),
   isActive: optionalNotNull(z.boolean()),
   availability: optionalNotNull(PartAvailabilitySchema),
   leadTimeDays: LeadTimeDaysSchema.nullish(),

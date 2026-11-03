@@ -328,7 +328,6 @@ export class SourceDataService {
       ...pricing,
       currency: service.currency,
       image: service.image,
-      icon: service.icon,
       isActive: service.isActive,
       ...details,
       ...texts,

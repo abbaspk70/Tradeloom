@@ -414,10 +414,7 @@ export class ManualUnsyncService {
     externalId: string,
   ): Promise<void> {
     if (provider === 'shopify') {
-      const shopifyCredentials: ShopifyCredentials = {
-        shop_domain: credentials.shop_domain as string,
-        access_token: credentials.access_token as string,
-      };
+      const shopifyCredentials = credentials as unknown as ShopifyCredentials;
 
       switch (targetType) {
         case 'metaobject':

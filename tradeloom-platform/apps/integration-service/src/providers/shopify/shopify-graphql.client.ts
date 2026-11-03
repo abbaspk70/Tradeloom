@@ -1,6 +1,7 @@
 import { Logger } from '@nestjs/common';
 import { getErrorMessage } from '@app/shared';
 import { normalizeShopDomain } from './shop-domain';
+import { ShopifyAccessTokens } from './shopify-access-tokens';
 import { ShopifyTimeoutError, ShopifyTransientError } from './shopify-errors';
 
 // A hung connection must not hold a sync worker forever
@@ -20,7 +21,11 @@ export interface Page<T> {
 
 export interface ShopifyCredentials {
   shop_domain: string;
-  access_token: string;
+  // A custom app's fixed token, or a Dev Dashboard app's client ID and secret
+  // (its token is fetched; see ShopifyAccessTokens)
+  access_token?: string;
+  client_id?: string;
+  client_secret?: string;
   // Sales channel configuration (stored in connection credentials JSON)
   sales_channel_ids?: string[]; // Publication GIDs to publish collections to
   auto_publish_collections?: boolean; // Auto-publish after sync (default: true)
@@ -111,6 +116,7 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 export class ShopifyGraphqlClient {
   private readonly logger = new Logger(ShopifyGraphqlClient.name);
   private servedVersionLogged = false;
+  private readonly tokens = new ShopifyAccessTokens();
 
   // Rate limiter: Shopify GraphQL allows ~50 cost points per second
   // Being conservative with 2 requests per second to stay well under limits
@@ -137,7 +143,13 @@ export class ShopifyGraphqlClient {
 
     for (let attempt = 0; ; attempt++) {
       try {
-        return await this.request<T>(url, credentials, query, variables);
+        return await this.request<T>(
+          url,
+          shopDomain,
+          credentials,
+          query,
+          variables,
+        );
       } catch (error) {
         const retryable =
           error instanceof ShopifyTransientError &&
@@ -156,10 +168,12 @@ export class ShopifyGraphqlClient {
   // One request; failures are classified, not retried
   private async request<T>(
     url: string,
+    shopDomain: string,
     credentials: ShopifyCredentials,
     query: string,
     variables: Record<string, unknown> | undefined,
   ): Promise<T> {
+    const accessToken = await this.tokens.get(shopDomain, credentials);
     await this.rateLimiter.waitForToken();
     this.logger.debug(`Shopify GraphQL URL: ${url}`);
 
@@ -169,7 +183,7 @@ export class ShopifyGraphqlClient {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'X-Shopify-Access-Token': credentials.access_token,
+          'X-Shopify-Access-Token': accessToken,
         },
         body: JSON.stringify({ query, variables }),
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
@@ -197,6 +211,17 @@ export class ShopifyGraphqlClient {
         'Rate limited by Shopify',
         false,
         Number.isFinite(retryAfter) ? retryAfter * 1000 : undefined,
+      );
+    }
+
+    // A fetched token Shopify no longer accepts: Shopify ran nothing, so the
+    // retry asks for a new token and sends the request again
+    if (response.status === 401 && ShopifyAccessTokens.isFetched(credentials)) {
+      this.tokens.forget(shopDomain, credentials);
+      throw new ShopifyTransientError(
+        'Shopify rejected the access token; fetching a new one',
+        false,
+        0,
       );
     }
 

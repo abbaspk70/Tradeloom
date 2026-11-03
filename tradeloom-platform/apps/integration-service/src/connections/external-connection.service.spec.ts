@@ -171,4 +171,40 @@ describe('ExternalConnectionService', () => {
     const sealed = lastUpdateData().credentials as Record<string, unknown>;
     expect(sealed.shop_domain).toBe('new-store.myshopify.com');
   });
+
+  it('accepts a Dev Dashboard app by client ID and secret, secret encrypted', async () => {
+    prisma.externalConnection.findFirst.mockResolvedValue(
+      stored({ shop_domain: 'x.myshopify.com' }),
+    );
+    await service.update(
+      't1',
+      'c1',
+      UpdateExternalConnectionSchema.parse({
+        credentials: { client_id: 'abc', client_secret: 'shpss_secret' },
+      }),
+    );
+    const saved = lastUpdateData().credentials as Record<string, unknown>;
+    expect(saved.client_id).toBe('abc');
+    expect(saved.client_secret).toMatch(/^enc:v1:/);
+    const [shop] = await service.findAll('t1');
+    expect(shop.credentials).not.toHaveProperty('client_secret');
+  });
+
+  it('refuses a connection with nothing to sign in with', async () => {
+    prisma.externalConnection.findFirst.mockResolvedValue(
+      stored({ shop_domain: 'x.myshopify.com' }),
+    );
+    await expect(
+      service.update(
+        't1',
+        'c1',
+        UpdateExternalConnectionSchema.parse({
+          credentials: { client_id: 'abc' },
+        }),
+      ),
+    ).rejects.toThrow(
+      'Fill in an access token, or a client ID and client secret',
+    );
+    expect(prisma.externalConnection.update).not.toHaveBeenCalled();
+  });
 });

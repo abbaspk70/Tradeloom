@@ -20,9 +20,27 @@ export const SHOPIFY_CREDENTIAL_SCHEMA: CredentialSchema = {
       key: 'access_token',
       label: 'Access Token',
       type: 'password',
-      required: true,
+      required: false,
       placeholder: 'shpat_...',
-      description: 'Shopify Admin API access token',
+      description:
+        'Admin API access token of a custom app made in the store admin. Leave empty for an app from the Dev Dashboard and fill in its client ID and secret instead.',
+    },
+    {
+      key: 'client_id',
+      label: 'Client ID',
+      type: 'string',
+      required: false,
+      description:
+        "Dev Dashboard app: Settings → Client credentials. Tradeloom fetches the app's 24-hour access token itself and renews it.",
+    },
+    {
+      key: 'client_secret',
+      label: 'Client Secret',
+      type: 'password',
+      required: false,
+      placeholder: 'shpss_...',
+      description:
+        'Dev Dashboard app: the client secret (not an access token).',
     },
   ],
 };

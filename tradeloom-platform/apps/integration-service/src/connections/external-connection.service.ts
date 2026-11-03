@@ -100,7 +100,7 @@ export class ExternalConnectionService {
         credentials: this.connectionCredentials.seal(
           tenantId,
           dto.provider,
-          this.withValidShopDomain(dto.provider, dto.credentials),
+          this.withValidShopifyCredentials(dto.provider, dto.credentials),
         ) as Prisma.InputJsonValue,
         isActive: dto.isActive ?? true,
       },
@@ -155,7 +155,10 @@ export class ExternalConnectionService {
           credentials: this.connectionCredentials.seal(
             tenantId,
             existing.provider,
-            this.withValidShopDomain(existing.provider, mergedCredentials),
+            this.withValidShopifyCredentials(
+              existing.provider,
+              mergedCredentials,
+            ),
           ) as Prisma.InputJsonValue,
         }),
       },
@@ -164,8 +167,9 @@ export class ExternalConnectionService {
   }
 
   // The shop domain is where the access token and server-side requests go: only a
-  // real Shopify store domain is accepted, stored normalised
-  private withValidShopDomain(
+  // real Shopify store domain is accepted, stored normalised. Something to sign in
+  // with is required too
+  private withValidShopifyCredentials(
     provider: Provider,
     credentials: Record<string, unknown>,
   ): Record<string, unknown> {
@@ -174,6 +178,17 @@ export class ExternalConnectionService {
     if (!shopDomain) {
       throw new BadRequestException(
         'shop_domain must be your store domain, e.g. my-store.myshopify.com',
+      );
+    }
+    // A custom app's token, or a Dev Dashboard app's client ID and secret
+    const filled = (key: string) =>
+      typeof credentials[key] === 'string' && credentials[key] !== '';
+    if (
+      !filled('access_token') &&
+      !(filled('client_id') && filled('client_secret'))
+    ) {
+      throw new BadRequestException(
+        'Fill in an access token, or a client ID and client secret',
       );
     }
     return { ...credentials, shop_domain: shopDomain };

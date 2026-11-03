@@ -248,7 +248,7 @@ Found 2026-11-01 while checking the data and the live pages; noted for later, no
 
 | # | Improvement | What was found |
 |---|---|---|
-| F1 | Deactivating a repair or repair type hides it on the store | **Partly done 2026-11-03** (service-model.md G11): device pages and related-repair lists list only active repairs of active types. The repair's own page: built 2026-11-03 as Shopify statuses (DRAFT while not offered, G11 option 1), tested on the development store; on phoneneed.se once publishable is turned on for Repairs (rollout in G11). None are inactive today |
+| F1 | Deactivating a repair or repair type hides it on the store | **Done 2026-11-03** (service-model.md G11): device pages and related-repair lists list only active repairs of active types. The repair's own page: built 2026-11-03 as Shopify statuses (DRAFT while not offered, G11 option 1), tested on the development store; live on phoneneed.se since the same day (all 549 pages ACTIVE). None are inactive today |
 | F2 | Booking knows the chosen device and repair | Every "Boka reparation" / "Skicka in för reparation" button links to `/pages/skicka-in-din-mobil-for-reparation-snabb` without parameters. The profile's `bookingUrl` placeholders (phase 5) are the data side; the booking page must read them |
 | F3 | Share and search image per page | Repair pages use the shop logo as `og:image`; all 454 devices have an image, which the repair pages do not show either |
 | F4 | Reviews on repair pages | Judge.me store reviews exist but are not shown with repairs. Display only: Google does not show self-serving ratings of a business as rich results |

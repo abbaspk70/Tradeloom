@@ -208,6 +208,7 @@ What the code is ready for but needs the shop (recorded 2026-11-02; remove a lin
 7. **Phase 4, optional:** write FAQs on the repair types; add `faq` (JSON) and `json_ld` (JSON) to `repairs`, and `price_from` (number), `repair_count` (integer) and `json_ld` (JSON) to the device page definition (`category`); then mappings and a one-page live check. The theme prints each page's `json_ld` in `<script type="application/ld+json">{{ … | json }}</script>`, shows the FAQ and "från {price_from} kr".
 8. **Phase 6, optional:** add `regular_price` (number) and `campaign_ends_at` (date) to `repairs`, map them, and in the theme strike through `regular_price` and show "t.o.m. {campaign_ends_at}" when set.
 9. **Earlier theme items** in `storefront-outputs.md` (open items 2, 3, 9, 10) and open questions 4–7 below.
+10. **Felsökning:** a plain Shopify page (`/pages/felsokning`: price, description, booking link), made in Shopify by the shop (decided 2026-11-03; service-model.md → Service without an entity).
 
 ## Tests
 

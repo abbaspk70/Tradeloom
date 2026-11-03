@@ -17,6 +17,7 @@ import {
 } from '@app/shared';
 import type {
   CreateCustomFieldDto,
+  CustomFieldDefinition,
   CustomFieldChanges,
   CustomFieldScope,
   CustomFieldUsage,
@@ -190,12 +191,40 @@ export class CustomFieldService {
     target: CustomFieldScope,
   ): Promise<CustomFieldValues | undefined> {
     if (!changes) return undefined;
-    const definitions = await this.prisma.customField.findMany({
+    return checkedChanges(
+      await this.definitions(tenantId),
+      current,
+      changes,
+      target,
+    );
+  }
+
+  /** applyChanges for many records (imports): the tenant's fields are read once. */
+  async changeChecker(tenantId: string) {
+    const definitions = await this.definitions(tenantId);
+    return (
+      current: unknown,
+      changes: CustomFieldChanges | undefined,
+      target: CustomFieldScope,
+    ): CustomFieldValues | undefined =>
+      changes && checkedChanges(definitions, current, changes, target);
+  }
+
+  private definitions(tenantId: string): Promise<CustomFieldDefinition[]> {
+    return this.prisma.customField.findMany({
       where: { tenantId },
       select: { key: true, appliesTo: true, type: true },
     });
-    const problems = customFieldProblems(definitions, changes, target);
-    if (problems.length > 0) throw new BadRequestException(problems.join('; '));
-    return applyCustomFieldChanges(current, changes);
   }
+}
+
+function checkedChanges(
+  definitions: CustomFieldDefinition[],
+  current: unknown,
+  changes: CustomFieldChanges,
+  target: CustomFieldScope,
+): CustomFieldValues {
+  const problems = customFieldProblems(definitions, changes, target);
+  if (problems.length > 0) throw new BadRequestException(problems.join('; '));
+  return applyCustomFieldChanges(current, changes);
 }

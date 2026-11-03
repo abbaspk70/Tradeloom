@@ -15,6 +15,10 @@ export interface ServiceCombination {
   entityVariantId: string | null;
 }
 
+/** Why a service cannot have a combination another service holds. */
+export const combinationTaken = (holderName: string) =>
+  `"${holderName}" already exists for this entity, type, option and variant`;
+
 /**
  * The rules every write of a service follows, whichever path it takes (form, CSV,
  * generation): its option belongs to its type, its entity variant to its entity, and
@@ -85,9 +89,7 @@ export class ServiceIntegrity {
       select: { name: true },
     });
     if (existing) {
-      throw new ConflictException(
-        `"${existing.name}" already exists for this entity, type, option and variant`,
-      );
+      throw new ConflictException(combinationTaken(existing.name));
     }
   }
 }

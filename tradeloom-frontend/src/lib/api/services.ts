@@ -113,16 +113,21 @@ export const serviceApi = {
       token,
     }),
 
-  bulkImport: (token: string, services: BulkImportServiceRow[]) =>
-    fetchParsed(
-      Contracts.BulkImportServicesResultSchema,
-      '/services/bulk-import',
-      {
+  /** Any number of CSV rows, sent in chunks the API accepts (in file order). */
+  bulkImport: async (token: string, services: BulkImportServiceRow[]) => {
+    const total = { created: 0, updated: 0, errors: [] as string[] };
+    for (let start = 0; start < services.length; start += Contracts.BULK_IMPORT_SERVICES_MAX) {
+      const result = await fetchParsed(Contracts.BulkImportServicesResultSchema, '/services/bulk-import', {
         method: 'POST',
         token,
-        body: JSON.stringify({ services }),
-      }
-    ),
+        body: JSON.stringify({ services: services.slice(start, start + Contracts.BULK_IMPORT_SERVICES_MAX) }),
+      });
+      total.created += result.created;
+      total.updated += result.updated;
+      total.errors.push(...result.errors);
+    }
+    return total;
+  },
 
   /** The same change to any number of services, sent in chunks the API accepts. */
   bulkUpdate: async (token: string, ids: string[], data: BulkUpdateServicesData['data']) => {

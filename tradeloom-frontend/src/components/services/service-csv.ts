@@ -44,7 +44,19 @@ function optionalDate(value: string | undefined, column: string, rowNumber: numb
   return date.toISOString();
 }
 
+// The id the export writes: a row with one updates that service, even after its slug changed
+function optionalId(value: string | undefined, rowNumber: number): string | undefined {
+  const text = value?.trim();
+  if (!text) return undefined;
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(text)) {
+    throw new Error(`Row ${rowNumber}: ID "${text}" is not a service id`);
+  }
+  return text;
+}
+
+// Service Template, Entity and Entity Variant take the id, the key or slug, or the name
 export const SERVICE_IMPORT_COLUMNS: ColumnDef[] = [
+  { key: 'id', label: 'ID', aliases: ['service_id', 'serviceid'], group: 'Basic' },
   { key: 'name', label: 'Name', required: true, group: 'Basic' },
   { key: 'serviceTemplate', label: 'Service Template', required: true, aliases: ['servicetemplate', 'service_template', 'template'], group: 'Basic' },
   { key: 'entity', label: 'Entity', required: true, aliases: ['entity', 'entityname', 'entity_name'], group: 'Basic' },
@@ -68,6 +80,7 @@ export const SERVICE_IMPORT_COLUMNS: ColumnDef[] = [
 ];
 
 export const SERVICE_EXPORT_COLUMNS: ColumnDef[] = [
+  { key: 'id', label: 'ID', group: 'Basic', defaultSelected: true },
   { key: 'name', label: 'Name', required: true, group: 'Basic' },
   { key: 'serviceTemplate', label: 'Service Template', required: true, group: 'Basic' },
   { key: 'entity', label: 'Entity', required: true, group: 'Basic' },
@@ -158,6 +171,7 @@ export function toServiceImportRow(
   // Row 1 is the header
   const rowNumber = index + 2;
   return {
+    id: optionalId(row.id, rowNumber),
     name: row.name,
     serviceTemplate: row.serviceTemplate,
     entity: row.entity,
@@ -194,6 +208,7 @@ export function serviceExportValue(s: Service, key: string): string {
   // The service's own values (a template's value is exported with the template)
   if (key.startsWith('custom.')) return formatCustomFieldCell(s.customFields[key.slice('custom.'.length)]);
   switch (key) {
+    case 'id': return s.id;
     case 'name': return s.name;
     case 'slug': return s.slug;
     case 'serviceTemplate': return s.serviceTemplate?.name ?? '';

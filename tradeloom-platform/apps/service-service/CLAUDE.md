@@ -26,7 +26,8 @@ src/
   service.controller.ts          # TCP handlers for Service CRUD
   service.service.ts
   service-events.ts              # ServiceEvents: builds and publishes the sync events (data integration-service syncs with)
-  service-import.service.ts      # ServiceImportService: CSV bulk import
+  service-import.service.ts      # ServiceImportService: CSV bulk import (lookups read once per request, rows written in file order)
+  service-import-lookups.ts      # Matching CSV cells to records (id, handle, name), options, combinations taken during an import
   service-generation.service.ts  # ServiceGenerationService: generation, and renaming services from their type's name pattern
   service-options.ts             # ServiceOptionWriter: saves a type's option list (create, replace, CSV names)
   service-integrity.ts           # ServiceIntegrity: option of the type, variant of the entity, combination free
@@ -85,12 +86,16 @@ A field the shop adds to repair types and repairs, for data the store only shows
 
 ## The rules every service write follows
 
-Create, update, CSV import and generation go through `ServiceIntegrity`:
+Create, update and generation go through `ServiceIntegrity`; the CSV import checks the same rules against what it read once per request (`service-import-lookups.ts`, same messages):
 - **Option:** the one named must belong to the service's type; without one, the type's only option (a type with several needs a choice, 400). A service moved to another type gets an option of that type.
 - **Entity variant:** must be one of the entity's own (linked) variants; entity-service refuses unlinking a variant its services use.
 - **One per combination:** entity, type, option and entity variant (no variant counts as a value) — 409 naming the existing service, backed by the unique indexes `Service_combination_key` and `Service_combination_no_variant_key`.
 
 An update that changes none of these (a price, a text) skips the checks.
+
+## CSV import
+
+Each column that names a record takes its id, its handle or its name, tried in that order and case-insensitive: the type by id, key or name; the entity and entity variant by id, slug or name (the variant only among the entity's own); the option by id, name or key. A name several records share is the row's error, naming their handles. The service is the one with the row's `id` (the export writes it) or, without one, the one with the slug; matched by id and without a slug column, it keeps its slug. Everything the rows refer to is read in one query each (`loadLookups`); rows are then written one by one in file order, so a later row sees an earlier one. `BULK_IMPORT_SERVICES_MAX` (1000) rows per request; the frontend sends larger files in chunks.
 
 ## Service ↔ Entity/Variant Relationship
 

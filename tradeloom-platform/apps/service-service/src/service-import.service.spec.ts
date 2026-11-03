@@ -2,9 +2,9 @@ import { PrismaService } from '@app/shared';
 import { ServiceImportService } from './service-import.service';
 import type { ServiceEvents } from './service-events';
 import type { CustomFieldService } from './custom-field.service';
-import type { ServiceIntegrity } from './service-integrity';
 
 const TENANT = '11111111-1111-4111-8111-111111111111';
+const SERVICE_ID = '22222222-2222-4222-8222-222222222222';
 
 // A service type's option row
 const option = (
@@ -26,21 +26,19 @@ const premium = option('o-premium', 'Premium');
 const retired = option('o-retired', 'Retired', { isActive: false });
 const unnamed = option('o-battery', null);
 
-const integrityStub = () => ({
-  resolveOption: jest.fn(),
-  assertVariantOfEntity: jest.fn().mockResolvedValue(undefined),
-  assertCombinationFree: jest.fn().mockResolvedValue(undefined),
-});
+const iphone15 = { id: 'e1', name: 'iPhone 15', slug: 'iphone-15' };
 
 describe('ServiceImportService: CSV rows', () => {
-  // The data of the first create or update call
-  const written = (mock: jest.Mock) =>
-    (mock.mock.calls as [{ data: Record<string, unknown> }][])[0][0].data;
+  // The data of the nth create or update call
+  const written = (mock: jest.Mock, call = 0) =>
+    (mock.mock.calls as [{ data: Record<string, unknown> }][])[call][0].data;
   const existing = {
-    id: 's1',
+    id: SERVICE_ID,
+    name: 'iPhone 15 Batteribyte',
     slug: 'iphone-15-batteribyte',
     isActive: false,
     currency: 'EUR',
+    entityId: 'e1',
     serviceTemplateId: 'tpl2',
     serviceOptionId: unnamed.id,
     entityVariantId: 'v1',
@@ -50,44 +48,76 @@ describe('ServiceImportService: CSV rows', () => {
     campaignEndsAt: null,
     customFields: {},
   };
-  const setup = (options = [unnamed]) => {
+  const setup = ({
+    options = [unnamed],
+    entities = [iphone15],
+    services = [] as (typeof existing)[],
+  } = {}) => {
     const prisma = {
       serviceTemplate: {
-        findFirst: jest
+        findMany: jest
           .fn()
-          .mockResolvedValue({ id: 'tpl2', name: 'Batteribyte' }),
+          .mockResolvedValue([
+            { id: 'tpl2', key: 'batteribyte', name: 'Batteribyte', options },
+          ]),
       },
-      serviceOption: { findMany: jest.fn().mockResolvedValue(options) },
-      entity: {
-        findFirst: jest.fn().mockResolvedValue({ id: 'e1', name: 'iPhone 15' }),
+      entity: { findMany: jest.fn().mockResolvedValue(entities) },
+      entityEntityVariant: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            entityId: 'e1',
+            entityVariant: { id: 'v1', name: 'Pro', slug: 'pro' },
+          },
+        ]),
       },
-      entityEntityVariant: { findFirst: jest.fn() },
       service: {
-        findUnique: jest.fn(),
-        update: jest.fn().mockResolvedValue({}),
-        create: jest.fn().mockResolvedValue({ id: 'new' }),
+        // The rows' services, or (with a select) the combinations taken
+        findMany: jest.fn().mockResolvedValue(services),
+        update: jest.fn(({ data }: { data: { name: string; slug: string } }) =>
+          Promise.resolve({ ...existing, name: data.name, slug: data.slug }),
+        ),
+        create: jest.fn(
+          ({
+            data,
+          }: {
+            data: {
+              name: string;
+              slug: string;
+              serviceOptionId: string;
+              entityVariantId?: string | null;
+            };
+          }) =>
+            Promise.resolve({
+              id: `new-${data.slug}`,
+              name: data.name,
+              slug: data.slug,
+              entityId: 'e1',
+              serviceTemplateId: 'tpl2',
+              serviceOptionId: data.serviceOptionId,
+              entityVariantId: data.entityVariantId ?? null,
+            }),
+        ),
       },
     };
     const events = {
       publish: jest.fn().mockResolvedValue(undefined),
       publishBulk: jest.fn().mockResolvedValue(undefined),
     };
-    const integrity = integrityStub();
     const service = new ServiceImportService(
       prisma as unknown as PrismaService,
       events as unknown as ServiceEvents,
       {
-        applyChanges: () => Promise.resolve(undefined),
+        changeChecker: () => Promise.resolve(() => undefined),
       } as unknown as CustomFieldService,
-      integrity as unknown as ServiceIntegrity,
     );
-    return { service, prisma, integrity };
+    return { service, prisma, events };
   };
   const row = {
     name: 'iPhone 15 Batteribyte',
     serviceTemplate: 'Batteribyte',
     entity: 'iPhone 15',
     // optionalNotNull keys are required in the parsed type; undefined = not in the file
+    id: undefined,
     slug: undefined,
     currency: undefined,
     isActive: undefined,
@@ -96,76 +126,144 @@ describe('ServiceImportService: CSV rows', () => {
   };
 
   it('keeps the columns a CSV file does not have (a price list)', async () => {
-    const { service, prisma } = setup();
-    prisma.service.findUnique.mockResolvedValue(existing);
+    const { service, prisma } = setup({ services: [existing] });
     await service.bulkImport(TENANT, { services: [{ ...row, price: 549 }] });
     const data = written(prisma.service.update);
     expect(data.price).toBe(549);
     // undefined is not written: the repair stays inactive, in EUR, on its variant
     expect(data.isActive).toBeUndefined();
     expect(data.currency).toBeUndefined();
-    expect(data.entityVariant).toBeUndefined();
-    expect(data.serviceOption).toEqual({ connect: { id: unnamed.id } });
+    expect(data.entityVariantId).toBeUndefined();
+    expect(data.serviceOptionId).toBe(unnamed.id);
   });
 
   it('clears the entity variant only when the row says so', async () => {
-    const { service, prisma } = setup();
-    prisma.service.findUnique.mockResolvedValue(existing);
+    const { service, prisma } = setup({ services: [existing] });
     await service.bulkImport(TENANT, {
       services: [{ ...row, entityVariant: null }],
     });
-    expect(written(prisma.service.update).entityVariant).toEqual({
-      disconnect: true,
-    });
+    expect(written(prisma.service.update).entityVariantId).toBeNull();
   });
 
   it('creates with the defaults and the type’s only option when the file has no such column', async () => {
     const { service, prisma } = setup();
-    prisma.service.findUnique.mockResolvedValue(null);
     await service.bulkImport(TENANT, { services: [row] });
     const data = written(prisma.service.create);
     expect(data.isActive).toBe(true);
     expect(data.currency).toBe('SEK');
-    expect(data.serviceOption).toEqual({ connect: { id: unnamed.id } });
+    expect(data.serviceOptionId).toBe(unnamed.id);
   });
 
-  it('finds the option by name or key, and needs one for a type with several', async () => {
-    const { service, prisma } = setup([original, premium, retired]);
-    prisma.service.findUnique.mockResolvedValue(null);
+  it('finds the option by id, name or key, and needs one for a type with several', async () => {
+    const { service, prisma } = setup({
+      options: [original, premium, retired],
+    });
     const result = await service.bulkImport(TENANT, {
       services: [
         { ...row, slug: 'a', serviceVariant: 'PREMIUM' },
-        { ...row, slug: 'b' },
-        { ...row, slug: 'c', serviceVariant: 'Retired' },
+        { ...row, slug: 'b', serviceVariant: original.id },
+        { ...row, slug: 'c' },
+        { ...row, slug: 'd', serviceVariant: 'Retired' },
       ],
     });
-    expect(written(prisma.service.create).serviceOption).toEqual({
-      connect: { id: premium.id },
-    });
-    expect(result.created).toBe(1);
+    expect(written(prisma.service.create, 0).serviceOptionId).toBe(premium.id);
+    expect(written(prisma.service.create, 1).serviceOptionId).toBe(original.id);
+    expect(result.created).toBe(2);
     expect(result.errors).toEqual([
       'Service "iPhone 15 Batteribyte": Template "Batteribyte" has options; choose one of Original, Premium',
       'Service "iPhone 15 Batteribyte": Invalid service variant "Retired". Valid options: Original, Premium',
     ]);
   });
 
-  it('accepts only an entity variant of the row’s entity', async () => {
+  it('accepts only an entity variant of the row’s entity, by name or slug', async () => {
     const { service, prisma } = setup();
-    prisma.entityEntityVariant.findFirst.mockResolvedValue(null);
     const result = await service.bulkImport(TENANT, {
-      services: [{ ...row, entityVariant: 'Max' }],
+      services: [
+        { ...row, slug: 'a', entityVariant: 'Max' },
+        { ...row, slug: 'b', entityVariant: 'PRO' },
+      ],
     });
-    expect(prisma.entityEntityVariant.findFirst).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: {
-          tenantId: TENANT,
-          entityId: 'e1',
-          entityVariant: { name: { equals: 'Max', mode: 'insensitive' } },
-        },
-      }),
-    );
     expect(result.errors).toEqual([
       'Service "iPhone 15 Batteribyte": Entity variant "Max" is not one of iPhone 15\'s variants',
     ]);
+    expect(written(prisma.service.create).entityVariantId).toBe('v1');
+  });
+
+  it('updates the service with the row’s id, keeping its slug when the file has none', async () => {
+    const { service, prisma } = setup({ services: [existing] });
+    const result = await service.bulkImport(TENANT, {
+      services: [
+        { ...row, id: SERVICE_ID, name: 'iPhone 15 Batteribyte (ny)' },
+        { ...row, id: '33333333-3333-4333-8333-333333333333' },
+      ],
+    });
+    const data = written(prisma.service.update);
+    expect(data.name).toBe('iPhone 15 Batteribyte (ny)');
+    expect(data.slug).toBe(existing.slug);
+    expect(result.errors).toEqual([
+      'Service "iPhone 15 Batteribyte": No service with id 33333333-3333-4333-8333-333333333333',
+    ]);
+  });
+
+  it('refuses a name several entities share, and finds them by slug', async () => {
+    const se2020 = { id: 'e2', name: 'iPhone SE', slug: 'iphone-se-2020' };
+    const se2022 = { id: 'e3', name: 'iPhone SE', slug: 'iphone-se-2022' };
+    const { service, prisma } = setup({ entities: [se2020, se2022] });
+    const result = await service.bulkImport(TENANT, {
+      services: [
+        { ...row, slug: 'a', entity: 'iphone se' },
+        { ...row, slug: 'b', entity: 'iphone-se-2022' },
+      ],
+    });
+    expect(result.errors).toEqual([
+      'Service "iPhone 15 Batteribyte": Entity "iphone se" matches 2: iphone-se-2020, iphone-se-2022; use the slug or id',
+    ]);
+    expect(written(prisma.service.create).entityId).toBe('e3');
+  });
+
+  it('refuses a combination another service has, in the database or earlier in the file', async () => {
+    const { service, prisma } = setup({ services: [existing] });
+    const result = await service.bulkImport(TENANT, {
+      services: [
+        // existing's combination under another slug
+        { ...row, slug: 'copy', entityVariant: 'Pro' },
+        { ...row, name: 'Ny', slug: 'ny' },
+        { ...row, name: 'Ny igen', slug: 'ny-igen' },
+      ],
+    });
+    expect(result.errors).toEqual([
+      'Service "iPhone 15 Batteribyte": "iPhone 15 Batteribyte" already exists for this entity, type, option and variant',
+      'Service "Ny igen": "Ny" already exists for this entity, type, option and variant',
+    ]);
+    expect(prisma.service.create).toHaveBeenCalledTimes(1);
+  });
+
+  it('refuses a slug another service has', async () => {
+    const taken = { ...existing, id: 'other', name: 'Taken', slug: 'taken' };
+    const { service, prisma } = setup({ services: [existing, taken] });
+    const result = await service.bulkImport(TENANT, {
+      services: [{ ...row, id: SERVICE_ID, slug: 'taken' }],
+    });
+    expect(result.errors).toEqual([
+      'Service "iPhone 15 Batteribyte": Slug "taken" is used by "Taken"',
+    ]);
+    expect(prisma.service.update).not.toHaveBeenCalled();
+  });
+
+  it('reads what the rows refer to once, however many rows there are', async () => {
+    const { service, prisma } = setup();
+    await service.bulkImport(TENANT, {
+      services: Array.from({ length: 5 }, (_, i) => ({
+        ...row,
+        name: `Repair ${i}`,
+        slug: `repair-${i}`,
+        serviceVariant: undefined,
+      })),
+    });
+    expect(prisma.entity.findMany).toHaveBeenCalledTimes(1);
+    expect(prisma.serviceTemplate.findMany).toHaveBeenCalledTimes(1);
+    expect(prisma.entityEntityVariant.findMany).toHaveBeenCalledTimes(1);
+    // The rows' services and the combinations taken
+    expect(prisma.service.findMany).toHaveBeenCalledTimes(2);
   });
 });

@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { ServiceOption, ServiceTemplate } from '@prisma/client';
+import { Service } from '@prisma/client';
 import {
   getErrorMessage,
   getErrorStack,
@@ -8,15 +8,42 @@ import {
   toServiceSnapshot,
   toSlug,
 } from '@app/shared';
-import type { BulkImportServicesDto, ServiceSnapshot } from '@app/shared';
+import type {
+  BulkCreateServiceDto,
+  BulkImportServicesDto,
+  ServiceSnapshot,
+} from '@app/shared';
 import { ServiceEvents } from './service-events';
 import { CustomFieldService } from './custom-field.service';
 import { campaignColumns } from './campaign-columns';
-import { ServiceIntegrity } from './service-integrity';
+import { combinationTaken } from './service-integrity';
+import {
+  found,
+  isGuid,
+  NamedRecord,
+  optionOf,
+  RecordIndex,
+  TakenCombinations,
+  TemplateWithOptions,
+} from './service-import-lookups';
+
+// What a request's rows refer to, read once before the rows are written
+interface ImportLookups {
+  templates: RecordIndex<TemplateWithOptions & NamedRecord>;
+  entities: RecordIndex<NamedRecord>;
+  // Each entity's own variants
+  variantsByEntity: Map<string, RecordIndex<NamedRecord>>;
+  servicesById: Map<string, Service>;
+  servicesBySlug: Map<string, Service>;
+  combinations: TakenCombinations;
+  checkCustomFields: Awaited<ReturnType<CustomFieldService['changeChecker']>>;
+}
 
 /**
- * CSV bulk import of services: templates, entities, variants and options by name;
- * creates or updates each row (generation: ServiceGenerationService).
+ * CSV bulk import of services. Types, entities, variants and options are matched by id,
+ * handle or name, the service by id or slug (see BulkCreateServiceSchema); everything
+ * the rows refer to is read in one query each, then the rows are written in file order
+ * (generation: ServiceGenerationService).
  */
 @Injectable()
 export class ServiceImportService {
@@ -26,7 +53,6 @@ export class ServiceImportService {
     private readonly prisma: PrismaService,
     private readonly events: ServiceEvents,
     private readonly customFields: CustomFieldService,
-    private readonly integrity: ServiceIntegrity,
   ) {}
 
   async bulkImport(tenantId: string, dto: BulkImportServicesDto) {
@@ -36,190 +62,39 @@ export class ServiceImportService {
       errors: [],
     };
 
-    const createdServiceIds: string[] = [];
-    // Updated services as they were, so their events say what changed
+    const createdServiceIds = new Set<string>();
+    // Updated services as they were before the import, so their events say what changed
     const updatedServices = new Map<string, ServiceSnapshot>();
+    const lookups = await this.loadLookups(tenantId, dto.services);
 
-    for (const service of dto.services) {
+    for (const row of dto.services) {
       try {
-        const slug = service.slug || toSlug(service.name);
-
-        // Find service template by name (primary) or key (fallback for backwards compatibility)
-        let template = await this.prisma.serviceTemplate.findFirst({
-          where: {
-            tenantId,
-            name: { equals: service.serviceTemplate, mode: 'insensitive' },
-          },
-        });
-        if (!template) {
-          // Fallback to key lookup
-          template = await this.prisma.serviceTemplate.findFirst({
-            where: {
-              tenantId,
-              key: { equals: service.serviceTemplate, mode: 'insensitive' },
-            },
-          });
-        }
-        if (!template) {
-          results.errors.push(
-            `Service "${service.name}": Template "${service.serviceTemplate}" not found`,
-          );
-          continue;
-        }
-
-        // Find entity by name
-        const entity = await this.prisma.entity.findFirst({
-          where: {
-            tenantId,
-            name: { equals: service.entity, mode: 'insensitive' },
-          },
-        });
-        if (!entity) {
-          results.errors.push(
-            `Service "${service.name}": Entity "${service.entity}" not found`,
-          );
-          continue;
-        }
-
-        // Entity variant by name, among the entity's own (optional)
-        let entityVariantId: string | null | undefined =
-          service.entityVariant === undefined ? undefined : null;
-        if (service.entityVariant) {
-          const link = await this.prisma.entityEntityVariant.findFirst({
-            where: {
-              tenantId,
-              entityId: entity.id,
-              entityVariant: {
-                name: { equals: service.entityVariant, mode: 'insensitive' },
-              },
-            },
-            select: { entityVariantId: true },
-          });
-          if (!link) {
-            results.errors.push(
-              `Service "${service.name}": Entity variant "${service.entityVariant}" is not one of ${entity.name}'s variants`,
+        const outcome = await this.importRow(tenantId, row, lookups);
+        if (typeof outcome === 'string') {
+          results.errors.push(`Service "${row.name}": ${outcome}`);
+        } else if (outcome.previous) {
+          if (
+            !createdServiceIds.has(outcome.service.id) &&
+            !updatedServices.has(outcome.service.id)
+          ) {
+            updatedServices.set(
+              outcome.service.id,
+              toServiceSnapshot(outcome.previous),
             );
-            continue;
           }
-          entityVariantId = link.entityVariantId;
-        }
-
-        // Check if service with this slug already exists
-        const existing = await this.prisma.service.findUnique({
-          where: { tenantId_slug: { tenantId, slug } },
-        });
-
-        // The option by name or key; without one, the row keeps its option (same type)
-        // or gets the type's only option
-        const option = await this.optionOf(
-          tenantId,
-          template,
-          service.serviceVariant,
-          existing?.serviceTemplateId === template.id
-            ? existing.serviceOptionId
-            : undefined,
-        );
-        if (typeof option === 'string') {
-          results.errors.push(`Service "${service.name}": ${option}`);
-          continue;
-        }
-        await this.integrity.assertCombinationFree(
-          tenantId,
-          {
-            entityId: entity.id,
-            serviceTemplateId: template.id,
-            serviceOptionId: option.id,
-            entityVariantId:
-              entityVariantId === undefined
-                ? (existing?.entityVariantId ?? null)
-                : entityVariantId,
-          },
-          existing?.id,
-        );
-
-        // Columns the file has change; the others keep their values
-        const customFields = await this.customFields.applyChanges(
-          tenantId,
-          existing?.customFields,
-          service.customFields,
-          'service',
-        );
-
-        if (existing) {
-          // Update existing service
-          await this.prisma.service.update({
-            where: { id: existing.id },
-            data: {
-              name: service.name,
-              slug,
-              sku: service.sku,
-              price: service.price,
-              // A column the file does not have keeps its value (undefined is not written)
-              currency: service.currency || undefined,
-              seoTitle: service.seoTitle,
-              seoDescription: service.seoDescription,
-              image: service.image,
-              icon: service.icon,
-              isActive: service.isActive,
-              availability: service.availability,
-              leadTimeDays: service.leadTimeDays,
-              durationMinutes: service.durationMinutes,
-              ...campaignColumns(service, existing),
-              ...(customFields && { customFields }),
-              serviceTemplate: { connect: { id: template.id } },
-              serviceOption: { connect: { id: option.id } },
-              entity: { connect: { id: entity.id } },
-              // Not in the file: kept; null or empty: cleared
-              ...(entityVariantId
-                ? { entityVariant: { connect: { id: entityVariantId } } }
-                : entityVariantId === null && {
-                    entityVariant: { disconnect: true },
-                  }),
-            },
-          });
-          updatedServices.set(existing.id, toServiceSnapshot(existing));
           results.updated++;
         } else {
-          // Create new service
-          const created = await this.prisma.service.create({
-            data: {
-              name: service.name,
-              slug,
-              sku: service.sku,
-              price: service.price,
-              currency: service.currency || 'SEK',
-              seoTitle: service.seoTitle,
-              seoDescription: service.seoDescription,
-              image: service.image,
-              icon: service.icon,
-              isActive: service.isActive ?? true,
-              availability: service.availability,
-              leadTimeDays: service.leadTimeDays,
-              durationMinutes: service.durationMinutes,
-              ...campaignColumns(service),
-              ...(customFields && { customFields }),
-              tenant: { connect: { id: tenantId } },
-              serviceTemplate: { connect: { id: template.id } },
-              serviceOption: { connect: { id: option.id } },
-              entity: { connect: { id: entity.id } },
-              ...(entityVariantId && {
-                entityVariant: { connect: { id: entityVariantId } },
-              }),
-            },
-          });
-          createdServiceIds.push(created.id);
+          createdServiceIds.add(outcome.service.id);
           results.created++;
         }
       } catch (err) {
-        results.errors.push(
-          `Service "${service.name}": ${getErrorMessage(err)}`,
-        );
+        results.errors.push(`Service "${row.name}": ${getErrorMessage(err)}`);
       }
     }
 
     // Emit events for created/updated services asynchronously
     void this.events
-      .publishBulk(tenantId, createdServiceIds, updatedServices)
+      .publishBulk(tenantId, [...createdServiceIds], updatedServices)
       .catch((error) =>
         this.logger.error(
           `Failed to emit sync events after bulk import of services: ${getErrorMessage(error)}`,
@@ -230,42 +105,242 @@ export class ServiceImportService {
     return results;
   }
 
-  /**
-   * A CSV row's option: by name or key among its type's active options; without one,
-   * the row's current option (same type) or the type's only option. A string is the
-   * row's error.
-   */
-  private async optionOf(
+  /** One row written; a string is the row's error. */
+  private async importRow(
     tenantId: string,
-    template: ServiceTemplate,
-    name: string | null | undefined,
-    current: string | undefined,
-  ): Promise<ServiceOption | string> {
-    const options = await this.prisma.serviceOption.findMany({
-      where: { tenantId, serviceTemplateId: template.id },
-      ...serviceOptionsArgs,
-    });
-    // Named options a row may choose
-    const choosable = options.filter(
-      (option) => option.label && option.isActive,
+    row: BulkCreateServiceDto,
+    lookups: ImportLookups,
+  ): Promise<{ service: Service; previous?: Service } | string> {
+    const template = found(
+      lookups.templates.find(row.serviceTemplate),
+      row.serviceTemplate,
+      'Template',
+      'key',
     );
-    if (name) {
-      const wanted = name.toLowerCase();
-      const option = choosable.find(
-        (o) => o.label?.toLowerCase() === wanted || o.key === wanted,
-      );
-      return (
-        option ??
-        `Invalid service variant "${name}". Valid options: ${choosable
-          .map((o) => o.label)
-          .join(', ')}`
-      );
+    if (typeof template === 'string') return template;
+    const entity = found(
+      lookups.entities.find(row.entity),
+      row.entity,
+      'Entity',
+      'slug',
+    );
+    if (typeof entity === 'string') return entity;
+
+    // Entity variant among the entity's own; not in the file: kept, empty: cleared
+    let entityVariantId: string | null | undefined =
+      row.entityVariant === undefined ? undefined : null;
+    if (row.entityVariant) {
+      const match = lookups.variantsByEntity
+        .get(entity.id)
+        ?.find(row.entityVariant);
+      if (!match) {
+        return `Entity variant "${row.entityVariant}" is not one of ${entity.name}'s variants`;
+      }
+      const variant = found(match, row.entityVariant, 'Entity variant', 'slug');
+      if (typeof variant === 'string') return variant;
+      entityVariantId = variant.id;
     }
-    const kept = options.find((option) => option.id === current);
-    if (kept) return kept;
-    if (options.length === 1) return options[0];
-    return `Template "${template.name}" has options; choose one of ${choosable
-      .map((o) => o.label)
-      .join(', ')}`;
+
+    // The service: by id when the file has one, else by slug
+    let existing: Service | undefined;
+    if (row.id) {
+      existing = lookups.servicesById.get(row.id.toLowerCase());
+      if (!existing) return `No service with id ${row.id}`;
+    } else {
+      existing = lookups.servicesBySlug.get(row.slug || toSlug(row.name));
+    }
+    const slug = row.slug || existing?.slug || toSlug(row.name);
+    const slugHolder = lookups.servicesBySlug.get(slug);
+    if (slugHolder && slugHolder.id !== existing?.id) {
+      return `Slug "${slug}" is used by "${slugHolder.name}"`;
+    }
+
+    // Without an option in the file, the row keeps its option (same type) or gets the
+    // type's only option
+    const option = optionOf(
+      template,
+      row.serviceVariant,
+      existing?.serviceTemplateId === template.id
+        ? existing.serviceOptionId
+        : undefined,
+    );
+    if (typeof option === 'string') return option;
+    const combination = {
+      entityId: entity.id,
+      serviceTemplateId: template.id,
+      serviceOptionId: option.id,
+      entityVariantId:
+        entityVariantId === undefined
+          ? (existing?.entityVariantId ?? null)
+          : entityVariantId,
+    };
+    const holder = lookups.combinations.heldBy(combination, existing?.id);
+    if (holder) return combinationTaken(holder);
+
+    // Columns the file has change; the others keep their values
+    const customFields = lookups.checkCustomFields(
+      existing?.customFields,
+      row.customFields,
+      'service',
+    );
+
+    const service = existing
+      ? await this.prisma.service.update({
+          where: { id: existing.id },
+          data: {
+            name: row.name,
+            slug,
+            sku: row.sku,
+            price: row.price,
+            // A column the file does not have keeps its value (undefined is not written)
+            currency: row.currency || undefined,
+            seoTitle: row.seoTitle,
+            seoDescription: row.seoDescription,
+            image: row.image,
+            icon: row.icon,
+            isActive: row.isActive,
+            availability: row.availability,
+            leadTimeDays: row.leadTimeDays,
+            durationMinutes: row.durationMinutes,
+            ...campaignColumns(row, existing),
+            ...(customFields && { customFields }),
+            serviceTemplateId: template.id,
+            serviceOptionId: option.id,
+            entityId: entity.id,
+            // Not in the file: kept (undefined); null or empty: cleared
+            entityVariantId,
+          },
+        })
+      : await this.prisma.service.create({
+          data: {
+            name: row.name,
+            slug,
+            sku: row.sku,
+            price: row.price,
+            currency: row.currency || 'SEK',
+            seoTitle: row.seoTitle,
+            seoDescription: row.seoDescription,
+            image: row.image,
+            icon: row.icon,
+            isActive: row.isActive ?? true,
+            availability: row.availability,
+            leadTimeDays: row.leadTimeDays,
+            durationMinutes: row.durationMinutes,
+            ...campaignColumns(row),
+            ...(customFields && { customFields }),
+            tenantId,
+            serviceTemplateId: template.id,
+            serviceOptionId: option.id,
+            entityId: entity.id,
+            entityVariantId,
+          },
+        });
+
+    // Later rows see the row as written
+    lookups.servicesById.set(service.id, service);
+    if (existing && existing.slug !== service.slug) {
+      lookups.servicesBySlug.delete(existing.slug);
+    }
+    lookups.servicesBySlug.set(service.slug, service);
+    lookups.combinations.move(service, existing);
+    return { service, previous: existing };
+  }
+
+  /** Everything the rows refer to, one query each. */
+  private async loadLookups(
+    tenantId: string,
+    rows: BulkCreateServiceDto[],
+  ): Promise<ImportLookups> {
+    const entityCells = distinct(rows.map((row) => row.entity));
+    const serviceIds = guids(distinct(rows.map((row) => row.id)));
+    const slugs = distinct(rows.map((row) => row.slug || toSlug(row.name)));
+
+    const [templates, entities, services, checkCustomFields] =
+      await Promise.all([
+        // A tenant has few types: all of them, with their options
+        this.prisma.serviceTemplate.findMany({
+          where: { tenantId },
+          include: { options: serviceOptionsArgs },
+        }),
+        this.prisma.entity.findMany({
+          where: {
+            tenantId,
+            OR: [
+              { id: { in: guids(entityCells) } },
+              { slug: { in: entityCells.map((cell) => cell.toLowerCase()) } },
+              { name: { in: entityCells, mode: 'insensitive' } },
+            ],
+          },
+          select: { id: true, name: true, slug: true },
+        }),
+        this.prisma.service.findMany({
+          where: {
+            tenantId,
+            OR: [{ id: { in: serviceIds } }, { slug: { in: slugs } }],
+          },
+        }),
+        this.customFields.changeChecker(tenantId),
+      ]);
+
+    const entityIds = entities.map((entity) => entity.id);
+    const [variantLinks, combinations] = await Promise.all([
+      this.prisma.entityEntityVariant.findMany({
+        where: { tenantId, entityId: { in: entityIds } },
+        select: {
+          entityId: true,
+          entityVariant: { select: { id: true, name: true, slug: true } },
+        },
+      }),
+      // Every service of the rows' entities: the combinations rows may collide with
+      this.prisma.service.findMany({
+        where: { tenantId, entityId: { in: entityIds } },
+        select: {
+          id: true,
+          name: true,
+          entityId: true,
+          serviceTemplateId: true,
+          serviceOptionId: true,
+          entityVariantId: true,
+        },
+      }),
+    ]);
+
+    const variantsByEntity = new Map<string, NamedRecord[]>();
+    for (const { entityId, entityVariant } of variantLinks) {
+      variantsByEntity.set(entityId, [
+        ...(variantsByEntity.get(entityId) ?? []),
+        { ...entityVariant, handle: entityVariant.slug },
+      ]);
+    }
+
+    return {
+      templates: new RecordIndex(
+        templates.map((template) => ({ ...template, handle: template.key })),
+      ),
+      entities: new RecordIndex(
+        entities.map((entity) => ({ ...entity, handle: entity.slug })),
+      ),
+      variantsByEntity: new Map(
+        [...variantsByEntity].map(([entityId, variants]) => [
+          entityId,
+          new RecordIndex(variants),
+        ]),
+      ),
+      servicesById: new Map(services.map((service) => [service.id, service])),
+      servicesBySlug: new Map(
+        services.map((service) => [service.slug, service]),
+      ),
+      combinations: new TakenCombinations(combinations),
+      checkCustomFields,
+    };
   }
 }
+
+// Cells that can be ids, as the database stores them
+const guids = (cells: string[]) =>
+  cells.filter(isGuid).map((cell) => cell.toLowerCase());
+
+// The non-empty cells of a column, once each
+const distinct = (cells: (string | null | undefined)[]) => [
+  ...new Set(cells.flatMap((cell) => (cell?.trim() ? [cell.trim()] : []))),
+];

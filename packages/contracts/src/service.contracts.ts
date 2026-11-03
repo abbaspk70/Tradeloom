@@ -230,19 +230,26 @@ export const ReorderServicesSchema = z.strictObject({
 });
 export type ReorderServicesDto = z.infer<typeof ReorderServicesSchema>;
 
+// A CSV row. Each reference takes the id, the unique handle or the name; a name that
+// matches more than one record is the row's error.
 export const BulkCreateServiceSchema = z.strictObject({
+  // The service to update (the export writes it); without one, the service with the slug
+  id: optionalNotNull(z.guid()),
   name: z.string(),
-  // The option (part type) by name or key, e.g. "Original"; may be empty when the type has one
+  // The option (part type) by id, name or key, e.g. "Original"; may be empty when the type has one
   serviceVariant: z.string().nullish(),
   ...ServiceContentShape,
-  serviceTemplate: z.string(), // template name (CSV import)
-  entity: z.string(), // entity name (CSV import)
-  entityVariant: z.string().nullish(), // entity variant name (CSV import)
+  serviceTemplate: z.string(), // type id, key or name
+  entity: z.string(), // entity id, slug or name
+  entityVariant: z.string().nullish(), // entity variant id, slug or name, among the entity's own
 });
 export type BulkCreateServiceDto = z.infer<typeof BulkCreateServiceSchema>;
 
+// Rows per request; larger files are sent in chunks
+export const BULK_IMPORT_SERVICES_MAX = 1000;
+
 export const BulkImportServicesSchema = z.strictObject({
-  services: z.array(BulkCreateServiceSchema),
+  services: z.array(BulkCreateServiceSchema).max(BULK_IMPORT_SERVICES_MAX),
 });
 export type BulkImportServicesDto = z.infer<typeof BulkImportServicesSchema>;
 

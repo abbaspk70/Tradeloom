@@ -2,7 +2,7 @@
 
 Status: approved 2026-11-02 (open questions stay open; they do not block step 1). Options rule (at least one per type, the first unnamed) agreed 2026-11-02. Nothing changes on the store: the sync output stays identical.
 
-Progress: step 1 (options as rows, one service per combination, G3–G5, steps 1–4 and 6 of the migration) coded and verified 2026-11-03, see **Step 1 as built**; dev database migrated and one repair live-checked on phoneneed.se the same day (**Live rollout**). G6 (name patterns, rename, generation as its own service) done 2026-11-03. Next: CSV matching (G8, G9), then the one builder.
+Progress: step 1 (options as rows, one service per combination, G3–G5, steps 1–4 and 6 of the migration) coded and verified 2026-11-03, see **Step 1 as built**; dev database migrated and one repair live-checked on phoneneed.se the same day (**Live rollout**). G6 (name patterns, rename, generation as its own service) done 2026-11-03. G8 and G9 (CSV matching by id, handle or name; lookups once per request) done 2026-11-03. Next: the one builder (step 7).
 
 ## Why
 
@@ -211,8 +211,8 @@ Found by reading service-service and checking the dev database (549 repairs on 7
 | # | Gap | Fix |
 |---|---|---|
 | G7 | **A file without a column resets it on update:** `isActive` becomes true, `currency` SEK, the entity variant is removed. Importing a price list would reactivate deactivated repairs. | **Fixed 2026-11-02:** on update, `isActive`, `currency` and the entity variant are written only when the row has them; a new row still gets active and SEK. `entityVariant: null` clears the variant through the API. The screen drops empty cells (`parseCSVFile`), so in a file an empty variant cell keeps the variant, like every other column; clear it in the form. |
-| G8 | **Rows are matched by name:** the device by name (names are not unique; 0 duplicates today, but e.g. two "iPhone SE" in different series are allowed), the type by name or key, the repair by slug. | Accept the id or slug for device, type and option; a name matching more than one device is an error naming them. The repair is matched by id when the file has one (the export writes it), else by slug. |
-| G9 | **4–6 queries per row, one row at a time.** Fine at 549 rows; slow at 20,000 (a whole shop's price list). | Resolve devices, types, variants and existing repairs in one query each, then write in chunks. Same pattern for the entity and node imports. |
+| G8 | **Rows are matched by name:** the device by name (names are not unique; 0 duplicates today, but e.g. two "iPhone SE" in different series are allowed), the type by name or key, the repair by slug. | **Fixed 2026-11-03:** each column that names a record takes its id, handle or name, in that order, case-insensitive: type by id, key or name; device and device variant by id, slug or name (the variant among the device's own); option by id, name or key. A name several records share is the row's error, naming their handles ("Entity "iPhone SE" matches 2: iphone-se-2020, iphone-se-2022; use the slug or id"). The export writes an **ID** column; a row with an id updates that service (an unknown id is an error) and, without a slug column, keeps its slug. A slug another service has is refused instead of failing on the database. |
+| G9 | **4–6 queries per row, one row at a time.** Fine at 549 rows; slow at 20,000 (a whole shop's price list). | **Fixed 2026-11-03 for services:** everything the rows refer to (types with options, devices, their variants, the rows' services, the combinations taken, the custom field definitions) is read in one query each per request (`service-import-lookups.ts`); rows are then written one statement each, in file order, with foreign keys as columns (a nested `connect` made each write a transaction of several statements). At most 1000 rows per request (`BULK_IMPORT_SERVICES_MAX`); the screen sends larger files in chunks. Throwaway stack: 1000 rows in about 3 s (about 7 s with nested `connect` writes; the old import was not timed); 4000 rows with their sync events running alongside in 22–25 s, so a 20,000-row price list takes about two minutes. The entity and node imports already read their lookups once; their writes stay one row at a time (fine at their sizes), see G18 for their matching. |
 
 ### Later (record, design when needed)
 
@@ -231,6 +231,7 @@ Found by reading service-service and checking the dev database (549 repairs on 7
 |---|---|---|
 | G16 | **The service-type CSV import reset columns the file did not have**, like G7: `isActive` became true, `isPrimary` false, `description` and `ui` were emptied. | **Fixed 2026-11-03** with the options import (same code): those columns are written only when the file has them. |
 | G17 | **The source fields `serviceTemplate.variantSchema.options[variantKey]` and `….label` never resolved on live data:** the lookup only worked on the old object format; phoneneed.se stores the array format. Not mapped anywhere. | **Fixed 2026-11-03:** a `[key]` lookup on a list finds the item with that `key` (`base.adapter.ts`). |
+| G18 | **The entity and node CSV imports match by name the way services did (G8):** a parent, entity, node group or node type named by a name several records share silently takes one of them (the last read). | Open (found 2026-11-03). Reuse `RecordIndex`/`found` (move them to `@app/shared`): id, slug, then name, a shared name an error naming the slugs. |
 
 ## Step 1 as built (2026-11-03)
 

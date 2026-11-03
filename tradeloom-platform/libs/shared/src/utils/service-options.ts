@@ -89,6 +89,15 @@ export function compareServicesForSync(
 }
 
 // Select for the services listed in another service's sync data (relatedServices)
+/**
+ * The repairs a store lists (a device page's repairs, a repair's related repairs): active,
+ * of an active type. A deactivated repair or type drops out of the lists that show it.
+ */
+export const offeredServiceWhere = {
+  isActive: true,
+  serviceTemplate: { isActive: true },
+} satisfies Prisma.ServiceWhereInput;
+
 export const relatedServiceSelect = {
   id: true,
   name: true,

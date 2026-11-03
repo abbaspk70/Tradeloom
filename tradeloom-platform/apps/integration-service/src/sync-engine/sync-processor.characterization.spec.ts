@@ -253,6 +253,7 @@ function world() {
       prisma as unknown as PrismaService,
       logs as never,
       new ShopifySyncTarget(api as never, ruleResolver as never),
+      { redirectDeletedRepair: () => Promise.resolve() } as never,
     ),
     new SyncFollowUpService(
       prisma as unknown as PrismaService,

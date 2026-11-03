@@ -6,6 +6,7 @@ import {
   entityAttributesArgs,
   nodePathSlugs,
   PrismaService,
+  offeredServiceWhere,
   relatedServiceSelect,
   repairDetails,
   repairJsonLd,
@@ -74,6 +75,7 @@ const nodeInclude = {
       entityType: true,
       attributeValues: entityAttributesArgs,
       services: {
+        where: offeredServiceWhere,
         include: {
           serviceTemplate: true,
           serviceOption: true,
@@ -301,6 +303,7 @@ export class SourceDataService {
         entityId: service.entityId,
         entityVariantId: service.entityVariantId ?? null,
         id: { not: service.id },
+        ...offeredServiceWhere,
       },
       select: relatedServiceSelect,
     });

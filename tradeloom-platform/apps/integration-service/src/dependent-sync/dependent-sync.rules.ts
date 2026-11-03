@@ -352,10 +352,15 @@ export const NODE_RULES: DependencyRule<NodeSnapshot>[] = [
 
 export const SERVICE_RULES: DependencyRule<ServiceSnapshot>[] = [
   {
-    // e.g. a device's service-node page lists its repairs
+    // e.g. a device's service-node page lists its offered repairs (offeredServiceWhere)
     dependent: 'node',
     field: 'entity.services',
-    membership: ['entityId', 'serviceTemplateId', 'serviceOptionId'],
+    membership: [
+      'entityId',
+      'serviceTemplateId',
+      'serviceOptionId',
+      'isActive',
+    ],
     copied: [...SERVICE_LIST_COLUMNS, 'entityVariantId'],
     filteredByNodeType: true,
     find: async ({ prisma, tenantId, owners, nodeTypeKeys }) =>
@@ -402,6 +407,7 @@ export const SERVICE_RULES: DependencyRule<ServiceSnapshot>[] = [
       'entityVariantId',
       'serviceTemplateId',
       'serviceOptionId',
+      'isActive',
     ],
     copied: SERVICE_LIST_COLUMNS,
     find: async ({ prisma, tenantId, resourceId, owners }) =>

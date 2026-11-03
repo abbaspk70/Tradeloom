@@ -128,6 +128,22 @@ describe('LOOKUP_RULES on the store’s mapping sets', () => {
     expect(stale('serviceTemplate', 'customFields')).toEqual([]);
   });
 
+  it('deactivating a template takes its repairs out of the lists and device summaries', () => {
+    expect(stale('serviceTemplate', 'isActive')).toEqual([
+      'service.relatedServices',
+      'node.entity.services [service]',
+    ]);
+    // A store mapping the device page's "från" price re-syncs it too
+    const withSummary = storeMappings.map((set) =>
+      set.resourceType === 'node' && set.nodeTypeFilter.includes('service')
+        ? { ...set, fields: [...set.fields, 'priceFrom'] }
+        : set,
+    );
+    expect(staleWith(withSummary, 'serviceTemplate', 'isActive')).toContain(
+      'node.priceFrom [service]',
+    );
+  });
+
   it('reordering templates re-sorts every device’s repair list', () => {
     expect(stale('serviceTemplate', 'position')).toEqual([
       'service.relatedServices',

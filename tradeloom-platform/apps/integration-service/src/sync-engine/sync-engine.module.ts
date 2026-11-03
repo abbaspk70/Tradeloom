@@ -14,6 +14,7 @@ import { Stage2QueueService } from './orchestrator/stage2-queue.service';
 import { SyncProcessorService } from './sync-processor.service';
 import { MappingSyncService } from './mapping-sync.service';
 import { SyncDeleteService } from './sync-delete.service';
+import { DeletedPageRedirectService } from './deleted-page-redirect.service';
 import { SyncFollowUpService } from './sync-follow-up.service';
 import { QueueMonitorService } from './queue-monitor.service';
 
@@ -41,6 +42,7 @@ import { QueueMonitorService } from './queue-monitor.service';
     SyncProcessorService,
     MappingSyncService,
     SyncDeleteService,
+    DeletedPageRedirectService,
     SyncFollowUpService,
     QueueMonitorService,
   ],

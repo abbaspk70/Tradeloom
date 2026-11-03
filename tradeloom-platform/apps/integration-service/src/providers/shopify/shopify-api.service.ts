@@ -7,6 +7,7 @@ import { ShopifyProductsApi } from './shopify-products.api';
 import { ShopifyFilesApi } from './shopify-files.api';
 import { ShopifyPublicationsApi } from './shopify-publications.api';
 import { ShopifyMenusApi } from './shopify-menus.api';
+import { ShopifyRedirectsApi } from './shopify-redirects.api';
 
 export type { ShopifyCredentials } from './shopify-graphql.client';
 export type {
@@ -38,6 +39,7 @@ export class ShopifyApiService {
   private readonly files = new ShopifyFilesApi(this.client);
   private readonly publications = new ShopifyPublicationsApi(this.client);
   private readonly menus = new ShopifyMenusApi(this.client);
+  private readonly redirects = new ShopifyRedirectsApi(this.client);
 
   // Explicitly typed delegates: bind() would type them as any here
   // (strictBindCallApply is off), and callers would lose every type
@@ -51,6 +53,12 @@ export class ShopifyApiService {
     (...args) => this.definitions.getMetaobjectFieldDefinitions(...args);
   readonly getMetafieldDefinitions: ShopifyDefinitionsApi['getMetafieldDefinitions'] =
     (...args) => this.definitions.getMetafieldDefinitions(...args);
+  readonly getMetaobjectPagePrefix: ShopifyDefinitionsApi['getMetaobjectPagePrefix'] =
+    (...args) => this.definitions.getMetaobjectPagePrefix(...args);
+
+  readonly saveUrlRedirect: ShopifyRedirectsApi['saveUrlRedirect'] = (
+    ...args
+  ) => this.redirects.saveUrlRedirect(...args);
 
   readonly createMetaobject: ShopifyMetaobjectsApi['createMetaobject'] = (
     ...args

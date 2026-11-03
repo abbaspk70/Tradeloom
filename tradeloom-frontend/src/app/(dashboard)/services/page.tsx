@@ -169,12 +169,34 @@ export default function ServicesPage() {
     loadData();
   };
 
-  const handleDelete = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this service?')) return;
+  // Takes a repair off its device's repair list (or puts it back) without losing it
+  const handleToggleActive = async (service: Service) => {
     try {
       const token = getToken();
       if (!token) return;
-      await serviceApi.delete(token, id);
+      await serviceApi.update(token, service.id, { isActive: !service.isActive });
+      setSuccessMessage(
+        service.isActive
+          ? `${service.name} deactivated: it no longer appears in its device's repair list`
+          : `${service.name} activated`,
+      );
+      setTimeout(() => setSuccessMessage(null), 5000);
+      loadData();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to update service');
+    }
+  };
+
+  const handleDelete = async (service: Service) => {
+    const confirmed = confirm(
+      `Delete ${service.name}?\n\nIts store page is removed and its address will lead to the device's repair page. ` +
+        'To take it off the store for a while, deactivate it instead.',
+    );
+    if (!confirmed) return;
+    try {
+      const token = getToken();
+      if (!token) return;
+      await serviceApi.delete(token, service.id);
       setSuccessMessage('Service deleted successfully');
       setTimeout(() => setSuccessMessage(null), 3000);
       loadData();
@@ -388,6 +410,7 @@ export default function ServicesPage() {
         hasActiveFilters={hasActiveFilters}
         onPageChange={setPage}
         onEdit={openEditModal}
+        onToggleActive={handleToggleActive}
         onDelete={handleDelete}
         selectedIds={selectedIds}
         onSelectionChange={setSelectedIds}

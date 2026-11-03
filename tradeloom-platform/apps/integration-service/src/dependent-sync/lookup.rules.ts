@@ -209,10 +209,10 @@ export const LOOKUP_RULES: {
       }),
     ),
     {
-      // Sorted by template position, then variant option position
+      // Sorted by template position, then variant option position; only active types
       dependent: 'service',
       field: 'relatedServices',
-      membership: ['position', 'variantSchema'],
+      membership: ['position', 'variantSchema', 'isActive'],
       copied: [],
       find: async ({ prisma, tenantId, resourceId }) =>
         servicesOfEntities(
@@ -239,10 +239,10 @@ export const LOOKUP_RULES: {
         ),
     },
     {
-      // A device page lists its repairs in template order
+      // A device page lists its repairs in template order, of active types only
       dependent: 'node',
       field: 'entity.services',
-      membership: ['position', 'variantSchema'],
+      membership: ['position', 'variantSchema', 'isActive'],
       copied: [],
       filteredByNodeType: true,
       find: async ({ prisma, tenantId, resourceId, nodeTypeKeys }) =>
@@ -255,6 +255,26 @@ export const LOOKUP_RULES: {
           nodeTypeKeys,
         ),
     },
+    // A device page's "från" price, repair count and structured data count only the
+    // repairs of active types
+    ...(['priceFrom', 'repairCount', 'jsonLd'] as const).map(
+      (field): DependencyRule<Columns<'serviceTemplate'>> => ({
+        dependent: 'node',
+        field,
+        membership: ['isActive'],
+        copied: [],
+        filteredByNodeType: true,
+        find: async ({ prisma, tenantId, resourceId, nodeTypeKeys }) =>
+          nodesOfEntities(
+            prisma,
+            tenantId,
+            await entitiesWithServices(prisma, tenantId, {
+              serviceTemplateId: resourceId,
+            }),
+            nodeTypeKeys,
+          ),
+      }),
+    ),
     {
       dependent: 'node',
       field: 'entity.services[].serviceTemplate',

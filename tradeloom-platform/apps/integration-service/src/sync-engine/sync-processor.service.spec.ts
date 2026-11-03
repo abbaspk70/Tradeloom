@@ -69,6 +69,7 @@ describe('SyncProcessorService bulk progress', () => {
         prisma as unknown as PrismaService,
         {} as never,
         {} as never,
+        { redirectDeletedRepair: () => Promise.resolve() } as never,
       ),
       new SyncFollowUpService(
         prisma as unknown as PrismaService,
@@ -241,6 +242,7 @@ describe('SyncProcessorService sync statuses', () => {
 
           { getResolvedRules: () => Promise.resolve(null) } as never,
         ),
+        { redirectDeletedRepair: () => Promise.resolve() } as never,
       ),
       new SyncFollowUpService(
         prisma as unknown as PrismaService,

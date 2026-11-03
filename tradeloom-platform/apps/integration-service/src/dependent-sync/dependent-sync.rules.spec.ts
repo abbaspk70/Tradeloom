@@ -98,6 +98,14 @@ describe('staleDependents on the store’s mapping sets', () => {
     }
   });
 
+  it('a deactivated or reactivated repair leaves or rejoins its device’s list and its siblings’', () => {
+    // The lists only reference repairs, but only offered ones (offeredServiceWhere)
+    expect(stale(SERVICE_RULES, updated('isActive'))).toEqual([
+      'node.entity.services [service]',
+      'service.relatedServices',
+    ]);
+  });
+
   it('a price change refreshes nothing: the lists only reference repairs', () => {
     expect(stale(SERVICE_RULES, updated('price'))).toEqual([]);
   });

@@ -30,6 +30,8 @@ export const LOOKUP_QUEUE = 'sync-lookup';
  */
 export const LOOKUP_SYNCED_COLUMNS = {
   serviceTemplate: [
+    // Inactive types' repairs drop out of the lists (offeredServiceWhere)
+    'isActive',
     'key',
     'name',
     'slug',

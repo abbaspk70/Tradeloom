@@ -19,7 +19,9 @@ interface ServiceTableProps {
   hasActiveFilters: boolean;
   onPageChange: (page: number) => void;
   onEdit: (service: Service) => void;
-  onDelete: (id: string) => void;
+  // Deactivating is the usual way to take a repair off the store; delete is final
+  onToggleActive: (service: Service) => void;
+  onDelete: (service: Service) => void;
   // Rows checked for bulk edit (may include rows of other pages)
   selectedIds: Set<string>;
   onSelectionChange: (selectedIds: Set<string>) => void;
@@ -33,6 +35,7 @@ export function ServiceTable({
   hasActiveFilters,
   onPageChange,
   onEdit,
+  onToggleActive,
   onDelete,
   selectedIds,
   onSelectionChange,
@@ -159,7 +162,13 @@ export function ServiceTable({
                       <EditIcon />
                     </button>
                     <button
-                      onClick={() => onDelete(service.id)}
+                      onClick={() => onToggleActive(service)}
+                      className="px-2.5 py-1 text-xs font-medium text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+                    >
+                      {service.isActive ? 'Deactivate' : 'Activate'}
+                    </button>
+                    <button
+                      onClick={() => onDelete(service)}
                       className="p-2 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
                       title="Delete"
                     >

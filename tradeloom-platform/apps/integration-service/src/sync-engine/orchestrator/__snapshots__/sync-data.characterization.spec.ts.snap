@@ -353,6 +353,12 @@ exports[`sync data for a node is loaded by SourceDataService (also bulk Stage 2 
                   "serviceOption": true,
                   "serviceTemplate": true,
                 },
+                "where": {
+                  "isActive": true,
+                  "serviceTemplate": {
+                    "isActive": true,
+                  },
+                },
               },
             },
           },
@@ -761,6 +767,10 @@ exports[`sync data for a service is loaded by SourceDataService (also bulk Stage
           "entityVariantId": "v1",
           "id": {
             "not": "s1",
+          },
+          "isActive": true,
+          "serviceTemplate": {
+            "isActive": true,
           },
           "tenantId": "t1",
         },

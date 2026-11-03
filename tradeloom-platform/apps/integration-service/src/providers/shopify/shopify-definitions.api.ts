@@ -76,6 +76,34 @@ export class ShopifyDefinitionsApi {
   }
 
   /**
+   * Where a metaobject type's pages live on the online store: `repairs` for
+   * `/pages/repairs/<handle>`. Null when the type has no online store pages.
+   */
+  async getMetaobjectPagePrefix(
+    credentials: ShopifyCredentials,
+    type: string,
+  ): Promise<string | null> {
+    const data = await this.client.graphql<{
+      metaobjectDefinitionByType: {
+        capabilities: {
+          onlineStore: { enabled: boolean; data: { urlHandle: string } | null };
+        };
+      } | null;
+    }>(
+      credentials,
+      `query metaobjectPagePrefix($type: String!) {
+        metaobjectDefinitionByType(type: $type) {
+          capabilities { onlineStore { enabled data { urlHandle } } }
+        }
+      }`,
+      { type },
+    );
+    const onlineStore =
+      data.metaobjectDefinitionByType?.capabilities.onlineStore;
+    return onlineStore?.enabled ? (onlineStore.data?.urlHandle ?? null) : null;
+  }
+
+  /**
    * Fetch field definitions for a specific metaobject type
    */
   async getMetaobjectFieldDefinitions(

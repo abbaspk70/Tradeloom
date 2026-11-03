@@ -1,46 +1,18 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
-import {
-  campaignMoments,
-  currentPrice,
-  entityAttributesArgs,
-  EventBusService,
-  PrismaService,
-  relatedServiceSelect,
-  repairDetails,
-  repairJsonLd,
-  repairPlaceholderValues,
-  repairTexts,
-  serviceOptionsArgs,
-  templateOptionColumns,
-  toCustomFieldValues,
-  toEntityAttributes,
-  toRelatedServices,
-} from '@app/shared';
+import { Service } from '@prisma/client';
+import { campaignMoments, EventBusService, PrismaService } from '@app/shared';
 import type { ServiceSnapshot } from '@app/shared';
 
-// Relations loaded for services before emitting sync events
-export const serviceEventInclude = {
-  serviceTemplate: { include: { options: serviceOptionsArgs } },
-  serviceOption: true,
-  entity: {
-    include: {
-      entityType: true,
-      parent: { select: { id: true, name: true, slug: true, image: true } },
-      attributeValues: entityAttributesArgs,
-    },
-  },
-  entityVariant: true,
-} satisfies Prisma.ServiceInclude;
-
-export type ServiceWithEventRelations = Prisma.ServiceGetPayload<{
-  include: typeof serviceEventInclude;
-}>;
+// What publishing reads from a service: its id and its campaign moments
+type PublishedService = Pick<
+  Service,
+  'id' | 'campaignPrice' | 'campaignStartsAt' | 'campaignEndsAt'
+>;
 
 /**
- * Builds and publishes service sync events: the data integration-service syncs a
- * service with (keep it in step with its SourceDataService). The service service
- * calls it after a write commits.
+ * Publishes service sync events after a write commits. Events carry no data:
+ * integration-service loads it when the job runs (SourceDataService, the one
+ * builder), so they only say what changed and carry the snapshot before it.
  */
 @Injectable()
 export class ServiceEvents {
@@ -51,9 +23,7 @@ export class ServiceEvents {
     private readonly eventBus: EventBusService,
   ) {}
 
-  /**
-   * Emit events for bulk imported services (async, non-blocking)
-   */
+  /** Events for many services written at once (imports, renames, bulk edits). */
   async publishBulk(
     tenantId: string,
     createdServiceIds: string[],
@@ -63,14 +33,19 @@ export class ServiceEvents {
 
     if (allServiceIds.length === 0) return;
 
-    const servicesWithRelations = await this.prisma.service.findMany({
+    const services = await this.prisma.service.findMany({
       where: { tenantId, id: { in: allServiceIds } },
-      include: serviceEventInclude,
+      select: {
+        id: true,
+        campaignPrice: true,
+        campaignStartsAt: true,
+        campaignEndsAt: true,
+      },
     });
 
     const createdServiceIdSet = new Set(createdServiceIds);
 
-    for (const service of servicesWithRelations) {
+    for (const service of services) {
       const action = createdServiceIdSet.has(service.id)
         ? 'created'
         : 'updated';
@@ -88,121 +63,22 @@ export class ServiceEvents {
     }
   }
 
-  /**
-   * Helper method to emit service sync events
-   */
+  /** A service's created or updated event, and a re-sync at its campaign moments. */
   async publish(
     tenantId: string,
-    service: ServiceWithEventRelations,
+    service: PublishedService,
     action: 'created' | 'updated',
     // The service before an update, so integration-service can tell what changed
     previous?: ServiceSnapshot,
   ): Promise<void> {
     try {
-      // The option's label ('' for the unnamed option of a type without options)
-      const variantLabel = service.serviceOption.label ?? '';
-
-      // Fetch related services (same entity + same entityVariant, excluding current)
-      const relatedServices = await this.getRelatedServices(
-        tenantId,
-        service.id,
-        service.entityId,
-        service.entityVariantId,
-      );
-
-      // The campaign price while one runs, with the normal price as regularPrice
-      const pricing = currentPrice(service);
-      const { price } = pricing;
-      const details = repairDetails(service);
-      // Texts are sent filled in, so a store never resolves placeholders
-      const texts = repairTexts(
-        service,
-        repairPlaceholderValues({
-          ...service,
-          ...details,
-          price,
-          variantLabel,
-        }),
-      );
-
       await this.eventBus.publishServiceEvent({
         tenantId,
         resourceType: 'service',
         resourceId: service.id,
         action,
         timestamp: new Date(),
-        data: {
-          id: service.id,
-          name: service.name,
-          slug: service.slug,
-          sku: service.sku,
-          variantKey: service.serviceOption.key,
-          variantLabel,
-          ...pricing,
-          currency: service.currency,
-          image: service.image,
-          icon: service.icon,
-          isActive: service.isActive,
-          ...details,
-          ...texts,
-          jsonLd: repairJsonLd({
-            ...details,
-            ...texts,
-            name: service.name,
-            ...pricing,
-            currency: service.currency,
-            serviceTemplate: service.serviceTemplate,
-          }),
-          createdAt: service.createdAt.toISOString(),
-          updatedAt: service.updatedAt.toISOString(),
-          entity: {
-            id: service.entity.id,
-            name: service.entity.name,
-            slug: service.entity.slug,
-            image: service.entity.image,
-            position: service.entity.position,
-            attributes: toEntityAttributes(service.entity.attributeValues),
-            entityType: service.entity.entityType
-              ? {
-                  id: service.entity.entityType.id,
-                  key: service.entity.entityType.key,
-                  label: service.entity.entityType.label,
-                }
-              : null,
-            parent: service.entity.parent
-              ? {
-                  id: service.entity.parent.id,
-                  name: service.entity.parent.name,
-                  slug: service.entity.parent.slug,
-                  image: service.entity.parent.image,
-                }
-              : null,
-          },
-          entityVariant: service.entityVariant
-            ? {
-                id: service.entityVariant.id,
-                name: service.entityVariant.name,
-                slug: service.entityVariant.slug,
-              }
-            : null,
-          serviceTemplate: {
-            id: service.serviceTemplate.id,
-            key: service.serviceTemplate.key,
-            name: service.serviceTemplate.name,
-            slug: service.serviceTemplate.slug,
-            isPrimary: service.serviceTemplate.isPrimary,
-            description: service.serviceTemplate.description as Record<
-              string,
-              unknown
-            >,
-            ...templateOptionColumns(service.serviceTemplate),
-            ui: service.serviceTemplate.ui as Record<string, unknown>,
-            customFields: toCustomFieldValues(
-              service.serviceTemplate.customFields,
-            ),
-          },
-          relatedServices,
-        },
+        data: null,
         previous,
       });
       // Its price switches when the campaign starts and ends
@@ -216,27 +92,5 @@ export class ServiceEvents {
       );
       // Don't throw - event emission failure shouldn't fail the main operation
     }
-  }
-
-  /**
-   * Fetch related services — same entity + same entityVariant, excluding the given service.
-   * Sorted by serviceTemplate.position desc, then option position desc.
-   */
-  private async getRelatedServices(
-    tenantId: string,
-    serviceId: string,
-    entityId: string,
-    entityVariantId: string | null,
-  ) {
-    const related = await this.prisma.service.findMany({
-      where: {
-        tenantId,
-        entityId,
-        entityVariantId: entityVariantId ?? null,
-        id: { not: serviceId },
-      },
-      select: relatedServiceSelect,
-    });
-    return toRelatedServices(related);
   }
 }

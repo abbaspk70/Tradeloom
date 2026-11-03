@@ -25,7 +25,7 @@ src/
   service-template.service.ts
   service.controller.ts          # TCP handlers for Service CRUD
   service.service.ts
-  service-events.ts              # ServiceEvents: builds and publishes the sync events (data integration-service syncs with)
+  service-events.ts              # ServiceEvents: publishes the sync events (no data: integration-service loads it) and the campaign re-syncs
   service-import.service.ts      # ServiceImportService: CSV bulk import (lookups read once per request, rows written in file order)
   service-import-lookups.ts      # Matching CSV cells to records (id, handle, name), options, combinations taken during an import
   service-generation.service.ts  # ServiceGenerationService: generation, and renaming services from their type's name pattern

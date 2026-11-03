@@ -20,7 +20,7 @@ export const EntityVariantResponseSchema = EntityVariantRecordSchema;
 export type EntityVariantResponse = z.infer<typeof EntityVariantResponseSchema>;
 
 export const EntityResponseSchema = EntityRecordSchema.extend({
-  // create/update/delete include these for the sync event
+  // create, update and findOne include these
   entityType: EntityTypeRecordSchema.nullish(),
   parent: EntityRecordSchema.pick({
     id: true,

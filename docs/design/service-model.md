@@ -2,7 +2,7 @@
 
 Status: approved 2026-11-02 (open questions stay open; they do not block step 1). Options rule (at least one per type, the first unnamed) agreed 2026-11-02. Nothing changes on the store: the sync output stays identical.
 
-Progress: step 1 (options as rows, one service per combination, G3–G5, steps 1–4 and 6 of the migration) coded and verified 2026-11-03, see **Step 1 as built**; dev database migrated and one repair live-checked on phoneneed.se the same day (**Live rollout**). G6 (name patterns, rename, generation as its own service) done 2026-11-03. G8 and G9 (CSV matching by id, handle or name; lookups once per request) done 2026-11-03. Next: the one builder (step 7).
+Progress: step 1 (options as rows, one service per combination, G3–G5, steps 1–4 and 6 of the migration) coded and verified 2026-11-03, see **Step 1 as built**; dev database migrated and one repair live-checked on phoneneed.se the same day (**Live rollout**). G6 (name patterns, rename, generation as its own service) done 2026-11-03. G8 and G9 (CSV matching by id, handle or name; lookups once per request) done 2026-11-03. Step 7 (one builder for sync data) done 2026-11-03, see **One builder as built**; not yet live-checked on phoneneed.se (the dev services were not running). Next: G18, or the later gaps.
 
 ## Why
 
@@ -20,7 +20,7 @@ Tradeloom may serve businesses other than repair shops (undecided, 2026-11-02). 
   - the options come in two formats (array and object, `variant-options.ts`);
   - they cannot be filtered or reported on in SQL.
 - Nothing prevents a duplicate service. The only unique rule is `(tenantId, slug)`, and generation checks for duplicates itself; CSV import and the API do not.
-- A service's sync data is built twice: by `ServiceEvents` (event sync) and by `SourceDataService` (bulk, Stage 2, retries, manual). Every phase of the repair-page work changed both.
+- A service's sync data was built twice: by `ServiceEvents` (event sync) and by `SourceDataService` (bulk, Stage 2, retries, manual). Every phase of the repair-page work changed both. One builder since 2026-11-03 (step 7).
 
 ## Today (dev database, 2026-11-02)
 
@@ -117,11 +117,19 @@ Later, without model changes: generate for every entity of a type or with an att
 The sync data of a service, node and entity is built only by `SourceDataService` in integration-service. Events carry only what changed:
 
 - `SyncEvent.data` becomes `null` for create and update events published by entity/node/service-service. The processor already loads data when `data` is null (dependent, retry and campaign jobs). `previous` (the snapshot) stays and is still built by the publisher, because only it has the row before the change.
-- Deletes keep sending `data`: the row is gone when the job runs.
+- Deletes send `data: null` (they already did, directly and through `announceCascade`); the processor never loads a delete's data.
 - `ServiceEvents` / `NodeEvents` / `EntityEvents` shrink to choosing what to publish (snapshot, campaign moments, cascades); their data builders and the `*-events.characterization.spec.ts` snapshots of data are removed. `sync-data.characterization.spec.ts` remains the one snapshot.
 - Cost: one more read per event in integration-service (the same queries the publisher runs today, moved). It also makes event sync pick up writes that commit between publish and processing, which today's copied data misses.
 
 This is the largest step and independent of the others; it can also go first.
+
+### One builder as built (2026-11-03)
+
+- **Publishers:** `EntityEvents`, `NodeEvents` and `ServiceEvents` publish creates and updates with `data: null` and the snapshot before the change as `previous`; `ServiceEvents` still queues the campaign re-syncs. Their data builders and the three `*-events.characterization.spec.ts` are removed. The includes they loaded became response includes in the services that return them (G19).
+- **Processor:** a create or update job without data loads it with `SourceDataService` when it runs (`withCurrentData`, the path dependent and retry jobs already took); a resource deleted meanwhile is skipped. Jobs queued with data (bulk Stage 1, manual sync, and any queued before the change) are synced as before.
+- **Dry run (dev database, read-only):** both builders run for every record: 454 entities, 1,009 nodes, 549 services, 0 differences, byte for byte including key order. Event sync therefore sends the store exactly what it sent before.
+- **Throwaway stack:** 10 checks on the publishing paths (create, update, reorder, attribute links, CSV imports, campaign re-sync, a service deleted before its job ran: every job queued without data and completed); the dependent (16), cascade (7) and lookup (6) suites pass.
+- **Still to do:** a one-resource live check on phoneneed.se when the dev services run again (edit one repair, compare its page before and after).
 
 ### Device variants (entity variants) — no default option
 
@@ -232,6 +240,7 @@ Found by reading service-service and checking the dev database (549 repairs on 7
 | G16 | **The service-type CSV import reset columns the file did not have**, like G7: `isActive` became true, `isPrimary` false, `description` and `ui` were emptied. | **Fixed 2026-11-03** with the options import (same code): those columns are written only when the file has them. |
 | G17 | **The source fields `serviceTemplate.variantSchema.options[variantKey]` and `….label` never resolved on live data:** the lookup only worked on the old object format; phoneneed.se stores the array format. Not mapped anywhere. | **Fixed 2026-11-03:** a `[key]` lookup on a list finds the item with that `key` (`base.adapter.ts`). |
 | G18 | **The entity and node CSV imports match by name the way services did (G8):** a parent, entity, node group or node type named by a name several records share silently takes one of them (the last read). | Open (found 2026-11-03). Reuse `RecordIndex`/`found` (move them to `@app/shared`): id, slug, then name, a shared name an error naming the slugs. |
+| G19 | **Create and update responses load relations only the old event builders needed:** a node comes back with its entity and all the entity's services, an entity and a service with their full relations (`nodeResponseInclude`, `entityResponseInclude`, `serviceResponseInclude`). The node response schema already notes the UI does not read the services; the rest is unchecked. | Open (found 2026-11-03, step 7). Trim each to what the screens read and narrow the response schemas in the same change; check the screens that save. |
 
 ## Step 1 as built (2026-11-03)
 

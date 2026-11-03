@@ -15,8 +15,8 @@ export const NodeGroupResponseSchema = NodeGroupRecordSchema;
 export type NodeGroupResponse = z.infer<typeof NodeGroupResponseSchema>;
 
 export const NodeResponseSchema = NodeRecordSchema.extend({
-  // create/update include these for the sync event (entity also carries its
-  // services, which the UI does not read from here)
+  // create/update include these (entity also carries its services, which the UI
+  // does not read from here)
   entity: EntityResponseSchema.nullish(),
   nodeGroup: NodeGroupRecordSchema.nullish(),
   parent: NodeRecordSchema.pick({ id: true, name: true, slug: true }).nullish(),

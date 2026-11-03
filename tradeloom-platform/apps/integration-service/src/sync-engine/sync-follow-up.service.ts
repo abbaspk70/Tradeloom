@@ -71,8 +71,9 @@ export class SyncFollowUpService {
   }
 
   /**
-   * A dependent re-sync is queued without data, so the job syncs what the resource
-   * looks like when it runs. Null when the resource was deleted in the meantime.
+   * Creates, updates, dependent re-syncs and retries are queued without data, so the
+   * job syncs what the resource looks like when it runs. Null when the resource was
+   * deleted in the meantime.
    */
   async withCurrentData(event: SyncEvent): Promise<SyncEvent | null> {
     try {
@@ -85,7 +86,7 @@ export class SyncFollowUpService {
     } catch (error) {
       if (!(error instanceof NotFoundException)) throw error;
       this.logger.debug(
-        `Dependent ${event.resourceType} ${event.resourceId} no longer exists, skipping`,
+        `${event.resourceType} ${event.resourceId} no longer exists, skipping`,
       );
       return null;
     }

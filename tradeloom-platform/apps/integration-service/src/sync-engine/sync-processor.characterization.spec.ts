@@ -350,3 +350,32 @@ describe('SyncProcessorService job flow (characterization)', () => {
     expect(calls).toMatchSnapshot();
   });
 });
+
+describe('SyncProcessorService: jobs queued without data', () => {
+  const loads = (calls: unknown[]) =>
+    calls.filter((c) => Array.isArray(c) && c[0] === 'sourceData.load');
+
+  it('loads a create’s or update’s data when the job runs (the one builder)', async () => {
+    const { calls, run } = world();
+    await run('create', event('created', { data: null }));
+    await run('update', event('updated', { data: null }));
+    expect(loads(calls)).toEqual([
+      ['sourceData.load', [TENANT, 'node', 'n1']],
+      ['sourceData.load', [TENANT, 'node', 'n1']],
+    ]);
+    // The loaded data is what is transformed and sent
+    expect(calls).toContainEqual([
+      'registry.transformRecordAsync',
+      expect.arrayContaining([
+        expect.objectContaining({ id: 'n1', name: 'Laga' }),
+      ]),
+    ]);
+  });
+
+  it('never loads a delete’s data (its row is gone)', async () => {
+    const { calls, run } = world();
+    await run('create', event('created'));
+    await run('delete', event('deleted'));
+    expect(loads(calls)).toEqual([]);
+  });
+});

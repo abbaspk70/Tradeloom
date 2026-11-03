@@ -111,36 +111,40 @@ describe('NodeGroupService.delete', () => {
 });
 
 describe('NodeEvents.publishBulk (bulk import events)', () => {
-  it('sends updated nodes with how they were, tenant-scoped', async () => {
-    const prisma = {
-      node: {
-        findMany: jest
-          .fn()
-          .mockResolvedValue([{ id: 'created' }, { id: 'updated' }]),
+  it('sends updated nodes with how they were, without data, skipping pending images', async () => {
+    const published: unknown[] = [];
+    const events = new NodeEvents({
+      publishNodeEvent: (event: unknown) => {
+        published.push(event);
+        return Promise.resolve();
       },
-    };
-    const events = new NodeEvents(
-      prisma as unknown as PrismaService,
-      {} as EventBusService,
-    );
-    const publish = jest.spyOn(events, 'publish').mockResolvedValue(undefined);
+    } as unknown as EventBusService);
     const before = { slug: 'old-slug' } as unknown as NodeSnapshot;
 
     await events.publishBulk(
       TENANT,
-      [{ id: 'created' }] as Node[],
+      [{ id: 'created' }, { id: 'with-image' }] as Node[],
       [{ id: 'updated' }] as Node[],
       new Map([['updated', before]]),
+      new Set(['with-image']),
     );
 
-    expect(prisma.node.findMany).toHaveBeenCalledWith(
+    // integration-service loads the data when the job runs
+    expect(published).toEqual([
       expect.objectContaining({
-        where: { tenantId: TENANT, id: { in: ['created', 'updated'] } },
+        tenantId: TENANT,
+        resourceId: 'created',
+        action: 'created',
+        data: null,
+        previous: undefined,
       }),
-    );
-    expect(publish.mock.calls).toEqual([
-      [TENANT, { id: 'created' }, 'created', undefined],
-      [TENANT, { id: 'updated' }, 'updated', before],
+      expect.objectContaining({
+        tenantId: TENANT,
+        resourceId: 'updated',
+        action: 'updated',
+        data: null,
+        previous: before,
+      }),
     ]);
   });
 });

@@ -28,7 +28,7 @@ One NestJS module per feature folder; `integration.module.ts` only imports them 
 | `collection-rules/` `CollectionRulesModule` | Rule set templates, overrides, resolver | `CollectionRuleResolverService` | — |
 | `sync-engine/` `SyncEngineModule` | BullMQ processor, two-stage orchestrator and Stage 2 queue (`sync-engine/orchestrator/`), relationship builder, relationship retry/rebuild (`RelationshipRetryService`), field-mapping filter, queue monitor (sync, Stage 2, lookup and dead-letter queues) | `TwoStageSyncOrchestratorService`, `RelationshipRetryService` | Providers, SyncResources, Logs, CollectionRules, SourceData, DependentSync |
 | `dependent-sync/` `DependentSyncModule` | `DependentSyncService` + rule tables (`dependent-sync.rules.ts`, `lookup.rules.ts`) and `LookupChangeWorker` (`sync-lookup` queue): after a change to a record or a lookup, re-sync the resources whose sync data lists or copies it (debounced) | `DependentSyncService` | — |
-| `source-data/` `SourceDataModule` | `SourceDataService`: the data an entity/node/service syncs with (bulk Stage 1, Stage 2, relationship retries, manual sync) | `SourceDataService` | — |
+| `source-data/` `SourceDataModule` | `SourceDataService`: the data an entity/node/service syncs with, the one builder (event jobs, bulk Stage 1, Stage 2, relationship retries, manual sync) | `SourceDataService` | — |
 | `manual-sync/` `ManualSyncModule` | Manual sync / unsync | — | SyncEngine, Providers, Logs, SourceData |
 | `shopify/` `ShopifyModule` | Shopify config, collection publishing, menu sync | — | Providers, SyncResources |
 
@@ -108,7 +108,7 @@ Non-bulk (individual) syncs have no metadata — all fields are processed in a s
 | `sync-engine/sync-processor.service.ts` | BullMQ workers and job lifecycle: bulk counting, retries exhausted, dead letters, and the order of a job's steps (connections → mapping sets → follow-ups). |
 | `sync-engine/mapping-sync.service.ts` | `MappingSyncService`: one resource to one mapping set's target — prepare data, transform, record the SyncResource, call the provider (`ShopifySyncTarget`, `providers/shopify/shopify-sync-target.ts`), record the result or the failure. |
 | `sync-engine/sync-delete.service.ts` | `SyncDeleteService`: a deleted resource's provider objects and SyncResources (`delete_failed` kept for Manual Unsync). |
-| `sync-engine/sync-follow-up.service.ts` | `SyncFollowUpService`: current data for retry and dependent jobs, provider-object counts, queuing retries, and `afterSync` (dependents, self re-sync). |
+| `sync-engine/sync-follow-up.service.ts` | `SyncFollowUpService`: current data for jobs queued without it (creates, updates, retries, dependents), provider-object counts, queuing retries, and `afterSync` (dependents, self re-sync). |
 | `sync-engine/orchestrator/two-stage-sync-orchestrator.service.ts` | Bulk sync lifecycle. Creates BulkSyncOperation, tracks Stage 1 progress atomically, triggers Stage 2. |
 | `sync-engine/relationship-builder.service.ts` | Stage 2 executor. Loops SyncResources, loads source data (`SourceDataService`), transforms reference fields, updates Shopify. |
 | `source-data/source-data.service.ts` | The one loader for the data a resource syncs with: `entity()` / `node()` / `service()` return the event `data` shape; `load()` dispatches on a SyncResource's `resourceType`. |
@@ -297,7 +297,7 @@ Bulk imports send `previous` for updated rows like single edits do, so an import
 
 ## Source Data — `SourceDataService`
 
-`source-data/source-data.service.ts` builds the data a resource syncs with, in the same shape as the sync event's `data` (`EntitySyncEvent['data']` etc.). Bulk Stage 1 publishes it, Stage 2 and the relationship retries transform it, manual sync publishes it — so every integration-service path sends the same fields in the same order:
+`source-data/source-data.service.ts` builds the data a resource syncs with, in the same shape as the sync event's `data` (`EntitySyncEvent['data']` etc.). It is the only builder: event jobs (creates and updates arrive with `data: null`), dependent re-syncs and retries load it when they run, bulk Stage 1 and manual sync publish it, Stage 2 and the relationship retries transform it — so every path sends the same fields in the same order:
 
 **Entity:** entityType, parent, children (position desc), nodes (nodeGroup position desc, with nodeType and nodeGroup)
 **Node:** nodeType, nodeGroup, parent, children (position desc), entity with services (sorted by `compareServicesForSync`: template position, then variant option position, both desc), **relatedNodes** (same entityId + nodeGroupId, position desc), **pathSlugs**
@@ -305,7 +305,7 @@ Bulk imports send `previous` for updated rows like single edits do, so an import
 
 A service's option (part type) is a `ServiceOption` row since 2026-11-03; sync data sends it as before: `variantKey` (the option's key, null for a type's unnamed option), `variantLabel` (its label, ''), `serviceTemplate.hasVariants` and `serviceTemplate.variantSchema` (the options in the old array shape, null without named options), built by `templateOptionColumns` / `toRelatedServices` (`@app/shared` `service-options.ts`). Option edits arrive as `serviceTemplate` lookup changes of `hasVariants` / `variantSchema`, so the existing lookup rules cover them. A `[key]` path step on a list (`serviceTemplate.variantSchema.options[variantKey]`) finds the item whose `key` matches (`base.adapter.ts`).
 
-Prices are numbers (only a missing price is `null`). Event-based sync builds the same shape, fields and order in the owning service (`EntityEvents` / `NodeEvents` / `ServiceEvents` in entity/node/service-service); keep the two in step when changing either.
+Prices are numbers (only a missing price is `null`). entity/node/service-service build no sync data (one builder since 2026-11-03): their `EntityEvents` / `NodeEvents` / `ServiceEvents` publish `data: null` with the snapshot before the change.
 
 ## Retry & Rebuild Flows
 
@@ -340,9 +340,7 @@ The menu's title, node group and title field are not stored: a re-sync must pass
 
 ### Adding a new source field
 1. Add definition in `providers/source-fields.constants.ts`
-2. Add it to the event data type (`libs/shared/src/events/events.types.ts`), then load it in both places that build that type:
-   - `source-data/source-data.service.ts` — bulk sync, Stage 2, retries and manual sync
-   - the owning service's event emitter for event-based sync: `entity-service` `EntityEvents` (`entity-events.ts`), `node-service` `NodeEvents` (`node-events.ts`), `service-service` `ServiceEvents` (`service-events.ts`); their `*-events.characterization.spec.ts` snapshot the published data
+2. Add it to the event data type (`libs/shared/src/events/events.types.ts`), then load it in `source-data/source-data.service.ts`, the one builder (event jobs, bulk sync, Stage 2, retries and manual sync)
    If the field is copied from another resource (like `relatedNodes` or `entity.services`), add a rule to `dependent-sync/dependent-sync.rules.ts`, or that list goes stale when the other resource changes.
    `sync-data.characterization.spec.ts` snapshots the loader's output; update it deliberately. Add the field to the fixtures in `source-fields-coverage.spec.ts`, which fails for any offered field the loader leaves empty.
    Never offer a field with no column behind it — a mapping to it silently sends nothing.
@@ -372,7 +370,7 @@ Check logs for these DEBUG lines:
 - `[shopify_reference_gid] Field: X → Y, Extracted value: ...` — GID lookup detail
 - `Transformed reference fields for ...: {...}` — result of transformation
 
-If `relatedServices[].id` or `relatedNodes[].id` returns `undefined`, the computed field is missing from `SourceDataService` (bulk/Stage 2/manual) or the owning service's emitter (event sync).
+If `relatedServices[].id` or `relatedNodes[].id` returns `undefined`, the computed field is missing from `SourceDataService`.
 
 ---
 

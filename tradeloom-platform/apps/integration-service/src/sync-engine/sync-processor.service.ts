@@ -275,9 +275,12 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
   private async processSyncEvent(queuedEvent: SyncEvent): Promise<void> {
     const { dependentOf, retryFailed, bulkOperationId, campaignAt } =
       queuedEvent.metadata ?? {};
+    // Creates and updates are queued without data (SourceDataService is the one
+    // builder): the job syncs the resource as it is when it runs, and skips one
+    // deleted meanwhile. A delete has no row left to load.
     const event = campaignAt
       ? await this.followUps.withCampaignSwitch(queuedEvent, campaignAt)
-      : dependentOf || retryFailed
+      : queuedEvent.data === null && queuedEvent.action !== 'deleted'
         ? await this.followUps.withCurrentData(queuedEvent)
         : queuedEvent;
     if (!event) return;

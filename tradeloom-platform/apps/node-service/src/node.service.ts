@@ -20,6 +20,7 @@ import {
   descendantIds,
   NO_DELETE_IMPACT,
   queueImageUpload,
+  entityAttributesArgs,
 } from '@app/shared';
 import type {
   CreateNodeDto,
@@ -27,8 +28,27 @@ import type {
   ReorderNodesDto,
   UpdateNodeDto,
 } from '@app/shared';
-import { Node } from '@prisma/client';
-import { NodeEvents, nodeEventInclude } from './node-events';
+import { Node, Prisma } from '@prisma/client';
+import { NodeEvents } from './node-events';
+
+// Relations returned with a node by create and update
+const nodeResponseInclude = {
+  entity: {
+    include: {
+      entityType: true,
+      attributeValues: entityAttributesArgs,
+      services: {
+        include: {
+          serviceTemplate: true,
+          serviceOption: true,
+          entityVariant: true,
+        },
+      },
+    },
+  },
+  nodeGroup: true,
+  parent: { select: { id: true, name: true, slug: true } },
+} satisfies Prisma.NodeInclude;
 
 type NodeTreeNode = Node & { children: NodeTreeNode[] };
 
@@ -155,7 +175,7 @@ export class NodeService {
         image: dto.image || null,
         tenantId,
       },
-      include: nodeEventInclude,
+      include: nodeResponseInclude,
     });
 
     // Emit sync event
@@ -402,7 +422,7 @@ export class NodeService {
         ...(dto.image !== undefined && { image: dto.image }),
         ...(dto.position !== undefined && { position: dto.position }),
       },
-      include: nodeEventInclude,
+      include: nodeResponseInclude,
     });
 
     // Emit sync event
@@ -437,7 +457,6 @@ export class NodeService {
     if (parentId) {
       const parent = await this.prisma.node.findFirst({
         where: { id: parentId, tenantId },
-        include: nodeEventInclude,
       });
       if (parent) {
         await this.events.publish(
@@ -525,11 +544,6 @@ export class NodeService {
       const node = await this.prisma.node.update({
         where: { id, tenantId },
         data: { image },
-        include: {
-          entity: nodeEventInclude.entity,
-          nodeGroup: { select: { id: true, name: true, iconUrl: true } },
-          parent: { select: { id: true, name: true, slug: true } },
-        },
       });
       this.logger.log(`Updated image for node ${id}`);
 

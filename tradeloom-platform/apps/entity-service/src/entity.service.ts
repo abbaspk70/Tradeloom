@@ -24,6 +24,7 @@ import {
   descendantIds,
   NO_DELETE_IMPACT,
   queueImageUpload,
+  entityAttributesArgs,
 } from '@app/shared';
 import type {
   CreateEntityDto,
@@ -33,11 +34,26 @@ import type {
   UpdateEntityDto,
 } from '@app/shared';
 import { Entity, EntityVariant, Prisma } from '@prisma/client';
-import {
-  EntityEvents,
-  entityEventInclude,
-  type EntityWithEventRelations,
-} from './entity-events';
+import { EntityEvents } from './entity-events';
+
+// Relations returned with an entity by create, update and findOne; the attribute
+// values also give its snapshot
+const entityResponseInclude = {
+  entityType: true,
+  parent: {
+    select: {
+      id: true,
+      name: true,
+      slug: true,
+      image: true,
+      entityType: { select: { key: true, label: true } },
+    },
+  },
+  attributeValues: entityAttributesArgs,
+} satisfies Prisma.EntityInclude;
+type EntityWithRelations = Prisma.EntityGetPayload<{
+  include: typeof entityResponseInclude;
+}>;
 
 // Tree response: entity with its flattened variants and nested children
 
@@ -140,7 +156,7 @@ export class EntityService {
         position,
         tenantId,
       },
-      include: entityEventInclude,
+      include: entityResponseInclude,
     });
 
     // Emit sync event
@@ -201,10 +217,10 @@ export class EntityService {
   private async findForEvent(
     tenantId: string,
     id: string,
-  ): Promise<EntityWithEventRelations> {
+  ): Promise<EntityWithRelations> {
     const entity = await this.prisma.entity.findFirst({
       where: { id, tenantId },
-      include: entityEventInclude,
+      include: entityResponseInclude,
     });
     if (!entity) throw new NotFoundException('Entity not found');
     return entity;
@@ -342,7 +358,7 @@ export class EntityService {
         }),
         ...(dto.position !== undefined && { position: dto.position }),
       },
-      include: entityEventInclude,
+      include: entityResponseInclude,
     });
 
     // Emit sync event
@@ -377,7 +393,7 @@ export class EntityService {
     if (parentId) {
       const parent = await this.prisma.entity.findFirst({
         where: { id: parentId, tenantId },
-        include: entityEventInclude,
+        select: { id: true, ...entitySnapshotSelect },
       });
       if (parent) {
         await this.events.publish(
@@ -438,7 +454,7 @@ export class EntityService {
     // Fetch entity with relations before deleting for the event
     const entity = await this.prisma.entity.findFirst({
       where: { id, tenantId },
-      include: entityEventInclude,
+      include: entityResponseInclude,
     });
 
     if (!entity) {
@@ -568,7 +584,6 @@ export class EntityService {
       const entity = await this.prisma.entity.update({
         where: { id, tenantId },
         data: { image },
-        include: entityEventInclude,
       });
       this.logger.log(`Updated image for entity ${id}`);
 

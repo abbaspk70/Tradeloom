@@ -45,7 +45,7 @@ return `Promise<MessageMap[...]['result']>`, so both ends are checked against on
 
 - Large but mechanical; each service is an independent PR.
 - Result types for endpoints returning Prisma includes need `Prisma.XGetPayload<…>`
-  types exported from the service (same pattern as `nodeEventInclude`).
+  types exported from the service (same pattern as `nodeResponseInclude`).
 
 ## Verification
 

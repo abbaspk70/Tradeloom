@@ -123,8 +123,8 @@ type JsonObject = Record<string, unknown>;
 /**
  * The data an entity, node or service syncs with: the one loader for bulk
  * Stage 1, bulk Stage 2 / relationship retries, and manual sync, so every path
- * sends the same fields in the same order. Event-based sync builds the same
- * shape in the owning service (entity/node/service-service `emit*Event`).
+ * sends the same fields in the same order. Event jobs use it too: entity, node and
+ * service events carry `data: null` and are loaded when the job runs.
  */
 @Injectable()
 export class SourceDataService {

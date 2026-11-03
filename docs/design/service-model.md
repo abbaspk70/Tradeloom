@@ -143,7 +143,7 @@ Asked 2026-11-02 whether the options rule (at least one, the first unnamed) shou
 
 ### Service without an entity — not now
 
-`Service.entityId` is required: every service belongs to an entity (a device). A business with general services ("Diagnostics", "Data recovery" for any device) cannot model them. Making it optional touches names and slugs (generated from the entity), device pages (`entity.services`), dependency rules keyed on `entityId`, and the unique rule. Recorded in Known Debt as a limitation; designed when a real case needs it.
+`Service.entityId` is required: every service belongs to an entity (a device). A business with general services ("Diagnostics", "Data recovery" for any device) cannot model them. Making it optional touches names and slugs (generated from the entity), device pages (`entity.services`), dependency rules keyed on `entityId`, and the unique rule. Recorded in Known Debt as a limitation; designed when a real case needs it. **Discussed 2026-11-03:** the one case on phoneneed.se is Felsökning (diagnostics, any device). One service does not pay for the change (naming, device pages and their "från" price, related repairs, delete redirects, the unique rule, sync rules, the theme); it is covered without code by a Felsökning repair type generated for every device (listed on each device page, one price kept with bulk edit) or a plain Shopify page. Revisit when several general services exist.
 
 ## Migration
 

@@ -489,6 +489,7 @@ exports[`sync data for a service is loaded by SourceDataService (also bulk Stage
     "id": "s1",
     "image": "https://img.example/s1.png",
     "isActive": true,
+    "isOffered": true,
     "jsonLd": {
       "@context": "https://schema.org",
       "@graph": [
@@ -595,6 +596,7 @@ exports[`sync data for a service is loaded by SourceDataService (also bulk Stage
             },
           ],
           "id": "st1",
+          "isActive": true,
           "key": "repair",
           "name": "Repair",
           "options": [

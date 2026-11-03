@@ -41,6 +41,7 @@ const template = {
   key: 'repair',
   name: 'Repair',
   position: 3,
+  isActive: true,
   optionsLabel: null,
   options: [proOption, baseOption],
   warrantyMonths: 12,

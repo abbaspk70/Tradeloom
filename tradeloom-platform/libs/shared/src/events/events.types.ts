@@ -162,6 +162,8 @@ export interface ServiceSyncEvent extends BaseSyncEvent {
           currency: string;
           image?: string | null;
           isActive: boolean;
+          // Active and of an active type: listed by the store, its own page shown
+          isOffered: boolean;
           // Structured data for the repair page (the store prints it)
           jsonLd: JsonLd;
           // ISO 8601

@@ -1,8 +1,9 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { getErrorMessage, toText } from '@app/shared';
+import { getErrorMessage, isPageShown, toText } from '@app/shared';
 import type { Provider } from '@app/shared';
 import { ShopifyApiService } from './shopify-api.service';
 import type { ShopifyCredentials } from './shopify-api.service';
+import type { MetaobjectCapabilitiesInput } from './shopify-metaobjects.api';
 import { CollectionRuleResolverService } from '../../collection-rules/collection-rule-resolver.service';
 
 /**
@@ -82,14 +83,21 @@ export class ShopifySyncTarget {
       );
       this.logger.debug(`Fields: ${JSON.stringify(fields)}`);
 
-      // Build capabilities if templateSuffix is provided
-      const capabilities = templateSuffix
-        ? {
-            onlineStore: {
-              templateSuffix,
-            },
-          }
-        : undefined;
+      // A type with statuses (publishable) shows only the pages of records still
+      // shown; every save sends one, or Shopify leaves new entries DRAFT
+      const { publishable } =
+        await this.shopifyApiService.getMetaobjectCapabilities(
+          credentials,
+          targetSubtype,
+        );
+      const capabilities: MetaobjectCapabilitiesInput = {
+        ...(templateSuffix && { onlineStore: { templateSuffix } }),
+        ...(publishable && {
+          publishable: {
+            status: isPageShown(sourceData) ? 'ACTIVE' : 'DRAFT',
+          },
+        }),
+      };
 
       if (templateSuffix) {
         this.logger.log(`Using templateSuffix: ${templateSuffix}`);
@@ -101,7 +109,7 @@ export class ShopifySyncTarget {
         targetSubtype,
         handle,
         fields,
-        capabilities,
+        Object.keys(capabilities).length > 0 ? capabilities : undefined,
         existingExternalId,
       );
 

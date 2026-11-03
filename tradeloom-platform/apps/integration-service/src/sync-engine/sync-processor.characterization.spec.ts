@@ -156,6 +156,8 @@ function world() {
   };
   let collectionFails = false;
   const api = {
+    getMetaobjectCapabilities: () =>
+      Promise.resolve({ pagePrefix: null, publishable: false }),
     saveMetaobject: jest.fn((...a: unknown[]) =>
       record('shopify.saveMetaobject', a, {
         id: 'gid://shopify/Metaobject/1',

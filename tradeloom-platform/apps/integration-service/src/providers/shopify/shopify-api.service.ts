@@ -55,6 +55,8 @@ export class ShopifyApiService {
     (...args) => this.definitions.getMetafieldDefinitions(...args);
   readonly getMetaobjectPagePrefix: ShopifyDefinitionsApi['getMetaobjectPagePrefix'] =
     (...args) => this.definitions.getMetaobjectPagePrefix(...args);
+  readonly getMetaobjectCapabilities: ShopifyDefinitionsApi['getMetaobjectCapabilities'] =
+    (...args) => this.definitions.getMetaobjectCapabilities(...args);
 
   readonly saveUrlRedirect: ShopifyRedirectsApi['saveUrlRedirect'] = (
     ...args

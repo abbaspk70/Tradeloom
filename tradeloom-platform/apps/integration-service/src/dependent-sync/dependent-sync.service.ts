@@ -4,6 +4,7 @@ import {
   entitySnapshotSelect,
   EventBusService,
   nodeSnapshotSelect,
+  PAGE_SHOWN_FIELDS,
   PrismaService,
   serviceSnapshotSelect,
   toEntitySnapshot,
@@ -230,6 +231,7 @@ export class DependentSyncService {
       where: { tenantId, isActive: true },
       select: {
         resourceType: true,
+        targetType: true,
         nodeTypeFilter: true,
         fieldMappings: {
           where: { enabled: true },
@@ -240,7 +242,11 @@ export class DependentSyncService {
     return sets.map((set) => ({
       resourceType: set.resourceType,
       nodeTypeFilter: set.nodeTypeFilter,
-      fields: set.fieldMappings.map((mapping) => mapping.internalField),
+      fields: [
+        ...set.fieldMappings.map((mapping) => mapping.internalField),
+        // A metaobject's status follows these when its type is publishable
+        ...(set.targetType === 'metaobject' ? PAGE_SHOWN_FIELDS : []),
+      ],
     }));
   }
 

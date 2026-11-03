@@ -1,3 +1,4 @@
+import { PAGE_SHOWN_FIELDS } from '@app/shared';
 import type { LookupType } from '@app/shared';
 import { staleDependents } from './dependent-sync.rules';
 import type { DependencyRule, MappedSet } from './dependent-sync.rules';
@@ -141,6 +142,20 @@ describe('LOOKUP_RULES on the store’s mapping sets', () => {
     );
     expect(staleWith(withSummary, 'serviceTemplate', 'isActive')).toContain(
       'node.priceFrom [service]',
+    );
+  });
+
+  it('deactivating a template hides its repairs’ own pages (status of a publishable type)', () => {
+    // mappedSets adds PAGE_SHOWN_FIELDS to every metaobject mapping set
+    const withPageStatus = storeMappings.map((set) => ({
+      ...set,
+      fields: [...set.fields, ...PAGE_SHOWN_FIELDS],
+    }));
+    expect(staleWith(withPageStatus, 'serviceTemplate', 'isActive')).toContain(
+      'service.isOffered',
+    );
+    expect(staleWith(withPageStatus, 'serviceTemplate', 'name')).not.toContain(
+      'service.isOffered',
     );
   });
 

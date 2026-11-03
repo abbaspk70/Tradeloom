@@ -26,6 +26,13 @@ export function toMetaobjectFields(
     }));
 }
 
+// What a save sets besides fields: the online store template, and the status of an
+// entry of a publishable type (a DRAFT has no store page)
+export interface MetaobjectCapabilitiesInput {
+  onlineStore?: { templateSuffix?: string };
+  publishable?: { status: 'ACTIVE' | 'DRAFT' };
+}
+
 export class ShopifyMetaobjectsApi {
   private readonly logger = new Logger(ShopifyMetaobjectsApi.name);
 
@@ -99,7 +106,7 @@ export class ShopifyMetaobjectsApi {
     // Only saveMetaobject renames; Stage 2 updates fields alone
     options: {
       handle?: string;
-      capabilities?: { onlineStore?: { templateSuffix?: string } };
+      capabilities?: MetaobjectCapabilitiesInput;
     } = {},
   ): Promise<{ id: string; handle: string }> {
     const mutation = `
@@ -195,18 +202,14 @@ export class ShopifyMetaobjectsApi {
    * @param metaobjectType - The metaobject type handle (e.g., 'device', 'brand')
    * @param handle - The unique handle for this metaobject instance
    * @param fields - The field values to set on the metaobject
-   * @param capabilities - Optional capabilities configuration (e.g., templateSuffix for online store)
+   * @param capabilities - Optional capabilities (templateSuffix for online store, publishable status)
    */
   async upsertMetaobject(
     credentials: ShopifyCredentials,
     metaobjectType: string,
     handle: string,
     fields: Record<string, unknown>,
-    capabilities?: {
-      onlineStore?: {
-        templateSuffix?: string;
-      };
-    },
+    capabilities?: MetaobjectCapabilitiesInput,
   ): Promise<{ id: string; handle: string }> {
     const mutation = `
       mutation metaobjectUpsert($handle: MetaobjectHandleInput!, $metaobject: MetaobjectUpsertInput!) {
@@ -228,16 +231,12 @@ export class ShopifyMetaobjectsApi {
     // Build the metaobject input
     const metaobjectInput: {
       fields: Array<{ key: string; value: string }>;
-      capabilities?: {
-        onlineStore?: {
-          templateSuffix?: string;
-        };
-      };
+      capabilities?: MetaobjectCapabilitiesInput;
     } = {
       fields: fieldArray,
     };
 
-    // Add capabilities if provided (e.g., templateSuffix for online store rendering)
+    // Add capabilities if provided (templateSuffix for online store rendering, status)
     if (capabilities) {
       metaobjectInput.capabilities = capabilities;
     }
@@ -287,7 +286,7 @@ export class ShopifyMetaobjectsApi {
     metaobjectType: string,
     handle: string,
     fields: Record<string, unknown>,
-    capabilities: { onlineStore?: { templateSuffix?: string } } | undefined,
+    capabilities: MetaobjectCapabilitiesInput | undefined,
     existingId: string | null,
   ): Promise<{ id: string; handle: string }> {
     if (existingId) {

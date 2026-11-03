@@ -4,6 +4,7 @@ import {
   currentPrice,
   deviceRepairsJsonLd,
   entityAttributesArgs,
+  isOffered,
   nodePathSlugs,
   PrismaService,
   offeredServiceWhere,
@@ -332,6 +333,7 @@ export class SourceDataService {
       currency: service.currency,
       image: service.image,
       isActive: service.isActive,
+      isOffered: isOffered(service),
       ...details,
       ...texts,
       jsonLd: repairJsonLd({

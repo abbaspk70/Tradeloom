@@ -221,6 +221,8 @@ describe('SyncProcessorService sync statuses', () => {
             deleteMetaobject: jest
               .fn()
               .mockRejectedValue(new Error('Shopify timeout')),
+            getMetaobjectCapabilities: () =>
+              Promise.resolve({ pagePrefix: null, publishable: false }),
             ...api,
           } as never,
 
@@ -237,6 +239,8 @@ describe('SyncProcessorService sync statuses', () => {
             deleteMetaobject: jest
               .fn()
               .mockRejectedValue(new Error('Shopify timeout')),
+            getMetaobjectCapabilities: () =>
+              Promise.resolve({ pagePrefix: null, publishable: false }),
             ...api,
           } as never,
 

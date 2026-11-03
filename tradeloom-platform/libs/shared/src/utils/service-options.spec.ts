@@ -1,5 +1,7 @@
 import {
   compareServicesForSync,
+  isOffered,
+  isPageShown,
   optionsAsVariantSchema,
   templateOptionColumns,
 } from './service-options';
@@ -95,5 +97,27 @@ describe('compareServicesForSync', () => {
       'a',
       'd',
     ]);
+  });
+});
+
+describe('isOffered and isPageShown', () => {
+  it('offers a repair only while it and its type are active', () => {
+    const repair = (isActive: boolean, typeActive: boolean) => ({
+      isActive,
+      serviceTemplate: { isActive: typeActive },
+    });
+    expect(isOffered(repair(true, true))).toBe(true);
+    expect(isOffered(repair(false, true))).toBe(false);
+    expect(isOffered(repair(true, false))).toBe(false);
+  });
+
+  it('shows a page unless the record is not offered or not active', () => {
+    // A repair: isOffered decides, whatever its own isActive says
+    expect(isPageShown({ isActive: true, isOffered: false })).toBe(false);
+    expect(isPageShown({ isActive: true, isOffered: true })).toBe(true);
+    // A node
+    expect(isPageShown({ isActive: false })).toBe(false);
+    // An entity has neither
+    expect(isPageShown({ name: 'iPhone 15' })).toBe(true);
   });
 });

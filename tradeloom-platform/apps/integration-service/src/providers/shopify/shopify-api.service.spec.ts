@@ -815,4 +815,82 @@ describe('ShopifyApiService', () => {
       { key: 'title', value: 'T' },
     ]);
   });
+
+  describe('getMetaobjectCapabilities', () => {
+    const definition = (publishable: boolean, urlHandle: string | null) => ({
+      metaobjectDefinitionByType: {
+        capabilities: {
+          publishable: { enabled: publishable },
+          onlineStore: {
+            enabled: urlHandle !== null,
+            data: urlHandle ? { urlHandle } : null,
+          },
+        },
+      },
+    });
+
+    it('reads the page prefix and whether entries have a status', async () => {
+      graphqlData(definition(true, 'repairs'));
+      await expect(
+        service.getMetaobjectCapabilities(credentials, 'repairs'),
+      ).resolves.toEqual({ pagePrefix: 'repairs', publishable: true });
+      graphqlData({ metaobjectDefinitionByType: null });
+      await expect(
+        service.getMetaobjectCapabilities(credentials, 'gone'),
+      ).resolves.toEqual({ pagePrefix: null, publishable: false });
+    });
+
+    it('asks Shopify once a minute per type, not on every save', async () => {
+      jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] });
+      try {
+        graphqlData(definition(false, 'repairs'));
+        await service.getMetaobjectCapabilities(credentials, 'repairs');
+        await expect(
+          service.getMetaobjectPagePrefix(credentials, 'repairs'),
+        ).resolves.toBe('repairs');
+        expect(sent).toHaveLength(1);
+
+        // The store turned publishable on: seen after the minute
+        jest.advanceTimersByTime(60_001);
+        graphqlData(definition(true, 'repairs'));
+        await expect(
+          service.getMetaobjectCapabilities(credentials, 'repairs'),
+        ).resolves.toMatchObject({ publishable: true });
+        expect(sent).toHaveLength(2);
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it('does not keep a failed read', async () => {
+      replies.push(reply({ errors: [{ message: 'Access denied' }] }));
+      await expect(
+        service.getMetaobjectCapabilities(credentials, 'repairs'),
+      ).rejects.toThrow();
+      graphqlData(definition(true, null));
+      await expect(
+        service.getMetaobjectCapabilities(credentials, 'repairs'),
+      ).resolves.toEqual({ pagePrefix: null, publishable: true });
+    });
+  });
+
+  it('saves a status with the metaobject when given one', async () => {
+    graphqlData({
+      metaobjectUpsert: {
+        metaobject: { id: 'gid://shopify/Metaobject/9', handle: 'h' },
+        userErrors: [],
+      },
+    });
+    await service.saveMetaobject(
+      credentials,
+      'repairs',
+      'h',
+      {},
+      { publishable: { status: 'DRAFT' } },
+      null,
+    );
+    expect(lastRequest().variables).toMatchObject({
+      metaobject: { capabilities: { publishable: { status: 'DRAFT' } } },
+    });
+  });
 });

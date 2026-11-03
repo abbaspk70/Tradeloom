@@ -35,8 +35,19 @@ export interface MetaobjectDefinition {
   fieldDefinitions: MetaobjectDefinitionField[];
 }
 
+export interface MetaobjectCapabilities {
+  pagePrefix: string | null;
+  publishable: boolean;
+}
+
+const CAPABILITIES_TTL_MS = 60_000;
+
 export class ShopifyDefinitionsApi {
   private readonly logger = new Logger(ShopifyDefinitionsApi.name);
+  private readonly capabilities = new Map<
+    string,
+    { at: number; value: Promise<MetaobjectCapabilities> }
+  >();
 
   constructor(private readonly client: ShopifyGraphqlClient) {}
 
@@ -83,24 +94,60 @@ export class ShopifyDefinitionsApi {
     credentials: ShopifyCredentials,
     type: string,
   ): Promise<string | null> {
+    return (await this.getMetaobjectCapabilities(credentials, type)).pagePrefix;
+  }
+
+  /**
+   * The online store page prefix and whether entries have a status (publishable:
+   * a DRAFT entry has no page). Read once a minute per type, not on every save: a
+   * change in the store's settings applies within that minute.
+   */
+  getMetaobjectCapabilities(
+    credentials: ShopifyCredentials,
+    type: string,
+  ): Promise<MetaobjectCapabilities> {
+    const key = `${credentials.shop_domain}/${type}`;
+    const cached = this.capabilities.get(key);
+    if (cached && Date.now() - cached.at < CAPABILITIES_TTL_MS) {
+      return cached.value;
+    }
+    const value = this.fetchMetaobjectCapabilities(credentials, type);
+    this.capabilities.set(key, { at: Date.now(), value });
+    // A failed read is not kept: the next save asks again
+    value.catch(() => this.capabilities.delete(key));
+    return value;
+  }
+
+  private async fetchMetaobjectCapabilities(
+    credentials: ShopifyCredentials,
+    type: string,
+  ): Promise<MetaobjectCapabilities> {
     const data = await this.client.graphql<{
       metaobjectDefinitionByType: {
         capabilities: {
+          publishable: { enabled: boolean };
           onlineStore: { enabled: boolean; data: { urlHandle: string } | null };
         };
       } | null;
     }>(
       credentials,
-      `query metaobjectPagePrefix($type: String!) {
+      `query metaobjectCapabilities($type: String!) {
         metaobjectDefinitionByType(type: $type) {
-          capabilities { onlineStore { enabled data { urlHandle } } }
+          capabilities {
+            publishable { enabled }
+            onlineStore { enabled data { urlHandle } }
+          }
         }
       }`,
       { type },
     );
-    const onlineStore =
-      data.metaobjectDefinitionByType?.capabilities.onlineStore;
-    return onlineStore?.enabled ? (onlineStore.data?.urlHandle ?? null) : null;
+    const capabilities = data.metaobjectDefinitionByType?.capabilities;
+    return {
+      pagePrefix: capabilities?.onlineStore.enabled
+        ? (capabilities.onlineStore.data?.urlHandle ?? null)
+        : null,
+      publishable: capabilities?.publishable.enabled ?? false,
+    };
   }
 
   /**

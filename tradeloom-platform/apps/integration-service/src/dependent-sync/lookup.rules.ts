@@ -209,6 +209,20 @@ export const LOOKUP_RULES: {
       }),
     ),
     {
+      // A repair is offered only while its type is active (its own page's status)
+      dependent: 'service',
+      field: 'isOffered',
+      membership: [],
+      copied: ['isActive'],
+      find: async ({ prisma, tenantId, resourceId }) =>
+        ids(
+          await prisma.service.findMany({
+            where: { tenantId, serviceTemplateId: resourceId },
+            select: { id: true },
+          }),
+        ),
+    },
+    {
       // Sorted by template position, then variant option position; only active types
       dependent: 'service',
       field: 'relatedServices',

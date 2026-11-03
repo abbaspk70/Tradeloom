@@ -98,6 +98,23 @@ export const offeredServiceWhere = {
   serviceTemplate: { isActive: true },
 } satisfies Prisma.ServiceWhereInput;
 
+// offeredServiceWhere for a loaded repair
+export const isOffered = (service: {
+  isActive: boolean;
+  serviceTemplate: { isActive: boolean };
+}): boolean => service.isActive && service.serviceTemplate.isActive;
+
+// The sync data fields that decide whether a record's own store page is shown: a
+// repair's isOffered, a node's isActive (entities have neither and are always shown)
+export const PAGE_SHOWN_FIELDS = ['isOffered', 'isActive'] as const;
+
+/**
+ * Whether a record's own store page is shown. A metaobject type with statuses
+ * (Shopify's publishable) gets a DRAFT entry otherwise, which has no page (G11).
+ */
+export const isPageShown = (data: Record<string, unknown>): boolean =>
+  (data['isOffered'] ?? data['isActive']) !== false;
+
 export const relatedServiceSelect = {
   id: true,
   name: true,

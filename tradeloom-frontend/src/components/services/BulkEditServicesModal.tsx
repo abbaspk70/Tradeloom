@@ -28,6 +28,7 @@ export function BulkEditServicesModal({ count, scopeLabel, onClose, onApply }: B
   const [leadTimeDays, setLeadTimeDays] = useState('');
   const [durationMode, setDurationMode] = useState<'keep' | 'set' | 'clear'>('keep');
   const [durationMinutes, setDurationMinutes] = useState('');
+  const [durationMaxMinutes, setDurationMaxMinutes] = useState('');
   const [campaignMode, setCampaignMode] = useState<'keep' | 'price' | 'percentOff' | 'clear'>('keep');
   const [campaignValue, setCampaignValue] = useState('');
   const [campaignStartsAt, setCampaignStartsAt] = useState('');
@@ -39,10 +40,12 @@ export function BulkEditServicesModal({ count, scopeLabel, onClose, onApply }: B
     ...(availability && { availability }),
     // The lead time belongs to "ordered on demand"; empty clears it
     ...(availability === 'order' && { leadTimeDays: toOptionalInt(leadTimeDays) }),
+    // Both ends together: an empty upper end makes it a single time
     ...(durationMode === 'set' && toOptionalInt(durationMinutes) != null && {
       durationMinutes: toOptionalInt(durationMinutes),
+      durationMaxMinutes: toOptionalInt(durationMaxMinutes),
     }),
-    ...(durationMode === 'clear' && { durationMinutes: null }),
+    ...(durationMode === 'clear' && { durationMinutes: null, durationMaxMinutes: null }),
     ...(campaignMode === 'clear' && { campaign: { mode: 'clear' as const } }),
     ...(campaignMode === 'price' && campaignValue !== '' && {
       campaign: {
@@ -126,16 +129,30 @@ export function BulkEditServicesModal({ count, scopeLabel, onClose, onApply }: B
           </div>
           {durationMode === 'set' && (
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Minutes</label>
-              <input
-                type="number"
-                min={1}
-                max={43200}
-                value={durationMinutes}
-                onChange={(e) => setDurationMinutes(e.target.value)}
-                className={fieldClass}
-                placeholder="60"
-              />
+              <label className="block text-sm font-medium text-gray-700 mb-1">Minutes, from – to</label>
+              <div className="flex items-center gap-1">
+                <input
+                  type="number"
+                  min={1}
+                  max={43200}
+                  value={durationMinutes}
+                  onChange={(e) => setDurationMinutes(e.target.value)}
+                  className={`${fieldClass} min-w-0`}
+                  placeholder="30"
+                  aria-label="Minutes"
+                />
+                <span className="text-gray-400">–</span>
+                <input
+                  type="number"
+                  min={toOptionalInt(durationMinutes) ?? 1}
+                  max={43200}
+                  value={durationMaxMinutes}
+                  onChange={(e) => setDurationMaxMinutes(e.target.value)}
+                  className={`${fieldClass} min-w-0`}
+                  placeholder="60"
+                  aria-label="Minutes up to"
+                />
+              </div>
             </div>
           )}
         </div>

@@ -10,6 +10,7 @@ export interface OptionRow {
   label: string;
   warrantyMonths: string;
   durationMinutes: string;
+  durationMaxMinutes: string;
   description: string;
   isActive: boolean;
 }
@@ -25,6 +26,7 @@ const emptyRow = (): OptionRow => ({
   label: '',
   warrantyMonths: '',
   durationMinutes: '',
+  durationMaxMinutes: '',
   description: '',
   isActive: true,
 });
@@ -40,6 +42,7 @@ export const toOptionRows = (options: ServiceTemplate['options']): OptionRow[] =
     label: option.label ?? '',
     warrantyMonths: numberText(option.warrantyMonths),
     durationMinutes: numberText(option.durationMinutes),
+    durationMaxMinutes: numberText(option.durationMaxMinutes),
     description: option.description ?? '',
     isActive: option.isActive,
   }));
@@ -52,6 +55,7 @@ export const toOptionInputs = (rows: OptionRow[]): NonNullable<UpdateServiceTemp
     isActive: row.isActive,
     warrantyMonths: toOptionalInt(row.warrantyMonths),
     durationMinutes: toOptionalInt(row.durationMinutes),
+    durationMaxMinutes: toOptionalInt(row.durationMaxMinutes),
     description: row.description.trim() || null,
   }));
 
@@ -117,15 +121,15 @@ export function ServiceOptionsEditor({ options, optionsLabel, onChange }: Servic
       )}
       <div className="space-y-2">
         <div className="grid grid-cols-12 gap-2 text-xs font-medium text-gray-500 px-1">
-          <div className="col-span-4">Name</div>
+          <div className="col-span-3">Name</div>
           <div className="col-span-2">Warranty (months)</div>
-          <div className="col-span-2">Time (min)</div>
+          <div className="col-span-3">Time (min), from – to</div>
           <div className="col-span-1">Active</div>
           <div className="col-span-3"></div>
         </div>
         {options.map((row, index) => (
           <div key={row.id ?? `new-${index}`} className="grid grid-cols-12 gap-2 items-center bg-white p-2 rounded border border-gray-200">
-            <div className="col-span-4">
+            <div className="col-span-3">
               <input
                 type="text"
                 value={row.label}
@@ -147,16 +151,29 @@ export function ServiceOptionsEditor({ options, optionsLabel, onChange }: Servic
               placeholder="—"
               aria-label="Warranty (months)"
             />
-            <input
-              type="number"
-              min={1}
-              max={43200}
-              value={row.durationMinutes}
-              onChange={(e) => update(index, { durationMinutes: e.target.value })}
-              className={`col-span-2 ${inputClass}`}
-              placeholder="—"
-              aria-label="Time (min)"
-            />
+            <div className="col-span-3 flex items-center gap-1">
+              <input
+                type="number"
+                min={1}
+                max={43200}
+                value={row.durationMinutes}
+                onChange={(e) => update(index, { durationMinutes: e.target.value })}
+                className={`w-full min-w-0 ${inputClass}`}
+                placeholder="—"
+                aria-label="Time (min)"
+              />
+              <span className="text-gray-400">–</span>
+              <input
+                type="number"
+                min={toOptionalInt(row.durationMinutes) ?? 1}
+                max={43200}
+                value={row.durationMaxMinutes}
+                onChange={(e) => update(index, { durationMaxMinutes: e.target.value })}
+                className={`w-full min-w-0 ${inputClass}`}
+                placeholder="—"
+                aria-label="Time up to (min)"
+              />
+            </div>
             <div className="col-span-1 flex justify-center">
               <input
                 type="checkbox"

@@ -43,6 +43,7 @@ export const LOOKUP_SYNCED_COLUMNS = {
     'ui',
     'warrantyMonths',
     'durationMinutes',
+    'durationMaxMinutes',
     'seoTitleTemplate',
     'seoDescriptionTemplate',
     'faq',

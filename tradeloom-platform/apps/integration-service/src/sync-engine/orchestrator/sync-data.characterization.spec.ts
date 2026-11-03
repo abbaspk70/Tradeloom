@@ -32,9 +32,14 @@ const option = (key: string, label: string, position: number) => ({
   isActive: true,
   warrantyMonths: null,
   durationMinutes: null,
+  durationMaxMinutes: null,
   description: null,
 });
-const proOption = { ...option('pro', 'Pro', 2), durationMinutes: 45 };
+const proOption = {
+  ...option('pro', 'Pro', 2),
+  durationMinutes: 45,
+  durationMaxMinutes: null,
+};
 const baseOption = option('base', 'Base', 1);
 const template = {
   id: 'st1',
@@ -54,6 +59,7 @@ const template = {
     },
   ],
   durationMinutes: 30,
+  durationMaxMinutes: 60,
   customFields: { symptoms: ['Sprucken skärm'], included: 'Test' },
 };
 const variant = { id: 'v1', name: 'Pro', key: 'pro', position: 1 };
@@ -70,6 +76,7 @@ const service = {
   availability: 'in_stock',
   leadTimeDays: null,
   durationMinutes: null,
+  durationMaxMinutes: null,
   // Runs 2020–2099, so the snapshot does not depend on today
   campaignPrice: new Prisma.Decimal('89.00'),
   campaignStartsAt: new Date('2020-01-01T00:00:00.000Z'),

@@ -51,6 +51,7 @@ function initialFormData(service: Service | null) {
     availability: service?.availability ?? ('in_stock' as PartAvailability),
     leadTimeDays: service?.leadTimeDays?.toString() ?? '',
     durationMinutes: service?.durationMinutes?.toString() ?? '',
+    durationMaxMinutes: service?.durationMaxMinutes?.toString() ?? '',
     campaignPrice: service?.campaignPrice ?? '',
     campaignStartsAt: toDateTimeLocal(service?.campaignStartsAt),
     campaignEndsAt: toDateTimeLocal(service?.campaignEndsAt),
@@ -144,6 +145,7 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
         availability: formData.availability,
         leadTimeDays: toOptionalInt(formData.leadTimeDays),
         durationMinutes: toOptionalInt(formData.durationMinutes),
+        durationMaxMinutes: toOptionalInt(formData.durationMaxMinutes),
         // Without a price there is no campaign, so its dates go too
         campaignPrice: formData.campaignPrice !== '' ? Number(formData.campaignPrice) : null,
         campaignStartsAt: formData.campaignPrice !== '' ? fromDateTimeLocal(formData.campaignStartsAt) : null,
@@ -381,16 +383,30 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
                       </div>
                     )}
                     <div>
-                      <label className="block text-xs font-medium text-gray-600 mb-1">Repair time (minutes)</label>
-                      <input
-                        type="number"
-                        min={1}
-                        max={43200}
-                        value={formData.durationMinutes}
-                        onChange={(e) => setFormData({ ...formData, durationMinutes: e.target.value })}
-                        className="block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm"
-                        placeholder="From template"
-                      />
+                      <label className="block text-xs font-medium text-gray-600 mb-1">Repair time (minutes), from – to</label>
+                      <div className="flex items-center gap-1">
+                        <input
+                          type="number"
+                          min={1}
+                          max={43200}
+                          value={formData.durationMinutes}
+                          onChange={(e) => setFormData({ ...formData, durationMinutes: e.target.value })}
+                          className="block w-full min-w-0 px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm"
+                          placeholder="From template"
+                          aria-label="Repair time (minutes)"
+                        />
+                        <span className="text-gray-400">–</span>
+                        <input
+                          type="number"
+                          min={toOptionalInt(formData.durationMinutes) ?? 1}
+                          max={43200}
+                          value={formData.durationMaxMinutes}
+                          onChange={(e) => setFormData({ ...formData, durationMaxMinutes: e.target.value })}
+                          className="block w-full min-w-0 px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm"
+                          placeholder="—"
+                          aria-label="Repair time up to (minutes)"
+                        />
+                      </div>
                     </div>
                   </div>
                   <p className="mt-2 text-xs text-gray-500">

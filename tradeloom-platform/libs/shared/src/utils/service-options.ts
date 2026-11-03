@@ -12,6 +12,7 @@ export interface ServiceOptionFields {
   isActive: boolean;
   warrantyMonths: number | null;
   durationMinutes: number | null;
+  durationMaxMinutes: number | null;
   description: string | null;
 }
 
@@ -45,6 +46,9 @@ export function optionsAsVariantSchema(
       }),
       ...(option.durationMinutes != null && {
         durationMinutes: option.durationMinutes,
+      }),
+      ...(option.durationMaxMinutes != null && {
+        durationMaxMinutes: option.durationMaxMinutes,
       }),
       ...(option.description && { description: option.description }),
     })),

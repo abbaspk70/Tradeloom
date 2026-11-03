@@ -57,7 +57,7 @@ A type's option, e.g. a repair's part type (Original, Premium). Every type has a
 | `key` | Set when the option gets a name (from the label, `optionKeyFromLabel`), fixed from then on; sent as the service's `variantKey` |
 | `label` | Required on every option of a type with several; kept once given |
 | `position` | Display and sync order (desc); the list sent is the order |
-| `warrantyMonths`, `durationMinutes`, `description` | Override the type's values for its services |
+| `warrantyMonths`, `durationMinutes` / `durationMaxMinutes` (a range's upper end), `description` | Override the type's values for its services |
 
 A template's create, update and CSV import write the options through `ServiceOptionWriter`: the update takes the whole list (`id` for a saved option); options left out are deleted, which a service still using one refuses (409). Adding options first names the unnamed one, so its services keep it. A template write publishes its `serviceTemplate` lookup change with `hasVariants` and `variantSchema` built from the options before and after (`templateOptionColumns`), so integration-service re-syncs what the options feed.
 
@@ -70,7 +70,7 @@ An instance of a service template.
 | `entityId`          | FK → Entity (required)                  |
 | `serviceOptionId`   | FK → ServiceOption of its template (required) |
 | `entityVariantId`   | FK → EntityVariant (optional; must be linked to the entity) |
-| `availability`, `leadTimeDays`, `durationMinutes` | Repair page details |
+| `availability`, `leadTimeDays`, `durationMinutes` / `durationMaxMinutes` | Repair page details |
 | `campaignPrice`, `campaignStartsAt`, `campaignEndsAt` | A campaign (no start = from now, no end = until removed); `campaignColumns` checks the order. `ServiceEvents.publish` queues a re-sync at each future start and end |
 
 ### CustomField

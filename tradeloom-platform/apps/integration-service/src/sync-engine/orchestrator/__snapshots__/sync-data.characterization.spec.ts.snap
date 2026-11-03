@@ -456,6 +456,7 @@ exports[`sync data for a service is loaded by SourceDataService (also bulk Stage
     },
     "descriptionHtml": "",
     "durationLabel": "45 min",
+    "durationMaxMinutes": null,
     "durationMinutes": 45,
     "entity": {
       "attributes": {
@@ -541,6 +542,7 @@ exports[`sync data for a service is loaded by SourceDataService (also bulk Stage
         "customFields": {
           "included": "Test och rengöring",
         },
+        "durationMaxMinutes": null,
         "durationMinutes": null,
         "entity": {
           "attributeValues": [
@@ -588,6 +590,7 @@ exports[`sync data for a service is loaded by SourceDataService (also bulk Stage
               "Sprucken skärm",
             ],
           },
+          "durationMaxMinutes": 60,
           "durationMinutes": 30,
           "faq": [
             {
@@ -602,6 +605,7 @@ exports[`sync data for a service is loaded by SourceDataService (also bulk Stage
           "options": [
             {
               "description": null,
+              "durationMaxMinutes": null,
               "durationMinutes": 45,
               "id": "o-pro",
               "isActive": true,
@@ -612,6 +616,7 @@ exports[`sync data for a service is loaded by SourceDataService (also bulk Stage
             },
             {
               "description": null,
+              "durationMaxMinutes": null,
               "durationMinutes": null,
               "id": "o-base",
               "isActive": true,

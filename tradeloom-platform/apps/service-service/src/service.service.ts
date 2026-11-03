@@ -133,6 +133,7 @@ export class ServiceService {
         availability: dto.availability,
         leadTimeDays: dto.leadTimeDays,
         durationMinutes: dto.durationMinutes,
+        durationMaxMinutes: dto.durationMaxMinutes,
         ...campaignColumns(dto),
         ...(customFields && { customFields }),
         tenant: { connect: { id: tenantId } },
@@ -268,6 +269,9 @@ export class ServiceService {
         }),
         ...(dto.durationMinutes !== undefined && {
           durationMinutes: dto.durationMinutes,
+        }),
+        ...(dto.durationMaxMinutes !== undefined && {
+          durationMaxMinutes: dto.durationMaxMinutes,
         }),
         ...campaignColumns(dto, existing),
         ...(customFields && { customFields }),

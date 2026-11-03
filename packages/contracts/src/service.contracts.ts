@@ -17,6 +17,8 @@ import { placeholdersIn, SERVICE_NAME_PLACEHOLDERS } from './placeholders';
 export const WarrantyMonthsSchema = z.number().int().min(0).max(120);
 // Up to 30 days
 export const DurationMinutesSchema = z.number().int().min(1).max(43_200);
+// durationMaxMinutes is the upper end of a range ("30–60 min"): it counts only on the
+// level that sets durationMinutes and only when above it (repairDetails)
 export const LeadTimeDaysSchema = z.number().int().min(0).max(365);
 export const PartAvailabilitySchema = z.enum(PartAvailabilityValues);
 export const CampaignPriceSchema = z.number().min(0);
@@ -49,6 +51,7 @@ export const ServiceOptionInputSchema = z.strictObject({
   isActive: optionalNotNull(z.boolean()),
   warrantyMonths: WarrantyMonthsSchema.nullish(),
   durationMinutes: DurationMinutesSchema.nullish(),
+  durationMaxMinutes: DurationMinutesSchema.nullish(),
   // What the part type means, e.g. "Originaldel från Apple"; placeholders allowed
   description: z.string().max(1000).nullish(),
 });
@@ -115,6 +118,7 @@ const ServiceTemplateSchemasShape = {
   ui: UiSchemaSchema.nullish(),
   warrantyMonths: WarrantyMonthsSchema.nullish(),
   durationMinutes: DurationMinutesSchema.nullish(),
+  durationMaxMinutes: DurationMinutesSchema.nullish(),
   // A repair's SEO title and description, unless it sets its own; placeholders allowed
   seoTitleTemplate: SeoTemplateSchema.nullish(),
   seoDescriptionTemplate: SeoTemplateSchema.nullish(),
@@ -165,6 +169,7 @@ export const BulkCreateServiceTemplateSchema = z.strictObject({
   ui: z.string().nullish(),
   warrantyMonths: WarrantyMonthsSchema.nullish(),
   durationMinutes: DurationMinutesSchema.nullish(),
+  durationMaxMinutes: DurationMinutesSchema.nullish(),
   seoTitleTemplate: SeoTemplateSchema.nullish(),
   seoDescriptionTemplate: SeoTemplateSchema.nullish(),
   faq: optionalNotNull(FaqSchema),
@@ -195,6 +200,7 @@ const ServiceContentShape = {
   availability: optionalNotNull(PartAvailabilitySchema),
   leadTimeDays: LeadTimeDaysSchema.nullish(),
   durationMinutes: DurationMinutesSchema.nullish(),
+  durationMaxMinutes: DurationMinutesSchema.nullish(),
   // A campaign: no start = from now, no end = until removed; null clears
   campaignPrice: CampaignPriceSchema.nullish(),
   campaignStartsAt: CampaignDateSchema.nullish(),
@@ -294,6 +300,7 @@ export const BulkUpdateServicesSchema = z.strictObject({
       availability: optionalNotNull(PartAvailabilitySchema),
       leadTimeDays: LeadTimeDaysSchema.nullish(),
       durationMinutes: DurationMinutesSchema.nullish(),
+      durationMaxMinutes: DurationMinutesSchema.nullish(),
       campaign: BulkCampaignSchema.optional(),
     })
     .refine((data) => Object.values(data).some((v) => v !== undefined), {

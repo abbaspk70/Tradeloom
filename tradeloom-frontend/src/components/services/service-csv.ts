@@ -70,6 +70,7 @@ export const SERVICE_IMPORT_COLUMNS: ColumnDef[] = [
   { key: 'availability', label: 'Availability', aliases: ['availability', 'part_availability'], group: 'Repair details' },
   { key: 'leadTimeDays', label: 'Lead Time (days)', aliases: ['leadtimedays', 'lead_time_days', 'leadtime'], group: 'Repair details' },
   { key: 'durationMinutes', label: 'Repair Time (minutes)', aliases: ['durationminutes', 'duration_minutes', 'repairtime'], group: 'Repair details' },
+  { key: 'durationMaxMinutes', label: 'Repair Time Up To (minutes)', aliases: ['durationmaxminutes', 'duration_max_minutes', 'repairtimemax'], group: 'Repair details' },
   { key: 'campaignPrice', label: 'Campaign Price', aliases: ['campaignprice', 'campaign_price'], group: 'Campaign' },
   { key: 'campaignStartsAt', label: 'Campaign Start', aliases: ['campaignstartsat', 'campaign_start', 'campaignstart'], group: 'Campaign' },
   { key: 'campaignEndsAt', label: 'Campaign End', aliases: ['campaignendsat', 'campaign_end', 'campaignend'], group: 'Campaign' },
@@ -93,6 +94,7 @@ export const SERVICE_EXPORT_COLUMNS: ColumnDef[] = [
   { key: 'availability', label: 'Availability', group: 'Repair details', defaultSelected: true },
   { key: 'leadTimeDays', label: 'Lead Time (days)', group: 'Repair details', defaultSelected: true },
   { key: 'durationMinutes', label: 'Repair Time (minutes)', group: 'Repair details', defaultSelected: false },
+  { key: 'durationMaxMinutes', label: 'Repair Time Up To (minutes)', group: 'Repair details', defaultSelected: false },
   { key: 'campaignPrice', label: 'Campaign Price', group: 'Campaign', defaultSelected: false },
   { key: 'campaignStartsAt', label: 'Campaign Start', group: 'Campaign', defaultSelected: false },
   { key: 'campaignEndsAt', label: 'Campaign End', group: 'Campaign', defaultSelected: false },
@@ -183,6 +185,7 @@ export function toServiceImportRow(
     availability: optionalAvailability(row.availability, rowNumber),
     leadTimeDays: optionalInt(row.leadTimeDays, 'Lead Time (days)', rowNumber),
     durationMinutes: optionalInt(row.durationMinutes, 'Repair Time (minutes)', rowNumber),
+    durationMaxMinutes: optionalInt(row.durationMaxMinutes, 'Repair Time Up To (minutes)', rowNumber),
     campaignPrice: optionalPrice(row.campaignPrice, 'Campaign Price', rowNumber),
     campaignStartsAt: optionalDate(row.campaignStartsAt, 'Campaign Start', rowNumber),
     campaignEndsAt: optionalDate(row.campaignEndsAt, 'Campaign End', rowNumber),
@@ -217,6 +220,7 @@ export function serviceExportValue(s: Service, key: string): string {
     case 'availability': return s.availability;
     case 'leadTimeDays': return s.leadTimeDays?.toString() ?? '';
     case 'durationMinutes': return s.durationMinutes?.toString() ?? '';
+    case 'durationMaxMinutes': return s.durationMaxMinutes?.toString() ?? '';
     case 'campaignPrice': return s.campaignPrice ?? '';
     case 'campaignStartsAt': return s.campaignStartsAt ?? '';
     case 'campaignEndsAt': return s.campaignEndsAt ?? '';

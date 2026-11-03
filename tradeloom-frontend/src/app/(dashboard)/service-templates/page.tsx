@@ -103,7 +103,7 @@ export default function ServiceTemplatesPage() {
   const [editingTemplate, setEditingTemplate] = useState<ServiceTemplate | null>(null);
   const [formData, setFormData] = useState({
     key: '', slug: '', name: '', isActive: true, isPrimary: false, namePattern: '',
-    warrantyMonths: '', durationMinutes: '', seoTitleTemplate: '', seoDescriptionTemplate: '',
+    warrantyMonths: '', durationMinutes: '', durationMaxMinutes: '', seoTitleTemplate: '', seoDescriptionTemplate: '',
   });
   // The type whose services the rename dialog is open for
   const [renaming, setRenaming] = useState<ServiceTemplate | null>(null);
@@ -126,7 +126,9 @@ export default function ServiceTemplatesPage() {
     variant_name: options[0]?.label ?? '',
     price: '1 299',
     warranty: formData.warrantyMonths ? `${formData.warrantyMonths} månaders garanti` : '',
-    duration: formData.durationMinutes ? `${formData.durationMinutes} min` : '',
+    duration: formData.durationMinutes
+      ? `${formData.durationMinutes}${formData.durationMaxMinutes ? `–${formData.durationMaxMinutes}` : ''} min`
+      : '',
   };
 
   // Drag and drop state
@@ -171,7 +173,7 @@ export default function ServiceTemplatesPage() {
     setEditingTemplate(null);
     setFormData({
       key: '', slug: '', name: '', isActive: true, isPrimary: false, namePattern: '',
-      warrantyMonths: '', durationMinutes: '', seoTitleTemplate: '', seoDescriptionTemplate: '',
+      warrantyMonths: '', durationMinutes: '', durationMaxMinutes: '', seoTitleTemplate: '', seoDescriptionTemplate: '',
     });
     setOptions(newTypeOptions());
     setOptionsLabel('');
@@ -188,6 +190,7 @@ export default function ServiceTemplatesPage() {
     setFormData({
       key: t.key, slug: t.slug, name: t.name, isActive: t.isActive, isPrimary: t.isPrimary, namePattern: t.namePattern ?? '',
       warrantyMonths: numberText(t.warrantyMonths), durationMinutes: numberText(t.durationMinutes),
+      durationMaxMinutes: numberText(t.durationMaxMinutes),
       seoTitleTemplate: t.seoTitleTemplate ?? '', seoDescriptionTemplate: t.seoDescriptionTemplate ?? '',
     });
     setOptions(toOptionRows(t.options));
@@ -221,6 +224,7 @@ export default function ServiceTemplatesPage() {
         ui: uiData,
         warrantyMonths: toOptionalInt(formData.warrantyMonths),
         durationMinutes: toOptionalInt(formData.durationMinutes),
+        durationMaxMinutes: toOptionalInt(formData.durationMaxMinutes),
         seoTitleTemplate: formData.seoTitleTemplate.trim() || null,
         seoDescriptionTemplate: formData.seoDescriptionTemplate.trim() || null,
         // Rows left empty are dropped
@@ -259,13 +263,13 @@ export default function ServiceTemplatesPage() {
 
   const handleExport = () => {
     const headers = [
-      'key', 'slug', 'name', 'isActive', 'isPrimary', 'description', 'options', 'optionsLabel', 'ui', 'warrantyMonths', 'durationMinutes', 'seoTitleTemplate', 'seoDescriptionTemplate', 'faq',
+      'key', 'slug', 'name', 'isActive', 'isPrimary', 'description', 'options', 'optionsLabel', 'ui', 'warrantyMonths', 'durationMinutes', 'durationMaxMinutes', 'seoTitleTemplate', 'seoDescriptionTemplate', 'faq',
       ...templateFields.map(customFieldColumnKey),
     ];
     const rows = templates.map(t => [
       t.key, t.slug, t.name, String(t.isActive), String(t.isPrimary),
       JSON.stringify(t.description), t.options.flatMap((o) => o.label ?? []).join('|'), t.optionsLabel ?? '', JSON.stringify(t.ui),
-      numberText(t.warrantyMonths), numberText(t.durationMinutes), t.seoTitleTemplate ?? '', t.seoDescriptionTemplate ?? '', JSON.stringify(t.faq),
+      numberText(t.warrantyMonths), numberText(t.durationMinutes), numberText(t.durationMaxMinutes), t.seoTitleTemplate ?? '', t.seoDescriptionTemplate ?? '', JSON.stringify(t.faq),
       ...templateFields.map((f) => formatCustomFieldCell(t.customFields[f.key])),
     ]);
     const csv = [headers, ...rows].map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
@@ -291,6 +295,7 @@ export default function ServiceTemplatesPage() {
     const descIdx = headers.indexOf('description'), uiIdx = headers.indexOf('ui');
     const optionsIdx = headers.indexOf('options'), optionsLabelIdx = headers.indexOf('optionsLabel');
     const warrantyIdx = headers.indexOf('warrantyMonths'), durationIdx = headers.indexOf('durationMinutes');
+    const durationMaxIdx = headers.indexOf('durationMaxMinutes');
     const seoTitleIdx = headers.indexOf('seoTitleTemplate'), seoDescriptionIdx = headers.indexOf('seoDescriptionTemplate');
     const faqIdx = headers.indexOf('faq');
     // Custom field columns in the file; the others keep their stored values
@@ -327,6 +332,7 @@ export default function ServiceTemplatesPage() {
         // A file without the column keeps the stored value; an empty cell clears it
         warrantyMonths: warrantyIdx >= 0 ? toOptionalInt(vals[warrantyIdx]) : undefined,
         durationMinutes: durationIdx >= 0 ? toOptionalInt(vals[durationIdx]) : undefined,
+        durationMaxMinutes: durationMaxIdx >= 0 ? toOptionalInt(vals[durationMaxIdx]) : undefined,
         seoTitleTemplate: seoTitleIdx >= 0 ? vals[seoTitleIdx] || null : undefined,
         seoDescriptionTemplate: seoDescriptionIdx >= 0 ? vals[seoDescriptionIdx] || null : undefined,
         faq: faqCell,
@@ -521,8 +527,12 @@ export default function ServiceTemplatesPage() {
                       <input type="number" min={0} max={120} value={formData.warrantyMonths} onChange={e => setFormData({ ...formData, warrantyMonths: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg" placeholder="12" />
                       <p className="mt-1 text-xs text-gray-500">Used when the part type sets none</p></div>
                     <div><label className="block text-sm font-medium text-gray-700 mb-1">Usual repair time (minutes)</label>
-                      <input type="number" min={1} max={43200} value={formData.durationMinutes} onChange={e => setFormData({ ...formData, durationMinutes: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg" placeholder="30" />
-                      <p className="mt-1 text-xs text-gray-500">A part type or a single repair can override it</p></div>
+                      <div className="flex items-center gap-2">
+                        <input type="number" min={1} max={43200} value={formData.durationMinutes} onChange={e => setFormData({ ...formData, durationMinutes: e.target.value })} className="w-full min-w-0 px-3 py-2 border border-gray-300 rounded-lg" placeholder="30" aria-label="Usual repair time (minutes)" />
+                        <span className="text-gray-400">to</span>
+                        <input type="number" min={toOptionalInt(formData.durationMinutes) ?? 1} max={43200} value={formData.durationMaxMinutes} onChange={e => setFormData({ ...formData, durationMaxMinutes: e.target.value })} className="w-full min-w-0 px-3 py-2 border border-gray-300 rounded-lg" placeholder="60" aria-label="Usual repair time up to (minutes)" />
+                      </div>
+                      <p className="mt-1 text-xs text-gray-500">Fill in both for a range (&quot;30–60 min&quot;). A part type or a single repair can override it</p></div>
                   </div>
                   <div className="border-t pt-4 space-y-3">
                     <h3 className="text-sm font-semibold text-gray-800">SEO</h3>

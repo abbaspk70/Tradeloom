@@ -769,11 +769,19 @@ export const RESOURCE_TYPES: ResourceTypeDefinition[] = [
           'From the service, else the part type, else the service template',
       },
       {
+        key: 'durationMaxMinutes',
+        label: 'Repair time, upper end (minutes)',
+        type: 'number',
+        group: 'Repair details',
+        description:
+          'The upper end of a range ("30–60 min"), from the same level as the repair time; empty for a single time',
+      },
+      {
         key: 'durationLabel',
         label: 'Repair time text',
         type: 'string',
         group: 'Repair details',
-        description: 'e.g. "30 min", "2 timmar", "3 dagar"',
+        description: 'e.g. "30 min", "30–60 min", "2 timmar", "1–2 dagar"',
       },
       {
         key: 'availability',

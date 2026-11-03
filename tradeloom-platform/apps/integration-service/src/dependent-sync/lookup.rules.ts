@@ -76,11 +76,13 @@ async function entitiesWithNodes(
 
 // A repair's resolved warranty and repair time (repairDetails): from its part type
 // in variantSchema, else the template's own column
-const REPAIR_DETAIL_FIELDS: [string, 'warrantyMonths' | 'durationMinutes'][] = [
-  ['warrantyMonths', 'warrantyMonths'],
-  ['warrantyLabel', 'warrantyMonths'],
-  ['durationMinutes', 'durationMinutes'],
-  ['durationLabel', 'durationMinutes'],
+const REPAIR_DETAIL_FIELDS: [string, (keyof Columns<'serviceTemplate'>)[]][] = [
+  ['warrantyMonths', ['warrantyMonths']],
+  ['warrantyLabel', ['warrantyMonths']],
+  // Both ends come from the same level, so either column moves both
+  ['durationMinutes', ['durationMinutes', 'durationMaxMinutes']],
+  ['durationMaxMinutes', ['durationMinutes', 'durationMaxMinutes']],
+  ['durationLabel', ['durationMinutes', 'durationMaxMinutes']],
 ];
 
 // A repair's filled-in texts (repairTexts) and the template columns each is built
@@ -107,6 +109,7 @@ const PLACEHOLDER_COLUMNS: (keyof Columns<'serviceTemplate'>)[] = [
   'variantSchema',
   'warrantyMonths',
   'durationMinutes',
+  'durationMaxMinutes',
 ];
 
 const SERVICE_TEMPLATE_COLUMNS: (keyof Columns<'serviceTemplate'>)[] = [
@@ -194,11 +197,11 @@ export const LOOKUP_RULES: {
         ),
     },
     ...REPAIR_DETAIL_FIELDS.map(
-      ([field, column]): DependencyRule<Columns<'serviceTemplate'>> => ({
+      ([field, columns]): DependencyRule<Columns<'serviceTemplate'>> => ({
         dependent: 'service',
         field,
         membership: [],
-        copied: ['variantSchema', column],
+        copied: ['variantSchema', ...columns],
         find: async ({ prisma, tenantId, resourceId }) =>
           ids(
             await prisma.service.findMany({

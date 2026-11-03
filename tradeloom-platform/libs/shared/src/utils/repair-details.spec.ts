@@ -5,13 +5,33 @@ import {
   warrantyLabel,
 } from './repair-details';
 
-const screen = { warrantyMonths: 3, durationMinutes: 30 };
+const screen = {
+  warrantyMonths: 3,
+  durationMinutes: 30,
+  durationMaxMinutes: null,
+};
 // The type's options (part types); unnamed = the only option of a type without any
 const options = {
-  original: { warrantyMonths: 12, durationMinutes: null },
-  standard: { warrantyMonths: 6, durationMinutes: 45 },
-  premium: { warrantyMonths: null, durationMinutes: null },
-  unnamed: { warrantyMonths: null, durationMinutes: null },
+  original: {
+    warrantyMonths: 12,
+    durationMinutes: null,
+    durationMaxMinutes: null,
+  },
+  standard: {
+    warrantyMonths: 6,
+    durationMinutes: 45,
+    durationMaxMinutes: null,
+  },
+  premium: {
+    warrantyMonths: null,
+    durationMinutes: null,
+    durationMaxMinutes: null,
+  },
+  unnamed: {
+    warrantyMonths: null,
+    durationMinutes: null,
+    durationMaxMinutes: null,
+  },
 };
 const repair = (
   option: keyof typeof options = 'unnamed',
@@ -20,6 +40,7 @@ const repair = (
   availability: 'in_stock' as const,
   leadTimeDays: null,
   durationMinutes: null,
+  durationMaxMinutes: null,
   serviceOption: options[option],
   serviceTemplate: screen,
   ...overrides,
@@ -48,6 +69,32 @@ describe('repairDetails', () => {
     expect(repairDetails(repair('original')).durationMinutes).toBe(30);
   });
 
+  it('takes a range from the level that sets the time, never mixing levels', () => {
+    const ranged = { ...screen, durationMaxMinutes: 60 };
+    expect(
+      repairDetails(repair('original', { serviceTemplate: ranged })),
+    ).toMatchObject({
+      durationMinutes: 30,
+      durationMaxMinutes: 60,
+      durationLabel: '30–60 min',
+    });
+    // The part type's own time wins, without the template's upper end
+    expect(
+      repairDetails(repair('standard', { serviceTemplate: ranged })),
+    ).toMatchObject({ durationMinutes: 45, durationMaxMinutes: null });
+    // An upper end without a time, or not above it, is no range
+    expect(
+      repairDetails(
+        repair('original', {
+          serviceTemplate: { ...screen, durationMaxMinutes: 20 },
+        }),
+      ),
+    ).toMatchObject({ durationMaxMinutes: null, durationLabel: '30 min' });
+    expect(
+      repairDetails(repair('premium', { durationMaxMinutes: 90 })),
+    ).toMatchObject({ durationMinutes: 30, durationMaxMinutes: null });
+  });
+
   it('sends lead time only while the part is ordered', () => {
     expect(
       repairDetails(
@@ -73,6 +120,7 @@ describe('repairDetails', () => {
       warrantyMonths: 12,
       warrantyLabel: '12 månaders garanti',
       durationMinutes: 30,
+      durationMaxMinutes: null,
       durationLabel: '30 min',
       availability: 'in_stock',
       availabilityLabel: 'I lager',
@@ -92,7 +140,9 @@ describe('labels', () => {
   });
 
   it('formats repair time in minutes, hours or days', () => {
-    expect([30, 59, 60, 90, 120, 1440, 2160, 4320].map(durationLabel)).toEqual([
+    expect(
+      [30, 59, 60, 90, 120, 1440, 2160, 4320].map((m) => durationLabel(m)),
+    ).toEqual([
       '30 min',
       '59 min',
       '1 timme',
@@ -102,6 +152,18 @@ describe('labels', () => {
       '1,5 dagar',
       '3 dagar',
     ]);
+  });
+
+  it('formats a range in the lower end’s unit while it still reads well', () => {
+    expect(durationLabel(30, 45)).toBe('30–45 min');
+    expect(durationLabel(30, 60)).toBe('30–60 min');
+    expect(durationLabel(30, 120)).toBe('30 min–2 timmar');
+    expect(durationLabel(60, 120)).toBe('1–2 timmar');
+    expect(durationLabel(90, 180)).toBe('1,5–3 timmar');
+    expect(durationLabel(120, 1440)).toBe('2–24 timmar');
+    expect(durationLabel(120, 2880)).toBe('2 timmar–2 dagar');
+    expect(durationLabel(1440, 2880)).toBe('1–2 dagar');
+    expect(durationLabel(30, 30)).toBe('30 min');
   });
 
   it('formats availability', () => {

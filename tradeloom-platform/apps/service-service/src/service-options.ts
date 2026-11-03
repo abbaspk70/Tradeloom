@@ -158,6 +158,9 @@ export class ServiceOptionWriter {
         ...(input.durationMinutes !== undefined && {
           durationMinutes: input.durationMinutes,
         }),
+        ...(input.durationMaxMinutes !== undefined && {
+          durationMaxMinutes: input.durationMaxMinutes,
+        }),
         ...(input.description !== undefined && {
           description: input.description || null,
         }),

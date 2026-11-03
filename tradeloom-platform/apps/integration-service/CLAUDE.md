@@ -219,7 +219,7 @@ Related nodes: `relatedNodes[].id`, `relatedNodes[].slug` (same entityId + nodeG
 
 ### Service fields
 Basic: `name`, `slug`, `sku`, `price`, `currency`, `image`, `isActive`, `variantKey`, `variantLabel`, `createdAt`, `updatedAt`
-Repair details (resolved by `repairDetails` in `@app/shared`): `warrantyMonths` / `warrantyLabel` (part type → template), `durationMinutes` / `durationLabel` (repair → part type → template), `availability` / `availabilityLabel`, `leadTimeDays` (only while `order`)
+Repair details (resolved by `repairDetails` in `@app/shared`): `warrantyMonths` / `warrantyLabel` (part type → template), `durationMinutes` / `durationMaxMinutes` / `durationLabel` (a range such as "30–60 min" when the level that sets the time has an upper end above it; both ends from the same level; repair → part type → template), `availability` / `availabilityLabel`, `leadTimeDays` (only while `order`)
 Relations: `serviceTemplate.key`, `entity.name`, `entity.position`, `entity.metadata`, `entityVariant.name`
 Related services: `relatedServices[].id`, `relatedServices[].price` (same entityId + entityVariantId)
 

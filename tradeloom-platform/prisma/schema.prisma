@@ -22,34 +22,34 @@ model Tenant {
   updatedAt DateTime @updatedAt
 
   // Relations - exactly one owner user per tenant
-  owner              User?
-  entities           Entity[]
-  entityTypes        EntityType[]
-  nodes              Node[]
-  nodeGroups         NodeGroup[]
-  nodeTypes          NodeType[]
-  entityAttributes   EntityAttribute[]
+  owner            User?
+  entities         Entity[]
+  entityTypes      EntityType[]
+  nodes            Node[]
+  nodeGroups       NodeGroup[]
+  nodeTypes        NodeType[]
+  entityAttributes EntityAttribute[]
 
   // Additional relations for junction tables with tenant isolation
-  attributeValues        AttributeValue[]        @relation("TenantAttributeValues")
-  entityAttributeValues  EntityAttributeValue[]  @relation("TenantEntityAttributeValues")
-  entityVariants         EntityVariant[]
-  entityEntityVariants   EntityEntityVariant[]   @relation("TenantEntityEntityVariants")
-  serviceTemplates       ServiceTemplate[]
-  serviceOptions         ServiceOption[]
-  services               Service[]
-  customFields           CustomField[]
+  attributeValues       AttributeValue[]       @relation("TenantAttributeValues")
+  entityAttributeValues EntityAttributeValue[] @relation("TenantEntityAttributeValues")
+  entityVariants        EntityVariant[]
+  entityEntityVariants  EntityEntityVariant[]  @relation("TenantEntityEntityVariants")
+  serviceTemplates      ServiceTemplate[]
+  serviceOptions        ServiceOption[]
+  services              Service[]
+  customFields          CustomField[]
 
   // Integration service relations
-  externalConnections          ExternalConnection[]
-  syncResources                SyncResource[]
-  syncJobs                     SyncJob[]
-  bulkSyncOperations           BulkSyncOperation[]
-  mappingSets                  MappingSet[]
-  integrationLogs              IntegrationLog[]
-  syncTargetConfigs            SyncTargetConfig[]
-  collectionRuleSetTemplates   CollectionRuleSetTemplate[]
-  collectionRuleOverrides      CollectionRuleOverride[]
+  externalConnections        ExternalConnection[]
+  syncResources              SyncResource[]
+  syncJobs                   SyncJob[]
+  bulkSyncOperations         BulkSyncOperation[]
+  mappingSets                MappingSet[]
+  integrationLogs            IntegrationLog[]
+  syncTargetConfigs          SyncTargetConfig[]
+  collectionRuleSetTemplates CollectionRuleSetTemplate[]
+  collectionRuleOverrides    CollectionRuleOverride[]
 }
 
 // User model - each user owns exactly one tenant
@@ -65,8 +65,8 @@ model User {
   updatedAt DateTime @updatedAt
 
   // Tenant relation - user owns exactly one tenant
-  tenantId String   @unique // One-to-one: each user has exactly one tenant
-  tenant   Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  tenantId String @unique // One-to-one: each user has exactly one tenant
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
   // Refresh tokens
   refreshTokens RefreshToken[]
@@ -103,8 +103,8 @@ model PasswordResetToken {
 // EntityType model - categorizes entities (device, brand, series, etc.)
 model EntityType {
   id          String   @id @default(uuid())
-  key         String   // "device", "brand", "series", "service", "category"
-  label       String   // Human-readable label
+  key         String // "device", "brand", "series", "service", "category"
+  label       String // Human-readable label
   description String?
   position    Int      @default(0)
   createdAt   DateTime @default(now())
@@ -173,10 +173,10 @@ enum AttributeDataType {
 
 model EntityAttribute {
   id           String            @id @default(uuid())
-  key          String            // "color", "storage", "size"
-  name         String            // "Color", "Storage", "Size"
+  key          String // "color", "storage", "size"
+  name         String // "Color", "Storage", "Size"
   dataType     AttributeDataType @default(STRING)
-  unit         String?           // optional: "GB", "mm"
+  unit         String? // optional: "GB", "mm"
   isFilterable Boolean           @default(true)
   isTradeinKey Boolean           @default(false)
   position     Int               @default(0)
@@ -197,13 +197,13 @@ model EntityAttribute {
 
 // AttributeValue model - predefined values for an attribute (e.g., "Black", "128 GB")
 model AttributeValue {
-  id          String   @id @default(uuid())
-  value       String   // "black", "128", "40"
-  label       String   // "Black", "128 GB", "40 mm"
-  meta        Json?    // optional metadata (e.g., hex color code)
-  position    Int      @default(0)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id        String   @id @default(uuid())
+  value     String // "black", "128", "40"
+  label     String // "Black", "128 GB", "40 mm"
+  meta      Json? // optional metadata (e.g., hex color code)
+  position  Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   // Tenant relation - multi-tenant isolation
   tenantId String
@@ -315,8 +315,8 @@ model NodeGroup {
 // NodeType model - categorizes nodes (content_page, faq, guide, etc.)
 model NodeType {
   id          String   @id @default(uuid())
-  key         String   // "content_page", "faq", "guide", "landing_page"
-  label       String   // Human-readable label
+  key         String // "content_page", "faq", "guide", "landing_page"
+  label       String // Human-readable label
   description String?
   position    Int      @default(0)
   createdAt   DateTime @default(now())
@@ -370,8 +370,8 @@ model Node {
 
   // Self-referential relation for hierarchy
   parentId String?
-  parent   Node?  @relation("NodeHierarchy", fields: [parentId], references: [id], onDelete: Cascade)
-  children Node[] @relation("NodeHierarchy")
+  parent   Node?   @relation("NodeHierarchy", fields: [parentId], references: [id], onDelete: Cascade)
+  children Node[]  @relation("NodeHierarchy")
 
   // Related nodes (same node_group and entity_id)
   // This is computed dynamically, not stored
@@ -490,33 +490,35 @@ enum UserRole {
 
 // ServiceTemplate model - templates for services
 model ServiceTemplate {
-  id            String   @id @default(uuid())
-  key           String
-  slug          String
-  name          String
-  isActive      Boolean  @default(true)
-  isPrimary     Boolean  @default(false)
-  position      Int      @default(0)
-  description   Json     @default("{}")
+  id                     String   @id @default(uuid())
+  key                    String
+  slug                   String
+  name                   String
+  isActive               Boolean  @default(true)
+  isPrimary              Boolean  @default(false)
+  position               Int      @default(0)
+  description            Json     @default("{}")
   // What its options are called, e.g. "Skärmtyp" (sent as serviceTemplate.variantSchema.label)
-  optionsLabel  String?
+  optionsLabel           String?
   // How its services are named, e.g. "{entity_name} {template_name} {variant_name}";
   // null = the default (DEFAULT_SERVICE_NAME_PATTERN). Names are stored: generation and
   // the rename action apply it
-  namePattern   String?
+  namePattern            String?
   // Repair page details; an option (part type) can override both
-  warrantyMonths  Int?
-  durationMinutes Int? // usual time on the bench
+  warrantyMonths         Int?
+  durationMinutes        Int? // usual time on the bench
+  // Upper end of the usual time ("30–60 min"); with durationMinutes only
+  durationMaxMinutes     Int?
   // A repair's SEO title and description unless it sets its own; placeholders allowed
   seoTitleTemplate       String?
   seoDescriptionTemplate String?
   // Questions and answers shown on every repair of this type (FaqSchema)
-  faq           Json     @default("[]")
-  ui            Json     @default("{}")
+  faq                    Json     @default("[]")
+  ui                     Json     @default("{}")
   // Values of the tenant's CustomFields that apply to repair types, by key
-  customFields  Json     @default("{}")
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  customFields           Json     @default("{}")
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
 
   // Tenant relation - multi-tenant isolation
   tenantId String
@@ -537,17 +539,18 @@ model ServiceTemplate {
 // has at least one; while it has only one, that one may be unnamed (key and label
 // null). docs/design/service-model.md
 model ServiceOption {
-  id              String   @id @default(uuid())
-  key             String? // sent as the service's variantKey; fixed once set
-  label           String?
-  position        Int      @default(0)
-  isActive        Boolean  @default(true)
+  id                 String   @id @default(uuid())
+  key                String? // sent as the service's variantKey; fixed once set
+  label              String?
+  position           Int      @default(0)
+  isActive           Boolean  @default(true)
   // Override the type's values for every service with this option
-  warrantyMonths  Int?
-  durationMinutes Int?
-  description     String? // placeholders allowed
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  warrantyMonths     Int?
+  durationMinutes    Int?
+  durationMaxMinutes Int?
+  description        String? // placeholders allowed
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
 
   serviceTemplateId String
   serviceTemplate   ServiceTemplate @relation(fields: [serviceTemplateId], references: [id], onDelete: Cascade)
@@ -563,28 +566,29 @@ model ServiceOption {
 }
 
 model Service {
-  id               String   @id @default(uuid())
-  name             String
-  slug             String
-  sku              String?
-  price            Decimal? @db.Decimal(10, 2)
-  currency         String   @default("SEK")
-  seoTitle         String?
-  seoDescription   String?
-  image            String?
-  isActive         Boolean  @default(true)
+  id                 String           @id @default(uuid())
+  name               String
+  slug               String
+  sku                String?
+  price              Decimal?         @db.Decimal(10, 2)
+  currency           String           @default("SEK")
+  seoTitle           String?
+  seoDescription     String?
+  image              String?
+  isActive           Boolean          @default(true)
   // Repair page details
-  availability     PartAvailability @default(in_stock)
-  leadTimeDays     Int? // days to get the part when availability is 'order'
-  durationMinutes  Int? // overrides the part type's and template's usual time
+  availability       PartAvailability @default(in_stock)
+  leadTimeDays       Int? // days to get the part when availability is 'order'
+  durationMinutes    Int? // overrides the part type's and template's usual time
+  durationMaxMinutes Int?
   // A campaign: this price between the dates (no start = from now, no end = until removed)
-  campaignPrice    Decimal? @db.Decimal(10, 2)
-  campaignStartsAt DateTime?
-  campaignEndsAt   DateTime?
+  campaignPrice      Decimal?         @db.Decimal(10, 2)
+  campaignStartsAt   DateTime?
+  campaignEndsAt     DateTime?
   // Values of the tenant's CustomFields by key; override the template's
-  customFields     Json     @default("{}")
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
+  customFields       Json             @default("{}")
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
 
   // Foreign keys
   serviceTemplateId String
@@ -627,7 +631,7 @@ model ExternalConnection {
   id          String   @id @default(uuid())
   provider    Provider
   name        String?
-  credentials Json     // encrypted credentials
+  credentials Json // encrypted credentials
   isActive    Boolean  @default(true)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
@@ -643,12 +647,12 @@ model ExternalConnection {
 
 // SyncResource model - tracks sync status of resources to external platforms
 model SyncResource {
-  id             String    @id @default(uuid())
+  id             String     @id @default(uuid())
   provider       Provider
-  resourceType   String    // entity | node | service | menu | image (an uploaded image)
-  resourceId     String    // UUID of the local resource; SHA-256 of the URL for an image
-  targetType     String    // metaobject | collection | product | menu | file (an uploaded image)
-  externalId     String?   // Shopify GID
+  resourceType   String // entity | node | service | menu | image (an uploaded image)
+  resourceId     String // UUID of the local resource; SHA-256 of the URL for an image
+  targetType     String // metaobject | collection | product | menu | file (an uploaded image)
+  externalId     String? // Shopify GID
   externalHandle String?
   syncStatus     SyncStatus
   syncHash       String?
@@ -659,10 +663,10 @@ model SyncResource {
   creationSyncedAt      DateTime? // When Stage 1 (resource creation) completed
   relationshipsSyncedAt DateTime? // When Stage 2 (relationship building) completed
   syncStage             SyncStage?
-  relationshipErrors    Json?     // Errors during Stage 2
+  relationshipErrors    Json? // Errors during Stage 2
 
-  createdAt      DateTime  @default(now())
-  updatedAt      DateTime  @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   // Tenant relation - multi-tenant isolation
   tenantId String
@@ -681,15 +685,15 @@ model SyncResource {
 
 // SyncJob model - queued sync jobs for processing
 model SyncJob {
-  id           String   @id @default(uuid())
+  id           String        @id @default(uuid())
   provider     Provider
   resourceType String
   resourceId   String
   targetType   String
-  action       String   // create | update | delete
+  action       String // create | update | delete
   status       SyncJobStatus
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
 
   // Tenant relation - multi-tenant isolation
   tenantId String
@@ -704,7 +708,7 @@ model SyncJob {
 model BulkSyncOperation {
   id           String   @id @default(uuid())
   provider     Provider
-  resourceType String   // entity | node | service
+  resourceType String // entity | node | service
 
   // Stage tracking
   currentStage BulkSyncStage
@@ -736,15 +740,15 @@ model BulkSyncOperation {
 
 // MappingSet model - defines a mapping configuration for a resource type to external target
 model MappingSet {
-  id            String   @id @default(uuid())
-  provider      Provider
-  resourceType  String   // service | category
-  targetType    String   // collection | metaobject
-  targetSubtype String?  // optional subtype for dynamic target types (e.g., metaobject type handle)
+  id             String   @id @default(uuid())
+  provider       Provider
+  resourceType   String // service | category
+  targetType     String // collection | metaobject
+  targetSubtype  String? // optional subtype for dynamic target types (e.g., metaobject type handle)
   nodeTypeFilter String[] // optional filter: only apply this mapping when entity has nodes with these nodeType keys
-  isActive      Boolean  @default(true)
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
 
   // Tenant relation - multi-tenant isolation
   tenantId String
@@ -761,10 +765,10 @@ model MappingSet {
 // FieldMapping model - individual field mappings within a mapping set
 model FieldMapping {
   id            String   @id @default(uuid())
-  internalField String   // seo.title
-  externalField String   // title | description_html
-  transformer   String   // string | html | image | template
-  config        Json?    // transformer options
+  internalField String // seo.title
+  externalField String // title | description_html
+  transformer   String // string | html | image | template
+  config        Json? // transformer options
   position      Int      @default(0)
   enabled       Boolean  @default(true)
   createdAt     DateTime @default(now())
@@ -780,14 +784,14 @@ model FieldMapping {
 
 // IntegrationLog model - logs for integration events and errors
 model IntegrationLog {
-  id           String   @id @default(uuid())
+  id           String    @id @default(uuid())
   provider     Provider?
   resourceType String?
   resourceId   String?
   level        LogLevel
   message      String
   payload      Json?
-  createdAt    DateTime @default(now())
+  createdAt    DateTime  @default(now())
 
   // Tenant relation - multi-tenant isolation
   tenantId String
@@ -803,10 +807,10 @@ model IntegrationLog {
 model SyncTargetConfig {
   id              String   @id @default(uuid())
   provider        Provider
-  resourceType    String   // entity | category | service
-  resourceTypeKey String   // device | brand | repair_category | ...
-  targetType      String   // metaobject | collection | product
-  templateSuffix  String?  // optional suffix for templates
+  resourceType    String // entity | category | service
+  resourceTypeKey String // device | brand | repair_category | ...
+  targetType      String // metaobject | collection | product
+  templateSuffix  String? // optional suffix for templates
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
@@ -821,15 +825,15 @@ model SyncTargetConfig {
 
 // CollectionRuleSetTemplate model - template rules for generating Shopify collection rules
 model CollectionRuleSetTemplate {
-  id              String   @id @default(uuid())
+  id              String      @id @default(uuid())
   provider        Provider
-  resourceType    String   // entity | category | service | node
-  resourceTypeKey String   // device | repair | accessory
+  resourceType    String // entity | category | service | node
+  resourceTypeKey String // device | repair | accessory
   matchPolicy     MatchPolicy
-  rules           Json     // template rules with placeholders
-  isActive        Boolean  @default(true)
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  rules           Json // template rules with placeholders
+  isActive        Boolean     @default(true)
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
 
   tenantId String
   tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
@@ -841,13 +845,13 @@ model CollectionRuleSetTemplate {
 
 // CollectionRuleOverride model - override rules for specific sync resources
 model CollectionRuleOverride {
-  id             String   @id @default(uuid())
-  provider       Provider
-  matchPolicy    MatchPolicy? // overrides the template's
-  rules          Json     // fully resolved rules (no templates)
-  isActive       Boolean  @default(true)
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  id          String       @id @default(uuid())
+  provider    Provider
+  matchPolicy MatchPolicy? // overrides the template's
+  rules       Json // fully resolved rules (no templates)
+  isActive    Boolean      @default(true)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
 
   tenantId       String
   tenant         Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)

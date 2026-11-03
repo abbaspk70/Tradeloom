@@ -14,6 +14,7 @@ const option = (fields: Partial<ServiceOptionFields>): ServiceOptionFields => ({
   isActive: true,
   warrantyMonths: null,
   durationMinutes: null,
+  durationMaxMinutes: null,
   description: null,
   ...fields,
 });

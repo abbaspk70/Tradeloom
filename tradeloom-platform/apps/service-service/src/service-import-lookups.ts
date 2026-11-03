@@ -1,64 +1,9 @@
 import { Service, ServiceOption, ServiceTemplate } from '@prisma/client';
 import type { ServiceCombination } from './service-integrity';
 
-const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-export const isGuid = (text: string) => GUID.test(text);
-
 export type TemplateWithOptions = ServiceTemplate & {
   options: ServiceOption[];
 };
-export interface NamedRecord {
-  id: string;
-  name: string;
-  // The unique handle a file may use instead of the name: a type's key, a slug
-  handle: string;
-}
-
-/**
- * The records a CSV column may name, found by id, then by handle, then by name (all
- * case-insensitive). A name several records share is ambiguous: the row must use the
- * handle or id.
- */
-export class RecordIndex<T extends NamedRecord> {
-  private readonly byId = new Map<string, T>();
-  private readonly byHandle = new Map<string, T>();
-  private readonly byName = new Map<string, T[]>();
-
-  constructor(records: T[]) {
-    for (const record of records) {
-      this.byId.set(record.id.toLowerCase(), record);
-      this.byHandle.set(record.handle.toLowerCase(), record);
-      const name = record.name.toLowerCase();
-      this.byName.set(name, [...(this.byName.get(name) ?? []), record]);
-    }
-  }
-
-  /** The record, every record sharing the name (ambiguous), or undefined. */
-  find(cell: string): T | T[] | undefined {
-    const text = cell.trim().toLowerCase();
-    const named = this.byName.get(text) ?? [];
-    return (
-      this.byId.get(text) ??
-      this.byHandle.get(text) ??
-      (named.length > 1 ? named : named[0])
-    );
-  }
-}
-
-/** A find's record, or the row's error. */
-export function found<T extends NamedRecord>(
-  result: T | T[] | undefined,
-  cell: string,
-  what: string,
-  handleName: string,
-): T | string {
-  if (result === undefined) return `${what} "${cell}" not found`;
-  if (!Array.isArray(result)) return result;
-  return `${what} "${cell}" matches ${result.length}: ${result
-    .map((record) => record.handle)
-    .join(', ')}; use the ${handleName} or id`;
-}
 
 /**
  * A row's option: by id, name or key among its type's active named options; without

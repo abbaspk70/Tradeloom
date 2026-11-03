@@ -4,6 +4,9 @@ import {
   entitySnapshotSelect,
   getErrorMessage,
   getErrorStack,
+  found,
+  idOfCell,
+  RecordIndex,
   PrismaService,
   toEntitySnapshot,
   toSlug,
@@ -14,7 +17,9 @@ import { EntityService } from './entity.service';
 
 import { refuseUnlinkInUse } from './entity-variant-links';
 /**
- * CSV bulk import of entities: resolves parents, types, attributes and variants by name, creates or updates each row, and reports per-row errors.
+ * CSV bulk import of entities: parents and variants by id, slug or name, types by id, key or
+ * label (a name several records share is the row's error), attributes by key; creates or
+ * updates each row (matched by slug) and reports per-row errors.
  */
 @Injectable()
 export class EntityImportService {
@@ -51,30 +56,26 @@ export class EntityImportService {
       existingEntities.map((e) => [e.id, toEntitySnapshot(e)]),
     );
     const slugToIdMap = new Map(existingEntities.map((e) => [e.slug, e.id]));
-    const nameToIdMap = new Map(
-      existingEntities.map((e) => [e.name.toLowerCase(), e.id]),
+    // Parents: existing entities and those created earlier in the file
+    const entityIndex = new RecordIndex(
+      existingEntities.map((e) => ({ id: e.id, name: e.name, handle: e.slug })),
     );
 
-    // Track newly created entities for parent references within the same import
-    const newNameToIdMap = new Map<string, string>();
-    const newSlugToIdMap = new Map<string, string>();
-
-    // Fetch all entity types for entityType key lookup
-    const entityTypes = await this.prisma.entityType.findMany({
-      where: { tenantId },
-      select: { id: true, key: true },
-    });
-    const entityTypeKeyToId = new Map(
-      entityTypes.map((et) => [et.key.toLowerCase(), et.id]),
+    const [entityTypes, entityVariants] = await Promise.all([
+      this.prisma.entityType.findMany({
+        where: { tenantId },
+        select: { id: true, key: true, label: true },
+      }),
+      this.prisma.entityVariant.findMany({
+        where: { tenantId },
+        select: { id: true, name: true, slug: true },
+      }),
+    ]);
+    const entityTypeIndex = new RecordIndex(
+      entityTypes.map((t) => ({ id: t.id, name: t.label, handle: t.key })),
     );
-
-    // Fetch all entity variants for variant name lookup
-    const entityVariants = await this.prisma.entityVariant.findMany({
-      where: { tenantId },
-      select: { id: true, name: true },
-    });
-    const variantNameToId = new Map(
-      entityVariants.map((ev) => [ev.name.toLowerCase(), ev.id]),
+    const variantIndex = new RecordIndex(
+      entityVariants.map((v) => ({ id: v.id, name: v.name, handle: v.slug })),
     );
 
     // Fetch all entity attributes with their values for attribute assignment
@@ -122,36 +123,18 @@ export class EntityImportService {
 
         const slug = entity.slug || toSlug(entity.name);
 
-        // Resolve parentId from parentName if provided
-        let parentId: string | null = null;
-        if (entity.parentName) {
-          const parentNameLower = entity.parentName.trim().toLowerCase();
-          parentId =
-            nameToIdMap.get(parentNameLower) ||
-            newNameToIdMap.get(parentNameLower) ||
-            null;
-          if (!parentId) {
-            errors.push({
-              row: rowNumber,
-              error: `Parent with name '${entity.parentName}' not found`,
-            });
-            continue;
-          }
-        }
-
-        // Resolve entityTypeId from entityType key if provided
-        let entityTypeId: string | null = null;
-        if (entity.entityType) {
-          const entityTypeKeyLower = entity.entityType.trim().toLowerCase();
-          entityTypeId = entityTypeKeyToId.get(entityTypeKeyLower) || null;
-          if (!entityTypeId) {
-            errors.push({
-              row: rowNumber,
-              error: `Entity type '${entity.entityType}' not found`,
-            });
-            continue;
-          }
-        }
+        const parentId = idOfCell(
+          entityIndex,
+          entity.parentName,
+          'Parent',
+          'slug',
+        );
+        const entityTypeId = idOfCell(
+          entityTypeIndex,
+          entity.entityType,
+          'Entity type',
+          'key',
+        );
 
         // Store original image URL - we'll queue async upload after entity is created
         const originalImageUrl = entity.image?.trim() || null;
@@ -196,9 +179,7 @@ export class EntityImportService {
           });
 
           createdEntities.push(created);
-          newNameToIdMap.set(entity.name.trim().toLowerCase(), created.id);
-          newSlugToIdMap.set(slug, created.id);
-          nameToIdMap.set(entity.name.trim().toLowerCase(), created.id);
+          entityIndex.add({ id: created.id, name: created.name, handle: slug });
           slugToIdMap.set(slug, created.id);
           entityId = created.id;
           // Queue image upload if image was provided and is not already a Cloudinary URL
@@ -307,15 +288,17 @@ export class EntityImportService {
             .filter((v) => v);
           const variantIds: string[] = [];
           for (const variantName of variantNames) {
-            const variantId = variantNameToId.get(variantName.toLowerCase());
-            if (!variantId) {
-              errors.push({
-                row: rowNumber,
-                error: `Variant '${variantName}' not found`,
-              });
+            const variant = found(
+              variantIndex.find(variantName),
+              variantName,
+              'Variant',
+              'slug',
+            );
+            if (typeof variant === 'string') {
+              errors.push({ row: rowNumber, error: variant });
               continue;
             }
-            variantIds.push(variantId);
+            variantIds.push(variant.id);
           }
           if (variantIds.length > 0) {
             entityVariantAssignments.push({ entityId, variantIds, rowNumber });

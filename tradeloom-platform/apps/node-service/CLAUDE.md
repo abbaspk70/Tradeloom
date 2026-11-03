@@ -26,7 +26,7 @@ src/
   node.controller.ts      # TCP handlers for Node CRUD
   node.service.ts
   node-events.ts          # NodeEvents: publishes the sync events (no data: integration-service loads it)
-  node-import.service.ts  # NodeImportService: CSV bulk import
+  node-import.service.ts  # NodeImportService: CSV bulk import (parent and entity by id, slug or name; group by id or name; type by id, key or label; RecordIndex)
   node-type.controller.ts # TCP handlers for NodeType CRUD
   node-type.service.ts
   node-group.controller.ts # TCP handlers for NodeGroup CRUD

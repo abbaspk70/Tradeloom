@@ -155,6 +155,7 @@ New feature code in integration-service goes into a feature folder, one module e
 - **DRY** — before adding a third copy, extract. Established helpers to reuse, never re-implement:
   - `getErrorMessage(error, fallback?)` — `@app/shared` utils
   - `toSlug(name)` — `@app/shared` utils (Swedish transliteration); never call `simply-slugy` directly
+  - `RecordIndex` / `found` / `idOfCell` — `@app/shared` utils: a CSV cell to a record by id, handle (slug, key) or name; a shared name is the row's error. Every import resolving references uses them
   - `nodePathSlugs(nodeId, findNode)` — `@app/shared` utils: slugs from the root down to a node (cycle-safe); services pass their own tenant-scoped lookup
   - `toText(value)` — `@app/shared` utils: an `unknown` source value as text (objects as JSON, arrays comma-joined, null → ''); never `String(value)` on data that may be an object
   - `FieldCipher` — `@app/shared` crypto: AES-256-GCM field encryption with key ids and a context per field; never hand-roll crypto
@@ -272,7 +273,7 @@ Larger refactors have their own design notes in [`docs/tech-debt/`](docs/tech-de
 | Area | State | Rule |
 |---|---|---|
 | Pagination | `/integrations/sync-resources`, `/integrations/sync-jobs`, `/integrations/logs`, `/services` and `/entities` are paginated and entity pickers search the server; the remaining small lists are still capped at `MAX_LIST_RESULTS` = 1000 (`capped()` warns when hit); tree endpoints (`/entities/tree`, `/nodes/tree`) load the whole tenant — see [pagination.md](docs/tech-debt/pagination.md) | Bounded work |
-| Service model | Options are rows since 2026-11-03 (`ServiceOption`, one service per combination); still open: the entity and node CSV imports match parents and lookups by name with duplicates silently picking one (G18), create/update responses still load the relations the old event builders needed (G19), and every service needs an entity (`entityId` required) so services not tied to a device cannot be modelled — see [service-model.md](docs/design/service-model.md) | Layering, DRY |
+| Service model | Options are rows since 2026-11-03 (`ServiceOption`, one service per combination); still open: create/update responses still load the relations the old event builders needed (G19), and every service needs an entity (`entityId` required) so services not tied to a device cannot be modelled — see [service-model.md](docs/design/service-model.md) | Layering, DRY |
 | Password reset email | `forgot-password` creates a token but no email service sends it, so users cannot complete a reset in production (outside production the token is logged by auth-service). **Skipped on purpose 2026-10-30** until a mail provider (SMTP, Resend, Postmark, SES, …) is chosen | — |
 
 ## Environment

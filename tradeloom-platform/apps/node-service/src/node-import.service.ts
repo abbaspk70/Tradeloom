@@ -3,6 +3,8 @@ import { Node } from '@prisma/client';
 import {
   getErrorMessage,
   getErrorStack,
+  idOfCell,
+  RecordIndex,
   nodeSnapshotSelect,
   PrismaService,
   toNodeSnapshot,
@@ -13,7 +15,9 @@ import { NodeEvents } from './node-events';
 import { NodeService } from './node.service';
 
 /**
- * CSV bulk import of nodes: resolves parents, entities, groups and types by name, creates or updates each row, and reports per-row errors.
+ * CSV bulk import of nodes: parents and entities by id, slug or name, groups by id or name,
+ * types by id, key or label (a name several records share is the row's error); creates
+ * or updates each row (matched by slug) and reports per-row errors.
  */
 @Injectable()
 export class NodeImportService {
@@ -50,43 +54,35 @@ export class NodeImportService {
       existingNodes.map((n) => [n.id, toNodeSnapshot(n)]),
     );
     const nodeSlugToIdMap = new Map(existingNodes.map((n) => [n.slug, n.id]));
-    const nodeNameToIdMap = new Map(
-      existingNodes.map((n) => [n.name.toLowerCase(), n.id]),
+    // Parents: existing nodes and those created earlier in the file
+    const nodeIndex = new RecordIndex(
+      existingNodes.map((n) => ({ id: n.id, name: n.name, handle: n.slug })),
     );
 
-    // Get existing entities for name lookups
-    const existingEntities = await this.prisma.entity.findMany({
-      where: { tenantId },
-      select: { id: true, name: true },
-    });
-    const entityNameToIdMap = new Map(
-      existingEntities.map((e) => [e.name.toLowerCase(), e.id]),
+    const [entities, nodeGroups, nodeTypes] = await Promise.all([
+      this.prisma.entity.findMany({
+        where: { tenantId },
+        select: { id: true, name: true, slug: true },
+      }),
+      this.prisma.nodeGroup.findMany({
+        where: { tenantId },
+        select: { id: true, name: true },
+      }),
+      this.prisma.nodeType.findMany({
+        where: { tenantId },
+        select: { id: true, label: true, key: true },
+      }),
+    ]);
+    const entityIndex = new RecordIndex(
+      entities.map((e) => ({ id: e.id, name: e.name, handle: e.slug })),
     );
-
-    // Get existing node groups for name lookups
-    const existingNodeGroups = await this.prisma.nodeGroup.findMany({
-      where: { tenantId },
-      select: { id: true, name: true },
-    });
-    const nodeGroupNameToIdMap = new Map(
-      existingNodeGroups.map((ng) => [ng.name.toLowerCase(), ng.id]),
+    // A group has no handle but its id
+    const nodeGroupIndex = new RecordIndex(
+      nodeGroups.map((g) => ({ id: g.id, name: g.name, handle: g.id })),
     );
-
-    // Get existing node types for name lookups
-    const existingNodeTypes = await this.prisma.nodeType.findMany({
-      where: { tenantId },
-      select: { id: true, label: true, key: true },
-    });
-    const nodeTypeNameToIdMap = new Map(
-      existingNodeTypes.flatMap((nt) => [
-        [nt.label.toLowerCase(), nt.id],
-        [nt.key.toLowerCase(), nt.id],
-      ]),
+    const nodeTypeIndex = new RecordIndex(
+      nodeTypes.map((t) => ({ id: t.id, name: t.label, handle: t.key })),
     );
-
-    // Track newly created nodes for parent references within the same import
-    const newNameToIdMap = new Map<string, string>();
-    const newSlugToIdMap = new Map<string, string>();
 
     for (let i = 0; i < dto.nodes.length; i++) {
       const nodeData = dto.nodes[i];
@@ -96,52 +92,30 @@ export class NodeImportService {
         // Generate or use provided slug
         const slug = nodeData.slug?.trim() || toSlug(nodeData.name);
 
-        // Resolve parentId from parentName
-        let parentId: string | null = null;
-        if (nodeData.parentName?.trim()) {
-          const parentNameLower = nodeData.parentName.trim().toLowerCase();
-          parentId =
-            nodeNameToIdMap.get(parentNameLower) ||
-            newNameToIdMap.get(parentNameLower) ||
-            null;
-          if (!parentId) {
-            throw new Error(
-              `Parent node with name '${nodeData.parentName}' not found`,
-            );
-          }
-        }
-
-        // Resolve entityId from entityName
-        let entityId: string | null = null;
-        if (nodeData.entityName?.trim()) {
-          const entityNameLower = nodeData.entityName.trim().toLowerCase();
-          entityId = entityNameToIdMap.get(entityNameLower) || null;
-          if (!entityId) {
-            throw new Error(
-              `Entity with name '${nodeData.entityName}' not found`,
-            );
-          }
-        }
-
-        // Resolve nodeGroupId from nodeGroupName
-        let nodeGroupId: string | null = null;
-        if (nodeData.nodeGroupName?.trim()) {
-          const nodeGroupName = nodeData.nodeGroupName.trim().toLowerCase();
-          nodeGroupId = nodeGroupNameToIdMap.get(nodeGroupName) || null;
-          if (!nodeGroupId) {
-            throw new Error(`Node group '${nodeData.nodeGroupName}' not found`);
-          }
-        }
-
-        // Resolve nodeTypeId from nodeTypeName
-        let nodeTypeId: string | null = null;
-        if (nodeData.nodeTypeName?.trim()) {
-          const nodeTypeName = nodeData.nodeTypeName.trim().toLowerCase();
-          nodeTypeId = nodeTypeNameToIdMap.get(nodeTypeName) || null;
-          if (!nodeTypeId) {
-            throw new Error(`Node type '${nodeData.nodeTypeName}' not found`);
-          }
-        }
+        const parentId = idOfCell(
+          nodeIndex,
+          nodeData.parentName,
+          'Parent node',
+          'slug',
+        );
+        const entityId = idOfCell(
+          entityIndex,
+          nodeData.entityName,
+          'Entity',
+          'slug',
+        );
+        const nodeGroupId = idOfCell(
+          nodeGroupIndex,
+          nodeData.nodeGroupName,
+          'Node group',
+          'id',
+        );
+        const nodeTypeId = idOfCell(
+          nodeTypeIndex,
+          nodeData.nodeTypeName,
+          'Node type',
+          'key',
+        );
 
         // Store original image URL - we'll queue async upload after node is created
         const originalImageUrl = nodeData.image?.trim() || null;
@@ -222,9 +196,7 @@ export class NodeImportService {
           });
 
           createdNodes.push(created);
-          newNameToIdMap.set(nodeData.name.trim().toLowerCase(), created.id);
-          newSlugToIdMap.set(slug, created.id);
-          nodeNameToIdMap.set(nodeData.name.trim().toLowerCase(), created.id);
+          nodeIndex.add({ id: created.id, name: created.name, handle: slug });
           nodeSlugToIdMap.set(slug, created.id);
           nodeId = created.id;
           // Queue image upload if image was provided and is not already a Cloudinary URL

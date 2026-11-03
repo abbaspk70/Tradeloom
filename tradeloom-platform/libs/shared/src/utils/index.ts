@@ -12,3 +12,4 @@ export * from './custom-fields';
 export * from './repair-texts';
 export * from './structured-data';
 export * from './campaign';
+export * from './record-index';

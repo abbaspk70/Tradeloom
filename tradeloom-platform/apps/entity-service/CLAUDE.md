@@ -26,7 +26,7 @@ src/
   entity.controller.ts                    # TCP handlers for Entity CRUD
   entity.service.ts
   entity-events.ts                        # EntityEvents: publishes the sync events (no data: integration-service loads it)
-  entity-import.service.ts                # EntityImportService: CSV bulk import
+  entity-import.service.ts                # EntityImportService: CSV bulk import (parent and variants by id, slug or name; type by id, key or label; RecordIndex)
   entity-type.controller.ts               # TCP handlers for EntityType CRUD
   entity-type.service.ts
   entity-attribute.controller.ts          # TCP handlers for EntityAttribute CRUD

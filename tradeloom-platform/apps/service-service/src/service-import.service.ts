@@ -7,8 +7,12 @@ import {
   serviceOptionsArgs,
   toServiceSnapshot,
   toSlug,
+  found,
+  isGuid,
+  RecordIndex,
 } from '@app/shared';
 import type {
+  NamedRecord,
   BulkCreateServiceDto,
   BulkImportServicesDto,
   ServiceSnapshot,
@@ -18,11 +22,7 @@ import { CustomFieldService } from './custom-field.service';
 import { campaignColumns } from './campaign-columns';
 import { combinationTaken } from './service-integrity';
 import {
-  found,
-  isGuid,
-  NamedRecord,
   optionOf,
-  RecordIndex,
   TakenCombinations,
   TemplateWithOptions,
 } from './service-import-lookups';

@@ -27,7 +27,7 @@ src/
   service.service.ts
   service-events.ts              # ServiceEvents: publishes the sync events (no data: integration-service loads it) and the campaign re-syncs
   service-import.service.ts      # ServiceImportService: CSV bulk import (lookups read once per request, rows written in file order)
-  service-import-lookups.ts      # Matching CSV cells to records (id, handle, name), options, combinations taken during an import
+  service-import-lookups.ts      # A row's option, and the combinations taken during an import (cells to records: RecordIndex, @app/shared)
   service-generation.service.ts  # ServiceGenerationService: generation, and renaming services from their type's name pattern
   service-options.ts             # ServiceOptionWriter: saves a type's option list (create, replace, CSV names)
   service-integrity.ts           # ServiceIntegrity: option of the type, variant of the entity, combination free

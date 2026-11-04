@@ -125,6 +125,7 @@ export default function ServiceTemplatesPage() {
     entity_variant_name: '',
     variant_name: options[0]?.label ?? '',
     price: '1 299',
+    price_from: '799',
     warranty: formData.warrantyMonths ? `${formData.warrantyMonths} månaders garanti` : '',
     duration: formData.durationMinutes
       ? `${formData.durationMinutes}${formData.durationMaxMinutes ? `–${formData.durationMaxMinutes}` : ''} min`

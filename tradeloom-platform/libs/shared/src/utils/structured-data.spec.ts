@@ -1,5 +1,6 @@
 import {
   deviceRepairsJsonLd,
+  lowestPrice,
   repairJsonLd,
   repairPriceSummary,
 } from './structured-data';
@@ -92,6 +93,14 @@ describe('repairJsonLd during a campaign', () => {
     })['@graph'] as { offers: { price: number; priceValidUntil: string } }[];
     expect(graph[0].offers.price).toBe(999);
     expect(graph[0].offers.priceValidUntil).toBe('2026-12-15');
+  });
+});
+
+describe('lowestPrice', () => {
+  it('takes the lowest price set, a price of 0 included', () => {
+    expect(lowestPrice([1290, null, 799, undefined, 3690])).toBe(799);
+    expect(lowestPrice([0, 99])).toBe(0);
+    expect(lowestPrice([null, undefined])).toBeNull();
   });
 });
 

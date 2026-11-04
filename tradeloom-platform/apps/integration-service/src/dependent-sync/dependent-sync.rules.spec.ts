@@ -110,6 +110,24 @@ describe('staleDependents on the store’s mapping sets', () => {
     expect(stale(SERVICE_RULES, updated('price'))).toEqual([]);
   });
 
+  it('a price change refreshes the other options of its type where they send priceFrom or a filled text', () => {
+    const withFaq: MappedSet[] = [
+      ...storeMappings,
+      { resourceType: 'service', nodeTypeFilter: [], fields: ['faq'] },
+    ];
+    expect(stale(SERVICE_RULES, updated('price'), withFaq)).toEqual([
+      'service.faq',
+    ]);
+    const withPriceFrom: MappedSet[] = [
+      ...storeMappings,
+      { resourceType: 'service', nodeTypeFilter: [], fields: ['priceFrom'] },
+    ];
+    expect(stale(SERVICE_RULES, updated('price'), withPriceFrom)).toEqual([
+      'service.priceFrom',
+    ]);
+    expect(stale(SERVICE_RULES, updated('name'), withFaq)).toEqual([]);
+  });
+
   it('a repair moved to another device or variant refreshes both owners', () => {
     expect(stale(SERVICE_RULES, updated('entityId'))).toEqual([
       'node.entity.services [service]',
@@ -324,6 +342,29 @@ describe('dependency rule queries', () => {
         tenantId: 't1',
         id: { not: 'r1' },
         OR: [{ entityId: 'e1', entityVariantId: null }],
+      },
+      select: { id: true },
+    });
+  });
+
+  it('finds the other options of a repair’s type for its old and new owner', async () => {
+    prisma.service.findMany.mockResolvedValue([{ id: 's2' }]);
+    const owners = [
+      { entityId: 'e1', entityVariantId: null, serviceTemplateId: 't-new' },
+      { entityId: 'e1', entityVariantId: null, serviceTemplateId: 't-old' },
+    ] as ServiceSnapshot[];
+    const options = SERVICE_RULES.find(
+      (rule) => rule.dependent === 'service' && rule.field === 'faq',
+    );
+    await expect(options!.find(context(owners))).resolves.toEqual(['s2']);
+    expect(prisma.service.findMany).toHaveBeenCalledWith({
+      where: {
+        tenantId: 't1',
+        id: { not: 'r1' },
+        OR: [
+          { entityId: 'e1', entityVariantId: null, serviceTemplateId: 't-new' },
+          { entityId: 'e1', entityVariantId: null, serviceTemplateId: 't-old' },
+        ],
       },
       select: { id: true },
     });

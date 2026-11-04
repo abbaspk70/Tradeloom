@@ -159,6 +159,9 @@ export interface ServiceSyncEvent extends BaseSyncEvent {
           variantKey?: string | null;
           variantLabel?: string | null;
           price?: number | null;
+          // The lowest current price of its type for its entity and variant (the
+          // options), itself included; null when none has a price
+          priceFrom: number | null;
           currency: string;
           image?: string | null;
           isActive: boolean;

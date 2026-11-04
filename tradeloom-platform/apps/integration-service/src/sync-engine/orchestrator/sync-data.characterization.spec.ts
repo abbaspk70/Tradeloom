@@ -371,3 +371,42 @@ describe.each(['entity', 'node', 'service'] as const)(
     });
   },
 );
+
+describe('a service’s priceFrom', () => {
+  it('is the lowest current price of its own type for the device, filling {price_from}', async () => {
+    const otherType = {
+      ...relatedService,
+      id: 's3',
+      price: new Prisma.Decimal('49.00'),
+      campaignPrice: null,
+      serviceTemplateId: 'st2',
+      serviceTemplate: { ...template, id: 'st2', key: 'other' },
+    };
+    const cheaperOption = {
+      ...relatedService,
+      price: new Prisma.Decimal('79.00'),
+      campaignPrice: null,
+    };
+    const withPriceFrom = {
+      ...service,
+      serviceTemplate: {
+        ...template,
+        faq: [{ question: 'Vad kostar det?', answer: 'Från {price_from} kr' }],
+      },
+    };
+    const prisma = {
+      service: {
+        findFirst: () => Promise.resolve(withPriceFrom),
+        findMany: () => Promise.resolve([cheaperOption, otherType]),
+      },
+    } as unknown as PrismaService;
+
+    const data = await new SourceDataService(prisma).service(TENANT, 's1');
+
+    // Its own campaign price is 89, the other option 79; the other type's 49 is not its
+    expect(data.priceFrom).toBe(79);
+    expect(data.faq).toEqual([
+      { question: 'Vad kostar det?', answer: 'Från 79 kr' },
+    ]);
+  });
+});

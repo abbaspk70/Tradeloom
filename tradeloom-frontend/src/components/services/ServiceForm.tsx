@@ -87,8 +87,8 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
   const entityVariantOptions =
     formData.entityId && formEntity?.id === formData.entityId ? (formEntity.variants ?? []) : [];
 
-  // The SEO texts the template generates when this service sets none (warranty and
-  // time are filled in by the server, so a preview leaves them as placeholders)
+  // The SEO texts the template generates when this service sets none (warranty, time
+  // and price_from are filled in by the server, so a preview leaves them as placeholders)
   const placeholderValues = {
     service_name: formData.name,
     template_name: selectedTemplate?.name ?? '',

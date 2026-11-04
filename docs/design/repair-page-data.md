@@ -51,7 +51,7 @@ Placeholders in repair-type texts (`{entity_name}`, `{variant_name}`) are filled
 | `ui.badge`, `ui.color` | existing, now sent | e.g. "Populärast" |
 | `isPrimary` | existing, now sent | Highlights the common repairs on the list page |
 
-Placeholders (`REPAIR_PLACEHOLDERS` in `@tradeloom/contracts`): `{entity_name}`, `{variant_name}`, `{entity_variant_name}`, `{service_name}`, `{template_name}`, `{price}` ("1 299", "99,50"), `{warranty}`, `{duration}`. One placeholder without a value is left as written so a typo shows. The FAQ (phase 4) will be a checked JSON column of its own.
+Placeholders (`REPAIR_PLACEHOLDERS` in `@tradeloom/contracts`): `{entity_name}`, `{variant_name}`, `{entity_variant_name}`, `{service_name}`, `{template_name}`, `{price}` ("1 299", "99,50"), `{price_from}` (the lowest current price of the repair's type for its device and variant, i.e. its cheapest part type; added 2026-11-04 for "från 799 kr" in a type with part types), `{warranty}`, `{duration}`. One placeholder without a value is left as written so a typo shows. The FAQ (phase 4) will be a checked JSON column of its own.
 
 ### Repair (`Service`)
 
@@ -127,6 +127,7 @@ New fields in a repair's sync data (`ServiceSyncData`, built by `SourceDataServi
 | `isPrimary`, `badge`, `color` | repair type |
 | `customFields` | repair → repair type (text values with placeholders filled from phase 3); e.g. symptoms and what is included |
 | `entity.attributes` | device attributes, e.g. model numbers, colours, storage |
+| `priceFrom` | the lowest current price of its type for its device and variant (itself and its other part types); a price change of one part type re-syncs the others where they send `priceFrom` or a filled text |
 | `jsonLd` | `Service` with `Offer` (price, currency, availability, warranty, `priceValidUntil` during a campaign) and `FAQPage`, as one JSON value |
 
 New fields for a device's repair-price page (node sync data, service nodes): `priceFrom` (lowest current price of its active repairs), `repairCount`, `jsonLd` (`ItemList` of the repairs with an `AggregateOffer`).

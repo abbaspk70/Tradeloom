@@ -9,6 +9,7 @@ export const REPAIR_PLACEHOLDERS = {
   service_name: 'The repair’s name',
   template_name: 'Repair type, e.g. Skärmbyte',
   price: 'Price, e.g. 1 299',
+  price_from: 'Lowest price of this repair type for the device (its part types), e.g. 799',
   warranty: 'Warranty, e.g. 12 månaders garanti',
   duration: 'Repair time, e.g. 45 min',
 } as const;

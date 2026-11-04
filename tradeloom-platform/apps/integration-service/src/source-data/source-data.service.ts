@@ -5,6 +5,7 @@ import {
   deviceRepairsJsonLd,
   entityAttributesArgs,
   isOffered,
+  lowestPrice,
   nodePathSlugs,
   PrismaService,
   offeredServiceWhere,
@@ -316,11 +317,23 @@ export class SourceDataService {
     // The campaign price while one runs, with the normal price as regularPrice
     const pricing = currentPrice(service);
     const { price } = pricing;
+    const priceFrom = lowestPrice([
+      price,
+      ...relatedServices
+        .filter((other) => other.serviceTemplate.id === template.id)
+        .map((other) => other.price),
+    ]);
     const details = repairDetails(service);
     // Texts are sent filled in, so a store never resolves placeholders
     const texts = repairTexts(
       service,
-      repairPlaceholderValues({ ...service, ...details, price, variantLabel }),
+      repairPlaceholderValues({
+        ...service,
+        ...details,
+        price,
+        priceFrom,
+        variantLabel,
+      }),
     );
     return {
       id: service.id,
@@ -330,6 +343,7 @@ export class SourceDataService {
       variantKey: service.serviceOption.key,
       variantLabel,
       ...pricing,
+      priceFrom,
       currency: service.currency,
       image: service.image,
       isActive: service.isActive,

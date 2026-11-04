@@ -10,6 +10,8 @@ import { resolveCustomFields } from './custom-fields';
 export interface RepairPlaceholderSource {
   name: string;
   price?: number | null;
+  // The lowest price of its type for its device and variant, itself included
+  priceFrom?: number | null;
   variantLabel?: string | null;
   warrantyLabel?: string;
   durationLabel?: string;
@@ -37,6 +39,7 @@ export function repairPlaceholderValues(
     entity_variant_name: data.entityVariant?.name ?? '',
     variant_name: data.variantLabel ?? '',
     price: data.price != null ? formatPrice(data.price) : '',
+    price_from: data.priceFrom != null ? formatPrice(data.priceFrom) : '',
     warranty: data.warrantyLabel ?? '',
     duration: data.durationLabel ?? '',
   };

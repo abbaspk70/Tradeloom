@@ -94,12 +94,19 @@ export type RepairPriceSummary = {
   repairCount: number;
 };
 
+/** The lowest of the prices set; null when none is. */
+export function lowestPrice(
+  prices: (number | null | undefined)[],
+): number | null {
+  const set = prices.filter((price): price is number => price != null);
+  return set.length > 0 ? Math.min(...set) : null;
+}
+
 export function repairPriceSummary(
   repairs: PricedRepair[],
 ): RepairPriceSummary {
-  const prices = offered(repairs).map((repair) => repair.price);
   return {
-    priceFrom: prices.length > 0 ? Math.min(...prices) : null,
+    priceFrom: lowestPrice(offered(repairs).map((repair) => repair.price)),
     repairCount: repairs.filter((repair) => repair.isActive).length,
   };
 }

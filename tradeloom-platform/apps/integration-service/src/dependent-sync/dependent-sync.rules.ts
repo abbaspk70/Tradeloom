@@ -425,4 +425,34 @@ export const SERVICE_RULES: DependencyRule<ServiceSnapshot>[] = [
         }),
       ),
   },
+  // A repair's priceFrom (its type's lowest price for the device and variant), and its
+  // texts filled with {price_from}, come from the other options of its type
+  ...(['priceFrom', ...FILLED_TEXT_FIELDS] as const).map(
+    (field): DependencyRule<ServiceSnapshot> => ({
+      dependent: 'service',
+      field,
+      membership: [
+        'entityId',
+        'entityVariantId',
+        'serviceTemplateId',
+        'isActive',
+      ],
+      copied: ['price'],
+      find: async ({ prisma, tenantId, resourceId, owners }) =>
+        ids(
+          await prisma.service.findMany({
+            where: {
+              tenantId,
+              id: { not: resourceId },
+              OR: owners.map((owner) => ({
+                entityId: owner.entityId,
+                entityVariantId: owner.entityVariantId,
+                serviceTemplateId: owner.serviceTemplateId,
+              })),
+            },
+            select: { id: true },
+          }),
+        ),
+    }),
+  ),
 ];

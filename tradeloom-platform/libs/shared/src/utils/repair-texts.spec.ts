@@ -52,6 +52,15 @@ describe('repairPlaceholderValues', () => {
       '99,50',
     );
   });
+
+  it('formats the type’s lowest price as price_from', () => {
+    expect(
+      repairPlaceholderValues({ name: 'x', priceFrom: 799 }).price_from,
+    ).toBe('799');
+    expect(
+      repairPlaceholderValues({ name: 'x', priceFrom: null }).price_from,
+    ).toBe('');
+  });
 });
 
 describe('repairTexts', () => {

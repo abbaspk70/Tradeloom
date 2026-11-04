@@ -680,6 +680,14 @@ export const RESOURCE_TYPES: ResourceTypeDefinition[] = [
         group: 'Basic',
         description: 'The current price: the campaign price while one runs',
       },
+      {
+        key: 'priceFrom',
+        label: 'Price from (its type, all options)',
+        type: 'number',
+        group: 'Basic',
+        description:
+          'Lowest current price of this service type for the entity, e.g. the cheapest part type',
+      },
       { key: 'currency', label: 'Currency', type: 'string', group: 'Basic' },
       {
         key: 'regularPrice',

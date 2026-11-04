@@ -533,6 +533,7 @@ exports[`sync data for a service is loaded by SourceDataService (also bulk Stage
     "name": "Screen repair Pro",
     "partDescription": "",
     "price": 89,
+    "priceFrom": 89,
     "regularPrice": 99.5,
     "relatedServices": [
       {

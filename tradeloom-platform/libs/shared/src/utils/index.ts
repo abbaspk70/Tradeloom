@@ -5,6 +5,8 @@ export * from './pagination';
 export * from './to-text';
 export * from './node-path';
 export * from './service-options';
+export * from './store-labels';
+export * from './business';
 export * from './repair-details';
 export * from './descendants';
 export * from './delete-impact';

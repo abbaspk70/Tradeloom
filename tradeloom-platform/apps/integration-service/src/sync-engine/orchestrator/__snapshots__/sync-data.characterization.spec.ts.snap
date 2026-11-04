@@ -156,6 +156,13 @@ exports[`sync data for a entity is loaded by SourceDataService (also bulk Stage 
 exports[`sync data for a node is loaded by SourceDataService (also bulk Stage 2 and retries) 1`] = `
 {
   "data": {
+    "business": {
+      "email": null,
+      "locale": "sv-SE",
+      "name": null,
+      "phone": null,
+      "website": null,
+    },
     "children": [
       {
         "id": "n2",
@@ -425,6 +432,23 @@ exports[`sync data for a node is loaded by SourceDataService (also bulk Stage 2 
     {
       "args": {
         "select": {
+          "bookingUrl": true,
+          "email": true,
+          "locale": true,
+          "name": true,
+          "phone": true,
+          "website": true,
+        },
+        "where": {
+          "tenantId": "t1",
+        },
+      },
+      "method": "findUnique",
+      "model": "businessProfile",
+    },
+    {
+      "args": {
+        "select": {
           "parentId": true,
           "slug": true,
         },
@@ -445,6 +469,14 @@ exports[`sync data for a service is loaded by SourceDataService (also bulk Stage
   "data": {
     "availability": "in_stock",
     "availabilityLabel": "I lager",
+    "bookingUrl": null,
+    "business": {
+      "email": null,
+      "locale": "sv-SE",
+      "name": null,
+      "phone": null,
+      "website": null,
+    },
     "campaignEndsAt": "2099-01-01T00:00:00.000Z",
     "createdAt": "2026-10-01T10:00:00.000Z",
     "currency": "SEK",
@@ -786,6 +818,23 @@ exports[`sync data for a service is loaded by SourceDataService (also bulk Stage
       },
       "method": "findMany",
       "model": "service",
+    },
+    {
+      "args": {
+        "select": {
+          "bookingUrl": true,
+          "email": true,
+          "locale": true,
+          "name": true,
+          "phone": true,
+          "website": true,
+        },
+        "where": {
+          "tenantId": "t1",
+        },
+      },
+      "method": "findUnique",
+      "model": "businessProfile",
     },
   ],
 }

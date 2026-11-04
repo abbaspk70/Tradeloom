@@ -1,4 +1,6 @@
-import type { PartAvailability } from '@tradeloom/contracts';
+import { DEFAULT_LOCALE } from '@tradeloom/contracts';
+import type { Locale, PartAvailability } from '@tradeloom/contracts';
+import { STORE_LABELS } from './store-labels';
 
 /**
  * What a repair page shows about one repair, resolved from the repair, its part type
@@ -33,10 +35,12 @@ export interface RepairDetailsSource extends Duration {
 /**
  * The repair's warranty (part type, else template), repair time (repair, else part
  * type, else template; a range when that level has an upper end above its time) and
- * part availability. Labels are Swedish until the shop
- * profile has a locale (docs/design/repair-page-data.md, phase 4).
+ * part availability, labelled in the shop's language (BusinessProfile.locale).
  */
-export function repairDetails(service: RepairDetailsSource): RepairDetails {
+export function repairDetails(
+  service: RepairDetailsSource,
+  locale: Locale = DEFAULT_LOCALE,
+): RepairDetails {
   const template = service.serviceTemplate;
   const option = service.serviceOption;
   const warrantyMonths = option.warrantyMonths ?? template.warrantyMonths;
@@ -56,42 +60,37 @@ export function repairDetails(service: RepairDetailsSource): RepairDetails {
     service.availability === 'order' ? service.leadTimeDays : null;
   return {
     warrantyMonths,
-    warrantyLabel: warrantyLabel(warrantyMonths),
+    warrantyLabel: warrantyLabel(warrantyMonths, locale),
     durationMinutes,
     durationMaxMinutes,
-    durationLabel: durationLabel(durationMinutes, durationMaxMinutes),
+    durationLabel: durationLabel(durationMinutes, durationMaxMinutes, locale),
     availability: service.availability,
-    availabilityLabel: availabilityLabel(service.availability, leadTimeDays),
+    availabilityLabel: availabilityLabel(
+      service.availability,
+      leadTimeDays,
+      locale,
+    ),
     leadTimeDays,
   };
 }
 
-const decimal = (value: number): string =>
-  value.toLocaleString('sv-SE', { maximumFractionDigits: 1 });
+const decimal = (value: number, locale: Locale): string =>
+  value.toLocaleString(locale, { maximumFractionDigits: 1 });
 
-export function warrantyLabel(months: number | null): string {
+export function warrantyLabel(
+  months: number | null,
+  locale: Locale = DEFAULT_LOCALE,
+): string {
   if (months == null) return '';
-  if (months === 0) return 'Ingen garanti';
-  return months === 1 ? '1 månads garanti' : `${months} månaders garanti`;
+  const labels = STORE_LABELS[locale];
+  return months === 0 ? labels.noWarranty : labels.warranty(months);
 }
 
-const UNITS = [
-  { minutes: 1, one: 'min', many: 'min' },
-  { minutes: 60, one: 'timme', many: 'timmar' },
-  { minutes: 24 * 60, one: 'dag', many: 'dagar' },
-];
+type Unit = (typeof STORE_LABELS)[Locale]['units'][number];
 
 // A time in the largest unit it reaches: 45 min, 1,5 timmar, 2 dagar
-const unitOf = (minutes: number) =>
-  [...UNITS].reverse().find((unit) => minutes >= unit.minutes) ?? UNITS[0];
-
-const inUnit = (minutes: number, unit: (typeof UNITS)[number]) =>
-  decimal(minutes / unit.minutes);
-
-const withUnit = (minutes: number, unit = unitOf(minutes)) => {
-  const value = minutes / unit.minutes;
-  return `${inUnit(minutes, unit)} ${value === 1 ? unit.one : unit.many}`;
-};
+const unitOf = (minutes: number, units: Unit[]) =>
+  [...units].reverse().find((unit) => minutes >= unit.minutes) ?? units[0];
 
 /**
  * "30 min", or a range: in the lower end's unit while the upper end is at most one
@@ -101,12 +100,19 @@ const withUnit = (minutes: number, unit = unitOf(minutes)) => {
 export function durationLabel(
   minutes: number | null,
   maxMinutes: number | null = null,
+  locale: Locale = DEFAULT_LOCALE,
 ): string {
   if (minutes == null) return '';
+  const units = STORE_LABELS[locale].units;
+  const inUnit = (value: number, unit: Unit) =>
+    decimal(value / unit.minutes, locale);
+  const withUnit = (value: number, unit = unitOf(value, units)) =>
+    `${inUnit(value, unit)} ${value / unit.minutes === 1 ? unit.one : unit.many}`;
   if (maxMinutes == null || maxMinutes <= minutes) return withUnit(minutes);
-  const low = unitOf(minutes);
-  const next = UNITS[UNITS.indexOf(low) + 1];
-  const high = !next || maxMinutes <= next.minutes ? low : unitOf(maxMinutes);
+  const low = unitOf(minutes, units);
+  const next = units[units.indexOf(low) + 1];
+  const high =
+    !next || maxMinutes <= next.minutes ? low : unitOf(maxMinutes, units);
   return high === low
     ? `${inUnit(minutes, low)}–${inUnit(maxMinutes, low)} ${low.many}`
     : `${withUnit(minutes)}–${withUnit(maxMinutes)}`;
@@ -115,14 +121,15 @@ export function durationLabel(
 export function availabilityLabel(
   availability: PartAvailability,
   leadTimeDays: number | null,
+  locale: Locale = DEFAULT_LOCALE,
 ): string {
+  const labels = STORE_LABELS[locale];
   switch (availability) {
     case 'in_stock':
-      return 'I lager';
+      return labels.inStock;
     case 'order':
-      if (!leadTimeDays) return 'Beställs';
-      return `Beställs, ${leadTimeDays} ${leadTimeDays === 1 ? 'dag' : 'dagar'}`;
+      return leadTimeDays ? labels.onOrderDays(leadTimeDays) : labels.onOrder;
     case 'unavailable':
-      return 'Ej tillgänglig';
+      return labels.unavailable;
   }
 }

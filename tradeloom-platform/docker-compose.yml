@@ -104,10 +104,10 @@ services:
         APP: tenant-service
     container_name: tradeloom-tenant-service
     environment:
-      <<: [*db-env, *log-env]
+      <<: [*db-env, *log-env, *redis-env]
       TENANT_SERVICE_HOST: 0.0.0.0
       TENANT_SERVICE_PORT: '4001'
-    depends_on: *needs-db
+    depends_on: *needs-db-redis
 
   # Auth Service
   auth-service:

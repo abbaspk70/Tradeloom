@@ -9,6 +9,7 @@ import type { RepairDetails } from '../utils/repair-details';
 import type { RepairTexts } from '../utils/repair-texts';
 import type { CurrentPrice } from '../utils/campaign';
 import type { JsonLd, RepairPriceSummary } from '../utils/structured-data';
+import type { BusinessSyncData } from '../utils/business';
 import type { EntityAttributes } from './entity-attributes';
 import {
   EVENT_ACTIONS,
@@ -164,6 +165,10 @@ export interface ServiceSyncEvent extends BaseSyncEvent {
           priceFrom: number | null;
           priceTo: number | null;
           currency: string;
+          // The shop (BusinessProfile): no name and the default locale without one
+          business: BusinessSyncData;
+          // The profile's booking link with this repair and its entity filled in
+          bookingUrl: string | null;
           image?: string | null;
           isActive: boolean;
           // Active and of an active type: listed by the store, its own page shown
@@ -246,6 +251,8 @@ export interface NodeSyncEvent extends BaseSyncEvent {
     | (RepairPriceSummary & {
         // Structured data for a device's repair-price page; null without priced repairs
         jsonLd: JsonLd | null;
+        // The shop (BusinessProfile): no name and the default locale without one
+        business: BusinessSyncData;
         id: string;
         name: string;
         slug: string;

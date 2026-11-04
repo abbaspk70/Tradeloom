@@ -56,9 +56,32 @@ describe('repairPlaceholderValues', () => {
   it('says "från" in price_from only when the type’s options differ in price', () => {
     const priceFrom = (priceFrom: number | null, priceTo: number | null) =>
       repairPlaceholderValues({ name: 'x', priceFrom, priceTo }).price_from;
-    expect(priceFrom(1290, 3690)).toBe('från 1\u00a0290 kr');
-    expect(priceFrom(2400, 2400)).toBe('2\u00a0400 kr');
+    expect(priceFrom(1290, 3690)).toBe('från 1\u00a0290\u00a0kr');
+    expect(priceFrom(2400, 2400)).toBe('2\u00a0400\u00a0kr');
     expect(priceFrom(null, null)).toBe('');
+  });
+
+  it('formats prices in the shop’s language and the repair’s currency', () => {
+    const english = repairPlaceholderValues({
+      name: 'x',
+      price: 1290,
+      priceFrom: 1290,
+      priceTo: 3690,
+      currency: 'SEK',
+      bookingUrl: 'https://x.se/boka?r=x',
+      business: { locale: 'en-GB' },
+    });
+    expect(english.price).toBe('1,290');
+    expect(english.price_from).toBe('from SEK\u00a01,290');
+    expect(english.booking_url).toBe('https://x.se/boka?r=x');
+    expect(
+      repairPlaceholderValues({
+        name: 'x',
+        priceFrom: 99.5,
+        priceTo: 99.5,
+        currency: 'EUR',
+      }).price_from,
+    ).toBe('99,50\u00a0€');
   });
 });
 

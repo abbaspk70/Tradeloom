@@ -23,6 +23,8 @@ export interface RepairJsonLdSource {
   seoDescription: string | null;
   faq: FaqItem[];
   serviceTemplate: { name: string };
+  // The shop, as the offer's provider (organizationJsonLd); null without a profile
+  provider?: JsonLd | null;
 }
 
 /** A repair page: the repair as a Service with its Offer, and its FAQ. */
@@ -31,6 +33,7 @@ export function repairJsonLd(repair: RepairJsonLdSource): JsonLd {
     '@type': 'Service',
     name: repair.name,
     serviceType: repair.serviceTemplate.name,
+    ...(repair.provider && { provider: repair.provider }),
     ...(repair.seoDescription && { description: repair.seoDescription }),
     ...(repair.price != null && {
       offers: {
@@ -122,6 +125,7 @@ export function repairPriceSummary(
 export function deviceRepairsJsonLd(
   pageName: string,
   repairs: PricedRepair[],
+  provider: JsonLd | null = null,
 ): JsonLd | null {
   const priced = offered(repairs);
   if (priced.length === 0) return null;
@@ -131,6 +135,7 @@ export function deviceRepairsJsonLd(
     '@context': SCHEMA,
     '@type': 'Service',
     name: pageName,
+    ...(provider && { provider }),
     offers: {
       '@type': 'AggregateOffer',
       lowPrice: Math.min(...prices),

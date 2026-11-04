@@ -1,10 +1,12 @@
-import { fillPlaceholders } from '@tradeloom/contracts';
+import { DEFAULT_LOCALE, fillPlaceholders } from '@tradeloom/contracts';
 import type {
   CustomFieldValues,
   FaqItem,
+  Locale,
   PlaceholderValues,
 } from '@tradeloom/contracts';
 import { resolveCustomFields } from './custom-fields';
+import { STORE_LABELS, formatMoney, formatPrice } from './store-labels';
 
 /** What a repair's placeholders are filled with: values its sync data already holds. */
 export interface RepairPlaceholderSource {
@@ -13,6 +15,12 @@ export interface RepairPlaceholderSource {
   // The lowest and highest price of its type for its device and variant, itself included
   priceFrom?: number | null;
   priceTo?: number | null;
+  // Its currency (SEK when not sent)
+  currency?: string;
+  // The repair's booking link, filled in (bookingUrlFor)
+  bookingUrl?: string | null;
+  // The shop's language (BusinessProfile.locale)
+  business?: { locale: Locale } | null;
   variantLabel?: string | null;
   warrantyLabel?: string;
   durationLabel?: string;
@@ -21,36 +29,32 @@ export interface RepairPlaceholderSource {
   serviceTemplate?: { name: string } | null;
 }
 
-// "1 299", or "99,50" when the price has öre
-const formatPrice = (price: number): string => {
-  const decimals = Number.isInteger(price) ? 0 : 2;
-  return price.toLocaleString('sv-SE', {
-    minimumFractionDigits: decimals,
-    maximumFractionDigits: decimals,
-  });
-};
-
 // "från 1 290 kr" when its type's options differ in price, "2 400 kr" when they do not
 const priceFromText = (
-  priceFrom: number | null | undefined,
-  priceTo: number | null | undefined,
+  data: RepairPlaceholderSource,
+  locale: Locale,
 ): string => {
+  const { priceFrom, priceTo } = data;
   if (priceFrom == null) return '';
-  const text = `${formatPrice(priceFrom)} kr`;
-  return priceTo != null && priceTo > priceFrom ? `från ${text}` : text;
+  const text = formatMoney(priceFrom, locale, data.currency ?? 'SEK');
+  return priceTo != null && priceTo > priceFrom
+    ? `${STORE_LABELS[locale].from} ${text}`
+    : text;
 };
 
 export function repairPlaceholderValues(
   data: RepairPlaceholderSource,
 ): PlaceholderValues {
+  const locale = data.business?.locale ?? DEFAULT_LOCALE;
   return {
     service_name: data.name,
     template_name: data.serviceTemplate?.name ?? '',
     entity_name: data.entity?.name ?? '',
     entity_variant_name: data.entityVariant?.name ?? '',
     variant_name: data.variantLabel ?? '',
-    price: data.price != null ? formatPrice(data.price) : '',
-    price_from: priceFromText(data.priceFrom, data.priceTo),
+    price: data.price != null ? formatPrice(data.price, locale) : '',
+    price_from: priceFromText(data, locale),
+    booking_url: data.bookingUrl ?? '',
     warranty: data.warrantyLabel ?? '',
     duration: data.durationLabel ?? '',
   };

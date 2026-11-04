@@ -399,6 +399,7 @@ describe('a service’s priceFrom', () => {
         findFirst: () => Promise.resolve(withPriceFrom),
         findMany: () => Promise.resolve([cheaperOption, otherType]),
       },
+      businessProfile: { findUnique: () => Promise.resolve(null) },
     } as unknown as PrismaService;
 
     const data = await new SourceDataService(prisma).service(TENANT, 's1');
@@ -407,7 +408,63 @@ describe('a service’s priceFrom', () => {
     expect(data.priceFrom).toBe(79);
     expect(data.priceTo).toBe(89);
     expect(data.faq).toEqual([
-      { question: 'Vad kostar det?', answer: 'Kostar från 79 kr.' },
+      { question: 'Vad kostar det?', answer: 'Kostar från 79\u00a0kr.' },
     ]);
+  });
+});
+
+describe('a service with a business profile', () => {
+  it('labels in the profile’s language, links the booking page and names the provider', async () => {
+    const prisma = {
+      service: {
+        findFirst: () =>
+          Promise.resolve({
+            ...service,
+            campaignPrice: null,
+            serviceTemplate: {
+              ...template,
+              faq: [{ question: 'Price?', answer: '{price_from}, {warranty}' }],
+            },
+          }),
+        findMany: () =>
+          Promise.resolve([{ ...relatedService, campaignPrice: null }]),
+      },
+      businessProfile: {
+        findUnique: () =>
+          Promise.resolve({
+            name: 'PhoneNeed',
+            website: 'https://phoneneed.se',
+            email: null,
+            phone: '08-123',
+            bookingUrl: 'https://phoneneed.se/boka?r={service_slug}',
+            locale: 'en-GB',
+          }),
+      },
+    } as unknown as PrismaService;
+
+    const data = await new SourceDataService(prisma).service(TENANT, 's1');
+
+    expect(data.business).toEqual({
+      name: 'PhoneNeed',
+      website: 'https://phoneneed.se',
+      email: null,
+      phone: '08-123',
+      locale: 'en-GB',
+    });
+    expect(data.bookingUrl).toBe(
+      'https://phoneneed.se/boka?r=screen-repair-pro',
+    );
+    expect(data.warrantyLabel).toBe('12 months’ warranty');
+    expect(data.durationLabel).toBe('45 min');
+    expect(data.availabilityLabel).toBe('In stock');
+    expect(data.faq[0].answer).toBe('from SEK 79, 12 months’ warranty');
+    const [offer] = data.jsonLd['@graph'] as Record<string, unknown>[];
+    expect(offer.provider).toEqual({
+      '@type': 'Organization',
+      '@id': 'https://phoneneed.se#organization',
+      name: 'PhoneNeed',
+      url: 'https://phoneneed.se',
+      telephone: '08-123',
+    });
   });
 });

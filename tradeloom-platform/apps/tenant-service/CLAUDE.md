@@ -24,7 +24,7 @@ src/
   tenant.module.ts       # Imports PrismaModule
   tenant.controller.ts   # TCP message handlers (@MessagePattern)
   tenant.service.ts      # Business logic — Prisma queries
-  business-profile.controller.ts / .service.ts  # The shop's profile: find, save (upsert of the whole profile)
+  business-profile.controller.ts / .service.ts  # The shop's profile: find, save (upsert of the whole profile, then a `businessProfile` lookup change on the sync-lookup queue: needs Redis, EventBusModule)
   main.ts                # Bootstrap — listens on TCP port 4001
 ```
 

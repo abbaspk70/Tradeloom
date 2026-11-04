@@ -221,6 +221,7 @@ Related nodes: `relatedNodes[].id`, `relatedNodes[].slug` (same entityId + nodeG
 Basic: `name`, `slug`, `sku`, `price`, `currency`, `image`, `isActive`, `variantKey`, `variantLabel`, `createdAt`, `updatedAt`
 Repair details (resolved by `repairDetails` in `@app/shared`): `warrantyMonths` / `warrantyLabel` (part type → template), `durationMinutes` / `durationMaxMinutes` / `durationLabel` (a range such as "30–60 min" when the level that sets the time has an upper end above it; both ends from the same level; repair → part type → template), `availability` / `availabilityLabel`, `leadTimeDays` (only while `order`)
 Relations: `serviceTemplate.key`, `entity.name`, `entity.position`, `entity.metadata`, `entityVariant.name`
+Business (Settings → Business, tenant-service `BusinessProfile`, read once per load): `business.name` / `.website` / `.email` / `.phone` (null without a profile) and `bookingUrl` (the profile's link, `{service_slug}` / `{entity_slug}` filled); nodes send `business` too. The profile's `locale` (`sv-SE` default, `en-GB`) sets the language of every label and filled price (`STORE_LABELS`, `formatMoney` in `@app/shared`); a save re-syncs through `LOOKUP_RULES.businessProfile`
 Related services: `relatedServices[].id`, `relatedServices[].price` (same entityId + entityVariantId); `priceFrom` / `priceTo`: the lowest and highest current price among itself and the related services of its type (its part types; `{price_from}` is "från 799 kr" when they differ, else "799 kr"), kept current by the `SERVICE_RULES` rule on a sibling's `price`
 
 ---

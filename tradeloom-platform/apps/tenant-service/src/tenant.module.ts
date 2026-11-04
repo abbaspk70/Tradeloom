@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
-import { PrismaModule, HealthController } from '@app/shared';
+import { PrismaModule, EventBusModule, HealthController } from '@app/shared';
 import { TenantController } from './tenant.controller';
 import { TenantService } from './tenant.service';
 import { BusinessProfileController } from './business-profile.controller';
@@ -13,6 +13,7 @@ import { BusinessProfileService } from './business-profile.service';
       envFilePath: ['.env', '.env.local'],
     }),
     PrismaModule,
+    EventBusModule,
   ],
   controllers: [HealthController, TenantController, BusinessProfileController],
   providers: [TenantService, BusinessProfileService],

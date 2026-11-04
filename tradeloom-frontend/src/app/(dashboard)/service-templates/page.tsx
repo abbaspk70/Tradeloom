@@ -126,6 +126,7 @@ export default function ServiceTemplatesPage() {
     variant_name: options[0]?.label ?? '',
     price: '1 299',
     price_from: 'från 799 kr',
+    booking_url: 'https://…/boka',
     warranty: formData.warrantyMonths ? `${formData.warrantyMonths} månaders garanti` : '',
     duration: formData.durationMinutes
       ? `${formData.durationMinutes}${formData.durationMaxMinutes ? `–${formData.durationMaxMinutes}` : ''} min`

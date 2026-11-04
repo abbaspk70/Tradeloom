@@ -164,6 +164,17 @@ const prisma = {
     findFirst: () => Promise.resolve({ ...service, entity }),
     findMany: () => Promise.resolve([service]),
   },
+  businessProfile: {
+    findUnique: () =>
+      Promise.resolve({
+        name: 'PhoneNeed',
+        website: 'https://phoneneed.se',
+        email: 'info@phoneneed.se',
+        phone: '08-123 456 78',
+        bookingUrl: 'https://phoneneed.se/boka?r={service_slug}',
+        locale: 'sv-SE',
+      }),
+  },
 } as unknown as PrismaService;
 
 describe('source fields offered in the mapping picker', () => {

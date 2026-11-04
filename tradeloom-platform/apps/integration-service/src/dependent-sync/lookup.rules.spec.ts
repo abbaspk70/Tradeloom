@@ -243,3 +243,60 @@ describe('LOOKUP_RULES queries', () => {
     expect(prisma.node.findMany).not.toHaveBeenCalled();
   });
 });
+
+describe('LOOKUP_RULES.businessProfile', () => {
+  // phoneneed.se today: labels, FAQ and structured data on repairs
+  const withProfileFields: MappedSet[] = storeMappings.map((set) =>
+    set.resourceType === 'service'
+      ? {
+          ...set,
+          fields: [
+            ...set.fields,
+            'warrantyLabel',
+            'durationLabel',
+            'faq',
+            'jsonLd',
+          ],
+        }
+      : set,
+  );
+
+  it('a language change re-syncs the repairs sending labels and filled texts', () => {
+    expect(staleWith(withProfileFields, 'businessProfile', 'locale')).toEqual([
+      'service.warrantyLabel',
+      'service.durationLabel',
+      'service.faq',
+      'service.jsonLd',
+      'service.serviceTemplate.description',
+    ]);
+  });
+
+  it('a new phone number re-syncs only what shows the business', () => {
+    expect(staleWith(withProfileFields, 'businessProfile', 'phone')).toEqual([
+      'service.jsonLd',
+    ]);
+    const withPhone: MappedSet[] = [
+      ...withProfileFields,
+      {
+        resourceType: 'node',
+        nodeTypeFilter: ['service'],
+        fields: ['business.phone', 'jsonLd'],
+      },
+    ];
+    expect(staleWith(withPhone, 'businessProfile', 'phone')).toEqual([
+      'service.jsonLd',
+      'node.business',
+      'node.jsonLd [service]',
+    ]);
+    expect(staleWith(withPhone, 'businessProfile', 'name')).toEqual([
+      'service.jsonLd',
+      'node.jsonLd [service]',
+    ]);
+  });
+
+  it('nothing re-syncs where no profile value is sent', () => {
+    expect(stale('businessProfile', 'locale', 'phone', 'bookingUrl')).toEqual([
+      'service.serviceTemplate.description',
+    ]);
+  });
+});

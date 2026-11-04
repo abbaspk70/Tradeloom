@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import {
+  bookingUrlFor,
   compareServicesForSync,
   currentPrice,
   deviceRepairsJsonLd,
@@ -7,6 +8,7 @@ import {
   isOffered,
   priceRange,
   nodePathSlugs,
+  organizationJsonLd,
   PrismaService,
   offeredServiceWhere,
   relatedServiceSelect,
@@ -17,6 +19,7 @@ import {
   repairTexts,
   serviceOptionsArgs,
   templateOptionColumns,
+  toBusinessSyncData,
   toCustomFieldValues,
   toEntityAttributes,
   toRelatedServices,
@@ -207,6 +210,7 @@ export class SourceDataService {
           })
         : [];
 
+    const business = toBusinessSyncData(await this.businessProfile(tenantId));
     const pathSlugs = await nodePathSlugs(node.id, (id) =>
       this.prisma.node.findFirst({
         where: { id, tenantId },
@@ -276,7 +280,12 @@ export class SourceDataService {
         : null,
       // A device's repair-price page: "från" price, count and structured data
       ...repairPriceSummary(services),
-      jsonLd: deviceRepairsJsonLd(node.title || node.name, services),
+      jsonLd: deviceRepairsJsonLd(
+        node.title || node.name,
+        services,
+        organizationJsonLd(business),
+      ),
+      business,
       nodeGroup: node.nodeGroup
         ? {
             id: node.nodeGroup.id,
@@ -310,6 +319,12 @@ export class SourceDataService {
       select: relatedServiceSelect,
     });
     const relatedServices = toRelatedServices(related);
+    const profile = await this.businessProfile(tenantId);
+    const business = toBusinessSyncData(profile);
+    const bookingUrl = bookingUrlFor(profile?.bookingUrl, {
+      serviceSlug: service.slug,
+      entitySlug: service.entity.slug,
+    });
 
     const template = service.serviceTemplate;
     // The option's label ('' for the unnamed option of a type without options)
@@ -324,7 +339,7 @@ export class SourceDataService {
         .filter((other) => other.serviceTemplate.id === template.id)
         .map((other) => other.price),
     ]);
-    const details = repairDetails(service);
+    const details = repairDetails(service, business.locale);
     // Texts are sent filled in, so a store never resolves placeholders
     const texts = repairTexts(
       service,
@@ -334,6 +349,8 @@ export class SourceDataService {
         price,
         priceFrom,
         priceTo,
+        bookingUrl,
+        business,
         variantLabel,
       }),
     );
@@ -347,6 +364,8 @@ export class SourceDataService {
       ...pricing,
       priceFrom,
       priceTo,
+      business,
+      bookingUrl,
       currency: service.currency,
       image: service.image,
       isActive: service.isActive,
@@ -360,6 +379,7 @@ export class SourceDataService {
         ...pricing,
         currency: service.currency,
         serviceTemplate: template,
+        provider: organizationJsonLd(business),
       }),
       createdAt: service.createdAt.toISOString(),
       updatedAt: service.updatedAt.toISOString(),
@@ -399,5 +419,20 @@ export class SourceDataService {
       },
       relatedServices,
     };
+  }
+
+  // The shop's profile: its business and the language of the labels (none: Swedish)
+  private businessProfile(tenantId: string) {
+    return this.prisma.businessProfile.findUnique({
+      where: { tenantId },
+      select: {
+        name: true,
+        website: true,
+        email: true,
+        phone: true,
+        bookingUrl: true,
+        locale: true,
+      },
+    });
   }
 }

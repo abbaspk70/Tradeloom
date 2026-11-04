@@ -135,6 +135,29 @@ const SERVICE_TEMPLATE_COLUMNS: (keyof Columns<'serviceTemplate'>)[] = [
  * (repairs by template position, nodes by group position) have a membership-only
  * rule on the whole list: reordering changes even reference-only mappings.
  */
+// The profile's columns sync data copies into `business` (toBusinessSyncData)
+const BUSINESS_COLUMNS: (keyof Columns<'businessProfile'>)[] = [
+  'name',
+  'website',
+  'email',
+  'phone',
+  'locale',
+];
+
+const allServices = async ({
+  prisma,
+  tenantId,
+}: {
+  prisma: PrismaService;
+  tenantId: string;
+}): Promise<string[]> =>
+  ids(
+    await prisma.service.findMany({
+      where: { tenantId },
+      select: { id: true },
+    }),
+  );
+
 export const LOOKUP_RULES: {
   [T in LookupType]: DependencyRule<Columns<T>>[];
 } = {
@@ -504,6 +527,75 @@ export const LOOKUP_RULES: {
         ids(
           await prisma.service.findMany({
             where: { tenantId, entity: { entityTypeId: resourceId } },
+            select: { id: true },
+          }),
+        ),
+    },
+  ],
+  // One profile per tenant: its records are every service, and every node
+  businessProfile: [
+    ...(['business', 'bookingUrl'] as const).map(
+      (field): DependencyRule<Columns<'businessProfile'>> => ({
+        dependent: 'service',
+        field,
+        membership: [],
+        copied: field === 'business' ? BUSINESS_COLUMNS : ['bookingUrl'],
+        copiedByPath: field === 'business',
+        find: allServices,
+      }),
+    ),
+    // Labels and filled texts follow the language; {booking_url} the link; the
+    // structured data names the business as provider
+    ...REPAIR_DETAIL_FIELDS.map(
+      ([field]): DependencyRule<Columns<'businessProfile'>> => ({
+        dependent: 'service',
+        field,
+        membership: [],
+        copied: ['locale'],
+        find: allServices,
+      }),
+    ),
+    ...FILLED_TEXT_FIELDS.map(
+      (field): DependencyRule<Columns<'businessProfile'>> => ({
+        dependent: 'service',
+        field,
+        membership: [],
+        copied:
+          field === 'jsonLd'
+            ? [...BUSINESS_COLUMNS, 'bookingUrl']
+            : ['locale', 'bookingUrl'],
+        find: allServices,
+      }),
+    ),
+    {
+      dependent: 'node',
+      field: 'business',
+      membership: [],
+      copied: BUSINESS_COLUMNS,
+      copiedByPath: true,
+      find: async ({ prisma, tenantId }) =>
+        ids(
+          await prisma.node.findMany({
+            where: { tenantId },
+            select: { id: true },
+          }),
+        ),
+    },
+    {
+      // A device page's structured data names the business (deviceRepairsJsonLd)
+      dependent: 'node',
+      field: 'jsonLd',
+      membership: [],
+      copied: BUSINESS_COLUMNS,
+      filteredByNodeType: true,
+      find: async ({ prisma, tenantId, nodeTypeKeys }) =>
+        ids(
+          await prisma.node.findMany({
+            where: {
+              tenantId,
+              entityId: { not: null },
+              ...(nodeTypeKeys && { nodeType: { key: { in: nodeTypeKeys } } }),
+            },
             select: { id: true },
           }),
         ),

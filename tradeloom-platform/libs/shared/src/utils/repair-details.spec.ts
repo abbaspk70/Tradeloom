@@ -131,7 +131,7 @@ describe('repairDetails', () => {
 
 describe('labels', () => {
   it('formats warranty', () => {
-    expect([0, 1, 6, 24].map(warrantyLabel)).toEqual([
+    expect([0, 1, 6, 24].map((months) => warrantyLabel(months))).toEqual([
       'Ingen garanti',
       '1 månads garanti',
       '6 månaders garanti',
@@ -170,5 +170,20 @@ describe('labels', () => {
     expect(availabilityLabel('order', null)).toBe('Beställs');
     expect(availabilityLabel('order', 1)).toBe('Beställs, 1 dag');
     expect(availabilityLabel('unavailable', null)).toBe('Ej tillgänglig');
+  });
+});
+
+describe('labels in English (BusinessProfile.locale en-GB)', () => {
+  it('formats warranty, repair time and availability', () => {
+    expect(warrantyLabel(0, 'en-GB')).toBe('No warranty');
+    expect(warrantyLabel(1, 'en-GB')).toBe('1 month’s warranty');
+    expect(warrantyLabel(12, 'en-GB')).toBe('12 months’ warranty');
+    expect(durationLabel(90, null, 'en-GB')).toBe('1.5 hours');
+    expect(durationLabel(15, 30, 'en-GB')).toBe('15–30 min');
+    expect(durationLabel(1440, 4320, 'en-GB')).toBe('1–3 days');
+    expect(durationLabel(30, 120, 'en-GB')).toBe('30 min–2 hours');
+    expect(availabilityLabel('in_stock', null, 'en-GB')).toBe('In stock');
+    expect(availabilityLabel('order', 3, 'en-GB')).toBe('On order, 3 days');
+    expect(availabilityLabel('unavailable', null, 'en-GB')).toBe('Unavailable');
   });
 });

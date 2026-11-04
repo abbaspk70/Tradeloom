@@ -11,6 +11,7 @@ export const REPAIR_PLACEHOLDERS = {
   price: 'Price, e.g. 1 299',
   price_from:
     'Price of this repair type for the device: "från 799 kr" when its part types differ in price, else "799 kr"',
+  booking_url: 'Booking link of the business profile, opening on this repair',
   warranty: 'Warranty, e.g. 12 månaders garanti',
   duration: 'Repair time, e.g. 45 min',
 } as const;

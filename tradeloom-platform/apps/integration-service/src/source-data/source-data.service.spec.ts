@@ -69,6 +69,7 @@ describe('SourceDataService.node', () => {
         ),
         findMany,
       },
+      businessProfile: { findUnique: () => Promise.resolve(null) },
     } as unknown as PrismaService;
     return { findMany, subject: new SourceDataService(prisma) };
   };

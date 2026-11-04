@@ -398,6 +398,31 @@ export const RESOURCE_TYPES: ResourceTypeDefinition[] = [
         group: 'Repairs',
         description: 'The repairs as offers, for the page head',
       },
+      // The shop (Settings → Business); empty without a profile
+      {
+        key: 'business.name',
+        label: 'Business name',
+        type: 'string',
+        group: 'Business',
+      },
+      {
+        key: 'business.website',
+        label: 'Business website',
+        type: 'string',
+        group: 'Business',
+      },
+      {
+        key: 'business.email',
+        label: 'Business e-mail',
+        type: 'string',
+        group: 'Business',
+      },
+      {
+        key: 'business.phone',
+        label: 'Business phone',
+        type: 'string',
+        group: 'Business',
+      },
 
       // Computed path fields
       {
@@ -755,6 +780,38 @@ export const RESOURCE_TYPES: ResourceTypeDefinition[] = [
         type: 'json',
         group: 'Texts',
         description: 'Service, offer and FAQ for the page head',
+      },
+      // The shop (Settings → Business); empty without a profile
+      {
+        key: 'business.name',
+        label: 'Business name',
+        type: 'string',
+        group: 'Business',
+      },
+      {
+        key: 'business.website',
+        label: 'Business website',
+        type: 'string',
+        group: 'Business',
+      },
+      {
+        key: 'business.email',
+        label: 'Business e-mail',
+        type: 'string',
+        group: 'Business',
+      },
+      {
+        key: 'business.phone',
+        label: 'Business phone',
+        type: 'string',
+        group: 'Business',
+      },
+      {
+        key: 'bookingUrl',
+        label: 'Booking link',
+        type: 'string',
+        group: 'Business',
+        description: "The profile's booking link, opening on this service",
       },
       { key: 'image', label: 'Image URL', type: 'image', group: 'Basic' },
       { key: 'isActive', label: 'Is Active', type: 'boolean', group: 'Basic' },

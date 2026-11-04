@@ -391,7 +391,7 @@ describe('a service’s priceFrom', () => {
       ...service,
       serviceTemplate: {
         ...template,
-        faq: [{ question: 'Vad kostar det?', answer: 'Från {price_from} kr' }],
+        faq: [{ question: 'Vad kostar det?', answer: 'Kostar {price_from}.' }],
       },
     };
     const prisma = {
@@ -405,8 +405,9 @@ describe('a service’s priceFrom', () => {
 
     // Its own campaign price is 89, the other option 79; the other type's 49 is not its
     expect(data.priceFrom).toBe(79);
+    expect(data.priceTo).toBe(89);
     expect(data.faq).toEqual([
-      { question: 'Vad kostar det?', answer: 'Från 79 kr' },
+      { question: 'Vad kostar det?', answer: 'Kostar från 79 kr.' },
     ]);
   });
 });

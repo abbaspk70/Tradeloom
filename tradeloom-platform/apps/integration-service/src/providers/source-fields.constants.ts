@@ -688,6 +688,14 @@ export const RESOURCE_TYPES: ResourceTypeDefinition[] = [
         description:
           'Lowest current price of this service type for the entity, e.g. the cheapest part type',
       },
+      {
+        key: 'priceTo',
+        label: 'Price to (its type, all options)',
+        type: 'number',
+        group: 'Basic',
+        description:
+          'Highest current price of this service type for the entity, e.g. the dearest part type',
+      },
       { key: 'currency', label: 'Currency', type: 'string', group: 'Basic' },
       {
         key: 'regularPrice',

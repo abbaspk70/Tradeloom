@@ -5,7 +5,7 @@ import {
   deviceRepairsJsonLd,
   entityAttributesArgs,
   isOffered,
-  lowestPrice,
+  priceRange,
   nodePathSlugs,
   PrismaService,
   offeredServiceWhere,
@@ -317,7 +317,8 @@ export class SourceDataService {
     // The campaign price while one runs, with the normal price as regularPrice
     const pricing = currentPrice(service);
     const { price } = pricing;
-    const priceFrom = lowestPrice([
+    // Its price among its type's other options for the device ("från 1 290 kr")
+    const { priceFrom, priceTo } = priceRange([
       price,
       ...relatedServices
         .filter((other) => other.serviceTemplate.id === template.id)
@@ -332,6 +333,7 @@ export class SourceDataService {
         ...details,
         price,
         priceFrom,
+        priceTo,
         variantLabel,
       }),
     );
@@ -344,6 +346,7 @@ export class SourceDataService {
       variantLabel,
       ...pricing,
       priceFrom,
+      priceTo,
       currency: service.currency,
       image: service.image,
       isActive: service.isActive,

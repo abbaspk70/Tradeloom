@@ -221,7 +221,7 @@ Related nodes: `relatedNodes[].id`, `relatedNodes[].slug` (same entityId + nodeG
 Basic: `name`, `slug`, `sku`, `price`, `currency`, `image`, `isActive`, `variantKey`, `variantLabel`, `createdAt`, `updatedAt`
 Repair details (resolved by `repairDetails` in `@app/shared`): `warrantyMonths` / `warrantyLabel` (part type → template), `durationMinutes` / `durationMaxMinutes` / `durationLabel` (a range such as "30–60 min" when the level that sets the time has an upper end above it; both ends from the same level; repair → part type → template), `availability` / `availabilityLabel`, `leadTimeDays` (only while `order`)
 Relations: `serviceTemplate.key`, `entity.name`, `entity.position`, `entity.metadata`, `entityVariant.name`
-Related services: `relatedServices[].id`, `relatedServices[].price` (same entityId + entityVariantId); `priceFrom`: the lowest current price among itself and the related services of its type (its part types; fills `{price_from}`), kept current by the `SERVICE_RULES` rule on a sibling's `price`
+Related services: `relatedServices[].id`, `relatedServices[].price` (same entityId + entityVariantId); `priceFrom` / `priceTo`: the lowest and highest current price among itself and the related services of its type (its part types; `{price_from}` is "från 799 kr" when they differ, else "799 kr"), kept current by the `SERVICE_RULES` rule on a sibling's `price`
 
 ---
 

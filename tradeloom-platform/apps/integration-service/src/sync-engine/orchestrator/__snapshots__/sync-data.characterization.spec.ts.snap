@@ -534,6 +534,7 @@ exports[`sync data for a service is loaded by SourceDataService (also bulk Stage
     "partDescription": "",
     "price": 89,
     "priceFrom": 89,
+    "priceTo": 89,
     "regularPrice": 99.5,
     "relatedServices": [
       {

@@ -53,13 +53,12 @@ describe('repairPlaceholderValues', () => {
     );
   });
 
-  it('formats the type’s lowest price as price_from', () => {
-    expect(
-      repairPlaceholderValues({ name: 'x', priceFrom: 799 }).price_from,
-    ).toBe('799');
-    expect(
-      repairPlaceholderValues({ name: 'x', priceFrom: null }).price_from,
-    ).toBe('');
+  it('says "från" in price_from only when the type’s options differ in price', () => {
+    const priceFrom = (priceFrom: number | null, priceTo: number | null) =>
+      repairPlaceholderValues({ name: 'x', priceFrom, priceTo }).price_from;
+    expect(priceFrom(1290, 3690)).toBe('från 1\u00a0290 kr');
+    expect(priceFrom(2400, 2400)).toBe('2\u00a0400 kr');
+    expect(priceFrom(null, null)).toBe('');
   });
 });
 

@@ -10,8 +10,9 @@ import { resolveCustomFields } from './custom-fields';
 export interface RepairPlaceholderSource {
   name: string;
   price?: number | null;
-  // The lowest price of its type for its device and variant, itself included
+  // The lowest and highest price of its type for its device and variant, itself included
   priceFrom?: number | null;
+  priceTo?: number | null;
   variantLabel?: string | null;
   warrantyLabel?: string;
   durationLabel?: string;
@@ -29,6 +30,16 @@ const formatPrice = (price: number): string => {
   });
 };
 
+// "från 1 290 kr" when its type's options differ in price, "2 400 kr" when they do not
+const priceFromText = (
+  priceFrom: number | null | undefined,
+  priceTo: number | null | undefined,
+): string => {
+  if (priceFrom == null) return '';
+  const text = `${formatPrice(priceFrom)} kr`;
+  return priceTo != null && priceTo > priceFrom ? `från ${text}` : text;
+};
+
 export function repairPlaceholderValues(
   data: RepairPlaceholderSource,
 ): PlaceholderValues {
@@ -39,7 +50,7 @@ export function repairPlaceholderValues(
     entity_variant_name: data.entityVariant?.name ?? '',
     variant_name: data.variantLabel ?? '',
     price: data.price != null ? formatPrice(data.price) : '',
-    price_from: data.priceFrom != null ? formatPrice(data.priceFrom) : '',
+    price_from: priceFromText(data.priceFrom, data.priceTo),
     warranty: data.warrantyLabel ?? '',
     duration: data.durationLabel ?? '',
   };

@@ -115,3 +115,11 @@ export interface Paginated<T> {
   data: T[];
   meta: PageMeta;
 }
+
+// ISO 4217, e.g. SEK: a price's currency. Stores format the price with it and
+// structured data offers it (priceCurrency), so a word such as "kr" is refused.
+export const CurrencySchema = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .regex(/^[A-Z]{3}$/, 'A three-letter currency code, e.g. SEK');

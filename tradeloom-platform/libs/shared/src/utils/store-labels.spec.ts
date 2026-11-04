@@ -15,4 +15,8 @@ describe('formatMoney', () => {
     expect(formatMoney(99.5, 'sv-SE', 'EUR')).toBe('99,50 €');
     expect(formatMoney(1290, 'en-GB', 'GBP')).toBe('£1,290');
   });
+
+  it('never throws on a stored value that is no currency code', () => {
+    expect(formatMoney(1290, 'sv-SE', 'kr')).toBe('1\u00a0290 kr');
+  });
 });

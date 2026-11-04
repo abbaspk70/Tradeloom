@@ -94,10 +94,15 @@ export function formatMoney(
   currency: string,
 ): string {
   const digits = fractionDigits(price);
-  return new Intl.NumberFormat(locale, {
-    style: 'currency',
-    currency,
-    minimumFractionDigits: digits,
-    maximumFractionDigits: digits,
-  }).format(price);
+  try {
+    return new Intl.NumberFormat(locale, {
+      style: 'currency',
+      currency,
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
+    }).format(price);
+  } catch {
+    // A stored value that is no currency code (written before it was checked)
+    return `${formatPrice(price, locale)} ${currency}`;
+  }
 }

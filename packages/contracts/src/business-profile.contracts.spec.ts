@@ -1,3 +1,4 @@
+import { CurrencySchema } from './common.contracts';
 import { SaveBusinessProfileSchema } from './business-profile.contracts';
 import { BusinessProfileResponseSchema } from './business-profile.responses';
 
@@ -49,5 +50,15 @@ describe('BusinessProfileResponseSchema', () => {
       updatedAt: '2026-11-04T10:00:00.000Z',
     };
     expect(BusinessProfileResponseSchema.parse(saved)).toEqual(saved);
+  });
+});
+
+describe('CurrencySchema', () => {
+  it('takes a three-letter code, upper-cased, and refuses a word', () => {
+    expect(CurrencySchema.parse(' sek ')).toBe('SEK');
+    expect(CurrencySchema.parse('EUR')).toBe('EUR');
+    for (const value of ['kr', 'SEKR', '€', '']) {
+      expect(CurrencySchema.safeParse(value).success).toBe(false);
+    }
   });
 });

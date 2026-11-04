@@ -24,13 +24,13 @@ export class ServiceController {
     return this.coverage.summary(payload.tenantId);
   }
 
-  @MessagePattern(MESSAGE_PATTERNS.SERVICE_COVERAGE_DEVICES)
-  coverageDevices(
+  @MessagePattern(MESSAGE_PATTERNS.SERVICE_COVERAGE_ENTITIES)
+  coverageEntities(
     @Payload()
-    payload: MessagePayload<typeof MESSAGE_PATTERNS.SERVICE_COVERAGE_DEVICES>,
+    payload: MessagePayload<typeof MESSAGE_PATTERNS.SERVICE_COVERAGE_ENTITIES>,
   ) {
     const { tenantId, ...query } = payload;
-    return this.coverage.devices(tenantId, query);
+    return this.coverage.entities(tenantId, query);
   }
 
   @MessagePattern(MESSAGE_PATTERNS.SERVICE_CREATE)

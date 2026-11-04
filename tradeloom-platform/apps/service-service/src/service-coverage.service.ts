@@ -6,8 +6,8 @@ import {
   toPage,
 } from '@app/shared';
 import type {
-  CoverageDevicePage,
-  CoverageDeviceQuery,
+  CoverageEntityPage,
+  CoverageEntityQuery,
   CoverageSummary,
 } from '@app/shared';
 import { Prisma } from '@prisma/client';
@@ -15,6 +15,7 @@ import { Prisma } from '@prisma/client';
 interface TreeEntry {
   name: string;
   parentId: string | null;
+  entityType: string | null;
 }
 
 const offeredTemplateSelect = {
@@ -23,21 +24,22 @@ const offeredTemplateSelect = {
 } satisfies Prisma.Entity$servicesArgs;
 
 /**
- * Which devices offer repairs, so the shop sees the gaps: devices without repairs,
- * devices missing a repair type, and pages whose device offers nothing. A device is a
- * record of an entity type that repairs are made for. Reads entities and nodes; never
- * writes them.
+ * Which entities offer services, so the tenant sees the gaps: entities without
+ * services, entities missing a service type, and pages whose entity offers nothing.
+ * The entities counted are those of the entity types services are linked to. Reads
+ * entities and nodes; never writes them.
  */
 @Injectable()
 export class ServiceCoverageService {
   constructor(private readonly prisma: PrismaService) {}
 
   async summary(tenantId: string): Promise<CoverageSummary> {
-    const deviceTypeIds = await this.deviceTypeIds(tenantId);
-    const [tree, devices, templates, pageCounts] = await Promise.all([
+    const entityTypes = await this.serviceEntityTypes(tenantId);
+    const entityTypeIds = entityTypes.map((type) => type.id);
+    const [tree, entities, templates, pageCounts] = await Promise.all([
       this.tree(tenantId),
       this.prisma.entity.findMany({
-        where: { tenantId, entityTypeId: { in: deviceTypeIds } },
+        where: { tenantId, entityTypeId: { in: entityTypeIds } },
         select: { id: true, services: offeredTemplateSelect },
       }),
       this.prisma.serviceTemplate.findMany({
@@ -52,7 +54,7 @@ export class ServiceCoverageService {
           isActive: true,
           entity: {
             tenantId,
-            entityTypeId: { in: deviceTypeIds },
+            entityTypeId: { in: entityTypeIds },
             services: { none: offeredServiceWhere },
           },
         },
@@ -61,27 +63,28 @@ export class ServiceCoverageService {
     ]);
 
     const roots = new Map<string, CoverageSummary['roots'][number]>();
-    const devicesPerTemplate = new Map<string, number>();
-    for (const device of devices) {
-      const offers = device.services.length > 0;
-      const rootId = rootOf(device.id, tree);
+    const entitiesPerTemplate = new Map<string, number>();
+    for (const entity of entities) {
+      const offers = entity.services.length > 0;
+      const rootId = rootOf(entity.id, tree);
       if (rootId) {
         const root = roots.get(rootId) ?? {
           id: rootId,
           name: tree.get(rootId)?.name ?? '',
-          devices: 0,
-          withRepairs: 0,
+          entityType: tree.get(rootId)?.entityType ?? null,
+          entities: 0,
+          withServices: 0,
         };
-        root.devices += 1;
-        if (offers) root.withRepairs += 1;
+        root.entities += 1;
+        if (offers) root.withServices += 1;
         roots.set(rootId, root);
       }
       for (const templateId of new Set(
-        device.services.map((service) => service.serviceTemplateId),
+        entity.services.map((service) => service.serviceTemplateId),
       )) {
-        devicesPerTemplate.set(
+        entitiesPerTemplate.set(
           templateId,
-          (devicesPerTemplate.get(templateId) ?? 0) + 1,
+          (entitiesPerTemplate.get(templateId) ?? 0) + 1,
         );
       }
     }
@@ -98,15 +101,16 @@ export class ServiceCoverageService {
       select: { id: true, label: true },
     });
     return {
-      devices: devices.length,
-      withRepairs: devices.filter((device) => device.services.length > 0)
+      entityTypes,
+      entities: entities.length,
+      withServices: entities.filter((entity) => entity.services.length > 0)
         .length,
       roots: [...roots.values()].sort((a, b) => a.name.localeCompare(b.name)),
       serviceTemplates: templates.map((template) => ({
         ...template,
-        devices: devicesPerTemplate.get(template.id) ?? 0,
+        entities: entitiesPerTemplate.get(template.id) ?? 0,
       })),
-      pagesWithoutRepairs: nodeTypes
+      pagesWithoutServices: nodeTypes
         .map((nodeType) => ({
           nodeTypeId: nodeType.id,
           label: nodeType.label,
@@ -118,17 +122,17 @@ export class ServiceCoverageService {
     };
   }
 
-  async devices(
+  async entities(
     tenantId: string,
-    query: CoverageDeviceQuery,
-  ): Promise<CoverageDevicePage> {
-    const [deviceTypeIds, tree] = await Promise.all([
-      this.deviceTypeIds(tenantId),
+    query: CoverageEntityQuery,
+  ): Promise<CoverageEntityPage> {
+    const [entityTypes, tree] = await Promise.all([
+      this.serviceEntityTypes(tenantId),
       this.tree(tenantId),
     ]);
     const where: Prisma.EntityWhereInput = {
       tenantId,
-      entityTypeId: { in: deviceTypeIds },
+      entityTypeId: { in: entityTypes.map((type) => type.id) },
       ...(query.rootId && { id: { in: descendantsOf(query.rootId, tree) } }),
       ...(query.search && {
         OR: [
@@ -166,10 +170,10 @@ export class ServiceCoverageService {
       this.prisma.entity.count({ where }),
     ]);
     return toPage(
-      rows.map(({ services, nodes, ...device }) => {
-        const rootId = rootOf(device.id, tree);
+      rows.map(({ services, nodes, ...entity }) => {
+        const rootId = rootOf(entity.id, tree);
         return {
-          ...device,
+          ...entity,
           rootName: rootId ? (tree.get(rootId)?.name ?? null) : null,
           serviceTemplateIds: [
             ...new Set(services.map((service) => service.serviceTemplateId)),
@@ -185,17 +189,17 @@ export class ServiceCoverageService {
     );
   }
 
-  // No-repairs: offers none. Missing-type: offers some, but not the given type (or not
+  // No-services: offers none. Missing-type: offers some, but not the given type (or not
   // every active type). A type alone: offers that type.
   private async gapWhere(
     tenantId: string,
-    query: CoverageDeviceQuery,
+    query: CoverageEntityQuery,
   ): Promise<Prisma.EntityWhereInput[]> {
     const offeredOf = (serviceTemplateId: string) => ({
       ...offeredServiceWhere,
       serviceTemplateId,
     });
-    if (query.gap === 'no-repairs') {
+    if (query.gap === 'no-services') {
       return [{ services: { none: offeredServiceWhere } }];
     }
     if (query.gap === 'missing-type') {
@@ -221,31 +225,42 @@ export class ServiceCoverageService {
       : [];
   }
 
-  // The entity types repairs are made for
-  private async deviceTypeIds(tenantId: string): Promise<string[]> {
-    const types = await this.prisma.entityType.findMany({
+  // The entity types services are linked to
+  private serviceEntityTypes(
+    tenantId: string,
+  ): Promise<{ id: string; label: string }[]> {
+    return this.prisma.entityType.findMany({
       where: { tenantId, entities: { some: { services: { some: {} } } } },
-      select: { id: true },
+      orderBy: [{ position: 'desc' }, { id: 'asc' }],
+      select: { id: true, label: true },
     });
-    return types.map((type) => type.id);
   }
 
-  // Every record's name and parent, to find a device's top-level record (its brand)
+  // Every entity's name, type and parent, to find an entity's top-level ancestor
   private async tree(tenantId: string): Promise<Map<string, TreeEntry>> {
     const entities = await this.prisma.entity.findMany({
       where: { tenantId },
-      select: { id: true, name: true, parentId: true },
+      select: {
+        id: true,
+        name: true,
+        parentId: true,
+        entityType: { select: { label: true } },
+      },
     });
     return new Map(
       entities.map((entity) => [
         entity.id,
-        { name: entity.name, parentId: entity.parentId },
+        {
+          name: entity.name,
+          parentId: entity.parentId,
+          entityType: entity.entityType?.label ?? null,
+        },
       ]),
     );
   }
 }
 
-/** The top-level ancestor of a record; null for a record without a parent. Cycle-safe. */
+/** The top-level ancestor of an entity; null for one without a parent. Cycle-safe. */
 export function rootOf(
   id: string,
   tree: Map<string, TreeEntry>,
@@ -261,7 +276,7 @@ export function rootOf(
   return root;
 }
 
-/** Every record below `rootId` in the tree. */
+/** Every entity below `rootId` in the tree. */
 export function descendantsOf(
   rootId: string,
   tree: Map<string, TreeEntry>,

@@ -9,15 +9,20 @@ import {
 
 const TENANT = '11111111-1111-4111-8111-111111111111';
 
-// apple > iphone-series > iphone-16; samsung > galaxy-s24; a two-record cycle
+// apple > iphone-series > iphone-16; samsung > galaxy-s24; a two-entity cycle
+const entry = (name: string, parentId: string | null, entityType: string) => ({
+  name,
+  parentId,
+  entityType,
+});
 const tree = new Map([
-  ['apple', { name: 'Apple', parentId: null }],
-  ['iphone-series', { name: 'iPhone', parentId: 'apple' }],
-  ['iphone-16', { name: 'iPhone 16', parentId: 'iphone-series' }],
-  ['samsung', { name: 'Samsung', parentId: null }],
-  ['galaxy-s24', { name: 'Galaxy S24', parentId: 'samsung' }],
-  ['loop-a', { name: 'A', parentId: 'loop-b' }],
-  ['loop-b', { name: 'B', parentId: 'loop-a' }],
+  ['apple', entry('Apple', null, 'Brand')],
+  ['iphone-series', entry('iPhone', 'apple', 'Series')],
+  ['iphone-16', entry('iPhone 16', 'iphone-series', 'Device')],
+  ['samsung', entry('Samsung', null, 'Brand')],
+  ['galaxy-s24', entry('Galaxy S24', 'samsung', 'Device')],
+  ['loop-a', entry('A', 'loop-b', 'Device')],
+  ['loop-b', entry('B', 'loop-a', 'Device')],
 ]);
 
 describe('tree helpers', () => {
@@ -39,7 +44,12 @@ describe('tree helpers', () => {
 });
 
 describe('ServiceCoverageService', () => {
-  const entities = [...tree].map(([id, entry]) => ({ id, ...entry }));
+  // The tree as the entity query returns it
+  const entities = [...tree].map(([id, { entityType, ...rest }]) => ({
+    id,
+    ...rest,
+    entityType: { label: entityType },
+  }));
   let prisma: {
     entityType: { findMany: jest.Mock };
     entity: { findMany: jest.Mock; count: jest.Mock };
@@ -52,7 +62,11 @@ describe('ServiceCoverageService', () => {
 
   beforeEach(() => {
     prisma = {
-      entityType: { findMany: jest.fn().mockResolvedValue([{ id: 'device' }]) },
+      entityType: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ id: 'device', label: 'Device' }]),
+      },
       entity: { findMany: jest.fn(), count: jest.fn().mockResolvedValue(0) },
       serviceTemplate: {
         findMany: jest.fn().mockResolvedValue([
@@ -69,7 +83,7 @@ describe('ServiceCoverageService', () => {
     coverage = new ServiceCoverageService(prisma as unknown as PrismaService);
   });
 
-  it('counts devices per brand and repair type', async () => {
+  it('counts entities per top-level entity and service type', async () => {
     prisma.entity.findMany.mockImplementation(
       ({ select }: { select: Record<string, unknown> }) =>
         Promise.resolve(
@@ -95,21 +109,34 @@ describe('ServiceCoverageService', () => {
     ]);
 
     expect(await coverage.summary(TENANT)).toEqual({
-      devices: 2,
-      withRepairs: 1,
+      entityTypes: [{ id: 'device', label: 'Device' }],
+      entities: 2,
+      withServices: 1,
       roots: [
-        { id: 'apple', name: 'Apple', devices: 1, withRepairs: 1 },
-        { id: 'samsung', name: 'Samsung', devices: 1, withRepairs: 0 },
+        {
+          id: 'apple',
+          name: 'Apple',
+          entityType: 'Brand',
+          entities: 1,
+          withServices: 1,
+        },
+        {
+          id: 'samsung',
+          name: 'Samsung',
+          entityType: 'Brand',
+          entities: 1,
+          withServices: 0,
+        },
       ],
       serviceTemplates: [
-        { id: 'screen', name: 'Skärmbyte', devices: 1 },
-        { id: 'battery', name: 'Batteribyte', devices: 0 },
+        { id: 'screen', name: 'Skärmbyte', entities: 1 },
+        { id: 'battery', name: 'Batteribyte', entities: 0 },
       ],
-      pagesWithoutRepairs: [
+      pagesWithoutServices: [
         { nodeTypeId: 'repair-page', label: 'Service', pages: 1 },
       ],
     });
-    // Pages count only when their device offers nothing
+    // Pages count only when their entity offers nothing
     const [groupBy] = prisma.node.groupBy.mock.calls[0] as [
       { where: Prisma.NodeWhereInput },
     ];
@@ -120,13 +147,13 @@ describe('ServiceCoverageService', () => {
     });
   });
 
-  describe('device list', () => {
+  describe('entity list', () => {
     const where = async (query: Record<string, unknown>) => {
       prisma.entity.findMany.mockImplementation(
         ({ select }: { select: Record<string, unknown> }) =>
           Promise.resolve('parentId' in select ? entities : []),
       );
-      await coverage.devices(TENANT, { page: 1, limit: 50, ...query });
+      await coverage.entities(TENANT, { page: 1, limit: 50, ...query });
       const [count] = prisma.entity.count.mock.calls[0] as [
         { where: Prisma.EntityWhereInput },
       ];
@@ -138,7 +165,7 @@ describe('ServiceCoverageService', () => {
         ...(serviceTemplateId && { serviceTemplateId }),
       }) as Prisma.ServiceWhereInput;
 
-    it('is scoped to the tenant and the device types', async () => {
+    it('is scoped to the tenant and the entity types services use', async () => {
       expect(await where({})).toMatchObject({
         tenantId: TENANT,
         entityTypeId: { in: ['device'] },
@@ -146,19 +173,19 @@ describe('ServiceCoverageService', () => {
       });
     });
 
-    it('limits to a brand through the tree', async () => {
+    it('limits to a top-level entity through the tree', async () => {
       expect((await where({ rootId: 'apple' })).id).toEqual({
         in: ['iphone-series', 'iphone-16'],
       });
     });
 
-    it('finds devices offering no repair', async () => {
-      expect((await where({ gap: 'no-repairs' })).AND).toEqual([
+    it('finds entities offering no service', async () => {
+      expect((await where({ gap: 'no-services' })).AND).toEqual([
         { services: { none: offering() } },
       ]);
     });
 
-    it('finds devices missing any active type, or the one asked for', async () => {
+    it('finds entities missing any active type, or the one asked for', async () => {
       expect((await where({ gap: 'missing-type' })).AND).toEqual([
         { services: { some: offering() } },
         {
@@ -177,7 +204,7 @@ describe('ServiceCoverageService', () => {
       ]);
     });
 
-    it('finds devices offering a type', async () => {
+    it('finds entities offering a type', async () => {
       expect((await where({ serviceTemplateId: 'screen' })).AND).toEqual([
         { services: { some: offering('screen') } },
       ]);

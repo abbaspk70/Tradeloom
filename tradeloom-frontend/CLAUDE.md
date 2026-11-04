@@ -42,7 +42,7 @@ src/
       node-types/page.tsx
       node-groups/page.tsx
       services/page.tsx
-      services/coverage/page.tsx  # Repair coverage: devices per brand and repair type, pages without repairs, device list by gap
+      services/coverage/page.tsx  # Service coverage: entities per top-level entity and service type, pages without services, entity list by gap
       service-templates/page.tsx   # "Service Types" on screen (the route and API keep "templates")
       custom-fields/page.tsx    # Custom field definitions (repair types and repairs)
       settings/page.tsx
@@ -81,7 +81,7 @@ src/
       GenerateServiceModal.tsx
       ServiceFilters.tsx        # Search, template/entity/status filters, result count
       ServiceTable.tsx          # One page of services + pager
-      CoverageDeviceTable.tsx   # Coverage page: a device's offered and missing repair types and its pages
+      CoverageEntityTable.tsx   # Coverage page: an entity's offered and missing service types and its pages
       ServiceForm.tsx           # Create/edit modal (owns its form state; mount with a key per service); option select for types with named options
       ServiceOptionsEditor.tsx  # A service type's options (rows ↔ API list); "+ Add options" names the unnamed one first
       RenameServicesModal.tsx   # "Rename services" on a service type: preview, optional slugs, apply

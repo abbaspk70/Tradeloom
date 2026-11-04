@@ -152,7 +152,7 @@ export const MESSAGE_PATTERNS = {
   SERVICE_RENAME_PREVIEW: 'service.rename_preview',
   SERVICE_RENAME: 'service.rename',
   SERVICE_COVERAGE: 'service.coverage',
-  SERVICE_COVERAGE_DEVICES: 'service.coverage_devices',
+  SERVICE_COVERAGE_ENTITIES: 'service.coverage_entities',
 
   // ExternalConnection patterns
   EXTERNAL_CONNECTION_CREATE: 'external_connection.create',

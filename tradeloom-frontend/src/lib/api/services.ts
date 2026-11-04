@@ -2,7 +2,7 @@ import { z } from 'zod';
 import * as Contracts from '@tradeloom/contracts';
 import { fetchAllPages, fetchParsed, toQueryString } from './client';
 import type {
-  CoverageDeviceQuery,
+  CoverageEntityQuery,
   ServicePageQuery,
   BulkImportServiceRow,
   BulkImportServiceTemplateRow,
@@ -82,13 +82,13 @@ export const serviceApi = {
   getById: (token: string, id: string) =>
     fetchParsed(Contracts.ServiceResponseSchema, `/services/${id}`, { token }),
 
-  // Which devices offer repairs: totals per brand and repair type, pages without repairs
+  // Which entities offer services: totals per top-level entity and service type, pages without services
   getCoverage: (token: string) =>
     fetchParsed(Contracts.CoverageSummarySchema, '/services/coverage', { token }),
 
-  // One page of devices with the repair types each offers; gaps filter in the database
-  getCoverageDevices: (token: string, query: CoverageDeviceQuery = {}) =>
-    fetchParsed(Contracts.CoverageDevicePageSchema, `/services/coverage/devices${toQueryString(query)}`, { token }),
+  // One page of entities with the service types each offers; gaps filter in the database
+  getCoverageEntities: (token: string, query: CoverageEntityQuery = {}) =>
+    fetchParsed(Contracts.CoverageEntityPageSchema, `/services/coverage/entities${toQueryString(query)}`, { token }),
 
   create: (token: string, data: CreateServiceData) =>
     fetchParsed(Contracts.ServiceResponseSchema, '/services', {

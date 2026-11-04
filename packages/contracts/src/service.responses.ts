@@ -43,25 +43,29 @@ export const ServicePageResponseSchema = paginatedResponse(
 );
 export type ServicePageResponse = z.infer<typeof ServicePageResponseSchema>;
 
-// GET /services/coverage: which devices offer repairs. Offered = active, of an active type
+// GET /services/coverage: which entities offer services. Offered = active, of an active type
 export const CoverageSummarySchema = z.object({
-  devices: z.number().int(),
-  withRepairs: z.number().int(),
-  // Per top-level record (brand), in name order
+  // The entity types services are linked to; their entities are the ones counted
+  entityTypes: z.array(z.object({ id: z.string(), label: z.string() })),
+  entities: z.number().int(),
+  withServices: z.number().int(),
+  // Per top-level entity (its ancestor without a parent), in name order
   roots: z.array(
     z.object({
       id: z.string(),
       name: z.string(),
-      devices: z.number().int(),
-      withRepairs: z.number().int(),
+      // Its entity type's label
+      entityType: z.string().nullable(),
+      entities: z.number().int(),
+      withServices: z.number().int(),
     }),
   ),
-  // Per active repair type, in display order: the devices offering it
+  // Per active service type, in display order: the entities offering it
   serviceTemplates: z.array(
-    z.object({ id: z.string(), name: z.string(), devices: z.number().int() }),
+    z.object({ id: z.string(), name: z.string(), entities: z.number().int() }),
   ),
-  // Per page type: active pages linked to a device that offers no repair
-  pagesWithoutRepairs: z.array(
+  // Per page (node) type: active pages linked to an entity that offers no service
+  pagesWithoutServices: z.array(
     z.object({
       nodeTypeId: z.string(),
       label: z.string(),
@@ -71,12 +75,12 @@ export const CoverageSummarySchema = z.object({
 });
 export type CoverageSummary = z.infer<typeof CoverageSummarySchema>;
 
-export const CoverageDeviceSchema = z.object({
+export const CoverageEntitySchema = z.object({
   id: z.string(),
   name: z.string(),
   slug: z.string(),
   rootName: z.string().nullable(),
-  // The active repair types it offers
+  // The active service types it offers
   serviceTemplateIds: z.array(z.string()),
   pages: z.array(
     z.object({
@@ -88,10 +92,10 @@ export const CoverageDeviceSchema = z.object({
     }),
   ),
 });
-export type CoverageDevice = z.infer<typeof CoverageDeviceSchema>;
+export type CoverageEntity = z.infer<typeof CoverageEntitySchema>;
 
-export const CoverageDevicePageSchema = paginatedResponse(CoverageDeviceSchema);
-export type CoverageDevicePage = z.infer<typeof CoverageDevicePageSchema>;
+export const CoverageEntityPageSchema = paginatedResponse(CoverageEntitySchema);
+export type CoverageEntityPage = z.infer<typeof CoverageEntityPageSchema>;
 
 // Service imports report errors as messages, not per-row objects like entity/node imports
 export const BulkImportServicesResultSchema = z.object({

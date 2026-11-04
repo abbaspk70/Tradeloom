@@ -5,10 +5,17 @@ import Link from 'next/link';
 import { useAuth } from '@/contexts/AuthContext';
 import { serviceApi } from '@/lib/api';
 import { Card, CardHeader, PageHeader, Pagination } from '@/components/ui';
-import { CoverageDeviceTable } from '@/components/services/CoverageDeviceTable';
-import type { CoverageDevice, CoverageDeviceQuery, CoverageSummary, PageMeta } from '@/types';
+import { CoverageEntityTable } from '@/components/services/CoverageEntityTable';
+import type { CoverageEntity, CoverageEntityQuery, CoverageSummary, PageMeta } from '@/types';
 
-type Gap = NonNullable<CoverageDeviceQuery['gap']> | '';
+type Gap = NonNullable<CoverageEntityQuery['gap']> | '';
+
+// The top-level entities' type label when they share one ("Brand"), else a neutral word
+const rootLabelOf = (summary: CoverageSummary | null) => {
+  const labels = new Set(summary?.roots.map((root) => root.entityType ?? ''));
+  const [only] = labels;
+  return labels.size === 1 && only ? only : 'Top level';
+};
 
 const percent = (part: number, whole: number) => (whole ? Math.round((part / whole) * 100) : 0);
 
@@ -17,7 +24,7 @@ export default function CoveragePage() {
   const [summary, setSummary] = useState<CoverageSummary | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const [devices, setDevices] = useState<CoverageDevice[]>([]);
+  const [entities, setEntities] = useState<CoverageEntity[]>([]);
   const [pageMeta, setPageMeta] = useState<PageMeta | null>(null);
   const [page, setPage] = useState(1);
   const [loadedKey, setLoadedKey] = useState('');
@@ -46,7 +53,7 @@ export default function CoveragePage() {
     };
   }, [getToken]);
 
-  const query = useMemo<CoverageDeviceQuery>(
+  const query = useMemo<CoverageEntityQuery>(
     () => ({
       search: debouncedSearch.trim() || undefined,
       rootId: rootId || undefined,
@@ -69,7 +76,7 @@ export default function CoveragePage() {
   }
 
   const requestKey = JSON.stringify({ ...query, page });
-  const devicesLoading = loadedKey !== requestKey;
+  const entitiesLoading = loadedKey !== requestKey;
 
   useEffect(() => {
     const token = getToken();
@@ -77,16 +84,16 @@ export default function CoveragePage() {
     // A response for a query that is no longer current is ignored
     let cancelled = false;
     serviceApi
-      .getCoverageDevices(token, { ...query, page })
+      .getCoverageEntities(token, { ...query, page })
       .then((result) => {
         if (cancelled) return;
-        setDevices(result.data);
+        setEntities(result.data);
         setPageMeta(result.meta);
         setLoadedKey(requestKey);
       })
       .catch((err: unknown) => {
         if (cancelled) return;
-        setError(err instanceof Error ? err.message : 'Failed to load devices');
+        setError(err instanceof Error ? err.message : 'Failed to load entities');
         setLoadedKey(requestKey);
       });
     return () => {
@@ -100,8 +107,12 @@ export default function CoveragePage() {
     setGap(filter.gap ?? '');
     setServiceTemplateId(filter.serviceTemplateId ?? '');
     setNodeTypeId(filter.nodeTypeId ?? '');
-    document.getElementById('coverage-devices')?.scrollIntoView({ behavior: 'smooth' });
+    document.getElementById('coverage-entities')?.scrollIntoView({ behavior: 'smooth' });
   };
+
+  const rootLabel = rootLabelOf(summary);
+  // What the counted entities are, from their entity types ("Device")
+  const entityLabel = summary?.entityTypes.map((type) => type.label).join(', ');
 
   const selectClass =
     'px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500';
@@ -109,8 +120,8 @@ export default function CoveragePage() {
   return (
     <div className="p-6 lg:p-8 max-w-7xl mx-auto space-y-6">
       <PageHeader
-        title="Repair coverage"
-        description="Which devices offer repairs, and where repair types or pages are missing. Counts only active repairs of active types."
+        title="Service coverage"
+        description="Which entities offer services, and where service types or pages are missing. Counts active services of active service types."
         actions={
           <Link href="/services" className="text-sm text-blue-600 hover:text-blue-500">
             ← Services
@@ -123,37 +134,37 @@ export default function CoveragePage() {
       {summary && (
         <>
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-            <Stat label="Devices" value={summary.devices} />
+            <Stat label={entityLabel ? `Entities (${entityLabel})` : 'Entities'} value={summary.entities} />
             <Stat
-              label="With repairs"
-              value={summary.withRepairs}
-              detail={`${percent(summary.withRepairs, summary.devices)} %`}
+              label="With services"
+              value={summary.withServices}
+              detail={`${percent(summary.withServices, summary.entities)} %`}
             />
             <Stat
-              label="Without repairs"
-              value={summary.devices - summary.withRepairs}
-              onClick={() => showFilter({ gap: 'no-repairs' })}
+              label="Without services"
+              value={summary.entities - summary.withServices}
+              onClick={() => showFilter({ gap: 'no-services' })}
             />
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <Card>
-              <CardHeader title="By brand" />
+              <CardHeader title={`By ${rootLabel.toLowerCase()}`} />
               <ul className="divide-y divide-gray-100">
                 {summary.roots.map((root) => (
                   <li key={root.id}>
                     <button
                       type="button"
-                      onClick={() => showFilter({ rootId: root.id, gap: root.withRepairs < root.devices ? 'no-repairs' : '' })}
+                      onClick={() => showFilter({ rootId: root.id, gap: root.withServices < root.entities ? 'no-services' : '' })}
                       className="w-full py-2 text-left hover:bg-gray-50"
                     >
                       <div className="flex justify-between text-sm">
                         <span className="font-medium text-gray-900">{root.name}</span>
                         <span className="text-gray-500">
-                          {root.withRepairs} of {root.devices}
+                          {root.withServices} of {root.entities}
                         </span>
                       </div>
-                      <Bar value={percent(root.withRepairs, root.devices)} />
+                      <Bar value={percent(root.withServices, root.entities)} />
                     </button>
                   </li>
                 ))}
@@ -161,8 +172,8 @@ export default function CoveragePage() {
             </Card>
 
             <Card>
-              <CardHeader title="By repair type" />
-              <p className="mb-2 text-xs text-gray-500">Devices offering it; select one to see the devices with repairs that lack it.</p>
+              <CardHeader title="By service type" />
+              <p className="mb-2 text-xs text-gray-500">Entities offering it; select one to see the entities with services that lack it.</p>
               <ul className="divide-y divide-gray-100">
                 {summary.serviceTemplates.map((template) => (
                   <li key={template.id}>
@@ -172,7 +183,7 @@ export default function CoveragePage() {
                       className="w-full py-2 flex justify-between text-sm text-left hover:bg-gray-50"
                     >
                       <span className="text-gray-900">{template.name}</span>
-                      <span className="text-gray-500">{template.devices}</span>
+                      <span className="text-gray-500">{template.entities}</span>
                     </button>
                   </li>
                 ))}
@@ -180,17 +191,17 @@ export default function CoveragePage() {
             </Card>
 
             <Card>
-              <CardHeader title="Pages without repairs" />
-              <p className="mb-2 text-xs text-gray-500">Active pages linked to a device that offers no repair, per page type.</p>
-              {summary.pagesWithoutRepairs.length === 0 ? (
+              <CardHeader title="Pages without services" />
+              <p className="mb-2 text-xs text-gray-500">Active pages linked to an entity that offers no service, per page type.</p>
+              {summary.pagesWithoutServices.length === 0 ? (
                 <p className="py-4 text-sm text-gray-500">None</p>
               ) : (
                 <ul className="divide-y divide-gray-100">
-                  {summary.pagesWithoutRepairs.map((row) => (
+                  {summary.pagesWithoutServices.map((row) => (
                     <li key={row.nodeTypeId}>
                       <button
                         type="button"
-                        onClick={() => showFilter({ gap: 'no-repairs', nodeTypeId: row.nodeTypeId })}
+                        onClick={() => showFilter({ gap: 'no-services', nodeTypeId: row.nodeTypeId })}
                         className="w-full py-2 flex justify-between text-sm text-left hover:bg-gray-50"
                       >
                         <span className="text-gray-900">{row.label}</span>
@@ -206,17 +217,17 @@ export default function CoveragePage() {
       )}
 
       <Card>
-        <div id="coverage-devices" className="flex flex-wrap gap-3 mb-4">
+        <div id="coverage-entities" className="flex flex-wrap gap-3 mb-4">
           <input
             type="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search devices…"
-            aria-label="Search devices"
+            placeholder="Search entities…"
+            aria-label="Search entities"
             className={`${selectClass} flex-1 min-w-48`}
           />
-          <select aria-label="Brand" value={rootId} onChange={(e) => setRootId(e.target.value)} className={selectClass}>
-            <option value="">All brands</option>
+          <select aria-label={rootLabel} value={rootId} onChange={(e) => setRootId(e.target.value)} className={selectClass}>
+            <option value="">{`Any ${rootLabel.toLowerCase()}`}</option>
             {summary?.roots.map((root) => (
               <option key={root.id} value={root.id}>
                 {root.name}
@@ -224,18 +235,18 @@ export default function CoveragePage() {
             ))}
           </select>
           <select aria-label="Gap" value={gap} onChange={(e) => setGap(e.target.value as Gap)} className={selectClass}>
-            <option value="">All devices</option>
-            <option value="no-repairs">No repairs</option>
-            <option value="missing-type">Missing a repair type</option>
+            <option value="">All entities</option>
+            <option value="no-services">No services</option>
+            <option value="missing-type">Missing a service type</option>
           </select>
           <select
-            aria-label="Repair type"
+            aria-label="Service type"
             value={serviceTemplateId}
             onChange={(e) => setServiceTemplateId(e.target.value)}
             className={selectClass}
-            disabled={gap === 'no-repairs'}
+            disabled={gap === 'no-services'}
           >
-            <option value="">{gap === 'missing-type' ? 'Any repair type' : 'All repair types'}</option>
+            <option value="">{gap === 'missing-type' ? 'Any service type' : 'All service types'}</option>
             {summary?.serviceTemplates.map((template) => (
               <option key={template.id} value={template.id}>
                 {template.name}
@@ -244,7 +255,7 @@ export default function CoveragePage() {
           </select>
           <select aria-label="Has a page of type" value={nodeTypeId} onChange={(e) => setNodeTypeId(e.target.value)} className={selectClass}>
             <option value="">With or without pages</option>
-            {summary?.pagesWithoutRepairs.map((row) => (
+            {summary?.pagesWithoutServices.map((row) => (
               <option key={row.nodeTypeId} value={row.nodeTypeId}>
                 Has a {row.label} page
               </option>
@@ -252,12 +263,13 @@ export default function CoveragePage() {
           </select>
         </div>
 
-        <CoverageDeviceTable
-          devices={devices}
+        <CoverageEntityTable
+          entities={entities}
           serviceTemplates={summary?.serviceTemplates ?? []}
-          isLoading={devicesLoading}
+          rootLabel={rootLabel}
+          isLoading={entitiesLoading}
         />
-        {pageMeta && <Pagination meta={pageMeta} onPageChange={setPage} disabled={devicesLoading} />}
+        {pageMeta && <Pagination meta={pageMeta} onPageChange={setPage} disabled={entitiesLoading} />}
       </Card>
     </div>
   );

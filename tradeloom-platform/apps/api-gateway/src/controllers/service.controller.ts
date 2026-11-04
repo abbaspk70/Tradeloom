@@ -15,7 +15,7 @@ import { TenantId } from '../decorators/tenant.decorator';
 import {
   BulkImportServicesSchema,
   BulkUpdateServicesSchema,
-  CoverageDeviceQuerySchema,
+  CoverageEntityQuerySchema,
   CreateServiceSchema,
   GenerateServiceRequestSchema,
   RenameServicesSchema,
@@ -27,7 +27,7 @@ import {
 import type {
   BulkImportServicesDto,
   BulkUpdateServicesDto,
-  CoverageDeviceQuery,
+  CoverageEntityQuery,
   CreateServiceDto,
   GenerateServiceRequestDto,
   RenameServicesDto,
@@ -65,7 +65,7 @@ export class ServiceController {
     });
   }
 
-  // Which devices offer repairs: totals per brand and repair type, pages without repairs
+  // Which entities offer services: totals per top-level entity and service type, pages without services
   @Get('coverage')
   coverage(@TenantId() tenantId: string) {
     return sendMessage(this.serviceClient, MESSAGE_PATTERNS.SERVICE_COVERAGE, {
@@ -73,14 +73,14 @@ export class ServiceController {
     });
   }
 
-  @Get('coverage/devices')
-  coverageDevices(
+  @Get('coverage/entities')
+  coverageEntities(
     @TenantId() tenantId: string,
-    @ZodQuery(CoverageDeviceQuerySchema) query: CoverageDeviceQuery,
+    @ZodQuery(CoverageEntityQuerySchema) query: CoverageEntityQuery,
   ) {
     return sendMessage(
       this.serviceClient,
-      MESSAGE_PATTERNS.SERVICE_COVERAGE_DEVICES,
+      MESSAGE_PATTERNS.SERVICE_COVERAGE_ENTITIES,
       { tenantId, ...query },
     );
   }

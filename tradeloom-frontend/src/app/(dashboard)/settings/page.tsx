@@ -6,6 +6,7 @@ import { authApi, ApiError } from '@/lib/api';
 import type { User } from '@/types';
 import { PageHeader, Card, CardHeader, Button } from '@/components/ui';
 import { BusinessProfileTab } from '@/components/settings/BusinessProfileForm';
+import { LocationsTab } from '@/components/settings/LocationsTab';
 
 // Icons
 const ProfileIcon = () => (
@@ -39,6 +40,7 @@ export default function SettingsPage() {
   const tabs = [
     { id: 'profile', name: 'Profile', icon: ProfileIcon },
     { id: 'business', name: 'Business', icon: BusinessIcon },
+    { id: 'locations', name: 'Locations', icon: BusinessIcon },
     { id: 'security', name: 'Security', icon: SecurityIcon },
     { id: 'notifications', name: 'Notifications', icon: BellIcon },
   ];
@@ -75,6 +77,7 @@ export default function SettingsPage() {
         <div className="lg:col-span-3">
           {activeTab === 'profile' && <ProfileTab user={user} getToken={getToken} />}
           {activeTab === 'business' && <BusinessProfileTab getToken={getToken} />}
+          {activeTab === 'locations' && <LocationsTab getToken={getToken} />}
           {activeTab === 'security' && <SecurityTab getToken={getToken} />}
           {activeTab === 'notifications' && <NotificationsTab />}
         </div>

@@ -32,6 +32,12 @@ export const MESSAGE_PATTERNS = {
   TENANT_DELETE: 'tenant.delete',
   BUSINESS_PROFILE_GET: 'business_profile.get',
   BUSINESS_PROFILE_SAVE: 'business_profile.save',
+  SHOP_LOCATION_FIND_ALL: 'shop_location.find_all',
+  SHOP_LOCATION_FIND_ONE: 'shop_location.find_one',
+  SHOP_LOCATION_CREATE: 'shop_location.create',
+  SHOP_LOCATION_UPDATE: 'shop_location.update',
+  SHOP_LOCATION_DELETE: 'shop_location.delete',
+  SHOP_LOCATION_REORDER: 'shop_location.reorder',
 
   // Entity patterns
   ENTITY_CREATE: 'entity.create',

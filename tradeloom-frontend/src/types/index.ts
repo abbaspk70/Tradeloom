@@ -118,6 +118,11 @@ export type PartAvailability = Contracts.PartAvailability;
 export type BusinessProfile = Contracts.BusinessProfile;
 export type SaveBusinessProfileData = z.input<typeof Contracts.SaveBusinessProfileSchema>;
 export type Locale = Contracts.Locale;
+export type ShopLocation = Contracts.ShopLocation;
+export type OpeningHours = Contracts.OpeningHours;
+export type Weekday = Contracts.Weekday;
+export type CreateShopLocationData = z.input<typeof Contracts.CreateShopLocationSchema>;
+export type UpdateShopLocationData = z.input<typeof Contracts.UpdateShopLocationSchema>;
 
 export type CustomField = Contracts.CustomFieldResponse;
 export type CustomFieldUsage = Contracts.CustomFieldUsage;

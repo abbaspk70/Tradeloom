@@ -4,6 +4,8 @@ export * from './auth.responses';
 export * from './tenant.contracts';
 export * from './business-profile.contracts';
 export * from './business-profile.responses';
+export * from './shop-location.contracts';
+export * from './shop-location.responses';
 export * from './catalog.contracts';
 export * from './entity.contracts';
 export * from './entity.responses';

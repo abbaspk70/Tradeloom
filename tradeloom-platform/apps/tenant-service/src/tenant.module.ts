@@ -5,6 +5,8 @@ import { TenantController } from './tenant.controller';
 import { TenantService } from './tenant.service';
 import { BusinessProfileController } from './business-profile.controller';
 import { BusinessProfileService } from './business-profile.service';
+import { ShopLocationController } from './shop-location.controller';
+import { ShopLocationService } from './shop-location.service';
 
 @Module({
   imports: [
@@ -15,7 +17,12 @@ import { BusinessProfileService } from './business-profile.service';
     PrismaModule,
     EventBusModule,
   ],
-  controllers: [HealthController, TenantController, BusinessProfileController],
-  providers: [TenantService, BusinessProfileService],
+  controllers: [
+    HealthController,
+    TenantController,
+    BusinessProfileController,
+    ShopLocationController,
+  ],
+  providers: [TenantService, BusinessProfileService, ShopLocationService],
 })
 export class TenantModule {}

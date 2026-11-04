@@ -40,6 +40,7 @@ model Tenant {
   services              Service[]
   customFields          CustomField[]
   businessProfile       BusinessProfile?
+  shopLocations         ShopLocation[]
 
   // Integration service relations
   externalConnections        ExternalConnection[]
@@ -72,6 +73,39 @@ model BusinessProfile {
 
   tenantId String @unique
   tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+}
+
+// One of the shop's locations (any number per tenant): its address, contacts and
+// opening hours, each synced as its own record (a store's location page). Every
+// service is offered at every active location (docs/design/repair-page-data.md, Shop).
+model ShopLocation {
+  id           String   @id @default(uuid())
+  name         String
+  slug         String
+  street       String
+  // e.g. "Vasastan"
+  district     String?
+  postalCode   String
+  city         String
+  // ISO 3166-1 alpha-2
+  country      String   @default("SE")
+  latitude     Float?
+  longitude    Float?
+  // The business profile's when empty
+  phone        String?
+  email        String?
+  // Per weekday, the times it is open (OpeningHoursSchema in @tradeloom/contracts)
+  openingHours Json     @default("{}")
+  isActive     Boolean  @default(true)
+  position     Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  tenantId String
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, slug])
+  @@index([tenantId])
 }
 
 // User model - each user owns exactly one tenant

@@ -15,6 +15,7 @@ Manages tenant (organisation) profiles. Each tenant is created automatically dur
 - CRUD operations on the `Tenant` model
 - Tenant settings management (stored as `Json` in `settings` field)
 - Tenant lookup by ID or slug
+- The tenant's `ShopLocation`s (`/locations`: list, create, update, delete, reorder; writes take `tenant_admin` or `super_admin`)
 - The tenant's `BusinessProfile` (`GET` / `PUT /business-profile`, gateway `business-profile.controller.ts`; saving takes `tenant_admin` or `super_admin`)
 
 ## Source Structure
@@ -24,6 +25,7 @@ src/
   tenant.module.ts       # Imports PrismaModule
   tenant.controller.ts   # TCP message handlers (@MessagePattern)
   tenant.service.ts      # Business logic — Prisma queries
+  shop-location.controller.ts / .service.ts      # The shop's locations, in display order (position desc)
   business-profile.controller.ts / .service.ts  # The shop's profile: find, save (upsert of the whole profile, then a `businessProfile` lookup change on the sync-lookup queue: needs Redis, EventBusModule)
   main.ts                # Bootstrap — listens on TCP port 4001
 ```
@@ -71,5 +73,16 @@ npm run start:tenant:dev
 | `website`, `email`, `phone` | Optional; a save without one clears it |
 | `bookingUrl` | Optional; may hold `{service_slug}` and `{entity_slug}`, filled per repair |
 | `locale` | `LOCALES` in `@tradeloom/contracts` (`sv-SE`, `en-GB`): the language of the labels sent to stores. A tenant without a profile gets `DEFAULT_LOCALE` (`sv-SE`) |
+
+**ShopLocation** (any number per tenant, `@@unique([tenantId, slug])`)
+
+| Field | Notes |
+|---|---|
+| `name`, `slug` | The slug is made from the name (`toSlug`) when not given |
+| `street`, `district`, `postalCode`, `city`, `country` | `country` is ISO 3166-1 alpha-2, default `SE` |
+| `latitude`, `longitude` | Optional |
+| `phone`, `email` | Optional; the business profile's when empty |
+| `openingHours` | Per weekday (`WEEKDAYS`), a list of `{ opens, closes }` (`HH:MM`); a day left out or empty is closed (`OpeningHoursSchema`) |
+| `isActive`, `position` | Display order desc; a new location comes first |
 
 See `docs/design/repair-page-data.md` → Shop.

@@ -58,6 +58,28 @@ export const BusinessProfileRecordSchema = z.object({
 });
 export type BusinessProfileRecord = z.infer<typeof BusinessProfileRecordSchema>;
 
+export const ShopLocationRecordSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  slug: z.string(),
+  street: z.string(),
+  district: z.string().nullable(),
+  postalCode: z.string(),
+  city: z.string(),
+  country: z.string(),
+  latitude: z.number().nullable(),
+  longitude: z.number().nullable(),
+  phone: z.string().nullable(),
+  email: z.string().nullable(),
+  openingHours: z.json(),
+  isActive: z.boolean(),
+  position: z.number().int(),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+  tenantId: z.string(),
+});
+export type ShopLocationRecord = z.infer<typeof ShopLocationRecordSchema>;
+
 export const UserRecordSchema = z.object({
   id: z.string(),
   email: z.string(),

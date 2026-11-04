@@ -10,6 +10,8 @@ import type {
   BulkUpdateServicesDto,
   ChangePasswordDto,
   SaveBusinessProfileDto,
+  CreateShopLocationDto,
+  UpdateShopLocationDto,
   CreateAttributeValueDto,
   CreateCollectionRuleOverrideBody,
   CreateCollectionRuleSetTemplateBody,
@@ -668,6 +670,19 @@ export interface MessagePayloads {
     tenantId: string;
     dto: SaveBusinessProfileDto;
   };
+  [MESSAGE_PATTERNS.SHOP_LOCATION_FIND_ALL]: { tenantId: string };
+  [MESSAGE_PATTERNS.SHOP_LOCATION_FIND_ONE]: { tenantId: string; id: string };
+  [MESSAGE_PATTERNS.SHOP_LOCATION_CREATE]: {
+    tenantId: string;
+    dto: CreateShopLocationDto;
+  };
+  [MESSAGE_PATTERNS.SHOP_LOCATION_UPDATE]: {
+    tenantId: string;
+    id: string;
+    dto: UpdateShopLocationDto;
+  };
+  [MESSAGE_PATTERNS.SHOP_LOCATION_DELETE]: { tenantId: string; id: string };
+  [MESSAGE_PATTERNS.SHOP_LOCATION_REORDER]: { tenantId: string; ids: string[] };
   [MESSAGE_PATTERNS.SERVICE_CREATE]: {
     tenantId: string;
     dto: CreateServiceDto;

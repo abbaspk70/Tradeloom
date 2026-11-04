@@ -45,7 +45,7 @@ export function ManualSync({ onError, onSuccess }: ManualSyncProps) {
 
 
   const handleSync = async (
-    type: 'entity' | 'node' | 'service',
+    type: 'entity' | 'node' | 'service' | 'location',
     filterKey?: string,
   ) => {
     const token = getToken();
@@ -63,6 +63,9 @@ export function ManualSync({ onError, onSuccess }: ManualSyncProps) {
           break;
         case 'service':
           result = await manualSyncApi.syncAllServices(token, filterKey || undefined);
+          break;
+        case 'location':
+          result = await manualSyncApi.syncBulk(token, 'location');
           break;
       }
       onSuccess(result.message);
@@ -175,6 +178,19 @@ export function ManualSync({ onError, onSuccess }: ManualSyncProps) {
                   {isLoading === 'service' ? 'Syncing...' : 'Sync Services'}
                 </Button>
               </div>
+            </div>
+          </div>
+
+          {/* Locations Section */}
+          <div className="border-t pt-4">
+            <div className="flex items-center justify-between">
+              <div className="flex-1">
+                <h4 className="text-sm font-medium text-gray-900">Sync Locations</h4>
+                <p className="text-xs text-gray-500 mt-1">Sync every location (Settings → Locations)</p>
+              </div>
+              <Button onClick={() => handleSync('location')} disabled={isLoading !== null} size="sm">
+                {isLoading === 'location' ? 'Syncing...' : 'Sync Locations'}
+              </Button>
             </div>
           </div>
         </div>

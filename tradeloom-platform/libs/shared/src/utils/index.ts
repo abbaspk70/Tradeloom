@@ -7,6 +7,7 @@ export * from './node-path';
 export * from './service-options';
 export * from './store-labels';
 export * from './business';
+export * from './locations';
 export * from './repair-details';
 export * from './descendants';
 export * from './delete-impact';

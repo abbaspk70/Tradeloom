@@ -3,6 +3,7 @@ import { FILLED_TEXT_FIELDS } from './lookup.rules';
 import type {
   EntitySnapshot,
   EventAction,
+  LocationSnapshot,
   NodeSnapshot,
   PrismaService,
   ResourceType,
@@ -455,4 +456,30 @@ export const SERVICE_RULES: DependencyRule<ServiceSnapshot>[] = [
         ),
     }),
   ),
+];
+
+// Columns of a location that a repair's structured data copies (availableAtOrFrom)
+const LOCATION_PLACE_COLUMNS: (keyof LocationSnapshot)[] = [
+  'name',
+  'street',
+  'postalCode',
+  'city',
+  'country',
+];
+
+export const LOCATION_RULES: DependencyRule<LocationSnapshot>[] = [
+  {
+    // Every repair is offered at every active location, in display order
+    dependent: 'service',
+    field: 'jsonLd',
+    membership: ['isActive', 'position'],
+    copied: LOCATION_PLACE_COLUMNS,
+    find: async ({ prisma, tenantId }) =>
+      ids(
+        await prisma.service.findMany({
+          where: { tenantId },
+          select: { id: true },
+        }),
+      ),
+  },
 ];

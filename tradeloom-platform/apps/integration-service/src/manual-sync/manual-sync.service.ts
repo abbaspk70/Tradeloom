@@ -1,3 +1,4 @@
+import type { SyncableResourceType } from '@app/shared';
 import { Injectable, Logger } from '@nestjs/common';
 import { EventBusService } from '@app/shared';
 import { TwoStageSyncOrchestratorService } from '../sync-engine/orchestrator/two-stage-sync-orchestrator.service';
@@ -74,6 +75,30 @@ export class ManualSyncService {
   }
 
   /**
+   * Trigger sync for a single location
+   */
+  async syncLocation(
+    tenantId: string,
+    locationId: string,
+  ): Promise<ManualSyncResult> {
+    const data = await this.sourceData.location(tenantId, locationId);
+    await this.eventBusService.publishLocationEvent({
+      tenantId,
+      resourceType: 'location',
+      resourceId: data.id,
+      action: 'updated',
+      timestamp: new Date(),
+      data,
+    });
+
+    this.logger.log(`Manual sync triggered for location ${locationId}`);
+    return {
+      success: true,
+      message: `Sync event published for location ${data.name}`,
+    };
+  }
+
+  /**
    * Trigger sync for a single service
    */
   async syncService(
@@ -103,7 +128,7 @@ export class ManualSyncService {
    */
   async syncAllByType(
     tenantId: string,
-    resourceType: 'entity' | 'node' | 'service',
+    resourceType: SyncableResourceType,
     options?: {
       entityTypeKey?: string;
       nodeTypeKey?: string;

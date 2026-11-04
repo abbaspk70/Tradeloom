@@ -45,6 +45,17 @@ export class ManualSyncController {
   }
 
   /**
+   * Trigger sync for a single location
+   */
+  @MessagePattern(MESSAGE_PATTERNS.MANUAL_SYNC_LOCATION)
+  async syncLocation(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.MANUAL_SYNC_LOCATION>,
+  ) {
+    return this.manualSyncService.syncLocation(data.tenantId, data.locationId);
+  }
+
+  /**
    * Trigger sync for all resources of a specific type
    */
   @MessagePattern(MESSAGE_PATTERNS.MANUAL_SYNC_BULK)

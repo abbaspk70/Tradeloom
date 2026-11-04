@@ -399,6 +399,7 @@ describe('a service’s priceFrom', () => {
         findFirst: () => Promise.resolve(withPriceFrom),
         findMany: () => Promise.resolve([cheaperOption, otherType]),
       },
+      shopLocation: { findMany: () => Promise.resolve([]) },
       businessProfile: { findUnique: () => Promise.resolve(null) },
     } as unknown as PrismaService;
 
@@ -429,6 +430,7 @@ describe('a service with a business profile', () => {
         findMany: () =>
           Promise.resolve([{ ...relatedService, campaignPrice: null }]),
       },
+      shopLocation: { findMany: () => Promise.resolve([]) },
       businessProfile: {
         findUnique: () =>
           Promise.resolve({
@@ -466,5 +468,65 @@ describe('a service with a business profile', () => {
       url: 'https://phoneneed.se',
       telephone: '08-123',
     });
+  });
+});
+
+describe('a location’s sync data', () => {
+  const row = {
+    id: 'l1',
+    tenantId: TENANT,
+    name: 'PhoneNeed Odengatan',
+    slug: 'stockholm-odengatan',
+    street: 'Odengatan 27',
+    district: 'Vasastan',
+    postalCode: '113 51',
+    city: 'Stockholm',
+    country: 'SE',
+    latitude: null,
+    longitude: null,
+    phone: null,
+    email: 'odengatan@phoneneed.se',
+    openingHours: {
+      monday: [{ opens: '10:00', closes: '18:00' }],
+      tuesday: [{ opens: '10:00', closes: '18:00' }],
+    },
+    isActive: true,
+    position: 0,
+    createdAt: at,
+    updatedAt: at,
+  };
+  const profile = {
+    name: 'PhoneNeed',
+    website: 'https://phoneneed.se',
+    email: 'support@phoneneed.se',
+    phone: '0736350983',
+    bookingUrl: null,
+    locale: 'sv-SE',
+  };
+  const loader = (location: unknown) =>
+    new SourceDataService({
+      shopLocation: { findFirst: () => Promise.resolve(location) },
+      businessProfile: { findUnique: () => Promise.resolve(profile) },
+    } as unknown as PrismaService);
+
+  it('fills a missing phone from the business, writes the hours and the LocalBusiness', async () => {
+    const data = await loader(row).location(TENANT, 'l1');
+    expect(data.phone).toBe('0736350983');
+    expect(data.email).toBe('odengatan@phoneneed.se');
+    expect(data.openingHoursLabel).toBe(
+      'Måndag – Tisdag: 10:00 – 18:00\nOnsdag – Söndag: Stängt',
+    );
+    expect(data.business.name).toBe('PhoneNeed');
+    expect(data.jsonLd).toMatchObject({
+      '@type': 'LocalBusiness',
+      telephone: '0736350983',
+      parentOrganization: { name: 'PhoneNeed' },
+    });
+  });
+
+  it('is not found in another tenant', async () => {
+    await expect(loader(null).location(TENANT, 'l1')).rejects.toThrow(
+      'Location l1 not found',
+    );
   });
 });

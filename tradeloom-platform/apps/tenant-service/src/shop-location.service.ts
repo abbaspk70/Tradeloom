@@ -1,12 +1,28 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { PrismaService, toSlug } from '@app/shared';
-import type { CreateShopLocationDto, UpdateShopLocationDto } from '@app/shared';
+import {
+  EventBusService,
+  PrismaService,
+  toLocationSnapshot,
+  toSlug,
+} from '@app/shared';
+import type {
+  CreateShopLocationDto,
+  EventAction,
+  LocationSnapshot,
+  UpdateShopLocationDto,
+} from '@app/shared';
 import type { ShopLocation } from '@prisma/client';
 
-/** The shop's locations: addresses, contacts and opening hours, in display order. */
+/**
+ * The shop's locations: addresses, contacts and opening hours, in display order.
+ * Every write publishes a location sync event after it (data loaded when the job runs).
+ */
 @Injectable()
 export class ShopLocationService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly eventBus: EventBusService,
+  ) {}
 
   // A handful per shop: never paginated
   findAll(tenantId: string): Promise<ShopLocation[]> {
@@ -33,7 +49,7 @@ export class ShopLocationService {
       where: { tenantId },
       _max: { position: true },
     });
-    return this.prisma.shopLocation.create({
+    const location = await this.prisma.shopLocation.create({
       data: {
         ...dto,
         slug: dto.slug ?? toSlug(dto.name),
@@ -42,6 +58,8 @@ export class ShopLocationService {
         tenantId,
       },
     });
+    await this.publish(tenantId, location.id, 'created');
+    return location;
   }
 
   async update(
@@ -49,24 +67,29 @@ export class ShopLocationService {
     id: string,
     dto: UpdateShopLocationDto,
   ): Promise<ShopLocation> {
-    await this.findOne(tenantId, id);
+    const before = await this.findOne(tenantId, id);
     const { openingHours, ...rest } = dto;
-    return this.prisma.shopLocation.update({
+    const location = await this.prisma.shopLocation.update({
       where: { id },
       data: {
         ...rest,
         ...(openingHours && { openingHours }),
       },
     });
+    await this.publish(tenantId, id, 'updated', toLocationSnapshot(before));
+    return location;
   }
 
   async delete(tenantId: string, id: string): Promise<{ success: true }> {
-    await this.findOne(tenantId, id);
+    const before = await this.findOne(tenantId, id);
     await this.prisma.shopLocation.delete({ where: { id } });
+    await this.publish(tenantId, id, 'deleted', toLocationSnapshot(before));
     return { success: true };
   }
 
+  // Locations whose position changed are re-synced (repairs list them in order)
   async reorder(tenantId: string, ids: string[]): Promise<ShopLocation[]> {
+    const before = await this.findAll(tenantId);
     await this.prisma.$transaction(
       ids.map((id, index) =>
         this.prisma.shopLocation.updateMany({
@@ -75,6 +98,42 @@ export class ShopLocationService {
         }),
       ),
     );
-    return this.findAll(tenantId);
+    const after = await this.findAll(tenantId);
+    await Promise.all(
+      after
+        .map((location) => ({
+          location,
+          previous: before.find((row) => row.id === location.id),
+        }))
+        .filter(
+          ({ location, previous }) => previous?.position !== location.position,
+        )
+        .map(({ location, previous }) =>
+          this.publish(
+            tenantId,
+            location.id,
+            'updated',
+            previous && toLocationSnapshot(previous),
+          ),
+        ),
+    );
+    return after;
+  }
+
+  private publish(
+    tenantId: string,
+    resourceId: string,
+    action: EventAction,
+    previous?: LocationSnapshot,
+  ): Promise<void> {
+    return this.eventBus.publishLocationEvent({
+      tenantId,
+      resourceType: 'location',
+      resourceId,
+      action,
+      timestamp: new Date(),
+      data: null,
+      ...(previous && { previous }),
+    });
   }
 }

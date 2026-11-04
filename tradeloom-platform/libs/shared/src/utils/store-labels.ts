@@ -1,4 +1,4 @@
-import type { Locale } from '@tradeloom/contracts';
+import type { Locale, Weekday } from '@tradeloom/contracts';
 
 // The words of the labels Tradeloom sends to a store, per BusinessProfile.locale
 interface StoreLabels {
@@ -12,6 +12,9 @@ interface StoreLabels {
   unavailable: string;
   // Before the lowest of several prices: "från 1 290 kr"
   from: string;
+  // Opening hours: "Måndag – Fredag: 10:00 – 18:00", "Söndag: Stängt"
+  weekdays: Record<Weekday, string>;
+  closed: string;
 }
 
 interface Unit {
@@ -35,6 +38,16 @@ export const STORE_LABELS: Record<Locale, StoreLabels> = {
     onOrderDays: (days) => `Beställs, ${days} ${days === 1 ? 'dag' : 'dagar'}`,
     unavailable: 'Ej tillgänglig',
     from: 'från',
+    weekdays: {
+      monday: 'Måndag',
+      tuesday: 'Tisdag',
+      wednesday: 'Onsdag',
+      thursday: 'Torsdag',
+      friday: 'Fredag',
+      saturday: 'Lördag',
+      sunday: 'Söndag',
+    },
+    closed: 'Stängt',
   },
   'en-GB': {
     warranty: (months) =>
@@ -50,6 +63,16 @@ export const STORE_LABELS: Record<Locale, StoreLabels> = {
     onOrderDays: (days) => `On order, ${days} ${days === 1 ? 'day' : 'days'}`,
     unavailable: 'Unavailable',
     from: 'from',
+    weekdays: {
+      monday: 'Monday',
+      tuesday: 'Tuesday',
+      wednesday: 'Wednesday',
+      thursday: 'Thursday',
+      friday: 'Friday',
+      saturday: 'Saturday',
+      sunday: 'Sunday',
+    },
+    closed: 'Closed',
   },
 };
 

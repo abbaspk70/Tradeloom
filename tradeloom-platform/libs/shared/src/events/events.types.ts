@@ -4,7 +4,11 @@
  * Defines the structure of events published to the message broker
  */
 
-import type { CustomFieldValues, Provider } from '@tradeloom/contracts';
+import type {
+  CustomFieldValues,
+  OpeningHours,
+  Provider,
+} from '@tradeloom/contracts';
 import type { RepairDetails } from '../utils/repair-details';
 import type { RepairTexts } from '../utils/repair-texts';
 import type { CurrentPrice } from '../utils/campaign';
@@ -20,6 +24,7 @@ import type {
   EntitySnapshot,
   NodeSnapshot,
   ServiceSnapshot,
+  LocationSnapshot,
 } from './sync-snapshots';
 
 // Type helpers
@@ -368,8 +373,47 @@ export interface LookupChangedEvent {
   correlationId?: string;
 }
 
+/**
+ * Location sync event payload: one of the shop's locations (a store's location page)
+ */
+export interface LocationSyncEvent extends BaseSyncEvent {
+  resourceType: 'location';
+  data: LocationSyncData | null; // null for delete events
+  // The location before an update or delete (see sync-snapshots.ts)
+  previous?: LocationSnapshot;
+}
+
+/** A type, not an interface: sync data must stay a Record. */
+export type LocationSyncData = {
+  id: string;
+  name: string;
+  slug: string;
+  street: string;
+  district: string | null;
+  postalCode: string;
+  city: string;
+  country: string;
+  latitude: number | null;
+  longitude: number | null;
+  // Its own, else the business profile's
+  phone: string | null;
+  email: string | null;
+  openingHours: OpeningHours;
+  // One line per run of days with the same hours, in the profile's language
+  // ("Måndag – Fredag: 10:00 – 18:00")
+  openingHoursLabel: string;
+  isActive: boolean;
+  position: number;
+  createdAt: string;
+  updatedAt: string;
+  business: BusinessSyncData;
+  // A LocalBusiness of the business Organization (the store prints it)
+  jsonLd: JsonLd;
+};
+
 // Union type for all sync events
-export type SyncEvent = EntitySyncEvent | ServiceSyncEvent | NodeSyncEvent;
+export type SyncEvent =
+  EntitySyncEvent | ServiceSyncEvent | NodeSyncEvent | LocationSyncEvent;
 
 // Job name type
 export type SyncJobName = `${ResourceType}.${EventAction}`;

@@ -183,9 +183,13 @@ export interface MessagePayloads {
     tenantId: string;
     serviceId: string;
   };
+  [MESSAGE_PATTERNS.MANUAL_SYNC_LOCATION]: {
+    tenantId: string;
+    locationId: string;
+  };
   [MESSAGE_PATTERNS.MANUAL_SYNC_BULK]: {
     tenantId: string;
-    resourceType: 'entity' | 'node' | 'service';
+    resourceType: SyncableResourceType;
     options?: {
       entityTypeKey?: string;
       nodeTypeKey?: string;
@@ -234,14 +238,14 @@ export interface MessagePayloads {
   };
   [MESSAGE_PATTERNS.MANUAL_UNSYNC_BULK]: {
     tenantId: string;
-    resourceType: 'entity' | 'node' | 'service';
+    resourceType: SyncableResourceType;
     resourceIds: string[];
     deleteFromProvider?: boolean;
     connectionId?: string;
   };
   [MESSAGE_PATTERNS.MANUAL_UNSYNC_CLEAR_BY_TYPE]: {
     tenantId: string;
-    resourceType: 'entity' | 'node' | 'service';
+    resourceType: SyncableResourceType;
     provider?: Provider;
   };
   [MESSAGE_PATTERNS.QUEUE_GET_ALL_STATS]: {

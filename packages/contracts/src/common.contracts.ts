@@ -18,7 +18,12 @@ export type Provider = z.infer<typeof ProviderSchema>;
 export const SYNC_RESOURCE_STATUSES = SyncStatusValues;
 export const SYNC_JOB_STATUSES = SyncJobStatusValues;
 export const LOG_LEVELS = LogLevelValues;
-export const SYNCABLE_RESOURCE_TYPES = ['entity', 'node', 'service'] as const;
+export const SYNCABLE_RESOURCE_TYPES = [
+  'entity',
+  'node',
+  'service',
+  'location',
+] as const;
 
 /** Free-form identifier such as a resource type key or target type. */
 export const KeySchema = z.string().trim().min(1).max(100);

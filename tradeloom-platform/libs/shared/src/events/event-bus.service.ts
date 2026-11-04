@@ -22,6 +22,7 @@ import {
   LookupType,
   ServiceSyncEvent,
   NodeSyncEvent,
+  LocationSyncEvent,
   SyncEvent,
   SyncJobName,
 } from './events.types';
@@ -48,6 +49,7 @@ export class EventBusService implements OnModuleDestroy {
   private entityQueue: Queue;
   private serviceQueue: Queue;
   private nodeQueue: Queue;
+  private locationQueue: Queue;
   private lookupQueue: Queue;
 
   constructor() {
@@ -60,6 +62,7 @@ export class EventBusService implements OnModuleDestroy {
     this.entityQueue = new Queue(SYNC_QUEUES.ENTITY, { connection });
     this.serviceQueue = new Queue(SYNC_QUEUES.SERVICE, { connection });
     this.nodeQueue = new Queue(SYNC_QUEUES.NODE, { connection });
+    this.locationQueue = new Queue(SYNC_QUEUES.LOCATION, { connection });
     this.lookupQueue = new Queue(LOOKUP_QUEUE, { connection });
 
     this.logger.log('EventBusService initialized with Redis queues');
@@ -70,6 +73,7 @@ export class EventBusService implements OnModuleDestroy {
       this.entityQueue.close(),
       this.serviceQueue.close(),
       this.nodeQueue.close(),
+      this.locationQueue.close(),
       this.lookupQueue.close(),
     ]);
     this.logger.log('EventBusService queues closed');
@@ -133,6 +137,27 @@ export class EventBusService implements OnModuleDestroy {
     } catch (error) {
       this.logger.error(
         `Failed to publish node event: ${getErrorMessage(error)}`,
+      );
+      throw error;
+    }
+  }
+
+  /**
+   * Publish a location sync event (tenant-service, after the write)
+   */
+  async publishLocationEvent(event: LocationSyncEvent): Promise<void> {
+    const jobName: SyncJobName = `location.${event.action}`;
+    try {
+      await this.locationQueue.add(jobName, withCorrelationId(event), {
+        ...DEFAULT_JOB_OPTIONS,
+        jobId: `${event.tenantId}-location-${event.resourceId}-${event.action}-${Date.now()}`,
+      });
+      this.logger.debug(
+        `Published location event: ${jobName} for ${event.resourceId}`,
+      );
+    } catch (error) {
+      this.logger.error(
+        `Failed to publish location event: ${getErrorMessage(error)}`,
       );
       throw error;
     }
@@ -332,6 +357,7 @@ export class EventBusService implements OnModuleDestroy {
       entity: this.entityQueue,
       service: this.serviceQueue,
       node: this.nodeQueue,
+      location: this.locationQueue,
     }[event.resourceType];
   }
 

@@ -85,6 +85,19 @@ export class ManualSyncController {
   }
 
   /**
+   * Sync a single location
+   * POST /integrations/manual-sync/location/:id
+   */
+  @Post('location/:id')
+  syncLocation(@TenantId() tenantId: string, @Param('id') locationId: string) {
+    return sendMessage(
+      this.integrationClient,
+      MESSAGE_PATTERNS.MANUAL_SYNC_LOCATION,
+      { tenantId, locationId },
+    );
+  }
+
+  /**
    * Sync all resources of a specific type
    * POST /integrations/manual-sync/bulk/:resourceType
    */

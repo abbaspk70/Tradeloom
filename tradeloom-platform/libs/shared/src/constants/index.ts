@@ -242,6 +242,7 @@ export const MESSAGE_PATTERNS = {
   MANUAL_SYNC_ENTITY: 'manual_sync.entity',
   MANUAL_SYNC_NODE: 'manual_sync.node',
   MANUAL_SYNC_SERVICE: 'manual_sync.service',
+  MANUAL_SYNC_LOCATION: 'manual_sync.location',
   MANUAL_SYNC_BULK: 'manual_sync.bulk',
   MANUAL_SYNC_ALL_ENTITIES: 'manual_sync.all_entities',
   MANUAL_SYNC_ALL_NODES: 'manual_sync.all_nodes',

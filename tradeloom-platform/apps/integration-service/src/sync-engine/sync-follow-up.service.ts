@@ -46,7 +46,9 @@ export class SyncFollowUpService {
           ? { ...base, resourceType: 'entity' }
           : event.resourceType === 'node'
             ? { ...base, resourceType: 'node' }
-            : { ...base, resourceType: 'service' },
+            : event.resourceType === 'location'
+              ? { ...base, resourceType: 'location' }
+              : { ...base, resourceType: 'service' },
       );
       this.logger.log({
         event: 'sync_retry_scheduled',

@@ -6,6 +6,10 @@ import {
   deviceRepairsJsonLd,
   entityAttributesArgs,
   isOffered,
+  locationJsonLd,
+  locationPlace,
+  openingHoursLabel,
+  toOpeningHours,
   priceRange,
   nodePathSlugs,
   organizationJsonLd,
@@ -28,12 +32,14 @@ import type {
   EntitySyncEvent,
   NodeSyncEvent,
   ServiceSyncEvent,
+  LocationSyncEvent,
 } from '@app/shared';
 import { Prisma } from '@prisma/client';
 
 export type EntitySyncData = NonNullable<EntitySyncEvent['data']>;
 export type NodeSyncData = NonNullable<NodeSyncEvent['data']>;
 export type ServiceSyncData = NonNullable<ServiceSyncEvent['data']>;
+export type LocationSyncData = NonNullable<LocationSyncEvent['data']>;
 
 const entityInclude = {
   entityType: true,
@@ -142,7 +148,9 @@ export class SourceDataService {
     tenantId: string,
     resourceType: string,
     resourceId: string,
-  ): Promise<EntitySyncData | NodeSyncData | ServiceSyncData> {
+  ): Promise<
+    EntitySyncData | NodeSyncData | ServiceSyncData | LocationSyncData
+  > {
     switch (resourceType) {
       case 'entity':
         return this.entity(tenantId, resourceId);
@@ -150,6 +158,8 @@ export class SourceDataService {
         return this.node(tenantId, resourceId);
       case 'service':
         return this.service(tenantId, resourceId);
+      case 'location':
+        return this.location(tenantId, resourceId);
       default:
         return Promise.reject(
           new Error(`Unknown resource type: ${resourceType}`),
@@ -319,7 +329,10 @@ export class SourceDataService {
       select: relatedServiceSelect,
     });
     const relatedServices = toRelatedServices(related);
-    const profile = await this.businessProfile(tenantId);
+    const [profile, locations] = await Promise.all([
+      this.businessProfile(tenantId),
+      this.activeLocations(tenantId),
+    ]);
     const business = toBusinessSyncData(profile);
     const bookingUrl = bookingUrlFor(profile?.bookingUrl, {
       serviceSlug: service.slug,
@@ -380,6 +393,12 @@ export class SourceDataService {
         currency: service.currency,
         serviceTemplate: template,
         provider: organizationJsonLd(business),
+        availableAtOrFrom: locations.map((location) =>
+          locationPlace({
+            ...location,
+            openingHours: toOpeningHours(location.openingHours),
+          }),
+        ),
       }),
       createdAt: service.createdAt.toISOString(),
       updatedAt: service.updatedAt.toISOString(),
@@ -419,6 +438,73 @@ export class SourceDataService {
       },
       relatedServices,
     };
+  }
+
+  async location(
+    tenantId: string,
+    locationId: string,
+  ): Promise<LocationSyncData> {
+    const [location, profile] = await Promise.all([
+      this.prisma.shopLocation.findFirst({
+        where: { id: locationId, tenantId },
+      }),
+      this.businessProfile(tenantId),
+    ]);
+    if (!location) {
+      throw new NotFoundException(`Location ${locationId} not found`);
+    }
+    const business = toBusinessSyncData(profile);
+    const openingHours = toOpeningHours(location.openingHours);
+    // A location without its own phone or e-mail shows the business's
+    const contacts = {
+      phone: location.phone ?? business.phone,
+      email: location.email ?? business.email,
+    };
+    return {
+      id: location.id,
+      name: location.name,
+      slug: location.slug,
+      street: location.street,
+      district: location.district,
+      postalCode: location.postalCode,
+      city: location.city,
+      country: location.country,
+      latitude: location.latitude,
+      longitude: location.longitude,
+      ...contacts,
+      openingHours,
+      openingHoursLabel: openingHoursLabel(openingHours, business.locale),
+      isActive: location.isActive,
+      position: location.position,
+      createdAt: location.createdAt.toISOString(),
+      updatedAt: location.updatedAt.toISOString(),
+      business,
+      jsonLd: locationJsonLd(
+        { ...location, ...contacts, openingHours },
+        business,
+      ),
+    };
+  }
+
+  // Where every repair is offered, in display order (a handful per shop)
+  private activeLocations(tenantId: string) {
+    return this.prisma.shopLocation.findMany({
+      where: { tenantId, isActive: true },
+      orderBy: [{ position: 'desc' }, { id: 'asc' }],
+      select: {
+        name: true,
+        slug: true,
+        street: true,
+        postalCode: true,
+        city: true,
+        country: true,
+        latitude: true,
+        longitude: true,
+        phone: true,
+        email: true,
+        openingHours: true,
+      },
+    });
   }
 
   // The shop's profile: its business and the language of the labels (none: Swedish)

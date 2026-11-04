@@ -1,3 +1,4 @@
+import type { SyncableResourceType } from '@app/shared';
 import { Injectable, Logger } from '@nestjs/common';
 import {
   getErrorMessage,
@@ -44,7 +45,7 @@ export class TwoStageSyncOrchestratorService {
   async startBulkSync(
     tenantId: string,
     provider: Provider,
-    resourceType: 'entity' | 'node' | 'service',
+    resourceType: SyncableResourceType,
     options?: {
       entityTypeKey?: string;
       nodeTypeKey?: string;
@@ -293,7 +294,7 @@ export class TwoStageSyncOrchestratorService {
    */
   private async fetchResourcesByType(
     tenantId: string,
-    resourceType: 'entity' | 'node' | 'service',
+    resourceType: SyncableResourceType,
     options?: {
       entityTypeKey?: string;
       nodeTypeKey?: string;
@@ -342,6 +343,11 @@ export class TwoStageSyncOrchestratorService {
         where: whereClause,
         select: { id: true },
       });
+    } else if (resourceType === 'location') {
+      return this.prisma.shopLocation.findMany({
+        where: { tenantId },
+        select: { id: true },
+      });
     }
 
     return [];
@@ -353,7 +359,7 @@ export class TwoStageSyncOrchestratorService {
   private async publishSyncEvent(
     tenantId: string,
     provider: Provider,
-    resourceType: 'entity' | 'node' | 'service',
+    resourceType: SyncableResourceType,
     resourceId: string,
     bulkOperationId: string,
     syncStage: BulkSyncStage,
@@ -379,7 +385,7 @@ export class TwoStageSyncOrchestratorService {
         data: await this.sourceData.node(tenantId, resourceId),
         metadata,
       });
-    } else {
+    } else if (resourceType === 'service') {
       await this.eventBusService.publishServiceEvent({
         tenantId,
         resourceType: 'service' as const,
@@ -387,6 +393,16 @@ export class TwoStageSyncOrchestratorService {
         action: 'updated' as const,
         timestamp: new Date(),
         data: await this.sourceData.service(tenantId, resourceId),
+        metadata,
+      });
+    } else {
+      await this.eventBusService.publishLocationEvent({
+        tenantId,
+        resourceType: 'location' as const,
+        resourceId,
+        action: 'updated' as const,
+        timestamp: new Date(),
+        data: await this.sourceData.location(tenantId, resourceId),
         metadata,
       });
     }

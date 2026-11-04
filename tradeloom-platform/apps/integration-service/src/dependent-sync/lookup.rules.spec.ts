@@ -300,3 +300,30 @@ describe('LOOKUP_RULES.businessProfile', () => {
     ]);
   });
 });
+
+describe('LOOKUP_RULES.businessProfile on locations', () => {
+  const withLocations: MappedSet[] = [
+    ...storeMappings,
+    {
+      resourceType: 'location',
+      nodeTypeFilter: [],
+      fields: ['name', 'phone', 'openingHoursLabel', 'jsonLd'],
+    },
+  ];
+
+  it('a language change re-syncs the hours text; a phone change the fallback and the structured data', () => {
+    expect(staleWith(withLocations, 'businessProfile', 'locale')).toEqual(
+      expect.arrayContaining(['location.openingHoursLabel', 'location.jsonLd']),
+    );
+    expect(
+      staleWith(withLocations, 'businessProfile', 'phone').filter((field) =>
+        field.startsWith('location.'),
+      ),
+    ).toEqual(['location.phone', 'location.jsonLd']);
+    expect(
+      staleWith(withLocations, 'businessProfile', 'bookingUrl').filter(
+        (field) => field.startsWith('location.'),
+      ),
+    ).toEqual([]);
+  });
+});

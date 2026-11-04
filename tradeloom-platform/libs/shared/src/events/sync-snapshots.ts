@@ -59,6 +59,24 @@ export const serviceSnapshotSelect = {
   isActive: true,
 } satisfies Prisma.ServiceSelect;
 
+// A location's own columns: repairs list the active ones (availableAtOrFrom)
+export const locationSnapshotSelect = {
+  name: true,
+  slug: true,
+  street: true,
+  district: true,
+  postalCode: true,
+  city: true,
+  country: true,
+  latitude: true,
+  longitude: true,
+  phone: true,
+  email: true,
+  openingHours: true,
+  isActive: true,
+  position: true,
+} satisfies Prisma.ShopLocationSelect;
+
 type EntitySnapshotRow = Prisma.EntityGetPayload<{
   select: typeof entitySnapshotSelect;
 }>;
@@ -67,6 +85,9 @@ type NodeSnapshotRow = Prisma.NodeGetPayload<{
 }>;
 type ServiceSnapshotRow = Prisma.ServiceGetPayload<{
   select: typeof serviceSnapshotSelect;
+}>;
+export type LocationSnapshot = Prisma.ShopLocationGetPayload<{
+  select: typeof locationSnapshotSelect;
 }>;
 
 // Event payloads travel as JSON: attributes as the map sync data sends, price as a number
@@ -128,4 +149,23 @@ export const toServiceSnapshot = (
   currency: row.currency,
   image: row.image,
   isActive: row.isActive,
+});
+
+export const toLocationSnapshot = (
+  row: LocationSnapshot,
+): LocationSnapshot => ({
+  name: row.name,
+  slug: row.slug,
+  street: row.street,
+  district: row.district,
+  postalCode: row.postalCode,
+  city: row.city,
+  country: row.country,
+  latitude: row.latitude,
+  longitude: row.longitude,
+  phone: row.phone,
+  email: row.email,
+  openingHours: row.openingHours,
+  isActive: row.isActive,
+  position: row.position,
 });

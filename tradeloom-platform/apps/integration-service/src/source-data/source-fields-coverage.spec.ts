@@ -153,8 +153,32 @@ const node = {
   ...dates,
 };
 
+const location = {
+  id: 'l1',
+  tenantId: 't1',
+  name: 'PhoneNeed Odengatan',
+  slug: 'stockholm-odengatan',
+  street: 'Odengatan 27',
+  district: 'Vasastan',
+  postalCode: '113 51',
+  city: 'Stockholm',
+  country: 'SE',
+  latitude: 59.345,
+  longitude: 18.05,
+  phone: '0736350983',
+  email: 'support@phoneneed.se',
+  openingHours: { monday: [{ opens: '10:00', closes: '18:00' }] },
+  isActive: true,
+  position: 1,
+  ...dates,
+};
+
 const prisma = {
   entity: { findFirst: () => Promise.resolve(entity) },
+  shopLocation: {
+    findFirst: () => Promise.resolve(location),
+    findMany: () => Promise.resolve([location]),
+  },
   node: {
     findFirst: (args: { select?: unknown }) =>
       Promise.resolve(args.select ? { slug: node.slug, parentId: null } : node),
@@ -181,7 +205,7 @@ describe('source fields offered in the mapping picker', () => {
   const loader = new SourceDataService(prisma);
   const resolver = new PathResolver();
 
-  it.each(['entity', 'node', 'service'])(
+  it.each(['entity', 'node', 'service', 'location'])(
     'every %s field resolves against the data it syncs with',
     async (resourceType) => {
       const data = await loader.load('t1', resourceType, 'id');

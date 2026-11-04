@@ -25,6 +25,8 @@ export interface RepairJsonLdSource {
   serviceTemplate: { name: string };
   // The shop, as the offer's provider (organizationJsonLd); null without a profile
   provider?: JsonLd | null;
+  // The active locations it is offered at (locationPlace)
+  availableAtOrFrom?: JsonLd[];
 }
 
 /** A repair page: the repair as a Service with its Offer, and its FAQ. */
@@ -43,6 +45,9 @@ export function repairJsonLd(repair: RepairJsonLdSource): JsonLd {
         availability: AVAILABILITY[repair.availability],
         ...(repair.campaignEndsAt && {
           priceValidUntil: repair.campaignEndsAt.slice(0, 10),
+        }),
+        ...(repair.availableAtOrFrom?.length && {
+          availableAtOrFrom: repair.availableAtOrFrom,
         }),
         ...(repair.warrantyMonths && {
           warranty: {

@@ -3,11 +3,13 @@ import {
   DEPENDENT_SYNC_DELAY_MS,
   entitySnapshotSelect,
   EventBusService,
+  locationSnapshotSelect,
   nodeSnapshotSelect,
   PAGE_SHOWN_FIELDS,
   PrismaService,
   serviceSnapshotSelect,
   toEntitySnapshot,
+  toLocationSnapshot,
   toNodeSnapshot,
   toServiceSnapshot,
 } from '@app/shared';
@@ -15,6 +17,7 @@ import type { LookupChangedEvent, ResourceType, SyncEvent } from '@app/shared';
 import {
   changedColumns,
   ENTITY_RULES,
+  LOCATION_RULES,
   NODE_RULES,
   SERVICE_RULES,
   staleDependents,
@@ -47,6 +50,7 @@ export class DependentSyncService {
       entity: new Set(),
       node: new Set(),
       service: new Set(),
+      location: new Set(),
     };
     switch (event.resourceType) {
       case 'entity':
@@ -97,6 +101,22 @@ export class DependentSyncService {
               .then((row) => row && toServiceSnapshot(row)),
         );
         break;
+      case 'location':
+        await this.collect(
+          LOCATION_RULES,
+          event,
+          event.previous,
+          mappingSets,
+          dependents,
+          () =>
+            this.prisma.shopLocation
+              .findFirst({
+                where: { tenantId: event.tenantId, id: event.resourceId },
+                select: locationSnapshotSelect,
+              })
+              .then((row) => row && toLocationSnapshot(row)),
+        );
+        break;
     }
     // The resource's own sync just ran
     dependents[event.resourceType].delete(event.resourceId);
@@ -125,6 +145,7 @@ export class DependentSyncService {
       entity: new Set(),
       node: new Set(),
       service: new Set(),
+      location: new Set(),
     };
     const change = {
       action: 'updated' as const,
@@ -170,8 +191,9 @@ export class DependentSyncService {
       entities: dependents.entity.size,
       nodes: dependents.node.size,
       services: dependents.service.size,
+      locations: dependents.location.size,
     };
-    if (counts.entities + counts.nodes + counts.services === 0) return;
+    if (Object.values(counts).every((count) => count === 0)) return;
 
     await Promise.all(
       (Object.keys(dependents) as ResourceType[]).flatMap((resourceType) =>
@@ -271,6 +293,8 @@ export class DependentSyncService {
       case 'node':
         return { ...base, resourceType };
       case 'service':
+        return { ...base, resourceType };
+      case 'location':
         return { ...base, resourceType };
     }
   }

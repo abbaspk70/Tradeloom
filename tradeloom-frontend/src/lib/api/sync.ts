@@ -188,6 +188,13 @@ export const manualSyncApi = {
       token,
     }),
 
+  // Sync a single location
+  syncLocation: (token: string, locationId: string) =>
+    fetchParsed(Contracts.ManualSyncResultSchema, `/integrations/manual-sync/location/${locationId}`, {
+      method: 'POST',
+      token,
+    }),
+
   // Sync all entities (optionally filtered by entityTypeKey)
   syncAllEntities: (token: string, entityTypeKey?: string) =>
     fetchParsed(Contracts.BulkSyncResultSchema, '/integrations/manual-sync/entities', {
@@ -213,7 +220,7 @@ export const manualSyncApi = {
     }),
 
   // Sync all resources of a specific type
-  syncBulk: (token: string, resourceType: 'entity' | 'node' | 'service', options?: {
+  syncBulk: (token: string, resourceType: Contracts.SyncableResourceType, options?: {
     entityTypeKey?: string;
     nodeTypeKey?: string;
     serviceTemplateKey?: string;

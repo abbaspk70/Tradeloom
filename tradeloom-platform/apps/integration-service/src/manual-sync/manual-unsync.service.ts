@@ -1,3 +1,4 @@
+import type { SyncableResourceType } from '@app/shared';
 import {
   Injectable,
   Logger,
@@ -125,7 +126,7 @@ export class ManualUnsyncService {
    */
   async unsyncBulk(
     tenantId: string,
-    resourceType: 'entity' | 'node' | 'service',
+    resourceType: SyncableResourceType,
     resourceIds: string[],
     options: { deleteFromProvider?: boolean; connectionId?: string } = {},
   ): Promise<BulkUnsyncResult> {
@@ -470,7 +471,7 @@ export class ManualUnsyncService {
    */
   async clearSyncRecordsByType(
     tenantId: string,
-    resourceType: 'entity' | 'node' | 'service',
+    resourceType: SyncableResourceType,
     provider?: Provider,
   ): Promise<ClearSyncRecordsResult> {
     this.logger.log(

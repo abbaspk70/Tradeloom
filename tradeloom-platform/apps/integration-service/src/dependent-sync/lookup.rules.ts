@@ -532,8 +532,32 @@ export const LOOKUP_RULES: {
         ),
     },
   ],
-  // One profile per tenant: its records are every service, and every node
+  // One profile per tenant: its records are every service, node and location
   businessProfile: [
+    // A location carries the business, falls back to its phone and e-mail, writes
+    // its hours in the profile's language and names it in its structured data
+    ...(
+      [
+        ['business', BUSINESS_COLUMNS],
+        ['phone', ['phone']],
+        ['email', ['email']],
+        ['openingHoursLabel', ['locale']],
+        ['jsonLd', BUSINESS_COLUMNS],
+      ] as const
+    ).map(([field, copied]): DependencyRule<Columns<'businessProfile'>> => ({
+      dependent: 'location',
+      field,
+      membership: [],
+      copied: [...copied],
+      copiedByPath: field === 'business',
+      find: async ({ prisma, tenantId }) =>
+        ids(
+          await prisma.shopLocation.findMany({
+            where: { tenantId },
+            select: { id: true },
+          }),
+        ),
+    })),
     ...(['business', 'bookingUrl'] as const).map(
       (field): DependencyRule<Columns<'businessProfile'>> => ({
         dependent: 'service',

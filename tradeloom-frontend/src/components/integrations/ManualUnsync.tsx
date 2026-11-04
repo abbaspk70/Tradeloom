@@ -23,12 +23,13 @@ interface ManualUnsyncProps {
   onSuccess: (message: string) => void;
 }
 
-type ResourceType = 'entity' | 'node' | 'service';
+type ResourceType = 'entity' | 'node' | 'service' | 'location';
 
 const RESOURCE_TYPE_LABELS: Record<ResourceType, string> = {
   entity: 'Entities',
   node: 'Nodes',
   service: 'Services',
+  location: 'Locations',
 };
 
 const STATUS_COLORS: Record<string, string> = {
@@ -176,6 +177,16 @@ export function ManualUnsync({ onError, onSuccess }: ManualUnsyncProps) {
           case 'service':
             result = await manualUnsyncApi.unsyncService(token, unsyncTarget.resourceId, { deleteFromProvider });
             break;
+          case 'location': {
+            // No single-location route: the bulk one with one id
+            const bulk = await manualUnsyncApi.unsyncBulk(token, {
+              resourceType,
+              resourceIds: [unsyncTarget.resourceId],
+              deleteFromProvider,
+            });
+            result = { success: bulk.failed === 0, message: bulk.failed === 0 ? 'Location unsynced' : 'Failed to unsync the location' };
+            break;
+          }
           default:
             throw new Error(`Unknown resource type: ${resourceType}`);
         }
@@ -248,7 +259,7 @@ export function ManualUnsync({ onError, onSuccess }: ManualUnsyncProps) {
 
   // Get unique providers from connections
   const providers = [...new Set(connections.map((c) => c.provider))];
-  const resourceTypes: ResourceType[] = ['entity', 'node', 'service'];
+  const resourceTypes: ResourceType[] = ['entity', 'node', 'service', 'location'];
 
   return (
     <div className="space-y-6">

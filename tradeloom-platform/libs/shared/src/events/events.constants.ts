@@ -9,6 +9,7 @@ export const SYNC_QUEUES = {
   ENTITY: 'sync-entity',
   SERVICE: 'sync-service',
   NODE: 'sync-node',
+  LOCATION: 'sync-location',
 } as const;
 
 // Queue for async image uploads
@@ -76,6 +77,7 @@ export const RESOURCE_TYPES = {
   ENTITY: 'entity',
   SERVICE: 'service',
   NODE: 'node',
+  LOCATION: 'location',
 } as const;
 
 // Default job options with retry and backoff

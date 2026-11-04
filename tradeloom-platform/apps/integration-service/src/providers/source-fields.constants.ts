@@ -1130,6 +1130,103 @@ export const RESOURCE_TYPES: ResourceTypeDefinition[] = [
       },
     ],
   },
+  {
+    key: 'location',
+    label: 'Location',
+    description: 'The shop’s locations (Settings → Locations)',
+    fields: [
+      { key: 'id', label: 'ID', type: 'string', group: 'Basic' },
+      { key: 'name', label: 'Name', type: 'string', group: 'Basic' },
+      { key: 'slug', label: 'Slug', type: 'string', group: 'Basic' },
+      { key: 'isActive', label: 'Is Active', type: 'boolean', group: 'Basic' },
+      { key: 'position', label: 'Position', type: 'number', group: 'Basic' },
+      { key: 'createdAt', label: 'Created At', type: 'date', group: 'Basic' },
+      { key: 'updatedAt', label: 'Updated At', type: 'date', group: 'Basic' },
+      { key: 'street', label: 'Street', type: 'string', group: 'Address' },
+      { key: 'district', label: 'District', type: 'string', group: 'Address' },
+      {
+        key: 'postalCode',
+        label: 'Postal code',
+        type: 'string',
+        group: 'Address',
+      },
+      { key: 'city', label: 'City', type: 'string', group: 'Address' },
+      {
+        key: 'country',
+        label: 'Country code',
+        type: 'string',
+        group: 'Address',
+        description: 'ISO 3166-1 alpha-2, e.g. SE',
+      },
+      { key: 'latitude', label: 'Latitude', type: 'number', group: 'Address' },
+      {
+        key: 'longitude',
+        label: 'Longitude',
+        type: 'number',
+        group: 'Address',
+      },
+      {
+        key: 'phone',
+        label: 'Phone',
+        type: 'string',
+        group: 'Contact',
+        description: "The location's own, else the business profile's",
+      },
+      {
+        key: 'email',
+        label: 'E-mail',
+        type: 'string',
+        group: 'Contact',
+        description: "The location's own, else the business profile's",
+      },
+      {
+        key: 'openingHoursLabel',
+        label: 'Opening hours (text)',
+        type: 'string',
+        group: 'Opening hours',
+        description:
+          'One line per run of days: "Måndag – Fredag: 10:00 – 18:00"',
+      },
+      {
+        key: 'openingHours',
+        label: 'Opening hours (JSON)',
+        type: 'json',
+        group: 'Opening hours',
+        description: 'Per weekday, the periods it is open',
+      },
+      {
+        key: 'jsonLd',
+        label: 'Structured data (JSON-LD)',
+        type: 'json',
+        group: 'Opening hours',
+        description: 'LocalBusiness with address and hours, for the page head',
+      },
+      {
+        key: 'business.name',
+        label: 'Business name',
+        type: 'string',
+        group: 'Business',
+      },
+      {
+        key: 'business.website',
+        label: 'Business website',
+        type: 'string',
+        group: 'Business',
+      },
+      {
+        key: 'business.email',
+        label: 'Business e-mail',
+        type: 'string',
+        group: 'Business',
+      },
+      {
+        key: 'business.phone',
+        label: 'Business phone',
+        type: 'string',
+        group: 'Business',
+      },
+    ],
+  },
 ];
 
 export function getResourceType(
@@ -1185,6 +1282,8 @@ export function attributeSourceFields(
   resourceTypeKey: string,
   attributes: { key: string; name: string }[],
 ): SourceFieldDefinition[] {
+  // A location has no entity
+  if (resourceTypeKey === 'location') return [];
   const prefix =
     resourceTypeKey === 'entity' ? 'attributes' : 'entity.attributes';
   return attributes.map((attribute) => ({

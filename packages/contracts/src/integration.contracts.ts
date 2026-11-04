@@ -81,6 +81,7 @@ export const QUEUE_NAMES = [
   'entity',
   'service',
   'node',
+  'location',
   'stage2',
   'lookup',
   'dead-letter',

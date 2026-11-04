@@ -2,6 +2,7 @@ import type { NodeSnapshot, ServiceSnapshot } from '@app/shared';
 import {
   changedColumns,
   ENTITY_RULES,
+  LOCATION_RULES,
   NODE_RULES,
   SERVICE_RULES,
   staleDependents,
@@ -436,5 +437,36 @@ describe('entity.parent on services (two levels up)', () => {
       where: { tenantId: 't1', entity: { parentId: 'series1' } },
       select: { id: true },
     });
+  });
+});
+
+describe('LOCATION_RULES', () => {
+  const withJsonLd: MappedSet[] = [
+    ...storeMappings,
+    { resourceType: 'service', nodeTypeFilter: [], fields: ['jsonLd'] },
+  ];
+
+  it('a new, moved or renamed location re-syncs the repairs sending structured data', () => {
+    for (const change of [
+      { action: 'created' as const, changed: new Set<string>() },
+      updated('isActive'),
+      updated('position'),
+      updated('street'),
+    ]) {
+      expect(stale(LOCATION_RULES, change, withJsonLd)).toEqual([
+        'service.jsonLd',
+      ]);
+    }
+  });
+
+  it('opening hours, coordinates or contacts re-sync no repair', () => {
+    expect(
+      stale(
+        LOCATION_RULES,
+        updated('openingHours', 'latitude', 'phone'),
+        withJsonLd,
+      ),
+    ).toEqual([]);
+    expect(stale(LOCATION_RULES, updated('street'))).toEqual([]);
   });
 });

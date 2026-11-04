@@ -146,7 +146,7 @@ Non-bulk (individual) syncs have no metadata — all fields are processed in a s
 Tracks the state of every synced object. Unique constraint: `(tenantId, provider, resourceType, resourceId, targetType)`.
 
 ```
-resourceType   - 'entity' | 'node' | 'service' | 'menu' | 'image' (an uploaded image, see shopify_image_gid)
+resourceType   - 'entity' | 'node' | 'service' | 'location' | 'menu' | 'image' (an uploaded image, see shopify_image_gid)
 resourceId     - internal UUID
 targetType     - 'metaobject' | 'collection' | 'product' | 'menu' | 'file'
 externalId     - Shopify GID (e.g., gid://shopify/Metaobject/123)
@@ -165,7 +165,7 @@ One resource can have multiple SyncResource rows — one per targetType. Example
 One per (tenantId, provider, resourceType, targetType) combination. Contains ordered FieldMapping records.
 
 ```
-resourceType   - 'entity' | 'node' | 'service'
+resourceType   - 'entity' | 'node' | 'service' | 'location'
 targetType     - 'metaobject' | 'collection' | 'product'
 targetSubtype  - For metaobjects: the metaobject type key (e.g., 'treatment')
 nodeTypeFilter - Optional string[] to restrict which node types use this mapping
@@ -203,7 +203,7 @@ Maps a resourceTypeKey (e.g., `'treatment'`) to a targetType and templateSuffix.
 
 ## Source Fields
 
-Defined in `providers/source-fields.constants.ts`; the picker offers exactly this list. Every field must be filled by `SourceDataService` — `source-data/source-fields-coverage.spec.ts` resolves each one against fully populated rows and fails on an empty one. Three resource types (highlights; see the file for all):
+Defined in `providers/source-fields.constants.ts`; the picker offers exactly this list. Every field must be filled by `SourceDataService` — `source-data/source-fields-coverage.spec.ts` resolves each one against fully populated rows and fails on an empty one. Four resource types (highlights; see the file for all):
 
 ### Entity fields
 Basic: `name`, `slug`, `image`, `position`, `metadata`, `createdAt`, `updatedAt` (ISO strings)
@@ -223,6 +223,9 @@ Repair details (resolved by `repairDetails` in `@app/shared`): `warrantyMonths` 
 Relations: `serviceTemplate.key`, `entity.name`, `entity.position`, `entity.metadata`, `entityVariant.name`
 Business (Settings → Business, tenant-service `BusinessProfile`, read once per load): `business.name` / `.website` / `.email` / `.phone` (null without a profile) and `bookingUrl` (the profile's link, `{service_slug}` / `{entity_slug}` filled); nodes send `business` too. The profile's `locale` (`sv-SE` default, `en-GB`) sets the language of every label and filled price (`STORE_LABELS`, `formatMoney` in `@app/shared`); a save re-syncs through `LOOKUP_RULES.businessProfile`
 Related services: `relatedServices[].id`, `relatedServices[].price` (same entityId + entityVariantId); `priceFrom` / `priceTo`: the lowest and highest current price among itself and the related services of its type (its part types; `{price_from}` is "från 799 kr" when they differ, else "799 kr"), kept current by the `SERVICE_RULES` rule on a sibling's `price`
+
+### Location fields
+The shop's locations (tenant-service `ShopLocation`, Settings → Locations), synced as their own records on the `sync-location` queue (published by tenant-service after each write, `data: null`; manual sync `POST /manual-sync/location/:id`, bulk `bulk/location`). `SourceDataService.location()` sends the address, `phone` / `email` (its own, else the business profile's), `openingHours` (per weekday) and `openingHoursLabel` (one line per run of days in the profile's language, `openingHoursLabel` in `@app/shared`), `business`, and `jsonLd` (a `LocalBusiness` with address, geo and `openingHoursSpecification`, `parentOrganization` the business). Repairs list the active locations as their offer's `availableAtOrFrom` (`locationPlace`): `LOCATION_RULES` re-sync every repair sending `jsonLd` when a location is added, removed, (de)activated, reordered or changes its name or address; hours, contacts and coordinates re-sync only the location. A profile change re-syncs the locations through `LOOKUP_RULES.businessProfile`. Locations have no attributes, custom fields or references.
 
 ---
 

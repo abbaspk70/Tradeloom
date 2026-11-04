@@ -2,6 +2,8 @@ export * from './common.contracts';
 export * from './auth.contracts';
 export * from './auth.responses';
 export * from './tenant.contracts';
+export * from './business-profile.contracts';
+export * from './business-profile.responses';
 export * from './catalog.contracts';
 export * from './entity.contracts';
 export * from './entity.responses';

@@ -44,6 +44,20 @@ export const TenantRecordSchema = z.object({
 });
 export type TenantRecord = z.infer<typeof TenantRecordSchema>;
 
+export const BusinessProfileRecordSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  website: z.string().nullable(),
+  email: z.string().nullable(),
+  phone: z.string().nullable(),
+  bookingUrl: z.string().nullable(),
+  locale: z.string(),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+  tenantId: z.string(),
+});
+export type BusinessProfileRecord = z.infer<typeof BusinessProfileRecordSchema>;
+
 export const UserRecordSchema = z.object({
   id: z.string(),
   email: z.string(),

@@ -45,7 +45,7 @@ src/
       services/coverage/page.tsx  # Service coverage: entities per top-level entity and service type, pages without services, entity list by gap
       service-templates/page.tsx   # "Service Types" on screen (the route and API keep "templates")
       custom-fields/page.tsx    # Custom field definitions (repair types and repairs)
-      settings/page.tsx
+      settings/page.tsx         # Profile, Business (BusinessProfileTab), Security, Notifications tabs
       integrations/
         page.tsx                # Integration hub
         shopify/
@@ -75,6 +75,7 @@ src/
       NodeDetails.tsx
       NodeImportModal.tsx
 
+    settings/                   # BusinessProfileForm.tsx: the Business tab (loaded once, the form owns its values)
     custom-fields/              # CustomFieldInputs (one input per field; a service shows its template's value as placeholder),
                                 # custom-field-values.ts (form changes, CSV cells: lists joined with |), labels
     services/                   # Service feature components
@@ -170,6 +171,7 @@ mappings.ts          mappingSetApi, fieldMappingApi, syncTargetConfigApi
 sync.ts              syncResourceApi, syncJobApi, integrationLogApi, queueMonitorApi, manualSyncApi, manualUnsyncApi
 collection-rules.ts  collectionRuleSetTemplateApi, collectionRuleOverrideApi
 shopify.ts           shopifyApi
+business-profile.ts  businessProfileApi (get: null until saved, save)
 ```
 
 Each object groups methods for a domain:

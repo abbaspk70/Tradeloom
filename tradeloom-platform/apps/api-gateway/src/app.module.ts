@@ -15,6 +15,7 @@ import { NodeTypeController } from './controllers/node-type.controller';
 import { ImageController } from './controllers/image.controller';
 import { ServiceTemplateController } from './controllers/service-template.controller';
 import { CustomFieldController } from './controllers/custom-field.controller';
+import { BusinessProfileController } from './controllers/business-profile.controller';
 import { ServiceController } from './controllers/service.controller';
 import { EntityTypeController } from './controllers/entity-type.controller';
 import { EntityAttributeController } from './controllers/entity-attribute.controller';
@@ -79,6 +80,7 @@ const tcpClient = (
     HealthController,
     AuthController,
     TenantController,
+    BusinessProfileController,
     EntityController,
     EntityTypeController,
     EntityVariantController,

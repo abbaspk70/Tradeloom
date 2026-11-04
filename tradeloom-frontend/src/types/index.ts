@@ -115,6 +115,10 @@ export type PartAvailability = Contracts.PartAvailability;
 
 // ==================== Custom Field Types ====================
 
+export type BusinessProfile = Contracts.BusinessProfile;
+export type SaveBusinessProfileData = z.input<typeof Contracts.SaveBusinessProfileSchema>;
+export type Locale = Contracts.Locale;
+
 export type CustomField = Contracts.CustomFieldResponse;
 export type CustomFieldUsage = Contracts.CustomFieldUsage;
 export type CustomFieldType = Contracts.CustomFieldType;

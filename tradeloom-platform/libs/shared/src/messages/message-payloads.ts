@@ -9,6 +9,7 @@ import type {
   BulkImportServicesDto,
   BulkUpdateServicesDto,
   ChangePasswordDto,
+  SaveBusinessProfileDto,
   CreateAttributeValueDto,
   CreateCollectionRuleOverrideBody,
   CreateCollectionRuleSetTemplateBody,
@@ -662,6 +663,11 @@ export interface MessagePayloads {
     updateTenantDto: UpdateTenantDto;
   };
   [MESSAGE_PATTERNS.TENANT_DELETE]: { id: string };
+  [MESSAGE_PATTERNS.BUSINESS_PROFILE_GET]: { tenantId: string };
+  [MESSAGE_PATTERNS.BUSINESS_PROFILE_SAVE]: {
+    tenantId: string;
+    dto: SaveBusinessProfileDto;
+  };
   [MESSAGE_PATTERNS.SERVICE_CREATE]: {
     tenantId: string;
     dto: CreateServiceDto;

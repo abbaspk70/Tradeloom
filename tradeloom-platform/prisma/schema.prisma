@@ -39,6 +39,7 @@ model Tenant {
   serviceOptions        ServiceOption[]
   services              Service[]
   customFields          CustomField[]
+  businessProfile       BusinessProfile?
 
   // Integration service relations
   externalConnections        ExternalConnection[]
@@ -50,6 +51,27 @@ model Tenant {
   syncTargetConfigs          SyncTargetConfig[]
   collectionRuleSetTemplates CollectionRuleSetTemplate[]
   collectionRuleOverrides    CollectionRuleOverride[]
+}
+
+// What the shop is, the same for all its locations: its name and contacts in repairs'
+// and pages' sync data and structured data, and the language of the labels sent
+// (docs/design/repair-page-data.md, Shop). A tenant without one sends Swedish labels
+// and no business.
+model BusinessProfile {
+  id         String   @id @default(uuid())
+  name       String
+  website    String?
+  email      String?
+  phone      String?
+  // May hold {service_slug} and {entity_slug}, filled per repair
+  bookingUrl String?
+  // LOCALES in @tradeloom/contracts
+  locale     String   @default("sv-SE")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  tenantId String @unique
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 }
 
 // User model - each user owns exactly one tenant

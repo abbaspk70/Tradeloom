@@ -30,6 +30,8 @@ export const MESSAGE_PATTERNS = {
   TENANT_FIND_BY_SLUG: 'tenant.find_by_slug',
   TENANT_UPDATE: 'tenant.update',
   TENANT_DELETE: 'tenant.delete',
+  BUSINESS_PROFILE_GET: 'business_profile.get',
+  BUSINESS_PROFILE_SAVE: 'business_profile.save',
 
   // Entity patterns
   ENTITY_CREATE: 'entity.create',

@@ -3,6 +3,8 @@ import { ConfigModule } from '@nestjs/config';
 import { PrismaModule, HealthController } from '@app/shared';
 import { TenantController } from './tenant.controller';
 import { TenantService } from './tenant.service';
+import { BusinessProfileController } from './business-profile.controller';
+import { BusinessProfileService } from './business-profile.service';
 
 @Module({
   imports: [
@@ -12,7 +14,7 @@ import { TenantService } from './tenant.service';
     }),
     PrismaModule,
   ],
-  controllers: [HealthController, TenantController],
-  providers: [TenantService],
+  controllers: [HealthController, TenantController, BusinessProfileController],
+  providers: [TenantService, BusinessProfileService],
 })
 export class TenantModule {}

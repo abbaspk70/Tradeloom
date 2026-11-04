@@ -43,6 +43,56 @@ export const ServicePageResponseSchema = paginatedResponse(
 );
 export type ServicePageResponse = z.infer<typeof ServicePageResponseSchema>;
 
+// GET /services/coverage: which devices offer repairs. Offered = active, of an active type
+export const CoverageSummarySchema = z.object({
+  devices: z.number().int(),
+  withRepairs: z.number().int(),
+  // Per top-level record (brand), in name order
+  roots: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      devices: z.number().int(),
+      withRepairs: z.number().int(),
+    }),
+  ),
+  // Per active repair type, in display order: the devices offering it
+  serviceTemplates: z.array(
+    z.object({ id: z.string(), name: z.string(), devices: z.number().int() }),
+  ),
+  // Per page type: active pages linked to a device that offers no repair
+  pagesWithoutRepairs: z.array(
+    z.object({
+      nodeTypeId: z.string(),
+      label: z.string(),
+      pages: z.number().int(),
+    }),
+  ),
+});
+export type CoverageSummary = z.infer<typeof CoverageSummarySchema>;
+
+export const CoverageDeviceSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  slug: z.string(),
+  rootName: z.string().nullable(),
+  // The active repair types it offers
+  serviceTemplateIds: z.array(z.string()),
+  pages: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      // Its page type's label
+      nodeType: z.string().nullable(),
+      isActive: z.boolean(),
+    }),
+  ),
+});
+export type CoverageDevice = z.infer<typeof CoverageDeviceSchema>;
+
+export const CoverageDevicePageSchema = paginatedResponse(CoverageDeviceSchema);
+export type CoverageDevicePage = z.infer<typeof CoverageDevicePageSchema>;
+
 // Service imports report errors as messages, not per-row objects like entity/node imports
 export const BulkImportServicesResultSchema = z.object({
   created: z.number().int(),

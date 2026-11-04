@@ -323,6 +323,21 @@ export const ServiceQuerySchema = PageQuerySchema.extend({
 });
 export type ServiceQuery = z.infer<typeof ServiceQuerySchema>;
 
+// GET /services/coverage/devices: the devices (records of the entity types repairs are
+// made for) and the repairs each offers
+export const CoverageGapValues = ['no-repairs', 'missing-type'] as const;
+export const CoverageDeviceQuerySchema = PageQuerySchema.extend({
+  search: z.string().trim().min(1).max(100).optional(),
+  // A top-level record (a brand): only devices below it
+  rootId: z.guid().optional(),
+  // no-repairs: offers none; missing-type: offers some, but not serviceTemplateId (or not every active type)
+  gap: z.enum(CoverageGapValues).optional(),
+  serviceTemplateId: z.guid().optional(),
+  // Only devices with an active page of this type
+  nodeTypeId: z.guid().optional(),
+});
+export type CoverageDeviceQuery = z.infer<typeof CoverageDeviceQuerySchema>;
+
 // ==================== Renaming services ====================
 
 // POST /services/rename/preview and /services/rename: the services of a type or of a

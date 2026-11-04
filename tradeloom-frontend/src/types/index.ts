@@ -101,6 +101,9 @@ export type Service = Contracts.ServiceResponse;
 
 // Query params are coerced from strings, so callers build the parsed (output) type
 export type ServicePageQuery = Partial<Contracts.ServiceQuery>;
+export type CoverageDeviceQuery = Partial<Contracts.CoverageDeviceQuery>;
+export type CoverageSummary = Contracts.CoverageSummary;
+export type CoverageDevice = Contracts.CoverageDevice;
 
 export type CreateServiceData = z.input<typeof Contracts.CreateServiceSchema>;
 

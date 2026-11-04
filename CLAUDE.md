@@ -151,7 +151,7 @@ New feature code in integration-service goes into a feature folder, one module e
 
 ## Engineering Principles
 
-- **Separation of concerns / SRP** — one service per domain concept; a method over ~40 lines is a signal to extract a private helper. A domain service never calls another domain's service; cross-domain effects go through events.
+- **Separation of concerns / SRP** — one service per domain concept; a method over ~40 lines is a signal to extract a private helper. A domain service never calls another domain's service; cross-domain effects go through events. A read-only report may read another domain's tables (`ServiceCoverageService` reads entities and nodes); it never writes them.
 - **DRY** — before adding a third copy, extract. Established helpers to reuse, never re-implement:
   - `getErrorMessage(error, fallback?)` — `@app/shared` utils
   - `toSlug(name)` — `@app/shared` utils (Swedish transliteration); never call `simply-slugy` directly

@@ -151,6 +151,8 @@ export const MESSAGE_PATTERNS = {
   SERVICE_GENERATE: 'service.generate',
   SERVICE_RENAME_PREVIEW: 'service.rename_preview',
   SERVICE_RENAME: 'service.rename',
+  SERVICE_COVERAGE: 'service.coverage',
+  SERVICE_COVERAGE_DEVICES: 'service.coverage_devices',
 
   // ExternalConnection patterns
   EXTERNAL_CONNECTION_CREATE: 'external_connection.create',

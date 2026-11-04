@@ -31,6 +31,7 @@ src/
   service-generation.service.ts  # ServiceGenerationService: generation, and renaming services from their type's name pattern
   service-options.ts             # ServiceOptionWriter: saves a type's option list (create, replace, CSV names)
   service-integrity.ts           # ServiceIntegrity: option of the type, variant of the entity, combination free
+  service-coverage.service.ts    # ServiceCoverageService: which devices offer repairs (GET /services/coverage, /coverage/devices)
   custom-field.controller.ts     # TCP handlers for CustomField CRUD, usage, delete
   custom-field.service.ts        # CustomFieldService: definitions; applyChanges checks and merges customFields on every write
   main.ts
@@ -96,6 +97,10 @@ An update that changes none of these (a price, a text) skips the checks.
 ## CSV import
 
 Each column that names a record takes its id, its handle or its name, tried in that order and case-insensitive: the type by id, key or name; the entity and entity variant by id, slug or name (the variant only among the entity's own); the option by id, name or key. A name several records share is the row's error, naming their handles. The service is the one with the row's `id` (the export writes it) or, without one, the one with the slug; matched by id and without a slug column, it keeps its slug. Everything the rows refer to is read in one query each (`loadLookups`); rows are then written one by one in file order, so a later row sees an earlier one. `BULK_IMPORT_SERVICES_MAX` (1000) rows per request; the frontend sends larger files in chunks.
+
+## Repair coverage
+
+`GET /services/coverage` and `GET /services/coverage/devices` show the shop its gaps. A **device** is a record of an entity type that has at least one service; a device **offers** a type when it has an active service of that type and the type is active (`offeredServiceWhere`). The summary counts devices per top-level record (brand, found through `parentId`), devices per active type, and active pages (nodes) linked to a device that offers nothing, per page type. The device list is paginated, every filter runs in the query: `gap=no-repairs`, `gap=missing-type` (offers some, but not `serviceTemplateId`, or not every active type), `serviceTemplateId` alone (offers it), `rootId`, `nodeTypeId` (has an active page of that type), `search`. It reads entities and nodes and never writes them. The tenant's whole entity tree is read once per request to find brands; never cap it.
 
 ## Service ↔ Entity/Variant Relationship
 

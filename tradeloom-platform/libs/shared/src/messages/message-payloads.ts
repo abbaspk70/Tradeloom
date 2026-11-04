@@ -61,6 +61,7 @@ import type {
   UpdateSyncJobDto,
   EntityQuery,
   ServiceQuery,
+  CoverageDeviceQuery,
   SyncResourceQuery,
   SyncJobQuery,
   SyncableResourceType,
@@ -693,6 +694,10 @@ export interface MessagePayloads {
     tenantId: string;
     dto: RenameServicesDto;
   };
+  [MESSAGE_PATTERNS.SERVICE_COVERAGE]: { tenantId: string };
+  [MESSAGE_PATTERNS.SERVICE_COVERAGE_DEVICES]: {
+    tenantId: string;
+  } & CoverageDeviceQuery;
   [MESSAGE_PATTERNS.SERVICE_TEMPLATE_CREATE]: {
     tenantId: string;
     dto: CreateServiceTemplateDto;

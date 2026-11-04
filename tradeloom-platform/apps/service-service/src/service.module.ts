@@ -12,6 +12,7 @@ import { CustomFieldController } from './custom-field.controller';
 import { CustomFieldService } from './custom-field.service';
 import { ServiceOptionWriter } from './service-options';
 import { ServiceIntegrity } from './service-integrity';
+import { ServiceCoverageService } from './service-coverage.service';
 
 @Module({
   imports: [
@@ -36,6 +37,7 @@ import { ServiceIntegrity } from './service-integrity';
     CustomFieldService,
     ServiceOptionWriter,
     ServiceIntegrity,
+    ServiceCoverageService,
   ],
 })
 export class ServiceModule {}

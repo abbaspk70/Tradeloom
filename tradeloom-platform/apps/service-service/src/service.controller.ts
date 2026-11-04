@@ -3,6 +3,7 @@ import { MessagePattern, Payload } from '@nestjs/microservices';
 import { ServiceService } from './service.service';
 import { ServiceImportService } from './service-import.service';
 import { ServiceGenerationService } from './service-generation.service';
+import { ServiceCoverageService } from './service-coverage.service';
 import { MESSAGE_PATTERNS } from '@app/shared';
 import type { MessagePayload } from '@app/shared';
 
@@ -12,7 +13,25 @@ export class ServiceController {
     private readonly serviceService: ServiceService,
     private readonly serviceImportService: ServiceImportService,
     private readonly serviceGeneration: ServiceGenerationService,
+    private readonly coverage: ServiceCoverageService,
   ) {}
+
+  @MessagePattern(MESSAGE_PATTERNS.SERVICE_COVERAGE)
+  coverageSummary(
+    @Payload()
+    payload: MessagePayload<typeof MESSAGE_PATTERNS.SERVICE_COVERAGE>,
+  ) {
+    return this.coverage.summary(payload.tenantId);
+  }
+
+  @MessagePattern(MESSAGE_PATTERNS.SERVICE_COVERAGE_DEVICES)
+  coverageDevices(
+    @Payload()
+    payload: MessagePayload<typeof MESSAGE_PATTERNS.SERVICE_COVERAGE_DEVICES>,
+  ) {
+    const { tenantId, ...query } = payload;
+    return this.coverage.devices(tenantId, query);
+  }
 
   @MessagePattern(MESSAGE_PATTERNS.SERVICE_CREATE)
   create(

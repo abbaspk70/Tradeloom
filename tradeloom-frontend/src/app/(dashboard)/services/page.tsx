@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
+import Link from 'next/link';
 import { useAuth } from '@/contexts/AuthContext';
 import { customFieldApi, serviceApi, serviceTemplateApi } from '@/lib/api';
 import { GenerateServiceModal } from '@/components/services/GenerateServiceModal';
@@ -314,6 +315,12 @@ export default function ServicesPage() {
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
+            <Link
+              href="/services/coverage"
+              className="inline-flex items-center px-3 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-lg text-gray-700 bg-white hover:bg-gray-50 transition-colors"
+            >
+              Coverage
+            </Link>
             <button
               onClick={() => setIsGenerateModalOpen(true)}
               className="inline-flex items-center px-4 py-2 bg-green-600 text-white text-sm font-medium rounded-lg hover:bg-green-700 shadow-sm transition-colors"

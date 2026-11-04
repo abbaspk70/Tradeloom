@@ -1,7 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService, toSlug } from '@app/shared';
 import type { CreateShopLocationDto, UpdateShopLocationDto } from '@app/shared';
-import { Prisma } from '@prisma/client';
 import type { ShopLocation } from '@prisma/client';
 
 /** The shop's locations: addresses, contacts and opening hours, in display order. */
@@ -38,7 +37,7 @@ export class ShopLocationService {
       data: {
         ...dto,
         slug: dto.slug ?? toSlug(dto.name),
-        openingHours: (dto.openingHours ?? {}) as Prisma.InputJsonObject,
+        openingHours: dto.openingHours ?? {},
         position: (last._max.position ?? -1) + 1,
         tenantId,
       },
@@ -56,9 +55,7 @@ export class ShopLocationService {
       where: { id },
       data: {
         ...rest,
-        ...(openingHours && {
-          openingHours: openingHours as Prisma.InputJsonObject,
-        }),
+        ...(openingHours && { openingHours }),
       },
     });
   }

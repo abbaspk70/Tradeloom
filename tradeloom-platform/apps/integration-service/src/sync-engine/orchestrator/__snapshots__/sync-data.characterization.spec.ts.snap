@@ -236,6 +236,17 @@ exports[`sync data for a node is loaded by SourceDataService (also bulk Stage 2 
       ],
       "slug": "iphone-15",
     },
+    "entityPages": {
+      "repair-page": [
+        {
+          "id": "n3",
+          "name": "Battery",
+          "nodeGroup": null,
+          "slug": "battery",
+          "title": "Battery swap",
+        },
+      ],
+    },
     "id": "n1",
     "image": "https://img.example/n1.png",
     "imageAltText": undefined,
@@ -448,6 +459,46 @@ exports[`sync data for a node is loaded by SourceDataService (also bulk Stage 2 
     },
     {
       "args": {
+        "orderBy": [
+          {
+            "nodeGroup": {
+              "position": "desc",
+            },
+          },
+          {
+            "position": "desc",
+          },
+          {
+            "id": "asc",
+          },
+        ],
+        "select": {
+          "id": true,
+          "name": true,
+          "nodeGroup": {
+            "select": {
+              "name": true,
+            },
+          },
+          "nodeType": {
+            "select": {
+              "key": true,
+            },
+          },
+          "slug": true,
+          "title": true,
+        },
+        "where": {
+          "entityId": "e1",
+          "isActive": true,
+          "tenantId": "t1",
+        },
+      },
+      "method": "findMany",
+      "model": "node",
+    },
+    {
+      "args": {
         "select": {
           "parentId": true,
           "slug": true,
@@ -507,6 +558,17 @@ exports[`sync data for a service is loaded by SourceDataService (also bulk Stage
       "parent": null,
       "position": 2,
       "slug": "iphone-15",
+    },
+    "entityPages": {
+      "repair-page": [
+        {
+          "id": "n3",
+          "name": "Battery",
+          "nodeGroup": null,
+          "slug": "battery",
+          "title": "Battery swap",
+        },
+      ],
     },
     "entityVariant": {
       "id": "v1",
@@ -866,6 +928,46 @@ exports[`sync data for a service is loaded by SourceDataService (also bulk Stage
       },
       "method": "findMany",
       "model": "shopLocation",
+    },
+    {
+      "args": {
+        "orderBy": [
+          {
+            "nodeGroup": {
+              "position": "desc",
+            },
+          },
+          {
+            "position": "desc",
+          },
+          {
+            "id": "asc",
+          },
+        ],
+        "select": {
+          "id": true,
+          "name": true,
+          "nodeGroup": {
+            "select": {
+              "name": true,
+            },
+          },
+          "nodeType": {
+            "select": {
+              "key": true,
+            },
+          },
+          "slug": true,
+          "title": true,
+        },
+        "where": {
+          "entityId": "e1",
+          "isActive": true,
+          "tenantId": "t1",
+        },
+      },
+      "method": "findMany",
+      "model": "node",
     },
   ],
 }

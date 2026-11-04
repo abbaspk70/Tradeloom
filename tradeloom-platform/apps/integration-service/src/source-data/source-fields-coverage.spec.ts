@@ -4,6 +4,7 @@ import { BaseProviderAdapter } from '../providers/base.adapter';
 import {
   attributeSourceFields,
   customFieldSourceFields,
+  entityPageSourceFields,
   getSourceFields,
 } from '../providers/source-fields.constants';
 import { SourceDataService } from './source-data.service';
@@ -215,6 +216,8 @@ describe('source fields offered in the mapping picker', () => {
         ...attributeSourceFields(resourceType, [
           { key: 'model_numbers', name: 'Model numbers' },
         ]),
+        // The fixture's linked node has this type
+        ...entityPageSourceFields(resourceType, [nodeType]),
         // One from the template, one from the repair
         ...customFieldSourceFields(resourceType, [
           { key: 'symptoms', label: 'Symptoms', type: 'textList' },

@@ -276,7 +276,54 @@ export const ENTITY_RULES: DependencyRule<EntitySnapshot>[] = [
   },
 ];
 
+// The pages of an entity's other nodes and of its services list its active nodes by
+// type, in group and page order (entityPages); references only, so only membership
+// counts
+const ENTITY_PAGES_MEMBERSHIP: (keyof NodeSnapshot)[] = [
+  'entityId',
+  'nodeTypeId',
+  'nodeGroupId',
+  'isActive',
+  'position',
+];
+
 export const NODE_RULES: DependencyRule<NodeSnapshot>[] = [
+  {
+    dependent: 'node',
+    field: 'entityPages',
+    membership: ENTITY_PAGES_MEMBERSHIP,
+    copied: [],
+    find: async ({ prisma, tenantId, resourceId, owners }) => {
+      const entityIds = present(owners.map((owner) => owner.entityId));
+      if (entityIds.length === 0) return [];
+      return ids(
+        await prisma.node.findMany({
+          where: {
+            tenantId,
+            id: { not: resourceId },
+            entityId: { in: entityIds },
+          },
+          select: { id: true },
+        }),
+      );
+    },
+  },
+  {
+    dependent: 'service',
+    field: 'entityPages',
+    membership: ENTITY_PAGES_MEMBERSHIP,
+    copied: [],
+    find: async ({ prisma, tenantId, owners }) => {
+      const entityIds = present(owners.map((owner) => owner.entityId));
+      if (entityIds.length === 0) return [];
+      return ids(
+        await prisma.service.findMany({
+          where: { tenantId, entityId: { in: entityIds } },
+          select: { id: true },
+        }),
+      );
+    },
+  },
   {
     dependent: 'node',
     field: 'children',

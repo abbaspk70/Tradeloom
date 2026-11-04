@@ -14,6 +14,7 @@ import type { RepairTexts } from '../utils/repair-texts';
 import type { CurrentPrice } from '../utils/campaign';
 import type { JsonLd, RepairPriceSummary } from '../utils/structured-data';
 import type { BusinessSyncData } from '../utils/business';
+import type { EntityPages } from '../utils/entity-pages';
 import type { EntityAttributes } from './entity-attributes';
 import {
   EVENT_ACTIONS,
@@ -174,6 +175,8 @@ export interface ServiceSyncEvent extends BaseSyncEvent {
           business: BusinessSyncData;
           // The profile's booking link with this repair and its entity filled in
           bookingUrl: string | null;
+          // Its entity's active pages, per node type key
+          entityPages: EntityPages;
           image?: string | null;
           isActive: boolean;
           // Active and of an active type: listed by the store, its own page shown
@@ -258,6 +261,8 @@ export interface NodeSyncEvent extends BaseSyncEvent {
         jsonLd: JsonLd | null;
         // The shop (BusinessProfile): no name and the default locale without one
         business: BusinessSyncData;
+        // Its entity's other active pages, per node type key ({} without an entity)
+        entityPages: EntityPages;
         id: string;
         name: string;
         slug: string;

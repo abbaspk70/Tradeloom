@@ -4,13 +4,15 @@ import type { SyncableResourceType } from '@app/shared';
 import {
   attributeSourceFields,
   customFieldSourceFields,
+  entityPageSourceFields,
   getSourceFields,
   type SourceFieldDefinition,
 } from './source-fields.constants';
 
 /**
  * The source fields the mapping picker offers a tenant: the fixed fields of a
- * resource type, one per attribute and (on services) one per custom field.
+ * resource type, one per attribute, (on services) one per custom field and (on
+ * nodes and services) one per node type for the entity's pages.
  */
 @Injectable()
 export class SourceFieldsService {
@@ -21,7 +23,7 @@ export class SourceFieldsService {
     resourceType: SyncableResourceType,
   ): Promise<SourceFieldDefinition[]> {
     const order = [{ position: 'desc' as const }, { id: 'asc' as const }];
-    const [attributes, customFields] = await Promise.all([
+    const [attributes, customFields, nodeTypes] = await Promise.all([
       this.prisma.entityAttribute.findMany({
         where: { tenantId },
         select: { key: true, name: true },
@@ -32,11 +34,17 @@ export class SourceFieldsService {
         select: { key: true, label: true, type: true },
         orderBy: order,
       }),
+      this.prisma.nodeType.findMany({
+        where: { tenantId },
+        select: { key: true, label: true },
+        orderBy: order,
+      }),
     ]);
     return [
       ...getSourceFields(resourceType),
       ...customFieldSourceFields(resourceType, customFields),
       ...attributeSourceFields(resourceType, attributes),
+      ...entityPageSourceFields(resourceType, nodeTypes),
     ];
   }
 }

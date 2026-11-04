@@ -470,3 +470,44 @@ describe('LOCATION_RULES', () => {
     expect(stale(LOCATION_RULES, updated('street'))).toEqual([]);
   });
 });
+
+describe('entityPages', () => {
+  const withPages: MappedSet[] = [
+    ...storeMappings,
+    {
+      resourceType: 'node',
+      nodeTypeFilter: [],
+      fields: ['entityPages.product[].id'],
+    },
+    {
+      resourceType: 'service',
+      nodeTypeFilter: [],
+      fields: ['entityPages.product[].id'],
+    },
+  ];
+  const pageRules = (change: Change) =>
+    stale(NODE_RULES, change, withPages).filter((rule) =>
+      rule.endsWith('entityPages'),
+    );
+
+  it('a page added, removed, moved to another device, group or type, or (de)activated re-syncs the device’s pages and repairs', () => {
+    for (const change of [
+      { action: 'created' as const, changed: new Set<string>() },
+      { action: 'deleted' as const, changed: new Set<string>() },
+      updated('entityId'),
+      updated('nodeGroupId'),
+      updated('nodeTypeId'),
+      updated('isActive'),
+      updated('position'),
+    ]) {
+      expect(pageRules(change)).toEqual([
+        'node.entityPages',
+        'service.entityPages',
+      ]);
+    }
+  });
+
+  it('a rename re-syncs none of them: the lists are references', () => {
+    expect(pageRules(updated('name', 'title', 'slug'))).toEqual([]);
+  });
+});

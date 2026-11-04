@@ -216,6 +216,7 @@ Path: `pathSlugs` (computed — array of ancestor slugs from root to current nod
 Relations: `nodeType.key`, `nodeGroup.name`, `parent.id`, `children[].id`
 Entity: `entity.name`, `entity.slug`, `entity.services[].id`, `entity.services[].price`
 Related nodes: `relatedNodes[].id`, `relatedNodes[].slug` (same entityId + nodeGroupId)
+Entity pages (nodes and services): `entityPages.<nodeTypeKey>[].id`, one picker field per node type the tenant defined ("Pages: Product", `entityPageSourceFields`): the entity's active nodes of that type in every group, in group then page order, never the node itself. For reference lists such as a repair page's product collections; `NODE_RULES` re-sync them when a node joins, leaves, moves (entity, group, type, position) or is (de)activated, the node group and node type lookups when a group's position or a type's key changes
 
 ### Service fields
 Basic: `name`, `slug`, `sku`, `price`, `currency`, `image`, `isActive`, `variantKey`, `variantLabel`, `createdAt`, `updatedAt`

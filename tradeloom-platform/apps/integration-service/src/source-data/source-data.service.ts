@@ -4,6 +4,8 @@ import {
   compareServicesForSync,
   currentPrice,
   deviceRepairsJsonLd,
+  entityPageOrder,
+  entityPageSelect,
   entityAttributesArgs,
   isOffered,
   locationJsonLd,
@@ -24,6 +26,7 @@ import {
   serviceOptionsArgs,
   templateOptionColumns,
   toBusinessSyncData,
+  toEntityPages,
   toCustomFieldValues,
   toEntityAttributes,
   toRelatedServices,
@@ -220,7 +223,11 @@ export class SourceDataService {
           })
         : [];
 
-    const business = toBusinessSyncData(await this.businessProfile(tenantId));
+    const [profile, pageRows] = await Promise.all([
+      this.businessProfile(tenantId),
+      this.pagesOf(tenantId, node.entityId),
+    ]);
+    const business = toBusinessSyncData(profile);
     const pathSlugs = await nodePathSlugs(node.id, (id) =>
       this.prisma.node.findFirst({
         where: { id, tenantId },
@@ -296,6 +303,7 @@ export class SourceDataService {
         organizationJsonLd(business),
       ),
       business,
+      entityPages: toEntityPages(pageRows, node.id),
       nodeGroup: node.nodeGroup
         ? {
             id: node.nodeGroup.id,
@@ -329,9 +337,10 @@ export class SourceDataService {
       select: relatedServiceSelect,
     });
     const relatedServices = toRelatedServices(related);
-    const [profile, locations] = await Promise.all([
+    const [profile, locations, pageRows] = await Promise.all([
       this.businessProfile(tenantId),
       this.activeLocations(tenantId),
+      this.pagesOf(tenantId, service.entityId),
     ]);
     const business = toBusinessSyncData(profile);
     const bookingUrl = bookingUrlFor(profile?.bookingUrl, {
@@ -379,6 +388,7 @@ export class SourceDataService {
       priceTo,
       business,
       bookingUrl,
+      entityPages: toEntityPages(pageRows),
       currency: service.currency,
       image: service.image,
       isActive: service.isActive,
@@ -484,6 +494,16 @@ export class SourceDataService {
         business,
       ),
     };
+  }
+
+  // An entity's active pages of every group and type (entityPages)
+  private pagesOf(tenantId: string, entityId: string | null) {
+    if (!entityId) return Promise.resolve([]);
+    return this.prisma.node.findMany({
+      where: { tenantId, entityId, isActive: true },
+      select: entityPageSelect,
+      orderBy: entityPageOrder,
+    });
   }
 
   // Where every repair is offered, in display order (a handful per shop)

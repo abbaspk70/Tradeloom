@@ -74,6 +74,28 @@ async function entitiesWithNodes(
   return rows.flatMap((row) => (row.entityId ? [row.entityId] : []));
 }
 
+// Every node and service of the entities that have a node of this group or type:
+// their entityPages are ordered by group and keyed by type
+const ENTITY_PAGES_DEPENDENTS = ['node', 'service'] as const;
+async function entityPagesDependents(
+  prisma: PrismaService,
+  tenantId: string,
+  dependent: (typeof ENTITY_PAGES_DEPENDENTS)[number],
+  where: { nodeGroupId: string } | { nodeTypeId: string },
+): Promise<string[]> {
+  const entityIds = await entitiesWithNodes(prisma, tenantId, where);
+  if (entityIds.length === 0) return [];
+  const query = {
+    where: { tenantId, entityId: { in: entityIds } },
+    select: { id: true },
+  };
+  return ids(
+    dependent === 'node'
+      ? await prisma.node.findMany(query)
+      : await prisma.service.findMany(query),
+  );
+}
+
 // A repair's resolved warranty and repair time (repairDetails): from its part type
 // in variantSchema, else the template's own column
 const REPAIR_DETAIL_FIELDS: [string, (keyof Columns<'serviceTemplate'>)[]][] = [
@@ -383,6 +405,18 @@ export const LOOKUP_RULES: {
     },
   ],
   nodeGroup: [
+    ...ENTITY_PAGES_DEPENDENTS.map(
+      (dependent): DependencyRule<Columns<'nodeGroup'>> => ({
+        dependent,
+        field: 'entityPages',
+        membership: ['position'],
+        copied: [],
+        find: ({ prisma, tenantId, resourceId }) =>
+          entityPagesDependents(prisma, tenantId, dependent, {
+            nodeGroupId: resourceId,
+          }),
+      }),
+    ),
     {
       dependent: 'node',
       field: 'nodeGroup',
@@ -417,6 +451,19 @@ export const LOOKUP_RULES: {
     },
   ],
   nodeType: [
+    // The lists are keyed by the type's key
+    ...ENTITY_PAGES_DEPENDENTS.map(
+      (dependent): DependencyRule<Columns<'nodeType'>> => ({
+        dependent,
+        field: 'entityPages',
+        membership: ['key'],
+        copied: [],
+        find: ({ prisma, tenantId, resourceId }) =>
+          entityPagesDependents(prisma, tenantId, dependent, {
+            nodeTypeId: resourceId,
+          }),
+      }),
+    ),
     {
       dependent: 'node',
       field: 'nodeType',

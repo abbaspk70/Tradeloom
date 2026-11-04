@@ -400,6 +400,7 @@ describe('a service’s priceFrom', () => {
         findMany: () => Promise.resolve([cheaperOption, otherType]),
       },
       shopLocation: { findMany: () => Promise.resolve([]) },
+      node: { findMany: () => Promise.resolve([]) },
       businessProfile: { findUnique: () => Promise.resolve(null) },
     } as unknown as PrismaService;
 
@@ -431,6 +432,7 @@ describe('a service with a business profile', () => {
           Promise.resolve([{ ...relatedService, campaignPrice: null }]),
       },
       shopLocation: { findMany: () => Promise.resolve([]) },
+      node: { findMany: () => Promise.resolve([]) },
       businessProfile: {
         findUnique: () =>
           Promise.resolve({

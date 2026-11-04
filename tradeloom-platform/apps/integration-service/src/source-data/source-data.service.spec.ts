@@ -59,7 +59,7 @@ const node = {
 
 describe('SourceDataService.node', () => {
   const setup = () => {
-    const findMany = jest.fn();
+    const findMany = jest.fn().mockResolvedValue([]);
     const prisma = {
       node: {
         findFirst: jest.fn((args: { select?: unknown }) =>
@@ -94,7 +94,13 @@ describe('SourceDataService.node', () => {
     const { subject, findMany } = setup();
     const data = await subject.node('t1', 'n1');
     expect(data.relatedNodes).toEqual([]);
-    expect(findMany).not.toHaveBeenCalled();
+    // Only the entity's pages are read (entityPages), not a group's nodes
+    expect(findMany).toHaveBeenCalledTimes(1);
+    expect(findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { tenantId: 't1', entityId: 'e1', isActive: true },
+      }),
+    );
   });
 });
 

@@ -1294,3 +1294,22 @@ export function attributeSourceFields(
     description: `Values of the ${attribute.key} attribute (list)`,
   }));
 }
+
+/**
+ * One source field per node type the tenant defined, on nodes and services: the
+ * ids of the entity's active pages of that type (other groups too, never the node
+ * itself), for a reference list such as a repair page's product collections.
+ */
+export function entityPageSourceFields(
+  resourceTypeKey: string,
+  nodeTypes: { key: string; label: string }[],
+): SourceFieldDefinition[] {
+  if (resourceTypeKey !== 'node' && resourceTypeKey !== 'service') return [];
+  return nodeTypes.map((nodeType) => ({
+    key: `entityPages.${nodeType.key}[].id`,
+    label: `Pages: ${nodeType.label}`,
+    type: 'json',
+    group: 'Entity pages',
+    description: `IDs of the entity's active ${nodeType.label} pages, in node group order`,
+  }));
+}

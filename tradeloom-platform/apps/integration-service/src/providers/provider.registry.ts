@@ -14,6 +14,7 @@ import {
   ShopifyCredentials,
 } from './shopify/shopify-api.service';
 import { SyncResourceService } from '../sync-resources/sync-resource.service';
+import { CollectionRuleResolverService } from '../collection-rules/collection-rule-resolver.service';
 
 /**
  * Provider Registry Service
@@ -28,10 +29,15 @@ export class ProviderRegistry {
   constructor(
     private readonly shopifyApiService: ShopifyApiService,
     private readonly syncResourceService: SyncResourceService,
+    private readonly collectionRuleResolver: CollectionRuleResolverService,
   ) {
     // Register all providers with their dependencies
     this.registerAdapter(
-      new ShopifyAdapter(this.shopifyApiService, this.syncResourceService),
+      new ShopifyAdapter(
+        this.shopifyApiService,
+        this.syncResourceService,
+        this.collectionRuleResolver,
+      ),
     );
     this.registerAdapter(new WooCommerceAdapter());
   }

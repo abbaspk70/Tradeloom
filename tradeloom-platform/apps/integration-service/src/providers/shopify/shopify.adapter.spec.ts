@@ -1,6 +1,7 @@
 import { Logger } from '@nestjs/common';
 import { isPendingReference, ShopifyAdapter } from './shopify.adapter';
 import { ShopifyCredentials } from './shopify-api.service';
+import { CollectionRuleResolverService } from '../../collection-rules/collection-rule-resolver.service';
 import { SyncResourceService } from '../../sync-resources/sync-resource.service';
 import { ShopifyTransientError } from './shopify-errors';
 
@@ -273,6 +274,51 @@ describe('ShopifyAdapter', () => {
       const result = await run({ ids: ['n1', 'missing', 'n2'] }, 'ids');
       expect(result.value).toEqual([gids.n1, gids.n2]);
       expect(result.error).toMatch(/node:missing/);
+    });
+
+    describe('a node collection that will never exist', () => {
+      const collection = { resourceType: 'node', targetType: 'collection' };
+      // 'product' pages get collections; 'service' and navigation pages do not
+      const nodeGetsCollection = jest.fn((_t: string, _p: string, id: string) =>
+        Promise.resolve(id.startsWith('product')),
+      );
+      beforeEach(() => {
+        adapter = new ShopifyAdapter(
+          undefined,
+          { findByResource } as unknown as SyncResourceService,
+          { nodeGetsCollection } as unknown as CollectionRuleResolverService,
+        );
+      });
+
+      it('is an empty reference, not a pending one', async () => {
+        await expect(
+          run({ id: 'service-page' }, 'id', collection),
+        ).resolves.toEqual({
+          field: 'out',
+          value: '',
+        });
+        expect(nodeGetsCollection).toHaveBeenCalledWith(
+          'tenant-1',
+          'shopify',
+          'service-page',
+        );
+      });
+
+      it('is left out of a list without an error', async () => {
+        await expect(
+          run({ ids: ['service-page', 'nav-page'] }, 'ids', collection),
+        ).resolves.toEqual({ field: 'out', value: [] });
+      });
+
+      it('a page that gets a collection but has none yet is still pending', async () => {
+        const result = await run({ id: 'product-page' }, 'id', collection);
+        expect(isPendingReference(result.error ?? '')).toBe(true);
+      });
+
+      it('only collections of nodes are checked', async () => {
+        const result = await run({ id: 'service-page' }, 'id');
+        expect(isPendingReference(result.error ?? '')).toBe(true);
+      });
     });
 
     it('fails cleanly when SyncResourceService is not provided', async () => {

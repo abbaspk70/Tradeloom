@@ -246,6 +246,8 @@ Looks up Shopify GID for an internal resource ID via SyncResource table.
 
 **Config must match the referenced record's SyncResource** (`resourceType` + `targetType`, e.g. `node` + `collection` for a category's collection); a mismatch never resolves and reads like a pending reference — the error says to check it. A single reference that cannot be resolved returns `''` with the error; a list returns the GIDs it found, in the source list's order (`SourceDataService` sorts lists by position), and names the missing ids.
 
+**Never-created collections:** a reference to a node's collection where the node never gets one (no collection yet and its type has no active collection template: `CollectionRuleResolverService.nodeGetsCollection`, the same rule `mayCreateCollection` uses) is empty, not pending: a single reference returns `''` without an error and a list leaves the id out. On phoneneed.se this is the `category` set's `id` → `collection_gid` for service and navigation pages, which were otherwise retried after every Stage 2.
+
 **Pending behavior:** If a referenced resource hasn't been synced yet, the transformer returns an error containing `has not been synced yet` (`isPendingReference`). In bulk Stage 2 the SyncResource is marked `syncStage: 'relationships_pending'` for retry later; an event sync leaves the field out without recording it as a field error, because the reference heals itself: when the referenced record gets its first Shopify object its dependents are re-synced, and when a job creates a new object next to another target of the same resource (a category page and its collection reference each other) the resource is re-synced once.
 
 ### `shopify_image_gid`

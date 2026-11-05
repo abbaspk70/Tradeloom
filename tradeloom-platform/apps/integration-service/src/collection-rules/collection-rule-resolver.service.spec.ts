@@ -215,4 +215,58 @@ describe('CollectionRuleResolverService', () => {
       expect(template).toHaveBeenCalled();
     });
   });
+
+  describe('nodeGetsCollection', () => {
+    const rules = [{ column: 'TAG', relation: 'EQUALS', condition: 'x' }];
+    const withNode = (node: unknown) => {
+      const findFirst = jest.fn().mockResolvedValue(node);
+      const prisma = {
+        node: { findFirst },
+        collectionRuleSetTemplate: { findUnique: template },
+      } as unknown as PrismaService;
+      return { findFirst, resolver: new CollectionRuleResolverService(prisma) };
+    };
+
+    it('is true for a node whose type has an active template with rules', async () => {
+      template.mockResolvedValue({ isActive: true, rules });
+      const { resolver, findFirst } = withNode({
+        nodeType: { key: 'product' },
+      });
+      await expect(
+        resolver.nodeGetsCollection('tenant-1', 'shopify', 'n1'),
+      ).resolves.toBe(true);
+      expect(findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { id: 'n1', tenantId: 'tenant-1' } }),
+      );
+    });
+
+    it('is false without a template, for an inactive one, without a type or in another tenant', async () => {
+      template.mockResolvedValue(null);
+      await expect(
+        withNode({ nodeType: { key: 'service' } }).resolver.nodeGetsCollection(
+          'tenant-1',
+          'shopify',
+          'n1',
+        ),
+      ).resolves.toBe(false);
+      template.mockResolvedValue({ isActive: false, rules });
+      await expect(
+        withNode({ nodeType: { key: 'product' } }).resolver.nodeGetsCollection(
+          'tenant-1',
+          'shopify',
+          'n1',
+        ),
+      ).resolves.toBe(false);
+      await expect(
+        withNode({ nodeType: null }).resolver.nodeGetsCollection(
+          'tenant-1',
+          'shopify',
+          'n1',
+        ),
+      ).resolves.toBe(false);
+      await expect(
+        withNode(null).resolver.nodeGetsCollection('tenant-1', 'shopify', 'n1'),
+      ).resolves.toBe(false);
+    });
+  });
 });

@@ -25,6 +25,7 @@ import {
 import { htmlToShopifyRichText } from './html-to-richtext.util';
 import { ShopifyApiService, ShopifyCredentials } from './shopify-api.service';
 import { SyncResourceService } from '../../sync-resources/sync-resource.service';
+import { CollectionRuleResolverService } from '../../collection-rules/collection-rule-resolver.service';
 import { createHash } from 'crypto';
 import { ShopifyTransientError } from './shopify-errors';
 
@@ -40,8 +41,30 @@ export class ShopifyAdapter extends BaseProviderAdapter {
   constructor(
     private readonly shopifyApiService?: ShopifyApiService,
     private readonly syncResourceService?: SyncResourceService,
+    private readonly collectionRuleResolver?: CollectionRuleResolverService,
   ) {
     super();
+  }
+
+  // A node's collection that will never exist (its type gets none): an empty
+  // reference, not a pending one, so it is not retried after every Stage 2
+  private async neverSynced(
+    tenantId: string,
+    config: { resourceType: string; targetType: string },
+    resourceId: string,
+  ): Promise<boolean> {
+    if (
+      !this.collectionRuleResolver ||
+      config.resourceType !== 'node' ||
+      config.targetType !== 'collection'
+    ) {
+      return false;
+    }
+    return !(await this.collectionRuleResolver.nodeGetsCollection(
+      tenantId,
+      SHOPIFY_PROVIDER_KEY,
+      resourceId,
+    ));
   }
   readonly providerKey = SHOPIFY_PROVIDER_KEY;
 
@@ -546,7 +569,16 @@ export class ShopifyAdapter extends BaseProviderAdapter {
                 `[shopify_reference_gid] FOUND (array): ${config.resourceType}:${resourceId} -> ${syncResource.externalId}`,
               );
               gids.push(syncResource.externalId);
-            } else {
+            } else if (
+              !(await this.neverSynced(
+                tenantId,
+                {
+                  resourceType: config.resourceType,
+                  targetType: config.targetType,
+                },
+                resourceId,
+              ))
+            ) {
               this.logger.debug(
                 `[shopify_reference_gid] NOT FOUND (array): ${config.resourceType}:${resourceId} with targetType=${config.targetType}`,
               );
@@ -583,6 +615,20 @@ export class ShopifyAdapter extends BaseProviderAdapter {
           resourceId,
           config.targetType,
         );
+
+        if (
+          !syncResource?.externalId &&
+          (await this.neverSynced(
+            tenantId,
+            {
+              resourceType: config.resourceType,
+              targetType: config.targetType,
+            },
+            resourceId,
+          ))
+        ) {
+          return { field: externalField, value: '' };
+        }
 
         if (!syncResource?.externalId) {
           // Resource hasn't been synced yet - log warning but don't fail

@@ -232,6 +232,26 @@ export class CollectionRuleResolverService {
     );
   }
 
+  /**
+   * Whether a node gets a collection: its type has an active template with rules.
+   * A page of another type (service and navigation pages on phoneneed.se) never
+   * does, so a reference to its collection is not pending, just empty.
+   */
+  async nodeGetsCollection(
+    tenantId: string,
+    provider: Provider,
+    nodeId: string,
+  ): Promise<boolean> {
+    const node = await this.prisma.node.findFirst({
+      where: { id: nodeId, tenantId },
+      select: { nodeType: { select: { key: true } } },
+    });
+    return (
+      !!node?.nodeType &&
+      this.hasActiveTemplate(tenantId, provider, 'node', node.nodeType.key)
+    );
+  }
+
   private async getTemplate(
     tenantId: string,
     provider: Provider,

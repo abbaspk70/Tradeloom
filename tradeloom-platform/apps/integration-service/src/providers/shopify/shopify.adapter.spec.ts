@@ -106,6 +106,12 @@ describe('ShopifyAdapter', () => {
       );
     });
 
+    it('number: a missing value is empty, not 0', () => {
+      expect(transform(adapter, { n: null }, 'n', 'number').value).toBe('');
+      expect(transform(adapter, {}, 'n', 'number').value).toBe('');
+      expect(transform(adapter, { n: 0 }, 'n', 'number').value).toBe(0);
+    });
+
     it('price: applies the multiplier and formats to two decimals', () => {
       expect(transform(adapter, { p: 10 }, 'p', 'price').value).toBe('10.00');
       expect(

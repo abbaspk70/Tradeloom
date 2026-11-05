@@ -128,7 +128,12 @@ export class ShopifyAdapter extends BaseProviderAdapter {
         }
 
         case 'number':
-          transformedValue = sourceValue != null ? Number(sourceValue) : 0;
+          // A missing number clears the field: 0 would read as a real value ("från 0 kr")
+          if (sourceValue == null || sourceValue === '') {
+            transformedValue = '';
+            break;
+          }
+          transformedValue = Number(sourceValue);
           if (isNaN(transformedValue as number)) {
             return {
               field: externalField,

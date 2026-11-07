@@ -40,6 +40,8 @@ export interface TransformResult {
   field: string;
   value: unknown;
   error?: string;
+  /** Preview only: what the sync does differently (an image it would upload first) */
+  note?: string;
 }
 
 export abstract class BaseProviderAdapter {

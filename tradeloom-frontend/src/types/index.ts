@@ -211,6 +211,7 @@ export type UpdateFieldMappingData = z.input<typeof Contracts.UpdateFieldMapping
 export type MappingSet = Contracts.MappingSetResponse;
 
 export type CreateMappingSetData = z.input<typeof Contracts.CreateMappingSetSchema>;
+export type MappingPreviewData = z.input<typeof Contracts.MappingPreviewSchema>;
 
 export type UpdateMappingSetData = z.input<typeof Contracts.UpdateMappingSetSchema>;
 

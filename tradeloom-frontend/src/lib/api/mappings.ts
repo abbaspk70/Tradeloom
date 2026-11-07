@@ -3,12 +3,15 @@ import * as Contracts from '@tradeloom/contracts';
 import { fetchParsed } from './client';
 import type {
   CreateMappingSetData,
+  MappingPreviewData,
   UpdateMappingSetData,
   CreateFieldMappingData,
   UpdateFieldMappingData,
   CreateSyncTargetConfigData,
   UpdateSyncTargetConfigData,
 } from '@/types';
+
+export type MappingPreviewResponse = Contracts.MappingPreviewResult;
 
 // Mapping Config API
 // Mapping Set API
@@ -37,6 +40,14 @@ export const mappingSetApi = {
     fetchParsed(Contracts.SuccessResponseSchema, `/integrations/mapping-sets/${id}`, {
       method: 'DELETE',
       token,
+    }),
+
+  // The form's rows applied to one record: what a sync would send (writes nothing)
+  preview: (token: string, data: MappingPreviewData) =>
+    fetchParsed(Contracts.MappingPreviewResultSchema, '/integrations/mapping-sets/preview', {
+      method: 'POST',
+      token,
+      body: JSON.stringify(data),
     }),
 };
 

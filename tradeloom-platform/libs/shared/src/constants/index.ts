@@ -189,6 +189,7 @@ export const MESSAGE_PATTERNS = {
   MAPPING_SET_FIND_ONE: 'mapping_set.find_one',
   MAPPING_SET_UPDATE: 'mapping_set.update',
   MAPPING_SET_DELETE: 'mapping_set.delete',
+  MAPPING_SET_PREVIEW: 'mapping_set.preview',
 
   // FieldMapping patterns
   FIELD_MAPPING_CREATE: 'field_mapping.create',

@@ -5,9 +5,7 @@ import {
   EntitySyncEvent,
   ServiceSyncEvent,
   NodeSyncEvent,
-  compareServicesForSync,
 } from '@app/shared';
-import type { OrderedService } from '@app/shared';
 import { getErrorMessage, PrismaService } from '@app/shared';
 import { ProviderRegistry } from '../providers/provider.registry';
 import { IntegrationLogService } from '../logs/integration-log.service';
@@ -16,6 +14,7 @@ import { ShopifySyncTarget } from '../providers/shopify/shopify-sync-target';
 import { FieldMappingFilterService } from './field-mapping-filter.service';
 import { CollectionRuleResolverService } from '../collection-rules/collection-rule-resolver.service';
 import { isPendingReference } from '../providers/shopify/shopify.adapter';
+import { prepareSyncData } from './prepare-sync-data';
 import type { Provider } from '@app/shared';
 
 interface ConnectionToSync {
@@ -106,69 +105,23 @@ export class MappingSyncService {
     }
   }
 
-  /**
-   * Prepare node data with or without services based on nodeTypeFilter
-   *
-   * For NODE sync events:
-   * - If nodeTypeFilter is empty → include services (applies to all node types)
-   * - If nodeTypeFilter contains the node's type → include services
-   * - If nodeTypeFilter does NOT contain the node's type → exclude services
-   */
+  // The record's data as this mapping set syncs it (node services by nodeTypeFilter)
   private prepareNodeDataForSync(
     event: SyncEvent,
     nodeTypeFilter: string[],
   ): Record<string, unknown> {
-    const data = event.data as Record<string, unknown>;
-
-    // Only apply service filtering for node resource type
-    if (event.resourceType !== 'node') {
-      return data;
-    }
-
-    const nodeData = data as NodeSyncEvent['data'];
-    const nodeTypeKey = nodeData?.nodeType?.key;
-
-    // Deep clone the data to avoid mutating the original
-    const preparedData = JSON.parse(JSON.stringify(data)) as Record<
-      string,
-      unknown
-    >;
-
-    // Check if we should include services based on nodeTypeFilter
-    const hasFilter = nodeTypeFilter && nodeTypeFilter.length > 0;
-    const shouldIncludeServices =
-      !hasFilter || (nodeTypeKey && nodeTypeFilter.includes(nodeTypeKey));
-
-    if (!shouldIncludeServices) {
-      // Node type doesn't match filter - remove services from entity data
+    const { data, services } = prepareSyncData(
+      event.resourceType,
+      event.data as Record<string, unknown>,
+      nodeTypeFilter,
+    );
+    if (services === 'excluded') {
+      const nodeTypeKey = (event.data as NodeSyncEvent['data'])?.nodeType?.key;
       this.logger.log(
         `Node ${event.resourceId} (type: ${nodeTypeKey}): Excluding services - doesn't match nodeTypeFilter [${nodeTypeFilter.join(', ')}]`,
       );
-      if (preparedData.entity && typeof preparedData.entity === 'object') {
-        const entity = preparedData.entity as Record<string, unknown>;
-        delete entity.services;
-      }
-      return preparedData;
     }
-
-    // Services should be included - sort them by:
-    // 1. serviceTemplate.position descending (primary)
-    // 2. variant option position from variantSchema.options[variantKey].position descending (secondary)
-    if (preparedData.entity && typeof preparedData.entity === 'object') {
-      const entity = preparedData.entity as Record<string, unknown>;
-      if (Array.isArray(entity.services) && entity.services.length > 0) {
-        (entity.services as OrderedService[]).sort(compareServicesForSync);
-        this.logger.debug(
-          `Node ${event.resourceId}: Sorted ${entity.services.length} services by serviceTemplate.position and variant option position (desc)`,
-        );
-      }
-    }
-
-    this.logger.debug(
-      `Node ${event.resourceId} (type: ${nodeTypeKey}): Including services${hasFilter ? ` - matches nodeTypeFilter [${nodeTypeFilter.join(', ')}]` : ' - no nodeTypeFilter set'}`,
-    );
-
-    return preparedData;
+    return data;
   }
 
   /**

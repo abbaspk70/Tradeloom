@@ -385,12 +385,13 @@ export class ShopifyAdapter extends BaseProviderAdapter {
   }
 
   /**
-   * Async version of transformField that supports image upload and other async operations
+   * Async version of transformField that supports image upload and other async operations.
+   * Without credentials it previews: an image not uploaded yet keeps its URL, with a note.
    */
   async transformFieldAsync(
     context: TransformContext,
     tenantId: string,
-    credentials: ShopifyCredentials,
+    credentials: ShopifyCredentials | null,
   ): Promise<TransformResult> {
     const { sourceData, fieldMapping } = context;
     const { internalField, externalField, transformer } = fieldMapping;
@@ -439,6 +440,12 @@ export class ShopifyAdapter extends BaseProviderAdapter {
         if (existingSync?.externalId) {
           // Image already uploaded, use existing GID
           imageGid = existingSync.externalId;
+        } else if (!credentials) {
+          return {
+            field: externalField,
+            value: imageUrl,
+            note: 'Not in Shopify yet: the sync uploads it and sends its file GID',
+          };
         } else {
           // Generate meaningful filename from URL or field name
           const filename = this.extractFilename(imageUrl, externalField);

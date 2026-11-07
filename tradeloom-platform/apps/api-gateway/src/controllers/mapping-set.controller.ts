@@ -4,6 +4,7 @@ import {
   Post,
   Put,
   Delete,
+  HttpCode,
   Param,
   UseGuards,
   Inject,
@@ -14,6 +15,7 @@ import { JwtAuthGuard, TenantGuard } from '../guards';
 import { TenantId } from '../decorators/tenant.decorator';
 import {
   CreateMappingSetSchema,
+  MappingPreviewSchema,
   MESSAGE_PATTERNS,
   ProviderQuerySchema,
   SERVICES,
@@ -22,6 +24,7 @@ import {
 } from '@app/shared';
 import type {
   CreateMappingSetDto,
+  MappingPreviewDto,
   ProviderQuery,
   UpdateMappingSetDto,
 } from '@app/shared';
@@ -47,6 +50,24 @@ export class MappingSetController {
         tenantId,
         data,
       },
+    );
+  }
+
+  /**
+   * POST /integrations/mapping-sets/preview
+   * The form's rows (saved or not) applied to one record: the values a sync would send.
+   * Writes nothing; POST because the rows are the body.
+   */
+  @Post('preview')
+  @HttpCode(200)
+  preview(
+    @TenantId() tenantId: string,
+    @ZodBody(MappingPreviewSchema) data: MappingPreviewDto,
+  ) {
+    return sendMessage(
+      this.integrationClient,
+      MESSAGE_PATTERNS.MAPPING_SET_PREVIEW,
+      { tenantId, data },
     );
   }
 

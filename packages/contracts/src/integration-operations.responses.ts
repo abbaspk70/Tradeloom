@@ -284,3 +284,22 @@ export const MenuSyncResultSchema = ManualSyncResultSchema.extend({
   skippedCount: z.number().int(),
 });
 export type MenuSyncResult = z.infer<typeof MenuSyncResultSchema>;
+
+// POST /integrations/mapping-sets/preview
+export const MappingPreviewFieldSchema = z.object({
+  internalField: z.string(),
+  externalField: z.string(),
+  value: z.unknown(),
+  /** Why the field would not be sent, or is sent incomplete (a reference not synced yet) */
+  error: z.string().optional(),
+  /** What the sync does differently from the preview (uploads an image first) */
+  note: z.string().optional(),
+});
+export const MappingPreviewResultSchema = z.object({
+  /** The record previewed; null when none matches */
+  record: z.object({ id: z.string(), name: z.string() }).nullable(),
+  /** Another record matches after this one */
+  hasMore: z.boolean(),
+  fields: z.array(MappingPreviewFieldSchema),
+});
+export type MappingPreviewResult = z.infer<typeof MappingPreviewResultSchema>;

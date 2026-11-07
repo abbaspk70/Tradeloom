@@ -3,10 +3,14 @@ import { MessagePattern, Payload } from '@nestjs/microservices';
 import { MESSAGE_PATTERNS } from '@app/shared';
 import type { MessagePayload } from '@app/shared';
 import { MappingSetService } from './mapping-set.service';
+import { MappingPreviewService } from './mapping-preview.service';
 
 @Controller()
 export class MappingSetController {
-  constructor(private readonly mappingSetService: MappingSetService) {}
+  constructor(
+    private readonly mappingSetService: MappingSetService,
+    private readonly mappingPreview: MappingPreviewService,
+  ) {}
 
   @MessagePattern(MESSAGE_PATTERNS.MAPPING_SET_CREATE)
   async create(
@@ -50,5 +54,13 @@ export class MappingSetController {
     payload: MessagePayload<typeof MESSAGE_PATTERNS.MAPPING_SET_DELETE>,
   ) {
     return this.mappingSetService.delete(payload.tenantId, payload.id);
+  }
+
+  @MessagePattern(MESSAGE_PATTERNS.MAPPING_SET_PREVIEW)
+  async preview(
+    @Payload()
+    payload: MessagePayload<typeof MESSAGE_PATTERNS.MAPPING_SET_PREVIEW>,
+  ) {
+    return this.mappingPreview.preview(payload.tenantId, payload.data);
   }
 }

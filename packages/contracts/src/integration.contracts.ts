@@ -375,6 +375,29 @@ export type ReorderFieldMappingsDto = z.infer<
   typeof ReorderFieldMappingsSchema
 >;
 
+// POST /mapping-sets/preview — the form's rows (saved or not) applied to one record, nothing written
+export const MappingPreviewSchema = z.strictObject({
+  connectionId: z.guid(),
+  resourceType: SyncableResourceTypeSchema,
+  nodeTypeFilter: optionalNotNull(z.array(z.string()).max(100)),
+  // A record by name; skip steps through the matches (or all records without a search)
+  search: z.string().trim().min(1).max(100).optional(),
+  skip: optionalNotNull(z.number().int().min(0).max(10000)),
+  fieldMappings: z
+    .array(
+      z.strictObject({
+        // Empty while the row's source is not picked yet: that row is skipped
+        internalField: z.string(),
+        externalField: z.string().min(1),
+        transformer: z.string().min(1),
+        config: jsonObject().nullish(),
+        enabled: z.boolean(),
+      }),
+    )
+    .max(200),
+});
+export type MappingPreviewDto = z.infer<typeof MappingPreviewSchema>;
+
 // IntegrationLog
 export const CreateIntegrationLogSchema = z.strictObject({
   provider: ProviderSchema.nullish(),

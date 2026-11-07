@@ -23,6 +23,7 @@ import type {
   CreateFieldMappingDto,
   CreateIntegrationLogDto,
   CreateMappingSetDto,
+  MappingPreviewDto,
   CreateNodeDto,
   CreateNodeGroupDto,
   CreateNodeTypeDto,
@@ -339,6 +340,10 @@ export interface MessagePayloads {
     data: UpdateMappingSetDto;
   };
   [MESSAGE_PATTERNS.MAPPING_SET_DELETE]: { tenantId: string; id: string };
+  [MESSAGE_PATTERNS.MAPPING_SET_PREVIEW]: {
+    tenantId: string;
+    data: MappingPreviewDto;
+  };
   [MESSAGE_PATTERNS.FIELD_MAPPING_CREATE]: {
     tenantId: string;
     data: CreateFieldMappingDto;

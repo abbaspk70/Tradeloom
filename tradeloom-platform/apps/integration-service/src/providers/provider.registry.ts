@@ -6,6 +6,7 @@ import {
   ProviderMetadata,
   TargetTypeDefinition,
   TransformerDefinition,
+  TransformResult,
 } from './base.adapter';
 import { ShopifyAdapter } from './shopify/shopify.adapter';
 import { WooCommerceAdapter } from './woocommerce/woocommerce.adapter';
@@ -123,6 +124,36 @@ export class ProviderRegistry {
       return { data: {}, errors: [`Provider "${providerKey}" not found`] };
     }
     return adapter.transformRecord(sourceData, fieldMappings);
+  }
+
+  /**
+   * Each enabled mapping's value as a sync would send it, field by field, writing
+   * nothing: references are looked up, an image not uploaded yet keeps its URL.
+   */
+  async previewRecord(
+    providerKey: string,
+    sourceData: Record<string, unknown>,
+    fieldMappings: Array<{
+      internalField: string;
+      externalField: string;
+      transformer: string;
+      config?: Record<string, unknown>;
+      enabled: boolean;
+    }>,
+    tenantId: string,
+  ): Promise<TransformResult[]> {
+    const adapter = this.adapters.get(providerKey);
+    if (!adapter) throw new Error(`Provider "${providerKey}" not found`);
+    const results: TransformResult[] = [];
+    for (const fieldMapping of fieldMappings.filter((fm) => fm.enabled)) {
+      const context = { sourceData, fieldMapping };
+      results.push(
+        adapter instanceof ShopifyAdapter
+          ? await adapter.transformFieldAsync(context, tenantId, null)
+          : adapter.transformField(context),
+      );
+    }
+    return results;
   }
 
   /**

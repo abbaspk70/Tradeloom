@@ -114,6 +114,7 @@ src/
       FieldMappingEditor.tsx        # The set's field mappings (add/edit/remove rows)
       FieldMappingRow.tsx           # One mapping row + transformer config; LocalFieldMapping; choosing a store field applies its suggestion (withTargetField), the transformer list shows the fitting ones
       UnmappedTargetFields.tsx      # Store fields no row maps, required first, each with the source matched by name (matchSourceField, @tradeloom/contracts) and Add; a row added without a match has no source and Save waits for one
+      MappingPreview.tsx            # The form's rows (saved or not) applied to one record by name, Previous/Next; values, errors (pending references) and notes (images not uploaded yet); marks a preview stale when rows change
       NodeTypeFilterPicker.tsx      # Node type filter chips of a node mapping set
       MenuSync.tsx
       QueueMonitor.tsx

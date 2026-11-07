@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import { Modal, Button } from '@/components/ui';
 import { useAuth } from '@/contexts/AuthContext';
-import { COLLECTION_SOURCE_TYPE } from '@tradeloom/contracts';
+import { COLLECTION_SOURCE_TYPE, SyncableResourceTypeSchema } from '@tradeloom/contracts';
 import {
   providerMetadataApi,
   resourceTypeApi,
@@ -25,6 +25,7 @@ import type {
   ExternalConnection,
 } from '@/types';
 import { FieldMappingEditor } from './FieldMappingEditor';
+import { MappingPreview } from './MappingPreview';
 import type { LocalFieldMapping } from './FieldMappingRow';
 import { NodeTypeFilterPicker } from './NodeTypeFilterPicker';
 
@@ -283,6 +284,8 @@ export function MappingSetForm({
       cancelled = true;
     };
   }, [getToken, targetFieldsKey]);
+
+  const previewResourceType = SyncableResourceTypeSchema.safeParse(resourceType);
 
   // A row added from the not-mapped list without a name match has no source yet; saving it would fail
   const hasUnpickedSource = fieldMappings.some((fm) => !fm.isDeleted && !fm.internalField);
@@ -556,6 +559,16 @@ export function MappingSetForm({
           isLoadingFields={isLoadingFields}
           areFieldsReady={areFieldsReady}
         />
+
+        {previewResourceType.success && (
+          <MappingPreview
+            connectionId={connectionId}
+            resourceType={previewResourceType.data}
+            nodeTypeFilter={resourceType === 'node' ? nodeTypeFilter : []}
+            fieldMappings={fieldMappings}
+            targetFields={targetFields}
+          />
+        )}
 
         {/* Actions */}
         <div className="flex justify-end gap-3 pt-4 border-t border-gray-200">

@@ -426,4 +426,49 @@ describe('ShopifyAdapter', () => {
       ]);
     });
   });
+
+  describe('shopify_image_gid preview (no credentials)', () => {
+    const context = {
+      sourceData: { image: 'https://res.cloudinary.com/x/a.jpg' },
+      fieldMapping: {
+        internalField: 'image',
+        externalField: 'fields.image',
+        transformer: 'shopify_image_gid',
+      },
+    };
+    const adapterWith = (existingGid: string | null, upload: jest.Mock) =>
+      new ShopifyAdapter(
+        { uploadImageFromUrl: upload } as never,
+        {
+          findByResource: jest
+            .fn()
+            .mockResolvedValue(existingGid && { externalId: existingGid }),
+          upsert: jest.fn(),
+        } as unknown as SyncResourceService,
+      );
+
+    it('shows the URL of an image not uploaded yet, without uploading it', async () => {
+      const upload = jest.fn();
+      const result = await adapterWith(null, upload).transformFieldAsync(
+        context,
+        't1',
+        null,
+      );
+      expect(upload).not.toHaveBeenCalled();
+      expect(result.value).toBe('https://res.cloudinary.com/x/a.jpg');
+      expect(result.error).toBeUndefined();
+      expect(result.note).toContain('uploads it');
+    });
+
+    it('shows the file GID of an image uploaded before', async () => {
+      const result = await adapterWith(
+        'gid://shopify/MediaImage/1',
+        jest.fn(),
+      ).transformFieldAsync(context, 't1', null);
+      expect(result).toEqual({
+        field: 'fields.image',
+        value: 'gid://shopify/MediaImage/1',
+      });
+    });
+  });
 });

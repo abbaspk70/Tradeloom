@@ -1,12 +1,12 @@
 'use client';
 
 import React, { useState } from 'react';
-import type { Node, NodeTreeNode, NodeGroup, NodeType, CreateNodeData } from '@/types';
+import type { Node, NodeGroup, NodeType, CreateNodeData } from '@/types';
 import { Button, RichTextEditor, stripTrailingEmptyBlocks } from '@/components/ui';
 import { EntityPicker } from '@/components/entities/EntityPicker';
 
 interface NodeFormProps {
-  node?: Node | NodeTreeNode | null;
+  node?: Node | null;
   parentId?: string | null;
   nodeGroups?: NodeGroup[];
   nodeTypes?: NodeType[];

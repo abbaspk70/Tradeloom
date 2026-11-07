@@ -38,7 +38,7 @@ src/
       entity-types/page.tsx
       entity-attributes/page.tsx
       entity-variants/page.tsx
-      nodes/page.tsx            # Node tree management
+      nodes/page.tsx            # Node tree management (tree items carry NODE_TREE_COLUMNS only; details, edit and export load whole nodes)
       node-types/page.tsx
       node-groups/page.tsx
       services/page.tsx

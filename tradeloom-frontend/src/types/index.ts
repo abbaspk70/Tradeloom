@@ -61,6 +61,7 @@ export type UpdateNodeGroupData = z.input<typeof Contracts.UpdateNodeGroupSchema
 export type Node = Contracts.NodeResponse;
 
 export type NodeTreeNode = Contracts.NodeTreeNodeResponse;
+export type NodePageQuery = Partial<Contracts.PageQuery>;
 
 export type CreateNodeData = z.input<typeof Contracts.CreateNodeSchema>;
 

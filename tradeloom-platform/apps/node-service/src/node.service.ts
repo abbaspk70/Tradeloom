@@ -12,8 +12,12 @@ import {
   SERVICES,
   getErrorMessage,
   toSlug,
+  buildTree,
   capped,
   MAX_LIST_RESULTS,
+  NODE_TREE_COLUMNS,
+  pageArgs,
+  toPage,
   toNodeSnapshot,
   nodeSnapshotSelect,
   confirmDelete,
@@ -24,13 +28,16 @@ import {
 import type {
   CreateNodeDto,
   DeleteImpact,
+  PageQuery,
+  Paginated,
+  TreeNode,
   ReorderNodesDto,
   UpdateNodeDto,
 } from '@app/shared';
-import { Node } from '@prisma/client';
+import { Node, Prisma } from '@prisma/client';
 import { NodeEvents } from './node-events';
 
-type NodeTreeNode = Node & { children: NodeTreeNode[] };
+type NodeTreeItem = Prisma.NodeGetPayload<{ select: typeof NODE_TREE_COLUMNS }>;
 
 @Injectable()
 export class NodeService {
@@ -163,15 +170,18 @@ export class NodeService {
     return node;
   }
 
-  async findAll(tenantId: string): Promise<Node[]> {
-    return capped(
-      await this.prisma.node.findMany({
-        where: { tenantId },
-        orderBy: [{ parentId: 'asc' }, { position: 'desc' }],
-        take: MAX_LIST_RESULTS,
+  async findPage(tenantId: string, query: PageQuery): Promise<Paginated<Node>> {
+    const where = { tenantId };
+    const [nodes, total] = await this.prisma.$transaction([
+      this.prisma.node.findMany({
+        where,
+        // id makes the order total, so rows cannot move between pages
+        orderBy: [{ name: 'asc' }, { id: 'asc' }],
+        ...pageArgs(query),
       }),
-      'node.findAll',
-    );
+      this.prisma.node.count({ where }),
+    ]);
+    return toPage(nodes, total, query);
   }
 
   async findOne(tenantId: string, id: string): Promise<Node> {
@@ -200,42 +210,17 @@ export class NodeService {
     );
   }
 
-  async findTree(tenantId: string, rootId?: string): Promise<NodeTreeNode[]> {
-    // Get all nodes for the tenant
+  // The whole tenant, but only the columns the tree shows (NODE_TREE_COLUMNS)
+  async findTree(
+    tenantId: string,
+    rootId?: string,
+  ): Promise<TreeNode<NodeTreeItem>[]> {
     const nodes = await this.prisma.node.findMany({
       where: { tenantId },
-      orderBy: { position: 'desc' },
+      select: NODE_TREE_COLUMNS,
+      orderBy: [{ position: 'desc' }, { id: 'asc' }],
     });
-
-    // Build tree structure
-    const nodeMap = new Map<string, NodeTreeNode>();
-    const roots: NodeTreeNode[] = [];
-
-    // Initialize all nodes
-    for (const node of nodes) {
-      nodeMap.set(node.id, {
-        ...node,
-        children: [],
-      });
-    }
-
-    // Build hierarchy
-    for (const node of nodes) {
-      const treeNode = nodeMap.get(node.id)!;
-      if (node.parentId && nodeMap.has(node.parentId)) {
-        nodeMap.get(node.parentId)!.children.push(treeNode);
-      } else if (!node.parentId) {
-        roots.push(treeNode);
-      }
-    }
-
-    // If rootId specified, return only that subtree
-    if (rootId) {
-      const rootNode = nodeMap.get(rootId);
-      return rootNode ? [rootNode] : [];
-    }
-
-    return roots;
+    return buildTree(nodes, rootId);
   }
 
   async update(

@@ -1,11 +1,12 @@
 import { z } from 'zod';
 import * as Contracts from '@tradeloom/contracts';
-import { fetchParsed } from './client';
+import { fetchAllPages, fetchParsed, toQueryString } from './client';
 import type {
   BulkImportNodeRow,
   CreateNodeData,
   CreateNodeGroupData,
   CreateNodeTypeData,
+  NodePageQuery,
   UpdateNodeData,
   UpdateNodeGroupData,
   UpdateNodeTypeData,
@@ -85,6 +86,13 @@ export const nodeGroupApi = {
 
 // Node API
 export const nodeApi = {
+  // One page of whole nodes, by name; the tree (getTree) has only the columns it shows
+  getPage: (token: string, query: NodePageQuery = {}) =>
+    fetchParsed(Contracts.NodePageResponseSchema, `/nodes${toQueryString(query)}`, { token }),
+
+  // Every node, for CSV export
+  getAllPages: (token: string) => fetchAllPages((page, limit) => nodeApi.getPage(token, { page, limit })),
+
   getTree: (token: string, rootId?: string) =>
     fetchParsed(z.array(Contracts.NodeTreeNodeResponseSchema), `/nodes/tree${rootId ? `?rootId=${rootId}` : ''}`, { token }),
 

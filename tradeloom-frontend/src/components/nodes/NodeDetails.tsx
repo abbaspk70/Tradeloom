@@ -1,11 +1,12 @@
 'use client';
 
 import React from 'react';
-import type { NodeTreeNode, Entity, NodeGroup } from '@/types';
+import type { Node, Entity, NodeGroup } from '@/types';
 import { Button } from '@/components/ui';
 
 interface NodeDetailsProps {
-  node: NodeTreeNode;
+  node: Node;
+  childCount: number;
   entity?: Entity | null;
   nodeGroup?: NodeGroup | null;
   onEdit: () => void;
@@ -13,7 +14,7 @@ interface NodeDetailsProps {
   onAddChild: () => void;
 }
 
-export function NodeDetails({ node, entity, nodeGroup, onEdit, onDelete, onAddChild }: NodeDetailsProps) {
+export function NodeDetails({ node, childCount, entity, nodeGroup, onEdit, onDelete, onAddChild }: NodeDetailsProps) {
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -72,7 +73,7 @@ export function NodeDetails({ node, entity, nodeGroup, onEdit, onDelete, onAddCh
         </div>
         <div className="bg-gray-50 rounded-lg p-4">
           <dt className="text-sm font-medium text-gray-500">Children</dt>
-          <dd className="mt-1 text-sm text-gray-900">{node.children?.length || 0}</dd>
+          <dd className="mt-1 text-sm text-gray-900">{childCount}</dd>
         </div>
         {entity && (
           <div className="bg-gray-50 rounded-lg p-4">

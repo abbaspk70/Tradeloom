@@ -17,3 +17,4 @@ export * from './repair-texts';
 export * from './structured-data';
 export * from './campaign';
 export * from './record-index';
+export * from './build-tree';

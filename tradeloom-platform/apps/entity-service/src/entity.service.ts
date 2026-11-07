@@ -12,6 +12,7 @@ import {
   SERVICES,
   getErrorMessage,
   toSlug,
+  buildTree,
   capped,
   MAX_LIST_RESULTS,
   pageArgs,
@@ -30,6 +31,7 @@ import type {
   DeleteImpact,
   EntityQuery,
   ReorderEntitiesDto,
+  TreeNode,
   UpdateEntityDto,
 } from '@app/shared';
 import { Entity, EntityVariant, Prisma } from '@prisma/client';
@@ -37,10 +39,7 @@ import { EntityEvents } from './entity-events';
 
 // Tree response: entity with its flattened variants and nested children
 
-type EntityTreeNode = Entity & {
-  variants: EntityVariant[];
-  children: EntityTreeNode[];
-};
+type EntityTreeNode = TreeNode<Entity & { variants: EntityVariant[] }>;
 
 import { refuseUnlinkInUse } from './entity-variant-links';
 @Injectable()
@@ -220,7 +219,7 @@ export class EntityService {
     // Get all entities for the tenant with variants
     const entities = await this.prisma.entity.findMany({
       where: { tenantId },
-      orderBy: { position: 'desc' },
+      orderBy: [{ position: 'desc' }, { id: 'asc' }],
       include: {
         entityVariants: {
           include: {
@@ -230,36 +229,14 @@ export class EntityService {
       },
     });
 
-    // Build tree structure
-    const entityMap = new Map<string, EntityTreeNode>();
-    const roots: EntityTreeNode[] = [];
-
-    // Initialize all nodes with flattened variants
-    for (const { entityVariants, ...entity } of entities) {
-      entityMap.set(entity.id, {
+    // Flatten the entity <-> variant links into variants
+    return buildTree(
+      entities.map(({ entityVariants, ...entity }) => ({
         ...entity,
-        variants: entityVariants.map((ev) => ev.entityVariant),
-        children: [],
-      });
-    }
-
-    // Build hierarchy
-    for (const entity of entities) {
-      const node = entityMap.get(entity.id)!;
-      if (entity.parentId && entityMap.has(entity.parentId)) {
-        entityMap.get(entity.parentId)!.children.push(node);
-      } else if (!entity.parentId) {
-        roots.push(node);
-      }
-    }
-
-    // If rootId specified, return only that subtree
-    if (rootId) {
-      const rootNode = entityMap.get(rootId);
-      return rootNode ? [rootNode] : [];
-    }
-
-    return roots;
+        variants: entityVariants.map((link) => link.entityVariant),
+      })),
+      rootId,
+    );
   }
 
   async update(

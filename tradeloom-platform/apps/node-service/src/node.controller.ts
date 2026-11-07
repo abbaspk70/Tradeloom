@@ -21,7 +21,8 @@ export class NodeController {
   findAll(
     @Payload() data: MessagePayload<typeof MESSAGE_PATTERNS.NODE_FIND_ALL>,
   ) {
-    return this.nodeService.findAll(data.tenantId);
+    const { tenantId, ...query } = data;
+    return this.nodeService.findPage(tenantId, query);
   }
 
   @MessagePattern(MESSAGE_PATTERNS.NODE_FIND_ONE)

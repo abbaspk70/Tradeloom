@@ -8,7 +8,7 @@ import { NodeTreeView, NodeDetails, NodeForm } from '@/components/nodes';
 import { ImportExportDrawer } from '@/components/import-export/ImportExportDrawer';
 import type { ColumnDef, ImportResult } from '@/components/import-export/ImportExportDrawer';
 import { generateCSV, downloadCSV } from '@/lib/csv';
-import type { NodeTreeNode, Entity, NodeGroup, NodeType, CreateNodeData } from '@/types';
+import type { Node, NodeTreeNode, Entity, NodeGroup, NodeType, CreateNodeData } from '@/types';
 import { findInTree, flattenTree } from '@/lib/tree';
 import { confirmDeleteWithImpact } from '@/lib/delete-confirm';
 
@@ -105,11 +105,13 @@ export default function NodesPage() {
   const [nodeGroups, setNodeGroups] = useState<NodeGroup[]>([]);
   const [nodeTypes, setNodeTypes] = useState<NodeType[]>([]);
   const [selectedNode, setSelectedNode] = useState<NodeTreeNode | null>(null);
+  // The tree carries only what it shows; details and the edit form load the whole node
+  const [selectedNodeData, setSelectedNodeData] = useState<Node | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
 
   const [showCreateModal, setShowCreateModal] = useState(false);
-  const [editingNode, setEditingNode] = useState<NodeTreeNode | null>(null);
+  const [editingNode, setEditingNode] = useState<Node | null>(null);
   const [parentIdForCreate, setParentIdForCreate] = useState<string | null>(null);
 
   // Import/Export drawer
@@ -232,6 +234,35 @@ export default function NodesPage() {
     }
   };
 
+  // Reloads after every tree load too (a new tree item), so details follow an edit
+  useEffect(() => {
+    if (!selectedNode) return;
+    const token = getToken();
+    if (!token) return;
+    let cancelled = false;
+    nodeApi
+      .getOne(token, selectedNode.id)
+      .then((node) => {
+        if (!cancelled) setSelectedNodeData(node);
+      })
+      .catch((err: unknown) => {
+        if (!cancelled && err instanceof ApiError) setError(err.message);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [getToken, selectedNode]);
+
+  const openEdit = async (node: NodeTreeNode) => {
+    const token = getToken();
+    if (!token) return;
+    try {
+      setEditingNode(await nodeApi.getOne(token, node.id));
+    } catch (err) {
+      if (err instanceof ApiError) alert(err.message);
+    }
+  };
+
   const selectedEntityId = selectedNode?.entityId ?? null;
   useEffect(() => {
     if (!selectedEntityId || selectedEntity?.id === selectedEntityId) return;
@@ -301,6 +332,8 @@ export default function NodesPage() {
       if (nodesToExport.length === 0) return;
 
       const nameMap = new Map(flat.map(n => [n.id, n.name]));
+      // The tree has no content columns: export reads the whole nodes, in tree order
+      const nodesById = new Map((await nodeApi.getAllPages(token)).map(n => [n.id, n]));
       // Export resolves every node's entity, so it fetches all entities page by page
       const entitiesById = new Map((await entityApi.getAllPages(token)).map(e => [e.id, e]));
 
@@ -309,7 +342,7 @@ export default function NodesPage() {
         return col?.label ?? key;
       });
 
-      const rows = nodesToExport.map(node => {
+      const rows = nodesToExport.flatMap(item => nodesById.get(item.id) ?? []).map(node => {
         const entity = node.entityId ? entitiesById.get(node.entityId) : null;
         const nodeGroup = node.nodeGroupId ? nodeGroups.find(ng => ng.id === node.nodeGroupId) : null;
         const nodeType = node.nodeTypeId ? nodeTypes.find(nt => nt.id === node.nodeTypeId) : null;
@@ -437,7 +470,7 @@ export default function NodesPage() {
               nodes={treeData}
               selectedId={selectedNode?.id}
               onSelect={setSelectedNode}
-              onEdit={setEditingNode}
+              onEdit={(node) => void openEdit(node)}
               onDelete={handleDelete}
               onAddChild={handleAddChild}
               onReorder={isExportSelecting ? undefined : handleReorder}
@@ -447,15 +480,20 @@ export default function NodesPage() {
             />
           </Card>
           <Card className="lg:col-span-2">
-            {selectedNode ? (
+            {selectedNode && selectedNodeData?.id === selectedNode.id ? (
               <NodeDetails
-                node={selectedNode}
+                node={selectedNodeData}
+                childCount={selectedNode.children.length}
                 entity={selectedEntityId && selectedEntity?.id === selectedEntityId ? selectedEntity : null}
                 nodeGroup={getNodeGroup(selectedNode.nodeGroupId)}
-                onEdit={() => setEditingNode(selectedNode)}
+                onEdit={() => setEditingNode(selectedNodeData)}
                 onDelete={() => handleDelete(selectedNode)}
                 onAddChild={() => handleAddChild(selectedNode.id)}
               />
+            ) : selectedNode ? (
+              <div className="flex items-center justify-center h-64">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600" />
+              </div>
             ) : (
               <div className="flex items-center justify-center h-64 text-gray-500">
                 <div className="text-center">

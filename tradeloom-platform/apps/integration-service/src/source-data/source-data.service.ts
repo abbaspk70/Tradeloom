@@ -142,6 +142,33 @@ type JsonObject = Record<string, unknown>;
  * sends the same fields in the same order. Event jobs use it too: entity, node and
  * service events carry `data: null` and are loaded when the job runs.
  */
+const activeLocationSelect = {
+  name: true,
+  slug: true,
+  street: true,
+  postalCode: true,
+  city: true,
+  country: true,
+  latitude: true,
+  longitude: true,
+  phone: true,
+  email: true,
+  openingHours: true,
+} satisfies Prisma.ShopLocationSelect;
+
+// The active locations as the places an offer is available at (availableAtOrFrom)
+const toPlaces = (
+  locations: Prisma.ShopLocationGetPayload<{
+    select: typeof activeLocationSelect;
+  }>[],
+) =>
+  locations.map((location) =>
+    locationPlace({
+      ...location,
+      openingHours: toOpeningHours(location.openingHours),
+    }),
+  );
+
 @Injectable()
 export class SourceDataService {
   constructor(private readonly prisma: PrismaService) {}
@@ -223,9 +250,11 @@ export class SourceDataService {
           })
         : [];
 
-    const [profile, pageRows] = await Promise.all([
+    const [profile, pageRows, locations] = await Promise.all([
       this.businessProfile(tenantId),
       this.pagesOf(tenantId, node.entityId),
+      // Only a device page with repairs names where they are offered
+      node.entity?.services.length ? this.activeLocations(tenantId) : [],
     ]);
     const business = toBusinessSyncData(profile);
     const pathSlugs = await nodePathSlugs(node.id, (id) =>
@@ -301,6 +330,7 @@ export class SourceDataService {
         node.title || node.name,
         services,
         organizationJsonLd(business),
+        toPlaces(locations),
       ),
       business,
       entityPages: toEntityPages(pageRows, node.id),
@@ -403,12 +433,7 @@ export class SourceDataService {
         currency: service.currency,
         serviceTemplate: template,
         provider: organizationJsonLd(business),
-        availableAtOrFrom: locations.map((location) =>
-          locationPlace({
-            ...location,
-            openingHours: toOpeningHours(location.openingHours),
-          }),
-        ),
+        availableAtOrFrom: toPlaces(locations),
       }),
       createdAt: service.createdAt.toISOString(),
       updatedAt: service.updatedAt.toISOString(),
@@ -511,19 +536,7 @@ export class SourceDataService {
     return this.prisma.shopLocation.findMany({
       where: { tenantId, isActive: true },
       orderBy: [{ position: 'desc' }, { id: 'asc' }],
-      select: {
-        name: true,
-        slug: true,
-        street: true,
-        postalCode: true,
-        city: true,
-        country: true,
-        latitude: true,
-        longitude: true,
-        phone: true,
-        email: true,
-        openingHours: true,
-      },
+      select: activeLocationSelect,
     });
   }
 

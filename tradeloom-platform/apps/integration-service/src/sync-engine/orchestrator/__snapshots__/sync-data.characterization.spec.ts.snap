@@ -499,6 +499,37 @@ exports[`sync data for a node is loaded by SourceDataService (also bulk Stage 2 
     },
     {
       "args": {
+        "orderBy": [
+          {
+            "position": "desc",
+          },
+          {
+            "id": "asc",
+          },
+        ],
+        "select": {
+          "city": true,
+          "country": true,
+          "email": true,
+          "latitude": true,
+          "longitude": true,
+          "name": true,
+          "openingHours": true,
+          "phone": true,
+          "postalCode": true,
+          "slug": true,
+          "street": true,
+        },
+        "where": {
+          "isActive": true,
+          "tenantId": "t1",
+        },
+      },
+      "method": "findMany",
+      "model": "shopLocation",
+    },
+    {
+      "args": {
         "select": {
           "parentId": true,
           "slug": true,

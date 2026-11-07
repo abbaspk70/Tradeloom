@@ -140,4 +140,14 @@ describe('deviceRepairsJsonLd', () => {
   it('is null for a page without a priced repair', () => {
     expect(deviceRepairsJsonLd('Laga iPhone 16e', [])).toBeNull();
   });
+
+  it('names the locations the repairs are offered at, when there are any', () => {
+    const place = { '@type': 'Place', name: 'Odengatan' };
+    const offers = (locations?: Record<string, unknown>[]) =>
+      deviceRepairsJsonLd('Laga iPhone 15', repairs, null, locations)
+        ?.offers as Record<string, unknown>;
+    expect(offers([place]).availableAtOrFrom).toEqual([place]);
+    expect(offers([])).not.toHaveProperty('availableAtOrFrom');
+    expect(offers()).not.toHaveProperty('availableAtOrFrom');
+  });
 });

@@ -505,7 +505,7 @@ export const SERVICE_RULES: DependencyRule<ServiceSnapshot>[] = [
   ),
 ];
 
-// Columns of a location that a repair's structured data copies (availableAtOrFrom)
+// Columns of a location that structured data copies (availableAtOrFrom)
 const LOCATION_PLACE_COLUMNS: (keyof LocationSnapshot)[] = [
   'name',
   'street',
@@ -525,6 +525,26 @@ export const LOCATION_RULES: DependencyRule<LocationSnapshot>[] = [
       ids(
         await prisma.service.findMany({
           where: { tenantId },
+          select: { id: true },
+        }),
+      ),
+  },
+  {
+    // A device page's structured data names them too, when it has a priced repair
+    // (deviceRepairsJsonLd; product and service pages of a device both carry it)
+    dependent: 'node',
+    field: 'jsonLd',
+    membership: ['isActive', 'position'],
+    copied: LOCATION_PLACE_COLUMNS,
+    find: async ({ prisma, tenantId }) =>
+      ids(
+        await prisma.node.findMany({
+          where: {
+            tenantId,
+            entity: {
+              services: { some: { isActive: true, price: { not: null } } },
+            },
+          },
           select: { id: true },
         }),
       ),

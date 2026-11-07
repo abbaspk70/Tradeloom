@@ -444,9 +444,10 @@ describe('LOCATION_RULES', () => {
   const withJsonLd: MappedSet[] = [
     ...storeMappings,
     { resourceType: 'service', nodeTypeFilter: [], fields: ['jsonLd'] },
+    { resourceType: 'node', nodeTypeFilter: [], fields: ['jsonLd'] },
   ];
 
-  it('a new, moved or renamed location re-syncs the repairs sending structured data', () => {
+  it('a new, moved or renamed location re-syncs the repairs and device pages sending structured data', () => {
     for (const change of [
       { action: 'created' as const, changed: new Set<string>() },
       updated('isActive'),
@@ -455,6 +456,7 @@ describe('LOCATION_RULES', () => {
     ]) {
       expect(stale(LOCATION_RULES, change, withJsonLd)).toEqual([
         'service.jsonLd',
+        'node.jsonLd',
       ]);
     }
   });

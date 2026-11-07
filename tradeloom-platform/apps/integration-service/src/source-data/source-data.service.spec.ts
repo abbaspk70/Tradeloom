@@ -60,6 +60,21 @@ const node = {
 describe('SourceDataService.node', () => {
   const setup = () => {
     const findMany = jest.fn().mockResolvedValue([]);
+    const locations = jest.fn().mockResolvedValue([
+      {
+        name: 'PhoneNeed Odengatan',
+        slug: 'stockholm-odengatan',
+        street: 'Odengatan 27',
+        postalCode: '113 51',
+        city: 'Stockholm',
+        country: 'SE',
+        latitude: null,
+        longitude: null,
+        phone: null,
+        email: null,
+        openingHours: null,
+      },
+    ]);
     const prisma = {
       node: {
         findFirst: jest.fn((args: { select?: unknown }) =>
@@ -70,8 +85,9 @@ describe('SourceDataService.node', () => {
         findMany,
       },
       businessProfile: { findUnique: () => Promise.resolve(null) },
+      shopLocation: { findMany: locations },
     } as unknown as PrismaService;
-    return { findMany, subject: new SourceDataService(prisma) };
+    return { findMany, locations, subject: new SourceDataService(prisma) };
   };
 
   it('orders services for providers and keeps a price of 0', async () => {
@@ -101,6 +117,18 @@ describe('SourceDataService.node', () => {
         where: { tenantId: 't1', entityId: 'e1', isActive: true },
       }),
     );
+  });
+
+  it('names the active locations as where the device’s repairs are offered', async () => {
+    const { subject, locations } = setup();
+    const data = await subject.node('t1', 'n1');
+    expect(locations).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { tenantId: 't1', isActive: true } }),
+    );
+    const offers = (data.jsonLd as { offers: Record<string, unknown> }).offers;
+    expect(offers.availableAtOrFrom).toEqual([
+      expect.objectContaining({ name: 'PhoneNeed Odengatan' }),
+    ]);
   });
 });
 

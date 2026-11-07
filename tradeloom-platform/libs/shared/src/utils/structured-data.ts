@@ -126,11 +126,13 @@ export function repairPriceSummary(
 /**
  * A device's repair-price page: one Service named like the page, with the price
  * range of its repairs and each repair as an offer. Null without a priced repair.
+ * `availableAtOrFrom`: the active locations (locationPlace), where every repair is offered.
  */
 export function deviceRepairsJsonLd(
   pageName: string,
   repairs: PricedRepair[],
   provider: JsonLd | null = null,
+  availableAtOrFrom: JsonLd[] = [],
 ): JsonLd | null {
   const priced = offered(repairs);
   if (priced.length === 0) return null;
@@ -147,6 +149,7 @@ export function deviceRepairsJsonLd(
       highPrice: Math.max(...prices),
       priceCurrency: currency,
       offerCount: priced.length,
+      ...(availableAtOrFrom.length > 0 && { availableAtOrFrom }),
     },
     hasOfferCatalog: {
       '@type': 'OfferCatalog',

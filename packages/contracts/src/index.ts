@@ -20,3 +20,4 @@ export * from './integration.responses';
 export * from './integration-operations.responses';
 export * from './records.generated';
 export * from './placeholders';
+export * from './field-mapping-match';

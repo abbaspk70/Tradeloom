@@ -5,6 +5,7 @@ import { Button } from '@/components/ui';
 import type { FieldDefinitionResponse, TransformerResponse } from '@/lib/api';
 import { FieldMappingRow, withTargetField } from './FieldMappingRow';
 import type { FieldGroup, LocalFieldMapping } from './FieldMappingRow';
+import { UnmappedTargetFields } from './UnmappedTargetFields';
 
 interface FieldMappingEditorProps {
   /** Every mapping, including the ones marked deleted (removed on save). */
@@ -42,7 +43,21 @@ export function FieldMappingEditor({
     ]);
   };
 
-  const updateFieldMapping = (index: number, updates: Partial<LocalFieldMapping>) => {
+  // A row for a store field from the not-mapped list; no source when none matches by name
+  const addTargetField = (targetKey: string, sourceKey: string | undefined) => {
+    onChange([
+      ...fieldMappings,
+      {
+        internalField: sourceKey ?? '',
+        transformer: 'string',
+        ...withTargetField(targetKey, targetFields),
+        enabled: true,
+        isNew: true,
+      },
+    ]);
+  };
+
+  const updateFieldMapping =(index: number, updates: Partial<LocalFieldMapping>) => {
     onChange(
       fieldMappings.map((fm, i) => (i === index ? { ...fm, ...updates } : fm))
     );
@@ -156,6 +171,15 @@ export function FieldMappingEditor({
             );
           })}
         </div>
+      )}
+
+      {areFieldsReady && (
+        <UnmappedTargetFields
+          sourceFields={sourceFields}
+          targetFields={targetFields}
+          mappedTargetKeys={new Set(visibleMappings.map((fm) => fm.externalField))}
+          onAdd={addTargetField}
+        />
       )}
     </div>
   );

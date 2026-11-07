@@ -93,8 +93,9 @@ export function FieldMappingRow({
             onChange={(e) =>
               onUpdate({ internalField: e.target.value })
             }
-            className={selectSmClass}
+            className={`${selectSmClass}${fm.internalField ? '' : ' border-amber-400 text-gray-500'}`}
           >
+            {!fm.internalField && <option value="">Pick a source field…</option>}
             {!sourceFields.find((f) => f.key === fm.internalField) && fm.internalField && (
               <option value={fm.internalField}>{fm.internalField} (loading...)</option>
             )}

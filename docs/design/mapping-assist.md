@@ -39,7 +39,12 @@ Static target fields (a collection's `title`, a metaobject's `handle`) have no p
 
 ### 2. Not-mapped fields with suggestions
 
-Below the rows, the target fields with no row (required ones flagged), each with a suggested source field and **Add**. A source field matches when its key equals the target key ignoring case, underscores and the `fields.` / `metafields.<ns>.` prefix (`price_from` ↔ `priceFrom`, `json_ld` ↔ `jsonLd`, `seo_title` ↔ `seoTitle`); otherwise **Add** creates the row with the target's suggestion and no source, to pick. About half of phoneneed.se's recent fields match by name; `repair_count` (source `repairCount`) and `product_collections` ("Pages: Product") do not.
+Below the rows, the target fields with no row (required ones first), each with a suggested source field and **Add**. `matchSourceField` (`@tradeloom/contracts`) never guesses between several fields; it ignores case, `_`, `-`, `.` and the `fields.` / `metafields.<ns>.` prefix:
+
+- a text or value field matches a whole source key (`price_from` ↔ `priceFrom`, `entity_name` ↔ `entity.name`) or the key of a custom field or attribute (`warranty` ↔ `customFields.warranty`); a related record's field by its last segment does not (`description` ↔ `nodeType.description` was wrong); list fields (`children[].name`) never match;
+- a reference field matches the id of the record or list of that name (`children` ↔ `children[].id`, `entity` ↔ `entity.id`).
+
+Otherwise **Add** creates the row with the target's suggestion and no source; Save waits until one is picked.
 
 ### 3. Preview on a real record
 
@@ -56,5 +61,5 @@ The form picks one record of the set's resource type and shows each enabled row'
 | Step | State |
 |---|---|
 | 1 | **Done 2026-11-07:** `providerType`, `transformers` and `suggestion` on target fields (`TargetFieldsService`, `shopifyFieldAssist`); the row applies the suggestion when a field is chosen and lists the fitting transformers. Checked read-only against phoneneed.se's `category` and `repairs` definitions: every saved mapping matches its suggestion except `repairs.price_integer` (saved `string` on an Integer field, suggested `number`; Shopify accepts both, left as is). Browser check on the throwaway stack with the real `category` fields (`fe-mapping-assist.js`): saved misfit kept and marked, collection list → reference with node → collection, JSON → json, multi-line → multi_line_text |
-| 2 | — |
+| 2 | **Done 2026-11-07:** `matchSourceField` and the not-mapped list (`UnmappedTargetFields`). Checked read-only against phoneneed.se's hand-made mappings: `category` 14 of 25 rows match the saved source, 1 differs (`image` ↔ `image`, saved `entity.image`), 10 no suggestion; `repairs` 9 of 17 match, 8 no suggestion; no wrong guess. Browser check on the throwaway stack (`fe-unmapped.js`) |
 | 3 | — |

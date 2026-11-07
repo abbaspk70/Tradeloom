@@ -284,6 +284,9 @@ export function MappingSetForm({
     };
   }, [getToken, targetFieldsKey]);
 
+  // A row added from the not-mapped list without a name match has no source yet; saving it would fail
+  const hasUnpickedSource = fieldMappings.some((fm) => !fm.isDeleted && !fm.internalField);
+
   const handleSubmit = async () => {
     setIsSubmitting(true);
     try {
@@ -561,10 +564,14 @@ export function MappingSetForm({
           </Button>
           <Button
             onClick={handleSubmit}
-            disabled={isSubmitting || (isEditing && isLoadingFields)}
+            disabled={isSubmitting || (isEditing && isLoadingFields) || hasUnpickedSource}
             isLoading={isSubmitting}
           >
-            {isLoadingFields ? 'Loading fields...' : isEditing ? 'Save Changes' : 'Create Mapping Set'}
+            {isLoadingFields
+              ? 'Loading fields...'
+              : hasUnpickedSource
+                ? 'Pick a source for every row'
+                : isEditing ? 'Save Changes' : 'Create Mapping Set'}
           </Button>
         </div>
       </div>

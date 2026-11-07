@@ -31,6 +31,38 @@ interface FieldMappingRowProps {
   onRemove: () => void;
 }
 
+/**
+ * A row's changes when its target field is chosen: the field's suggested transformer
+ * and config (from its store type, e.g. a collection reference → node collections).
+ * Only on a choice: loading the form never changes a saved row.
+ */
+export function withTargetField(
+  externalField: string,
+  targetFields: FieldDefinitionResponse[],
+): Pick<LocalFieldMapping, 'externalField'> & Partial<LocalFieldMapping> {
+  const suggestion = targetFields.find((f) => f.key === externalField)?.suggestion;
+  if (!suggestion) return { externalField };
+  return {
+    externalField,
+    transformer: suggestion.transformer as FieldTransformer,
+    config: suggestion.config,
+  };
+}
+
+// The transformers that fit the target field, in its order; a saved one that does not fit stays listed
+const fittingTransformers = (
+  transformers: TransformerResponse[],
+  target: FieldDefinitionResponse | undefined,
+  current: string,
+) => {
+  const fitting = target?.transformers;
+  if (!fitting) return transformers;
+  return transformers
+    .filter((t) => fitting.includes(t.key) || t.key === current)
+    .sort((a, b) => rank(fitting, a.key) - rank(fitting, b.key));
+};
+const rank = (fitting: string[], key: string) => (fitting.includes(key) ? fitting.indexOf(key) : fitting.length);
+
 const selectSmClass = 'w-full px-2 py-1.5 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500';
 
 /** Source field, target field, transformer (with its config), enable and remove for one mapping. */
@@ -44,6 +76,7 @@ export function FieldMappingRow({
   onUpdate,
   onRemove,
 }: FieldMappingRowProps) {
+  const target = targetFields.find((f) => f.key === fm.externalField);
   return (
     <div
       className={`group rounded-lg border transition-colors ${
@@ -83,9 +116,7 @@ export function FieldMappingRow({
         <div className="col-span-4">
           <select
             value={fm.externalField}
-            onChange={(e) =>
-              onUpdate({ externalField: e.target.value })
-            }
+            onChange={(e) => onUpdate(withTargetField(e.target.value, targetFields))}
             className={selectSmClass}
           >
             {!targetFields.find((f) => f.key === fm.externalField) && fm.externalField && (
@@ -120,8 +151,11 @@ export function FieldMappingRow({
             }
             className={selectSmClass}
           >
-            {transformers.map((t) => (
-              <option key={t.key} value={t.key}>{t.label}</option>
+            {fittingTransformers(transformers, target, fm.transformer).map((t) => (
+              <option key={t.key} value={t.key}>
+                {t.label}
+                {target?.transformers && !target.transformers.includes(t.key) ? ' (doesn’t fit)' : ''}
+              </option>
             ))}
           </select>
         </div>

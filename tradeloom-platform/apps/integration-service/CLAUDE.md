@@ -126,6 +126,7 @@ Non-bulk (individual) syncs have no metadata — all fields are processed in a s
 | `providers/shopify/shopify.adapter.ts` | Field transformation logic (~22KB). All transformers: string, html, richtext, image, shopify_reference_gid, etc. |
 | `providers/base.adapter.ts` | Abstract interface all providers implement. Defines `transformRecordAsync()`, `getTargetTypes()`, etc. |
 | `providers/source-fields.constants.ts` | Defines ALL available internal source fields for entity/node/service resources. Referenced in field mapping UI. |
+| `providers/target-fields.service.ts` | `TargetFieldsService`: the fields a mapping set can write in a connected store (the target type's fixed fields plus the store's metaobject fields or metafields), each with `providerType` (the store's exact type), `transformers` (those that fit, most fitting first) and `suggestion` (transformer and config a new row gets). Fitting transformers per Shopify type: `shopifyFieldAssist` (`shopify/shopify-field-assist.ts`); a collection reference is a node's collection, a metaobject reference resolves through the definition its validation names to the one resource type the tenant's active mapping sets sync there (none or several: no suggestion). See `docs/design/mapping-assist.md` |
 
 ### Domain Services
 
@@ -232,7 +233,7 @@ The shop's locations (tenant-service `ShopLocation`, Settings → Locations), sy
 
 ## Field Transformers
 
-The transformers a field mapping can use, with the descriptions the mapping form shows, are `TRANSFORMERS` in `providers/shopify/shopify.constants.ts`; `ShopifyAdapter.transformRecordAsync` applies them. Those with settings (`configSchema`): `price` takes an optional `multiplier` (e.g. 100 for cents; the result has 2 decimals), `template` fills `{{path}}` placeholders from the source data (dot and `[]` paths; the mapping's internal field is not used), `shopify_reference_gid` needs `resourceType` and `targetType`.
+The mapping form preselects a row's transformer and reference config from the chosen store field (`TargetFieldsService`, above) and lists only the transformers that fit it; a saved row keeps its transformer, marked when it does not fit. The transformers a field mapping can use, with the descriptions the mapping form shows, are `TRANSFORMERS` in `providers/shopify/shopify.constants.ts`; `ShopifyAdapter.transformRecordAsync` applies them. Those with settings (`configSchema`): `price` takes an optional `multiplier` (e.g. 100 for cents; the result has 2 decimals), `template` fills `{{path}}` placeholders from the source data (dot and `[]` paths; the mapping's internal field is not used), `shopify_reference_gid` needs `resourceType` and `targetType`.
 
 ### `shopify_reference_gid` (Stage 2 only)
 Looks up Shopify GID for an internal resource ID via SyncResource table.

@@ -15,7 +15,25 @@ interface MetafieldDefinitionNode {
   key: string;
   description?: string;
   type: { name: string };
+  validations: FieldValidation[];
 }
+
+interface FieldValidation {
+  name: string;
+  value: string | null;
+}
+
+/** A store field with its exact type and, for a metaobject reference, the definition it points to. */
+export interface ShopifyTargetField extends FieldDefinition {
+  providerType: string;
+  referencedDefinitionId?: string;
+}
+
+// The one definition a metaobject reference accepts (a mixed reference names several: none)
+const referencedDefinitionId = (validations: FieldValidation[]) =>
+  validations.find(
+    (validation) => validation.name === 'metaobject_definition_id',
+  )?.value ?? undefined;
 
 export interface MetaobjectDefinitionField {
   key: string;
@@ -25,6 +43,7 @@ export interface MetaobjectDefinitionField {
   };
   required: boolean;
   description?: string;
+  validations: FieldValidation[];
 }
 
 export interface MetaobjectDefinition {
@@ -84,6 +103,29 @@ export class ShopifyDefinitionsApi {
       label: def.name,
       description: def.description,
     }));
+  }
+
+  /** Every metaobject definition's type by its id (what a reference field's validation names). */
+  async getMetaobjectDefinitionTypes(
+    credentials: ShopifyCredentials,
+  ): Promise<Map<string, string>> {
+    const definitions = await this.client.allPages<
+      { metaobjectDefinitions: Page<{ id: string; type: string }> },
+      { id: string; type: string }
+    >(
+      credentials,
+      `query metaobjectDefinitionTypes($after: String) {
+        metaobjectDefinitions(first: 100, after: $after) {
+          nodes { id type }
+          pageInfo { hasNextPage endCursor }
+        }
+      }`,
+      {},
+      (data) => data.metaobjectDefinitions,
+    );
+    return new Map(
+      definitions.map((definition) => [definition.id, definition.type]),
+    );
   }
 
   /**
@@ -156,7 +198,7 @@ export class ShopifyDefinitionsApi {
   async getMetaobjectFieldDefinitions(
     credentials: ShopifyCredentials,
     metaobjectType: string,
-  ): Promise<FieldDefinition[]> {
+  ): Promise<ShopifyTargetField[]> {
     const query = `
       query($type: String!) {
         metaobjectDefinitionByType(type: $type) {
@@ -167,6 +209,10 @@ export class ShopifyDefinitionsApi {
             required
             type {
               name
+            }
+            validations {
+              name
+              value
             }
           }
         }
@@ -189,6 +235,8 @@ export class ShopifyDefinitionsApi {
       type: this.mapShopifyFieldType(field.type.name),
       required: field.required,
       description: field.description,
+      providerType: field.type.name,
+      referencedDefinitionId: referencedDefinitionId(field.validations),
     }));
   }
 
@@ -198,7 +246,7 @@ export class ShopifyDefinitionsApi {
   async getMetafieldDefinitions(
     credentials: ShopifyCredentials,
     ownerType: string,
-  ): Promise<FieldDefinition[]> {
+  ): Promise<ShopifyTargetField[]> {
     const query = `
       query MetafieldDefinitions($ownerType: MetafieldOwnerType!, $after: String) {
         metafieldDefinitions(ownerType: $ownerType, first: 100, after: $after) {
@@ -209,6 +257,10 @@ export class ShopifyDefinitionsApi {
             description
             type {
               name
+            }
+            validations {
+              name
+              value
             }
           }
           pageInfo {
@@ -230,6 +282,8 @@ export class ShopifyDefinitionsApi {
       type: this.mapShopifyFieldType(field.type.name),
       required: false,
       description: field.description || `Namespace: ${field.namespace}`,
+      providerType: field.type.name,
+      referencedDefinitionId: referencedDefinitionId(field.validations),
     }));
   }
 

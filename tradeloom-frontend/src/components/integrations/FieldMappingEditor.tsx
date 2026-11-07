@@ -3,7 +3,7 @@
 import { useId } from 'react';
 import { Button } from '@/components/ui';
 import type { FieldDefinitionResponse, TransformerResponse } from '@/lib/api';
-import { FieldMappingRow } from './FieldMappingRow';
+import { FieldMappingRow, withTargetField } from './FieldMappingRow';
 import type { FieldGroup, LocalFieldMapping } from './FieldMappingRow';
 
 interface FieldMappingEditorProps {
@@ -34,8 +34,8 @@ export function FieldMappingEditor({
       ...fieldMappings,
       {
         internalField: sourceFields[0]?.key || '',
-        externalField: targetFields[0]?.key || '',
         transformer: 'string',
+        ...withTargetField(targetFields[0]?.key || '', targetFields),
         enabled: true,
         isNew: true,
       },

@@ -49,6 +49,8 @@ export class ShopifyApiService {
 
   readonly getMetaobjectDefinitions: ShopifyDefinitionsApi['getMetaobjectDefinitions'] =
     (...args) => this.definitions.getMetaobjectDefinitions(...args);
+  readonly getMetaobjectDefinitionTypes: ShopifyDefinitionsApi['getMetaobjectDefinitionTypes'] =
+    (...args) => this.definitions.getMetaobjectDefinitionTypes(...args);
   readonly getMetaobjectFieldDefinitions: ShopifyDefinitionsApi['getMetaobjectFieldDefinitions'] =
     (...args) => this.definitions.getMetaobjectFieldDefinitions(...args);
   readonly getMetafieldDefinitions: ShopifyDefinitionsApi['getMetafieldDefinitions'] =

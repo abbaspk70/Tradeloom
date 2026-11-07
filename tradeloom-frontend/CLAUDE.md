@@ -112,7 +112,7 @@ src/
       MappingConfigList.tsx
       MappingSetForm.tsx            # Mapping set settings, metadata loading, save
       FieldMappingEditor.tsx        # The set's field mappings (add/edit/remove rows)
-      FieldMappingRow.tsx           # One mapping row + transformer config; LocalFieldMapping
+      FieldMappingRow.tsx           # One mapping row + transformer config; LocalFieldMapping; choosing a store field applies its suggestion (withTargetField), the transformer list shows the fitting ones
       NodeTypeFilterPicker.tsx      # Node type filter chips of a node mapping set
       MenuSync.tsx
       QueueMonitor.tsx

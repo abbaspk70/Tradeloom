@@ -24,6 +24,16 @@ export const FieldDefinitionSchema = z.object({
   required: z.boolean().optional(),
   description: z.string().optional(),
   group: z.string().optional(), // source fields only
+  // Target fields read from the store only:
+  providerType: z.string().optional(), // the store's exact type, e.g. list.collection_reference
+  transformers: z.array(z.string()).optional(), // the transformers that fit it, most fitting first
+  // Applied when the field is chosen in a mapping row; only when one choice is certain
+  suggestion: z
+    .object({
+      transformer: z.string(),
+      config: z.record(z.string(), z.unknown()).optional(),
+    })
+    .optional(),
 });
 export type FieldDefinition = z.infer<typeof FieldDefinitionSchema>;
 

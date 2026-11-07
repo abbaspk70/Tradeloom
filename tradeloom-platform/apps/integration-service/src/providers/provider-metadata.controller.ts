@@ -8,6 +8,7 @@ import {
 } from './shopify/shopify-api.service';
 import { RESOURCE_TYPES } from './source-fields.constants';
 import { SourceFieldsService } from './source-fields.service';
+import { TargetFieldsService } from './target-fields.service';
 import { SHOPIFY_PROVIDER_KEY } from './shopify/shopify.constants';
 import { ConnectionCredentialsService } from './connection-credentials.service';
 import type { MessagePayload } from '@app/shared';
@@ -20,6 +21,7 @@ export class ProviderMetadataController {
     private readonly shopifyApiService: ShopifyApiService,
     private readonly prisma: PrismaService,
     private readonly sourceFields: SourceFieldsService,
+    private readonly targetFields: TargetFieldsService,
   ) {}
 
   @MessagePattern(MESSAGE_PATTERNS.PROVIDER_GET_ALL)
@@ -103,94 +105,17 @@ export class ProviderMetadataController {
    * Requires connectionId to access credentials for API calls
    */
   @MessagePattern(MESSAGE_PATTERNS.PROVIDER_GET_TARGET_SUBTYPE_FIELDS)
-  async getTargetSubtypeFields(
+  getTargetSubtypeFields(
     @Payload()
     data: MessagePayload<
       typeof MESSAGE_PATTERNS.PROVIDER_GET_TARGET_SUBTYPE_FIELDS
     >,
   ) {
-    const connection = await this.prisma.externalConnection.findUnique({
-      where: { id: data.connectionId },
-    });
-
-    if (!connection) {
-      throw new NotFoundException('External connection not found');
-    }
-
-    if (connection.tenantId !== data.tenantId) {
-      throw new NotFoundException('External connection not found');
-    }
-
-    const credentials =
-      this.connectionCredentials.read<ShopifyCredentials>(connection);
-
-    // Handle Shopify metaobjects (dynamic fields from metaobject definition)
-    if (
-      connection.provider === SHOPIFY_PROVIDER_KEY &&
-      data.targetType === 'metaobject'
-    ) {
-      // Get base fields from the static definition
-      const baseFields = this.providerRegistry.getFieldsForTargetType(
-        connection.provider,
-        data.targetType,
-      );
-
-      // Get dynamic fields from Shopify metaobject definition
-      const dynamicFields =
-        await this.shopifyApiService.getMetaobjectFieldDefinitions(
-          credentials,
-          data.subtype,
-        );
-
-      return [...baseFields, ...dynamicFields];
-    }
-
-    // Handle Shopify collections (dynamic metafield definitions)
-    if (
-      connection.provider === SHOPIFY_PROVIDER_KEY &&
-      data.targetType === 'collection'
-    ) {
-      // Get base fields from the static definition
-      const baseFields = this.providerRegistry.getFieldsForTargetType(
-        connection.provider,
-        data.targetType,
-      );
-
-      // Get dynamic metafield definitions from Shopify
-      const metafieldDefinitions =
-        await this.shopifyApiService.getMetafieldDefinitions(
-          credentials,
-          'COLLECTION',
-        );
-
-      return [...baseFields, ...metafieldDefinitions];
-    }
-
-    // Handle Shopify products (dynamic metafield definitions)
-    if (
-      connection.provider === SHOPIFY_PROVIDER_KEY &&
-      data.targetType === 'product'
-    ) {
-      // Get base fields from the static definition
-      const baseFields = this.providerRegistry.getFieldsForTargetType(
-        connection.provider,
-        data.targetType,
-      );
-
-      // Get dynamic metafield definitions from Shopify
-      const metafieldDefinitions =
-        await this.shopifyApiService.getMetafieldDefinitions(
-          credentials,
-          'PRODUCT',
-        );
-
-      return [...baseFields, ...metafieldDefinitions];
-    }
-
-    // Fall back to static fields
-    return this.providerRegistry.getFieldsForTargetType(
-      connection.provider,
+    return this.targetFields.forSubtype(
+      data.tenantId,
+      data.connectionId,
       data.targetType,
+      data.subtype,
     );
   }
 

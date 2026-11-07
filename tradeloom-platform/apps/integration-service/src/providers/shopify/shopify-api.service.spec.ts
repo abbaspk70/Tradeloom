@@ -185,12 +185,14 @@ describe('ShopifyApiService', () => {
               name: 'Body',
               required: true,
               type: { name: 'rich_text_field' },
+              validations: [],
             },
             {
               key: 'other',
               name: 'Other',
               required: false,
               type: { name: 'unknown_type' },
+              validations: [],
             },
           ],
         },
@@ -204,6 +206,8 @@ describe('ShopifyApiService', () => {
           type: 'html',
           required: true,
           description: undefined,
+          providerType: 'rich_text_field',
+          referencedDefinitionId: undefined,
         },
         {
           key: 'fields.other',
@@ -211,6 +215,8 @@ describe('ShopifyApiService', () => {
           type: 'string',
           required: false,
           description: undefined,
+          providerType: 'unknown_type',
+          referencedDefinitionId: undefined,
         },
       ]);
       expect(requests()).toMatchSnapshot();
@@ -230,6 +236,7 @@ describe('ShopifyApiService', () => {
               namespace: 'custom',
               key: 'price',
               type: { name: 'number_decimal' },
+              validations: [],
             },
           ],
           pageInfo: { hasNextPage: false, endCursor: null },
@@ -244,6 +251,8 @@ describe('ShopifyApiService', () => {
           type: 'number',
           required: false,
           description: 'Namespace: custom',
+          providerType: 'number_decimal',
+          referencedDefinitionId: undefined,
         },
       ]);
       expect(requests()).toMatchSnapshot();

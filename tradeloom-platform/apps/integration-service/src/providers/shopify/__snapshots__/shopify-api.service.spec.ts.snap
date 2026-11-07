@@ -85,7 +85,7 @@ exports[`ShopifyApiService collections upserts by updating the collection found 
 exports[`ShopifyApiService definitions lists metafield definitions for an owner type 1`] = `
 [
   {
-    "query": "query MetafieldDefinitions($ownerType: MetafieldOwnerType!, $after: String) { metafieldDefinitions(ownerType: $ownerType, first: 100, after: $after) { nodes { name namespace key description type { name } } pageInfo { hasNextPage endCursor } } }",
+    "query": "query MetafieldDefinitions($ownerType: MetafieldOwnerType!, $after: String) { metafieldDefinitions(ownerType: $ownerType, first: 100, after: $after) { nodes { name namespace key description type { name } validations { name value } } pageInfo { hasNextPage endCursor } } }",
     "variables": {
       "after": null,
       "ownerType": "COLLECTION",
@@ -108,7 +108,7 @@ exports[`ShopifyApiService definitions lists metaobject definitions 1`] = `
 exports[`ShopifyApiService definitions maps metaobject field definitions to internal types 1`] = `
 [
   {
-    "query": "query($type: String!) { metaobjectDefinitionByType(type: $type) { fieldDefinitions { key name description required type { name } } } }",
+    "query": "query($type: String!) { metaobjectDefinitionByType(type: $type) { fieldDefinitions { key name description required type { name } validations { name value } } } }",
     "variables": {
       "type": "page",
     },

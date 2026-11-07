@@ -3,7 +3,6 @@
 import React, { useEffect } from 'react';
 import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
-import Underline from '@tiptap/extension-underline';
 
 /** Strip trailing empty block elements and whitespace from HTML content. */
 export function stripTrailingEmptyBlocks(html: string): string {
@@ -58,7 +57,8 @@ export function RichTextEditor({
 }: RichTextEditorProps) {
   const editor = useEditor({
     immediatelyRender: false,
-    extensions: [StarterKit, Underline],
+    // StarterKit 3 includes Underline; adding it again registers it twice
+    extensions: [StarterKit],
     content: value || '',
     editable: !disabled,
     onUpdate: ({ editor }) => {

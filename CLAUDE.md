@@ -51,7 +51,7 @@ npm install                    # Installs every workspace (never run npm install
 npm run dev                    # Dev Postgres/Redis containers + all 8 services + frontend
 npm run dev:api | dev:web      # Backend only / frontend only
 npm run infra:up | infra:down  # Dev containers only
-npm run test | build | lint    # Across workspaces
+npm run test | build | lint    # Across workspaces (test: backend Jest, then frontend Vitest)
 npm run contracts:generate     # Regenerate packages/contracts/src/records.generated.ts after schema.prisma changes
 npm install <pkg> -w tradeloom-platform   # Add a dependency to one workspace
 ```
@@ -78,6 +78,7 @@ npm run docker:up              # Full stack: DB, Redis, migrations, all 8 servic
 npm run dev                    # Next.js dev server on 127.0.0.1:4010
 npm run build                  # Production build
 npm run lint                   # ESLint
+npm run test                   # Vitest (pure helpers)
 ```
 
 ## Service Topology
@@ -220,7 +221,7 @@ New feature code in integration-service goes into a feature folder, one module e
 | Provider adapters (Shopify) | Unit | `ShopifyApiService`, `SyncResourceService` — never call Shopify |
 | Gateway guards/controllers | Unit or e2e via compose stack | TCP clients |
 
-- Specs live next to the code as `*.spec.ts`; Jest roots are `apps/` and `libs/`.
+- Specs live next to the code as `*.spec.ts`; Jest roots are `apps/` and `libs/`. Frontend helpers have Vitest tests (`*.test.ts`, see `tradeloom-frontend/CLAUDE.md` → Tests).
 - `npm run test` runs Jest with `NODE_OPTIONS=--experimental-vm-modules` so specs can load ESM-only packages (jsdom, used by `html-to-richtext.util.ts`); a bare `npx jest` needs the same option.
 - Security-relevant fixes (tenant scoping, roles) are verified end-to-end against a throwaway stack: `API_GATEWAY_HOST_PORT=4900 CLOUDINARY_CLOUD_NAME= CLOUDINARY_API_KEY= CLOUDINARY_API_SECRET= docker compose -p tradeloom-test up -d --build` (compose otherwise takes the real Cloudinary credentials from `tradeloom-platform/.env`, and any image URL in test data is sent to that account; the empty shell variables win), then `docker compose -p tradeloom-test down -v --rmi local`. Never test with signups in the shared dev database.
 

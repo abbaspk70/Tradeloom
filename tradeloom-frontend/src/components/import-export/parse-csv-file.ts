@@ -1,4 +1,4 @@
-import { parseCSVLine, normalizeHeader } from '@/lib/csv';
+import { parseCSV, normalizeHeader } from '@/lib/csv';
 import type { ColumnDef } from './types';
 
 /** Rows of an import CSV keyed by canonical column key (headers matched by key, label or alias). */
@@ -6,10 +6,10 @@ export function parseCSVFile(
   text: string,
   importColumns: ColumnDef[],
 ): Record<string, string>[] {
-  const lines = text.split('\n').filter(line => line.trim());
+  const lines = parseCSV(text);
   if (lines.length < 2) return [];
 
-  const rawHeaders = parseCSVLine(lines[0]).map(h => h.trim());
+  const rawHeaders = lines[0].map(h => h.trim());
   const normalizedHeaders = rawHeaders.map(h => normalizeHeader(h));
 
   // Map canonical column key → CSV column index
@@ -48,7 +48,7 @@ export function parseCSVFile(
 
   const rows: Record<string, string>[] = [];
   for (let i = 1; i < lines.length; i++) {
-    const values = parseCSVLine(lines[i]);
+    const values = lines[i];
 
     // Skip blank rows (empty first-required-column value)
     if (firstRequiredIndex !== undefined && !values[firstRequiredIndex]?.trim()) {

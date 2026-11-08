@@ -35,6 +35,17 @@ function optionalPrice(value: string | undefined, column: string, rowNumber: num
   return price;
 }
 
+const YES = ['true', 'yes', 'ja', '1'];
+const NO = ['false', 'no', 'nej', '0'];
+
+function optionalBoolean(value: string | undefined, column: string, rowNumber: number): boolean | undefined {
+  const text = value?.trim().toLowerCase();
+  if (!text) return undefined;
+  if (YES.includes(text)) return true;
+  if (NO.includes(text)) return false;
+  throw new Error(`Row ${rowNumber}: ${column} "${value}" is not yes or no`);
+}
+
 // "2026-12-01", "2026-12-01 08:00" (local time) or ISO 8601
 function optionalDate(value: string | undefined, column: string, rowNumber: number): string | undefined {
   const text = value?.trim();
@@ -172,11 +183,9 @@ export function toServiceImportRow(
     slug: row.slug,
     sku: row.sku,
     serviceVariant: row.serviceVariant,
-    price: row.price ? parseFloat(row.price) : undefined,
+    price: optionalPrice(row.price, 'Price', rowNumber),
     entityVariant: row.entityVariant,
-    isActive: row.isActive
-      ? row.isActive.trim().toLowerCase() === 'true' || row.isActive.trim() === '1' || row.isActive.trim().toLowerCase() === 'yes'
-      : undefined,
+    isActive: optionalBoolean(row.isActive, 'Active', rowNumber),
     availability: optionalAvailability(row.availability, rowNumber),
     leadTimeDays: optionalInt(row.leadTimeDays, 'Lead Time (days)', rowNumber),
     durationMinutes: optionalInt(row.durationMinutes, 'Repair Time (minutes)', rowNumber),

@@ -15,12 +15,7 @@ import type { FaqItem } from '@tradeloom/contracts';
 import { RichTextEditor, stripTrailingEmptyBlocks } from '@/components/ui';
 import type { CustomField, CustomFieldValues, ServiceTemplate, CreateServiceTemplateData, UpdateServiceTemplateData } from '@/types';
 import { CustomFieldInputs } from '@/components/custom-fields/CustomFieldInputs';
-import {
-  customFieldChanges,
-  customFieldColumnKey,
-  formatCustomFieldCell,
-  parseCustomFieldCell,
-} from '@/components/custom-fields/custom-field-values';
+import { customFieldChanges } from '@/components/custom-fields/custom-field-values';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Button } from '@/components/ui/Button';
 import { confirmDeleteWithImpact } from '@/lib/delete-confirm';
@@ -32,6 +27,7 @@ import {
 } from '@/components/services/ServiceOptionsEditor';
 import type { OptionRow } from '@/components/services/ServiceOptionsEditor';
 import { RenameServicesModal } from '@/components/services/RenameServicesModal';
+import { parseServiceTemplateCSV, serviceTemplatesCSV } from '@/components/services/service-template-csv';
 
 // Number fields are kept as typed text and converted on save ('' = not set)
 const numberText = (value: number | null | undefined): string => (value == null ? '' : String(value));
@@ -264,17 +260,7 @@ export default function ServiceTemplatesPage() {
   };
 
   const handleExport = () => {
-    const headers = [
-      'key', 'slug', 'name', 'isActive', 'isPrimary', 'description', 'options', 'optionsLabel', 'ui', 'warrantyMonths', 'durationMinutes', 'durationMaxMinutes', 'seoTitleTemplate', 'seoDescriptionTemplate', 'faq',
-      ...templateFields.map(customFieldColumnKey),
-    ];
-    const rows = templates.map(t => [
-      t.key, t.slug, t.name, String(t.isActive), String(t.isPrimary),
-      JSON.stringify(t.description), t.options.flatMap((o) => o.label ?? []).join('|'), t.optionsLabel ?? '', JSON.stringify(t.ui),
-      numberText(t.warrantyMonths), numberText(t.durationMinutes), numberText(t.durationMaxMinutes), t.seoTitleTemplate ?? '', t.seoDescriptionTemplate ?? '', JSON.stringify(t.faq),
-      ...templateFields.map((f) => formatCustomFieldCell(t.customFields[f.key])),
-    ]);
-    const csv = [headers, ...rows].map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
+    const csv = serviceTemplatesCSV(templates, templateFields);
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
@@ -288,58 +274,13 @@ export default function ServiceTemplatesPage() {
     const token = getToken();
     if (!token) return;
     const text = await file.text();
-    const lines = text.split('\n').filter(l => l.trim());
-    if (lines.length < 2) { setError('CSV needs header and data'); return; }
-    const headers = lines[0].split(',').map(h => h.replace(/^"|"$/g, '').trim());
-    const keyIdx = headers.indexOf('key'), nameIdx = headers.indexOf('name');
-    if (keyIdx === -1 || nameIdx === -1) { setError('CSV needs key and name columns'); return; }
-    const slugIdx = headers.indexOf('slug'), activeIdx = headers.indexOf('isActive'), primaryIdx = headers.indexOf('isPrimary');
-    const descIdx = headers.indexOf('description'), uiIdx = headers.indexOf('ui');
-    const optionsIdx = headers.indexOf('options'), optionsLabelIdx = headers.indexOf('optionsLabel');
-    const warrantyIdx = headers.indexOf('warrantyMonths'), durationIdx = headers.indexOf('durationMinutes');
-    const durationMaxIdx = headers.indexOf('durationMaxMinutes');
-    const seoTitleIdx = headers.indexOf('seoTitleTemplate'), seoDescriptionIdx = headers.indexOf('seoDescriptionTemplate');
-    const faqIdx = headers.indexOf('faq');
-    // Custom field columns in the file; the others keep their stored values
-    const customColumns = templateFields
-      .map((field) => ({ field, index: headers.indexOf(customFieldColumnKey(field)) }))
-      .filter((column) => column.index >= 0);
-    const toImport = [];
-    for (let i = 1; i < lines.length; i++) {
-      const vals = lines[i].match(/("([^"]|"")*"|[^,]*)/g)?.map(v => v.replace(/^"|"$/g, '').replace(/""/g, '"').trim()) || [];
-      if (!vals[keyIdx] || !vals[nameIdx]) continue;
-      let customValues;
-      let faqCell: FaqItem[] | undefined;
-      try {
-        // A JSON list of { question, answer }; the server checks each item
-        faqCell = faqIdx >= 0 && vals[faqIdx] ? (JSON.parse(vals[faqIdx]) as FaqItem[]) : undefined;
-        customValues = customColumns.length
-          ? Object.fromEntries(customColumns.map(({ field, index }) => [field.key, parseCustomFieldCell(field, vals[index] ?? '')]))
-          : undefined;
-      } catch (err) {
-        setError(`Row ${i + 1}: ${err instanceof Error ? err.message : 'unreadable cell'}`);
-        e.target.value = '';
-        return;
-      }
-      toImport.push({
-        key: vals[keyIdx], name: vals[nameIdx], slug: slugIdx >= 0 ? vals[slugIdx] : undefined,
-        // A file without the column keeps the stored value
-        isActive: activeIdx >= 0 ? vals[activeIdx] !== 'false' : undefined,
-        isPrimary: primaryIdx >= 0 ? vals[primaryIdx] === 'true' : undefined,
-        description: descIdx >= 0 ? vals[descIdx] : undefined,
-        // Option names, e.g. "Original|Premium": names the type lacks are added
-        options: optionsIdx >= 0 ? vals[optionsIdx] || undefined : undefined,
-        optionsLabel: optionsLabelIdx >= 0 ? vals[optionsLabelIdx] || null : undefined,
-        ui: uiIdx >= 0 ? vals[uiIdx] : undefined,
-        // A file without the column keeps the stored value; an empty cell clears it
-        warrantyMonths: warrantyIdx >= 0 ? toOptionalInt(vals[warrantyIdx]) : undefined,
-        durationMinutes: durationIdx >= 0 ? toOptionalInt(vals[durationIdx]) : undefined,
-        durationMaxMinutes: durationMaxIdx >= 0 ? toOptionalInt(vals[durationMaxIdx]) : undefined,
-        seoTitleTemplate: seoTitleIdx >= 0 ? vals[seoTitleIdx] || null : undefined,
-        seoDescriptionTemplate: seoDescriptionIdx >= 0 ? vals[seoDescriptionIdx] || null : undefined,
-        faq: faqCell,
-        customFields: customValues,
-      });
+    let toImport;
+    try {
+      toImport = parseServiceTemplateCSV(text, templateFields);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unreadable CSV');
+      e.target.value = '';
+      return;
     }
     if (!toImport.length) { setError('No valid templates in CSV'); return; }
     try {

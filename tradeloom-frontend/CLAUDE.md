@@ -17,7 +17,12 @@ Next.js 16 frontend for Tradeloom, the multi-tenant SaaS platform. Uses the App 
 npm run dev       # Start dev server (port 4010)
 npm run build     # Production build
 npm run lint      # ESLint
+npm run test      # Vitest: unit tests of pure helpers
 ```
+
+### Tests
+
+Vitest (`vitest.config.mts`) tests pure helpers only, no components: `*.test.ts` next to the helper, `@/` resolves to `src/`. A new or changed helper that parses or formats data (CSV, custom field cells, trees) gets a test. CSV files are read with `parseCSV` (`src/lib/csv.ts`: quoted line breaks, byte order mark, CRLF, semicolon files from Swedish Excel), never by splitting on `\n` or `,`.
 
 ## Source Structure
 
@@ -88,6 +93,7 @@ src/
       ServiceOptionsEditor.tsx  # A service type's options (rows ↔ API list); "+ Add options" names the unnamed one first
       RenameServicesModal.tsx   # "Rename services" on a service type: preview, optional slugs, apply
       service-csv.ts            # Import/export columns and CSV row mapping
+      service-template-csv.ts   # Service type CSV export and import rows (the service types page)
       icons.tsx
 
     import-export/              # CSV import/export drawer shared by entities, nodes and services

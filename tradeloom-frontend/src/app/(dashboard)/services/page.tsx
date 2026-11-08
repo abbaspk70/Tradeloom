@@ -16,13 +16,13 @@ import {
   SERVICE_EXPORT_COLUMNS,
   SERVICE_IMPORT_COLUMNS,
   SERVICE_IMPORT_TEMPLATE_ROWS,
-  CLEAR_CELL,
   customFieldColumns,
   serviceExportValue,
   toServiceImportRow,
 } from '@/components/services/service-csv';
 import { ImportExportDrawer } from '@/components/import-export/ImportExportDrawer';
 import { spreadsheetRows } from '@/components/import-export/parse-csv-file';
+import { CLEAR_CELL } from '@/components/import-export/cells';
 import type { ImportResult } from '@/components/import-export/ImportExportDrawer';
 import { generateCSV, downloadCSV } from '@/lib/csv';
 import type { SearchableSelectOption } from '@/components/ui';

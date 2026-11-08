@@ -151,6 +151,30 @@ describe('NodeImportService.bulkImport', () => {
     expect(previous.get('iphone')?.parentId).toBe('apple');
   });
 
+  it('clears the parent, entity and texts a row sends as empty ("-" in the file)', async () => {
+    const { prisma, run } = setup();
+    await run([
+      {
+        name: 'iPhone',
+        slug: 'iphone',
+        parentName: '',
+        entityName: '',
+        title: '',
+        image: '',
+      },
+    ]);
+    expect(prisma.node.update).toHaveBeenCalledWith({
+      where: { id: 'iphone' },
+      data: {
+        name: 'iPhone',
+        parentId: null,
+        entityId: null,
+        title: null,
+        image: null,
+      },
+    });
+  });
+
   it('reports a row’s unknown or ambiguous reference and goes on with the others', async () => {
     const { prisma, run } = setup();
     const result = await run([

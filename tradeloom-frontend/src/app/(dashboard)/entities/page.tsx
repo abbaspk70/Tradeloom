@@ -15,6 +15,8 @@ import { PageHeader, Card, Button, EmptyState, Modal } from '@/components/ui';
 import { EntityTreeView, EntityDetails, EntityForm, EntityAttributeManager } from '@/components/entities';
 import { ImportExportDrawer } from '@/components/import-export/ImportExportDrawer';
 import { spreadsheetRows } from '@/components/import-export/parse-csv-file';
+import { toEntityImportRow } from '@/components/import-export/import-rows';
+import { CLEAR_CELL } from '@/components/import-export/cells';
 import type { ColumnDef, ImportResult } from '@/components/import-export/ImportExportDrawer';
 import { generateCSV, downloadCSV } from '@/lib/csv';
 import type { EntityTreeNode, Entity, EntityAttribute, EntityAttributeValue, EntityType, EntityVariant } from '@/types';
@@ -252,23 +254,7 @@ export default function EntitiesPage() {
 
   const handleImport = useCallback(
     async (token: string, rows: Record<string, string>[]): Promise<ImportResult> => {
-      const parsedEntities = rows.map(row => {
-        const attributes: Record<string, string> = {};
-        for (const [key, value] of Object.entries(row)) {
-          if (key.startsWith('attr:')) {
-            attributes[key.substring(5)] = value;
-          }
-        }
-        return {
-          name: row.name,
-          slug: row.slug,
-          image: row.image,
-          parentName: row.parentName,
-          entityType: row.entityType,
-          variants: row.variants,
-          attributes: Object.keys(attributes).length > 0 ? attributes : undefined,
-        };
-      });
+      const parsedEntities = rows.map(toEntityImportRow);
       const result = await entityApi.bulkImport(token, parsedEntities);
       return {
         created: result.created,
@@ -554,6 +540,12 @@ export default function EntitiesPage() {
         domainLabel="Entity"
         importColumns={ENTITY_IMPORT_COLUMNS}
         templateRows={ENTITY_IMPORT_TEMPLATE_ROWS}
+        formatNote={
+          <>
+            An empty cell keeps the stored value; a cell with only <strong>{CLEAR_CELL}</strong> clears it (image,
+            parent and entity type).
+          </>
+        }
         onImport={handleImport}
         importResultExtra={importResultExtra}
         exportColumns={exportColumns}

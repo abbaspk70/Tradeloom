@@ -7,6 +7,8 @@ import { PageHeader, Card, Button, EmptyState, Modal } from '@/components/ui';
 import { NodeTreeView, NodeDetails, NodeForm } from '@/components/nodes';
 import { ImportExportDrawer } from '@/components/import-export/ImportExportDrawer';
 import { spreadsheetRows } from '@/components/import-export/parse-csv-file';
+import { toNodeImportRow } from '@/components/import-export/import-rows';
+import { CLEAR_CELL } from '@/components/import-export/cells';
 import type { ColumnDef, ImportResult } from '@/components/import-export/ImportExportDrawer';
 import { generateCSV, downloadCSV } from '@/lib/csv';
 import type { Node, NodeTreeNode, Entity, NodeGroup, NodeType, CreateNodeData } from '@/types';
@@ -289,31 +291,7 @@ export default function NodesPage() {
 
   const handleImport = useCallback(
     async (token: string, rows: Record<string, string>[]): Promise<ImportResult> => {
-      const parseBool = (v: string | undefined): boolean | undefined => {
-        if (!v) return undefined;
-        const lower = v.trim().toLowerCase();
-        if (lower === 'true' || lower === '1' || lower === 'yes') return true;
-        if (lower === 'false' || lower === '0' || lower === 'no') return false;
-        return undefined;
-      };
-      const parsedNodes = rows.map(row => ({
-        name: row.name,
-        slug: row.slug,
-        parentName: row.parentName,
-        entityName: row.entityName,
-        nodeGroupName: row.nodeGroupName,
-        nodeTypeName: row.nodeTypeName,
-        isActive: parseBool(row.isActive),
-        isMenuItem: parseBool(row.isMenuItem),
-        isPrimary: parseBool(row.isPrimary),
-        title: row.title,
-        shortDescription: row.shortDescription,
-        descriptionHtml: row.descriptionHtml,
-        seoTitle: row.seoTitle,
-        seoDescription: row.seoDescription,
-        imageAltText: row.imageAltText,
-        image: row.image,
-      }));
+      const parsedNodes = rows.map(toNodeImportRow);
       const result = await nodeApi.bulkImport(token, parsedNodes);
       return {
         created: result.created,
@@ -551,6 +529,12 @@ export default function NodesPage() {
         domainLabel="Node"
         importColumns={NODE_IMPORT_COLUMNS}
         templateRows={NODE_IMPORT_TEMPLATE_ROWS}
+        formatNote={
+          <>
+            An empty cell keeps the stored value; a cell with only <strong>{CLEAR_CELL}</strong> clears it (parent,
+            entity, group, type, texts and image).
+          </>
+        }
         onImport={handleImport}
         exportColumns={NODE_EXPORT_COLUMNS}
         onExport={handleExport}

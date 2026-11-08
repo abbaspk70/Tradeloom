@@ -6,20 +6,11 @@ import {
   formatCustomFieldCell,
   parseCustomFieldCell,
 } from '@/components/custom-fields/custom-field-values';
+// '-' clears SKU, price, entity variant, times, campaign, SEO texts, image and custom
+// fields; name, type, entity, option, slug, availability and Active a service always has
+import { CLEAR_CELL, clearable, optionalBoolean } from '@/components/import-export/cells';
 
 const PART_AVAILABILITIES: PartAvailability[] = ['in_stock', 'order', 'unavailable'];
-
-/**
- * A cell holding only this clears the value (an empty cell keeps it, so a file with
- * fewer columns or rows cannot wipe data). Not for name, type, entity, option, slug,
- * availability or Active, which a service always has.
- */
-export const CLEAR_CELL = '-';
-
-// null when the cell clears the value, else what `read` makes of it
-function clearable<T>(value: string | undefined, read: (value: string | undefined) => T): T | null {
-  return value?.trim() === CLEAR_CELL ? null : read(value);
-}
 
 const text = (value: string | undefined) => value;
 
@@ -50,16 +41,6 @@ function optionalPrice(value: string | undefined, column: string, rowNumber: num
   return price;
 }
 
-const YES = ['true', 'yes', 'ja', '1'];
-const NO = ['false', 'no', 'nej', '0'];
-
-function optionalBoolean(value: string | undefined, column: string, rowNumber: number): boolean | undefined {
-  const text = value?.trim().toLowerCase();
-  if (!text) return undefined;
-  if (YES.includes(text)) return true;
-  if (NO.includes(text)) return false;
-  throw new Error(`Row ${rowNumber}: ${column} "${value}" is not yes or no`);
-}
 
 // "2026-12-01", "2026-12-01 08:00" (local time) or ISO 8601
 function optionalDate(value: string | undefined, column: string, rowNumber: number): string | undefined {

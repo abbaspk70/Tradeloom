@@ -238,6 +238,21 @@ describe('ServiceImportService: CSV rows', () => {
     expect(prisma.service.create).toHaveBeenCalledTimes(1);
   });
 
+  it('does not move a service matched only by slug to another entity', async () => {
+    const other = { id: 'e9', name: 'iPhone 14', slug: 'iphone-14' };
+    const { service, prisma } = setup({
+      services: [existing],
+      entities: [iphone15, other],
+    });
+    const result = await service.bulkImport(TENANT, {
+      services: [{ ...row, slug: existing.slug, entity: 'iphone-14' }],
+    });
+    expect(result.errors.map((e) => e.error)).toEqual([
+      `Service "iPhone 15 Batteribyte": Slug "${existing.slug}" is used by "${existing.name}" of another entity; give this row its own slug, or add the ID column to move that service`,
+    ]);
+    expect(prisma.service.update).not.toHaveBeenCalled();
+  });
+
   it('refuses a slug another service has', async () => {
     const taken = { ...existing, id: 'other', name: 'Taken', slug: 'taken' };
     const { service, prisma } = setup({ services: [existing, taken] });

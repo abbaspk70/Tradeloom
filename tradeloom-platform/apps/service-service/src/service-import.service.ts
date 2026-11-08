@@ -155,6 +155,11 @@ export class ServiceImportService {
       if (!existing) return `No service with id ${row.id}`;
     } else {
       existing = lookups.servicesBySlug.get(row.slug || toSlug(row.name));
+      // Matched only by the slug its name makes: a hand-written row for another entity
+      // is a new service, not a reason to move this one (a row with the id may move it)
+      if (existing && existing.entityId !== entity.id) {
+        return `Slug "${existing.slug}" is used by "${existing.name}" of another entity; give this row its own slug, or add the ID column to move that service`;
+      }
     }
     const slug = row.slug || existing?.slug || toSlug(row.name);
     const slugHolder = lookups.servicesBySlug.get(slug);

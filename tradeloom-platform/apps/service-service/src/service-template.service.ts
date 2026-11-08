@@ -15,6 +15,7 @@ import {
 } from '@app/shared';
 import type {
   BulkImportServiceTemplatesDto,
+  BulkImportServicesResult,
   CreateServiceTemplateDto,
   ReorderServiceTemplatesDto,
   UpdateServiceTemplateDto,
@@ -276,7 +277,7 @@ export class ServiceTemplateService {
   }
 
   async bulkImport(tenantId: string, dto: BulkImportServiceTemplatesDto) {
-    const results: { created: number; updated: number; errors: string[] } = {
+    const results: BulkImportServicesResult = {
       created: 0,
       updated: 0,
       errors: [],
@@ -289,7 +290,7 @@ export class ServiceTemplateService {
     });
     let nextPosition = (maxPosition._max.position ?? -1) + 1;
 
-    for (const template of dto.templates) {
+    for (const [index, template] of dto.templates.entries()) {
       try {
         const slug = template.slug || toSlug(template.name);
         const existing = await this.prisma.serviceTemplate.findUnique({
@@ -385,9 +386,10 @@ export class ServiceTemplateService {
           results.created++;
         }
       } catch (err) {
-        results.errors.push(
-          `Template "${template.name}": ${getErrorMessage(err)}`,
-        );
+        results.errors.push({
+          row: index + 1,
+          error: `Service type "${template.name}": ${getErrorMessage(err)}`,
+        });
       }
     }
     return results;

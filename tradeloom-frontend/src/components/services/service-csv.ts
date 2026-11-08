@@ -1,3 +1,4 @@
+import { IMAGE_URL_MESSAGE, isImageUrl } from '@tradeloom/contracts';
 import type { ColumnDef } from '@/components/import-export/ImportExportDrawer';
 import type { Service, BulkImportServiceRow, CustomField, PartAvailability } from '@/types';
 import {
@@ -53,6 +54,14 @@ function optionalDate(value: string | undefined, column: string, rowNumber: numb
   const date = new Date(/^\d{4}-\d{2}-\d{2}$/.test(text) ? `${text}T00:00` : text.replace(' ', 'T'));
   if (Number.isNaN(date.getTime())) throw new Error(`Row ${rowNumber}: ${column} "${text}" is not a date`);
   return date.toISOString();
+}
+
+// The image is downloaded by the platform, so it must be a web address
+function optionalImage(value: string | undefined, rowNumber: number): string | undefined {
+  const text = value?.trim();
+  if (!text) return undefined;
+  if (!isImageUrl(text)) throw new Error(`Row ${rowNumber}: ${IMAGE_URL_MESSAGE}, not "${text}"`);
+  return text;
 }
 
 // The id the export writes: a row with one updates that service, even after its slug changed
@@ -196,7 +205,7 @@ export function toServiceImportRow(
     customFields: customFieldCells(row, customFields, rowNumber),
     seoTitle: row.seoTitle,
     seoDescription: row.seoDescription,
-    image: row.image,
+    image: optionalImage(row.image, rowNumber),
   };
 }
 

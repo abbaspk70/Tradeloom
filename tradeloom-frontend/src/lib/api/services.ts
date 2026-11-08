@@ -112,7 +112,7 @@ export const serviceApi = {
 
   /** Any number of CSV rows, sent in chunks the API accepts (in file order). */
   bulkImport: async (token: string, services: BulkImportServiceRow[]) => {
-    const total = { created: 0, updated: 0, errors: [] as string[] };
+    const total = { created: 0, updated: 0, errors: [] as Contracts.ImportRowError[] };
     for (let start = 0; start < services.length; start += Contracts.BULK_IMPORT_SERVICES_MAX) {
       const result = await fetchParsed(Contracts.BulkImportServicesResultSchema, '/services/bulk-import', {
         method: 'POST',
@@ -121,7 +121,8 @@ export const serviceApi = {
       });
       total.created += result.created;
       total.updated += result.updated;
-      total.errors.push(...result.errors);
+      // Rows counted across the chunks, as in the file
+      total.errors.push(...result.errors.map(({ row, error }) => ({ row: start + row, error })));
     }
     return total;
   },

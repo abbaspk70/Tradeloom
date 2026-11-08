@@ -50,6 +50,27 @@ export const optionalNotNull = <T extends z.ZodType>(schema: T) =>
 export const QueryLimitSchema = z.coerce.number().int().min(1).max(100);
 
 /** Response of delete/unlink endpoints. */
+// An image the platform downloads (image-service, Shopify uploads): a web address.
+// Empty clears the image.
+export const isImageUrl = (value: string): boolean =>
+  /^https?:\/\/\S+$/i.test(value.trim());
+export const IMAGE_URL_MESSAGE =
+  'Image must be a web address (http:// or https://)';
+export const ImageUrlSchema = z
+  .string()
+  .refine(
+    (value) => value.trim() === '' || isImageUrl(value),
+    IMAGE_URL_MESSAGE,
+  );
+
+// One import row's error. `row` counts the request's rows from 1; the frontend turns
+// it into the spreadsheet row (the header is row 1)
+export const ImportRowErrorSchema = z.object({
+  row: z.number().int(),
+  error: z.string(),
+});
+export type ImportRowError = z.infer<typeof ImportRowErrorSchema>;
+
 export const SuccessResponseSchema = z.object({ success: z.boolean() });
 export type SuccessResponse = z.infer<typeof SuccessResponseSchema>;
 

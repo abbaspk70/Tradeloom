@@ -13,6 +13,7 @@ import {
 import { PageHeader, Card, Button, EmptyState, Modal } from '@/components/ui';
 import { EntityTreeView, EntityDetails, EntityForm, EntityAttributeManager } from '@/components/entities';
 import { ImportExportDrawer } from '@/components/import-export/ImportExportDrawer';
+import { spreadsheetRows } from '@/components/import-export/parse-csv-file';
 import type { ColumnDef, ImportResult } from '@/components/import-export/ImportExportDrawer';
 import { generateCSV, downloadCSV } from '@/lib/csv';
 import type { EntityTreeNode, Entity, EntityAttribute, EntityAttributeValue, EntityType, EntityVariant } from '@/types';
@@ -271,7 +272,7 @@ export default function EntitiesPage() {
       return {
         created: result.created,
         updated: result.updated,
-        errors: result.errors,
+        errors: spreadsheetRows(result.errors),
       };
     },
     [],

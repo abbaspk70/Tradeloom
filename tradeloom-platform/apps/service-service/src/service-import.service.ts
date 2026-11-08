@@ -14,6 +14,7 @@ import {
 import type {
   NamedRecord,
   BulkCreateServiceDto,
+  BulkImportServicesResult,
   BulkImportServicesDto,
   ServiceSnapshot,
 } from '@app/shared';
@@ -56,7 +57,7 @@ export class ServiceImportService {
   ) {}
 
   async bulkImport(tenantId: string, dto: BulkImportServicesDto) {
-    const results: { created: number; updated: number; errors: string[] } = {
+    const results: BulkImportServicesResult = {
       created: 0,
       updated: 0,
       errors: [],
@@ -67,11 +68,17 @@ export class ServiceImportService {
     const updatedServices = new Map<string, ServiceSnapshot>();
     const lookups = await this.loadLookups(tenantId, dto.services);
 
-    for (const row of dto.services) {
+    for (const [index, row] of dto.services.entries()) {
+      // The row's error, with its position in the request
+      const fail = (error: string) =>
+        results.errors.push({
+          row: index + 1,
+          error: `Service "${row.name}": ${error}`,
+        });
       try {
         const outcome = await this.importRow(tenantId, row, lookups);
         if (typeof outcome === 'string') {
-          results.errors.push(`Service "${row.name}": ${outcome}`);
+          fail(outcome);
         } else if (outcome.previous) {
           if (
             !createdServiceIds.has(outcome.service.id) &&
@@ -88,7 +95,7 @@ export class ServiceImportService {
           results.created++;
         }
       } catch (err) {
-        results.errors.push(`Service "${row.name}": ${getErrorMessage(err)}`);
+        fail(getErrorMessage(err));
       }
     }
 

@@ -10,6 +10,8 @@ import {
   toNodeSnapshot,
   toSlug,
   wouldCreateParentCycle,
+  isImageUrl,
+  IMAGE_URL_MESSAGE,
 } from '@app/shared';
 import type { BulkImportNodesDto } from '@app/shared';
 import { NodeEvents } from './node-events';
@@ -122,6 +124,9 @@ export class NodeImportService {
 
         // Store original image URL - we'll queue async upload after node is created
         const originalImageUrl = nodeData.image?.trim() || null;
+        if (originalImageUrl && !isImageUrl(originalImageUrl)) {
+          throw new Error(IMAGE_URL_MESSAGE);
+        }
         let nodeId: string;
         let shouldQueueImageUpload = false;
 

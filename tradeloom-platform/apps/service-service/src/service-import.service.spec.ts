@@ -167,10 +167,12 @@ describe('ServiceImportService: CSV rows', () => {
     expect(written(prisma.service.create, 0).serviceOptionId).toBe(premium.id);
     expect(written(prisma.service.create, 1).serviceOptionId).toBe(original.id);
     expect(result.created).toBe(2);
-    expect(result.errors).toEqual([
+    expect(result.errors.map((e) => e.error)).toEqual([
       'Service "iPhone 15 Batteribyte": Template "Batteribyte" has options; choose one of Original, Premium',
       'Service "iPhone 15 Batteribyte": Invalid service variant "Retired". Valid options: Original, Premium',
     ]);
+    // Each error names its row in the request
+    expect(result.errors.map((e) => e.row)).toEqual([3, 4]);
   });
 
   it('accepts only an entity variant of the row’s entity, by name or slug', async () => {
@@ -181,7 +183,7 @@ describe('ServiceImportService: CSV rows', () => {
         { ...row, slug: 'b', entityVariant: 'PRO' },
       ],
     });
-    expect(result.errors).toEqual([
+    expect(result.errors.map((e) => e.error)).toEqual([
       'Service "iPhone 15 Batteribyte": Entity variant "Max" is not one of iPhone 15\'s variants',
     ]);
     expect(written(prisma.service.create).entityVariantId).toBe('v1');
@@ -198,7 +200,7 @@ describe('ServiceImportService: CSV rows', () => {
     const data = written(prisma.service.update);
     expect(data.name).toBe('iPhone 15 Batteribyte (ny)');
     expect(data.slug).toBe(existing.slug);
-    expect(result.errors).toEqual([
+    expect(result.errors.map((e) => e.error)).toEqual([
       'Service "iPhone 15 Batteribyte": No service with id 33333333-3333-4333-8333-333333333333',
     ]);
   });
@@ -213,7 +215,7 @@ describe('ServiceImportService: CSV rows', () => {
         { ...row, slug: 'b', entity: 'iphone-se-2022' },
       ],
     });
-    expect(result.errors).toEqual([
+    expect(result.errors.map((e) => e.error)).toEqual([
       'Service "iPhone 15 Batteribyte": Entity "iphone se" matches 2: iphone-se-2020, iphone-se-2022; use the slug or id',
     ]);
     expect(written(prisma.service.create).entityId).toBe('e3');
@@ -229,7 +231,7 @@ describe('ServiceImportService: CSV rows', () => {
         { ...row, name: 'Ny igen', slug: 'ny-igen' },
       ],
     });
-    expect(result.errors).toEqual([
+    expect(result.errors.map((e) => e.error)).toEqual([
       'Service "iPhone 15 Batteribyte": "iPhone 15 Batteribyte" already exists for this entity, type, option and variant',
       'Service "Ny igen": "Ny" already exists for this entity, type, option and variant',
     ]);
@@ -242,7 +244,7 @@ describe('ServiceImportService: CSV rows', () => {
     const result = await service.bulkImport(TENANT, {
       services: [{ ...row, id: SERVICE_ID, slug: 'taken' }],
     });
-    expect(result.errors).toEqual([
+    expect(result.errors.map((e) => e.error)).toEqual([
       'Service "iPhone 15 Batteribyte": Slug "taken" is used by "Taken"',
     ]);
     expect(prisma.service.update).not.toHaveBeenCalled();

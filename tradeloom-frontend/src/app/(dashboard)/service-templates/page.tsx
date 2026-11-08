@@ -28,6 +28,8 @@ import {
 import type { OptionRow } from '@/components/services/ServiceOptionsEditor';
 import { RenameServicesModal } from '@/components/services/RenameServicesModal';
 import { parseServiceTemplateCSV, serviceTemplatesCSV } from '@/components/services/service-template-csv';
+import { spreadsheetRows } from '@/components/import-export/parse-csv-file';
+import { downloadCSV } from '@/lib/csv';
 
 // Number fields are kept as typed text and converted on save ('' = not set)
 const numberText = (value: number | null | undefined): string => (value == null ? '' : String(value));
@@ -260,12 +262,7 @@ export default function ServiceTemplatesPage() {
   };
 
   const handleExport = () => {
-    const csv = serviceTemplatesCSV(templates, templateFields);
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(blob);
-    link.download = 'service-templates.csv';
-    link.click();
+    downloadCSV(serviceTemplatesCSV(templates, templateFields), 'service-templates.csv');
   };
 
   const handleImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -286,7 +283,7 @@ export default function ServiceTemplatesPage() {
     try {
       setIsSaving(true);
       const result = await serviceTemplateApi.bulkImport(token, toImport);
-      alert(`Import: ${result.created} created, ${result.updated} updated${result.errors.length ? '\nErrors:\n' + result.errors.join('\n') : ''}`);
+      alert(`Import: ${result.created} created, ${result.updated} updated${result.errors.length ? '\nErrors:\n' + spreadsheetRows(result.errors).map((e) => `Row ${e.row}: ${e.error}`).join('\n') : ''}`);
       await loadTemplates();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Import failed');

@@ -1,5 +1,9 @@
 import { z } from 'zod';
-import { jsonObject, paginatedResponse } from './common.contracts';
+import {
+  ImportRowErrorSchema,
+  jsonObject,
+  paginatedResponse,
+} from './common.contracts';
 import { EntityResponseSchema } from './entity.responses';
 import { CustomFieldValuesSchema } from './custom-field.contracts';
 import { FaqSchema } from './service.contracts';
@@ -101,7 +105,7 @@ export type CoverageEntityPage = z.infer<typeof CoverageEntityPageSchema>;
 export const BulkImportServicesResultSchema = z.object({
   created: z.number().int(),
   updated: z.number().int(),
-  errors: z.array(z.string()),
+  errors: z.array(ImportRowErrorSchema),
 });
 export type BulkImportServicesResult = z.infer<
   typeof BulkImportServicesResultSchema

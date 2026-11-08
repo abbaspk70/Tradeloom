@@ -11,6 +11,8 @@ import {
   toEntitySnapshot,
   toSlug,
   wouldCreateParentCycle,
+  isImageUrl,
+  IMAGE_URL_MESSAGE,
 } from '@app/shared';
 import type { BulkImportEntitiesDto } from '@app/shared';
 import { EntityEvents } from './entity-events';
@@ -141,6 +143,9 @@ export class EntityImportService {
 
         // Store original image URL - we'll queue async upload after entity is created
         const originalImageUrl = entity.image?.trim() || null;
+        if (originalImageUrl && !isImageUrl(originalImageUrl)) {
+          throw new Error(IMAGE_URL_MESSAGE);
+        }
 
         let entityId: string;
         let shouldQueueImageUpload = false;

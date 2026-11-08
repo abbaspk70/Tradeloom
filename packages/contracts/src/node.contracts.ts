@@ -1,5 +1,9 @@
 import { z } from 'zod';
-import { jsonObject, optionalNotNull } from './common.contracts';
+import {
+  ImageUrlSchema,
+  jsonObject,
+  optionalNotNull,
+} from './common.contracts';
 
 // Conventions: see auth.contracts.ts.
 
@@ -62,7 +66,7 @@ const NodeContentShape = {
   seoTitle: z.string().nullish(),
   seoDescription: z.string().nullish(),
   imageAltText: z.string().nullish(),
-  image: z.string().nullish(),
+  image: ImageUrlSchema.nullish(),
   position: optionalNotNull(PositionSchema),
 };
 

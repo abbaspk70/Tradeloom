@@ -80,9 +80,13 @@ export function generateCSV(headers: string[], rows: string[][]): string {
   return [headerLine, ...rowLines].join('\n');
 }
 
-/** Triggers a browser file download with the given CSV content. */
+/**
+ * Triggers a browser file download with the given CSV content. The UTF-8 byte order
+ * mark makes Excel read å, ä and ö correctly (without it, it guesses the old Windows
+ * encoding); parseCSV drops it again on import.
+ */
 export function downloadCSV(content: string, filename: string): void {
-  const blob = new Blob([content], { type: 'text/csv;charset=utf-8;' });
+  const blob = new Blob(['\uFEFF' + content], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseCSVFile } from './parse-csv-file';
+import { parseCSVFile, spreadsheetRows } from './parse-csv-file';
 import type { ColumnDef } from './types';
 
 const columns: ColumnDef[] = [
@@ -36,5 +36,9 @@ describe('parseCSVFile', () => {
 
   it('returns no rows for a header-only file', () => {
     expect(parseCSVFile('Name\n', columns)).toEqual([]);
+  });
+
+  it('numbers API row errors as the spreadsheet does (header is row 1)', () => {
+    expect(spreadsheetRows([{ row: 1, error: 'x' }])).toEqual([{ row: 2, error: 'x' }]);
   });
 });

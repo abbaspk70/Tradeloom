@@ -1,5 +1,9 @@
 import { z } from 'zod';
-import { jsonObject, paginatedResponse } from './common.contracts';
+import {
+  ImportRowErrorSchema,
+  jsonObject,
+  paginatedResponse,
+} from './common.contracts';
 import {
   AttributeValueRecordSchema,
   EntityAttributeRecordSchema,
@@ -72,7 +76,7 @@ export type EntityAttributeValueResponse = z.infer<
 export const BulkImportEntitiesResultSchema = z.object({
   created: z.number().int(),
   updated: z.number().int(),
-  errors: z.array(z.object({ row: z.number().int(), error: z.string() })),
+  errors: z.array(ImportRowErrorSchema),
 });
 export type BulkImportEntitiesResult = z.infer<
   typeof BulkImportEntitiesResultSchema

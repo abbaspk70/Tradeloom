@@ -22,7 +22,7 @@ npm run test      # Vitest: unit tests of pure helpers
 
 ### Tests
 
-Vitest (`vitest.config.mts`) tests pure helpers only, no components: `*.test.ts` next to the helper, `@/` resolves to `src/`. A new or changed helper that parses or formats data (CSV, custom field cells, trees) gets a test. CSV files are read with `parseCSV` (`src/lib/csv.ts`: quoted line breaks, byte order mark, CRLF, semicolon files from Swedish Excel), never by splitting on `\n` or `,`.
+Vitest (`vitest.config.mts`) tests pure helpers only, no components: `*.test.ts` next to the helper, `@/` resolves to `src/`. A new or changed helper that parses or formats data (CSV, custom field cells, trees) gets a test. CSV files are written with `downloadCSV` (UTF-8 byte order mark, so Excel keeps å, ä and ö) and read with `parseCSV` (`src/lib/csv.ts`: quoted line breaks, byte order mark, CRLF, semicolon files from Swedish Excel), never by splitting on `\n` or `,`.
 
 ## Source Structure
 
@@ -100,7 +100,7 @@ src/
       ImportExportDrawer.tsx    # Drawer shell and tabs; re-exports the types
       ImportTab.tsx             # Upload, preview, import, result
       ExportTab.tsx             # Scope, columns (ColumnSelector.tsx), download
-      parse-csv-file.ts         # CSV text → rows keyed by column key (key, label or alias headers)
+      parse-csv-file.ts         # CSV text → rows keyed by column key (key, label or alias headers); spreadsheetRows: API row errors → spreadsheet rows (header is row 1)
       types.ts                  # ColumnDef, ImportResult, ImportExportDrawerProps
 
     entity-attributes/          # Attribute management

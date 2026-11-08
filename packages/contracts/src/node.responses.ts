@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { paginatedResponse } from './common.contracts';
+import { ImportRowErrorSchema, paginatedResponse } from './common.contracts';
 import {
   NodeGroupRecordSchema,
   NodeRecordSchema,
@@ -58,6 +58,6 @@ export const NodeTreeNodeResponseSchema: z.ZodType<NodeTreeNodeResponse> =
 export const BulkImportNodesResultSchema = z.object({
   created: z.number().int(),
   updated: z.number().int(),
-  errors: z.array(z.object({ row: z.number().int(), error: z.string() })),
+  errors: z.array(ImportRowErrorSchema),
 });
 export type BulkImportNodesResult = z.infer<typeof BulkImportNodesResultSchema>;

@@ -21,6 +21,7 @@ import {
   toServiceImportRow,
 } from '@/components/services/service-csv';
 import { ImportExportDrawer } from '@/components/import-export/ImportExportDrawer';
+import { spreadsheetRows } from '@/components/import-export/parse-csv-file';
 import type { ImportResult } from '@/components/import-export/ImportExportDrawer';
 import { generateCSV, downloadCSV } from '@/lib/csv';
 import type { SearchableSelectOption } from '@/components/ui';
@@ -244,7 +245,7 @@ export default function ServicesPage() {
       return {
         created: result.created,
         updated: result.updated,
-        errors: result.errors.map(e => ({ error: e })),
+        errors: spreadsheetRows(result.errors),
       };
     },
     [customFields],

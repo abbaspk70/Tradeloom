@@ -1,4 +1,5 @@
 import { parseCSV, normalizeHeader } from '@/lib/csv';
+import type { ImportRowError } from '@tradeloom/contracts';
 import type { ColumnDef } from './types';
 
 /** Rows of an import CSV keyed by canonical column key (headers matched by key, label or alias). */
@@ -71,4 +72,12 @@ export function parseCSVFile(
   }
 
   return rows;
+}
+
+/**
+ * Import errors with the row as the spreadsheet numbers it: the API counts the rows it
+ * was sent from 1, the spreadsheet counts the header as row 1.
+ */
+export function spreadsheetRows(errors: ImportRowError[]): ImportRowError[] {
+  return errors.map(({ row, error }) => ({ row: row + 1, error }));
 }

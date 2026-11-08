@@ -6,6 +6,7 @@ import { nodeApi, nodeGroupApi, entityApi, nodeTypeApi, ApiError } from '@/lib/a
 import { PageHeader, Card, Button, EmptyState, Modal } from '@/components/ui';
 import { NodeTreeView, NodeDetails, NodeForm } from '@/components/nodes';
 import { ImportExportDrawer } from '@/components/import-export/ImportExportDrawer';
+import { spreadsheetRows } from '@/components/import-export/parse-csv-file';
 import type { ColumnDef, ImportResult } from '@/components/import-export/ImportExportDrawer';
 import { generateCSV, downloadCSV } from '@/lib/csv';
 import type { Node, NodeTreeNode, Entity, NodeGroup, NodeType, CreateNodeData } from '@/types';
@@ -317,7 +318,7 @@ export default function NodesPage() {
       return {
         created: result.created,
         updated: result.updated,
-        errors: result.errors,
+        errors: spreadsheetRows(result.errors),
       };
     },
     [],

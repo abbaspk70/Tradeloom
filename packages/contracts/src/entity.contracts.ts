@@ -3,6 +3,7 @@ import {
   jsonObject,
   optionalNotNull,
   PageQuerySchema,
+  ImageUrlSchema,
 } from './common.contracts';
 import { AttributeDataTypeValues } from './records.generated';
 
@@ -16,7 +17,7 @@ const UuidV4ListSchema = z.array(z.uuidv4());
 export const CreateEntitySchema = z.strictObject({
   name: z.string().min(1),
   slug: optionalNotNull(z.string()), // Auto-generated if not provided
-  image: z.string().nullish(),
+  image: ImageUrlSchema.nullish(),
   parentId: z.guid().nullish(),
   entityTypeId: z.guid().nullish(),
   position: optionalNotNull(PositionSchema),
@@ -26,7 +27,7 @@ export type CreateEntityDto = z.infer<typeof CreateEntitySchema>;
 export const UpdateEntitySchema = z.strictObject({
   name: optionalNotNull(z.string()),
   slug: optionalNotNull(z.string()),
-  image: z.string().nullish(),
+  image: ImageUrlSchema.nullish(),
   parentId: z.guid().nullish(), // null to move to root
   entityTypeId: z.guid().nullish(), // null to remove type
   position: optionalNotNull(PositionSchema),

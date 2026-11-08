@@ -38,6 +38,11 @@ describe('toServiceImportRow', () => {
     expect(row.campaignStartsAt).toBe(new Date('2026-12-01T00:00').toISOString());
   });
 
+  it('accepts only a web address as image', () => {
+    expect(toServiceImportRow({ ...base, image: ' https://cdn.example.com/a.jpg ' }, 0).image).toBe('https://cdn.example.com/a.jpg');
+    expect(() => toServiceImportRow({ ...base, image: 'bild.jpg' }, 0)).toThrow('Row 2: Image must be a web address');
+  });
+
   it('reads custom field columns and reports a bad cell with its row', () => {
     const fields = [
       { key: 'faults', label: 'Faults', type: 'textList' },

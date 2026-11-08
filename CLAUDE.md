@@ -6,7 +6,7 @@
 
 ## Tech Stack
 
-- **Backend**: NestJS 11, TypeScript 5.7, Prisma 7 (PostgreSQL), BullMQ (Redis), Cloudinary
+- **Backend**: NestJS 12 (`@nestjs/*` pinned to exact versions; `@nestjs/core` is ESM-only and the CommonJS bundles load it through Node's `require(esm)`, so Node ≥ 22.12; the webpack helpers `webpack-node-externals`, `tsconfig-paths-webpack-plugin` and `fork-ts-checker-webpack-plugin` are our own dev dependencies since CLI 12; `@nestjs/schematics` stays on 11, as 12 needs TypeScript 6), TypeScript 5.7, Prisma 7 (PostgreSQL), BullMQ (Redis), Cloudinary
 - **Frontend**: Next.js 16, React 19, Tailwind CSS 4, TypeScript 5
 - **Infrastructure**: Docker Compose, one shared multi-stage Dockerfile (`--build-arg APP=<service>`, build context = repo root)
 - **Monorepo**: npm workspaces (`packages/*`, `tradeloom-platform`, `tradeloom-frontend`); the backend webpack config (`tradeloom-platform/webpack.config.js`) keeps hoisted packages external and bundles `@tradeloom/*` from source

@@ -222,6 +222,8 @@ services:
     environment:
       <<: *log-env
       API_GATEWAY_PORT: '4000'
+      # Proxies in front of the gateway (rate limit by client IP); 0 when it is reached directly
+      TRUST_PROXY: ${TRUST_PROXY:-0}
       TENANT_SERVICE_HOST: tenant-service
       TENANT_SERVICE_PORT: '4001'
       AUTH_SERVICE_HOST: auth-service

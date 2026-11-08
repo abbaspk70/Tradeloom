@@ -3,6 +3,8 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { ClientsModule, Transport } from '@nestjs/microservices';
 import type { ClientsProviderAsyncOptions } from '@nestjs/microservices';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { THROTTLER_OPTIONS } from './throttle';
 import { MicroserviceErrorsFilter } from './filters/microservice-errors.filter';
 import { SERVICES } from '@app/shared';
 import { AuthController } from './controllers/auth.controller';
@@ -70,6 +72,7 @@ const tcpClient = (
       isGlobal: true,
       envFilePath: ['.env', '.env.local'],
     }),
+    ThrottlerModule.forRoot(THROTTLER_OPTIONS),
     ClientsModule.registerAsync([
       tcpClient(SERVICES.AUTH, 'AUTH', 4002),
       tcpClient(SERVICES.TENANT, 'TENANT', 4001),
@@ -118,6 +121,8 @@ const tcpClient = (
   providers: [
     // Map { status, message } errors from TCP services to HTTP responses
     { provide: APP_FILTER, useClass: MicroserviceErrorsFilter },
+    // First: a throttled request never reaches the token check (an auth-service call)
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
     {
       provide: APP_GUARD,
       useClass: TenantGuard,

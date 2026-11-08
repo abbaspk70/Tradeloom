@@ -8,6 +8,7 @@ import {
   Put,
 } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
+import { Throttle } from '@nestjs/throttler';
 import {
   ChangePasswordSchema,
   ForgotPasswordSchema,
@@ -33,6 +34,7 @@ import type {
 import { Public } from '../decorators/public.decorator';
 import { CurrentUser } from '../decorators/current-user.decorator';
 import { ZodBody } from '../decorators/zod.decorator';
+import { PASSWORD_THROTTLE, REFRESH_THROTTLE } from '../throttle';
 
 @Controller('auth')
 export class AuthController {
@@ -41,6 +43,7 @@ export class AuthController {
   ) {}
 
   @Public()
+  @Throttle(PASSWORD_THROTTLE)
   @Post('signup')
   async signup(@ZodBody(SignupSchema) signupDto: SignupDto) {
     // Creates both tenant and owner user in one call
@@ -52,6 +55,7 @@ export class AuthController {
   }
 
   @Public()
+  @Throttle(PASSWORD_THROTTLE)
   @Post('login')
   @HttpCode(HttpStatus.OK)
   async login(@ZodBody(LoginSchema) loginDto: LoginDto) {
@@ -60,6 +64,7 @@ export class AuthController {
   }
 
   @Public()
+  @Throttle(REFRESH_THROTTLE)
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
   async refreshToken(
@@ -82,6 +87,7 @@ export class AuthController {
 
   // Password Reset Endpoints
   @Public()
+  @Throttle(PASSWORD_THROTTLE)
   @Post('forgot-password')
   @HttpCode(HttpStatus.OK)
   async forgotPassword(@ZodBody(ForgotPasswordSchema) dto: ForgotPasswordDto) {
@@ -93,6 +99,7 @@ export class AuthController {
   }
 
   @Public()
+  @Throttle(PASSWORD_THROTTLE)
   @Post('reset-password')
   @HttpCode(HttpStatus.OK)
   async resetPassword(@ZodBody(ResetPasswordSchema) dto: ResetPasswordDto) {
@@ -115,6 +122,7 @@ export class AuthController {
     });
   }
 
+  @Throttle(PASSWORD_THROTTLE)
   @Put('password')
   @HttpCode(HttpStatus.OK)
   async changePassword(

@@ -9,12 +9,15 @@ import {
   message$,
 } from '@app/shared';
 import type { ServiceHealth } from '@app/shared';
+import { SkipThrottle } from '@nestjs/throttler';
 import { Public } from '../decorators/public.decorator';
 
 const PROBE_TIMEOUT_MS = 2000;
 
 type ProbeResult = ServiceHealth | { status: 'down'; error: string };
 
+// Probed by compose and monitors on a schedule
+@SkipThrottle()
 @Controller('health')
 export class HealthController {
   private readonly clients: Record<string, ClientProxy>;

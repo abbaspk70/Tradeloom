@@ -17,6 +17,7 @@ No business logic lives here — it is purely a routing and security layer.
 - Expose all REST endpoints under `/api/...`
 - Validate JWT tokens (`JwtAuthGuard` applied globally via `APP_GUARD`)
 - Enforce tenant isolation (`TenantGuard` applied globally via `APP_GUARD`)
+- Rate-limit requests per client IP (`ThrottlerGuard`, `throttle.ts`): 600 a minute on every route; 10 a minute on the routes that check a password or send a token (signup, login, forgot/reset password, password change; `PASSWORD_THROTTLE`) and 30 on refresh (`REFRESH_THROTTLE`); `/health` is exempt. A new route of that kind takes `@Throttle(PASSWORD_THROTTLE)`. Over the limit: 429 with `Retry-After`. Behind proxies set `TRUST_PROXY` to their number, or every client shares the proxy's budget; unset, `X-Forwarded-For` is ignored. Counters are in memory: several gateway instances need the Redis storage
 - Forward requests to the correct downstream service using `ClientProxy.send()`
 - Return upstream responses directly to the HTTP client
 
@@ -90,7 +91,7 @@ constructor(@Inject(SERVICES.AUTH) private readonly authClient: ClientProxy) {}
 
 ## Guard Order
 
-Both guards are applied globally via `APP_GUARD`. Guards run in registration order — `TenantGuard` first, then `JwtAuthGuard`. Use `@Public()` to bypass auth on public endpoints (e.g. login, signup).
+The guards are applied globally via `APP_GUARD` and run in registration order — `ThrottlerGuard` (so a limited request never costs an auth-service call), `TenantGuard`, then `JwtAuthGuard`. Use `@Public()` to bypass auth on public endpoints (e.g. login, signup).
 
 ## Conventions
 

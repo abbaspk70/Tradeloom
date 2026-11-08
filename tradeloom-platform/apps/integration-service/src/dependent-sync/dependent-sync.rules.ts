@@ -217,6 +217,20 @@ export const ENTITY_RULES: DependencyRule<EntitySnapshot>[] = [
         }),
       ),
   },
+  {
+    // {entity_slug} / {entity_name} in a repair's booking link
+    dependent: 'service',
+    field: 'bookingUrl',
+    membership: [],
+    copied: ['name', 'slug'],
+    find: async ({ prisma, tenantId, resourceId }) =>
+      ids(
+        await prisma.service.findMany({
+          where: { tenantId, entityId: resourceId },
+          select: { id: true },
+        }),
+      ),
+  },
   // {entity_name} in a repair's filled-in texts
   ...FILLED_TEXT_FIELDS.map((field): DependencyRule<EntitySnapshot> => ({
     dependent: 'service',

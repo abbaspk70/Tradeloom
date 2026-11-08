@@ -164,6 +164,23 @@ describe('staleDependents on the store’s mapping sets', () => {
     ]);
   });
 
+  it('a renamed device or a new slug refreshes its repairs’ booking link where it is mapped', () => {
+    const withBooking: MappedSet[] = [
+      ...storeMappings,
+      { resourceType: 'service', nodeTypeFilter: [], fields: ['bookingUrl'] },
+    ];
+    expect(stale(ENTITY_RULES, updated('name'), withBooking)).toEqual([
+      'node.entity',
+      'service.bookingUrl',
+    ]);
+    expect(stale(ENTITY_RULES, updated('slug'), withBooking)).toContain(
+      'service.bookingUrl',
+    );
+    expect(stale(ENTITY_RULES, updated('image'), withBooking)).toEqual([
+      'node.entity',
+    ]);
+  });
+
   it('a device’s attribute change refreshes its repairs and nodes only where they send attributes', () => {
     expect(stale(ENTITY_RULES, updated('attributes'))).toEqual([]);
     const withAttributes: MappedSet[] = [

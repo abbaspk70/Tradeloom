@@ -18,6 +18,7 @@ export function ImportExportDrawer({
   templateRows,
   onImport,
   importResultExtra,
+  formatNote,
   exportColumns,
   onExport,
   preSelectedIds,
@@ -95,6 +96,7 @@ export function ImportExportDrawer({
               onImportSuccess={onImportSuccess}
               getToken={getToken}
               importResultExtra={importResultExtra}
+              formatNote={formatNote}
             />
           ) : (
             <ExportTab

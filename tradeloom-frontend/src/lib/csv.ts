@@ -73,10 +73,18 @@ export function escapeCSVValue(value: string): string {
   return `"${String(value).replace(/"/g, '""')}"`;
 }
 
+export type CsvSeparator = ',' | ';';
+
+/**
+ * The separator Excel expects for the shop's language: Swedish Excel splits CSV files on
+ * ';' (the decimal separator is ','), English on ','. The import reads either.
+ */
+export const separatorForLocale = (locale: string): CsvSeparator => (locale === 'sv-SE' ? ';' : ',');
+
 /** Generates a CSV string from a header row and data rows. */
-export function generateCSV(headers: string[], rows: string[][]): string {
-  const headerLine = headers.join(',');
-  const rowLines = rows.map(row => row.map(val => escapeCSVValue(val)).join(','));
+export function generateCSV(headers: string[], rows: string[][], separator: CsvSeparator = ','): string {
+  const headerLine = headers.map(escapeCSVValue).join(separator);
+  const rowLines = rows.map(row => row.map(val => escapeCSVValue(val)).join(separator));
   return [headerLine, ...rowLines].join('\n');
 }
 

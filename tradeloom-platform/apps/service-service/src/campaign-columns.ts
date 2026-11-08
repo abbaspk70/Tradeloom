@@ -44,3 +44,32 @@ export function campaignColumns(
     ...(fields.campaignEndsAt !== undefined && { campaignEndsAt: endsAt }),
   };
 }
+
+// A price as stored (Prisma Decimal), sent (number) or absent
+type Amount = number | { toString(): string } | null | undefined;
+
+/**
+ * Why a campaign would not make the service cheaper, or null when it does (or when
+ * there is no price or no campaign). Callers pass the values the write leaves: sent
+ * ones over stored ones.
+ */
+export function campaignNotBelowPrice(
+  price: Amount,
+  campaignPrice: Amount,
+): string | null {
+  if (price == null || campaignPrice == null) return null;
+  const regular = Number(price.toString());
+  const campaign = Number(campaignPrice.toString());
+  return campaign < regular
+    ? null
+    : `The campaign price (${campaign}) must be below the price (${regular})`;
+}
+
+/** campaignNotBelowPrice as a 400 */
+export function assertCampaignBelowPrice(
+  price: Amount,
+  campaignPrice: Amount,
+): void {
+  const problem = campaignNotBelowPrice(price, campaignPrice);
+  if (problem) throw new BadRequestException(problem);
+}

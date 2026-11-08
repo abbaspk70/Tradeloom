@@ -1,5 +1,10 @@
+import { Prisma } from '@prisma/client';
 import { BadRequestException } from '@nestjs/common';
-import { campaignColumns } from './campaign-columns';
+import {
+  assertCampaignBelowPrice,
+  campaignColumns,
+  campaignNotBelowPrice,
+} from './campaign-columns';
 
 describe('campaignColumns', () => {
   it('writes only the fields sent; null clears', () => {
@@ -22,5 +27,22 @@ describe('campaignColumns', () => {
     expect(
       campaignColumns({ campaignEndsAt: '2026-12-20T00:00:00Z' }, stored),
     ).toEqual({ campaignEndsAt: new Date('2026-12-20T00:00:00Z') });
+  });
+});
+
+describe('campaignNotBelowPrice', () => {
+  it('accepts a campaign below the price, and no campaign or no price', () => {
+    expect(campaignNotBelowPrice(new Prisma.Decimal('1299'), 999)).toBeNull();
+    expect(campaignNotBelowPrice(1299, null)).toBeNull();
+    expect(campaignNotBelowPrice(null, 999)).toBeNull();
+  });
+
+  it('refuses a campaign at or above the price', () => {
+    expect(campaignNotBelowPrice(1299, new Prisma.Decimal('1299'))).toBe(
+      'The campaign price (1299) must be below the price (1299)',
+    );
+    expect(() => assertCampaignBelowPrice(499, 599)).toThrow(
+      BadRequestException,
+    );
   });
 });

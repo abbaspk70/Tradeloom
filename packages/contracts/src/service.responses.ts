@@ -113,6 +113,8 @@ export type BulkImportServicesResult = z.infer<
 
 export const BulkUpdateServicesResultSchema = z.object({
   updated: z.number().int(),
+  // Left unchanged: the change would leave a campaign price not below the price
+  skipped: z.array(z.object({ id: z.string(), name: z.string() })),
 });
 export type BulkUpdateServicesResult = z.infer<
   typeof BulkUpdateServicesResultSchema

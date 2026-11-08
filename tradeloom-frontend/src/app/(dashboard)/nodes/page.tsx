@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
-import { nodeApi, nodeGroupApi, entityApi, nodeTypeApi, ApiError } from '@/lib/api';
+import { businessProfileApi, nodeApi, nodeGroupApi, entityApi, nodeTypeApi, ApiError } from '@/lib/api';
 import { PageHeader, Card, Button, EmptyState, Modal } from '@/components/ui';
 import { NodeTreeView, NodeDetails, NodeForm } from '@/components/nodes';
 import { ImportExportDrawer } from '@/components/import-export/ImportExportDrawer';
@@ -372,7 +372,7 @@ export default function NodesPage() {
       });
 
       downloadCSV(
-        generateCSV(headers, rows),
+        generateCSV(headers, rows, await businessProfileApi.csvSeparator(token)),
         `nodes-export-${new Date().toISOString().split('T')[0]}.csv`,
       );
     },

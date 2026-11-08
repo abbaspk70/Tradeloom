@@ -3,6 +3,7 @@
 import React, { useState, useRef, useCallback } from 'react';
 import { Button } from '@/components/ui';
 import { generateCSV, downloadCSV } from '@/lib/csv';
+import { businessProfileApi } from '@/lib/api';
 import { parseCSVFile } from './parse-csv-file';
 import type { ColumnDef, ImportExportDrawerProps, ImportResult } from './types';
 
@@ -14,6 +15,7 @@ interface ImportTabProps {
   onImportSuccess: () => void;
   getToken: () => string | null;
   importResultExtra?: ImportExportDrawerProps['importResultExtra'];
+  formatNote?: ImportExportDrawerProps['formatNote'];
 }
 
 /** CSV upload, preview of the parsed rows, import and its result. */
@@ -25,6 +27,7 @@ export function ImportTab({
   onImportSuccess,
   getToken,
   importResultExtra,
+  formatNote,
 }: ImportTabProps) {
   const [file, setFile] = useState<File | null>(null);
   const [parsedRows, setParsedRows] = useState<Record<string, string>[]>([]);
@@ -93,12 +96,14 @@ export function ImportTab({
     }
   };
 
-  const downloadTemplate = () => {
+  const downloadTemplate = async () => {
+    const token = getToken();
+    if (!token) return;
     const headers = importColumns.map(c => c.label);
     const rows = templateRows.map(row =>
       importColumns.map(c => row[c.key] ?? ''),
     );
-    const csv = generateCSV(headers, rows);
+    const csv = generateCSV(headers, rows, await businessProfileApi.csvSeparator(token));
     downloadCSV(csv, `${domainLabel.toLowerCase()}s-template.csv`);
   };
 
@@ -139,6 +144,7 @@ export function ImportTab({
         <p className="text-sm text-blue-600 mt-2 italic">
           If a {domainLabel.toLowerCase()} with the same slug already exists it will be updated.
         </p>
+        {formatNote && <p className="text-sm text-blue-700 mt-2">{formatNote}</p>}
         <button
           type="button"
           onClick={downloadTemplate}

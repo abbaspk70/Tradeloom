@@ -18,7 +18,11 @@ import type {
 import { Prisma } from '@prisma/client';
 import { ServiceEvents } from './service-events';
 import { CustomFieldService } from './custom-field.service';
-import { campaignColumns } from './campaign-columns';
+import {
+  assertCampaignBelowPrice,
+  campaignColumns,
+  campaignNotBelowPrice,
+} from './campaign-columns';
 import { ServiceIntegrity } from './service-integrity';
 
 // Relations returned with a service by the reads, create and update
@@ -112,6 +116,7 @@ export class ServiceService {
       entityVariantId,
     });
 
+    assertCampaignBelowPrice(dto.price, dto.campaignPrice);
     const customFields = await this.customFields.applyChanges(
       tenantId,
       {},
@@ -239,6 +244,13 @@ export class ServiceService {
       );
     }
 
+    // The values the update leaves: sent ones over stored ones
+    assertCampaignBelowPrice(
+      dto.price !== undefined ? dto.price : existing.price,
+      dto.campaignPrice !== undefined
+        ? dto.campaignPrice
+        : existing.campaignPrice,
+    );
     const customFields = await this.customFields.applyChanges(
       tenantId,
       existing.customFields,
@@ -318,19 +330,36 @@ export class ServiceService {
     }
 
     const { campaign, ...columns } = dto.data;
-    let count: number;
-    if (campaign?.mode === 'percentOff') {
+    // A service the change would leave with a campaign not below its price keeps
+    // all its values and is reported
+    const campaignOf = (row: (typeof before)[number]) => {
+      if (campaign?.mode === 'percentOff') {
+        return row.price != null
+          ? percentOff(Number(row.price), campaign.percent)
+          : null;
+      }
+      if (campaign?.mode === 'price') return campaign.price;
+      if (campaign?.mode === 'clear') return null;
+      return row.campaignPrice;
+    };
+    // Bulk edit never changes prices, only campaigns
+    const skipped = before.filter((row) =>
+      campaignNotBelowPrice(row.price, campaignOf(row)),
+    );
+    const changed = before.filter((row) => !skipped.includes(row));
+
+    let count = 0;
+    if (changed.length === 0) {
+      // Nothing to write
+    } else if (campaign?.mode === 'percentOff') {
       // Off each repair's own price; one without a price gets no campaign
       const updates = await this.prisma.$transaction(
-        before.map((row) =>
+        changed.map((row) =>
           this.prisma.service.updateMany({
             where: { tenantId, id: row.id },
             data: {
               ...columns,
-              campaignPrice:
-                row.price != null
-                  ? percentOff(Number(row.price), campaign.percent)
-                  : null,
+              campaignPrice: campaignOf(row),
               ...campaignWindow(campaign),
             },
           }),
@@ -339,7 +368,7 @@ export class ServiceService {
       count = updates.reduce((sum, update) => sum + update.count, 0);
     } else {
       ({ count } = await this.prisma.service.updateMany({
-        where: { tenantId, id: { in: ids } },
+        where: { tenantId, id: { in: changed.map((row) => row.id) } },
         data: {
           ...columns,
           ...(campaign?.mode === 'price' && {
@@ -358,9 +387,12 @@ export class ServiceService {
     await this.events.publishBulk(
       tenantId,
       [],
-      new Map(before.map((row) => [row.id, toServiceSnapshot(row)])),
+      new Map(changed.map((row) => [row.id, toServiceSnapshot(row)])),
     );
-    return { updated: count };
+    return {
+      updated: count,
+      skipped: skipped.map((row) => ({ id: row.id, name: row.name })),
+    };
   }
 
   async delete(tenantId: string, id: string) {

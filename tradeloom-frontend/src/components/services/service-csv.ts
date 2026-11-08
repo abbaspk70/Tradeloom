@@ -9,6 +9,20 @@ import {
 
 const PART_AVAILABILITIES: PartAvailability[] = ['in_stock', 'order', 'unavailable'];
 
+/**
+ * A cell holding only this clears the value (an empty cell keeps it, so a file with
+ * fewer columns or rows cannot wipe data). Not for name, type, entity, option, slug,
+ * availability or Active, which a service always has.
+ */
+export const CLEAR_CELL = '-';
+
+// null when the cell clears the value, else what `read` makes of it
+function clearable<T>(value: string | undefined, read: (value: string | undefined) => T): T | null {
+  return value?.trim() === CLEAR_CELL ? null : read(value);
+}
+
+const text = (value: string | undefined) => value;
+
 // Empty cells are not provided (the stored value stays); anything unreadable stops the
 // import with the row and column, instead of being dropped or sent as a clear
 function optionalInt(value: string | undefined, column: string, rowNumber: number): number | undefined {
@@ -136,6 +150,7 @@ function customFieldCells(row: Record<string, string>, fields: CustomField[], ro
   const values = fields.flatMap((field) => {
     const cell = row[customFieldColumnKey(field)];
     if (!cell) return [];
+    if (cell.trim() === CLEAR_CELL) return [[field.key, null] as const];
     try {
       return [[field.key, parseCustomFieldCell(field, cell)] as const];
     } catch (err) {
@@ -190,22 +205,22 @@ export function toServiceImportRow(
     serviceTemplate: row.serviceTemplate,
     entity: row.entity,
     slug: row.slug,
-    sku: row.sku,
+    sku: clearable(row.sku, text),
     serviceVariant: row.serviceVariant,
-    price: optionalPrice(row.price, 'Price', rowNumber),
-    entityVariant: row.entityVariant,
+    price: clearable(row.price, (v) => optionalPrice(v, 'Price', rowNumber)),
+    entityVariant: clearable(row.entityVariant, text),
     isActive: optionalBoolean(row.isActive, 'Active', rowNumber),
     availability: optionalAvailability(row.availability, rowNumber),
-    leadTimeDays: optionalInt(row.leadTimeDays, 'Lead Time (days)', rowNumber),
-    durationMinutes: optionalInt(row.durationMinutes, 'Repair Time (minutes)', rowNumber),
-    durationMaxMinutes: optionalInt(row.durationMaxMinutes, 'Repair Time Up To (minutes)', rowNumber),
-    campaignPrice: optionalPrice(row.campaignPrice, 'Campaign Price', rowNumber),
-    campaignStartsAt: optionalDate(row.campaignStartsAt, 'Campaign Start', rowNumber),
-    campaignEndsAt: optionalDate(row.campaignEndsAt, 'Campaign End', rowNumber),
+    leadTimeDays: clearable(row.leadTimeDays, (v) => optionalInt(v, 'Lead Time (days)', rowNumber)),
+    durationMinutes: clearable(row.durationMinutes, (v) => optionalInt(v, 'Repair Time (minutes)', rowNumber)),
+    durationMaxMinutes: clearable(row.durationMaxMinutes, (v) => optionalInt(v, 'Repair Time Up To (minutes)', rowNumber)),
+    campaignPrice: clearable(row.campaignPrice, (v) => optionalPrice(v, 'Campaign Price', rowNumber)),
+    campaignStartsAt: clearable(row.campaignStartsAt, (v) => optionalDate(v, 'Campaign Start', rowNumber)),
+    campaignEndsAt: clearable(row.campaignEndsAt, (v) => optionalDate(v, 'Campaign End', rowNumber)),
     customFields: customFieldCells(row, customFields, rowNumber),
-    seoTitle: row.seoTitle,
-    seoDescription: row.seoDescription,
-    image: optionalImage(row.image, rowNumber),
+    seoTitle: clearable(row.seoTitle, text),
+    seoDescription: clearable(row.seoDescription, text),
+    image: clearable(row.image, (v) => optionalImage(v, rowNumber)),
   };
 }
 

@@ -130,6 +130,7 @@ export const serviceApi = {
   /** The same change to any number of services, sent in chunks the API accepts. */
   bulkUpdate: async (token: string, ids: string[], data: BulkUpdateServicesData['data']) => {
     let updated = 0;
+    const skipped: Contracts.BulkUpdateServicesResult['skipped'] = [];
     for (let start = 0; start < ids.length; start += Contracts.BULK_UPDATE_SERVICES_MAX) {
       const result = await fetchParsed(Contracts.BulkUpdateServicesResultSchema, '/services/bulk-update', {
         method: 'POST',
@@ -137,8 +138,9 @@ export const serviceApi = {
         body: JSON.stringify({ ids: ids.slice(start, start + Contracts.BULK_UPDATE_SERVICES_MAX), data }),
       });
       updated += result.updated;
+      skipped.push(...result.skipped);
     }
-    return { updated };
+    return { updated, skipped };
   },
 
   // Name the services of a type or a device from their type's pattern again

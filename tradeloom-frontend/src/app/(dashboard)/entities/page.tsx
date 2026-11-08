@@ -9,6 +9,7 @@ import {
   entityTypeApi,
   entityVariantApi,
   ApiError,
+  businessProfileApi,
 } from '@/lib/api';
 import { PageHeader, Card, Button, EmptyState, Modal } from '@/components/ui';
 import { EntityTreeView, EntityDetails, EntityForm, EntityAttributeManager } from '@/components/entities';
@@ -366,7 +367,7 @@ export default function EntitiesPage() {
       });
 
       downloadCSV(
-        generateCSV(headers, rows),
+        generateCSV(headers, rows, await businessProfileApi.csvSeparator(token)),
         `entities-export-${new Date().toISOString().split('T')[0]}.csv`,
       );
     },

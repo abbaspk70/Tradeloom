@@ -333,7 +333,7 @@ describe('ServiceService.bulkUpdate', () => {
       data: { availability: 'order', leadTimeDays: 3 },
     });
 
-    expect(result).toEqual({ updated: 2 });
+    expect(result).toEqual({ updated: 2, skipped: [] });
     expect(prisma.service.findMany).toHaveBeenCalledWith({
       where: { tenantId: TENANT, id: { in: OWN } },
     });
@@ -363,7 +363,7 @@ describe('ServiceService.bulkUpdate', () => {
         },
       },
     });
-    expect(result).toEqual({ updated: 2 });
+    expect(result).toEqual({ updated: 2, skipped: [] });
     expect(prisma.$transaction).toHaveBeenCalledTimes(1);
     expect(prisma.service.updateMany.mock.calls.map(([args]) => args)).toEqual([
       {
@@ -418,6 +418,36 @@ describe('ServiceService.bulkUpdate', () => {
         },
       },
     ]);
+  });
+
+  it('leaves out and reports a service the campaign would not make cheaper', async () => {
+    const { prisma, events, service } = setup(OWN);
+    // 1299 for the first; the second has no price, so any campaign is allowed
+    const result = await service.bulkUpdate(TENANT, {
+      ids: OWN,
+      data: {
+        availability: undefined,
+        campaign: { mode: 'price', price: 1299 },
+      },
+    });
+    expect(result).toEqual({
+      updated: 2,
+      skipped: [{ id: OWN[0], name: undefined }],
+    });
+    expect(prisma.service.updateMany).toHaveBeenCalledWith({
+      where: { tenantId: TENANT, id: { in: [OWN[1]] } },
+      data: {
+        campaignPrice: 1299,
+        campaignStartsAt: null,
+        campaignEndsAt: null,
+      },
+    });
+    const [, , published] = events.publishBulk.mock.calls[0] as [
+      string,
+      unknown,
+      Map<string, unknown>,
+    ];
+    expect([...published.keys()]).toEqual([OWN[1]]);
   });
 
   it('changes nothing when an id belongs to another tenant or does not exist', async () => {

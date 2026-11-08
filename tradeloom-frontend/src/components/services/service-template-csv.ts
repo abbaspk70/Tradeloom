@@ -1,5 +1,6 @@
 import type { FaqItem } from '@tradeloom/contracts';
 import { generateCSV, parseCSV } from '@/lib/csv';
+import type { CsvSeparator } from '@/lib/csv';
 import type { BulkImportServiceTemplateRow, CustomField, ServiceTemplate } from '@/types';
 import {
   customFieldColumnKey,
@@ -16,7 +17,11 @@ const COLUMNS = [
 const numberText = (value: number | null | undefined): string => (value == null ? '' : String(value));
 
 /** The service types as a CSV file, one column per custom field after the fixed ones. */
-export function serviceTemplatesCSV(templates: ServiceTemplate[], fields: CustomField[]): string {
+export function serviceTemplatesCSV(
+  templates: ServiceTemplate[],
+  fields: CustomField[],
+  separator: CsvSeparator = ',',
+): string {
   const headers = [...COLUMNS, ...fields.map(customFieldColumnKey)];
   const rows = templates.map((t) => [
     t.key, t.slug, t.name, String(t.isActive), String(t.isPrimary),
@@ -25,7 +30,7 @@ export function serviceTemplatesCSV(templates: ServiceTemplate[], fields: Custom
     t.seoTitleTemplate ?? '', t.seoDescriptionTemplate ?? '', JSON.stringify(t.faq),
     ...fields.map((f) => formatCustomFieldCell(t.customFields[f.key])),
   ]);
-  return generateCSV(headers, rows);
+  return generateCSV(headers, rows, separator);
 }
 
 const YES = ['true', 'yes', 'ja', '1'];

@@ -16,6 +16,7 @@ import {
   SERVICE_EXPORT_COLUMNS,
   SERVICE_IMPORT_COLUMNS,
   SERVICE_IMPORT_TEMPLATE_ROWS,
+  CLEAR_CELL,
   customFieldColumns,
   serviceExportValue,
   toServiceImportRow,
@@ -233,6 +234,13 @@ export default function ServicesPage() {
     setSelectedIds(new Set());
     setSuccessMessage(`Updated ${result.updated} service(s)`);
     setTimeout(() => setSuccessMessage(null), 5000);
+    if (result.skipped.length > 0) {
+      const names = result.skipped.map((s) => s.name);
+      setError(
+        `${names.length} service(s) left unchanged: the campaign price would not be below their price. ` +
+          `${names.slice(0, 10).join(', ')}${names.length > 10 ? ` and ${names.length - 10} more` : ''}`,
+      );
+    }
     loadData();
   };
 
@@ -273,7 +281,7 @@ export default function ServicesPage() {
       const rows = servicesToExport.map(s => selectedColumnKeys.map(key => serviceExportValue(s, key)));
 
       downloadCSV(
-        generateCSV(headers, rows),
+        generateCSV(headers, rows, await businessProfileApi.csvSeparator(token)),
         `services-export-${new Date().toISOString().split('T')[0]}.csv`,
       );
     },
@@ -462,6 +470,13 @@ export default function ServicesPage() {
         domainLabel="Service"
         importColumns={importColumns}
         templateRows={SERVICE_IMPORT_TEMPLATE_ROWS}
+        formatNote={
+          <>
+            A row with an <strong>ID</strong> updates that service. An empty cell keeps the stored value; a cell
+            with only <strong>{CLEAR_CELL}</strong> clears it (SKU, price, entity variant, times, campaign, SEO,
+            image and custom fields).
+          </>
+        }
         onImport={handleImport}
         exportColumns={exportColumns}
         onExport={handleExport}

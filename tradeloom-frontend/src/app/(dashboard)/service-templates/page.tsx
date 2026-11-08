@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
-import { customFieldApi, serviceTemplateApi } from '@/lib/api';
+import { businessProfileApi, customFieldApi, serviceTemplateApi } from '@/lib/api';
 import {
   DEFAULT_SERVICE_NAME_PATTERN,
   FAQ_MAX,
@@ -261,8 +261,11 @@ export default function ServiceTemplatesPage() {
     }
   };
 
-  const handleExport = () => {
-    downloadCSV(serviceTemplatesCSV(templates, templateFields), 'service-templates.csv');
+  const handleExport = async () => {
+    const token = getToken();
+    if (!token) return;
+    const separator = await businessProfileApi.csvSeparator(token);
+    downloadCSV(serviceTemplatesCSV(templates, templateFields, separator), 'service-templates.csv');
   };
 
   const handleImport = async (e: React.ChangeEvent<HTMLInputElement>) => {

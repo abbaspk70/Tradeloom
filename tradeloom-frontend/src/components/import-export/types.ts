@@ -49,6 +49,8 @@ export interface ImportExportDrawerProps {
    * processing notice). Receives the parsed rows for inspection.
    */
   importResultExtra?: (parsedRows: Record<string, string>[]) => ReactNode;
+  /** Optional domain notes in the CSV format guide (e.g. how to clear a value). */
+  formatNote?: ReactNode;
 
   // ---- Export ----
   /** Full list of columns available for export. */

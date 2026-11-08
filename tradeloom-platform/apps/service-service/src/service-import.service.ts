@@ -20,7 +20,7 @@ import type {
 } from '@app/shared';
 import { ServiceEvents } from './service-events';
 import { CustomFieldService } from './custom-field.service';
-import { campaignColumns } from './campaign-columns';
+import { campaignColumns, campaignNotBelowPrice } from './campaign-columns';
 import { combinationTaken } from './service-integrity';
 import {
   optionOf,
@@ -183,6 +183,15 @@ export class ServiceImportService {
     };
     const holder = lookups.combinations.heldBy(combination, existing?.id);
     if (holder) return combinationTaken(holder);
+
+    // The values the row leaves: its cells over the stored ones
+    const campaignProblem = campaignNotBelowPrice(
+      row.price !== undefined ? row.price : existing?.price,
+      row.campaignPrice !== undefined
+        ? row.campaignPrice
+        : existing?.campaignPrice,
+    );
+    if (campaignProblem) return campaignProblem;
 
     // Columns the file has change; the others keep their values
     const customFields = lookups.checkCustomFields(

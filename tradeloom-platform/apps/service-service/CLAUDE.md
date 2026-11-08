@@ -72,7 +72,7 @@ An instance of a service template.
 | `serviceOptionId`   | FK → ServiceOption of its template (required) |
 | `entityVariantId`   | FK → EntityVariant (optional; must be linked to the entity) |
 | `availability`, `leadTimeDays`, `durationMinutes` / `durationMaxMinutes` | Repair page details |
-| `campaignPrice`, `campaignStartsAt`, `campaignEndsAt` | A campaign (no start = from now, no end = until removed); `campaignColumns` checks the order. `ServiceEvents.publish` queues a re-sync at each future start and end |
+| `campaignPrice`, `campaignStartsAt`, `campaignEndsAt` | A campaign (no start = from now, no end = until removed); `campaignColumns` checks the order; `campaignNotBelowPrice` refuses a campaign price not below the price on create, update and import, and bulk edit skips (and returns as `skipped`) the services it would leave so. `ServiceEvents.publish` queues a re-sync at each future start and end |
 
 ### CustomField
 A field the shop adds to repair types and repairs, for data the store only shows (symptoms, what is included).
@@ -96,7 +96,7 @@ An update that changes none of these (a price, a text) skips the checks.
 
 ## CSV import
 
-Each column that names a record takes its id, its handle or its name, tried in that order and case-insensitive: the type by id, key or name; the entity and entity variant by id, slug or name (the variant only among the entity's own); the option by id, name or key. A name several records share is the row's error, naming their handles. The service is the one with the row's `id` (the export writes it) or, without one, the one with the slug; matched by id and without a slug column, it keeps its slug. Everything the rows refer to is read in one query each (`loadLookups`); rows are then written one by one in file order, so a later row sees an earlier one. `BULK_IMPORT_SERVICES_MAX` (1000) rows per request; the frontend sends larger files in chunks.
+Each column that names a record takes its id, its handle or its name, tried in that order and case-insensitive: the type by id, key or name; the entity and entity variant by id, slug or name (the variant only among the entity's own); the option by id, name or key. A name several records share is the row's error, naming their handles. The service is the one with the row's `id` (the export writes it) or, without one, the one with the slug; matched by id and without a slug column, it keeps its slug. Everything the rows refer to is read in one query each (`loadLookups`); rows are then written one by one in file order, so a later row sees an earlier one. `BULK_IMPORT_SERVICES_MAX` (1000) rows per request; the frontend sends larger files in chunks. Errors carry the row's position in the request (`ImportRowErrorSchema`); the frontend counts across chunks and shows the spreadsheet row. An empty cell keeps the stored value; a `-` cell clears it (`CLEAR_CELL`, frontend `service-csv.ts`).
 
 ## Service coverage
 

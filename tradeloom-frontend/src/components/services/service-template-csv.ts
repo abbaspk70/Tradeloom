@@ -1,5 +1,6 @@
 import type { FaqItem } from '@tradeloom/contracts';
 import { generateCSV, parseCSV } from '@/lib/csv';
+import { clearable, isClearCell, optionalBoolean } from '@/components/import-export/cells';
 import type { CsvSeparator } from '@/lib/csv';
 import type { BulkImportServiceTemplateRow, CustomField, ServiceTemplate } from '@/types';
 import {
@@ -33,9 +34,6 @@ export function serviceTemplatesCSV(
   return generateCSV(headers, rows, separator);
 }
 
-const YES = ['true', 'yes', 'ja', '1'];
-const NO = ['false', 'no', 'nej', '0'];
-
 /**
  * The bulk-import rows of a service type CSV. A column missing from the file keeps the
  * stored values; rows without key or name are skipped. Throws "Row n: ..." for a cell
@@ -54,8 +52,8 @@ export function parseServiceTemplateCSV(text: string, fields: CustomField[]): Bu
   return lines.flatMap((cells, index) => {
     // Row 1 is the header
     const rowNumber = index + 2;
-    const has = (column: string) => headers.includes(column);
-    const cell = (column: string) => (cells[headers.indexOf(column)] ?? '').trim();
+    // A column missing from the file reads as empty: kept
+    const cell = (column: string) => (headers.includes(column) ? (cells[headers.indexOf(column)] ?? '') : '').trim();
     const key = cell('key');
     const name = cell('name');
     if (!key || !name) return [];
@@ -64,48 +62,61 @@ export function parseServiceTemplateCSV(text: string, fields: CustomField[]): Bu
       const row: BulkImportServiceTemplateRow = {
         key,
         name,
-        slug: has('slug') ? cell('slug') : undefined,
-        // An empty cell keeps the stored value
-        isActive: has('isActive') ? optionalBoolean(cell('isActive'), 'isActive') : undefined,
-        isPrimary: has('isPrimary') ? optionalBoolean(cell('isPrimary'), 'isPrimary') : undefined,
-        description: has('description') ? cell('description') : undefined,
+        slug: cell('slug') || undefined,
+        // Like every import: an empty cell keeps the stored value, '-' clears it
+        isActive: optionalBoolean(cell('isActive'), 'isActive', rowNumber),
+        isPrimary: optionalBoolean(cell('isPrimary'), 'isPrimary', rowNumber),
+        description: jsonCell(cell('description'), 'description'),
         // Option names, e.g. "Original|Premium": names the type lacks are added
-        options: has('options') ? cell('options') || undefined : undefined,
-        optionsLabel: has('optionsLabel') ? cell('optionsLabel') || null : undefined,
-        ui: has('ui') ? cell('ui') : undefined,
-        // An empty cell clears these
-        warrantyMonths: has('warrantyMonths') ? wholeNumberOrNull(cell('warrantyMonths'), 'warrantyMonths') : undefined,
-        durationMinutes: has('durationMinutes') ? wholeNumberOrNull(cell('durationMinutes'), 'durationMinutes') : undefined,
-        durationMaxMinutes: has('durationMaxMinutes')
-          ? wholeNumberOrNull(cell('durationMaxMinutes'), 'durationMaxMinutes')
-          : undefined,
-        seoTitleTemplate: has('seoTitleTemplate') ? cell('seoTitleTemplate') || null : undefined,
-        seoDescriptionTemplate: has('seoDescriptionTemplate') ? cell('seoDescriptionTemplate') || null : undefined,
-        // A JSON list of { question, answer }; the server checks each item
-        faq: has('faq') && cell('faq') ? (JSON.parse(cell('faq')) as FaqItem[]) : undefined,
-        customFields: customColumns.length
-          ? Object.fromEntries(
-              customColumns.map(({ field, index: column }) => [field.key, parseCustomFieldCell(field, cells[column] ?? '')]),
-            )
-          : undefined,
+        options: cell('options') || undefined,
+        optionsLabel: clearable(cell('optionsLabel'), (v) => v || undefined),
+        ui: jsonCell(cell('ui'), 'ui'),
+        warrantyMonths: clearable(cell('warrantyMonths'), (v) => wholeNumber(v, 'warrantyMonths')),
+        durationMinutes: clearable(cell('durationMinutes'), (v) => wholeNumber(v, 'durationMinutes')),
+        durationMaxMinutes: clearable(cell('durationMaxMinutes'), (v) => wholeNumber(v, 'durationMaxMinutes')),
+        seoTitleTemplate: clearable(cell('seoTitleTemplate'), (v) => v || undefined),
+        seoDescriptionTemplate: clearable(cell('seoDescriptionTemplate'), (v) => v || undefined),
+        // A JSON list of { question, answer }; the server checks each item; '-' empties it
+        faq: isClearCell(cell('faq')) ? [] : faqCell(cell('faq')),
+        customFields: customColumns.length ? customFieldCells(customColumns, cells) : undefined,
       };
       return [row];
     } catch (err) {
-      throw new Error(`Row ${rowNumber}: ${err instanceof Error ? err.message : 'unreadable cell'}`);
+      const message = err instanceof Error ? err.message : 'unreadable cell';
+      throw new Error(message.startsWith('Row ') ? message : `Row ${rowNumber}: ${message}`);
     }
   });
 }
 
-function optionalBoolean(text: string, column: string): boolean | undefined {
+// A JSON cell (description, ui, faq) as the export writes it; refused when unreadable
+function jsonCell(text: string, column: string): string | undefined {
   if (!text) return undefined;
-  const answer = text.toLowerCase();
-  if (YES.includes(answer)) return true;
-  if (NO.includes(answer)) return false;
-  throw new Error(`${column} "${text}" is not true or false`);
+  try {
+    JSON.parse(text);
+  } catch {
+    throw new Error(`${column} is not valid JSON`);
+  }
+  return text;
 }
 
-function wholeNumberOrNull(text: string, column: string): number | null {
-  if (!text) return null;
+// The FAQ goes as a list (description and ui as the JSON text the server parses)
+function faqCell(text: string): FaqItem[] | undefined {
+  const json = jsonCell(text, 'faq');
+  return json === undefined ? undefined : (JSON.parse(json) as FaqItem[]);
+}
+
+function wholeNumber(text: string | undefined, column: string): number | undefined {
+  if (!text) return undefined;
   if (!/^\d+$/.test(text)) throw new Error(`${column} "${text}" is not a whole number`);
   return Number(text);
+}
+
+// The custom field cells in the file: empty keeps, '-' clears
+function customFieldCells(columns: Array<{ field: CustomField; index: number }>, cells: string[]) {
+  const values = columns.flatMap(({ field, index }) => {
+    const text = (cells[index] ?? '').trim();
+    if (!text) return [];
+    return [[field.key, isClearCell(text) ? null : parseCustomFieldCell(field, text)] as const];
+  });
+  return values.length > 0 ? Object.fromEntries(values) : undefined;
 }

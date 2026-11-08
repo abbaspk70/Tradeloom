@@ -37,9 +37,10 @@ describe('service type CSV', () => {
         ui: '{"icon":"screen"}',
         warrantyMonths: 6,
         durationMinutes: 30,
-        durationMaxMinutes: null,
+        // Empty in the export (no value): kept, not cleared
+        durationMaxMinutes: undefined,
         seoTitleTemplate: 'Byt skärm {entity_name}',
-        seoDescriptionTemplate: null,
+        seoDescriptionTemplate: undefined,
         faq: [{ question: 'Hur länge?', answer: '30 min' }],
         customFields: { parts: ['Glas', 'LCD'] },
       },
@@ -59,19 +60,22 @@ describe('service type CSV', () => {
   it('keeps the stored flag for an empty cell and refuses an unreadable one', () => {
     expect(parseServiceTemplateCSV('key,name,isActive\na,A,', [])[0].isActive).toBeUndefined();
     expect(() => parseServiceTemplateCSV('key,name,isActive\na,A,kanske', [])).toThrow(
-      'Row 2: isActive "kanske" is not true or false',
+      'Row 2: isActive "kanske" is not yes or no',
     );
   });
 
-  it('clears a number for an empty cell and refuses an unreadable one', () => {
-    expect(parseServiceTemplateCSV('key,name,warrantyMonths\na,A,', [])[0].warrantyMonths).toBeNull();
+  it('keeps a value for an empty cell, clears it for "-" and refuses an unreadable one', () => {
+    expect(parseServiceTemplateCSV('key,name,warrantyMonths\na,A,', [])[0].warrantyMonths).toBeUndefined();
+    const cleared = parseServiceTemplateCSV('key,name,warrantyMonths,optionsLabel,seoTitleTemplate,faq,custom.parts\na,A,-,-,-,-,-', fields)[0];
+    expect(cleared).toMatchObject({ warrantyMonths: null, optionsLabel: null, seoTitleTemplate: null, faq: [], customFields: { parts: null } });
     expect(() => parseServiceTemplateCSV('key,name,durationMinutes\na,A,30 min', [])).toThrow(
       'Row 2: durationMinutes "30 min" is not a whole number',
     );
   });
 
-  it('reports a FAQ cell that is not JSON with its row', () => {
-    expect(() => parseServiceTemplateCSV('key,name,faq\na,A,{oops', [])).toThrow(/^Row 2: /);
+  it('reports a JSON cell (FAQ, description, ui) that is not JSON with its row', () => {
+    expect(() => parseServiceTemplateCSV('key,name,faq\na,A,{oops', [])).toThrow('Row 2: faq is not valid JSON');
+    expect(() => parseServiceTemplateCSV('key,name,description\na,A,{oops', [])).toThrow('Row 2: description is not valid JSON');
   });
 
   it('refuses a file without key and name columns or rows', () => {

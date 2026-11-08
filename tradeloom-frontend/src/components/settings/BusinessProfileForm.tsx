@@ -197,8 +197,10 @@ function BusinessProfileForm({
             className={inputClass}
           />
           <p className="mt-1 text-xs text-gray-500">
-            May use <code className="px-1 bg-gray-100 rounded">{'{service_slug}'}</code> and{' '}
-            <code className="px-1 bg-gray-100 rounded">{'{entity_slug}'}</code>, filled per service so the link opens on it.
+            May use <code className="px-1 bg-gray-100 rounded">{'{service_slug}'}</code>,{' '}
+            <code className="px-1 bg-gray-100 rounded">{'{service_name}'}</code>,{' '}
+            <code className="px-1 bg-gray-100 rounded">{'{entity_slug}'}</code> and{' '}
+            <code className="px-1 bg-gray-100 rounded">{'{entity_name}'}</code>, filled per service so the link opens on it.
           </p>
         </div>
         <div className="flex justify-end">

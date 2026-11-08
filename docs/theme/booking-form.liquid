@@ -1,0 +1,158 @@
+{% comment %}
+  Booking form for a Dawn (15.x) theme, using Shopify's own contact form: no app.
+  Install: Online Store → Themes → Edit code → Sections → Add a new section
+  "booking-form", paste this file, then add the section to the booking page's
+  template in the theme editor (and remove the Shopify Forms block).
+
+  The page reads what Tradeloom's booking link sends (Settings → Business):
+    https://<shop>/pages/<booking page>?enhet={entity_name}&reparation={service_name}&kod={service_slug}
+  and fills the "Enhet" and "Reparation" fields with it. Without parameters the
+  customer types them. Each booking arrives as the shop's contact e-mail (and under
+  Customers when "create customer" is on), with every field below listed by name.
+  See docs/design/repair-page-data.md → F2.
+{% endcomment %}
+
+{{ 'section-contact-form.css' | asset_url | stylesheet_tag }}
+
+{%- style -%}
+  .section-{{ section.id }}-padding {
+    padding-top: {{ section.settings.padding_top | times: 0.75 | round: 0 }}px;
+    padding-bottom: {{ section.settings.padding_bottom | times: 0.75 | round: 0 }}px;
+  }
+  @media screen and (min-width: 750px) {
+    .section-{{ section.id }}-padding {
+      padding-top: {{ section.settings.padding_top }}px;
+      padding-bottom: {{ section.settings.padding_bottom }}px;
+    }
+  }
+  .booking-form__chosen { margin: 0 0 2rem; font-size: 1.6rem; }
+{%- endstyle -%}
+
+<div class="color-{{ section.settings.color_scheme }} gradient">
+  <div class="contact page-width page-width--narrow section-{{ section.id }}-padding">
+    {%- if section.settings.heading != blank -%}
+      <h2 class="title inline-richtext {{ section.settings.heading_size }}">{{ section.settings.heading }}</h2>
+    {%- endif -%}
+    <p class="booking-form__chosen" id="BookingChosen-{{ section.id }}" hidden></p>
+
+    {%- form 'contact', id: 'BookingForm', class: 'isolate' -%}
+      {%- if form.posted_successfully? -%}
+        <h2 class="form-status form-status-list form__message" tabindex="-1" autofocus>
+          {{ section.settings.success_message }}
+        </h2>
+      {%- elsif form.errors -%}
+        <div class="form__message">
+          <h2 class="form-status caption-large text-body" role="alert" tabindex="-1" autofocus>
+            {{ 'templates.contact.form.error_heading' | t }}
+          </h2>
+        </div>
+        <ul class="form-status-list caption-large" role="list">
+          <li>
+            <a href="#BookingForm-email" class="link">
+              {{ form.errors.translated_fields.email | capitalize }} {{ form.errors.messages.email }}
+            </a>
+          </li>
+        </ul>
+      {%- endif -%}
+
+      <input type="hidden" name="contact[Reparationskod]" id="BookingForm-code">
+
+      <div class="contact__fields">
+        <div class="field">
+          <input class="field__input" type="text" id="BookingForm-device" name="contact[Enhet]" placeholder="Enhet">
+          <label class="field__label" for="BookingForm-device">Enhet (t.ex. iPhone 15)</label>
+        </div>
+        <div class="field">
+          <input class="field__input" type="text" id="BookingForm-repair" name="contact[Reparation]" placeholder="Reparation">
+          <label class="field__label" for="BookingForm-repair">Reparation</label>
+        </div>
+      </div>
+
+      <div class="contact__fields">
+        <div class="field">
+          <input class="field__input" autocomplete="name" type="text" id="BookingForm-name" name="contact[{{ 'templates.contact.form.name' | t }}]" value="{% if form.name %}{{ form.name }}{% elsif customer %}{{ customer.name }}{% endif %}" placeholder="{{ 'templates.contact.form.name' | t }}">
+          <label class="field__label" for="BookingForm-name">{{ 'templates.contact.form.name' | t }}</label>
+        </div>
+        <div class="field field--with-error">
+          <input autocomplete="email" type="email" id="BookingForm-email" class="field__input" name="contact[email]" spellcheck="false" autocapitalize="off" value="{% if form.email %}{{ form.email }}{% elsif customer %}{{ customer.email }}{% endif %}" aria-required="true" required placeholder="{{ 'templates.contact.form.email' | t }}"
+            {% if form.errors contains 'email' %}aria-invalid="true" aria-describedby="BookingForm-email-error"{% endif %}>
+          <label class="field__label" for="BookingForm-email">
+            {{ 'templates.contact.form.email' | t }} <span aria-hidden="true">*</span>
+          </label>
+          {%- if form.errors contains 'email' -%}
+            <small class="contact__field-error" id="BookingForm-email-error">
+              <span class="visually-hidden">{{ 'accessibility.error' | t }}</span>
+              <span class="form__message">{{ form.errors.translated_fields.email | capitalize }} {{ form.errors.messages.email }}</span>
+            </small>
+          {%- endif -%}
+        </div>
+      </div>
+
+      <div class="field">
+        <input type="tel" id="BookingForm-phone" class="field__input" autocomplete="tel" name="contact[{{ 'templates.contact.form.phone' | t }}]" pattern="[0-9\-\+\s]*" value="{% if form.phone %}{{ form.phone }}{% elsif customer %}{{ customer.phone }}{% endif %}" placeholder="{{ 'templates.contact.form.phone' | t }}">
+        <label class="field__label" for="BookingForm-phone">{{ 'templates.contact.form.phone' | t }}</label>
+      </div>
+
+      <div class="field">
+        <textarea rows="6" id="BookingForm-body" class="text-area field__input" name="contact[{{ 'templates.contact.form.comment' | t }}]" placeholder="{{ 'templates.contact.form.comment' | t }}">{{- form.body -}}</textarea>
+        <label class="form__label field__label" for="BookingForm-body">{{ section.settings.message_label }}</label>
+      </div>
+
+      <div class="contact__button">
+        <button type="submit" class="button">{{ section.settings.button_label }}</button>
+      </div>
+    {%- endform -%}
+  </div>
+</div>
+
+<script>
+  (function () {
+    // Fill the form from the booking link. Only empty fields are filled, so a
+    // form shown again after an error keeps what the customer typed.
+    var params = new URLSearchParams(window.location.search);
+    var fill = function (id, value) {
+      var field = document.getElementById(id);
+      if (field && value && !field.value) field.value = value;
+    };
+    var device = params.get('enhet');
+    var repair = params.get('reparation');
+    fill('BookingForm-device', device);
+    fill('BookingForm-repair', repair);
+    fill('BookingForm-code', params.get('kod'));
+
+    var chosen = document.getElementById('BookingChosen-{{ section.id }}');
+    var label = [repair, device].filter(Boolean).join(' – ');
+    if (chosen && label && !params.has('contact_posted')) {
+      // textContent, never innerHTML: the values come from the address bar
+      chosen.textContent = {{ section.settings.chosen_prefix | json }} + ' ' + label;
+      chosen.hidden = false;
+    }
+  })();
+</script>
+
+{% schema %}
+{
+  "name": "Booking form",
+  "tag": "section",
+  "class": "section",
+  "settings": [
+    { "type": "inline_richtext", "id": "heading", "label": "Heading", "default": "Boka reparation" },
+    {
+      "type": "select", "id": "heading_size", "label": "Heading size", "default": "h1",
+      "options": [
+        { "value": "h2", "label": "Small" },
+        { "value": "h1", "label": "Medium" },
+        { "value": "h0", "label": "Large" }
+      ]
+    },
+    { "type": "text", "id": "chosen_prefix", "label": "Text before the chosen repair", "default": "Du bokar:" },
+    { "type": "text", "id": "message_label", "label": "Message label", "default": "Beskriv felet (valfritt)" },
+    { "type": "text", "id": "button_label", "label": "Button label", "default": "Skicka bokning" },
+    { "type": "text", "id": "success_message", "label": "Message after sending", "default": "Tack! Vi har tagit emot din bokning och hör av oss snart." },
+    { "type": "color_scheme", "id": "color_scheme", "label": "Color scheme", "default": "scheme-1" },
+    { "type": "range", "id": "padding_top", "min": 0, "max": 100, "step": 4, "unit": "px", "label": "Top padding", "default": 36 },
+    { "type": "range", "id": "padding_bottom", "min": 0, "max": 100, "step": 4, "unit": "px", "label": "Bottom padding", "default": 36 }
+  ],
+  "presets": [{ "name": "Booking form" }]
+}
+{% endschema %}

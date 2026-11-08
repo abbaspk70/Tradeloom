@@ -36,21 +36,33 @@ describe('toBusinessSyncData', () => {
 });
 
 describe('bookingUrlFor', () => {
+  const names = {
+    serviceSlug: 'a',
+    serviceName: 'A',
+    entitySlug: 'b',
+    entityName: 'B',
+  };
   it('fills the repair and its device into the profile’s link', () => {
     expect(
       bookingUrlFor(profile.bookingUrl, {
         serviceSlug: 'iphone-15-skarmbyte-original',
+        serviceName: 'Skärmbyte',
         entitySlug: 'iphone 15',
+        entityName: 'iPhone 15',
       }),
     ).toBe(
       'https://phoneneed.se/boka?r=iphone-15-skarmbyte-original&e=iphone%2015',
     );
     expect(
-      bookingUrlFor(null, { serviceSlug: 'a', entitySlug: 'b' }),
-    ).toBeNull();
-    expect(
-      bookingUrlFor('https://x.se/boka', { serviceSlug: 'a', entitySlug: 'b' }),
-    ).toBe('https://x.se/boka');
+      bookingUrlFor('https://x.se/boka?r={service_name}&e={entity_name}', {
+        serviceSlug: 'a',
+        serviceName: 'Skärmbyte & glas',
+        entitySlug: 'b',
+        entityName: 'iPhone 15',
+      }),
+    ).toBe('https://x.se/boka?r=Sk%C3%A4rmbyte%20%26%20glas&e=iPhone%2015');
+    expect(bookingUrlFor(null, names)).toBeNull();
+    expect(bookingUrlFor('https://x.se/boka', names)).toBe('https://x.se/boka');
   });
 });
 

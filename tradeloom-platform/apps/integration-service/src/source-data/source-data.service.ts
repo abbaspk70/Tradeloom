@@ -382,7 +382,9 @@ export class SourceDataService {
     const currency = shopCurrency(profile);
     const bookingUrl = bookingUrlFor(profile?.bookingUrl, {
       serviceSlug: service.slug,
+      serviceName: service.name,
       entitySlug: service.entity.slug,
+      entityName: service.entity.name,
     });
 
     const template = service.serviceTemplate;

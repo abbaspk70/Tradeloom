@@ -44,22 +44,33 @@ export function toBusinessSyncData(
   };
 }
 
-/** A repair's booking link: the profile's, with its service and entity filled in. */
+/**
+ * A repair's booking link: the profile's, with its service and entity filled in.
+ * Slugs identify the repair; names let a booking form show (and the shop's e-mail
+ * read) "Skärmbyte – iPhone 15" without looking anything up.
+ */
 export function bookingUrlFor(
   template: string | null | undefined,
-  values: { serviceSlug: string; entitySlug: string },
+  values: {
+    serviceSlug: string;
+    serviceName: string;
+    entitySlug: string;
+    entityName: string;
+  },
 ): string | null {
   if (!template) return null;
+  const filled: Record<string, string> = {
+    service_slug: values.serviceSlug,
+    service_name: values.serviceName,
+    entity_slug: values.entitySlug,
+    entity_name: values.entityName,
+  };
   return fillPlaceholders(
     template,
     {},
     {
       fallback: (name) =>
-        name === 'service_slug'
-          ? encodeURIComponent(values.serviceSlug)
-          : name === 'entity_slug'
-            ? encodeURIComponent(values.entitySlug)
-            : undefined,
+        name in filled ? encodeURIComponent(filled[name]) : undefined,
     },
   );
 }

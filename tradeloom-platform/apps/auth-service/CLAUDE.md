@@ -22,50 +22,42 @@ Handles all authentication concerns: user registration, login, JWT issuance, tok
 
 ```
 src/
-  auth.module.ts       # Imports JwtModule, PrismaModule
+  auth.module.ts       # Imports JwtModule (secret from JWT_SECRET, required), PrismaModule
   auth.controller.ts   # TCP message handlers (@MessagePattern)
-  auth.service.ts      # Business logic — bcrypt, JWT sign, Prisma queries
+  auth.service.ts      # Business logic — bcrypt, JWT sign, Prisma queries (spec: auth.service.spec.ts)
+  token-hash.ts        # SHA-256 of refresh and reset tokens; only the hash is stored
   main.ts              # Bootstrap — listens on TCP port 4002
 ```
 
 ## Key Models (Prisma)
 
-- **User** — `id`, `email` (globally unique), `password` (bcrypt), `firstName`, `lastName`, `role`, `tenantId` (unique — 1:1)
-- **RefreshToken** — `token` (hashed), `expiresAt`, `userId`
-- **PasswordResetToken** — `token`, `expiresAt`, `used`, `userId`
-- **Tenant** — created in auth-service during registration (1:1 with User)
+- **User** — `id`, `email` (globally unique), `password` (bcrypt, cost 10), `firstName`, `lastName`, `role`, `tenantId` (1:1)
+- **RefreshToken** — `token` (SHA-256 of a random UUID), `expiresAt` (7 days), `userId`
+- **PasswordResetToken** — `token` (SHA-256), `expiresAt` (1 hour), `used`, `userId`
+- **Tenant** — created here during signup, in one transaction with its admin user
 
 ## Message Patterns
 
-Patterns are defined in `@app/shared` constants. Examples:
+`MESSAGE_PATTERNS` in `@app/shared`:
 
-| Pattern              | Description                          |
-|----------------------|--------------------------------------|
-| `AUTH.REGISTER`      | Create user + tenant, return tokens  |
-| `AUTH.LOGIN`         | Validate credentials, return tokens  |
-| `AUTH.REFRESH`       | Exchange refresh token for new pair  |
-| `AUTH.LOGOUT`        | Revoke refresh token                 |
-| `AUTH.RESET_REQUEST` | Generate password reset link/token   |
-| `AUTH.RESET_CONFIRM` | Validate token, set new password     |
-| `AUTH.VALIDATE_USER` | Used by JwtAuthGuard at the gateway  |
+| Pattern | Description |
+|---|---|
+| `AUTH_SIGNUP` | Create tenant + admin user, return tokens |
+| `AUTH_LOGIN` | Check credentials, return tokens |
+| `AUTH_VALIDATE_TOKEN` | Verify an access token (the gateway's `JwtAuthGuard`) |
+| `AUTH_REFRESH_TOKEN` | Exchange a refresh token for a new pair (rotation) |
+| `AUTH_GET_USER` | The caller's user, without the password |
+| `AUTH_FORGOT_PASSWORD` | Create a reset token (not sent yet: no mail provider; logged outside production) |
+| `AUTH_RESET_PASSWORD` | Use a reset token, set the password |
+| `AUTH_UPDATE_PROFILE` / `AUTH_CHANGE_PASSWORD` | The caller's own profile and password |
 
 ## Security Notes
 
-- Passwords are hashed with **bcrypt** (salt rounds from env)
-- Refresh tokens are stored hashed in DB
-- `JWT_ACCESS_SECRET` and `JWT_REFRESH_SECRET` must differ
-- Access token TTL: `JWT_ACCESS_EXPIRY` (e.g. `15m`)
-- Refresh token TTL: `JWT_REFRESH_EXPIRY` (e.g. `7d`)
-
-## Key Environment Variables
-
-```
-JWT_ACCESS_SECRET
-JWT_ACCESS_EXPIRY
-JWT_REFRESH_SECRET
-JWT_REFRESH_EXPIRY
-BCRYPT_SALT_ROUNDS
-```
+- `JWT_SECRET` is required: the service does not start without it (no default, root rule 10). Access tokens last 15 minutes.
+- A login for an unknown e-mail runs a bcrypt comparison against a fixed hash and answers like a wrong password, so neither the answer nor its time tells whether an account exists. `forgot-password` answers the same either way.
+- Refresh rotation deletes the token with `deleteMany` and checks the count: of two requests with the same token, one gets new tokens and the other a 401.
+- A reset token is claimed (`updateMany` where `used: false`) in the same transaction that sets the password and deletes every refresh token; a password change also ends every session, in one transaction.
+- The gateway rate-limits these routes (`PASSWORD_THROTTLE`, api-gateway `throttle.ts`).
 
 ## Development
 

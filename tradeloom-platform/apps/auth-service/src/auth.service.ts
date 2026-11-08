@@ -3,7 +3,7 @@ import { RpcException } from '@nestjs/microservices';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import * as bcrypt from 'bcryptjs';
-import { v4 as uuidv4 } from 'uuid';
+import { randomUUID } from 'crypto';
 import { hashToken } from './token-hash';
 import { PrismaService, UserRole as SharedUserRole } from '@app/shared';
 import type {
@@ -34,6 +34,11 @@ const throwNotFound = (message: string): never => {
 const throwBadRequest = (message: string): never => {
   throw new RpcException({ status: 400, message });
 };
+
+// Compared against when the e-mail is unknown, so a login takes as long whether or
+// not the account exists (the time would otherwise tell which e-mails have one)
+const NO_USER_PASSWORD_HASH =
+  '$2b$10$6JmjAhteZ.gWDjbqf/jb6OYm5tUE56zhpbqTZwF8z81efJQP32zhG';
 
 @Injectable()
 export class AuthService {
@@ -101,15 +106,11 @@ export class AuthService {
       where: { email: loginDto.email },
     });
 
-    if (!user) {
-      return throwUnauthorized('Invalid credentials');
-    }
-
     const isPasswordValid = await bcrypt.compare(
       loginDto.password,
-      user.password,
+      user?.password ?? NO_USER_PASSWORD_HASH,
     );
-    if (!isPasswordValid) {
+    if (!user || !isPasswordValid) {
       return throwUnauthorized('Invalid credentials');
     }
 
@@ -140,8 +141,9 @@ export class AuthService {
     }
 
     if (refreshToken.expiresAt < new Date()) {
-      // Delete expired token
-      await this.prisma.refreshToken.delete({ where: { id: refreshToken.id } });
+      await this.prisma.refreshToken.deleteMany({
+        where: { id: refreshToken.id },
+      });
       return throwUnauthorized('Refresh token expired');
     }
 
@@ -149,8 +151,14 @@ export class AuthService {
       return throwUnauthorized('User account is deactivated');
     }
 
-    // Delete old refresh token
-    await this.prisma.refreshToken.delete({ where: { id: refreshToken.id } });
+    // Rotation: the request that deletes the token gets new ones. Two requests
+    // with the same token (a retry, a replayed copy) cannot both succeed.
+    const { count } = await this.prisma.refreshToken.deleteMany({
+      where: { id: refreshToken.id },
+    });
+    if (count === 0) {
+      return throwUnauthorized('Invalid refresh token');
+    }
 
     return this.generateTokens(refreshToken.user);
   }
@@ -192,7 +200,7 @@ export class AuthService {
     });
 
     // Create new reset token (expires in 1 hour)
-    const resetToken = uuidv4();
+    const resetToken = randomUUID();
     await this.prisma.passwordResetToken.create({
       data: {
         token: hashToken(resetToken),
@@ -236,21 +244,24 @@ export class AuthService {
 
     const hashedPassword = await bcrypt.hash(dto.newPassword, 10);
 
-    // Update password and mark token as used
-    await this.prisma.$transaction([
-      this.prisma.user.update({
+    await this.prisma.$transaction(async (tx) => {
+      // Claim the token first: of two requests with it, only one sets a password
+      const claimed = await tx.passwordResetToken.updateMany({
+        where: { id: resetToken.id, used: false },
+        data: { used: true },
+      });
+      if (claimed.count === 0) {
+        throwBadRequest('Reset token has already been used');
+      }
+      await tx.user.update({
         where: { id: resetToken.userId },
         data: { password: hashedPassword },
-      }),
-      this.prisma.passwordResetToken.update({
-        where: { id: resetToken.id },
-        data: { used: true },
-      }),
-      // Invalidate all refresh tokens for security
-      this.prisma.refreshToken.deleteMany({
+      });
+      // Sessions opened with the old password end
+      await tx.refreshToken.deleteMany({
         where: { userId: resetToken.userId },
-      }),
-    ]);
+      });
+    });
 
     return { message: 'Password has been reset successfully' };
   }
@@ -315,15 +326,15 @@ export class AuthService {
 
     const hashedPassword = await bcrypt.hash(dto.newPassword, 10);
 
-    await this.prisma.user.update({
-      where: { id: userId },
-      data: { password: hashedPassword },
-    });
-
-    // Invalidate all refresh tokens for security
-    await this.prisma.refreshToken.deleteMany({
-      where: { userId: user.id },
-    });
+    // One transaction: a new password with the old sessions still valid would
+    // defeat changing it after a leak
+    await this.prisma.$transaction([
+      this.prisma.user.update({
+        where: { id: userId },
+        data: { password: hashedPassword },
+      }),
+      this.prisma.refreshToken.deleteMany({ where: { userId: user.id } }),
+    ]);
 
     return { message: 'Password changed successfully' };
   }
@@ -338,7 +349,7 @@ export class AuthService {
     };
 
     const accessToken = this.jwtService.sign(payload);
-    const refreshTokenValue = uuidv4();
+    const refreshTokenValue = randomUUID();
 
     // Store refresh token in database (expires in 7 days)
     await this.prisma.refreshToken.create({

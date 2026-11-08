@@ -15,7 +15,7 @@
     "db:migrate": "npm run prisma:migrate -w tradeloom-platform",
     "db:deploy": "npm run prisma:migrate:prod -w tradeloom-platform",
     "db:studio": "npm run prisma:studio -w tradeloom-platform",
-    "test": "npm run test -w tradeloom-platform",
+    "test": "npm run test -w tradeloom-platform && npm run test -w tradeloom-frontend",
     "contracts:generate": "npm run generate:records -w @tradeloom/contracts"
   },
   "devDependencies": {

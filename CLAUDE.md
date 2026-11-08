@@ -221,6 +221,7 @@ New feature code in integration-service goes into a feature folder, one module e
 | Gateway guards/controllers | Unit or e2e via compose stack | TCP clients |
 
 - Specs live next to the code as `*.spec.ts`; Jest roots are `apps/` and `libs/`.
+- `npm run test` runs Jest with `NODE_OPTIONS=--experimental-vm-modules` so specs can load ESM-only packages (jsdom, used by `html-to-richtext.util.ts`); a bare `npx jest` needs the same option.
 - Security-relevant fixes (tenant scoping, roles) are verified end-to-end against a throwaway stack: `API_GATEWAY_HOST_PORT=4900 CLOUDINARY_CLOUD_NAME= CLOUDINARY_API_KEY= CLOUDINARY_API_SECRET= docker compose -p tradeloom-test up -d --build` (compose otherwise takes the real Cloudinary credentials from `tradeloom-platform/.env`, and any image URL in test data is sent to that account; the empty shell variables win), then `docker compose -p tradeloom-test down -v --rmi local`. Never test with signups in the shared dev database.
 
 ## Definition of Done

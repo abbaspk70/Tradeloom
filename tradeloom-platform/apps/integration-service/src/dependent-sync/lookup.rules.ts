@@ -605,6 +605,14 @@ export const LOOKUP_RULES: {
           }),
         ),
     })),
+    {
+      // Every price a repair sends is in the shop's currency
+      dependent: 'service',
+      field: 'currency',
+      membership: [],
+      copied: ['currency'],
+      find: allServices,
+    },
     ...(['business', 'bookingUrl'] as const).map(
       (field): DependencyRule<Columns<'businessProfile'>> => ({
         dependent: 'service',
@@ -631,10 +639,11 @@ export const LOOKUP_RULES: {
         dependent: 'service',
         field,
         membership: [],
+        // Filled prices ("från 1 290 kr") and offers name the currency
         copied:
           field === 'jsonLd'
-            ? [...BUSINESS_COLUMNS, 'bookingUrl']
-            : ['locale', 'bookingUrl'],
+            ? [...BUSINESS_COLUMNS, 'bookingUrl', 'currency']
+            : ['locale', 'bookingUrl', 'currency'],
         find: allServices,
       }),
     ),
@@ -653,11 +662,31 @@ export const LOOKUP_RULES: {
         ),
     },
     {
+      // A device page's services carry the shop's currency
+      dependent: 'node',
+      field: 'entity.services',
+      membership: [],
+      copied: ['currency'],
+      filteredByNodeType: true,
+      find: async ({ prisma, tenantId, nodeTypeKeys }) =>
+        ids(
+          await prisma.node.findMany({
+            where: {
+              tenantId,
+              entityId: { not: null },
+              ...(nodeTypeKeys && { nodeType: { key: { in: nodeTypeKeys } } }),
+            },
+            select: { id: true },
+          }),
+        ),
+    },
+    {
       // A device page's structured data names the business (deviceRepairsJsonLd)
+      // and offers its prices in the shop's currency
       dependent: 'node',
       field: 'jsonLd',
       membership: [],
-      copied: BUSINESS_COLUMNS,
+      copied: [...BUSINESS_COLUMNS, 'currency'],
       filteredByNodeType: true,
       find: async ({ prisma, tenantId, nodeTypeKeys }) =>
         ids(

@@ -9,6 +9,7 @@ const profile = {
   phone: '08-123 456 78',
   bookingUrl: 'https://phoneneed.se/boka?reparation={service_slug}',
   locale: 'sv-SE',
+  currency: 'SEK',
 };
 
 describe('SaveBusinessProfileSchema', () => {
@@ -18,14 +19,22 @@ describe('SaveBusinessProfileSchema', () => {
       SaveBusinessProfileSchema.parse({
         name: ' PhoneNeed ',
         locale: 'en-GB',
+        currency: 'eur',
         email: null,
       }),
-    ).toEqual({ name: 'PhoneNeed', locale: 'en-GB', email: null });
+    ).toEqual({
+      name: 'PhoneNeed',
+      locale: 'en-GB',
+      currency: 'EUR',
+      email: null,
+    });
   });
 
-  it('refuses an unknown language, a website that is not http(s), a bad e-mail and unknown keys', () => {
+  it('refuses an unknown language, a missing or wrong currency, a website that is not http(s), a bad e-mail and unknown keys', () => {
     for (const change of [
       { locale: 'de-DE' },
+      { currency: 'kr' },
+      { currency: undefined },
       { website: 'ftp://phoneneed.se' },
       { email: 'not-an-email' },
       { bookingUrl: 'phoneneed.se/boka' },

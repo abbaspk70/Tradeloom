@@ -130,7 +130,6 @@ export class ServiceGenerationService {
                 option,
                 entityVariantId,
                 dto.price,
-                dto.currency,
               );
               results.created++;
             } catch (err) {
@@ -155,7 +154,6 @@ export class ServiceGenerationService {
     option: ServiceOption,
     entityVariantId?: string,
     price?: number | null,
-    currency?: string,
   ) {
     // Named from the type's pattern (an unnamed option or no variant adds nothing)
     const entityVariantName = entityVariantId
@@ -195,7 +193,6 @@ export class ServiceGenerationService {
         slug,
         // No price: not offered on the store until one is set
         price: price ?? null,
-        currency: currency ?? 'SEK',
         isActive: true,
         tenant: { connect: { id: tenantId } },
         serviceTemplate: { connect: { id: template.id } },

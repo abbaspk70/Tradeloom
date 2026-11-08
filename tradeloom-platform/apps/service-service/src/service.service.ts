@@ -125,7 +125,6 @@ export class ServiceService {
         slug,
         sku: dto.sku,
         price: dto.price,
-        currency: dto.currency ?? 'SEK',
         seoTitle: dto.seoTitle,
         seoDescription: dto.seoDescription,
         image: dto.image,
@@ -254,7 +253,6 @@ export class ServiceService {
         ...(dto.slug && { slug: dto.slug }),
         ...(dto.sku !== undefined && { sku: dto.sku }),
         ...(dto.price !== undefined && { price: dto.price }),
-        ...(dto.currency !== undefined && { currency: dto.currency }),
         ...(dto.seoTitle !== undefined && { seoTitle: dto.seoTitle }),
         ...(dto.seoDescription !== undefined && {
           seoDescription: dto.seoDescription,

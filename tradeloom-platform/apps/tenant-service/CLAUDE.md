@@ -73,6 +73,7 @@ npm run start:tenant:dev
 | `website`, `email`, `phone` | Optional; a save without one clears it |
 | `bookingUrl` | Optional; may hold `{service_slug}` and `{entity_slug}`, filled per repair |
 | `locale` | `LOCALES` in `@tradeloom/contracts` (`sv-SE`, `en-GB`): the language of the labels sent to stores. A tenant without a profile gets `DEFAULT_LOCALE` (`sv-SE`) |
+| `currency` | ISO 4217 (`CurrencySchema`), default `SEK`: every price the shop sends to a store is in it (sync data's `currency`, structured data, formatted prices). A tenant without a profile gets `DEFAULT_CURRENCY` (`SEK`) |
 
 **ShopLocation** (any number per tenant, `@@unique([tenantId, slug])`)
 

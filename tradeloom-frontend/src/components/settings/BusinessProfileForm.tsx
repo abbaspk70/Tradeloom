@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { LOCALES } from '@tradeloom/contracts';
+import { DEFAULT_CURRENCY, LOCALES } from '@tradeloom/contracts';
 import { businessProfileApi, ApiError } from '@/lib/api';
 import { Button, Card, CardHeader } from '@/components/ui';
 import type { BusinessProfile, Locale } from '@/types';
@@ -73,6 +73,7 @@ function BusinessProfileForm({
     phone: profile?.phone ?? '',
     bookingUrl: profile?.bookingUrl ?? '',
     locale: profile?.locale ?? LOCALES[0],
+    currency: profile?.currency ?? DEFAULT_CURRENCY,
   });
   const [isSaving, setIsSaving] = useState(false);
   const [message, setMessage] = useState({ type: '', text: '' });
@@ -96,6 +97,7 @@ function BusinessProfileForm({
         phone: orNull(formData.phone),
         bookingUrl: orNull(formData.bookingUrl),
         locale: formData.locale,
+        currency: formData.currency,
       });
       onSaved(saved);
       setMessage({ type: 'success', text: 'Business profile saved' });
@@ -150,6 +152,23 @@ function BusinessProfileForm({
                 </option>
               ))}
             </select>
+          </div>
+          <div>
+            <label htmlFor="business-currency" className="block text-sm font-medium text-gray-700 mb-1">
+              Currency of every price
+            </label>
+            <input
+              id="business-currency"
+              required
+              maxLength={3}
+              pattern="[A-Za-z]{3}"
+              title="A three-letter currency code, e.g. SEK"
+              placeholder="SEK"
+              value={formData.currency}
+              onChange={set('currency')}
+              className={inputClass}
+            />
+            <p className="mt-1 text-xs text-gray-500">ISO 4217 code, e.g. SEK or EUR. Prices are entered and sent to the store in it.</p>
           </div>
           <div>
             <label htmlFor="business-email" className="block text-sm font-medium text-gray-700 mb-1">

@@ -106,7 +106,6 @@ describe('ServiceGenerationService.generate', () => {
       optionSelections: { tpl1: [original.id, premium.id] },
       entityVariantSelections: { e1: ['v1'] },
       price: 799,
-      currency: 'SEK',
     });
 
     expect(created).toEqual(['Skärmbyte/premium/v1', 'Batteribyte/-/v1']);
@@ -127,7 +126,6 @@ describe('ServiceGenerationService.generate', () => {
       templateIds: ['tpl1', 'tpl2'],
       // Batteribyte's option and an inactive one are not Skärmbyte's to choose
       optionSelections: { tpl1: [premium.id, retired.id, unnamed.id] },
-      currency: 'SEK',
     });
 
     expect(created).toEqual(['Skärmbyte/premium/-', 'Batteribyte/-/-']);
@@ -143,7 +141,6 @@ describe('ServiceGenerationService.generate', () => {
       templateIds: ['tpl1', 'tpl2'],
       optionSelections: { tpl1: [original.id] },
       entityVariantSelections: { e1: ['v1', 'other-tenant'] },
-      currency: 'SEK',
     });
     expect(created).toEqual(['Skärmbyte/original/v1', 'Batteribyte/-/v1']);
     expect(mixed.errors).toEqual([
@@ -157,7 +154,6 @@ describe('ServiceGenerationService.generate', () => {
       templateIds: ['tpl1', 'tpl2'],
       optionSelections: { tpl1: [original.id] },
       entityVariantSelections: { e1: ['other-tenant'] },
-      currency: 'SEK',
     });
     expect(created).toEqual([]);
     expect(foreign.created).toBe(0);
@@ -170,7 +166,6 @@ describe('ServiceGenerationService.generate', () => {
       entityIds: ['e1'],
       templateIds: ['tpl1', 'tpl2'],
       optionSelections: { tpl1: [original.id] },
-      currency: 'SEK',
     });
     expect(prisma.entity.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -192,7 +187,6 @@ describe('ServiceGenerationService.generate', () => {
     const result = await service.generate(TENANT, {
       entityIds: ['e1'],
       templateIds: ['tpl1', 'tpl2'],
-      currency: 'SEK',
     });
 
     expect(created).toEqual(['Batteribyte/-/-']);

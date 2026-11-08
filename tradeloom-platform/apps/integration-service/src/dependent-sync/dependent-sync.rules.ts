@@ -159,7 +159,6 @@ const SERVICE_LIST_COLUMNS: (keyof ServiceSnapshot)[] = [
   'slug',
   'sku',
   'price',
-  'currency',
   'image',
   'isActive',
 ];
@@ -430,7 +429,7 @@ export const SERVICE_RULES: DependencyRule<ServiceSnapshot>[] = [
       dependent: 'node',
       field,
       membership: ['entityId'],
-      copied: ['price', 'isActive', 'name', 'currency'],
+      copied: ['price', 'isActive', 'name'],
       filteredByNodeType: true,
       find: async ({ prisma, tenantId, owners, nodeTypeKeys }) =>
         ids(

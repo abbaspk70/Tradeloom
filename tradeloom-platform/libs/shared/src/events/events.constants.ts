@@ -54,7 +54,8 @@ export const LOOKUP_SYNCED_COLUMNS = {
   nodeGroup: ['name', 'iconUrl', 'position'],
   nodeType: ['key', 'label', 'description'],
   entityType: ['key', 'label'],
-  // The shop's profile: business fields, booking link and the labels' language
+  // The shop's profile: business fields, booking link, the labels' language and the
+  // currency of every price
   businessProfile: [
     'name',
     'website',
@@ -62,6 +63,7 @@ export const LOOKUP_SYNCED_COLUMNS = {
     'phone',
     'bookingUrl',
     'locale',
+    'currency',
   ],
 } as const;
 

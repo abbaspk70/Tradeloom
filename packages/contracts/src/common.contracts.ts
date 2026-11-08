@@ -123,3 +123,5 @@ export const CurrencySchema = z
   .trim()
   .toUpperCase()
   .regex(/^[A-Z]{3}$/, 'A three-letter currency code, e.g. SEK');
+// A shop's currency until its business profile says otherwise
+export const DEFAULT_CURRENCY = 'SEK';

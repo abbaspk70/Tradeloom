@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CurrencySchema } from './common.contracts';
 
 // The languages the labels sent to a store come in (warranty, repair time,
 // availability, "från"); the first is the default for a tenant without a profile
@@ -23,5 +24,7 @@ export const SaveBusinessProfileSchema = z.strictObject({
     .regex(/^https?:\/\/\S+$/, 'Must start with http:// or https://')
     .nullish(),
   locale: LocaleSchema,
+  // Every price the shop sends to a store is in it
+  currency: CurrencySchema,
 });
 export type SaveBusinessProfileDto = z.infer<typeof SaveBusinessProfileSchema>;

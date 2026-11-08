@@ -3,7 +3,8 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/contexts/AuthContext';
-import { customFieldApi, serviceApi, serviceTemplateApi } from '@/lib/api';
+import { businessProfileApi, customFieldApi, serviceApi, serviceTemplateApi } from '@/lib/api';
+import { DEFAULT_CURRENCY } from '@tradeloom/contracts';
 import { GenerateServiceModal } from '@/components/services/GenerateServiceModal';
 import { ServiceFilters } from '@/components/services/ServiceFilters';
 import type { ServiceStatusFilter } from '@/components/services/ServiceFilters';
@@ -124,14 +125,18 @@ export default function ServicesPage() {
     };
   }, [getToken, serviceQuery, page, requestKey]);
 
+  // Every price is in the shop's currency (business profile)
+  const [currency, setCurrency] = useState(DEFAULT_CURRENCY);
+
   // Templates feed the filter and the form, custom fields the form and CSV columns;
   // entities are searched by EntityPicker
   const fetchLookups = useCallback(
     (token: string) =>
-      Promise.all([serviceTemplateApi.getAll(token), customFieldApi.getAll(token)])
-        .then(([templateList, fieldList]) => {
+      Promise.all([serviceTemplateApi.getAll(token), customFieldApi.getAll(token), businessProfileApi.get(token)])
+        .then(([templateList, fieldList, profile]) => {
           setTemplates(templateList);
           setCustomFields(fieldList);
+          setCurrency(profile?.currency ?? DEFAULT_CURRENCY);
         })
         .catch((err: unknown) => setError(err instanceof Error ? err.message : 'Failed to load data'))
         .finally(() => setLoading(false)),
@@ -421,6 +426,7 @@ export default function ServicesPage() {
         onDelete={handleDelete}
         selectedIds={selectedIds}
         onSelectionChange={setSelectedIds}
+        currency={currency}
       />
 
       {bulkScope && (

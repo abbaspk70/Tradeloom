@@ -68,6 +68,8 @@ model BusinessProfile {
   bookingUrl String?
   // LOCALES in @tradeloom/contracts
   locale     String   @default("sv-SE")
+  // ISO 4217: every price the shop sends to a store is in it (DEFAULT_CURRENCY without a profile)
+  currency   String   @default("SEK")
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 

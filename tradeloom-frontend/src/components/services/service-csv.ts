@@ -64,7 +64,6 @@ export const SERVICE_IMPORT_COLUMNS: ColumnDef[] = [
   { key: 'sku', label: 'SKU', group: 'Basic' },
   { key: 'serviceVariant', label: 'Service Variant', aliases: ['servicevariant', 'service_variant', 'variantkey', 'variant_key'], group: 'Basic' },
   { key: 'price', label: 'Price', group: 'Basic' },
-  { key: 'currency', label: 'Currency', group: 'Basic' },
   { key: 'entityVariant', label: 'Entity Variant', aliases: ['entityvariant', 'entity_variant'], group: 'Basic' },
   { key: 'isActive', label: 'Active', aliases: ['isactive', 'is_active', 'active'], group: 'Basic' },
   { key: 'availability', label: 'Availability', aliases: ['availability', 'part_availability'], group: 'Repair details' },
@@ -89,7 +88,6 @@ export const SERVICE_EXPORT_COLUMNS: ColumnDef[] = [
   { key: 'serviceVariant', label: 'Service Variant', group: 'Basic', defaultSelected: true },
   { key: 'entityVariant', label: 'Entity Variant', group: 'Basic', defaultSelected: true },
   { key: 'price', label: 'Price', group: 'Basic', defaultSelected: true },
-  { key: 'currency', label: 'Currency', group: 'Basic', defaultSelected: true },
   { key: 'isActive', label: 'Active', group: 'Basic', defaultSelected: true },
   { key: 'availability', label: 'Availability', group: 'Repair details', defaultSelected: true },
   { key: 'leadTimeDays', label: 'Lead Time (days)', group: 'Repair details', defaultSelected: true },
@@ -136,7 +134,6 @@ export const SERVICE_IMPORT_TEMPLATE_ROWS: Record<string, string>[] = [
     sku: 'SKU-001',
     serviceVariant: 'Original',
     price: '999',
-    currency: 'SEK',
     entityVariant: '',
     isActive: 'true',
     seoTitle: 'Battery Replacement Service',
@@ -151,7 +148,6 @@ export const SERVICE_IMPORT_TEMPLATE_ROWS: Record<string, string>[] = [
     sku: 'SKU-002',
     serviceVariant: 'Premium',
     price: '1499',
-    currency: 'SEK',
     entityVariant: 'Pro',
     isActive: 'true',
     seoTitle: 'Screen Repair Service',
@@ -177,7 +173,6 @@ export function toServiceImportRow(
     sku: row.sku,
     serviceVariant: row.serviceVariant,
     price: row.price ? parseFloat(row.price) : undefined,
-    currency: row.currency,
     entityVariant: row.entityVariant,
     isActive: row.isActive
       ? row.isActive.trim().toLowerCase() === 'true' || row.isActive.trim() === '1' || row.isActive.trim().toLowerCase() === 'yes'
@@ -215,7 +210,6 @@ export function serviceExportValue(s: Service, key: string): string {
     case 'serviceVariant': return serviceVariantLabel(s);
     case 'entityVariant': return s.entityVariant?.name ?? '';
     case 'price': return s.price?.toString() ?? '';
-    case 'currency': return s.currency;
     case 'isActive': return s.isActive ? 'true' : 'false';
     case 'availability': return s.availability;
     case 'leadTimeDays': return s.leadTimeDays?.toString() ?? '';

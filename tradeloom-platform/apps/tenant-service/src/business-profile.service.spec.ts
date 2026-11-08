@@ -17,6 +17,7 @@ describe('BusinessProfileService', () => {
     phone: '08-1',
     bookingUrl: null,
     locale: 'sv-SE',
+    currency: 'EUR',
   };
   beforeEach(() => jest.resetAllMocks());
 
@@ -33,6 +34,7 @@ describe('BusinessProfileService', () => {
     await service.save('t1', {
       name: 'PhoneNeed',
       locale: 'sv-SE',
+      currency: 'EUR',
       phone: '08-1',
     });
     expect(prisma.businessProfile.upsert).toHaveBeenCalledWith({
@@ -49,6 +51,7 @@ describe('BusinessProfileService', () => {
     await service.save('t1', {
       name: 'PhoneNeed',
       locale: 'sv-SE',
+      currency: 'EUR',
       phone: '08-1',
     });
     expect(eventBus.publishLookupChange).toHaveBeenCalledWith(
@@ -63,6 +66,7 @@ describe('BusinessProfileService', () => {
     await service.save('t1', {
       name: 'PhoneNeed',
       locale: 'sv-SE',
+      currency: 'EUR',
       phone: '08-1',
     });
     expect(eventBus.publishLookupChange).toHaveBeenLastCalledWith(

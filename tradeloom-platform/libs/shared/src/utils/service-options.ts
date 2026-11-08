@@ -128,7 +128,6 @@ export const relatedServiceSelect = {
   campaignPrice: true,
   campaignStartsAt: true,
   campaignEndsAt: true,
-  currency: true,
   image: true,
   isActive: true,
   serviceOption: { select: { key: true, position: true } },

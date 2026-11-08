@@ -132,6 +132,42 @@ describe('SourceDataService.node', () => {
   });
 });
 
+describe('SourceDataService currency', () => {
+  it('sends every price of a device page in the shop’s currency', async () => {
+    const prisma = {
+      node: {
+        findFirst: jest.fn((args: { select?: unknown }) =>
+          Promise.resolve(
+            args.select ? { slug: 'screen', parentId: null } : node,
+          ),
+        ),
+        findMany: jest.fn().mockResolvedValue([]),
+      },
+      businessProfile: {
+        findUnique: () =>
+          Promise.resolve({
+            name: 'PhoneNeed',
+            website: null,
+            email: null,
+            phone: null,
+            bookingUrl: null,
+            locale: 'en-GB',
+            currency: 'EUR',
+          }),
+      },
+      shopLocation: { findMany: jest.fn().mockResolvedValue([]) },
+    } as unknown as PrismaService;
+    const data = await new SourceDataService(prisma).node('t1', 'n1');
+    expect(data.entity?.services?.map((s) => s.currency)).toEqual([
+      'EUR',
+      'EUR',
+      'EUR',
+    ]);
+    const jsonLd = data.jsonLd as { offers: { priceCurrency: string } };
+    expect(jsonLd.offers.priceCurrency).toBe('EUR');
+  });
+});
+
 describe('SourceDataService.load', () => {
   it('rejects resource types that have no source data', async () => {
     const subject = new SourceDataService({} as PrismaService);

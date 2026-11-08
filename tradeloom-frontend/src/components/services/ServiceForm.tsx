@@ -43,7 +43,6 @@ function initialFormData(service: Service | null) {
     sku: service?.sku || '',
     serviceOptionId: service?.serviceOptionId ?? '',
     price: service?.price?.toString() || '',
-    currency: service?.currency ?? 'SEK',
     seoTitle: service?.seoTitle || '',
     seoDescription: service?.seoDescription || '',
     image: service?.image || '',
@@ -134,7 +133,6 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
         // Left out for a type with one option: the server takes it
         serviceOptionId: formData.serviceOptionId || undefined,
         price: formData.price ? parseFloat(formData.price) : null,
-        currency: formData.currency,
         seoTitle: formData.seoTitle || null,
         seoDescription: formData.seoDescription || null,
         image: formData.image || null,
@@ -318,7 +316,7 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
                 {/* Pricing */}
                 <div className="p-4 bg-gray-50 rounded-lg border border-gray-200">
                   <h4 className="text-sm font-medium text-gray-700 mb-3">Pricing</h4>
-                  <div className="grid grid-cols-3 gap-4">
+                  <div className="grid grid-cols-2 gap-4">
                     <div>
                       <label className="block text-xs font-medium text-gray-600 mb-1">SKU</label>
                       <input
@@ -330,7 +328,7 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-gray-600 mb-1">Price</label>
+                      <label className="block text-xs font-medium text-gray-600 mb-1">Price (the shop&apos;s currency, Settings → Business)</label>
                       <input
                         type="number"
                         step="0.01"
@@ -338,15 +336,6 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
                         onChange={(e) => setFormData({ ...formData, price: e.target.value })}
                         className="block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm"
                         placeholder="0.00"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-medium text-gray-600 mb-1">Currency</label>
-                      <input
-                        type="text"
-                        value={formData.currency}
-                        onChange={(e) => setFormData({ ...formData, currency: e.target.value })}
-                        className="block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm"
                       />
                     </div>
                   </div>

@@ -3,6 +3,7 @@ import {
   bookingUrlFor,
   compareServicesForSync,
   currentPrice,
+  DEFAULT_CURRENCY,
   deviceRepairsJsonLd,
   entityPageOrder,
   entityPageSelect,
@@ -156,6 +157,10 @@ const activeLocationSelect = {
   openingHours: true,
 } satisfies Prisma.ShopLocationSelect;
 
+// Every price the shop sends is in its profile's currency (a repair's own column is unused)
+const shopCurrency = (profile: { currency: string } | null) =>
+  profile?.currency ?? DEFAULT_CURRENCY;
+
 // The active locations as the places an offer is available at (availableAtOrFrom)
 const toPlaces = (
   locations: Prisma.ShopLocationGetPayload<{
@@ -257,6 +262,7 @@ export class SourceDataService {
       node.entity?.services.length ? this.activeLocations(tenantId) : [],
     ]);
     const business = toBusinessSyncData(profile);
+    const currency = shopCurrency(profile);
     const pathSlugs = await nodePathSlugs(node.id, (id) =>
       this.prisma.node.findFirst({
         where: { id, tenantId },
@@ -272,7 +278,7 @@ export class SourceDataService {
         slug: s.slug,
         sku: s.sku,
         price: currentPrice(s).price,
-        currency: s.currency,
+        currency,
         variantKey: s.serviceOption.key,
         image: s.image,
         isActive: s.isActive,
@@ -373,6 +379,7 @@ export class SourceDataService {
       this.pagesOf(tenantId, service.entityId),
     ]);
     const business = toBusinessSyncData(profile);
+    const currency = shopCurrency(profile);
     const bookingUrl = bookingUrlFor(profile?.bookingUrl, {
       serviceSlug: service.slug,
       entitySlug: service.entity.slug,
@@ -397,6 +404,7 @@ export class SourceDataService {
       service,
       repairPlaceholderValues({
         ...service,
+        currency,
         ...details,
         price,
         priceFrom,
@@ -419,7 +427,7 @@ export class SourceDataService {
       business,
       bookingUrl,
       entityPages: toEntityPages(pageRows),
-      currency: service.currency,
+      currency,
       image: service.image,
       isActive: service.isActive,
       isOffered: isOffered(service),
@@ -430,7 +438,7 @@ export class SourceDataService {
         ...texts,
         name: service.name,
         ...pricing,
-        currency: service.currency,
+        currency,
         serviceTemplate: template,
         provider: organizationJsonLd(business),
         availableAtOrFrom: toPlaces(locations),
@@ -471,7 +479,8 @@ export class SourceDataService {
         ui: template.ui as JsonObject | undefined,
         customFields: toCustomFieldValues(template.customFields),
       },
-      relatedServices,
+      // In the shop's currency, like every price it sends
+      relatedServices: relatedServices.map((other) => ({ ...other, currency })),
     };
   }
 
@@ -551,6 +560,7 @@ export class SourceDataService {
         phone: true,
         bookingUrl: true,
         locale: true,
+        currency: true,
       },
     });
   }

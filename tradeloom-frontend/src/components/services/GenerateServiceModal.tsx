@@ -26,7 +26,6 @@ export function GenerateServiceModal({
   const [entityVariantSelections, setEntityVariantSelections] = useState<Record<string, Set<string>>>({});
   const [entitySearchQuery, setEntitySearchQuery] = useState('');
   const [price, setPrice] = useState('');
-  const [currency, setCurrency] = useState('SEK');
   const [error, setError] = useState<string | null>(null);
 
   // Entities are searched on the server; selections are kept by id across pages
@@ -138,7 +137,6 @@ export function GenerateServiceModal({
         ),
         // No price: the repairs are not offered on the store until priced
         price: price.trim() ? parseFloat(price) : null,
-        currency,
       });
 
       // Reset form
@@ -148,7 +146,6 @@ export function GenerateServiceModal({
       setEntityVariantSelections({});
       setEntitySearchQuery('');
       setPrice('');
-      setCurrency('SEK');
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to generate services');
@@ -274,7 +271,7 @@ export function GenerateServiceModal({
           </p>
         </div>
 
-        {/* Price and Currency */}
+        {/* Price, in the shop's currency (Settings → Business) */}
         <div className="grid grid-cols-2 gap-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">Price</label>
@@ -288,19 +285,6 @@ export function GenerateServiceModal({
             {!price.trim() && (
               <p className="mt-1 text-xs text-gray-500">Without a price the repairs are not offered on the store until one is set.</p>
             )}
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Currency</label>
-            <select
-              value={currency}
-              onChange={(e) => setCurrency(e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
-            >
-              <option value="SEK">SEK</option>
-              <option value="EUR">EUR</option>
-              <option value="USD">USD</option>
-              <option value="GBP">GBP</option>
-            </select>
           </div>
         </div>
 

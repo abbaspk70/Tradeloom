@@ -28,6 +28,7 @@ export class BusinessProfileService {
       phone: dto.phone ?? null,
       bookingUrl: dto.bookingUrl ?? null,
       locale: dto.locale,
+      currency: dto.currency,
     };
     const before = await this.find(tenantId);
     const saved = await this.prisma.businessProfile.upsert({

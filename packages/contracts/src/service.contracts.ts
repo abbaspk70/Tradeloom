@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import {
-  CurrencySchema,
   jsonObject,
   optionalNotNull,
   PageQuerySchema,
@@ -192,8 +191,8 @@ export type BulkImportServiceTemplatesDto = z.infer<
 const ServiceContentShape = {
   slug: optionalNotNull(z.string()),
   sku: z.string().nullish(),
+  // In the shop's currency (business profile)
   price: z.number().nullish(),
-  currency: optionalNotNull(CurrencySchema),
   seoTitle: z.string().nullish(),
   seoDescription: z.string().nullish(),
   image: z.string().nullish(),
@@ -365,7 +364,6 @@ export const GenerateServiceRequestSchema = z.strictObject({
   // entityId -> selected entity variant IDs
   entityVariantSelections: z.record(z.string(), z.array(z.string())).nullish(),
   price: z.number().nullish(),
-  currency: optionalNotNull(CurrencySchema),
 });
 export type GenerateServiceRequestDto = z.infer<
   typeof GenerateServiceRequestSchema

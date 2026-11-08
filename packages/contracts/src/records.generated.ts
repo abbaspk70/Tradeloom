@@ -52,6 +52,7 @@ export const BusinessProfileRecordSchema = z.object({
   phone: z.string().nullable(),
   bookingUrl: z.string().nullable(),
   locale: z.string(),
+  currency: z.string(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
   tenantId: z.string(),

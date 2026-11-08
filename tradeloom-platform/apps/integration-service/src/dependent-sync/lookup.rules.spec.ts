@@ -294,6 +294,29 @@ describe('LOOKUP_RULES.businessProfile', () => {
     ]);
   });
 
+  it('a currency change re-syncs every price the shop sends', () => {
+    const withPrices: MappedSet[] = [
+      ...withProfileFields.map((set) =>
+        set.resourceType === 'service'
+          ? { ...set, fields: [...set.fields, 'currency'] }
+          : set,
+      ),
+      {
+        resourceType: 'node',
+        nodeTypeFilter: ['service'],
+        fields: ['entity.services[].currency', 'jsonLd'],
+      },
+    ];
+    expect(staleWith(withPrices, 'businessProfile', 'currency')).toEqual([
+      'service.currency',
+      'service.faq',
+      'service.jsonLd',
+      'service.serviceTemplate.description',
+      'node.entity.services [service]',
+      'node.jsonLd [service]',
+    ]);
+  });
+
   it('nothing re-syncs where no profile value is sent', () => {
     expect(stale('businessProfile', 'locale', 'phone', 'bookingUrl')).toEqual([
       'service.serviceTemplate.description',

@@ -444,6 +444,7 @@ exports[`sync data for a node is loaded by SourceDataService (also bulk Stage 2 
       "args": {
         "select": {
           "bookingUrl": true,
+          "currency": true,
           "email": true,
           "locale": true,
           "name": true,
@@ -873,7 +874,6 @@ exports[`sync data for a service is loaded by SourceDataService (also bulk Stage
           "campaignEndsAt": true,
           "campaignPrice": true,
           "campaignStartsAt": true,
-          "currency": true,
           "id": true,
           "image": true,
           "isActive": true,
@@ -916,6 +916,7 @@ exports[`sync data for a service is loaded by SourceDataService (also bulk Stage
       "args": {
         "select": {
           "bookingUrl": true,
+          "currency": true,
           "email": true,
           "locale": true,
           "name": true,

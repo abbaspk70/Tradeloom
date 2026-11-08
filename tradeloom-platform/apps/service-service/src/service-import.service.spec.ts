@@ -37,7 +37,6 @@ describe('ServiceImportService: CSV rows', () => {
     name: 'iPhone 15 Batteribyte',
     slug: 'iphone-15-batteribyte',
     isActive: false,
-    currency: 'EUR',
     entityId: 'e1',
     serviceTemplateId: 'tpl2',
     serviceOptionId: unnamed.id,
@@ -119,7 +118,6 @@ describe('ServiceImportService: CSV rows', () => {
     // optionalNotNull keys are required in the parsed type; undefined = not in the file
     id: undefined,
     slug: undefined,
-    currency: undefined,
     isActive: undefined,
     availability: undefined,
     customFields: undefined,
@@ -130,9 +128,8 @@ describe('ServiceImportService: CSV rows', () => {
     await service.bulkImport(TENANT, { services: [{ ...row, price: 549 }] });
     const data = written(prisma.service.update);
     expect(data.price).toBe(549);
-    // undefined is not written: the repair stays inactive, in EUR, on its variant
+    // undefined is not written: the repair stays inactive, on its variant
     expect(data.isActive).toBeUndefined();
-    expect(data.currency).toBeUndefined();
     expect(data.entityVariantId).toBeUndefined();
     expect(data.serviceOptionId).toBe(unnamed.id);
   });
@@ -150,7 +147,8 @@ describe('ServiceImportService: CSV rows', () => {
     await service.bulkImport(TENANT, { services: [row] });
     const data = written(prisma.service.create);
     expect(data.isActive).toBe(true);
-    expect(data.currency).toBe('SEK');
+    // A repair has no currency of its own: the shop's (business profile) applies
+    expect(data).not.toHaveProperty('currency');
     expect(data.serviceOptionId).toBe(unnamed.id);
   });
 

@@ -192,8 +192,6 @@ export class ServiceImportService {
             slug,
             sku: row.sku,
             price: row.price,
-            // A column the file does not have keeps its value (undefined is not written)
-            currency: row.currency || undefined,
             seoTitle: row.seoTitle,
             seoDescription: row.seoDescription,
             image: row.image,
@@ -217,7 +215,6 @@ export class ServiceImportService {
             slug,
             sku: row.sku,
             price: row.price,
-            currency: row.currency || 'SEK',
             seoTitle: row.seoTitle,
             seoDescription: row.seoDescription,
             image: row.image,

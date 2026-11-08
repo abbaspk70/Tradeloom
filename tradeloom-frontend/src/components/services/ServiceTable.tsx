@@ -25,6 +25,8 @@ interface ServiceTableProps {
   // Rows checked for bulk edit (may include rows of other pages)
   selectedIds: Set<string>;
   onSelectionChange: (selectedIds: Set<string>) => void;
+  // The shop's currency (business profile): every price is in it
+  currency: string;
 }
 
 /** One page of services with edit/delete actions and the pager. */
@@ -39,6 +41,7 @@ export function ServiceTable({
   onDelete,
   selectedIds,
   onSelectionChange,
+  currency,
 }: ServiceTableProps) {
   const allOnPageSelected = services.length > 0 && services.every((s) => selectedIds.has(s.id));
   const toggle = (ids: string[], selected: boolean) => {
@@ -114,7 +117,7 @@ export function ServiceTable({
                   {campaignStatus(service) === 'running' && service.campaignPrice != null ? (
                     <div className="text-sm">
                       <span className="font-medium text-red-700">
-                        {Number(service.campaignPrice).toLocaleString('sv-SE')} {service.currency}
+                        {Number(service.campaignPrice).toLocaleString('sv-SE')} {currency}
                       </span>
                       {service.price && (
                         <span className="ml-1 text-gray-400 line-through">{Number(service.price).toLocaleString('sv-SE')}</span>
@@ -122,7 +125,7 @@ export function ServiceTable({
                     </div>
                   ) : service.price ? (
                     <div className="text-sm font-medium text-gray-900">
-                      {parseFloat(service.price.toString()).toLocaleString('sv-SE')} {service.currency}
+                      {parseFloat(service.price.toString()).toLocaleString('sv-SE')} {currency}
                     </div>
                   ) : (
                     <span className="text-sm text-gray-400">-</span>

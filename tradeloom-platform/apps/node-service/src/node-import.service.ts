@@ -9,6 +9,7 @@ import {
   PrismaService,
   toNodeSnapshot,
   toSlug,
+  wouldCreateParentCycle,
 } from '@app/shared';
 import type { BulkImportNodesDto } from '@app/shared';
 import { NodeEvents } from './node-events';
@@ -54,6 +55,8 @@ export class NodeImportService {
       existingNodes.map((n) => [n.id, toNodeSnapshot(n)]),
     );
     const nodeSlugToIdMap = new Map(existingNodes.map((n) => [n.slug, n.id]));
+    // Parents as the import leaves them, so a row cannot close a loop
+    const parentById = new Map(existingNodes.map((n) => [n.id, n.parentId]));
     // Parents: existing nodes and those created earlier in the file
     const nodeIndex = new RecordIndex(
       existingNodes.map((n) => ({ id: n.id, name: n.name, handle: n.slug })),
@@ -125,6 +128,18 @@ export class NodeImportService {
         // Check if node with this slug already exists - if so, update it
         const existingId = nodeSlugToIdMap.get(slug);
         if (existingId) {
+          if (
+            nodeData.parentName !== undefined &&
+            (await wouldCreateParentCycle(
+              existingId,
+              parentId,
+              (id) => parentById.get(id) ?? null,
+            ))
+          ) {
+            throw new Error(
+              `Parent node "${nodeData.parentName}" is this node or one of its descendants`,
+            );
+          }
           const updated = await this.prisma.node.update({
             where: { id: existingId },
             data: {
@@ -164,6 +179,7 @@ export class NodeImportService {
             },
           });
           updatedNodes.push(updated);
+          parentById.set(updated.id, updated.parentId);
           nodeId = updated.id;
           // Queue image upload if image was provided and is not already a Cloudinary URL
           shouldQueueImageUpload =
@@ -196,6 +212,7 @@ export class NodeImportService {
           });
 
           createdNodes.push(created);
+          parentById.set(created.id, created.parentId);
           nodeIndex.add({ id: created.id, name: created.name, handle: slug });
           nodeSlugToIdMap.set(slug, created.id);
           nodeId = created.id;

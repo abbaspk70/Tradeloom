@@ -16,3 +16,23 @@ export async function descendantIds(
   found.delete(rootId);
   return [...found];
 }
+
+/**
+ * Whether making `parentId` the parent of `id` would put `id` under itself: true when
+ * `parentId` is `id` or one of its descendants. Walks up from `parentId` with the
+ * caller's own tenant-scoped `parentOf`; a cycle already in the data ends the walk.
+ */
+export async function wouldCreateParentCycle(
+  id: string,
+  parentId: string | null | undefined,
+  parentOf: (id: string) => Promise<string | null> | string | null,
+): Promise<boolean> {
+  const seen = new Set<string>();
+  let current = parentId ?? null;
+  while (current && !seen.has(current)) {
+    if (current === id) return true;
+    seen.add(current);
+    current = await parentOf(current);
+  }
+  return false;
+}

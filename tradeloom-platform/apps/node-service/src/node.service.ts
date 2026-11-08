@@ -24,6 +24,7 @@ import {
   descendantIds,
   NO_DELETE_IMPACT,
   queueImageUpload,
+  wouldCreateParentCycle,
 } from '@app/shared';
 import type {
   CreateNodeDto,
@@ -245,14 +246,21 @@ export class NodeService {
     // Validate new parentId if provided
     if (dto.parentId !== undefined && dto.parentId !== existingNode.parentId) {
       if (dto.parentId) {
-        if (dto.parentId === id) {
-          throw new ConflictException('Node cannot be its own parent');
-        }
         const parent = await this.prisma.node.findFirst({
           where: { id: dto.parentId, tenantId },
         });
         if (!parent) {
           throw new NotFoundException('Parent node not found');
+        }
+        // A loop would drop the node and its subtree out of the tree
+        if (
+          await wouldCreateParentCycle(id, dto.parentId, (nodeId) =>
+            this.parentOf(tenantId, nodeId),
+          )
+        ) {
+          throw new ConflictException(
+            'A node cannot be moved under itself or one of its descendants',
+          );
         }
       }
     }
@@ -374,6 +382,14 @@ export class NodeService {
     }
 
     return this.findChildren(tenantId, parentId);
+  }
+
+  private async parentOf(tenantId: string, id: string): Promise<string | null> {
+    const node = await this.prisma.node.findFirst({
+      where: { id, tenantId },
+      select: { parentId: true },
+    });
+    return node?.parentId ?? null;
   }
 
   // The node's descendants, which its database cascade deletes with it

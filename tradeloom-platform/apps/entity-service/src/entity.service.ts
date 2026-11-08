@@ -25,6 +25,7 @@ import {
   descendantIds,
   NO_DELETE_IMPACT,
   queueImageUpload,
+  wouldCreateParentCycle,
 } from '@app/shared';
 import type {
   CreateEntityDto,
@@ -264,15 +265,21 @@ export class EntityService {
       dto.parentId !== existingEntity.parentId
     ) {
       if (dto.parentId) {
-        // Prevent circular reference
-        if (dto.parentId === id) {
-          throw new ConflictException('Entity cannot be its own parent');
-        }
         const parent = await this.prisma.entity.findFirst({
           where: { id: dto.parentId, tenantId },
         });
         if (!parent) {
           throw new NotFoundException('Parent entity not found');
+        }
+        // A loop would drop the entity and its subtree out of the tree
+        if (
+          await wouldCreateParentCycle(id, dto.parentId, (entityId) =>
+            this.parentOf(tenantId, entityId),
+          )
+        ) {
+          throw new ConflictException(
+            'An entity cannot be moved under itself or one of its descendants',
+          );
         }
       }
     }
@@ -347,6 +354,14 @@ export class EntityService {
 
     // Return updated entities
     return this.findChildren(tenantId, parentId);
+  }
+
+  private async parentOf(tenantId: string, id: string): Promise<string | null> {
+    const entity = await this.prisma.entity.findFirst({
+      where: { id, tenantId },
+      select: { parentId: true },
+    });
+    return entity?.parentId ?? null;
   }
 
   // The entity's descendants, which its database cascade deletes with it

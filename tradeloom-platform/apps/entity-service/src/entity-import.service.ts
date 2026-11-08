@@ -10,6 +10,7 @@ import {
   PrismaService,
   toEntitySnapshot,
   toSlug,
+  wouldCreateParentCycle,
 } from '@app/shared';
 import type { BulkImportEntitiesDto } from '@app/shared';
 import { EntityEvents } from './entity-events';
@@ -56,6 +57,8 @@ export class EntityImportService {
       existingEntities.map((e) => [e.id, toEntitySnapshot(e)]),
     );
     const slugToIdMap = new Map(existingEntities.map((e) => [e.slug, e.id]));
+    // Parents as the import leaves them, so a row cannot close a loop
+    const parentById = new Map(existingEntities.map((e) => [e.id, e.parentId]));
     // Parents: existing entities and those created earlier in the file
     const entityIndex = new RecordIndex(
       existingEntities.map((e) => ({ id: e.id, name: e.name, handle: e.slug })),
@@ -145,6 +148,18 @@ export class EntityImportService {
         // Check if entity with this slug already exists - if so, update it
         const existingId = slugToIdMap.get(slug);
         if (existingId) {
+          if (
+            entity.parentName !== undefined &&
+            (await wouldCreateParentCycle(
+              existingId,
+              parentId,
+              (id) => parentById.get(id) ?? null,
+            ))
+          ) {
+            throw new Error(
+              `Parent "${entity.parentName}" is this entity or one of its descendants`,
+            );
+          }
           const updated = await this.prisma.entity.update({
             where: { id: existingId },
             data: {
@@ -155,6 +170,7 @@ export class EntityImportService {
             },
           });
           updatedEntities.push(updated);
+          parentById.set(updated.id, updated.parentId);
           entityId = updated.id;
           // Queue image upload if image was provided and is not already a Cloudinary URL
           shouldQueueImageUpload =
@@ -179,6 +195,7 @@ export class EntityImportService {
           });
 
           createdEntities.push(created);
+          parentById.set(created.id, created.parentId);
           entityIndex.add({ id: created.id, name: created.name, handle: slug });
           slugToIdMap.set(slug, created.id);
           entityId = created.id;
@@ -312,19 +329,19 @@ export class EntityImportService {
     // Assign attributes to entities (replace existing)
     for (const assignment of entityAttributeAssignments) {
       try {
-        // Delete existing attribute values for this entity
-        await this.prisma.entityAttributeValue.deleteMany({
-          where: { tenantId, entityId: assignment.entityId },
-        });
-
-        // Create new attribute value assignments
-        await this.prisma.entityAttributeValue.createMany({
-          data: assignment.attributeValueIds.map((attributeValueId) => ({
-            entityId: assignment.entityId,
-            attributeValueId,
-            tenantId,
-          })),
-        });
+        // Together, so a failed create cannot leave the entity without its values
+        await this.prisma.$transaction([
+          this.prisma.entityAttributeValue.deleteMany({
+            where: { tenantId, entityId: assignment.entityId },
+          }),
+          this.prisma.entityAttributeValue.createMany({
+            data: assignment.attributeValueIds.map((attributeValueId) => ({
+              entityId: assignment.entityId,
+              attributeValueId,
+              tenantId,
+            })),
+          }),
+        ]);
       } catch (error) {
         errors.push({
           row: assignment.rowNumber,

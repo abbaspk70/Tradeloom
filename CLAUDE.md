@@ -157,6 +157,7 @@ New feature code in integration-service goes into a feature folder, one module e
   - `getErrorMessage(error, fallback?)` — `@app/shared` utils
   - `toSlug(name)` — `@app/shared` utils (Swedish transliteration); never call `simply-slugy` directly
   - `RecordIndex` / `found` / `idOfCell` — `@app/shared` utils: a CSV cell to a record by id, handle (slug, key) or name; a shared name is the row's error. Every import resolving references uses them
+  - `wouldCreateParentCycle(id, parentId, parentOf)` — `@app/shared` utils: whether a new parent is the record itself or one of its descendants; every write that sets a `parentId` on an existing entity or node checks it (updates and imports)
   - `nodePathSlugs(nodeId, findNode)` — `@app/shared` utils: slugs from the root down to a node (cycle-safe); services pass their own tenant-scoped lookup
   - `toText(value)` — `@app/shared` utils: an `unknown` source value as text (objects as JSON, arrays comma-joined, null → ''); never `String(value)` on data that may be an object
   - `FieldCipher` — `@app/shared` crypto: AES-256-GCM field encryption with key ids and a context per field; never hand-roll crypto

@@ -17,6 +17,9 @@ No business logic lives here — it is purely a routing and security layer.
 - Expose all REST endpoints under `/api/...`
 - Validate JWT tokens (`JwtAuthGuard` applied globally via `APP_GUARD`)
 - Enforce tenant isolation (`TenantGuard` applied globally via `APP_GUARD`)
+- CORS: `CORS_ORIGINS` (comma-separated, `cors-origins.ts`); unset, the dev frontend (`localhost:4010`, `127.0.0.1:4010`) outside production, and the gateway refuses to start in production — never any origin
+- Security headers with `helmet()` (nosniff, HSTS, frame and referrer policy; no `X-Powered-By`)
+- JSON bodies up to 1 MB; the four CSV import routes (`LARGE_BODY_ROUTES` in `main.ts`) up to 50 MB. A new route that takes a whole file goes into that list
 - Rate-limit requests per client IP (`ThrottlerGuard`, `throttle.ts`): 600 a minute on every route; 10 a minute on the routes that check a password or send a token (signup, login, forgot/reset password, password change; `PASSWORD_THROTTLE`) and 30 on refresh (`REFRESH_THROTTLE`); `/health` is exempt. A new route of that kind takes `@Throttle(PASSWORD_THROTTLE)`. Over the limit: 429 with `Retry-After`. Behind proxies set `TRUST_PROXY` to their number, or every client shares the proxy's budget; unset, `X-Forwarded-For` is ignored. Counters are in memory: several gateway instances need the Redis storage
 - Forward requests to the correct downstream service using `ClientProxy.send()`
 - Return upstream responses directly to the HTTP client

@@ -2,10 +2,20 @@ import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { json, urlencoded } from 'express';
+import helmet from 'helmet';
 import { CorrelationLogger, CORRELATION_ID_HEADER } from '@app/shared';
 import { AppModule } from './app.module';
 import { corsOrigins } from './cors-origins';
 import { correlationIdMiddleware } from './middleware/correlation-id.middleware';
+
+const BODY_LIMIT = '1mb';
+const IMPORT_BODY_LIMIT = '50mb';
+const LARGE_BODY_ROUTES = [
+  '/entities/import',
+  '/nodes/import',
+  '/services/bulk-import',
+  '/service-templates/bulk-import',
+];
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
@@ -21,9 +31,17 @@ async function bootstrap() {
   // First, so guards and every TCP call run with the request's correlation id
   app.use(correlationIdMiddleware);
 
-  // Increase body parser limits for large CSV file uploads
-  app.use(json({ limit: '50mb' }));
-  app.use(urlencoded({ extended: true, limit: '50mb' }));
+  // Security headers (nosniff, HSTS, frame and referrer policy). The API serves JSON
+  // only, so its content security policy is the strict default.
+  app.use(helmet());
+
+  // CSV imports send the whole file as JSON; every other body is small. A parser
+  // that ran first marks the body parsed, so the 1 MB parser skips these routes.
+  for (const route of LARGE_BODY_ROUTES) {
+    app.use(`/api${route}`, json({ limit: IMPORT_BODY_LIMIT }));
+  }
+  app.use(json({ limit: BODY_LIMIT }));
+  app.use(urlencoded({ extended: true, limit: BODY_LIMIT }));
 
   // Enable CORS
   app.enableCors({

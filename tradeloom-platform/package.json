@@ -73,6 +73,7 @@
     "bcryptjs": "^3.0.3",
     "bullmq": "^5.66.4",
     "cloudinary": "^2.8.0",
+    "helmet": "^8.3.0",
     "ioredis": "^5.9.1",
     "jsdom": "^27.4.0",
     "passport": "^0.7.0",

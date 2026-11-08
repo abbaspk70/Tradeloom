@@ -83,7 +83,6 @@
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",
     "simply-slugy": "^1.1.0",
-    "uuid": "^13.0.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -99,7 +98,6 @@
     "@types/passport-jwt": "^4.0.1",
     "@types/passport-local": "^1.0.38",
     "@types/supertest": "^6.0.2",
-    "@types/uuid": "^10.0.0",
     "concurrently": "^9.2.1",
     "dotenv": "^17.2.3",
     "eslint": "^9.18.0",

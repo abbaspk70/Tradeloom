@@ -251,16 +251,9 @@ export class MappingSyncService {
       this.logger.debug(
         `Stage 1: Using ${fieldMappingsToUse.length} data fields (excluding reference fields)`,
       );
-    } else if (syncStage === 'stage2_relationships') {
-      // Stage 2: Only reference fields (shopify_reference_gid)
-      const { referenceFields } =
-        this.fieldMappingFilter.splitFieldMappings(fieldMappingsToUse);
-      fieldMappingsToUse = referenceFields;
-      this.logger.debug(
-        `Stage 2: Using ${fieldMappingsToUse.length} reference fields only`,
-      );
     }
-    // else: No stage specified - use all fields (backward compatible with non-bulk syncs)
+    // Without a stage (event syncs) every field is sent. Stage 2 never comes through
+    // here: RelationshipBuilderService writes the references of a bulk sync
     return fieldMappingsToUse;
   }
 
@@ -496,12 +489,6 @@ export class MappingSyncService {
       updateData.syncStage = 'created'; // Stage 1 complete, Stage 2 pending
       this.logger.log(
         `Stage 1 complete for ${event.resourceType}:${event.resourceId}`,
-      );
-    } else if (syncStage === 'stage2_relationships') {
-      updateData.relationshipsSyncedAt = new Date();
-      updateData.syncStage = 'complete'; // Both stages complete
-      this.logger.log(
-        `Stage 2 complete for ${event.resourceType}:${event.resourceId}`,
       );
     }
 

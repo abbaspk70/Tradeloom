@@ -81,12 +81,12 @@ This is the most important concept in the service. Bulk sync is split into two s
 
 ### Event Metadata
 
-Both stages are distinguished via event metadata:
+Stage 1 jobs carry event metadata:
 ```typescript
-metadata: { bulkOperationId: string; syncStage: 'stage1_creation' | 'stage2_relationships'; provider: Provider }
+metadata: { bulkOperationId: string; syncStage: 'stage1_creation'; provider: Provider }
 ```
 
-Non-bulk (individual) syncs have no metadata — all fields are processed in a single pass.
+Stage 2 sends no events: the Stage 2 job calls `RelationshipBuilderService.buildBulkRelationships`, which writes the references itself (`relationship-builder.service.spec.ts`: a metaobject's fields, including references that became empty so Shopify clears them; a collection's as typed metafields; a product target gets none, and no product mapping set has references). Non-bulk (individual) syncs have no stage — all fields are processed in a single pass.
 
 ### Critical: Stage 1 Completion Counter
 
@@ -275,7 +275,7 @@ A single resourceType (e.g., `node`) can have multiple active MappingSets with d
 - Stage 2 `buildBulkRelationships` queries ALL SyncResources for the operation's resourceType
 - Reference fields are grouped in a `Map<targetType, referenceFields[]>` before the loop
 - Each SyncResource is processed with its own targetType's reference fields
-- `buildRelationships` for `collection` targetType skips the Shopify API update (collections don't use reference field updates via metaobject API)
+- `buildRelationships` writes a `metaobject`'s references with `updateMetaobject` and a `collection`'s as typed reference metafields with `updateCollection`
 
 ---
 

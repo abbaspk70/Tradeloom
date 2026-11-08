@@ -240,6 +240,22 @@ export const entityAttributeValueApi = {
   getAll: (token: string, entityId: string) =>
     fetchParsed(z.array(Contracts.EntityAttributeValueResponseSchema), `/entities/${entityId}/attributes`, { token }),
 
+  /** The values of any number of entities, in requests of as many ids as the API accepts. */
+  getForEntities: async (token: string, entityIds: string[]) => {
+    const values: Contracts.EntityAttributeValueResponse[] = [];
+    for (let start = 0; start < entityIds.length; start += Contracts.ENTITY_ATTRIBUTE_VALUES_MAX_IDS) {
+      const ids = entityIds.slice(start, start + Contracts.ENTITY_ATTRIBUTE_VALUES_MAX_IDS);
+      values.push(
+        ...(await fetchParsed(
+          z.array(Contracts.EntityAttributeValueResponseSchema),
+          `/entity-attribute-values?entityIds=${ids.join(',')}`,
+          { token },
+        )),
+      );
+    }
+    return values;
+  },
+
   set: (token: string, entityId: string, attributeValueIds: string[]) =>
     fetchParsed(z.array(Contracts.EntityAttributeValueResponseSchema), `/entities/${entityId}/attributes`, {
       method: 'PUT',

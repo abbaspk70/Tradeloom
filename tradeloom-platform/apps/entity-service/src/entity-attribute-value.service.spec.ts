@@ -54,6 +54,20 @@ describe('EntityAttributeValueService', () => {
     );
   });
 
+  it('reads several entities’ values in one tenant-scoped query', async () => {
+    await service.findForEntities(TENANT, ['e1', 'e2']);
+    expect(prisma.entityAttributeValue.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { tenantId: TENANT, entityId: { in: ['e1', 'e2'] } },
+      }),
+    );
+    // Bounded by the 100-id limit, never capped: an export must not lose values
+    const [args] = prisma.entityAttributeValue.findMany.mock.calls[0] as [
+      Record<string, unknown>,
+    ];
+    expect('take' in args).toBe(false);
+  });
+
   it("does not link another tenant's attribute value", async () => {
     await expect(
       service.addEntityAttribute(TENANT, ENTITY, 'av-foreign'),

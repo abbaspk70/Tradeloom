@@ -21,6 +21,19 @@ export class EntityAttributeValueController {
     );
   }
 
+  @MessagePattern(MESSAGE_PATTERNS.ENTITY_ATTRIBUTE_VALUE_FIND_FOR_ENTITIES)
+  async findForEntities(
+    @Payload()
+    data: MessagePayload<
+      typeof MESSAGE_PATTERNS.ENTITY_ATTRIBUTE_VALUE_FIND_FOR_ENTITIES
+    >,
+  ) {
+    return this.entityAttributeValueService.findForEntities(
+      data.tenantId,
+      data.entityIds,
+    );
+  }
+
   @MessagePattern(MESSAGE_PATTERNS.ENTITY_ATTRIBUTE_VALUE_SET)
   async setEntityAttributes(
     @Payload()

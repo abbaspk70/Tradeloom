@@ -12,6 +12,7 @@ import {
 import { ClientProxy } from '@nestjs/microservices';
 
 import {
+  EntityAttributeValuesQuerySchema,
   MESSAGE_PATTERNS,
   SERVICES,
   SetEntityAttributeValueSchema,
@@ -20,11 +21,12 @@ import {
 } from '@app/shared';
 import type {
   AuthenticatedUser,
+  EntityAttributeValuesQuery,
   SetEntityAttributeValueDto,
   SetEntityAttributeValuesDto,
 } from '@app/shared';
 import { CurrentUser } from '../decorators/current-user.decorator';
-import { ZodBody } from '../decorators/zod.decorator';
+import { ZodBody, ZodQuery } from '../decorators/zod.decorator';
 
 @Controller('entities/:entityId/attributes')
 export class EntityAttributeValueController {
@@ -97,6 +99,27 @@ export class EntityAttributeValueController {
         entityId,
         attributeValueId,
       },
+    );
+  }
+}
+
+// The values of several entities in one request (the entity CSV export)
+@Controller('entity-attribute-values')
+export class EntityAttributeValuesController {
+  constructor(
+    @Inject(SERVICES.ENTITY) private readonly entityClient: ClientProxy,
+  ) {}
+
+  @Get()
+  async findForEntities(
+    @CurrentUser() user: AuthenticatedUser,
+    @ZodQuery(EntityAttributeValuesQuerySchema)
+    query: EntityAttributeValuesQuery,
+  ) {
+    return sendMessage(
+      this.entityClient,
+      MESSAGE_PATTERNS.ENTITY_ATTRIBUTE_VALUE_FIND_FOR_ENTITIES,
+      { tenantId: user.tenantId, entityIds: query.entityIds },
     );
   }
 }

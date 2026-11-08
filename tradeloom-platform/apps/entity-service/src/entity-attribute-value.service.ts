@@ -5,7 +5,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import { PrismaService, capped, MAX_LIST_RESULTS } from '@app/shared';
-import { EntityAttributeValue } from '@prisma/client';
+import { EntityAttributeValue, Prisma } from '@prisma/client';
 import { EntityEvents } from './entity-events';
 
 type EntityAttributeValueWithDetails = EntityAttributeValue & {
@@ -16,6 +16,17 @@ type EntityAttributeValueWithDetails = EntityAttributeValue & {
     attribute: { id: string; key: string; name: string; unit: string | null };
   };
 };
+
+// A link with its value and the value's attribute, as every read returns it
+const entityAttributeValueInclude = {
+  attributeValue: {
+    include: {
+      attribute: {
+        select: { id: true, key: true, name: true, unit: true },
+      },
+    },
+  },
+} satisfies Prisma.EntityAttributeValueInclude;
 
 @Injectable()
 export class EntityAttributeValueService {
@@ -66,19 +77,27 @@ export class EntityAttributeValueService {
     return capped(
       await this.prisma.entityAttributeValue.findMany({
         where: { entityId, tenantId },
-        include: {
-          attributeValue: {
-            include: {
-              attribute: {
-                select: { id: true, key: true, name: true, unit: true },
-              },
-            },
-          },
-        },
+        include: entityAttributeValueInclude,
         take: MAX_LIST_RESULTS,
       }),
       'entity-attribute-value.getEntityAttributes',
     );
+  }
+
+  /**
+   * The attribute values of several entities (at most 100, checked at the gateway),
+   * for the CSV export. Ids of other tenants' entities match nothing. Not capped:
+   * the id limit bounds it, and a capped export would silently lose values.
+   */
+  async findForEntities(
+    tenantId: string,
+    entityIds: string[],
+  ): Promise<EntityAttributeValueWithDetails[]> {
+    return this.prisma.entityAttributeValue.findMany({
+      where: { tenantId, entityId: { in: entityIds } },
+      include: entityAttributeValueInclude,
+      orderBy: [{ entityId: 'asc' }, { id: 'asc' }],
+    });
   }
 
   /**
@@ -147,15 +166,7 @@ export class EntityAttributeValueService {
         entityId,
         attributeValueId,
       },
-      include: {
-        attributeValue: {
-          include: {
-            attribute: {
-              select: { id: true, key: true, name: true, unit: true },
-            },
-          },
-        },
-      },
+      include: entityAttributeValueInclude,
     });
     await this.events.publishChanged(tenantId, previous);
     return link;

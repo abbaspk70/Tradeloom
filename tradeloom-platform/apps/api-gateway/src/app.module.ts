@@ -20,7 +20,10 @@ import { ShopLocationController } from './controllers/shop-location.controller';
 import { ServiceController } from './controllers/service.controller';
 import { EntityTypeController } from './controllers/entity-type.controller';
 import { EntityAttributeController } from './controllers/entity-attribute.controller';
-import { EntityAttributeValueController } from './controllers/entity-attribute-value.controller';
+import {
+  EntityAttributeValueController,
+  EntityAttributeValuesController,
+} from './controllers/entity-attribute-value.controller';
 import { EntityVariantController } from './controllers/entity-variant.controller';
 import { ExternalConnectionController } from './controllers/external-connection.controller';
 import { SyncResourceController } from './controllers/sync-resource.controller';
@@ -95,6 +98,7 @@ const tcpClient = (
     ServiceController,
     EntityAttributeController,
     EntityAttributeValueController,
+    EntityAttributeValuesController,
     ExternalConnectionController,
     SyncResourceController,
     SyncJobController,

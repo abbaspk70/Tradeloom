@@ -77,6 +77,8 @@ export const MESSAGE_PATTERNS = {
 
   // EntityAttributeValue patterns
   ENTITY_ATTRIBUTE_VALUE_GET: 'entity_attribute_value.get',
+  ENTITY_ATTRIBUTE_VALUE_FIND_FOR_ENTITIES:
+    'entity_attribute_value.find_for_entities',
   ENTITY_ATTRIBUTE_VALUE_SET: 'entity_attribute_value.set',
   ENTITY_ATTRIBUTE_VALUE_ADD: 'entity_attribute_value.add',
   ENTITY_ATTRIBUTE_VALUE_REMOVE: 'entity_attribute_value.remove',

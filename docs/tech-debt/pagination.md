@@ -44,7 +44,7 @@ and nodes are mostly shown as trees (full load by design) or used as picker opti
 Still open after stage 5:
 
 - **Trees load the whole tenant.** Fine at a few thousand rows; past that, load the roots and each parent's children when it is opened (`GET /nodes/tree?parentId=`), with search on the server. The tree's drag and drop, export selection and `findInTree` assume the whole tree and need reworking then.
-- **Entity CSV export** reads attribute values with one request per exported entity, one after another (454 requests for phoneneed.se). A bulk read (`GET /entity-attribute-values?entityIds=` or values in the export rows) would make it one request per page.
+- ~~**Entity CSV export** reads attribute values with one request per exported entity~~ **Fixed 2026-11-08:** `GET /entity-attribute-values?entityIds=` (up to `ENTITY_ATTRIBUTE_VALUES_MAX_IDS` = 100, tenant-scoped; ids of other tenants match nothing; not capped, the id limit bounds it) and `entityAttributeValueApi.getForEntities`, which sends 100 ids per request: 5 requests for phoneneed.se's 454 entities instead of 454. A failed request now fails the export (shown in the drawer) instead of writing empty attribute columns.
 
 After stage 3, `capped()` remains on small per-tenant lists (types, templates, mapping
 sets, pending sync jobs, …) and the tree endpoints load the whole tenant by design.

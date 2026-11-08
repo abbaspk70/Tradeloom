@@ -324,15 +324,15 @@ export default function EntitiesPage() {
       const entityTypeMap = new Map(entityTypes.map(et => [et.id, et.key]));
       const nameMap = new Map(flat.map(e => [e.id, e.name]));
 
-      // Fetch attribute values for all entities being exported
+      // Attribute values of every exported entity; a failed request fails the export
+      // (shown in the drawer) instead of writing empty attribute columns
       const entityAttrMap = new Map<string, EntityAttributeValue[]>();
-      for (const entity of entitiesToExport) {
-        try {
-          const values = await entityAttributeValueApi.getAll(token, entity.id);
-          entityAttrMap.set(entity.id, values);
-        } catch {
-          entityAttrMap.set(entity.id, []);
-        }
+      const values = await entityAttributeValueApi.getForEntities(
+        token,
+        entitiesToExport.map(e => e.id),
+      );
+      for (const value of values) {
+        entityAttrMap.set(value.entityId, [...(entityAttrMap.get(value.entityId) ?? []), value]);
       }
 
       const headers = selectedColumnKeys.map(key => {

@@ -165,7 +165,7 @@ One module per feature, all re-exported from `src/lib/api/index.ts`, so always i
 ```
 client.ts            fetchApi (auth header, x-tenant-id, token refresh), fetchParsed (+ response check), ApiError, ResponseContractError
 auth.ts              authApi
-entities.ts          entityApi, entityTypeApi, entityVariantApi, entityAttributeApi, entityAttributeValueApi
+entities.ts          entityApi, entityTypeApi, entityVariantApi, entityAttributeApi, entityAttributeValueApi (getForEntities: many entities' values, 100 ids per request)
 nodes.ts             nodeApi, nodeTypeApi, nodeGroupApi
 services.ts          serviceApi, serviceTemplateApi
 custom-fields.ts     customFieldApi

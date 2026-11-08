@@ -572,6 +572,10 @@ export interface MessagePayloads {
     tenantId: string;
     entityId: string;
   };
+  [MESSAGE_PATTERNS.ENTITY_ATTRIBUTE_VALUE_FIND_FOR_ENTITIES]: {
+    tenantId: string;
+    entityIds: string[];
+  };
   [MESSAGE_PATTERNS.ENTITY_ATTRIBUTE_VALUE_SET]: {
     tenantId: string;
     entityId: string;

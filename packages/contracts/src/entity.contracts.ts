@@ -76,6 +76,19 @@ export const EntityQuerySchema = PageQuerySchema.extend({
 });
 export type EntityQuery = z.infer<typeof EntityQuerySchema>;
 
+// GET /entity-attribute-values: the values of several entities at once (CSV export)
+export const ENTITY_ATTRIBUTE_VALUES_MAX_IDS = 100;
+export const EntityAttributeValuesQuerySchema = z.object({
+  // Comma-separated
+  entityIds: z
+    .string()
+    .transform((value) => value.split(',').filter(Boolean))
+    .pipe(z.array(z.guid()).min(1).max(ENTITY_ATTRIBUTE_VALUES_MAX_IDS)),
+});
+export type EntityAttributeValuesQuery = z.infer<
+  typeof EntityAttributeValuesQuerySchema
+>;
+
 // ==================== EntityAttribute ====================
 
 export const CreateEntityAttributeSchema = z.strictObject({

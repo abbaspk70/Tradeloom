@@ -4,6 +4,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { json, urlencoded } from 'express';
 import { CorrelationLogger, CORRELATION_ID_HEADER } from '@app/shared';
 import { AppModule } from './app.module';
+import { corsOrigins } from './cors-origins';
 import { correlationIdMiddleware } from './middleware/correlation-id.middleware';
 
 async function bootstrap() {
@@ -26,7 +27,7 @@ async function bootstrap() {
 
   // Enable CORS
   app.enableCors({
-    origin: process.env.CORS_ORIGINS?.split(',') || '*',
+    origin: corsOrigins(process.env),
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
     credentials: true,
     // Lets the frontend read the id it reports with errors

@@ -67,7 +67,6 @@ const service = {
   slug: 'repair-base',
   sku: 'SKU1',
   price: new Prisma.Decimal('99.50'),
-  currency: 'SEK',
   serviceOption: template.options[0],
   seoTitle: 'Repair',
   seoDescription: 'Repair it',

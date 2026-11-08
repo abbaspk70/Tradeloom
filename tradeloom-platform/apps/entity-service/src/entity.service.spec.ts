@@ -116,7 +116,6 @@ describe('EntityService.delete', () => {
     slug: 'skarmbyte',
     sku: 'SKU',
     price: { toString: () => '699' },
-    currency: 'SEK',
     image: null,
     isActive: true,
   };

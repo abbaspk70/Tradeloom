@@ -25,7 +25,6 @@ describe('ServiceTemplateService.delete', () => {
             slug: `glasbyte-${i}`,
             sku: null,
             price: null,
-            currency: 'SEK',
             image: null,
             isActive: true,
           })),

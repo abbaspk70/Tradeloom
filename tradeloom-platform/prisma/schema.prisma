@@ -64,7 +64,7 @@ model BusinessProfile {
   website    String?
   email      String?
   phone      String?
-  // May hold {service_slug} and {entity_slug}, filled per repair
+  // May hold {service_slug}, {service_name}, {entity_slug} and {entity_name}, filled per repair
   bookingUrl String?
   // LOCALES in @tradeloom/contracts
   locale     String   @default("sv-SE")
@@ -629,7 +629,6 @@ model Service {
   slug               String
   sku                String?
   price              Decimal?         @db.Decimal(10, 2)
-  currency           String           @default("SEK")
   seoTitle           String?
   seoDescription     String?
   image              String?

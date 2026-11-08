@@ -23,7 +23,6 @@ const repairSnapshot = {
   slug: 'skarmbyte',
   sku: null,
   price: null,
-  currency: 'SEK',
   image: null,
   isActive: true,
 };

@@ -13,7 +13,6 @@ const snapshot: ServiceSnapshot = {
   slug: 'screen',
   sku: null,
   price: 1000,
-  currency: 'SEK',
   image: null,
   isActive: true,
 };

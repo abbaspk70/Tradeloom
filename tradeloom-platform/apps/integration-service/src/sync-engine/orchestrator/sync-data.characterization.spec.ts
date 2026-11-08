@@ -70,7 +70,6 @@ const service = {
   slug: 'screen-repair-pro',
   sku: 'SR-PRO',
   price: new Prisma.Decimal('99.50'),
-  currency: 'SEK',
   image: 'https://img.example/s1.png',
   isActive: true,
   availability: 'in_stock',

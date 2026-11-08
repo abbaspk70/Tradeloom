@@ -300,7 +300,6 @@ describe('ServiceGenerationService.rename', () => {
     campaignPrice: null,
     campaignStartsAt: null,
     campaignEndsAt: null,
-    currency: 'SEK',
     image: null,
     isActive: true,
     entity: { name: 'iPhone 15 Pro' },

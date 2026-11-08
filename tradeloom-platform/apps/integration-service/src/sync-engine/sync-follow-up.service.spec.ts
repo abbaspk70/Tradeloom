@@ -23,7 +23,6 @@ describe('SyncFollowUpService.withCampaignSwitch', () => {
     campaignPrice: new Prisma.Decimal('999'),
     campaignStartsAt: new Date(start),
     campaignEndsAt: null,
-    currency: 'SEK',
     image: null,
     isActive: true,
   };

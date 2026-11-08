@@ -21,7 +21,6 @@ const service = (
   slug: id,
   sku: null,
   price: price === null ? null : new Prisma.Decimal(price),
-  currency: 'SEK',
   serviceOption: { key: optionKey, position: optionPositions[optionKey] },
   image: null,
   isActive: true,

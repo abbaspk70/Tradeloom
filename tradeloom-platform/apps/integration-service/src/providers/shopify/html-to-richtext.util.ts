@@ -54,11 +54,7 @@ export function htmlToShopifyRichText(html: string): RichTextNode {
     // Pre-process Quill.js list format: group consecutive <li> with data-list attribute into proper lists
     preprocessQuillLists(body);
 
-    // Convert DOM to Shopify rich text format
-    const result = elementToObj(body);
-
-    // Post-process to ensure valid Shopify rich text structure
-    return postProcessRichText(result);
+    return { type: 'root', children: blockChildren(body) };
   } catch (error) {
     logger.warn(
       `Error converting HTML to Shopify rich text: ${getErrorMessage(error)}`,
@@ -115,177 +111,188 @@ function preprocessQuillLists(body: Element): void {
   }
 }
 
+type Marks = Pick<RichTextNode, 'bold' | 'italic' | 'underline'>;
+
+const HEADING_LEVELS: Record<string, number> = {
+  h1: 1,
+  h2: 2,
+  h3: 3,
+  h4: 4,
+  h5: 5,
+  h6: 6,
+};
+
+const MARK_TAGS: Record<string, Marks> = {
+  strong: { bold: true },
+  b: { bold: true },
+  em: { italic: true },
+  i: { italic: true },
+  u: { underline: true },
+};
+
+const DROPPED_TAGS = new Set(['script', 'style']);
+
+/** Containers that hold paragraphs; any other unknown tag is inline (span, code, sup, ...) */
+const BLOCK_CONTAINER_TAGS = new Set([
+  'div',
+  'section',
+  'article',
+  'header',
+  'footer',
+  'aside',
+  'main',
+  'nav',
+  'blockquote',
+  'pre',
+  'figure',
+  'address',
+  'table',
+  'thead',
+  'tbody',
+  'tfoot',
+  'tr',
+  'td',
+  'th',
+]);
+
+const tagOf = (element: Element): string => element.tagName.toLowerCase();
+
+const isElement = (node: Node): node is Element =>
+  node.nodeType === node.ELEMENT_NODE;
+
+const isBlock = (tag: string): boolean =>
+  tag === 'p' ||
+  tag === 'ul' ||
+  tag === 'ol' ||
+  tag === 'li' ||
+  tag in HEADING_LEVELS ||
+  BLOCK_CONTAINER_TAGS.has(tag);
+
+const isBlankText = (node: RichTextNode): boolean =>
+  node.type === 'text' && !(node.value ?? '').trim();
+
 /**
- * Convert DOM element to Shopify rich text object
+ * Shopify accepts only paragraphs, headings and lists at the root, and only text and
+ * links inside them; inline content outside a block is gathered into a paragraph.
  */
-function elementToObj(element: Element): RichTextNode {
-  let obj: RichTextNode = { type: '' };
-  let loop = true;
+function blockChildren(container: Element): RichTextNode[] {
+  const blocks: RichTextNode[] = [];
+  let pendingInline: RichTextNode[] = [];
 
-  // Drop style and script elements
-  if (['style', 'script'].includes(element.tagName.toLowerCase())) {
-    return { type: 'text', value: '' };
-  }
+  const flushParagraph = () => {
+    const children = trimBlankEnds(pendingInline);
+    if (children.length > 0) blocks.push({ type: 'paragraph', children });
+    pendingInline = [];
+  };
+  const pushBlock = (block: RichTextNode) => {
+    if (block.children && block.children.length > 0) blocks.push(block);
+  };
 
-  if (element.tagName.toLowerCase() === 'body') {
-    obj = { type: 'root' };
-  } else {
-    switch (element.tagName.toLowerCase()) {
-      case 'h1':
-        obj = { type: 'heading', level: 1 };
-        break;
-      case 'h2':
-        obj = { type: 'heading', level: 2 };
-        break;
-      case 'h3':
-        obj = { type: 'heading', level: 3 };
-        break;
-      case 'h4':
-        obj = { type: 'heading', level: 4 };
-        break;
-      case 'h5':
-        obj = { type: 'heading', level: 5 };
-        break;
-      case 'h6':
-        obj = { type: 'heading', level: 6 };
-        break;
-      case 'p':
-        obj = { type: 'paragraph' };
-        break;
-      case 'a':
-        obj = { type: 'link' };
-        break;
-      case 'ol':
-        obj = { type: 'list', listType: 'ordered' };
-        break;
-      case 'ul':
-        obj = { type: 'list', listType: 'unordered' };
-        break;
-      case 'li':
-        obj = { type: 'list-item' };
-        break;
-      case 'b':
-      case 'strong':
-        obj = { type: 'text', bold: true, value: element.textContent || '' };
-        loop = false;
-        break;
-      case 'i':
-      case 'em':
-        obj = { type: 'text', italic: true, value: element.textContent || '' };
-        loop = false;
-        break;
-      case 'u':
-        obj = {
-          type: 'text',
-          underline: true,
-          value: element.textContent || '',
-        };
-        loop = false;
-        break;
-      case 'div':
-        // Treat div as paragraph
-        obj = { type: 'paragraph' };
-        break;
-      case 'span':
-        // Spans are inline - we need to process their children and return them directly
-        // This is handled specially to avoid wrapping in paragraphs
-        obj = { type: '__inline__' };
-        break;
-      default:
-        obj = { type: 'paragraph' };
-        break;
+  for (const child of container.childNodes) {
+    if (!isElement(child)) {
+      pendingInline.push(...inlineNodes(child, {}));
+      continue;
     }
-  }
-
-  if (loop) {
-    // Only hyperlinks get attributes
-    if (element.attributes && obj.type === 'link') {
-      const href = element.getAttribute('href');
-      const title = element.getAttribute('title');
-      if (href) obj.url = href;
-      if (title) obj.title = title;
+    const tag = tagOf(child);
+    if (DROPPED_TAGS.has(tag)) continue;
+    if (!isBlock(tag)) {
+      pendingInline.push(...inlineNodes(child, {}));
+      continue;
     }
 
-    obj.children = [];
-
-    for (const subElement of element.childNodes) {
-      if (subElement.nodeType === subElement.TEXT_NODE) {
-        const textContent = subElement.textContent;
-        if (textContent && textContent.trim().length > 0) {
-          obj.children.push({ type: 'text', value: textContent });
-        }
-      } else if (subElement.nodeType === subElement.ELEMENT_NODE) {
-        const childObj = elementToObj(subElement as Element);
-        if (childObj && childObj.type) {
-          const isEmptyContainer =
-            !childObj.value &&
-            Array.isArray(childObj.children) &&
-            childObj.children.length === 0;
-          if (!isEmptyContainer) {
-            obj.children.push(childObj);
-          }
-        }
-      }
+    flushParagraph();
+    if (tag in HEADING_LEVELS) {
+      pushBlock({
+        type: 'heading',
+        level: HEADING_LEVELS[tag],
+        children: trimBlankEnds(inlineNodes(child, {})),
+      });
+    } else if (tag === 'ul' || tag === 'ol') {
+      pushBlock(list(child));
+    } else if (
+      BLOCK_CONTAINER_TAGS.has(tag) &&
+      [...child.children].some((grandChild) => isBlock(tagOf(grandChild)))
+    ) {
+      // A wrapper around paragraphs: its blocks belong to this level
+      blocks.push(...blockChildren(child));
+    } else {
+      pushBlock({
+        type: 'paragraph',
+        children: trimBlankEnds(inlineNodes(child, {})),
+      });
     }
   }
+  flushParagraph();
+  return blocks;
+}
 
-  return obj;
+function list(element: Element): RichTextNode {
+  const items: RichTextNode[] = [];
+  for (const child of element.childNodes) {
+    // Whitespace between items is markup layout, not content
+    const children = isElement(child)
+      ? listItemChildren(child)
+      : trimBlankEnds(inlineNodes(child, {}));
+    if (children.length > 0) items.push({ type: 'list-item', children });
+  }
+  return {
+    type: 'list',
+    listType: tagOf(element) === 'ol' ? 'ordered' : 'unordered',
+    children: items,
+  };
+}
+
+/** An item's text and links, with a nested list kept as a list */
+function listItemChildren(item: Element): RichTextNode[] {
+  const children: RichTextNode[] = [];
+  for (const child of item.childNodes) {
+    if (isElement(child) && ['ul', 'ol'].includes(tagOf(child))) {
+      const nested = list(child);
+      if (nested.children!.length > 0) children.push(nested);
+    } else {
+      children.push(...inlineNodes(child, {}));
+    }
+  }
+  return trimBlankEnds(children);
 }
 
 /**
- * Post-process rich text to ensure valid Shopify structure
- * - Remove __inline__ wrapper nodes and flatten their children
- * - Ensure all text nodes at root level are wrapped in paragraphs
+ * Text and links of a node, each text carrying every mark of the tags around it
+ * (`<strong><em>x</em></strong>` is bold and italic, a link inside bold stays a link).
+ * Tags without a rich text equivalent (span, code, a paragraph inside a list item)
+ * keep their text.
  */
-function postProcessRichText(node: RichTextNode): RichTextNode {
-  if (!node.children || node.children.length === 0) {
-    return node;
+function inlineNodes(node: Node, marks: Marks): RichTextNode[] {
+  if (!isElement(node)) {
+    const value = node.nodeType === node.TEXT_NODE ? node.textContent : '';
+    return value ? [{ type: 'text', ...marks, value }] : [];
   }
+  const tag = tagOf(node);
+  if (DROPPED_TAGS.has(tag)) return [];
 
-  const processedChildren: RichTextNode[] = [];
+  const childMarks = { ...marks, ...MARK_TAGS[tag] };
+  const children = [...node.childNodes].flatMap((child) =>
+    inlineNodes(child, childMarks),
+  );
+  if (tag !== 'a') return children;
 
-  for (const child of node.children) {
-    if (child.type === '__inline__') {
-      // Flatten inline container - add its children directly
-      if (child.children) {
-        for (const grandChild of child.children) {
-          processedChildren.push(postProcessRichText(grandChild));
-        }
-      }
-    } else {
-      processedChildren.push(postProcessRichText(child));
-    }
-  }
+  const link: RichTextNode = { type: 'link' };
+  const href = node.getAttribute('href');
+  const title = node.getAttribute('title');
+  if (href) link.url = href;
+  if (title) link.title = title;
+  link.children = trimBlankEnds(children);
+  return link.children.length > 0 ? [link] : [];
+}
 
-  // For root nodes, ensure text nodes are wrapped in paragraphs
-  if (node.type === 'root') {
-    const wrappedChildren: RichTextNode[] = [];
-    let currentParagraph: RichTextNode | null = null;
-
-    for (const child of processedChildren) {
-      if (child.type === 'text') {
-        // Text at root level needs to be wrapped in a paragraph
-        if (!currentParagraph) {
-          currentParagraph = { type: 'paragraph', children: [] };
-        }
-        currentParagraph.children!.push(child);
-      } else {
-        // Non-text node - flush any current paragraph first
-        if (currentParagraph) {
-          wrappedChildren.push(currentParagraph);
-          currentParagraph = null;
-        }
-        wrappedChildren.push(child);
-      }
-    }
-
-    // Flush any remaining paragraph
-    if (currentParagraph) {
-      wrappedChildren.push(currentParagraph);
-    }
-
-    return { ...node, children: wrappedChildren };
-  }
-
-  return { ...node, children: processedChildren };
+/**
+ * Drops whitespace-only text at the start and end of a block. Between two inline
+ * nodes it is kept: it is the space in "<strong>a</strong> <em>b</em>".
+ */
+function trimBlankEnds(nodes: RichTextNode[]): RichTextNode[] {
+  let start = 0;
+  let end = nodes.length;
+  while (start < end && isBlankText(nodes[start])) start++;
+  while (end > start && isBlankText(nodes[end - 1])) end--;
+  return nodes.slice(start, end);
 }

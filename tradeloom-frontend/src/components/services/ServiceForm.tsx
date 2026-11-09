@@ -346,7 +346,7 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
                   <h4 className="text-sm font-medium text-gray-700 mb-3">Repair details</h4>
                   <div className="grid grid-cols-3 gap-4">
                     <div>
-                      <label className="block text-xs font-medium text-gray-600 mb-1">Part availability</label>
+                      <label className="block text-xs font-medium text-gray-600 mb-1">Availability</label>
                       <select
                         value={formData.availability}
                         onChange={(e) => setFormData({ ...formData, availability: e.target.value as PartAvailability })}

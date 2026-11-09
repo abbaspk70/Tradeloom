@@ -86,7 +86,7 @@ export function BulkEditServicesModal({ count, scopeLabel, onClose, onApply }: B
 
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Part availability</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Availability</label>
             <select
               value={availability}
               onChange={(e) => setAvailability(e.target.value as PartAvailability | '')}

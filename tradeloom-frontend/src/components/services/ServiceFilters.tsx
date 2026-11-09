@@ -88,7 +88,7 @@ export function ServiceFilters({
               options={PART_AVAILABILITY_OPTIONS}
               value={availability}
               onChange={(v) => onAvailabilityChange(v as PartAvailability | '')}
-              placeholder="All Parts"
+              placeholder="All availability"
             />
           </div>
 

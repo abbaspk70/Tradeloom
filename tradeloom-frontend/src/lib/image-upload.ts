@@ -28,3 +28,21 @@ export function cloudinaryUploadForm(signed: SignedImageUpload, file: Blob): For
   form.append('allowed_formats', signed.allowedFormats);
   return form;
 }
+
+const CLOUDINARY_UPLOAD = /^(https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/)(?!.*\/upload\/)(v\d+\/.+|[^/]+\/.+)$/;
+
+/**
+ * A small version of a Cloudinary image for lists and pickers (`size` CSS pixels;
+ * twice that for sharp screens): Cloudinary crops, scales and picks the format once
+ * and caches it. Other addresses, and Cloudinary addresses that already carry a
+ * transformation, are returned unchanged.
+ */
+export function imageThumbnail(url: string, size: number): string {
+  const match = CLOUDINARY_UPLOAD.exec(url);
+  if (!match) return url;
+  const [, base, rest] = match;
+  // A path step with an underscore before the version is a transformation already
+  if (/^[a-z]{1,3}_[^/]*\//.test(rest)) return url;
+  const pixels = size * 2;
+  return `${base}c_fill,w_${pixels},h_${pixels},f_auto,q_auto/${rest}`;
+}

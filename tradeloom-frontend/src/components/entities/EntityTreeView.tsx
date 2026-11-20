@@ -3,6 +3,7 @@
 import React, { useState, useCallback, useEffect } from 'react';
 import type { EntityTreeNode } from '@/types';
 import { descendantIds, findInTree, flattenTree } from '@/lib/tree';
+import { Thumbnail } from '@/components/ui';
 
 const ENTITY_TREE_STORAGE_KEY = 'entity-tree-expanded-state';
 
@@ -362,7 +363,7 @@ function TreeNode({
         {/* Icon */}
         <div className="flex-shrink-0">
           {node.image ? (
-            <img src={node.image} alt={node.name} className="w-6 h-6 rounded" />
+            <Thumbnail src={node.image} alt={node.imageAltText || node.name} size={24} className="w-6 h-6 rounded object-cover" />
           ) : (
             <div className="w-6 h-6 rounded bg-gray-200 flex items-center justify-center">
               <svg className="w-4 h-4 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">

@@ -65,6 +65,7 @@ src/
       PageHeader.tsx
       SearchableSelect.tsx      # Filterable dropdown with search, clear button; onSearchChange = server-side search
       ImageInput.tsx            # An image field: upload or drop a file (straight to Cloudinary, imageApi.upload), paste an address, Remove
+      Thumbnail.tsx             # A record's image in a list or header: a small Cloudinary version (imageThumbnail), the full address if refused
       Pagination.tsx            # "Showing 51–100 of 3,477" + Previous/Next for paginated endpoints (PageMeta)
       index.ts                  # Re-exports all ui components
 

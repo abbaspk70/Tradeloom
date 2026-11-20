@@ -1,6 +1,6 @@
 # Images: where they live, uploads, one copy on Cloudinary
 
-Status: decided 2026-11-20 (where images live, the page override, removing the service image, signed direct upload). Steps 1 and 2 done 2026-11-20; step 3 live 2026-11-20; steps 4–5 open.
+Status: decided 2026-11-20 (where images live, the page override, removing the service image, signed direct upload). Steps 1 and 2 done 2026-11-20; step 3 live 2026-11-20; step 5 done 2026-11-20; step 4 open.
 
 ## Today (2026-11-20)
 
@@ -44,7 +44,7 @@ Alt text: empty sends the record's name.
    **Rollout (each step with the user's approval):** restart the dev services with this code → apply the data fix → manually sync one product page with an entity (unchanged collection and category entry) → decide on `adapter-usb-hubb` → nothing else needs a bulk sync: each page picks the change up on its next sync. `Service.image` dropped 2026-11-20 after the live check (migration `drop_service_image`, applied to the dev DB; no service had an image): it left the service snapshot too.
    **Entity alt text, done 2026-11-20:** `Entity.imageAltText` (migration `entity_image_alt_text`, applied to the dev DB), in the entity form, the contract (max 500, blank clears) and the CSV (`Image Alt Text`, `-` clears); sync data sends `imageAltText` (entity) and `entity.imageAltText` (nodes, services) as the alt text, else the name; new picker fields, and the `entity` dependent rules copy it. No phoneneed.se mapping uses it, so the store is unchanged until one does. **Page alt text, 2026-11-20 (the user's go-ahead):** a page without alt text sends that of the image it shows (`pageAltText`): its entity's (the entity's alt text, else its name) or, with its own image or no entity, the page's name; `ENTITY_RULES` re-sync such pages when the entity's name or alt text changes. Dry run: no page had alt text; 964 category entries and 818 collections get their entity's name instead of an empty text and the page title, 45 entries and 34 collections the page's name; each on its next sync.
 4. **Cleanup (gaps 3, 4).** When an image is replaced or its record deleted, remove the Cloudinary copy and the Shopify file once no record in the tenant uses that address. Shopify deletes: the first run produces the list for the user's approval.
-5. **Thumbnails.** Lists and pickers show a small Cloudinary transformation instead of the full image.
+5. **Thumbnails.** Lists and pickers show a small Cloudinary transformation instead of the full image. **Done 2026-11-20:** `Thumbnail` (frontend `components/ui`) in the entity and page trees and details: `imageThumbnail` (`lib/image-upload.ts`) asks for `c_fill,w_<2×size>,h_<2×size>,f_auto,q_auto` on our account's addresses (others and already transformed ones unchanged), lazily loaded, and falls back to the full address if Cloudinary refuses (strict transformations). Checked on the real account: a 24 px thumbnail of a stored image is served (488 bytes WebP against 6,486 bytes JPEG).
 
 Steps 3 and 4 change what the live store gets: throwaway stack → dry run → one-record live check → rollout, with the user's approval at each step.
 

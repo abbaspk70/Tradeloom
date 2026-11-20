@@ -2,7 +2,7 @@
 
 import React from 'react';
 import type { EntityTreeNode } from '@/types';
-import { Button } from '@/components/ui';
+import { Button, Thumbnail } from '@/components/ui';
 
 interface EntityDetailsProps {
   entity: EntityTreeNode;
@@ -19,7 +19,7 @@ export function EntityDetails({ entity, onEdit, onDelete, onAddChild, onManageAt
       <div className="flex items-start justify-between">
         <div className="flex items-center gap-4">
           {entity.image ? (
-            <img src={entity.image} alt={entity.name} className="w-16 h-16 rounded-lg object-cover" />
+            <Thumbnail src={entity.image} alt={entity.imageAltText || entity.name} size={64} className="w-16 h-16 rounded-lg object-cover" />
           ) : (
             <div className="w-16 h-16 rounded-lg bg-gray-100 flex items-center justify-center">
               <svg className="w-8 h-8 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -89,7 +89,7 @@ export function EntityDetails({ entity, onEdit, onDelete, onAddChild, onManageAt
             {entity.children.map((child) => (
               <li key={child.id} className="px-4 py-3 flex items-center gap-3">
                 {child.image ? (
-                  <img src={child.image} alt={child.name} className="w-8 h-8 rounded" />
+                  <Thumbnail src={child.image} alt={child.name} size={32} className="w-8 h-8 rounded object-cover" />
                 ) : (
                   <div className="w-8 h-8 rounded bg-gray-100 flex items-center justify-center">
                     <svg className="w-4 h-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">

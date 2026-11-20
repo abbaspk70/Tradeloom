@@ -2,7 +2,7 @@
 
 import React from 'react';
 import type { Node, Entity, NodeGroup } from '@/types';
-import { Button } from '@/components/ui';
+import { Button, Thumbnail } from '@/components/ui';
 
 interface NodeDetailsProps {
   node: Node;
@@ -21,7 +21,7 @@ export function NodeDetails({ node, childCount, entity, nodeGroup, onEdit, onDel
       <div className="flex items-start justify-between">
         <div className="flex items-center gap-4">
           {node.image ? (
-            <img src={node.image} alt={node.imageAltText || node.name} className="w-16 h-16 rounded-lg object-cover" />
+            <Thumbnail src={node.image} alt={node.imageAltText || node.name} size={64} className="w-16 h-16 rounded-lg object-cover" />
           ) : (
             <div className="w-16 h-16 rounded-lg bg-gray-100 flex items-center justify-center">
               <svg className="w-8 h-8 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">

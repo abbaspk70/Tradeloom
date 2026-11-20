@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cloudinaryUploadForm, imageFileProblem } from './image-upload';
+import { cloudinaryUploadForm, imageFileProblem, imageThumbnail } from './image-upload';
 
 describe('imageFileProblem', () => {
   it('accepts the image formats Cloudinary is signed for, up to 10 MB', () => {
@@ -42,5 +42,27 @@ describe('cloudinaryUploadForm', () => {
     expect(form.get('timestamp')).toBe('1763600000');
     expect(form.get('folder')).toBe('t1/entities');
     expect(form.get('file')).toBeInstanceOf(Blob);
+  });
+});
+
+describe('imageThumbnail', () => {
+  const stored = 'https://res.cloudinary.com/darc3yekg/image/upload/v1769438406/tenant/entities/iphone-16e.jpg';
+
+  it('asks Cloudinary for a cropped image twice the size, in the best format', () => {
+    expect(imageThumbnail(stored, 24)).toBe(
+      'https://res.cloudinary.com/darc3yekg/image/upload/c_fill,w_48,h_48,f_auto,q_auto/v1769438406/tenant/entities/iphone-16e.jpg',
+    );
+    expect(imageThumbnail('https://res.cloudinary.com/acc/image/upload/tenant/nodes/a.png', 32)).toBe(
+      'https://res.cloudinary.com/acc/image/upload/c_fill,w_64,h_64,f_auto,q_auto/tenant/nodes/a.png',
+    );
+  });
+
+  it('leaves other addresses and existing transformations alone', () => {
+    expect(imageThumbnail('https://cdn.shopify.com/s/files/a.jpg', 24)).toBe('https://cdn.shopify.com/s/files/a.jpg');
+    const transformed = 'https://res.cloudinary.com/acc/image/upload/w_200/v1/a.jpg';
+    expect(imageThumbnail(transformed, 24)).toBe(transformed);
+    expect(imageThumbnail('http://res.cloudinary.com/acc/image/upload/v1/a.jpg', 24)).toBe(
+      'http://res.cloudinary.com/acc/image/upload/v1/a.jpg',
+    );
   });
 });

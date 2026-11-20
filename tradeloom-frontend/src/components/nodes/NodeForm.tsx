@@ -46,21 +46,22 @@ export function NodeForm({ node, parentId, nodeGroups = [], nodeTypes = [], onSu
       await onSubmit({
         name: formData.name,
         slug: formData.slug || undefined,
-        title: formData.title || undefined,
-        shortDescription: stripTrailingEmptyBlocks(formData.shortDescription) || undefined,
-        descriptionHtml: stripTrailingEmptyBlocks(formData.descriptionHtml) || undefined,
+        title: formData.title || null,
+        shortDescription: stripTrailingEmptyBlocks(formData.shortDescription) || null,
+        descriptionHtml: stripTrailingEmptyBlocks(formData.descriptionHtml) || null,
         isActive: formData.isActive,
         isMenuItem: formData.isMenuItem,
         isPrimary: formData.isPrimary,
-        entityId: formData.entityId || undefined,
-        nodeGroupId: formData.nodeGroupId || undefined,
-        nodeTypeId: formData.nodeTypeId || undefined,
-        parentId: formData.parentId || undefined,
+        // Emptied fields clear (null); only slug, which cannot be empty, is left out
+        entityId: formData.entityId || null,
+        nodeGroupId: formData.nodeGroupId || null,
+        nodeTypeId: formData.nodeTypeId || null,
+        parentId: formData.parentId || null,
         // Emptied clears them; the server copies a new address to Cloudinary
         image: formData.image.trim() || null,
         imageAltText: formData.imageAltText.trim() || null,
-        seoTitle: formData.seoTitle || undefined,
-        seoDescription: formData.seoDescription || undefined,
+        seoTitle: formData.seoTitle || null,
+        seoDescription: formData.seoDescription || null,
       });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'An error occurred');

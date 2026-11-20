@@ -52,4 +52,4 @@ Steps 3 and 4 change what the live store gets: throwaway stack → dry run → o
 
 ## Found on the way (not images)
 
-- The node form cannot clear its other optional fields either: parent, entity, group, type, title, texts and SEO are sent as `undefined` when emptied, so the old value stays (the entity form sends `null` for parent and type). Same fix as the image: send `null`.
+- Fixed 2026-11-20: the node form sent emptied parent, entity, group, type, title, texts and SEO as `undefined`, so the old value stayed; it now sends `null`, which clears them (slug, which cannot be empty, is still left out).

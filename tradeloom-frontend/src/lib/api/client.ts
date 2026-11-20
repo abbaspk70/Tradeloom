@@ -137,6 +137,8 @@ export async function fetchApi<T>(endpoint: string, options: FetchOptions = {}):
       // Redirect to login on refresh failure
       if (typeof window !== 'undefined') {
         clearStoredTokens();
+        // Outside React there is no router, and a full load also drops every page's in-memory state of the ended session
+        // eslint-disable-next-line @next/next/no-location-assign-relative-destination
         window.location.href = '/login';
       }
       throw refreshError;

@@ -17,7 +17,7 @@
     "@tiptap/react": "^3.20.0",
     "@tiptap/starter-kit": "^3.20.0",
     "@tradeloom/contracts": "*",
-    "next": "^16.1.6",
+    "next": "^16.4.5",
     "react": "19.2.1",
     "react-dom": "19.2.1",
     "simply-slugy": "^1.1.0",
@@ -29,7 +29,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "16.0.8",
+    "eslint-config-next": "16.4.5",
     "tailwindcss": "^4",
     "typescript": "^5",
     "vitest": "^5.0.5"

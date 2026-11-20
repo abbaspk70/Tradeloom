@@ -67,6 +67,34 @@ export class ShopifyFilesApi {
   /**
    * Create a staged upload for a file
    */
+  /**
+   * Deletes files from Shopify Files. Returns the ids Shopify deleted and why the
+   * others were refused (a file already gone is a refusal naming it).
+   */
+  async deleteFiles(
+    credentials: ShopifyCredentials,
+    fileIds: string[],
+  ): Promise<{ deleted: string[]; errors: string[] }> {
+    const mutation = `
+      mutation fileDelete($fileIds: [ID!]!) {
+        fileDelete(fileIds: $fileIds) {
+          deletedFileIds
+          userErrors { field message }
+        }
+      }
+    `;
+    const data = await this.client.graphql<{
+      fileDelete: {
+        deletedFileIds: string[] | null;
+        userErrors: Array<{ field: string[] | null; message: string }>;
+      };
+    }>(credentials, mutation, { fileIds });
+    return {
+      deleted: data.fileDelete.deletedFileIds ?? [],
+      errors: data.fileDelete.userErrors.map((error) => error.message),
+    };
+  }
+
   private async createStagedUpload(
     credentials: ShopifyCredentials,
     filename: string,

@@ -1,4 +1,4 @@
-import { imageChange, isTenantImage } from './images';
+import { imageChange, isTenantImage, tenantImagePublicId } from './images';
 
 const TENANT = '11111111-1111-4111-8111-111111111111';
 const OWN = `https://res.cloudinary.com/tradeloom/image/upload/v1712345678/${TENANT}/entities/iphone-15.jpg`;
@@ -100,5 +100,21 @@ describe('imageChange', () => {
       kind: 'copy',
       sourceUrl: 'https://res.cloudinary.com/demo/image/upload/v1/sample.jpg',
     });
+  });
+});
+
+describe('tenantImagePublicId', () => {
+  it("gives the public id of the tenant's own image, without version and extension", () => {
+    expect(tenantImagePublicId(OWN, 'tradeloom', TENANT)).toBe(
+      `${TENANT}/entities/iphone-15`,
+    );
+  });
+
+  it('is null for anything else', () => {
+    expect(tenantImagePublicId(null, 'tradeloom', TENANT)).toBeNull();
+    expect(
+      tenantImagePublicId('https://shop.example/a.jpg', 'tradeloom', TENANT),
+    ).toBeNull();
+    expect(tenantImagePublicId(OWN, 'other', TENANT)).toBeNull();
   });
 });

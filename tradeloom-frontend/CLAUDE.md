@@ -108,7 +108,7 @@ src/
       types.ts                  # ColumnDef, ImportResult, ImportExportDrawerProps
 
     entity-attributes/          # Attribute management
-    integrations/               # Integration feature components
+    integrations/               # Integration feature components; UnusedImageFiles is the Shopify connection's Unused Files tab (select, confirm, delete)
       ConnectionForm.tsx
       ConnectionList.tsx
       CollectionRules.tsx           # Collection rule tab container

@@ -492,3 +492,12 @@ export const UpdateSyncTargetConfigSchema = z.strictObject({
 export type UpdateSyncTargetConfigBody = z.infer<
   typeof UpdateSyncTargetConfigSchema
 >;
+
+// POST /integrations/shopify/:connectionId/unused-image-files/delete: the files of
+// the report the user chose (SyncResource ids); only those still unused are deleted
+export const DeleteUnusedImageFilesSchema = z.strictObject({
+  ids: z.array(z.guid()).min(1).max(100),
+});
+export type DeleteUnusedImageFilesBody = z.infer<
+  typeof DeleteUnusedImageFilesSchema
+>;

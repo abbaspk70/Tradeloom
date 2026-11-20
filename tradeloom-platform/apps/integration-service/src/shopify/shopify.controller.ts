@@ -3,6 +3,7 @@ import { MessagePattern, Payload } from '@nestjs/microservices';
 import { MESSAGE_PATTERNS } from '@app/shared';
 import { ShopifyService } from './shopify.service';
 import { MenuSyncService } from './menu-sync.service';
+import { UnusedImageFilesService } from './unused-image-files.service';
 import type { MessagePayload } from '@app/shared';
 
 /**
@@ -16,6 +17,7 @@ export class ShopifyController {
   constructor(
     private readonly shopifyService: ShopifyService,
     private readonly menuSyncService: MenuSyncService,
+    private readonly unusedImageFiles: UnusedImageFilesService,
   ) {}
 
   /**
@@ -147,6 +149,30 @@ export class ShopifyController {
       data.menuTitle,
       data.nodeGroupId,
       data.titleField,
+    );
+  }
+
+  /** Images uploaded to Shopify Files that no record uses any more */
+  @MessagePattern(MESSAGE_PATTERNS.SHOPIFY_UNUSED_IMAGE_FILES)
+  unusedImageFilesReport(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.SHOPIFY_UNUSED_IMAGE_FILES>,
+  ) {
+    return this.unusedImageFiles.report(data.tenantId, data.connectionId);
+  }
+
+  /** Deletes the chosen ones that are still unused */
+  @MessagePattern(MESSAGE_PATTERNS.SHOPIFY_DELETE_UNUSED_IMAGE_FILES)
+  deleteUnusedImageFiles(
+    @Payload()
+    data: MessagePayload<
+      typeof MESSAGE_PATTERNS.SHOPIFY_DELETE_UNUSED_IMAGE_FILES
+    >,
+  ) {
+    return this.unusedImageFiles.delete(
+      data.tenantId,
+      data.connectionId,
+      data.ids,
     );
   }
 }

@@ -41,6 +41,22 @@ export function isTenantImage(
   );
 }
 
+/**
+ * The Cloudinary public id of the tenant's own image (`<tenantId>/entities/iphone-15`,
+ * without version and extension), or null for any other address.
+ */
+export function tenantImagePublicId(
+  url: string | null | undefined,
+  cloudName: string | undefined,
+  tenantId: string,
+): string | null {
+  if (!url || !isTenantImage(url, cloudName, tenantId)) return null;
+  const path = new URL(url.trim()).pathname.slice(
+    `/${cloudName}/image/upload/`.length,
+  );
+  return path.replace(/^v\d+\//, '').replace(/\.[^./]+$/, '');
+}
+
 export type ImageChange =
   // Nothing sent, or the image the record already has
   | { kind: 'keep' }

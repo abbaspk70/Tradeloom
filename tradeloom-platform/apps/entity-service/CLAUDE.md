@@ -76,7 +76,7 @@ An entity's sync data and snapshot carry its attribute value labels (`attributes
 
 ## Image Integration
 
-Every stored image is on Cloudinary (`docs/design/images.md`). Create and update store an image through `imageToSave` (`@app/shared`): `null` or empty clears it, a Cloudinary address is stored, any other address is copied by image-service first (a 400 naming it when the copy fails). The CSV import cannot wait for copies: it saves and syncs the row, queues the copy (`queueImageUpload` with `expectedImage`), and image-service writes the copy back through `updateImage` only while the record still has that image.
+Every stored image is on Cloudinary (`docs/design/images.md`). Create and update store an image through `imageToSave` (`@app/shared`): `null` or empty clears it, a Cloudinary address is stored, any other address is copied by image-service first (a 400 naming it when the copy fails). The CSV import cannot wait for copies: it saves and syncs the row, queues the copy (`queueImageUpload` with `expectedImage`), and image-service writes the copy back through `updateImage` only while the record still has that image. After an update, a write-back or a delete, `releaseImages` deletes the tenant's own Cloudinary images let go of that no entity or page uses (by public id).
 
 ## Multi-Tenancy
 

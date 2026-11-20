@@ -303,3 +303,34 @@ export const MappingPreviewResultSchema = z.object({
   fields: z.array(MappingPreviewFieldSchema),
 });
 export type MappingPreviewResult = z.infer<typeof MappingPreviewResultSchema>;
+
+// GET /integrations/shopify/:connectionId/unused-image-files: images Tradeloom
+// uploaded to Shopify Files that no entity, page, node group or service type uses now
+export const UnusedImageFileSchema = z.object({
+  // The SyncResource that remembers the upload
+  id: z.string(),
+  fileGid: z.string(),
+  // The address it was uploaded from
+  url: z.string(),
+  uploadedAt: z.string(),
+});
+export const UnusedImageFilesSchema = z.object({
+  files: z.array(UnusedImageFileSchema),
+  // Uploaded files still used
+  inUse: z.number().int(),
+  // Records whose last sync did not finish: their store entry may still show an old file
+  notSyncedRecords: z.number().int(),
+});
+export type UnusedImageFiles = z.infer<typeof UnusedImageFilesSchema>;
+
+export const DeleteUnusedImageFilesResultSchema = z.object({
+  deleted: z.number().int(),
+  // Chosen files that are in use again or were already removed: left alone
+  skipped: z.number().int(),
+  failed: z.array(
+    z.object({ id: z.string(), url: z.string(), error: z.string() }),
+  ),
+});
+export type DeleteUnusedImageFilesResult = z.infer<
+  typeof DeleteUnusedImageFilesResultSchema
+>;

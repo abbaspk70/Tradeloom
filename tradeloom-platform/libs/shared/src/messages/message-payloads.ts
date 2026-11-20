@@ -181,6 +181,15 @@ export interface MessagePayloads {
     nodeGroupId?: string;
     titleField?: string;
   };
+  [MESSAGE_PATTERNS.SHOPIFY_UNUSED_IMAGE_FILES]: {
+    tenantId: string;
+    connectionId: string;
+  };
+  [MESSAGE_PATTERNS.SHOPIFY_DELETE_UNUSED_IMAGE_FILES]: {
+    tenantId: string;
+    connectionId: string;
+    ids: string[];
+  };
   [MESSAGE_PATTERNS.MANUAL_SYNC_ENTITY]: { tenantId: string; entityId: string };
   [MESSAGE_PATTERNS.MANUAL_SYNC_NODE]: { tenantId: string; nodeId: string };
   [MESSAGE_PATTERNS.MANUAL_SYNC_SERVICE]: {

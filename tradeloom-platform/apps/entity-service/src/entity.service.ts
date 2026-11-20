@@ -26,6 +26,7 @@ import {
   descendantIds,
   NO_DELETE_IMPACT,
   queueImageUpload,
+  releaseImages,
   imageToSave,
   isTenantImage,
   wouldCreateParentCycle,
@@ -101,6 +102,26 @@ export class EntityService {
       current,
       { tenantId, folder: ENTITY_IMAGE_FOLDER, publicId: slug },
       this.ownImage(tenantId),
+    );
+  }
+
+  // Deletes the tenant's own Cloudinary images a committed write let go of, once no
+  // entity or page uses them (best effort, see releaseImages)
+  private releaseImages(
+    tenantId: string,
+    released: (string | null | undefined)[],
+    kept: (string | null | undefined)[] = [],
+  ): Promise<void> {
+    return releaseImages(
+      {
+        imageClient: this.imageClient,
+        prisma: this.prisma,
+        logger: this.logger,
+        cloudName: this.cloudName,
+      },
+      tenantId,
+      released,
+      kept,
     );
   }
 
@@ -363,6 +384,9 @@ export class EntityService {
       'updated',
       toEntitySnapshot(existingEntity),
     );
+    if (image !== undefined) {
+      await this.releaseImages(tenantId, [existingEntity.image], [image]);
+    }
 
     return entity;
   }
@@ -520,6 +544,10 @@ export class EntityService {
       })),
       changedNodeIds: unlinkedNodes.map((node) => node.id),
     });
+    await this.releaseImages(tenantId, [
+      entity.image,
+      ...removedEntities.map((row) => row.image),
+    ]);
 
     return { success: true };
   }
@@ -608,6 +636,7 @@ export class EntityService {
             `Failed to emit image update event for entity ${id}: ${getErrorMessage(err)}`,
           );
         });
+      await this.releaseImages(tenantId, [expectedImage], [image]);
 
       return { success: true };
     } catch (error) {

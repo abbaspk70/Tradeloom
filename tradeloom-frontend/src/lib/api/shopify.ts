@@ -6,6 +6,22 @@ import type { ShopifyConfigUpdate } from '@/types';
 // ==================== Shopify-Specific API ====================
 
 export const shopifyApi = {
+  // Images Tradeloom uploaded to Shopify Files that no record uses any more
+  getUnusedImageFiles: (token: string, connectionId: string) =>
+    fetchParsed(
+      Contracts.UnusedImageFilesSchema,
+      `/integrations/shopify/${connectionId}/unused-image-files`,
+      { token }
+    ),
+
+  // Deletes the chosen files from Shopify (only those still unused; up to 100 per call)
+  deleteUnusedImageFiles: (token: string, connectionId: string, ids: string[]) =>
+    fetchParsed(
+      Contracts.DeleteUnusedImageFilesResultSchema,
+      `/integrations/shopify/${connectionId}/unused-image-files/delete`,
+      { method: 'POST', token, body: JSON.stringify({ ids }) }
+    ),
+
   // Get available sales channels from Shopify store
   getSalesChannels: (token: string, connectionId: string) =>
     fetchParsed(

@@ -104,6 +104,8 @@ export class ShopifyApiService {
   readonly uploadImageFromUrl: ShopifyFilesApi['uploadImageFromUrl'] = (
     ...args
   ) => this.files.uploadImageFromUrl(...args);
+  readonly deleteFiles: ShopifyFilesApi['deleteFiles'] = (...args) =>
+    this.files.deleteFiles(...args);
 
   readonly getPublications: ShopifyPublicationsApi['getPublications'] = (
     ...args

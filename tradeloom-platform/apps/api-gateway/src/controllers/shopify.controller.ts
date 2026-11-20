@@ -11,10 +11,12 @@ import { ClientProxy } from '@nestjs/microservices';
 
 import { JwtAuthGuard, TenantGuard } from '../guards';
 import { TenantId } from '../decorators/tenant.decorator';
-import { MESSAGE_PATTERNS, SERVICES, sendMessage } from '@app/shared';
+import { MESSAGE_PATTERNS, SERVICES, UserRole, sendMessage } from '@app/shared';
+import { Roles } from '../decorators/roles.decorator';
 import { ZodBody, ZodQuery } from '../decorators/zod.decorator';
 import {
   BulkPublishCollectionsBodySchema,
+  DeleteUnusedImageFilesSchema,
   PublishCollectionBodySchema,
   ShopifyConfigBodySchema,
   ShopifyMenuQuerySchema,
@@ -23,6 +25,7 @@ import {
 } from '@app/shared';
 import type {
   BulkPublishCollectionsBody,
+  DeleteUnusedImageFilesBody,
   PublishCollectionBody,
   ShopifyConfigBody,
   ShopifyMenuQuery,
@@ -227,6 +230,40 @@ export class ShopifyController {
         nodeGroupId: body.nodeGroupId,
         titleField: body.titleField,
       },
+    );
+  }
+
+  /**
+   * Images Tradeloom uploaded to Shopify Files that no record uses any more
+   * GET /integrations/shopify/:connectionId/unused-image-files
+   */
+  @Get(':connectionId/unused-image-files')
+  unusedImageFiles(
+    @TenantId() tenantId: string,
+    @Param('connectionId') connectionId: string,
+  ) {
+    return sendMessage(
+      this.integrationClient,
+      MESSAGE_PATTERNS.SHOPIFY_UNUSED_IMAGE_FILES,
+      { tenantId, connectionId },
+    );
+  }
+
+  /**
+   * Deletes the chosen unused files from Shopify (those still unused)
+   * POST /integrations/shopify/:connectionId/unused-image-files/delete
+   */
+  @Post(':connectionId/unused-image-files/delete')
+  @Roles(UserRole.SUPER_ADMIN, UserRole.TENANT_ADMIN) // removes files from the store
+  deleteUnusedImageFiles(
+    @TenantId() tenantId: string,
+    @Param('connectionId') connectionId: string,
+    @ZodBody(DeleteUnusedImageFilesSchema) body: DeleteUnusedImageFilesBody,
+  ) {
+    return sendMessage(
+      this.integrationClient,
+      MESSAGE_PATTERNS.SHOPIFY_DELETE_UNUSED_IMAGE_FILES,
+      { tenantId, connectionId, ids: body.ids },
     );
   }
 }

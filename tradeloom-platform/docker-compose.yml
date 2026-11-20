@@ -138,6 +138,8 @@ services:
       ENTITY_SERVICE_PORT: '4003'
       IMAGE_SERVICE_HOST: image-service
       IMAGE_SERVICE_PORT: '4005'
+      # Not a secret: images on this account in the tenant's folder are stored as is
+      CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:-}
     depends_on: *needs-db-redis
 
   # Node Service
@@ -154,6 +156,8 @@ services:
       NODE_SERVICE_PORT: '4004'
       IMAGE_SERVICE_HOST: image-service
       IMAGE_SERVICE_PORT: '4005'
+      # Not a secret: images on this account in the tenant's folder are stored as is
+      CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:-}
     depends_on: *needs-db-redis
 
   # Image Service (Cloudinary)

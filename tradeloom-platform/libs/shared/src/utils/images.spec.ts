@@ -1,50 +1,104 @@
-import { imageChange, isCloudinaryUrl } from './images';
+import { imageChange, isTenantImage } from './images';
 
-const CLOUDINARY =
-  'https://res.cloudinary.com/demo/image/upload/v1/t1/entities/iphone-15.jpg';
+const TENANT = '11111111-1111-4111-8111-111111111111';
+const OWN = `https://res.cloudinary.com/tradeloom/image/upload/v1712345678/${TENANT}/entities/iphone-15.jpg`;
 
-describe('isCloudinaryUrl', () => {
-  it('accepts Cloudinary delivery addresses only', () => {
-    expect(isCloudinaryUrl(CLOUDINARY)).toBe(true);
-    expect(isCloudinaryUrl(`  ${CLOUDINARY} `)).toBe(true);
-    // The old substring check let these through without a copy
-    expect(isCloudinaryUrl('https://shop.example/cloudinary.com/a.jpg')).toBe(
-      false,
-    );
+describe('isTenantImage', () => {
+  it("accepts the tenant's folder on our account, with or without a version", () => {
+    expect(isTenantImage(OWN, 'tradeloom', TENANT)).toBe(true);
+    expect(isTenantImage(`  ${OWN} `, 'tradeloom', TENANT)).toBe(true);
     expect(
-      isCloudinaryUrl('https://res.cloudinary.com.evil.example/a.jpg'),
+      isTenantImage(
+        `https://res.cloudinary.com/tradeloom/image/upload/${TENANT}/nodes/abc.png`,
+        'tradeloom',
+        TENANT,
+      ),
+    ).toBe(true);
+  });
+
+  it('refuses another tenant, another account, other hosts and the bare folder', () => {
+    const other = '22222222-2222-4222-8222-222222222222';
+    expect(isTenantImage(OWN, 'tradeloom', other)).toBe(false);
+    expect(isTenantImage(OWN, 'someone-else', TENANT)).toBe(false);
+    expect(
+      isTenantImage(
+        OWN.replace('res.cloudinary.com', 'res.cloudinary.com.evil.example'),
+        'tradeloom',
+        TENANT,
+      ),
     ).toBe(false);
-    expect(isCloudinaryUrl('not a url')).toBe(false);
+    expect(
+      isTenantImage(OWN.replace('https:', 'http:'), 'tradeloom', TENANT),
+    ).toBe(false);
+    expect(
+      isTenantImage(
+        `https://res.cloudinary.com/tradeloom/image/upload/v1/${TENANT}`,
+        'tradeloom',
+        TENANT,
+      ),
+    ).toBe(false);
+    // A transformation in front of the id is not how images are stored
+    expect(
+      isTenantImage(
+        `https://res.cloudinary.com/tradeloom/image/upload/w_200/${TENANT}/entities/a.jpg`,
+        'tradeloom',
+        TENANT,
+      ),
+    ).toBe(false);
+    expect(isTenantImage('not a url', 'tradeloom', TENANT)).toBe(false);
+  });
+
+  it('accepts nothing without a configured account', () => {
+    expect(isTenantImage(OWN, undefined, TENANT)).toBe(false);
+    expect(isTenantImage(OWN, '', TENANT)).toBe(false);
   });
 });
 
 describe('imageChange', () => {
+  const isOwn = (url: string) => isTenantImage(url, 'tradeloom', TENANT);
+
   it('keeps the stored image when nothing is sent or the same address is', () => {
-    expect(imageChange(undefined, CLOUDINARY)).toEqual({ kind: 'keep' });
-    expect(imageChange(` ${CLOUDINARY}`, CLOUDINARY)).toEqual({ kind: 'keep' });
+    expect(imageChange(undefined, OWN, isOwn)).toEqual({ kind: 'keep' });
+    expect(imageChange(` ${OWN}`, OWN, isOwn)).toEqual({ kind: 'keep' });
+    // An older address stays until it is changed: it is not copied on every save
     expect(
-      imageChange('https://shop.example/a.jpg', 'https://shop.example/a.jpg'),
+      imageChange(
+        'https://shop.example/a.jpg',
+        'https://shop.example/a.jpg',
+        isOwn,
+      ),
     ).toEqual({ kind: 'keep' });
-    expect(imageChange(null, null)).toEqual({ kind: 'keep' });
-    expect(imageChange('  ', null)).toEqual({ kind: 'keep' });
+    expect(imageChange(null, null, isOwn)).toEqual({ kind: 'keep' });
+    expect(imageChange('  ', null, isOwn)).toEqual({ kind: 'keep' });
   });
 
   it('clears for null or a blank value', () => {
-    expect(imageChange(null, CLOUDINARY)).toEqual({
+    expect(imageChange(null, OWN, isOwn)).toEqual({
       kind: 'write',
       image: null,
     });
-    expect(imageChange('', CLOUDINARY)).toEqual({ kind: 'write', image: null });
+    expect(imageChange('', OWN, isOwn)).toEqual({ kind: 'write', image: null });
   });
 
-  it('stores a Cloudinary address and copies any other', () => {
-    expect(imageChange(CLOUDINARY, null)).toEqual({
+  it("stores the tenant's own image and copies any other", () => {
+    expect(imageChange(OWN, null, isOwn)).toEqual({
       kind: 'write',
-      image: CLOUDINARY,
+      image: OWN,
     });
-    expect(imageChange(' https://shop.example/b.jpg ', CLOUDINARY)).toEqual({
+    expect(imageChange(' https://shop.example/b.jpg ', OWN, isOwn)).toEqual({
       kind: 'copy',
       sourceUrl: 'https://shop.example/b.jpg',
+    });
+    // Another account's Cloudinary image is copied, not borrowed
+    expect(
+      imageChange(
+        'https://res.cloudinary.com/demo/image/upload/v1/sample.jpg',
+        null,
+        isOwn,
+      ),
+    ).toEqual({
+      kind: 'copy',
+      sourceUrl: 'https://res.cloudinary.com/demo/image/upload/v1/sample.jpg',
     });
   });
 });

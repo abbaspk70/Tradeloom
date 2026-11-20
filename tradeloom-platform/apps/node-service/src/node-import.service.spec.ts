@@ -76,6 +76,9 @@ function setup() {
   const nodes = {
     getNextPosition: jest.fn().mockResolvedValue(0),
     queueImageUpload: jest.fn(),
+    // The tenant's own images (isTenantImage): the test account's
+    ownImage: () => (url: string) =>
+      url.startsWith('https://res.cloudinary.com/demo/'),
   };
   const service = new NodeImportService(
     prisma as unknown as PrismaService,

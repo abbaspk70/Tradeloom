@@ -35,6 +35,7 @@ src/
 - `CloudinaryProvider` reads `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` from environment
 - Images are organised by tenant in Cloudinary folders: `{tenantId}/{folder}/{slug}` (`entities`, `nodes`); a record keeps one image there (`overwrite`), a new one gets a new version in its address
 - `IMAGE_UPLOAD_FROM_URL`: Cloudinary fetches the address itself (entity and node create/update call it before saving, `imageToSave` in `@app/shared`). `IMAGE_QUEUE_UPLOAD` (imports): the worker copies in the background and writes back through `ENTITY_UPDATE_IMAGE` / `NODE_UPDATE_IMAGE` with `expectedImage`, which the record applies only while it still has that image
+- `IMAGE_SIGN_UPLOAD` (`POST /images/sign-upload`): signs one browser upload into `<tenantId>/<folder>` (`entities`, `nodes`), image formats only; the browser sends the file to Cloudinary itself. The API secret never leaves this service; without the account's key and secret it is a 503
 - `ImageQueueService` uses BullMQ for async processing of large batches
 
 ## Message Patterns

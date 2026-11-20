@@ -57,6 +57,7 @@ export class EntityImportService {
       existingEntities.map((e) => [e.id, toEntitySnapshot(e)]),
     );
     const slugToIdMap = new Map(existingEntities.map((e) => [e.slug, e.id]));
+    const isOwnImage = this.entities.ownImage(tenantId);
     // Parents as the import leaves them, so a row cannot close a loop
     const parentById = new Map(existingEntities.map((e) => [e.id, e.parentId]));
     // Parents: existing entities and those created earlier in the file
@@ -153,7 +154,7 @@ export class EntityImportService {
         const currentImage = existingId
           ? (previousById.get(existingId)?.image ?? null)
           : null;
-        const image = imageChange(entity.image, currentImage);
+        const image = imageChange(entity.image, currentImage, isOwnImage);
         if (existingId) {
           if (
             entity.parentName !== undefined &&

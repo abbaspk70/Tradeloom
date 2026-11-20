@@ -5,6 +5,12 @@ import { NodeEvents } from './node-events';
 import type { Node } from '@prisma/client';
 import type { NodeSnapshot } from '@app/shared';
 import { NodeGroupService } from './node-group.service';
+import type { ConfigService } from '@nestjs/config';
+
+// Our Cloudinary account, as the services read it from config
+const CLOUD_CONFIG = {
+  get: () => 'tradeloom',
+} as unknown as ConfigService;
 
 const TENANT = '11111111-1111-4111-8111-111111111111';
 
@@ -56,6 +62,7 @@ describe('NodeService.delete', () => {
     {} as ClientProxy,
     eventBus as unknown as EventBusService,
     {} as NodeEvents,
+    CLOUD_CONFIG,
   );
 
   it('refuses to delete a node with children until confirmed, then announces them', async () => {

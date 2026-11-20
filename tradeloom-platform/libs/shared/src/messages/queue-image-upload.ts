@@ -46,15 +46,17 @@ export async function copyImageToCloudinary(
 
 /**
  * The image a create or update stores (`undefined`: leave the column as it is), by
- * `imageChange`: an address not on Cloudinary is copied there first.
+ * `imageChange`: an address that is not the tenant's own image (`isOwn`) is copied
+ * to Cloudinary first.
  */
 export async function imageToSave(
   imageClient: ClientProxy,
   value: string | null | undefined,
   current: string | null,
   target: ImageTarget,
+  isOwn: (url: string) => boolean,
 ): Promise<string | null | undefined> {
-  const change = imageChange(value, current);
+  const change = imageChange(value, current, isOwn);
   if (change.kind === 'keep') return undefined;
   if (change.kind === 'write') return change.image;
   return copyImageToCloudinary(imageClient, {

@@ -131,6 +131,7 @@ export const MESSAGE_PATTERNS = {
   IMAGE_QUEUE_BULK_UPLOAD: 'image.queue_bulk_upload',
   IMAGE_DELETE: 'image.delete',
   IMAGE_GET_INFO: 'image.get_info',
+  IMAGE_SIGN_UPLOAD: 'image.sign_upload',
 
   // ServiceTemplate patterns
   SERVICE_TEMPLATE_CREATE: 'service_template.create',

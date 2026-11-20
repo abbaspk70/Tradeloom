@@ -2,6 +2,12 @@ import { ClientProxy } from '@nestjs/microservices';
 import { EventBusService, NODE_TREE_COLUMNS, PrismaService } from '@app/shared';
 import { NodeService } from './node.service';
 import { NodeEvents } from './node-events';
+import type { ConfigService } from '@nestjs/config';
+
+// Our Cloudinary account, as the services read it from config
+const CLOUD_CONFIG = {
+  get: () => 'tradeloom',
+} as unknown as ConfigService;
 
 const TENANT = '11111111-1111-4111-8111-111111111111';
 
@@ -17,6 +23,7 @@ describe('NodeService lists', () => {
     {} as ClientProxy,
     {} as EventBusService,
     {} as NodeEvents,
+    CLOUD_CONFIG,
   );
 
   beforeEach(() => findMany.mockReset());

@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import type { Entity, EntityTreeNode, EntityType, EntityVariant } from '@/types';
-import { Button } from '@/components/ui';
+import { Button, ImageInput } from '@/components/ui';
 
 interface EntityFormProps {
   entity?: Entity | EntityTreeNode | null;
@@ -97,18 +97,12 @@ export function EntityForm({ entity, parentId, entityTypes = [], entityVariants 
         />
       </div>
 
-      <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">
-          Image URL <span className="text-gray-400">(optional)</span>
-        </label>
-        <input
-          type="url"
-          value={formData.image}
-          onChange={(e) => setFormData({ ...formData, image: e.target.value })}
-          className="block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
-          placeholder="https://example.com/image.jpg"
-        />
-      </div>
+      <ImageInput
+        label="Image (optional)"
+        folder="entities"
+        value={formData.image}
+        onChange={(image) => setFormData({ ...formData, image })}
+      />
 
       {entityTypes.length > 0 && (
         <div>

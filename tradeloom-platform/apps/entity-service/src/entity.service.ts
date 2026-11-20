@@ -5,6 +5,7 @@ import {
   ConflictException,
   Logger,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { ClientProxy } from '@nestjs/microservices';
 import {
   EventBusService,
@@ -26,6 +27,7 @@ import {
   NO_DELETE_IMPACT,
   queueImageUpload,
   imageToSave,
+  isTenantImage,
   wouldCreateParentCycle,
 } from '@app/shared';
 import type {
@@ -51,12 +53,18 @@ const ENTITY_IMAGE_FOLDER = 'entities';
 export class EntityService {
   private readonly logger = new Logger(EntityService.name);
 
+  // Our Cloudinary account: images there in the tenant's folder are stored as is
+  private readonly cloudName: string | undefined;
+
   constructor(
     private readonly prisma: PrismaService,
     @Inject(SERVICES.IMAGE) private readonly imageClient: ClientProxy,
     private readonly eventBusService: EventBusService,
     private readonly events: EntityEvents,
-  ) {}
+    config: ConfigService,
+  ) {
+    this.cloudName = config.get<string>('CLOUDINARY_CLOUD_NAME') || undefined;
+  }
 
   /**
    * Queues a copy of an imported image to Cloudinary (non-blocking); image-service
@@ -87,11 +95,18 @@ export class EntityService {
     current: string | null,
     slug: string,
   ): Promise<string | null | undefined> {
-    return imageToSave(this.imageClient, value, current, {
-      tenantId,
-      folder: ENTITY_IMAGE_FOLDER,
-      publicId: slug,
-    });
+    return imageToSave(
+      this.imageClient,
+      value,
+      current,
+      { tenantId, folder: ENTITY_IMAGE_FOLDER, publicId: slug },
+      this.ownImage(tenantId),
+    );
+  }
+
+  /** Whether an address is this tenant's own image on our Cloudinary account (stored as is) */
+  ownImage(tenantId: string): (url: string) => boolean {
+    return (url) => isTenantImage(url, this.cloudName, tenantId);
   }
 
   // Generate slug from name using Swedish transliteration

@@ -3,6 +3,7 @@ import {
   Logger,
   BadRequestException,
   NotFoundException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
@@ -10,8 +11,17 @@ import {
   UploadApiOptions,
   UploadApiResponse,
 } from 'cloudinary';
-import { getErrorMessage, getErrorStack } from '@app/shared';
-import type { UploadedImage, UploadFromUrlBody } from '@app/shared';
+import {
+  IMAGE_UPLOAD_FORMATS,
+  getErrorMessage,
+  getErrorStack,
+} from '@app/shared';
+import type {
+  ImageFolder,
+  SignedImageUpload,
+  UploadedImage,
+  UploadFromUrlBody,
+} from '@app/shared';
 
 // The Cloudinary SDK types these responses as any; only the fields read here
 interface CloudinaryDestroyResult {
@@ -31,13 +41,46 @@ export interface BulkUploadResult {
 export class ImageService {
   private readonly logger = new Logger(ImageService.name);
 
+  private readonly cloudName: string | undefined;
+  private readonly apiKey: string | undefined;
+  private readonly apiSecret: string | undefined;
+
   constructor(private readonly configService: ConfigService) {
-    // Configure Cloudinary
+    this.cloudName = this.configService.get<string>('CLOUDINARY_CLOUD_NAME');
+    this.apiKey = this.configService.get<string>('CLOUDINARY_API_KEY');
+    this.apiSecret = this.configService.get<string>('CLOUDINARY_API_SECRET');
     CloudinaryAPI.config({
-      cloud_name: this.configService.get<string>('CLOUDINARY_CLOUD_NAME'),
-      api_key: this.configService.get<string>('CLOUDINARY_API_KEY'),
-      api_secret: this.configService.get<string>('CLOUDINARY_API_SECRET'),
+      cloud_name: this.cloudName,
+      api_key: this.apiKey,
+      api_secret: this.apiSecret,
     });
+  }
+
+  /**
+   * Permission for the browser to upload one image straight to Cloudinary, into the
+   * tenant's folder (`<tenantId>/<folder>`) and in an image format only. The secret
+   * stays here: the browser gets the signature, which Cloudinary checks against the
+   * folder, the formats and the time, and refuses after an hour.
+   */
+  signUpload(tenantId: string, folder: ImageFolder): SignedImageUpload {
+    if (!this.cloudName || !this.apiKey || !this.apiSecret) {
+      throw new ServiceUnavailableException(
+        'Image uploads are not set up (no Cloudinary account configured)',
+      );
+    }
+    const params = {
+      timestamp: Math.round(Date.now() / 1000),
+      folder: `${tenantId}/${folder}`,
+      allowed_formats: IMAGE_UPLOAD_FORMATS.join(','),
+    };
+    return {
+      uploadUrl: `https://api.cloudinary.com/v1_1/${this.cloudName}/image/upload`,
+      apiKey: this.apiKey,
+      timestamp: params.timestamp,
+      signature: CloudinaryAPI.utils.api_sign_request(params, this.apiSecret),
+      folder: params.folder,
+      allowedFormats: params.allowed_formats,
+    };
   }
 
   /**

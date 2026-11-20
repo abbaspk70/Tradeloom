@@ -2,6 +2,12 @@ import { ClientProxy } from '@nestjs/microservices';
 import { EventBusService, PrismaService } from '@app/shared';
 import { EntityService } from './entity.service';
 import type { EntityEvents } from './entity-events';
+import type { ConfigService } from '@nestjs/config';
+
+// Our Cloudinary account, as the services read it from config
+const CLOUD_CONFIG = {
+  get: () => 'tradeloom',
+} as unknown as ConfigService;
 
 const TENANT = '11111111-1111-4111-8111-111111111111';
 
@@ -27,6 +33,7 @@ describe('EntityService.findPage', () => {
       {} as ClientProxy,
       {} as EventBusService,
       {} as EntityEvents,
+      CLOUD_CONFIG,
     );
     return { prisma, service };
   };
@@ -154,6 +161,7 @@ describe('EntityService.delete', () => {
       {} as ClientProxy,
       eventBus as unknown as EventBusService,
       {} as EntityEvents,
+      CLOUD_CONFIG,
     );
     return { prisma, eventBus, service };
   };

@@ -64,6 +64,7 @@ src/
       Modal.tsx                 # Backdrop + close button, size prop: sm/md/lg/xl/2xl/3xl/4xl
       PageHeader.tsx
       SearchableSelect.tsx      # Filterable dropdown with search, clear button; onSearchChange = server-side search
+      ImageInput.tsx            # An image field: upload or drop a file (straight to Cloudinary, imageApi.upload), paste an address, Remove
       Pagination.tsx            # "Showing 51–100 of 3,477" + Previous/Next for paginated endpoints (PageMeta)
       index.ts                  # Re-exports all ui components
 
@@ -184,6 +185,7 @@ collection-rules.ts  collectionRuleSetTemplateApi, collectionRuleOverrideApi
 shopify.ts           shopifyApi
 business-profile.ts  businessProfileApi (get: null until saved, save)
 locations.ts         locationApi (getAll, create, update, reorder, delete)
+images.ts            imageApi (signUpload; upload: a file straight to Cloudinary with image-service's signature, returns its address)
 ```
 
 Each object groups methods for a domain:

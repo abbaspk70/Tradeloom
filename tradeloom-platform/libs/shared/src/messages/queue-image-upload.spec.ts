@@ -87,21 +87,30 @@ describe('copyImageToCloudinary', () => {
 });
 
 describe('imageToSave', () => {
+  // The tenant's own images, as isTenantImage decides
+  const isOwn = (url: string) => url === CLOUDINARY;
+
   it('leaves the column alone, clears, stores or copies', async () => {
     const { client, imageClient } = clientReplying(of({ url: CLOUDINARY }));
     await expect(
-      imageToSave(imageClient, undefined, CLOUDINARY, target),
+      imageToSave(imageClient, undefined, CLOUDINARY, target, isOwn),
     ).resolves.toBeUndefined();
     await expect(
-      imageToSave(imageClient, '', CLOUDINARY, target),
+      imageToSave(imageClient, '', CLOUDINARY, target, isOwn),
     ).resolves.toBeNull();
     await expect(
-      imageToSave(imageClient, CLOUDINARY, null, target),
+      imageToSave(imageClient, CLOUDINARY, null, target, isOwn),
     ).resolves.toBe(CLOUDINARY);
     expect(client.send).not.toHaveBeenCalled();
 
     await expect(
-      imageToSave(imageClient, 'https://shop.example/a.jpg', null, target),
+      imageToSave(
+        imageClient,
+        'https://shop.example/a.jpg',
+        null,
+        target,
+        isOwn,
+      ),
     ).resolves.toBe(CLOUDINARY);
     expect(client.send).toHaveBeenCalledTimes(1);
   });

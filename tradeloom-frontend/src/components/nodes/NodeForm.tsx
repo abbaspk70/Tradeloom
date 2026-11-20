@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import type { Node, NodeGroup, NodeType, CreateNodeData } from '@/types';
-import { Button, RichTextEditor, stripTrailingEmptyBlocks } from '@/components/ui';
+import { Button, ImageInput, RichTextEditor, stripTrailingEmptyBlocks } from '@/components/ui';
 import { EntityPicker } from '@/components/entities/EntityPicker';
 
 interface NodeFormProps {
@@ -167,15 +167,15 @@ export function NodeForm({ node, parentId, nodeGroups = [], nodeTypes = [], onSu
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className={labelClass}>Image</label>
-              <input type="url" value={formData.image} onChange={(e) => setFormData({ ...formData, image: e.target.value })} className={inputClass} placeholder="https://..." />
-            </div>
-            <div>
-              <label className={labelClass}>Image Alt Text</label>
-              <input type="text" value={formData.imageAltText} onChange={(e) => setFormData({ ...formData, imageAltText: e.target.value })} className={inputClass} placeholder="Image description" />
-            </div>
+          <ImageInput
+            label="Image"
+            folder="nodes"
+            value={formData.image}
+            onChange={(image) => setFormData({ ...formData, image })}
+          />
+          <div>
+            <label className={labelClass}>Image Alt Text</label>
+            <input type="text" value={formData.imageAltText} onChange={(e) => setFormData({ ...formData, imageAltText: e.target.value })} className={inputClass} placeholder="Image description" />
           </div>
         </div>
       )}

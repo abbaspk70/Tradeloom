@@ -3,6 +3,7 @@ import type { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom, type Observable } from 'rxjs';
 import type {
   Provider,
+  ImageFolder,
   BulkImportEntitiesDto,
   BulkImportNodesDto,
   BulkImportServiceTemplatesDto,
@@ -672,6 +673,10 @@ export interface MessagePayloads {
   [MESSAGE_PATTERNS.IMAGE_QUEUE_BULK_UPLOAD]: { jobs: ImageUploadJob[] };
   [MESSAGE_PATTERNS.IMAGE_DELETE]: { tenantId: string; publicId: string };
   [MESSAGE_PATTERNS.IMAGE_GET_INFO]: { tenantId: string; publicId: string };
+  [MESSAGE_PATTERNS.IMAGE_SIGN_UPLOAD]: {
+    tenantId: string;
+    folder: ImageFolder;
+  };
   [MESSAGE_PATTERNS.TENANT_CREATE]: CreateTenantDto;
   [MESSAGE_PATTERNS.TENANT_FIND_ALL]: EmptyPayload;
   [MESSAGE_PATTERNS.TENANT_FIND_ONE]: { id: string };

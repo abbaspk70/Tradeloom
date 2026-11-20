@@ -60,6 +60,13 @@ export class ImageController {
     return { queued: data.jobs.length };
   }
 
+  @MessagePattern(MESSAGE_PATTERNS.IMAGE_SIGN_UPLOAD)
+  signUpload(
+    @Payload() data: MessagePayload<typeof MESSAGE_PATTERNS.IMAGE_SIGN_UPLOAD>,
+  ) {
+    return this.imageService.signUpload(data.tenantId, data.folder);
+  }
+
   @MessagePattern(MESSAGE_PATTERNS.IMAGE_DELETE)
   deleteImage(
     @Payload() data: MessagePayload<typeof MESSAGE_PATTERNS.IMAGE_DELETE>,

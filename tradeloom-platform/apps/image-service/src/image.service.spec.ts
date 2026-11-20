@@ -6,6 +6,7 @@ import { ImageService } from './image.service';
 jest.mock('cloudinary', () => ({
   v2: {
     config: jest.fn(),
+    utils: { api_sign_request: jest.fn(() => 'signed') },
     uploader: { upload: jest.fn(), destroy: jest.fn() },
     api: { resource: jest.fn() },
   },
@@ -70,5 +71,44 @@ describe('ImageService', () => {
     await expect(
       service.getImageInfo(TENANT, `${TENANT}/entities/chair`),
     ).resolves.toMatchObject({ publicId: `${TENANT}/entities/chair` });
+  });
+
+  describe('signUpload', () => {
+    const configured = new ImageService({
+      get: (key: string) =>
+        ({
+          CLOUDINARY_CLOUD_NAME: 'tradeloom',
+          CLOUDINARY_API_KEY: 'key',
+          CLOUDINARY_API_SECRET: 'secret',
+        })[key],
+    } as unknown as ConfigService);
+
+    it("signs an upload into the tenant's folder, images only", () => {
+      const signed = configured.signUpload(TENANT, 'entities');
+      expect(signed).toEqual({
+        uploadUrl: 'https://api.cloudinary.com/v1_1/tradeloom/image/upload',
+        apiKey: 'key',
+        timestamp: expect.any(Number) as number,
+        signature: 'signed',
+        folder: `${TENANT}/entities`,
+        allowedFormats: 'jpg,jpeg,png,webp,gif,avif',
+      });
+      // The secret signs; it is never part of the answer
+      expect(cloudinary.utils.api_sign_request).toHaveBeenCalledWith(
+        {
+          timestamp: signed.timestamp,
+          folder: `${TENANT}/entities`,
+          allowed_formats: 'jpg,jpeg,png,webp,gif,avif',
+        },
+        'secret',
+      );
+      expect(JSON.stringify(signed)).not.toContain('secret');
+    });
+
+    it('says uploads are not set up without an account', () => {
+      expect(() => service.signUpload(TENANT, 'nodes')).toThrow(
+        'Image uploads are not set up',
+      );
+    });
   });
 });

@@ -55,6 +55,7 @@ export class NodeImportService {
       existingNodes.map((n) => [n.id, toNodeSnapshot(n)]),
     );
     const nodeSlugToIdMap = new Map(existingNodes.map((n) => [n.slug, n.id]));
+    const isOwnImage = this.nodes.ownImage(tenantId);
     // Parents as the import leaves them, so a row cannot close a loop
     const parentById = new Map(existingNodes.map((n) => [n.id, n.parentId]));
     // Parents: existing nodes and those created earlier in the file
@@ -133,7 +134,7 @@ export class NodeImportService {
         const currentImage = existingId
           ? (previousById.get(existingId)?.image ?? null)
           : null;
-        const image = imageChange(nodeData.image, currentImage);
+        const image = imageChange(nodeData.image, currentImage, isOwnImage);
         if (existingId) {
           if (
             nodeData.parentName !== undefined &&

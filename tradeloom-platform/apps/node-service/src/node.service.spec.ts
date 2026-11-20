@@ -9,6 +9,12 @@ import { MESSAGE_PATTERNS } from '@app/shared';
 import type { EventBusService, PrismaService } from '@app/shared';
 import { NodeService } from './node.service';
 import type { NodeEvents } from './node-events';
+import type { ConfigService } from '@nestjs/config';
+
+// Our Cloudinary account, as the services read it from config
+const CLOUD_CONFIG = {
+  get: () => 'tradeloom',
+} as unknown as ConfigService;
 
 const TENANT = '11111111-1111-4111-8111-111111111111';
 const OTHER = '22222222-2222-4222-8222-222222222222';
@@ -123,6 +129,7 @@ function setup() {
     imageClient as unknown as ClientProxy,
     {} as EventBusService,
     events as unknown as NodeEvents,
+    CLOUD_CONFIG,
   );
   return { prisma, events, imageClient, rows, service };
 }

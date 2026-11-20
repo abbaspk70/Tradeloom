@@ -16,6 +16,20 @@ export interface RpcErrorPayload {
   message: string | string[];
 }
 
+// What a TCP call rejects with when the other service answered with an error
+function isRpcErrorPayload(value: unknown): value is RpcErrorPayload {
+  if (typeof value !== 'object' || value === null) return false;
+  const { status, message } = value as { status?: unknown; message?: unknown };
+  return (
+    typeof status === 'number' &&
+    status >= 400 &&
+    status < 600 &&
+    (typeof message === 'string' ||
+      (Array.isArray(message) &&
+        message.every((part) => typeof part === 'string')))
+  );
+}
+
 // Prisma known-request errors that are caller mistakes, not server failures
 const PRISMA_STATUS: Record<string, { status: number; message: string }> = {
   P2002: {
@@ -59,6 +73,12 @@ export class RpcExceptionsFilter implements RpcExceptionFilter<unknown> {
         status: HttpStatus.INTERNAL_SERVER_ERROR,
         message: typeof error === 'string' ? error : 'Internal server error',
       };
+    }
+
+    // Another service's error, passed on by a service that called it (entity-service
+    // relaying image-service's 503): keep its status and message
+    if (isRpcErrorPayload(exception)) {
+      return { status: exception.status, message: exception.message };
     }
 
     if (

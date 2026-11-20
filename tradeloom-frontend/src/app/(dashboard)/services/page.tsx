@@ -473,8 +473,8 @@ export default function ServicesPage() {
         formatNote={
           <>
             A row with an <strong>ID</strong> updates that service. An empty cell keeps the stored value; a cell
-            with only <strong>{CLEAR_CELL}</strong> clears it (SKU, price, entity variant, times, campaign, SEO,
-            image and custom fields).
+            with only <strong>{CLEAR_CELL}</strong> clears it (SKU, price, entity variant, times, campaign, SEO
+            and custom fields). Services have no image: their pages show the entity&apos;s.
           </>
         }
         onImport={handleImport}

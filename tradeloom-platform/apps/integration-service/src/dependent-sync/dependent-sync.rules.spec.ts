@@ -19,13 +19,7 @@ const storeMappings: MappedSet[] = [
   {
     resourceType: 'node',
     nodeTypeFilter: [],
-    fields: [
-      'title',
-      'entity.image',
-      'id',
-      'relatedNodes[].id',
-      'nodeGroup.name',
-    ],
+    fields: ['title', 'image', 'id', 'relatedNodes[].id', 'nodeGroup.name'],
   },
   {
     resourceType: 'node',
@@ -35,7 +29,7 @@ const storeMappings: MappedSet[] = [
       'entity.name',
       'entity.services[].id',
       'entity.id',
-      'entity.image',
+      'image',
       'parent.id',
       'children[].id',
       'relatedNodes[].id',
@@ -139,9 +133,44 @@ describe('staleDependents on the store’s mapping sets', () => {
     ]);
   });
 
-  it('a renamed device refreshes its nodes (entity name and image), not its repairs', () => {
+  it('a renamed device refreshes its nodes (entity name), not its repairs', () => {
     expect(stale(ENTITY_RULES, updated('name'))).toEqual(['node.entity']);
-    expect(stale(ENTITY_RULES, updated('image'))).toEqual(['node.entity']);
+  });
+
+  it("a device's new image refreshes its pages and repairs that send their image", () => {
+    // Pages send `image`: their own, else the device's (node.entity: they send
+    // entity.name, and the rule counts any copied column)
+    expect(stale(ENTITY_RULES, updated('image'))).toEqual([
+      'node.entity',
+      'node.image',
+    ]);
+    const withServiceImages: MappedSet[] = [
+      ...storeMappings,
+      {
+        resourceType: 'service',
+        nodeTypeFilter: [],
+        fields: ['image', 'relatedServices[].image'],
+      },
+      {
+        resourceType: 'node',
+        nodeTypeFilter: ['service'],
+        fields: ['entity.services[].image', 'relatedNodes[].image'],
+      },
+    ];
+    expect(stale(ENTITY_RULES, updated('image'), withServiceImages)).toEqual([
+      'node.entity',
+      'node.image',
+      'node.relatedNodes[].image',
+      'node.entity.services[].image [service]',
+      'service.image',
+      'service.relatedServices[].image',
+    ]);
+    // `imageAltText` is not under `image`
+    expect(
+      stale(ENTITY_RULES, updated('image'), [
+        { resourceType: 'node', nodeTypeFilter: [], fields: ['imageAltText'] },
+      ]),
+    ).toEqual([]);
   });
 
   it('a renamed device refreshes its repairs when they send a text filled with its name', () => {
@@ -161,6 +190,7 @@ describe('staleDependents on the store’s mapping sets', () => {
     // An image change fills no text
     expect(stale(ENTITY_RULES, updated('image'), withDescription)).toEqual([
       'node.entity',
+      'node.image',
     ]);
   });
 
@@ -178,6 +208,7 @@ describe('staleDependents on the store’s mapping sets', () => {
     );
     expect(stale(ENTITY_RULES, updated('image'), withBooking)).toEqual([
       'node.entity',
+      'node.image',
     ]);
   });
 
@@ -341,6 +372,22 @@ describe('dependency rule queries', () => {
         tenantId: 't1',
         entityId: { in: ['e2', 'e1'] },
         nodeType: { key: { in: ['service'] } },
+      },
+      select: { id: true },
+    });
+  });
+
+  it("finds the pages without their own image when the entity's image changes", async () => {
+    prisma.node.findMany.mockResolvedValue([{ id: 'n1' }]);
+    const rule = ENTITY_RULES.find(
+      (r) => r.dependent === 'node' && r.field === 'image',
+    );
+    await expect(rule?.find(context([]))).resolves.toEqual(['n1']);
+    expect(prisma.node.findMany).toHaveBeenCalledWith({
+      where: {
+        tenantId: 't1',
+        entityId: 'r1',
+        OR: [{ image: null }, { image: '' }],
       },
       select: { id: true },
     });

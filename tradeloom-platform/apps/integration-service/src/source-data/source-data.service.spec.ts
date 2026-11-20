@@ -131,6 +131,44 @@ describe('SourceDataService.node', () => {
   });
 });
 
+describe('SourceDataService images', () => {
+  const load = (pageImage: string | null) => {
+    const page = {
+      ...node,
+      image: pageImage,
+      entity: { ...node.entity, image: 'https://cdn/iphone.png' },
+    };
+    const prisma = {
+      node: {
+        findFirst: jest.fn((args: { select?: unknown }) =>
+          Promise.resolve(
+            args.select ? { slug: 'screen', parentId: null } : page,
+          ),
+        ),
+        findMany: jest.fn().mockResolvedValue([]),
+      },
+      businessProfile: { findUnique: () => Promise.resolve(null) },
+      shopLocation: { findMany: jest.fn().mockResolvedValue([]) },
+    } as unknown as PrismaService;
+    return new SourceDataService(prisma).node('t1', 'n1');
+  };
+
+  it("sends a page's own image, else its entity's", async () => {
+    expect((await load('https://cdn/own.png')).image).toBe(
+      'https://cdn/own.png',
+    );
+    expect((await load(null)).image).toBe('https://cdn/iphone.png');
+    expect((await load('')).image).toBe('https://cdn/iphone.png');
+  });
+
+  it("sends the entity's image for its services (they have none of their own)", async () => {
+    const data = await load('https://cdn/own.png');
+    expect(new Set(data.entity?.services?.map((s) => s.image))).toEqual(
+      new Set(['https://cdn/iphone.png']),
+    );
+  });
+});
+
 describe('SourceDataService currency', () => {
   it('sends every price of a device page in the shop’s currency', async () => {
     const prisma = {

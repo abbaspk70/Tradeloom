@@ -1,4 +1,3 @@
-import { IMAGE_URL_MESSAGE, isImageUrl } from '@tradeloom/contracts';
 import type { ColumnDef } from '@/components/import-export/ImportExportDrawer';
 import type { Service, BulkImportServiceRow, CustomField, PartAvailability } from '@/types';
 import {
@@ -6,8 +5,8 @@ import {
   formatCustomFieldCell,
   parseCustomFieldCell,
 } from '@/components/custom-fields/custom-field-values';
-// '-' clears SKU, price, entity variant, times, campaign, SEO texts, image and custom
-// fields; name, type, entity, option, slug, availability and Active a service always has
+// '-' clears SKU, price, entity variant, times, campaign, SEO texts and custom fields;
+// name, type, entity, option, slug, availability and Active a service always has
 import { CLEAR_CELL, clearable, optionalBoolean } from '@/components/import-export/cells';
 
 const PART_AVAILABILITIES: PartAvailability[] = ['in_stock', 'order', 'unavailable'];
@@ -51,14 +50,6 @@ function optionalDate(value: string | undefined, column: string, rowNumber: numb
   return date.toISOString();
 }
 
-// The image is downloaded by the platform, so it must be a web address
-function optionalImage(value: string | undefined, rowNumber: number): string | undefined {
-  const text = value?.trim();
-  if (!text) return undefined;
-  if (!isImageUrl(text)) throw new Error(`Row ${rowNumber}: ${IMAGE_URL_MESSAGE}, not "${text}"`);
-  return text;
-}
-
 // The id the export writes: a row with one updates that service, even after its slug changed
 function optionalId(value: string | undefined, rowNumber: number): string | undefined {
   const text = value?.trim();
@@ -90,7 +81,6 @@ export const SERVICE_IMPORT_COLUMNS: ColumnDef[] = [
   { key: 'campaignEndsAt', label: 'Campaign End', aliases: ['campaignendsat', 'campaign_end', 'campaignend'], group: 'Campaign' },
   { key: 'seoTitle', label: 'SEO Title', aliases: ['seotitle', 'seo_title'], group: 'SEO' },
   { key: 'seoDescription', label: 'SEO Description', aliases: ['seodescription', 'seo_description'], group: 'SEO' },
-  { key: 'image', label: 'Image', group: 'Media' },
 ];
 
 export const SERVICE_EXPORT_COLUMNS: ColumnDef[] = [
@@ -113,7 +103,6 @@ export const SERVICE_EXPORT_COLUMNS: ColumnDef[] = [
   { key: 'campaignEndsAt', label: 'Campaign End', group: 'Campaign', defaultSelected: false },
   { key: 'seoTitle', label: 'SEO Title', group: 'SEO', defaultSelected: false },
   { key: 'seoDescription', label: 'SEO Description', group: 'SEO', defaultSelected: false },
-  { key: 'image', label: 'Image', group: 'Media', defaultSelected: false },
 ];
 
 /** One column per custom field, after the fixed ones (import and export). */
@@ -154,7 +143,6 @@ export const SERVICE_IMPORT_TEMPLATE_ROWS: Record<string, string>[] = [
     isActive: 'true',
     seoTitle: 'Battery Replacement Service',
     seoDescription: 'Professional battery replacement for iPhone 15',
-    image: '',
   },
   {
     name: 'Screen Repair iPhone 15 Pro',
@@ -168,7 +156,6 @@ export const SERVICE_IMPORT_TEMPLATE_ROWS: Record<string, string>[] = [
     isActive: 'true',
     seoTitle: 'Screen Repair Service',
     seoDescription: 'Expert screen repair for iPhone 15 Pro',
-    image: '',
   },
 ];
 
@@ -201,7 +188,6 @@ export function toServiceImportRow(
     customFields: customFieldCells(row, customFields, rowNumber),
     seoTitle: clearable(row.seoTitle, text),
     seoDescription: clearable(row.seoDescription, text),
-    image: clearable(row.image, (v) => optionalImage(v, rowNumber)),
   };
 }
 
@@ -234,7 +220,6 @@ export function serviceExportValue(s: Service, key: string): string {
     case 'campaignEndsAt': return s.campaignEndsAt ?? '';
     case 'seoTitle': return s.seoTitle ?? '';
     case 'seoDescription': return s.seoDescription ?? '';
-    case 'image': return s.image ?? '';
     default: return '';
   }
 }

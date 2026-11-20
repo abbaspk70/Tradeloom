@@ -34,7 +34,7 @@ exports[`sync data for a entity is loaded by SourceDataService (also bulk Stage 
       {
         "descriptionHtml": "<p>Fix</p>",
         "id": "n1",
-        "image": null,
+        "image": "https://img.example/e1.png",
         "isActive": true,
         "name": "Screen",
         "nodeGroup": {
@@ -198,7 +198,7 @@ exports[`sync data for a node is loaded by SourceDataService (also bulk Stage 2 
             "name": "Pro",
           },
           "id": "s1",
-          "image": "https://img.example/s1.png",
+          "image": "https://img.example/e1.png",
           "isActive": true,
           "name": "Screen repair Pro",
           "price": 89,
@@ -219,7 +219,7 @@ exports[`sync data for a node is loaded by SourceDataService (also bulk Stage 2 
             "name": "Pro",
           },
           "id": "s2",
-          "image": "https://img.example/s1.png",
+          "image": "https://img.example/e1.png",
           "isActive": true,
           "name": "Screen repair Base",
           "price": 89,
@@ -311,7 +311,7 @@ exports[`sync data for a node is loaded by SourceDataService (also bulk Stage 2 
     "relatedNodes": [
       {
         "id": "n3",
-        "image": null,
+        "image": "https://img.example/e1.png",
         "isActive": true,
         "name": "Battery",
         "nodeType": {
@@ -614,7 +614,7 @@ exports[`sync data for a service is loaded by SourceDataService (also bulk Stage
       },
     ],
     "id": "s1",
-    "image": "https://img.example/s1.png",
+    "image": null,
     "isActive": true,
     "isOffered": true,
     "jsonLd": {
@@ -705,7 +705,7 @@ exports[`sync data for a service is loaded by SourceDataService (also bulk Stage
         },
         "entityVariantId": "v1",
         "id": "s2",
-        "image": "https://img.example/s1.png",
+        "image": null,
         "isActive": true,
         "leadTimeDays": null,
         "name": "Screen repair Base",
@@ -875,7 +875,6 @@ exports[`sync data for a service is loaded by SourceDataService (also bulk Stage
           "campaignPrice": true,
           "campaignStartsAt": true,
           "id": true,
-          "image": true,
           "isActive": true,
           "name": true,
           "price": true,

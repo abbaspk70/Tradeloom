@@ -519,6 +519,7 @@ export class MappingSyncService {
     fieldMappings?: Array<{
       externalField: string;
       transformer: string;
+      enabled?: boolean;
       config?: Record<string, unknown>;
     }>,
   ): Promise<{ externalId: string | null; externalHandle: string | null }> {

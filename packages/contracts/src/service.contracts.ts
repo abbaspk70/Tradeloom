@@ -3,7 +3,6 @@ import {
   jsonObject,
   optionalNotNull,
   PageQuerySchema,
-  ImageUrlSchema,
 } from './common.contracts';
 import { PartAvailabilityValues } from './records.generated';
 import { CustomFieldChangesSchema } from './custom-field.contracts';
@@ -196,7 +195,7 @@ const ServiceContentShape = {
   price: z.number().nullish(),
   seoTitle: z.string().nullish(),
   seoDescription: z.string().nullish(),
-  image: ImageUrlSchema.nullish(),
+  // No image: a service's pages show its entity's (docs/design/images.md)
   isActive: optionalNotNull(z.boolean()),
   availability: optionalNotNull(PartAvailabilitySchema),
   leadTimeDays: LeadTimeDaysSchema.nullish(),

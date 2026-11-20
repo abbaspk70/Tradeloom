@@ -170,6 +170,7 @@ export function NodeForm({ node, parentId, nodeGroups = [], nodeTypes = [], onSu
           <ImageInput
             label="Image"
             folder="nodes"
+            emptyHint="Empty: the store shows its entity's image."
             value={formData.image}
             onChange={(image) => setFormData({ ...formData, image })}
           />

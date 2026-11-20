@@ -46,7 +46,7 @@ export class ShopifyCollectionsApi {
       descriptionHtml?: string;
       templateSuffix?: string;
       seo?: { title?: string; description?: string };
-      image?: { src?: string; altText?: string };
+      image?: { src?: string; altText?: string } | null;
       ruleSet?: {
         appliedDisjunctively: boolean;
         rules: Array<{
@@ -116,7 +116,7 @@ export class ShopifyCollectionsApi {
       descriptionHtml?: string;
       templateSuffix?: string;
       seo?: { title?: string; description?: string };
-      image?: { src?: string; altText?: string };
+      image?: { src?: string; altText?: string } | null;
       ruleSet?: {
         appliedDisjunctively: boolean;
         rules: Array<{
@@ -181,7 +181,7 @@ export class ShopifyCollectionsApi {
       descriptionHtml?: string;
       templateSuffix?: string;
       seo?: { title?: string; description?: string };
-      image?: { src?: string; altText?: string };
+      image?: { src?: string; altText?: string } | null;
       ruleSet?: {
         appliedDisjunctively: boolean;
         rules: Array<{

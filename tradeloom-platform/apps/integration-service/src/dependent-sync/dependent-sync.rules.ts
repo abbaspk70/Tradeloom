@@ -159,7 +159,6 @@ const SERVICE_LIST_COLUMNS: (keyof ServiceSnapshot)[] = [
   'slug',
   'sku',
   'price',
-  'image',
   'isActive',
 ];
 
@@ -209,6 +208,82 @@ export const ENTITY_RULES: DependencyRule<EntitySnapshot>[] = [
     exclude: ['entity.attributes'],
     membership: [],
     copied: ['name', 'slug', 'image', 'position', 'entityTypeId', 'parentId'],
+    find: async ({ prisma, tenantId, resourceId }) =>
+      ids(
+        await prisma.service.findMany({
+          where: { tenantId, entityId: resourceId },
+          select: { id: true },
+        }),
+      ),
+  },
+  // A page without its own image shows its entity's, and a service always does
+  // (SourceDataService pageImage): the image fields of its pages and services
+  {
+    dependent: 'node',
+    field: 'image',
+    membership: [],
+    copied: ['image'],
+    find: async ({ prisma, tenantId, resourceId }) =>
+      ids(
+        await prisma.node.findMany({
+          where: {
+            tenantId,
+            entityId: resourceId,
+            OR: [{ image: null }, { image: '' }],
+          },
+          select: { id: true },
+        }),
+      ),
+  },
+  {
+    dependent: 'node',
+    field: 'relatedNodes[].image',
+    membership: [],
+    copied: ['image'],
+    find: async ({ prisma, tenantId, resourceId }) =>
+      ids(
+        await prisma.node.findMany({
+          where: { tenantId, entityId: resourceId },
+          select: { id: true },
+        }),
+      ),
+  },
+  {
+    dependent: 'node',
+    field: 'entity.services[].image',
+    membership: [],
+    copied: ['image'],
+    filteredByNodeType: true,
+    find: async ({ prisma, tenantId, resourceId, nodeTypeKeys }) =>
+      ids(
+        await prisma.node.findMany({
+          where: {
+            tenantId,
+            entityId: resourceId,
+            ...(nodeTypeKeys && { nodeType: { key: { in: nodeTypeKeys } } }),
+          },
+          select: { id: true },
+        }),
+      ),
+  },
+  {
+    dependent: 'service',
+    field: 'image',
+    membership: [],
+    copied: ['image'],
+    find: async ({ prisma, tenantId, resourceId }) =>
+      ids(
+        await prisma.service.findMany({
+          where: { tenantId, entityId: resourceId },
+          select: { id: true },
+        }),
+      ),
+  },
+  {
+    dependent: 'service',
+    field: 'relatedServices[].image',
+    membership: [],
+    copied: ['image'],
     find: async ({ prisma, tenantId, resourceId }) =>
       ids(
         await prisma.service.findMany({

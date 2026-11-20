@@ -12,6 +12,8 @@ interface ImageInputProps {
   onChange: (value: string) => void;
   // Where uploads go under the tenant's folder
   folder: ImageFolder;
+  // What an empty field means, e.g. that a page then shows its entity's image
+  emptyHint?: string;
 }
 
 /**
@@ -19,7 +21,7 @@ interface ImageInputProps {
  * paste an address, which the server copies to Cloudinary when the record is saved.
  * Empty removes the image.
  */
-export function ImageInput({ label, value, onChange, folder }: ImageInputProps) {
+export function ImageInput({ label, value, onChange, folder, emptyHint }: ImageInputProps) {
   const { getToken } = useAuth();
   const fileInput = useRef<HTMLInputElement>(null);
   const [isUploading, setIsUploading] = useState(false);
@@ -120,6 +122,7 @@ export function ImageInput({ label, value, onChange, folder }: ImageInputProps) 
           {error && <p className="text-xs text-red-600">{error}</p>}
           <p className="text-xs text-gray-500">
             JPG, PNG, WebP, GIF or AVIF up to 10 MB. A pasted address is copied to your image storage when you save.
+            {emptyHint && ` ${emptyHint}`}
           </p>
         </div>
       </div>

@@ -55,3 +55,62 @@ describe('ShopifySyncTarget metaobject status', () => {
     });
   });
 });
+
+describe('ShopifySyncTarget collection image', () => {
+  const save = async (
+    transformedData: Record<string, unknown>,
+    fieldMappings: { externalField: string; enabled?: boolean }[],
+  ) => {
+    const saveCollection = jest
+      .fn<Promise<unknown>, unknown[]>()
+      .mockResolvedValue({ id: 'gid', handle: 'h' });
+    const target = new ShopifySyncTarget(
+      { saveCollection } as never,
+      {
+        getResolvedRules: () =>
+          Promise.resolve({
+            appliedDisjunctively: false,
+            rules: [{ column: 'TAG', relation: 'EQUALS', condition: 'x' }],
+          }),
+      } as never,
+    );
+    await target.syncToShopify(
+      credentials,
+      'collection',
+      null,
+      { title: 'iPhone 15', ...transformedData },
+      'gid://shopify/Collection/1',
+      { slug: 'iphone-15' },
+      null,
+      'shopify',
+      {
+        tenantId: 't1',
+        syncResourceId: 'sr1',
+        resourceType: 'node',
+        resourceTypeKey: 'product',
+      },
+      fieldMappings.map((m) => ({ transformer: 'string', ...m })),
+    );
+    const input = saveCollection.mock.calls[0][2] as Record<string, unknown>;
+    return input;
+  };
+
+  it('sends the image with its alt text, the title without one', async () => {
+    expect(
+      (await save({ image: 'https://cdn/a.png' }, [{ externalField: 'image' }]))
+        .image,
+    ).toEqual({ src: 'https://cdn/a.png', altText: 'iPhone 15' });
+  });
+
+  it('removes the image when the mapped image is empty', async () => {
+    const input = await save({ image: '' }, [{ externalField: 'image' }]);
+    expect(input).toHaveProperty('image', null);
+  });
+
+  it('leaves the image alone without an enabled image mapping', async () => {
+    expect(await save({}, [])).not.toHaveProperty('image');
+    expect(
+      await save({}, [{ externalField: 'image', enabled: false }]),
+    ).not.toHaveProperty('image');
+  });
+});

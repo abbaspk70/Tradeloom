@@ -40,21 +40,20 @@ describe('toServiceImportRow', () => {
 
   it('clears a value for a "-" cell and keeps it for an empty one', () => {
     const row = toServiceImportRow(
-      { ...base, sku: ' - ', price: '-', entityVariant: '-', leadTimeDays: '-', campaignPrice: '-', campaignEndsAt: '-', seoTitle: '-', image: '-', 'custom.faults': '-' },
+      { ...base, sku: ' - ', price: '-', entityVariant: '-', leadTimeDays: '-', campaignPrice: '-', campaignEndsAt: '-', seoTitle: '-', 'custom.faults': '-' },
       0,
       [{ key: 'faults', label: 'Faults', type: 'textList' }] as CustomField[],
     );
     expect(row).toMatchObject({
       sku: null, price: null, entityVariant: null, leadTimeDays: null, campaignPrice: null,
-      campaignEndsAt: null, seoTitle: null, image: null, customFields: { faults: null },
+      campaignEndsAt: null, seoTitle: null, customFields: { faults: null },
     });
     expect(toServiceImportRow({ ...base, sku: '' }, 0).sku).toBe('');
     expect(toServiceImportRow(base, 0).seoTitle).toBeUndefined();
   });
 
-  it('accepts only a web address as image', () => {
-    expect(toServiceImportRow({ ...base, image: ' https://cdn.example.com/a.jpg ' }, 0).image).toBe('https://cdn.example.com/a.jpg');
-    expect(() => toServiceImportRow({ ...base, image: 'bild.jpg' }, 0)).toThrow('Row 2: Image must be a web address');
+  it('sends no image: services show their entity\'s', () => {
+    expect(toServiceImportRow({ ...base, image: 'https://cdn.example.com/a.jpg' }, 0)).not.toHaveProperty('image');
   });
 
   it('reads custom field columns and reports a bad cell with its row', () => {

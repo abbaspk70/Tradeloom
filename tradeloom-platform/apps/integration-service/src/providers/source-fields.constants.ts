@@ -257,7 +257,12 @@ export const RESOURCE_TYPES: ResourceTypeDefinition[] = [
         type: 'html',
         group: 'Basic',
       },
-      { key: 'image', label: 'Image URL', type: 'image', group: 'Basic' },
+      {
+        key: 'image',
+        label: "Image (its own, else its entity's)",
+        type: 'image',
+        group: 'Basic',
+      },
       {
         key: 'imageAltText',
         label: 'Image Alt Text',
@@ -813,7 +818,12 @@ export const RESOURCE_TYPES: ResourceTypeDefinition[] = [
         group: 'Business',
         description: "The profile's booking link, opening on this service",
       },
-      { key: 'image', label: 'Image URL', type: 'image', group: 'Basic' },
+      {
+        key: 'image',
+        label: "Image (its entity's)",
+        type: 'image',
+        group: 'Basic',
+      },
       { key: 'isActive', label: 'Is Active', type: 'boolean', group: 'Basic' },
       { key: 'createdAt', label: 'Created At', type: 'date', group: 'Basic' },
       { key: 'updatedAt', label: 'Updated At', type: 'date', group: 'Basic' },

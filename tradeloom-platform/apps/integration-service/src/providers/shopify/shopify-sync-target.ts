@@ -52,6 +52,7 @@ export class ShopifySyncTarget {
     fieldMappings?: Array<{
       externalField: string;
       transformer: string;
+      enabled?: boolean;
       config?: Record<string, unknown>;
     }>,
   ): Promise<{ externalId: string | null; externalHandle: string | null }> {
@@ -169,7 +170,7 @@ export class ShopifySyncTarget {
         descriptionHtml?: string;
         templateSuffix?: string;
         seo?: { title?: string; description?: string };
-        image?: { src?: string; altText?: string };
+        image?: { src?: string; altText?: string } | null;
         ruleSet: {
           appliedDisjunctively: boolean;
           rules: Array<{
@@ -219,12 +220,20 @@ export class ShopifySyncTarget {
         };
       }
 
-      // Add image if present
+      // The record's image; a mapped image that is empty removes the collection's
+      // (Shopify keeps the old one when `image` is left out). Without an image
+      // mapping the collection's image is not ours to touch.
       if (transformedData['image']) {
         collectionInput.image = {
           src: transformedData['image'] as string,
           altText: (transformedData['imageAlt'] as string) || title,
         };
+      } else if (
+        fieldMappings?.some(
+          (m) => m.enabled !== false && m.externalField === 'image',
+        )
+      ) {
+        collectionInput.image = null;
       }
 
       this.logger.log(

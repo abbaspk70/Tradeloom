@@ -45,7 +45,6 @@ function initialFormData(service: Service | null) {
     price: service?.price?.toString() || '',
     seoTitle: service?.seoTitle || '',
     seoDescription: service?.seoDescription || '',
-    image: service?.image || '',
     isActive: service?.isActive ?? true,
     availability: service?.availability ?? ('in_stock' as PartAvailability),
     leadTimeDays: service?.leadTimeDays?.toString() ?? '',
@@ -60,10 +59,10 @@ function initialFormData(service: Service | null) {
   };
 }
 
-/** Create/edit modal for one service (basic info, SEO, media). */
+/** Create/edit modal for one service (basic info, SEO). Its pages show its entity's image. */
 export function ServiceForm({ service, templates, templateOptions, customFields, onClose, onSaved, onError }: ServiceFormProps) {
   const { getToken } = useAuth();
-  const [activeTab, setActiveTab] = useState<'basic' | 'seo' | 'media'>('basic');
+  const [activeTab, setActiveTab] = useState<'basic' | 'seo'>('basic');
   // The form's entity with its variants (looked up by id when editing)
   const [formEntity, setFormEntity] = useState<Entity | null>(null);
   const [formData, setFormData] = useState(() => initialFormData(service));
@@ -135,7 +134,6 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
         price: formData.price ? parseFloat(formData.price) : null,
         seoTitle: formData.seoTitle || null,
         seoDescription: formData.seoDescription || null,
-        image: formData.image || null,
         isActive: formData.isActive,
         serviceTemplateId: formData.serviceTemplateId,
         entityId: formData.entityId,
@@ -184,7 +182,6 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
           {([
             { key: 'basic', label: 'Basic Info', icon: '📋' },
             { key: 'seo', label: 'SEO', icon: '🔍' },
-            { key: 'media', label: 'Media', icon: '🖼️' },
           ] as const).map((tab) => (
             <button
               key={tab.key}
@@ -532,31 +529,6 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
                     <p className="text-gray-600 text-sm line-clamp-2">
                       {formData.seoDescription || generatedSeoDescription || 'Service description will appear here...'}
                     </p>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {activeTab === 'media' && (
-              <div className="space-y-5">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  {/* Image (the store shows the repair type's icon) */}
-                  <div className="p-4 bg-gray-50 rounded-lg border border-gray-200">
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Service Image</label>
-                    <input
-                      type="text"
-                      value={formData.image}
-                      onChange={(e) => setFormData({ ...formData, image: e.target.value })}
-                      className="block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm"
-                      placeholder="https://example.com/image.jpg"
-                    />
-                    <div className="mt-3 flex items-center justify-center h-32 bg-white rounded-lg border-2 border-dashed border-gray-300">
-                      {formData.image ? (
-                        <img src={formData.image} alt="Preview" className="max-h-28 object-contain" />
-                      ) : (
-                        <span className="text-gray-400 text-sm">Image preview</span>
-                      )}
-                    </div>
                   </div>
                 </div>
               </div>

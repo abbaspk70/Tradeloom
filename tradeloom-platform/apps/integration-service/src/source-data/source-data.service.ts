@@ -157,6 +157,13 @@ const activeLocationSelect = {
   openingHours: true,
 } satisfies Prisma.ShopLocationSelect;
 
+// A page shows its own image, else its entity's; a service always its entity's
+// (services have no image of their own since 2026-11-20, docs/design/images.md)
+const pageImage = (
+  own: string | null,
+  entityImage: string | null | undefined,
+): string | null => own || entityImage || null;
+
 // Every price the shop sends is in its profile's currency (a repair's own column is unused)
 const shopCurrency = (profile: { currency: string } | null) =>
   profile?.currency ?? DEFAULT_CURRENCY;
@@ -229,7 +236,10 @@ export class SourceDataService {
         : null,
       parent: entity.parent,
       children: entity.children,
-      nodes: entity.nodes,
+      nodes: entity.nodes.map((node) => ({
+        ...node,
+        image: pageImage(node.image, entity.image),
+      })),
     };
   }
 
@@ -280,7 +290,7 @@ export class SourceDataService {
         price: currentPrice(s).price,
         currency,
         variantKey: s.serviceOption.key,
-        image: s.image,
+        image: node.entity?.image ?? null,
         isActive: s.isActive,
         serviceTemplate: {
           id: s.serviceTemplate.id,
@@ -307,7 +317,7 @@ export class SourceDataService {
       seoTitle: node.seoTitle,
       seoDescription: node.seoDescription,
       imageAltText: node.imageAltText,
-      image: node.image,
+      image: pageImage(node.image, node.entity?.image),
       parentId: node.parentId,
       nodeTypeId: node.nodeTypeId,
       createdAt: node.createdAt.toISOString(),
@@ -350,7 +360,10 @@ export class SourceDataService {
       nodeType: node.nodeType,
       parent: node.parent,
       children: node.children,
-      relatedNodes,
+      relatedNodes: relatedNodes.map((related) => ({
+        ...related,
+        image: pageImage(related.image, node.entity?.image),
+      })),
     };
   }
 
@@ -372,7 +385,10 @@ export class SourceDataService {
       },
       select: relatedServiceSelect,
     });
-    const relatedServices = toRelatedServices(related);
+    const relatedServices = toRelatedServices(related).map((other) => ({
+      ...other,
+      image: service.entity.image,
+    }));
     const [profile, locations, pageRows] = await Promise.all([
       this.businessProfile(tenantId),
       this.activeLocations(tenantId),
@@ -430,7 +446,7 @@ export class SourceDataService {
       bookingUrl,
       entityPages: toEntityPages(pageRows),
       currency,
-      image: service.image,
+      image: service.entity.image,
       isActive: service.isActive,
       isOffered: isOffered(service),
       ...details,

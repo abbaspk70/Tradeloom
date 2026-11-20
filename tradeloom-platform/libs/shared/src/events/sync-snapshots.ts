@@ -55,7 +55,6 @@ export const serviceSnapshotSelect = {
   campaignPrice: true,
   campaignStartsAt: true,
   campaignEndsAt: true,
-  image: true,
   isActive: true,
 } satisfies Prisma.ServiceSelect;
 
@@ -147,7 +146,6 @@ export const toServiceSnapshot = (
   slug: row.slug,
   sku: row.sku,
   price: currentPrice(row, at).price,
-  image: row.image,
   isActive: row.isActive,
 });
 

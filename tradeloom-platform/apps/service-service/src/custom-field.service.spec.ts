@@ -23,7 +23,6 @@ const repairSnapshot = {
   slug: 'skarmbyte',
   sku: null,
   price: null,
-  image: null,
   isActive: true,
 };
 const repair = { id: 's1', ...repairSnapshot };

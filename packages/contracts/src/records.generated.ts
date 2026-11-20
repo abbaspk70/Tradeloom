@@ -286,7 +286,6 @@ export const ServiceRecordSchema = z.object({
   price: z.string().nullable(),
   seoTitle: z.string().nullable(),
   seoDescription: z.string().nullable(),
-  image: z.string().nullable(),
   isActive: z.boolean(),
   availability: z.enum(PartAvailabilityValues),
   leadTimeDays: z.number().int().nullable(),

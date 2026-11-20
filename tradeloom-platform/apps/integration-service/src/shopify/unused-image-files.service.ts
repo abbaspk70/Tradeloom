@@ -2,6 +2,7 @@ import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import {
   capped,
   getErrorMessage,
+  imageAddressesInUse,
   MAX_LIST_RESULTS,
   PrismaService,
 } from '@app/shared';
@@ -150,40 +151,7 @@ export class UnusedImageFilesService {
     });
   }
 
-  // Every image address a record of the tenant has: what a sync may upload
   private async usedAddresses(tenantId: string): Promise<Set<string>> {
-    const [entities, nodes, nodeGroups, templates] = await Promise.all([
-      this.prisma.entity.findMany({
-        where: { tenantId, image: { not: null } },
-        select: { image: true },
-      }),
-      this.prisma.node.findMany({
-        where: { tenantId, image: { not: null } },
-        select: { image: true },
-      }),
-      this.prisma.nodeGroup.findMany({
-        where: { tenantId, iconUrl: { not: null } },
-        select: { iconUrl: true },
-      }),
-      this.prisma.serviceTemplate.findMany({
-        where: { tenantId },
-        select: { ui: true },
-      }),
-    ]);
-    const icon = (ui: unknown) =>
-      ui &&
-      typeof ui === 'object' &&
-      'icon' in ui &&
-      typeof ui.icon === 'string'
-        ? ui.icon
-        : null;
-    return new Set(
-      [
-        ...entities.map((row) => row.image),
-        ...nodes.map((row) => row.image),
-        ...nodeGroups.map((row) => row.iconUrl),
-        ...templates.map((row) => icon(row.ui)),
-      ].filter((url): url is string => !!url),
-    );
+    return new Set(await imageAddressesInUse(this.prisma, tenantId));
   }
 }

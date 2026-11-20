@@ -68,3 +68,42 @@ export const ImageCopyFailureSchema = z.object({
 });
 export type ImageCopyFailure = z.infer<typeof ImageCopyFailureSchema>;
 export const ImageCopyFailuresSchema = z.array(ImageCopyFailureSchema);
+
+// An image in the tenant's Cloudinary folder (image-service IMAGE_LIST_TENANT)
+export const StoredImageSchema = z.object({
+  publicId: z.string(),
+  url: z.string(),
+  // ISO 8601
+  createdAt: z.string(),
+  bytes: z.number().int(),
+});
+export type StoredImage = z.infer<typeof StoredImageSchema>;
+
+// GET /entities/unused-images: images in the tenant's Cloudinary folder that no
+// entity, page, node group or service type uses (an upload in a form that was
+// cancelled, files left from before releaseImages); the last day's are left out,
+// a form may still be open with them
+export const UnusedStoredImagesSchema = z.object({
+  images: z.array(StoredImageSchema),
+  inUse: z.number().int(),
+  // Uploaded in the last day: not offered yet
+  recent: z.number().int(),
+});
+export type UnusedStoredImages = z.infer<typeof UnusedStoredImagesSchema>;
+
+// POST /entities/unused-images/delete
+export const DeleteUnusedStoredImagesSchema = z.strictObject({
+  publicIds: z.array(z.string().min(1).max(300)).min(1).max(100),
+});
+export type DeleteUnusedStoredImagesBody = z.infer<
+  typeof DeleteUnusedStoredImagesSchema
+>;
+export const DeleteUnusedStoredImagesResultSchema = z.object({
+  deleted: z.number().int(),
+  // In use again or not the tenant's: left alone
+  skipped: z.number().int(),
+  failed: z.array(z.object({ publicId: z.string(), error: z.string() })),
+});
+export type DeleteUnusedStoredImagesResult = z.infer<
+  typeof DeleteUnusedStoredImagesResultSchema
+>;

@@ -88,6 +88,9 @@ export class NodeImportService {
       nodeTypes.map((t) => ({ id: t.id, name: t.label, handle: t.key })),
     );
 
+    // Images replaced by the rows, released once every row is written
+    const releasedImages: (string | null)[] = [];
+    const keptImages: (string | null)[] = [];
     for (let i = 0; i < dto.nodes.length; i++) {
       const nodeData = dto.nodes[i];
       const rowNumber = i + 1;
@@ -223,6 +226,12 @@ export class NodeImportService {
           nodeId = created.id;
         }
 
+        // An update that wrote a new image (or cleared it) lets go of the old one
+        if (existingId && image.kind === 'write') {
+          releasedImages.push(currentImage);
+          keptImages.push(image.image);
+        }
+
         if (image.kind === 'copy') {
           this.nodes.queueImageUpload(
             tenantId,
@@ -235,6 +244,8 @@ export class NodeImportService {
         errors.push({ row: rowNumber, error: getErrorMessage(error) });
       }
     }
+
+    await this.nodes.releaseImages(tenantId, releasedImages, keptImages);
 
     // Every written node syncs now; a copied image follows as its own update
     void this.events

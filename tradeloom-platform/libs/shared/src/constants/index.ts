@@ -46,6 +46,8 @@ export const MESSAGE_PATTERNS = {
   ENTITY_FIND_ONE: 'entity.find_one',
   ENTITY_FIND_TREE: 'entity.find_tree',
   ENTITY_UPDATE: 'entity.update',
+  ENTITY_UNUSED_IMAGES: 'entity.unused_images',
+  ENTITY_DELETE_UNUSED_IMAGES: 'entity.delete_unused_images',
   ENTITY_UPDATE_IMAGE: 'entity.update_image',
   ENTITY_REORDER: 'entity.reorder',
   ENTITY_DELETE: 'entity.delete',
@@ -133,6 +135,7 @@ export const MESSAGE_PATTERNS = {
   IMAGE_GET_INFO: 'image.get_info',
   IMAGE_SIGN_UPLOAD: 'image.sign_upload',
   IMAGE_COPY_FAILURES: 'image.copy_failures',
+  IMAGE_LIST_TENANT: 'image.list_tenant',
   IMAGE_COPY_FAILURE_DISMISS: 'image.copy_failure_dismiss',
 
   // ServiceTemplate patterns

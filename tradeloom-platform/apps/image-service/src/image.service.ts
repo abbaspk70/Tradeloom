@@ -18,6 +18,7 @@ import {
 } from '@app/shared';
 import type {
   ImageFolder,
+  StoredImage,
   SignedImageUpload,
   UploadedImage,
   UploadFromUrlBody,
@@ -31,6 +32,16 @@ type CloudinaryResource = Pick<
   UploadApiResponse,
   'secure_url' | 'public_id' | 'width' | 'height' | 'format' | 'bytes'
 >;
+
+interface CloudinaryResourcesPage {
+  resources: Array<
+    Pick<UploadApiResponse, 'public_id' | 'secure_url' | 'bytes' | 'created_at'>
+  >;
+  next_cursor?: string;
+}
+
+// Cloudinary's Admin API returns at most 500 resources per request
+const LIST_PAGE_SIZE = 500;
 
 export interface BulkUploadResult {
   success: UploadedImage[];
@@ -216,6 +227,37 @@ export class ImageService {
   /**
    * Delete an image from Cloudinary by public ID
    */
+  /**
+   * Every image in the tenant's Cloudinary folder (all pages of the Admin API; the
+   * free plan allows 500 Admin API calls an hour). A 503 without an account key.
+   */
+  async listTenantImages(tenantId: string): Promise<StoredImage[]> {
+    if (!this.cloudName || !this.apiKey || !this.apiSecret) {
+      throw new ServiceUnavailableException('Image storage is not set up');
+    }
+    const images: StoredImage[] = [];
+    let cursor: string | undefined;
+    do {
+      const page = (await CloudinaryAPI.api.resources({
+        type: 'upload',
+        resource_type: 'image',
+        prefix: `${tenantId}/`,
+        max_results: LIST_PAGE_SIZE,
+        ...(cursor && { next_cursor: cursor }),
+      })) as CloudinaryResourcesPage;
+      images.push(
+        ...page.resources.map((resource) => ({
+          publicId: resource.public_id,
+          url: resource.secure_url,
+          createdAt: resource.created_at,
+          bytes: resource.bytes,
+        })),
+      );
+      cursor = page.next_cursor;
+    } while (cursor);
+    return images;
+  }
+
   async deleteByPublicId(tenantId: string, publicId: string): Promise<boolean> {
     this.assertOwnedByTenant(tenantId, publicId);
     try {

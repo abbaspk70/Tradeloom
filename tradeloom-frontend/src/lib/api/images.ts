@@ -36,6 +36,18 @@ export const imageApi = {
   copyFailures: (token: string, resourceType: NonNullable<ImageCopyFailureQuery['resourceType']>) =>
     fetchParsed(Contracts.ImageCopyFailuresSchema, `/images/copy-failures?resourceType=${resourceType}`, { token }),
 
+  // Images in the tenant's Cloudinary folder that no record uses (older than a day)
+  unusedStored: (token: string) =>
+    fetchParsed(Contracts.UnusedStoredImagesSchema, '/entities/unused-images', { token }),
+
+  // Deletes the chosen ones that are still unused (up to 100 per call)
+  deleteUnusedStored: (token: string, publicIds: string[]) =>
+    fetchParsed(Contracts.DeleteUnusedStoredImagesResultSchema, '/entities/unused-images/delete', {
+      method: 'POST',
+      token,
+      body: JSON.stringify({ publicIds }),
+    }),
+
   dismissCopyFailure: (token: string, id: string) =>
     fetchParsed(Contracts.SuccessResponseSchema, `/images/copy-failures/${encodeURIComponent(id)}`, {
       method: 'DELETE',

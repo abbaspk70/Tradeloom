@@ -5,6 +5,7 @@ import type {
   Provider,
   ImageFolder,
   ImageCopyFailureQuery,
+  StoredImage,
   BulkImportEntitiesDto,
   BulkImportNodesDto,
   BulkImportServiceTemplatesDto,
@@ -695,6 +696,12 @@ export interface MessagePayloads {
     tenantId: string;
     id: string;
   };
+  [MESSAGE_PATTERNS.IMAGE_LIST_TENANT]: { tenantId: string };
+  [MESSAGE_PATTERNS.ENTITY_UNUSED_IMAGES]: { tenantId: string };
+  [MESSAGE_PATTERNS.ENTITY_DELETE_UNUSED_IMAGES]: {
+    tenantId: string;
+    publicIds: string[];
+  };
   [MESSAGE_PATTERNS.TENANT_CREATE]: CreateTenantDto;
   [MESSAGE_PATTERNS.TENANT_FIND_ALL]: EmptyPayload;
   [MESSAGE_PATTERNS.TENANT_FIND_ONE]: { id: string };
@@ -842,6 +849,8 @@ export interface MessageResults {
   [MESSAGE_PATTERNS.ENTITY_TYPE_FIND_ALL]: EntityTypeRecord[];
   [MESSAGE_PATTERNS.NODE_TYPE_FIND_ALL]: NodeTypeRecord[];
   [MESSAGE_PATTERNS.IMAGE_UPLOAD_FROM_URL]: UploadedImage;
+  [MESSAGE_PATTERNS.IMAGE_LIST_TENANT]: StoredImage[];
+  [MESSAGE_PATTERNS.IMAGE_DELETE]: boolean;
   [MESSAGE_PATTERNS.HEALTH_CHECK]: ServiceHealth;
 }
 

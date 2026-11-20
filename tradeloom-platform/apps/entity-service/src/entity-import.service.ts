@@ -115,6 +115,9 @@ export class EntityImportService {
       rowNumber: number;
     }> = [];
 
+    // Images replaced by the rows, released once every row is written
+    const releasedImages: (string | null)[] = [];
+    const keptImages: (string | null)[] = [];
     for (let i = 0; i < dto.entities.length; i++) {
       const entity = dto.entities[i];
       const rowNumber = i + 1;
@@ -208,6 +211,12 @@ export class EntityImportService {
           entityIndex.add({ id: created.id, name: created.name, handle: slug });
           slugToIdMap.set(slug, created.id);
           entityId = created.id;
+        }
+
+        // An update that wrote a new image (or cleared it) lets go of the old one
+        if (existingId && image.kind === 'write') {
+          releasedImages.push(currentImage);
+          keptImages.push(image.image);
         }
 
         if (image.kind === 'copy') {
@@ -380,6 +389,8 @@ export class EntityImportService {
         });
       }
     }
+
+    await this.entities.releaseImages(tenantId, releasedImages, keptImages);
 
     // Every written entity syncs now; a copied image follows as its own update
     void this.events

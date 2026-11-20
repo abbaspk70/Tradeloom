@@ -35,6 +35,7 @@ src/
   entity-attribute-value.service.ts
   entity-variant.controller.ts            # TCP handlers for EntityVariant CRUD
   entity-variant.service.ts
+  unused-images.service.ts                # UnusedImagesService: images in the tenant's Cloudinary folder no record uses (report; deletes only the chosen ones)
   main.ts
 ```
 

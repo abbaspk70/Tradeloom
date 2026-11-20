@@ -66,6 +66,7 @@ function setup() {
   const entities = {
     getNextPosition: jest.fn().mockResolvedValue(0),
     queueImageUpload: jest.fn(),
+    releaseImages: jest.fn(),
     // The tenant's own images (isTenantImage): the test account's
     ownImage: () => (url: string) =>
       url.startsWith('https://res.cloudinary.com/demo/'),
@@ -147,6 +148,13 @@ describe('EntityImportService.bulkImport', () => {
     expect(prisma.entity.create).toHaveBeenCalledWith({
       data: expect.objectContaining({ slug: 'pixel-9', image: null }) as object,
     });
+    // The image iPhone 15's row replaced is released once every row is written
+    expect(entities.releaseImages).toHaveBeenCalledTimes(1);
+    expect(entities.releaseImages).toHaveBeenCalledWith(
+      TENANT,
+      expect.any(Array),
+      [CLOUDINARY],
+    );
     expect(entities.queueImageUpload.mock.calls).toEqual([
       [
         TENANT,

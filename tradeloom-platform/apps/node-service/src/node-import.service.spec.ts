@@ -76,6 +76,7 @@ function setup() {
   const nodes = {
     getNextPosition: jest.fn().mockResolvedValue(0),
     queueImageUpload: jest.fn(),
+    releaseImages: jest.fn(),
     // The tenant's own images (isTenantImage): the test account's
     ownImage: () => (url: string) =>
       url.startsWith('https://res.cloudinary.com/demo/'),

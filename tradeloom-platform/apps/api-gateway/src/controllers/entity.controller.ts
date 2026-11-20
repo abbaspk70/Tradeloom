@@ -23,6 +23,8 @@ import {
   UpdateEntitySchema,
   sendMessage,
   DeleteQuerySchema,
+  DeleteUnusedStoredImagesSchema,
+  UserRole,
 } from '@app/shared';
 import type {
   AuthenticatedUser,
@@ -34,9 +36,11 @@ import type {
   TreeQuery,
   UpdateEntityDto,
   DeleteQuery,
+  DeleteUnusedStoredImagesBody,
 } from '@app/shared';
 import { CurrentUser } from '../decorators/current-user.decorator';
 import { ZodBody, ZodQuery } from '../decorators/zod.decorator';
+import { Roles } from '../decorators/roles.decorator';
 
 @Controller('entities')
 export class EntityController {
@@ -87,6 +91,29 @@ export class EntityController {
       tenantId: user.tenantId,
       rootId: query.rootId,
     });
+  }
+
+  // Images in the tenant's Cloudinary folder that no record uses (before ':id')
+  @Get('unused-images')
+  async unusedImages(@CurrentUser() user: AuthenticatedUser) {
+    return sendMessage(
+      this.entityClient,
+      MESSAGE_PATTERNS.ENTITY_UNUSED_IMAGES,
+      { tenantId: user.tenantId },
+    );
+  }
+
+  @Post('unused-images/delete')
+  @Roles(UserRole.SUPER_ADMIN, UserRole.TENANT_ADMIN)
+  async deleteUnusedImages(
+    @CurrentUser() user: AuthenticatedUser,
+    @ZodBody(DeleteUnusedStoredImagesSchema) body: DeleteUnusedStoredImagesBody,
+  ) {
+    return sendMessage(
+      this.entityClient,
+      MESSAGE_PATTERNS.ENTITY_DELETE_UNUSED_IMAGES,
+      { tenantId: user.tenantId, publicIds: body.publicIds },
+    );
   }
 
   @Get(':id')

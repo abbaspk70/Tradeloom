@@ -2,6 +2,7 @@ import { Controller } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
 import { EntityService } from './entity.service';
 import { EntityImportService } from './entity-import.service';
+import { UnusedImagesService } from './unused-images.service';
 import { MESSAGE_PATTERNS } from '@app/shared';
 import type { MessagePayload } from '@app/shared';
 
@@ -10,6 +11,7 @@ export class EntityController {
   constructor(
     private readonly entityService: EntityService,
     private readonly entityImportService: EntityImportService,
+    private readonly unusedImagesService: UnusedImagesService,
   ) {}
 
   @MessagePattern(MESSAGE_PATTERNS.ENTITY_CREATE)
@@ -104,5 +106,23 @@ export class EntityController {
       data.image,
       data.expectedImage,
     );
+  }
+
+  /** Images in the tenant's Cloudinary folder that no record uses */
+  @MessagePattern(MESSAGE_PATTERNS.ENTITY_UNUSED_IMAGES)
+  unusedImages(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.ENTITY_UNUSED_IMAGES>,
+  ) {
+    return this.unusedImagesService.report(data.tenantId);
+  }
+
+  /** Deletes the chosen ones that are still unused */
+  @MessagePattern(MESSAGE_PATTERNS.ENTITY_DELETE_UNUSED_IMAGES)
+  deleteUnusedImages(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.ENTITY_DELETE_UNUSED_IMAGES>,
+  ) {
+    return this.unusedImagesService.delete(data.tenantId, data.publicIds);
   }
 }

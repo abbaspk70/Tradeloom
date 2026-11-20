@@ -10,6 +10,7 @@ import {
 import { EntityController } from './entity.controller';
 import { EntityService } from './entity.service';
 import { EntityImportService } from './entity-import.service';
+import { UnusedImagesService } from './unused-images.service';
 import { EntityEvents } from './entity-events';
 import { EntityTypeController } from './entity-type.controller';
 import { EntityTypeService } from './entity-type.service';
@@ -56,6 +57,7 @@ import { EntityVariantService } from './entity-variant.service';
   ],
   providers: [
     EntityImportService,
+    UnusedImagesService,
     EntityService,
     EntityEvents,
     EntityTypeService,

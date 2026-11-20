@@ -103,7 +103,7 @@ export class NodeService {
 
   // Deletes the tenant's own Cloudinary images a committed write let go of, once no
   // entity or page uses them (best effort, see releaseImages)
-  private releaseImages(
+  releaseImages(
     tenantId: string,
     released: (string | null | undefined)[],
     kept: (string | null | undefined)[] = [],

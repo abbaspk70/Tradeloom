@@ -86,6 +86,13 @@ export class ImageController {
     return this.imageQueueService.dismissCopyFailure(data.tenantId, data.id);
   }
 
+  @MessagePattern(MESSAGE_PATTERNS.IMAGE_LIST_TENANT)
+  listTenantImages(
+    @Payload() data: MessagePayload<typeof MESSAGE_PATTERNS.IMAGE_LIST_TENANT>,
+  ) {
+    return this.imageService.listTenantImages(data.tenantId);
+  }
+
   @MessagePattern(MESSAGE_PATTERNS.IMAGE_DELETE)
   deleteImage(
     @Payload() data: MessagePayload<typeof MESSAGE_PATTERNS.IMAGE_DELETE>,

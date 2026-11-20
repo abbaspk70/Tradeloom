@@ -31,7 +31,6 @@ export class EntityEvents {
     createdEntities: Entity[],
     updatedEntities: Entity[],
     previousById: Map<string, EntitySnapshot>,
-    skipEntityIds: Set<string> = new Set(),
   ): Promise<void> {
     const written = [
       ...createdEntities.map((entity) => ({
@@ -42,7 +41,7 @@ export class EntityEvents {
         entity,
         action: 'updated' as const,
       })),
-    ].filter(({ entity }) => !skipEntityIds.has(entity.id));
+    ];
 
     for (const { entity, action } of written) {
       await this.publish(tenantId, entity, action, previousById.get(entity.id));

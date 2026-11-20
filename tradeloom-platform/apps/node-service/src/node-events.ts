@@ -23,12 +23,11 @@ export class NodeEvents {
     createdNodes: Node[],
     updatedNodes: Node[],
     previousById: Map<string, NodeSnapshot>,
-    skipNodeIds: Set<string> = new Set(),
   ): Promise<void> {
     const written = [
       ...createdNodes.map((node) => ({ node, action: 'created' as const })),
       ...updatedNodes.map((node) => ({ node, action: 'updated' as const })),
-    ].filter(({ node }) => !skipNodeIds.has(node.id));
+    ];
 
     for (const { node, action } of written) {
       await this.publish(tenantId, node, action, previousById.get(node.id));

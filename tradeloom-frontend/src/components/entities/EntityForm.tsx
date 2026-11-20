@@ -12,7 +12,7 @@ interface EntityFormProps {
   onSubmit: (data: {
     name: string;
     slug?: string;
-    image?: string;
+    image?: string | null;
     parentId?: string | null;
     entityTypeId?: string | null;
     variantIds?: string[];
@@ -51,7 +51,8 @@ export function EntityForm({ entity, parentId, entityTypes = [], entityVariants 
       await onSubmit({
         name: formData.name,
         slug: formData.slug || undefined,
-        image: formData.image || undefined,
+        // Emptied clears the image; the server copies a new address to Cloudinary
+        image: formData.image.trim() || null,
         parentId: formData.parentId || null,
         entityTypeId: formData.entityTypeId || null,
         variantIds: selectedVariantIds,

@@ -428,9 +428,12 @@ export type SyncJobName = `${ResourceType}.${EventAction}`;
  */
 export interface ImageUploadJob {
   tenantId: string;
-  resourceType: 'entity' | 'node' | 'service';
+  resourceType: 'entity' | 'node';
   resourceId: string;
   sourceUrl: string;
+  // The record's image when the copy was queued: the copy is written back only while
+  // the record still has it, so a newer image is never overwritten
+  expectedImage: string | null;
   folder: string;
   publicId?: string;
   // Correlation id of the request that queued the upload (set by ImageQueueService)

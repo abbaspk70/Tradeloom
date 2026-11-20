@@ -56,8 +56,9 @@ export function NodeForm({ node, parentId, nodeGroups = [], nodeTypes = [], onSu
         nodeGroupId: formData.nodeGroupId || undefined,
         nodeTypeId: formData.nodeTypeId || undefined,
         parentId: formData.parentId || undefined,
-        image: formData.image || undefined,
-        imageAltText: formData.imageAltText || undefined,
+        // Emptied clears them; the server copies a new address to Cloudinary
+        image: formData.image.trim() || null,
+        imageAltText: formData.imageAltText.trim() || null,
         seoTitle: formData.seoTitle || undefined,
         seoDescription: formData.seoDescription || undefined,
       });

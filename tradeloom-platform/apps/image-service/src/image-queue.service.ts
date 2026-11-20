@@ -146,8 +146,15 @@ export class ImageQueueService implements OnModuleInit, OnModuleDestroy {
    * Process an image upload job
    */
   private async processImageUploadJob(job: ImageUploadJob): Promise<void> {
-    const { tenantId, resourceType, resourceId, sourceUrl, folder, publicId } =
-      job;
+    const {
+      tenantId,
+      resourceType,
+      resourceId,
+      sourceUrl,
+      expectedImage,
+      folder,
+      publicId,
+    } = job;
 
     try {
       // Upload the image to Cloudinary
@@ -164,6 +171,7 @@ export class ImageQueueService implements OnModuleInit, OnModuleDestroy {
         resourceType,
         resourceId,
         result.url,
+        expectedImage,
       );
 
       this.logger.log(
@@ -182,9 +190,10 @@ export class ImageQueueService implements OnModuleInit, OnModuleDestroy {
    */
   private async updateResourceImage(
     tenantId: string,
-    resourceType: 'entity' | 'node' | 'service',
+    resourceType: 'entity' | 'node',
     resourceId: string,
     imageUrl: string,
+    expectedImage: string | null,
   ): Promise<void> {
     const client =
       resourceType === 'entity' ? this.entityClient : this.nodeClient;
@@ -198,6 +207,7 @@ export class ImageQueueService implements OnModuleInit, OnModuleDestroy {
         tenantId,
         id: resourceId,
         image: imageUrl,
+        expectedImage,
       }).pipe(
         timeout(10000),
         catchError((err) => {

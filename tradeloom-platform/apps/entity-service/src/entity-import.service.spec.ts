@@ -74,8 +74,11 @@ function setup() {
   );
   const run = (rows: object[]) =>
     service.bulkImport(TENANT, { entities: rows } as never);
-  return { prisma, events, run };
+  return { prisma, events, entities, run };
 }
+
+const CLOUDINARY =
+  'https://res.cloudinary.com/demo/image/upload/v1/t/entities/apple.jpg';
 
 describe('EntityImportService.bulkImport', () => {
   it('reads every lookup of the caller’s tenant only', async () => {
@@ -117,6 +120,42 @@ describe('EntityImportService.bulkImport', () => {
         }) as unknown,
       },
     ]);
+  });
+
+  it('syncs every written entity at once and copies a new image address in the background', async () => {
+    const { prisma, events, entities, run } = setup();
+    await run([
+      // Another site's image: copied to Cloudinary, written back later
+      { name: 'Apple', slug: 'apple', image: 'https://shop.example/apple.jpg' },
+      // A Cloudinary address is stored as is
+      { name: 'iPhone 15', slug: 'iphone-15', image: CLOUDINARY },
+      // A new entity with another site's image: created without one, then copied
+      { name: 'Pixel 9', image: 'https://shop.example/pixel.jpg' },
+    ]);
+
+    expect(prisma.entity.update).toHaveBeenNthCalledWith(1, {
+      where: { id: 'apple' },
+      data: { name: 'Apple' },
+    });
+    expect(prisma.entity.update).toHaveBeenNthCalledWith(2, {
+      where: { id: 'iphone-15' },
+      data: { name: 'iPhone 15', image: CLOUDINARY },
+    });
+    expect(prisma.entity.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ slug: 'pixel-9', image: null }) as object,
+    });
+    expect(entities.queueImageUpload.mock.calls).toEqual([
+      ['https://shop.example/apple.jpg', null, TENANT, 'apple', 'apple'],
+      ['https://shop.example/pixel.jpg', null, TENANT, 'new-1', 'pixel-9'],
+    ]);
+    // No entity waits for its image to sync the rest of the row
+    const [, created, updated] = events.publishBulk.mock.calls[0] as [
+      string,
+      Array<{ id: string }>,
+      Array<{ id: string }>,
+    ];
+    expect(created.map((e) => e.id)).toEqual(['new-1']);
+    expect(updated.map((e) => e.id)).toEqual(['apple', 'iphone-15']);
   });
 
   it('refuses to move an entity under itself or its descendant', async () => {

@@ -163,7 +163,7 @@ export default function EntitiesPage() {
   const handleCreate = async (data: {
     name: string;
     slug?: string;
-    image?: string;
+    image?: string | null;
     parentId?: string | null;
     entityTypeId?: string | null;
     variantIds?: string[];
@@ -188,7 +188,7 @@ export default function EntitiesPage() {
   const handleUpdate = async (data: {
     name: string;
     slug?: string;
-    image?: string;
+    image?: string | null;
     parentId?: string | null;
     entityTypeId?: string | null;
     variantIds?: string[];

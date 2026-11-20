@@ -12,6 +12,7 @@ import {
   toSlug,
   wouldCreateParentCycle,
   isImageUrl,
+  imageChange,
   IMAGE_URL_MESSAGE,
 } from '@app/shared';
 import type { BulkImportEntitiesDto } from '@app/shared';
@@ -45,9 +46,6 @@ export class EntityImportService {
     const errors: Array<{ row: number; error: string }> = [];
     const createdEntities: Entity[] = [];
     const updatedEntities: Entity[] = [];
-    // Track entities with pending image uploads - we'll skip emitting sync events for these
-    // The sync event will be emitted after the image is uploaded
-    const entitiesWithPendingImageUpload = new Set<string>();
 
     // Get existing entities for name and slug lookups
     const existingEntities = await this.prisma.entity.findMany({
@@ -141,17 +139,21 @@ export class EntityImportService {
           'key',
         );
 
-        // Store original image URL - we'll queue async upload after entity is created
-        const originalImageUrl = entity.image?.trim() || null;
-        if (originalImageUrl && !isImageUrl(originalImageUrl)) {
+        const imageCell = entity.image?.trim() || null;
+        if (imageCell && !isImageUrl(imageCell)) {
           throw new Error(IMAGE_URL_MESSAGE);
         }
 
         let entityId: string;
-        let shouldQueueImageUpload = false;
 
         // Check if entity with this slug already exists - if so, update it
         const existingId = slugToIdMap.get(slug);
+        // The image as the row leaves it; an address not on Cloudinary is copied
+        // there in the background and written back (rows cannot wait for it)
+        const currentImage = existingId
+          ? (previousById.get(existingId)?.image ?? null)
+          : null;
+        const image = imageChange(entity.image, currentImage);
         if (existingId) {
           if (
             entity.parentName !== undefined &&
@@ -169,7 +171,7 @@ export class EntityImportService {
             where: { id: existingId },
             data: {
               name: entity.name.trim(),
-              ...(entity.image !== undefined && { image: originalImageUrl }),
+              ...(image.kind === 'write' && { image: image.image }),
               ...(entity.parentName !== undefined && { parentId }),
               ...(entity.entityType !== undefined && { entityTypeId }),
             },
@@ -177,9 +179,6 @@ export class EntityImportService {
           updatedEntities.push(updated);
           parentById.set(updated.id, updated.parentId);
           entityId = updated.id;
-          // Queue image upload if image was provided and is not already a Cloudinary URL
-          shouldQueueImageUpload =
-            !!originalImageUrl && !originalImageUrl.includes('cloudinary.com');
         } else {
           // Create new entity
           const position = await this.entities.getNextPosition(
@@ -191,7 +190,7 @@ export class EntityImportService {
             data: {
               name: entity.name.trim(),
               slug,
-              image: originalImageUrl,
+              image: image.kind === 'write' ? image.image : null,
               parentId,
               entityTypeId,
               position,
@@ -204,17 +203,12 @@ export class EntityImportService {
           entityIndex.add({ id: created.id, name: created.name, handle: slug });
           slugToIdMap.set(slug, created.id);
           entityId = created.id;
-          // Queue image upload if image was provided and is not already a Cloudinary URL
-          shouldQueueImageUpload =
-            !!originalImageUrl && !originalImageUrl.includes('cloudinary.com');
         }
 
-        // Queue async image upload (non-blocking)
-        // Skip sync event for this entity - it will be emitted after image upload
-        if (shouldQueueImageUpload) {
-          entitiesWithPendingImageUpload.add(entityId);
+        if (image.kind === 'copy') {
           this.entities.queueImageUpload(
-            originalImageUrl,
+            image.sourceUrl,
+            currentImage,
             tenantId,
             entityId,
             slug,
@@ -383,16 +377,9 @@ export class EntityImportService {
       }
     }
 
-    // Emit events for created/updated entities asynchronously
-    // Skip entities with pending image uploads - they will emit events after image upload
+    // Every written entity syncs now; a copied image follows as its own update
     void this.events
-      .publishBulk(
-        tenantId,
-        createdEntities,
-        updatedEntities,
-        previousById,
-        entitiesWithPendingImageUpload,
-      )
+      .publishBulk(tenantId, createdEntities, updatedEntities, previousById)
       .catch((error) =>
         this.logger.error(
           `Failed to emit sync events after bulk import of entities: ${getErrorMessage(error)}`,

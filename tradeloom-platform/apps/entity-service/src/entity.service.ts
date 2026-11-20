@@ -25,6 +25,7 @@ import {
   descendantIds,
   NO_DELETE_IMPACT,
   queueImageUpload,
+  imageToSave,
   wouldCreateParentCycle,
 } from '@app/shared';
 import type {
@@ -43,6 +44,9 @@ import { EntityEvents } from './entity-events';
 type EntityTreeNode = TreeNode<Entity & { variants: EntityVariant[] }>;
 
 import { refuseUnlinkInUse } from './entity-variant-links';
+
+// Cloudinary folder under the tenant's
+const ENTITY_IMAGE_FOLDER = 'entities';
 @Injectable()
 export class EntityService {
   private readonly logger = new Logger(EntityService.name);
@@ -55,11 +59,12 @@ export class EntityService {
   ) {}
 
   /**
-   * Queue image upload for async processing (non-blocking)
-   * The image will be uploaded in the background and the entity will be updated when complete
+   * Queues a copy of an imported image to Cloudinary (non-blocking); image-service
+   * writes it back while the entity still has `expectedImage`.
    */
   queueImageUpload(
-    imageUrl: string | null | undefined,
+    sourceUrl: string,
+    expectedImage: string | null,
     tenantId: string,
     entityId: string,
     slug: string,
@@ -68,8 +73,23 @@ export class EntityService {
       tenantId,
       resourceType: 'entity',
       resourceId: entityId,
-      sourceUrl: imageUrl,
-      folder: 'entities',
+      sourceUrl,
+      expectedImage,
+      folder: ENTITY_IMAGE_FOLDER,
+      publicId: slug,
+    });
+  }
+
+  // The image a create or update stores: any address not on Cloudinary is copied there first
+  private imageToSave(
+    tenantId: string,
+    value: string | null | undefined,
+    current: string | null,
+    slug: string,
+  ): Promise<string | null | undefined> {
+    return imageToSave(this.imageClient, value, current, {
+      tenantId,
+      folder: ENTITY_IMAGE_FOLDER,
       publicId: slug,
     });
   }
@@ -125,12 +145,14 @@ export class EntityService {
       }
     }
 
+    const image = await this.imageToSave(tenantId, dto.image, null, slug);
+
     // Create entity with relations for event
     const entity = await this.prisma.entity.create({
       data: {
         name: dto.name,
         slug,
-        image: dto.image,
+        image: image ?? null,
         parentId: dto.parentId || null,
         entityTypeId: dto.entityTypeId || null,
         position,
@@ -294,12 +316,19 @@ export class EntityService {
       }
     }
 
+    const image = await this.imageToSave(
+      tenantId,
+      dto.image,
+      existingEntity.image,
+      dto.slug || existingEntity.slug,
+    );
+
     const entity = await this.prisma.entity.update({
       where: { id },
       data: {
         ...(dto.name && { name: dto.name }),
         ...(dto.slug && { slug: dto.slug }),
-        ...(dto.image !== undefined && { image: dto.image }),
+        ...(image !== undefined && { image }),
         ...(dto.parentId !== undefined && { parentId: dto.parentId }),
         ...(dto.entityTypeId !== undefined && {
           entityTypeId: dto.entityTypeId,
@@ -525,30 +554,39 @@ export class EntityService {
   }
 
   /**
-   * Update entity image (used by async image upload queue)
-   * This is a lightweight update that only changes the image field
-   * and emits a sync event so the integration service can sync the updated image
+   * Writes back an image image-service copied to Cloudinary after an import, only
+   * while the entity still has the image it had when the copy was queued (an edit
+   * meanwhile wins), and publishes the change.
    */
   async updateImage(
     tenantId: string,
     id: string,
     image: string,
+    expectedImage: string | null,
   ): Promise<{ success: boolean }> {
     try {
       const existing = await this.findForEvent(tenantId, id);
-      const entity = await this.prisma.entity.update({
-        where: { id, tenantId },
+      const { count } = await this.prisma.entity.updateMany({
+        where: { id, tenantId, image: expectedImage },
         data: { image },
       });
+      if (count === 0) {
+        this.logger.log({
+          event: 'image_copy_skipped',
+          reason: 'image changed while copying',
+          tenantId,
+          resourceType: 'entity',
+          resourceId: id,
+        });
+        return { success: false };
+      }
       this.logger.log(`Updated image for entity ${id}`);
 
-      // Emit sync event so integration service can sync the updated image
       await this.events
-        .publish(tenantId, entity, 'updated', toEntitySnapshot(existing))
+        .publish(tenantId, { id }, 'updated', toEntitySnapshot(existing))
         .catch((err) => {
           this.logger.warn(
-            `Failed to emit image update event for entity ${id}`,
-            err,
+            `Failed to emit image update event for entity ${id}: ${getErrorMessage(err)}`,
           );
         });
 

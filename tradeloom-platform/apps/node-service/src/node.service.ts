@@ -24,6 +24,7 @@ import {
   descendantIds,
   NO_DELETE_IMPACT,
   queueImageUpload,
+  imageToSave,
   wouldCreateParentCycle,
 } from '@app/shared';
 import type {
@@ -40,6 +41,8 @@ import { NodeEvents } from './node-events';
 
 type NodeTreeItem = Prisma.NodeGetPayload<{ select: typeof NODE_TREE_COLUMNS }>;
 
+// Cloudinary folder under the tenant's
+const NODE_IMAGE_FOLDER = 'nodes';
 @Injectable()
 export class NodeService {
   private readonly logger = new Logger(NodeService.name);
@@ -52,11 +55,12 @@ export class NodeService {
   ) {}
 
   /**
-   * Queue image upload for async processing (non-blocking)
-   * The image will be uploaded in the background and the node will be updated when complete
+   * Queues a copy of an imported image to Cloudinary (non-blocking); image-service
+   * writes it back while the node still has `expectedImage`.
    */
   queueImageUpload(
-    imageUrl: string | null | undefined,
+    sourceUrl: string,
+    expectedImage: string | null,
     tenantId: string,
     nodeId: string,
     slug: string,
@@ -65,8 +69,23 @@ export class NodeService {
       tenantId,
       resourceType: 'node',
       resourceId: nodeId,
-      sourceUrl: imageUrl,
-      folder: 'nodes',
+      sourceUrl,
+      expectedImage,
+      folder: NODE_IMAGE_FOLDER,
+      publicId: slug,
+    });
+  }
+
+  // The image a create or update stores: any address not on Cloudinary is copied there first
+  private imageToSave(
+    tenantId: string,
+    value: string | null | undefined,
+    current: string | null,
+    slug: string,
+  ): Promise<string | null | undefined> {
+    return imageToSave(this.imageClient, value, current, {
+      tenantId,
+      folder: NODE_IMAGE_FOLDER,
       publicId: slug,
     });
   }
@@ -142,6 +161,8 @@ export class NodeService {
       dto.position ??
       (await this.getNextPosition(tenantId, dto.parentId || null));
 
+    const image = await this.imageToSave(tenantId, dto.image, null, slug);
+
     const node = await this.prisma.node.create({
       data: {
         name: dto.name,
@@ -160,7 +181,7 @@ export class NodeService {
         seoTitle: dto.seoTitle || null,
         seoDescription: dto.seoDescription || null,
         imageAltText: dto.imageAltText || null,
-        image: dto.image || null,
+        image: image ?? null,
         tenantId,
       },
     });
@@ -307,6 +328,13 @@ export class NodeService {
       }
     }
 
+    const image = await this.imageToSave(
+      tenantId,
+      dto.image,
+      existingNode.image,
+      dto.slug || existingNode.slug,
+    );
+
     const node = await this.prisma.node.update({
       where: { id },
       data: {
@@ -331,9 +359,9 @@ export class NodeService {
           seoDescription: dto.seoDescription,
         }),
         ...(dto.imageAltText !== undefined && {
-          imageAltText: dto.imageAltText,
+          imageAltText: dto.imageAltText || null,
         }),
-        ...(dto.image !== undefined && { image: dto.image }),
+        ...(image !== undefined && { image }),
         ...(dto.position !== undefined && { position: dto.position }),
       },
     });
@@ -451,30 +479,39 @@ export class NodeService {
   }
 
   /**
-   * Update node image (used by async image upload queue)
-   * This is a lightweight update that only changes the image field
-   * and emits a sync event so the integration service can sync the updated image
+   * Writes back an image image-service copied to Cloudinary after an import, only
+   * while the node still has the image it had when the copy was queued (an edit
+   * meanwhile wins), and publishes the change.
    */
   async updateImage(
     tenantId: string,
     id: string,
     image: string,
+    expectedImage: string | null,
   ): Promise<{ success: boolean }> {
     try {
       const existing = await this.findOne(tenantId, id);
-      const node = await this.prisma.node.update({
-        where: { id, tenantId },
+      const { count } = await this.prisma.node.updateMany({
+        where: { id, tenantId, image: expectedImage },
         data: { image },
       });
+      if (count === 0) {
+        this.logger.log({
+          event: 'image_copy_skipped',
+          reason: 'image changed while copying',
+          tenantId,
+          resourceType: 'node',
+          resourceId: id,
+        });
+        return { success: false };
+      }
       this.logger.log(`Updated image for node ${id}`);
 
-      // Emit sync event so integration service can sync the updated image
       await this.events
-        .publish(tenantId, node, 'updated', toNodeSnapshot(existing))
+        .publish(tenantId, { id }, 'updated', toNodeSnapshot(existing))
         .catch((err) => {
           this.logger.warn(
-            `Failed to emit image update event for node ${id}`,
-            err,
+            `Failed to emit image update event for node ${id}: ${getErrorMessage(err)}`,
           );
         });
 

@@ -98,6 +98,11 @@ export class EntityController {
     @Payload()
     data: MessagePayload<typeof MESSAGE_PATTERNS.ENTITY_UPDATE_IMAGE>,
   ) {
-    return this.entityService.updateImage(data.tenantId, data.id, data.image);
+    return this.entityService.updateImage(
+      data.tenantId,
+      data.id,
+      data.image,
+      data.expectedImage,
+    );
   }
 }

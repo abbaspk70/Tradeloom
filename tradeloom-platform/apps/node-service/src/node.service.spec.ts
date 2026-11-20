@@ -1,5 +1,11 @@
-import { ConflictException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
 import type { ClientProxy } from '@nestjs/microservices';
+import { of, throwError } from 'rxjs';
+import { MESSAGE_PATTERNS } from '@app/shared';
 import type { EventBusService, PrismaService } from '@app/shared';
 import { NodeService } from './node.service';
 import type { NodeEvents } from './node-events';
@@ -14,6 +20,7 @@ interface Row {
   slug: string;
   name: string;
   position: number;
+  image: string | null;
 }
 type Where = Partial<Row> & {
   tenantId_slug?: { tenantId: string; slug: string };
@@ -26,7 +33,11 @@ const row = (id: string, parentId: string | null, tenantId = TENANT): Row => ({
   slug: id,
   name: id,
   position: 0,
+  image: null,
 });
+
+const CLOUDINARY =
+  'https://res.cloudinary.com/demo/image/upload/v1/t/nodes/a1.jpg';
 
 // A tree in TENANT (root ← a ← a1) and a node of another tenant
 function setup() {
@@ -99,13 +110,21 @@ function setup() {
     $transaction: jest.fn((ops: unknown[]) => Promise.all(ops)),
   };
   const events = { publish: jest.fn().mockResolvedValue(undefined) };
+  // image-service copies an address to Cloudinary; a "missing" address fails
+  const imageClient = {
+    send: jest.fn((_pattern: string, payload: { sourceUrl: string }) =>
+      payload.sourceUrl.includes('missing')
+        ? throwError(() => ({ status: 400, message: 'Resource not found' }))
+        : of({ url: CLOUDINARY }),
+    ),
+  };
   const service = new NodeService(
     prisma as unknown as PrismaService,
-    {} as ClientProxy,
+    imageClient as unknown as ClientProxy,
     {} as EventBusService,
     events as unknown as NodeEvents,
   );
-  return { prisma, events, service };
+  return { prisma, events, imageClient, rows, service };
 }
 
 describe('NodeService', () => {
@@ -215,6 +234,96 @@ describe('NodeService', () => {
         where: { id: 'a1' },
         data: { parentId: null },
       });
+    });
+  });
+
+  describe('image', () => {
+    it('copies an address to Cloudinary before saving and stores the copy', async () => {
+      const { prisma, imageClient, service } = setup();
+      await service.update(TENANT, 'a1', {
+        image: 'https://shop.example/a1.jpg',
+      } as never);
+      expect(imageClient.send).toHaveBeenCalledWith(
+        MESSAGE_PATTERNS.IMAGE_UPLOAD_FROM_URL,
+        expect.objectContaining({
+          tenantId: TENANT,
+          sourceUrl: 'https://shop.example/a1.jpg',
+          folder: 'nodes',
+          publicId: 'a1',
+        }),
+      );
+      expect(prisma.node.update).toHaveBeenCalledWith({
+        where: { id: 'a1' },
+        data: { image: CLOUDINARY },
+      });
+    });
+
+    it('refuses an address that cannot be copied and saves nothing', async () => {
+      const { prisma, service } = setup();
+      const save = service.create(TENANT, {
+        name: 'B',
+        image: 'https://shop.example/missing.jpg',
+      } as never);
+      await expect(save).rejects.toBeInstanceOf(BadRequestException);
+      await expect(save).rejects.toThrow(
+        'The image https://shop.example/missing.jpg could not be copied: Resource not found',
+      );
+      expect(prisma.node.create).not.toHaveBeenCalled();
+    });
+
+    it('clears an image sent as empty and keeps one sent unchanged', async () => {
+      const { prisma, imageClient, rows, service } = setup();
+      rows[2].image = CLOUDINARY;
+      await service.update(TENANT, 'a1', {
+        image: '',
+        imageAltText: '',
+      } as never);
+      expect(prisma.node.update).toHaveBeenLastCalledWith({
+        where: { id: 'a1' },
+        data: { image: null, imageAltText: null },
+      });
+      rows[2].image = 'https://shop.example/old.jpg';
+      await service.update(TENANT, 'a1', {
+        image: 'https://shop.example/old.jpg',
+      } as never);
+      expect(prisma.node.update).toHaveBeenLastCalledWith({
+        where: { id: 'a1' },
+        data: {},
+      });
+      expect(imageClient.send).not.toHaveBeenCalled();
+    });
+
+    it('writes an imported copy back only while the node still has the image it replaces', async () => {
+      const { prisma, events, service } = setup();
+      await expect(
+        service.updateImage(TENANT, 'a1', CLOUDINARY, null),
+      ).resolves.toEqual({ success: true });
+      expect(prisma.node.updateMany).toHaveBeenCalledWith({
+        where: { id: 'a1', tenantId: TENANT, image: null },
+        data: { image: CLOUDINARY },
+      });
+      expect(events.publish).toHaveBeenCalledWith(
+        TENANT,
+        { id: 'a1' },
+        'updated',
+        expect.objectContaining({ image: null }),
+      );
+
+      // Edited while the copy ran: the edit wins, nothing is published
+      events.publish.mockClear();
+      prisma.node.updateMany.mockResolvedValueOnce({ count: 0 });
+      await expect(
+        service.updateImage(TENANT, 'a1', CLOUDINARY, null),
+      ).resolves.toEqual({ success: false });
+      expect(events.publish).not.toHaveBeenCalled();
+    });
+
+    it('never writes an image back to a node of another tenant', async () => {
+      const { prisma, service } = setup();
+      await expect(
+        service.updateImage(TENANT, 'foreign', CLOUDINARY, null),
+      ).resolves.toEqual({ success: false });
+      expect(prisma.node.updateMany).not.toHaveBeenCalled();
     });
   });
 

@@ -18,3 +18,4 @@ export * from './structured-data';
 export * from './campaign';
 export * from './record-index';
 export * from './build-tree';
+export * from './images';

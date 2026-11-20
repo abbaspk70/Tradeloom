@@ -78,6 +78,11 @@ export class NodeController {
   updateImage(
     @Payload() data: MessagePayload<typeof MESSAGE_PATTERNS.NODE_UPDATE_IMAGE>,
   ) {
-    return this.nodeService.updateImage(data.tenantId, data.id, data.image);
+    return this.nodeService.updateImage(
+      data.tenantId,
+      data.id,
+      data.image,
+      data.expectedImage,
+    );
   }
 }

@@ -5,7 +5,15 @@ import type { NodeService } from './node.service';
 
 const TENANT = '11111111-1111-4111-8111-111111111111';
 
-const node = (id: string, name: string, parentId: string | null = null) => ({
+const CLOUDINARY =
+  'https://res.cloudinary.com/demo/image/upload/v1/t/nodes/iphone.jpg';
+
+const node = (
+  id: string,
+  name: string,
+  parentId: string | null = null,
+  image: string | null = null,
+) => ({
   id,
   slug: id,
   name,
@@ -16,7 +24,7 @@ const node = (id: string, name: string, parentId: string | null = null) => ({
   title: null,
   shortDescription: null,
   descriptionHtml: null,
-  image: null,
+  image,
   seoTitle: null,
   seoDescription: null,
   isActive: true,
@@ -34,7 +42,7 @@ function setup() {
         .fn()
         .mockResolvedValue([
           node('apple', 'Apple'),
-          node('iphone', 'iPhone', 'apple'),
+          node('iphone', 'iPhone', 'apple', CLOUDINARY),
           node('tillbehor-1', 'Tillbehör'),
           node('tillbehor-2', 'Tillbehör'),
         ]),
@@ -173,6 +181,38 @@ describe('NodeImportService.bulkImport', () => {
         image: null,
       },
     });
+  });
+
+  it('syncs every written node at once and copies a new image address in the background', async () => {
+    const { prisma, events, nodes, run } = setup();
+    await run([
+      // Replaces a Cloudinary image with another site's: copied, written back later
+      { name: 'iPhone', slug: 'iphone', image: 'https://shop.example/new.jpg' },
+      // A new node with another site's image: created without one, then copied
+      { name: 'Skal', slug: 'skal', image: 'https://shop.example/skal.jpg' },
+      // The image it already has: nothing to copy or write
+      { name: 'iPhone', slug: 'iphone', image: CLOUDINARY },
+    ]);
+
+    expect(prisma.node.update).toHaveBeenNthCalledWith(1, {
+      where: { id: 'iphone' },
+      data: { name: 'iPhone' },
+    });
+    expect(prisma.node.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ slug: 'skal', image: null }) as object,
+    });
+    expect(nodes.queueImageUpload.mock.calls).toEqual([
+      ['https://shop.example/new.jpg', CLOUDINARY, TENANT, 'iphone', 'iphone'],
+      ['https://shop.example/skal.jpg', null, TENANT, 'new-1', 'skal'],
+    ]);
+    // No node waits for its image to sync the rest of the row
+    const [, created, updated] = events.publishBulk.mock.calls[0] as [
+      string,
+      Array<{ id: string }>,
+      Array<{ id: string }>,
+    ];
+    expect(created.map((n) => n.id)).toEqual(['new-1']);
+    expect(updated.map((n) => n.id)).toEqual(['iphone', 'iphone']);
   });
 
   it('reports a row’s unknown or ambiguous reference and goes on with the others', async () => {

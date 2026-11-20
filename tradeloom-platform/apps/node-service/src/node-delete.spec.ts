@@ -111,7 +111,7 @@ describe('NodeGroupService.delete', () => {
 });
 
 describe('NodeEvents.publishBulk (bulk import events)', () => {
-  it('sends updated nodes with how they were, without data, skipping pending images', async () => {
+  it('sends every written node, updated ones with how they were, without data', async () => {
     const published: unknown[] = [];
     const events = new NodeEvents({
       publishNodeEvent: (event: unknown) => {
@@ -123,10 +123,9 @@ describe('NodeEvents.publishBulk (bulk import events)', () => {
 
     await events.publishBulk(
       TENANT,
-      [{ id: 'created' }, { id: 'with-image' }] as Node[],
+      [{ id: 'created' }] as Node[],
       [{ id: 'updated' }] as Node[],
       new Map([['updated', before]]),
-      new Set(['with-image']),
     );
 
     // integration-service loads the data when the job runs

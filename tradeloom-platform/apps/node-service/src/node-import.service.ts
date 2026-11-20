@@ -11,6 +11,7 @@ import {
   toSlug,
   wouldCreateParentCycle,
   isImageUrl,
+  imageChange,
   IMAGE_URL_MESSAGE,
 } from '@app/shared';
 import type { BulkImportNodesDto } from '@app/shared';
@@ -43,9 +44,6 @@ export class NodeImportService {
     const errors: Array<{ row: number; error: string }> = [];
     const createdNodes: Node[] = [];
     const updatedNodes: Node[] = [];
-    // Track nodes with pending image uploads - we'll skip emitting sync events for these
-    // The sync event will be emitted after the image is uploaded
-    const nodesWithPendingImageUpload = new Set<string>();
 
     // Get existing nodes for name and slug lookups
     const existingNodes = await this.prisma.node.findMany({
@@ -122,16 +120,20 @@ export class NodeImportService {
           'key',
         );
 
-        // Store original image URL - we'll queue async upload after node is created
-        const originalImageUrl = nodeData.image?.trim() || null;
-        if (originalImageUrl && !isImageUrl(originalImageUrl)) {
+        const imageCell = nodeData.image?.trim() || null;
+        if (imageCell && !isImageUrl(imageCell)) {
           throw new Error(IMAGE_URL_MESSAGE);
         }
         let nodeId: string;
-        let shouldQueueImageUpload = false;
 
         // Check if node with this slug already exists - if so, update it
         const existingId = nodeSlugToIdMap.get(slug);
+        // The image as the row leaves it; an address not on Cloudinary is copied
+        // there in the background and written back (rows cannot wait for it)
+        const currentImage = existingId
+          ? (previousById.get(existingId)?.image ?? null)
+          : null;
+        const image = imageChange(nodeData.image, currentImage);
         if (existingId) {
           if (
             nodeData.parentName !== undefined &&
@@ -180,15 +182,12 @@ export class NodeImportService {
               ...(nodeData.imageAltText !== undefined && {
                 imageAltText: nodeData.imageAltText || null,
               }),
-              ...(nodeData.image !== undefined && { image: originalImageUrl }),
+              ...(image.kind === 'write' && { image: image.image }),
             },
           });
           updatedNodes.push(updated);
           parentById.set(updated.id, updated.parentId);
           nodeId = updated.id;
-          // Queue image upload if image was provided and is not already a Cloudinary URL
-          shouldQueueImageUpload =
-            !!originalImageUrl && !originalImageUrl.includes('cloudinary.com');
         } else {
           // Create new node
           const position = await this.nodes.getNextPosition(tenantId, parentId);
@@ -211,7 +210,7 @@ export class NodeImportService {
               seoTitle: nodeData.seoTitle || null,
               seoDescription: nodeData.seoDescription || null,
               imageAltText: nodeData.imageAltText || null,
-              image: originalImageUrl,
+              image: image.kind === 'write' ? image.image : null,
               tenantId,
             },
           });
@@ -221,32 +220,25 @@ export class NodeImportService {
           nodeIndex.add({ id: created.id, name: created.name, handle: slug });
           nodeSlugToIdMap.set(slug, created.id);
           nodeId = created.id;
-          // Queue image upload if image was provided and is not already a Cloudinary URL
-          shouldQueueImageUpload =
-            !!originalImageUrl && !originalImageUrl.includes('cloudinary.com');
         }
 
-        // Queue async image upload (non-blocking)
-        // Skip sync event for this node - it will be emitted after image upload
-        if (shouldQueueImageUpload) {
-          nodesWithPendingImageUpload.add(nodeId);
-          this.nodes.queueImageUpload(originalImageUrl, tenantId, nodeId, slug);
+        if (image.kind === 'copy') {
+          this.nodes.queueImageUpload(
+            image.sourceUrl,
+            currentImage,
+            tenantId,
+            nodeId,
+            slug,
+          );
         }
       } catch (error) {
         errors.push({ row: rowNumber, error: getErrorMessage(error) });
       }
     }
 
-    // Emit events for created/updated nodes asynchronously
-    // Skip nodes with pending image uploads - they will emit events after image upload
+    // Every written node syncs now; a copied image follows as its own update
     void this.events
-      .publishBulk(
-        tenantId,
-        createdNodes,
-        updatedNodes,
-        previousById,
-        nodesWithPendingImageUpload,
-      )
+      .publishBulk(tenantId, createdNodes, updatedNodes, previousById)
       .catch((error) =>
         this.logger.error(
           `Failed to emit sync events after bulk import of nodes: ${getErrorMessage(error)}`,

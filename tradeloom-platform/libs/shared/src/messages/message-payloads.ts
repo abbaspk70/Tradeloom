@@ -502,6 +502,7 @@ export interface MessagePayloads {
     tenantId: string;
     id: string;
     image: string;
+    expectedImage: string | null;
   };
   [MESSAGE_PATTERNS.ENTITY_ATTRIBUTE_CREATE]: {
     tenantId: string;
@@ -658,6 +659,7 @@ export interface MessagePayloads {
     tenantId: string;
     id: string;
     image: string;
+    expectedImage: string | null;
   };
   [MESSAGE_PATTERNS.IMAGE_UPLOAD_FROM_URL]: {
     tenantId: string;

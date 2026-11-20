@@ -80,7 +80,7 @@ Node create/update/delete events are published via `EventBusService` for downstr
 
 ## Image Integration
 
-Node images are managed via the image-service. `SERVICES.IMAGE` TCP client is injected for this purpose.
+Every stored image is on Cloudinary (`docs/design/images.md`). Create and update store an image through `imageToSave` (`@app/shared`): `null` or empty clears it, a Cloudinary address is stored, any other address is copied by image-service first (a 400 naming it when the copy fails). The CSV import cannot wait for copies: it saves and syncs the row, queues the copy (`queueImageUpload` with `expectedImage`), and image-service writes the copy back through `updateImage` only while the record still has that image.
 
 ## Multi-Tenancy
 

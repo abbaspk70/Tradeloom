@@ -3,6 +3,7 @@ import { EventBusService, PrismaService } from '@app/shared';
 import { EntityService } from './entity.service';
 import type { EntityEvents } from './entity-events';
 import type { ConfigService } from '@nestjs/config';
+import type { UpdateEntityDto } from '@app/shared';
 
 // Our Cloudinary account, as the services read it from config
 const CLOUD_CONFIG = {
@@ -245,6 +246,9 @@ describe('EntityService.delete', () => {
 });
 
 describe('EntityService image alt text', () => {
+  // An update request with only the given fields (the others not sent)
+  const changes = (fields: Partial<UpdateEntityDto>) =>
+    fields as UpdateEntityDto;
   const setup = () => {
     const prisma = {
       entity: {
@@ -280,21 +284,25 @@ describe('EntityService image alt text', () => {
 
   it('stores the alt text trimmed, and clears it for null or blank', async () => {
     let { service, dataOf } = setup();
-    await service.update(TENANT, 'e1', { imageAltText: ' iPhone 15 i svart ' });
+    await service.update(
+      TENANT,
+      'e1',
+      changes({ imageAltText: ' iPhone 15 i svart ' }),
+    );
     expect(dataOf()).toEqual({ imageAltText: 'iPhone 15 i svart' });
 
     ({ service, dataOf } = setup());
-    await service.update(TENANT, 'e1', { imageAltText: '  ' });
+    await service.update(TENANT, 'e1', changes({ imageAltText: '  ' }));
     expect(dataOf()).toEqual({ imageAltText: null });
 
     ({ service, dataOf } = setup());
-    await service.update(TENANT, 'e1', { imageAltText: null });
+    await service.update(TENANT, 'e1', changes({ imageAltText: null }));
     expect(dataOf()).toEqual({ imageAltText: null });
   });
 
   it('keeps the alt text when it is not sent', async () => {
     const { service, dataOf } = setup();
-    await service.update(TENANT, 'e1', { name: 'iPhone 15 Pro' });
+    await service.update(TENANT, 'e1', changes({ name: 'iPhone 15 Pro' }));
     expect(dataOf()).toEqual({ name: 'iPhone 15 Pro' });
   });
 });

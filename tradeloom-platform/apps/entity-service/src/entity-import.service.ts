@@ -173,6 +173,9 @@ export class EntityImportService {
             data: {
               name: entity.name.trim(),
               ...(image.kind === 'write' && { image: image.image }),
+              ...(entity.imageAltText !== undefined && {
+                imageAltText: entity.imageAltText.trim() || null,
+              }),
               ...(entity.parentName !== undefined && { parentId }),
               ...(entity.entityType !== undefined && { entityTypeId }),
             },
@@ -192,6 +195,7 @@ export class EntityImportService {
               name: entity.name.trim(),
               slug,
               image: image.kind === 'write' ? image.image : null,
+              imageAltText: entity.imageAltText?.trim() || null,
               parentId,
               entityTypeId,
               position,

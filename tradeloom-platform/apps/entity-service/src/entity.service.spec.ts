@@ -243,3 +243,58 @@ describe('EntityService.delete', () => {
     });
   });
 });
+
+describe('EntityService image alt text', () => {
+  const setup = () => {
+    const prisma = {
+      entity: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'e1',
+          parentId: null,
+          entityTypeId: null,
+          name: 'iPhone 15',
+          slug: 'iphone-15',
+          image: null,
+          imageAltText: 'Old text',
+          position: 0,
+          attributeValues: [],
+        }),
+        findUnique: jest.fn().mockResolvedValue(null),
+        update: jest.fn((args: { data: unknown }) =>
+          Promise.resolve({ id: 'e1', ...(args.data as object) }),
+        ),
+      },
+    };
+    const events = { publish: jest.fn() };
+    const service = new EntityService(
+      prisma as unknown as PrismaService,
+      {} as ClientProxy,
+      {} as EventBusService,
+      events as unknown as EntityEvents,
+      CLOUD_CONFIG,
+    );
+    const dataOf = () =>
+      (prisma.entity.update.mock.calls[0][0] as { data: object }).data;
+    return { service, dataOf };
+  };
+
+  it('stores the alt text trimmed, and clears it for null or blank', async () => {
+    let { service, dataOf } = setup();
+    await service.update(TENANT, 'e1', { imageAltText: ' iPhone 15 i svart ' });
+    expect(dataOf()).toEqual({ imageAltText: 'iPhone 15 i svart' });
+
+    ({ service, dataOf } = setup());
+    await service.update(TENANT, 'e1', { imageAltText: '  ' });
+    expect(dataOf()).toEqual({ imageAltText: null });
+
+    ({ service, dataOf } = setup());
+    await service.update(TENANT, 'e1', { imageAltText: null });
+    expect(dataOf()).toEqual({ imageAltText: null });
+  });
+
+  it('keeps the alt text when it is not sent', async () => {
+    const { service, dataOf } = setup();
+    await service.update(TENANT, 'e1', { name: 'iPhone 15 Pro' });
+    expect(dataOf()).toEqual({ name: 'iPhone 15 Pro' });
+  });
+});

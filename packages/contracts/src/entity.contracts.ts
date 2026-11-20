@@ -18,6 +18,8 @@ export const CreateEntitySchema = z.strictObject({
   name: z.string().min(1),
   slug: optionalNotNull(z.string()), // Auto-generated if not provided
   image: ImageUrlSchema.nullish(),
+  // Empty or null: the store gets its name
+  imageAltText: z.string().max(500).nullish(),
   parentId: z.guid().nullish(),
   entityTypeId: z.guid().nullish(),
   position: optionalNotNull(PositionSchema),
@@ -28,6 +30,8 @@ export const UpdateEntitySchema = z.strictObject({
   name: optionalNotNull(z.string()),
   slug: optionalNotNull(z.string()),
   image: ImageUrlSchema.nullish(),
+  // Empty or null: the store gets its name
+  imageAltText: z.string().max(500).nullish(),
   parentId: z.guid().nullish(), // null to move to root
   entityTypeId: z.guid().nullish(), // null to remove type
   position: optionalNotNull(PositionSchema),
@@ -45,6 +49,7 @@ export interface BulkCreateEntityDto {
   name: string;
   slug?: string;
   image?: string;
+  imageAltText?: string; // '' clears it
   parentName?: string; // Reference parent by name for CSV imports
   entityType?: string; // Entity type key for CSV imports
   attributes?: Record<string, string>; // { attributeKey: valueLabel }

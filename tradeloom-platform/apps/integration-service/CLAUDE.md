@@ -210,7 +210,7 @@ Maps a resourceTypeKey (e.g., `'treatment'`) to a targetType and templateSuffix.
 Defined in `providers/source-fields.constants.ts`; the picker offers exactly this list. Every field must be filled by `SourceDataService` — `source-data/source-fields-coverage.spec.ts` resolves each one against fully populated rows and fails on an empty one. Four resource types (highlights; see the file for all):
 
 ### Entity fields
-Basic: `name`, `slug`, `image`, `position`, `metadata`, `createdAt`, `updatedAt` (ISO strings)
+Basic: `name`, `slug`, `image`, `imageAltText` (its alt text, else its name; also `entity.imageAltText` on nodes and services), `position`, `metadata`, `createdAt`, `updatedAt` (ISO strings)
 Relations: `entityType.key`, `parent.id`, `parent.entityType.key`, `children[].id`, `nodes[].id`
 
 ### Node fields

@@ -3,10 +3,11 @@ import { toEntityImportRow, toNodeImportRow } from './import-rows';
 
 describe('toEntityImportRow', () => {
   it('sends a "-" cell as empty (cleared) and collects attr: columns', () => {
-    expect(toEntityImportRow({ name: 'iPhone 15', image: '-', parentName: '-', entityType: 'device', 'attr:color': 'Svart' })).toEqual({
+    expect(toEntityImportRow({ name: 'iPhone 15', image: '-', imageAltText: '-', parentName: '-', entityType: 'device', 'attr:color': 'Svart' })).toEqual({
       name: 'iPhone 15',
       slug: undefined,
       image: '',
+      imageAltText: '',
       parentName: '',
       entityType: 'device',
       variants: undefined,

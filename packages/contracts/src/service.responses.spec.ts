@@ -86,6 +86,7 @@ describe('service responses', () => {
           name: 'iPhone 15',
           slug: 'iphone-15',
           image: null,
+          imageAltText: null,
           metadata: null,
           position: 0,
           createdAt: created,

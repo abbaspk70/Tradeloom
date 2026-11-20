@@ -13,6 +13,7 @@ interface EntityFormProps {
     name: string;
     slug?: string;
     image?: string | null;
+    imageAltText?: string | null;
     parentId?: string | null;
     entityTypeId?: string | null;
     variantIds?: string[];
@@ -25,6 +26,7 @@ export function EntityForm({ entity, parentId, entityTypes = [], entityVariants 
     name: entity?.name || '',
     slug: entity?.slug || '',
     image: entity?.image || '',
+    imageAltText: entity?.imageAltText || '',
     parentId: parentId ?? entity?.parentId ?? '',
     entityTypeId: entity?.entityTypeId ?? '',
   });
@@ -53,6 +55,7 @@ export function EntityForm({ entity, parentId, entityTypes = [], entityVariants 
         slug: formData.slug || undefined,
         // Emptied clears the image; the server copies a new address to Cloudinary
         image: formData.image.trim() || null,
+        imageAltText: formData.imageAltText.trim() || null,
         parentId: formData.parentId || null,
         entityTypeId: formData.entityTypeId || null,
         variantIds: selectedVariantIds,
@@ -103,6 +106,18 @@ export function EntityForm({ entity, parentId, entityTypes = [], entityVariants 
         value={formData.image}
         onChange={(image) => setFormData({ ...formData, image })}
       />
+      <div>
+        <label className="block text-sm font-medium text-gray-700 mb-1">
+          Image Alt Text <span className="text-gray-400">(optional)</span>
+        </label>
+        <input
+          type="text"
+          value={formData.imageAltText}
+          onChange={(e) => setFormData({ ...formData, imageAltText: e.target.value })}
+          className="block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
+          placeholder={formData.name || 'Empty: the name is used'}
+        />
+      </div>
 
       {entityTypes.length > 0 && (
         <div>

@@ -17,6 +17,7 @@ export function toEntityImportRow(row: Record<string, string>): BulkImportEntity
     name: row.name,
     slug: row.slug,
     image: clearedAsEmpty(row.image),
+    imageAltText: clearedAsEmpty(row.imageAltText),
     parentName: clearedAsEmpty(row.parentName),
     entityType: clearedAsEmpty(row.entityType),
     variants: row.variants,

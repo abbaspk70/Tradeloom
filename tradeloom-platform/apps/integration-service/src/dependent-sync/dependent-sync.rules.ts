@@ -193,7 +193,7 @@ export const ENTITY_RULES: DependencyRule<EntitySnapshot>[] = [
     field: 'entity',
     exclude: ['entity.services', 'entity.attributes'],
     membership: [],
-    copied: ['name', 'slug', 'image', 'entityTypeId'],
+    copied: ['name', 'slug', 'image', 'imageAltText', 'entityTypeId'],
     find: async ({ prisma, tenantId, resourceId }) =>
       ids(
         await prisma.node.findMany({
@@ -207,7 +207,15 @@ export const ENTITY_RULES: DependencyRule<EntitySnapshot>[] = [
     field: 'entity',
     exclude: ['entity.attributes'],
     membership: [],
-    copied: ['name', 'slug', 'image', 'position', 'entityTypeId', 'parentId'],
+    copied: [
+      'name',
+      'slug',
+      'image',
+      'imageAltText',
+      'position',
+      'entityTypeId',
+      'parentId',
+    ],
     find: async ({ prisma, tenantId, resourceId }) =>
       ids(
         await prisma.service.findMany({

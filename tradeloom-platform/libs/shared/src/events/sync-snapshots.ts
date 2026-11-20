@@ -19,6 +19,7 @@ export const entitySnapshotSelect = {
   name: true,
   slug: true,
   image: true,
+  imageAltText: true,
   position: true,
   attributeValues: entityAttributesArgs,
 } satisfies Prisma.EntitySelect;
@@ -110,6 +111,7 @@ export const toEntitySnapshot = (row: EntitySnapshotRow): EntitySnapshot => ({
   name: row.name,
   slug: row.slug,
   image: row.image,
+  imageAltText: row.imageAltText,
   position: row.position,
   attributes: toEntityAttributes(row.attributeValues),
 });

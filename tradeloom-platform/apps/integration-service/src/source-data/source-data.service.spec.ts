@@ -161,6 +161,10 @@ describe('SourceDataService images', () => {
     expect((await load('')).image).toBe('https://cdn/iphone.png');
   });
 
+  it("describes the entity's image with its alt text, else its name", async () => {
+    expect((await load(null)).entity?.imageAltText).toBe('iPhone');
+  });
+
   it("sends the entity's image for its services (they have none of their own)", async () => {
     const data = await load('https://cdn/own.png');
     expect(new Set(data.entity?.services?.map((s) => s.image))).toEqual(

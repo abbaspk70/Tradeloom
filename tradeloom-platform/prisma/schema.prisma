@@ -181,13 +181,15 @@ model EntityType {
 
 // Entity model - hierarchical entities belonging to a tenant
 model Entity {
-  id        String   @id @default(uuid())
-  name      String
-  slug      String
-  image     String?
-  position  Int      @default(0)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id           String   @id @default(uuid())
+  name         String
+  slug         String
+  image        String?
+  // Empty: its name (sync data imageAltText)
+  imageAltText String?
+  position     Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
   // Tenant relation - multi-tenant isolation
   tenantId String

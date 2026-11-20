@@ -27,6 +27,12 @@ export const RESOURCE_TYPES: ResourceTypeDefinition[] = [
       { key: 'slug', label: 'Slug', type: 'string', group: 'Basic' },
       { key: 'image', label: 'Image URL', type: 'image', group: 'Basic' },
       {
+        key: 'imageAltText',
+        label: 'Image Alt Text (else its name)',
+        type: 'string',
+        group: 'Basic',
+      },
+      {
         key: 'attributes',
         label: 'Attributes (all)',
         type: 'json',
@@ -313,6 +319,12 @@ export const RESOURCE_TYPES: ResourceTypeDefinition[] = [
         key: 'entity.image',
         label: 'Entity Image',
         type: 'image',
+        group: 'Entity',
+      },
+      {
+        key: 'entity.imageAltText',
+        label: 'Entity Image Alt Text (else its name)',
+        type: 'string',
         group: 'Entity',
       },
       {
@@ -913,6 +925,12 @@ export const RESOURCE_TYPES: ResourceTypeDefinition[] = [
         key: 'entity.image',
         label: 'Entity Image',
         type: 'image',
+        group: 'Entity',
+      },
+      {
+        key: 'entity.imageAltText',
+        label: 'Entity Image Alt Text (else its name)',
+        type: 'string',
         group: 'Entity',
       },
       {

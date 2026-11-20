@@ -168,6 +168,7 @@ export class EntityService {
         name: dto.name,
         slug,
         image: image ?? null,
+        imageAltText: dto.imageAltText?.trim() || null,
         parentId: dto.parentId || null,
         entityTypeId: dto.entityTypeId || null,
         position,
@@ -344,6 +345,9 @@ export class EntityService {
         ...(dto.name && { name: dto.name }),
         ...(dto.slug && { slug: dto.slug }),
         ...(image !== undefined && { image }),
+        ...(dto.imageAltText !== undefined && {
+          imageAltText: dto.imageAltText?.trim() || null,
+        }),
         ...(dto.parentId !== undefined && { parentId: dto.parentId }),
         ...(dto.entityTypeId !== undefined && {
           entityTypeId: dto.entityTypeId,

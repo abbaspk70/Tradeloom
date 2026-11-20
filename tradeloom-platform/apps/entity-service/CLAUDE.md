@@ -56,6 +56,7 @@ The core item record.
 | `slug`         | Unique per tenant                       |
 | `entityTypeId` | Optional FK → EntityType                |
 | `parentId`     | Self-referential hierarchy              |
+| `image`, `imageAltText` | The main image (pages without their own show it) and its description; blank alt text is stored as null and synced as the name |
 
 ### EntityAttribute + AttributeValue
 Defines attribute schemas and their predefined values.

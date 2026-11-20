@@ -110,6 +110,7 @@ export const EntityRecordSchema = z.object({
   name: z.string(),
   slug: z.string(),
   image: z.string().nullable(),
+  imageAltText: z.string().nullable(),
   position: z.number().int(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),

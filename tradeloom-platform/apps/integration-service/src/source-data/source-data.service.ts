@@ -164,6 +164,10 @@ const pageImage = (
   entityImage: string | null | undefined,
 ): string | null => own || entityImage || null;
 
+// An entity's image described: its alt text, else its name
+const entityAltText = (entity: { imageAltText: string | null; name: string }) =>
+  entity.imageAltText || entity.name;
+
 // Every price the shop sends is in its profile's currency (a repair's own column is unused)
 const shopCurrency = (profile: { currency: string } | null) =>
   profile?.currency ?? DEFAULT_CURRENCY;
@@ -221,6 +225,7 @@ export class SourceDataService {
       name: entity.name,
       slug: entity.slug,
       image: entity.image,
+      imageAltText: entityAltText(entity),
       attributes: toEntityAttributes(entity.attributeValues),
       position: entity.position,
       entityTypeId: entity.entityTypeId,
@@ -329,6 +334,7 @@ export class SourceDataService {
             name: node.entity.name,
             slug: node.entity.slug,
             image: node.entity.image,
+            imageAltText: entityAltText(node.entity),
             attributes: toEntityAttributes(node.entity.attributeValues),
             entityType: node.entity.entityType
               ? {
@@ -468,6 +474,7 @@ export class SourceDataService {
         name: service.entity.name,
         slug: service.entity.slug,
         image: service.entity.image,
+        imageAltText: entityAltText(service.entity),
         position: service.entity.position,
         attributes: toEntityAttributes(service.entity.attributeValues),
         entityType: service.entity.entityType

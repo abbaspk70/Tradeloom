@@ -85,6 +85,8 @@ export interface EntitySyncEvent extends BaseSyncEvent {
     name: string;
     slug: string;
     image?: string | null;
+    // Its alt text, else its name
+    imageAltText: string;
     // Attribute value labels per attribute key
     attributes: EntityAttributes;
     position: number;
@@ -192,6 +194,7 @@ export interface ServiceSyncEvent extends BaseSyncEvent {
             name: string;
             slug: string;
             image?: string | null;
+            imageAltText: string;
             position?: number;
             attributes: EntityAttributes;
             entityType?: {
@@ -288,6 +291,7 @@ export interface NodeSyncEvent extends BaseSyncEvent {
           name: string;
           slug: string;
           image?: string | null;
+          imageAltText: string;
           attributes: EntityAttributes;
           entityType?: {
             id: string;

@@ -12,6 +12,7 @@ const entityRow = {
   name: 'iPhone 15',
   slug: 'iphone-15',
   image: null,
+  imageAltText: null,
   metadata: { color: 'black' },
   position: 0,
   createdAt: new Date('2026-10-01T10:00:00Z'),

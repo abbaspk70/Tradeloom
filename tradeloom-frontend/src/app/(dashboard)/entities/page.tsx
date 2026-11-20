@@ -31,6 +31,7 @@ const ENTITY_IMPORT_COLUMNS: ColumnDef[] = [
   { key: 'name', label: 'Name', required: true, group: 'Basic' },
   { key: 'slug', label: 'Slug', aliases: ['slug'], group: 'Basic' },
   { key: 'image', label: 'Image', aliases: ['image', 'imageurl'], group: 'Basic' },
+  { key: 'imageAltText', label: 'Image Alt Text', aliases: ['imagealttext', 'image_alt_text', 'alttext'], group: 'Basic' },
   { key: 'parentName', label: 'Parent', aliases: ['parent', 'parentname', 'parent_name'], group: 'Basic' },
   { key: 'entityType', label: 'Entity Type', aliases: ['entitytype', 'entity_type', 'type'], group: 'Basic' },
   { key: 'variants', label: 'Variants', aliases: ['variants'], group: 'Basic' },
@@ -63,6 +64,7 @@ const ENTITY_EXPORT_BASE_COLUMNS: ColumnDef[] = [
   { key: 'entityType', label: 'Entity Type', group: 'Basic', defaultSelected: true },
   { key: 'variants', label: 'Variants', group: 'Basic', defaultSelected: true },
   { key: 'image', label: 'Image', group: 'Basic', defaultSelected: false },
+  { key: 'imageAltText', label: 'Image Alt Text', group: 'Basic', defaultSelected: false },
 ];
 
 // ---------------------------------------------------------------------------
@@ -164,6 +166,7 @@ export default function EntitiesPage() {
     name: string;
     slug?: string;
     image?: string | null;
+    imageAltText?: string | null;
     parentId?: string | null;
     entityTypeId?: string | null;
     variantIds?: string[];
@@ -174,6 +177,7 @@ export default function EntitiesPage() {
       name: data.name,
       slug: data.slug,
       image: data.image,
+      imageAltText: data.imageAltText,
       parentId: data.parentId || undefined,
       entityTypeId: data.entityTypeId || undefined,
     });
@@ -189,6 +193,7 @@ export default function EntitiesPage() {
     name: string;
     slug?: string;
     image?: string | null;
+    imageAltText?: string | null;
     parentId?: string | null;
     entityTypeId?: string | null;
     variantIds?: string[];
@@ -199,6 +204,7 @@ export default function EntitiesPage() {
       name: data.name,
       slug: data.slug,
       image: data.image,
+      imageAltText: data.imageAltText,
       parentId: data.parentId,
       entityTypeId: data.entityTypeId,
     });
@@ -343,6 +349,7 @@ export default function EntitiesPage() {
             case 'slug': return entity.slug;
             case 'parent': return entity.parentId ? nameMap.get(entity.parentId) ?? '' : '';
             case 'image': return entity.image ?? '';
+            case 'imageAltText': return entity.imageAltText ?? '';
             case 'entityType': return entity.entityTypeId ? entityTypeMap.get(entity.entityTypeId) ?? '' : '';
             case 'variants': return (entity.variants ?? []).map(v => v.name).join(', ');
             default:
@@ -543,7 +550,7 @@ export default function EntitiesPage() {
         formatNote={
           <>
             An empty cell keeps the stored value; a cell with only <strong>{CLEAR_CELL}</strong> clears it (image,
-            parent and entity type).
+            image alt text, parent and entity type). An empty alt text sends the name.
           </>
         }
         onImport={handleImport}

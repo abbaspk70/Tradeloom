@@ -1,0 +1,46 @@
+# Images: where they live, uploads, one copy on Cloudinary
+
+Status: decided 2026-11-20 (where images live, the page override, removing the service image); the upload method is recommended, not yet confirmed (see Open questions). Not started.
+
+## Today (2026-11-20)
+
+- An image is a web address in a column: `Entity.image`, `Node.image` (+ `imageAltText`), `Service.image`; `NodeGroup.iconUrl` is a menu icon. Nothing uploads a file: the forms take a typed address.
+- **Forms** store the address as typed. **CSV imports** check it (`ImageUrlSchema`) and queue a copy to Cloudinary (`queueImageUpload` → image-service `IMAGE_QUEUE_UPLOAD`: Cloudinary fetches the address itself, `uploader.upload(sourceUrl)`, public id = slug, folder per tenant); when the copy is done, `ENTITY_UPDATE_IMAGE` / `NODE_UPDATE_IMAGE` write the Cloudinary address and publish an update.
+- **Store (phoneneed.se mappings):** `entities` metaobject `image` ← entity `image`, `category` metaobject `image` ← `entity.image` (both `shopify_image_gid`: uploaded to Shopify Files once per address, remembered as a `SyncResource` of type `image`), collection `image` ← `entity.image` (address sent as `image.src`, Shopify fetches it). An entity's image change re-syncs its pages, parent, children and services (dependent rules copy `image`).
+- **Dev data:** 454 of 454 entities have an image, all on Cloudinary; 454 Shopify files, one per address; 0 of 1,009 nodes and 0 of 549 services have their own image.
+
+### Gaps
+
+1. The forms cannot remove an image: an emptied field sends nothing (entity and node update keep the old value); only an import's `-` clears it.
+2. A typed address is never copied to Cloudinary: it is stored as is and breaks when its site removes the file.
+3. An import with an address not on Cloudinary uploads two Shopify files: the first sync sends the original, the Cloudinary write-back sends a new address.
+4. Nothing is deleted: a replaced or removed image leaves its Shopify file, a deleted entity its Cloudinary copy.
+5. The write-back after an import overwrites the image even when someone changed it while the copy ran.
+6. A collection keeps its image when the record has none (an empty image is not sent); every collection save sends the address again (not checked whether Shopify downloads it again).
+7. `Node.image` and `Service.image` are mapped nowhere; a page that had its own image would still show its entity's.
+
+## Decisions (2026-11-20, the user)
+
+| Record | Image | Notes |
+|---|---|---|
+| Entity | **Yes, the main one** | The thing shown (device photo, brand logo). Gets `imageAltText` like nodes |
+| Node (page) | **Yes, an override** | A page with its own image shows it; otherwise its entity's |
+| Service | **No: removed** | Its pages show its entity's image. The `image` source field stays and is filled from the entity, so a mapping to it (F3, `repair-page-data.md`) keeps working |
+| Service type, entity variant, location, business logo | Not now | Each when a shop asks; `ui.icon` covers repair types |
+| Node group | Unchanged | `iconUrl` is a menu icon |
+
+Alt text: empty sends the record's name.
+
+## Plan
+
+1. **Clearing and one Cloudinary copy (gaps 1, 2, 5, 6a).** An emptied form field sends `null` (entity and node). Create and update copy an address not on Cloudinary to Cloudinary before saving (image-service `IMAGE_UPLOAD_FROM_URL`, the same address upload the import uses) and store the Cloudinary address; an address that does not download or is not an image is a 400 naming it. The import keeps its background copy; the write-back writes only when the record still has the address it copied. A collection whose record has no image gets its image removed.
+2. **Uploads in the form.** Choose or drop a file, or paste an address; both end as a Cloudinary address on the record. Files by signed direct upload (recommended, Open questions 1): image-service signs an upload limited to the tenant's folder for a few minutes, the browser sends the file to Cloudinary, the form saves the address it gets back; on save, a Cloudinary address is accepted only in the tenant's own folder.
+3. **Page override and removing the service image (gap 7).** Sync data: a node's `image` / `imageAltText` are its own or else its entity's (resolved by `SourceDataService`), a service's `image` its entity's. phoneneed.se's `category` metaobject and collection mappings move from `entity.image` to `image`: while no page has its own image the output is identical (dry run first). The node and dependent rules re-sync a page when its entity's image changes and it has none of its own. Service image: out of the form, CSV, contracts and sync data first; the column is dropped by a later migration (code first, column after).
+4. **Cleanup (gaps 3, 4).** When an image is replaced or its record deleted, remove the Cloudinary copy and the Shopify file once no record in the tenant uses that address. Shopify deletes: the first run produces the list for the user's approval.
+5. **Thumbnails.** Lists and pickers show a small Cloudinary transformation instead of the full image.
+
+Steps 3 and 4 change what the live store gets: throwaway stack → dry run → one-record live check → rollout, with the user's approval at each step.
+
+## Open questions
+
+1. Upload method for files: signed direct upload (browser → Cloudinary, our server only signs; recommended) or through the gateway (multipart route, every file passes our services).

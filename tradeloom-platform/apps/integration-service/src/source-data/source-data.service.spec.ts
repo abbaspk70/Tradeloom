@@ -161,6 +161,13 @@ describe('SourceDataService images', () => {
     expect((await load('')).image).toBe('https://cdn/iphone.png');
   });
 
+  it('describes a page image with its alt text, else what the image shows', async () => {
+    // The entity's image: the entity's name (it has no alt text)
+    expect((await load(null)).imageAltText).toBe('iPhone');
+    // Its own image: the page's name
+    expect((await load('https://cdn/own.png')).imageAltText).toBe('Screen');
+  });
+
   it("describes the entity's image with its alt text, else its name", async () => {
     expect((await load(null)).entity?.imageAltText).toBe('iPhone');
   });

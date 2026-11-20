@@ -165,6 +165,16 @@ describe('staleDependents on the store’s mapping sets', () => {
       'service.image',
       'service.relatedServices[].image',
     ]);
+    // A renamed device or new alt text: its pages that describe its image
+    const withAltText: MappedSet[] = [
+      { resourceType: 'node', nodeTypeFilter: [], fields: ['imageAltText'] },
+    ];
+    expect(stale(ENTITY_RULES, updated('name'), withAltText)).toEqual([
+      'node.imageAltText',
+    ]);
+    expect(stale(ENTITY_RULES, updated('imageAltText'), withAltText)).toEqual([
+      'node.imageAltText',
+    ]);
     // `imageAltText` is not under `image`
     expect(
       stale(ENTITY_RULES, updated('image'), [

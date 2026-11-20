@@ -244,6 +244,27 @@ export const ENTITY_RULES: DependencyRule<EntitySnapshot>[] = [
       ),
   },
   {
+    // A page without its own alt text and image describes its entity's image
+    dependent: 'node',
+    field: 'imageAltText',
+    membership: [],
+    copied: ['imageAltText', 'name'],
+    find: async ({ prisma, tenantId, resourceId }) =>
+      ids(
+        await prisma.node.findMany({
+          where: {
+            tenantId,
+            entityId: resourceId,
+            AND: [
+              { OR: [{ imageAltText: null }, { imageAltText: '' }] },
+              { OR: [{ image: null }, { image: '' }] },
+            ],
+          },
+          select: { id: true },
+        }),
+      ),
+  },
+  {
     dependent: 'node',
     field: 'relatedNodes[].image',
     membership: [],

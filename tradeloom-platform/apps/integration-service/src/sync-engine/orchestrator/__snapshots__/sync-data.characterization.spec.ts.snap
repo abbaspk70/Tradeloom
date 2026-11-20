@@ -251,7 +251,7 @@ exports[`sync data for a node is loaded by SourceDataService (also bulk Stage 2 
     },
     "id": "n1",
     "image": "https://img.example/n1.png",
-    "imageAltText": undefined,
+    "imageAltText": "Screen",
     "isActive": true,
     "isMenuItem": true,
     "isPrimary": undefined,

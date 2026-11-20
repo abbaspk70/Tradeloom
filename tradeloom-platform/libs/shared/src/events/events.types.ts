@@ -278,7 +278,8 @@ export interface NodeSyncEvent extends BaseSyncEvent {
         descriptionHtml?: string | null;
         seoTitle?: string | null;
         seoDescription?: string | null;
-        imageAltText?: string | null;
+        // Its alt text, else its name (own image) or its entity's alt text or name
+        imageAltText: string;
         image?: string | null;
         parentId?: string | null;
         nodeTypeId?: string | null;

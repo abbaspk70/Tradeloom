@@ -271,7 +271,7 @@ export const RESOURCE_TYPES: ResourceTypeDefinition[] = [
       },
       {
         key: 'imageAltText',
-        label: 'Image Alt Text',
+        label: 'Image Alt Text (else what its image shows)',
         type: 'string',
         group: 'Basic',
       },

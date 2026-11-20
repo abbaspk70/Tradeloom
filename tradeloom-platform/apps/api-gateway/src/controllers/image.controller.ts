@@ -11,6 +11,7 @@ import { ClientProxy } from '@nestjs/microservices';
 
 import {
   BulkUploadFromUrlsSchema,
+  ImageCopyFailureQuerySchema,
   MESSAGE_PATTERNS,
   SERVICES,
   SignImageUploadSchema,
@@ -19,12 +20,13 @@ import {
 } from '@app/shared';
 import type {
   BulkUploadFromUrlsBody,
+  ImageCopyFailureQuery,
   SignImageUploadBody,
   UploadFromUrlBody,
 } from '@app/shared';
 import { TenantGuard } from '../guards';
 import { TenantId } from '../decorators/tenant.decorator';
-import { ZodBody } from '../decorators/zod.decorator';
+import { ZodBody, ZodQuery } from '../decorators/zod.decorator';
 
 @Controller('images')
 @UseGuards(TenantGuard)
@@ -74,6 +76,31 @@ export class ImageController {
         items: dto.items,
         tenantId,
       },
+    );
+  }
+
+  // Imported images whose copy to Cloudinary failed (before ':publicId', which
+  // would match these paths too)
+  @Get('copy-failures')
+  async copyFailures(
+    @TenantId() tenantId: string,
+    @ZodQuery(ImageCopyFailureQuerySchema) query: ImageCopyFailureQuery,
+  ) {
+    return sendMessage(this.imageClient, MESSAGE_PATTERNS.IMAGE_COPY_FAILURES, {
+      tenantId,
+      resourceType: query.resourceType,
+    });
+  }
+
+  @Delete('copy-failures/:id')
+  async dismissCopyFailure(
+    @TenantId() tenantId: string,
+    @Param('id') id: string,
+  ) {
+    return sendMessage(
+      this.imageClient,
+      MESSAGE_PATTERNS.IMAGE_COPY_FAILURE_DISMISS,
+      { tenantId, id },
     );
   }
 

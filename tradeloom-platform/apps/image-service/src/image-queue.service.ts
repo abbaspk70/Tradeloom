@@ -1,6 +1,7 @@
 import {
   Injectable,
   Logger,
+  NotFoundException,
   OnModuleInit,
   OnModuleDestroy,
 } from '@nestjs/common';
@@ -10,7 +11,7 @@ import {
   Transport,
 } from '@nestjs/microservices';
 import { ConfigService } from '@nestjs/config';
-import { Worker, Queue } from 'bullmq';
+import { Worker, Queue, type Job } from 'bullmq';
 import {
   IMAGE_UPLOAD_QUEUE,
   REDIS_CONFIG,
@@ -22,10 +23,20 @@ import {
   runInJobContext,
   withCorrelationId,
 } from '@app/shared';
-import type { ImageUploadJob } from '@app/shared';
+import type {
+  ImageCopyFailure,
+  ImageCopyFailureQuery,
+  ImageUploadJob,
+} from '@app/shared';
 import { ImageService } from './image.service';
 import { firstValueFrom, timeout, catchError } from 'rxjs';
 import { of } from 'rxjs';
+
+const IMAGE_COPY_ATTEMPTS = 3;
+const FAILED_COPY_KEPT_SECONDS = 30 * 24 * 60 * 60;
+// Failed jobs read per request (all tenants share the queue) and listed per tenant
+const FAILED_COPIES_READ = 1000;
+const COPY_FAILURES_LISTED = 100;
 
 /**
  * ImageQueueService
@@ -130,16 +141,65 @@ export class ImageQueueService implements OnModuleInit, OnModuleDestroy {
       withCorrelationId(job),
       {
         ...DEFAULT_JOB_OPTIONS,
-        attempts: 3, // Fewer retries for image uploads
+        attempts: IMAGE_COPY_ATTEMPTS, // Fewer retries for image uploads
         backoff: {
           type: 'exponential',
           delay: 2000, // Start with 2 seconds
         },
+        // A failed copy is listed to the tenant (copyFailures) until dismissed or
+        // a month old
+        removeOnFail: { age: FAILED_COPY_KEPT_SECONDS },
       },
     );
     this.logger.debug(
       `Queued image upload for ${job.resourceType}:${job.resourceId}`,
     );
+  }
+
+  /**
+   * The tenant's copies that failed for good (every attempt), newest first: the
+   * record kept its image. Reads the queue's failed jobs, which expire after a month.
+   */
+  async copyFailures(
+    tenantId: string,
+    resourceType?: ImageCopyFailureQuery['resourceType'],
+  ): Promise<ImageCopyFailure[]> {
+    const failed = (await this.queue.getFailed(
+      0,
+      FAILED_COPIES_READ - 1,
+    )) as Job<ImageUploadJob>[];
+    return failed
+      .filter(
+        (job) =>
+          job.data.tenantId === tenantId &&
+          (!resourceType || job.data.resourceType === resourceType) &&
+          job.attemptsMade >= (job.opts.attempts ?? 1),
+      )
+      .sort((a, b) => (b.finishedOn ?? 0) - (a.finishedOn ?? 0))
+      .slice(0, COPY_FAILURES_LISTED)
+      .map((job) => ({
+        id: String(job.id),
+        resourceType: job.data.resourceType,
+        resourceId: job.data.resourceId,
+        recordName: job.data.recordName ?? null,
+        sourceUrl: job.data.sourceUrl,
+        reason: job.failedReason || 'Unknown error',
+        failedAt: new Date(job.finishedOn ?? job.timestamp).toISOString(),
+      }));
+  }
+
+  /** Removes one of the tenant's failed copies from the list */
+  async dismissCopyFailure(
+    tenantId: string,
+    id: string,
+  ): Promise<{ success: true }> {
+    const job = (await this.queue.getJob(id)) as
+      Job<ImageUploadJob> | undefined;
+    if (!job || job.data.tenantId !== tenantId) {
+      throw new NotFoundException('Failed image copy not found');
+    }
+    await job.remove();
+    return { success: true };
   }
 
   /**

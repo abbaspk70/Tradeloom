@@ -132,6 +132,8 @@ export const MESSAGE_PATTERNS = {
   IMAGE_DELETE: 'image.delete',
   IMAGE_GET_INFO: 'image.get_info',
   IMAGE_SIGN_UPLOAD: 'image.sign_upload',
+  IMAGE_COPY_FAILURES: 'image.copy_failures',
+  IMAGE_COPY_FAILURE_DISMISS: 'image.copy_failure_dismiss',
 
   // ServiceTemplate patterns
   SERVICE_TEMPLATE_CREATE: 'service_template.create',

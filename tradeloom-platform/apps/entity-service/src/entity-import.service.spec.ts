@@ -148,8 +148,18 @@ describe('EntityImportService.bulkImport', () => {
       data: expect.objectContaining({ slug: 'pixel-9', image: null }) as object,
     });
     expect(entities.queueImageUpload.mock.calls).toEqual([
-      ['https://shop.example/apple.jpg', null, TENANT, 'apple', 'apple'],
-      ['https://shop.example/pixel.jpg', null, TENANT, 'new-1', 'pixel-9'],
+      [
+        TENANT,
+        { id: 'apple', slug: 'apple', name: 'Apple' },
+        'https://shop.example/apple.jpg',
+        null,
+      ],
+      [
+        TENANT,
+        { id: 'new-1', slug: 'pixel-9', name: 'Pixel 9' },
+        'https://shop.example/pixel.jpg',
+        null,
+      ],
     ]);
     // No entity waits for its image to sync the rest of the row
     const [, created, updated] = events.publishBulk.mock.calls[0] as [

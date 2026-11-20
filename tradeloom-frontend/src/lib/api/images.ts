@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import * as Contracts from '@tradeloom/contracts';
-import type { ImageFolder } from '@tradeloom/contracts';
+import type { ImageCopyFailureQuery, ImageFolder } from '@tradeloom/contracts';
 import { cloudinaryUploadForm } from '@/lib/image-upload';
 import { fetchParsed } from './client';
 
@@ -31,4 +31,14 @@ export const imageApi = {
     if ('error' in answer.data) throw new Error(`The image could not be uploaded: ${answer.data.error.message}`);
     return answer.data.secure_url;
   },
+
+  // Imported images whose copy to Cloudinary failed for good (the record kept its image)
+  copyFailures: (token: string, resourceType: NonNullable<ImageCopyFailureQuery['resourceType']>) =>
+    fetchParsed(Contracts.ImageCopyFailuresSchema, `/images/copy-failures?resourceType=${resourceType}`, { token }),
+
+  dismissCopyFailure: (token: string, id: string) =>
+    fetchParsed(Contracts.SuccessResponseSchema, `/images/copy-failures/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      token,
+    }),
 };

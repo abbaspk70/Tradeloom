@@ -205,8 +205,18 @@ describe('NodeImportService.bulkImport', () => {
       data: expect.objectContaining({ slug: 'skal', image: null }) as object,
     });
     expect(nodes.queueImageUpload.mock.calls).toEqual([
-      ['https://shop.example/new.jpg', CLOUDINARY, TENANT, 'iphone', 'iphone'],
-      ['https://shop.example/skal.jpg', null, TENANT, 'new-1', 'skal'],
+      [
+        TENANT,
+        { id: 'iphone', slug: 'iphone', name: 'iPhone' },
+        'https://shop.example/new.jpg',
+        CLOUDINARY,
+      ],
+      [
+        TENANT,
+        { id: 'new-1', slug: 'skal', name: 'Skal' },
+        'https://shop.example/skal.jpg',
+        null,
+      ],
     ]);
     // No node waits for its image to sync the rest of the row
     const [, created, updated] = events.publishBulk.mock.calls[0] as [

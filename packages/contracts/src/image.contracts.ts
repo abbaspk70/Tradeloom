@@ -19,7 +19,14 @@ export const IMAGE_FOLDERS = ['entities', 'nodes'] as const;
 export type ImageFolder = (typeof IMAGE_FOLDERS)[number];
 // The formats Cloudinary accepts for a signed upload, and the size the form allows
 // (Cloudinary's free plan refuses images over 10 MB)
-export const IMAGE_UPLOAD_FORMATS = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif'];
+export const IMAGE_UPLOAD_FORMATS = [
+  'jpg',
+  'jpeg',
+  'png',
+  'webp',
+  'gif',
+  'avif',
+];
 export const IMAGE_UPLOAD_MAX_BYTES = 10 * 1024 * 1024;
 
 // POST /images/sign-upload
@@ -39,3 +46,25 @@ export const SignedImageUploadSchema = z.object({
   allowedFormats: z.string(),
 });
 export type SignedImageUpload = z.infer<typeof SignedImageUploadSchema>;
+
+// Copies of imported images that failed for good (image-service's image-upload
+// queue): the record kept its image. GET /images/copy-failures?resourceType=
+export const IMAGE_COPY_RESOURCE_TYPES = ['entity', 'node'] as const;
+export const ImageCopyFailureQuerySchema = z.object({
+  resourceType: z.enum(IMAGE_COPY_RESOURCE_TYPES).optional(),
+});
+export type ImageCopyFailureQuery = z.infer<typeof ImageCopyFailureQuerySchema>;
+
+export const ImageCopyFailureSchema = z.object({
+  id: z.string(),
+  resourceType: z.enum(IMAGE_COPY_RESOURCE_TYPES),
+  resourceId: z.string(),
+  // The record's name when the copy was queued (null for copies queued before 2026-11-20)
+  recordName: z.string().nullable(),
+  sourceUrl: z.string(),
+  reason: z.string(),
+  // ISO 8601
+  failedAt: z.string(),
+});
+export type ImageCopyFailure = z.infer<typeof ImageCopyFailureSchema>;
+export const ImageCopyFailuresSchema = z.array(ImageCopyFailureSchema);

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
+import { ImageCopyFailures } from '@/components/import-export/ImageCopyFailures';
 import { useAuth } from '@/contexts/AuthContext';
 import {
   entityApi,
@@ -286,8 +287,8 @@ export default function EntitiesPage() {
         <div>
           <p className="font-medium">Images processing in background</p>
           <p className="text-xs mt-1">
-            {count} image{count > 1 ? 's are' : ' is'} being uploaded to the cloud. This may take a
-            few minutes.
+            {count} image{count > 1 ? 's are' : ' is'} being copied to your image storage. This may take a
+            few minutes; a copy that fails is listed at the top of this screen.
           </p>
         </div>
       </div>
@@ -416,6 +417,8 @@ export default function EntitiesPage() {
           </div>
         }
       />
+
+      <ImageCopyFailures resourceType="entity" recordLabel="entity" />
 
       {error && (
         <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">

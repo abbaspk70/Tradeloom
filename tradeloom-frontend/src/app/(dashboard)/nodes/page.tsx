@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import { ImageCopyFailures } from '@/components/import-export/ImageCopyFailures';
 import { useAuth } from '@/contexts/AuthContext';
 import { businessProfileApi, nodeApi, nodeGroupApi, entityApi, nodeTypeApi, ApiError } from '@/lib/api';
 import { PageHeader, Card, Button, EmptyState, Modal } from '@/components/ui';
@@ -397,6 +398,8 @@ export default function NodesPage() {
           </div>
         }
       />
+
+      <ImageCopyFailures resourceType="node" recordLabel="page" />
 
       {error && (
         <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">

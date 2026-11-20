@@ -36,7 +36,7 @@ src/
 - Images are organised by tenant in Cloudinary folders: `{tenantId}/{folder}/{slug}` (`entities`, `nodes`); a record keeps one image there (`overwrite`), a new one gets a new version in its address
 - `IMAGE_UPLOAD_FROM_URL`: Cloudinary fetches the address itself (entity and node create/update call it before saving, `imageToSave` in `@app/shared`). `IMAGE_QUEUE_UPLOAD` (imports): the worker copies in the background and writes back through `ENTITY_UPDATE_IMAGE` / `NODE_UPDATE_IMAGE` with `expectedImage`, which the record applies only while it still has that image
 - `IMAGE_SIGN_UPLOAD` (`POST /images/sign-upload`): signs one browser upload into `<tenantId>/<folder>` (`entities`, `nodes`), image formats only; the browser sends the file to Cloudinary itself. The API secret never leaves this service; without the account's key and secret it is a 503
-- `ImageQueueService` uses BullMQ for async processing of large batches
+- `ImageQueueService` uses BullMQ for async processing of large batches. A copy that fails all 3 attempts stays in the queue's failed set for 30 days (`removeOnFail.age`); `IMAGE_COPY_FAILURES` lists the tenant's (newest first, up to 100, read from the last 1,000 failed jobs of all tenants) with the record's name (`ImageUploadJob.recordName`, sent by the imports) and the reason, `IMAGE_COPY_FAILURE_DISMISS` removes one of the tenant's own (404 otherwise). Gateway: `GET /images/copy-failures?resourceType=`, `DELETE /images/copy-failures/:id`
 
 ## Message Patterns
 

@@ -212,11 +212,10 @@ export class EntityImportService {
 
         if (image.kind === 'copy') {
           this.entities.queueImageUpload(
+            tenantId,
+            { id: entityId, slug, name: entity.name.trim() },
             image.sourceUrl,
             currentImage,
-            tenantId,
-            entityId,
-            slug,
           );
         }
 

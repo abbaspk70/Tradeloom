@@ -4,6 +4,7 @@ import { firstValueFrom, type Observable } from 'rxjs';
 import type {
   Provider,
   ImageFolder,
+  ImageCopyFailureQuery,
   BulkImportEntitiesDto,
   BulkImportNodesDto,
   BulkImportServiceTemplatesDto,
@@ -676,6 +677,14 @@ export interface MessagePayloads {
   [MESSAGE_PATTERNS.IMAGE_SIGN_UPLOAD]: {
     tenantId: string;
     folder: ImageFolder;
+  };
+  [MESSAGE_PATTERNS.IMAGE_COPY_FAILURES]: {
+    tenantId: string;
+    resourceType?: ImageCopyFailureQuery['resourceType'];
+  };
+  [MESSAGE_PATTERNS.IMAGE_COPY_FAILURE_DISMISS]: {
+    tenantId: string;
+    id: string;
   };
   [MESSAGE_PATTERNS.TENANT_CREATE]: CreateTenantDto;
   [MESSAGE_PATTERNS.TENANT_FIND_ALL]: EmptyPayload;

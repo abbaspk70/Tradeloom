@@ -67,20 +67,20 @@ export class NodeService {
    * writes it back while the node still has `expectedImage`.
    */
   queueImageUpload(
+    tenantId: string,
+    record: { id: string; slug: string; name: string },
     sourceUrl: string,
     expectedImage: string | null,
-    tenantId: string,
-    nodeId: string,
-    slug: string,
   ): void {
     queueImageUpload(this.imageClient, this.logger, {
       tenantId,
       resourceType: 'node',
-      resourceId: nodeId,
+      resourceId: record.id,
+      recordName: record.name,
       sourceUrl,
       expectedImage,
       folder: NODE_IMAGE_FOLDER,
-      publicId: slug,
+      publicId: record.slug,
     });
   }
 

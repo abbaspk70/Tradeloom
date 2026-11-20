@@ -225,11 +225,10 @@ export class NodeImportService {
 
         if (image.kind === 'copy') {
           this.nodes.queueImageUpload(
+            tenantId,
+            { id: nodeId, slug, name: nodeData.name.trim() },
             image.sourceUrl,
             currentImage,
-            tenantId,
-            nodeId,
-            slug,
           );
         }
       } catch (error) {

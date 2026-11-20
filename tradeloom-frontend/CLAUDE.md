@@ -97,7 +97,7 @@ src/
       service-template-csv.ts   # Service type CSV export and import rows (the service types page)
       icons.tsx
 
-    import-export/              # CSV import/export drawer shared by entities, nodes and services
+    import-export/              # CSV import/export drawer shared by entities, nodes and services; ImageCopyFailures lists imported images whose copy to Cloudinary failed (Entities and Pages screens)
       ImportExportDrawer.tsx    # Drawer shell and tabs; re-exports the types
       ImportTab.tsx             # Upload, preview, import, result
       ExportTab.tsx             # Scope, columns (ColumnSelector.tsx), download

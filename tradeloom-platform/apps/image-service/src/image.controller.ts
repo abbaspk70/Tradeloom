@@ -67,6 +67,25 @@ export class ImageController {
     return this.imageService.signUpload(data.tenantId, data.folder);
   }
 
+  @MessagePattern(MESSAGE_PATTERNS.IMAGE_COPY_FAILURES)
+  copyFailures(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.IMAGE_COPY_FAILURES>,
+  ) {
+    return this.imageQueueService.copyFailures(
+      data.tenantId,
+      data.resourceType,
+    );
+  }
+
+  @MessagePattern(MESSAGE_PATTERNS.IMAGE_COPY_FAILURE_DISMISS)
+  dismissCopyFailure(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.IMAGE_COPY_FAILURE_DISMISS>,
+  ) {
+    return this.imageQueueService.dismissCopyFailure(data.tenantId, data.id);
+  }
+
   @MessagePattern(MESSAGE_PATTERNS.IMAGE_DELETE)
   deleteImage(
     @Payload() data: MessagePayload<typeof MESSAGE_PATTERNS.IMAGE_DELETE>,

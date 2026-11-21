@@ -297,6 +297,7 @@ export class ShopifyDefinitionsApi {
       rich_text_field: 'html',
       number_integer: 'number',
       number_decimal: 'number',
+      money: 'number',
       boolean: 'boolean',
       date: 'date',
       date_time: 'date',

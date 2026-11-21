@@ -23,6 +23,7 @@ const BY_TYPE: Record<string, string[]> = {
   rich_text_field: ['richtext'],
   number_integer: ['number', 'price'],
   number_decimal: ['number', 'price'],
+  money: ['money'],
   boolean: ['boolean'],
   json: ['json'],
   file_reference: ['shopify_image_gid'],

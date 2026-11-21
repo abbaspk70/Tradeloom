@@ -217,6 +217,12 @@ export const SHOPIFY_TRANSFORMERS: TransformerDefinition[] = [
     },
   },
   {
+    key: 'money',
+    label: 'Money',
+    description:
+      'A price with the shop currency, for Shopify money fields ({"amount":"649.00","currency_code":"SEK"}). An empty price clears the field.',
+  },
+  {
     key: 'multi_line_text',
     label: 'Multi-Line Text',
     description:

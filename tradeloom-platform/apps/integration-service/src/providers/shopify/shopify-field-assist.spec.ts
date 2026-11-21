@@ -15,6 +15,10 @@ describe('shopifyFieldAssist', () => {
     expect(shopifyFieldAssist('number_decimal').suggestion).toEqual({
       transformer: 'number',
     });
+    expect(shopifyFieldAssist('money')).toEqual({
+      transformers: ['money'],
+      suggestion: { transformer: 'money' },
+    });
     expect(shopifyFieldAssist('json').suggestion).toEqual({
       transformer: 'json',
     });

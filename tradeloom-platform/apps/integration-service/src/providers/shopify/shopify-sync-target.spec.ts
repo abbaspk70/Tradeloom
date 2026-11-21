@@ -59,7 +59,11 @@ describe('ShopifySyncTarget metaobject status', () => {
 describe('ShopifySyncTarget collection image', () => {
   const save = async (
     transformedData: Record<string, unknown>,
-    fieldMappings: { externalField: string; enabled?: boolean }[],
+    fieldMappings: {
+      externalField: string;
+      enabled?: boolean;
+      transformer?: string;
+    }[],
   ) => {
     const saveCollection = jest
       .fn<Promise<unknown>, unknown[]>()
@@ -105,6 +109,25 @@ describe('ShopifySyncTarget collection image', () => {
   it('removes the image when the mapped image is empty', async () => {
     const input = await save({ image: '' }, [{ externalField: 'image' }]);
     expect(input).toHaveProperty('image', null);
+  });
+
+  it('sends a money value as a money metafield, not JSON', async () => {
+    const input = await save(
+      {
+        metafields: {
+          custom: { price: { amount: '649.00', currency_code: 'SEK' } },
+        },
+      },
+      [{ externalField: 'metafields.custom.price', transformer: 'money' }],
+    );
+    expect(input.metafields).toEqual([
+      {
+        namespace: 'custom',
+        key: 'price',
+        type: 'money',
+        value: '{"amount":"649.00","currency_code":"SEK"}',
+      },
+    ]);
   });
 
   it('leaves the image alone without an enabled image mapping', async () => {

@@ -187,6 +187,29 @@ export class ShopifyAdapter extends BaseProviderAdapter {
           break;
         }
 
+        case 'money': {
+          // A Shopify money field: one price with the record's currency (sync data's
+          // `currency`, the shop's). A missing price clears the field, like `number`.
+          if (sourceValue == null || sourceValue === '') {
+            transformedValue = '';
+            break;
+          }
+          const amount = Array.isArray(sourceValue) ? NaN : Number(sourceValue);
+          const currency = toText(sourceData.currency);
+          if (isNaN(amount) || !currency) {
+            return {
+              field: externalField,
+              value: '',
+              error: `Invalid money for field ${internalField}: needs one price and the record's currency`,
+            };
+          }
+          transformedValue = {
+            amount: amount.toFixed(2),
+            currency_code: currency,
+          };
+          break;
+        }
+
         case 'multi_line_text':
           // Convert to multi_line_text_field format (plain text with newlines)
           // Handle HTML content by stripping tags but preserving line breaks

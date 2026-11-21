@@ -112,6 +112,42 @@ describe('ShopifyAdapter', () => {
       expect(transform(adapter, { n: 0 }, 'n', 'number').value).toBe(0);
     });
 
+    it('money: the price with the record currency', () => {
+      const repair = { price: 649, currency: 'SEK' };
+      expect(transform(adapter, repair, 'price', 'money')).toEqual({
+        field: 'out',
+        value: { amount: '649.00', currency_code: 'SEK' },
+      });
+      expect(
+        transform(
+          adapter,
+          { price: '1299.5', currency: 'EUR' },
+          'price',
+          'money',
+        ).value,
+      ).toEqual({ amount: '1299.50', currency_code: 'EUR' });
+    });
+
+    it('money: a missing price clears the field', () => {
+      expect(
+        transform(adapter, { price: null, currency: 'SEK' }, 'price', 'money')
+          .value,
+      ).toBe('');
+    });
+
+    it('money: refuses a non-number, a list or a missing currency', () => {
+      expect(
+        transform(adapter, { price: 'abc', currency: 'SEK' }, 'price', 'money')
+          .error,
+      ).toMatch(/Invalid money/);
+      expect(
+        transform(adapter, { p: [649], currency: 'SEK' }, 'p', 'money').error,
+      ).toMatch(/Invalid money/);
+      expect(
+        transform(adapter, { price: 649 }, 'price', 'money').error,
+      ).toMatch(/Invalid money/);
+    });
+
     it('price: applies the multiplier and formats to two decimals', () => {
       expect(transform(adapter, { p: 10 }, 'p', 'price').value).toBe('10.00');
       expect(

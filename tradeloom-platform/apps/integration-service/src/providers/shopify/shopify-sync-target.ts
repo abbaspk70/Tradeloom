@@ -428,6 +428,10 @@ export class ShopifySyncTarget {
             type = baseType;
             value = toText(fieldValue);
           }
+        } else if (fieldMapping?.transformer === 'money') {
+          // { amount, currency_code } is a money value, not JSON
+          type = 'money';
+          value = JSON.stringify(fieldValue);
         } else if (Array.isArray(fieldValue)) {
           // Handle non-reference arrays
           type = 'list.single_line_text_field';

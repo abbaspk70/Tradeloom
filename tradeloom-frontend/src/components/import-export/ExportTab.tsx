@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui';
 import { ColumnSelector } from './ColumnSelector';
 import type { ColumnDef, ImportExportDrawerProps } from './types';
+import { pluralLabel } from './labels';
 
 interface ExportTabProps {
   domainLabel: string;
@@ -65,7 +66,7 @@ export function ExportTab({ domainLabel, exportColumns, onExport, getToken, preS
               onChange={() => setScope('all')}
               className="text-blue-600 focus:ring-blue-500"
             />
-            <span className="text-sm text-gray-700">All {domainLabel.toLowerCase()}s</span>
+            <span className="text-sm text-gray-700">All {pluralLabel(domainLabel.toLowerCase())}</span>
           </label>
           {hasSelection && (
             <label className="flex items-center gap-2 cursor-pointer">
@@ -92,7 +93,7 @@ export function ExportTab({ domainLabel, exportColumns, onExport, getToken, preS
           )}
           {!hasSelection && preSelectedLabel && (
             <p className="text-xs text-gray-400 pl-5">
-              Apply filters to export a subset of {domainLabel.toLowerCase()}s.
+              Apply filters to export a subset of {pluralLabel(domainLabel.toLowerCase())}.
             </p>
           )}
         </div>

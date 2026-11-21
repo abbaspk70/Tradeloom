@@ -5,6 +5,7 @@ import { Button } from '@/components/ui';
 import { generateCSV, downloadCSV } from '@/lib/csv';
 import { businessProfileApi } from '@/lib/api';
 import { parseCSVFile } from './parse-csv-file';
+import { countLabel, pluralLabel } from './labels';
 import type { ColumnDef, ImportExportDrawerProps, ImportResult } from './types';
 
 interface ImportTabProps {
@@ -90,7 +91,7 @@ export function ImportTab({
         onImportSuccess();
       }
     } catch (err: unknown) {
-      setImportError(err instanceof Error ? err.message : `Failed to import ${domainLabel.toLowerCase()}s`);
+      setImportError(err instanceof Error ? err.message : `Failed to import ${pluralLabel(domainLabel.toLowerCase())}`);
     } finally {
       setIsLoading(false);
     }
@@ -104,7 +105,7 @@ export function ImportTab({
       importColumns.map(c => row[c.key] ?? ''),
     );
     const csv = generateCSV(headers, rows, await businessProfileApi.csvSeparator(token));
-    downloadCSV(csv, `${domainLabel.toLowerCase()}s-template.csv`);
+    downloadCSV(csv, `${pluralLabel(domainLabel.toLowerCase())}-template.csv`);
   };
 
   // Collect all keys present in parsed rows for the preview table header
@@ -202,7 +203,7 @@ export function ImportTab({
       {parsedRows.length > 0 && !result && (
         <div>
           <h4 className="text-sm font-medium text-gray-700 mb-2">
-            Preview — {parsedRows.length} {domainLabel.toLowerCase()}{parsedRows.length !== 1 ? 's' : ''}
+            Preview — {countLabel(parsedRows.length, domainLabel.toLowerCase())}
             {previewKeys.some(k => k.startsWith('attr:')) &&
               `, ${previewKeys.filter(k => k.startsWith('attr:')).length} attribute(s)`}
           </h4>
@@ -291,7 +292,7 @@ export function ImportTab({
             disabled={parsedRows.length === 0 || isLoading}
             isLoading={isLoading}
           >
-            Import {parsedRows.length > 0 ? `${parsedRows.length} ${domainLabel}${parsedRows.length !== 1 ? 's' : ''}` : ''}
+            Import {parsedRows.length > 0 ? countLabel(parsedRows.length, domainLabel) : ''}
           </Button>
         ) : (
           <Button

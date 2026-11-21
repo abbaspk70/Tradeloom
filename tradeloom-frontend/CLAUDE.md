@@ -104,6 +104,7 @@ src/
       ExportTab.tsx             # Scope, columns (ColumnSelector.tsx), download
       cells.ts                  # How every import reads a cell: empty keeps, '-' (CLEAR_CELL) clears, yes/no also in Swedish
       import-rows.ts            # Entity and node CSV rows as their imports take them
+      labels.ts                 # pluralLabel / countLabel: "4 entities", never label + 's'
       parse-csv-file.ts         # CSV text → rows keyed by column key (key, label or alias headers); spreadsheetRows: API row errors → spreadsheet rows (header is row 1)
       types.ts                  # ColumnDef, ImportResult, ImportExportDrawerProps
 

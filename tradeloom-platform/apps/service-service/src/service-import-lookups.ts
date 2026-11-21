@@ -6,9 +6,9 @@ export type TemplateWithOptions = ServiceTemplate & {
 };
 
 /**
- * A row's option: by id, name or key among its type's active named options; without
- * one, the row's current option (same type) or the type's only option. A string is the
- * row's error.
+ * A row's option: by id among its type's active options (an unnamed one has only its id),
+ * by name or key among the named ones; without one, the row's current option (same type)
+ * or the type's only option. A string is the row's error.
  */
 export function optionOf(
   template: TemplateWithOptions,
@@ -23,12 +23,14 @@ export function optionOf(
   if (cell) {
     const wanted = cell.trim().toLowerCase();
     return (
+      template.options.find(
+        (option) => option.isActive && option.id.toLowerCase() === wanted,
+      ) ??
       choosable.find(
         (option) =>
-          option.id === wanted ||
-          option.label?.toLowerCase() === wanted ||
-          option.key === wanted,
-      ) ?? `Invalid service variant "${cell}". Valid options: ${names}`
+          option.label?.toLowerCase() === wanted || option.key === wanted,
+      ) ??
+      `Invalid service variant "${cell}". Valid options: ${names}`
     );
   }
   const kept = template.options.find((option) => option.id === current);

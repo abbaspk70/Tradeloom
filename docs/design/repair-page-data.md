@@ -217,6 +217,7 @@ What the code is ready for but needs the shop (recorded 2026-11-02; remove a lin
 8. **Phase 6, optional:** add `regular_price` (number) and `campaign_ends_at` (date) to `repairs`, map them, and in the theme strike through `regular_price` and show "t.o.m. {campaign_ends_at}" when set.
 9. **Earlier theme items** in `storefront-outputs.md` (open items 2, 3, 9, 10) and open questions 4–7 below.
 10. **Felsökning:** a plain Shopify page (`/pages/felsokning`: price, description, booking link), made in Shopify by the shop (decided 2026-11-03; service-model.md → Service without an entity).
+11. **Prices as Money fields (2026-11-21):** the `money` transformer is built (fa7032e): a price with the profile's currency, so the theme can drop the hard-coded "kr" and print `{{ field.value | money }}`. Next: (a) the shop adds Money fields next to the integer ones (e.g. `price_money` on `repairs`, and `regular_price` if item 8 is wanted; Shopify cannot change an existing field's type); (b) Tradeloom maps `price` → the new field with `money`, test on the dev store, dry run, one-repair live check, rollout; (c) the theme reads the new fields with `| money`; (d) then the old integer mappings are removed and the fields deleted in Shopify, with the shop's approval of the list. A device page's `price_from` stays a number (`priceFrom` has the currency only on repairs).
 
 ## Tests
 

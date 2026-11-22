@@ -1,5 +1,5 @@
 import type { PrismaService } from '@app/shared';
-import { EntityImportService } from './entity-import.service';
+import { EntityImportService, rowAwaitsCopy } from './entity-import.service';
 import type { EntityEvents } from './entity-events';
 import type { EntityService } from './entity.service';
 
@@ -176,7 +176,21 @@ describe('EntityImportService.bulkImport', () => {
       Array<{ id: string }>,
     ];
     expect(created.map((e) => e.id)).toEqual(['new-1']);
-    expect(updated.map((e) => e.id)).toEqual(['apple', 'iphone-15']);
+    // Apple's row only brings an image to copy: the write-back is its one sync
+    expect(updated.map((e) => e.id)).toEqual(['iphone-15']);
+  });
+
+  it('syncs a row with an image to copy at once when it changes something else', async () => {
+    const { events, run } = setup();
+    await run([
+      { name: 'Apple Inc', slug: 'apple', image: 'https://shop.example/a.jpg' },
+    ]);
+    const [, , updated] = events.publishBulk.mock.calls[0] as [
+      string,
+      unknown,
+      Array<{ id: string }>,
+    ];
+    expect(updated.map((e) => e.id)).toEqual(['apple']);
   });
 
   it('refuses to move an entity under itself or its descendant', async () => {
@@ -241,5 +255,51 @@ describe('EntityImportService.bulkImport', () => {
       'delete-op',
       'create-op',
     ]);
+  });
+});
+
+describe('rowAwaitsCopy', () => {
+  const previous = {
+    parentId: 'apple',
+    entityTypeId: 't1',
+    name: 'iPhone 15',
+    slug: 'iphone-15',
+    image: null,
+    imageAltText: null,
+    position: 0,
+    attributes: {},
+  };
+  const written = {
+    name: 'iPhone 15',
+    imageAltText: null,
+    parentId: 'apple',
+    entityTypeId: 't1',
+  };
+
+  it('waits when the row changes nothing but the image', () => {
+    expect(rowAwaitsCopy(previous, written, {})).toBe(true);
+  });
+
+  it('syncs at once a row that changes another column', () => {
+    expect(
+      rowAwaitsCopy(previous, { ...written, name: 'iPhone 15 (2023)' }, {}),
+    ).toBe(false);
+    expect(
+      rowAwaitsCopy(previous, { ...written, imageAltText: 'Front' }, {}),
+    ).toBe(false);
+    expect(rowAwaitsCopy(previous, { ...written, parentId: null }, {})).toBe(
+      false,
+    );
+    expect(
+      rowAwaitsCopy(previous, { ...written, entityTypeId: null }, {}),
+    ).toBe(false);
+  });
+
+  it('syncs at once a row that sets attributes or variants, or a new entity', () => {
+    expect(
+      rowAwaitsCopy(previous, written, { attributes: { color: 'Svart' } }),
+    ).toBe(false);
+    expect(rowAwaitsCopy(previous, written, { variants: 'Pro' })).toBe(false);
+    expect(rowAwaitsCopy(undefined, written, {})).toBe(false);
   });
 });

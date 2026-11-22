@@ -15,7 +15,7 @@ import {
   imageChange,
   IMAGE_URL_MESSAGE,
 } from '@app/shared';
-import type { BulkImportEntitiesDto } from '@app/shared';
+import type { BulkImportEntitiesDto, EntitySnapshot } from '@app/shared';
 import { EntityEvents } from './entity-events';
 import { EntityService } from './entity.service';
 
@@ -46,6 +46,8 @@ export class EntityImportService {
     const errors: Array<{ row: number; error: string }> = [];
     const createdEntities: Entity[] = [];
     const updatedEntities: Entity[] = [];
+    // Updated rows the copy's write-back syncs instead (rowAwaitsCopy)
+    const awaitingCopy = new Set<string>();
 
     // Get existing entities for name and slug lookups
     const existingEntities = await this.prisma.entity.findMany({
@@ -184,6 +186,12 @@ export class EntityImportService {
             },
           });
           updatedEntities.push(updated);
+          if (
+            image.kind === 'copy' &&
+            rowAwaitsCopy(previousById.get(existingId), updated, entity)
+          ) {
+            awaitingCopy.add(updated.id);
+          }
           parentById.set(updated.id, updated.parentId);
           entityId = updated.id;
         } else {
@@ -394,7 +402,12 @@ export class EntityImportService {
 
     // Every written entity syncs now; a copied image follows as its own update
     void this.events
-      .publishBulk(tenantId, createdEntities, updatedEntities, previousById)
+      .publishBulk(
+        tenantId,
+        createdEntities,
+        updatedEntities.filter((written) => !awaitingCopy.has(written.id)),
+        previousById,
+      )
       .catch((error) =>
         this.logger.error(
           `Failed to emit sync events after bulk import of entities: ${getErrorMessage(error)}`,
@@ -408,4 +421,29 @@ export class EntityImportService {
       errors,
     };
   }
+}
+
+/**
+ * Whether an updated row's only change is an image still being copied: then the
+ * copy's write-back is the entity's one sync. Syncing the row as well would send
+ * nothing new, yet its job, run once the copy is back, re-syncs every page showing
+ * the image a second time. A failed copy leaves the entity as it was.
+ */
+export function rowAwaitsCopy(
+  previous: EntitySnapshot | undefined,
+  written: Pick<Entity, 'name' | 'imageAltText' | 'parentId' | 'entityTypeId'>,
+  row: Pick<
+    BulkImportEntitiesDto['entities'][number],
+    'attributes' | 'variants'
+  >,
+): boolean {
+  if (!previous) return false;
+  if (row.attributes && Object.keys(row.attributes).length > 0) return false;
+  if (row.variants?.trim()) return false;
+  return (
+    written.name === previous.name &&
+    (written.imageAltText ?? null) === (previous.imageAltText ?? null) &&
+    written.parentId === previous.parentId &&
+    written.entityTypeId === previous.entityTypeId
+  );
 }

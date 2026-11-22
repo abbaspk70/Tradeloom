@@ -222,6 +222,8 @@ What the code is ready for but needs the shop (recorded 2026-11-02; remove a lin
 
 13. **Default device picture (decided 2026-11-22):** a device without a picture (e.g. Samsung Galaxy A17, added 2026-11-22 before Phonecare had one) syncs no image, and the theme shows a placeholder wherever a collection or page has none. Kept out of Tradeloom on purpose: a stored default would be sent as each device's own image with its name as alt text. Left for the shop: the placeholder in the theme, and the A17's picture on the device once there is one.
 
+14. **Badge (2026-11-22):** custom field `badge` (text, set on a repair type, overridable per repair) created in Tradeloom for labels such as "Rekommenderas". Waiting on the shop for a single line text field `badge` on the `repairs` metaobject; then map `customFields.badge` → `fields.badge` (`string`). A repair without a value sends an empty text, which clears the field, so a removed badge disappears from the page.
+
 ## Tests
 
 - Unit specs for the shared resolvers: override order, labels in `sv-SE`, placeholder filling, JSON-LD shape, campaign windows (before, during, after, no end).

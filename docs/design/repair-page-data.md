@@ -229,11 +229,11 @@ What the code is ready for but needs the shop (recorded 2026-11-02; remove a lin
     - **Which models:** models up to 5–6 years old, and older ones still sold (checked against the store's products). Samsung and Xiaomi pages go brand → series → model (e.g. Samsung Skal → Samsung Galaxy S Skal → Samsung Galaxy S25 Skal); Google and OnePlus brand → model, as their devices have no series.
     - **Order:** every list newest first, by release date (as Skal: iPhone Duo → 6s). A new page gets the highest position and shows first, so after adding an older model later, reorder its list (`node.reorder`) at once.
     - **Collections** fill when products are tagged with the exact page name ("Samsung Galaxy S25 Skal"); the shop tags them after its catalog update.
-    - **Open, the shop: add the newest devices first.** No brand's pages are built until its newest models exist as devices (entities), so the lists do not start with a gap. Missing on 2026-12-03:
-      - Samsung: Galaxy Z Fold8, Z Fold8 Ultra, Z Flip8 (the store sells accessories for Fold8 and Flip8); budget A07, A06, A05s (accessories sold).
-      - Google: Pixel 10a, Pixel 10 Pro Fold (accessories sold).
-      - OnePlus: 13, 13R, 15, 15R, Nord 5, Nord CE5, Nord 6 (if sold in Sweden); also 10T and 11 (accessories sold).
-      - Xiaomi: Xiaomi 15, 15T, 17, 17 Ultra; Redmi Note 15 and Note 17 series; Poco F7 and F8 series.
+    - **Newest devices first.** A brand's pages are built only once its newest models exist as devices (entities), so the lists do not start with a gap. A new device gets a Reservdelar and a Tillbehör page under its series' (Z series: Reservdelar only, as its other devices), texts from a sibling, no picture (item 13).
+    - **Samsung and Google done 2026-12-03.** Devices added (no pictures): Galaxy Z Fold8 Ultra, Z Fold8, Z Flip8, A27, A07, A06, A05s, A05, A04s, A03s, A03, A02s, A33, A20s, S10 Lite; Pixel 10a, Pixel 10 Pro Fold, Pixel 9 Pro Fold, Pixel Fold. The A, S, Z and Google device lists and their Reservdelar/Tillbehör lists were put newest first (A series: generation by the model number's last digit, A?0 = 2019 last; then tier; s/e variants before the plain model). Accessory pages: 402 (134 per tree: Galaxy S, A, Z, XCover and Note series pages and 129 models; Google models directly under the brand page): every model from 2020 on, and older ones the store sells accessories for (S10e, A50s, A50, A20s, A20e, Note9, Pixel 4 XL, 3 XL, 3).
+    - **Open: OnePlus and Xiaomi devices.** Missing on 2026-12-03, to be added (names checked) before their pages:
+      - OnePlus: 13, 13R, 15, 15R, Nord 5, Nord CE5, Nord 6 (if sold in Sweden; OnePlus' European sales are uncertain); also 10T and 11 (accessories sold).
+      - Xiaomi: Xiaomi 15, 15T, 17, 17 Ultra, 14T Pro; Redmi Note 15 and Note 17 series; Poco F7 and F8 series.
     - **Open, the shop's call:** the name of the page for Xiaomi's numbered phones (14T, 13T Pro …): the device series is called "Xiaomi Series", which next to the brand page "Xiaomi Skal" reads as the same page.
 
 ## Tests

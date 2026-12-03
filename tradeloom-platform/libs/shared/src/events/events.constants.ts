@@ -82,6 +82,10 @@ export const RESOURCE_TYPES = {
   LOCATION: 'location',
 } as const;
 
+// Collection rules of approved content drafts (CollectionRuleRequest), set by
+// integration-service once the page's collection exists
+export const COLLECTION_RULE_QUEUE = 'content-collection-rule';
+
 // Default job options with retry and backoff
 export const DEFAULT_JOB_OPTIONS = {
   attempts: 5,
@@ -106,6 +110,14 @@ export const SYNC_RETRY_JOB_OPTIONS = {
   ...DEFAULT_JOB_OPTIONS,
   delay: 30_000,
   backoff: { type: 'exponential' as const, delay: 30_000 },
+};
+
+// A new page's collection is created by its first sync, which can wait behind a busy
+// queue: the rule is retried every minute for half an hour
+export const COLLECTION_RULE_JOB_OPTIONS = {
+  ...DEFAULT_JOB_OPTIONS,
+  attempts: 30,
+  backoff: { type: 'fixed' as const, delay: 60_000 },
 };
 
 // Redis connection configuration

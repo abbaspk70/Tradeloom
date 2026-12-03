@@ -142,6 +142,7 @@ export class JwtAuthGuard implements CanActivate {
       tenantId: principal.tenantId,
       role: principal.role,
       apiTokenScopes: principal.apiTokenScopes,
+      apiTokenId: principal.apiTokenId,
     };
   }
 

@@ -42,6 +42,8 @@ export const MESSAGE_PATTERNS = {
   SHOP_LOCATION_UPDATE: 'shop_location.update',
   SHOP_LOCATION_DELETE: 'shop_location.delete',
   SHOP_LOCATION_REORDER: 'shop_location.reorder',
+  CONTENT_GUIDELINES_GET: 'content_guidelines.get',
+  CONTENT_GUIDELINES_SAVE: 'content_guidelines.save',
 
   // Entity patterns
   ENTITY_CREATE: 'entity.create',
@@ -123,6 +125,12 @@ export const MESSAGE_PATTERNS = {
   NODE_FIND_ALL: 'node.find_all',
   NODE_FIND_ONE: 'node.find_one',
   NODE_FIND_TREE: 'node.find_tree',
+  // Content drafts (node-service): change sets an API client drafts, an admin approves
+  CONTENT_DRAFTS_CREATE: 'content_drafts.create',
+  CONTENT_CHANGE_SET_FIND_ALL: 'content_change_set.find_all',
+  CONTENT_CHANGE_SET_FIND_ONE: 'content_change_set.find_one',
+  CONTENT_CHANGE_SET_APPROVE: 'content_change_set.approve',
+  CONTENT_CHANGE_SET_REJECT: 'content_change_set.reject',
   NODE_UPDATE: 'node.update',
   NODE_UPDATE_IMAGE: 'node.update_image',
   NODE_REORDER: 'node.reorder',

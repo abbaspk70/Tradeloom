@@ -17,6 +17,7 @@ Manages tenant (organisation) profiles. Each tenant is created automatically dur
 - Tenant lookup by ID or slug
 - The tenant's `ShopLocation`s (`/locations`: list, create, update, delete, reorder; writes take `tenant_admin` or `super_admin`)
 - The tenant's `BusinessProfile` (`GET` / `PUT /business-profile`, gateway `business-profile.controller.ts`; saving takes `tenant_admin` or `super_admin`)
+- The tenant's `ContentGuidelines` (`GET` / `PUT /business-profile/content-guidelines`): the shop's rules for the content agent (free text up to 20,000 characters) and the SEO title and description lengths drafts are checked against. Reading returns the defaults (70 / 160, `updatedAt: null`) until the shop saves; `GET` is open to `content:read` tokens, saving takes `tenant_admin` or `super_admin`. node-service reads the table read-only for its draft warnings
 
 ## Source Structure
 
@@ -27,6 +28,7 @@ src/
   tenant.service.ts      # Business logic — Prisma queries
   shop-location.controller.ts / .service.ts      # The shop's locations, in display order (position desc)
   business-profile.controller.ts / .service.ts  # The shop's profile: find, save (upsert of the whole profile, then a `businessProfile` lookup change on the sync-lookup queue: needs Redis, EventBusModule)
+  content-guidelines.service.ts  # get (defaults until saved), save (upsert); handlers in business-profile.controller.ts
   main.ts                # Bootstrap — listens on TCP port 4001
 ```
 

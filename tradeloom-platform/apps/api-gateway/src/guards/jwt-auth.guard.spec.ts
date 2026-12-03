@@ -114,6 +114,7 @@ describe('JwtAuthGuard', () => {
     await expect(result).resolves.toBe(true);
     expect(request.user?.tenantId).toBe('t1');
     expect(request.user?.apiTokenScopes).toEqual(['content:read']);
+    expect(request.user?.apiTokenId).toBe('tok1');
     expect(sentPatterns()).toEqual([MESSAGE_PATTERNS.AUTH_VALIDATE_API_TOKEN]);
   });
 

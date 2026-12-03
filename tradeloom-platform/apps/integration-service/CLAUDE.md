@@ -25,7 +25,7 @@ One NestJS module per feature folder; `integration.module.ts` only imports them 
 | `logs/` `LogsModule` | IntegrationLog | `IntegrationLogService` | — |
 | `sync-jobs/` `SyncJobsModule` | SyncJob records | — | — |
 | `mappings/` `MappingsModule` | MappingSet, FieldMapping, SyncTargetConfig CRUD; `MappingPreviewService` (the form's rows applied to one record, nothing written) | — | Providers, SourceData |
-| `collection-rules/` `CollectionRulesModule` | Rule set templates, overrides, resolver | `CollectionRuleResolverService` | — |
+| `collection-rules/` `CollectionRulesModule` | Rule set templates, overrides, resolver; `CollectionRuleRequestWorker` (`content-collection-rule` queue): an approved content draft's collection rule becomes the page's override, then a dependent re-sync | `CollectionRuleResolverService` | — |
 | `sync-engine/` `SyncEngineModule` | BullMQ processor, two-stage orchestrator and Stage 2 queue (`sync-engine/orchestrator/`), relationship builder, relationship retry/rebuild (`RelationshipRetryService`), field-mapping filter, queue monitor (sync, Stage 2, lookup and dead-letter queues) | `TwoStageSyncOrchestratorService`, `RelationshipRetryService` | Providers, SyncResources, Logs, CollectionRules, SourceData, DependentSync |
 | `dependent-sync/` `DependentSyncModule` | `DependentSyncService` + rule tables (`dependent-sync.rules.ts`, `lookup.rules.ts`) and `LookupChangeWorker` (`sync-lookup` queue): after a change to a record or a lookup, re-sync the resources whose sync data lists or copies it (debounced) | `DependentSyncService` | — |
 | `source-data/` `SourceDataModule` | `SourceDataService`: the data an entity/node/service syncs with, the one builder (event jobs, bulk Stage 1, Stage 2, relationship retries, manual sync) | `SourceDataService` | — |
@@ -199,6 +199,8 @@ stage1Completed  - Atomically incremented counter
 Templates define smart collection rules with placeholders (e.g., `{slug}`, `{entity_type}`). Overrides provide fully-resolved rules for specific resources.
 
 **A template also decides which types get collections.** Only nodes may target collections (`CreateMappingSetSchema` rejects other pairs, closing collection handle collisions between entities and nodes). The sync processor attempts a collection only for a node whose type has an active template with rules (`hasActiveTemplate`), or one already synced to a collection; other types (navigation, service nodes on phoneneed.se) are not attempted and get no SyncResource row.
+
+**Rules from approved content drafts.** node-service cannot write overrides, so an approved `setCollectionRule` draft arrives as a `CollectionRuleRequest` on `COLLECTION_RULE_QUEUE` (`COLLECTION_RULE_JOB_OPTIONS`: 30 attempts, 60 s apart, job id per draft). `CollectionRuleRequestService` waits for the page's collection `SyncResource` (a new page gets one on its first sync; until then it throws `CollectionNotReadyError` and the job retries), creates or replaces the override, and queues a dependent re-sync (`dependentOf: collection_rule:<draftId>`). A page deleted meanwhile ends the job quietly.
 
 ### SyncTargetConfig
 Maps a resourceTypeKey (e.g., `'treatment'`) to a targetType and templateSuffix. Used by the sync processor to determine which Shopify target to create for a given resource.

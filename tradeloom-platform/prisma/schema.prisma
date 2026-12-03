@@ -42,6 +42,9 @@ model Tenant {
   businessProfile       BusinessProfile?
   shopLocations         ShopLocation[]
   apiTokens             ApiToken[]
+  contentGuidelines     ContentGuidelines?
+  contentChangeSets     ContentChangeSet[]
+  contentDrafts         ContentDraft[]
 
   // Integration service relations
   externalConnections        ExternalConnection[]
@@ -73,6 +76,22 @@ model BusinessProfile {
   currency   String   @default("SEK")
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
+
+  tenantId String @unique
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+}
+
+// The shop's rules for content work in its own words, read by the content agent at
+// the start of every task (docs/design/content-agent.md, design 3a). They guide the
+// agent; they authorize nothing.
+model ContentGuidelines {
+  id                String   @id @default(uuid())
+  text              String   @default("")
+  // Drafts over these lengths get a warning, not an error
+  seoTitleMax       Int      @default(70)
+  seoDescriptionMax Int      @default(160)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
 
   tenantId String @unique
   tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
@@ -172,6 +191,91 @@ model ApiToken {
 }
 
 // Password reset token model
+// One request of content work (e.g. "Skärm pages for Galaxy S"), drafted by an API
+// client and approved or rejected as a whole by an admin (docs/design/content-agent.md)
+model ContentChangeSet {
+  id                  String                 @id @default(uuid())
+  title               String
+  // What the agent did and why, and which guideline or example each kind of draft follows
+  summary             String
+  status              ContentChangeSetStatus @default(pending)
+  createdByUserId     String
+  // Set when drafted through a personal access token
+  createdByApiTokenId String?
+  // The content guidelines' version the drafts were made under
+  guidelinesUpdatedAt DateTime?
+  decidedByUserId     String?
+  decidedAt           DateTime?
+  // Why applying stopped (status failed)
+  error               String?
+  createdAt           DateTime               @default(now())
+  updatedAt           DateTime               @updatedAt
+
+  tenantId String
+  tenant   Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  drafts   ContentDraft[]
+
+  @@index([tenantId, status, createdAt])
+}
+
+enum ContentChangeSetStatus {
+  pending
+  applying
+  applied
+  failed
+  rejected
+}
+
+// One change in a change set, applied in position order through the screens' own
+// create, update and reorder (validation, events and sync as there)
+model ContentDraft {
+  id            String             @id @default(uuid())
+  position      Int
+  // createNode only: other drafts of the set refer to the new page as "draft:<key>"
+  key           String?
+  action        ContentDraftAction
+  // The page; for createNode the page created when applied
+  nodeId        String?
+  // The draft as submitted (ContentDraftInputSchema)
+  payload       Json
+  // updateNode: the page's updatedAt when drafted; a page changed since is stale
+  baseUpdatedAt DateTime?
+  status        ContentDraftStatus @default(pending)
+  error         String?
+  // Checks that do not block (SEO text over the guidelines' length)
+  warnings      String[]
+  appliedAt     DateTime?
+  createdAt     DateTime           @default(now())
+
+  changeSetId String
+  changeSet   ContentChangeSet @relation(fields: [changeSetId], references: [id], onDelete: Cascade)
+  tenantId    String
+  tenant      Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([changeSetId, key])
+  @@index([changeSetId, position])
+  @@index([tenantId])
+}
+
+enum ContentDraftAction {
+  createNode
+  updateNode
+  reorderNodes
+  setCollectionRule
+}
+
+enum ContentDraftStatus {
+  pending
+  // Left out by the approver
+  excluded
+  applied
+  // setCollectionRule: queued until the page's collection exists
+  queued
+  // The page changed after drafting (or the list it reorders): not applied
+  stale
+  failed
+}
+
 model PasswordResetToken {
   id        String   @id @default(uuid())
   token     String   @unique // SHA-256 hex of the token given to the client

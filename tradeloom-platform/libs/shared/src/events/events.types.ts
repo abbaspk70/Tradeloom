@@ -8,6 +8,7 @@ import type {
   CustomFieldValues,
   OpeningHours,
   Provider,
+  SetCollectionRuleDraft,
 } from '@tradeloom/contracts';
 import type { RepairDetails } from '../utils/repair-details';
 import type { RepairTexts } from '../utils/repair-texts';
@@ -373,6 +374,23 @@ export interface NodeSyncEvent extends BaseSyncEvent {
 export type LookupType = keyof typeof LOOKUP_SYNCED_COLUMNS;
 
 /** A lookup edit that changed columns synced records copy (LOOKUP_QUEUE) */
+/**
+ * An approved content draft's collection rule (node-service → integration-service):
+ * set as the page's collection rule override once the page's collection exists, then
+ * the page is re-synced.
+ */
+export interface CollectionRuleRequest {
+  tenantId: string;
+  nodeId: string;
+  provider: Provider;
+  matchPolicy: SetCollectionRuleDraft['matchPolicy'];
+  rules: SetCollectionRuleDraft['rules'];
+  draftId: string;
+  timestamp: Date;
+  // Correlation id of the request that caused the event (set by EventBusService)
+  correlationId?: string;
+}
+
 export interface LookupChangedEvent {
   tenantId: string;
   lookupType: LookupType;

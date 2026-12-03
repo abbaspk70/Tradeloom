@@ -37,6 +37,8 @@ export interface AuthenticatedUser {
    * scopes it holds. Routes without `@ApiTokenScopes(...)` refuse such requests.
    */
   apiTokenScopes?: ApiTokenScope[];
+  /** The personal access token's id, with apiTokenScopes */
+  apiTokenId?: string;
 }
 
 /** What a valid personal access token stands for (`AUTH_VALIDATE_API_TOKEN`). */

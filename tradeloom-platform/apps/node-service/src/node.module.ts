@@ -15,6 +15,8 @@ import { NodeGroupController } from './node-group.controller';
 import { NodeGroupService } from './node-group.service';
 import { NodeTypeController } from './node-type.controller';
 import { NodeTypeService } from './node-type.service';
+import { ContentDraftController } from './content-drafts/content-draft.controller';
+import { ContentDraftService } from './content-drafts/content-draft.service';
 
 @Module({
   imports: [
@@ -47,6 +49,7 @@ import { NodeTypeService } from './node-type.service';
     NodeController,
     NodeGroupController,
     NodeTypeController,
+    ContentDraftController,
   ],
   providers: [
     NodeImportService,
@@ -54,6 +57,7 @@ import { NodeTypeService } from './node-type.service';
     NodeEvents,
     NodeGroupService,
     NodeTypeService,
+    ContentDraftService,
   ],
 })
 export class NodeModule {}

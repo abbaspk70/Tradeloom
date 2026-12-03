@@ -50,7 +50,9 @@ src/
       services/coverage/page.tsx  # Service coverage: entities per top-level entity and service type, pages without services, entity list by gap
       service-templates/page.tsx   # "Service Types" on screen (the route and API keep "templates")
       custom-fields/page.tsx    # Custom field definitions (repair types and repairs)
-      settings/page.tsx         # Profile, Business (BusinessProfileTab), Locations (LocationsTab), Image storage, Security, API tokens (admins only, ApiTokensTab), Notifications tabs
+      settings/page.tsx         # Profile, Business (BusinessProfileTab), Locations (LocationsTab), Image storage, Content guidelines (ContentGuidelinesTab; admins edit), Security, API tokens (admins only, ApiTokensTab), Notifications tabs
+      content-drafts/page.tsx   # "Drafts": change sets the content agent drafted, by status (pending first), paginated
+      content-drafts/[id]/page.tsx  # One change set: its drafts in order; admins untick drafts to leave them out, Approve / Reject
       integrations/
         page.tsx                # Integration hub
         shopify/
@@ -85,6 +87,9 @@ src/
     settings/                   # BusinessProfileForm.tsx: the Business tab (loaded once, the form owns its values);
                                 # LocationsTab.tsx: locations list (▲▼ reorder), LocationForm modal with opening hours (one period a day edited, more kept)
                                 # ApiTokensTab.tsx: personal access tokens (list, create modal, the new token shown once with Copy, revoke)
+                                # ContentGuidelinesTab.tsx: the shop's rules for the content agent and SEO lengths (read-only for non-admins)
+    content-drafts/             # DraftCard.tsx: one draft (new page with its parent path, change now → after, list before/after, rule), warnings, outcome; status labels.
+                                # Agent texts are shown as plain text, never rendered as HTML
     custom-fields/              # CustomFieldInputs (one input per field; a service shows its template's value as placeholder),
                                 # custom-field-values.ts (form changes, CSV cells: lists joined with |), labels
     services/                   # Service feature components
@@ -189,6 +194,7 @@ shopify.ts           shopifyApi (menu: getMenu, previewMenu, syncMenu; productCo
 business-profile.ts  businessProfileApi (get: null until saved, save)
 locations.ts         locationApi (getAll, create, update, reorder, delete)
 api-tokens.ts        apiTokenApi (getAll, create: returns the token once, revoke)
+content.ts           contentDraftApi (getPage, getOne, approve with excluded draft ids, reject), contentGuidelinesApi (get, save)
 images.ts            imageApi (signUpload; upload: a file straight to Cloudinary with image-service's signature, returns its address)
 ```
 

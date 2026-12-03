@@ -4,6 +4,7 @@ import { PrismaModule, EventBusModule, HealthController } from '@app/shared';
 import { TenantController } from './tenant.controller';
 import { TenantService } from './tenant.service';
 import { BusinessProfileController } from './business-profile.controller';
+import { ContentGuidelinesService } from './content-guidelines.service';
 import { BusinessProfileService } from './business-profile.service';
 import { ShopLocationController } from './shop-location.controller';
 import { ShopLocationService } from './shop-location.service';
@@ -23,6 +24,11 @@ import { ShopLocationService } from './shop-location.service';
     BusinessProfileController,
     ShopLocationController,
   ],
-  providers: [TenantService, BusinessProfileService, ShopLocationService],
+  providers: [
+    TenantService,
+    BusinessProfileService,
+    ContentGuidelinesService,
+    ShopLocationService,
+  ],
 })
 export class TenantModule {}

@@ -9,6 +9,7 @@ import { MicroserviceErrorsFilter } from './filters/microservice-errors.filter';
 import { SERVICES } from '@app/shared';
 import { AuthController } from './controllers/auth.controller';
 import { ApiTokenController } from './controllers/api-token.controller';
+import { ContentDraftController } from './controllers/content-draft.controller';
 import { HealthController } from './controllers/health.controller';
 import { TenantController } from './controllers/tenant.controller';
 import { EntityController } from './controllers/entity.controller';
@@ -88,6 +89,7 @@ const tcpClient = (
     HealthController,
     AuthController,
     ApiTokenController,
+    ContentDraftController,
     TenantController,
     BusinessProfileController,
     ShopLocationController,

@@ -31,6 +31,11 @@ src/
   node-type.service.ts
   node-group.controller.ts # TCP handlers for NodeGroup CRUD
   node-group.service.ts
+  content-drafts/         # Change sets the content agent drafts; applied only when an admin approves
+    content-draft.controller.ts  # TCP handlers CONTENT_DRAFTS_CREATE, CONTENT_CHANGE_SET_FIND_ALL/FIND_ONE/APPROVE/REJECT
+    content-draft.service.ts     # create (checks, then stores), findPage, findOne, approve (applies in order), reject
+    content-draft-checks.ts      # checkDrafts: what can be checked before writing (pages, refs, slugs, lists, SEO warnings)
+    content-draft-views.ts       # draftViews: what each draft changes, by name (parent path, current values, list before/after)
   main.ts
 ```
 
@@ -71,6 +76,15 @@ The core content record.
 ## Lists
 
 `NODE_FIND_ALL` (`GET /nodes`) is paginated and filters in the query (`NodeQuerySchema`): `search` (name or slug), `parentId` (`root` for the top level), `nodeGroupId`, `nodeTypeId`, `entityId`; `sort=position` lists as the screens do (highest position first), `name` alphabetically. The tree (`NODE_FIND_TREE`) carries `NODE_TREE_COLUMNS` only.
+
+## Content drafts
+
+An API client with a `content:draft` token (the content agent, `docs/design/content-agent.md`) sends a change set: a title, a summary and drafts, applied in order. Actions: `createNode` (a `key` names the page for later drafts as `draft:<key>`), `updateNode`, `reorderNodes` (exactly the list's pages: the ones now plus the set's new ones), `setCollectionRule`. Images and positions are not drafted.
+
+- **Create** checks everything it can without writing (`checkDrafts`): every page, entity, group and type named is in the tenant, a `draft:` ref names a page drafted before it, slugs are free, one update per page. Any error refuses the whole request (400) and stores nothing. SEO texts longer than the tenant's `ContentGuidelines` limits are warnings, stored with the draft. An update stores the page's `updatedAt` (`baseUpdatedAt`). `changeSetId` adds drafts to a pending set.
+- **Approve** (admins only, at the gateway) claims the set with `updateMany` (`pending` → `applying`, so a second approval gets 409), marks the drafts the approver left out `excluded`, then applies the rest one by one through `NodeService.create/update/reorder` (each its own transaction, events after commit). A page edited since drafting, or a list changed since, is skipped as `stale`. A failure stops the set (`failed`, with the error); drafts applied before it stay applied. `setCollectionRule` cannot be applied here (collection rules belong to integration-service): it is published as a `CollectionRuleRequest` on the `content-collection-rule` queue and the draft becomes `queued`.
+- Pending sets older than 30 days are rejected when the list is read.
+- node-service reads `ContentGuidelines` (tenant-service's table) read-only, for the SEO limits.
 
 ## Node ↔ Entity Relationship
 

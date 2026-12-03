@@ -1,0 +1,204 @@
+'use client';
+
+import type { ContentChangeSet, ContentDraft } from '@/types';
+
+type SetStatus = ContentChangeSet['status'];
+type DraftStatus = ContentDraft['status'];
+
+export const SET_STATUS: Record<SetStatus, { label: string; className: string }> = {
+  pending: { label: 'Waiting for approval', className: 'bg-blue-50 text-blue-700' },
+  applying: { label: 'Applying', className: 'bg-yellow-50 text-yellow-700' },
+  applied: { label: 'Applied', className: 'bg-green-50 text-green-700' },
+  failed: { label: 'Stopped', className: 'bg-red-50 text-red-700' },
+  rejected: { label: 'Rejected', className: 'bg-gray-100 text-gray-600' },
+};
+
+const DRAFT_STATUS: Record<DraftStatus, { label: string; className: string }> = {
+  pending: { label: 'Pending', className: 'bg-blue-50 text-blue-700' },
+  excluded: { label: 'Left out', className: 'bg-gray-100 text-gray-600' },
+  applied: { label: 'Applied', className: 'bg-green-50 text-green-700' },
+  queued: { label: 'Sent to the store', className: 'bg-green-50 text-green-700' },
+  stale: { label: 'Skipped: changed since drafted', className: 'bg-yellow-50 text-yellow-700' },
+  failed: { label: 'Failed', className: 'bg-red-50 text-red-700' },
+};
+
+export const ACTION_LABEL: Record<ContentDraft['action'], string> = {
+  createNode: 'New page',
+  updateNode: 'Page change',
+  reorderNodes: 'New order',
+  setCollectionRule: 'Collection rule',
+};
+
+const FIELD_LABEL: Record<string, string> = {
+  name: 'Name',
+  slug: 'Slug',
+  title: 'Title',
+  shortDescription: 'Short description',
+  descriptionHtml: 'Description (HTML)',
+  seoTitle: 'SEO title',
+  seoDescription: 'SEO description',
+  imageAltText: 'Image alt text',
+  isActive: 'Active',
+  isMenuItem: 'In the menu',
+  isPrimary: 'Primary',
+  parentId: 'Parent',
+  entityId: 'Entity',
+  nodeGroupId: 'Page group',
+  nodeTypeId: 'Page type',
+};
+
+export function StatusBadge({ label, className }: { label: string; className: string }) {
+  return <span className={`rounded px-2 py-0.5 text-xs whitespace-nowrap ${className}`}>{label}</span>;
+}
+
+/** A value as text: the agent's texts are shown as they are, never rendered as HTML. */
+function show(value: unknown): string {
+  if (value === null || value === undefined || value === '') return '—';
+  if (typeof value === 'boolean') return value ? 'Yes' : 'No';
+  if (typeof value === 'string') return value;
+  return JSON.stringify(value);
+}
+
+function FieldRows({ rows }: { rows: { field: string; current?: unknown; value: unknown }[] }) {
+  const withCurrent = rows.some((row) => 'current' in row);
+  return (
+    <table className="w-full text-sm">
+      <thead>
+        <tr className="text-left text-gray-500 border-b border-gray-200">
+          <th className="py-1 pr-4 font-medium w-40">Field</th>
+          {withCurrent && <th className="py-1 pr-4 font-medium">Now</th>}
+          <th className="py-1 font-medium">{withCurrent ? 'After' : 'Value'}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((row) => (
+          <tr key={row.field} className="border-b border-gray-100 align-top">
+            <td className="py-1 pr-4 text-gray-600">{FIELD_LABEL[row.field] ?? row.field}</td>
+            {withCurrent && (
+              <td className="py-1 pr-4 text-gray-500 whitespace-pre-wrap break-words max-w-md">{show(row.current)}</td>
+            )}
+            <td className="py-1 text-gray-900 whitespace-pre-wrap break-words max-w-md">{show(row.value)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function DraftBody({ draft }: { draft: ContentDraft }) {
+  const { payload, view } = draft;
+  const path = view.parentPath.length > 0 ? view.parentPath.join(' › ') : 'Top level';
+  switch (payload.action) {
+    case 'createNode': {
+      return (
+        <div className="space-y-2">
+          <p className="text-sm text-gray-600">Under: {path}</p>
+          <FieldRows
+            rows={Object.entries(payload.node)
+              .filter(([field, value]) => field !== 'parentId' && value !== undefined)
+              .map(([field, value]) => ({ field, value }))}
+          />
+        </div>
+      );
+    }
+    case 'updateNode':
+      return (
+        <div className="space-y-2">
+          <p className="text-sm text-gray-600">
+            {view.pageName} <span className="text-gray-400">({path})</span>
+          </p>
+          <FieldRows
+            rows={Object.entries(payload.changes)
+              .filter(([, value]) => value !== undefined)
+              .map(([field, value]) => ({ field, current: view.current[field], value }))}
+          />
+        </div>
+      );
+    case 'reorderNodes':
+      return (
+        <div className="space-y-2">
+          <p className="text-sm text-gray-600">Pages under: {path}</p>
+          <div className="grid grid-cols-2 gap-4 text-sm">
+            <div>
+              <p className="font-medium text-gray-500 mb-1">Now</p>
+              <ol className="list-decimal list-inside text-gray-600">
+                {view.before.map((name, index) => (
+                  <li key={index}>{name}</li>
+                ))}
+              </ol>
+            </div>
+            <div>
+              <p className="font-medium text-gray-500 mb-1">After</p>
+              <ol className="list-decimal list-inside text-gray-900">
+                {view.after.map((name, index) => (
+                  <li key={index}>{name}</li>
+                ))}
+              </ol>
+            </div>
+          </div>
+        </div>
+      );
+    case 'setCollectionRule':
+      return (
+        <div className="space-y-1 text-sm">
+          <p className="text-gray-600">
+            {view.pageName} · {payload.provider} · products matching {payload.matchPolicy === 'all' ? 'all' : 'any'} of:
+          </p>
+          <ul className="list-disc list-inside text-gray-900">
+            {payload.rules.map((rule, index) => (
+              <li key={index}>
+                {rule.column} {rule.relation} <span className="font-mono">{rule.condition}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      );
+  }
+}
+
+/** One draft of a change set: what it changes, its warnings, and its outcome. */
+export function DraftCard({
+  draft,
+  index,
+  selectable,
+  included,
+  onToggle,
+}: {
+  draft: ContentDraft;
+  index: number;
+  selectable: boolean;
+  included: boolean;
+  onToggle: () => void;
+}) {
+  const status = DRAFT_STATUS[draft.status];
+  const title =
+    draft.payload.action === 'createNode' ? draft.payload.node.name : (draft.view.pageName ?? ACTION_LABEL[draft.action]);
+  return (
+    <div className={`rounded-lg border p-4 space-y-3 ${included ? 'border-gray-200' : 'border-gray-100 opacity-60'}`}>
+      <div className="flex items-start justify-between gap-4">
+        <label className="flex items-start gap-3">
+          {selectable && <input type="checkbox" className="mt-1" checked={included} onChange={onToggle} />}
+          <span>
+            <span className="text-xs text-gray-500">
+              {index + 1}. {ACTION_LABEL[draft.action]}
+              {draft.key && <span className="font-mono"> · draft:{draft.key}</span>}
+            </span>
+            <span className="block font-medium text-gray-900">{title}</span>
+          </span>
+        </label>
+        <StatusBadge {...status} />
+      </div>
+      <DraftBody draft={draft} />
+      {draft.warnings.length > 0 && (
+        <ul className="rounded bg-yellow-50 border border-yellow-200 px-3 py-2 text-sm text-yellow-800 list-disc list-inside">
+          {draft.warnings.map((warning) => (
+            <li key={warning}>{warning}</li>
+          ))}
+        </ul>
+      )}
+      {draft.error && (
+        <p className="rounded bg-red-50 border border-red-200 px-3 py-2 text-sm text-red-700">{draft.error}</p>
+      )}
+    </div>
+  );
+}

@@ -105,7 +105,9 @@ API clients (the content agent's connector, docs/design/content-agent.md) send `
 
 - A route accepts tokens only when it carries `@ApiTokenScopes(...)`, and only tokens holding every scope listed; every other route answers 403 without looking the token up. Roles and the tenant header check still apply.
 - Open a route to tokens only when the connector needs it, with the narrowest scope: reads take `content:read`, draft creation `content:draft`. Never open routes that write domain data, delete, sync, change connections or mappings, or manage users and tokens.
-- Opened so far (`content:read`): `GET /nodes` (filters `search`, `parentId` or `root`, `nodeGroupId`, `nodeTypeId`, `entityId`, `sort=name|position`), `/nodes/tree`, `/nodes/:id`, `/entities`, `/entities/tree`, `/entities/:id`, `GET /integrations/sync-resources` (`resourceType` + `resourceId` for one record), `GET /integrations/shopify/product-count`, `POST /integrations/shopify/menu-sync/preview` (reads only).
+- Opened so far (`content:read`): `GET /nodes` (filters `search`, `parentId` or `root`, `nodeGroupId`, `nodeTypeId`, `entityId`, `sort=name|position`), `/nodes/tree`, `/nodes/:id`, `/entities`, `/entities/tree`, `/entities/:id`, `GET /integrations/sync-resources` (`resourceType` + `resourceId` for one record), `GET /integrations/shopify/product-count`, `POST /integrations/shopify/menu-sync/preview` (reads only), `GET /content-drafts`, `GET /content-drafts/:id`, `GET /business-profile/content-guidelines`. `content:draft`: `POST /content-drafts` (stores drafts; nothing changes until approval).
+- Never open approval to tokens: `POST /content-drafts/:id/approve` and `/reject` carry `@Roles(SUPER_ADMIN, TENANT_ADMIN)` and no scope, so tokens get 403 and the `user` role 401. `PUT /business-profile/content-guidelines` likewise.
+- `request.user.apiTokenId` names the token; `POST /content-drafts` stores it on the change set.
 
 ## Conventions
 

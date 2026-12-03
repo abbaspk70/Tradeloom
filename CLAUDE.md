@@ -203,6 +203,7 @@ New feature code in integration-service goes into a feature folder, one module e
 - Jobs always use `DEFAULT_JOB_OPTIONS` (attempts + exponential backoff). Never enqueue without retry config.
 - Event `data` (bulk and manual jobs) must match its type exactly — e.g. `price` is a `number`, never a Prisma `Decimal` (it serialises to a string).
 - Adding a computed source field requires updating every publisher listed in `integration-service/CLAUDE.md` → "Adding a new source field".
+- An approved content draft's collection rule (node-service) reaches integration-service as a `CollectionRuleRequest` on the `content-collection-rule` queue (`EventBusService.requestCollectionRule`, `COLLECTION_RULE_JOB_OPTIONS`: retried until the page has a store collection), never by TCP.
 - Lookups (service templates, entity variants, node groups and types, entity types) publish a `LookupChangedEvent` on the `sync-lookup` queue when an update or reorder changes a column synced data copies (`EventBusService.publishLookupChange`, columns in `LOOKUP_SYNCED_COLUMNS`); integration-service re-syncs the records showing them. A new lookup column copied into sync data goes into `LOOKUP_SYNCED_COLUMNS` and `LOOKUP_RULES`.
 
 ## Health & Logging

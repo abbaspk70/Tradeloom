@@ -1,0 +1,37 @@
+import * as Contracts from '@tradeloom/contracts';
+import { fetchParsed, toQueryString } from './client';
+import type { ContentChangeSetPageQuery, SaveContentGuidelinesData } from '@/types';
+
+// Change sets an API client (the content agent) drafted; nothing changes until an admin approves
+export const contentDraftApi = {
+  getPage: (token: string, query: ContentChangeSetPageQuery = {}) =>
+    fetchParsed(Contracts.ContentChangeSetPageSchema, `/content-drafts${toQueryString(query)}`, { token }),
+
+  getOne: (token: string, id: string) =>
+    fetchParsed(Contracts.ContentChangeSetSchema, `/content-drafts/${id}`, { token }),
+
+  /** Applies the set's drafts in order, leaving out those excluded (admins only). */
+  approve: (token: string, id: string, excludeDraftIds: string[]) =>
+    fetchParsed(Contracts.ContentChangeSetSchema, `/content-drafts/${id}/approve`, {
+      method: 'POST',
+      token,
+      body: JSON.stringify({ excludeDraftIds }),
+    }),
+
+  reject: (token: string, id: string) =>
+    fetchParsed(Contracts.ContentChangeSetSchema, `/content-drafts/${id}/reject`, { method: 'POST', token }),
+};
+
+// The shop's rules for content the agent writes, and the SEO text lengths drafts are checked against
+export const contentGuidelinesApi = {
+  // The defaults (updatedAt null) until the shop saves its own
+  get: (token: string) =>
+    fetchParsed(Contracts.ContentGuidelinesSchema, '/business-profile/content-guidelines', { token }),
+
+  save: (token: string, data: SaveContentGuidelinesData) =>
+    fetchParsed(Contracts.ContentGuidelinesSchema, '/business-profile/content-guidelines', {
+      method: 'PUT',
+      token,
+      body: JSON.stringify(data),
+    }),
+};

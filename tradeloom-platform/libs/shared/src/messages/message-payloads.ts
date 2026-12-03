@@ -13,6 +13,10 @@ import type {
   BulkUpdateServicesDto,
   ChangePasswordDto,
   CreateApiTokenDto,
+  ApproveContentChangeSetDto,
+  ContentChangeSetQuery,
+  CreateContentDraftsDto,
+  SaveContentGuidelinesDto,
   NodeQuery,
   ShopifyProductCountQuery,
   SaveBusinessProfileDto,
@@ -503,6 +507,35 @@ export interface MessagePayloads {
   [MESSAGE_PATTERNS.NODE_CREATE]: { tenantId: string; dto: CreateNodeDto };
   [MESSAGE_PATTERNS.NODE_FIND_ALL]: { tenantId: string } & NodeQuery;
   [MESSAGE_PATTERNS.NODE_FIND_ONE]: { tenantId: string; id: string };
+  [MESSAGE_PATTERNS.CONTENT_DRAFTS_CREATE]: {
+    tenantId: string;
+    userId: string;
+    apiTokenId: string | null;
+    dto: CreateContentDraftsDto;
+  };
+  [MESSAGE_PATTERNS.CONTENT_CHANGE_SET_FIND_ALL]: {
+    tenantId: string;
+  } & ContentChangeSetQuery;
+  [MESSAGE_PATTERNS.CONTENT_CHANGE_SET_FIND_ONE]: {
+    tenantId: string;
+    id: string;
+  };
+  [MESSAGE_PATTERNS.CONTENT_CHANGE_SET_APPROVE]: {
+    tenantId: string;
+    id: string;
+    userId: string;
+    dto: ApproveContentChangeSetDto;
+  };
+  [MESSAGE_PATTERNS.CONTENT_CHANGE_SET_REJECT]: {
+    tenantId: string;
+    id: string;
+    userId: string;
+  };
+  [MESSAGE_PATTERNS.CONTENT_GUIDELINES_GET]: { tenantId: string };
+  [MESSAGE_PATTERNS.CONTENT_GUIDELINES_SAVE]: {
+    tenantId: string;
+    dto: SaveContentGuidelinesDto;
+  };
   [MESSAGE_PATTERNS.NODE_FIND_TREE]: { tenantId: string; rootId?: string };
   [MESSAGE_PATTERNS.NODE_UPDATE]: {
     tenantId: string;

@@ -6,6 +6,12 @@
 // not included; compose them where an endpoint returns them.
 import { z } from 'zod';
 
+export const ContentChangeSetStatusValues = ['pending', 'applying', 'applied', 'failed', 'rejected'] as const;
+
+export const ContentDraftActionValues = ['createNode', 'updateNode', 'reorderNodes', 'setCollectionRule'] as const;
+
+export const ContentDraftStatusValues = ['pending', 'excluded', 'applied', 'queued', 'stale', 'failed'] as const;
+
 export const AttributeDataTypeValues = ['STRING', 'NUMBER', 'BOOLEAN', 'ENUM'] as const;
 
 export const ProviderValues = ['shopify', 'woocommerce'] as const;
@@ -59,6 +65,17 @@ export const BusinessProfileRecordSchema = z.object({
 });
 export type BusinessProfileRecord = z.infer<typeof BusinessProfileRecordSchema>;
 
+export const ContentGuidelinesRecordSchema = z.object({
+  id: z.string(),
+  text: z.string(),
+  seoTitleMax: z.number().int(),
+  seoDescriptionMax: z.number().int(),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+  tenantId: z.string(),
+});
+export type ContentGuidelinesRecord = z.infer<typeof ContentGuidelinesRecordSchema>;
+
 export const ShopLocationRecordSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -107,6 +124,41 @@ export const ApiTokenRecordSchema = z.object({
   userId: z.string(),
 });
 export type ApiTokenRecord = z.infer<typeof ApiTokenRecordSchema>;
+
+export const ContentChangeSetRecordSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  summary: z.string(),
+  status: z.enum(ContentChangeSetStatusValues),
+  createdByUserId: z.string(),
+  createdByApiTokenId: z.string().nullable(),
+  guidelinesUpdatedAt: z.iso.datetime().nullable(),
+  decidedByUserId: z.string().nullable(),
+  decidedAt: z.iso.datetime().nullable(),
+  error: z.string().nullable(),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+  tenantId: z.string(),
+});
+export type ContentChangeSetRecord = z.infer<typeof ContentChangeSetRecordSchema>;
+
+export const ContentDraftRecordSchema = z.object({
+  id: z.string(),
+  position: z.number().int(),
+  key: z.string().nullable(),
+  action: z.enum(ContentDraftActionValues),
+  nodeId: z.string().nullable(),
+  payload: z.json(),
+  baseUpdatedAt: z.iso.datetime().nullable(),
+  status: z.enum(ContentDraftStatusValues),
+  error: z.string().nullable(),
+  warnings: z.array(z.string()),
+  appliedAt: z.iso.datetime().nullable(),
+  createdAt: z.iso.datetime(),
+  changeSetId: z.string(),
+  tenantId: z.string(),
+});
+export type ContentDraftRecord = z.infer<typeof ContentDraftRecordSchema>;
 
 export const EntityTypeRecordSchema = z.object({
   id: z.string(),

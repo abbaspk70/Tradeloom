@@ -4,6 +4,8 @@ import { Queue } from 'bullmq';
 import { getErrorMessage } from '../utils/error-message';
 import {
   SYNC_QUEUES,
+  COLLECTION_RULE_JOB_OPTIONS,
+  COLLECTION_RULE_QUEUE,
   DEFAULT_JOB_OPTIONS,
   DEPENDENT_SYNC_DELAY_MS,
   LOOKUP_QUEUE,
@@ -17,6 +19,7 @@ import type {
   ServiceSnapshot,
 } from './sync-snapshots';
 import {
+  CollectionRuleRequest,
   EntitySyncEvent,
   LookupChangedEvent,
   LookupType,
@@ -51,6 +54,7 @@ export class EventBusService implements OnModuleDestroy {
   private nodeQueue: Queue;
   private locationQueue: Queue;
   private lookupQueue: Queue;
+  private collectionRuleQueue: Queue;
 
   constructor() {
     const connection = {
@@ -64,6 +68,7 @@ export class EventBusService implements OnModuleDestroy {
     this.nodeQueue = new Queue(SYNC_QUEUES.NODE, { connection });
     this.locationQueue = new Queue(SYNC_QUEUES.LOCATION, { connection });
     this.lookupQueue = new Queue(LOOKUP_QUEUE, { connection });
+    this.collectionRuleQueue = new Queue(COLLECTION_RULE_QUEUE, { connection });
 
     this.logger.log('EventBusService initialized with Redis queues');
   }
@@ -75,6 +80,7 @@ export class EventBusService implements OnModuleDestroy {
       this.nodeQueue.close(),
       this.locationQueue.close(),
       this.lookupQueue.close(),
+      this.collectionRuleQueue.close(),
     ]);
     this.logger.log('EventBusService queues closed');
   }
@@ -350,6 +356,21 @@ export class EventBusService implements OnModuleDestroy {
         id: `retry-${event.tenantId}-${event.resourceType}-${event.resourceId}-${event.metadata?.provider}`,
       },
     });
+  }
+
+  /**
+   * Queue an approved draft's collection rule for integration-service (one job per
+   * draft). Throws when it cannot be queued: the approval records the draft as failed.
+   */
+  async requestCollectionRule(request: CollectionRuleRequest): Promise<void> {
+    await this.collectionRuleQueue.add(
+      'collection_rule.set',
+      withCorrelationId(request),
+      {
+        ...COLLECTION_RULE_JOB_OPTIONS,
+        jobId: `collection-rule-${request.draftId}`,
+      },
+    );
   }
 
   private queueFor(event: SyncEvent): Queue {

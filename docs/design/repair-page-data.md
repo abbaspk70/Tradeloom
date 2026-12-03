@@ -231,10 +231,15 @@ What the code is ready for but needs the shop (recorded 2026-11-02; remove a lin
     - **Collections** fill when products are tagged with the exact page name ("Samsung Galaxy S25 Skal"); the shop tags them after its catalog update.
     - **Newest devices first.** A brand's pages are built only once its newest models exist as devices (entities), so the lists do not start with a gap. A new device gets a Reservdelar and a Tillbehör page under its series' (Z series: Reservdelar only, as its other devices), texts from a sibling, no picture (item 13).
     - **Samsung and Google done 2026-12-03.** Devices added (no pictures): Galaxy Z Fold8 Ultra, Z Fold8, Z Flip8, A27, A07, A06, A05s, A05, A04s, A03s, A03, A02s, A33, A20s, S10 Lite; Pixel 10a, Pixel 10 Pro Fold, Pixel 9 Pro Fold, Pixel Fold. The A, S, Z and Google device lists and their Reservdelar/Tillbehör lists were put newest first (A series: generation by the model number's last digit, A?0 = 2019 last; then tier; s/e variants before the plain model). Accessory pages: 402 (134 per tree: Galaxy S, A, Z, XCover and Note series pages and 129 models; Google models directly under the brand page): every model from 2020 on, and older ones the store sells accessories for (S10e, A50s, A50, A20s, A20e, Note9, Pixel 4 XL, 3 XL, 3).
-    - **Open: OnePlus and Xiaomi devices.** Missing on 2026-12-03, to be added (names checked) before their pages:
-      - OnePlus: 13, 13R, 15, 15R, Nord 5, Nord CE5, Nord 6 (if sold in Sweden; OnePlus' European sales are uncertain); also 10T and 11 (accessories sold).
-      - Xiaomi: Xiaomi 15, 15T, 17, 17 Ultra, 14T Pro; Redmi Note 15 and Note 17 series; Poco F7 and F8 series.
-    - **Open, the shop's call:** the name of the page for Xiaomi's numbered phones (14T, 13T Pro …): the device series is called "Xiaomi Series", which next to the brand page "Xiaomi Skal" reads as the same page.
+    - **Main menu synced 2026-12-03** after a dry-run diff (8 Google device pages added, nothing removed, moved or renamed; 368 items).
+    - **OnePlus and Xiaomi done 2026-12-03.** Devices added (no pictures), 54, each with its Reservdelar and Tillbehör page:
+      - OnePlus: Nord, 10T, 11, Nord CE4, Nord CE4 Lite, 13, 13R, Nord 5, Nord CE5, 15, 15R, Nord 6, Nord CE6.
+      - Xiaomi: 14T Pro, 15, 15 Ultra, 15T, 15T Pro, 17, 17 Ultra, 17T, 17T Pro; Mi 10 Lite 5G.
+      - Redmi: Note 9 Pro, Note 10 5G, Note 11 Pro Plus 5G, Note 11S 5G, 10 5G, Note 12 5G, Note 13 5G, Note 13 Pro 5G, Note 14 5G, Note 14 Pro 5G, Note 14S, A5, 15C, 15C 5G, 15, 15 5G, Note 15 4G, Note 15 5G, Note 15 Pro 4G, Note 15 Pro 5G, Note 15 Pro Plus 5G. Existing Redmi names without 4G/5G are the 4G models.
+      - Poco: F5, C75, M7 Pro 5G, F7 Pro, F7 Ultra, F7, F8 Pro, F8 Ultra, X8 Pro, X8 Pro Max.
+      - Left out as unconfirmed for Europe: OnePlus 15T, Nord CE6 Lite; Poco X8, F8; Redmi 16C, A6. Add them like the others if the shop sells them.
+      - The OnePlus list and the Xiaomi series lists (devices and their Reservdelar/Tillbehör pages) were put newest first (release date; the same day: higher tier first). This also moved Mi 11 Lite and Poco M3 Pro, which were last.
+      - Accessory pages: 537 (179 per tree): OnePlus models under the brand page; Xiaomi through the series pages Xiaomi Series, Xiaomi Redmi, Xiaomi Poco and Xiaomi Mi ("Xiaomi Series" kept, the shop's decision). Every model from 2020 on, and older ones the store sells accessories for (OnePlus 7T Pro, 7T, 3; Mi Note 10, Mi 9T Pro; Redmi Note 8T, Note 8 Pro).
 
 ## Tests
 

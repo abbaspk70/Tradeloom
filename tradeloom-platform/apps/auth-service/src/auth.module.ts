@@ -4,6 +4,8 @@ import { JwtModule } from '@nestjs/jwt';
 import { PrismaModule, HealthController } from '@app/shared';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
+import { ApiTokenController } from './api-token.controller';
+import { ApiTokenService } from './api-token.service';
 
 @Module({
   imports: [
@@ -24,7 +26,7 @@ import { AuthService } from './auth.service';
       inject: [ConfigService],
     }),
   ],
-  controllers: [HealthController, AuthController],
-  providers: [AuthService],
+  controllers: [HealthController, AuthController, ApiTokenController],
+  providers: [AuthService, ApiTokenService],
 })
 export class AuthModule {}

@@ -1,6 +1,7 @@
 export * from './common.contracts';
 export * from './auth.contracts';
 export * from './auth.responses';
+export * from './api-token.contracts';
 export * from './tenant.contracts';
 export * from './business-profile.contracts';
 export * from './business-profile.responses';

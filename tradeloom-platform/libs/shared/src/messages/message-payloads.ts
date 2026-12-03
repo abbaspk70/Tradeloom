@@ -12,6 +12,7 @@ import type {
   BulkImportServicesDto,
   BulkUpdateServicesDto,
   ChangePasswordDto,
+  CreateApiTokenDto,
   SaveBusinessProfileDto,
   CreateShopLocationDto,
   UpdateShopLocationDto,
@@ -91,7 +92,10 @@ import { MESSAGE_PATTERNS } from '../constants';
 import type { ImageUploadJob } from '../events/events.types';
 import type { ServiceHealth } from '../health/health.controller';
 import type { UploadedImage } from '../interfaces/image.interface';
-import type { JwtPayload } from '../interfaces/user.interface';
+import type {
+  ApiTokenPrincipal,
+  JwtPayload,
+} from '../interfaces/user.interface';
 
 /**
  * The payload of every TCP message pattern (docs/tech-debt/typed-tcp-contracts.md).
@@ -828,6 +832,14 @@ export interface MessagePayloads {
     userId: string;
     dto: ChangePasswordDto;
   };
+  [MESSAGE_PATTERNS.AUTH_VALIDATE_API_TOKEN]: { token: string };
+  [MESSAGE_PATTERNS.AUTH_API_TOKEN_CREATE]: {
+    tenantId: string;
+    userId: string;
+    dto: CreateApiTokenDto;
+  };
+  [MESSAGE_PATTERNS.AUTH_API_TOKEN_FIND_ALL]: { tenantId: string };
+  [MESSAGE_PATTERNS.AUTH_API_TOKEN_REVOKE]: { tenantId: string; id: string };
   [MESSAGE_PATTERNS.HEALTH_CHECK]: EmptyPayload;
 }
 
@@ -844,6 +856,7 @@ export type MessagePayload<P extends MessagePattern> = MessagePayloads[P];
  */
 export interface MessageResults {
   [MESSAGE_PATTERNS.AUTH_VALIDATE_TOKEN]: JwtPayload | null;
+  [MESSAGE_PATTERNS.AUTH_VALIDATE_API_TOKEN]: ApiTokenPrincipal | null;
   [MESSAGE_PATTERNS.TENANT_FIND_ONE]: TenantRecord;
   [MESSAGE_PATTERNS.TENANT_FIND_BY_SLUG]: TenantRecord;
   [MESSAGE_PATTERNS.ENTITY_TYPE_FIND_ALL]: EntityTypeRecord[];

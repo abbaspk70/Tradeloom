@@ -125,6 +125,9 @@ export type Weekday = Contracts.Weekday;
 export type CreateShopLocationData = z.input<typeof Contracts.CreateShopLocationSchema>;
 export type UpdateShopLocationData = z.input<typeof Contracts.UpdateShopLocationSchema>;
 
+export type ApiToken = Contracts.ApiToken;
+export type CreateApiTokenData = z.input<typeof Contracts.CreateApiTokenSchema>;
+
 export type CustomField = Contracts.CustomFieldResponse;
 export type CustomFieldUsage = Contracts.CustomFieldUsage;
 export type CustomFieldType = Contracts.CustomFieldType;

@@ -8,6 +8,7 @@ import { THROTTLER_OPTIONS } from './throttle';
 import { MicroserviceErrorsFilter } from './filters/microservice-errors.filter';
 import { SERVICES } from '@app/shared';
 import { AuthController } from './controllers/auth.controller';
+import { ApiTokenController } from './controllers/api-token.controller';
 import { HealthController } from './controllers/health.controller';
 import { TenantController } from './controllers/tenant.controller';
 import { EntityController } from './controllers/entity.controller';
@@ -86,6 +87,7 @@ const tcpClient = (
   controllers: [
     HealthController,
     AuthController,
+    ApiTokenController,
     TenantController,
     BusinessProfileController,
     ShopLocationController,

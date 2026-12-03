@@ -8,6 +8,7 @@ import { PageHeader, Card, CardHeader, Button } from '@/components/ui';
 import { BusinessProfileTab } from '@/components/settings/BusinessProfileForm';
 import { LocationsTab } from '@/components/settings/LocationsTab';
 import { ImageStorageTab } from '@/components/settings/ImageStorageTab';
+import { ApiTokensTab } from '@/components/settings/ApiTokensTab';
 
 // Icons
 const ProfileIcon = () => (
@@ -44,12 +45,15 @@ export default function SettingsPage() {
   const { user, getToken } = useAuth();
   const [activeTab, setActiveTab] = useState('profile');
 
+  // Token management is for admins only (the gateway refuses everyone else)
+  const isAdmin = user?.role === 'TENANT_ADMIN' || user?.role === 'SUPER_ADMIN';
   const tabs = [
     { id: 'profile', name: 'Profile', icon: ProfileIcon },
     { id: 'business', name: 'Business', icon: BusinessIcon },
     { id: 'locations', name: 'Locations', icon: BusinessIcon },
     { id: 'images', name: 'Image storage', icon: ImageIcon },
     { id: 'security', name: 'Security', icon: SecurityIcon },
+    ...(isAdmin ? [{ id: 'api-tokens', name: 'API tokens', icon: SecurityIcon }] : []),
     { id: 'notifications', name: 'Notifications', icon: BellIcon },
   ];
 
@@ -88,6 +92,7 @@ export default function SettingsPage() {
           {activeTab === 'locations' && <LocationsTab getToken={getToken} />}
           {activeTab === 'images' && <ImageStorageTab getToken={getToken} />}
           {activeTab === 'security' && <SecurityTab getToken={getToken} />}
+          {activeTab === 'api-tokens' && isAdmin && <ApiTokensTab getToken={getToken} />}
           {activeTab === 'notifications' && <NotificationsTab />}
         </div>
       </div>

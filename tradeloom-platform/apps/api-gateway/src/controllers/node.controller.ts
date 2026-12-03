@@ -33,6 +33,7 @@ import type {
   UpdateNodeDto,
   DeleteQuery,
 } from '@app/shared';
+import { ApiTokenScopes } from '../decorators/api-token-scopes.decorator';
 import { CurrentUser } from '../decorators/current-user.decorator';
 import { ZodBody, ZodQuery } from '../decorators/zod.decorator';
 
@@ -65,6 +66,7 @@ export class NodeController {
     });
   }
 
+  @ApiTokenScopes('content:read')
   @Get()
   async findAll(
     @CurrentUser() user: AuthenticatedUser,
@@ -76,6 +78,7 @@ export class NodeController {
     });
   }
 
+  @ApiTokenScopes('content:read')
   @Get('tree')
   async findTree(
     @CurrentUser() user: AuthenticatedUser,
@@ -87,6 +90,7 @@ export class NodeController {
     });
   }
 
+  @ApiTokenScopes('content:read')
   @Get(':id')
   async findOne(
     @CurrentUser() user: AuthenticatedUser,

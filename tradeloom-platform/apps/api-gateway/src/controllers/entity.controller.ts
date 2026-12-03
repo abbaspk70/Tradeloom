@@ -38,6 +38,7 @@ import type {
   DeleteQuery,
   DeleteUnusedStoredImagesBody,
 } from '@app/shared';
+import { ApiTokenScopes } from '../decorators/api-token-scopes.decorator';
 import { CurrentUser } from '../decorators/current-user.decorator';
 import { ZodBody, ZodQuery } from '../decorators/zod.decorator';
 import { Roles } from '../decorators/roles.decorator';
@@ -71,6 +72,7 @@ export class EntityController {
     });
   }
 
+  @ApiTokenScopes('content:read')
   @Get()
   async findAll(
     @CurrentUser() user: AuthenticatedUser,
@@ -82,6 +84,7 @@ export class EntityController {
     });
   }
 
+  @ApiTokenScopes('content:read')
   @Get('tree')
   async findTree(
     @CurrentUser() user: AuthenticatedUser,
@@ -116,6 +119,7 @@ export class EntityController {
     );
   }
 
+  @ApiTokenScopes('content:read')
   @Get(':id')
   async findOne(
     @CurrentUser() user: AuthenticatedUser,

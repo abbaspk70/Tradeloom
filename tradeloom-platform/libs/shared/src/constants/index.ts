@@ -22,6 +22,10 @@ export const MESSAGE_PATTERNS = {
   AUTH_RESET_PASSWORD: 'auth.reset_password',
   AUTH_UPDATE_PROFILE: 'auth.update_profile',
   AUTH_CHANGE_PASSWORD: 'auth.change_password',
+  AUTH_VALIDATE_API_TOKEN: 'auth.validate_api_token',
+  AUTH_API_TOKEN_CREATE: 'auth.api_token.create',
+  AUTH_API_TOKEN_FIND_ALL: 'auth.api_token.find_all',
+  AUTH_API_TOKEN_REVOKE: 'auth.api_token.revoke',
 
   // Tenant patterns
   TENANT_CREATE: 'tenant.create',

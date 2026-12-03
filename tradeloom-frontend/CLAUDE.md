@@ -50,7 +50,7 @@ src/
       services/coverage/page.tsx  # Service coverage: entities per top-level entity and service type, pages without services, entity list by gap
       service-templates/page.tsx   # "Service Types" on screen (the route and API keep "templates")
       custom-fields/page.tsx    # Custom field definitions (repair types and repairs)
-      settings/page.tsx         # Profile, Business (BusinessProfileTab), Locations (LocationsTab), Security, Notifications tabs
+      settings/page.tsx         # Profile, Business (BusinessProfileTab), Locations (LocationsTab), Image storage, Security, API tokens (admins only, ApiTokensTab), Notifications tabs
       integrations/
         page.tsx                # Integration hub
         shopify/
@@ -84,6 +84,7 @@ src/
 
     settings/                   # BusinessProfileForm.tsx: the Business tab (loaded once, the form owns its values);
                                 # LocationsTab.tsx: locations list (▲▼ reorder), LocationForm modal with opening hours (one period a day edited, more kept)
+                                # ApiTokensTab.tsx: personal access tokens (list, create modal, the new token shown once with Copy, revoke)
     custom-fields/              # CustomFieldInputs (one input per field; a service shows its template's value as placeholder),
                                 # custom-field-values.ts (form changes, CSV cells: lists joined with |), labels
     services/                   # Service feature components
@@ -187,6 +188,7 @@ collection-rules.ts  collectionRuleSetTemplateApi, collectionRuleOverrideApi
 shopify.ts           shopifyApi
 business-profile.ts  businessProfileApi (get: null until saved, save)
 locations.ts         locationApi (getAll, create, update, reorder, delete)
+api-tokens.ts        apiTokenApi (getAll, create: returns the token once, revoke)
 images.ts            imageApi (signUpload; upload: a file straight to Cloudinary with image-service's signature, returns its address)
 ```
 

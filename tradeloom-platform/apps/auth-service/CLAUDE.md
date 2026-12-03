@@ -16,6 +16,7 @@ Handles all authentication concerns: user registration, login, JWT issuance, tok
 - Login — validates credentials, returns `accessToken` + `refreshToken`
 - Token refresh — accepts a valid refresh token, issues new token pair
 - Password reset — generates reset token, validates it, updates password
+- Personal access tokens — create, list, revoke, and resolve a `tl_pat_…` token to its user and scopes (`ApiTokenService`, docs/design/content-agent.md)
 - JWT validation is done at the API Gateway level, not here
 
 ## Source Structure
@@ -25,7 +26,8 @@ src/
   auth.module.ts       # Imports JwtModule (secret from JWT_SECRET, required), PrismaModule
   auth.controller.ts   # TCP message handlers (@MessagePattern)
   auth.service.ts      # Business logic — bcrypt, JWT sign, Prisma queries (spec: auth.service.spec.ts)
-  token-hash.ts        # SHA-256 of refresh and reset tokens; only the hash is stored
+  token-hash.ts        # SHA-256 of refresh, reset and API tokens; only the hash is stored
+  api-token.controller.ts / api-token.service.ts  # Personal access tokens (spec: api-token.service.spec.ts)
   main.ts              # Bootstrap — listens on TCP port 4002
 ```
 
@@ -35,6 +37,7 @@ src/
 - **RefreshToken** — `token` (SHA-256 of a random UUID), `expiresAt` (7 days), `userId`
 - **PasswordResetToken** — `token` (SHA-256), `expiresAt` (1 hour), `used`, `userId`
 - **Tenant** — created here during signup, in one transaction with its admin user
+- **ApiToken** — `tokenHash` (SHA-256 of `tl_pat_` + 32 random bytes), `prefix` (first characters, for the list), `scopes`, `expiresAt` (≤ 90 days), `lastUsedAt`, `revokedAt`, `tenantId`, `userId`
 
 ## Message Patterns
 
@@ -50,6 +53,8 @@ src/
 | `AUTH_FORGOT_PASSWORD` | Create a reset token (not sent yet: no mail provider; logged outside production) |
 | `AUTH_RESET_PASSWORD` | Use a reset token, set the password |
 | `AUTH_UPDATE_PROFILE` / `AUTH_CHANGE_PASSWORD` | The caller's own profile and password |
+| `AUTH_VALIDATE_API_TOKEN` | Resolve a personal access token to user, tenant, role and scopes, or null (the gateway's `JwtAuthGuard`) |
+| `AUTH_API_TOKEN_CREATE` / `_FIND_ALL` / `_REVOKE` | The tenant's tokens; create returns the token once |
 
 ## Security Notes
 
@@ -57,6 +62,7 @@ src/
 - A login for an unknown e-mail runs a bcrypt comparison against a fixed hash and answers like a wrong password, so neither the answer nor its time tells whether an account exists. `forgot-password` answers the same either way.
 - Refresh rotation deletes the token with `deleteMany` and checks the count: of two requests with the same token, one gets new tokens and the other a 401.
 - A reset token is claimed (`updateMany` where `used: false`) in the same transaction that sets the password and deletes every refresh token; a password change also ends every session, in one transaction.
+- Personal access tokens: only the hash is stored, the token is returned once on creation. A token is refused when revoked, expired, or its user or tenant is inactive; stored scopes no longer known grant nothing. A tenant holds at most 20 active tokens. `lastUsedAt` is written at most every 5 minutes (best effort). Revoke is `updateMany` scoped by tenant; another tenant's token is a 404.
 - The gateway rate-limits these routes (`PASSWORD_THROTTLE`, api-gateway `throttle.ts`).
 
 ## Development

@@ -94,6 +94,20 @@ export const UserRecordSchema = z.object({
 });
 export type UserRecord = z.infer<typeof UserRecordSchema>;
 
+export const ApiTokenRecordSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  prefix: z.string(),
+  scopes: z.array(z.string()),
+  expiresAt: z.iso.datetime(),
+  lastUsedAt: z.iso.datetime().nullable(),
+  revokedAt: z.iso.datetime().nullable(),
+  createdAt: z.iso.datetime(),
+  tenantId: z.string(),
+  userId: z.string(),
+});
+export type ApiTokenRecord = z.infer<typeof ApiTokenRecordSchema>;
+
 export const EntityTypeRecordSchema = z.object({
   id: z.string(),
   key: z.string(),

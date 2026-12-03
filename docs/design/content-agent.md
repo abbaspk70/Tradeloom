@@ -34,6 +34,7 @@ The connector needs to call the API as a user without a browser login.
 - `ApiToken` model: `tenantId`, `userId`, `name`, `tokenHash` (SHA-256; the token is shown once), `scopes` (`content:read`, `content:draft`), `expiresAt` (required, at most 90 days), `lastUsedAt`, `revokedAt`.
 - The gateway's `JwtAuthGuard` also accepts `Authorization: Bearer tl_pat_<…>`: auth-service resolves it to the user and tenant (`AUTH_VALIDATE_API_TOKEN`), and the request is that user with the token's scopes. A `@Scopes(...)` check on the routes the connector uses; every other route refuses token requests.
 - Settings → API tokens: create (name, scopes, expiry), list, revoke. Only `tenant_admin` and above.
+- Built: the decorator is `@ApiTokenScopes(...)`; tokens are `tl_pat_` + 32 random bytes (base64url); a tenant holds at most 20 active tokens; a token is also refused when its user or tenant is inactive.
 - Security-relevant: verified end to end on a throwaway stack (another tenant's data unreachable, revoked and expired tokens refused, a token without `content:draft` cannot create drafts).
 
 ### 2. Drafts (node-service, frontend)
@@ -142,3 +143,4 @@ Each step is useful alone: the menu preview and page search help the screens, to
 - 2026-12-03: proposed.
 - 2026-12-03: the shop's conventions moved out of the connector into per-tenant content guidelines (design 3a); the tools stay general.
 - 2026-12-03: decided with the shop: only `tenant_admin` (and `super_admin`) create tokens, edit the content guidelines and approve or reject change sets; `user` may view the Drafts screen.
+- 2026-12-03: step 1 built (personal access tokens): `ApiToken` table (migration `20261203154338_api_tokens`, applied to the dev database), auth-service `ApiTokenService`, the gateway's token branch in `JwtAuthGuard` with `@ApiTokenScopes`, `/auth/api-tokens`, Settings → API tokens (admins). Open to tokens so far: page and entity reads (`content:read`). Unit specs for the service and the guard; checked end to end on a throwaway stack (42 checks: another tenant's entity 404 and its tenant header 403; revoked, expired, unknown and inactive-user tokens 401; a token refused on writes, deletes, `/auth/me`, the password change, connections and token management; a `user` cannot manage tokens; logins unaffected).

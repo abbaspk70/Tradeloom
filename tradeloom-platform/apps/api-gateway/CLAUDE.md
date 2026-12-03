@@ -32,6 +32,7 @@ src/
   main.ts                    # Bootstrap — listens on port 4000
   controllers/               # One controller per downstream resource group
     auth.controller.ts
+    api-token.controller.ts    # /auth/api-tokens: list, create, revoke (tenant_admin, super_admin)
     tenant.controller.ts
     entity.controller.ts
     entity-type.controller.ts
@@ -61,13 +62,15 @@ src/
     shopify.controller.ts
   guards/
     jwt-auth.guard.ts          # Validates Bearer JWT via auth-service, sets request.user, enforces @Roles,
-                               # rejects an x-tenant-id header that differs from the JWT tenant (403)
+                               # rejects an x-tenant-id header that differs from the JWT tenant (403);
+                               # also accepts personal access tokens (`tl_pat_…`, see below)
     tenant.guard.ts            # Resolves x-tenant-id / x-tenant-slug to an active tenant (public routes)
   decorators/
     current-user.decorator.ts  # @CurrentUser() — AuthenticatedUser from the JWT
     tenant.decorator.ts        # @TenantId() — JWT tenant for authenticated requests
     public.decorator.ts        # @Public() — skips JwtAuthGuard
     roles.decorator.ts         # @Roles() — role-based access control
+    api-token-scopes.decorator.ts # @ApiTokenScopes(...) — opens a route to personal access tokens
     zod.decorator.ts           # @ZodBody(schema), @ZodQuery(schema)
   pipes/
     zod-validation.pipe.ts     # Zod parse → 400 with message[] + field-level errors
@@ -95,6 +98,14 @@ constructor(@Inject(SERVICES.AUTH) private readonly authClient: ClientProxy) {}
 ## Guard Order
 
 The guards are applied globally via `APP_GUARD` and run in registration order — `ThrottlerGuard` (so a limited request never costs an auth-service call), `TenantGuard`, then `JwtAuthGuard`. Use `@Public()` to bypass auth on public endpoints (e.g. login, signup).
+
+## Personal access tokens
+
+API clients (the content agent's connector, docs/design/content-agent.md) send `Authorization: Bearer tl_pat_…`. `JwtAuthGuard` resolves the token through `AUTH_VALIDATE_API_TOKEN` and the request runs as the token's user (`request.user.apiTokenScopes` set). Rules:
+
+- A route accepts tokens only when it carries `@ApiTokenScopes(...)`, and only tokens holding every scope listed; every other route answers 403 without looking the token up. Roles and the tenant header check still apply.
+- Open a route to tokens only when the connector needs it, with the narrowest scope: reads take `content:read`, draft creation `content:draft`. Never open routes that write domain data, delete, sync, change connections or mappings, or manage users and tokens.
+- Opened so far: `GET /nodes`, `/nodes/tree`, `/nodes/:id`, `/entities`, `/entities/tree`, `/entities/:id` (`content:read`).
 
 ## Conventions
 

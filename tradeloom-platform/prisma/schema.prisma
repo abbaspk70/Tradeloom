@@ -41,6 +41,7 @@ model Tenant {
   customFields          CustomField[]
   businessProfile       BusinessProfile?
   shopLocations         ShopLocation[]
+  apiTokens             ApiToken[]
 
   // Integration service relations
   externalConnections        ExternalConnection[]
@@ -131,6 +132,9 @@ model User {
 
   // Password reset tokens
   passwordResetTokens PasswordResetToken[]
+
+  // Personal access tokens (API clients such as the content agent)
+  apiTokens ApiToken[]
 }
 
 // Refresh token model for JWT refresh tokens
@@ -143,6 +147,28 @@ model RefreshToken {
   // User relation
   userId String
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// Personal access token: lets an API client (the content agent's connector) act as
+// its user, limited to the token's scopes. Only the SHA-256 of the token is stored.
+model ApiToken {
+  id         String    @id @default(uuid())
+  name       String
+  tokenHash  String    @unique
+  prefix     String // the token's first characters, to recognise it in the list
+  scopes     String[]
+  expiresAt  DateTime
+  lastUsedAt DateTime?
+  revokedAt  DateTime?
+  createdAt  DateTime  @default(now())
+
+  tenantId String
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  userId   String
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([userId])
 }
 
 // Password reset token model

@@ -108,6 +108,26 @@ All write tools add to one change set per conversation (`change_set_id` returned
 - when the guidelines and the request disagree, or the guidelines say nothing, ask instead of guessing;
 - in the summary, say which guideline or example each kind of draft follows.
 
+### 4a. Hosted connector for tenants (step 6)
+
+The stdio connector suits the shop's own team: each person needs Node.js, the connector file and a token pasted into Claude's configuration. Tenants of a deployed Tradeloom get the same connector hosted instead: one container at a public HTTPS address (e.g. `https://mcp.<domain>`), added in Claude (claude.ai, desktop, mobile or Claude Code) as a custom connector by URL; the tenant's user logs in to Tradeloom and approves, and Claude receives a token without anyone copying one. Model use stays on the tenant's own Claude plan.
+
+```
+Tenant's Claude ── HTTPS (OAuth token) ──► mcp.<domain> (connector) ──► api-gateway ──► services
+```
+
+Unchanged: the tools, instructions, API client, gateway routes and scopes, drafts and approval, tenant scoping (the token belongs to one user of one tenant). Added:
+
+- **HTTP mode** in `packages/mcp-server`, next to stdio: the SDK's Streamable HTTP transport (`server/streamableHttp`), stateless, each request builds `TradeloomApi` with the caller's bearer token. The stdio entry stays for development and the shop's own use.
+- **Deployment:** a Dockerfile target and compose service; served only over HTTPS.
+- **OAuth 2.1** (what Claude's custom connectors expect): the SDK's auth router supplies the discovery metadata, client registration, authorize, token and revoke endpoints and the bearer check (PKCE included); Tradeloom supplies the provider behind it, in auth-service: registered clients and short-lived authorization codes (two tables), refresh tokens, and access tokens that are ordinary `ApiToken` rows with the approved scopes, so the gateway's scope checks, `lastUsedAt` and revoking in Settings → API tokens work unchanged. Redirect URIs are checked exactly against the registered client.
+- **Login and consent page** (frontend): "Claude wants to read pages and draft changes for <tenant>", the scopes in words, Allow / Deny.
+- **Who may connect:** a tenant setting for the roles allowed to connect (today only admins create tokens).
+
+Size: about 4–5 days, most of it the OAuth provider and its checks. The end-to-end check with claude.ai needs a public HTTPS address (the deployed server or a temporary tunnel): claude.ai connects from Anthropic's servers, not from the user's machine; everything before it is tested locally with Claude Code over HTTP.
+
+Done after step 5, so tenants get tools and drafts real use has already tested; this step changes how they connect, not what the agent can do.
+
 ### 5. Later
 
 - Entity drafts (new devices) in entity-service.
@@ -121,6 +141,7 @@ All write tools add to one change set per conversation (`change_set_id` returned
 3. Drafts and the Drafts screen (design 2), and content guidelines (design 3a) with phoneneed.se's first version.
 4. The connector (design 4), read tools first, then the draft tools.
 5. First real use: the next brand's Reservdelar subcategories, compared with the December 2026 hand-run result.
+6. Hosted connector for tenants (design 4a): HTTP mode, container, OAuth login and consent, the role setting, with the throwaway-stack security check.
 
 Each step is useful alone: the menu preview and page search help the screens, tokens allow other scripts to use the API properly.
 
@@ -130,6 +151,7 @@ Each step is useful alone: the menu preview and page search help the screens, to
 - **Approving without reading.** A set of 500 drafts is hard to check. The screen leads with the summary and counts per action and parent, shows a sample of texts in full, and flags warnings (long SEO texts, empty collections) at the top.
 - **Stale drafts.** A page edited after drafting is skipped as `stale`, never overwritten.
 - **Prompt injection through store data.** Product titles and page texts the agent reads could contain instructions. The agent can only draft, and every draft is shown to a person before it is applied.
+- **A flaw in the OAuth flow** (step 6) would let someone act as a tenant's user: exact redirect URI match, single-use short-lived codes with PKCE, tokens only with the scopes shown on the consent page, and the same throwaway-stack security run as step 1.
 - **Wrong texts.** Generated texts can sound right and be wrong. Principle 4, the instructions, and the review in the Drafts screen; no text field is filled without a draft.
 
 ## Verification
@@ -138,6 +160,7 @@ Each step is useful alone: the menu preview and page search help the screens, to
 - Throwaway stack: tokens across tenants; a set with creates, updates, a reorder and a collection rule applied end to end, with the sync jobs it queues.
 - Connector: each tool against the throwaway stack; a read-only token refused by the draft tools.
 - First live use (step 5) as a one-set check before larger sets.
+- Hosted connector (step 6), throwaway stack: Claude Code connected over HTTP through the OAuth flow; another tenant's data invisible; a wrong redirect URI, a reused or expired code and a missing PKCE verifier refused; a revoked token stops at once; a role not allowed to connect refused at consent. Then once with claude.ai at a public HTTPS address.
 
 ## Progress
 
@@ -148,3 +171,4 @@ Each step is useful alone: the menu preview and page search help the screens, to
 - 2026-12-03: step 2 built (read endpoints): `GET /nodes` filters (`search`, `parentId`/`root`, `nodeGroupId`, `nodeTypeId`, `entityId`, `sort=position`); `resourceId` filter on `/integrations/sync-resources`; `GET /integrations/shopify/product-count` (active products, tag and product type quoted in the Shopify search); `POST /integrations/shopify/menu-sync/preview`, also shown by the Menu Sync screen before every sync. All open to `content:read`. Checked read-only on the live data: the main menu preview shows 394 → 394 items and no changes (the 756 deeper pages are the device pages the menu cannot hold), iPhone 13 Skärm counts 11 products as the storefront showed, "iPhone 13" finds 36 pages; tokens on the new routes checked on a throwaway stack (51 checks in all).
 - 2026-12-03: step 3 built (drafts, Drafts screen, content guidelines): tables `ContentGuidelines`, `ContentChangeSet`, `ContentDraft` (migration `20261203165418_content_drafts`, applied to the dev database); node-service `content-drafts/` (checks before storing, views by name, approval in order with stale and stop-on-failure handling); `POST /content-drafts` (`content:draft`), reads (`content:read`), approve and reject (admins, no token); tenant-service `ContentGuidelinesService` with `GET`/`PUT /business-profile/content-guidelines`; collection rules are not written by node-service: an approved rule goes on the `content-collection-rule` queue to integration-service, which waits for the page's collection, sets the override and re-syncs the page (draft status `queued`). Screens: Drafts (list, a set with counts per action, warnings, untick to leave out, Approve/Reject for admins) and Settings → Content guidelines. Agent texts are shown as text, never as HTML. Checked on a throwaway stack: 66 API checks (scopes, roles, cross-tenant refs and sets, stale update kept the manual edit, exclusion, rejection, a second approval 409) and 14 screen checks; the collection rule job retried until the page had a collection, then stored the override and re-synced. phoneneed.se's first guidelines saved (from the points in 3a; the shop edits them in Settings).
 - 2026-12-03: step 4 built (the connector, `packages/mcp-server`): `@modelcontextprotocol/sdk` 1.32.2 over stdio, bundled with esbuild (the contracts are TypeScript source); 13 tools, inputs from the contracts, every answer parsed with its response schema, API errors returned as tool errors the agent can act on. Added `list_page_groups_and_types` (pages carry only group and type ids, the guidelines name groups) and opened `GET /node-groups` and `GET /node-types` to `content:read`. A first draft call needs a title and summary; later calls pass `changeSetId` (no hidden state: one Claude desktop process serves several conversations). Vitest specs drive a real MCP client over an in-memory transport (14); end to end, the bundled connector over stdio against a throwaway stack (30 checks: every read tool, a read-only token refused by the draft tools, a set drafted across all four draft tools, API refusals readable, the agent's token refused approval, another tenant's token sees nothing, a revoked token stops at once). Not yet run against the live data: the shop creates a token in Settings → API tokens and adds the connector (README).
+- 2026-12-03: step 6 added (design 4a): a hosted connector with OAuth login, so tenants of a deployed Tradeloom connect from Claude by URL; after step 5.

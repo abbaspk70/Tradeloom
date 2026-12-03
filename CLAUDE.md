@@ -9,7 +9,7 @@
 - **Backend**: NestJS 12 (`@nestjs/*` pinned to exact versions; `@nestjs/core` is ESM-only and the CommonJS bundles load it through Node's `require(esm)`, so Node ≥ 22.12; the webpack helpers `webpack-node-externals`, `tsconfig-paths-webpack-plugin` and `fork-ts-checker-webpack-plugin` are our own dev dependencies since CLI 12; `@nestjs/schematics` stays on 11, as 12 needs TypeScript 6), TypeScript 5.7, Prisma 7 (PostgreSQL), BullMQ (Redis), Cloudinary
 - **Frontend**: Next.js 16, React 19, Tailwind CSS 4, TypeScript 5
 - **Infrastructure**: Docker Compose, one shared multi-stage Dockerfile (`--build-arg APP=<service>`, build context = repo root)
-- **Monorepo**: npm workspaces (`packages/*`, `tradeloom-platform`, `tradeloom-frontend`); the backend webpack config (`tradeloom-platform/webpack.config.js`) keeps hoisted packages external and bundles `@tradeloom/*` from source
+- **Monorepo**: npm workspaces (`packages/*`, `tradeloom-platform`, `tradeloom-frontend`); `packages/mcp-server` is bundled with esbuild (`@modelcontextprotocol/sdk` 1.32); the backend webpack config (`tradeloom-platform/webpack.config.js`) keeps hoisted packages external and bundles `@tradeloom/*` from source
 
 ## Repository Structure
 
@@ -18,6 +18,7 @@ package.json             # npm workspaces root (one package-lock.json); npm run 
 .dockerignore            # Docker build context is the repo root
 packages/
   contracts/             # @tradeloom/contracts: Zod request schemas + z.infer types, used by backend and frontend
+  mcp-server/            # @tradeloom/mcp-server: the content agent's MCP connector (stdio, personal access token); see its README
 tradeloom-platform/           # Backend monorepo
   apps/
     api-gateway/         # Port 4000 — only HTTP entry point; JWT + tenant guards; TCP clients to all services
@@ -51,8 +52,9 @@ npm install                    # Installs every workspace (never run npm install
 npm run dev                    # Dev Postgres/Redis containers + all 8 services + frontend
 npm run dev:api | dev:web      # Backend only / frontend only
 npm run infra:up | infra:down  # Dev containers only
-npm run test | build | lint    # Across workspaces (test: backend Jest, then frontend Vitest)
+npm run test | build | lint    # Across workspaces (test: backend Jest, frontend Vitest, connector Vitest)
 npm run contracts:generate     # Regenerate packages/contracts/src/records.generated.ts after schema.prisma changes
+npm run build -w @tradeloom/mcp-server   # Bundle the content agent's connector (dist/index.mjs)
 npm install <pkg> -w tradeloom-platform   # Add a dependency to one workspace
 ```
 

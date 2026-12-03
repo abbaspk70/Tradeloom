@@ -27,6 +27,7 @@ import type {
 } from '@app/shared';
 import { CurrentUser } from '../decorators/current-user.decorator';
 import { ZodBody } from '../decorators/zod.decorator';
+import { ApiTokenScopes } from '../decorators/api-token-scopes.decorator';
 
 @Controller('node-groups')
 export class NodeGroupController {
@@ -45,6 +46,7 @@ export class NodeGroupController {
     });
   }
 
+  @ApiTokenScopes('content:read')
   @Get()
   async findAll(@CurrentUser() user: AuthenticatedUser) {
     return sendMessage(this.nodeClient, MESSAGE_PATTERNS.NODE_GROUP_FIND_ALL, {

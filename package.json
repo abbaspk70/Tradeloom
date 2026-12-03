@@ -10,12 +10,12 @@
     "infra:up": "docker compose -f tradeloom-platform/docker-compose.dev.yml up -d --wait",
     "infra:down": "docker compose -f tradeloom-platform/docker-compose.dev.yml down",
     "infra:logs": "docker compose -f tradeloom-platform/docker-compose.dev.yml logs -f",
-    "build": "npm run build:all -w tradeloom-platform && npm run build -w tradeloom-frontend",
+    "build": "npm run build:all -w tradeloom-platform && npm run build -w tradeloom-frontend && npm run build -w @tradeloom/mcp-server",
     "lint": "npm run lint -w tradeloom-platform && npm run lint -w tradeloom-frontend",
     "db:migrate": "npm run prisma:migrate -w tradeloom-platform",
     "db:deploy": "npm run prisma:migrate:prod -w tradeloom-platform",
     "db:studio": "npm run prisma:studio -w tradeloom-platform",
-    "test": "npm run test -w tradeloom-platform && npm run test -w tradeloom-frontend",
+    "test": "npm run test -w tradeloom-platform && npm run test -w tradeloom-frontend && npm run test -w @tradeloom/mcp-server",
     "contracts:generate": "npm run generate:records -w @tradeloom/contracts"
   },
   "devDependencies": {

@@ -17,7 +17,7 @@ import {
   MESSAGE_PATTERNS,
   ReorderNodesSchema,
   SERVICES,
-  PageQuerySchema,
+  NodeQuerySchema,
   TreeQuerySchema,
   UpdateNodeSchema,
   sendMessage,
@@ -28,7 +28,7 @@ import type {
   BulkImportNodesDto,
   CreateNodeDto,
   ReorderNodesDto,
-  PageQuery,
+  NodeQuery,
   TreeQuery,
   UpdateNodeDto,
   DeleteQuery,
@@ -70,7 +70,7 @@ export class NodeController {
   @Get()
   async findAll(
     @CurrentUser() user: AuthenticatedUser,
-    @ZodQuery(PageQuerySchema) query: PageQuery,
+    @ZodQuery(NodeQuerySchema) query: NodeQuery,
   ) {
     return sendMessage(this.nodeClient, MESSAGE_PATTERNS.NODE_FIND_ALL, {
       tenantId: user.tenantId,

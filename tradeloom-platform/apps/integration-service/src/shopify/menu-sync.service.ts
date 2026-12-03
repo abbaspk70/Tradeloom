@@ -1,15 +1,19 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
-import type { SyncStatus } from '@prisma/client';
+import { Injectable, Logger } from '@nestjs/common';
+import type { Prisma, SyncStatus } from '@prisma/client';
 import { PrismaService } from '@app/shared';
 import {
   ShopifyApiService,
-  ShopifyCredentials,
   ShopifyMenuItemInput,
   ShopifyMenuResult,
 } from '../providers/shopify/shopify-api.service';
 import { SyncResourceService } from '../sync-resources/sync-resource.service';
-import { ConnectionCredentialsService } from '../providers/connection-credentials.service';
-import type { MenuSyncResult } from '@app/shared';
+import type {
+  MenuPreviewItem,
+  MenuSyncPreview,
+  MenuSyncResult,
+} from '@app/shared';
+import { ActiveShopifyConnection } from './active-shopify-connection';
+import { countMenuItems, diffMenus } from './menu-diff';
 
 interface NodeForMenu {
   id: string;
@@ -37,6 +41,21 @@ interface MenuTreeNode extends NodeForMenu {
 interface MenuLink {
   type: 'METAOBJECT' | 'COLLECTION';
   resourceId: string;
+}
+
+/** A menu page left out of the menu, with why in the list it is in */
+interface LeftOut {
+  nodeId: string;
+  name: string;
+}
+
+/** The menu a sync would save, built from the tenant's menu pages */
+interface BuiltMenu {
+  items: ShopifyMenuItemInput[];
+  /** Menu pages with no Shopify object yet */
+  skipped: LeftOut[];
+  /** Menu pages deeper than Shopify's three levels */
+  tooDeep: LeftOut[];
 }
 
 // Records whose Shopify object is gone or going
@@ -79,7 +98,7 @@ export class MenuSyncService {
   private readonly logger = new Logger(MenuSyncService.name);
 
   constructor(
-    private readonly connectionCredentials: ConnectionCredentialsService,
+    private readonly connection: ActiveShopifyConnection,
     private readonly prisma: PrismaService,
     private readonly shopifyApiService: ShopifyApiService,
     private readonly syncResourceService: SyncResourceService,
@@ -92,17 +111,36 @@ export class MenuSyncService {
     tenantId: string,
     menuHandle: string,
   ): Promise<ShopifyMenuResult | null> {
-    const connection = await this.prisma.externalConnection.findFirst({
-      where: { tenantId, provider: 'shopify', isActive: true },
-    });
-
-    if (!connection) {
-      throw new NotFoundException('No active Shopify connection found');
-    }
-
-    const credentials =
-      this.connectionCredentials.read<ShopifyCredentials>(connection);
+    const credentials = await this.connection.credentials(tenantId);
     return this.shopifyApiService.findMenuByHandle(credentials, menuHandle);
+  }
+
+  /**
+   * What `syncMenu` with the same arguments would change in the store's menu, without
+   * writing anything. The sync replaces the whole menu, so items the store has that
+   * Tradeloom did not make are listed as removed.
+   */
+  async previewMenu(
+    tenantId: string,
+    menuHandle: string,
+    nodeGroupId?: string,
+    titleField: string = 'name',
+  ): Promise<MenuSyncPreview> {
+    const credentials = await this.connection.credentials(tenantId);
+    const [menu, existing] = await Promise.all([
+      this.buildMenu(tenantId, nodeGroupId, titleField),
+      this.shopifyApiService.findMenuByHandle(credentials, menuHandle),
+    ]);
+    const current = existing?.items ?? [];
+    return {
+      menuExists: existing !== null,
+      currentCount: countMenuItems(current),
+      newCount: countMenuItems(menu.items),
+      items: menu.items.map(toPreviewItem),
+      ...diffMenus(current, menu.items),
+      skipped: menu.skipped,
+      tooDeep: menu.tooDeep,
+    };
   }
 
   /**
@@ -115,96 +153,34 @@ export class MenuSyncService {
     nodeGroupId?: string,
     titleField: string = 'name',
   ): Promise<MenuSyncResult> {
-    // 1. Get Shopify connection credentials
-    const connection = await this.prisma.externalConnection.findFirst({
-      where: { tenantId, provider: 'shopify', isActive: true },
-    });
-
-    if (!connection) {
-      throw new NotFoundException('No active Shopify connection found');
-    }
-
-    const credentials =
-      this.connectionCredentials.read<ShopifyCredentials>(connection);
-
-    // 2. Fetch menu-eligible nodes
-    const whereClause: Record<string, unknown> = {
-      tenantId,
-      isMenuItem: true,
-      isActive: true,
-    };
-
-    if (nodeGroupId) {
-      whereClause.nodeGroupId = nodeGroupId;
-    }
-
-    const nodes = await this.prisma.node.findMany({
-      where: whereClause,
-      select: {
-        id: true,
-        name: true,
-        slug: true,
-        title: true,
-        shortDescription: true,
-        seoTitle: true,
-        imageAltText: true,
-        position: true,
-        isActive: true,
-        isMenuItem: true,
-        parentId: true,
-        entity: { select: { name: true, slug: true } },
-        nodeType: { select: { key: true, label: true } },
-        nodeGroup: { select: { name: true } },
-        parent: { select: { name: true, slug: true } },
-      },
-      orderBy: { position: 'desc' },
-    });
-
-    if (nodes.length === 0) {
-      return {
-        success: true,
-        message: 'No menu-eligible nodes found',
-        itemCount: 0,
-        skippedCount: 0,
-      };
-    }
-
-    this.logger.log(
-      `Found ${nodes.length} menu-eligible nodes for tenant ${tenantId}`,
-    );
-
-    // 3. Look up what each node links to in Shopify
-    const links = await this.menuLinks(
-      tenantId,
-      nodes.map((node) => node.id),
-    );
-    let skippedCount = 0;
-    for (const node of nodes) {
-      if (links.has(node.id)) continue;
-      this.logger.warn(
-        `Node "${node.name}" (${node.id}) has no synced Shopify GID, skipping`,
-      );
-      skippedCount++;
-    }
-
-    // 4. Build hierarchy tree
-    const tree = this.buildTree(nodes);
-
-    // 5. Transform tree to Shopify menu items
-    const menuItems = this.treeToMenuItems(tree, links, 1, titleField);
+    const credentials = await this.connection.credentials(tenantId);
+    const {
+      items: menuItems,
+      skipped,
+      tooDeep,
+    } = await this.buildMenu(tenantId, nodeGroupId, titleField);
+    const skippedCount = skipped.length;
 
     if (menuItems.length === 0) {
       return {
         success: true,
-        message: 'No menu items could be built (all nodes missing GIDs)',
+        message:
+          skippedCount > 0
+            ? 'No menu items could be built (all nodes missing GIDs)'
+            : 'No menu-eligible nodes found',
         itemCount: 0,
         skippedCount,
       };
     }
+    if (tooDeep.length > 0) {
+      this.logger.warn(
+        `${tooDeep.length} menu pages are deeper than Shopify's 3 levels and left out`,
+      );
+    }
 
     this.logger.log(`Built ${menuItems.length} top-level menu items`);
 
-    // 6. Upsert the menu in Shopify
+    // Upsert the menu in Shopify
     const existingMenu = await this.shopifyApiService.findMenuByHandle(
       credentials,
       menuHandle,
@@ -231,7 +207,7 @@ export class MenuSyncService {
       menuId = result.id;
     }
 
-    // 7. Store the menu GID in SyncResource
+    // Store the menu GID in SyncResource
     await this.syncResourceService.upsert(tenantId, {
       provider: 'shopify',
       resourceType: 'menu',
@@ -242,7 +218,7 @@ export class MenuSyncService {
       syncStatus: 'synced',
     });
 
-    const totalItems = this.countMenuItems(menuItems);
+    const totalItems = countMenuItems(menuItems);
 
     return {
       success: true,
@@ -251,6 +227,74 @@ export class MenuSyncService {
       itemCount: totalItems,
       skippedCount,
     };
+  }
+
+  /**
+   * The menu items from the active menu pages (`isMenuItem`), each linking to its
+   * Shopify object, ordered as lists show them; shared by the sync and its preview.
+   */
+  private async buildMenu(
+    tenantId: string,
+    nodeGroupId: string | undefined,
+    titleField: string,
+  ): Promise<BuiltMenu> {
+    const where: Prisma.NodeWhereInput = {
+      tenantId,
+      isMenuItem: true,
+      isActive: true,
+      ...(nodeGroupId && { nodeGroupId }),
+    };
+    const nodes = await this.prisma.node.findMany({
+      where,
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        title: true,
+        shortDescription: true,
+        seoTitle: true,
+        imageAltText: true,
+        position: true,
+        isActive: true,
+        isMenuItem: true,
+        parentId: true,
+        entity: { select: { name: true, slug: true } },
+        nodeType: { select: { key: true, label: true } },
+        nodeGroup: { select: { name: true } },
+        parent: { select: { name: true, slug: true } },
+      },
+      orderBy: { position: 'desc' },
+    });
+    if (nodes.length === 0) {
+      return { items: [], skipped: [], tooDeep: [] };
+    }
+    this.logger.log(
+      `Found ${nodes.length} menu-eligible nodes for tenant ${tenantId}`,
+    );
+
+    // What each node links to in Shopify
+    const links = await this.menuLinks(
+      tenantId,
+      nodes.map((node) => node.id),
+    );
+    const skipped = nodes
+      .filter((node) => !links.has(node.id))
+      .map((node) => ({ nodeId: node.id, name: node.name }));
+    for (const node of skipped) {
+      this.logger.warn(
+        `Node "${node.name}" (${node.nodeId}) has no synced Shopify GID, skipping`,
+      );
+    }
+
+    const tooDeep: LeftOut[] = [];
+    const items = this.treeToMenuItems(
+      this.buildTree(nodes),
+      links,
+      1,
+      titleField,
+      tooDeep,
+    );
+    return { items, skipped, tooDeep };
   }
 
   /**
@@ -353,6 +397,7 @@ export class MenuSyncService {
     links: Map<string, MenuLink>,
     depth: number,
     titleField: string,
+    tooDeep: LeftOut[],
   ): ShopifyMenuItemInput[] {
     const items: ShopifyMenuItemInput[] = [];
 
@@ -372,14 +417,13 @@ export class MenuSyncService {
           links,
           depth + 1,
           titleField,
+          tooDeep,
         );
         if (childItems.length > 0) {
           item.items = childItems;
         }
-      } else if (depth >= 3 && node.children.length > 0) {
-        this.logger.warn(
-          `Node "${node.name}" has children at depth ${depth + 1} which exceeds Shopify's 3-level limit, skipping children`,
-        );
+      } else if (depth >= 3) {
+        tooDeep.push(...descendantsWithLinks(node.children, links));
       }
 
       items.push(item);
@@ -387,18 +431,25 @@ export class MenuSyncService {
 
     return items;
   }
+}
 
-  /**
-   * Count total menu items including nested children.
-   */
-  private countMenuItems(items: ShopifyMenuItemInput[]): number {
-    let count = 0;
-    for (const item of items) {
-      count++;
-      if (item.items) {
-        count += this.countMenuItems(item.items);
-      }
-    }
-    return count;
-  }
+/** The pages under a too-deep item that the menu would have shown. */
+function descendantsWithLinks(
+  nodes: MenuTreeNode[],
+  links: Map<string, MenuLink>,
+): LeftOut[] {
+  return nodes.flatMap((node) => [
+    ...(links.has(node.id) ? [{ nodeId: node.id, name: node.name }] : []),
+    ...descendantsWithLinks(node.children, links),
+  ]);
+}
+
+function toPreviewItem(item: ShopifyMenuItemInput): MenuPreviewItem {
+  return {
+    title: item.title,
+    type: item.type,
+    resourceId: item.resourceId ?? null,
+    url: item.url ?? null,
+    items: (item.items ?? []).map(toPreviewItem),
+  };
 }

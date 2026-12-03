@@ -105,7 +105,7 @@ API clients (the content agent's connector, docs/design/content-agent.md) send `
 
 - A route accepts tokens only when it carries `@ApiTokenScopes(...)`, and only tokens holding every scope listed; every other route answers 403 without looking the token up. Roles and the tenant header check still apply.
 - Open a route to tokens only when the connector needs it, with the narrowest scope: reads take `content:read`, draft creation `content:draft`. Never open routes that write domain data, delete, sync, change connections or mappings, or manage users and tokens.
-- Opened so far: `GET /nodes`, `/nodes/tree`, `/nodes/:id`, `/entities`, `/entities/tree`, `/entities/:id` (`content:read`).
+- Opened so far (`content:read`): `GET /nodes` (filters `search`, `parentId` or `root`, `nodeGroupId`, `nodeTypeId`, `entityId`, `sort=name|position`), `/nodes/tree`, `/nodes/:id`, `/entities`, `/entities/tree`, `/entities/:id`, `GET /integrations/sync-resources` (`resourceType` + `resourceId` for one record), `GET /integrations/shopify/product-count`, `POST /integrations/shopify/menu-sync/preview` (reads only).
 
 ## Conventions
 

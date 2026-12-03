@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import * as Contracts from '@tradeloom/contracts';
-import { fetchParsed } from './client';
-import type { ShopifyConfigUpdate } from '@/types';
+import { fetchParsed, toQueryString } from './client';
+import type { ShopifyConfigUpdate, ShopifyProductCountQuery } from '@/types';
 
 // ==================== Shopify-Specific API ====================
 
@@ -123,5 +123,24 @@ export const shopifyApi = {
       Contracts.MenuSyncResultSchema,
       `/integrations/shopify/menu-sync`,
       { token, method: 'POST', body: JSON.stringify(data) }
+    ),
+
+  // What syncMenu with the same body would change; nothing is written
+  previewMenu: (
+    token: string,
+    data: z.input<typeof Contracts.SyncMenuBodySchema>
+  ) =>
+    fetchParsed(
+      Contracts.MenuSyncPreviewSchema,
+      `/integrations/shopify/menu-sync/preview`,
+      { token, method: 'POST', body: JSON.stringify(data) }
+    ),
+
+  // Active products in the store with a tag and/or product type
+  productCount: (token: string, query: ShopifyProductCountQuery) =>
+    fetchParsed(
+      Contracts.ShopifyProductCountSchema,
+      `/integrations/shopify/product-count${toQueryString(query)}`,
+      { token }
     ),
 };

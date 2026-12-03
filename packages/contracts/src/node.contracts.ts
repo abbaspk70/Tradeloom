@@ -3,6 +3,7 @@ import {
   ImageUrlSchema,
   jsonObject,
   optionalNotNull,
+  PageQuerySchema,
 } from './common.contracts';
 
 // Conventions: see auth.contracts.ts.
@@ -122,3 +123,17 @@ export const BulkImportNodesSchema = z.strictObject({
   nodes: z.array(jsonObject<BulkCreateNodeDto>()),
 });
 export type BulkImportNodesDto = z.infer<typeof BulkImportNodesSchema>;
+
+// GET /nodes: one page of pages, filtered (search, pickers, the content agent)
+export const NodeQuerySchema = PageQuerySchema.extend({
+  // Matches name or slug
+  search: z.string().trim().min(1).max(100).optional(),
+  // A parent's children; 'root' for the top level
+  parentId: z.union([z.literal('root'), z.guid()]).optional(),
+  nodeGroupId: z.guid().optional(),
+  nodeTypeId: z.guid().optional(),
+  entityId: z.guid().optional(),
+  // name: alphabetical; position: as lists show them (highest position first)
+  sort: z.enum(['name', 'position']).default('name'),
+});
+export type NodeQuery = z.infer<typeof NodeQuerySchema>;

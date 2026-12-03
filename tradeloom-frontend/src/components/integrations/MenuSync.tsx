@@ -4,7 +4,8 @@ import { useState, useEffect, useCallback } from 'react';
 import { Card, Button } from '@/components/ui';
 import { shopifyApi, nodeGroupApi } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
-import type { ShopifyMenu, ShopifyMenuItem } from '@/types';
+import type { MenuSyncPreview, ShopifyMenu, ShopifyMenuItem } from '@/types';
+import { MenuSyncPreviewModal } from './MenuSyncPreview';
 
 interface NodeGroup {
   id: string;
@@ -62,6 +63,9 @@ export function MenuSync() {
   const [nodeGroups, setNodeGroups] = useState<NodeGroup[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSyncing, setIsSyncing] = useState(false);
+  const [isPreviewing, setIsPreviewing] = useState(false);
+  // What the sync would change; the sync runs only from this preview
+  const [preview, setPreview] = useState<MenuSyncPreview | null>(null);
   // True for the first load of the default menu
   const [isLoadingMenu, setIsLoadingMenu] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -126,7 +130,14 @@ export function MenuSync() {
     }
   }, [successMessage, error]);
 
-  const handleSync = async () => {
+  const syncBody = () => ({
+    menuHandle: menuHandle.trim(),
+    menuTitle: menuTitle.trim(),
+    nodeGroupId: selectedNodeGroupId || undefined,
+    titleField,
+  });
+
+  const handlePreview = async () => {
     const token = getToken();
     if (!token) return;
 
@@ -135,17 +146,29 @@ export function MenuSync() {
       return;
     }
 
+    setIsPreviewing(true);
+    setError(null);
+    setSuccessMessage(null);
+    try {
+      setPreview(await shopifyApi.previewMenu(token, syncBody()));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to preview the menu');
+    } finally {
+      setIsPreviewing(false);
+    }
+  };
+
+  const handleSync = async () => {
+    const token = getToken();
+    if (!token) return;
+
     setIsSyncing(true);
     setError(null);
     setSuccessMessage(null);
 
     try {
-      const result = await shopifyApi.syncMenu(token, {
-        menuHandle: menuHandle.trim(),
-        menuTitle: menuTitle.trim(),
-        nodeGroupId: selectedNodeGroupId || undefined,
-        titleField,
-      });
+      const result = await shopifyApi.syncMenu(token, syncBody());
+      setPreview(null);
 
       if (result.success) {
         setSuccessMessage(result.message);
@@ -314,18 +337,26 @@ export function MenuSync() {
 
           <div className="flex items-center justify-between pt-4 border-t border-gray-200">
             <p className="text-sm text-gray-500">
-              The menu will be created if it doesn&apos;t exist, or fully replaced if it does.
+              The menu will be created if it doesn&apos;t exist, or fully replaced if it does; the changes are shown before anything is synced.
               Nodes are ordered by position and nested up to 3 levels (Shopify limit).
             </p>
             <Button
-              onClick={handleSync}
-              disabled={isSyncing || !menuHandle.trim() || !menuTitle.trim()}
+              onClick={handlePreview}
+              disabled={isPreviewing || isSyncing || !menuHandle.trim() || !menuTitle.trim()}
             >
-              {isSyncing ? 'Syncing...' : 'Sync Menu'}
+              {isPreviewing ? 'Comparing...' : 'Preview and sync'}
             </Button>
           </div>
         </div>
       </Card>
+
+      <MenuSyncPreviewModal
+        preview={preview}
+        menuHandle={menuHandle.trim()}
+        isSyncing={isSyncing}
+        onSync={handleSync}
+        onClose={() => setPreview(null)}
+      />
 
       {/* Current Menu Preview */}
       <Card>

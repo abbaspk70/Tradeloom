@@ -44,6 +44,8 @@ export const SyncResourceQuerySchema = PageQuerySchema.extend({
   syncStatus: z.enum(SYNC_RESOURCE_STATUSES).optional(),
   resourceType: KeySchema.optional(),
   targetType: KeySchema.optional(),
+  // One record's sync resources (with resourceType: a page's metaobject and collection)
+  resourceId: z.guid().optional(),
   // Matches the external handle or id (Shopify handles mirror the resource slug)
   search: z.string().trim().min(1).max(100).optional(),
 });
@@ -134,6 +136,20 @@ export const ShopifyMenuQuerySchema = z.object({
   handle: KeySchema,
 });
 export type ShopifyMenuQuery = z.infer<typeof ShopifyMenuQuerySchema>;
+
+// GET /integrations/shopify/product-count: active products in the store by tag and
+// product type (both must match when both are given)
+export const ShopifyProductCountQuerySchema = z
+  .object({
+    tag: z.string().trim().min(1).max(255).optional(),
+    productType: z.string().trim().min(1).max(255).optional(),
+  })
+  .refine((query) => query.tag || query.productType, {
+    message: 'Give a tag, a product type or both',
+  });
+export type ShopifyProductCountQuery = z.infer<
+  typeof ShopifyProductCountQuerySchema
+>;
 
 // ── Request bodies ─────────────────────────────────────────────────────────
 

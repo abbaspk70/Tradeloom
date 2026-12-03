@@ -63,8 +63,8 @@ The drafts belong to node-service (the pages' domain). Entity (device) drafts co
 Most exist (`GET /nodes/tree`, `GET /nodes/:id`, `GET /entities`, `GET /entities/tree`). Missing:
 
 - **Page search:** `GET /nodes` filters `?q=` (name or slug), `parentId`, `nodeGroupId`, `nodeTypeId`, `entityId` (paginated, as the bounded-work rule says).
-- **Sync status of a page:** its SyncResources (status, handle, error) — exists per resource; a `?nodeId=` filter on `/integrations/sync-resources`.
-- **Store product counts:** `GET /integrations/shopify/product-counts?tag=…&productType=…` (integration-service, Shopify Admin `productsCount`, read-only), so "a page only where the store has ≥ 2 products" is checked against the store instead of a downloaded catalog.
+- **Sync status of a page:** its SyncResources (status, handle, error) — exists per resource; a `?resourceType=node&resourceId=` filter on `/integrations/sync-resources`.
+- **Store product counts:** `GET /integrations/shopify/product-count?tag=…&productType=…` (integration-service, Shopify Admin `productsCount`, read-only), so "a page only where the store has ≥ 2 products" is checked against the store instead of a downloaded catalog.
 - **Menu preview:** `POST /integrations/shopify/menu-sync/preview`: `MenuSyncService` builds the items and compares them with the store's menu (added, removed, moved, renamed, reordered) without saving. The diff script used since 2026-12-02 becomes this endpoint; the screen's menu sync shows it before syncing too.
 
 ### 3a. Content guidelines (tenant-service)
@@ -91,8 +91,8 @@ A TypeScript MCP server (`@modelcontextprotocol/sdk`, stdio transport), run on t
 | `get_page` | one page with texts, parent path, children, sync status | `GET /nodes/:id`, sync resources |
 | `page_tree` | a subtree, names and order only | `GET /nodes/tree` |
 | `find_devices` | search devices, with their pages | `GET /entities` |
-| `store_product_count` | products in the store by tag and product type | product counts |
-| `preview_menu` | what a menu sync would change | menu preview |
+| `store_product_count` | active products in the store by tag and product type | `GET /integrations/shopify/product-count` |
+| `preview_menu` | what a menu sync would change | `POST /integrations/shopify/menu-sync/preview` |
 | `draft_pages` | new pages (texts, parent, device, group, type, flags) | `POST /content-drafts` |
 | `draft_page_updates` | text or flag changes on existing pages | same |
 | `draft_reorder` | a list's new order | same |
@@ -144,3 +144,4 @@ Each step is useful alone: the menu preview and page search help the screens, to
 - 2026-12-03: the shop's conventions moved out of the connector into per-tenant content guidelines (design 3a); the tools stay general.
 - 2026-12-03: decided with the shop: only `tenant_admin` (and `super_admin`) create tokens, edit the content guidelines and approve or reject change sets; `user` may view the Drafts screen.
 - 2026-12-03: step 1 built (personal access tokens): `ApiToken` table (migration `20261203154338_api_tokens`, applied to the dev database), auth-service `ApiTokenService`, the gateway's token branch in `JwtAuthGuard` with `@ApiTokenScopes`, `/auth/api-tokens`, Settings → API tokens (admins). Open to tokens so far: page and entity reads (`content:read`). Unit specs for the service and the guard; checked end to end on a throwaway stack (42 checks: another tenant's entity 404 and its tenant header 403; revoked, expired, unknown and inactive-user tokens 401; a token refused on writes, deletes, `/auth/me`, the password change, connections and token management; a `user` cannot manage tokens; logins unaffected).
+- 2026-12-03: step 2 built (read endpoints): `GET /nodes` filters (`search`, `parentId`/`root`, `nodeGroupId`, `nodeTypeId`, `entityId`, `sort=position`); `resourceId` filter on `/integrations/sync-resources`; `GET /integrations/shopify/product-count` (active products, tag and product type quoted in the Shopify search); `POST /integrations/shopify/menu-sync/preview`, also shown by the Menu Sync screen before every sync. All open to `content:read`. Checked read-only on the live data: the main menu preview shows 394 → 394 items and no changes (the 756 deeper pages are the device pages the menu cannot hold), iPhone 13 Skärm counts 11 products as the storefront showed, "iPhone 13" finds 36 pages; tokens on the new routes checked on a throwaway stack (51 checks in all).

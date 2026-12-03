@@ -50,6 +50,7 @@ export class SyncResourceService {
       ...(query.syncStatus && { syncStatus: query.syncStatus }),
       ...(query.resourceType && { resourceType: query.resourceType }),
       ...(query.targetType && { targetType: query.targetType }),
+      ...(query.resourceId && { resourceId: query.resourceId }),
       ...(query.search && { OR: this.searchConditions(query.search) }),
     };
     const [rows, total] = await this.prisma.$transaction([

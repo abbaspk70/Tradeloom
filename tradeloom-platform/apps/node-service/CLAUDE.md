@@ -68,6 +68,10 @@ The core content record.
 | `seoTitle`    | SEO metadata                             |
 | `seoDescription` | SEO metadata                          |
 
+## Lists
+
+`NODE_FIND_ALL` (`GET /nodes`) is paginated and filters in the query (`NodeQuerySchema`): `search` (name or slug), `parentId` (`root` for the top level), `nodeGroupId`, `nodeTypeId`, `entityId`; `sort=position` lists as the screens do (highest position first), `name` alphabetically. The tree (`NODE_FIND_TREE`) carries `NODE_TREE_COLUMNS` only.
+
 ## Node ↔ Entity Relationship
 
 Each node can be linked to an entity via `entityId`. This is the key bridge between the catalogue (entity-service) and the content/sync layer (node-service + integration-service).

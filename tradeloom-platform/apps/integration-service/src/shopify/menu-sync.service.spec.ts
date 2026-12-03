@@ -76,7 +76,7 @@ describe('MenuSyncService.syncMenu', () => {
     };
     const syncResources = { upsert: jest.fn() };
     const service = new MenuSyncService(
-      { read: () => ({}) } as never,
+      { credentials: () => Promise.resolve({}) } as never,
       prisma as never,
       shopify as never,
       syncResources as never,
@@ -125,5 +125,85 @@ describe('MenuSyncService.syncMenu', () => {
         }) as unknown,
       }),
     );
+  });
+
+  it('previews the same items against the store’s menu, writing nothing', async () => {
+    const { shopify, service } = setup();
+    shopify.findMenuByHandle.mockResolvedValue({
+      id: 'gid://shopify/Menu/9',
+      title: 'Main menu',
+      handle: 'main-menu',
+      items: [
+        {
+          id: 'm1',
+          title: 'Phones',
+          type: 'METAOBJECT',
+          resourceId: 'gid://shopify/Metaobject/1',
+          url: null,
+          items: [],
+        },
+        {
+          id: 'm2',
+          title: 'Blog',
+          type: 'HTTP',
+          resourceId: null,
+          url: 'https://shop/blogs/news',
+          items: [],
+        },
+      ],
+    });
+
+    const preview = await service.previewMenu(TENANT, 'main-menu');
+
+    expect(shopify.updateMenu).not.toHaveBeenCalled();
+    expect(shopify.createMenu).not.toHaveBeenCalled();
+    expect(preview).toMatchObject({
+      menuExists: true,
+      currentCount: 2,
+      newCount: 3,
+      added: [
+        ['phones', 'iphone-skal'],
+        ['phones', 'laga-iphone'],
+      ],
+      removed: [['Blog']],
+      renamed: [{ path: ['Phones'], title: 'phones' }],
+      moved: [],
+      reordered: [],
+      skipped: [{ nodeId: 'unsynced', name: 'unsynced' }],
+      tooDeep: [],
+    });
+    expect(preview.items[0]).toMatchObject({
+      title: 'phones',
+      resourceId: 'gid://shopify/Metaobject/1',
+      url: null,
+    });
+  });
+
+  it('lists pages deeper than three levels as left out', async () => {
+    const { prisma, service } = setup();
+    prisma.node.findMany.mockResolvedValue([
+      node('l1', null, 0),
+      node('l2', 'l1', 0),
+      node('l3', 'l2', 0),
+      node('l4', 'l3', 0),
+    ]);
+    prisma.syncResource.findMany.mockResolvedValue(
+      ['l1', 'l2', 'l3', 'l4'].map((id) => ({
+        resourceId: id,
+        targetType: 'metaobject',
+        externalId: `gid://shopify/Metaobject/${id}`,
+      })),
+    );
+    const preview = await service.previewMenu(TENANT, 'main-menu');
+    expect(preview.newCount).toBe(3);
+    expect(preview.tooDeep).toEqual([{ nodeId: 'l4', name: 'l4' }]);
+  });
+
+  it('a menu the store does not have yet: everything is added', async () => {
+    const { shopify, service } = setup();
+    shopify.findMenuByHandle.mockResolvedValue(null);
+    const preview = await service.previewMenu(TENANT, 'new-menu');
+    expect(preview).toMatchObject({ menuExists: false, currentCount: 0 });
+    expect(preview.added).toHaveLength(3);
   });
 });

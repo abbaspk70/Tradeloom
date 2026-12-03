@@ -282,6 +282,8 @@ export const MESSAGE_PATTERNS = {
     'shopify.get_collection_publication_status',
   SHOPIFY_GET_MENU: 'shopify.get_menu',
   SHOPIFY_SYNC_MENU: 'shopify.sync_menu',
+  SHOPIFY_PREVIEW_MENU: 'shopify.preview_menu',
+  SHOPIFY_PRODUCT_COUNT: 'shopify.product_count',
   SHOPIFY_UNUSED_IMAGE_FILES: 'shopify.unused_image_files',
   SHOPIFY_DELETE_UNUSED_IMAGE_FILES: 'shopify.delete_unused_image_files',
 

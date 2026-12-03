@@ -128,7 +128,7 @@ src/
       UnmappedTargetFields.tsx      # Store fields no row maps, required first, each with the source matched by name (matchSourceField, @tradeloom/contracts) and Add; a row added without a match has no source and Save waits for one
       MappingPreview.tsx            # The form's rows (saved or not) applied to one record by name, Previous/Next; values, errors (pending references) and notes (images not uploaded yet); marks a preview stale when rows change
       NodeTypeFilterPicker.tsx      # Node type filter chips of a node mapping set
-      MenuSync.tsx
+      MenuSync.tsx                  # Menu sync form; "Preview and sync" shows MenuSyncPreview.tsx (added, removed, moved, renamed, reordered, left out) and syncs only from there
       QueueMonitor.tsx
       SalesChannelConfig.tsx
       SyncJobList.tsx
@@ -185,7 +185,7 @@ connections.ts       externalConnectionApi, providerMetadataApi, resourceTypeApi
 mappings.ts          mappingSetApi, fieldMappingApi, syncTargetConfigApi
 sync.ts              syncResourceApi, syncJobApi, integrationLogApi, queueMonitorApi, manualSyncApi, manualUnsyncApi
 collection-rules.ts  collectionRuleSetTemplateApi, collectionRuleOverrideApi
-shopify.ts           shopifyApi
+shopify.ts           shopifyApi (menu: getMenu, previewMenu, syncMenu; productCount)
 business-profile.ts  businessProfileApi (get: null until saved, save)
 locations.ts         locationApi (getAll, create, update, reorder, delete)
 api-tokens.ts        apiTokenApi (getAll, create: returns the token once, revoke)

@@ -13,6 +13,8 @@ import type {
   BulkUpdateServicesDto,
   ChangePasswordDto,
   CreateApiTokenDto,
+  NodeQuery,
+  ShopifyProductCountQuery,
   SaveBusinessProfileDto,
   CreateShopLocationDto,
   UpdateShopLocationDto,
@@ -68,7 +70,6 @@ import type {
   UpdateServiceTemplateDto,
   UpdateSyncJobDto,
   EntityQuery,
-  PageQuery,
   ServiceQuery,
   CoverageEntityQuery,
   SyncResourceQuery,
@@ -186,6 +187,15 @@ export interface MessagePayloads {
     nodeGroupId?: string;
     titleField?: string;
   };
+  [MESSAGE_PATTERNS.SHOPIFY_PREVIEW_MENU]: {
+    tenantId: string;
+    menuHandle: string;
+    nodeGroupId?: string;
+    titleField?: string;
+  };
+  [MESSAGE_PATTERNS.SHOPIFY_PRODUCT_COUNT]: {
+    tenantId: string;
+  } & ShopifyProductCountQuery;
   [MESSAGE_PATTERNS.SHOPIFY_UNUSED_IMAGE_FILES]: {
     tenantId: string;
     connectionId: string;
@@ -491,7 +501,7 @@ export interface MessagePayloads {
   [MESSAGE_PATTERNS.NODE_TYPE_REORDER]: { tenantId: string; typeIds: string[] };
   [MESSAGE_PATTERNS.NODE_TYPE_DELETE]: { tenantId: string; id: string };
   [MESSAGE_PATTERNS.NODE_CREATE]: { tenantId: string; dto: CreateNodeDto };
-  [MESSAGE_PATTERNS.NODE_FIND_ALL]: { tenantId: string } & PageQuery;
+  [MESSAGE_PATTERNS.NODE_FIND_ALL]: { tenantId: string } & NodeQuery;
   [MESSAGE_PATTERNS.NODE_FIND_ONE]: { tenantId: string; id: string };
   [MESSAGE_PATTERNS.NODE_FIND_TREE]: { tenantId: string; rootId?: string };
   [MESSAGE_PATTERNS.NODE_UPDATE]: {

@@ -4,6 +4,7 @@ import { MESSAGE_PATTERNS } from '@app/shared';
 import { ShopifyService } from './shopify.service';
 import { MenuSyncService } from './menu-sync.service';
 import { UnusedImageFilesService } from './unused-image-files.service';
+import { StoreProductsService } from './store-products.service';
 import type { MessagePayload } from '@app/shared';
 
 /**
@@ -18,6 +19,7 @@ export class ShopifyController {
     private readonly shopifyService: ShopifyService,
     private readonly menuSyncService: MenuSyncService,
     private readonly unusedImageFiles: UnusedImageFilesService,
+    private readonly storeProducts: StoreProductsService,
   ) {}
 
   /**
@@ -150,6 +152,30 @@ export class ShopifyController {
       data.nodeGroupId,
       data.titleField,
     );
+  }
+
+  /** What a menu sync would change, nothing written */
+  @MessagePattern(MESSAGE_PATTERNS.SHOPIFY_PREVIEW_MENU)
+  previewMenu(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.SHOPIFY_PREVIEW_MENU>,
+  ) {
+    return this.menuSyncService.previewMenu(
+      data.tenantId,
+      data.menuHandle,
+      data.nodeGroupId,
+      data.titleField,
+    );
+  }
+
+  /** Active products in the store by tag and product type */
+  @MessagePattern(MESSAGE_PATTERNS.SHOPIFY_PRODUCT_COUNT)
+  productCount(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.SHOPIFY_PRODUCT_COUNT>,
+  ) {
+    const { tenantId, ...query } = data;
+    return this.storeProducts.count(tenantId, query);
   }
 
   /** Images uploaded to Shopify Files that no record uses any more */

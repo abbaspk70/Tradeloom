@@ -285,6 +285,56 @@ export const MenuSyncResultSchema = ManualSyncResultSchema.extend({
 });
 export type MenuSyncResult = z.infer<typeof MenuSyncResultSchema>;
 
+// POST /integrations/shopify/menu-sync/preview: what a menu sync with the same body
+// would change, nothing written. Items are named by their path of titles.
+export interface MenuPreviewItem {
+  title: string;
+  type: string;
+  resourceId: string | null;
+  url: string | null;
+  items: MenuPreviewItem[];
+}
+export const MenuPreviewItemSchema: z.ZodType<MenuPreviewItem> = z.object({
+  title: z.string(),
+  type: z.string(),
+  resourceId: z.string().nullable(),
+  url: z.string().nullable(),
+  get items() {
+    return z.array(MenuPreviewItemSchema);
+  },
+});
+const MenuPathSchema = z.array(z.string());
+export const MenuSyncPreviewSchema = z.object({
+  /** False when the sync would create the menu */
+  menuExists: z.boolean(),
+  currentCount: z.number().int(),
+  newCount: z.number().int(),
+  /** The menu the sync would save */
+  items: z.array(MenuPreviewItemSchema),
+  added: z.array(MenuPathSchema),
+  /** Removed items, including links not made by Tradeloom (the sync replaces the menu) */
+  removed: z.array(MenuPathSchema),
+  moved: z.array(z.object({ from: MenuPathSchema, to: MenuPathSchema })),
+  renamed: z.array(z.object({ path: MenuPathSchema, title: z.string() })),
+  /** Parents (path; [] is the top level) whose remaining items change order */
+  reordered: z.array(MenuPathSchema),
+  /** Menu pages left out: no Shopify object yet */
+  skipped: z.array(z.object({ nodeId: z.string(), name: z.string() })),
+  /** Menu pages left out: deeper than Shopify's three levels */
+  tooDeep: z.array(z.object({ nodeId: z.string(), name: z.string() })),
+});
+export type MenuSyncPreview = z.infer<typeof MenuSyncPreviewSchema>;
+
+// GET /integrations/shopify/product-count
+export const ShopifyProductCountSchema = z.object({
+  count: z.number().int(),
+  /** AT_LEAST when Shopify stopped counting (very large results) */
+  precision: z.enum(['EXACT', 'AT_LEAST']),
+  /** The Shopify search the count ran */
+  query: z.string(),
+});
+export type ShopifyProductCount = z.infer<typeof ShopifyProductCountSchema>;
+
 // POST /integrations/mapping-sets/preview
 export const MappingPreviewFieldSchema = z.object({
   internalField: z.string(),

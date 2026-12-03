@@ -61,7 +61,7 @@ export type UpdateNodeGroupData = z.input<typeof Contracts.UpdateNodeGroupSchema
 export type Node = Contracts.NodeResponse;
 
 export type NodeTreeNode = Contracts.NodeTreeNodeResponse;
-export type NodePageQuery = Partial<Contracts.PageQuery>;
+export type NodePageQuery = Partial<Contracts.NodeQuery>;
 
 export type CreateNodeData = z.input<typeof Contracts.CreateNodeSchema>;
 
@@ -251,6 +251,11 @@ export type ShopifyCollectionPublicationStatus = Contracts.CollectionPublication
 export type ShopifyMenuItem = Contracts.ShopifyMenuItem;
 
 export type ShopifyMenu = Contracts.ShopifyMenu;
+
+export type MenuSyncPreview = Contracts.MenuSyncPreview;
+
+export type ShopifyProductCount = Contracts.ShopifyProductCount;
+export type ShopifyProductCountQuery = Contracts.ShopifyProductCountQuery;
 
 export type UpdateProfileData = z.input<typeof Contracts.UpdateProfileSchema>;
 export type GenerateServicesData = z.input<typeof Contracts.GenerateServiceRequestSchema>;

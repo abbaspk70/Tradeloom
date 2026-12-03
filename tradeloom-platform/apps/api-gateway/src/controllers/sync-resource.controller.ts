@@ -26,6 +26,7 @@ import type {
   UpdateSyncResourceDto,
 } from '@app/shared';
 import { ZodBody, ZodQuery } from '../decorators/zod.decorator';
+import { ApiTokenScopes } from '../decorators/api-token-scopes.decorator';
 
 @Controller('integrations/sync-resources')
 @UseGuards(JwtAuthGuard, TenantGuard)
@@ -50,6 +51,7 @@ export class SyncResourceController {
     );
   }
 
+  @ApiTokenScopes('content:read')
   @Get()
   findAll(
     @TenantId() tenantId: string,

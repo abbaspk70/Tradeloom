@@ -30,7 +30,7 @@ One NestJS module per feature folder; `integration.module.ts` only imports them 
 | `dependent-sync/` `DependentSyncModule` | `DependentSyncService` + rule tables (`dependent-sync.rules.ts`, `lookup.rules.ts`) and `LookupChangeWorker` (`sync-lookup` queue): after a change to a record or a lookup, re-sync the resources whose sync data lists or copies it (debounced) | `DependentSyncService` | — |
 | `source-data/` `SourceDataModule` | `SourceDataService`: the data an entity/node/service syncs with, the one builder (event jobs, bulk Stage 1, Stage 2, relationship retries, manual sync) | `SourceDataService` | — |
 | `manual-sync/` `ManualSyncModule` | Manual sync / unsync | — | SyncEngine, Providers, Logs, SourceData |
-| `shopify/` `ShopifyModule` | Shopify config, collection publishing, menu sync, unused image files (`UnusedImageFilesService`: uploads no record uses; deleted only when the user picks them) | — | Providers, SyncResources |
+| `shopify/` `ShopifyModule` | Shopify config, collection publishing, menu sync and its preview (`menu-diff.ts`), unused image files (`UnusedImageFilesService`: uploads no record uses; deleted only when the user picks them), store product counts (`StoreProductsService`, read-only `productsCount`); `ActiveShopifyConnection` gives the tenant's active connection's credentials to all of them | — | Providers, SyncResources |
 
 Rules:
 - **Never fetch a user-supplied URL with `fetch`.** Image URLs and other values from entity/node/service data are typed by tenant users; download them with `downloadPublicUrl` (`providers/safe-download.ts`), which refuses non-public addresses on every hop (no reaching internal services or cloud metadata), caps the size and has a deadline. Every Shopify request has a timeout (`REQUEST_TIMEOUT_MS`), a Shopify connection needs an `access_token` or a `client_id` and `client_secret` (`client_secret` is sealed like the token), and Shopify shop domains must be `*.myshopify.com` (`normalizeShopDomain`, checked on connection create/update and before each request).
@@ -337,6 +337,8 @@ Both live in `sync-engine/relationship-retry.service.ts` (`RelationshipRetryServ
 `MenuSyncService` creates/updates Shopify navigation menus from internal nodes.
 
 **Trigger:** `POST /integrations/shopify/menu-sync` → `SHOPIFY_SYNC_MENU` → `MenuSyncService.syncMenu()`
+
+**Preview:** `POST /integrations/shopify/menu-sync/preview` (same body) → `SHOPIFY_PREVIEW_MENU` → `previewMenu()`: the same items (`buildMenu`, shared with the sync) compared with the store's menu by `diffMenus` (`menu-diff.ts`: items matched by what they open, so renames and moves are told apart from adds and removes; links not made by Tradeloom show as removed, since the sync replaces the menu), plus the menu pages left out (no Shopify object yet, deeper than three levels). Writes nothing; the Menu Sync screen shows it before every sync.
 
 **Process:**
 1. Find nodes with `isMenuItem: true` and `isActive: true` (optionally filtered by nodeGroupId)

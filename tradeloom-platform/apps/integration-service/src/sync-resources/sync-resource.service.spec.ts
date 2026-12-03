@@ -52,6 +52,7 @@ describe('SyncResourceService.findPage', () => {
       limit: 50,
       provider: 'shopify',
       targetType: 'collection',
+      resourceId: '66666666-6666-4666-8666-666666666666',
       search: 'iPhone 15',
     });
 
@@ -59,6 +60,7 @@ describe('SyncResourceService.findPage', () => {
       tenantId: TENANT,
       provider: 'shopify',
       targetType: 'collection',
+      resourceId: '66666666-6666-4666-8666-666666666666',
       OR: [
         { externalHandle: { contains: 'iPhone 15', mode: 'insensitive' } },
         { externalHandle: { contains: 'iphone-15' } },

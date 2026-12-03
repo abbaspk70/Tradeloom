@@ -100,6 +100,8 @@ export class ShopifyApiService {
 
   readonly deleteProduct: ShopifyProductsApi['deleteProduct'] = (...args) =>
     this.products.deleteProduct(...args);
+  readonly countProducts: ShopifyProductsApi['countProducts'] = (...args) =>
+    this.products.countProducts(...args);
 
   readonly uploadImageFromUrl: ShopifyFilesApi['uploadImageFromUrl'] = (
     ...args

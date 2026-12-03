@@ -6,6 +6,8 @@ import {
   Param,
   UseGuards,
   Inject,
+  HttpCode,
+  HttpStatus,
 } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
 
@@ -14,12 +16,14 @@ import { TenantId } from '../decorators/tenant.decorator';
 import { MESSAGE_PATTERNS, SERVICES, UserRole, sendMessage } from '@app/shared';
 import { Roles } from '../decorators/roles.decorator';
 import { ZodBody, ZodQuery } from '../decorators/zod.decorator';
+import { ApiTokenScopes } from '../decorators/api-token-scopes.decorator';
 import {
   BulkPublishCollectionsBodySchema,
   DeleteUnusedImageFilesSchema,
   PublishCollectionBodySchema,
   ShopifyConfigBodySchema,
   ShopifyMenuQuerySchema,
+  ShopifyProductCountQuerySchema,
   SyncMenuBodySchema,
   UnpublishCollectionBodySchema,
 } from '@app/shared';
@@ -29,6 +33,7 @@ import type {
   PublishCollectionBody,
   ShopifyConfigBody,
   ShopifyMenuQuery,
+  ShopifyProductCountQuery,
   SyncMenuBody,
   UnpublishCollectionBody,
 } from '@app/shared';
@@ -230,6 +235,46 @@ export class ShopifyController {
         nodeGroupId: body.nodeGroupId,
         titleField: body.titleField,
       },
+    );
+  }
+
+  /**
+   * What a menu sync with the same body would change; nothing is written
+   * POST /integrations/shopify/menu-sync/preview
+   */
+  @ApiTokenScopes('content:read')
+  @Post('menu-sync/preview')
+  @HttpCode(HttpStatus.OK)
+  previewMenu(
+    @TenantId() tenantId: string,
+    @ZodBody(SyncMenuBodySchema) body: SyncMenuBody,
+  ) {
+    return sendMessage(
+      this.integrationClient,
+      MESSAGE_PATTERNS.SHOPIFY_PREVIEW_MENU,
+      {
+        tenantId,
+        menuHandle: body.menuHandle,
+        nodeGroupId: body.nodeGroupId,
+        titleField: body.titleField,
+      },
+    );
+  }
+
+  /**
+   * Active products in the store with a tag and/or product type
+   * GET /integrations/shopify/product-count?tag=…&productType=…
+   */
+  @ApiTokenScopes('content:read')
+  @Get('product-count')
+  productCount(
+    @TenantId() tenantId: string,
+    @ZodQuery(ShopifyProductCountQuerySchema) query: ShopifyProductCountQuery,
+  ) {
+    return sendMessage(
+      this.integrationClient,
+      MESSAGE_PATTERNS.SHOPIFY_PRODUCT_COUNT,
+      { tenantId, ...query },
     );
   }
 

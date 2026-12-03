@@ -33,7 +33,7 @@ import {
 import type {
   CreateNodeDto,
   DeleteImpact,
-  PageQuery,
+  NodeQuery,
   Paginated,
   TreeNode,
   ReorderNodesDto,
@@ -228,13 +228,30 @@ export class NodeService {
     return node;
   }
 
-  async findPage(tenantId: string, query: PageQuery): Promise<Paginated<Node>> {
-    const where = { tenantId };
+  async findPage(tenantId: string, query: NodeQuery): Promise<Paginated<Node>> {
+    const where: Prisma.NodeWhereInput = {
+      tenantId,
+      ...(query.parentId && {
+        parentId: query.parentId === 'root' ? null : query.parentId,
+      }),
+      ...(query.nodeGroupId && { nodeGroupId: query.nodeGroupId }),
+      ...(query.nodeTypeId && { nodeTypeId: query.nodeTypeId }),
+      ...(query.entityId && { entityId: query.entityId }),
+      ...(query.search && {
+        OR: [
+          { name: { contains: query.search, mode: 'insensitive' } },
+          { slug: { contains: query.search, mode: 'insensitive' } },
+        ],
+      }),
+    };
     const [nodes, total] = await this.prisma.$transaction([
       this.prisma.node.findMany({
         where,
         // id makes the order total, so rows cannot move between pages
-        orderBy: [{ name: 'asc' }, { id: 'asc' }],
+        orderBy:
+          query.sort === 'position'
+            ? [{ position: 'desc' }, { id: 'asc' }]
+            : [{ name: 'asc' }, { id: 'asc' }],
         ...pageArgs(query),
       }),
       this.prisma.node.count({ where }),

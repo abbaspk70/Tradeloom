@@ -44,4 +44,27 @@ export class ShopifyProductsApi {
 
     this.logger.log(`Deleted product ${productId}`);
   }
+
+  /**
+   * How many products match a Shopify product search (`productsCount`, read-only).
+   * Shopify stops counting at its limit and then answers `AT_LEAST`.
+   */
+  async countProducts(
+    credentials: ShopifyCredentials,
+    query: string,
+  ): Promise<{ count: number; precision: 'EXACT' | 'AT_LEAST' }> {
+    const data = await this.client.graphql<{
+      productsCount: { count: number; precision: 'EXACT' | 'AT_LEAST' } | null;
+    }>(
+      credentials,
+      `query productsCount($query: String!) {
+        productsCount(query: $query) {
+          count
+          precision
+        }
+      }`,
+      { query },
+    );
+    return data.productsCount ?? { count: 0, precision: 'EXACT' };
+  }
 }

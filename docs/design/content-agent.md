@@ -141,3 +141,4 @@ Each step is useful alone: the menu preview and page search help the screens, to
 
 - 2026-12-03: proposed.
 - 2026-12-03: the shop's conventions moved out of the connector into per-tenant content guidelines (design 3a); the tools stay general.
+- 2026-12-03: decided with the shop: only `tenant_admin` (and `super_admin`) create tokens, edit the content guidelines and approve or reject change sets; `user` may view the Drafts screen.

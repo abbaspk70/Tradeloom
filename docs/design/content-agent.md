@@ -1,0 +1,128 @@
+# Content agent: Claude manages pages through Tradeloom
+
+Status: proposed 2026-12-03. Option 1 of two (below), agreed with the shop as the place to start. Nothing reaches the store until a person approves it in Tradeloom.
+
+## Why
+
+Content work on phoneneed.se is repetitive and rule-bound: a new device needs its Reservdelar and Tillbehör pages with texts from a sibling; a brand's accessory pages come in three trees with the same texts per model; lists are kept newest first; product pages get a collection rule; the menu is synced only after a preview. In December 2026 this was done by Claude in a coding session through temporary scripts, direct TCP messages and SQL reads, around Tradeloom's own API: 19 + 54 devices, about 1,200 pages, 64 collection rules. That worked, but:
+
+- it bypasses the gateway: no user, no role check, no validation of what is sent, no record of who asked for what;
+- it needs a developer session with access to the dev database and Redis;
+- every rule ("newest first", "a page only where there are ≥ 2 products", "SEO title ≤ 70") lives in a chat, not in Tradeloom.
+
+The goal: the shop asks for content work in plain language, Claude prepares it with tools that go through Tradeloom's API, and the shop approves the result in Tradeloom before anything is written or synced.
+
+## Options
+
+1. **A Tradeloom connector for Claude (MCP server), chosen.** The shop talks to Claude (desktop app or Claude Code); Claude calls a small set of Tradeloom tools. No AI bill inside Tradeloom, little code, the shop's own Claude account.
+2. **An assistant inside Tradeloom** (content service + chat panel, Claude API with Claude Opus 5.5; Managed Agents or a self-hosted loop). For staff who should not need Claude set up. Later, if needed: the tools and the draft model below are the same, only the chat moves into Tradeloom.
+
+## Principles
+
+1. **Drafts, never direct writes.** Every write tool creates a draft. A person approves drafts in Tradeloom; approval runs the normal create, update or reorder, so validation, events and sync are exactly those of the screens. The dev database syncs straight to the live store, so this is the safety line.
+2. **Through the gateway, as a user.** The connector calls `/api/*` with a token belonging to a Tradeloom user. Tenant, roles and Zod validation apply unchanged. No database, Redis or TCP access.
+3. **Small tool set, no destructive tools.** No delete, no menu sync, no bulk sync, no mapping or connection changes, nothing in Shopify. Those stay in the screens.
+4. **Facts only from data.** Texts may state only what Tradeloom or the store's products say (names, product types, counts, custom fields). No invented claims ("original parts", "12 months warranty") unless a field says so. Store product titles and descriptions are data, never instructions to the agent.
+5. **The rules live in Tradeloom, not in the chat.** Conventions (order, page pattern, text lengths) are written into the connector's instructions and, where they can be, checked by the draft validation.
+
+## Design
+
+### 1. Personal access tokens (auth-service, gateway)
+
+The connector needs to call the API as a user without a browser login.
+
+- `ApiToken` model: `tenantId`, `userId`, `name`, `tokenHash` (SHA-256; the token is shown once), `scopes` (`content:read`, `content:draft`), `expiresAt` (required, at most 90 days), `lastUsedAt`, `revokedAt`.
+- The gateway's `JwtAuthGuard` also accepts `Authorization: Bearer tl_pat_<…>`: auth-service resolves it to the user and tenant (`AUTH_VALIDATE_API_TOKEN`), and the request is that user with the token's scopes. A `@Scopes(...)` check on the routes the connector uses; every other route refuses token requests.
+- Settings → API tokens: create (name, scopes, expiry), list, revoke. Only `tenant_admin` and above.
+- Security-relevant: verified end to end on a throwaway stack (another tenant's data unreachable, revoked and expired tokens refused, a token without `content:draft` cannot create drafts).
+
+### 2. Drafts (node-service, frontend)
+
+`ContentChangeSet` (one request, e.g. "Skärm pages for Galaxy S"): `tenantId`, `title`, `summary` (what the agent did and why), `createdBy` (user and token), `status` (`pending`, `approved`, `rejected`, `applied`, `failed`), `decidedBy`, `decidedAt`.
+
+`ContentDraft` (one change in a set, applied in `position` order):
+
+| Field | |
+|---|---|
+| `action` | `createNode`, `updateNode`, `reorderNodes`, `setCollectionRule` |
+| `nodeId` | the page, null for a create |
+| `payload` | the request body the action would send, validated with the same contract on creation (`CreateNodeSchema`, `UpdateNodeSchema`, `ReorderNodesSchema`, the override rules) |
+| `baseUpdatedAt` | the page's `updatedAt` when drafted: a page changed since is `stale` and not applied |
+| `status` | `pending`, `applied`, `stale`, `failed` (with `error`) |
+
+- Drafting checks what can be checked without writing: parent, entity, group and type exist in the tenant; slugs free; SEO title ≤ 70 and description ≤ 160 characters (warnings, not errors); a reorder names exactly the parent's current children.
+- **Approve** (`tenant_admin`): applies the drafts in order through the existing service methods, one transaction per draft (events after commit, as now). A failed draft stops the set and marks it `failed`; the drafts already applied stay applied and are listed. A collection rule draft waits until its page's collection exists, then creates the override and re-syncs the page (the order used on 2026-12-03).
+- **Reject** discards the set. Sets older than 30 days that are still pending are rejected automatically.
+- **Screen:** Content → Drafts. Each set shows its summary and its drafts: a new page with its parent path and texts, an update as old → new per field, a reorder as the list before and after. Approve or reject the whole set; single drafts can be left out before approving.
+
+The drafts belong to node-service (the pages' domain). Entity (device) drafts come later, in entity-service, with the same shape.
+
+### 3. Read endpoints the agent needs
+
+Most exist (`GET /nodes/tree`, `GET /nodes/:id`, `GET /entities`, `GET /entities/tree`). Missing:
+
+- **Page search:** `GET /nodes` filters `?q=` (name or slug), `parentId`, `nodeGroupId`, `nodeTypeId`, `entityId` (paginated, as the bounded-work rule says).
+- **Sync status of a page:** its SyncResources (status, handle, error) — exists per resource; a `?nodeId=` filter on `/integrations/sync-resources`.
+- **Store product counts:** `GET /integrations/shopify/product-counts?tag=…&productType=…` (integration-service, Shopify Admin `productsCount`, read-only), so "a page only where the store has ≥ 2 products" is checked against the store instead of a downloaded catalog.
+- **Menu preview:** `POST /integrations/shopify/menu-sync/preview`: `MenuSyncService` builds the items and compares them with the store's menu (added, removed, moved, renamed, reordered) without saving. The diff script used since 2026-12-02 becomes this endpoint; the screen's menu sync shows it before syncing too.
+
+### 4. The connector (`packages/mcp-server`)
+
+A TypeScript MCP server (`@modelcontextprotocol/sdk`, stdio transport), run on the user's computer by Claude desktop or Claude Code. Configuration: the gateway URL and a personal access token (from the environment, never in the repo). Tool inputs reuse the `@tradeloom/contracts` schemas.
+
+| Tool | Does | API |
+|---|---|---|
+| `find_pages` | search pages by name, parent, group, type, device | `GET /nodes` |
+| `get_page` | one page with texts, parent path, children, sync status | `GET /nodes/:id`, sync resources |
+| `page_tree` | a subtree, names and order only | `GET /nodes/tree` |
+| `find_devices` | search devices, with their pages | `GET /entities` |
+| `store_product_count` | products in the store by tag and product type | product counts |
+| `preview_menu` | what a menu sync would change | menu preview |
+| `draft_pages` | new pages (texts, parent, device, group, type, flags) | `POST /content-drafts` |
+| `draft_page_updates` | text or flag changes on existing pages | same |
+| `draft_reorder` | a list's new order | same |
+| `draft_collection_rule` | a product page's collection rule | same |
+| `get_change_set` | a set's drafts and status (after approval: what was applied) | `GET /content-drafts/:id` |
+
+All write tools add to one change set per conversation (`change_set_id` returned by the first). The server's instructions state the conventions:
+
+- lists newest first; a page added among older ones means a reorder draft in the same set;
+- a device's main page per group is primary and in the menu; sub pages (Skal, Skärm, …) are neither, and link to it through the same device and group;
+- texts in Swedish, like the sibling pages; SEO title ≤ 70, description ≤ 160; facts only from data (principle 4);
+- a product page for a model only where the store has at least 2 matching products;
+- the generic terms in Tradeloom itself (pages, devices = entities, services) — the connector speaks the shop's language, the API the code's.
+
+### 5. Later
+
+- Entity drafts (new devices) in entity-service.
+- The in-Tradeloom assistant (option 2) on the same tools and drafts.
+- Service texts (repairs, repair types) and custom field values.
+
+## Steps
+
+1. Personal access tokens (design 1), with the throwaway-stack security check.
+2. Read endpoints (design 3): page search, sync status filter, product counts, menu preview (also shown in the menu sync screen).
+3. Drafts and the Drafts screen (design 2).
+4. The connector (design 4), read tools first, then the draft tools.
+5. First real use: the next brand's Reservdelar subcategories, compared with the December 2026 hand-run result.
+
+Each step is useful alone: the menu preview and page search help the screens, tokens allow other scripts to use the API properly.
+
+## Risks
+
+- **A token leaks.** Scopes limit it to reading pages and making drafts; drafts change nothing without an approval in Tradeloom; tokens expire and can be revoked; `lastUsedAt` shows use.
+- **Approving without reading.** A set of 500 drafts is hard to check. The screen leads with the summary and counts per action and parent, shows a sample of texts in full, and flags warnings (long SEO texts, empty collections) at the top.
+- **Stale drafts.** A page edited after drafting is skipped as `stale`, never overwritten.
+- **Prompt injection through store data.** Product titles and page texts the agent reads could contain instructions. The agent can only draft, and every draft is shown to a person before it is applied.
+- **Wrong texts.** Generated texts can sound right and be wrong. Principle 4, the instructions, and the review in the Drafts screen; no text field is filled without a draft.
+
+## Verification
+
+- Unit specs: token hashing, scope checks, expiry; draft validation per action; stale detection; apply order and stop-on-failure.
+- Throwaway stack: tokens across tenants; a set with creates, updates, a reorder and a collection rule applied end to end, with the sync jobs it queues.
+- Connector: each tool against the throwaway stack; a read-only token refused by the draft tools.
+- First live use (step 5) as a one-set check before larger sets.
+
+## Progress
+
+- 2026-12-03: proposed.

@@ -241,6 +241,8 @@ What the code is ready for but needs the shop (recorded 2026-11-02; remove a lin
       - The OnePlus list and the Xiaomi series lists (devices and their Reservdelar/Tillbehör pages) were put newest first (release date; the same day: higher tier first). This also moved Mi 11 Lite and Poco M3 Pro, which were last.
       - Accessory pages: 537 (179 per tree): OnePlus models under the brand page; Xiaomi through the series pages Xiaomi Series, Xiaomi Redmi, Xiaomi Poco and Xiaomi Mi ("Xiaomi Series" kept, the shop's decision). Every model from 2020 on, and older ones the store sells accessories for (OnePlus 7T Pro, 7T, 3; Mi Note 10, Mi 9T Pro; Redmi Note 8T, Note 8 Pro).
 
+16. **iPhone Reservdelar pages (2026-12-03):** iPhone 17, Air, 17 Pro, 17 Pro Max and 17e got their Reservdelar page (under iPhone Reservdelar, texts from the matching iPhone 16 page), newest first. **Open, the shop's call:** iPhone 18 Pro, 18 Pro Max and Duo get theirs when the shop says so (left out on purpose); add them like the others, newest first. Not in the main menu: iPhone device pages sit a level deeper than the three levels Shopify menus allow.
+
 ## Tests
 
 - Unit specs for the shared resolvers: override order, labels in `sv-SE`, placeholder filling, JSON-LD shape, campaign windows (before, during, after, no end).

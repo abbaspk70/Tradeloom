@@ -243,6 +243,12 @@ What the code is ready for but needs the shop (recorded 2026-11-02; remove a lin
 
 16. **iPhone Reservdelar pages (2026-12-03):** iPhone 17, Air, 17 Pro, 17 Pro Max and 17e got their Reservdelar page (under iPhone Reservdelar, texts from the matching iPhone 16 page), newest first. **Open, the shop's call:** iPhone 18 Pro, 18 Pro Max and Duo get theirs when the shop says so (left out on purpose); add them like the others, newest first. Not in the main menu: iPhone device pages sit a level deeper than the three levels Shopify menus allow.
 
+17. **Reservdelar subcategories (2026-12-03):** like Tillbehör, a device's Reservdelar page (primary, in the menu) gets sub pages in the same group (not primary, not in the menu), which reach it through `related_collections` (same device and group). Three trees as Skal: Skärmar, Batterier and Bakglas → Apple … → iPhone … → model ("iPhone 13 Skärm"), navigation pages above, product pages for the models. Pilot: iPhone 11–17, a model page only where the store had at least 2 products of the type (27 Skärm, 21 Batteri, 16 Bakglas, 73 pages with the tree pages).
+    - **Collections need no tagging:** each model page's collection has a rule override "tag = <device> Reservdelar AND product type = Skärm / Batteri / Bakglas" (`CollectionRuleOverride`, match all), so it fills from the tags the products already carry; Shopify matches the tag regardless of case. An override applies on the collection's next sync, so a new page is created, gets its override, then is re-synced (an unchanged `node.update`).
+    - **Checked in the store 2026-12-03:** all 64 collections have products (526 in all, e.g. iPhone 13 Skärm 11, iPhone 15 Bakglas 20), none of another product type or another model. iPhone 11 Pro Max Bakglas has only 1.
+    - **Bakglas** exists as a product type for iPhone 11 and iPhone 14 Plus onwards; iPhone 12 and 13 parts are "Baksida" (the housing), not covered.
+    - **Next, the shop's call:** more models (iPhone 17e, 17 Pro and Air Skärm, 16 models' Batteri when stocked), Samsung S/A, and more types (Kamera, Laddkontakt, Baksida).
+
 ## Tests
 
 - Unit specs for the shared resolvers: override order, labels in `sv-SE`, placeholder filling, JSON-LD shape, campaign windows (before, during, after, no end).

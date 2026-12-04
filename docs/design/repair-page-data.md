@@ -248,6 +248,7 @@ What the code is ready for but needs the shop (recorded 2026-11-02; remove a lin
     - **Checked in the store 2026-12-03:** all 64 collections have products (526 in all, e.g. iPhone 13 Skärm 11, iPhone 15 Bakglas 20), none of another product type or another model. iPhone 11 Pro Max Bakglas has only 1.
     - **Bakglas** exists as a product type for iPhone 11 and iPhone 14 Plus onwards; iPhone 12 and 13 parts are "Baksida" (the housing), not covered.
     - **Next, the shop's call:** more models (iPhone 17e, 17 Pro and Air Skärm, 16 models' Batteri when stocked), Samsung S/A, and more types (Kamera, Laddkontakt, Baksida).
+    - **Samsung Galaxy S Skärm (2026-12-04):** 28 model pages drafted through the content agent (change set "Skärm pages for Samsung Galaxy S"). Left out under the ≥ 2 product rule, decided with the shop to wait rather than make an exception: S26 Ultra (1), S26 Plus (1), S26 (0), S26 FE (0), S25 (1), S10 Lite (0). Add each when the store has 2 Skärm products tagged "<device> Reservdelar", at its newest-first place in Samsung Galaxy S Skärmar.
 
 ## Tests
 

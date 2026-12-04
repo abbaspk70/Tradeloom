@@ -1,16 +1,25 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { contentDraftApi } from '@/lib/api';
 import type { ContentChangeSet, ContentDraft } from '@/types';
 import { Button, Card, PageHeader } from '@/components/ui';
-import { ACTION_LABEL, DraftCard, SET_STATUS, StatusBadge } from '@/components/content-drafts/DraftCard';
+import {
+  ACTION_GROUP_LABEL,
+  ACTION_LABEL,
+  DraftRow,
+  SET_STATUS,
+  StatusBadge,
+} from '@/components/content-drafts/DraftRow';
+import { groupDrafts, rulesByPage } from '@/components/content-drafts/draft-groups';
 
 /**
- * One change set: its drafts in the order they apply. Admins leave drafts out and
+ * One change set: its drafts by kind (new pages, changes, orders, collection rules),
+ * one line each, opened for details; a page's rules are shown on its line. The set
+ * applies in its stored order whatever the display. Admins leave drafts out and
  * approve or reject the set; everyone else only reads it.
  */
 export default function ContentChangeSetPage() {
@@ -22,6 +31,11 @@ export default function ContentChangeSetPage() {
   const [excluded, setExcluded] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState<'approve' | 'reject' | null>(null);
   const [error, setError] = useState('');
+  const [openDrafts, setOpenDrafts] = useState<Set<string>>(new Set());
+  const [closedGroups, setClosedGroups] = useState<Set<ContentDraft['action']>>(new Set());
+  const drafts = changeSet?.drafts;
+  const groups = useMemo(() => groupDrafts(drafts ?? []), [drafts]);
+  const rules = useMemo(() => rulesByPage(drafts ?? []), [drafts]);
 
   useEffect(() => {
     const token = getToken();
@@ -68,13 +82,9 @@ export default function ContentChangeSetPage() {
     }
   };
 
-  const toggle = (draftId: string) =>
-    setExcluded((current) => {
-      const next = new Set(current);
-      if (next.has(draftId)) next.delete(draftId);
-      else next.add(draftId);
-      return next;
-    });
+  const toggle = (draftId: string) => setExcluded((current) => toggled(current, draftId));
+  const toggleOpen = (draftId: string) => setOpenDrafts((current) => toggled(current, draftId));
+  const toggleGroup = (action: ContentDraft['action']) => setClosedGroups((current) => toggled(current, action));
 
   if (isLoading) return <p className="text-sm text-gray-500">Loading…</p>;
   if (!changeSet) {
@@ -138,7 +148,7 @@ export default function ContentChangeSetPage() {
         )}
         {isPending && (
           <p className="mt-3 text-xs text-gray-500">
-            {changeSet.drafts.length} drafts, applied in this order
+            {changeSet.drafts.length} drafts; numbers show the order they apply in
             {!changeSet.guidelinesUpdatedAt && ' · drafted before the shop saved content guidelines'}
             {canDecide && ' · untick a draft to leave it out'}
             {isPending && !isAdmin && ' · only admins approve'}
@@ -146,18 +156,74 @@ export default function ContentChangeSetPage() {
         )}
       </Card>
 
-      <div className="space-y-3">
-        {changeSet.drafts.map((draft, index) => (
-          <DraftCard
-            key={draft.id}
-            draft={draft}
-            index={index}
-            selectable={canDecide}
-            included={!excluded.has(draft.id) && draft.status !== 'excluded'}
-            onToggle={() => toggle(draft.id)}
-          />
-        ))}
+      <div className="flex justify-end gap-3 text-sm">
+        <button
+          type="button"
+          className="text-blue-700 hover:underline"
+          onClick={() => {
+            setClosedGroups(new Set());
+            setOpenDrafts(new Set(changeSet.drafts.map((draft) => draft.id)));
+          }}
+        >
+          Open all
+        </button>
+        <button type="button" className="text-blue-700 hover:underline" onClick={() => setOpenDrafts(new Set())}>
+          Close all
+        </button>
       </div>
+
+      {groups.map(({ action, drafts: placed }) => {
+        const closed = closedGroups.has(action);
+        const leftOut = placed.filter(({ draft }) => excluded.has(draft.id) || draft.status === 'excluded').length;
+        const warnings = placed.reduce((sum, { draft }) => sum + draft.warnings.length, 0);
+        return (
+          <section key={action} className="rounded-lg border border-gray-200 bg-white">
+            <button
+              type="button"
+              onClick={() => toggleGroup(action)}
+              aria-expanded={!closed}
+              className="w-full flex items-baseline gap-2 px-4 py-3 text-left border-b border-gray-100"
+            >
+              <span className="text-gray-400 text-xs">{closed ? '▸' : '▾'}</span>
+              <span className="font-semibold text-gray-900">{ACTION_GROUP_LABEL[action]}</span>
+              <span className="text-sm text-gray-500">
+                {placed.length}
+                {leftOut > 0 && ` · ${leftOut} left out`}
+              </span>
+              {warnings > 0 && (
+                <span className="text-sm text-yellow-700">
+                  · {warnings} {warnings === 1 ? 'warning' : 'warnings'}
+                </span>
+              )}
+            </button>
+            {!closed && (
+              <div className="divide-y divide-gray-100">
+                {placed.map(({ draft, index }) => (
+                  <DraftRow
+                    key={draft.id}
+                    draft={draft}
+                    index={index}
+                    rules={rules.get(draft.id) ?? []}
+                    open={openDrafts.has(draft.id)}
+                    onOpenChange={() => toggleOpen(draft.id)}
+                    selectable={canDecide}
+                    included={!excluded.has(draft.id) && draft.status !== 'excluded'}
+                    onToggle={() => toggle(draft.id)}
+                  />
+                ))}
+              </div>
+            )}
+          </section>
+        );
+      })}
     </div>
   );
+}
+
+/** A copy of the set with the value added, or removed when present */
+function toggled<T>(current: Set<T>, value: T): Set<T> {
+  const next = new Set(current);
+  if (next.has(value)) next.delete(value);
+  else next.add(value);
+  return next;
 }

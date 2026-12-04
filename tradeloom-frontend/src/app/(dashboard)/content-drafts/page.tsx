@@ -7,7 +7,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { contentDraftApi } from '@/lib/api';
 import type { ContentChangeSetSummary, PageMeta } from '@/types';
 import { Card, EmptyState, PageHeader, Pagination } from '@/components/ui';
-import { SET_STATUS, StatusBadge } from '@/components/content-drafts/DraftCard';
+import { SET_STATUS, StatusBadge } from '@/components/content-drafts/DraftRow';
 
 type StatusFilter = (typeof ContentChangeSetStatusValues)[number] | '';
 

@@ -1,6 +1,7 @@
 'use client';
 
 import type { ContentChangeSet, ContentDraft } from '@/types';
+import { ruleText } from './draft-groups';
 
 type SetStatus = ContentChangeSet['status'];
 type DraftStatus = ContentDraft['status'];
@@ -29,6 +30,14 @@ export const ACTION_LABEL: Record<ContentDraft['action'], string> = {
   setCollectionRule: 'Collection rule',
 };
 
+/** A section of a change set: its drafts of one kind */
+export const ACTION_GROUP_LABEL: Record<ContentDraft['action'], string> = {
+  createNode: 'New pages',
+  updateNode: 'Page changes',
+  reorderNodes: 'New orders',
+  setCollectionRule: 'Collection rules',
+};
+
 const FIELD_LABEL: Record<string, string> = {
   name: 'Name',
   slug: 'Slug',
@@ -51,15 +60,24 @@ export function StatusBadge({ label, className }: { label: string; className: st
   return <span className={`rounded px-2 py-0.5 text-xs whitespace-nowrap ${className}`}>{label}</span>;
 }
 
-/** A value as text: the agent's texts are shown as they are, never rendered as HTML. */
-function show(value: unknown): string {
+/**
+ * A value as text: the agent's texts are shown as they are, never rendered as HTML;
+ * an id the set's view names (parent, entity, page group, page type) by its name.
+ */
+function show(value: unknown, names: Record<string, string>): string {
   if (value === null || value === undefined || value === '') return '—';
   if (typeof value === 'boolean') return value ? 'Yes' : 'No';
-  if (typeof value === 'string') return value;
+  if (typeof value === 'string') return names[value] ?? value;
   return JSON.stringify(value);
 }
 
-function FieldRows({ rows }: { rows: { field: string; current?: unknown; value: unknown }[] }) {
+function FieldRows({
+  rows,
+  names,
+}: {
+  rows: { field: string; current?: unknown; value: unknown }[];
+  names: Record<string, string>;
+}) {
   const withCurrent = rows.some((row) => 'current' in row);
   return (
     <table className="w-full text-sm">
@@ -75,9 +93,9 @@ function FieldRows({ rows }: { rows: { field: string; current?: unknown; value: 
           <tr key={row.field} className="border-b border-gray-100 align-top">
             <td className="py-1 pr-4 text-gray-600">{FIELD_LABEL[row.field] ?? row.field}</td>
             {withCurrent && (
-              <td className="py-1 pr-4 text-gray-500 whitespace-pre-wrap break-words max-w-md">{show(row.current)}</td>
+              <td className="py-1 pr-4 text-gray-500 whitespace-pre-wrap break-words max-w-md">{show(row.current, names)}</td>
             )}
-            <td className="py-1 text-gray-900 whitespace-pre-wrap break-words max-w-md">{show(row.value)}</td>
+            <td className="py-1 text-gray-900 whitespace-pre-wrap break-words max-w-md">{show(row.value, names)}</td>
           </tr>
         ))}
       </tbody>
@@ -97,6 +115,7 @@ function DraftBody({ draft }: { draft: ContentDraft }) {
             rows={Object.entries(payload.node)
               .filter(([field, value]) => field !== 'parentId' && value !== undefined)
               .map(([field, value]) => ({ field, value }))}
+            names={view.names}
           />
         </div>
       );
@@ -111,6 +130,7 @@ function DraftBody({ draft }: { draft: ContentDraft }) {
             rows={Object.entries(payload.changes)
               .filter(([, value]) => value !== undefined)
               .map(([field, value]) => ({ field, current: view.current[field], value }))}
+            names={view.names}
           />
         </div>
       );
@@ -142,7 +162,7 @@ function DraftBody({ draft }: { draft: ContentDraft }) {
       return (
         <div className="space-y-1 text-sm">
           <p className="text-gray-600">
-            {view.pageName} · {payload.provider} · products matching {payload.matchPolicy === 'all' ? 'all' : 'any'} of:
+            {payload.provider} · products matching {payload.matchPolicy === 'all' ? 'all' : 'any'} of:
           </p>
           <ul className="list-disc list-inside text-gray-900">
             {payload.rules.map((rule, index) => (
@@ -156,48 +176,102 @@ function DraftBody({ draft }: { draft: ContentDraft }) {
   }
 }
 
-/** One draft of a change set: what it changes, its warnings, and its outcome. */
-export function DraftCard({
+/** The draft's line: what it is and where, without opening it. */
+function headline(draft: ContentDraft): { name: string; detail: string } {
+  const { payload, view } = draft;
+  const path = view.parentPath.length > 0 ? view.parentPath.join(' › ') : 'Top level';
+  switch (payload.action) {
+    case 'createNode':
+      return { name: payload.node.name, detail: `under ${path}` };
+    case 'updateNode': {
+      const fields = Object.keys(payload.changes).map((field) => FIELD_LABEL[field] ?? field);
+      return { name: view.pageName ?? payload.nodeId, detail: fields.join(', ') };
+    }
+    case 'reorderNodes':
+      return { name: `Pages under ${path}`, detail: `${view.after.length} pages` };
+    case 'setCollectionRule':
+      return { name: view.pageName ?? payload.nodeId, detail: ruleText(payload) };
+  }
+}
+
+/**
+ * One draft of a change set in one line (number, name, where, warnings, outcome),
+ * opening to what it changes. A page's collection rules from the same set are shown
+ * on its line, so page and rule are checked together.
+ */
+export function DraftRow({
   draft,
   index,
+  rules,
+  open,
+  onOpenChange,
   selectable,
   included,
   onToggle,
 }: {
   draft: ContentDraft;
   index: number;
+  rules: ContentDraft[];
+  open: boolean;
+  onOpenChange: () => void;
   selectable: boolean;
   included: boolean;
   onToggle: () => void;
 }) {
   const status = DRAFT_STATUS[draft.status];
-  const title =
-    draft.payload.action === 'createNode' ? draft.payload.node.name : (draft.view.pageName ?? ACTION_LABEL[draft.action]);
+  const { name, detail } = headline(draft);
   return (
-    <div className={`rounded-lg border p-4 space-y-3 ${included ? 'border-gray-200' : 'border-gray-100 opacity-60'}`}>
-      <div className="flex items-start justify-between gap-4">
-        <label className="flex items-start gap-3">
-          {selectable && <input type="checkbox" className="mt-1" checked={included} onChange={onToggle} />}
-          <span>
-            <span className="text-xs text-gray-500">
-              {index + 1}. {ACTION_LABEL[draft.action]}
-              {draft.key && <span className="font-mono"> · draft:{draft.key}</span>}
-            </span>
-            <span className="block font-medium text-gray-900">{title}</span>
+    <div className={included ? '' : 'opacity-60'}>
+      <div className="flex items-start gap-3 px-4 py-2">
+        {selectable && (
+          <input
+            type="checkbox"
+            className="mt-1"
+            checked={included}
+            onChange={onToggle}
+            aria-label={`Include ${name}`}
+          />
+        )}
+        <button type="button" onClick={onOpenChange} className="flex-1 min-w-0 text-left" aria-expanded={open}>
+          <span className="flex items-baseline gap-2">
+            <span className="text-xs text-gray-400 w-6 shrink-0 text-right">{index + 1}</span>
+            <span className="text-gray-400 text-xs">{open ? '▾' : '▸'}</span>
+            <span className="font-medium text-gray-900">{name}</span>
+            <span className="text-sm text-gray-500 break-words min-w-0">{detail}</span>
           </span>
-        </label>
+          {rules.map((rule) =>
+            rule.payload.action === 'setCollectionRule' ? (
+              <span key={rule.id} className="block pl-14 text-xs text-gray-500">
+                Collection rule #{rule.position + 1}: {ruleText(rule.payload)}
+              </span>
+            ) : null,
+          )}
+        </button>
+        {draft.warnings.length > 0 && (
+          <StatusBadge
+            label={`${draft.warnings.length} ${draft.warnings.length === 1 ? 'warning' : 'warnings'}`}
+            className="bg-yellow-50 text-yellow-800"
+          />
+        )}
         <StatusBadge {...status} />
       </div>
-      <DraftBody draft={draft} />
+      {open && (
+        <div className="px-4 pb-4 pl-16 space-y-3">
+          {draft.key && <p className="text-xs text-gray-400 font-mono">draft:{draft.key}</p>}
+          <DraftBody draft={draft} />
+        </div>
+      )}
       {draft.warnings.length > 0 && (
-        <ul className="rounded bg-yellow-50 border border-yellow-200 px-3 py-2 text-sm text-yellow-800 list-disc list-inside">
+        <ul className="mx-4 mb-2 ml-16 rounded bg-yellow-50 border border-yellow-200 px-3 py-2 text-sm text-yellow-800 list-disc list-inside">
           {draft.warnings.map((warning) => (
             <li key={warning}>{warning}</li>
           ))}
         </ul>
       )}
       {draft.error && (
-        <p className="rounded bg-red-50 border border-red-200 px-3 py-2 text-sm text-red-700">{draft.error}</p>
+        <p className="mx-4 mb-2 ml-16 rounded bg-red-50 border border-red-200 px-3 py-2 text-sm text-red-700">
+          {draft.error}
+        </p>
       )}
     </div>
   );

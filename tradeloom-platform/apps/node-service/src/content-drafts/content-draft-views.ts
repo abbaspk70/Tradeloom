@@ -7,12 +7,22 @@ interface PageName {
 }
 
 const NEW = '(new) ';
+/** Page fields that hold an id, and the table it names */
+const REF_FIELDS = {
+  parentId: 'page',
+  entityId: 'entity',
+  nodeGroupId: 'group',
+  nodeTypeId: 'type',
+} as const;
+type RefField = keyof typeof REF_FIELDS;
+const isRefField = (field: string): field is RefField => field in REF_FIELDS;
 // A deeper chain is a data error (a cycle); the path stops there
 const MAX_DEPTH = 30;
 
 /**
  * What each draft changes, by name: a new page's parent path, an update's current
- * values, a reorder's list before and after. Reads the pages the drafts name and
+ * values, a reorder's list before and after, and the ids in a page's fields (parent,
+ * entity, page group, page type) by name. Reads the pages the drafts name and
  * their ancestors, in the tenant only, a few queries per call.
  */
 export async function draftViews(
@@ -44,7 +54,10 @@ export async function draftViews(
   };
   for (const { payload } of drafts) {
     if (payload.action === 'createNode') want(payload.node.parentId);
-    if (payload.action === 'updateNode') want(payload.nodeId);
+    if (payload.action === 'updateNode') {
+      want(payload.nodeId);
+      want(payload.changes.parentId);
+    }
     if (payload.action === 'setCollectionRule') want(payload.nodeId);
     if (payload.action === 'reorderNodes') {
       payload.nodeIds.forEach(want);
@@ -66,6 +79,12 @@ export async function draftViews(
     }
   }
   const currentValues = await loadCurrentValues(prisma, tenantId, drafts);
+  const lookupNames = await loadLookupNames(
+    prisma,
+    tenantId,
+    drafts,
+    currentValues,
+  );
 
   const nameOf = (ref: string): string => {
     if (ref.startsWith(DRAFT_REF_PREFIX)) {
@@ -85,6 +104,19 @@ export async function draftViews(
     }
     return path;
   };
+  // The ids among a page's field values, by name (another tenant's id stays unnamed)
+  const namesIn = (...valueSets: Record<string, unknown>[]) => {
+    const names: Record<string, string> = {};
+    for (const values of valueSets) {
+      for (const [field, value] of Object.entries(values)) {
+        if (!isRefField(field) || typeof value !== 'string') continue;
+        const name =
+          REF_FIELDS[field] === 'page' ? nameOf(value) : lookupNames.get(value);
+        if (name && name !== value) names[value] = name;
+      }
+    }
+    return names;
+  };
 
   return drafts.map(({ payload }) => {
     const view: ContentDraftView = {
@@ -93,15 +125,18 @@ export async function draftViews(
       current: {},
       before: [],
       after: [],
+      names: {},
     };
     switch (payload.action) {
       case 'createNode':
         view.parentPath = pathTo(payload.node.parentId ?? null);
+        view.names = namesIn(payload.node);
         break;
       case 'updateNode':
         view.pageName = nameOf(payload.nodeId);
         view.parentPath = pathTo(pages.get(payload.nodeId)?.parentId ?? null);
         view.current = currentValues.get(payload.nodeId) ?? {};
+        view.names = namesIn(view.current, payload.changes);
         break;
       case 'reorderNodes':
         view.parentPath = pathTo(payload.parentId);
@@ -210,4 +245,49 @@ async function loadCurrentValues(
       return [update.nodeId, current];
     }),
   );
+}
+
+/** The entities, page groups and page types the drafts' fields name, by id. */
+async function loadLookupNames(
+  prisma: PrismaService,
+  tenantId: string,
+  drafts: { payload: ContentDraftInput }[],
+  currentValues: Map<string, Record<string, unknown>>,
+): Promise<Map<string, string>> {
+  const ids = {
+    entity: new Set<string>(),
+    group: new Set<string>(),
+    type: new Set<string>(),
+  };
+  const collect = (values: Record<string, unknown>) => {
+    for (const [field, value] of Object.entries(values)) {
+      if (!isRefField(field) || typeof value !== 'string') continue;
+      const table = REF_FIELDS[field];
+      if (table !== 'page') ids[table].add(value);
+    }
+  };
+  for (const { payload } of drafts) {
+    if (payload.action === 'createNode') collect(payload.node);
+    if (payload.action === 'updateNode') collect(payload.changes);
+  }
+  currentValues.forEach(collect);
+  const [entities, groups, types] = await Promise.all([
+    prisma.entity.findMany({
+      where: { tenantId, id: { in: [...ids.entity] } },
+      select: { id: true, name: true },
+    }),
+    prisma.nodeGroup.findMany({
+      where: { tenantId, id: { in: [...ids.group] } },
+      select: { id: true, name: true },
+    }),
+    prisma.nodeType.findMany({
+      where: { tenantId, id: { in: [...ids.type] } },
+      select: { id: true, label: true },
+    }),
+  ]);
+  return new Map([
+    ...entities.map((row): [string, string] => [row.id, row.name]),
+    ...groups.map((row): [string, string] => [row.id, row.name]),
+    ...types.map((row): [string, string] => [row.id, row.label]),
+  ]);
 }

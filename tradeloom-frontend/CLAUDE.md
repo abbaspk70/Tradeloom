@@ -52,7 +52,7 @@ src/
       custom-fields/page.tsx    # Custom field definitions (repair types and repairs)
       settings/page.tsx         # Profile, Business (BusinessProfileTab), Locations (LocationsTab), Image storage, Content guidelines (ContentGuidelinesTab; admins edit), Security, API tokens (admins only, ApiTokensTab), Notifications tabs
       content-drafts/page.tsx   # "Drafts": change sets the content agent drafted, by status (pending first), paginated
-      content-drafts/[id]/page.tsx  # One change set: its drafts in order; admins untick drafts to leave them out, Approve / Reject
+      content-drafts/[id]/page.tsx  # One change set: its drafts by kind (collapsible sections), one line each opened for details, a page's collection rules on its line; numbers are the apply order; admins untick drafts to leave them out, Approve / Reject
       integrations/
         page.tsx                # Integration hub
         shopify/
@@ -88,7 +88,9 @@ src/
                                 # LocationsTab.tsx: locations list (▲▼ reorder), LocationForm modal with opening hours (one period a day edited, more kept)
                                 # ApiTokensTab.tsx: personal access tokens (list, create modal, the new token shown once with Copy, revoke)
                                 # ContentGuidelinesTab.tsx: the shop's rules for the content agent and SEO lengths (read-only for non-admins)
-    content-drafts/             # DraftCard.tsx: one draft (new page with its parent path, change now → after, list before/after, rule), warnings, outcome; status labels.
+    content-drafts/             # DraftRow.tsx: one draft in a line (name, where, its page's rules, warnings, outcome), opening to what it changes
+                                # (new page fields, change now → after, list before/after, rule; ids by the names in the draft's view); status labels.
+                                # draft-groups.ts: drafts by kind, collection rules by their page, a rule in one line (tested).
                                 # Agent texts are shown as plain text, never rendered as HTML
     custom-fields/              # CustomFieldInputs (one input per field; a service shows its template's value as placeholder),
                                 # custom-field-values.ts (form changes, CSV cells: lists joined with |), labels

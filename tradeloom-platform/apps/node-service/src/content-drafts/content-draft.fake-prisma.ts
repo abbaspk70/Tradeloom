@@ -20,6 +20,14 @@ export interface FakeNode {
   updatedAt: Date;
 }
 
+/** An entity, page group or page type in the fake database */
+interface LookupRow {
+  id: string;
+  tenantId: string;
+  name?: string;
+  label?: string;
+}
+
 interface Where {
   tenantId?: string;
   id?: { in: string[] } | string;
@@ -51,11 +59,11 @@ function matches(row: FakeNode, where: Where): boolean {
  */
 export function fakePrisma(data: {
   nodes: FakeNode[];
-  entities?: { id: string; tenantId: string }[];
-  groups?: { id: string; tenantId: string }[];
-  types?: { id: string; tenantId: string }[];
+  entities?: LookupRow[];
+  groups?: LookupRow[];
+  types?: LookupRow[];
 }) {
-  const idsIn = (rows: { id: string; tenantId: string }[] = []) => ({
+  const idsIn = (rows: LookupRow[] = []) => ({
     findMany: ({
       where,
     }: {
@@ -67,7 +75,7 @@ export function fakePrisma(data: {
             (row) =>
               row.tenantId === where.tenantId && where.id.in.includes(row.id),
           )
-          .map((row) => ({ id: row.id })),
+          .map((row) => ({ ...row })),
       ),
   });
   return {

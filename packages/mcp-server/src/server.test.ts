@@ -365,6 +365,7 @@ describe('tradeloom MCP server', () => {
               current: {},
               before: [],
               after: [],
+              names: {},
             },
           })),
         },

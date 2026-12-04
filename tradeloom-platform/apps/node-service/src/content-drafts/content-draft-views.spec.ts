@@ -35,6 +35,12 @@ describe('draftViews', () => {
       node(4, 'iPhone 14', id(2), 0),
       { ...node(5, 'Elsewhere', null, 0), tenantId: 't2' },
     ],
+    entities: [
+      { id: id(10), tenantId: T, name: 'Galaxy S24' },
+      { id: id(11), tenantId: 't2', name: 'Foreign device' },
+    ],
+    groups: [{ id: id(20), tenantId: T, name: 'Reservdelar' }],
+    types: [{ id: id(30), tenantId: T, label: 'Product' }],
   });
   // createdIds: the page each create made, once applied (by position)
   const views = (payloads: DraftRequest[], createdIds: string[] = []) =>
@@ -118,5 +124,33 @@ describe('draftViews', () => {
     expect(rule.pageName).toBe('Apple');
     expect(reorder.parentPath).toEqual(['Skärm', 'Apple']);
     expect(reorder.before).toEqual(['iPhone 15', 'iPhone 14']);
+  });
+
+  it('names the ids in a page’s fields, never another tenant’s', async () => {
+    const [create, update] = await views([
+      {
+        action: 'createNode',
+        node: {
+          name: 'Galaxy S24',
+          parentId: id(2),
+          entityId: id(10),
+          nodeGroupId: id(20),
+          nodeTypeId: id(30),
+        },
+      },
+      {
+        action: 'updateNode',
+        nodeId: id(3),
+        changes: { parentId: id(1), entityId: id(11) },
+      },
+    ]);
+    expect(create.names).toEqual({
+      [id(2)]: 'Apple',
+      [id(10)]: 'Galaxy S24',
+      [id(20)]: 'Reservdelar',
+      [id(30)]: 'Product',
+    });
+    // The update's current parent (Apple) and new parent (Skärm); the foreign entity unnamed
+    expect(update.names).toEqual({ [id(2)]: 'Apple', [id(1)]: 'Skärm' });
   });
 });

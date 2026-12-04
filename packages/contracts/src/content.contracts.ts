@@ -164,6 +164,8 @@ export const ContentDraftViewSchema = z.object({
   /** reorderNodes: the list now and after, by name */
   before: z.array(z.string()),
   after: z.array(z.string()),
+  /** createNode, updateNode: the ids in the page's fields (parent, entity, page group, page type) by name */
+  names: z.record(z.string(), z.string()),
 });
 export type ContentDraftView = z.infer<typeof ContentDraftViewSchema>;
 

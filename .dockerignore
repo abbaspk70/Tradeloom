@@ -1,10 +1,11 @@
-# Build context is the repo root (npm workspaces). Only the backend image is built
-# from here; the frontend contributes just its package.json so `npm ci` can read
-# the workspace tree.
+# Build context is the repo root (npm workspaces) for both images: the backend
+# (tradeloom-platform/Dockerfile) and the frontend (tradeloom-frontend/Dockerfile).
 **/node_modules
 **/dist
 **/.next
-**/coverage
+tradeloom-platform/coverage
+tradeloom-frontend/coverage
+packages/*/coverage
 **/.nyc_output
 **/*.log
 **/.DS_Store
@@ -17,5 +18,5 @@
 **/.env.*
 !**/.env.example
 
-tradeloom-frontend/*
-!tradeloom-frontend/package.json
+# The connector runs on users' machines, never in an image
+packages/mcp-server

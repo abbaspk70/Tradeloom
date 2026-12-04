@@ -8,7 +8,7 @@
 
 - **Backend**: NestJS 12 (`@nestjs/*` pinned to exact versions; `@nestjs/core` is ESM-only and the CommonJS bundles load it through Node's `require(esm)`, so Node ≥ 22.12; the webpack helpers `webpack-node-externals`, `tsconfig-paths-webpack-plugin` and `fork-ts-checker-webpack-plugin` are our own dev dependencies since CLI 12; `@nestjs/schematics` stays on 11, as 12 needs TypeScript 6), TypeScript 5.7, Prisma 7 (PostgreSQL), BullMQ (Redis), Cloudinary
 - **Frontend**: Next.js 16, React 19, Tailwind CSS 4, TypeScript 5
-- **Infrastructure**: Docker Compose, one shared multi-stage Dockerfile (`--build-arg APP=<service>`, build context = repo root)
+- **Infrastructure**: Docker Compose, one shared multi-stage Dockerfile for the backend (`--build-arg APP=<service>`) and `tradeloom-frontend/Dockerfile` (Next.js standalone), build context = repo root; on a server `docker-compose.prod.yml` is added on top (see Common Commands)
 - **Monorepo**: npm workspaces (`packages/*`, `tradeloom-platform`, `tradeloom-frontend`); `packages/mcp-server` is bundled with esbuild (`@modelcontextprotocol/sdk` 1.32); the backend webpack config (`tradeloom-platform/webpack.config.js`) keeps hoisted packages external and bundles `@tradeloom/*` from source
 
 ## Repository Structure
@@ -72,6 +72,10 @@ npm run db:push                # Push schema without a migration — throwaway D
 npm run prisma:studio          # Open Prisma Studio GUI
 npm run docker:dev             # Dev compose (DB + Redis)
 npm run docker:up              # Full stack: DB, Redis, migrations, all 8 services (gateway on 4000; needs JWT_SECRET)
+docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+                               # Server: + frontend; no published DB/Redis ports; every password required from .env
+                               # (template .env.production.example); gateway (4000) and frontend (4010) on 127.0.0.1
+                               # behind a reverse proxy with HTTPS: /api/* → gateway, the rest → frontend (same origin)
 ```
 
 ### Frontend (`tradeloom-frontend/`)

@@ -1,0 +1,81 @@
+# Production overrides for a server, on top of docker-compose.yml:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+#
+# Values come from .env next to these files (template: .env.production.example).
+# - Postgres and Redis are not published: only the services reach them.
+# - Every password is required; nothing falls back to a default.
+# - The gateway and the frontend listen on 127.0.0.1 only. A reverse proxy with HTTPS
+#   serves them on one address: /api/* to the gateway (4000), everything else to the
+#   frontend (4010). The frontend calls /api on its own address, so no CORS between them.
+# - Container logs are rotated (10 MB × 3 per container).
+# Needs Docker Compose 2.24 or newer (!reset, !override).
+
+x-logging: &logging
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: '3'
+
+services:
+  postgres:
+    <<: *logging
+    ports: !reset []
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD (letters and digits) in .env}
+
+  redis:
+    <<: *logging
+    ports: !reset []
+    command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}
+
+  migrate:
+    <<: *logging
+
+  tenant-service:
+    <<: *logging
+
+  auth-service:
+    <<: *logging
+
+  entity-service:
+    <<: *logging
+
+  node-service:
+    <<: *logging
+
+  image-service:
+    <<: *logging
+
+  service-service:
+    <<: *logging
+
+  integration-service:
+    <<: *logging
+
+  api-gateway:
+    <<: *logging
+    ports: !override
+      - '127.0.0.1:${API_GATEWAY_HOST_PORT:-4000}:4000'
+    environment:
+      # One reverse proxy in front: client IPs from X-Forwarded-For (rate limits)
+      TRUST_PROXY: ${TRUST_PROXY:-1}
+      CORS_ORIGINS: ${CORS_ORIGINS:?Set CORS_ORIGINS to the app address, e.g. https://app.example.com}
+
+  # Next.js frontend (tradeloom-frontend/Dockerfile)
+  frontend:
+    <<: *logging
+    build:
+      context: ..
+      dockerfile: tradeloom-frontend/Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: /api
+    container_name: tradeloom-frontend
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:${FRONTEND_HOST_PORT:-4010}:4010'
+    networks:
+      - tradeloom-network
+    depends_on:
+      - api-gateway

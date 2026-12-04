@@ -75,7 +75,8 @@ npm run docker:up              # Full stack: DB, Redis, migrations, all 8 servic
 docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
                                # Server: + frontend and Caddy (deploy/Caddyfile: HTTPS for APP_DOMAIN, /api/* → gateway,
                                # the rest → frontend, one origin); no published DB/Redis ports; every password required
-                               # from .env (template .env.production.example); only 80/443 open
+                               # from .env (template .env.production.example); only 80/443 open.
+                               # The live server, updates, backups and restores: docs/deploy.md
 ```
 
 ### Frontend (`tradeloom-frontend/`)

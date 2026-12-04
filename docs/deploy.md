@@ -1,0 +1,75 @@
+# Deploying Tradeloom to the server
+
+The production stack runs on one VPS with Docker Compose: `docker-compose.yml` plus
+`docker-compose.prod.yml` (Caddy with HTTPS, the frontend, no published database
+ports, every password from `.env`). Address: https://tradeloom.srv1136771.hstgr.cloud.
+
+## Server layout
+
+| What | Where |
+|---|---|
+| Code (git clone of this repo) | `/opt/tradeloom` |
+| Settings and secrets | `/opt/tradeloom/tradeloom-platform/.env` (mode 600; template `.env.production.example`) |
+| Proxy config | `tradeloom-platform/deploy/Caddyfile` (certificates in the `caddy_data` volume) |
+| Database dumps | `/var/backups/tradeloom` (nightly, 14 days) |
+| Backup log | `/var/log/tradeloom-backup.log` |
+| Firewall | ufw: SSH, 80, 443 only |
+
+`.env` is never committed. Its `DATA_ENCRYPTION_KEYS` must stay the keys the database's
+connection secrets were sealed with: losing them makes stored store credentials unreadable.
+Keep a copy of `.env` somewhere safe outside the server (a password manager).
+
+## Updating after a change
+
+From the repo root on the Mac: push `main`. Then on the server:
+
+```bash
+cd /opt/tradeloom && git pull
+cd tradeloom-platform
+docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+docker builder prune -af          # the build cache grows by gigabytes per build
+curl -s https://tradeloom.srv1136771.hstgr.cloud/api/health
+```
+
+Migrations run on start (`migrate` service, `prisma migrate deploy`); they must be
+backwards-compatible (see CLAUDE.md → Database). A build takes 10–20 minutes on the
+server's 2 cores; the running stack keeps serving until the new containers start.
+
+## Backups
+
+- **Nightly dump** (`deploy/backup.sh`, root cron `/etc/cron.d/tradeloom-backup`, 02:30 UTC):
+  `pg_dump` in custom format, kept only if `pg_restore` can read it, 14 days.
+- **Copy off the server**: the Mac pulls the dumps (launchd job `se.tradeloom.backup-pull`,
+  `~/Backups/tradeloom`, 60 days) when it is on.
+- **Hostinger weekly backup** of the whole server (2 kept): the last resort if the server is lost.
+
+Run a dump by hand: `/opt/tradeloom/tradeloom-platform/deploy/backup.sh`.
+
+### Restoring
+
+Check a dump first in a scratch database, then restore over the real one only when sure:
+
+```bash
+F=/var/backups/tradeloom/tradeloom-<stamp>.dump
+docker exec tradeloom-postgres createdb -U postgres tradeloom_check
+docker exec -i tradeloom-postgres pg_restore -U postgres -d tradeloom_check --no-owner < "$F"
+# … look at the data with psql -d tradeloom_check …
+docker exec tradeloom-postgres dropdb -U postgres tradeloom_check
+```
+
+Restoring over the live database replaces everything since the dump. Stop the services
+first so nothing writes or syncs meanwhile, restore, then start them again:
+
+```bash
+cd /opt/tradeloom/tradeloom-platform
+C="docker compose -f docker-compose.yml -f docker-compose.prod.yml"
+$C stop tenant-service auth-service entity-service node-service image-service service-service integration-service api-gateway
+docker exec -i tradeloom-postgres pg_restore -U postgres -d tradeloom --clean --if-exists --no-owner < "$F"
+$C up -d
+```
+
+## Moving to another domain
+
+Point the domain's DNS (A record) at the server, set `APP_DOMAIN` in `.env`, and
+`up -d` again: Caddy gets the new certificate. The content agent's connector then
+uses `https://<domain>/api`.

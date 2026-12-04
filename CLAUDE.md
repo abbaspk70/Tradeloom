@@ -41,6 +41,14 @@ tradeloom-frontend/           # Next.js frontend — port 4010
   src/types/             # Response types; request types are z.input<> of @tradeloom/contracts schemas
 ```
 
+## Live data vs the local copy
+
+The shop's real data lives on the production server (https://tradeloom.srv1136771.hstgr.cloud, see [docs/deploy.md](docs/deploy.md)), the only Tradeloom syncing to the live store. The local Docker database (`tradeloom-postgres-dev`) is a development copy that may be out of date and has its store connection switched off.
+
+- Questions about the shop's data (how many devices, which pages, what a page says, sync state) are answered with the `tradeloom` MCP tools, which read the server. Never answer them from the local database, the local API or local files.
+- If the `tradeloom` tools are not available in the chat, say so (the connector is set up per README in `packages/mcp-server`; check with `/mcp`) instead of falling back to the local copy.
+- The local database is for development and testing only: reading it to build or debug code is fine, but say that it is the local copy whenever its numbers are shown.
+
 This project runs alongside `pim-project` on the same machine. Its ports are deliberately offset (4000–4010, Postgres 5433/5434, Redis 6380/6381) — never move them back to 3000–3005, 5432 or 6379.
 
 ## Common Commands

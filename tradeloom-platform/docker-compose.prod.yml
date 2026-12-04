@@ -5,9 +5,10 @@
 # Values come from .env next to these files (template: .env.production.example).
 # - Postgres and Redis are not published: only the services reach them.
 # - Every password is required; nothing falls back to a default.
-# - The gateway and the frontend listen on 127.0.0.1 only. A reverse proxy with HTTPS
-#   serves them on one address: /api/* to the gateway (4000), everything else to the
-#   frontend (4010). The frontend calls /api on its own address, so no CORS between them.
+# - Caddy (deploy/Caddyfile) is the only service open to the internet (80, 443): HTTPS
+#   for APP_DOMAIN with a Let's Encrypt certificate, /api/* to the gateway, everything
+#   else to the frontend. The frontend calls /api on its own address, so no CORS.
+# - The gateway (4000) and the frontend (4010) are also on 127.0.0.1 for checks over SSH.
 # - Container logs are rotated (10 MB × 3 per container).
 # Needs Docker Compose 2.24 or newer (!reset, !override).
 
@@ -61,7 +62,7 @@ services:
     environment:
       # One reverse proxy in front: client IPs from X-Forwarded-For (rate limits)
       TRUST_PROXY: ${TRUST_PROXY:-1}
-      CORS_ORIGINS: ${CORS_ORIGINS:?Set CORS_ORIGINS to the app address, e.g. https://app.example.com}
+      CORS_ORIGINS: ${CORS_ORIGINS:-https://${APP_DOMAIN:?Set APP_DOMAIN in .env}}
 
   # Next.js frontend (tradeloom-frontend/Dockerfile)
   frontend:
@@ -79,3 +80,30 @@ services:
       - tradeloom-network
     depends_on:
       - api-gateway
+
+  # Reverse proxy with automatic HTTPS (deploy/Caddyfile)
+  proxy:
+    <<: *logging
+    image: caddy:2.11.9-alpine
+    container_name: tradeloom-proxy
+    restart: unless-stopped
+    ports:
+      - '${PROXY_HTTP_PORT:-80}:80'
+      - '${PROXY_HTTPS_PORT:-443}:443'
+      - '${PROXY_HTTPS_PORT:-443}:443/udp'
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:?Set APP_DOMAIN in .env}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # Certificates and their keys: kept across restarts (Let's Encrypt rate limits)
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - tradeloom-network
+    depends_on:
+      - api-gateway
+      - frontend
+
+volumes:
+  caddy_data:
+  caddy_config:

@@ -73,9 +73,9 @@ npm run prisma:studio          # Open Prisma Studio GUI
 npm run docker:dev             # Dev compose (DB + Redis)
 npm run docker:up              # Full stack: DB, Redis, migrations, all 8 services (gateway on 4000; needs JWT_SECRET)
 docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
-                               # Server: + frontend; no published DB/Redis ports; every password required from .env
-                               # (template .env.production.example); gateway (4000) and frontend (4010) on 127.0.0.1
-                               # behind a reverse proxy with HTTPS: /api/* → gateway, the rest → frontend (same origin)
+                               # Server: + frontend and Caddy (deploy/Caddyfile: HTTPS for APP_DOMAIN, /api/* → gateway,
+                               # the rest → frontend, one origin); no published DB/Redis ports; every password required
+                               # from .env (template .env.production.example); only 80/443 open
 ```
 
 ### Frontend (`tradeloom-frontend/`)

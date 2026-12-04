@@ -1,0 +1,14 @@
+# Reverse proxy for docker-compose.prod.yml: HTTPS for APP_DOMAIN (certificate from
+# Let's Encrypt, renewed automatically; DNS must point the domain at the server).
+# /api/* goes to the gateway, everything else to the frontend: one address, no CORS.
+{$APP_DOMAIN} {
+	encode zstd gzip
+
+	handle /api/* {
+		reverse_proxy api-gateway:4000
+	}
+
+	handle {
+		reverse_proxy frontend:4010
+	}
+}

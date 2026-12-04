@@ -27,19 +27,29 @@ Keep a copy of `.env` somewhere safe outside the server (a password manager).
 
 ## Updating after a change
 
-From the repo root on the Mac: push `main`. Then on the server:
+From the Mac: commit on `main` and push. Then on the server, one command:
 
 ```bash
-cd /opt/tradeloom && git pull
-cd tradeloom-platform
-docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
-docker builder prune -af          # the build cache grows by gigabytes per build
-curl -s https://tradeloom.srv1136771.hstgr.cloud/api/health
+ssh tradeloom-vps /opt/tradeloom/tradeloom-platform/deploy/update.sh
 ```
 
-Migrations run on start (`migrate` service, `prisma migrate deploy`); they must be
-backwards-compatible (see CLAUDE.md → Database). A build takes 10–20 minutes on the
-server's 2 cores; the running stack keeps serving until the new containers start.
+`deploy/update.sh` stops at the first failing step and says which:
+
+1. a database dump (`backup.sh`), so a bad migration never costs more than the update;
+2. `git pull --ff-only` on `main`, listing the new commits;
+3. `docker compose … up -d --build`: the build takes 10–20 minutes on the server's 2 cores
+   while the running version keeps serving; changed services restart (seconds to a minute);
+   migrations run on start (`migrate`, `prisma migrate deploy`), so they must be
+   backwards-compatible (see CLAUDE.md → Database);
+4. `docker builder prune -af` (the build cache grows by gigabytes per build);
+5. waits up to 3 minutes for `/api/health`.
+
+A docs-only change needs only `git pull` in `/opt/tradeloom`, no rebuild.
+
+Going back: `cd /opt/tradeloom && git checkout <previous commit>` and run `update.sh`'s
+step 3 by hand (`cd tradeloom-platform && docker compose -f docker-compose.yml -f
+docker-compose.prod.yml up -d --build`); for data, restore the dump step 1 made (below).
+Return to `main` (`git checkout main`) once the fix is pushed.
 
 ## Backups
 

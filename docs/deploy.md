@@ -4,6 +4,12 @@ The production stack runs on one VPS with Docker Compose: `docker-compose.yml` p
 `docker-compose.prod.yml` (Caddy with HTTPS, the frontend, no published database
 ports, every password from `.env`). Address: https://tradeloom.srv1136771.hstgr.cloud.
 
+Since 2026-12-04 the server holds the real data (moved from the dev database) and is the
+only Tradeloom syncing to the live store phoneneed.se. The dev database on a developer's
+Mac is a copy whose phoneneed connection is switched off (`isActive = false`); syncs skip
+inactive connections. Never switch it back on locally, and switch it off again after
+copying a newer dump to the Mac.
+
 ## Server layout
 
 | What | Where |
@@ -39,8 +45,9 @@ server's 2 cores; the running stack keeps serving until the new containers start
 
 - **Nightly dump** (`deploy/backup.sh`, root cron `/etc/cron.d/tradeloom-backup`, 02:30 UTC):
   `pg_dump` in custom format, kept only if `pg_restore` can read it, 14 days.
-- **Copy off the server**: the Mac pulls the dumps (launchd job `se.tradeloom.backup-pull`,
-  `~/Backups/tradeloom`, 60 days) when it is on.
+- **Copy off the server: not set up yet** (skipped 2026-12-04). Every copy is at Hostinger until
+  the dumps are also copied elsewhere: the Mac pulling them daily (a launchd job with
+  `rsync tradeloom-vps:/var/backups/tradeloom/`), or the server uploading to B2/R2.
 - **Hostinger weekly backup** of the whole server (2 kept): the last resort if the server is lost.
 
 Run a dump by hand: `/opt/tradeloom/tradeloom-platform/deploy/backup.sh`.

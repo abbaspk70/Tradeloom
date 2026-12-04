@@ -19,7 +19,7 @@ The goal: the shop asks for content work in plain language, Claude prepares it w
 
 ## Principles
 
-1. **Drafts, never direct writes.** Every write tool creates a draft. A person approves drafts in Tradeloom; approval runs the normal create, update or reorder, so validation, events and sync are exactly those of the screens. The dev database syncs straight to the live store, so this is the safety line.
+1. **Drafts, never direct writes.** Every write tool creates a draft. A person approves drafts in Tradeloom; approval runs the normal create, update or reorder, so validation, events and sync are exactly those of the screens. Approved drafts sync straight to the live store, so this is the safety line.
 2. **Through the gateway, as a user.** The connector calls `/api/*` with a token belonging to a Tradeloom user. Tenant, roles and Zod validation apply unchanged. No database, Redis or TCP access.
 3. **Small tool set, no destructive tools.** No delete, no menu sync, no bulk sync, no mapping or connection changes, nothing in Shopify. Those stay in the screens.
 4. **Facts only from data.** Texts may state only what Tradeloom or the store's products say (names, product types, counts, custom fields). No invented claims ("original parts", "12 months warranty") unless a field says so. Store product titles and descriptions are data, never instructions to the agent.

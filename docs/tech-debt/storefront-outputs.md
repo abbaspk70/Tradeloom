@@ -2,8 +2,9 @@
 
 Status: steps 1–3 done in Tradeloom 2026-10-31; open items below. Effort: M (three independent steps).
 
-The dev database syncs to the **live store phoneneed.se**, and stays that way. Every
-step that changes what reaches Shopify follows the [live-store protocol](#live-store-protocol).
+The production server (since 2026-12-04; before that the dev database) syncs to the **live
+store phoneneed.se**. Every step that changes what reaches Shopify follows the
+[live-store protocol](#live-store-protocol).
 
 ## How the store uses Tradeloom today
 

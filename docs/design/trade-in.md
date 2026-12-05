@@ -68,25 +68,58 @@ This follows the parent chain that pages and entities already use (`nodePathSlug
 
 ## What reaches the store
 
-There is no new metaobject definition for offers. The device's own sync data gets one computed source field, `tradeIn`, resolved for that device:
+**Decided 2026-12-05: one `trade_in` metaobject entry per device that has a base price, each with its own page.** The device's own entry is not changed.
+
+Options considered:
+
+| | A. A field on the device entry | **B. One trade-in entry per device (chosen)** | C. Entries per question or per price |
+|---|---|---|---|
+| Device entry | Gets a `trade_in` field | Untouched | Untouched |
+| A page per model ("Sälj iPhone 15") | No | Yes (web pages on the definition) | No |
+| Picker logic in the theme | Reads the data | Reads the data | Must work out the nearest percentage itself: Tradeloom's rule repeated, easy to get wrong |
+| Sync status and log | The device's | Its own per device | Many entries per device |
+
+B keeps devices and trade-in apart. It gives each model a landing page, which helps searches such as "sälja iPhone 15", and is the natural home of the picker. It works like the Repairs entries.
+
+**The `trade_in` definition** is created by the shop in Shopify, with web pages on (e.g. `/pages/salj/iphone-15`). Its fields (names can be adjusted when the mapping is made):
+
+| Field | Type | From |
+|---|---|---|
+| `title` | Single line text | the device's name |
+| `device` | Metaobject reference (`device`) | the device's own entry (a Stage 2 reference, like the repairs' device) |
+| `max_price` | Decimal | the highest base price ("we pay up to …"), for listings |
+| `data` | JSON | the device resolved, `TradeInDeviceSchema`: colours, storage label and prices, questions with this device's percentages, rounding step |
+
+The handle is the device's slug.
 
 ```json
 {
-  "prices": [{ "storage": "128 GB", "price": 4200 }, { "storage": "256 GB", "price": 4800 }],
+  "roundingStep": 10,
+  "attributes": [{ "key": "color", "label": "Färg", "values": [{ "value": "black", "label": "Svart" }] }],
+  "storageLabel": "Lagring",
+  "prices": [{ "attributeValueId": "…", "storage": "128 GB", "price": 4200 }],
   "questions": [
     { "key": "screen", "label": "Skärmens skick", "multiple": false,
-      "answers": [{ "key": "perfect", "label": "Som ny", "percent": 0 },
-                  { "key": "cracked", "label": "Sprucken", "percent": 35 }] }
+      "answers": [{ "key": "som_ny", "label": "Som ny", "percent": 0 },
+                  { "key": "sprucken", "label": "Sprucken", "percent": 35 }] }
   ]
 }
 ```
 
-- The device metaobject mapping sends it to a JSON field, for example `fields.trade_in`. The theme's picker reads it and calculates the offer in the browser.
-- **Tradeloom stays off the public internet.** Today it answers only logged-in users, and a quote endpoint would change that.
+**How it syncs:**
+- **A second device mapping set** targets the `trade_in` definition. Tradeloom already syncs one resource to every active mapping set of its type, each with its own `SyncResource`, so no new resource type is needed.
+- **The new part:** that set applies only to devices with a base price.
+  - A device gets its entry when its first price is saved.
+  - It loses the entry when its last price is removed (a `deleted` sync for that set only).
+  - Brands and series never get one.
+- The theme's picker reads `data` and calculates the offer in the browser with the same rule as `tradeInOffer`. A "Sälj din mobil" page lists the trade-in entries by brand.
+- **Tradeloom stays off the public internet** for the picker: the data is already on the store.
 - **Re-syncs:**
-  - a change to a device's base prices re-syncs that device;
-  - a change to a question, answer or deduction re-syncs the devices it reaches (all of them, or those under the brand or series). This is the same dependent re-sync the lookups use.
-- **Rules to follow:** a computed source field must reach every publisher listed in `integration-service/CLAUDE.md` → "Adding a new source field", and the sync data stays built in one place (`SourceDataService`).
+  - a change to a device's base prices re-syncs its trade-in entry;
+  - a change to a question, answer or deduction re-syncs the entries it reaches (all of them, or those under the brand or series);
+  - so do colour or storage attribute changes, and a device's rename.
+  These are dependent re-syncs, as for lookups. Deleting a brand or series also re-syncs the devices whose percentages fall back.
+- **Rules to follow:** the data is built in one place (`SourceDataService`). A computed source field reaches every publisher listed in `integration-service/CLAUDE.md` → "Adding a new source field".
 
 ## The sale basket
 
@@ -121,9 +154,9 @@ The user agreed to all the open points. Where the draft offered no single answer
    - Base prices on the device's page, plus CSV export and import for all devices at once.
    - A Trade-in screen for questions, answers, limits and deductions.
    - A preview: pick a device and answers, see the offer.
-2. **Sync.** The `tradeIn` source field and the dependent re-syncs, then a dry run against the development store.
+2. **Sync.** The `trade_in` entries: the source fields, the second device mapping set that applies only to priced devices (create and remove), the dependent re-syncs; then a dry run against the development store.
 3. **Store (the shop).**
-   - The `trade_in` JSON field on the device metaobject definition.
+   - The `trade_in` metaobject definition with web pages on (fields above).
    - The theme picker.
    - The sale basket in the theme, and the app proxy (A) or the form (B).
 4. **Requests (A).**
@@ -131,7 +164,7 @@ The user agreed to all the open points. Where the draft offered no single answer
    - `TradeInRequest` and its devices. Each offer is recalculated on arrival, and payout details are sealed with `FieldCipher`.
    - The Trade-ins screen with statuses, and a deletion rule for personal data.
    - Emails wait for the mail provider (Known Debt).
-5. **Live.** Map `tradeIn` on the server's device mapping, check one device, then roll out. Each step needs approval, as for every sync change.
+5. **Live.** The `trade_in` mapping set on the server, check one device, then roll out. Each step needs approval, as for every sync change.
 
 The service-type route in F10 is dropped.
 

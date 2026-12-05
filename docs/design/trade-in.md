@@ -1,0 +1,121 @@
+# Trade-in (buy-back)
+
+Status: draft 2026-12-05, waiting for the user's approval. Nothing is built.
+
+## The shop's request (2026-12-05)
+
+A customer picks a device on the store and answers a few questions. The page then shows what the shop pays for it. The customer adds it to the basket, can add more devices, and checks out with their postal details and how they want to be paid.
+
+What sets the price, in the shop's words:
+
+| Factor | Answers |
+|---|---|
+| Storage | the device's sizes (64 GB … 1 TB) |
+| Screen condition | one of a list |
+| Sides and back condition | one of a list |
+| Faults | several from a list; some faults exist only on some devices (Face ID, S Pen) |
+| Bent or moisture damage | No / Yes / Yes but working / Yes and not working |
+| Battery health | iPhones only |
+
+Decisions 2026-12-05:
+- Deductions are a **percentage of the device's base price**.
+- They **vary per device**.
+- Where the shop makes no offer, the page shows **0 kr**.
+- The offer goes **into the store's basket**.
+
+## Why not one service per combination
+
+The first idea was F10 in [repair-page-data.md](repair-page-data.md): a "Trade-in" service type with a price per device, condition as its options and storage as entity variants. With six factors that would take thousands of prices per device. For one phone, 4 storages × 4 screens × 4 backs × 4 moisture answers × 4 battery answers is already 1,024, before any faults.
+
+The services route has two more problems:
+- Every service syncs to the store's Repairs metaobject.
+- The device page mapping `entity.services[].id → fields.repairs` lists all of a device's services. Trade-in offers would therefore show up among the repairs, unless the store mappings learn to filter by service type.
+
+Trade-in is also the other direction of business: the shop buys. Campaigns, generation, coverage and repair pages mean nothing for it. It gets its own small part of the model instead.
+
+## How an offer is calculated
+
+```
+offer = max(0, base price − base price × (sum of the chosen answers' percentages) / 100)
+```
+
+- The **base price** is the price for the device and storage in perfect condition.
+- **Each chosen answer** deducts its percentage. A question with several answers (faults) deducts each one chosen.
+- **0 kr:** an answer of 100 % (e.g. "Yes and not working" for moisture), or answers adding up to 100 % or more, give 0 kr. No separate "no offer" flag is needed.
+- **Rounding:** the result is rounded to the shop's step (open question 1).
+
+## Model (proposed)
+
+All rows carry `tenantId`, and every query is scoped by it.
+
+| Table | Holds |
+|---|---|
+| `TradeInBasePrice` | `entityId`, `attributeValueId` (the storage value; null for a device sold in one size), `price` (Decimal). Unique per device and value |
+| `TradeInQuestion` | `key`, `label`, `multiple` (one answer or several), `position`, and where it is asked |
+| `TradeInAnswer` | `questionId`, `key`, `label`, `position`, `deductionPercent` (the default for every device), and where it applies |
+| `TradeInDeduction` | `answerId`, `entityId`, `deductionPercent`: a different percentage for one brand, series or device |
+
+**Storage is an entity attribute.** It is the attribute marked `isTradeinKey`, which finally gets a use; one attribute per tenant carries the mark. Its values (64 GB, 128 GB …) are linked to each device as attribute values, which also tells the store which sizes a device comes in. The live data has no attributes yet (2026-12-05), so the shop sets up the attribute and links the sizes per device. This needs the entity CSV import or a bulk screen, because there are 522 devices.
+
+**Where, per device, along the entity tree.** A question, an answer or a deduction can be limited to entities: a brand, a series or a device. It then applies to that entity and everything under it. A device sees:
+- the questions with no limit, plus those limited to it or one of its ancestors ("Battery health" → Apple);
+- among a question's answers, those that apply to it ("Face ID not working" → Apple);
+- per answer, the percentage set on the **nearest** entity: the device, else its series, else its brand, else the answer's default.
+
+This follows the parent chain that pages and entities already use (`nodePathSlugs`, cycle-safe).
+
+## What reaches the store
+
+There is no new metaobject definition for offers. The device's own sync data gets one computed source field, `tradeIn`, resolved for that device:
+
+```json
+{
+  "prices": [{ "storage": "128 GB", "price": 4200 }, { "storage": "256 GB", "price": 4800 }],
+  "questions": [
+    { "key": "screen", "label": "Skärmens skick", "multiple": false,
+      "answers": [{ "key": "perfect", "label": "Som ny", "percent": 0 },
+                  { "key": "cracked", "label": "Sprucken", "percent": 35 }] }
+  ]
+}
+```
+
+- The device metaobject mapping sends it to a JSON field, for example `fields.trade_in`. The theme's picker reads it and calculates the offer in the browser.
+- **Tradeloom stays off the public internet.** Today it answers only logged-in users, and a quote endpoint would change that.
+- **Re-syncs:**
+  - a change to a device's base prices re-syncs that device;
+  - a change to a question, answer or deduction re-syncs the devices it reaches (all of them, or those under the brand or series). This is the same dependent re-sync the lookups use.
+- **Rules to follow:** a computed source field must reach every publisher listed in `integration-service/CLAUDE.md` → "Adding a new source field", and the sync data stays built in one place (`SourceDataService`).
+
+## Basket and checkout (store side, not Tradeloom)
+
+Shopify's basket sells to the customer. It cannot pay the customer, and an item cannot have a negative price. The usual way round:
+- **An "Inbyte" product at 0 kr.** The picker adds it with line item properties: the device, the storage, each answer and the offer. Each device the customer adds is its own line.
+- **Checkout** collects the postal address. A 0 kr order completes without payment. How the customer wants to be paid (Swish, bank account) is asked as a cart attribute or a checkout field.
+- **The order** appears in Shopify admin with every answer on it. The shop inspects the device and confirms the final price.
+
+The customer could edit the line item properties in their browser, so the offer on the order is a **preliminary** offer. The inspection is the check.
+
+## Open questions (the shop's)
+
+1. **Rounding:** to whole kronor, 10 kr or 50 kr?
+2. **Trade-in together with a purchase:** should the offer reduce the price of things bought in the same basket? That needs a Shopify discount function and is a separate step. Or is a trade-in its own order?
+3. **Payout:** how the customer is paid (Swish, bank transfer, store credit), and where they enter it.
+4. **Is a 0 kr device still added to the basket** (recycling), or is the "add" button hidden?
+5. **The question list:** labels, answers and default percentages, written by the shop and entered on the new screen.
+
+## Steps
+
+1. **Model and screens.**
+   - The migration.
+   - Mark the storage attribute.
+   - Base prices on the device's page, plus CSV export and import for all devices at once.
+   - A Trade-in screen for questions, answers, limits and deductions.
+   - A preview: pick a device and answers, see the offer.
+2. **Sync.** The `tradeIn` source field and the dependent re-syncs, then a dry run against the development store.
+3. **Store (the shop).**
+   - The `trade_in` JSON field on the device metaobject definition.
+   - The theme picker.
+   - The Inbyte product and the checkout settings.
+4. **Live.** Map `tradeIn` on the server's device mapping, check one device, then roll out. Each step needs approval, as for every sync change.
+
+The service-type route in F10 is dropped. When step 1 is approved, F10 in repair-page-data.md points here.

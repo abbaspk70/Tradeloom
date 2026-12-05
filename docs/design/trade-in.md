@@ -1,6 +1,6 @@
 # Trade-in (buy-back)
 
-Status: approved 2026-12-05 (own model, storage as an attribute, receiver A). **Step 1 built and live 2026-12-05; step 2 (sync) built 2026-12-05, not yet tried against a store** (see Step 2 as built). The shop created the `trade_in` definition on phoneneed.se 2026-12-05 (device field references Entities); nothing is synced to it yet.
+Status: approved 2026-12-05 (own model, storage as an attribute, receiver A). **Step 1 built and live 2026-12-05; step 2 (sync) built and live 2026-12-05** (see Step 2 as built). The shop created the `trade_in` definition on phoneneed.se 2026-12-05 (device field references Entities); a device's entry is synced as soon as it has a base price. Nothing shows on the store until the theme picker (step 3).
 
 ## The shop's request (2026-12-05)
 
@@ -185,7 +185,13 @@ The service-type route in F10 is dropped.
     - the rounding step and the question order re-sync every priced device;
     - so does a change to the storage or an asked attribute (name, key, order, the marks, a value's key, label or order, a value deleted).
   - **integration-service** (`ENTITY_RULES`): a device's rename, new slug or linked values (colours) re-sync its own entry; a moved entity re-syncs the entries of everything under it (percentages follow the chain); a deleted device re-syncs its entry, which removes it. These find devices with a price or a synced trade-in entry.
-- **Still to do before live:** the dry run against the development store (the `trade_in` definition must exist there too), then the mapping set on the server with approval, one device, and the rollout.
+- **Checked on phoneneed.se 2026-12-05** (deployed as `0010ad0`, with the user's approval; the development store was skipped because its app credentials are not saved):
+  - the read-only mapping preview for one device gave the planned fields;
+  - the server's `trade_in` mapping set (`448e3b3e`, active) maps `slug` → handle, `name` → `title`, `entity.id` → `device` (reference to the device's own `entities` entry), `maxPrice` → `max_price`, `tradeIn` → `data` (json);
+  - a test price on iPhone 15 (4 200 kr, no size) synced one entry: ACTIVE, the four fields stored with their types, the reference resolving to iPhone 15's entry, which was not touched;
+  - removing the price deleted the entry in Shopify and its sync record.
+  The test price is gone; the mapping set stays, so real prices entered on the Trade-in screen reach the store.
+- **Next:** the shop enters its storage attribute, prices and questions (step 3 waits on that), then the theme picker.
 
 ## Step 1 as built (2026-12-05)
 

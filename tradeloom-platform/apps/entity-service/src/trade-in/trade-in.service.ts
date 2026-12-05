@@ -7,8 +7,11 @@ import {
 import { Prisma } from '@prisma/client';
 import {
   PrismaService,
+  DEFAULT_TRADE_IN_ROUNDING_STEP,
+  EventBusService,
   entityChain,
-  resolveTradeInQuestions,
+  loadTradeInDevice,
+  tradeInDeviceIds,
   toSlug,
 } from '@app/shared';
 import type {
@@ -18,12 +21,9 @@ import type {
   TradeInDevice,
   TradeInEntityRef,
   TradeInQuestionResponse,
-  TradeInQuestionSource,
   TradeInSettingsResponse,
   UpdateTradeInQuestionDto,
 } from '@app/shared';
-
-const DEFAULT_ROUNDING_STEP = 10;
 
 const entityRef = {
   select: { id: true, name: true, slug: true },
@@ -77,27 +77,6 @@ function toResponse(row: QuestionRow): TradeInQuestionResponse {
   };
 }
 
-function toSource(row: QuestionRow): TradeInQuestionSource {
-  return {
-    key: row.key,
-    label: row.label,
-    multiple: row.multiple,
-    appliesToAll: row.appliesToAll,
-    entityIds: row.scopes.map((scope) => scope.entityId),
-    answers: row.answers.map((answer) => ({
-      key: answer.key,
-      label: answer.label,
-      deductionPercent: Number(answer.deductionPercent),
-      appliesToAll: answer.appliesToAll,
-      entityIds: answer.scopes.map((scope) => scope.entityId),
-      deductions: answer.deductions.map((d) => ({
-        entityId: d.entityId,
-        deductionPercent: Number(d.deductionPercent),
-      })),
-    })),
-  };
-}
-
 /** A key for a new answer from its label, unique among the question's keys. */
 export function answerKey(label: string, taken: Set<string>): string {
   const base = toSlug(label).replace(/-/g, '_') || 'answer';
@@ -113,7 +92,57 @@ export function answerKey(label: string, taken: Set<string>): string {
  */
 @Injectable()
 export class TradeInService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly eventBus: EventBusService,
+  ) {}
+
+  /**
+   * The priced devices whose trade-in entries show a question, before or after a
+   * change: every one when it is asked everywhere, else those under its entities.
+   */
+  private async devicesAsked(
+    tenantId: string,
+    versions: { appliesToAll: boolean; entityIds: string[] }[],
+  ): Promise<string[]> {
+    const deviceIds = await tradeInDeviceIds(this.prisma, tenantId);
+    if (versions.some((version) => version.appliesToAll)) return deviceIds;
+    const scope = new Set(versions.flatMap((version) => version.entityIds));
+    if (scope.size === 0) return [];
+    const tree = await this.prisma.entity.findMany({
+      where: { tenantId },
+      select: { id: true, parentId: true },
+    });
+    const parentOf = new Map(tree.map((e) => [e.id, e.parentId]));
+    return deviceIds.filter((id) =>
+      entityChain(id, (entityId) => parentOf.get(entityId)).some((entityId) =>
+        scope.has(entityId),
+      ),
+    );
+  }
+
+  // Every priced device's trade-in entry (the rounding step, the question order)
+  private async resyncAll(tenantId: string, cause: string): Promise<void> {
+    await this.eventBus.resyncTradeIns(
+      tenantId,
+      await this.devicesAsked(tenantId, [
+        { appliesToAll: true, entityIds: [] },
+      ]),
+      cause,
+    );
+  }
+
+  private async resyncQuestion(
+    tenantId: string,
+    questionId: string,
+    versions: { appliesToAll: boolean; entityIds: string[] }[],
+  ): Promise<void> {
+    await this.eventBus.resyncTradeIns(
+      tenantId,
+      await this.devicesAsked(tenantId, versions),
+      `trade_in_question:${questionId}`,
+    );
+  }
 
   // ==================== Settings ====================
 
@@ -121,7 +150,9 @@ export class TradeInService {
     const settings = await this.prisma.tradeInSettings.findUnique({
       where: { tenantId },
     });
-    return { roundingStep: settings?.roundingStep ?? DEFAULT_ROUNDING_STEP };
+    return {
+      roundingStep: settings?.roundingStep ?? DEFAULT_TRADE_IN_ROUNDING_STEP,
+    };
   }
 
   async saveSettings(
@@ -133,6 +164,7 @@ export class TradeInService {
       create: { tenantId, roundingStep: dto.roundingStep },
       update: { roundingStep: dto.roundingStep },
     });
+    await this.resyncAll(tenantId, 'trade_in_settings');
     return { roundingStep: saved.roundingStep };
   }
 
@@ -191,6 +223,7 @@ export class TradeInService {
       await this.writeScopesAndAnswers(tx, tenantId, question.id, dto, []);
       return question.id;
     });
+    await this.resyncQuestion(tenantId, id, [dto]);
     return toResponse(await this.findOneRow(tenantId, id));
   }
 
@@ -225,6 +258,13 @@ export class TradeInService {
         existing.answers.map((answer) => ({ id: answer.id, key: answer.key })),
       );
     });
+    await this.resyncQuestion(tenantId, id, [
+      {
+        appliesToAll: existing.appliesToAll,
+        entityIds: existing.scopes.map((scope) => scope.entityId),
+      },
+      dto,
+    ]);
     return toResponse(await this.findOneRow(tenantId, id));
   }
 
@@ -241,16 +281,22 @@ export class TradeInService {
         }),
       ),
     );
+    await this.resyncAll(tenantId, 'trade_in_question_order');
     return this.findAll(tenantId);
   }
 
   async delete(tenantId: string, id: string): Promise<{ success: true }> {
+    const existing = await this.findOneRow(tenantId, id);
     // Its answers, limits and percentages go with it (database cascade)
-    const { count } = await this.prisma.tradeInQuestion.deleteMany({
-      where: { id, tenantId },
+    await this.prisma.tradeInQuestion.deleteMany({
+      where: { id: existing.id, tenantId },
     });
-    if (!count)
-      throw new NotFoundException(`Trade-in question ${id} not found`);
+    await this.resyncQuestion(tenantId, id, [
+      {
+        appliesToAll: existing.appliesToAll,
+        entityIds: existing.scopes.map((scope) => scope.entityId),
+      },
+    ]);
     return { success: true };
   }
 
@@ -379,69 +425,8 @@ export class TradeInService {
 
   /** What the device's picker shows: its prices and its questions, resolved for it. */
   async device(tenantId: string, entityId: string): Promise<TradeInDevice> {
-    const entity = await this.prisma.entity.findFirst({
-      where: { id: entityId, tenantId },
-      select: { id: true },
-    });
-    if (!entity) throw new NotFoundException(`Entity ${entityId} not found`);
-
-    // The tenant's tree, to find the entity's ancestors; never capped
-    const [tree, questions, prices, settings, attributes] = await Promise.all([
-      this.prisma.entity.findMany({
-        where: { tenantId },
-        select: { id: true, parentId: true },
-      }),
-      this.prisma.tradeInQuestion.findMany({
-        where: { tenantId },
-        orderBy: questionOrder,
-        include: questionInclude,
-      }),
-      this.prisma.tradeInBasePrice.findMany({
-        where: { tenantId, entityId },
-        include: { attributeValue: true },
-      }),
-      this.getSettings(tenantId),
-      // Asked attributes (colour) and the storage attribute, with the device's values
-      this.prisma.entityAttribute.findMany({
-        where: {
-          tenantId,
-          OR: [{ tradeInAsked: true }, { isTradeinKey: true }],
-        },
-        orderBy: [{ position: 'desc' }, { id: 'asc' }],
-        select: {
-          key: true,
-          name: true,
-          isTradeinKey: true,
-          values: {
-            where: { entityAttributeValues: { some: { entityId } } },
-            orderBy: [{ position: 'desc' }, { id: 'asc' }],
-            select: { value: true, label: true },
-          },
-        },
-      }),
-    ]);
-    const parentOf = new Map(tree.map((e) => [e.id, e.parentId]));
-    const chain = entityChain(entityId, (id) => parentOf.get(id));
-
-    return {
-      roundingStep: settings.roundingStep,
-      // An attribute the device has no values of is not asked
-      attributes: attributes
-        .filter((a) => !a.isTradeinKey && a.values.length > 0)
-        .map((a) => ({ key: a.key, label: a.name, values: a.values })),
-      storageLabel: attributes.find((a) => a.isTradeinKey)?.name ?? null,
-      prices: prices
-        .sort(
-          (a, b) =>
-            (b.attributeValue?.position ?? 0) -
-            (a.attributeValue?.position ?? 0),
-        )
-        .map((row) => ({
-          attributeValueId: row.attributeValueId,
-          storage: row.attributeValue?.label ?? null,
-          price: Number(row.price),
-        })),
-      questions: resolveTradeInQuestions(questions.map(toSource), chain),
-    };
+    const device = await loadTradeInDevice(this.prisma, tenantId, entityId);
+    if (!device) throw new NotFoundException(`Entity ${entityId} not found`);
+    return device;
   }
 }

@@ -225,6 +225,10 @@ export interface MessagePayloads {
     tenantId: string;
     locationId: string;
   };
+  [MESSAGE_PATTERNS.MANUAL_SYNC_TRADE_IN]: {
+    tenantId: string;
+    entityId: string;
+  };
   [MESSAGE_PATTERNS.MANUAL_SYNC_BULK]: {
     tenantId: string;
     resourceType: SyncableResourceType;

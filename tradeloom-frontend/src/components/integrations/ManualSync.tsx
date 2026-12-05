@@ -45,7 +45,7 @@ export function ManualSync({ onError, onSuccess }: ManualSyncProps) {
 
 
   const handleSync = async (
-    type: 'entity' | 'node' | 'service' | 'location',
+    type: 'entity' | 'node' | 'service' | 'location' | 'trade_in',
     filterKey?: string,
   ) => {
     const token = getToken();
@@ -66,6 +66,9 @@ export function ManualSync({ onError, onSuccess }: ManualSyncProps) {
           break;
         case 'location':
           result = await manualSyncApi.syncBulk(token, 'location');
+          break;
+        case 'trade_in':
+          result = await manualSyncApi.syncBulk(token, 'trade_in');
           break;
       }
       onSuccess(result.message);
@@ -190,6 +193,19 @@ export function ManualSync({ onError, onSuccess }: ManualSyncProps) {
               </div>
               <Button onClick={() => handleSync('location')} disabled={isLoading !== null} size="sm">
                 {isLoading === 'location' ? 'Syncing...' : 'Sync Locations'}
+              </Button>
+            </div>
+          </div>
+
+          {/* Trade-in Section */}
+          <div className="border-t pt-4">
+            <div className="flex items-center justify-between">
+              <div className="flex-1">
+                <h4 className="text-sm font-medium text-gray-900">Sync Trade-in</h4>
+                <p className="text-xs text-gray-500 mt-1">Sync the trade-in entry of every device with a base price (Trade-in screen)</p>
+              </div>
+              <Button onClick={() => handleSync('trade_in')} disabled={isLoading !== null} size="sm">
+                {isLoading === 'trade_in' ? 'Syncing...' : 'Sync Trade-in'}
               </Button>
             </div>
           </div>

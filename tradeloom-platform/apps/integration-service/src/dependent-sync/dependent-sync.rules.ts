@@ -140,6 +140,54 @@ const present = (ids: (string | null)[]): string[] => [
 
 const ids = (rows: { id: string }[]): string[] => rows.map((row) => row.id);
 
+/**
+ * The devices among `entityIds` with a trade-in entry to sync: those with a base
+ * price, and those whose entry was synced before (deleted or left without prices:
+ * their job removes the entry).
+ */
+async function tradeInEntries(
+  prisma: PrismaService,
+  tenantId: string,
+  entityIds: string[],
+): Promise<string[]> {
+  if (entityIds.length === 0) return [];
+  const [priced, synced] = await Promise.all([
+    prisma.tradeInBasePrice.findMany({
+      where: { tenantId, entityId: { in: entityIds } },
+      select: { entityId: true },
+      distinct: ['entityId'],
+    }),
+    prisma.syncResource.findMany({
+      where: {
+        tenantId,
+        resourceType: 'trade_in',
+        resourceId: { in: entityIds },
+      },
+      select: { resourceId: true },
+    }),
+  ]);
+  return [
+    ...new Set([
+      ...priced.map((row) => row.entityId),
+      ...synced.map((row) => row.resourceId),
+    ]),
+  ];
+}
+
+// A device's own trade-in entry copies its name and slug, and its asked and storage
+// attribute values (its colours, its storage sizes' labels)
+const ownTradeInEntry = (
+  field: string,
+  copied: (keyof EntitySnapshot)[],
+): DependencyRule<EntitySnapshot> => ({
+  dependent: 'trade_in',
+  field,
+  membership: [],
+  copied,
+  find: ({ prisma, tenantId, resourceId }) =>
+    tradeInEntries(prisma, tenantId, [resourceId]),
+});
+
 // Columns of a node that node lists (relatedNodes, an entity's nodes) copy
 const NODE_LIST_COLUMNS: (keyof NodeSnapshot)[] = [
   'name',
@@ -390,6 +438,30 @@ export const ENTITY_RULES: DependencyRule<EntitySnapshot>[] = [
           select: { id: true },
         }),
       ),
+  },
+  ownTradeInEntry('name', ['name']),
+  ownTradeInEntry('slug', ['slug']),
+  ownTradeInEntry('entity', ['name', 'slug']),
+  ownTradeInEntry('tradeIn', ['attributes']),
+  {
+    // The percentages that apply follow the device's chain (device, series, brand):
+    // moving an entity changes them for it and everything under it
+    dependent: 'trade_in',
+    field: 'tradeIn',
+    membership: [],
+    copied: ['parentId'],
+    find: async ({ prisma, tenantId, resourceId }) =>
+      tradeInEntries(prisma, tenantId, [
+        resourceId,
+        ...(await descendantIds(resourceId, async (parentIds) =>
+          ids(
+            await prisma.entity.findMany({
+              where: { tenantId, parentId: { in: parentIds } },
+              select: { id: true },
+            }),
+          ),
+        )),
+      ]),
   },
 ];
 

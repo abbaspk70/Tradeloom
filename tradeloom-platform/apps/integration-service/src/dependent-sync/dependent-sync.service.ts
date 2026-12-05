@@ -51,6 +51,7 @@ export class DependentSyncService {
       node: new Set(),
       service: new Set(),
       location: new Set(),
+      trade_in: new Set(),
     };
     switch (event.resourceType) {
       case 'entity':
@@ -117,6 +118,9 @@ export class DependentSyncService {
               .then((row) => row && toLocationSnapshot(row)),
         );
         break;
+      // Nothing copies a trade-in entry
+      case 'trade_in':
+        break;
     }
     // The resource's own sync just ran
     dependents[event.resourceType].delete(event.resourceId);
@@ -146,6 +150,7 @@ export class DependentSyncService {
       node: new Set(),
       service: new Set(),
       location: new Set(),
+      trade_in: new Set(),
     };
     const change = {
       action: 'updated' as const,
@@ -192,6 +197,7 @@ export class DependentSyncService {
       nodes: dependents.node.size,
       services: dependents.service.size,
       locations: dependents.location.size,
+      tradeIns: dependents.trade_in.size,
     };
     if (Object.values(counts).every((count) => count === 0)) return;
 
@@ -295,6 +301,8 @@ export class DependentSyncService {
       case 'service':
         return { ...base, resourceType };
       case 'location':
+        return { ...base, resourceType };
+      case 'trade_in':
         return { ...base, resourceType };
     }
   }

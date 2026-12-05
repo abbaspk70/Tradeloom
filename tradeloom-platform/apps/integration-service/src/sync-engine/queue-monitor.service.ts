@@ -28,6 +28,7 @@ export class QueueMonitorService implements OnModuleDestroy {
   private serviceQueue: Queue;
   private nodeQueue: Queue;
   private locationQueue: Queue;
+  private tradeInQueue: Queue;
   private stage2Queue: Queue;
   private lookupQueue: Queue;
   private deadLetterQueue: Queue;
@@ -45,6 +46,7 @@ export class QueueMonitorService implements OnModuleDestroy {
     this.serviceQueue = new Queue(SYNC_QUEUES.SERVICE, { connection });
     this.nodeQueue = new Queue(SYNC_QUEUES.NODE, { connection });
     this.locationQueue = new Queue(SYNC_QUEUES.LOCATION, { connection });
+    this.tradeInQueue = new Queue(SYNC_QUEUES.TRADE_IN, { connection });
     this.stage2Queue = new Queue(STAGE2_QUEUE, { connection });
     this.lookupQueue = new Queue(LOOKUP_QUEUE, { connection });
     this.deadLetterQueue = new Queue(DEAD_LETTER_QUEUE, { connection });
@@ -54,6 +56,7 @@ export class QueueMonitorService implements OnModuleDestroy {
       ['service', this.serviceQueue],
       ['node', this.nodeQueue],
       ['location', this.locationQueue],
+      ['trade_in', this.tradeInQueue],
       ['stage2', this.stage2Queue],
       ['lookup', this.lookupQueue],
       ['dead-letter', this.deadLetterQueue],
@@ -68,6 +71,7 @@ export class QueueMonitorService implements OnModuleDestroy {
       this.serviceQueue.close(),
       this.nodeQueue.close(),
       this.locationQueue.close(),
+      this.tradeInQueue.close(),
       this.stage2Queue.close(),
       this.lookupQueue.close(),
       this.deadLetterQueue.close(),

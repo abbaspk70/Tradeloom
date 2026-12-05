@@ -172,8 +172,59 @@ const location = {
   ...dates,
 };
 
+// A device's trade-in: a colour, two storage sizes with prices and one question
+const tradeIn = {
+  questions: [
+    {
+      key: 'screen',
+      label: 'Skärmens skick',
+      multiple: false,
+      appliesToAll: true,
+      scopes: [],
+      answers: [
+        {
+          key: 'som_ny',
+          label: 'Som ny',
+          deductionPercent: new Prisma.Decimal('0'),
+          appliesToAll: true,
+          scopes: [],
+          deductions: [],
+        },
+      ],
+    },
+  ],
+  prices: [
+    {
+      attributeValueId: 'v128',
+      attributeValue: { label: '128 GB', position: 2 },
+      price: new Prisma.Decimal('4200'),
+    },
+    {
+      attributeValueId: 'v256',
+      attributeValue: { label: '256 GB', position: 1 },
+      price: new Prisma.Decimal('4800'),
+    },
+  ],
+  attributes: [
+    {
+      key: 'color',
+      name: 'Färg',
+      isTradeinKey: false,
+      values: [{ value: 'black', label: 'Svart' }],
+    },
+    { key: 'storage', name: 'Lagring', isTradeinKey: true, values: [] },
+  ],
+};
+
 const prisma = {
-  entity: { findFirst: () => Promise.resolve(entity) },
+  entity: {
+    findFirst: () => Promise.resolve(entity),
+    findMany: () => Promise.resolve([{ id: entity.id, parentId: null }]),
+  },
+  tradeInQuestion: { findMany: () => Promise.resolve(tradeIn.questions) },
+  tradeInBasePrice: { findMany: () => Promise.resolve(tradeIn.prices) },
+  tradeInSettings: { findUnique: () => Promise.resolve({ roundingStep: 10 }) },
+  entityAttribute: { findMany: () => Promise.resolve(tradeIn.attributes) },
   shopLocation: {
     findFirst: () => Promise.resolve(location),
     findMany: () => Promise.resolve([location]),
@@ -204,7 +255,7 @@ describe('source fields offered in the mapping picker', () => {
   const loader = new SourceDataService(prisma);
   const resolver = new PathResolver();
 
-  it.each(['entity', 'node', 'service', 'location'])(
+  it.each(['entity', 'node', 'service', 'location', 'trade_in'])(
     'every %s field resolves against the data it syncs with',
     async (resourceType) => {
       const data = await loader.load('t1', resourceType, 'id');

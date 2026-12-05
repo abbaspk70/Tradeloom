@@ -1238,6 +1238,62 @@ export const RESOURCE_TYPES: ResourceTypeDefinition[] = [
       },
     ],
   },
+  {
+    key: 'trade_in',
+    label: 'Trade-in',
+    description:
+      'One entry per device with a trade-in base price (Trade-in screen)',
+    fields: [
+      {
+        key: 'id',
+        label: 'ID (the device’s entity id)',
+        type: 'string',
+        group: 'Basic',
+      },
+      { key: 'name', label: 'Device name', type: 'string', group: 'Basic' },
+      {
+        key: 'slug',
+        label: 'Device slug',
+        type: 'string',
+        group: 'Basic',
+        description: 'Use as the handle: one entry per device',
+      },
+      {
+        key: 'maxPrice',
+        label: 'Highest base price',
+        type: 'number',
+        group: 'Trade-in',
+        description: 'The highest of the device’s base prices ("up to ...")',
+      },
+      {
+        key: 'tradeIn',
+        label: 'Trade-in data (all)',
+        type: 'json',
+        group: 'Trade-in',
+        description:
+          'What the picker asks: rounding step, colours, storage sizes with base prices, questions with this device’s percentages',
+      },
+      {
+        key: 'entity.id',
+        label: 'Device (reference)',
+        type: 'string',
+        group: 'Device',
+        description: 'The device’s own entry (resource type entity)',
+      },
+      {
+        key: 'entity.name',
+        label: 'Device name',
+        type: 'string',
+        group: 'Device',
+      },
+      {
+        key: 'entity.slug',
+        label: 'Device slug',
+        type: 'string',
+        group: 'Device',
+      },
+    ],
+  },
 ];
 
 export function getResourceType(
@@ -1293,8 +1349,9 @@ export function attributeSourceFields(
   resourceTypeKey: string,
   attributes: { key: string; name: string }[],
 ): SourceFieldDefinition[] {
-  // A location has no entity
-  if (resourceTypeKey === 'location') return [];
+  // A location has no entity; a trade-in entry sends its asked attributes in tradeIn
+  if (resourceTypeKey === 'location' || resourceTypeKey === 'trade_in')
+    return [];
   const prefix =
     resourceTypeKey === 'entity' ? 'attributes' : 'entity.attributes';
   return attributes.map((attribute) => ({

@@ -1,3 +1,4 @@
+import { NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { EventBusService, PrismaService, SyncEvent } from '@app/shared';
 import { SyncFollowUpService } from './sync-follow-up.service';
@@ -65,5 +66,43 @@ describe('SyncFollowUpService.withCampaignSwitch', () => {
   it('is null for a service deleted in the meantime', async () => {
     const { followUps } = setup(null);
     expect(await followUps.withCampaignSwitch(queued, start)).toBeNull();
+  });
+});
+
+describe('SyncFollowUpService.withCurrentData', () => {
+  const followUps = () =>
+    new SyncFollowUpService(
+      {} as PrismaService,
+      {} as EventBusService,
+      {
+        load: jest.fn().mockRejectedValue(new NotFoundException('gone')),
+      } as unknown as SourceDataService,
+      {} as DependentSyncService,
+    );
+  const queued = (resourceType: 'trade_in' | 'entity') =>
+    ({
+      tenantId: 't1',
+      resourceType,
+      resourceId: 'iphone-15',
+      action: 'updated',
+      timestamp: new Date(),
+      data: null,
+      metadata: { dependentOf: 'trade_in_prices:iphone-15' },
+    }) as SyncEvent;
+
+  it('turns the job of a device left without trade-in prices into a delete of its entry', async () => {
+    await expect(
+      followUps().withCurrentData(queued('trade_in')),
+    ).resolves.toMatchObject({
+      resourceType: 'trade_in',
+      action: 'deleted',
+      data: null,
+    });
+  });
+
+  it('skips other resources deleted in the meantime', async () => {
+    await expect(
+      followUps().withCurrentData(queued('entity')),
+    ).resolves.toBeNull();
   });
 });

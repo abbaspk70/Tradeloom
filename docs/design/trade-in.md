@@ -1,6 +1,6 @@
 # Trade-in (buy-back)
 
-Status: approved 2026-12-05 (own model, storage as an attribute, receiver A). **Step 1 built 2026-12-05** (see Step 1 as built); nothing reaches the store yet.
+Status: approved 2026-12-05 (own model, storage as an attribute, receiver A). **Step 1 built and live 2026-12-05; step 2 (sync) built 2026-12-05, not yet tried against a store** (see Step 2 as built). The shop created the `trade_in` definition on phoneneed.se 2026-12-05 (device field references Entities); nothing is synced to it yet.
 
 ## The shop's request (2026-12-05)
 
@@ -106,11 +106,11 @@ The handle is the device's slug.
 }
 ```
 
-**How it syncs:**
-- **A second device mapping set** targets the `trade_in` definition. Tradeloom already syncs one resource to every active mapping set of its type, each with its own `SyncResource`, so no new resource type is needed.
-- **The new part:** that set applies only to devices with a base price.
+**How it syncs** (changed 2026-12-05 while building step 2, see "Step 2 as built"):
+- **Its own resource type, `trade_in`**, with its own mapping set targeting the `trade_in` definition. The first plan, a second device mapping set, would have broken the store: a `SyncResource` is keyed by resource and target type (`metaobject`), not by metaobject type, so the device entry and the trade-in entry would have shared one record and overwritten each other.
+- **Only priced devices have one.**
   - A device gets its entry when its first price is saved.
-  - It loses the entry when its last price is removed (a `deleted` sync for that set only).
+  - It loses the entry when its last price is removed.
   - Brands and series never get one.
 - The theme's picker reads `data` and calculates the offer in the browser with the same rule as `tradeInOffer`. A "Sälj din mobil" page lists the trade-in entries by brand.
 - **Tradeloom stays off the public internet** for the picker: the data is already on the store.
@@ -168,9 +168,28 @@ The user agreed to all the open points. Where the draft offered no single answer
 
 The service-type route in F10 is dropped.
 
+## Step 2 as built (2026-12-05)
+
+- **Resource type `trade_in`:**
+  - `resourceId` is the device's entity id, so a device has one trade-in entry next to its own.
+  - Queue `sync-trade-in`.
+  - Mapping sets, manual sync (`POST /integrations/manual-sync/trade-in/:entityId`, and bulk `trade_in` on the Manual Sync screen), manual unsync and the queue monitor all know the type.
+- **Sync data** (`SourceDataService.tradeIn`):
+  - `id`, `name`, `slug`, `entity` (`id`, `name`, `slug`), `maxPrice`, and `tradeIn`, the device as the picker asks it.
+  - `tradeIn` is built by `loadTradeInDevice` (`@app/shared`), the same code as the Trade-in preview.
+- **No price, no entry:** a device without base prices (or deleted) is "not found". Its job then becomes a `deleted` sync, which removes the entry synced before; a device that never had one is left alone.
+- **Re-syncs**, debounced like dependent re-syncs (10 s, one job per device), with `dependentOf` naming the cause (`EventBusService.resyncTradeIns`):
+  - **entity-service:**
+    - saving or importing prices re-syncs those devices;
+    - a question created, changed or deleted re-syncs the priced devices it is asked for, before and after (all of them when asked everywhere);
+    - the rounding step and the question order re-sync every priced device;
+    - so does a change to the storage or an asked attribute (name, key, order, the marks, a value's key, label or order, a value deleted).
+  - **integration-service** (`ENTITY_RULES`): a device's rename, new slug or linked values (colours) re-sync its own entry; a moved entity re-syncs the entries of everything under it (percentages follow the chain); a deleted device re-syncs its entry, which removes it. These find devices with a price or a synced trade-in entry.
+- **Still to do before live:** the dry run against the development store (the `trade_in` definition must exist there too), then the mapping set on the server with approval, one device, and the rollout.
+
 ## Step 1 as built (2026-12-05)
 
-- **Model:** migration `20261205120000_trade_in` adds the six tables and `TradeInSettings` (rounding step, default 10). It is applied on the local copy, not yet on the server.
+- **Model:** migration `20261205120000_trade_in` adds the six tables and `TradeInSettings` (rounding step, default 10). Applied on the local copy and, with the colour migration, on the server (2026-12-05).
 - **entity-service:** `TradeInService` and `TradeInPriceService`. Routes go through the gateway under `/trade-in` (settings, questions, prices, prices/import, devices/:entityId).
 - **Shared code:** the offer is `tradeInOffer` (`@tradeloom/contracts`), so the screens, step 2's sync data and step 4's recalculation all use one calculation. Which questions, answers and percentages apply to a device is `resolveTradeInQuestions` (`@app/shared`).
 - **Storage attribute:** marking an attribute as trade-in storage moves the mark from another one. Unmarking it, or deleting it or one of its values, is refused while its values have prices.

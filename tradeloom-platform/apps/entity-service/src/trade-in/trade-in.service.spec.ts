@@ -1,5 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
-import { PrismaService } from '@app/shared';
+import { EventBusService, PrismaService } from '@app/shared';
 import type { UpdateTradeInQuestionDto } from '@app/shared';
 import { TradeInService, answerKey } from './trade-in.service';
 
@@ -50,9 +50,14 @@ describe('answerKey', () => {
   });
 });
 
+const IPHONE_15 = '66666666-6666-4666-8666-666666666666';
+const GALAXY = '77777777-7777-4777-8777-777777777777';
+const SAMSUNG = '88888888-8888-4888-8888-888888888888';
+
 describe('TradeInService', () => {
   let tx: Record<string, Record<string, jest.Mock>>;
   let prisma: Record<string, unknown>;
+  let eventBus: { resyncTradeIns: jest.Mock };
   let service: TradeInService;
 
   beforeEach(() => {
@@ -78,12 +83,30 @@ describe('TradeInService', () => {
         findFirst: jest.fn().mockResolvedValue(savedQuestion),
         deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
-      entity: { count: jest.fn().mockResolvedValue(1) },
+      entity: {
+        count: jest.fn().mockResolvedValue(1),
+        // Apple › iPhone 15, Samsung › Galaxy
+        findMany: jest.fn().mockResolvedValue([
+          { id: APPLE, parentId: null },
+          { id: IPHONE_15, parentId: APPLE },
+          { id: SAMSUNG, parentId: null },
+          { id: GALAXY, parentId: SAMSUNG },
+        ]),
+      },
+      tradeInBasePrice: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ entityId: IPHONE_15 }, { entityId: GALAXY }]),
+      },
       $transaction: jest.fn((run: (client: unknown) => Promise<unknown>) =>
         run(tx),
       ),
     };
-    service = new TradeInService(prisma as unknown as PrismaService);
+    eventBus = { resyncTradeIns: jest.fn() };
+    service = new TradeInService(
+      prisma as unknown as PrismaService,
+      eventBus as unknown as EventBusService,
+    );
   });
 
   const update = (answers: UpdateTradeInQuestionDto['answers']) =>
@@ -169,12 +192,48 @@ describe('TradeInService', () => {
   });
 
   it('deletes only a question of the tenant', async () => {
-    const tradeInQuestion = prisma.tradeInQuestion as { deleteMany: jest.Mock };
-    tradeInQuestion.deleteMany.mockResolvedValue({ count: 0 });
+    const tradeInQuestion = prisma.tradeInQuestion as {
+      findFirst: jest.Mock;
+      deleteMany: jest.Mock;
+    };
+    tradeInQuestion.findFirst.mockResolvedValue(null);
     await expect(service.delete(TENANT, QUESTION)).rejects.toThrow('not found');
-    expect(tradeInQuestion.deleteMany).toHaveBeenCalledWith({
-      where: { id: QUESTION, tenantId: TENANT },
+    expect(tradeInQuestion.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: QUESTION, tenantId: TENANT },
+      }) as unknown,
+    );
+    expect(tradeInQuestion.deleteMany).not.toHaveBeenCalled();
+  });
+
+  it('re-syncs the entries of every priced device for a question asked everywhere', async () => {
+    await update([answerInput({ label: 'Sprucken' })]);
+    expect(eventBus.resyncTradeIns).toHaveBeenCalledWith(
+      TENANT,
+      [IPHONE_15, GALAXY],
+      `trade_in_question:${QUESTION}`,
+    );
+  });
+
+  it('re-syncs only the devices under a limited question, before and after', async () => {
+    const tradeInQuestion = prisma.tradeInQuestion as { findFirst: jest.Mock };
+    tradeInQuestion.findFirst.mockResolvedValue({
+      ...savedQuestion,
+      appliesToAll: false,
+      scopes: [{ entityId: APPLE }],
     });
+    await service.update(TENANT, QUESTION, {
+      label: 'Batterihälsa',
+      multiple: false,
+      appliesToAll: false,
+      entityIds: [APPLE],
+      answers: [answerInput({ label: 'Sprucken' })],
+    });
+    expect(eventBus.resyncTradeIns).toHaveBeenCalledWith(
+      TENANT,
+      [IPHONE_15],
+      `trade_in_question:${QUESTION}`,
+    );
   });
 });
 
@@ -218,7 +277,10 @@ describe('TradeInService.device', () => {
       tradeInSettings: { findUnique: jest.fn().mockResolvedValue(null) },
       entityAttribute,
     };
-    const service = new TradeInService(prisma as unknown as PrismaService);
+    const service = new TradeInService(
+      prisma as unknown as PrismaService,
+      {} as EventBusService,
+    );
 
     const device = await service.device(TENANT, 'iphone-15');
 

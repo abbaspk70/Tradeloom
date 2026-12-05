@@ -23,13 +23,14 @@ interface ManualUnsyncProps {
   onSuccess: (message: string) => void;
 }
 
-type ResourceType = 'entity' | 'node' | 'service' | 'location';
+type ResourceType = 'entity' | 'node' | 'service' | 'location' | 'trade_in';
 
 const RESOURCE_TYPE_LABELS: Record<ResourceType, string> = {
   entity: 'Entities',
   node: 'Nodes',
   service: 'Services',
   location: 'Locations',
+  trade_in: 'Trade-in entries',
 };
 
 const STATUS_COLORS: Record<string, string> = {
@@ -177,14 +178,16 @@ export function ManualUnsync({ onError, onSuccess }: ManualUnsyncProps) {
           case 'service':
             result = await manualUnsyncApi.unsyncService(token, unsyncTarget.resourceId, { deleteFromProvider });
             break;
-          case 'location': {
-            // No single-location route: the bulk one with one id
+          case 'location':
+          case 'trade_in': {
+            // No single-record route: the bulk one with one id
             const bulk = await manualUnsyncApi.unsyncBulk(token, {
               resourceType,
               resourceIds: [unsyncTarget.resourceId],
               deleteFromProvider,
             });
-            result = { success: bulk.failed === 0, message: bulk.failed === 0 ? 'Location unsynced' : 'Failed to unsync the location' };
+            const label = resourceType === 'location' ? 'location' : 'trade-in entry';
+            result = { success: bulk.failed === 0, message: bulk.failed === 0 ? `The ${label} was unsynced` : `Failed to unsync the ${label}` };
             break;
           }
           default:
@@ -259,7 +262,7 @@ export function ManualUnsync({ onError, onSuccess }: ManualUnsyncProps) {
 
   // Get unique providers from connections
   const providers = [...new Set(connections.map((c) => c.provider))];
-  const resourceTypes: ResourceType[] = ['entity', 'node', 'service', 'location'];
+  const resourceTypes: ResourceType[] = ['entity', 'node', 'service', 'location', 'trade_in'];
 
   return (
     <div className="space-y-6">

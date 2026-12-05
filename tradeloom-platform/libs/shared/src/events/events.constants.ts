@@ -10,6 +10,7 @@ export const SYNC_QUEUES = {
   SERVICE: 'sync-service',
   NODE: 'sync-node',
   LOCATION: 'sync-location',
+  TRADE_IN: 'sync-trade-in',
 } as const;
 
 // Queue for async image uploads
@@ -81,6 +82,7 @@ export const RESOURCE_TYPES = {
   SERVICE: 'service',
   NODE: 'node',
   LOCATION: 'location',
+  TRADE_IN: 'trade_in',
 } as const;
 
 // Collection rules of approved content drafts (CollectionRuleRequest), set by

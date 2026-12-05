@@ -1,4 +1,5 @@
 import {
+  EventBusService,
   PrismaService,
   UpdateAttributeValueSchema,
   UpdateEntityAttributeSchema,
@@ -16,7 +17,7 @@ describe('EntityAttributeService', () => {
       update: jest.Mock;
       updateMany: jest.Mock;
     };
-    tradeInBasePrice: { count: jest.Mock };
+    tradeInBasePrice: { count: jest.Mock; findMany: jest.Mock };
     attributeValue: {
       updateMany: jest.Mock;
       findMany: jest.Mock;
@@ -27,6 +28,12 @@ describe('EntityAttributeService', () => {
   };
   let service: EntityAttributeService;
   let events: { snapshots: jest.Mock; publishChanged: jest.Mock };
+  let eventBus: { resyncTradeIns: jest.Mock };
+  // Without the undefined fields, as Prisma leaves them unchanged
+  const written = (data: Record<string, unknown>) =>
+    Object.fromEntries(
+      Object.entries(data).filter(([, value]) => value !== undefined),
+    );
   const before = new Map([['e1', { name: 'iPhone 15' }]]);
 
   beforeEach(() => {
@@ -38,10 +45,15 @@ describe('EntityAttributeService', () => {
             where.NOT ? null : { id: ATTRIBUTE, key: 'color', values: [] },
           ),
         ),
-        update: jest.fn(),
+        update: jest.fn(({ data }: { data: Record<string, unknown> }) =>
+          Promise.resolve({ id: ATTRIBUTE, key: 'color', ...written(data) }),
+        ),
         updateMany: jest.fn(),
       },
-      tradeInBasePrice: { count: jest.fn().mockResolvedValue(0) },
+      tradeInBasePrice: {
+        count: jest.fn().mockResolvedValue(0),
+        findMany: jest.fn().mockResolvedValue([{ entityId: 'e1' }]),
+      },
       attributeValue: {
         updateMany: jest.fn((args: unknown) => args),
         findMany: jest.fn().mockResolvedValue([]),
@@ -51,7 +63,14 @@ describe('EntityAttributeService', () => {
             where.NOT ? null : { id: 'v1', label: 'Black', position: 1 },
           ),
         ),
-        update: jest.fn(),
+        update: jest.fn(({ data }: { data: Record<string, unknown> }) =>
+          Promise.resolve({
+            id: 'v1',
+            label: 'Black',
+            position: 1,
+            ...written(data),
+          }),
+        ),
       },
       $transaction: jest.fn().mockResolvedValue([]),
     };
@@ -59,9 +78,11 @@ describe('EntityAttributeService', () => {
       snapshots: jest.fn().mockResolvedValue(before),
       publishChanged: jest.fn(),
     };
+    eventBus = { resyncTradeIns: jest.fn() };
     service = new EntityAttributeService(
       prisma as unknown as PrismaService,
       events as unknown as EntityEvents,
+      eventBus as unknown as EventBusService,
     );
   });
 
@@ -105,6 +126,29 @@ describe('EntityAttributeService', () => {
     );
     expect(events.snapshots).not.toHaveBeenCalled();
     expect(events.publishChanged).toHaveBeenCalledWith(TENANT, new Map());
+    // Not a trade-in attribute: no trade-in entry shows it
+    expect(eventBus.resyncTradeIns).not.toHaveBeenCalled();
+  });
+
+  it('re-syncs every priced device’s trade-in entry when the storage attribute is renamed', async () => {
+    prisma.entityAttribute.findFirst.mockResolvedValue({
+      id: ATTRIBUTE,
+      key: 'storage',
+      name: 'Lagring',
+      isTradeinKey: true,
+      tradeInAsked: false,
+      values: [],
+    });
+    await service.updateAttribute(
+      TENANT,
+      ATTRIBUTE,
+      UpdateEntityAttributeSchema.parse({ name: 'Minne' }),
+    );
+    expect(eventBus.resyncTradeIns).toHaveBeenCalledWith(
+      TENANT,
+      ['e1'],
+      `entity_attribute:${ATTRIBUTE}`,
+    );
   });
 
   it('republishes the devices of a value whose label changes, not of a value edit they do not show', async () => {

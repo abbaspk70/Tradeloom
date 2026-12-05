@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import {
+  EventBusService,
   PrismaService,
   RecordIndex,
   found,
@@ -46,7 +47,10 @@ type StorageValue = { id: string; value: string; label: string };
  */
 @Injectable()
 export class TradeInPriceService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly eventBus: EventBusService,
+  ) {}
 
   async find(
     tenantId: string,
@@ -132,6 +136,12 @@ export class TradeInPriceService {
         })),
       });
     });
+    // The store's trade-in entry follows (created, changed, or removed without prices)
+    await this.eventBus.resyncTradeIns(
+      tenantId,
+      [entityId],
+      `trade_in_prices:${entityId}`,
+    );
     // A device has at most TRADE_IN_PRICES_PER_ENTITY_MAX (50) rows
     const page = await this.find(tenantId, { entityId, page: 1, limit: 100 });
     return page.data;
@@ -178,6 +188,8 @@ export class TradeInPriceService {
       removed: 0,
       errors: [],
     };
+    // Devices whose prices the import wrote: their trade-in entries are re-synced
+    const changed = new Set<string>();
     for (const [index, row] of dto.rows.entries()) {
       try {
         const entity = found(
@@ -202,6 +214,7 @@ export class TradeInPriceService {
           });
           sizesOfEntity.delete(size);
           result.removed += count;
+          if (count) changed.add(entity.id);
           continue;
         }
         const others = [...sizesOfEntity].filter((s) => s !== size);
@@ -223,6 +236,7 @@ export class TradeInPriceService {
         }
         sizesOfEntity.add(size);
         result.saved++;
+        changed.add(entity.id);
       } catch (error) {
         const failure: ImportRowError = {
           row: index + 1,
@@ -231,6 +245,11 @@ export class TradeInPriceService {
         result.errors.push(failure);
       }
     }
+    await this.eventBus.resyncTradeIns(
+      tenantId,
+      [...changed],
+      'trade_in_prices:import',
+    );
     return result;
   }
 

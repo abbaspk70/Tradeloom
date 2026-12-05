@@ -98,6 +98,22 @@ export class ManualSyncController {
   }
 
   /**
+   * Sync one device's trade-in entry (the device's entity id)
+   * POST /integrations/manual-sync/trade-in/:entityId
+   */
+  @Post('trade-in/:entityId')
+  syncTradeIn(
+    @TenantId() tenantId: string,
+    @Param('entityId') entityId: string,
+  ) {
+    return sendMessage(
+      this.integrationClient,
+      MESSAGE_PATTERNS.MANUAL_SYNC_TRADE_IN,
+      { tenantId, entityId },
+    );
+  }
+
+  /**
    * Sync all resources of a specific type
    * POST /integrations/manual-sync/bulk/:resourceType
    */

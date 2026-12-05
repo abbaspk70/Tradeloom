@@ -26,6 +26,7 @@ import {
   ServiceSyncEvent,
   NodeSyncEvent,
   LocationSyncEvent,
+  TradeInSyncEvent,
   SyncEvent,
   SyncJobName,
 } from './events.types';
@@ -53,6 +54,7 @@ export class EventBusService implements OnModuleDestroy {
   private serviceQueue: Queue;
   private nodeQueue: Queue;
   private locationQueue: Queue;
+  private tradeInQueue: Queue;
   private lookupQueue: Queue;
   private collectionRuleQueue: Queue;
 
@@ -67,6 +69,7 @@ export class EventBusService implements OnModuleDestroy {
     this.serviceQueue = new Queue(SYNC_QUEUES.SERVICE, { connection });
     this.nodeQueue = new Queue(SYNC_QUEUES.NODE, { connection });
     this.locationQueue = new Queue(SYNC_QUEUES.LOCATION, { connection });
+    this.tradeInQueue = new Queue(SYNC_QUEUES.TRADE_IN, { connection });
     this.lookupQueue = new Queue(LOOKUP_QUEUE, { connection });
     this.collectionRuleQueue = new Queue(COLLECTION_RULE_QUEUE, { connection });
 
@@ -79,6 +82,7 @@ export class EventBusService implements OnModuleDestroy {
       this.serviceQueue.close(),
       this.nodeQueue.close(),
       this.locationQueue.close(),
+      this.tradeInQueue.close(),
       this.lookupQueue.close(),
       this.collectionRuleQueue.close(),
     ]);
@@ -166,6 +170,54 @@ export class EventBusService implements OnModuleDestroy {
         `Failed to publish location event: ${getErrorMessage(error)}`,
       );
       throw error;
+    }
+  }
+
+  /**
+   * Publish a trade-in sync event (bulk and manual sync in integration-service)
+   */
+  async publishTradeInEvent(event: TradeInSyncEvent): Promise<void> {
+    const jobName: SyncJobName = `trade_in.${event.action}`;
+    await this.tradeInQueue.add(jobName, withCorrelationId(event), {
+      ...DEFAULT_JOB_OPTIONS,
+      jobId: `${event.tenantId}-trade_in-${event.resourceId}-${event.action}-${Date.now()}`,
+    });
+  }
+
+  /**
+   * After a change to what devices' trade-in entries show (base prices, questions,
+   * answers, the rounding step, trade-in attributes): re-sync those devices' entries
+   * (entity ids). Debounced like dependent re-syncs, so an import or a series of
+   * edits syncs each entry once; the job loads the data when it runs, and a device
+   * left without prices loses its entry. `cause` names the change, e.g.
+   * `trade_in_question:<id>`. The change is saved, so a failed publish is logged.
+   */
+  async resyncTradeIns(
+    tenantId: string,
+    entityIds: string[],
+    cause: string,
+  ): Promise<void> {
+    const results = await Promise.allSettled(
+      [...new Set(entityIds)].map((resourceId) => {
+        const event: TradeInSyncEvent = {
+          tenantId,
+          resourceType: 'trade_in',
+          resourceId,
+          action: 'updated',
+          timestamp: new Date(),
+          data: null,
+          metadata: { dependentOf: cause },
+        };
+        return this.publishDependentSync(event, DEPENDENT_SYNC_DELAY_MS);
+      }),
+    );
+    const failed = results.filter(
+      (result): result is PromiseRejectedResult => result.status === 'rejected',
+    );
+    if (failed.length > 0) {
+      this.logger.error(
+        `Could not queue ${failed.length} of ${results.length} trade-in re-syncs after ${cause}: ${getErrorMessage(failed[0].reason)}`,
+      );
     }
   }
 
@@ -379,6 +431,7 @@ export class EventBusService implements OnModuleDestroy {
       service: this.serviceQueue,
       node: this.nodeQueue,
       location: this.locationQueue,
+      trade_in: this.tradeInQueue,
     }[event.resourceType];
   }
 

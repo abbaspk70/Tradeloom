@@ -48,7 +48,9 @@ export class SyncFollowUpService {
             ? { ...base, resourceType: 'node' }
             : event.resourceType === 'location'
               ? { ...base, resourceType: 'location' }
-              : { ...base, resourceType: 'service' },
+              : event.resourceType === 'trade_in'
+                ? { ...base, resourceType: 'trade_in' }
+                : { ...base, resourceType: 'service' },
       );
       this.logger.log({
         event: 'sync_retry_scheduled',
@@ -75,7 +77,8 @@ export class SyncFollowUpService {
   /**
    * Creates, updates, dependent re-syncs and retries are queued without data, so the
    * job syncs what the resource looks like when it runs. Null when the resource was
-   * deleted in the meantime.
+   * deleted in the meantime. A trade-in entry exists only while its device has a
+   * base price, so its job becomes a delete then: the entry synced before goes.
    */
   async withCurrentData(event: SyncEvent): Promise<SyncEvent | null> {
     try {
@@ -87,6 +90,9 @@ export class SyncFollowUpService {
       return { ...event, data } as SyncEvent;
     } catch (error) {
       if (!(error instanceof NotFoundException)) throw error;
+      if (event.resourceType === 'trade_in') {
+        return { ...event, action: 'deleted', data: null };
+      }
       this.logger.debug(
         `${event.resourceType} ${event.resourceId} no longer exists, skipping`,
       );

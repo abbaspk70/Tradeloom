@@ -9,6 +9,7 @@ import {
   entityPageSelect,
   entityAttributesArgs,
   isOffered,
+  loadTradeInDevice,
   locationJsonLd,
   locationPlace,
   openingHoursLabel,
@@ -38,6 +39,7 @@ import type {
   NodeSyncEvent,
   ServiceSyncEvent,
   LocationSyncEvent,
+  TradeInSyncData,
 } from '@app/shared';
 import { Prisma } from '@prisma/client';
 
@@ -207,7 +209,11 @@ export class SourceDataService {
     resourceType: string,
     resourceId: string,
   ): Promise<
-    EntitySyncData | NodeSyncData | ServiceSyncData | LocationSyncData
+    | EntitySyncData
+    | NodeSyncData
+    | ServiceSyncData
+    | LocationSyncData
+    | TradeInSyncData
   > {
     switch (resourceType) {
       case 'entity':
@@ -218,6 +224,8 @@ export class SourceDataService {
         return this.service(tenantId, resourceId);
       case 'location':
         return this.location(tenantId, resourceId);
+      case 'trade_in':
+        return this.tradeIn(tenantId, resourceId);
       default:
         return Promise.reject(
           new Error(`Unknown resource type: ${resourceType}`),
@@ -518,6 +526,33 @@ export class SourceDataService {
       },
       // In the shop's currency, like every price it sends
       relatedServices: relatedServices.map((other) => ({ ...other, currency })),
+    };
+  }
+
+  /**
+   * A device's trade-in entry (resourceId: the device's entity id). Not found when
+   * the device is gone or has no base price: it has no entry then.
+   */
+  async tradeIn(tenantId: string, entityId: string): Promise<TradeInSyncData> {
+    const [entity, tradeIn] = await Promise.all([
+      this.prisma.entity.findFirst({
+        where: { id: entityId, tenantId },
+        select: { id: true, name: true, slug: true },
+      }),
+      loadTradeInDevice(this.prisma, tenantId, entityId),
+    ]);
+    if (!entity || !tradeIn || tradeIn.prices.length === 0) {
+      throw new NotFoundException(
+        `Entity ${entityId} not found or without a trade-in price`,
+      );
+    }
+    return {
+      id: entity.id,
+      name: entity.name,
+      slug: entity.slug,
+      entity,
+      maxPrice: Math.max(...tradeIn.prices.map((row) => row.price)),
+      tradeIn,
     };
   }
 

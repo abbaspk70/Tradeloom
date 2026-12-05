@@ -110,6 +110,12 @@ export class MappingPreviewService {
         return this.prisma.service.findMany(args);
       case 'location':
         return this.prisma.shopLocation.findMany(args);
+      case 'trade_in':
+        // A trade-in entry is a device with a base price
+        return this.prisma.entity.findMany({
+          ...args,
+          where: { ...args.where, tradeInBasePrices: { some: {} } },
+        });
     }
   }
 }

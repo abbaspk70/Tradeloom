@@ -348,6 +348,12 @@ export class TwoStageSyncOrchestratorService {
         where: { tenantId },
         select: { id: true },
       });
+    } else if (resourceType === 'trade_in') {
+      // A device has a trade-in entry while it has a base price
+      return this.prisma.entity.findMany({
+        where: { tenantId, tradeInBasePrices: { some: {} } },
+        select: { id: true },
+      });
     }
 
     return [];
@@ -393,6 +399,16 @@ export class TwoStageSyncOrchestratorService {
         action: 'updated' as const,
         timestamp: new Date(),
         data: await this.sourceData.service(tenantId, resourceId),
+        metadata,
+      });
+    } else if (resourceType === 'trade_in') {
+      await this.eventBusService.publishTradeInEvent({
+        tenantId,
+        resourceType: 'trade_in' as const,
+        resourceId,
+        action: 'updated' as const,
+        timestamp: new Date(),
+        data: await this.sourceData.tradeIn(tenantId, resourceId),
         metadata,
       });
     } else {

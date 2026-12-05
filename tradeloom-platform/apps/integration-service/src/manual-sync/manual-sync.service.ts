@@ -1,6 +1,6 @@
 import type { SyncableResourceType } from '@app/shared';
-import { Injectable, Logger } from '@nestjs/common';
-import { EventBusService } from '@app/shared';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { EventBusService, PrismaService } from '@app/shared';
 import { TwoStageSyncOrchestratorService } from '../sync-engine/orchestrator/two-stage-sync-orchestrator.service';
 import { RelationshipRetryService } from '../sync-engine/relationship-retry.service';
 import { SourceDataService } from '../source-data/source-data.service';
@@ -27,6 +27,7 @@ export class ManualSyncService {
     private readonly eventBusService: EventBusService,
     private readonly twoStageSyncOrchestrator: TwoStageSyncOrchestratorService,
     private readonly relationshipRetry: RelationshipRetryService,
+    private readonly prisma: PrismaService,
   ) {}
 
   /**
@@ -95,6 +96,35 @@ export class ManualSyncService {
     return {
       success: true,
       message: `Sync event published for location ${data.name}`,
+    };
+  }
+
+  /**
+   * Sync one device's trade-in entry. Queued without data: the job loads it when it
+   * runs, and removes the entry of a device left without base prices.
+   */
+  async syncTradeIn(
+    tenantId: string,
+    entityId: string,
+  ): Promise<ManualSyncResult> {
+    const entity = await this.prisma.entity.findFirst({
+      where: { id: entityId, tenantId },
+      select: { id: true, name: true },
+    });
+    if (!entity) throw new NotFoundException(`Entity ${entityId} not found`);
+    await this.eventBusService.publishTradeInEvent({
+      tenantId,
+      resourceType: 'trade_in',
+      resourceId: entity.id,
+      action: 'updated',
+      timestamp: new Date(),
+      data: null,
+    });
+
+    this.logger.log(`Manual sync triggered for trade-in ${entityId}`);
+    return {
+      success: true,
+      message: `Sync event published for the trade-in entry of ${entity.name}`,
     };
   }
 

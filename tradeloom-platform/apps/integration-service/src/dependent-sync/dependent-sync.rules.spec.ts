@@ -587,3 +587,81 @@ describe('entityPages', () => {
     expect(pageRules(updated('name', 'title', 'slug'))).toEqual([]);
   });
 });
+
+describe('trade-in entries (a device’s own)', () => {
+  const tradeInSet: MappedSet[] = [
+    {
+      resourceType: 'trade_in',
+      nodeTypeFilter: [],
+      fields: ['name', 'slug', 'maxPrice', 'tradeIn', 'entity.id'],
+    },
+  ];
+  const tradeInRules = (change: Change, mappings = tradeInSet) =>
+    stale(ENTITY_RULES, change, mappings).filter((rule) =>
+      rule.startsWith('trade_in.'),
+    );
+
+  it('a renamed device, a new slug, a colour linked or a move re-syncs its entry', () => {
+    expect(tradeInRules(updated('name'))).toEqual(['trade_in.name']);
+    expect(tradeInRules(updated('slug'))).toEqual(['trade_in.slug']);
+    expect(tradeInRules(updated('attributes'))).toEqual(['trade_in.tradeIn']);
+    expect(tradeInRules(updated('parentId'))).toEqual(['trade_in.tradeIn']);
+  });
+
+  it('a deleted device re-syncs its entry, which removes it', () => {
+    expect(
+      tradeInRules({ action: 'deleted', changed: new Set<string>() }),
+    ).toContain('trade_in.entity');
+  });
+
+  it('a new image or position re-syncs nothing, nor anything without a trade-in mapping set', () => {
+    expect(tradeInRules(updated('image', 'position'))).toEqual([]);
+    expect(tradeInRules(updated('name'), storeMappings)).toEqual([]);
+  });
+
+  it('finds the priced or synced devices of the entity and everything under it after a move', async () => {
+    const prisma = {
+      entity: {
+        findMany: jest
+          .fn()
+          .mockResolvedValueOnce([{ id: 'iphone-15' }])
+          .mockResolvedValueOnce([]),
+      },
+      tradeInBasePrice: {
+        findMany: jest.fn().mockResolvedValue([{ entityId: 'iphone-15' }]),
+      },
+      // A device whose prices went: its entry is still in the store
+      syncResource: {
+        findMany: jest.fn().mockResolvedValue([{ resourceId: 'series' }]),
+      },
+    };
+    const rule = ENTITY_RULES.find(
+      (r) =>
+        r.dependent === 'trade_in' &&
+        r.field === 'tradeIn' &&
+        r.copied.includes('parentId'),
+    );
+    await expect(
+      rule?.find({
+        prisma: prisma as never,
+        tenantId: 't1',
+        resourceId: 'series',
+        owners: [],
+        nodeTypeKeys: null,
+      }),
+    ).resolves.toEqual(['iphone-15', 'series']);
+    expect(prisma.tradeInBasePrice.findMany).toHaveBeenCalledWith({
+      where: { tenantId: 't1', entityId: { in: ['series', 'iphone-15'] } },
+      select: { entityId: true },
+      distinct: ['entityId'],
+    });
+    expect(prisma.syncResource.findMany).toHaveBeenCalledWith({
+      where: {
+        tenantId: 't1',
+        resourceType: 'trade_in',
+        resourceId: { in: ['series', 'iphone-15'] },
+      },
+      select: { resourceId: true },
+    });
+  });
+});

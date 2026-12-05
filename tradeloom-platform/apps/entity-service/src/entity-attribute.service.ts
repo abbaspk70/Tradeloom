@@ -5,7 +5,9 @@ import {
   Logger,
 } from '@nestjs/common';
 import {
+  EventBusService,
   PrismaService,
+  tradeInDeviceIds,
   capped,
   MAX_LIST_RESULTS,
   refuseDeleteInUse,
@@ -42,7 +44,28 @@ export class EntityAttributeService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly events: EntityEvents,
+    private readonly eventBus: EventBusService,
   ) {}
+
+  /**
+   * Trade-in entries send the asked attributes (colour) and the storage attribute:
+   * their names, keys, order and values' keys, labels and order, and the storage
+   * sizes' labels on prices even where a device is not linked to the size. After a
+   * change to one of them (`attributes`: as before and after), every priced
+   * device's entry is re-synced.
+   */
+  private async resyncTradeIns(
+    tenantId: string,
+    attributes: { isTradeinKey: boolean; tradeInAsked: boolean }[],
+    cause: string,
+  ): Promise<void> {
+    if (!attributes.some((a) => a.isTradeinKey || a.tradeInAsked)) return;
+    await this.eventBus.resyncTradeIns(
+      tenantId,
+      await tradeInDeviceIds(this.prisma, tenantId),
+      cause,
+    );
+  }
 
   // ==================== EntityAttribute Methods ====================
 
@@ -124,7 +147,7 @@ export class EntityAttributeService {
       dto.position ?? (await this.getNextAttributePosition(tenantId));
     await this.checkTradeInMark(tenantId, null, dto.isTradeinKey);
 
-    return this.prisma.entityAttribute.create({
+    const created = await this.prisma.entityAttribute.create({
       data: {
         key: dto.key,
         name: dto.name,
@@ -140,6 +163,15 @@ export class EntityAttributeService {
       },
       include: { values: true },
     });
+    // A new storage attribute takes the mark (and the storage label) from another
+    if (created.isTradeinKey) {
+      await this.resyncTradeIns(
+        tenantId,
+        [created],
+        `entity_attribute:${created.id}`,
+      );
+    }
+    return created;
   }
 
   async findAllAttributes(tenantId: string): Promise<EntityAttribute[]> {
@@ -210,6 +242,16 @@ export class EntityAttributeService {
       include: { values: { orderBy: { position: 'desc' } } },
     });
     await this.events.publishChanged(tenantId, previous);
+    const tradeInChanged = (
+      ['key', 'name', 'position', 'isTradeinKey', 'tradeInAsked'] as const
+    ).some((column) => updated[column] !== attribute[column]);
+    if (tradeInChanged) {
+      await this.resyncTradeIns(
+        tenantId,
+        [attribute, updated],
+        `entity_attribute:${id}`,
+      );
+    }
     return updated;
   }
 
@@ -227,14 +269,16 @@ export class EntityAttributeService {
       ),
     );
 
-    return this.findAllAttributes(tenantId);
+    const attributes = await this.findAllAttributes(tenantId);
+    await this.resyncTradeIns(tenantId, attributes, 'entity_attribute_order');
+    return attributes;
   }
 
   async deleteAttribute(
     tenantId: string,
     id: string,
   ): Promise<{ success: boolean }> {
-    await this.findOneAttribute(tenantId, id);
+    const attribute = await this.findOneAttribute(tenantId, id);
     refuseDeleteInUse(
       await this.tradeInPriceCount(tenantId, { attributeId: id }),
       'attribute',
@@ -244,6 +288,7 @@ export class EntityAttributeService {
     // Cascades to its values and their links to entities
     await this.prisma.entityAttribute.delete({ where: { id } });
     await this.events.publishChanged(tenantId, previous);
+    await this.resyncTradeIns(tenantId, [attribute], `entity_attribute:${id}`);
     return { success: true };
   }
 
@@ -362,6 +407,17 @@ export class EntityAttributeService {
       },
     });
     await this.events.publishChanged(tenantId, previous);
+    if (
+      updated.value !== value.value ||
+      updated.label !== value.label ||
+      updated.position !== value.position
+    ) {
+      await this.resyncTradeIns(
+        tenantId,
+        [await this.findOneAttribute(tenantId, attributeId)],
+        `attribute_value:${id}`,
+      );
+    }
     return updated;
   }
 
@@ -370,7 +426,7 @@ export class EntityAttributeService {
     attributeId: string,
     valueIds: string[],
   ): Promise<AttributeValue[]> {
-    await this.findOneAttribute(tenantId, attributeId);
+    const attribute = await this.findOneAttribute(tenantId, attributeId);
 
     const previous = await this.events.snapshots(
       tenantId,
@@ -387,6 +443,11 @@ export class EntityAttributeService {
       ),
     );
     await this.events.publishChanged(tenantId, previous);
+    await this.resyncTradeIns(
+      tenantId,
+      [attribute],
+      `entity_attribute_values:${attributeId}`,
+    );
 
     return this.findAllValues(tenantId, attributeId);
   }
@@ -397,6 +458,7 @@ export class EntityAttributeService {
     id: string,
   ): Promise<{ success: boolean }> {
     await this.findOneValue(tenantId, attributeId, id);
+    const attribute = await this.findOneAttribute(tenantId, attributeId);
     refuseDeleteInUse(
       await this.tradeInPriceCount(tenantId, { attributeValueId: id }),
       'value',
@@ -406,6 +468,7 @@ export class EntityAttributeService {
     // Cascades to its links to entities
     await this.prisma.attributeValue.delete({ where: { id } });
     await this.events.publishChanged(tenantId, previous);
+    await this.resyncTradeIns(tenantId, [attribute], `attribute_value:${id}`);
     return { success: true };
   }
 }

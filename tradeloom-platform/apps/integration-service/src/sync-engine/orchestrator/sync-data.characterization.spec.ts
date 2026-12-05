@@ -291,6 +291,7 @@ const setup = () => {
     eventBus,
     orchestrator,
     {} as RelationshipRetryService,
+    prisma,
   );
   return { queries, published, sourceData, orchestrator, manual };
 };

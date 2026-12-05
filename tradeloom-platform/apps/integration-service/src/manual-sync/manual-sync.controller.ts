@@ -56,6 +56,17 @@ export class ManualSyncController {
   }
 
   /**
+   * Trigger sync for one device's trade-in entry
+   */
+  @MessagePattern(MESSAGE_PATTERNS.MANUAL_SYNC_TRADE_IN)
+  async syncTradeIn(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.MANUAL_SYNC_TRADE_IN>,
+  ) {
+    return this.manualSyncService.syncTradeIn(data.tenantId, data.entityId);
+  }
+
+  /**
    * Trigger sync for all resources of a specific type
    */
   @MessagePattern(MESSAGE_PATTERNS.MANUAL_SYNC_BULK)

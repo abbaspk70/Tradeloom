@@ -1,4 +1,4 @@
-import { PrismaService } from '@app/shared';
+import { EventBusService, PrismaService } from '@app/shared';
 import { TradeInPriceService } from './trade-in-price.service';
 
 const TENANT = '11111111-1111-4111-8111-111111111111';
@@ -16,6 +16,7 @@ describe('TradeInPriceService', () => {
   };
   let tx: { tradeInBasePrice: Record<string, jest.Mock> };
   let service: TradeInPriceService;
+  let eventBus: { resyncTradeIns: jest.Mock };
 
   beforeEach(() => {
     tx = {
@@ -52,7 +53,11 @@ describe('TradeInPriceService', () => {
           : Promise.all(arg as Promise<unknown>[]),
       ),
     };
-    service = new TradeInPriceService(prisma as unknown as PrismaService);
+    eventBus = { resyncTradeIns: jest.fn() };
+    service = new TradeInPriceService(
+      prisma as unknown as PrismaService,
+      eventBus as unknown as EventBusService,
+    );
   });
 
   describe('save', () => {
@@ -141,6 +146,12 @@ describe('TradeInPriceService', () => {
       expect(prisma.tradeInBasePrice.deleteMany).toHaveBeenCalledWith({
         where: { tenantId: TENANT, entityId: IPHONE, attributeValueId: GB128 },
       });
+      // The device's store entry follows, once
+      expect(eventBus.resyncTradeIns).toHaveBeenCalledWith(
+        TENANT,
+        [IPHONE],
+        'trade_in_prices:import',
+      );
     });
 
     it('reports each bad row and keeps the good ones', async () => {

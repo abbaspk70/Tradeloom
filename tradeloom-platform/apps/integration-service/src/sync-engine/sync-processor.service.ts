@@ -36,6 +36,7 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
   private serviceWorker: Worker<SyncEvent>;
   private nodeWorker: Worker<SyncEvent>;
   private locationWorker: Worker<SyncEvent>;
+  private tradeInWorker: Worker<SyncEvent>;
   private deadLetterWorker: Worker<SyncEvent>;
 
   constructor(
@@ -86,6 +87,12 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
       { connection, concurrency },
     );
 
+    this.tradeInWorker = new Worker<SyncEvent>(
+      SYNC_QUEUES.TRADE_IN,
+      async (job) => runInJobContext(job.data, () => this.processSyncJob(job)),
+      { connection, concurrency },
+    );
+
     // Dead letter queue worker for monitoring/alerting
     this.deadLetterWorker = new Worker<SyncEvent>(
       DEAD_LETTER_QUEUE,
@@ -99,6 +106,7 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
     this.setupWorkerEvents(this.serviceWorker, 'service');
     this.setupWorkerEvents(this.nodeWorker, 'node');
     this.setupWorkerEvents(this.locationWorker, 'location');
+    this.setupWorkerEvents(this.tradeInWorker, 'trade_in');
 
     this.logger.log('Sync processors initialized and listening for events');
   }
@@ -109,6 +117,7 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
       this.serviceWorker?.close(),
       this.nodeWorker?.close(),
       this.locationWorker?.close(),
+      this.tradeInWorker?.close(),
       this.deadLetterWorker?.close(),
     ]);
     this.logger.log('Sync processors closed');

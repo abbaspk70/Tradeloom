@@ -9,6 +9,7 @@ import type {
   OpeningHours,
   Provider,
   SetCollectionRuleDraft,
+  TradeInDevice,
 } from '@tradeloom/contracts';
 import type { RepairDetails } from '../utils/repair-details';
 import type { RepairTexts } from '../utils/repair-texts';
@@ -440,9 +441,39 @@ export type LocationSyncData = {
   jsonLd: JsonLd;
 };
 
+/**
+ * Trade-in sync event: the store's trade-in entry of one device (resourceId is the
+ * device's entity id). Queued without data; a device without base prices has no
+ * entry, so its job removes one synced before (docs/design/trade-in.md).
+ */
+export interface TradeInSyncEvent extends BaseSyncEvent {
+  resourceType: 'trade_in';
+  data: TradeInSyncData | null;
+  // Nothing copies a trade-in entry, so no snapshot is needed
+  previous?: undefined;
+}
+
+/** A type, not an interface: sync data must stay a Record. */
+export type TradeInSyncData = {
+  // The device's entity id, name and slug (the entry's handle)
+  id: string;
+  name: string;
+  slug: string;
+  // The device itself, for the reference to its own entry
+  entity: { id: string; name: string; slug: string };
+  // The highest base price ("we pay up to ...")
+  maxPrice: number;
+  // What the picker asks and the percentages, resolved for the device (loadTradeInDevice)
+  tradeIn: TradeInDevice;
+};
+
 // Union type for all sync events
 export type SyncEvent =
-  EntitySyncEvent | ServiceSyncEvent | NodeSyncEvent | LocationSyncEvent;
+  | EntitySyncEvent
+  | ServiceSyncEvent
+  | NodeSyncEvent
+  | LocationSyncEvent
+  | TradeInSyncEvent;
 
 // Job name type
 export type SyncJobName = `${ResourceType}.${EventAction}`;

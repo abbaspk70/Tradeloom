@@ -23,6 +23,7 @@ export const SYNCABLE_RESOURCE_TYPES = [
   'node',
   'service',
   'location',
+  'trade_in',
 ] as const;
 
 /** Free-form identifier such as a resource type key or target type. */

@@ -1,6 +1,6 @@
 # Trade-in (buy-back)
 
-Status: draft 2026-12-05, waiting for the user's approval. Nothing is built.
+Status: approved 2026-12-05 (own model, storage as an attribute, receiver A). Nothing is built yet.
 
 ## The shop's request (2026-12-05)
 
@@ -101,13 +101,15 @@ Decided 2026-12-05: trade-in has its own basket, separate from Shopify's cart. S
 
 A is the only option that gives the shop a trustworthy offer and a list to work from. B is a quick start that A can replace later, since the picker stays the same.
 
-## Open questions (the shop's)
+## Decisions on the open questions (2026-12-05)
 
-1. **Rounding:** to whole kronor, 10 kr or 50 kr?
-2. **The receiver:** A (Tradeloom) or B (a form), see The sale basket.
-3. **Payout:** which ways (Swish, bank transfer, store credit) the customer can choose.
-4. **Is a 0 kr device still added to the basket** (recycling), or is the "add" button hidden?
-5. **The question list:** labels, answers and default percentages, written by the shop and entered on the new screen.
+The user agreed to all the open points. Where the draft offered no single answer, these defaults were taken; each is a setting the shop can change:
+
+1. **Rounding:** down to the nearest 10 kr. The step is a tenant setting, since other shops may round differently.
+2. **The receiver:** A, Tradeloom.
+3. **Payout:** Swish, bank transfer and store credit. Which ones the customer is offered is a tenant setting. Store credit is issued by the shop itself in Shopify (a gift card) when the request is paid; Tradeloom only records the choice.
+4. **0 kr devices** can go in the basket. The page says the shop recycles them, and the request shows 0 kr.
+5. **The question list** is the shop's to write and enter on the new screen. It is still waiting on the shop.
 
 ## Steps
 
@@ -122,6 +124,11 @@ A is the only option that gives the shop a trustworthy offer and a list to work 
    - The `trade_in` JSON field on the device metaobject definition.
    - The theme picker.
    - The sale basket in the theme, and the app proxy (A) or the form (B).
-4. **Live.** Map `tradeIn` on the server's device mapping, check one device, then roll out. Each step needs approval, as for every sync change.
+4. **Requests (A).**
+   - The app proxy endpoint, accepting only requests Shopify signed.
+   - `TradeInRequest` and its devices. Each offer is recalculated on arrival, and payout details are sealed with `FieldCipher`.
+   - The Trade-ins screen with statuses, and a deletion rule for personal data.
+   - Emails wait for the mail provider (Known Debt).
+5. **Live.** Map `tradeIn` on the server's device mapping, check one device, then roll out. Each step needs approval, as for every sync change.
 
-The service-type route in F10 is dropped. When step 1 is approved, F10 in repair-page-data.md points here.
+The service-type route in F10 is dropped.

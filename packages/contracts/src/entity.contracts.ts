@@ -52,7 +52,9 @@ export interface BulkCreateEntityDto {
   imageAltText?: string; // '' clears it
   parentName?: string; // Reference parent by name for CSV imports
   entityType?: string; // Entity type key for CSV imports
-  attributes?: Record<string, string>; // { attributeKey: valueLabel }
+  // { attributeKey: comma-separated value labels }: replaces that attribute's values,
+  // '' clears them; attributes not listed keep theirs
+  attributes?: Record<string, string>;
   variants?: string; // Comma-separated variant names
 }
 

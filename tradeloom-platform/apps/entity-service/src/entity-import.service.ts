@@ -105,8 +105,10 @@ export class EntityImportService {
     }
 
     // Track entity IDs and their attributes for batch assignment
+    // The attributes a row names are replaced (an empty list clears one); the others are kept
     const entityAttributeAssignments: Array<{
       entityId: string;
+      attributeIds: string[];
       attributeValueIds: string[];
       rowNumber: number;
     }> = [];
@@ -238,6 +240,7 @@ export class EntityImportService {
 
         // Process attributes if provided (supports comma-separated multiple values)
         if (entity.attributes && Object.keys(entity.attributes).length > 0) {
+          const attributeIds: string[] = [];
           const attributeValueIds: string[] = [];
           for (const [attrKey, valueLabelStr] of Object.entries(
             entity.attributes,
@@ -251,6 +254,8 @@ export class EntityImportService {
               });
               continue;
             }
+
+            attributeIds.push(attributeId);
 
             let valueLabelMap = attrKeyToValueMap.get(attrKeyLower);
             if (!valueLabelMap) {
@@ -308,9 +313,10 @@ export class EntityImportService {
               attributeValueIds.push(attributeValueId);
             }
           }
-          if (attributeValueIds.length > 0) {
+          if (attributeIds.length > 0) {
             entityAttributeAssignments.push({
               entityId,
+              attributeIds,
               attributeValueIds,
               rowNumber,
             });
@@ -346,13 +352,17 @@ export class EntityImportService {
       }
     }
 
-    // Assign attributes to entities (replace existing)
+    // Replace the values of the attributes each row names, keeping the others
     for (const assignment of entityAttributeAssignments) {
       try {
         // Together, so a failed create cannot leave the entity without its values
         await this.prisma.$transaction([
           this.prisma.entityAttributeValue.deleteMany({
-            where: { tenantId, entityId: assignment.entityId },
+            where: {
+              tenantId,
+              entityId: assignment.entityId,
+              attributeValue: { attributeId: { in: assignment.attributeIds } },
+            },
           }),
           this.prisma.entityAttributeValue.createMany({
             data: assignment.attributeValueIds.map((attributeValueId) => ({

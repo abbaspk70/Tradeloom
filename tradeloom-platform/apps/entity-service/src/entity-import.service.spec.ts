@@ -224,7 +224,7 @@ describe('EntityImportService.bulkImport', () => {
     ]);
   });
 
-  it('replaces an entity’s attribute values in one transaction, creating missing values', async () => {
+  it('replaces the values of the attributes a row names, creating missing values', async () => {
     const { prisma, run } = setup();
     await run([
       {
@@ -242,8 +242,13 @@ describe('EntityImportService.bulkImport', () => {
         tenantId: TENANT,
       },
     });
+    // Only the color values: the entity's other attributes keep theirs
     expect(prisma.entityAttributeValue.deleteMany).toHaveBeenCalledWith({
-      where: { tenantId: TENANT, entityId: 'iphone-15' },
+      where: {
+        tenantId: TENANT,
+        entityId: 'iphone-15',
+        attributeValue: { attributeId: { in: ['a1'] } },
+      },
     });
     expect(prisma.entityAttributeValue.createMany).toHaveBeenCalledWith({
       data: [
@@ -255,6 +260,23 @@ describe('EntityImportService.bulkImport', () => {
       'delete-op',
       'create-op',
     ]);
+  });
+
+  it('clears an attribute named with an empty list', async () => {
+    const { prisma, run } = setup();
+    await run([
+      { name: 'iPhone 15', slug: 'iphone-15', attributes: { color: '' } },
+    ]);
+    expect(prisma.entityAttributeValue.deleteMany).toHaveBeenCalledWith({
+      where: {
+        tenantId: TENANT,
+        entityId: 'iphone-15',
+        attributeValue: { attributeId: { in: ['a1'] } },
+      },
+    });
+    expect(prisma.entityAttributeValue.createMany).toHaveBeenCalledWith({
+      data: [],
+    });
   });
 });
 

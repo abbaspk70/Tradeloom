@@ -14,6 +14,14 @@ describe('toEntityImportRow', () => {
       attributes: { color: 'Svart' },
     });
   });
+
+  it('sends only the attributes a row fills: "-" clears one, an empty cell keeps it', () => {
+    expect(toEntityImportRow({ name: 'iPhone 15', 'attr:color': '-', 'attr:storage': '', 'attr:model': 'A3090' }).attributes).toEqual({
+      color: '',
+      model: 'A3090',
+    });
+    expect(toEntityImportRow({ name: 'iPhone 15', 'attr:color': '' }).attributes).toBeUndefined();
+  });
 });
 
 describe('toNodeImportRow', () => {

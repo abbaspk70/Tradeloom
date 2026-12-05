@@ -6,12 +6,14 @@ const spreadsheetRow = (index: number) => index + 2;
 
 /**
  * A CSV row as the entity import takes it. '-' clears the image, the parent and the type;
- * attributes ('attr:<key>' columns) and variants are replaced by what the row lists.
+ * variants are replaced by what the row lists. Each 'attr:<key>' column replaces that
+ * attribute's values with the ones it lists ('-' clears them, empty keeps them).
  */
 export function toEntityImportRow(row: Record<string, string>): BulkImportEntityRow {
   const attributes: Record<string, string> = {};
   for (const [key, value] of Object.entries(row)) {
-    if (key.startsWith('attr:')) attributes[key.substring(5)] = value;
+    if (!key.startsWith('attr:') || !value?.trim()) continue;
+    attributes[key.substring(5)] = clearedAsEmpty(value) ?? '';
   }
   return {
     name: row.name,

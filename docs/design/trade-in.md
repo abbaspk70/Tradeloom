@@ -191,7 +191,8 @@ The service-type route in F10 is dropped.
   - a test price on iPhone 15 (4 200 kr, no size) synced one entry: ACTIVE, the four fields stored with their types, the reference resolving to iPhone 15's entry, which was not touched;
   - removing the price deleted the entry in Shopify and its sync record.
   The test price is gone; the mapping set stays, so real prices entered on the Trade-in screen reach the store.
-- **Next:** the shop enters its storage attribute, prices and questions (step 3 waits on that), then the theme picker.
+- **Set up on the server 2026-12-05** (at the user's request): the attributes Färg (`color`, asked first, no values yet: the shop adds each device's colours) and Lagring (`storage`, the trade-in attribute: 16 GB to 2 TB); five questions with starting percentages for the shop to adjust: Skärmens skick, Sidor och baksida, Fungerar något inte? (several answers; Face ID only for the iPhone series), Är den böjd eller fuktskadad?, Batterihälsa (iPhone series only).
+- **Next:** the shop checks the percentages, links each device's colours and storage sizes and enters base prices (step 3 waits on that), then the theme picker.
 
 ## Step 1 as built (2026-12-05)
 

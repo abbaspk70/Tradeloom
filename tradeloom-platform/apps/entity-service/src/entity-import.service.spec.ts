@@ -57,11 +57,22 @@ function setup() {
       create: jest.fn().mockResolvedValue({ id: 'av-new' }),
     },
     entityAttributeValue: {
-      deleteMany: jest.fn().mockReturnValue('delete-op'),
-      createMany: jest.fn().mockReturnValue('create-op'),
+      deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
+      createMany: jest.fn().mockResolvedValue({ count: 0 }),
     },
-    $transaction: jest.fn().mockResolvedValue([]),
+    tradeInBasePrice: {
+      findMany: jest.fn().mockResolvedValue([]),
+    },
+    entityEntityVariant: {
+      deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
+      createMany: jest.fn().mockResolvedValue({ count: 0 }),
+    },
+    service: { count: jest.fn().mockResolvedValue(0) },
+    $transaction: jest.fn(),
   };
+  prisma.$transaction.mockImplementation(
+    (write: (tx: typeof prisma) => Promise<unknown>) => write(prisma),
+  );
   const events = { publishBulk: jest.fn().mockResolvedValue(undefined) };
   const entities = {
     getNextPosition: jest.fn().mockResolvedValue(0),
@@ -256,10 +267,41 @@ describe('EntityImportService.bulkImport', () => {
         { entityId: 'iphone-15', attributeValueId: 'av-new', tenantId: TENANT },
       ],
     });
-    expect(prisma.$transaction).toHaveBeenCalledWith([
-      'delete-op',
-      'create-op',
+    // Sizes the row leaves out are checked for trade-in prices first
+    expect(prisma.tradeInBasePrice.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          AND: [
+            {
+              attributeValue: { attributeId: { in: ['a1'] } },
+              attributeValueId: { notIn: ['av1', 'av-new'] },
+            },
+            {
+              tenantId: TENANT,
+              entityId: 'iphone-15',
+              attributeValueId: { not: null },
+            },
+          ],
+        },
+      }),
+    );
+  });
+
+  it('refuses a row taking away a size with a trade-in price', async () => {
+    const { prisma, run } = setup();
+    prisma.tradeInBasePrice.findMany.mockResolvedValue([
+      { attributeValue: { label: '256 GB' } },
     ]);
+    const result = await run([
+      { name: 'iPhone 15', slug: 'iphone-15', attributes: { color: '' } },
+    ]);
+    expect(result.errors).toEqual([
+      {
+        row: 1,
+        error: expect.stringContaining('trade-in prices for 256 GB') as unknown,
+      },
+    ]);
+    expect(prisma.entityAttributeValue.deleteMany).not.toHaveBeenCalled();
   });
 
   it('clears an attribute named with an empty list', async () => {

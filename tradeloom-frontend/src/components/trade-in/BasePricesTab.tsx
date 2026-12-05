@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { BULK_IMPORT_TRADE_IN_PRICES_MAX } from '@tradeloom/contracts';
-import { businessProfileApi, entityAttributeApi, tradeInApi } from '@/lib/api';
+import { businessProfileApi, entityAttributeApi, entityAttributeValueApi, tradeInApi } from '@/lib/api';
 import { downloadCSV } from '@/lib/csv';
 import { Button, Card } from '@/components/ui';
 import { EntityPicker } from '@/components/entities/EntityPicker';
@@ -20,6 +20,7 @@ const message = (err: unknown, fallback: string) => (err instanceof Error ? err.
 // Typed prices per storage value id ('' = the one price of a device without sizes)
 type PriceInputs = Record<string, string>;
 const NO_SIZE = '';
+type Size = { id: string; label: string };
 
 /** Base prices: one device at a time, or every device through a CSV file. */
 export function BasePricesTab({ getToken, onError }: BasePricesTabProps) {
@@ -27,7 +28,8 @@ export function BasePricesTab({ getToken, onError }: BasePricesTabProps) {
   const [isLoadingStorage, setIsLoadingStorage] = useState(true);
   const [entity, setEntity] = useState<TradeInEntityRef | null>(null);
   const [inputs, setInputs] = useState<PriceInputs | null>(null);
-  const [onePrice, setOnePrice] = useState(false);
+  // The storage sizes assigned to the chosen device, in the attribute's order: none = one price
+  const [sizes, setSizes] = useState<Size[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [importErrors, setImportErrors] = useState<ImportRowError[]>([]);
@@ -57,10 +59,14 @@ export function BasePricesTab({ getToken, onError }: BasePricesTabProps) {
     const token = getToken();
     if (!picked || !token) return;
     try {
-      const page = await tradeInApi.getPrices(token, { entityId: picked.id, limit: 100 });
+      const [page, links] = await Promise.all([
+        tradeInApi.getPrices(token, { entityId: picked.id, limit: 100 }),
+        storage ? entityAttributeValueApi.getAll(token, picked.id) : Promise.resolve([]),
+      ]);
+      const assigned = new Set(links.map((link) => link.attributeValueId));
+      setSizes((storage?.values ?? []).filter((value) => assigned.has(value.id)));
       const loaded: PriceInputs = {};
       for (const row of page.data) loaded[row.attributeValue?.id ?? NO_SIZE] = String(row.price);
-      setOnePrice(NO_SIZE in loaded || !storage);
       setInputs(loaded);
     } catch (err) {
       onError(message(err, 'Failed to load the prices'));
@@ -70,7 +76,7 @@ export function BasePricesTab({ getToken, onError }: BasePricesTabProps) {
   const save = async () => {
     const token = getToken();
     if (!token || !entity || !inputs) return;
-    const keys = onePrice ? [NO_SIZE] : (storage?.values ?? []).map((v) => v.id);
+    const keys = sizes.length ? sizes.map((size) => size.id) : [NO_SIZE];
     const prices = [];
     for (const key of keys) {
       const text = (inputs[key] ?? '').trim();
@@ -144,7 +150,7 @@ export function BasePricesTab({ getToken, onError }: BasePricesTabProps) {
             {isLoadingStorage
               ? 'Loading...'
               : storage
-                ? <>Prices per value of <strong>{storage.name}</strong> ({(storage.values ?? []).map((v) => v.label).join(', ') || 'no values yet'}).</>
+                ? <>Prices per <strong>{storage.name}</strong> size assigned to the device (Entities → Attributes); a device without sizes gets one price.</>
                 : <>No attribute is marked for trade-in: devices get one price each. Mark the storage attribute under Entity Attributes to price per size.</>}
           </p>
           <div className="flex gap-2">
@@ -191,15 +197,14 @@ export function BasePricesTab({ getToken, onError }: BasePricesTabProps) {
 
           {entity && inputs && (
             <div className="space-y-3">
-              {storage && (
-                <label className="flex items-center gap-2 text-sm">
-                  <input type="checkbox" checked={onePrice} onChange={(e) => setOnePrice(e.target.checked)} />
-                  One price, without storage sizes
-                </label>
+              {storage && sizes.length === 0 && (
+                <p className="text-sm text-gray-600">
+                  {entity.name} has no {storage.name} sizes assigned: it gets one price. Assign its sizes under Entities → Attributes to price per size.
+                </p>
               )}
               <table className="text-sm">
                 <tbody>
-                  {(onePrice ? [{ id: NO_SIZE, label: 'Price' }] : (storage?.values ?? [])).map((value) => (
+                  {(sizes.length ? sizes : [{ id: NO_SIZE, label: 'Price' }]).map((value) => (
                     <tr key={value.id}>
                       <td className="pr-4 py-1 text-gray-700">{value.label}</td>
                       <td className="py-1">

@@ -39,6 +39,7 @@ src/
     trade-in.controller.ts                # TCP handlers (settings, questions, prices, one device)
     trade-in.service.ts                   # TradeInService: questions with their answers, limits and percentages; rounding; a device resolved
     trade-in-price.service.ts             # TradeInPriceService: base prices per device and storage size, CSV import
+    priced-sizes.ts                       # refuseUnassignPricedSizes: a priced size stays assigned (attribute screen, entity import)
   unused-images.service.ts                # UnusedImagesService: images in the tenant's Cloudinary folder no record uses (report; deletes only the chosen ones)
   main.ts
 ```
@@ -78,12 +79,12 @@ What the shop pays for a device: its base price for a storage size, minus the pe
 
 | Model | Notes |
 |---|---|
-| `TradeInBasePrice` | Per entity and value of the trade-in attribute; `attributeValueId` null = the one price of a device without sizes, never mixed with sizes (partial unique index). Saved per entity as a whole list, or by CSV rows (`import`, file order, empty price removes) |
+| `TradeInBasePrice` | Per entity and value of the trade-in attribute; `attributeValueId` null = the one price of a device without sizes, never mixed with sizes (partial unique index). Only sizes assigned to the device (its `EntityAttributeValue` links) can be priced, and a device with sizes has no one price (`sizeProblem`). Saved per entity as a whole list, or by CSV rows (`import`, file order, empty price removes) |
 | `TradeInQuestion` / `TradeInAnswer` | Written as one question with its whole answer list (saved answers keep id and key, new ones get a key from the label, `answerKey`; left out = deleted). `multiple`: several answers, each deducted |
 | `TradeInQuestionEntity` / `TradeInAnswerEntity` | Where a question is asked or an answer offered when `appliesToAll` is false: those entities and everything under them |
 | `TradeInDeduction` | An answer's percentage for one entity; the nearest in the entity's parent chain wins, else the answer's own (`resolveTradeInQuestions`, `@app/shared`) |
 
-The trade-in attribute is the one `EntityAttribute` with `isTradeinKey` (one per tenant: marking another moves the mark). Unmarking it, moving the mark away, or deleting the attribute or a value while their values carry prices is refused (409). Attributes with `tradeInAsked` (e.g. colour) are asked first, from the device's own linked values, and do not change the price. `TRADE_IN_DEVICE` returns a device as its picker sees it, in its order (`TradeInDeviceSchema`: asked attributes, storage label and prices, questions), built by `loadTradeInDevice` (`@app/shared`), the same code that builds the store's `trade_in` entries. After a write that changes what entries show, the service calls `EventBusService.resyncTradeIns` with the devices concerned: price saves and imports (those devices), questions (the priced devices they are asked for, before and after), the rounding step and question order (all priced devices). `EntityAttributeService` does the same for the storage and asked attributes (name, key, order, marks, values' keys, labels, order, deletes).
+The trade-in attribute is the one `EntityAttribute` with `isTradeinKey` (one per tenant: marking another moves the mark). Unmarking it, moving the mark away, or deleting the attribute or a value while their values carry prices is refused (409). Unassigning a size from a device that has a price for it is refused too (409, `refuseUnassignPricedSizes` in `trade-in/priced-sizes.ts`), by set, remove and the entity CSV import. Attributes with `tradeInAsked` (e.g. colour) are asked first, from the device's own linked values, and do not change the price. `TRADE_IN_DEVICE` returns a device as its picker sees it, in its order (`TradeInDeviceSchema`: asked attributes, storage label and prices, questions), built by `loadTradeInDevice` (`@app/shared`), the same code that builds the store's `trade_in` entries. After a write that changes what entries show, the service calls `EventBusService.resyncTradeIns` with the devices concerned: price saves and imports (those devices), questions (the priced devices they are asked for, before and after), the rounding step and question order (all priced devices). `EntityAttributeService` does the same for the storage and asked attributes (name, key, order, marks, values' keys, labels, order, deletes).
 
 ## Events Emitted
 

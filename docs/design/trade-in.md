@@ -194,6 +194,16 @@ The service-type route in F10 is dropped.
 - **Set up on the server 2026-12-05** (at the user's request): the attributes Färg (`color`, asked first, no values yet: the shop adds each device's colours) and Lagring (`storage`, the trade-in attribute: 16 GB to 2 TB); five questions with starting percentages for the shop to adjust: Skärmens skick, Sidor och baksida, Fungerar något inte? (several answers; Face ID only for the iPhone series), Är den böjd eller fuktskadad?, Batterihälsa (iPhone series only).
 - **Next:** the shop checks the percentages, links each device's colours and storage sizes and enters base prices (step 3 waits on that), then the theme picker.
 
+## Prices only for assigned sizes (built 2026-12-05)
+
+A device is priced only for the storage sizes assigned to it (its values of the trade-in attribute, linked like any attribute value), so the picker never offers a size the device does not come in.
+
+- **Base prices tab:** a device shows one price field per assigned size, in the attribute's order; a device without sizes shows one price, with a hint to assign sizes under Entities → Attributes.
+- **Save and CSV import** (`sizeProblem`, `TradeInPriceService`) refuse a price for a size the device does not have, a sized price for a device without sizes, and the one price for a device with sizes. Removing a price (CSV `-`) is always allowed.
+- **Unassigning a priced size is refused (409)** by the attribute screen (set and remove) and by the entity CSV import (`refuseUnassignPricedSizes`, `trade-in/priced-sizes.ts`): remove the price first, so a device never keeps a price for a size it no longer has.
+- **Sync:** unchanged; entries carry the prices that exist.
+- The entity CSV import replaces only the attributes a row names (`attr:` columns with a value; `-` clears that attribute), fixed the same day: before, a row replaced every attribute of its entity.
+
 ## Step 1 as built (2026-12-05)
 
 - **Model:** migration `20261205120000_trade_in` adds the six tables and `TradeInSettings` (rounding step, default 10). Applied on the local copy and, with the colour migration, on the server (2026-12-05).

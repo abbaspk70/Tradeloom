@@ -7,6 +7,7 @@ import {
 import { PrismaService, capped, MAX_LIST_RESULTS } from '@app/shared';
 import { EntityAttributeValue, Prisma } from '@prisma/client';
 import { EntityEvents } from './entity-events';
+import { refuseUnassignPricedSizes } from './trade-in/priced-sizes';
 
 type EntityAttributeValueWithDetails = EntityAttributeValue & {
   attributeValue: {
@@ -114,6 +115,9 @@ export class EntityAttributeValueService {
 
     // Delete existing attribute values and create new ones in a transaction
     await this.prisma.$transaction(async (tx) => {
+      await refuseUnassignPricedSizes(tx, tenantId, entityId, {
+        attributeValueId: { notIn: attributeValueIds },
+      });
       // Delete all existing attribute values for this entity
       await tx.entityAttributeValue.deleteMany({
         where: { entityId, tenantId },
@@ -193,6 +197,9 @@ export class EntityAttributeValueService {
     }
 
     const previous = await this.events.snapshots(tenantId, { id: entityId });
+    await refuseUnassignPricedSizes(this.prisma, tenantId, entityId, {
+      attributeValueId,
+    });
     await this.prisma.entityAttributeValue.delete({
       where: { id: existing.id },
     });

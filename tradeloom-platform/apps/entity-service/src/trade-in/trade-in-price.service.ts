@@ -42,6 +42,33 @@ const toResponse = (row: PriceRow): TradeInBasePriceResponse => ({
 type StorageValue = { id: string; value: string; label: string };
 
 /**
+ * Why a device cannot be priced for these sizes (null: one price), or null when it
+ * can: a device with storage sizes assigned is priced per assigned size, one without
+ * gets one price.
+ */
+export function sizeProblem(
+  deviceName: string,
+  sizeIds: (string | null)[],
+  assigned: Set<string>,
+  labelOf: (sizeId: string) => string,
+): string | null {
+  if (assigned.size === 0) {
+    return sizeIds.some((id) => id !== null)
+      ? `${deviceName} has no storage sizes assigned: give it one price, or assign its sizes first (Entities → Attributes)`
+      : null;
+  }
+  if (sizeIds.includes(null)) {
+    return `${deviceName} has storage sizes assigned: price each size`;
+  }
+  const unassigned = sizeIds.filter(
+    (id): id is string => id !== null && !assigned.has(id),
+  );
+  return unassigned.length
+    ? `${deviceName} has no ${unassigned.map(labelOf).join(', ')} assigned: assign it first (Entities → Attributes)`
+    : null;
+}
+
+/**
  * Trade-in base prices: per device and value of the trade-in attribute (storage),
  * or one price for a device without sizes. Never both for one device.
  */
@@ -91,6 +118,31 @@ export class TradeInPriceService {
     return attribute;
   }
 
+  /**
+   * The storage sizes assigned to each device (its values of the trade-in attribute):
+   * the only sizes it can be priced for. A device without any has one price.
+   */
+  private async assignedSizes(
+    tenantId: string,
+    entityId?: string,
+  ): Promise<Map<string, Set<string>>> {
+    const links = await this.prisma.entityAttributeValue.findMany({
+      where: {
+        tenantId,
+        ...(entityId && { entityId }),
+        attributeValue: { attribute: { isTradeinKey: true } },
+      },
+      select: { entityId: true, attributeValueId: true },
+    });
+    const sizes = new Map<string, Set<string>>();
+    for (const link of links) {
+      const ofEntity = sizes.get(link.entityId) ?? new Set();
+      ofEntity.add(link.attributeValueId);
+      sizes.set(link.entityId, ofEntity);
+    }
+    return sizes;
+  }
+
   /** Replaces the entity's prices with the request's list. */
   async save(
     tenantId: string,
@@ -99,7 +151,7 @@ export class TradeInPriceService {
   ): Promise<TradeInBasePriceResponse[]> {
     const entity = await this.prisma.entity.findFirst({
       where: { id: entityId, tenantId },
-      select: { id: true },
+      select: { id: true, name: true },
     });
     if (!entity) throw new NotFoundException(`Entity ${entityId} not found`);
 
@@ -112,8 +164,8 @@ export class TradeInPriceService {
       problems.push('a price without storage size must be the only one');
     }
     const named = valueIds.filter((id): id is string => id !== null);
+    const storage = named.length ? await this.storageValues(tenantId) : null;
     if (named.length) {
-      const storage = await this.storageValues(tenantId);
       if (!storage) {
         problems.push('no attribute is marked for trade-in (storage)');
       } else {
@@ -123,6 +175,15 @@ export class TradeInPriceService {
         }
       }
     }
+    const assigned =
+      (await this.assignedSizes(tenantId, entityId)).get(entityId) ?? new Set();
+    const problem = sizeProblem(
+      entity.name,
+      valueIds,
+      assigned,
+      (id) => storage?.values.find((v) => v.id === id)?.label ?? id,
+    );
+    if (problem) problems.push(problem);
     if (problems.length) throw new BadRequestException(problems.join('; '));
 
     await this.prisma.$transaction(async (tx) => {
@@ -156,7 +217,7 @@ export class TradeInPriceService {
     dto: BulkImportTradeInPricesDto,
   ): Promise<TradeInPriceImportResult> {
     // Every row may name any entity: the index holds the tenant's, never capped
-    const [entities, storage, existing] = await Promise.all([
+    const [entities, storage, existing, assigned] = await Promise.all([
       this.prisma.entity.findMany({
         where: { tenantId },
         select: { id: true, name: true, slug: true },
@@ -166,6 +227,7 @@ export class TradeInPriceService {
         where: { tenantId },
         select: { entityId: true, attributeValueId: true },
       }),
+      this.assignedSizes(tenantId),
     ]);
     const entityIndex = new RecordIndex<NamedRecord>(
       entities.map((e) => ({ id: e.id, name: e.name, handle: e.slug })),
@@ -200,6 +262,16 @@ export class TradeInPriceService {
         );
         if (typeof entity === 'string') throw new Error(entity);
         const size = this.sizeOf(row.storage, sizes, storage?.name);
+        // Removing a price is always allowed, even for a size no longer assigned
+        if (row.price !== null) {
+          const problem = sizeProblem(
+            entity.name,
+            [size],
+            assigned.get(entity.id) ?? new Set(),
+            (id) => storage?.values.find((v) => v.id === id)?.label ?? id,
+          );
+          if (problem) throw new Error(problem);
+        }
         const sizesOfEntity = priced.get(entity.id) ?? new Set();
         priced.set(entity.id, sizesOfEntity);
 

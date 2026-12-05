@@ -20,6 +20,7 @@ import { EntityEvents } from './entity-events';
 import { EntityService } from './entity.service';
 
 import { refuseUnlinkInUse } from './entity-variant-links';
+import { refuseUnassignPricedSizes } from './trade-in/priced-sizes';
 /**
  * CSV bulk import of entities: parents and variants by id, slug or name, types by id, key or
  * label (a name several records share is the row's error), attributes by key; creates or
@@ -356,22 +357,26 @@ export class EntityImportService {
     for (const assignment of entityAttributeAssignments) {
       try {
         // Together, so a failed create cannot leave the entity without its values
-        await this.prisma.$transaction([
-          this.prisma.entityAttributeValue.deleteMany({
-            where: {
-              tenantId,
-              entityId: assignment.entityId,
-              attributeValue: { attributeId: { in: assignment.attributeIds } },
-            },
-          }),
-          this.prisma.entityAttributeValue.createMany({
+        await this.prisma.$transaction(async (tx) => {
+          const replaced = {
+            tenantId,
+            entityId: assignment.entityId,
+            attributeValue: { attributeId: { in: assignment.attributeIds } },
+          };
+          // A storage size with a trade-in price stays assigned
+          await refuseUnassignPricedSizes(tx, tenantId, assignment.entityId, {
+            attributeValue: { attributeId: { in: assignment.attributeIds } },
+            attributeValueId: { notIn: assignment.attributeValueIds },
+          });
+          await tx.entityAttributeValue.deleteMany({ where: replaced });
+          await tx.entityAttributeValue.createMany({
             data: assignment.attributeValueIds.map((attributeValueId) => ({
               entityId: assignment.entityId,
               attributeValueId,
               tenantId,
             })),
-          }),
-        ]);
+          });
+        });
       } catch (error) {
         errors.push({
           row: assignment.rowNumber,

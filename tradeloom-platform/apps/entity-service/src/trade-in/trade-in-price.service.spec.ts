@@ -1,5 +1,5 @@
 import { EventBusService, PrismaService } from '@app/shared';
-import { TradeInPriceService } from './trade-in-price.service';
+import { TradeInPriceService, sizeProblem } from './trade-in-price.service';
 
 const TENANT = '11111111-1111-4111-8111-111111111111';
 const IPHONE = '22222222-2222-4222-8222-222222222222';
@@ -11,6 +11,7 @@ describe('TradeInPriceService', () => {
   let prisma: {
     entity: { findFirst: jest.Mock; findMany: jest.Mock };
     entityAttribute: { findFirst: jest.Mock };
+    entityAttributeValue: { findMany: jest.Mock };
     tradeInBasePrice: Record<string, jest.Mock>;
     $transaction: jest.Mock;
   };
@@ -24,7 +25,9 @@ describe('TradeInPriceService', () => {
     };
     prisma = {
       entity: {
-        findFirst: jest.fn().mockResolvedValue({ id: IPHONE }),
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ id: IPHONE, name: 'iPhone 15' }),
         findMany: jest
           .fn()
           .mockResolvedValue([
@@ -39,6 +42,13 @@ describe('TradeInPriceService', () => {
             { id: GB256, value: '256', label: '256 GB' },
           ],
         }),
+      },
+      // Both sizes are assigned to the device
+      entityAttributeValue: {
+        findMany: jest.fn().mockResolvedValue([
+          { entityId: IPHONE, attributeValueId: GB128 },
+          { entityId: IPHONE, attributeValueId: GB256 },
+        ]),
       },
       tradeInBasePrice: {
         findMany: jest.fn().mockResolvedValue([]),
@@ -70,7 +80,7 @@ describe('TradeInPriceService', () => {
       });
       expect(prisma.entity.findFirst).toHaveBeenCalledWith({
         where: { id: IPHONE, tenantId: TENANT },
-        select: { id: true },
+        select: { id: true, name: true },
       });
       expect(tx.tradeInBasePrice.deleteMany).toHaveBeenCalledWith({
         where: { tenantId: TENANT, entityId: IPHONE },
@@ -112,6 +122,27 @@ describe('TradeInPriceService', () => {
           { attributeValueId: GB128, price: 2 },
         ]),
       ).rejects.toThrow('must be the only one');
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+    });
+
+    it('refuses a size not assigned to the device', async () => {
+      prisma.entityAttributeValue.findMany.mockResolvedValue([
+        { entityId: IPHONE, attributeValueId: GB128 },
+      ]);
+      await expect(
+        service.save(TENANT, IPHONE, {
+          prices: [{ attributeValueId: GB256, price: 1 }],
+        }),
+      ).rejects.toThrow('iPhone 15 has no 256 GB assigned');
+      expect(prisma.entityAttributeValue.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            tenantId: TENANT,
+            entityId: IPHONE,
+            attributeValue: { attribute: { isTradeinKey: true } },
+          },
+        }),
+      );
       expect(prisma.$transaction).not.toHaveBeenCalled();
     });
 
@@ -160,7 +191,6 @@ describe('TradeInPriceService', () => {
           { entity: 'iphone-99', storage: '', price: 1 },
           { entity: 'iphone-15', storage: '2 TB', price: 1 },
           { entity: 'iphone-15', storage: '', price: 3000 },
-          // The device now has one price without size
           { entity: 'iphone-15', storage: '128', price: 4200 },
         ],
       });
@@ -169,10 +199,54 @@ describe('TradeInPriceService', () => {
         { row: 1, error: 'Entity "iphone-99" not found' },
         { row: 2, error: '"2 TB" is not a value of "Storage"' },
         {
-          row: 4,
-          error: 'iPhone 15 has one price without size; clear it first',
+          row: 3,
+          error: 'iPhone 15 has storage sizes assigned: price each size',
         },
       ]);
     });
+
+    it('refuses a price for an unassigned size, but removes one', async () => {
+      prisma.entityAttributeValue.findMany.mockResolvedValue([]);
+      const result = await service.import(TENANT, {
+        rows: [
+          { entity: 'iphone-15', storage: '128', price: 4200 },
+          { entity: 'iphone-15', storage: '256', price: null },
+          { entity: 'iphone-15', storage: '', price: 3000 },
+        ],
+      });
+      expect(result).toEqual({
+        saved: 1,
+        removed: 1,
+        errors: [
+          {
+            row: 1,
+            error: expect.stringContaining(
+              'iPhone 15 has no storage sizes assigned',
+            ) as unknown,
+          },
+        ],
+      });
+    });
+  });
+});
+
+describe('sizeProblem', () => {
+  const label = (id: string) => id.toUpperCase();
+  it('gives a device without sizes one price', () => {
+    expect(sizeProblem('X', [null], new Set(), label)).toBeNull();
+    expect(sizeProblem('X', ['a'], new Set(), label)).toContain(
+      'X has no storage sizes assigned',
+    );
+  });
+  it('prices a device with sizes per assigned size', () => {
+    const assigned = new Set(['a', 'b']);
+    expect(sizeProblem('X', ['a', 'b'], assigned, label)).toBeNull();
+    expect(sizeProblem('X', [], assigned, label)).toBeNull();
+    expect(sizeProblem('X', [null], assigned, label)).toBe(
+      'X has storage sizes assigned: price each size',
+    );
+    expect(sizeProblem('X', ['a', 'c', 'd'], assigned, label)).toBe(
+      'X has no C, D assigned: assign it first (Entities → Attributes)',
+    );
   });
 });

@@ -1,4 +1,4 @@
-import { NotFoundException } from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '@app/shared';
 import { EntityAttributeValueService } from './entity-attribute-value.service';
 import type { EntityEvents } from './entity-events';
@@ -16,6 +16,7 @@ describe('EntityAttributeValueService', () => {
       create: jest.Mock;
       deleteMany: jest.Mock;
     };
+    tradeInBasePrice: { findMany: jest.Mock };
     $transaction: jest.Mock;
   };
   let service: EntityAttributeValueService;
@@ -39,6 +40,7 @@ describe('EntityAttributeValueService', () => {
         create: jest.fn().mockResolvedValue({ id: 'link' }),
         deleteMany: jest.fn(),
       },
+      tradeInBasePrice: { findMany: jest.fn().mockResolvedValue([]) },
       $transaction: jest.fn(),
     };
     prisma.$transaction.mockImplementation(
@@ -118,5 +120,37 @@ describe('EntityAttributeValueService', () => {
     expect(prisma.entityAttributeValue.deleteMany).toHaveBeenCalledWith({
       where: { entityId: ENTITY, tenantId: TENANT },
     });
+  });
+
+  it('refuses unassigning sizes that have trade-in prices', async () => {
+    prisma.tradeInBasePrice.findMany.mockResolvedValue([
+      { attributeValue: { label: '256 GB' } },
+    ]);
+    await expect(
+      service.setEntityAttributes(TENANT, ENTITY, ['av-own']),
+    ).rejects.toThrow(ConflictException);
+    expect(prisma.tradeInBasePrice.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          AND: [
+            { attributeValueId: { notIn: ['av-own'] } },
+            {
+              tenantId: TENANT,
+              entityId: ENTITY,
+              attributeValueId: { not: null },
+            },
+          ],
+        },
+      }),
+    );
+    expect(prisma.entityAttributeValue.deleteMany).not.toHaveBeenCalled();
+
+    prisma.entityAttributeValue.findUnique.mockResolvedValue({ id: 'link' });
+    const remove = jest.fn();
+    Object.assign(prisma.entityAttributeValue, { delete: remove });
+    await expect(
+      service.removeEntityAttribute(TENANT, ENTITY, 'av-own'),
+    ).rejects.toThrow(ConflictException);
+    expect(remove).not.toHaveBeenCalled();
   });
 });

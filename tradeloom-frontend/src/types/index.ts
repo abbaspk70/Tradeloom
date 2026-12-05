@@ -140,6 +140,17 @@ export type CustomFieldUsage = Contracts.CustomFieldUsage;
 export type CustomFieldType = Contracts.CustomFieldType;
 export type CustomFieldScope = Contracts.CustomFieldScope;
 export type CustomFieldValue = Contracts.CustomFieldValue;
+
+// Trade-in (docs/design/trade-in.md)
+export type TradeInQuestion = Contracts.TradeInQuestionResponse;
+export type TradeInAnswer = TradeInQuestion['answers'][number];
+export type TradeInEntityRef = Contracts.TradeInEntityRef;
+export type TradeInBasePrice = Contracts.TradeInBasePriceResponse;
+export type TradeInDevice = Contracts.TradeInDevice;
+export type CreateTradeInQuestionData = z.input<typeof Contracts.CreateTradeInQuestionSchema>;
+export type UpdateTradeInQuestionData = z.input<typeof Contracts.UpdateTradeInQuestionSchema>;
+export type SaveTradeInPricesData = z.input<typeof Contracts.SaveTradeInPricesSchema>;
+export type TradeInPriceImportRow = z.input<typeof Contracts.TradeInPriceImportRowSchema>;
 export type CustomFieldValues = Contracts.CustomFieldValues;
 export type CustomFieldChanges = Contracts.CustomFieldChanges;
 export type CreateCustomFieldData = z.input<typeof Contracts.CreateCustomFieldSchema>;

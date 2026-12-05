@@ -520,3 +520,73 @@ export const CollectionRuleOverrideRecordSchema = z.object({
   syncResourceId: z.string(),
 });
 export type CollectionRuleOverrideRecord = z.infer<typeof CollectionRuleOverrideRecordSchema>;
+
+export const TradeInSettingsRecordSchema = z.object({
+  tenantId: z.string(),
+  roundingStep: z.number().int(),
+  updatedAt: z.iso.datetime(),
+});
+export type TradeInSettingsRecord = z.infer<typeof TradeInSettingsRecordSchema>;
+
+export const TradeInBasePriceRecordSchema = z.object({
+  id: z.string(),
+  price: z.string(),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+  tenantId: z.string(),
+  entityId: z.string(),
+  attributeValueId: z.string().nullable(),
+});
+export type TradeInBasePriceRecord = z.infer<typeof TradeInBasePriceRecordSchema>;
+
+export const TradeInQuestionRecordSchema = z.object({
+  id: z.string(),
+  key: z.string(),
+  label: z.string(),
+  multiple: z.boolean(),
+  appliesToAll: z.boolean(),
+  position: z.number().int(),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+  tenantId: z.string(),
+});
+export type TradeInQuestionRecord = z.infer<typeof TradeInQuestionRecordSchema>;
+
+export const TradeInAnswerRecordSchema = z.object({
+  id: z.string(),
+  key: z.string(),
+  label: z.string(),
+  deductionPercent: z.string(),
+  appliesToAll: z.boolean(),
+  position: z.number().int(),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+  tenantId: z.string(),
+  questionId: z.string(),
+});
+export type TradeInAnswerRecord = z.infer<typeof TradeInAnswerRecordSchema>;
+
+export const TradeInDeductionRecordSchema = z.object({
+  id: z.string(),
+  deductionPercent: z.string(),
+  tenantId: z.string(),
+  answerId: z.string(),
+  entityId: z.string(),
+});
+export type TradeInDeductionRecord = z.infer<typeof TradeInDeductionRecordSchema>;
+
+export const TradeInQuestionEntityRecordSchema = z.object({
+  id: z.string(),
+  tenantId: z.string(),
+  questionId: z.string(),
+  entityId: z.string(),
+});
+export type TradeInQuestionEntityRecord = z.infer<typeof TradeInQuestionEntityRecordSchema>;
+
+export const TradeInAnswerEntityRecordSchema = z.object({
+  id: z.string(),
+  tenantId: z.string(),
+  answerId: z.string(),
+  entityId: z.string(),
+});
+export type TradeInAnswerEntityRecord = z.infer<typeof TradeInAnswerEntityRecordSchema>;

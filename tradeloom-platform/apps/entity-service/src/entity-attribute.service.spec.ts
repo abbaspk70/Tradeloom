@@ -11,7 +11,12 @@ const ATTRIBUTE = 'attr-own';
 
 describe('EntityAttributeService', () => {
   let prisma: {
-    entityAttribute: { findFirst: jest.Mock; update: jest.Mock };
+    entityAttribute: {
+      findFirst: jest.Mock;
+      update: jest.Mock;
+      updateMany: jest.Mock;
+    };
+    tradeInBasePrice: { count: jest.Mock };
     attributeValue: {
       updateMany: jest.Mock;
       findMany: jest.Mock;
@@ -34,7 +39,9 @@ describe('EntityAttributeService', () => {
           ),
         ),
         update: jest.fn(),
+        updateMany: jest.fn(),
       },
+      tradeInBasePrice: { count: jest.fn().mockResolvedValue(0) },
       attributeValue: {
         updateMany: jest.fn((args: unknown) => args),
         findMany: jest.fn().mockResolvedValue([]),
@@ -130,5 +137,59 @@ describe('EntityAttributeService', () => {
     });
     await service.deleteValue(TENANT, ATTRIBUTE, 'v1');
     expect(events.publishChanged).toHaveBeenCalledWith(TENANT, before);
+  });
+
+  describe('the trade-in attribute', () => {
+    // The owned attribute by id; "Storage" (attr-storage) is the marked one
+    beforeEach(() => {
+      prisma.entityAttribute.findFirst.mockImplementation(
+        ({ where }: { where: { isTradeinKey?: boolean; NOT?: unknown } }) =>
+          Promise.resolve(
+            where.isTradeinKey
+              ? { id: 'attr-storage', name: 'Storage' }
+              : where.NOT
+                ? null
+                : { id: ATTRIBUTE, key: 'color', values: [] },
+          ),
+      );
+    });
+
+    it('moves the mark from an attribute whose values have no prices', async () => {
+      await service.updateAttribute(
+        TENANT,
+        ATTRIBUTE,
+        UpdateEntityAttributeSchema.parse({ isTradeinKey: true }),
+      );
+      expect(prisma.entityAttribute.updateMany).toHaveBeenCalledWith({
+        where: { tenantId: TENANT, id: 'attr-storage' },
+        data: { isTradeinKey: false },
+      });
+    });
+
+    it('refuses to move the mark while the marked attribute’s values have prices', async () => {
+      prisma.tradeInBasePrice.count.mockResolvedValue(3);
+      await expect(
+        service.updateAttribute(
+          TENANT,
+          ATTRIBUTE,
+          UpdateEntityAttributeSchema.parse({ isTradeinKey: true }),
+        ),
+      ).rejects.toThrow('"Storage" is the trade-in attribute');
+      expect(prisma.tradeInBasePrice.count).toHaveBeenCalledWith({
+        where: {
+          tenantId: TENANT,
+          attributeValue: { attributeId: 'attr-storage' },
+        },
+      });
+      expect(prisma.entityAttribute.update).not.toHaveBeenCalled();
+    });
+
+    it('refuses deleting a value with trade-in prices', async () => {
+      prisma.tradeInBasePrice.count.mockResolvedValue(2);
+      Object.assign(prisma.attributeValue, { delete: jest.fn() });
+      await expect(
+        service.deleteValue(TENANT, ATTRIBUTE, 'v1'),
+      ).rejects.toThrow('used by 2 trade-in prices');
+    });
   });
 });

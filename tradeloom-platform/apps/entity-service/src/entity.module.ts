@@ -20,6 +20,9 @@ import { EntityAttributeValueController } from './entity-attribute-value.control
 import { EntityAttributeValueService } from './entity-attribute-value.service';
 import { EntityVariantController } from './entity-variant.controller';
 import { EntityVariantService } from './entity-variant.service';
+import { TradeInController } from './trade-in.controller';
+import { TradeInService } from './trade-in.service';
+import { TradeInPriceService } from './trade-in-price.service';
 
 @Module({
   imports: [
@@ -54,6 +57,7 @@ import { EntityVariantService } from './entity-variant.service';
     EntityAttributeController,
     EntityAttributeValueController,
     EntityVariantController,
+    TradeInController,
   ],
   providers: [
     EntityImportService,
@@ -64,6 +68,8 @@ import { EntityVariantService } from './entity-variant.service';
     EntityAttributeService,
     EntityAttributeValueService,
     EntityVariantService,
+    TradeInService,
+    TradeInPriceService,
   ],
 })
 export class EntityModule {}

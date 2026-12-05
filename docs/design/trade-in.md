@@ -1,6 +1,6 @@
 # Trade-in (buy-back)
 
-Status: approved 2026-12-05 (own model, storage as an attribute, receiver A). Nothing is built yet.
+Status: approved 2026-12-05 (own model, storage as an attribute, receiver A). **Step 1 built 2026-12-05** (see Step 1 as built); nothing reaches the store yet.
 
 ## The shop's request (2026-12-05)
 
@@ -132,3 +132,23 @@ The user agreed to all the open points. Where the draft offered no single answer
 5. **Live.** Map `tradeIn` on the server's device mapping, check one device, then roll out. Each step needs approval, as for every sync change.
 
 The service-type route in F10 is dropped.
+
+## Step 1 as built (2026-12-05)
+
+- **Model:** migration `20261205120000_trade_in` adds the six tables and `TradeInSettings` (rounding step, default 10). It is applied on the local copy, not yet on the server.
+- **entity-service:** `TradeInService` and `TradeInPriceService`. Routes go through the gateway under `/trade-in` (settings, questions, prices, prices/import, devices/:entityId).
+- **Shared code:** the offer is `tradeInOffer` (`@tradeloom/contracts`), so the screens, step 2's sync data and step 4's recalculation all use one calculation. Which questions, answers and percentages apply to a device is `resolveTradeInQuestions` (`@app/shared`).
+- **Storage attribute:** marking an attribute as trade-in storage moves the mark from another one. Unmarking it, or deleting it or one of its values, is refused while its values have prices.
+- **Screen:** Trade-in in the menu, with three tabs:
+  - Questions, with the rounding step;
+  - Base prices, one device at a time, or every device by CSV;
+  - Preview: a device and answers give the offer.
+- **Checked:** 859 backend and 61 frontend tests; a run against the local copy over TCP covered:
+  - the nearest percentage wins (iPhone 15 40 % over Apple's 30 %, Galaxy the default 35 %);
+  - battery health asked only under the iPhone series, Face ID offered only on Apple devices;
+  - the CSV import (rows saved, removed and reported);
+  - the refusals.
+  Its data was removed afterwards. The screens were not tried in a browser: that needs a throwaway stack, and the Docker disk was too full.
+- **For step 2:**
+  - Deleting an entity takes its prices, limits and percentages with it (database cascade). Once trade-in data is synced, the devices under a deleted brand or series need a re-sync, because their percentages fall back to the brand's or the default.
+  - Marking or unmarking the storage attribute, and renaming a value, change what devices send.

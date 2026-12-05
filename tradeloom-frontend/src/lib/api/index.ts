@@ -9,6 +9,7 @@ export * from './sync';
 export * from './collection-rules';
 export * from './shopify';
 export * from './custom-fields';
+export * from './trade-in';
 export * from './business-profile';
 export * from './locations';
 export * from './images';

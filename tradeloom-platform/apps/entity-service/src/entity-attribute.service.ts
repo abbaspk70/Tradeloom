@@ -4,7 +4,12 @@ import {
   ConflictException,
   Logger,
 } from '@nestjs/common';
-import { PrismaService, capped, MAX_LIST_RESULTS } from '@app/shared';
+import {
+  PrismaService,
+  capped,
+  MAX_LIST_RESULTS,
+  refuseDeleteInUse,
+} from '@app/shared';
 import type {
   CreateAttributeValueDto,
   CreateEntityAttributeDto,
@@ -41,6 +46,56 @@ export class EntityAttributeService {
 
   // ==================== EntityAttribute Methods ====================
 
+  /** Trade-in base prices set on the attribute's values (or one value's). */
+  private tradeInPriceCount(
+    tenantId: string,
+    where: { attributeId: string } | { attributeValueId: string },
+  ): Promise<number> {
+    return this.prisma.tradeInBasePrice.count({
+      where: {
+        tenantId,
+        ...('attributeId' in where
+          ? { attributeValue: { attributeId: where.attributeId } }
+          : { attributeValueId: where.attributeValueId }),
+      },
+    });
+  }
+
+  /**
+   * One attribute per tenant is the trade-in attribute (storage), whose values carry
+   * base prices. Marking another moves the mark, unless the current one's values
+   * have prices; unmarking one whose values have prices is refused.
+   */
+  private async checkTradeInMark(
+    tenantId: string,
+    attributeId: string | null,
+    marked: boolean | undefined,
+  ): Promise<void> {
+    if (marked === undefined) return;
+    const current = await this.prisma.entityAttribute.findFirst({
+      where: { tenantId, isTradeinKey: true },
+      select: { id: true, name: true },
+    });
+    if (!current) return;
+    const moving = marked && current.id !== attributeId;
+    const unmarking = !marked && current.id === attributeId;
+    if (!moving && !unmarking) return;
+    const prices = await this.tradeInPriceCount(tenantId, {
+      attributeId: current.id,
+    });
+    if (prices > 0) {
+      throw new ConflictException(
+        `"${current.name}" is the trade-in attribute and its values have ${prices} trade-in prices. Remove them first.`,
+      );
+    }
+    if (moving) {
+      await this.prisma.entityAttribute.updateMany({
+        where: { tenantId, id: current.id },
+        data: { isTradeinKey: false },
+      });
+    }
+  }
+
   private async getNextAttributePosition(tenantId: string): Promise<number> {
     const maxAttr = await this.prisma.entityAttribute.findFirst({
       where: { tenantId },
@@ -67,6 +122,7 @@ export class EntityAttributeService {
 
     const position =
       dto.position ?? (await this.getNextAttributePosition(tenantId));
+    await this.checkTradeInMark(tenantId, null, dto.isTradeinKey);
 
     return this.prisma.entityAttribute.create({
       data: {
@@ -132,6 +188,8 @@ export class EntityAttributeService {
       }
     }
 
+    await this.checkTradeInMark(tenantId, id, dto.isTradeinKey);
+
     const keyChanged = dto.key !== undefined && dto.key !== attribute.key;
     const previous = keyChanged
       ? await this.events.snapshots(tenantId, withAttribute(id))
@@ -175,6 +233,11 @@ export class EntityAttributeService {
     id: string,
   ): Promise<{ success: boolean }> {
     await this.findOneAttribute(tenantId, id);
+    refuseDeleteInUse(
+      await this.tradeInPriceCount(tenantId, { attributeId: id }),
+      'attribute',
+      ['trade-in price', 'trade-in prices'],
+    );
     const previous = await this.events.snapshots(tenantId, withAttribute(id));
     // Cascades to its values and their links to entities
     await this.prisma.entityAttribute.delete({ where: { id } });
@@ -332,6 +395,11 @@ export class EntityAttributeService {
     id: string,
   ): Promise<{ success: boolean }> {
     await this.findOneValue(tenantId, attributeId, id);
+    refuseDeleteInUse(
+      await this.tradeInPriceCount(tenantId, { attributeValueId: id }),
+      'value',
+      ['trade-in price', 'trade-in prices'],
+    );
     const previous = await this.events.snapshots(tenantId, withValue(id));
     // Cascades to its links to entities
     await this.prisma.attributeValue.delete({ where: { id } });

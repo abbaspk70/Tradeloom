@@ -35,6 +35,9 @@ src/
   entity-attribute-value.service.ts
   entity-variant.controller.ts            # TCP handlers for EntityVariant CRUD
   entity-variant.service.ts
+  trade-in.controller.ts                  # TCP handlers for trade-in (settings, questions, prices, one device)
+  trade-in.service.ts                     # TradeInService: questions with their answers, limits and percentages; rounding; a device resolved
+  trade-in-price.service.ts               # TradeInPriceService: base prices per device and storage size, CSV import
   unused-images.service.ts                # UnusedImagesService: images in the tenant's Cloudinary folder no record uses (report; deletes only the chosen ones)
   main.ts
 ```
@@ -68,6 +71,18 @@ Defines attribute schemas and their predefined values.
 
 ### EntityVariant + EntityEntityVariant
 Variants are tenant-scoped items that can be linked to multiple entities. `EntityEntityVariant` is the M:N junction. A service's entity variant must be one of its entity's, so removing a link its services use is refused (409) by unlink, set-variants and the entity CSV import alike (`refuseUnlinkInUse`, `entity-variant-links.ts`).
+
+### Trade-in (docs/design/trade-in.md)
+What the shop pays for a device: its base price for a storage size, minus the percentage of each answer the customer picks, rounded down to `TradeInSettings.roundingStep` (`tradeInOffer`, `@tradeloom/contracts`).
+
+| Model | Notes |
+|---|---|
+| `TradeInBasePrice` | Per entity and value of the trade-in attribute; `attributeValueId` null = the one price of a device without sizes, never mixed with sizes (partial unique index). Saved per entity as a whole list, or by CSV rows (`import`, file order, empty price removes) |
+| `TradeInQuestion` / `TradeInAnswer` | Written as one question with its whole answer list (saved answers keep id and key, new ones get a key from the label, `answerKey`; left out = deleted). `multiple`: several answers, each deducted |
+| `TradeInQuestionEntity` / `TradeInAnswerEntity` | Where a question is asked or an answer offered when `appliesToAll` is false: those entities and everything under them |
+| `TradeInDeduction` | An answer's percentage for one entity; the nearest in the entity's parent chain wins, else the answer's own (`resolveTradeInQuestions`, `@app/shared`) |
+
+The trade-in attribute is the one `EntityAttribute` with `isTradeinKey` (one per tenant: marking another moves the mark). Unmarking it, moving the mark away, or deleting the attribute or a value while their values carry prices is refused (409). `TRADE_IN_DEVICE` returns a device as its picker sees it (`TradeInDeviceSchema`); nothing is synced yet (step 2).
 
 ## Events Emitted
 

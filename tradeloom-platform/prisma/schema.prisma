@@ -31,10 +31,10 @@ model Tenant {
   entityAttributes EntityAttribute[]
 
   // Additional relations for junction tables with tenant isolation
-  attributeValues       AttributeValue[]       @relation("TenantAttributeValues")
-  entityAttributeValues EntityAttributeValue[] @relation("TenantEntityAttributeValues")
+  attributeValues       AttributeValue[]        @relation("TenantAttributeValues")
+  entityAttributeValues EntityAttributeValue[]  @relation("TenantEntityAttributeValues")
   entityVariants        EntityVariant[]
-  entityEntityVariants  EntityEntityVariant[]  @relation("TenantEntityEntityVariants")
+  entityEntityVariants  EntityEntityVariant[]   @relation("TenantEntityEntityVariants")
   serviceTemplates      ServiceTemplate[]
   serviceOptions        ServiceOption[]
   services              Service[]
@@ -45,6 +45,13 @@ model Tenant {
   contentGuidelines     ContentGuidelines?
   contentChangeSets     ContentChangeSet[]
   contentDrafts         ContentDraft[]
+  tradeInSettings       TradeInSettings?
+  tradeInBasePrices     TradeInBasePrice[]
+  tradeInQuestions      TradeInQuestion[]
+  tradeInAnswers        TradeInAnswer[]
+  tradeInDeductions     TradeInDeduction[]
+  tradeInQuestionScopes TradeInQuestionEntity[]
+  tradeInAnswerScopes   TradeInAnswerEntity[]
 
   // Integration service relations
   externalConnections        ExternalConnection[]
@@ -346,6 +353,12 @@ model Entity {
   // Services linked to this entity
   services Service[]
 
+  // Trade-in: its base prices, deductions set on it, questions and answers limited to it
+  tradeInBasePrices     TradeInBasePrice[]
+  tradeInDeductions     TradeInDeduction[]
+  tradeInQuestionScopes TradeInQuestionEntity[]
+  tradeInAnswerScopes   TradeInAnswerEntity[]
+
   // Unique slug per tenant
   @@unique([tenantId, slug])
   // Index for efficient parent lookups
@@ -405,6 +418,9 @@ model AttributeValue {
 
   // Links to entities
   entityAttributeValues EntityAttributeValue[]
+
+  // Trade-in base prices for this value of the trade-in attribute (storage)
+  tradeInBasePrices TradeInBasePrice[]
 
   // Unique value per attribute
   @@unique([attributeId, value])
@@ -1053,4 +1069,121 @@ model CollectionRuleOverride {
   @@unique([tenantId, provider, syncResourceId])
   @@index([tenantId])
   @@index([syncResourceId])
+}
+
+// ==================== Trade-in (docs/design/trade-in.md) ====================
+// What the shop pays for a device: its base price for a storage size, minus the
+// percentage of each answer the customer picks (nearest entity's percentage wins).
+
+model TradeInSettings {
+  tenantId     String   @id
+  tenant       Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  // Offers are rounded down to a multiple of this (kronor)
+  roundingStep Int      @default(10)
+  updatedAt    DateTime @updatedAt
+}
+
+model TradeInBasePrice {
+  id               String          @id @default(uuid())
+  price            Decimal         @db.Decimal(10, 2)
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+  tenantId         String
+  tenant           Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  entityId         String
+  entity           Entity          @relation(fields: [entityId], references: [id], onDelete: Cascade)
+  // A value of the trade-in attribute (storage); null for a device with one price
+  attributeValueId String?
+  attributeValue   AttributeValue? @relation(fields: [attributeValueId], references: [id], onDelete: Cascade)
+
+  @@unique([entityId, attributeValueId], map: "TradeInBasePrice_entity_value_key")
+  @@unique([entityId], map: "TradeInBasePrice_entity_no_value_key", where: raw("\"attributeValueId\" IS NULL"))
+  @@index([tenantId])
+  @@index([attributeValueId])
+}
+
+model TradeInQuestion {
+  id           String                  @id @default(uuid())
+  key          String
+  label        String
+  // The customer may pick several answers (faults); otherwise one
+  multiple     Boolean                 @default(false)
+  // false: asked only for the entities listed in scopes (and those under them)
+  appliesToAll Boolean                 @default(true)
+  position     Int                     @default(0)
+  createdAt    DateTime                @default(now())
+  updatedAt    DateTime                @updatedAt
+  tenantId     String
+  tenant       Tenant                  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  answers      TradeInAnswer[]
+  scopes       TradeInQuestionEntity[]
+
+  @@unique([tenantId, key])
+  @@index([tenantId])
+}
+
+model TradeInAnswer {
+  id               String                @id @default(uuid())
+  // From the label when created, fixed afterwards (requests keep it)
+  key              String
+  label            String
+  // Percentage of the base price taken off, unless a nearer entity has its own
+  deductionPercent Decimal               @db.Decimal(5, 2)
+  appliesToAll     Boolean               @default(true)
+  position         Int                   @default(0)
+  createdAt        DateTime              @default(now())
+  updatedAt        DateTime              @updatedAt
+  tenantId         String
+  tenant           Tenant                @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  questionId       String
+  question         TradeInQuestion       @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  scopes           TradeInAnswerEntity[]
+  deductions       TradeInDeduction[]
+
+  @@unique([questionId, key])
+  @@index([tenantId])
+}
+
+// An answer's percentage for one entity and everything under it
+model TradeInDeduction {
+  id               String        @id @default(uuid())
+  deductionPercent Decimal       @db.Decimal(5, 2)
+  tenantId         String
+  tenant           Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  answerId         String
+  answer           TradeInAnswer @relation(fields: [answerId], references: [id], onDelete: Cascade)
+  entityId         String
+  entity           Entity        @relation(fields: [entityId], references: [id], onDelete: Cascade)
+
+  @@unique([answerId, entityId])
+  @@index([tenantId])
+  @@index([entityId])
+}
+
+model TradeInQuestionEntity {
+  id         String          @id @default(uuid())
+  tenantId   String
+  tenant     Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  questionId String
+  question   TradeInQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  entityId   String
+  entity     Entity          @relation(fields: [entityId], references: [id], onDelete: Cascade)
+
+  @@unique([questionId, entityId])
+  @@index([tenantId])
+  @@index([entityId])
+}
+
+model TradeInAnswerEntity {
+  id       String        @id @default(uuid())
+  tenantId String
+  tenant   Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  answerId String
+  answer   TradeInAnswer @relation(fields: [answerId], references: [id], onDelete: Cascade)
+  entityId String
+  entity   Entity        @relation(fields: [entityId], references: [id], onDelete: Cascade)
+
+  @@unique([answerId, entityId])
+  @@index([tenantId])
+  @@index([entityId])
 }

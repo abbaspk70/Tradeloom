@@ -24,6 +24,7 @@ import { ShopLocationController } from './controllers/shop-location.controller';
 import { ServiceController } from './controllers/service.controller';
 import { EntityTypeController } from './controllers/entity-type.controller';
 import { EntityAttributeController } from './controllers/entity-attribute.controller';
+import { TradeInController } from './controllers/trade-in.controller';
 import {
   EntityAttributeValueController,
   EntityAttributeValuesController,
@@ -104,6 +105,7 @@ const tcpClient = (
     CustomFieldController,
     ServiceController,
     EntityAttributeController,
+    TradeInController,
     EntityAttributeValueController,
     EntityAttributeValuesController,
     ExternalConnectionController,

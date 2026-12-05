@@ -168,6 +168,19 @@ export const MESSAGE_PATTERNS = {
   CUSTOM_FIELD_USAGE: 'custom_field.usage',
   CUSTOM_FIELD_DELETE: 'custom_field.delete',
 
+  // Trade-in (entity-service; docs/design/trade-in.md)
+  TRADE_IN_SETTINGS_GET: 'trade_in.settings_get',
+  TRADE_IN_SETTINGS_SAVE: 'trade_in.settings_save',
+  TRADE_IN_QUESTION_FIND_ALL: 'trade_in.question_find_all',
+  TRADE_IN_QUESTION_CREATE: 'trade_in.question_create',
+  TRADE_IN_QUESTION_UPDATE: 'trade_in.question_update',
+  TRADE_IN_QUESTION_REORDER: 'trade_in.question_reorder',
+  TRADE_IN_QUESTION_DELETE: 'trade_in.question_delete',
+  TRADE_IN_PRICE_FIND: 'trade_in.price_find',
+  TRADE_IN_PRICE_SAVE: 'trade_in.price_save',
+  TRADE_IN_PRICE_IMPORT: 'trade_in.price_import',
+  TRADE_IN_DEVICE: 'trade_in.device',
+
   // Service patterns
   SERVICE_CREATE: 'service.create',
   SERVICE_FIND_ALL: 'service.find_all',

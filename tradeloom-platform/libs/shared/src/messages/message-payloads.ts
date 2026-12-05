@@ -91,6 +91,12 @@ import type {
 } from '@tradeloom/contracts';
 import type {
   CreateCustomFieldDto,
+  SaveTradeInSettingsDto,
+  CreateTradeInQuestionDto,
+  UpdateTradeInQuestionDto,
+  TradeInPriceQuery,
+  SaveTradeInPricesDto,
+  BulkImportTradeInPricesDto,
   UpdateCustomFieldDto,
 } from '@tradeloom/contracts';
 import { MESSAGE_PATTERNS } from '../constants';
@@ -860,6 +866,40 @@ export interface MessagePayloads {
     id: string;
     cascade: boolean;
   };
+  [MESSAGE_PATTERNS.TRADE_IN_SETTINGS_GET]: { tenantId: string };
+  [MESSAGE_PATTERNS.TRADE_IN_SETTINGS_SAVE]: {
+    tenantId: string;
+    dto: SaveTradeInSettingsDto;
+  };
+  [MESSAGE_PATTERNS.TRADE_IN_QUESTION_FIND_ALL]: { tenantId: string };
+  [MESSAGE_PATTERNS.TRADE_IN_QUESTION_CREATE]: {
+    tenantId: string;
+    dto: CreateTradeInQuestionDto;
+  };
+  [MESSAGE_PATTERNS.TRADE_IN_QUESTION_UPDATE]: {
+    tenantId: string;
+    id: string;
+    dto: UpdateTradeInQuestionDto;
+  };
+  [MESSAGE_PATTERNS.TRADE_IN_QUESTION_REORDER]: {
+    tenantId: string;
+    ids: string[];
+  };
+  [MESSAGE_PATTERNS.TRADE_IN_QUESTION_DELETE]: { tenantId: string; id: string };
+  [MESSAGE_PATTERNS.TRADE_IN_PRICE_FIND]: {
+    tenantId: string;
+    query: TradeInPriceQuery;
+  };
+  [MESSAGE_PATTERNS.TRADE_IN_PRICE_SAVE]: {
+    tenantId: string;
+    entityId: string;
+    dto: SaveTradeInPricesDto;
+  };
+  [MESSAGE_PATTERNS.TRADE_IN_PRICE_IMPORT]: {
+    tenantId: string;
+    dto: BulkImportTradeInPricesDto;
+  };
+  [MESSAGE_PATTERNS.TRADE_IN_DEVICE]: { tenantId: string; entityId: string };
   [MESSAGE_PATTERNS.AUTH_LOGIN]: LoginDto;
   [MESSAGE_PATTERNS.AUTH_SIGNUP]: SignupDto;
   [MESSAGE_PATTERNS.AUTH_VALIDATE_TOKEN]: ValidateTokenDto;

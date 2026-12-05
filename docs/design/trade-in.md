@@ -21,7 +21,7 @@ Decisions 2026-12-05:
 - Deductions are a **percentage of the device's base price**.
 - They **vary per device**.
 - Where the shop makes no offer, the page shows **0 kr**.
-- The offer goes **into the store's basket**.
+- The offer goes **into a sale basket of its own** (decided 2026-12-05, as a competitor does). The store's shopping cart stays untouched. The customer can add several devices, then sends the basket with their postal and payout details. Nothing is paid online: the shop pays once the device has arrived and been checked.
 
 ## Why not one service per combination
 
@@ -86,20 +86,26 @@ There is no new metaobject definition for offers. The device's own sync data get
   - a change to a question, answer or deduction re-syncs the devices it reaches (all of them, or those under the brand or series). This is the same dependent re-sync the lookups use.
 - **Rules to follow:** a computed source field must reach every publisher listed in `integration-service/CLAUDE.md` → "Adding a new source field", and the sync data stays built in one place (`SourceDataService`).
 
-## Basket and checkout (store side, not Tradeloom)
+## The sale basket
 
-Shopify's basket sells to the customer. It cannot pay the customer, and an item cannot have a negative price. The usual way round:
-- **An "Inbyte" product at 0 kr.** The picker adds it with line item properties: the device, the storage, each answer and the offer. Each device the customer adds is its own line.
-- **Checkout** collects the postal address. A 0 kr order completes without payment. How the customer wants to be paid (Swish, bank account) is asked as a cart attribute or a checkout field.
-- **The order** appears in Shopify admin with every answer on it. The shop inspects the device and confirms the final price.
+Decided 2026-12-05: trade-in has its own basket, separate from Shopify's cart. Shopify gives a visitor one cart only, so the sale basket lives in the theme (kept in the browser). Sending it needs a receiver. The choice is open:
 
-The customer could edit the line item properties in their browser, so the offer on the order is a **preliminary** offer. The inspection is the check.
+| | A. Tradeloom receives it (recommended) | B. A Shopify form |
+|---|---|---|
+| How | The theme posts the basket to a Shopify **app proxy** URL on the shop's own domain. Shopify forwards it to Tradeloom with a signature, and Tradeloom accepts only signed requests | The basket goes out as a contact form, or through a form app, by email to the shop |
+| The offer | Tradeloom **recalculates** each device from the answers, so an edited offer in the browser counts for nothing | What the browser sent; the shop recalculates by hand |
+| The shop's work | A **Trade-ins** screen: each request with its devices and answers, and its status (received, device arrived, checked, final price, paid, returned) | An email inbox |
+| Privacy | Name, address and bank or Swish details are kept in Tradeloom, so the payout details are encrypted (`FieldCipher`), with a deletion rule | Kept in email |
+| Email to the customer | Needs a mail provider, still unchosen (Known Debt: password reset email). Until then the shop's own email, or Shopify Flow | Shopify's form confirmation |
+| Size | The largest part of this design: a public endpoint through the app proxy, requests, statuses, a screen | Theme work only |
+
+A is the only option that gives the shop a trustworthy offer and a list to work from. B is a quick start that A can replace later, since the picker stays the same.
 
 ## Open questions (the shop's)
 
 1. **Rounding:** to whole kronor, 10 kr or 50 kr?
-2. **Trade-in together with a purchase:** should the offer reduce the price of things bought in the same basket? That needs a Shopify discount function and is a separate step. Or is a trade-in its own order?
-3. **Payout:** how the customer is paid (Swish, bank transfer, store credit), and where they enter it.
+2. **The receiver:** A (Tradeloom) or B (a form), see The sale basket.
+3. **Payout:** which ways (Swish, bank transfer, store credit) the customer can choose.
 4. **Is a 0 kr device still added to the basket** (recycling), or is the "add" button hidden?
 5. **The question list:** labels, answers and default percentages, written by the shop and entered on the new screen.
 
@@ -115,7 +121,7 @@ The customer could edit the line item properties in their browser, so the offer 
 3. **Store (the shop).**
    - The `trade_in` JSON field on the device metaobject definition.
    - The theme picker.
-   - The Inbyte product and the checkout settings.
+   - The sale basket in the theme, and the app proxy (A) or the form (B).
 4. **Live.** Map `tradeIn` on the server's device mapping, check one device, then roll out. Each step needs approval, as for every sync change.
 
 The service-type route in F10 is dropped. When step 1 is approved, F10 in repair-page-data.md points here.

@@ -382,6 +382,8 @@ model EntityAttribute {
   unit         String? // optional: "GB", "mm"
   isFilterable Boolean           @default(true)
   isTradeinKey Boolean           @default(false)
+  // The trade-in picker asks it first (e.g. colour), from the device's own values; no effect on the price
+  tradeInAsked Boolean           @default(false)
   position     Int               @default(0)
   createdAt    DateTime          @default(now())
   updatedAt    DateTime          @updatedAt

@@ -194,6 +194,7 @@ export const EntityAttributeRecordSchema = z.object({
   unit: z.string().nullable(),
   isFilterable: z.boolean(),
   isTradeinKey: z.boolean(),
+  tradeInAsked: z.boolean(),
   position: z.number().int(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),

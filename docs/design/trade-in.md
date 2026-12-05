@@ -17,6 +17,8 @@ What sets the price, in the shop's words:
 | Bent or moisture damage | No / Yes / Yes but working / Yes and not working |
 | Battery health | iPhones only |
 
+Order of the picker (decided 2026-12-05): **colour first, then storage, then the questions.** Colour is asked but does not change the price.
+
 Decisions 2026-12-05:
 - Deductions are a **percentage of the device's base price**.
 - They **vary per device**.
@@ -149,6 +151,7 @@ The service-type route in F10 is dropped.
   - the CSV import (rows saved, removed and reported);
   - the refusals.
   Its data was removed afterwards. The screens were not tried in a browser: that needs a throwaway stack, and the Docker disk was too full.
+- **Colour (added the same day):** an attribute marked "Asked first in trade-in" (`EntityAttribute.tradeInAsked`, migration `20261205140000_trade_in_asked_attributes`) is asked before storage, with the device's own linked values. It has no effect on the price, and a device with no values of it is not asked. The device view (`TradeInDeviceSchema`) now sends `attributes` (in attribute order), `storageLabel` (the storage attribute's name), `prices` and `questions`, in the order the picker asks them. The shop links each device's colours as attribute values (entity CSV `attr:` columns).
 - **For step 2:**
   - Deleting an entity takes its prices, limits and percentages with it (database cascade). Once trade-in data is synced, the devices under a deleted brand or series need a re-sync, because their percentages fall back to the brand's or the default.
-  - Marking or unmarking the storage attribute, and renaming a value, change what devices send.
+  - Marking or unmarking the storage or an asked attribute, renaming a value, and linking a colour to a device change what devices send.

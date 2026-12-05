@@ -65,7 +65,7 @@ The core item record.
 ### EntityAttribute + AttributeValue
 Defines attribute schemas and their predefined values.
 
-- `EntityAttribute` — schema definition (`key`, `name`, `dataType`, `isFilterable`, `isTradeinKey`)
+- `EntityAttribute` — schema definition (`key`, `name`, `dataType`, `isFilterable`, `isTradeinKey`: the trade-in storage attribute, `tradeInAsked`: asked first in trade-in)
 - `AttributeValue` — predefined values for an attribute (e.g., "Black", "128 GB")
 - `EntityAttributeValue` — junction: which `AttributeValue` is assigned to which `Entity`
 
@@ -82,7 +82,7 @@ What the shop pays for a device: its base price for a storage size, minus the pe
 | `TradeInQuestionEntity` / `TradeInAnswerEntity` | Where a question is asked or an answer offered when `appliesToAll` is false: those entities and everything under them |
 | `TradeInDeduction` | An answer's percentage for one entity; the nearest in the entity's parent chain wins, else the answer's own (`resolveTradeInQuestions`, `@app/shared`) |
 
-The trade-in attribute is the one `EntityAttribute` with `isTradeinKey` (one per tenant: marking another moves the mark). Unmarking it, moving the mark away, or deleting the attribute or a value while their values carry prices is refused (409). `TRADE_IN_DEVICE` returns a device as its picker sees it (`TradeInDeviceSchema`); nothing is synced yet (step 2).
+The trade-in attribute is the one `EntityAttribute` with `isTradeinKey` (one per tenant: marking another moves the mark). Unmarking it, moving the mark away, or deleting the attribute or a value while their values carry prices is refused (409). Attributes with `tradeInAsked` (e.g. colour) are asked first, from the device's own linked values, and do not change the price. `TRADE_IN_DEVICE` returns a device as its picker sees it, in its order (`TradeInDeviceSchema`: asked attributes, storage label and prices, questions); nothing is synced yet (step 2).
 
 ## Events Emitted
 

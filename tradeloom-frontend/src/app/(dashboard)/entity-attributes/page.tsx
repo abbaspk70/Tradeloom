@@ -25,6 +25,7 @@ export default function EntityAttributesPage() {
     unit: '',
     isFilterable: true,
     isTradeinKey: false,
+    tradeInAsked: false,
   });
 
   const fetchAttributes = useCallback(
@@ -50,6 +51,7 @@ export default function EntityAttributesPage() {
       unit: '',
       isFilterable: true,
       isTradeinKey: false,
+      tradeInAsked: false,
     });
   };
 
@@ -62,6 +64,7 @@ export default function EntityAttributesPage() {
       unit: attr.unit || '',
       isFilterable: attr.isFilterable,
       isTradeinKey: attr.isTradeinKey,
+      tradeInAsked: attr.tradeInAsked,
     });
     setShowForm(true);
   };
@@ -78,6 +81,7 @@ export default function EntityAttributesPage() {
       unit: formData.unit || undefined,
       isFilterable: formData.isFilterable,
       isTradeinKey: formData.isTradeinKey,
+      tradeInAsked: formData.tradeInAsked,
     };
 
     try {
@@ -207,7 +211,7 @@ export default function EntityAttributesPage() {
               <input type="text" value={formData.unit} onChange={(e) => setFormData({ ...formData, unit: e.target.value })} placeholder="e.g., GB, mm, kg" className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" />
             </div>
           </div>
-          <div className="flex gap-6">
+          <div className="flex flex-wrap gap-x-6 gap-y-2">
             <label className="flex items-center gap-2">
               <input type="checkbox" checked={formData.isFilterable} onChange={(e) => setFormData({ ...formData, isFilterable: e.target.checked })} className="w-4 h-4 text-indigo-600 rounded" />
               <span className="text-sm">Filterable</span>
@@ -215,6 +219,10 @@ export default function EntityAttributesPage() {
             <label className="flex items-center gap-2">
               <input type="checkbox" checked={formData.isTradeinKey} onChange={(e) => setFormData({ ...formData, isTradeinKey: e.target.checked })} className="w-4 h-4 text-indigo-600 rounded" />
               <span className="text-sm">Trade-in storage (base prices per value; one attribute)</span>
+            </label>
+            <label className="flex items-center gap-2">
+              <input type="checkbox" checked={formData.tradeInAsked} onChange={(e) => setFormData({ ...formData, tradeInAsked: e.target.checked })} className="w-4 h-4 text-indigo-600 rounded" />
+              <span className="text-sm">Asked first in trade-in, e.g. colour (no effect on the price)</span>
             </label>
           </div>
           <div className="flex justify-end gap-3 pt-4">
@@ -241,6 +249,7 @@ export default function EntityAttributesPage() {
                 <div className="flex items-center gap-3">
                   {attr.isFilterable && <span className="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded">Filterable</span>}
                   {attr.isTradeinKey && <span className="text-xs bg-amber-100 text-amber-700 px-2 py-0.5 rounded">Trade-in storage</span>}
+                  {attr.tradeInAsked && !attr.isTradeinKey && <span className="text-xs bg-amber-100 text-amber-700 px-2 py-0.5 rounded">Asked in trade-in</span>}
                   <span className="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded">{attr.values?.length || 0} values</span>
                   <button onClick={() => setManagingValuesFor(attr)} className="text-indigo-600 hover:text-indigo-800 text-sm">Values</button>
                   <button onClick={() => handleEdit(attr)} className="text-indigo-600 hover:text-indigo-800 text-sm">Edit</button>

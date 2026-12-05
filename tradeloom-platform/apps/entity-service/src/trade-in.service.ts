@@ -386,7 +386,7 @@ export class TradeInService {
     if (!entity) throw new NotFoundException(`Entity ${entityId} not found`);
 
     // The tenant's tree, to find the entity's ancestors; never capped
-    const [tree, questions, prices, settings] = await Promise.all([
+    const [tree, questions, prices, settings, attributes] = await Promise.all([
       this.prisma.entity.findMany({
         where: { tenantId },
         select: { id: true, parentId: true },
@@ -401,12 +401,35 @@ export class TradeInService {
         include: { attributeValue: true },
       }),
       this.getSettings(tenantId),
+      // Asked attributes (colour) and the storage attribute, with the device's values
+      this.prisma.entityAttribute.findMany({
+        where: {
+          tenantId,
+          OR: [{ tradeInAsked: true }, { isTradeinKey: true }],
+        },
+        orderBy: [{ position: 'desc' }, { id: 'asc' }],
+        select: {
+          key: true,
+          name: true,
+          isTradeinKey: true,
+          values: {
+            where: { entityAttributeValues: { some: { entityId } } },
+            orderBy: [{ position: 'desc' }, { id: 'asc' }],
+            select: { value: true, label: true },
+          },
+        },
+      }),
     ]);
     const parentOf = new Map(tree.map((e) => [e.id, e.parentId]));
     const chain = entityChain(entityId, (id) => parentOf.get(id));
 
     return {
       roundingStep: settings.roundingStep,
+      // An attribute the device has no values of is not asked
+      attributes: attributes
+        .filter((a) => !a.isTradeinKey && a.values.length > 0)
+        .map((a) => ({ key: a.key, label: a.name, values: a.values })),
+      storageLabel: attributes.find((a) => a.isTradeinKey)?.name ?? null,
       prices: prices
         .sort(
           (a, b) =>

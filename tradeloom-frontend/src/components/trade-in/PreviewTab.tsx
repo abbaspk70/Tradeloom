@@ -21,11 +21,14 @@ export function PreviewTab({ getToken, onError }: PreviewTabProps) {
   const [priceIndex, setPriceIndex] = useState(0);
   // Chosen answer keys per question key
   const [chosen, setChosen] = useState<Record<string, string[]>>({});
+  // The value picked per asked attribute key (colour)
+  const [picked, setPicked] = useState<Record<string, string>>({});
 
   const choose = async (id: string) => {
     setEntityId(id);
     setDevice(null);
     setChosen({});
+    setPicked({});
     setPriceIndex(0);
     const token = getToken();
     if (!id || !token) return;
@@ -50,7 +53,10 @@ export function PreviewTab({ getToken, onError }: PreviewTabProps) {
   const percents = (device?.questions ?? []).flatMap((question) =>
     question.answers.filter((answer) => (chosen[question.key] ?? []).includes(answer.key)).map((answer) => answer.percent),
   );
-  const unanswered = (device?.questions ?? []).filter((q) => !q.multiple && !(chosen[q.key] ?? []).length);
+  const unanswered = [
+    ...(device?.attributes ?? []).filter((a) => !picked[a.key]).map((a) => a.label),
+    ...(device?.questions ?? []).filter((q) => !q.multiple && !(chosen[q.key] ?? []).length).map((q) => q.label),
+  ];
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
@@ -65,9 +71,33 @@ export function PreviewTab({ getToken, onError }: PreviewTabProps) {
             <p className="text-sm text-amber-700">This device has no base price, so the store makes it no offer.</p>
           )}
 
+          {device?.attributes.map((attribute) => (
+            <div key={attribute.key}>
+              <p className="text-sm font-medium text-gray-700 mb-1">
+                {attribute.label} <span className="font-normal text-gray-500">(no effect on the price)</span>
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {attribute.values.map((value) => {
+                  const isChosen = picked[attribute.key] === value.value;
+                  return (
+                    <label key={value.value} className={`px-3 py-1.5 rounded-lg border text-sm cursor-pointer ${isChosen ? 'border-indigo-500 bg-indigo-50' : 'border-gray-300'}`}>
+                      <input
+                        type="radio"
+                        className="sr-only"
+                        checked={isChosen}
+                        onChange={() => setPicked({ ...picked, [attribute.key]: value.value })}
+                      />
+                      {value.label}
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+
           {device && device.prices.length > 1 && (
             <div>
-              <p className="text-sm font-medium text-gray-700 mb-1">Storage</p>
+              <p className="text-sm font-medium text-gray-700 mb-1">{device.storageLabel ?? 'Storage'}</p>
               <div className="flex flex-wrap gap-2">
                 {device.prices.map((price, index) => (
                   <label key={price.attributeValueId ?? 'one'} className={`px-3 py-1.5 rounded-lg border text-sm cursor-pointer ${index === priceIndex ? 'border-indigo-500 bg-indigo-50' : 'border-gray-300'}`}>
@@ -117,7 +147,7 @@ export function PreviewTab({ getToken, onError }: PreviewTabProps) {
               {base.storage && ` (${base.storage})`} − {percents.reduce((sum, p) => sum + p, 0)} %, rounded down to {device.roundingStep} kr
             </p>
             {unanswered.length > 0 && (
-              <p className="text-xs text-amber-700 mt-2">Not answered yet: {unanswered.map((q) => q.label).join(', ')}</p>
+              <p className="text-xs text-amber-700 mt-2">Not answered yet: {unanswered.join(', ')}</p>
             )}
           </>
         ) : (

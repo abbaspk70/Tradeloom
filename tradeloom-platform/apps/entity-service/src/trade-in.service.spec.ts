@@ -177,3 +177,72 @@ describe('TradeInService', () => {
     });
   });
 });
+
+describe('TradeInService.device', () => {
+  it('asks the device’s attributes first, then storage, then the questions', async () => {
+    const entityAttribute = {
+      findMany: jest.fn().mockResolvedValue([
+        {
+          key: 'color',
+          name: 'Färg',
+          isTradeinKey: false,
+          values: [{ value: 'black', label: 'Svart' }],
+        },
+        // The device has no material values: not asked
+        { key: 'material', name: 'Material', isTradeinKey: false, values: [] },
+        {
+          key: 'storage',
+          name: 'Lagring',
+          isTradeinKey: true,
+          values: [{ value: '128', label: '128 GB' }],
+        },
+      ]),
+    };
+    const prisma = {
+      entity: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'iphone-15' }),
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ id: 'iphone-15', parentId: null }]),
+      },
+      tradeInQuestion: { findMany: jest.fn().mockResolvedValue([]) },
+      tradeInBasePrice: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            attributeValueId: 'v128',
+            attributeValue: { label: '128 GB', position: 1 },
+            price: '4200',
+          },
+        ]),
+      },
+      tradeInSettings: { findUnique: jest.fn().mockResolvedValue(null) },
+      entityAttribute,
+    };
+    const service = new TradeInService(prisma as unknown as PrismaService);
+
+    const device = await service.device(TENANT, 'iphone-15');
+
+    expect(device).toEqual({
+      roundingStep: 10,
+      attributes: [
+        {
+          key: 'color',
+          label: 'Färg',
+          values: [{ value: 'black', label: 'Svart' }],
+        },
+      ],
+      storageLabel: 'Lagring',
+      prices: [{ attributeValueId: 'v128', storage: '128 GB', price: 4200 }],
+      questions: [],
+    });
+    // Only the device's own values, of the tenant's asked or storage attributes
+    expect(entityAttribute.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          tenantId: TENANT,
+          OR: [{ tradeInAsked: true }, { isTradeinKey: true }],
+        },
+      }) as unknown,
+    );
+  });
+});

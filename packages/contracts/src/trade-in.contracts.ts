@@ -188,10 +188,21 @@ export type TradeInPriceImportResult = z.infer<
 
 // ==================== One device, resolved ====================
 
-// What a device's picker needs: its prices and the questions asked for it, with the
-// percentage that applies to it. Also what its sync data will send (step 2).
+// What a device's picker needs, in the order it asks: the asked attributes (colour),
+// the storage size (its base prices), then the questions with the percentage that
+// applies to it. Also what its sync data will send (step 2).
 export const TradeInDeviceSchema = z.object({
   roundingStep: z.number().int(),
+  // Asked first (e.g. colour), with the device's own values; no effect on the price
+  attributes: z.array(
+    z.object({
+      key: z.string(),
+      label: z.string(),
+      values: z.array(z.object({ value: z.string(), label: z.string() })),
+    }),
+  ),
+  // What the storage sizes are called (the trade-in attribute's name), then its prices
+  storageLabel: z.string().nullable(),
   prices: z.array(
     z.object({
       attributeValueId: z.string().nullable(),

@@ -104,6 +104,8 @@ export const CreateEntityAttributeSchema = z.strictObject({
   unit: z.string().nullish(),
   isFilterable: optionalNotNull(z.boolean()),
   isTradeinKey: optionalNotNull(z.boolean()),
+  // Asked first in the trade-in picker (e.g. colour); no effect on the price
+  tradeInAsked: optionalNotNull(z.boolean()),
   position: optionalNotNull(PositionSchema),
 });
 export type CreateEntityAttributeDto = z.infer<
@@ -117,6 +119,8 @@ export const UpdateEntityAttributeSchema = z.strictObject({
   unit: z.string().nullish(),
   isFilterable: optionalNotNull(z.boolean()),
   isTradeinKey: optionalNotNull(z.boolean()),
+  // Asked first in the trade-in picker (e.g. colour); no effect on the price
+  tradeInAsked: optionalNotNull(z.boolean()),
   position: optionalNotNull(PositionSchema),
 });
 export type UpdateEntityAttributeDto = z.infer<

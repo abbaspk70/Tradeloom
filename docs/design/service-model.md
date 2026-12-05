@@ -145,6 +145,33 @@ Asked 2026-11-02 whether the options rule (at least one, the first unnamed) shou
 
 `Service.entityId` is required: every service belongs to an entity (a device). A business with general services ("Diagnostics", "Data recovery" for any device) cannot model them. Making it optional touches names and slugs (generated from the entity), device pages (`entity.services`), dependency rules keyed on `entityId`, and the unique rule. Recorded in Known Debt as a limitation; designed when a real case needs it. **Discussed 2026-11-03:** the one case on phoneneed.se is Felsökning (diagnostics, any device). One service does not pay for the change (naming, device pages and their "från" price, related repairs, delete redirects, the unique rule, sync rules, the theme); it is covered without code by a Felsökning repair type generated for every device (listed on each device page, one price kept with bulk edit) or a plain Shopify page. Revisit when several general services exist.
 
+### Service type display fields: `ui` and `isPrimary` (decided 2026-12-05)
+
+Principle 4 ([repair-page-data.md](repair-page-data.md)) applied to the service type: what Tradeloom only shows becomes a custom field; what it works with stays a column. **Not built yet.**
+
+**Checked on the server (read-only, 2026-12-05):**
+
+| Field | Values | Mapped on phoneneed.se |
+|---|---|---|
+| `ui.icon` | all 10 types: an SVG in the tenant's Cloudinary folder | `serviceTemplate.ui.icon` → `svg_icon` (Repairs metaobject) |
+| `isPrimary` | 2 of 10 true (Skärmbyte, Batteribyte) | no (Category's `is_primary` reads the page's own `Node.isPrimary`, which stays) |
+| `ui.badge`, `ui.color` | empty on all 10 | no; `badge` has been a custom field since 2026-11-22 |
+
+**Decisions:**
+
+- **`ui.badge`, `ui.color`: dropped.** Nothing to copy, nothing on the store changes.
+- **`isPrimary`: becomes a yes/no custom field `is_primary`** (scoped to service types, so a repair can override it). The migration creates the definition for tenants with a true value and copies the true values. The yellow "Primary" tag on the service types list goes: showing it would mean code that knows a shop-defined key. Showing custom fields in lists ("Show in list" on a definition) waits until a shop asks.
+- **`ui.icon`: becomes a column `iconUrl`**, as `NodeGroup.iconUrl`, not a custom field. Tradeloom works with it: it is on the list of images in use (`imageAddressesInUse`), which the Cloudinary cleanup (Settings → Image storage) and the Shopify unused-files check keep. In a text custom field the 10 icons would be listed as unused and could be deleted. An "image" custom-field type was weighed and left out: it is several times the work (validation, upload input, CSV, cleanup over every custom field value, copying into the tenant's folder, a transformer, definition deletes), it would give services an image again (decided against 2026-11-20, [images.md](images.md)), and no shop needs a second image field. Moving to it later is a copy and a mapping switch.
+- The `ui` JSON column is then dropped, as is `ServiceTemplate.isPrimary`.
+
+**Steps** (principle 6: the mapped field keeps working until the store has moved; live-store rules for step 4):
+
+1. **Migration (additive):** `ServiceTemplate.iconUrl` filled from `ui->>'icon'`; the `is_primary` definition (key free in the tenant, else stop and report) and its true values in `customFields`.
+2. **Code:** `iconUrl` in the type form (`ImageInput`, as node groups), contracts, CSV (an `iconUrl` column replaces `ui`), `imageAddressesInUse`, image release on change, source field `serviceTemplate.iconUrl`, lookup columns and snapshot. `serviceTemplate.ui.icon` keeps sending the same address (built from `iconUrl`) while it is mapped. `isPrimary`, `ui.badge` and `ui.color` leave the form, CSV, contracts, source fields, lookup rules, snapshots, sync data and the list's tag.
+3. **Throwaway stack and dry run:** a repair's sync data and the cleanup's in-use list are the same before and after.
+4. **Deploy; on the server** switch the Repairs mapping `serviceTemplate.ui.icon` → `serviceTemplate.iconUrl` and sync one repair to check `svg_icon` is unchanged (same address, so no rollout of the rest is needed).
+5. **Then:** remove `ui` from sync data and the source field; a later migration drops `ui` and `isPrimary`.
+
 ## Migration
 
 1. **Migration `service_options`**:

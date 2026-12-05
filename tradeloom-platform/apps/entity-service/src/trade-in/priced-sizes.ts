@@ -21,6 +21,6 @@ export async function refuseUnassignPricedSizes(
   if (priced.length === 0) return;
   const labels = priced.map((row) => row.attributeValue?.label).join(', ');
   throw new ConflictException(
-    `The device has trade-in prices for ${labels}. Remove those prices (Trade-in → Base prices) before unassigning the sizes.`,
+    `The device has trade-in prices for ${labels}. Remove those prices (Trade-in → Base prices) before unassigning those values.`,
   );
 }

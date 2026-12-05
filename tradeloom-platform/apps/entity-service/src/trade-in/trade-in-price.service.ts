@@ -51,14 +51,15 @@ export function sizeProblem(
   sizeIds: (string | null)[],
   assigned: Set<string>,
   labelOf: (sizeId: string) => string,
+  attributeName: string,
 ): string | null {
   if (assigned.size === 0) {
     return sizeIds.some((id) => id !== null)
-      ? `${deviceName} has no storage sizes assigned: give it one price, or assign its sizes first (Entities → Attributes)`
+      ? `${deviceName} has no ${attributeName} values assigned: give it one price, or assign its values first (Entities → Attributes)`
       : null;
   }
   if (sizeIds.includes(null)) {
-    return `${deviceName} has storage sizes assigned: price each size`;
+    return `${deviceName} has ${attributeName} values assigned: price each value`;
   }
   const unassigned = sizeIds.filter(
     (id): id is string => id !== null && !assigned.has(id),
@@ -158,16 +159,16 @@ export class TradeInPriceService {
     const valueIds = dto.prices.map((p) => p.attributeValueId);
     const problems: string[] = [];
     if (new Set(valueIds).size !== valueIds.length) {
-      problems.push('a storage size is listed twice');
+      problems.push('a value of the trade-in price attribute is listed twice');
     }
     if (valueIds.includes(null) && valueIds.length > 1) {
-      problems.push('a price without storage size must be the only one');
+      problems.push('a price without a value must be the only one');
     }
     const named = valueIds.filter((id): id is string => id !== null);
-    const storage = named.length ? await this.storageValues(tenantId) : null;
+    const storage = await this.storageValues(tenantId);
     if (named.length) {
       if (!storage) {
-        problems.push('no attribute is marked for trade-in (storage)');
+        problems.push('no attribute is marked as the trade-in price attribute');
       } else {
         const ofAttribute = new Set(storage.values.map((v) => v.id));
         if (named.some((id) => !ofAttribute.has(id))) {
@@ -182,6 +183,7 @@ export class TradeInPriceService {
       valueIds,
       assigned,
       (id) => storage?.values.find((v) => v.id === id)?.label ?? id,
+      storage?.name ?? 'trade-in price attribute',
     );
     if (problem) problems.push(problem);
     if (problems.length) throw new BadRequestException(problems.join('; '));
@@ -269,6 +271,7 @@ export class TradeInPriceService {
             [size],
             assigned.get(entity.id) ?? new Set(),
             (id) => storage?.values.find((v) => v.id === id)?.label ?? id,
+            storage?.name ?? 'trade-in price attribute',
           );
           if (problem) throw new Error(problem);
         }
@@ -334,7 +337,7 @@ export class TradeInPriceService {
     const text = cell.trim();
     if (!text) return null;
     if (!attributeName) {
-      throw new Error('No attribute is marked for trade-in (storage)');
+      throw new Error('No attribute is marked as the trade-in price attribute');
     }
     const value = sizes.get(text.toLowerCase());
     if (!value)

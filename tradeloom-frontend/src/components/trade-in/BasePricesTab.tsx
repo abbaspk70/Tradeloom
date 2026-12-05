@@ -150,8 +150,8 @@ export function BasePricesTab({ getToken, onError }: BasePricesTabProps) {
             {isLoadingStorage
               ? 'Loading...'
               : storage
-                ? <>Prices per <strong>{storage.name}</strong> size assigned to the device (Entities → Attributes); a device without sizes gets one price.</>
-                : <>No attribute is marked for trade-in: devices get one price each. Mark the storage attribute under Entity Attributes to price per size.</>}
+                ? <>Prices per value of <strong>{storage.name}</strong> (the trade-in price attribute) assigned to the device (Entities → Attributes); a device without values gets one price.</>
+                : <>No trade-in price attribute is marked: devices get one price each. Mark one under Entity Attributes (e.g. storage) to price per value.</>}
           </p>
           <div className="flex gap-2">
             <Button variant="secondary" size="sm" onClick={exportCSV} disabled={busy !== null}>
@@ -170,7 +170,7 @@ export function BasePricesTab({ getToken, onError }: BasePricesTabProps) {
           </div>
         </div>
         <p className="mt-2 text-xs text-gray-500">
-          CSV columns: entity_id, entity_slug or entity (name), storage (a value or its label; empty for one price), price.
+          CSV columns: entity_id, entity_slug or entity (name), storage (a value of the trade-in price attribute or its label; empty for one price), price.
           An empty price keeps the saved one, <code>-</code> removes it.
         </p>
       </Card>
@@ -199,7 +199,7 @@ export function BasePricesTab({ getToken, onError }: BasePricesTabProps) {
             <div className="space-y-3">
               {storage && sizes.length === 0 && (
                 <p className="text-sm text-gray-600">
-                  {entity.name} has no {storage.name} sizes assigned: it gets one price. Assign its sizes under Entities → Attributes to price per size.
+                  {entity.name} has no {storage.name} values assigned: it gets one price. Assign its values under Entities → Attributes to price per value.
                 </p>
               )}
               <table className="text-sm">
@@ -223,7 +223,7 @@ export function BasePricesTab({ getToken, onError }: BasePricesTabProps) {
                   ))}
                 </tbody>
               </table>
-              <p className="text-xs text-gray-500">The price for a device in perfect condition. Leave a size empty if you buy none.</p>
+              <p className="text-xs text-gray-500">The price for a device in perfect condition. Leave a value empty if you buy none.</p>
               <Button onClick={save} disabled={busy !== null}>{busy === 'save' ? 'Saving...' : 'Save prices'}</Button>
             </div>
           )}

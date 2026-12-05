@@ -202,6 +202,7 @@ A device is priced only for the storage sizes assigned to it (its values of the 
 - **Save and CSV import** (`sizeProblem`, `TradeInPriceService`) refuse a price for a size the device does not have, a sized price for a device without sizes, and the one price for a device with sizes. Removing a price (CSV `-`) is always allowed.
 - **Unassigning a priced size is refused (409)** by the attribute screen (set and remove) and by the entity CSV import (`refuseUnassignPricedSizes`, `trade-in/priced-sizes.ts`): remove the price first, so a device never keeps a price for a size it no longer has.
 - **Sync:** unchanged; entries carry the prices that exist.
+- **Named generically on screen:** the mark is "Trade-in price attribute" (badge "Trade-in prices"), since any one attribute can carry it (storage on phoneneed.se); messages name the attribute ("has no Lagring values assigned"). The CSV column stays `storage` so saved files keep working.
 - The entity CSV import replaces only the attributes a row names (`attr:` columns with a value; `-` clears that attribute), fixed the same day: before, a row replaced every attribute of its entity.
 
 ## Step 1 as built (2026-12-05)

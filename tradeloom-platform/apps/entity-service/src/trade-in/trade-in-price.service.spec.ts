@@ -200,7 +200,7 @@ describe('TradeInPriceService', () => {
         { row: 2, error: '"2 TB" is not a value of "Storage"' },
         {
           row: 3,
-          error: 'iPhone 15 has storage sizes assigned: price each size',
+          error: 'iPhone 15 has Storage values assigned: price each value',
         },
       ]);
     });
@@ -221,7 +221,7 @@ describe('TradeInPriceService', () => {
           {
             row: 1,
             error: expect.stringContaining(
-              'iPhone 15 has no storage sizes assigned',
+              'iPhone 15 has no Storage values assigned',
             ) as unknown,
           },
         ],
@@ -233,19 +233,19 @@ describe('TradeInPriceService', () => {
 describe('sizeProblem', () => {
   const label = (id: string) => id.toUpperCase();
   it('gives a device without sizes one price', () => {
-    expect(sizeProblem('X', [null], new Set(), label)).toBeNull();
-    expect(sizeProblem('X', ['a'], new Set(), label)).toContain(
-      'X has no storage sizes assigned',
+    expect(sizeProblem('X', [null], new Set(), label, 'Lagring')).toBeNull();
+    expect(sizeProblem('X', ['a'], new Set(), label, 'Lagring')).toContain(
+      'X has no Lagring values assigned',
     );
   });
   it('prices a device with sizes per assigned size', () => {
     const assigned = new Set(['a', 'b']);
-    expect(sizeProblem('X', ['a', 'b'], assigned, label)).toBeNull();
-    expect(sizeProblem('X', [], assigned, label)).toBeNull();
-    expect(sizeProblem('X', [null], assigned, label)).toBe(
-      'X has storage sizes assigned: price each size',
+    expect(sizeProblem('X', ['a', 'b'], assigned, label, 'Lagring')).toBeNull();
+    expect(sizeProblem('X', [], assigned, label, 'Lagring')).toBeNull();
+    expect(sizeProblem('X', [null], assigned, label, 'Lagring')).toBe(
+      'X has Lagring values assigned: price each value',
     );
-    expect(sizeProblem('X', ['a', 'c', 'd'], assigned, label)).toBe(
+    expect(sizeProblem('X', ['a', 'c', 'd'], assigned, label, 'Lagring')).toBe(
       'X has no C, D assigned: assign it first (Entities → Attributes)',
     );
   });

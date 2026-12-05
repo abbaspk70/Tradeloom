@@ -67,7 +67,7 @@ The core item record.
 ### EntityAttribute + AttributeValue
 Defines attribute schemas and their predefined values.
 
-- `EntityAttribute` — schema definition (`key`, `name`, `dataType`, `isFilterable`, `isTradeinKey`: the trade-in storage attribute, `tradeInAsked`: asked first in trade-in)
+- `EntityAttribute` — schema definition (`key`, `name`, `dataType`, `isFilterable`, `isTradeinKey`: the trade-in price attribute, "Trade-in prices" on screen, e.g. storage; one per tenant, `tradeInAsked`: asked first in trade-in)
 - `AttributeValue` — predefined values for an attribute (e.g., "Black", "128 GB")
 - `EntityAttributeValue` — junction: which `AttributeValue` is assigned to which `Entity`
 

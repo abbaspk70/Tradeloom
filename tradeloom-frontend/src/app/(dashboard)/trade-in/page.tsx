@@ -25,7 +25,7 @@ export default function TradeInPage() {
     <div className="space-y-6">
       <PageHeader
         title="Trade-in"
-        description="What you pay for a device: its base price for a storage size, minus a percentage for each answer the customer gives."
+        description="What you pay for a device: its base price (per value of the trade-in price attribute, e.g. storage), minus a percentage for each answer the customer gives."
       />
 
       {error && (

@@ -36,7 +36,6 @@ const template = {
   name: 'Repair',
   slug: 'repair',
   position: 1,
-  isPrimary: true,
   description: { html_template: '<p>{{name}}</p>' },
   optionsLabel: 'Skärmtyp',
   options: [
@@ -52,7 +51,7 @@ const template = {
       description: 'Bas till {entity_name}',
     },
   ],
-  ui: { icon: 'wrench', badge: 'Populärast', color: '#f00' },
+  iconUrl: 'https://cdn.example/wrench.svg',
   warrantyMonths: 12,
   durationMinutes: 30,
   durationMaxMinutes: 60,

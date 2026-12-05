@@ -168,7 +168,7 @@ describe('ServiceTemplateService lookup changes', () => {
       id: 'st1',
       slug: 'battery',
       name: 'Battery',
-      ui: {},
+      iconUrl: null,
       optionsLabel: null,
       options: unnamed,
     };
@@ -183,7 +183,6 @@ describe('ServiceTemplateService lookup changes', () => {
           slug: 'battery',
           name: 'Batteribyte',
           isActive: undefined,
-          isPrimary: undefined,
           customFields: undefined,
           faq: undefined,
         },
@@ -197,8 +196,8 @@ describe('ServiceTemplateService lookup changes', () => {
     ];
     expect(data).not.toHaveProperty('isActive');
     expect(data).not.toHaveProperty('description');
-    expect(data).not.toHaveProperty('ui');
-    const columns = { hasVariants: false, variantSchema: null };
+    expect(data).not.toHaveProperty('iconUrl');
+    const columns = { hasVariants: false, variantSchema: null, ui: {} };
     expect(eventBus.publishLookupChange).toHaveBeenCalledWith(
       TENANT,
       'serviceTemplate',
@@ -227,7 +226,6 @@ describe('ServiceTemplateService lookup changes', () => {
       faq: undefined,
       customFields: undefined,
       isActive: undefined,
-      isPrimary: undefined,
       key: undefined,
       slug: undefined,
       name: undefined,
@@ -255,5 +253,44 @@ describe('ServiceTemplateService lookup changes', () => {
         ],
       },
     ]);
+  });
+
+  it('saves the icon as iconUrl and publishes it as iconUrl and the old ui.icon', async () => {
+    const before = {
+      id: 'st1',
+      name: 'Skärmbyte',
+      customFields: {},
+      iconUrl: 'https://cdn.example/old.svg',
+      optionsLabel: null,
+      options: [option('o1', null, null)],
+    };
+    const after = { ...before, iconUrl: 'https://cdn.example/new.svg' };
+    const prisma = prismaWith(before, after);
+    const { service, eventBus } = serviceWith(prisma);
+
+    await service.update(TENANT, 'st1', {
+      iconUrl: 'https://cdn.example/new.svg',
+      faq: undefined,
+      customFields: undefined,
+      isActive: undefined,
+      key: undefined,
+      slug: undefined,
+      name: undefined,
+      options: undefined,
+    });
+
+    const [{ data }] = prisma.serviceTemplate.update.mock.calls[0] as [
+      { data: Record<string, unknown> },
+    ];
+    expect(data.iconUrl).toBe('https://cdn.example/new.svg');
+    expect(data).not.toHaveProperty('ui');
+    const [, , published, now] = eventBus.publishLookupChange.mock.calls[0] as [
+      string,
+      string,
+      Record<string, unknown>,
+      Record<string, unknown>,
+    ];
+    expect(published.ui).toEqual({ icon: 'https://cdn.example/old.svg' });
+    expect(now.ui).toEqual({ icon: 'https://cdn.example/new.svg' });
   });
 });

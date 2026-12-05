@@ -44,14 +44,7 @@ interface DescriptionSchema {
   placeholders: string[];
 }
 
-interface UiSchema {
-  icon: string;
-  badge: string;
-  color: string;
-}
-
 const emptyDescription: DescriptionSchema = { html_template: '', placeholders: [] };
-const emptyUiSchema: UiSchema = { icon: '', badge: '', color: '' };
 
 const parseDescription = (json: string): DescriptionSchema => {
   try {
@@ -64,20 +57,6 @@ const parseDescription = (json: string): DescriptionSchema => {
     }
   } catch { /* ignore */ }
   return { ...emptyDescription };
-};
-
-const parseUiSchema = (json: string): UiSchema => {
-  try {
-    const parsed = JSON.parse(json);
-    if (parsed && typeof parsed === 'object') {
-      return {
-        icon: parsed.icon || '',
-        badge: parsed.badge || '',
-        color: parsed.color || '',
-      };
-    }
-  } catch { /* ignore */ }
-  return { ...emptyUiSchema };
 };
 
 // Extract placeholders from HTML template automatically
@@ -100,7 +79,7 @@ export default function ServiceTemplatesPage() {
   const [showModal, setShowModal] = useState(false);
   const [editingTemplate, setEditingTemplate] = useState<ServiceTemplate | null>(null);
   const [formData, setFormData] = useState({
-    key: '', slug: '', name: '', isActive: true, isPrimary: false, namePattern: '',
+    key: '', slug: '', name: '', isActive: true, iconUrl: '', namePattern: '',
     warrantyMonths: '', durationMinutes: '', durationMaxMinutes: '', seoTitleTemplate: '', seoDescriptionTemplate: '',
   });
   // The type whose services the rename dialog is open for
@@ -108,8 +87,7 @@ export default function ServiceTemplatesPage() {
   const [options, setOptions] = useState<OptionRow[]>(newTypeOptions);
   const [optionsLabel, setOptionsLabel] = useState('');
   const [description, setDescription] = useState<DescriptionSchema>({ ...emptyDescription });
-  const [uiSchema, setUiSchema] = useState<UiSchema>({ ...emptyUiSchema });
-  const [activeTab, setActiveTab] = useState<'basic' | 'schema' | 'ui'>('basic');
+  const [activeTab, setActiveTab] = useState<'basic' | 'schema'>('basic');
   // The tenant's custom fields that are set on templates, and the form's values
   const [customFields, setCustomFields] = useState<CustomField[]>([]);
   const [customValues, setCustomValues] = useState<CustomFieldValues>({});
@@ -172,13 +150,12 @@ export default function ServiceTemplatesPage() {
   const openCreate = () => {
     setEditingTemplate(null);
     setFormData({
-      key: '', slug: '', name: '', isActive: true, isPrimary: false, namePattern: '',
+      key: '', slug: '', name: '', isActive: true, iconUrl: '', namePattern: '',
       warrantyMonths: '', durationMinutes: '', durationMaxMinutes: '', seoTitleTemplate: '', seoDescriptionTemplate: '',
     });
     setOptions(newTypeOptions());
     setOptionsLabel('');
     setDescription({ ...emptyDescription });
-    setUiSchema({ ...emptyUiSchema });
     setCustomValues({});
     setFaq([]);
     setActiveTab('basic');
@@ -188,7 +165,7 @@ export default function ServiceTemplatesPage() {
   const openEdit = (t: ServiceTemplate) => {
     setEditingTemplate(t);
     setFormData({
-      key: t.key, slug: t.slug, name: t.name, isActive: t.isActive, isPrimary: t.isPrimary, namePattern: t.namePattern ?? '',
+      key: t.key, slug: t.slug, name: t.name, isActive: t.isActive, iconUrl: t.iconUrl ?? '', namePattern: t.namePattern ?? '',
       warrantyMonths: numberText(t.warrantyMonths), durationMinutes: numberText(t.durationMinutes),
       durationMaxMinutes: numberText(t.durationMaxMinutes),
       seoTitleTemplate: t.seoTitleTemplate ?? '', seoDescriptionTemplate: t.seoDescriptionTemplate ?? '',
@@ -196,7 +173,6 @@ export default function ServiceTemplatesPage() {
     setOptions(toOptionRows(t.options));
     setOptionsLabel(t.optionsLabel ?? '');
     setDescription(parseDescription(JSON.stringify(t.description)));
-    setUiSchema(parseUiSchema(JSON.stringify(t.ui)));
     setCustomValues(t.customFields);
     setFaq(t.faq);
     setActiveTab('basic');
@@ -212,16 +188,14 @@ export default function ServiceTemplatesPage() {
       // Build description from structured data — strip trailing empty blocks
       const cleanedTemplate = stripTrailingEmptyBlocks(description.html_template);
       const descData = cleanedTemplate ? { ...description, html_template: cleanedTemplate } : {};
-      // Build ui from structured data
-      const uiData = (uiSchema.icon || uiSchema.badge || uiSchema.color) ? uiSchema : {};
       const payload = {
         key: formData.key, slug: formData.slug || undefined, name: formData.name,
-        isActive: formData.isActive, isPrimary: formData.isPrimary,
+        isActive: formData.isActive,
+        iconUrl: formData.iconUrl.trim() || null,
         description: descData,
         optionsLabel: optionsLabel.trim() || null,
         namePattern: formData.namePattern.trim() || null,
         options: toOptionInputs(options),
-        ui: uiData,
         warrantyMonths: toOptionalInt(formData.warrantyMonths),
         durationMinutes: toOptionalInt(formData.durationMinutes),
         durationMaxMinutes: toOptionalInt(formData.durationMaxMinutes),
@@ -403,7 +377,6 @@ export default function ServiceTemplatesPage() {
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap">
                   <div className="font-medium text-gray-900">{t.name}</div>
-                  {t.isPrimary && <span className="text-xs bg-yellow-100 text-yellow-800 px-2 py-0.5 rounded">Primary</span>}
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 font-mono">{t.key}</td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{t.slug}</td>
@@ -437,10 +410,10 @@ export default function ServiceTemplatesPage() {
             <form onSubmit={handleSubmit}>
               <div className="border-b">
                 <nav className="flex -mb-px">
-                  {(['basic', 'schema', 'ui'] as const).map(tab => (
+                  {(['basic', 'schema'] as const).map(tab => (
                     <button key={tab} type="button" onClick={() => setActiveTab(tab)}
                       className={`px-6 py-3 text-sm font-medium ${activeTab === tab ? 'border-b-2 border-indigo-500 text-indigo-600' : 'text-gray-500 hover:text-gray-700'}`}>
-                      {tab === 'basic' ? '📋 Basic' : tab === 'schema' ? '📐 Content & options' : '🎨 UI & Meta'}
+                      {tab === 'basic' ? '📋 Basic' : '📐 Content & options'}
                     </button>
                   ))}
                 </nav>
@@ -463,8 +436,14 @@ export default function ServiceTemplatesPage() {
                     </p></div>
                   <div className="flex gap-6">
                     <label className="flex items-center gap-2"><input type="checkbox" checked={formData.isActive} onChange={e => setFormData({ ...formData, isActive: e.target.checked })} className="rounded" /> Active</label>
-                    <label className="flex items-center gap-2"><input type="checkbox" checked={formData.isPrimary} onChange={e => setFormData({ ...formData, isPrimary: e.target.checked })} className="rounded" /> Primary</label>
                   </div>
+                  <div><label className="block text-sm font-medium text-gray-700 mb-1">Icon URL</label>
+                    <div className="flex items-center gap-3">
+                      <input type="text" value={formData.iconUrl} onChange={e => setFormData({ ...formData, iconUrl: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" placeholder="https://cdn.../ScreenReplacementIcon.svg" />
+                      {formData.iconUrl && (
+                        <img src={formData.iconUrl} alt="Icon preview" className="w-6 h-6 object-contain" onError={e => (e.currentTarget.style.display = 'none')} />
+                      )}
+                    </div></div>
                   <div className="grid grid-cols-2 gap-4">
                     <div><label className="block text-sm font-medium text-gray-700 mb-1">Warranty (months)</label>
                       <input type="number" min={0} max={120} value={formData.warrantyMonths} onChange={e => setFormData({ ...formData, warrantyMonths: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg" placeholder="12" />
@@ -594,71 +573,6 @@ export default function ServiceTemplatesPage() {
                     optionsLabel={optionsLabel}
                     onChange={(rows, label) => { setOptions(rows); setOptionsLabel(label); }}
                   />
-                </>}
-                {activeTab === 'ui' && <>
-                  {/* UI Configuration Structured Editor */}
-                  <div className="border border-gray-200 rounded-lg p-4 bg-gray-50">
-                    <h3 className="text-sm font-semibold text-gray-800 mb-4">UI Configuration</h3>
-                    <div className="space-y-4">
-                      <div>
-                        <label className="block text-xs font-medium text-gray-600 mb-1">Icon URL</label>
-                        <input
-                          type="text"
-                          value={uiSchema.icon}
-                          onChange={e => setUiSchema({ ...uiSchema, icon: e.target.value })}
-                          className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
-                          placeholder="https://cdn.../ScreenReplacementIcon.svg"
-                        />
-                        {uiSchema.icon && (
-                          <div className="mt-2 flex items-center gap-2">
-                            <span className="text-xs text-gray-500">Preview:</span>
-                            <img src={uiSchema.icon} alt="Icon preview" className="w-6 h-6 object-contain" onError={e => (e.currentTarget.style.display = 'none')} />
-                          </div>
-                        )}
-                      </div>
-                      <div className="grid grid-cols-2 gap-4">
-                        <div>
-                          <label className="block text-xs font-medium text-gray-600 mb-1">Badge Text</label>
-                          <input
-                            type="text"
-                            value={uiSchema.badge}
-                            onChange={e => setUiSchema({ ...uiSchema, badge: e.target.value })}
-                            className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
-                            placeholder="Populär"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-xs font-medium text-gray-600 mb-1">Color</label>
-                          <div className="flex gap-2">
-                            <input
-                              type="color"
-                              value={uiSchema.color || '#000000'}
-                              onChange={e => setUiSchema({ ...uiSchema, color: e.target.value })}
-                              className="w-10 h-10 p-1 border border-gray-300 rounded-lg cursor-pointer"
-                            />
-                            <input
-                              type="text"
-                              value={uiSchema.color}
-                              onChange={e => setUiSchema({ ...uiSchema, color: e.target.value })}
-                              className="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm font-mono"
-                              placeholder="#ff6600"
-                            />
-                          </div>
-                        </div>
-                      </div>
-                      {(uiSchema.badge || uiSchema.color) && (
-                        <div>
-                          <label className="block text-xs font-medium text-gray-600 mb-1">Badge Preview</label>
-                          <span
-                            className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium text-white"
-                            style={{ backgroundColor: uiSchema.color || '#6366f1' }}
-                          >
-                            {uiSchema.badge || 'Badge'}
-                          </span>
-                        </div>
-                      )}
-                    </div>
-                  </div>
                 </>}
               </div>
               <div className="p-6 border-t flex justify-end gap-3">

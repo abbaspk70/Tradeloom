@@ -147,7 +147,7 @@ Asked 2026-11-02 whether the options rule (at least one, the first unnamed) shou
 
 ### Service type display fields: `ui` and `isPrimary` (decided 2026-12-05)
 
-Principle 4 ([repair-page-data.md](repair-page-data.md)) applied to the service type: what Tradeloom only shows becomes a custom field; what it works with stays a column. **Not built yet.**
+Principle 4 ([repair-page-data.md](repair-page-data.md)) applied to the service type: what Tradeloom only shows becomes a custom field; what it works with stays a column. **Steps 1–3 built and dry-run 2026-12-05** (not deployed yet); steps 4–5 open.
 
 **Checked on the server (read-only, 2026-12-05):**
 
@@ -167,8 +167,8 @@ Principle 4 ([repair-page-data.md](repair-page-data.md)) applied to the service 
 **Steps** (principle 6: the mapped field keeps working until the store has moved; live-store rules for step 4):
 
 1. **Migration (additive):** `ServiceTemplate.iconUrl` filled from `ui->>'icon'`; the `is_primary` definition (key free in the tenant, else stop and report) and its true values in `customFields`.
-2. **Code:** `iconUrl` in the type form (`ImageInput`, as node groups), contracts, CSV (an `iconUrl` column replaces `ui`), `imageAddressesInUse`, image release on change, source field `serviceTemplate.iconUrl`, lookup columns and snapshot. `serviceTemplate.ui.icon` keeps sending the same address (built from `iconUrl`) while it is mapped. `isPrimary`, `ui.badge` and `ui.color` leave the form, CSV, contracts, source fields, lookup rules, snapshots, sync data and the list's tag.
-3. **Throwaway stack and dry run:** a repair's sync data and the cleanup's in-use list are the same before and after.
+2. **Code:** `iconUrl` in the type form (an address field with a preview on the Basic tab, as node groups have; the "UI & Meta" tab is gone), contracts (`ImageUrlSchema`: a web address or empty), CSV (an `iconUrl` column replaces `ui` and `isPrimary`; an older export's `ui` and `isPrimary` columns are ignored), `imageAddressesInUse`, source field `serviceTemplate.iconUrl`, sync data and the `serviceTemplate` lookup columns. Until step 5, `serviceTemplate.ui` in sync data and the `ui` lookup column are built from `iconUrl` (`templateUiColumn`, `@app/shared`), so `serviceTemplate.ui.icon` sends the same address and an icon edit re-syncs the repairs mapping either field. `isPrimary`, `ui.badge` and `ui.color` left the form, CSV, contracts, source fields, lookup columns, sync data and the list's tag. Like node group icons, a replaced icon is not deleted from Cloudinary on save; Settings → Image storage lists it.
+3. **Dry run (2026-12-05):** the Docker disk had 4 GB free, too little for a stack build, so the dev copy was restored into a scratch database in the dev Postgres (store connection off, credentials emptied) and service- and integration-service ran from the working tree against it. Migration: 10 of 10 icons copied unchanged, `is_primary` defined and true on Skärmbyte and Batteribyte only, the images-in-use icons identical, `prisma migrate diff` empty. Mapping preview for one repair of each of the 10 types: `serviceTemplate.ui.icon` and `serviceTemplate.iconUrl` both send the type's address. An icon edit saves `iconUrl`, leaves `ui` alone and re-schedules the 171 Skärmbyte repairs (`changedColumns: iconUrl,ui`), which found no active connection. The scratch database was dropped. Not checked in a browser (the form change is type-checked and linted only).
 4. **Deploy; on the server** switch the Repairs mapping `serviceTemplate.ui.icon` → `serviceTemplate.iconUrl` and sync one repair to check `svg_icon` is unchanged (same address, so no rollout of the rest is needed).
 5. **Then:** remove `ui` from sync data and the source field; a later migration drops `ui` and `isPrimary`.
 

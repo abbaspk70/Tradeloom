@@ -782,12 +782,12 @@ exports[`sync data for a service is loaded by SourceDataService (also bulk Stage
       },
       "description": undefined,
       "hasVariants": true,
+      "iconUrl": undefined,
       "id": "st1",
-      "isPrimary": undefined,
       "key": "repair",
       "name": "Repair",
       "slug": undefined,
-      "ui": undefined,
+      "ui": {},
       "variantSchema": {
         "options": [
           {

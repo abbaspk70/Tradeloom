@@ -704,6 +704,10 @@ model ServiceTemplate {
   seoDescriptionTemplate String?
   // Questions and answers shown on every repair of this type (FaqSchema)
   faq                    Json     @default("[]")
+  // Its icon (an image address); the cleanup of unused images keeps it
+  iconUrl                String?
+  // No longer read or written: `ui.icon` moved to iconUrl, `isPrimary` to a custom
+  // field; both columns are dropped by a later migration (docs/design/service-model.md)
   ui                     Json     @default("{}")
   // Values of the tenant's CustomFields that apply to repair types, by key
   customFields           Json     @default("{}")

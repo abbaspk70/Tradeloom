@@ -66,12 +66,26 @@ describe('resource contracts', () => {
 
     it('rejects arrays where a nested object is expected', () => {
       expect(
-        CreateServiceTemplateSchema.safeParse({ ...base, ui: [{}] }).success,
+        CreateServiceTemplateSchema.safeParse({ ...base, description: [{}] })
+          .success,
       ).toBe(false);
+    });
+
+    it('takes the icon as a web address, and no longer ui or isPrimary', () => {
+      const icon = (iconUrl: unknown) =>
+        CreateServiceTemplateSchema.safeParse({ ...base, iconUrl }).success;
+      expect(icon('https://cdn.example/icon.svg')).toBe(true);
+      expect(icon(null)).toBe(true);
+      expect(icon('')).toBe(true);
+      expect(icon('icon.svg')).toBe(false);
       expect(
         CreateServiceTemplateSchema.safeParse({ ...base, ui: { icon: 'x' } })
           .success,
-      ).toBe(true);
+      ).toBe(false);
+      expect(
+        CreateServiceTemplateSchema.safeParse({ ...base, isPrimary: true })
+          .success,
+      ).toBe(false);
     });
 
     it('takes CSV JSON columns as strings in bulk import', () => {

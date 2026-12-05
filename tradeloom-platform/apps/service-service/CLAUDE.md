@@ -47,6 +47,7 @@ Defines the schema/configuration for a category of services.
 | `key`       | Unique per tenant         |
 | `name`      | Display name              |
 | `optionsLabel` | What its options are called, e.g. "Skärmtyp" |
+| `iconUrl` | Its icon (a web address); on the list of images in use, so the image cleanups keep it. Replaced `ui.icon` 2026-12-05; `isPrimary` became the custom field `is_primary`. The old `ui` and `isPrimary` columns are no longer read or written and will be dropped (`docs/design/service-model.md`) |
 | `namePattern` | How its services are named (null = `DEFAULT_SERVICE_NAME_PATTERN`); `serviceName` fills it. Names are stored: generation applies the pattern, and **rename** (`renamePreview` / `rename`, by type or entity; slugs only when asked) applies it to existing services |
 | `options`   | Its `ServiceOption`s, at least one |
 

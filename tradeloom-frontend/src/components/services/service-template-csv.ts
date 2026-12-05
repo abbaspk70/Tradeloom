@@ -11,7 +11,7 @@ import {
 
 // The export's columns, which the import reads by name (any order, any subset but key and name)
 const COLUMNS = [
-  'key', 'slug', 'name', 'isActive', 'isPrimary', 'description', 'options', 'optionsLabel', 'ui',
+  'key', 'slug', 'name', 'isActive', 'description', 'options', 'optionsLabel', 'iconUrl',
   'warrantyMonths', 'durationMinutes', 'durationMaxMinutes', 'seoTitleTemplate', 'seoDescriptionTemplate', 'faq',
 ] as const;
 
@@ -25,8 +25,8 @@ export function serviceTemplatesCSV(
 ): string {
   const headers = [...COLUMNS, ...fields.map(customFieldColumnKey)];
   const rows = templates.map((t) => [
-    t.key, t.slug, t.name, String(t.isActive), String(t.isPrimary),
-    JSON.stringify(t.description), t.options.flatMap((o) => o.label ?? []).join('|'), t.optionsLabel ?? '', JSON.stringify(t.ui),
+    t.key, t.slug, t.name, String(t.isActive),
+    JSON.stringify(t.description), t.options.flatMap((o) => o.label ?? []).join('|'), t.optionsLabel ?? '', t.iconUrl ?? '',
     numberText(t.warrantyMonths), numberText(t.durationMinutes), numberText(t.durationMaxMinutes),
     t.seoTitleTemplate ?? '', t.seoDescriptionTemplate ?? '', JSON.stringify(t.faq),
     ...fields.map((f) => formatCustomFieldCell(t.customFields[f.key])),
@@ -65,12 +65,11 @@ export function parseServiceTemplateCSV(text: string, fields: CustomField[]): Bu
         slug: cell('slug') || undefined,
         // Like every import: an empty cell keeps the stored value, '-' clears it
         isActive: optionalBoolean(cell('isActive'), 'isActive', rowNumber),
-        isPrimary: optionalBoolean(cell('isPrimary'), 'isPrimary', rowNumber),
         description: jsonCell(cell('description'), 'description'),
         // Option names, e.g. "Original|Premium": names the type lacks are added
         options: cell('options') || undefined,
         optionsLabel: clearable(cell('optionsLabel'), (v) => v || undefined),
-        ui: jsonCell(cell('ui'), 'ui'),
+        iconUrl: clearable(cell('iconUrl'), (v) => v || undefined),
         warrantyMonths: clearable(cell('warrantyMonths'), (v) => wholeNumber(v, 'warrantyMonths')),
         durationMinutes: clearable(cell('durationMinutes'), (v) => wholeNumber(v, 'durationMinutes')),
         durationMaxMinutes: clearable(cell('durationMaxMinutes'), (v) => wholeNumber(v, 'durationMaxMinutes')),
@@ -88,7 +87,7 @@ export function parseServiceTemplateCSV(text: string, fields: CustomField[]): Bu
   });
 }
 
-// A JSON cell (description, ui, faq) as the export writes it; refused when unreadable
+// A JSON cell (description, faq) as the export writes it; refused when unreadable
 function jsonCell(text: string, column: string): string | undefined {
   if (!text) return undefined;
   try {
@@ -99,7 +98,7 @@ function jsonCell(text: string, column: string): string | undefined {
   return text;
 }
 
-// The FAQ goes as a list (description and ui as the JSON text the server parses)
+// The FAQ goes as a list (description as the JSON text the server parses)
 function faqCell(text: string): FaqItem[] | undefined {
   const json = jsonCell(text, 'faq');
   return json === undefined ? undefined : (JSON.parse(json) as FaqItem[]);

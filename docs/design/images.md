@@ -26,7 +26,7 @@ Status: decided 2026-11-20 (where images live, the page override, removing the s
 | Entity | **Yes, the main one** | The thing shown (device photo, brand logo). Gets `imageAltText` like nodes |
 | Node (page) | **Yes, an override** | A page with its own image shows it; otherwise its entity's |
 | Service | **No: removed** | Its pages show its entity's image. The `image` source field stays and is filled from the entity, so a mapping to it (F3, `repair-page-data.md`) keeps working |
-| Service type, entity variant, location, business logo | Not now | Each when a shop asks; `ui.icon` covers repair types |
+| Service type, entity variant, location, business logo | Not now | Each when a shop asks; a service type has an icon address (`iconUrl`, since 2026-12-05; was `ui.icon`) |
 | Node group | Unchanged | `iconUrl` is a menu icon |
 
 Alt text: empty sends the record's name.

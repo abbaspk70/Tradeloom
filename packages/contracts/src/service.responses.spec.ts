@@ -19,6 +19,7 @@ const template = {
   optionsLabel: null,
   namePattern: null,
   ui: {},
+  iconUrl: null,
   metadata: {},
   warrantyMonths: 12,
   durationMinutes: null,
@@ -121,7 +122,7 @@ describe('service responses', () => {
   it('rejects a template whose JSON column is not an object', () => {
     expect(
       ServiceTemplateResponseSchema.safeParse(
-        asJson({ ...template, options: [option], ui: 'not-an-object' }),
+        asJson({ ...template, options: [option], description: 'not-an-object' }),
       ).success,
     ).toBe(false);
   });

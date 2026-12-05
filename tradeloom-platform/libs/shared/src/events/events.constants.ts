@@ -37,10 +37,11 @@ export const LOOKUP_SYNCED_COLUMNS = {
     'name',
     'slug',
     'position',
-    'isPrimary',
     'hasVariants',
     'description',
     'variantSchema',
+    'iconUrl',
+    // Built from iconUrl (templateUiColumn) while stores map serviceTemplate.ui.icon
     'ui',
     'warrantyMonths',
     'durationMinutes',

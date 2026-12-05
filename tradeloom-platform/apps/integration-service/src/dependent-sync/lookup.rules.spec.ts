@@ -83,6 +83,30 @@ describe('LOOKUP_RULES on the store’s mapping sets', () => {
     expect(stale('serviceTemplate', 'ui')).toEqual(['service.serviceTemplate']);
   });
 
+  it('an icon change (iconUrl and the ui built from it) re-syncs repairs mapping either field', () => {
+    // The store maps the old serviceTemplate.ui.icon
+    expect(stale('serviceTemplate', 'iconUrl', 'ui')).toEqual([
+      'service.serviceTemplate',
+    ]);
+    const newIcon: MappedSet[] = storeMappings.map((set) =>
+      set.resourceType === 'service'
+        ? {
+            ...set,
+            fields: set.fields.map((field) =>
+              field === 'serviceTemplate.ui.icon'
+                ? 'serviceTemplate.iconUrl'
+                : field,
+            ),
+          }
+        : set,
+    );
+    expect(staleWith(newIcon, 'serviceTemplate', 'iconUrl', 'ui')).toEqual([
+      'service.serviceTemplate',
+    ]);
+    // Neither mapping is stale when only the other column changes
+    expect(staleWith(newIcon, 'serviceTemplate', 'ui')).toEqual([]);
+  });
+
   it('a template’s variant labels re-sync its repairs, and the lists ordered by them', () => {
     // The mapped description is filled per repair ({variant_name}), so it is stale;
     // the other mapped template fields (name, icon) did not change

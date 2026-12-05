@@ -1023,12 +1023,6 @@ export const RESOURCE_TYPES: ResourceTypeDefinition[] = [
         group: 'Template',
       },
       {
-        key: 'serviceTemplate.isPrimary',
-        label: 'Template Is Primary',
-        type: 'boolean',
-        group: 'Template',
-      },
-      {
         key: 'serviceTemplate.hasVariants',
         label: 'Template Has Variants',
         type: 'boolean',
@@ -1056,30 +1050,19 @@ export const RESOURCE_TYPES: ResourceTypeDefinition[] = [
         group: 'Template',
       },
       {
-        key: 'serviceTemplate.ui',
-        label: 'Template UI Config',
-        type: 'json',
-        group: 'Template',
-      },
-      {
-        key: 'serviceTemplate.ui.icon',
+        key: 'serviceTemplate.iconUrl',
         label: 'Template Icon',
         type: 'image',
         group: 'Template',
-        description: 'Icon URL from serviceTemplate.ui.icon',
+        description: 'Icon URL of the service type',
       },
       {
-        key: 'serviceTemplate.ui.badge',
-        label: 'Template Badge',
-        type: 'string',
+        // Kept while stores still map it; goes with the `ui` column
+        key: 'serviceTemplate.ui.icon',
+        label: 'Template Icon (old, use Template Icon)',
+        type: 'image',
         group: 'Template',
-        description: 'e.g. "Populärast"',
-      },
-      {
-        key: 'serviceTemplate.ui.color',
-        label: 'Template Colour',
-        type: 'string',
-        group: 'Template',
+        description: 'The same address as serviceTemplate.iconUrl',
       },
       {
         key: 'serviceTemplate.customFields',

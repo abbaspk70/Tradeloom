@@ -45,8 +45,8 @@ const setup = ({ connection = true } = {}) => {
       findMany: jest
         .fn()
         .mockResolvedValue([
-          { ui: { icon: 'https://cdn/icon.png' } },
-          { ui: null },
+          { iconUrl: 'https://cdn/icon.png' },
+          { iconUrl: null },
         ]),
     },
   };

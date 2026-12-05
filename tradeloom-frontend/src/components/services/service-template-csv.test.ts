@@ -8,11 +8,10 @@ const template = {
   slug: 'skarmbyte',
   name: 'Skärmbyte',
   isActive: true,
-  isPrimary: false,
   description: { html_template: '<p>Byte av "skärm", snabbt</p>\n<p>Rad 2</p>' },
   options: [{ label: 'Original' }, { label: null }, { label: 'Kopia' }],
   optionsLabel: 'Kvalitet',
-  ui: { icon: 'screen' },
+  iconUrl: 'https://cdn.example/screen.svg',
   warrantyMonths: 6,
   durationMinutes: 30,
   durationMaxMinutes: null,
@@ -30,11 +29,10 @@ describe('service type CSV', () => {
         slug: 'skarmbyte',
         name: 'Skärmbyte',
         isActive: true,
-        isPrimary: false,
         description: JSON.stringify(template.description),
         options: 'Original|Kopia',
         optionsLabel: 'Kvalitet',
-        ui: '{"icon":"screen"}',
+        iconUrl: 'https://cdn.example/screen.svg',
         warrantyMonths: 6,
         durationMinutes: 30,
         // Empty in the export (no value): kept, not cleared
@@ -66,16 +64,22 @@ describe('service type CSV', () => {
 
   it('keeps a value for an empty cell, clears it for "-" and refuses an unreadable one', () => {
     expect(parseServiceTemplateCSV('key,name,warrantyMonths\na,A,', [])[0].warrantyMonths).toBeUndefined();
-    const cleared = parseServiceTemplateCSV('key,name,warrantyMonths,optionsLabel,seoTitleTemplate,faq,custom.parts\na,A,-,-,-,-,-', fields)[0];
-    expect(cleared).toMatchObject({ warrantyMonths: null, optionsLabel: null, seoTitleTemplate: null, faq: [], customFields: { parts: null } });
+    const cleared = parseServiceTemplateCSV('key,name,warrantyMonths,optionsLabel,seoTitleTemplate,faq,iconUrl,custom.parts\na,A,-,-,-,-,-,-', fields)[0];
+    expect(cleared).toMatchObject({ warrantyMonths: null, optionsLabel: null, seoTitleTemplate: null, faq: [], iconUrl: null, customFields: { parts: null } });
     expect(() => parseServiceTemplateCSV('key,name,durationMinutes\na,A,30 min', [])).toThrow(
       'Row 2: durationMinutes "30 min" is not a whole number',
     );
   });
 
-  it('reports a JSON cell (FAQ, description, ui) that is not JSON with its row', () => {
+  it('reports a JSON cell (FAQ, description) that is not JSON with its row', () => {
     expect(() => parseServiceTemplateCSV('key,name,faq\na,A,{oops', [])).toThrow('Row 2: faq is not valid JSON');
     expect(() => parseServiceTemplateCSV('key,name,description\na,A,{oops', [])).toThrow('Row 2: description is not valid JSON');
+  });
+
+  it('ignores the old isPrimary and ui columns of an earlier export', () => {
+    const [row] = parseServiceTemplateCSV('key,name,isPrimary,ui\na,A,true,{"icon":"x"}', []);
+    expect(row).not.toHaveProperty('isPrimary');
+    expect(row).not.toHaveProperty('ui');
   });
 
   it('refuses a file without key and name columns or rows', () => {

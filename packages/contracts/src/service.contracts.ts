@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  ImageUrlSchema,
   jsonObject,
   optionalNotNull,
   PageQuerySchema,
@@ -95,16 +96,8 @@ export const DescriptionSchemaSchema = z.strictObject({
 });
 export type DescriptionSchemaDto = z.infer<typeof DescriptionSchemaSchema>;
 
-export const UiSchemaSchema = z.strictObject({
-  icon: z.string().nullish(),
-  badge: z.string().nullish(),
-  color: z.string().nullish(),
-});
-export type UiSchemaDto = z.infer<typeof UiSchemaSchema>;
-
 const ServiceTemplateFlagsShape = {
   isActive: optionalNotNull(z.boolean()),
-  isPrimary: optionalNotNull(z.boolean()),
 };
 
 const ServiceTemplateSchemasShape = {
@@ -115,7 +108,8 @@ const ServiceTemplateSchemasShape = {
   namePattern: ServiceNamePatternSchema.nullish(),
   // The whole list: options left out are deleted (refused while services use them)
   options: optionalNotNull(ServiceOptionsSchema),
-  ui: UiSchemaSchema.nullish(),
+  // Its icon; null or '' clears it
+  iconUrl: ImageUrlSchema.nullish(),
   warrantyMonths: WarrantyMonthsSchema.nullish(),
   durationMinutes: DurationMinutesSchema.nullish(),
   durationMaxMinutes: DurationMinutesSchema.nullish(),
@@ -166,7 +160,7 @@ export const BulkCreateServiceTemplateSchema = z.strictObject({
   options: z.string().nullish(),
   optionsLabel: z.string().trim().max(100).nullish(),
   namePattern: ServiceNamePatternSchema.nullish(),
-  ui: z.string().nullish(),
+  iconUrl: ImageUrlSchema.nullish(),
   warrantyMonths: WarrantyMonthsSchema.nullish(),
   durationMinutes: DurationMinutesSchema.nullish(),
   durationMaxMinutes: DurationMinutesSchema.nullish(),

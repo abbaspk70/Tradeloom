@@ -11,6 +11,7 @@ import {
   serviceOptionsArgs,
   serviceSnapshotSelect,
   templateOptionColumns,
+  templateUiColumn,
   toServiceSnapshot,
 } from '@app/shared';
 import type {
@@ -38,6 +39,7 @@ type TemplateWithOptions = Prisma.ServiceTemplateGetPayload<{
 const syncedColumns = (template: TemplateWithOptions) => ({
   ...template,
   ...templateOptionColumns(template),
+  ui: templateUiColumn(template),
 });
 
 // A CSV cell of option names: "Original|Premium"
@@ -92,12 +94,11 @@ export class ServiceTemplateService {
           slug,
           name: dto.name,
           isActive: dto.isActive ?? true,
-          isPrimary: dto.isPrimary ?? false,
           position,
           description: dto.description ?? {},
           optionsLabel: dto.optionsLabel,
           namePattern: dto.namePattern || null,
-          ui: dto.ui ?? {},
+          iconUrl: dto.iconUrl || null,
           warrantyMonths: dto.warrantyMonths,
           durationMinutes: dto.durationMinutes,
           durationMaxMinutes: dto.durationMaxMinutes,
@@ -155,7 +156,6 @@ export class ServiceTemplateService {
           ...(dto.slug && { slug: dto.slug }),
           ...(dto.name && { name: dto.name }),
           ...(dto.isActive !== undefined && { isActive: dto.isActive }),
-          ...(dto.isPrimary !== undefined && { isPrimary: dto.isPrimary }),
           ...(dto.description !== undefined && {
             description: dto.description as Prisma.InputJsonValue,
           }),
@@ -167,7 +167,7 @@ export class ServiceTemplateService {
           ...(dto.namePattern !== undefined && {
             namePattern: dto.namePattern || null,
           }),
-          ...(dto.ui !== undefined && { ui: dto.ui as Prisma.InputJsonValue }),
+          ...(dto.iconUrl !== undefined && { iconUrl: dto.iconUrl || null }),
           ...(dto.warrantyMonths !== undefined && {
             warrantyMonths: dto.warrantyMonths,
           }),
@@ -306,7 +306,6 @@ export class ServiceTemplateService {
           'serviceTemplate',
         );
         const description = parseJsonCell(template.description);
-        const ui = parseJsonCell(template.ui);
         const data = {
           key: template.key,
           slug,
@@ -314,11 +313,10 @@ export class ServiceTemplateService {
           ...(template.isActive !== undefined && {
             isActive: template.isActive,
           }),
-          ...(template.isPrimary !== undefined && {
-            isPrimary: template.isPrimary,
-          }),
           ...(description !== undefined && { description }),
-          ...(ui !== undefined && { ui }),
+          ...(template.iconUrl !== undefined && {
+            iconUrl: template.iconUrl || null,
+          }),
           ...(template.optionsLabel !== undefined && {
             optionsLabel: template.optionsLabel || null,
           }),
@@ -371,7 +369,6 @@ export class ServiceTemplateService {
               data: {
                 ...data,
                 description: description ?? {},
-                ui: ui ?? {},
                 tenantId,
                 position: nextPosition++,
               },

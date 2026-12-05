@@ -20,9 +20,7 @@ import { EntityAttributeValueController } from './entity-attribute-value.control
 import { EntityAttributeValueService } from './entity-attribute-value.service';
 import { EntityVariantController } from './entity-variant.controller';
 import { EntityVariantService } from './entity-variant.service';
-import { TradeInController } from './trade-in.controller';
-import { TradeInService } from './trade-in.service';
-import { TradeInPriceService } from './trade-in-price.service';
+import { TradeInModule } from './trade-in/trade-in.module';
 
 @Module({
   imports: [
@@ -31,6 +29,7 @@ import { TradeInPriceService } from './trade-in-price.service';
     }),
     PrismaModule,
     EventBusModule,
+    TradeInModule,
     ClientsModule.registerAsync([
       {
         name: SERVICES.IMAGE,
@@ -57,7 +56,6 @@ import { TradeInPriceService } from './trade-in-price.service';
     EntityAttributeController,
     EntityAttributeValueController,
     EntityVariantController,
-    TradeInController,
   ],
   providers: [
     EntityImportService,
@@ -68,8 +66,6 @@ import { TradeInPriceService } from './trade-in-price.service';
     EntityAttributeService,
     EntityAttributeValueService,
     EntityVariantService,
-    TradeInService,
-    TradeInPriceService,
   ],
 })
 export class EntityModule {}

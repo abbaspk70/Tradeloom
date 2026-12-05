@@ -22,7 +22,7 @@ Manages the product/item catalogue. Entities are hierarchical (parent → childr
 
 ```
 src/
-  entity.module.ts                        # Imports PrismaModule, EventBusModule, ClientsModule (IMAGE)
+  entity.module.ts                        # Imports PrismaModule, EventBusModule, TradeInModule, ClientsModule (IMAGE)
   entity.controller.ts                    # TCP handlers for Entity CRUD
   entity.service.ts
   entity-events.ts                        # EntityEvents: publishes the sync events (no data: integration-service loads it)
@@ -35,9 +35,10 @@ src/
   entity-attribute-value.service.ts
   entity-variant.controller.ts            # TCP handlers for EntityVariant CRUD
   entity-variant.service.ts
-  trade-in.controller.ts                  # TCP handlers for trade-in (settings, questions, prices, one device)
-  trade-in.service.ts                     # TradeInService: questions with their answers, limits and percentages; rounding; a device resolved
-  trade-in-price.service.ts               # TradeInPriceService: base prices per device and storage size, CSV import
+  trade-in/                               # TradeInModule (own folder: reads entities and attributes, never writes them)
+    trade-in.controller.ts                # TCP handlers (settings, questions, prices, one device)
+    trade-in.service.ts                   # TradeInService: questions with their answers, limits and percentages; rounding; a device resolved
+    trade-in-price.service.ts             # TradeInPriceService: base prices per device and storage size, CSV import
   unused-images.service.ts                # UnusedImagesService: images in the tenant's Cloudinary folder no record uses (report; deletes only the chosen ones)
   main.ts
 ```

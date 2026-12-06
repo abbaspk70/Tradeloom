@@ -1,6 +1,6 @@
 # Trade-in (buy-back)
 
-Status: approved 2026-12-05 (own model, storage as an attribute, receiver A). **Step 1 built and live 2026-12-05; step 2 (sync) built and live 2026-12-05** (see Step 2 as built). The shop created the `trade_in` definition on phoneneed.se 2026-12-05 (device field references Entities); a device's entry is synced as soon as it has a base price. Nothing shows on the store until the theme picker (step 3).
+Status: approved 2026-12-05 (own model, storage as an attribute, receiver A). **Step 1 built and live 2026-12-05; step 2 (sync) built and live 2026-12-05** (see Step 2 as built). The shop created the `trade_in` definition on phoneneed.se 2026-12-05 (device field references Entities); a device's entry is synced as soon as it has a base price. **Step 3 (theme picker, basket and form) built by the shop 2026-12-06; step 4 part 2 live 2026-12-06: the first request (1001, a test, two devices) arrived through `/apps/trade-in` with the offer matching the picker's.**
 
 ## The shop's request (2026-12-05)
 
@@ -186,7 +186,8 @@ The service-type route in F10 is dropped.
 - **Trade-in → Requests** (the first tab): a page of requests (status filter, search by number, name, email or phone); a request opens in a window with the customer, the payout details, each device with its answers, a final price per device, the status and a note for the shop; Delete for spam.
 - **Erasure:** `paid` or `returned` sets `closedAt` (reopening clears it); 3 months later (`TRADE_IN_REQUEST_RETENTION_MONTHS`) name, contact, address, customer id and payout details are erased (`TradeInRequestRetention`: a minute after entity-service starts, then every 6 hours, all tenants).
 - **Checked 2026-12-06** against the built services on a separate local database (the throwaway stack could not start: Docker's disk was full): 14 API checks (offer recalculated 4 600 − 20 % = 3 680, numbering, wrong signature, unknown choices and an extra `offer` refused, search, payout decrypted, another tenant gets 404 on read, update and delete, closing sets the erase date), the payout stored `enc:v1:`, a request backdated 4 months erased by the timer, and the screen in a browser.
-- **Still open:** emails to the customer and the shop (no mail provider; the shop sees new requests on the screen); spam protection beyond Shopify's signature (anyone can post through the store page; every proxy request comes from Shopify's addresses, so the per-IP limit is shared: a honeypot field or a per-shop hourly cap if spam appears); how the prepaid label reaches the customer; the theme's picker, basket and form (step 3).
+- **Live 2026-12-06** (f1640ac). The shop built the theme side (step 3) and sent a test request: number 1001, two devices (iPhone 13 and 14), offers recalculated by Tradeloom (1 850 + 2 170 = 4 020 kr, matching the picker), Swish details stored sealed. Retention of 3 months confirmed by the shop.
+- **Still open:** emails to the customer and the shop (no mail provider; the shop sees new requests on the screen); spam protection beyond Shopify's signature (anyone can post through the store page; every proxy request comes from Shopify's addresses, so the per-IP limit is shared: a honeypot field or a per-shop hourly cap if spam appears); how the prepaid label reaches the customer.
 
 
 ## Step 2 as built (2026-12-05)

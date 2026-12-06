@@ -2,6 +2,8 @@
 
 Status: approved 2026-12-05 (own model, storage as an attribute, receiver A). **Step 1 built and live 2026-12-05; step 2 (sync) built and live 2026-12-05** (see Step 2 as built). The shop created the `trade_in` definition on phoneneed.se 2026-12-05 (device field references Entities); a device's entry is synced as soon as it has a base price. **Step 3 (theme picker, basket and form) built by the shop 2026-12-06; step 4 part 2 live 2026-12-06: the first request (1001, a test, two devices) arrived through `/apps/trade-in` with the offer matching the picker's.**
 
+**Device search on the store (decided 2026-12-06):** the shop's own search API (on Vercel, Admin GraphQL with the store's credentials) already searches the 547 device entries. A device's `trade_in` entry has the same handle as its `entities` entry (both mapped from the entity's `slug`), so that API looks up the trade-in entries of the devices it found with aliased `metaobjectByHandle(handle: { type: "trade_in", handle })` (handles as variables) and returns `max_price` with each result; `null` = not bought yet. No index metaobject and no Liquid list of every entry: the lookup stays the same size as Tradeloom's devices grow, and nothing changes in the sync. A device's slug is therefore also its trade-in handle: renaming a slug moves both.
+
 **Still open (2026-12-06):** emails to the customer and the shop (waits on a mail provider, as the password reset does); how the prepaid label reaches the customer; spam protection beyond Shopify's signature, only if spam appears; the terms text (shop item 18 in [repair-page-data.md](repair-page-data.md)). Details under Step 4, part 2.
 
 ## The shop's request (2026-12-05)

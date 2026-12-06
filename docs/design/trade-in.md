@@ -114,6 +114,7 @@ The handle is the device's slug.
   - Brands and series never get one.
 - The theme's picker reads `data` and calculates the offer in the browser with the same rule as `tradeInOffer`. A "Sälj din mobil" page lists the trade-in entries by brand.
 - **The picker asks one step at a time** (decided 2026-12-06): the asked attributes (colour), then storage with its price ("upp till …"), then each question on its own screen, with a progress line ("Steg 3 av 7") and a back button. A one-answer question moves on when an answer is tapped; a several-answer question has a "Nästa" button and cannot be left empty. The offer shows only on the last screen, a summary with each answer and an "Ändra" link, and "Lägg i säljkorgen". Questions are kept to one answer where possible so the customer moves on with one tap.
+- **The offer is preliminary** (decided 2026-12-06): it is an estimate, not a promised price. The shop's terms explain how the offer works and that the final price is set when the device has been checked (the request's "final price" status). Answers can therefore stay rough (one fault, not every fault).
 - **Tradeloom stays off the public internet** for the picker: the data is already on the store.
 - **Re-syncs:**
   - a change to a device's base prices re-syncs its trade-in entry;

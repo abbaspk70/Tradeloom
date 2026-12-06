@@ -251,6 +251,7 @@ What the code is ready for but needs the shop (recorded 2026-11-02; remove a lin
     - **Samsung Galaxy S Skärm (2026-12-04):** 28 model pages drafted through the content agent (change set "Skärm pages for Samsung Galaxy S"). Left out under the ≥ 2 product rule, decided with the shop to wait rather than make an exception: S26 Ultra (1), S26 Plus (1), S26 (0), S26 FE (0), S25 (1), S10 Lite (0). Add each when the store has 2 Skärm products tagged "<device> Reservdelar", at its newest-first place in Samsung Galaxy S Skärmar.
 
 16. **Trade-in questions (2026-12-05, [trade-in.md](trade-in.md)):** the shop writes the questions and answers, with each answer's default deduction in percent: screen, sides and back, faults (with which devices each fault applies to), bent or moisture damage, battery health (iPhones). The values are entered once the Trade-in screen exists. The shop also adds the storage sizes as an attribute and lists which sizes each device comes in.
+18. **Trade-in terms (2026-12-06):** the shop writes the terms for selling a device: the offer is preliminary, the final price is set after the device is checked, and what happens if the customer declines it (device returned, and who pays the shipping). The picker links to them before "Lägg i säljkorgen".
 
 ## Tests
 

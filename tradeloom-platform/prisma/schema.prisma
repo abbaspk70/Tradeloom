@@ -52,6 +52,7 @@ model Tenant {
   tradeInDeductions     TradeInDeduction[]
   tradeInQuestionScopes TradeInQuestionEntity[]
   tradeInAnswerScopes   TradeInAnswerEntity[]
+  tradeInRequests       TradeInRequest[]
 
   // Integration service relations
   externalConnections        ExternalConnection[]
@@ -1188,4 +1189,81 @@ model TradeInAnswerEntity {
   @@unique([answerId, entityId])
   @@index([tenantId])
   @@index([entityId])
+}
+
+// A customer's sale basket, sent from the store through the app proxy (docs/design/
+// trade-in.md step 4). Offers are recalculated on arrival and kept as sent; the shop
+// sets each device's final price after checking it. Name, contact, address and payout
+// details are erased 3 months after the request is closed (paid or returned).
+enum TradeInRequestStatus {
+  received
+  device_arrived
+  checked
+  final_price
+  paid
+  returned
+}
+
+enum TradeInPayoutMethod {
+  swish
+  bank_transfer
+  store_credit
+}
+
+model TradeInRequest {
+  id                 String               @id @default(uuid())
+  tenantId           String
+  tenant             Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  // The customer's reference, counted per tenant from 1001
+  number             Int
+  status             TradeInRequestStatus @default(received)
+  customerName       String?
+  email              String?
+  phone              String?
+  street             String?
+  postalCode         String?
+  city               String?
+  // The Shopify customer when logged in to the store
+  shopifyCustomerId  String?
+  payoutMethod       TradeInPayoutMethod
+  // Swish number or bank account as JSON, sealed with FieldCipher; null for store credit
+  payoutDetails      String?
+  offerTotal         Decimal              @db.Decimal(10, 2)
+  // The shop's own notes
+  note               String?
+  // Set when the request is paid or returned, cleared when it is reopened
+  closedAt           DateTime?
+  // When the personal fields above were erased
+  erasedAt           DateTime?
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+  devices            TradeInRequestDevice[]
+
+  @@unique([tenantId, number])
+  @@index([tenantId, status])
+  @@index([closedAt])
+}
+
+// One device of a request, as the customer described it then (names copied: the
+// device, its prices and questions may change or go later)
+model TradeInRequestDevice {
+  id          String         @id @default(uuid())
+  tenantId    String
+  requestId   String
+  request     TradeInRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  // The device's entity id, no relation: the request outlives the device
+  entityId    String
+  deviceName  String
+  storage     String?
+  // [{ label, value }]: the asked attributes, e.g. colour
+  attributes  Json
+  // [{ question, answers: [labels], percent }]
+  answers     Json
+  basePrice   Decimal        @db.Decimal(10, 2)
+  offer       Decimal        @db.Decimal(10, 2)
+  finalPrice  Decimal?       @db.Decimal(10, 2)
+  position    Int
+
+  @@index([requestId])
+  @@index([tenantId])
 }

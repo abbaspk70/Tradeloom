@@ -50,7 +50,7 @@ src/
       services/coverage/page.tsx  # Service coverage: entities per top-level entity and service type, pages without services, entity list by gap
       service-templates/page.tsx   # "Service Types" on screen (the route and API keep "templates")
       custom-fields/page.tsx    # Custom field definitions (repair types and repairs)
-      trade-in/page.tsx         # Trade-in: Questions (with the rounding step), Base prices (per device, CSV export/import), Preview (a device's offer)
+      trade-in/page.tsx         # Trade-in: Requests (the store's sale baskets), Questions (with the rounding step), Base prices (per device, CSV export/import), Preview (a device's offer)
       settings/page.tsx         # Profile, Business (BusinessProfileTab), Locations (LocationsTab), Image storage, Content guidelines (ContentGuidelinesTab; admins edit), Security, API tokens (admins only, ApiTokensTab), Notifications tabs
       content-drafts/page.tsx   # "Drafts": change sets the content agent drafted, by status (pending first), paginated
       content-drafts/[id]/page.tsx  # One change set: its drafts by kind (collapsible sections), one line each opened for details, a page's collection rules on its line; numbers are the apply order; admins untick drafts to leave them out, Approve / Reject
@@ -94,7 +94,9 @@ src/
                                 # draft-groups.ts: drafts by kind, collection rules by their page, a rule in one line (tested).
                                 # Agent texts are shown as plain text, never rendered as HTML
     trade-in/                   # QuestionsTab + QuestionFormModal (answers, where asked, percentages per entity: EntityChips, EntityPicker),
-                                # BasePricesTab, PreviewTab (tradeInOffer from @tradeloom/contracts); question-form.ts and trade-in-csv.ts (tested)
+                                # BasePricesTab, PreviewTab (tradeInOffer from @tradeloom/contracts); question-form.ts and trade-in-csv.ts (tested);
+                                # RequestsTab (paginated, status filter, search) + RequestModal (customer, payout, devices, final prices, status, note, delete);
+                                # trade-in-request.ts: labels and the form → update (tested)
     custom-fields/              # CustomFieldInputs (one input per field; a service shows its template's value as placeholder),
                                 # custom-field-values.ts (form changes, CSV cells: lists joined with |), labels
     services/                   # Service feature components
@@ -191,7 +193,7 @@ entities.ts          entityApi, entityTypeApi, entityVariantApi, entityAttribute
 nodes.ts             nodeApi, nodeTypeApi, nodeGroupApi
 services.ts          serviceApi, serviceTemplateApi
 custom-fields.ts     customFieldApi
-trade-in.ts          tradeInApi (settings, questions, prices: getPrices / getAllPrices / savePrices / importPrices, device)
+trade-in.ts          tradeInApi (settings, questions, prices: getPrices / getAllPrices / savePrices / importPrices, device; requests: getRequests / getRequest / updateRequest / deleteRequest)
 connections.ts       externalConnectionApi, providerMetadataApi, resourceTypeApi
 mappings.ts          mappingSetApi, fieldMappingApi, syncTargetConfigApi
 sync.ts              syncResourceApi, syncJobApi, integrationLogApi, queueMonitorApi, manualSyncApi, manualUnsyncApi

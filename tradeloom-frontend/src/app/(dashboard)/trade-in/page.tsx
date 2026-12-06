@@ -6,8 +6,10 @@ import { PageHeader } from '@/components/ui';
 import { QuestionsTab } from '@/components/trade-in/QuestionsTab';
 import { BasePricesTab } from '@/components/trade-in/BasePricesTab';
 import { PreviewTab } from '@/components/trade-in/PreviewTab';
+import { RequestsTab } from '@/components/trade-in/RequestsTab';
 
 const TABS = [
+  { id: 'requests', name: 'Requests' },
   { id: 'questions', name: 'Questions' },
   { id: 'prices', name: 'Base prices' },
   { id: 'preview', name: 'Preview' },
@@ -17,7 +19,7 @@ type TabId = (typeof TABS)[number]['id'];
 // Trade-in: what the shop pays for a device (docs/design/trade-in.md)
 export default function TradeInPage() {
   const { getToken } = useAuth();
-  const [tab, setTab] = useState<TabId>('questions');
+  const [tab, setTab] = useState<TabId>('requests');
   const [error, setError] = useState<string | null>(null);
   const onError = useCallback((message: string) => setError(message), []);
 
@@ -25,7 +27,7 @@ export default function TradeInPage() {
     <div className="space-y-6">
       <PageHeader
         title="Trade-in"
-        description="What you pay for a device: its base price (per value of the trade-in price attribute, e.g. storage), minus a percentage for each answer the customer gives."
+        description="What you pay for a device: its base price (per value of the trade-in price attribute, e.g. storage), minus a percentage for each answer the customer gives. Requests are the sale baskets customers send from the store."
       />
 
       {error && (
@@ -47,6 +49,7 @@ export default function TradeInPage() {
         ))}
       </div>
 
+      {tab === 'requests' && <RequestsTab getToken={getToken} onError={onError} />}
       {tab === 'questions' && <QuestionsTab getToken={getToken} onError={onError} />}
       {tab === 'prices' && <BasePricesTab getToken={getToken} onError={onError} />}
       {tab === 'preview' && <PreviewTab getToken={getToken} onError={onError} />}

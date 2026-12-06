@@ -5,6 +5,9 @@ import type {
   Provider,
   AppProxyRequest,
   AppProxyTenant,
+  CreateTradeInRequestDto,
+  TradeInRequestQuery,
+  UpdateTradeInRequestDto,
   ImageFolder,
   ImageCopyFailureQuery,
   StoredImage,
@@ -908,6 +911,26 @@ export interface MessagePayloads {
     dto: BulkImportTradeInPricesDto;
   };
   [MESSAGE_PATTERNS.TRADE_IN_DEVICE]: { tenantId: string; entityId: string };
+  [MESSAGE_PATTERNS.TRADE_IN_REQUEST_CREATE]: {
+    tenantId: string;
+    // The logged-in store customer, from the app proxy's signed query
+    shopifyCustomerId: string | null;
+    dto: CreateTradeInRequestDto;
+  };
+  [MESSAGE_PATTERNS.TRADE_IN_REQUEST_FIND_ALL]: {
+    tenantId: string;
+    query: TradeInRequestQuery;
+  };
+  [MESSAGE_PATTERNS.TRADE_IN_REQUEST_FIND_ONE]: {
+    tenantId: string;
+    id: string;
+  };
+  [MESSAGE_PATTERNS.TRADE_IN_REQUEST_UPDATE]: {
+    tenantId: string;
+    id: string;
+    dto: UpdateTradeInRequestDto;
+  };
+  [MESSAGE_PATTERNS.TRADE_IN_REQUEST_DELETE]: { tenantId: string; id: string };
   [MESSAGE_PATTERNS.AUTH_LOGIN]: LoginDto;
   [MESSAGE_PATTERNS.AUTH_SIGNUP]: SignupDto;
   [MESSAGE_PATTERNS.AUTH_VALIDATE_TOKEN]: ValidateTokenDto;

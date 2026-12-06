@@ -40,6 +40,9 @@ src/
     trade-in.service.ts                   # TradeInService: questions with their answers, limits and percentages; rounding; a device resolved
     trade-in-price.service.ts             # TradeInPriceService: base prices per device and storage size, CSV import
     priced-sizes.ts                       # refuseUnassignPricedSizes: a priced size stays assigned (attribute screen, entity import)
+    requests/                             # The store's sale baskets (step 4): TradeInRequestService (create recalculates with priceDevice,
+                                          # payout sealed with FieldCipher, numbered from 1001; list, one, update, delete; eraseExpired),
+                                          # TradeInRequestRetention (erases personal data 3 months after closing, every 6 hours)
   unused-images.service.ts                # UnusedImagesService: images in the tenant's Cloudinary folder no record uses (report; deletes only the chosen ones)
   main.ts
 ```

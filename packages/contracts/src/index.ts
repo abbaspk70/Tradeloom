@@ -17,6 +17,7 @@ export * from './service.responses';
 export * from './custom-field.contracts';
 export * from './trade-in.contracts';
 export * from './app-proxy.contracts';
+export * from './trade-in-request.contracts';
 export * from './image.contracts';
 export * from './integration.contracts';
 export * from './integration.responses';

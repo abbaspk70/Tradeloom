@@ -5,7 +5,9 @@ import type {
   CreateTradeInQuestionData,
   SaveTradeInPricesData,
   TradeInPriceImportRow,
+  TradeInRequestStatus,
   UpdateTradeInQuestionData,
+  UpdateTradeInRequestData,
 } from '@/types';
 
 // Trade-in: base prices, questions and the offer per device (docs/design/trade-in.md)
@@ -75,4 +77,26 @@ export const tradeInApi = {
   // One device as its picker sees it
   device: (token: string, entityId: string) =>
     fetchParsed(Contracts.TradeInDeviceSchema, `/trade-in/devices/${entityId}`, { token }),
+
+  // Requests: the store's sale baskets
+  getRequests: (
+    token: string,
+    query: { page?: number; limit?: number; status?: TradeInRequestStatus; search?: string } = {},
+  ) => fetchParsed(Contracts.TradeInRequestPageSchema, `/trade-in/requests${toQueryString(query)}`, { token }),
+
+  getRequest: (token: string, id: string) =>
+    fetchParsed(Contracts.TradeInRequestResponseSchema, `/trade-in/requests/${id}`, { token }),
+
+  updateRequest: (token: string, id: string, data: UpdateTradeInRequestData) =>
+    fetchParsed(Contracts.TradeInRequestResponseSchema, `/trade-in/requests/${id}`, {
+      method: 'PUT',
+      token,
+      body: JSON.stringify(data),
+    }),
+
+  deleteRequest: (token: string, id: string) =>
+    fetchParsed(Contracts.SuccessResponseSchema, `/trade-in/requests/${id}`, {
+      method: 'DELETE',
+      token,
+    }),
 };

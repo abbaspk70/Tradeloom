@@ -20,7 +20,9 @@ import {
   SaveTradeInPricesSchema,
   SaveTradeInSettingsSchema,
   TradeInPriceQuerySchema,
+  TradeInRequestQuerySchema,
   UpdateTradeInQuestionSchema,
+  UpdateTradeInRequestSchema,
   sendMessage,
 } from '@app/shared';
 import type {
@@ -31,7 +33,9 @@ import type {
   SaveTradeInPricesDto,
   SaveTradeInSettingsDto,
   TradeInPriceQuery,
+  TradeInRequestQuery,
   UpdateTradeInQuestionDto,
+  UpdateTradeInRequestDto,
 } from '@app/shared';
 import { CurrentUser } from '../decorators/current-user.decorator';
 import { ZodBody, ZodQuery } from '../decorators/zod.decorator';
@@ -171,5 +175,55 @@ export class TradeInController {
       tenantId: user.tenantId,
       entityId,
     });
+  }
+
+  // Requests: the store's sale baskets (docs/design/trade-in.md step 4)
+  @Get('requests')
+  async findRequests(
+    @CurrentUser() user: AuthenticatedUser,
+    @ZodQuery(TradeInRequestQuerySchema) query: TradeInRequestQuery,
+  ) {
+    return sendMessage(
+      this.entityClient,
+      MESSAGE_PATTERNS.TRADE_IN_REQUEST_FIND_ALL,
+      { tenantId: user.tenantId, query },
+    );
+  }
+
+  @Get('requests/:id')
+  async findRequest(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+  ) {
+    return sendMessage(
+      this.entityClient,
+      MESSAGE_PATTERNS.TRADE_IN_REQUEST_FIND_ONE,
+      { tenantId: user.tenantId, id },
+    );
+  }
+
+  @Put('requests/:id')
+  async updateRequest(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+    @ZodBody(UpdateTradeInRequestSchema) dto: UpdateTradeInRequestDto,
+  ) {
+    return sendMessage(
+      this.entityClient,
+      MESSAGE_PATTERNS.TRADE_IN_REQUEST_UPDATE,
+      { tenantId: user.tenantId, id, dto },
+    );
+  }
+
+  @Delete('requests/:id')
+  async deleteRequest(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+  ) {
+    return sendMessage(
+      this.entityClient,
+      MESSAGE_PATTERNS.TRADE_IN_REQUEST_DELETE,
+      { tenantId: user.tenantId, id },
+    );
   }
 }

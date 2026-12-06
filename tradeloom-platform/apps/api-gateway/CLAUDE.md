@@ -60,7 +60,7 @@ src/
     collection-rule-set-template.controller.ts
     collection-rule-override.controller.ts
     shopify.controller.ts
-    trade-in-proxy.controller.ts # GET /trade-in/proxy: @Public, the store's app proxy (phoneneed.se/apps/trade-in); integration-service checks Shopify's signature and names the tenant
+    trade-in-proxy.controller.ts # GET/POST /trade-in/proxy: @Public, the store's app proxy (phoneneed.se/apps/trade-in); integration-service checks Shopify's signature and names the tenant, then POST stores the sale basket (entity-service)
   guards/
     jwt-auth.guard.ts          # Validates Bearer JWT via auth-service, sets request.user, enforces @Roles,
                                # rejects an x-tenant-id header that differs from the JWT tenant (403);

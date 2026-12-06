@@ -180,6 +180,11 @@ export const MESSAGE_PATTERNS = {
   TRADE_IN_PRICE_SAVE: 'trade_in.price_save',
   TRADE_IN_PRICE_IMPORT: 'trade_in.price_import',
   TRADE_IN_DEVICE: 'trade_in.device',
+  TRADE_IN_REQUEST_CREATE: 'trade_in.request_create',
+  TRADE_IN_REQUEST_FIND_ALL: 'trade_in.request_find_all',
+  TRADE_IN_REQUEST_FIND_ONE: 'trade_in.request_find_one',
+  TRADE_IN_REQUEST_UPDATE: 'trade_in.request_update',
+  TRADE_IN_REQUEST_DELETE: 'trade_in.request_delete',
 
   // Service patterns
   SERVICE_CREATE: 'service.create',

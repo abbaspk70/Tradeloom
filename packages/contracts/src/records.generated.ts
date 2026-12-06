@@ -38,6 +38,10 @@ export const MatchPolicyValues = ['all', 'any'] as const;
 
 export const UserRoleValues = ['SUPER_ADMIN', 'TENANT_ADMIN', 'USER'] as const;
 
+export const TradeInRequestStatusValues = ['received', 'device_arrived', 'checked', 'final_price', 'paid', 'returned'] as const;
+
+export const TradeInPayoutMethodValues = ['swish', 'bank_transfer', 'store_credit'] as const;
+
 export const TenantRecordSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -591,3 +595,42 @@ export const TradeInAnswerEntityRecordSchema = z.object({
   entityId: z.string(),
 });
 export type TradeInAnswerEntityRecord = z.infer<typeof TradeInAnswerEntityRecordSchema>;
+
+export const TradeInRequestRecordSchema = z.object({
+  id: z.string(),
+  tenantId: z.string(),
+  number: z.number().int(),
+  status: z.enum(TradeInRequestStatusValues),
+  customerName: z.string().nullable(),
+  email: z.string().nullable(),
+  phone: z.string().nullable(),
+  street: z.string().nullable(),
+  postalCode: z.string().nullable(),
+  city: z.string().nullable(),
+  shopifyCustomerId: z.string().nullable(),
+  payoutMethod: z.enum(TradeInPayoutMethodValues),
+  payoutDetails: z.string().nullable(),
+  offerTotal: z.string(),
+  note: z.string().nullable(),
+  closedAt: z.iso.datetime().nullable(),
+  erasedAt: z.iso.datetime().nullable(),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+});
+export type TradeInRequestRecord = z.infer<typeof TradeInRequestRecordSchema>;
+
+export const TradeInRequestDeviceRecordSchema = z.object({
+  id: z.string(),
+  tenantId: z.string(),
+  requestId: z.string(),
+  entityId: z.string(),
+  deviceName: z.string(),
+  storage: z.string().nullable(),
+  attributes: z.json(),
+  answers: z.json(),
+  basePrice: z.string(),
+  offer: z.string(),
+  finalPrice: z.string().nullable(),
+  position: z.number().int(),
+});
+export type TradeInRequestDeviceRecord = z.infer<typeof TradeInRequestDeviceRecordSchema>;

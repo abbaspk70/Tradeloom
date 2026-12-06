@@ -172,6 +172,8 @@ The service-type route in F10 is dropped.
 
 **Checked 2026-12-06 (read-only): phoneneed.se's app cannot have an app proxy.** The live connection uses "PhoneNeed: phoneneed_ab", a custom app created in the Shopify admin (`developerType` MERCHANT, `shpat_` token). Shopify offers app proxies only to apps made in the Dev Dashboard (or Partner Dashboard): the proxy is set in the app's configuration (`[app_proxy]` in `shopify.app.toml`, deployed with Shopify CLI, or under Versions) with the `write_app_proxy` scope, prefix `apps`, `a`, `community` or `tools`. So step 4 needs a new Dev Dashboard app, private to phoneneed.se (custom distribution). That app could later carry the store sync too, through the client-credentials connection (built 2026-11-03, not yet run against a real store), so the shop keeps one app.
 
+**App created 2026-12-06** by the shop ("PhoneNeed Trade-in", Dev Dashboard, installed on phoneneed.se; prefix `apps`, subpath `trade-in`, proxy URL `https://tradeloom.srv1136771.hstgr.cloud/api/trade-in/proxy`). Checked the same day: `GET https://phoneneed.se/apps/trade-in` reaches the gateway as `GET /api/trade-in/proxy/` (trailing slash) with `shop=essential-10012.myshopify.com`, `logged_in_customer_id` (empty), `path_prefix=/apps/trade-in`, `timestamp` and `signature`, and the gateway answers 404 because no route exists yet. The client secret is not yet in Tradeloom.
+
 ## Step 2 as built (2026-12-05)
 
 - **Resource type `trade_in`:**

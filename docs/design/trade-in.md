@@ -8,7 +8,7 @@ Status: approved 2026-12-05 (own model, storage as an attribute, receiver A). **
 - The theme picks the link: the device's page in that category, or its trade-in page (with "up to X kr"); when the device has no such page the result goes to the device hub (on the sell-your-phone page: shown dimmed, "we don't buy this model yet"), never to a 404.
 - No index metaobject and no Liquid list of every entry: the search already depends on that API, so trade-in adds no dependency, and the lookup stays one query as devices grow. Nothing changes in Tradeloom's sync. A device's slug is also its trade-in handle: changing a slug moves both.
 
-**Still open (2026-12-06):** emails to the customer and the shop (waits on a mail provider, as the password reset does); how the prepaid label reaches the customer; spam protection beyond Shopify's signature, only if spam appears; the terms text (shop item 18 in [repair-page-data.md](repair-page-data.md)). Details under Step 4, part 2.
+**Still open (2026-12-06):** the pages' own text, SEO and FAQ, and the menu item (Step 5 below); emails to the customer and the shop (waits on a mail provider, as the password reset does); how the prepaid label reaches the customer; spam protection beyond Shopify's signature, only if spam appears; the terms text (shop item 18 in [repair-page-data.md](repair-page-data.md)). Details under Step 4, part 2.
 
 ## The shop's request (2026-12-05)
 
@@ -197,6 +197,37 @@ The service-type route in F10 is dropped.
 - **Live 2026-12-06** (f1640ac). The shop built the theme side (step 3) and sent a test request: number 1001, two devices (iPhone 13 and 14), offers recalculated by Tradeloom (1 850 + 2 170 = 4 020 kr, matching the picker), Swish details stored sealed. Retention of 3 months confirmed by the shop.
 - **Still open:** emails to the customer and the shop (no mail provider; the shop sees new requests on the screen); spam protection beyond Shopify's signature (anyone can post through the store page; every proxy request comes from Shopify's addresses, so the per-IP limit is shared: a honeypot field or a per-shop hourly cap if spam appears); how the prepaid label reaches the customer.
 
+
+## Step 5: the trade-in pages' content (designed 2026-12-06, not built)
+
+The trade-in entries are web pages on the store (`/pages/salj/<handle>`). Besides the picker they need text of their own, for visitors and for search engines.
+
+**Where they live in Tradeloom.** A trade-in page is not a node: it is made from a device with a base price (one `trade_in` entry per priced device; removing the price removes it), managed on the Trade-in screen. Nodes would be a second, hand-kept copy of every device, and a page without a price would offer to buy a phone for nothing.
+
+**Parents on the store.** The entry's `device` field references the device's `entities` entry, which has `parent` (series) and its `parent` (brand). The theme builds the breadcrumb (Sälj din mobil › Apple › iPhone 13-serien › iPhone 13) and "more from this series" from that chain in Liquid; a moved device's breadcrumb follows its `parent`, and a renamed device or new slug already re-syncs its entry. Brand and series levels are views of the sell page (filter by brand), not entries of their own; real pages for them only if they should rank by themselves.
+
+**New fields** (the shop adds them to the `trade_in` definition and sets the two SEO fields as its web pages' SEO title and description):
+
+| Field | Type | Content |
+|---|---|---|
+| `description` | rich text | The page's body text: the device-specific part of the template (activation lock, Face ID, accessories), the layout stays in the theme |
+| `seo_title` | single line text | e.g. "Sälj din iPhone 13 – få upp till 2 500 kr \| PhoneNeed"; without it Shopify shows only "iPhone 13", the same as the repair page |
+| `seo_description` | multi-line text | e.g. "Få ett prisförslag direkt. Svara på några frågor …" |
+| `faq` | JSON | List of `{ question, answer }`, as `faq` on repairs |
+
+**Where the text comes from.**
+- A template for each of description, SEO title and SEO description, and one shared FAQ list, in the trade-in settings. Every page has text from the first sync.
+- Optional per-device description, SEO title and SEO description on the Trade-in screen; a filled one replaces the template for that device. Stored in a new table, one row per device that has its own text (`entityId` unique per tenant). The content agent can later draft them, approved as its page drafts are.
+- No per-device FAQ questions for now (device-specific points go in the description); extra questions appended to the shared ones can come later if needed.
+- Placeholders in all four: `{name}` (the device), `{max_price}` ("2 500 kr"), `{brand}` (the top of the device's parent chain), resolved the way the repair texts resolve theirs; an unknown placeholder is left as written so a typo shows.
+- Why a field and not only shared theme text: 500 pages differing only by the model name read as near-duplicates to search engines, and some points apply to one device only.
+- No `json_ld` for now: since 2023 Google shows FAQ rich results only for government and health sites, and there is no fitting type for buying a device. The theme shows the FAQ as page text.
+
+**Sync.** `SourceDataService.tradeIn` sends `description`, `seoTitle`, `seoDescription` and `faq`, filled; four mapping rows. Re-syncs: a template or FAQ edit re-syncs every priced device; a device's own text re-syncs its entry; a price change already re-syncs (and changes `{max_price}`).
+
+**Order.** Built and tested on the throwaway stack (waits for Docker's disk on the Mac); the shop adds the four fields to the definition; then the live steps: dry run, one entry checked on the store, the other entries.
+
+**The menu (open).** One top-level item "Sälj din mobil" to the sell page, no brand › series › device tree (the main menu has 394 items and three levels; up to 547 more would come and go with prices). Tradeloom's menu sync replaces the whole menu and makes only page-entry and collection items, so a hand-added link disappears at the next sync. Either the sell page becomes a Tradeloom node marked as a menu item (recommended: no code change, its text and SEO edited in Tradeloom; the theme renders the sell page on that entry's template) or the menu sync learns fixed links. The shop decides.
 
 ## Step 2 as built (2026-12-05)
 

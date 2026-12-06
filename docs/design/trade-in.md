@@ -170,6 +170,8 @@ The user agreed to all the open points. Where the draft offered no single answer
 
 The service-type route in F10 is dropped.
 
+**Checked 2026-12-06 (read-only): phoneneed.se's app cannot have an app proxy.** The live connection uses "PhoneNeed: phoneneed_ab", a custom app created in the Shopify admin (`developerType` MERCHANT, `shpat_` token). Shopify offers app proxies only to apps made in the Dev Dashboard (or Partner Dashboard): the proxy is set in the app's configuration (`[app_proxy]` in `shopify.app.toml`, deployed with Shopify CLI, or under Versions) with the `write_app_proxy` scope, prefix `apps`, `a`, `community` or `tools`. So step 4 needs a new Dev Dashboard app, private to phoneneed.se (custom distribution). That app could later carry the store sync too, through the client-credentials connection (built 2026-11-03, not yet run against a real store), so the shop keeps one app.
+
 ## Step 2 as built (2026-12-05)
 
 - **Resource type `trade_in`:**

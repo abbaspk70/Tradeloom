@@ -174,6 +174,11 @@ The service-type route in F10 is dropped.
 
 **App created 2026-12-06** by the shop ("PhoneNeed Trade-in", Dev Dashboard, installed on phoneneed.se; prefix `apps`, subpath `trade-in`, proxy URL `https://tradeloom.srv1136771.hstgr.cloud/api/trade-in/proxy`). Checked the same day: `GET https://phoneneed.se/apps/trade-in` reaches the gateway as `GET /api/trade-in/proxy/` (trailing slash) with `shop=essential-10012.myshopify.com`, `logged_in_customer_id` (empty), `path_prefix=/apps/trade-in`, `timestamp` and `signature`, and the gateway answers 404 because no route exists yet. The client secret is not yet in Tradeloom.
 
+**Decided 2026-12-06 for step 4:**
+- **Shipping: a prepaid label.** The customer sends the device with a label the shop pays for. How the label reaches the customer is still open: the shop makes it in the carrier's portal and sends it (until a mail provider is chosen, by hand), or later through a carrier's API (PostNord, DHL, Budbee). The request records the address the label is for.
+- **Payout: Swish, bank transfer and store credit**, all three offered.
+- **Personal data is kept 3 months** after a request is paid or returned, then name, address, contact and payout details are erased; the devices, answers and prices stay (no personal data).
+
 ## Step 2 as built (2026-12-05)
 
 - **Resource type `trade_in`:**

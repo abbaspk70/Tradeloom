@@ -3,6 +3,8 @@ import type { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom, type Observable } from 'rxjs';
 import type {
   Provider,
+  AppProxyRequest,
+  AppProxyTenant,
   ImageFolder,
   ImageCopyFailureQuery,
   StoredImage,
@@ -167,6 +169,8 @@ export interface MessagePayloads {
     connectionId: string;
     config: { salesChannelIds?: string[]; autoPublishCollections?: boolean };
   };
+  // No tenant: the request names its shop, and the reply says whose it is
+  [MESSAGE_PATTERNS.SHOPIFY_APP_PROXY_VERIFY]: AppProxyRequest;
   [MESSAGE_PATTERNS.SHOPIFY_PUBLISH_COLLECTION]: {
     tenantId: string;
     connectionId: string;
@@ -951,6 +955,7 @@ export interface MessageResults {
   [MESSAGE_PATTERNS.IMAGE_UPLOAD_FROM_URL]: UploadedImage;
   [MESSAGE_PATTERNS.IMAGE_LIST_TENANT]: StoredImage[];
   [MESSAGE_PATTERNS.IMAGE_DELETE]: boolean;
+  [MESSAGE_PATTERNS.SHOPIFY_APP_PROXY_VERIFY]: AppProxyTenant;
   [MESSAGE_PATTERNS.HEALTH_CHECK]: ServiceHealth;
 }
 

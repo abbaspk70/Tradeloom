@@ -298,6 +298,8 @@ export const MESSAGE_PATTERNS = {
   SHOPIFY_GET_CONFIG: 'shopify.get_config',
   SHOPIFY_UPDATE_CONFIG: 'shopify.update_config',
   SHOPIFY_PUBLISH_COLLECTION: 'shopify.publish_collection',
+  // A storefront request through the app proxy: its tenant, if Shopify signed it
+  SHOPIFY_APP_PROXY_VERIFY: 'shopify.app_proxy_verify',
   SHOPIFY_UNPUBLISH_COLLECTION: 'shopify.unpublish_collection',
   SHOPIFY_BULK_PUBLISH_COLLECTIONS: 'shopify.bulk_publish_collections',
   SHOPIFY_GET_COLLECTION_PUBLICATION_STATUS:

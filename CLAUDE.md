@@ -164,7 +164,7 @@ Each service follows Controller → Service → Prisma. There is no repository l
 | `@app/shared` | Types, DTOs, constants, pure helpers | Import from `apps/*`, NestJS app modules |
 | BullMQ processor (`sync-engine/`) | Job lifecycle + orchestration | Trust event payloads without tenant scoping |
 
-New feature code in integration-service goes into a feature folder, one module each (`connections/`, `mappings/`, `collection-rules/`, `sync-resources/`, `sync-jobs/`, `logs/`, `manual-sync/`, `shopify/`, `providers/`, `sync-engine/`, `dependent-sync/`, `source-data/`), not into `src/` root; see `integration-service/CLAUDE.md` → Source Layout & Modules.
+New feature code in integration-service goes into a feature folder, one module each (`connections/`, `mappings/`, `collection-rules/`, `sync-resources/`, `sync-jobs/`, `logs/`, `manual-sync/`, `shopify/`, `providers/`, `sync-engine/`, `dependent-sync/`, `source-data/`, `app-proxy/`), not into `src/` root; see `integration-service/CLAUDE.md` → Source Layout & Modules.
 
 ## Engineering Principles
 

@@ -26,6 +26,8 @@ export interface ShopifyCredentials {
   access_token?: string;
   client_id?: string;
   client_secret?: string;
+  // Checks app proxy signatures when the proxy is another app's (else client_secret)
+  app_proxy_secret?: string;
   // Sales channel configuration (stored in connection credentials JSON)
   sales_channel_ids?: string[]; // Publication GIDs to publish collections to
   auto_publish_collections?: boolean; // Auto-publish after sync (default: true)

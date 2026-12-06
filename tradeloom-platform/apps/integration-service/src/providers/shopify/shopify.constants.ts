@@ -42,6 +42,15 @@ export const SHOPIFY_CREDENTIAL_SCHEMA: CredentialSchema = {
       description:
         'Dev Dashboard app: the client secret (not an access token).',
     },
+    {
+      key: 'app_proxy_secret',
+      label: 'App Proxy Secret',
+      type: 'password',
+      required: false,
+      placeholder: 'shpss_...',
+      description:
+        'Client secret of the Dev Dashboard app whose app proxy sends storefront requests (e.g. trade-in) to Tradeloom. Leave empty when it is the same app as above: its client secret is used.',
+    },
   ],
 };
 

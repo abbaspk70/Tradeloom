@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { EventBusModule, HealthController, PrismaModule } from '@app/shared';
+import { AppProxyModule } from './app-proxy/app-proxy.module';
 import { CollectionRulesModule } from './collection-rules/collection-rules.module';
 import { ConnectionsModule } from './connections/connections.module';
 import { LogsModule } from './logs/logs.module';
@@ -31,6 +32,7 @@ import { SyncResourcesModule } from './sync-resources/sync-resources.module';
     SyncEngineModule,
     ManualSyncModule,
     ShopifyModule,
+    AppProxyModule,
   ],
   controllers: [HealthController],
 })

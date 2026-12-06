@@ -229,6 +229,28 @@ The trade-in entries are web pages on the store (`/pages/salj/<handle>`). Beside
 
 **The menu (open).** One top-level item "Sälj din mobil" to the sell page, no brand › series › device tree (the main menu has 394 items and three levels; up to 547 more would come and go with prices). Tradeloom's menu sync replaces the whole menu and makes only page-entry and collection items, so a hand-added link disappears at the next sync. Either the sell page becomes a Tradeloom node marked as a menu item (recommended: no code change, its text and SEO edited in Tradeloom; the theme renders the sell page on that entry's template) or the menu sync learns fixed links. The shop decides.
 
+## Improvements (candidates, 2026-12-06)
+
+Proposed after step 4 went live; none built. Suggested order: 1–3 before real volume (1 waits on the shop's choice of mail provider, 2 on its accountant), then 4–5 together, then 7 and 8, the rest after.
+
+**Before real volume**
+1. **Confirmation to the customer and the shop.** Today the customer sees only the on-screen receipt and the shop sees new requests only on the Requests tab. A mail provider (e.g. Resend, Postmark) gives the customer a confirmation with the request number and how to send the device, the shop an alert, and also unblocks the password reset email (Known Debt).
+2. **Bookkeeping vs erasure (the shop asks its accountant; Waiting on the shop, item 20).** Buying a device from a private person is a purchase; Bokföringslagen normally keeps its record (seller, what, amount, date) for 7 years. Erasing name and payout details after 3 months is fine only if the accounting system keeps that record (e.g. the payout receipt). Also whether second-hand trade rules require recording the seller's identity or the IMEI. The retention period may change with the answer.
+3. **IMEI or serial number,** to check the device is not stolen or blocked and to match the device that arrives: optional for the customer, filled in by the shop on arrival; plus a check "Activation Lock / Google account removed" on arrival.
+
+**Fairness and fewer questions**
+4. **Offer validity,** e.g. 14 days (`offerValidUntil` on the request): a device arriving later may be re-priced; the terms say so.
+5. **The customer answers a lower final price** through a link on the store's own address (app proxy, like the form): "Accept 2 000 kr" or "Return my device", moving the request to `final_price` accepted / `returned` without a phone call. A status such as "awaiting the customer" is needed.
+6. **Status page for the customer:** request number + email shows the status, through the app proxy; logged-in customers could see their requests in their account (`shopifyCustomerId` is stored).
+
+**More sales**
+7. **Bonus for store credit,** e.g. +10 % when the customer picks store credit: one trade-in setting; the picker shows both amounts, the request records it and Tradeloom recalculates it like the offer.
+8. **Repair and trade-in pages point to each other** when it helps: a repair costing more than a share of the device's trade-in value (e.g. half) shows "Sälj den istället – upp till 1 850 kr"; the trade-in page shows "Laga den från 799 kr". Tradeloom has both prices; computed fields on the repair-price page and the trade-in entry.
+
+**Running it**
+9. **Learn from final prices:** per answer, how far final prices land from offers (e.g. "Som ny" ends 12 % lower on average), to tune the percentages. A read-only report from the requests' answers, offers and final prices.
+10. **Search engines:** check in Google Search Console that the trade-in pages are in the sitemap and indexed once step 5's SEO titles are live.
+
 ## Step 2 as built (2026-12-05)
 
 - **Resource type `trade_in`:**

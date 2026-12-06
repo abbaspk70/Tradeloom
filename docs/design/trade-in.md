@@ -2,6 +2,8 @@
 
 Status: approved 2026-12-05 (own model, storage as an attribute, receiver A). **Step 1 built and live 2026-12-05; step 2 (sync) built and live 2026-12-05** (see Step 2 as built). The shop created the `trade_in` definition on phoneneed.se 2026-12-05 (device field references Entities); a device's entry is synced as soon as it has a base price. **Step 3 (theme picker, basket and form) built by the shop 2026-12-06; step 4 part 2 live 2026-12-06: the first request (1001, a test, two devices) arrived through `/apps/trade-in` with the offer matching the picker's.**
 
+**Still open (2026-12-06):** emails to the customer and the shop (waits on a mail provider, as the password reset does); how the prepaid label reaches the customer; spam protection beyond Shopify's signature, only if spam appears; the terms text (shop item 18 in [repair-page-data.md](repair-page-data.md)). Details under Step 4, part 2.
+
 ## The shop's request (2026-12-05)
 
 A customer picks a device on the store and answers a few questions. The page then shows what the shop pays for it. The customer adds it to the basket, can add more devices, and checks out with their postal details and how they want to be paid.
@@ -214,7 +216,7 @@ The service-type route in F10 is dropped.
   - removing the price deleted the entry in Shopify and its sync record.
   The test price is gone; the mapping set stays, so real prices entered on the Trade-in screen reach the store.
 - **Set up on the server 2026-12-05** (at the user's request): the attributes Färg (`color`, asked first, no values yet: the shop adds each device's colours) and Lagring (`storage`, the trade-in attribute: 16 GB to 2 TB); five questions with starting percentages for the shop to adjust: Skärmens skick, Sidor och baksida, Fungerar något inte? (several answers; Face ID only for the iPhone series; on 2026-12-06 renamed "Finns det något funktionsfel på den?", one answer, "Nej" 0 % first and "Annat fel" 15 % last for a fault not listed, so a customer reports one fault and the shop checks the rest when the device arrives), Är den böjd eller fuktskadad?, Batterihälsa (iPhone series only).
-- **Next:** the shop checks the percentages, links each device's colours and storage sizes and enters base prices (step 3 waits on that), then the theme picker.
+- **Next (as of 2026-12-05):** the shop checks the percentages, links each device's colours and storage sizes and enters base prices, then the theme picker. The picker was built 2026-12-06; see the Status line for where things stand.
 
 ## Prices only for assigned sizes (built 2026-12-05)
 

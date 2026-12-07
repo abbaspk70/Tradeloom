@@ -13,7 +13,7 @@ Status: approved 2026-12-05 (own model, storage as an attribute, receiver A). **
 - **Declined final price:** the device comes back free if collected in the shop; by post the customer buys a return label and sends it to the shop, which ships the device with it.
 - **Records:** the shop believes the purchase record is kept in Tradeloom (to confirm with its accountant, item 20). Then contact, address, payout details and the store customer id are erased 3 months after closing as now, while the name stays with the devices, prices and dates until the bookkeeping period ends (the end of the 7th calendar year after closing), then is erased too. **Not built:** `eraseExpired` still erases the name at 3 months; the change (two stages, the request window showing which one applies) waits for the accountant's answer, and must be live before 2027-03 (the first erasure possible). Whether the seller's address must also be kept for 7 years is part of the accountant's answer.
 
-**Still open (2026-12-06):** the pages' own text, SEO and FAQ (built 2026-12-07, not live) and the menu item (option 1 chosen 2026-12-07: the sell page becomes a Tradeloom page; Step 5 below); emails to the customer and the shop (waits on a mail provider, as the password reset does); how the prepaid label reaches the customer; spam protection beyond Shopify's signature, only if spam appears; the terms text (shop item 18 in [repair-page-data.md](repair-page-data.md)). Details under Step 4, part 2.
+**Still open (2026-12-06):** the theme showing the pages' description and FAQ (the shop; the texts are live since 2026-12-07); the sell page and its menu item (designed 2026-12-07, waits on the shop's content; "The sell page" below); emails to the customer and the shop (waits on a mail provider, as the password reset does); how the prepaid label reaches the customer; spam protection beyond Shopify's signature, only if spam appears; the terms text (shop item 18 in [repair-page-data.md](repair-page-data.md)). Details under Step 4, part 2.
 
 ## The shop's request (2026-12-05)
 
@@ -241,7 +241,60 @@ The trade-in entries are web pages on the store (`/pages/salj/<handle>`). Beside
 
 **Order.** Built and tested on the throwaway stack (done 2026-12-07); deploy; the shop enters the texts (drafts in Swedish proposed 2026-12-07) and adds the four fields to the `trade_in` definition (`description` rich text, `seo_title` single line, `seo_description` multi-line, `faq` JSON; the two SEO fields set as the web pages' SEO); four mapping rows; then the live steps: dry run, one entry checked on the store, the other entries.
 
-**The menu (decided 2026-12-07: option 1).** One top-level item "Sälj din mobil" to the sell page, no brand › series › device tree (the main menu has 394 items and three levels; up to 547 more would come and go with prices). Tradeloom's menu sync replaces the whole menu and makes only page-entry and collection items, so a hand-added link disappears at the next sync. Either the sell page becomes a Tradeloom node marked as a menu item (recommended: no code change, its text and SEO edited in Tradeloom; the theme renders the sell page on that entry's template) or the menu sync learns fixed links. The shop decides.
+**The menu (decided 2026-12-07: option 1).** One top-level item "Sälj din mobil" to the sell page, no brand › series › device tree (the main menu has 394 items and three levels; up to 547 more would come and go with prices). Tradeloom's menu sync replaces the whole menu and makes only page-entry and collection items, so a hand-added link disappears at the next sync. Either the sell page becomes a Tradeloom node marked as a menu item (recommended: no code change, its text and SEO edited in Tradeloom; the theme renders the sell page on that entry's template) or the menu sync learns fixed links. The shop chose the node (2026-12-07).
+
+## The sell page (designed 2026-12-07, not built: the shop's content first)
+
+"Sälj din mobil", the page the menu item leads to: search, brand tiles, how it works.
+
+**One Tradeloom page (node), synced as a `category` entry like the other menu pages** (Laga, Reservdelar, …, which are `navigation` pages at `/pages/categories/<handle>`). Its title, text and SEO are edited in Tradeloom; the menu sync links to it like any page entry.
+- **Its own node type** (e.g. key `trade_in_page`), not `navigation`: navigation pages share the category template (sub-pages and products), the sell page needs another layout. A node type's store template is set through its sync target config (`templateSuffix`, as `service` → `repairs` and `product` → `products`), so the entry gets the theme template `metaobject/category.trade-in` (the suffix name is the shop's choice).
+- **No sub-pages.** Brand and series are views of the page (tiles filter the list), as decided in Step 5; pages of their own only if "Sälj Samsung" should rank by itself.
+- **Address:** `/pages/categories/salj-din-mobil` (a `category` entry's address always contains `categories`), plus a Shopify URL redirect `/pages/salj` → it, so the sell page sits above the device pages at `/pages/salj/<handle>`.
+- **Menu:** top level, the node marked as a menu item; the menu sync with its preview first, as always.
+- **What the theme template shows:** the entry's title and description; the device search with `data-search-target="trade_in"` (see "Device search on the store"); brand tiles and the `trade_in` entries grouped by brand (read by the theme from Shopify: 43 entries today, under 250, so one page). The breadcrumb on the device pages starts here.
+- **FAQ:** pages (nodes) have no FAQ field, and the trade-in FAQ is per device ("Vad får jag för min iPhone 13?"). A few general questions go in the description for now; a FAQ field on pages only if other pages need one too.
+
+**To check before building** (read-only, on the server): which mapping set sends `navigation` pages to `category` (set `category` shows node type filter `{service}`), so the new type is included the same way; that `templateSuffix` works for a node type the same way; whether an inactive page syncs as a hidden (draft) entry.
+
+**Order, when the shop's content is ready:**
+1. Tradeloom: the node type and its sync target config (template suffix). Nothing reaches the store.
+2. The shop: the `category.trade-in` template in the theme.
+3. Tradeloom: the page created inactive, synced, checked in the theme editor (with approval, as every sync change).
+4. Live: the page activated, the URL redirect added by the shop, then the menu sync (preview, then sync with approval).
+
+**Draft texts (2026-12-07, Swedish, for the shop to edit).** Facts as decided: payout within 2 working days by Swish, bank transfer or store credit; prepaid label; the offer is preliminary and confirmed after the check; up to ten devices per request; devices worth 0 kr are recycled.
+- Title: `Sälj din mobil`
+- SEO title: `Sälj din mobil – prisförslag direkt | PhoneNeed`
+- SEO description: `Sälj din begagnade mobil till PhoneNeed. Svara på några frågor, få ett prisförslag direkt och skicka telefonen med förbetald frakt. Betalt via Swish, banköverföring eller tillgodo.`
+- Description:
+
+```html
+<p>Har du en mobil som ligger oanvänd i en låda? Sälj den till PhoneNeed. Sök efter din modell, svara på några frågor om skicket och få ett prisförslag direkt – utan att lämna soffan.</p>
+<h3>Så går det till</h3>
+<ol>
+<li><p><strong>Hitta din modell</strong> – sök eller välj märke nedan.</p></li>
+<li><p><strong>Få ett prisförslag</strong> – välj lagring och svara på frågorna om skicket.</p></li>
+<li><p><strong>Skicka telefonen</strong> – lägg den i säljkorgen, skicka förfrågan och använd vår förbetalda fraktsedel.</p></li>
+<li><p><strong>Få betalt</strong> – när vi har kontrollerat telefonen och bekräftat priset betalar vi ut inom 2 arbetsdagar.</p></li>
+</ol>
+<h3>Därför säljer du till oss</h3>
+<ul>
+<li><p>Prisförslag direkt, utan budgivning eller köpare som hör av sig.</p></li>
+<li><p>Frakten är betald av oss.</p></li>
+<li><p>Betalt via Swish, banköverföring eller som tillgodo i butiken.</p></li>
+<li><p>Din telefon får ett nytt liv – eller återvinns på rätt sätt om den inte går att använda.</p></li>
+</ul>
+<h3>Vanliga frågor</h3>
+<h4>Vilka telefoner köper ni?</h4>
+<p>Modellerna du hittar i sökningen. Finns inte din modell köper vi den inte just nu.</p>
+<h4>Köper ni trasiga telefoner?</h4>
+<p>Ja, skicket påverkar priset. En telefon vi inte kan betala för tar vi emot och återvinner.</p>
+<h4>Är prisförslaget det pris jag får?</h4>
+<p>Prisförslaget bygger på dina svar. När telefonen har kommit fram kontrollerar vi den och bekräftar slutpriset. Blir det lägre kontaktar vi dig innan något betalas ut, och du kan få tillbaka telefonen.</p>
+<h4>Kan jag sälja flera telefoner samtidigt?</h4>
+<p>Ja, upp till tio i samma förfrågan.</p>
+```
 
 ## Improvements (candidates, 2026-12-06)
 

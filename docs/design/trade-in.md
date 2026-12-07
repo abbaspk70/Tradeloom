@@ -262,7 +262,7 @@ The trade-in entries are web pages on the store (`/pages/salj/<handle>`). Beside
 - **Inactive → draft only if the `category` definition has statuses.** An inactive page is still synced; it is sent as `DRAFT` (no store page) only when the definition's "Active / draft status" (Shopify `publishable`) is on, otherwise it is published like any page. Not readable from the database or logs (the status is not logged; no page is inactive today); **the shop checked: off** (2026-12-07). So an inactive page would be published, not hidden: the page is created only once the theme template is ready, not marked as a menu item until approved, so it is reachable by its address alone. The setting stays off (it applies to every category entry).
 
 **Order, when the shop's content is ready:**
-1. Tradeloom: the node type and its sync target config (template suffix). Nothing reaches the store.
+1. Tradeloom: the node type and its sync target config (template suffix). Nothing reaches the store. **Done 2026-12-07:** node type `trade_in_page` ("Trade-in page", `cf4e5475`) and sync target config `node` / `trade_in_page` / `metaobject` / `trade-in` (`efba7bce`) on the server; no page has the type yet, nothing synced.
 2. The shop: the `category.trade-in` template in the theme.
 3. Tradeloom, once the template is ready: the page created (active, not a menu item; the category definition has no draft status), synced with approval, checked by the shop at its address.
 4. Live: the URL redirect added by the shop, the page marked as a menu item, then the menu sync (preview, then sync with approval).

@@ -291,7 +291,7 @@ describe('TradeInRequestService reads', () => {
     });
     const where = argOf(tradeInRequest.findMany).where;
     expect(where).toMatchObject({ tenantId: TENANT, status: 'received' });
-    expect(where.OR[0]).toEqual({ number: 1001 });
+    expect(where.OR?.[0]).toEqual({ number: 1001 });
     expect(page.meta.total).toBe(1);
     expect(page.data[0]).toMatchObject({ number: 1001, deviceCount: 1 });
   });

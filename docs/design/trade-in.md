@@ -259,13 +259,13 @@ The trade-in entries are web pages on the store (`/pages/salj/<handle>`). Beside
 - **The mapping set takes every page type.** Node mapping set `f998a054` (→ `category`) applies to all nodes; its node type filter `{service}` only decides whose data carries their services (`prepareNodeDataForSync`). All 141 navigation, 2,136 product and 80 service pages have a `category` entry. A new type is synced with no mapping change.
 - **No collection.** The node → collection set (`1737f7f3`) makes a collection only for a type with a collection rule template (`mayCreateCollection`); only `product` has one, so the sell page gets none.
 - **The template works per node type.** `findTemplateSuffix` looks up the sync target config by resource type `node`, the type's key and `metaobject`, and sends it as the entry's `onlineStore.templateSuffix` (as `service` → `repairs`, `product` → `products`). One new config row, `node` / `trade_in_page` / `metaobject` / suffix `trade-in`, is all step 1 needs; no code.
-- **Inactive → draft only if the `category` definition has statuses.** An inactive page is still synced; it is sent as `DRAFT` (no store page) only when the definition's "Active / draft status" (Shopify `publishable`) is on, otherwise it is published like any page. Not readable from the database or logs (the status is not logged; no page is inactive today); the shop looks in Shopify admin → Content → Metaobjects → Category (definition settings). If it is off, the page is created only once the theme template is ready, not marked as a menu item until approved, so it is reachable by its address alone.
+- **Inactive → draft only if the `category` definition has statuses.** An inactive page is still synced; it is sent as `DRAFT` (no store page) only when the definition's "Active / draft status" (Shopify `publishable`) is on, otherwise it is published like any page. Not readable from the database or logs (the status is not logged; no page is inactive today); **the shop checked: off** (2026-12-07). So an inactive page would be published, not hidden: the page is created only once the theme template is ready, not marked as a menu item until approved, so it is reachable by its address alone. The setting stays off (it applies to every category entry).
 
 **Order, when the shop's content is ready:**
 1. Tradeloom: the node type and its sync target config (template suffix). Nothing reaches the store.
 2. The shop: the `category.trade-in` template in the theme.
-3. Tradeloom: the page created inactive, synced, checked in the theme editor (with approval, as every sync change).
-4. Live: the page activated, the URL redirect added by the shop, then the menu sync (preview, then sync with approval).
+3. Tradeloom, once the template is ready: the page created (active, not a menu item; the category definition has no draft status), synced with approval, checked by the shop at its address.
+4. Live: the URL redirect added by the shop, the page marked as a menu item, then the menu sync (preview, then sync with approval).
 
 **Draft texts (2026-12-07, Swedish, for the shop to edit).** Facts as decided: payout within 2 working days by Swish, bank transfer or store credit; prepaid label; the offer is preliminary and confirmed after the check; up to ten devices per request; devices worth 0 kr are recycled.
 - Title: `Sälj din mobil`

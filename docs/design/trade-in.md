@@ -8,6 +8,11 @@ Status: approved 2026-12-05 (own model, storage as an attribute, receiver A). **
 - The theme picks the link: the device's page in that category, or its trade-in page (with "up to X kr"); when the device has no such page the result goes to the device hub (on the sell-your-phone page: shown dimmed, "we don't buy this model yet"), never to a 404.
 - No index metaobject and no Liquid list of every entry: the search already depends on that API, so trade-in adds no dependency, and the lookup stays one query as devices grow. Nothing changes in Tradeloom's sync. A device's slug is also its trade-in handle: changing a slug moves both.
 
+**Decided 2026-12-07 (page texts and terms):**
+- **Payout** within 2 working days after the final price is confirmed (the time Tradeloom's shop pays out, not when a bank transfer arrives).
+- **Declined final price:** the device comes back free if collected in the shop; by post the customer buys a return label and sends it to the shop, which ships the device with it.
+- **Records:** the shop believes the purchase record is kept in Tradeloom (to confirm with its accountant, item 20). Then contact, address, payout details and the store customer id are erased 3 months after closing as now, while the name stays with the devices, prices and dates until the bookkeeping period ends (the end of the 7th calendar year after closing), then is erased too. **Not built:** `eraseExpired` still erases the name at 3 months; the change (two stages, the request window showing which one applies) waits for the accountant's answer, and must be live before 2027-03 (the first erasure possible). Whether the seller's address must also be kept for 7 years is part of the accountant's answer.
+
 **Still open (2026-12-06):** the pages' own text, SEO and FAQ (built 2026-12-07, not live) and the menu item (option 1 chosen 2026-12-07: the sell page becomes a Tradeloom page; Step 5 below); emails to the customer and the shop (waits on a mail provider, as the password reset does); how the prepaid label reaches the customer; spam protection beyond Shopify's signature, only if spam appears; the terms text (shop item 18 in [repair-page-data.md](repair-page-data.md)). Details under Step 4, part 2.
 
 ## The shop's request (2026-12-05)

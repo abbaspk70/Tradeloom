@@ -18,6 +18,8 @@ import {
   ReorderTradeInQuestionsSchema,
   SERVICES,
   SaveTradeInPricesSchema,
+  SaveTradeInPageTemplatesSchema,
+  SaveTradeInPageTextSchema,
   SaveTradeInSettingsSchema,
   TradeInPriceQuerySchema,
   TradeInRequestQuerySchema,
@@ -31,6 +33,8 @@ import type {
   CreateTradeInQuestionDto,
   ReorderTradeInQuestionsDto,
   SaveTradeInPricesDto,
+  SaveTradeInPageTemplatesDto,
+  SaveTradeInPageTextDto,
   SaveTradeInSettingsDto,
   TradeInPriceQuery,
   TradeInRequestQuery,
@@ -174,6 +178,53 @@ export class TradeInController {
     return sendMessage(this.entityClient, MESSAGE_PATTERNS.TRADE_IN_DEVICE, {
       tenantId: user.tenantId,
       entityId,
+    });
+  }
+
+  // Pages (docs/design/trade-in.md step 5): templates and the shared FAQ
+  @Get('page-templates')
+  async getPageTemplates(@CurrentUser() user: AuthenticatedUser) {
+    return sendMessage(
+      this.entityClient,
+      MESSAGE_PATTERNS.TRADE_IN_PAGE_TEMPLATES_GET,
+      { tenantId: user.tenantId },
+    );
+  }
+
+  @Put('page-templates')
+  async savePageTemplates(
+    @CurrentUser() user: AuthenticatedUser,
+    @ZodBody(SaveTradeInPageTemplatesSchema) dto: SaveTradeInPageTemplatesDto,
+  ) {
+    return sendMessage(
+      this.entityClient,
+      MESSAGE_PATTERNS.TRADE_IN_PAGE_TEMPLATES_SAVE,
+      { tenantId: user.tenantId, dto },
+    );
+  }
+
+  // A device's own page texts and its page as the store gets it
+  @Get('pages/:entityId')
+  async getPage(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('entityId') entityId: string,
+  ) {
+    return sendMessage(this.entityClient, MESSAGE_PATTERNS.TRADE_IN_PAGE_GET, {
+      tenantId: user.tenantId,
+      entityId,
+    });
+  }
+
+  @Put('pages/:entityId')
+  async savePage(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('entityId') entityId: string,
+    @ZodBody(SaveTradeInPageTextSchema) dto: SaveTradeInPageTextDto,
+  ) {
+    return sendMessage(this.entityClient, MESSAGE_PATTERNS.TRADE_IN_PAGE_SAVE, {
+      tenantId: user.tenantId,
+      entityId,
+      dto,
     });
   }
 

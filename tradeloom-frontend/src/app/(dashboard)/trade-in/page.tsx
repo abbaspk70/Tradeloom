@@ -7,11 +7,13 @@ import { QuestionsTab } from '@/components/trade-in/QuestionsTab';
 import { BasePricesTab } from '@/components/trade-in/BasePricesTab';
 import { PreviewTab } from '@/components/trade-in/PreviewTab';
 import { RequestsTab } from '@/components/trade-in/RequestsTab';
+import { PagesTab } from '@/components/trade-in/PagesTab';
 
 const TABS = [
   { id: 'requests', name: 'Requests' },
   { id: 'questions', name: 'Questions' },
   { id: 'prices', name: 'Base prices' },
+  { id: 'pages', name: 'Pages' },
   { id: 'preview', name: 'Preview' },
 ] as const;
 type TabId = (typeof TABS)[number]['id'];
@@ -52,6 +54,7 @@ export default function TradeInPage() {
       {tab === 'requests' && <RequestsTab getToken={getToken} onError={onError} />}
       {tab === 'questions' && <QuestionsTab getToken={getToken} onError={onError} />}
       {tab === 'prices' && <BasePricesTab getToken={getToken} onError={onError} />}
+      {tab === 'pages' && <PagesTab getToken={getToken} onError={onError} />}
       {tab === 'preview' && <PreviewTab getToken={getToken} onError={onError} />}
     </div>
   );

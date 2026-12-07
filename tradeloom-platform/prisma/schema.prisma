@@ -53,6 +53,7 @@ model Tenant {
   tradeInQuestionScopes TradeInQuestionEntity[]
   tradeInAnswerScopes   TradeInAnswerEntity[]
   tradeInRequests       TradeInRequest[]
+  tradeInPageTexts      TradeInPageText[]
 
   // Integration service relations
   externalConnections        ExternalConnection[]
@@ -359,6 +360,7 @@ model Entity {
   tradeInDeductions     TradeInDeduction[]
   tradeInQuestionScopes TradeInQuestionEntity[]
   tradeInAnswerScopes   TradeInAnswerEntity[]
+  tradeInPageTexts      TradeInPageText[]
 
   // Unique slug per tenant
   @@unique([tenantId, slug])
@@ -1079,11 +1081,35 @@ model CollectionRuleOverride {
 // percentage of each answer the customer picks (nearest entity's percentage wins).
 
 model TradeInSettings {
-  tenantId     String   @id
-  tenant       Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  tenantId               String   @id
+  tenant                 Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   // Offers are rounded down to a multiple of this (kronor)
-  roundingStep Int      @default(10)
-  updatedAt    DateTime @updatedAt
+  roundingStep           Int      @default(10)
+  // The trade-in pages' texts (docs/design/trade-in.md step 5), placeholders filled
+  // per device; a device's own TradeInPageText wins
+  descriptionTemplate    String?
+  seoTitleTemplate       String?
+  seoDescriptionTemplate String?
+  // Questions and answers shown on every trade-in page (FaqItem[])
+  faq                    Json     @default("[]")
+  updatedAt              DateTime @updatedAt
+}
+
+// A device's own trade-in page texts; each one left empty uses the template
+model TradeInPageText {
+  id             String   @id @default(uuid())
+  tenantId       String
+  tenant         Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  entityId       String
+  entity         Entity   @relation(fields: [entityId], references: [id], onDelete: Cascade)
+  description    String?
+  seoTitle       String?
+  seoDescription String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([tenantId, entityId])
+  @@index([entityId])
 }
 
 model TradeInBasePrice {
@@ -1211,33 +1237,33 @@ enum TradeInPayoutMethod {
 }
 
 model TradeInRequest {
-  id                 String               @id @default(uuid())
-  tenantId           String
-  tenant             Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  id                String                 @id @default(uuid())
+  tenantId          String
+  tenant            Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   // The customer's reference, counted per tenant from 1001
-  number             Int
-  status             TradeInRequestStatus @default(received)
-  customerName       String?
-  email              String?
-  phone              String?
-  street             String?
-  postalCode         String?
-  city               String?
+  number            Int
+  status            TradeInRequestStatus   @default(received)
+  customerName      String?
+  email             String?
+  phone             String?
+  street            String?
+  postalCode        String?
+  city              String?
   // The Shopify customer when logged in to the store
-  shopifyCustomerId  String?
-  payoutMethod       TradeInPayoutMethod
+  shopifyCustomerId String?
+  payoutMethod      TradeInPayoutMethod
   // Swish number or bank account as JSON, sealed with FieldCipher; null for store credit
-  payoutDetails      String?
-  offerTotal         Decimal              @db.Decimal(10, 2)
+  payoutDetails     String?
+  offerTotal        Decimal                @db.Decimal(10, 2)
   // The shop's own notes
-  note               String?
+  note              String?
   // Set when the request is paid or returned, cleared when it is reopened
-  closedAt           DateTime?
+  closedAt          DateTime?
   // When the personal fields above were erased
-  erasedAt           DateTime?
-  createdAt          DateTime             @default(now())
-  updatedAt          DateTime             @updatedAt
-  devices            TradeInRequestDevice[]
+  erasedAt          DateTime?
+  createdAt         DateTime               @default(now())
+  updatedAt         DateTime               @updatedAt
+  devices           TradeInRequestDevice[]
 
   @@unique([tenantId, number])
   @@index([tenantId, status])
@@ -1247,22 +1273,22 @@ model TradeInRequest {
 // One device of a request, as the customer described it then (names copied: the
 // device, its prices and questions may change or go later)
 model TradeInRequestDevice {
-  id          String         @id @default(uuid())
-  tenantId    String
-  requestId   String
-  request     TradeInRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  id         String         @id @default(uuid())
+  tenantId   String
+  requestId  String
+  request    TradeInRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
   // The device's entity id, no relation: the request outlives the device
-  entityId    String
-  deviceName  String
-  storage     String?
+  entityId   String
+  deviceName String
+  storage    String?
   // [{ label, value }]: the asked attributes, e.g. colour
-  attributes  Json
+  attributes Json
   // [{ question, answers: [labels], percent }]
-  answers     Json
-  basePrice   Decimal        @db.Decimal(10, 2)
-  offer       Decimal        @db.Decimal(10, 2)
-  finalPrice  Decimal?       @db.Decimal(10, 2)
-  position    Int
+  answers    Json
+  basePrice  Decimal        @db.Decimal(10, 2)
+  offer      Decimal        @db.Decimal(10, 2)
+  finalPrice Decimal?       @db.Decimal(10, 2)
+  position   Int
 
   @@index([requestId])
   @@index([tenantId])

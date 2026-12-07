@@ -1,5 +1,6 @@
 import { descendantIds } from '@app/shared';
 import { FILLED_TEXT_FIELDS } from './lookup.rules';
+import { TRADE_IN_TEXT_FIELDS, tradeInEntries } from './trade-in-entries';
 import type {
   EntitySnapshot,
   EventAction,
@@ -140,39 +141,27 @@ const present = (ids: (string | null)[]): string[] => [
 
 const ids = (rows: { id: string }[]): string[] => rows.map((row) => row.id);
 
-/**
- * The devices among `entityIds` with a trade-in entry to sync: those with a base
- * price, and those whose entry was synced before (deleted or left without prices:
- * their job removes the entry).
- */
-async function tradeInEntries(
-  prisma: PrismaService,
-  tenantId: string,
-  entityIds: string[],
-): Promise<string[]> {
-  if (entityIds.length === 0) return [];
-  const [priced, synced] = await Promise.all([
-    prisma.tradeInBasePrice.findMany({
-      where: { tenantId, entityId: { in: entityIds } },
-      select: { entityId: true },
-      distinct: ['entityId'],
-    }),
-    prisma.syncResource.findMany({
-      where: {
-        tenantId,
-        resourceType: 'trade_in',
-        resourceId: { in: entityIds },
-      },
-      select: { resourceId: true },
-    }),
+// The trade-in entries of an entity and everything under it
+const subtreeTradeInEntries = async ({
+  prisma,
+  tenantId,
+  resourceId,
+}: {
+  prisma: PrismaService;
+  tenantId: string;
+  resourceId: string;
+}): Promise<string[]> =>
+  tradeInEntries(prisma, tenantId, [
+    resourceId,
+    ...(await descendantIds(resourceId, async (parentIds) =>
+      ids(
+        await prisma.entity.findMany({
+          where: { tenantId, parentId: { in: parentIds } },
+          select: { id: true },
+        }),
+      ),
+    )),
   ]);
-  return [
-    ...new Set([
-      ...priced.map((row) => row.entityId),
-      ...synced.map((row) => row.resourceId),
-    ]),
-  ];
-}
 
 // A device's own trade-in entry copies its name and slug, and its asked and storage
 // attribute values (its colours, its storage sizes' labels)
@@ -450,19 +439,17 @@ export const ENTITY_RULES: DependencyRule<EntitySnapshot>[] = [
     field: 'tradeIn',
     membership: [],
     copied: ['parentId'],
-    find: async ({ prisma, tenantId, resourceId }) =>
-      tradeInEntries(prisma, tenantId, [
-        resourceId,
-        ...(await descendantIds(resourceId, async (parentIds) =>
-          ids(
-            await prisma.entity.findMany({
-              where: { tenantId, parentId: { in: parentIds } },
-              select: { id: true },
-            }),
-          ),
-        )),
-      ]),
+    find: subtreeTradeInEntries,
   },
+  // The page texts name the device and its chain ({parent_name}, {top_entity_name}):
+  // renaming or moving an entity changes them for it and everything under it
+  ...TRADE_IN_TEXT_FIELDS.map((field): DependencyRule<EntitySnapshot> => ({
+    dependent: 'trade_in',
+    field,
+    membership: [],
+    copied: ['name', 'parentId'],
+    find: subtreeTradeInEntries,
+  })),
 ];
 
 // The pages of an entity's other nodes and of its services list its active nodes by

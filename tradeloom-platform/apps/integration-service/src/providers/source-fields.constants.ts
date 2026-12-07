@@ -1274,6 +1274,36 @@ export const RESOURCE_TYPES: ResourceTypeDefinition[] = [
           'What the picker asks: rounding step, colours, storage sizes with base prices, questions with this device’s percentages',
       },
       {
+        key: 'description',
+        label: 'Page description (HTML)',
+        type: 'string',
+        group: 'Page',
+        description:
+          'The device’s own text, else the description template (Trade-in → Pages), placeholders filled',
+      },
+      {
+        key: 'seoTitle',
+        label: 'SEO title',
+        type: 'string',
+        group: 'Page',
+        description: 'The device’s own, else the template, placeholders filled',
+      },
+      {
+        key: 'seoDescription',
+        label: 'SEO description',
+        type: 'string',
+        group: 'Page',
+        description: 'The device’s own, else the template, placeholders filled',
+      },
+      {
+        key: 'faq',
+        label: 'FAQ',
+        type: 'json',
+        group: 'Page',
+        description:
+          'The shared questions and answers (Trade-in → Pages), placeholders filled: [{ question, answer }]',
+      },
+      {
         key: 'entity.id',
         label: 'Device (reference)',
         type: 'string',

@@ -4,13 +4,47 @@ import { MESSAGE_PATTERNS } from '@app/shared';
 import type { MessagePayload } from '@app/shared';
 import { TradeInService } from './trade-in.service';
 import { TradeInPriceService } from './trade-in-price.service';
+import { TradeInPageService } from './trade-in-page.service';
 
 @Controller()
 export class TradeInController {
   constructor(
     private readonly tradeIn: TradeInService,
     private readonly prices: TradeInPriceService,
+    private readonly pages: TradeInPageService,
   ) {}
+
+  @MessagePattern(MESSAGE_PATTERNS.TRADE_IN_PAGE_TEMPLATES_GET)
+  getPageTemplates(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.TRADE_IN_PAGE_TEMPLATES_GET>,
+  ) {
+    return this.pages.getTemplates(data.tenantId);
+  }
+
+  @MessagePattern(MESSAGE_PATTERNS.TRADE_IN_PAGE_TEMPLATES_SAVE)
+  savePageTemplates(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.TRADE_IN_PAGE_TEMPLATES_SAVE>,
+  ) {
+    return this.pages.saveTemplates(data.tenantId, data.dto);
+  }
+
+  @MessagePattern(MESSAGE_PATTERNS.TRADE_IN_PAGE_GET)
+  getPage(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.TRADE_IN_PAGE_GET>,
+  ) {
+    return this.pages.getPage(data.tenantId, data.entityId);
+  }
+
+  @MessagePattern(MESSAGE_PATTERNS.TRADE_IN_PAGE_SAVE)
+  savePage(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.TRADE_IN_PAGE_SAVE>,
+  ) {
+    return this.pages.savePage(data.tenantId, data.entityId, data.dto);
+  }
 
   @MessagePattern(MESSAGE_PATTERNS.TRADE_IN_SETTINGS_GET)
   getSettings(

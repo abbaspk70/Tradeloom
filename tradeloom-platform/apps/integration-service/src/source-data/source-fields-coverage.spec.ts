@@ -219,11 +219,22 @@ const tradeIn = {
 const prisma = {
   entity: {
     findFirst: () => Promise.resolve(entity),
-    findMany: () => Promise.resolve([{ id: entity.id, parentId: null }]),
+    findMany: () =>
+      Promise.resolve([{ id: entity.id, parentId: null, name: entity.name }]),
   },
   tradeInQuestion: { findMany: () => Promise.resolve(tradeIn.questions) },
   tradeInBasePrice: { findMany: () => Promise.resolve(tradeIn.prices) },
-  tradeInSettings: { findUnique: () => Promise.resolve({ roundingStep: 10 }) },
+  tradeInSettings: {
+    findUnique: () =>
+      Promise.resolve({
+        roundingStep: 10,
+        descriptionTemplate: '<p>Sälj din {entity_name}</p>',
+        seoTitleTemplate: 'Sälj din {entity_name} – upp till {max_price}',
+        seoDescriptionTemplate: 'Få ett prisförslag för din {entity_name}.',
+        faq: [{ question: 'Hur betalas jag?', answer: 'Via Swish.' }],
+      }),
+  },
+  tradeInPageText: { findUnique: () => Promise.resolve(null) },
   entityAttribute: { findMany: () => Promise.resolve(tradeIn.attributes) },
   shopLocation: {
     findFirst: () => Promise.resolve(location),

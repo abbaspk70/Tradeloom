@@ -3,6 +3,8 @@ import * as Contracts from '@tradeloom/contracts';
 import { fetchAllPages, fetchParsed, toQueryString } from './client';
 import type {
   CreateTradeInQuestionData,
+  SaveTradeInPageTemplatesData,
+  SaveTradeInPageTextData,
   SaveTradeInPricesData,
   TradeInPriceImportRow,
   TradeInRequestStatus,
@@ -79,6 +81,26 @@ export const tradeInApi = {
     fetchParsed(Contracts.TradeInDeviceSchema, `/trade-in/devices/${entityId}`, { token }),
 
   // Requests: the store's sale baskets
+  getPageTemplates: (token: string) =>
+    fetchParsed(Contracts.TradeInPageTemplatesResponseSchema, '/trade-in/page-templates', { token }),
+
+  savePageTemplates: (token: string, data: SaveTradeInPageTemplatesData) =>
+    fetchParsed(Contracts.TradeInPageTemplatesResponseSchema, '/trade-in/page-templates', {
+      method: 'PUT',
+      token,
+      body: JSON.stringify(data),
+    }),
+
+  getPage: (token: string, entityId: string) =>
+    fetchParsed(Contracts.TradeInPageResponseSchema, `/trade-in/pages/${entityId}`, { token }),
+
+  savePage: (token: string, entityId: string, data: SaveTradeInPageTextData) =>
+    fetchParsed(Contracts.TradeInPageResponseSchema, `/trade-in/pages/${entityId}`, {
+      method: 'PUT',
+      token,
+      body: JSON.stringify(data),
+    }),
+
   getRequests: (
     token: string,
     query: { page?: number; limit?: number; status?: TradeInRequestStatus; search?: string } = {},

@@ -97,6 +97,8 @@ import type {
 import type {
   CreateCustomFieldDto,
   SaveTradeInSettingsDto,
+  SaveTradeInPageTemplatesDto,
+  SaveTradeInPageTextDto,
   CreateTradeInQuestionDto,
   UpdateTradeInQuestionDto,
   TradeInPriceQuery,
@@ -911,6 +913,17 @@ export interface MessagePayloads {
     dto: BulkImportTradeInPricesDto;
   };
   [MESSAGE_PATTERNS.TRADE_IN_DEVICE]: { tenantId: string; entityId: string };
+  [MESSAGE_PATTERNS.TRADE_IN_PAGE_TEMPLATES_GET]: { tenantId: string };
+  [MESSAGE_PATTERNS.TRADE_IN_PAGE_TEMPLATES_SAVE]: {
+    tenantId: string;
+    dto: SaveTradeInPageTemplatesDto;
+  };
+  [MESSAGE_PATTERNS.TRADE_IN_PAGE_GET]: { tenantId: string; entityId: string };
+  [MESSAGE_PATTERNS.TRADE_IN_PAGE_SAVE]: {
+    tenantId: string;
+    entityId: string;
+    dto: SaveTradeInPageTextDto;
+  };
   [MESSAGE_PATTERNS.TRADE_IN_REQUEST_CREATE]: {
     tenantId: string;
     // The logged-in store customer, from the app proxy's signed query

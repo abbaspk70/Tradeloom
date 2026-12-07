@@ -10,3 +10,4 @@ export { ImageInput } from './ImageInput';
 export { Thumbnail } from './Thumbnail';
 
 export { Pagination } from './Pagination';
+export { FaqEditor } from './FaqEditor';

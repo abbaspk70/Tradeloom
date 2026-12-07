@@ -10,6 +10,7 @@ import {
   entityAttributesArgs,
   isOffered,
   loadTradeInDevice,
+  loadTradeInPageTexts,
   locationJsonLd,
   locationPlace,
   openingHoursLabel,
@@ -546,13 +547,24 @@ export class SourceDataService {
         `Entity ${entityId} not found or without a trade-in price`,
       );
     }
+    const maxPrice = Math.max(...tradeIn.prices.map((row) => row.price));
+    const texts = await loadTradeInPageTexts(
+      this.prisma,
+      tenantId,
+      entity.id,
+      maxPrice,
+    );
+    if (!texts) {
+      throw new NotFoundException(`Entity ${entityId} not found`);
+    }
     return {
       id: entity.id,
       name: entity.name,
       slug: entity.slug,
       entity,
-      maxPrice: Math.max(...tradeIn.prices.map((row) => row.price)),
+      maxPrice,
       tradeIn,
+      ...texts,
     };
   }
 

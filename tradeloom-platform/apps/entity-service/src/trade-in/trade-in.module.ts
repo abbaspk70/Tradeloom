@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { TradeInController } from './trade-in.controller';
 import { TradeInService } from './trade-in.service';
 import { TradeInPriceService } from './trade-in-price.service';
+import { TradeInPageService } from './trade-in-page.service';
 import { TradeInRequestController } from './requests/trade-in-request.controller';
 import { TradeInRequestRetention } from './requests/trade-in-request-retention';
 import { TradeInRequestService } from './requests/trade-in-request.service';
@@ -14,6 +15,7 @@ import { TradeInRequestService } from './requests/trade-in-request.service';
   providers: [
     TradeInService,
     TradeInPriceService,
+    TradeInPageService,
     TradeInRequestService,
     TradeInRequestRetention,
   ],

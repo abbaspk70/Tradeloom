@@ -8,7 +8,7 @@ Status: approved 2026-12-05 (own model, storage as an attribute, receiver A). **
 - The theme picks the link: the device's page in that category, or its trade-in page (with "up to X kr"); when the device has no such page the result goes to the device hub (on the sell-your-phone page: shown dimmed, "we don't buy this model yet"), never to a 404.
 - No index metaobject and no Liquid list of every entry: the search already depends on that API, so trade-in adds no dependency, and the lookup stays one query as devices grow. Nothing changes in Tradeloom's sync. A device's slug is also its trade-in handle: changing a slug moves both.
 
-**Still open (2026-12-06):** the pages' own text, SEO and FAQ, and the menu item (Step 5 below); emails to the customer and the shop (waits on a mail provider, as the password reset does); how the prepaid label reaches the customer; spam protection beyond Shopify's signature, only if spam appears; the terms text (shop item 18 in [repair-page-data.md](repair-page-data.md)). Details under Step 4, part 2.
+**Still open (2026-12-06):** the pages' own text, SEO and FAQ (built 2026-12-07, not live) and the menu item (option 1 chosen 2026-12-07: the sell page becomes a Tradeloom page; Step 5 below); emails to the customer and the shop (waits on a mail provider, as the password reset does); how the prepaid label reaches the customer; spam protection beyond Shopify's signature, only if spam appears; the terms text (shop item 18 in [repair-page-data.md](repair-page-data.md)). Details under Step 4, part 2.
 
 ## The shop's request (2026-12-05)
 
@@ -198,7 +198,7 @@ The service-type route in F10 is dropped.
 - **Still open:** emails to the customer and the shop (no mail provider; the shop sees new requests on the screen); spam protection beyond Shopify's signature (anyone can post through the store page; every proxy request comes from Shopify's addresses, so the per-IP limit is shared: a honeypot field or a per-shop hourly cap if spam appears); how the prepaid label reaches the customer.
 
 
-## Step 5: the trade-in pages' content (designed 2026-12-06, not built)
+## Step 5: the trade-in pages' content (designed 2026-12-06, built 2026-12-07, not live)
 
 The trade-in entries are web pages on the store (`/pages/salj/<handle>`). Besides the picker they need text of their own, for visitors and for search engines.
 
@@ -219,15 +219,23 @@ The trade-in entries are web pages on the store (`/pages/salj/<handle>`). Beside
 - A template for each of description, SEO title and SEO description, and one shared FAQ list, in the trade-in settings. Every page has text from the first sync.
 - Optional per-device description, SEO title and SEO description on the Trade-in screen; a filled one replaces the template for that device. Stored in a new table, one row per device that has its own text (`entityId` unique per tenant). The content agent can later draft them, approved as its page drafts are.
 - No per-device FAQ questions for now (device-specific points go in the description); extra questions appended to the shared ones can come later if needed.
-- Placeholders in all four: `{name}` (the device), `{max_price}` ("2 500 kr"), `{brand}` (the top of the device's parent chain), resolved the way the repair texts resolve theirs; an unknown placeholder is left as written so a typo shows.
+- Placeholders in all four (`TRADE_IN_PLACEHOLDERS`, named like the repair ones): `{entity_name}` (the device), `{parent_name}` (the entity above it, e.g. iPhone), `{top_entity_name}` (the top of its chain, e.g. Apple), `{max_price}` ("2 500 kr", in the business profile's language and currency), filled by `fillPlaceholders` like the repair texts; an unknown placeholder is left as written so a typo shows.
 - Why a field and not only shared theme text: 500 pages differing only by the model name read as near-duplicates to search engines, and some points apply to one device only.
 - No `json_ld` for now: since 2023 Google shows FAQ rich results only for government and health sites, and there is no fitting type for buying a device. The theme shows the FAQ as page text.
 
 **Sync.** `SourceDataService.tradeIn` sends `description`, `seoTitle`, `seoDescription` and `faq`, filled; four mapping rows. Re-syncs: a template or FAQ edit re-syncs every priced device; a device's own text re-syncs its entry; a price change already re-syncs (and changes `{max_price}`).
 
-**Order.** Built and tested on the throwaway stack (waits for Docker's disk on the Mac); the shop adds the four fields to the definition; then the live steps: dry run, one entry checked on the store, the other entries.
+**As built (2026-12-07).**
+- `TradeInSettings` gained `descriptionTemplate`, `seoTitleTemplate`, `seoDescriptionTemplate` and `faq` (JSON, `FaqSchema`); `TradeInPageText` holds a device's own texts (unique per tenant and entity; a save with every text blank deletes the row). Migration `20261207090855_trade_in_page_texts`.
+- `loadTradeInPageTexts` (`@app/shared`, `prisma/trade-in-page.ts`) is the one builder, used by the sync data and the screen's preview; `tradeInPageTexts` / `tradeInPlaceholderValues` (`utils/trade-in.ts`) do the filling (own text over template, blank or an empty editor's `<p><br></p>` counts as none, values HTML-escaped in the description and FAQ answers).
+- API: `GET/PUT /trade-in/page-templates`, `GET/PUT /trade-in/pages/:entityId` (entity-service `TradeInPageService`; the device must be the tenant's, else 404). The GET returns the own texts and the page as the store gets it (`null` without a base price).
+- Re-syncs: saving templates re-syncs every priced device; a device's own text its entry; renaming or moving an entity the entries under it (`ENTITY_RULES`, the names in the texts); the business profile's language or currency every entry (`LOOKUP_RULES.businessProfile`). All only when the store's mapping sends the field.
+- Screen: Trade-in → **Pages**: templates with the placeholders, the shared FAQ (`FaqEditor`, shared with service types) and a device's own texts with the page as the store gets it.
+- Checked 2026-12-07 on the throwaway stack: 17 API checks (filling, escaping, own text over template, empty editor and blanks fall back, unpriced device without page, unknown keys and over-long texts refused, another tenant 404 on read and write, a renamed ancestor in the text) and the screen in a browser.
 
-**The menu (open).** One top-level item "Sälj din mobil" to the sell page, no brand › series › device tree (the main menu has 394 items and three levels; up to 547 more would come and go with prices). Tradeloom's menu sync replaces the whole menu and makes only page-entry and collection items, so a hand-added link disappears at the next sync. Either the sell page becomes a Tradeloom node marked as a menu item (recommended: no code change, its text and SEO edited in Tradeloom; the theme renders the sell page on that entry's template) or the menu sync learns fixed links. The shop decides.
+**Order.** Built and tested on the throwaway stack (done 2026-12-07); deploy; the shop enters the texts (drafts in Swedish proposed 2026-12-07) and adds the four fields to the `trade_in` definition (`description` rich text, `seo_title` single line, `seo_description` multi-line, `faq` JSON; the two SEO fields set as the web pages' SEO); four mapping rows; then the live steps: dry run, one entry checked on the store, the other entries.
+
+**The menu (decided 2026-12-07: option 1).** One top-level item "Sälj din mobil" to the sell page, no brand › series › device tree (the main menu has 394 items and three levels; up to 547 more would come and go with prices). Tradeloom's menu sync replaces the whole menu and makes only page-entry and collection items, so a hand-added link disappears at the next sync. Either the sell page becomes a Tradeloom node marked as a menu item (recommended: no code change, its text and SEO edited in Tradeloom; the theme renders the sell page on that entry's template) or the menu sync learns fixed links. The shop decides.
 
 ## Improvements (candidates, 2026-12-06)
 

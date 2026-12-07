@@ -1,6 +1,8 @@
 import {
   entityChain,
   resolveTradeInQuestions,
+  tradeInPageTexts,
+  tradeInPlaceholderValues,
   type TradeInAnswerSource,
   type TradeInQuestionSource,
 } from './trade-in';
@@ -126,5 +128,88 @@ describe('resolveTradeInQuestions', () => {
     expect(resolveTradeInQuestions([onlyApple], chainOf('galaxy-s24'))).toEqual(
       [],
     );
+  });
+});
+
+describe('trade-in page texts', () => {
+  const values = tradeInPlaceholderValues({
+    chainNames: ['iPhone 13 & mini', 'iPhone', 'Apple'],
+    maxPrice: 2500,
+    locale: 'sv-SE',
+    currency: 'SEK',
+  });
+  const templates = {
+    descriptionTemplate: '<p>Sälj din {entity_name} från {top_entity_name}</p>',
+    seoTitleTemplate: 'Sälj din {entity_name} – upp till {max_price}',
+    seoDescriptionTemplate: 'Få ett pris för din {parent_name}.',
+    faq: [
+      {
+        question: 'Vad får jag för {entity_name}?',
+        answer: 'Upp till <b>{max_price}</b>.',
+      },
+    ],
+  };
+
+  it('fills the placeholders: names nearest first, the price in the shop’s currency', () => {
+    expect(values).toMatchObject({
+      entity_name: 'iPhone 13 & mini',
+      parent_name: 'iPhone',
+      top_entity_name: 'Apple',
+    });
+    // sv-SE groups and spaces with non-breaking spaces
+    expect(values.max_price).toMatch(/^2\s500\skr$/);
+  });
+
+  it('uses the templates, escaping values in HTML only', () => {
+    const page = tradeInPageTexts({ templates, own: null }, values);
+    expect(page.description).toBe(
+      '<p>Sälj din iPhone 13 &amp; mini från Apple</p>',
+    );
+    expect(page.seoTitle).toMatch(
+      /^Sälj din iPhone 13 & mini – upp till 2\s500\skr$/,
+    );
+    expect(page.seoDescription).toBe('Få ett pris för din iPhone.');
+    expect(page.faq).toHaveLength(1);
+    expect(page.faq[0].question).toBe('Vad får jag för iPhone 13 & mini?');
+    expect(page.faq[0].answer).toMatch(/^Upp till <b>2\s500\skr<\/b>\.$/);
+  });
+
+  it('prefers the device’s own texts; blank ones and an empty editor fall back', () => {
+    const page = tradeInPageTexts(
+      {
+        templates,
+        own: {
+          description: '<p><br></p>',
+          seoTitle: 'Egen titel {entity_name}',
+          seoDescription: '  ',
+        },
+      },
+      values,
+    );
+    expect(page.description).toBe(
+      '<p>Sälj din iPhone 13 &amp; mini från Apple</p>',
+    );
+    expect(page.seoTitle).toBe('Egen titel iPhone 13 & mini');
+    expect(page.seoDescription).toBe('Få ett pris för din iPhone.');
+  });
+
+  it('sends nothing without templates or own texts', () => {
+    expect(tradeInPageTexts({ templates: null, own: null }, values)).toEqual({
+      description: null,
+      seoTitle: null,
+      seoDescription: null,
+      faq: [],
+    });
+  });
+
+  it('keeps an unknown placeholder as written, so a typo shows', () => {
+    const page = tradeInPageTexts(
+      {
+        templates: { ...templates, seoTitleTemplate: 'Sälj {entity_nam}' },
+        own: null,
+      },
+      values,
+    );
+    expect(page.seoTitle).toBe('Sälj {entity_nam}');
   });
 });

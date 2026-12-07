@@ -1,10 +1,12 @@
 import { z } from 'zod';
 import {
   ImportRowErrorSchema,
+  optionalNotNull,
   PageQuerySchema,
   paginatedResponse,
 } from './common.contracts';
 import { CustomFieldKeySchema } from './custom-field.contracts';
+import { FaqSchema, SeoTemplateSchema } from './service.contracts';
 import {
   TradeInQuestionRecordSchema,
   TradeInSettingsRecordSchema,
@@ -39,6 +41,69 @@ export const TradeInSettingsResponseSchema = TradeInSettingsRecordSchema.pick({
 export type TradeInSettingsResponse = z.infer<
   typeof TradeInSettingsResponseSchema
 >;
+
+// ==================== Pages (step 5) ====================
+
+// Placeholders the trade-in pages' texts can use, filled per device
+export const TRADE_IN_PLACEHOLDERS = {
+  entity_name: 'Device name, e.g. iPhone 13',
+  parent_name: 'The entity above it, e.g. iPhone',
+  top_entity_name: 'The top of its chain, e.g. Apple',
+  max_price: 'Its highest base price, e.g. 2 500 kr',
+} as const;
+export type TradeInPlaceholder = keyof typeof TRADE_IN_PLACEHOLDERS;
+
+const PageHtmlSchema = z.string().max(20_000);
+
+// The texts every trade-in page uses unless the device has its own
+export const SaveTradeInPageTemplatesSchema = z.strictObject({
+  descriptionTemplate: PageHtmlSchema.nullish(),
+  seoTitleTemplate: SeoTemplateSchema.nullish(),
+  seoDescriptionTemplate: SeoTemplateSchema.nullish(),
+  faq: optionalNotNull(FaqSchema),
+});
+export type SaveTradeInPageTemplatesDto = z.infer<
+  typeof SaveTradeInPageTemplatesSchema
+>;
+
+export const TradeInPageTemplatesResponseSchema = z.object({
+  descriptionTemplate: z.string().nullable(),
+  seoTitleTemplate: z.string().nullable(),
+  seoDescriptionTemplate: z.string().nullable(),
+  faq: FaqSchema,
+});
+export type TradeInPageTemplatesResponse = z.infer<
+  typeof TradeInPageTemplatesResponseSchema
+>;
+
+// A device's own texts; null or empty uses the template
+export const SaveTradeInPageTextSchema = z.strictObject({
+  description: PageHtmlSchema.nullish(),
+  seoTitle: SeoTemplateSchema.nullish(),
+  seoDescription: SeoTemplateSchema.nullish(),
+});
+export type SaveTradeInPageTextDto = z.infer<typeof SaveTradeInPageTextSchema>;
+
+// A trade-in page's texts as the store gets them, placeholders filled
+export const TradeInPageTextsSchema = z.object({
+  description: z.string().nullable(),
+  seoTitle: z.string().nullable(),
+  seoDescription: z.string().nullable(),
+  faq: FaqSchema,
+});
+export type TradeInPageTexts = z.infer<typeof TradeInPageTextsSchema>;
+
+// One device: its own texts and the page as the store would get it
+export const TradeInPageResponseSchema = z.object({
+  own: z.object({
+    description: z.string().nullable(),
+    seoTitle: z.string().nullable(),
+    seoDescription: z.string().nullable(),
+  }),
+  // Null when the device has no base price (it has no page)
+  page: TradeInPageTextsSchema.nullable(),
+});
+export type TradeInPageResponse = z.infer<typeof TradeInPageResponseSchema>;
 
 // ==================== Questions ====================
 

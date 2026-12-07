@@ -5,14 +5,13 @@ import { useAuth } from '@/contexts/AuthContext';
 import { businessProfileApi, customFieldApi, serviceTemplateApi } from '@/lib/api';
 import {
   DEFAULT_SERVICE_NAME_PATTERN,
-  FAQ_MAX,
   REPAIR_PLACEHOLDERS,
   SERVICE_NAME_PLACEHOLDERS,
   fillPlaceholders,
   serviceName,
 } from '@tradeloom/contracts';
 import type { FaqItem } from '@tradeloom/contracts';
-import { RichTextEditor, stripTrailingEmptyBlocks } from '@/components/ui';
+import { FaqEditor, RichTextEditor, stripTrailingEmptyBlocks } from '@/components/ui';
 import type { CustomField, CustomFieldValues, ServiceTemplate, CreateServiceTemplateData, UpdateServiceTemplateData } from '@/types';
 import { CustomFieldInputs } from '@/components/custom-fields/CustomFieldInputs';
 import { customFieldChanges } from '@/components/custom-fields/custom-field-values';
@@ -471,23 +470,13 @@ export default function ServiceTemplatesPage() {
                       <textarea maxLength={500} value={formData.seoDescriptionTemplate} onChange={e => setFormData({ ...formData, seoDescriptionTemplate: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg" rows={2} placeholder="Laga din {entity_name}: {template_name} med {warranty}." />
                       {formData.seoDescriptionTemplate && <p className="mt-1 text-xs text-gray-500">Example: {fillPlaceholders(formData.seoDescriptionTemplate, exampleValues)}</p>}</div>
                   </div>
-                  <div className="border-t pt-4 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <h3 className="text-sm font-semibold text-gray-800">FAQ</h3>
-                      <button type="button" disabled={faq.length >= FAQ_MAX} onClick={() => setFaq([...faq, { question: '', answer: '' }])} className="text-sm text-indigo-600 hover:text-indigo-800 disabled:text-gray-400">+ Add question</button>
-                    </div>
-                    <p className="text-xs text-gray-500">Shown on every repair of this type. Answers can use simple HTML; both can use the placeholders above.</p>
-                    {faq.map((item, idx) => (
-                      <div key={idx} className="border border-gray-200 rounded-lg p-3 space-y-2 bg-gray-50">
-                        <div className="flex gap-2">
-                          <input type="text" maxLength={500} value={item.question} onChange={e => setFaq(faq.map((q, i) => (i === idx ? { ...q, question: e.target.value } : q)))} className="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm" placeholder="Question, e.g. Hur lång tid tar ett skärmbyte på {entity_name}?" />
-                          <button type="button" title="Move up" disabled={idx === 0} onClick={() => setFaq(faq.map((q, i) => (i === idx - 1 ? faq[idx] : i === idx ? faq[idx - 1] : q)))} className="px-2 text-gray-500 disabled:text-gray-300">↑</button>
-                          <button type="button" title="Move down" disabled={idx === faq.length - 1} onClick={() => setFaq(faq.map((q, i) => (i === idx + 1 ? faq[idx] : i === idx ? faq[idx + 1] : q)))} className="px-2 text-gray-500 disabled:text-gray-300">↓</button>
-                          <button type="button" title="Remove" onClick={() => setFaq(faq.filter((_, i) => i !== idx))} className="px-2 text-red-500 hover:text-red-700">×</button>
-                        </div>
-                        <textarea maxLength={5000} value={item.answer} onChange={e => setFaq(faq.map((q, i) => (i === idx ? { ...q, answer: e.target.value } : q)))} rows={2} className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" placeholder="Answer" />
-                      </div>
-                    ))}
+                  <div className="border-t pt-4">
+                    <FaqEditor
+                      items={faq}
+                      onChange={setFaq}
+                      hint="Shown on every repair of this type. Answers can use simple HTML; both can use the placeholders above."
+                      questionPlaceholder="Question, e.g. Hur lång tid tar ett skärmbyte på {entity_name}?"
+                    />
                   </div>
                   {templateFields.length > 0 && (
                     <div className="border-t pt-4">

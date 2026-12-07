@@ -1,9 +1,11 @@
+import { tradeInDeviceIds } from '@app/shared';
 import type {
   LOOKUP_SYNCED_COLUMNS,
   LookupType,
   PrismaService,
 } from '@app/shared';
 import type { DependencyRule } from './dependent-sync.rules';
+import { TRADE_IN_TEXT_FIELDS, tradeInEntries } from './trade-in-entries';
 
 // A lookup's synced columns, as the keys a rule's membership and copied lists name
 type Columns<T extends LookupType> = Record<
@@ -613,6 +615,21 @@ export const LOOKUP_RULES: {
       copied: ['currency'],
       find: allServices,
     },
+    // A trade-in page's {max_price} is in the shop's language and currency
+    ...TRADE_IN_TEXT_FIELDS.map(
+      (field): DependencyRule<Columns<'businessProfile'>> => ({
+        dependent: 'trade_in',
+        field,
+        membership: [],
+        copied: ['locale', 'currency'],
+        find: async ({ prisma, tenantId }) =>
+          tradeInEntries(
+            prisma,
+            tenantId,
+            await tradeInDeviceIds(prisma, tenantId),
+          ),
+      }),
+    ),
     ...(['business', 'bookingUrl'] as const).map(
       (field): DependencyRule<Columns<'businessProfile'>> => ({
         dependent: 'service',

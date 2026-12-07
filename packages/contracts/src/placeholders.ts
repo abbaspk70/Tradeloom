@@ -35,14 +35,17 @@ const escapeHtml = (text: string): string =>
  */
 export function fillPlaceholders(
   text: string,
-  values: PlaceholderValues,
+  // Repair placeholders, or another set's (trade-in pages)
+  values: PlaceholderValues | Readonly<Record<string, string | undefined>>,
   options: {
     html?: boolean;
     fallback?: (name: string) => string | undefined;
   } = {},
 ): string {
   return text.replace(PLACEHOLDER, (written, name: string) => {
-    const value = values[name as RepairPlaceholder] ?? options.fallback?.(name);
+    const value =
+      (values as Record<string, string | undefined>)[name] ??
+      options.fallback?.(name);
     if (value === undefined) return written;
     return options.html ? escapeHtml(value) : value;
   });

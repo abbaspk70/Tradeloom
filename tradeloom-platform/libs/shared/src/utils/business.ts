@@ -31,6 +31,10 @@ export interface BusinessProfileRow {
 const isLocale = (locale: string): locale is Locale =>
   (LOCALES as readonly string[]).includes(locale);
 
+/** The language of the shop's store texts: its profile's, else the default. */
+export const profileLocale = (profile: { locale: string } | null): Locale =>
+  profile && isLocale(profile.locale) ? profile.locale : DEFAULT_LOCALE;
+
 export function toBusinessSyncData(
   profile: BusinessProfileRow | null,
 ): BusinessSyncData {
@@ -39,8 +43,7 @@ export function toBusinessSyncData(
     website: profile?.website ?? null,
     email: profile?.email ?? null,
     phone: profile?.phone ?? null,
-    locale:
-      profile && isLocale(profile.locale) ? profile.locale : DEFAULT_LOCALE,
+    locale: profileLocale(profile),
   };
 }
 

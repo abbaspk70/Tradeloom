@@ -529,9 +529,25 @@ export type CollectionRuleOverrideRecord = z.infer<typeof CollectionRuleOverride
 export const TradeInSettingsRecordSchema = z.object({
   tenantId: z.string(),
   roundingStep: z.number().int(),
+  descriptionTemplate: z.string().nullable(),
+  seoTitleTemplate: z.string().nullable(),
+  seoDescriptionTemplate: z.string().nullable(),
+  faq: z.json(),
   updatedAt: z.iso.datetime(),
 });
 export type TradeInSettingsRecord = z.infer<typeof TradeInSettingsRecordSchema>;
+
+export const TradeInPageTextRecordSchema = z.object({
+  id: z.string(),
+  tenantId: z.string(),
+  entityId: z.string(),
+  description: z.string().nullable(),
+  seoTitle: z.string().nullable(),
+  seoDescription: z.string().nullable(),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+});
+export type TradeInPageTextRecord = z.infer<typeof TradeInPageTextRecordSchema>;
 
 export const TradeInBasePriceRecordSchema = z.object({
   id: z.string(),

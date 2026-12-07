@@ -6,6 +6,7 @@
 
 import type {
   CustomFieldValues,
+  FaqItem,
   OpeningHours,
   Provider,
   SetCollectionRuleDraft,
@@ -465,6 +466,11 @@ export type TradeInSyncData = {
   maxPrice: number;
   // What the picker asks and the percentages, resolved for the device (loadTradeInDevice)
   tradeIn: TradeInDevice;
+  // The page's texts, its own else the templates, placeholders filled (loadTradeInPageTexts)
+  description: string | null;
+  seoTitle: string | null;
+  seoDescription: string | null;
+  faq: FaqItem[];
 };
 
 // Union type for all sync events

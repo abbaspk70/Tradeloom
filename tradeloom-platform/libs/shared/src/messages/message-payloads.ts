@@ -30,6 +30,8 @@ import type {
   OAuthRevokeDto,
   ApproveContentChangeSetDto,
   ApproveServiceChangeSetDto,
+  EditContentDraftDto,
+  EditServiceDraftDto,
   ApiTokenScope,
   CreateServiceDraftsDto,
   ServiceChangeSetQuery,
@@ -564,6 +566,13 @@ export interface MessagePayloads {
     id: string;
     userId: string;
   };
+  [MESSAGE_PATTERNS.CONTENT_DRAFT_EDIT]: {
+    tenantId: string;
+    id: string;
+    draftId: string;
+    userId: string;
+    dto: EditContentDraftDto;
+  };
   [MESSAGE_PATTERNS.SERVICE_DRAFTS_CREATE]: {
     tenantId: string;
     userId: string;
@@ -589,6 +598,13 @@ export interface MessagePayloads {
     tenantId: string;
     id: string;
     userId: string;
+  };
+  [MESSAGE_PATTERNS.SERVICE_DRAFT_EDIT]: {
+    tenantId: string;
+    id: string;
+    draftId: string;
+    userId: string;
+    dto: EditServiceDraftDto;
   };
   [MESSAGE_PATTERNS.CONTENT_GUIDELINES_GET]: { tenantId: string };
   [MESSAGE_PATTERNS.CONTENT_GUIDELINES_SAVE]: {

@@ -24,6 +24,7 @@ import type {
   ApiTokenScope,
   ApproveServiceChangeSetDto,
   CreateServiceDraftsDto,
+  EditServiceDraftDto,
   ServiceChangeSetQuery,
   ServiceDraftInput,
   UpdateServiceOptionDraft,
@@ -229,6 +230,77 @@ export class ServiceDraftService {
       event: 'service_change_set_rejected',
       tenantId,
       changeSetId: id,
+    });
+    return this.findOne(tenantId, id);
+  }
+
+  /**
+   * An admin's edit of a draft before approving: replaced whole (same record and
+   * action), checked as a drafted one is, the record's updatedAt read again. An admin
+   * may change every field, prices included. Only at the set's version the admin saw
+   * (`seenUpdatedAt`), which it moves on.
+   */
+  async editDraft(
+    tenantId: string,
+    id: string,
+    draftId: string,
+    userId: string,
+    dto: EditServiceDraftDto,
+  ) {
+    await this.pendingSet(tenantId, id);
+    const row = await this.prisma.serviceDraft.findFirst({
+      where: { id: draftId, changeSetId: id, tenantId },
+    });
+    if (!row) throw new NotFoundException('Draft not found');
+    if (
+      row.action !== dto.draft.action ||
+      row.targetId !== serviceDraftTargetId(dto.draft)
+    ) {
+      throw new BadRequestException(
+        'An edited draft stays a change of the same record',
+      );
+    }
+    const guidelines = await this.prisma.contentGuidelines.findUnique({
+      where: { tenantId },
+    });
+    const { errors, checked } = await checkServiceDrafts(
+      this.prisma,
+      tenantId,
+      [dto.draft],
+      guidelines ?? DEFAULT_CONTENT_GUIDELINES,
+      await this.customFields.changeChecker(tenantId),
+    );
+    if (errors.length > 0) throw new BadRequestException(errors);
+    const [edited] = checked;
+
+    const saved = await this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.serviceChangeSet.updateMany({
+        where: {
+          id,
+          tenantId,
+          status: 'pending',
+          updatedAt: new Date(dto.seenUpdatedAt),
+        },
+        data: { updatedAt: new Date() },
+      });
+      if (count === 0) return false;
+      await tx.serviceDraft.update({
+        where: { id: row.id },
+        data: {
+          payload: edited.input,
+          baseUpdatedAt: edited.baseUpdatedAt,
+          warnings: edited.warnings,
+        },
+      });
+      return true;
+    });
+    if (!saved) await this.refuseNotPending(tenantId, id);
+    this.logger.log({
+      event: 'service_draft_edited',
+      tenantId,
+      changeSetId: id,
+      draftId,
+      userId,
     });
     return this.findOne(tenantId, id);
   }

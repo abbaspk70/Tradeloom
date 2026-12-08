@@ -57,4 +57,18 @@ export class ContentDraftController {
   ) {
     return this.contentDrafts.reject(data.tenantId, data.id, data.userId);
   }
+
+  @MessagePattern(MESSAGE_PATTERNS.CONTENT_DRAFT_EDIT)
+  editDraft(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.CONTENT_DRAFT_EDIT>,
+  ) {
+    return this.contentDrafts.editDraft(
+      data.tenantId,
+      data.id,
+      data.draftId,
+      data.userId,
+      data.dto,
+    );
+  }
 }

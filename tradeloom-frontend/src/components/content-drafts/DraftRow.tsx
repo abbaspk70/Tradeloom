@@ -1,6 +1,7 @@
 'use client';
 
 import type { ContentChangeSet, ContentDraft } from '@/types';
+import { DraftChangesEditor } from './DraftChangesEditor';
 import { ruleText } from './draft-groups';
 
 type SetStatus = ContentChangeSet['status'];
@@ -194,6 +195,14 @@ function headline(draft: ContentDraft): { name: string; detail: string } {
   }
 }
 
+/** Editing one draft: the page keeps which draft is open for editing */
+export interface DraftEdit {
+  editing: boolean;
+  start: () => void;
+  cancel: () => void;
+  save: (changes: Record<string, unknown>) => Promise<void>;
+}
+
 /**
  * One draft of a change set in one line (number, name, where, warnings, outcome),
  * opening to what it changes. A page's collection rules from the same set are shown
@@ -208,6 +217,7 @@ export function DraftRow({
   selectable,
   included,
   onToggle,
+  edit,
 }: {
   draft: ContentDraft;
   index: number;
@@ -217,6 +227,8 @@ export function DraftRow({
   selectable: boolean;
   included: boolean;
   onToggle: () => void;
+  /** Admins on a pending set: a page change can be edited before approving */
+  edit?: DraftEdit;
 }) {
   const status = DRAFT_STATUS[draft.status];
   const { name, detail } = headline(draft);
@@ -258,7 +270,24 @@ export function DraftRow({
       {open && (
         <div className="px-4 pb-4 pl-16 space-y-3">
           {draft.key && <p className="text-xs text-gray-400 font-mono">draft:{draft.key}</p>}
-          <DraftBody draft={draft} />
+          {edit?.editing && draft.payload.action === 'updateNode' ? (
+            <DraftChangesEditor
+              changes={draft.payload.changes}
+              current={draft.view.current}
+              labels={FIELD_LABEL}
+              onSave={edit.save}
+              onCancel={edit.cancel}
+            />
+          ) : (
+            <>
+              <DraftBody draft={draft} />
+              {edit && draft.payload.action === 'updateNode' && (
+                <button type="button" className="text-sm text-blue-700 hover:underline" onClick={edit.start}>
+                  Edit draft
+                </button>
+              )}
+            </>
+          )}
         </div>
       )}
       {draft.warnings.length > 0 && (

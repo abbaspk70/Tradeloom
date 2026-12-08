@@ -10,7 +10,7 @@ export interface ChangeRow {
   percent: number | null;
 }
 
-const FIELD_LABEL: Record<string, string> = {
+export const FIELD_LABEL: Record<string, string> = {
   price: 'Price',
   campaignPrice: 'Campaign price',
   campaignStartsAt: 'Campaign starts',

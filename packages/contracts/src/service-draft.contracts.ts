@@ -153,6 +153,15 @@ export type ApproveServiceChangeSetDto = z.infer<
   typeof ApproveServiceChangeSetSchema
 >;
 
+// PUT /service-drafts/:id/drafts/:draftId: an admin edits a draft before approving
+// (same record and action; checked as when drafted). Only at the set's version the
+// admin saw: drafts added or replaced since make it a 409
+export const EditServiceDraftSchema = z.strictObject({
+  draft: ServiceDraftInputSchema,
+  seenUpdatedAt: z.iso.datetime(),
+});
+export type EditServiceDraftDto = z.infer<typeof EditServiceDraftSchema>;
+
 // ==================== Responses ====================
 
 /** What a draft changes, read when shown: names, not ids. */

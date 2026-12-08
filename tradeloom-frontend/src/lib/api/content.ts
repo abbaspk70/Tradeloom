@@ -1,3 +1,4 @@
+import type { z } from 'zod';
 import * as Contracts from '@tradeloom/contracts';
 import { fetchParsed, toQueryString } from './client';
 import type { ContentChangeSetPageQuery, SaveContentGuidelinesData, ServiceChangeSetPageQuery } from '@/types';
@@ -23,6 +24,22 @@ export const contentDraftApi = {
 
   reject: (token: string, id: string) =>
     fetchParsed(Contracts.ContentChangeSetSchema, `/content-drafts/${id}/reject`, { method: 'POST', token }),
+
+  /**
+   * Replaces one draft with the admin's edit (admins only; same record).
+   * seenUpdatedAt: the set's updatedAt as shown; a set changed since is a 409.
+   */
+  editDraft: (
+    token: string,
+    id: string,
+    draftId: string,
+    body: z.input<typeof Contracts.EditContentDraftSchema>,
+  ) =>
+    fetchParsed(Contracts.ContentChangeSetSchema, `/content-drafts/${id}/drafts/${draftId}`, {
+      method: 'PUT',
+      token,
+      body: JSON.stringify(body),
+    }),
 };
 
 // Change sets of changes to existing services, service types and options; applied when an admin approves
@@ -46,6 +63,22 @@ export const serviceDraftApi = {
 
   reject: (token: string, id: string) =>
     fetchParsed(Contracts.ServiceChangeSetSchema, `/service-drafts/${id}/reject`, { method: 'POST', token }),
+
+  /**
+   * Replaces one draft with the admin's edit (admins only; same record).
+   * seenUpdatedAt: the set's updatedAt as shown; a set changed since is a 409.
+   */
+  editDraft: (
+    token: string,
+    id: string,
+    draftId: string,
+    body: z.input<typeof Contracts.EditServiceDraftSchema>,
+  ) =>
+    fetchParsed(Contracts.ServiceChangeSetSchema, `/service-drafts/${id}/drafts/${draftId}`, {
+      method: 'PUT',
+      token,
+      body: JSON.stringify(body),
+    }),
 };
 
 // The shop's rules for content the agent writes, and the SEO text lengths drafts are checked against

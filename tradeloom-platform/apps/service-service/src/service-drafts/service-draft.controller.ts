@@ -61,4 +61,18 @@ export class ServiceDraftController {
   ) {
     return this.serviceDrafts.reject(data.tenantId, data.id, data.userId);
   }
+
+  @MessagePattern(MESSAGE_PATTERNS.SERVICE_DRAFT_EDIT)
+  editDraft(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.SERVICE_DRAFT_EDIT>,
+  ) {
+    return this.serviceDrafts.editDraft(
+      data.tenantId,
+      data.id,
+      data.draftId,
+      data.userId,
+      data.dto,
+    );
+  }
 }

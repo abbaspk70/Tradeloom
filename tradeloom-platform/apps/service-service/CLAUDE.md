@@ -35,8 +35,8 @@ src/
   custom-field.controller.ts     # TCP handlers for CustomField CRUD, usage, delete
   custom-field.service.ts        # CustomFieldService: definitions; applyChanges checks and merges customFields on every write
   service-drafts/                # Change sets the content agent drafts for existing services, types and options; applied only when an admin approves
-    service-draft.controller.ts  # TCP handlers SERVICE_DRAFTS_CREATE, SERVICE_CHANGE_SET_FIND_ALL/FIND_ONE/APPROVE/REJECT
-    service-draft.service.ts     # create (checks, then stores), findPage, findOne, approve (applies in order through ServiceService / ServiceTemplateService), reject
+    service-draft.controller.ts  # TCP handlers SERVICE_DRAFTS_CREATE, SERVICE_CHANGE_SET_FIND_ALL/FIND_ONE/APPROVE/REJECT, SERVICE_DRAFT_EDIT
+    service-draft.service.ts     # create (checks, then stores), findPage, findOne, editDraft (an admin's edit), approve (applies in order through ServiceService / ServiceTemplateService), reject
     service-draft-checks.ts      # checkServiceDrafts: records in the tenant, one draft per record, campaign rules, custom fields; warnings
     service-draft-views.ts       # serviceDraftViews: each draft's record by name and its current values
   main.ts
@@ -110,6 +110,7 @@ An API client with a `services:draft` token (the content agent, `docs/design/con
 
 - **Create** checks without writing (`checkServiceDrafts`): every record in the tenant, one draft per record and action in a request; a draft for a record the set already drafts **replaces** that draft in its place, whole (the row keeps `@@unique([changeSetId, action, targetId])`), a campaign price below the price and a campaign ending after it starts with the values the record keeps (`campaignNotBelowPrice`), custom fields through `CustomFieldService.changeChecker`. Any error refuses the request (400). Warnings, stored with the draft: a price change over `PRICE_CHANGE_WARNING_PERCENT` (30 %) either way, a removed price, a service switched off, SEO texts over the tenant's `ContentGuidelines` limits (read only). Each draft stores the record's `updatedAt`.
 - **Approve** (admins, at the gateway) claims the set (`pending` → `applying`, only at the `updatedAt` the approver saw: `seenUpdatedAt`, 409 when drafts were added or replaced since), marks left-out drafts `excluded`, then applies in order with `applyDraftsInOrder` (`@app/shared`, shared with node-service): `ServiceService.update` and `ServiceTemplateService.update` with the drafted fields only (parsed into the update's full shape), so events and lookup re-syncs run as for a hand edit; an option change goes through its type's update with the whole option list as it is. A record edited since drafting is `stale` (skipped); the first failure stops the set. Approval is when prices change in the store.
+- **Edit** (`editDraft`, admins only at the gateway, `PUT /service-drafts/:id/drafts/:draftId`, no token scope): an admin replaces a draft whole before approving (same action and record), prices included; checked like a drafted one (`checkServiceDrafts`), the record's `updatedAt` read again. Only at the set's version the admin saw (`seenUpdatedAt`, moved on by the edit; 409 otherwise).
 - Pending sets older than 30 days are rejected when the list is read.
 
 ## Service coverage

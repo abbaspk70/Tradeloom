@@ -32,6 +32,7 @@ export default function ContentChangeSetPage() {
   const [busy, setBusy] = useState<'approve' | 'reject' | null>(null);
   const [error, setError] = useState('');
   const [openDrafts, setOpenDrafts] = useState<Set<string>>(new Set());
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [closedGroups, setClosedGroups] = useState<Set<ContentDraft['action']>>(new Set());
   const drafts = changeSet?.drafts;
   const groups = useMemo(() => groupDrafts(drafts ?? []), [drafts]);
@@ -86,6 +87,29 @@ export default function ContentChangeSetPage() {
     }
   };
 
+  // Replaces a page change with the admin's edit; the set comes back with its new updatedAt
+  const saveDraft = async (draft: ContentDraft, changes: Record<string, unknown>) => {
+    const token = getToken();
+    if (!token || !changeSet || draft.payload.action !== 'updateNode') return;
+    try {
+      const saved = await contentDraftApi.editDraft(token, changeSet.id, draft.id, {
+        draft: { ...draft.payload, changes },
+        seenUpdatedAt: changeSet.updatedAt,
+      });
+      setChangeSet(saved);
+      setEditingId(null);
+    } catch (err) {
+      // Claude added or replaced drafts meanwhile: show the set as it is now
+      if (err instanceof ApiError && err.status === 409) {
+        setError(err.message);
+        setEditingId(null);
+        setChangeSet(await contentDraftApi.getOne(token, changeSet.id).catch(() => changeSet));
+        return;
+      }
+      throw err;
+    }
+  };
+
   const toggle = (draftId: string) => setExcluded((current) => toggled(current, draftId));
   const toggleOpen = (draftId: string) => setOpenDrafts((current) => toggled(current, draftId));
   const toggleGroup = (action: ContentDraft['action']) => setClosedGroups((current) => toggled(current, action));
@@ -127,7 +151,7 @@ export default function ContentChangeSetPage() {
               <Button
                 onClick={() => void decide('approve')}
                 isLoading={busy === 'approve'}
-                disabled={!!busy || excluded.size === changeSet.drafts.length}
+                disabled={!!busy || editingId !== null || excluded.size === changeSet.drafts.length}
               >
                 Approve {changeSet.drafts.length - excluded.size} of {changeSet.drafts.length}
               </Button>
@@ -213,6 +237,16 @@ export default function ContentChangeSetPage() {
                     selectable={canDecide}
                     included={!excluded.has(draft.id) && draft.status !== 'excluded'}
                     onToggle={() => toggle(draft.id)}
+                    edit={
+                      canDecide
+                        ? {
+                            editing: editingId === draft.id,
+                            start: () => setEditingId(draft.id),
+                            cancel: () => setEditingId(null),
+                            save: (changes) => saveDraft(draft, changes),
+                          }
+                        : undefined
+                    }
                   />
                 ))}
               </div>

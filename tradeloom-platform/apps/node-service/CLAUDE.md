@@ -32,8 +32,8 @@ src/
   node-group.controller.ts # TCP handlers for NodeGroup CRUD
   node-group.service.ts
   content-drafts/         # Change sets the content agent drafts; applied only when an admin approves
-    content-draft.controller.ts  # TCP handlers CONTENT_DRAFTS_CREATE, CONTENT_CHANGE_SET_FIND_ALL/FIND_ONE/APPROVE/REJECT
-    content-draft.service.ts     # create (checks, then stores), findPage, findOne, approve (applies in order), reject
+    content-draft.controller.ts  # TCP handlers CONTENT_DRAFTS_CREATE, CONTENT_CHANGE_SET_FIND_ALL/FIND_ONE/APPROVE/REJECT, CONTENT_DRAFT_EDIT
+    content-draft.service.ts     # create (checks, then stores), findPage, findOne, editDraft (an admin's edit), approve (applies in order), reject
     content-draft-checks.ts      # checkDrafts: what can be checked before writing (pages, refs, slugs, lists, SEO warnings)
     content-draft-views.ts       # draftViews: what each draft changes, by name (parent path, current values, list before/after)
   main.ts
@@ -83,6 +83,7 @@ An API client with a `pages:draft` token (the content agent, `docs/design/conten
 
 - **Create** checks everything it can without writing (`checkDrafts`): every page, entity, group and type named is in the tenant, a `draft:` ref names a page drafted before it, slugs are free, one update and one collection rule per page and provider in a request. Any error refuses the whole request (400) and stores nothing. SEO texts longer than the tenant's `ContentGuidelines` limits are warnings, stored with the draft. An update stores the page's `updatedAt` (`baseUpdatedAt`). `changeSetId` adds drafts to a pending set; a page's update or collection rule (same page and provider) the set already has is **replaced** in its place, whole (`replaceKey`; new pages and list orders are never replaced: later drafts refer to them), and the set's other drafts are checked as context only.
 - **Approve** (admins only, at the gateway) claims the set with `updateMany` (`pending` → `applying`, so a second approval gets 409; only at the `updatedAt` the approver saw, `seenUpdatedAt`, so drafts added or replaced since are never applied unseen: 409, the screen reloads the set; adding drafts sets `updatedAt`), marks the drafts the approver left out `excluded`, then applies the rest one by one through `NodeService.create/update/reorder` (each its own transaction, events after commit). A page edited since drafting, or a list changed since, is skipped as `stale`. A failure stops the set (`failed`, with the error); drafts applied before it stay applied. `setCollectionRule` cannot be applied here (collection rules belong to integration-service): it is published as a `CollectionRuleRequest` on the `content-collection-rule` queue and the draft becomes `queued`.
+- **Edit** (`editDraft`, admins only at the gateway, `PUT /content-drafts/:id/drafts/:draftId`, no token scope): an admin replaces a page change (`updateNode`, same page) whole before approving; checked like a drafted one (`checkDrafts`, the set's other drafts as context), the page's `updatedAt` read again. Only at the set's version the admin saw (`seenUpdatedAt`, conditional `updateMany` that moves `updatedAt` on; 409 otherwise). New pages, list orders and collection rules are not edited here.
 - Pending sets older than 30 days are rejected when the list is read.
 - node-service reads `ContentGuidelines` (tenant-service's table) read-only, for the SEO limits.
 

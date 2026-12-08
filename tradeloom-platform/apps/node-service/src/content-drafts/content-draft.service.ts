@@ -21,6 +21,7 @@ import type {
   ContentChangeSetQuery,
   ContentDraftInput,
   CreateContentDraftsDto,
+  EditContentDraftDto,
 } from '@app/shared';
 import { NodeService } from '../node.service';
 import { checkDrafts, replaceKey } from './content-draft-checks';
@@ -222,6 +223,79 @@ export class ContentDraftService {
       event: 'content_change_set_rejected',
       tenantId,
       changeSetId: id,
+    });
+    return this.findOne(tenantId, id);
+  }
+
+  /**
+   * An admin's edit of a page change before approving: the draft is replaced whole
+   * (same page), checked as a drafted one is, and its page's updatedAt is read again.
+   * Only at the set's version the admin saw (`seenUpdatedAt`), which it moves on.
+   */
+  async editDraft(
+    tenantId: string,
+    id: string,
+    draftId: string,
+    userId: string,
+    dto: EditContentDraftDto,
+  ) {
+    await this.pendingSet(tenantId, id);
+    const [guidelines, drafts] = await Promise.all([
+      this.prisma.contentGuidelines.findUnique({ where: { tenantId } }),
+      this.prisma.contentDraft.findMany({
+        where: { changeSetId: id, tenantId },
+        orderBy: { position: 'asc' },
+      }),
+    ]);
+    const row = drafts.find((draft) => draft.id === draftId);
+    if (!row) throw new NotFoundException('Draft not found');
+    const stored = payloadOf(row);
+    if (stored.action !== 'updateNode' || stored.nodeId !== dto.draft.nodeId) {
+      throw new BadRequestException(
+        'Only a page change can be edited, and it stays a change of the same page',
+      );
+    }
+
+    const { errors, checked } = await checkDrafts(
+      this.prisma,
+      tenantId,
+      drafts
+        .filter((draft) => draft.id !== draftId)
+        .map((draft) => ({ key: draft.key, payload: payloadOf(draft) })),
+      [dto.draft],
+      guidelines ?? DEFAULT_CONTENT_GUIDELINES,
+    );
+    if (errors.length > 0) throw new BadRequestException(errors);
+    const [edited] = checked;
+
+    const saved = await this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.contentChangeSet.updateMany({
+        where: {
+          id,
+          tenantId,
+          status: 'pending',
+          updatedAt: new Date(dto.seenUpdatedAt),
+        },
+        data: { updatedAt: new Date() },
+      });
+      if (count === 0) return false;
+      await tx.contentDraft.update({
+        where: { id: row.id },
+        data: {
+          payload: edited.input,
+          baseUpdatedAt: edited.baseUpdatedAt,
+          warnings: edited.warnings,
+        },
+      });
+      return true;
+    });
+    if (!saved) await this.refuseNotPending(tenantId, id);
+    this.logger.log({
+      event: 'content_draft_edited',
+      tenantId,
+      changeSetId: id,
+      draftId,
+      userId,
     });
     return this.findOne(tenantId, id);
   }

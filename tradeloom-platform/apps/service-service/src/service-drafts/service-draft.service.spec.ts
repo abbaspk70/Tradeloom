@@ -421,3 +421,106 @@ describe('ServiceDraftService.create: adding to a set', () => {
     );
   });
 });
+
+describe('ServiceDraftService.editDraft', () => {
+  const stored = draftRow(0, {
+    action: 'updateService',
+    serviceId: id(1),
+    changes: { seoTitle: 'Claude’s title', seoDescription: 'Claude’s text' },
+  });
+
+  function editSetup(claimed = 1) {
+    const { prisma } = setup([stored], {
+      services: [{ id: id(1), updatedAt: later }],
+    });
+    const withTx = Object.assign(prisma, {
+      contentGuidelines: { findUnique: jest.fn().mockResolvedValue(null) },
+      $transaction: (run: (tx: unknown) => Promise<unknown>) => run(withTx),
+    });
+    const findFirst = jest.fn().mockResolvedValue(stored);
+    Object.assign(withTx.serviceDraft, { findFirst });
+    withTx.serviceChangeSet.updateMany.mockResolvedValue({ count: claimed });
+    withTx.serviceChangeSet.findFirst.mockResolvedValue({
+      id: SET,
+      status: 'pending',
+      drafts: [],
+    });
+    const service = new ServiceDraftService(
+      withTx as unknown as PrismaService,
+      {} as ServiceService,
+      {} as ServiceTemplateService,
+      {
+        changeChecker: () => Promise.resolve(() => undefined),
+      } as unknown as CustomFieldService,
+    );
+    return { prisma: withTx, service, findFirst };
+  }
+
+  const edit = (
+    service: ServiceDraftService,
+    draft: z.input<typeof ServiceDraftInputSchema>,
+  ) =>
+    service.editDraft(T, SET, 'd0', 'admin', {
+      draft: ServiceDraftInputSchema.parse(draft),
+      seenUpdatedAt: SEEN,
+    });
+
+  it('replaces the draft whole, at the version the admin saw', async () => {
+    const { prisma, service, findFirst } = editSetup();
+
+    await edit(service, {
+      action: 'updateService',
+      serviceId: id(1),
+      changes: { seoTitle: 'The admin’s title' },
+    });
+
+    expect(findFirst).toHaveBeenCalledWith({
+      where: { id: 'd0', changeSetId: SET, tenantId: T },
+    });
+    expect(prisma.serviceChangeSet.updateMany).toHaveBeenCalledWith({
+      where: {
+        id: SET,
+        tenantId: T,
+        status: 'pending',
+        updatedAt: new Date(SEEN),
+      },
+      data: { updatedAt: expect.any(Date) as unknown },
+    });
+    // The description Claude drafted is gone; the record's updatedAt is read again
+    expect(prisma.serviceDraft.update).toHaveBeenCalledWith({
+      where: { id: 'd0' },
+      data: expect.objectContaining({
+        payload: expect.objectContaining({
+          changes: { seoTitle: 'The admin’s title' },
+        }) as unknown,
+        baseUpdatedAt: later,
+      }) as unknown,
+    });
+  });
+
+  it('refuses a draft of another record', async () => {
+    const { prisma, service } = editSetup();
+
+    await expect(
+      edit(service, {
+        action: 'updateService',
+        serviceId: id(2),
+        changes: { seoTitle: 'Moved' },
+      }),
+    ).rejects.toThrow('same record');
+    expect(prisma.serviceDraft.update).not.toHaveBeenCalled();
+  });
+
+  it('refuses a set changed after the admin opened it', async () => {
+    const { prisma, service } = editSetup(0);
+
+    await expect(
+      edit(service, {
+        action: 'updateService',
+        serviceId: id(1),
+        changes: { seoTitle: 'Late' },
+      }),
+    ).rejects.toThrow(ConflictException);
+    expect(prisma.serviceDraft.update).not.toHaveBeenCalled();
+  });
+});

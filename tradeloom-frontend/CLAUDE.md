@@ -56,8 +56,8 @@ src/
       trade-in/page.tsx         # Trade-in: Requests (the store's sale baskets), Questions (with the rounding step), Base prices (per device, CSV export/import), Pages (templates, shared FAQ, a device's own texts), Preview (a device's offer)
       settings/page.tsx         # The shop's tabs first: Business (BusinessProfileTab, opens here), Locations (LocationsTab), Emails (EmailTemplatesTab; admins edit), Content guidelines (ContentGuidelinesTab; admins edit), Image storage, Team (TeamTab, admins only); then "Your account": Profile, Security, API tokens (admins only, ApiTokensTab)
       content-drafts/page.tsx   # "Drafts": change sets the content agent drafted, Pages | Services (?kind=services), by status (pending first), paginated
-      content-drafts/services/[id]/page.tsx  # One service set: price totals (service-draft-summary.ts) and warnings first, a table per kind (services, types, options), field now → drafted with percent; admins untick and Approve / Reject
-      content-drafts/[id]/page.tsx  # One change set: its drafts by kind (collapsible sections), one line each opened for details, a page's collection rules on its line; numbers are the apply order; admins untick drafts to leave them out, Approve / Reject
+      content-drafts/services/[id]/page.tsx  # One service set: price totals (service-draft-summary.ts) and warnings first, a table per kind (services, types, options), field now → drafted with percent; admins untick, edit a draft (Edit draft) and Approve / Reject
+      content-drafts/[id]/page.tsx  # One change set: its drafts by kind (collapsible sections), one line each opened for details, a page's collection rules on its line; numbers are the apply order; admins untick drafts to leave them out, edit a page change (Edit draft), Approve / Reject
       integrations/
         page.tsx                # Integration hub
         shopify/
@@ -100,7 +100,7 @@ src/
                                 # ContentGuidelinesTab.tsx: the shop's rules for the content agent and SEO lengths (read-only for non-admins)
                                 # TeamTab.tsx: members (role select, Remove; the owner fixed), invitations (Send again, Cancel), Invite modal
                                 # EmailTemplatesTab.tsx: each email's subject and text, placeholder chips inserting at the cursor, unknown ones warned before saving, preview in a sandboxed iframe, Reset to default (read-only for non-admins)
-    content-drafts/             # DraftRow.tsx: one draft in a line (name, where, its page's rules, warnings, outcome), opening to what it changes
+    content-drafts/             # DraftRow.tsx: one draft in a line (name, where, its page's rules, warnings, outcome), opening to what it changes; DraftChangesEditor.tsx: an admin edits a draft's fields before approving (draft-edit.ts: field kinds and back to changes; saves only at the set's version shown, 409 reloads the set, Approve off while editing)
                                 # (new page fields, change now → after, list before/after, rule; ids by the names in the draft's view); status labels.
                                 # draft-groups.ts: drafts by kind, collection rules by their page, a rule in one line (tested).
                                 # service-draft-summary.ts: a service draft's rows (now → drafted, price percent) and the set's price totals (tested).

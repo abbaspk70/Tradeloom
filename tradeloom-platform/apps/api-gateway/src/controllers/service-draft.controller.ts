@@ -6,6 +6,7 @@ import {
   Inject,
   Param,
   Post,
+  Put,
 } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
 
@@ -13,12 +14,14 @@ import {
   ApproveServiceChangeSetSchema,
   ServiceChangeSetQuerySchema,
   CreateServiceDraftsSchema,
+  EditServiceDraftSchema,
   MESSAGE_PATTERNS,
   SERVICES,
   UserRole,
   sendMessage,
 } from '@app/shared';
 import type {
+  EditServiceDraftDto,
   ApproveServiceChangeSetDto,
   AuthenticatedUser,
   ServiceChangeSetQuery,
@@ -113,6 +116,28 @@ export class ServiceDraftController {
       this.serviceClient,
       MESSAGE_PATTERNS.SERVICE_CHANGE_SET_REJECT,
       { tenantId: user.tenantId, id, userId: user.userId },
+    );
+  }
+
+  // An admin edits a draft before approving; no scope, so tokens never edit
+  @Put(':id/drafts/:draftId')
+  @Roles(UserRole.SUPER_ADMIN, UserRole.TENANT_ADMIN)
+  async editDraft(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+    @Param('draftId') draftId: string,
+    @ZodBody(EditServiceDraftSchema) dto: EditServiceDraftDto,
+  ) {
+    return sendMessage(
+      this.serviceClient,
+      MESSAGE_PATTERNS.SERVICE_DRAFT_EDIT,
+      {
+        tenantId: user.tenantId,
+        id,
+        draftId,
+        userId: user.userId,
+        dto,
+      },
     );
   }
 }

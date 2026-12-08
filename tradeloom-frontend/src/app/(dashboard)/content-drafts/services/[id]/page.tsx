@@ -8,7 +8,9 @@ import { ApiError, serviceDraftApi } from '@/lib/api';
 import type { ServiceChangeSet, ServiceDraft } from '@/types';
 import { Button, Card, PageHeader } from '@/components/ui';
 import { DRAFT_STATUS, SET_STATUS, StatusBadge } from '@/components/content-drafts/DraftRow';
+import { DraftChangesEditor } from '@/components/content-drafts/DraftChangesEditor';
 import {
+  FIELD_LABEL,
   changeRows,
   formatPercent,
   priceSummary,
@@ -37,6 +39,7 @@ export default function ServiceChangeSetPage() {
   const [excluded, setExcluded] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState<'approve' | 'reject' | null>(null);
   const [error, setError] = useState('');
+  const [editingId, setEditingId] = useState<string | null>(null);
 
   useEffect(() => {
     const token = getToken();
@@ -84,6 +87,29 @@ export default function ServiceChangeSetPage() {
       }
     } finally {
       setBusy(null);
+    }
+  };
+
+  // Replaces a draft with the admin's edit; the set comes back with its new updatedAt
+  const saveDraft = async (draft: ServiceDraft, changes: Record<string, unknown>) => {
+    const token = getToken();
+    if (!token || !changeSet) return;
+    try {
+      const saved = await serviceDraftApi.editDraft(token, changeSet.id, draft.id, {
+        draft: { ...draft.payload, changes } as ServiceDraft['payload'],
+        seenUpdatedAt: changeSet.updatedAt,
+      });
+      setChangeSet(saved);
+      setEditingId(null);
+    } catch (err) {
+      // Claude added or replaced drafts meanwhile: show the set as it is now
+      if (err instanceof ApiError && err.status === 409) {
+        setError(err.message);
+        setEditingId(null);
+        setChangeSet(await serviceDraftApi.getOne(token, changeSet.id).catch(() => changeSet));
+        return;
+      }
+      throw err;
     }
   };
 
@@ -136,7 +162,7 @@ export default function ServiceChangeSetPage() {
               <Button
                 onClick={() => void decide('approve')}
                 isLoading={busy === 'approve'}
-                disabled={!!busy || excluded.size === changeSet.drafts.length}
+                disabled={!!busy || editingId !== null || excluded.size === changeSet.drafts.length}
               >
                 Approve {changeSet.drafts.length - excluded.size} of {changeSet.drafts.length}
               </Button>
@@ -220,7 +246,28 @@ export default function ServiceChangeSetPage() {
                       <td className="py-2 px-4 text-gray-500">{draft.position + 1}</td>
                       <td className="py-2 pr-4 text-gray-900">{draft.view.target}</td>
                       <td className="py-2 pr-4">
-                        <ChangeList rows={changeRows(draft)} />
+                        {editingId === draft.id ? (
+                          <DraftChangesEditor
+                            changes={draft.payload.changes as Record<string, unknown>}
+                            current={draft.view.current}
+                            labels={FIELD_LABEL}
+                            onSave={(changes) => saveDraft(draft, changes)}
+                            onCancel={() => setEditingId(null)}
+                          />
+                        ) : (
+                          <>
+                            <ChangeList rows={changeRows(draft)} />
+                            {canDecide && (
+                              <button
+                                type="button"
+                                className="mt-1 text-sm text-blue-700 hover:underline"
+                                onClick={() => setEditingId(draft.id)}
+                              >
+                                Edit draft
+                              </button>
+                            )}
+                          </>
+                        )}
                         {draft.warnings.map((warning) => (
                           <p key={warning} className="text-yellow-700">
                             ⚠ {warning}

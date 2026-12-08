@@ -1,5 +1,5 @@
 import { ConflictException } from '@nestjs/common';
-import type { EventBusService } from '@app/shared';
+import type { EventBusService, UpdateNodeDraft } from '@app/shared';
 import type { NodeService } from '../node.service';
 import { ContentDraftService } from './content-draft.service';
 import {
@@ -275,5 +275,101 @@ describe('ContentDraftService.approve', () => {
       }),
     ).rejects.toThrow('after you opened it');
     expect(nodeService.create).not.toHaveBeenCalled();
+  });
+});
+
+describe('ContentDraftService.editDraft', () => {
+  const later = new Date('2026-12-02T10:00:00Z');
+
+  function editSetup(claimed = 1) {
+    const edited = { ...page(1, 'Skal', null), updatedAt: later };
+    const drafts = [
+      draftRow(0, {
+        action: 'updateNode',
+        nodeId: id(1),
+        changes: { seoTitle: 'Claude’s title', title: 'Claude’s heading' },
+      }),
+      draftRow(1, { action: 'createNode', key: 'n1', node: { name: 'New' } }),
+    ];
+    const { prisma, service } = setup(drafts, [edited, page(2, 'Other', null)]);
+    const withTx = Object.assign(prisma, {
+      contentGuidelines: { findUnique: jest.fn().mockResolvedValue(null) },
+      $transaction: (run: (tx: unknown) => Promise<unknown>) => run(withTx),
+    });
+    prisma.contentChangeSet.updateMany.mockResolvedValue({ count: claimed });
+    prisma.contentChangeSet.findFirst.mockResolvedValue({
+      id: SET,
+      status: 'pending',
+      drafts: [],
+    });
+    return { prisma, service };
+  }
+
+  const edit = (
+    service: ContentDraftService,
+    draftId: string,
+    nodeId: string,
+    changes: Record<string, string>,
+  ) =>
+    service.editDraft(T, SET, draftId, 'admin', {
+      draft: parseDraft({
+        action: 'updateNode',
+        nodeId,
+        changes,
+      }) as UpdateNodeDraft,
+      seenUpdatedAt: SEEN,
+    });
+
+  it('replaces the page change whole, at the version the admin saw', async () => {
+    const { prisma, service } = editSetup();
+
+    await edit(service, 'd0', id(1), { seoTitle: 'The admin’s title' });
+
+    expect(prisma.contentChangeSet.updateMany).toHaveBeenCalledWith({
+      where: {
+        id: SET,
+        tenantId: T,
+        status: 'pending',
+        updatedAt: new Date(SEEN),
+      },
+      data: { updatedAt: expect.any(Date) as unknown },
+    });
+    // The heading Claude drafted is gone; the page's updatedAt is read again
+    expect(prisma.contentDraft.update).toHaveBeenCalledWith({
+      where: { id: 'd0' },
+      data: {
+        payload: {
+          action: 'updateNode',
+          nodeId: id(1),
+          changes: { seoTitle: 'The admin’s title' },
+        },
+        baseUpdatedAt: later,
+        warnings: [],
+      },
+    });
+  });
+
+  it('refuses a new page, and a change moved to another page', async () => {
+    const { prisma, service } = editSetup();
+
+    await expect(edit(service, 'd1', id(1), { seoTitle: 'X' })).rejects.toThrow(
+      'Only a page change can be edited',
+    );
+    await expect(edit(service, 'd0', id(2), { seoTitle: 'X' })).rejects.toThrow(
+      'same page',
+    );
+    await expect(
+      edit(service, 'nope', id(1), { seoTitle: 'X' }),
+    ).rejects.toThrow('Draft not found');
+    expect(prisma.contentDraft.update).not.toHaveBeenCalled();
+  });
+
+  it('refuses a set changed after the admin opened it', async () => {
+    const { prisma, service } = editSetup(0);
+
+    await expect(
+      edit(service, 'd0', id(1), { seoTitle: 'Late' }),
+    ).rejects.toThrow(ConflictException);
+    expect(prisma.contentDraft.update).not.toHaveBeenCalled();
   });
 });

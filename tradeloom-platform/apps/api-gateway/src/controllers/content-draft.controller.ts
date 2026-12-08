@@ -6,6 +6,7 @@ import {
   Inject,
   Param,
   Post,
+  Put,
 } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
 
@@ -13,12 +14,14 @@ import {
   ApproveContentChangeSetSchema,
   ContentChangeSetQuerySchema,
   CreateContentDraftsSchema,
+  EditContentDraftSchema,
   MESSAGE_PATTERNS,
   SERVICES,
   UserRole,
   sendMessage,
 } from '@app/shared';
 import type {
+  EditContentDraftDto,
   ApproveContentChangeSetDto,
   AuthenticatedUser,
   ContentChangeSetQuery,
@@ -111,5 +114,23 @@ export class ContentDraftController {
       MESSAGE_PATTERNS.CONTENT_CHANGE_SET_REJECT,
       { tenantId: user.tenantId, id, userId: user.userId },
     );
+  }
+
+  // An admin edits a page change before approving; no scope, so tokens never edit
+  @Put(':id/drafts/:draftId')
+  @Roles(UserRole.SUPER_ADMIN, UserRole.TENANT_ADMIN)
+  async editDraft(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id') id: string,
+    @Param('draftId') draftId: string,
+    @ZodBody(EditContentDraftSchema) dto: EditContentDraftDto,
+  ) {
+    return sendMessage(this.nodeClient, MESSAGE_PATTERNS.CONTENT_DRAFT_EDIT, {
+      tenantId: user.tenantId,
+      id,
+      draftId,
+      userId: user.userId,
+      dto,
+    });
   }
 }

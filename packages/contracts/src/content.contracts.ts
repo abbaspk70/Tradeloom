@@ -154,6 +154,15 @@ export type ApproveContentChangeSetDto = z.infer<
   typeof ApproveContentChangeSetSchema
 >;
 
+// PUT /content-drafts/:id/drafts/:draftId: an admin edits a page change before
+// approving (same page; checked as when drafted). Only at the set's version the admin
+// saw: drafts added or replaced since make it a 409
+export const EditContentDraftSchema = z.strictObject({
+  draft: UpdateNodeDraftSchema,
+  seenUpdatedAt: z.iso.datetime(),
+});
+export type EditContentDraftDto = z.infer<typeof EditContentDraftSchema>;
+
 // ==================== Responses ====================
 
 /** What a draft changes, read when shown: names, not ids. */

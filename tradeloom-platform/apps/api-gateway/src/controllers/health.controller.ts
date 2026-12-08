@@ -30,8 +30,18 @@ export class HealthController {
     @Inject(SERVICES.IMAGE) image: ClientProxy,
     @Inject(SERVICES.SERVICE) service: ClientProxy,
     @Inject(SERVICES.INTEGRATION) integration: ClientProxy,
+    @Inject(SERVICES.NOTIFICATION) notification: ClientProxy,
   ) {
-    this.clients = { tenant, auth, entity, node, image, service, integration };
+    this.clients = {
+      tenant,
+      auth,
+      entity,
+      node,
+      image,
+      service,
+      integration,
+      notification,
+    };
   }
 
   /**

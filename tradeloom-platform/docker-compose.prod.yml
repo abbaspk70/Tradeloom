@@ -55,6 +55,11 @@ services:
   integration-service:
     <<: *logging
 
+  notification-service:
+    <<: *logging
+    environment:
+      APP_URL: https://${APP_DOMAIN:?Set APP_DOMAIN in .env}
+
   api-gateway:
     <<: *logging
     ports: !override

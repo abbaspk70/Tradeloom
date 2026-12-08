@@ -1,0 +1,129 @@
+import type { ConfigService } from '@nestjs/config';
+import { UnrecoverableError, type Job } from 'bullmq';
+import type { EmailJob } from '@app/shared';
+import type { EmailLogService } from './email-log.service';
+import { EmailWorkerService } from './email-worker.service';
+import type { Shop, ShopService } from './shop.service';
+import type { SmtpSender } from './smtp-sender.service';
+
+jest.mock('bullmq', () => {
+  const actual = jest.requireActual<typeof import('bullmq')>('bullmq');
+  return {
+    ...actual,
+    Queue: jest.fn().mockImplementation(() => ({ close: jest.fn() })),
+    Worker: jest.fn(),
+  };
+});
+
+describe('EmailWorkerService', () => {
+  const log = { start: jest.fn(), sent: jest.fn(), failed: jest.fn() };
+  const shops = { load: jest.fn() };
+  const sender = { deliver: jest.fn() };
+  const config = { getOrThrow: () => 'https://app.example/' };
+  const worker = new EmailWorkerService(
+    log as unknown as EmailLogService,
+    shops as unknown as ShopService,
+    sender as unknown as SmtpSender,
+    config as unknown as ConfigService,
+  );
+  const shop: Shop = {
+    name: 'PhoneNeed',
+    email: 'support@example.com',
+    website: null,
+    phone: null,
+    locale: 'sv-SE',
+    currency: 'SEK',
+  };
+  const request = {
+    number: 1001,
+    devices: [],
+    offerTotal: 0,
+    payoutMethod: 'swish' as const,
+  };
+  const ref = { resourceType: 'trade_in_request', resourceId: 'r1' };
+  const jobOf = (data: EmailJob, attemptsMade = 0) =>
+    ({
+      id: 'j1',
+      data,
+      attemptsMade,
+      opts: { attempts: 5 },
+    }) as unknown as Job<EmailJob>;
+  const toCustomer: EmailJob = {
+    tenantId: 't1',
+    kind: 'trade_in_request_received',
+    to: 'anna@example.com',
+    data: { ...request, customerName: 'Anna' },
+    ref,
+  };
+  const toShop: EmailJob = {
+    tenantId: 't1',
+    kind: 'trade_in_request_alert',
+    data: request,
+    ref,
+  };
+
+  beforeEach(() => {
+    jest.resetAllMocks();
+    log.start.mockResolvedValue('m1');
+    shops.load.mockResolvedValue(shop);
+    sender.deliver.mockResolvedValue('<provider-id>');
+  });
+
+  it('sends a customer’s email to the job’s address, replies going to the shop', async () => {
+    await worker.process(jobOf(toCustomer));
+    expect(sender.deliver).toHaveBeenCalledWith(
+      expect.objectContaining({
+        fromName: 'PhoneNeed',
+        to: 'anna@example.com',
+        replyTo: 'support@example.com',
+        subject: 'Vi har tagit emot din förfrågan #1001',
+      }),
+    );
+    expect(log.sent).toHaveBeenCalledWith('m1', '<provider-id>');
+  });
+
+  it('sends the shop’s email to the business profile’s address', async () => {
+    await worker.process(jobOf(toShop));
+    expect(sender.deliver).toHaveBeenCalledWith(
+      expect.objectContaining({ to: 'support@example.com' }),
+    );
+  });
+
+  it('sends nothing when the log says the email must not go (once only)', async () => {
+    log.start.mockResolvedValue(null);
+    await worker.process(jobOf(toShop));
+    expect(sender.deliver).not.toHaveBeenCalled();
+  });
+
+  it('fails for good when the shop has no address, without retries', async () => {
+    shops.load.mockResolvedValue({ ...shop, email: null });
+    await expect(worker.process(jobOf(toShop))).rejects.toBeInstanceOf(
+      UnrecoverableError,
+    );
+    expect(log.failed).toHaveBeenCalledWith(
+      'm1',
+      'The business profile has no e-mail address',
+      true,
+    );
+  });
+
+  it('keeps an attempt open for retry until the last one', async () => {
+    sender.deliver.mockRejectedValue(new Error('connection refused'));
+    await expect(worker.process(jobOf(toCustomer, 0))).rejects.toThrow(
+      'connection refused',
+    );
+    expect(log.failed).toHaveBeenLastCalledWith(
+      'm1',
+      'connection refused',
+      false,
+    );
+    await expect(worker.process(jobOf(toCustomer, 4))).rejects.toThrow(
+      'connection refused',
+    );
+    expect(log.failed).toHaveBeenLastCalledWith(
+      'm1',
+      'connection refused',
+      true,
+    );
+  });
+});

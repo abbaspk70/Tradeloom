@@ -4,7 +4,7 @@ version: '3.8'
 # The throwaway test stack overrides it with -p, so it gets its own volumes.
 name: tradeloom
 
-# Full stack: Postgres, Redis, migrations and all eight services.
+# Full stack: Postgres, Redis, migrations and all nine services.
 # On a server, add docker-compose.prod.yml (no published database ports, required
 # passwords, the frontend, gateway and frontend on 127.0.0.1 for the reverse proxy).
 # Only the API gateway is published to the host; services talk over tradeloom-network.
@@ -221,6 +221,28 @@ services:
       DATA_ENCRYPTION_ACTIVE_KEY: ${DATA_ENCRYPTION_ACTIVE_KEY:?Set DATA_ENCRYPTION_ACTIVE_KEY}
     depends_on: *needs-db-redis
 
+  # Notification Service: sends the emails other services queue (docs/design/emails.md)
+  notification-service:
+    <<: *service-defaults
+    build:
+      <<: *service-build
+      args:
+        APP: notification-service
+    container_name: tradeloom-notification-service
+    environment:
+      <<: [*log-env, *db-env, *redis-env]
+      NOTIFICATION_SERVICE_HOST: 0.0.0.0
+      NOTIFICATION_SERVICE_PORT: '4008'
+      # Tradeloom's own address, for links in the shop's emails
+      APP_URL: ${APP_URL:-http://localhost:4010}
+      # SMTP relay (Brevo on the server); the service refuses to start without them
+      SMTP_HOST: ${SMTP_HOST:?Set SMTP_HOST (smtp-relay.brevo.com on the server)}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:?Set SMTP_USER}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:?Set SMTP_PASSWORD (the provider's SMTP key)}
+      SMTP_FROM_ADDRESS: ${SMTP_FROM_ADDRESS:?Set SMTP_FROM_ADDRESS (e.g. no-reply@phoneneed.se)}
+    depends_on: *needs-db-redis
+
   # API Gateway
   api-gateway:
     <<: *service-defaults
@@ -248,6 +270,8 @@ services:
       SERVICE_SERVICE_PORT: '4006'
       INTEGRATION_SERVICE_HOST: integration-service
       INTEGRATION_SERVICE_PORT: '4007'
+      NOTIFICATION_SERVICE_HOST: notification-service
+      NOTIFICATION_SERVICE_PORT: '4008'
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in the shell or .env}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:4010,http://127.0.0.1:4010,http://localhost:4000,http://localhost:4200}
     ports:
@@ -267,6 +291,7 @@ services:
       - image-service
       - service-service
       - integration-service
+      - notification-service
 
 volumes:
   postgres_data:

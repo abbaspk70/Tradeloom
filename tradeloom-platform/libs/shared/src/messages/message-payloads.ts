@@ -968,6 +968,12 @@ export interface MessagePayloads {
   [MESSAGE_PATTERNS.AUTH_API_TOKEN_FIND_ALL]: { tenantId: string };
   [MESSAGE_PATTERNS.AUTH_API_TOKEN_REVOKE]: { tenantId: string; id: string };
   [MESSAGE_PATTERNS.HEALTH_CHECK]: EmptyPayload;
+  [MESSAGE_PATTERNS.EMAIL_LIST_FOR]: {
+    tenantId: string;
+    resourceType: string;
+    resourceId: string;
+  };
+  [MESSAGE_PATTERNS.EMAIL_RETRY]: { tenantId: string; id: string };
 }
 
 /** Payload of patterns whose handler takes none; senders pass `{}`. */

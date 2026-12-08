@@ -29,6 +29,7 @@ tradeloom-platform/           # Backend monorepo
     image-service/       # Port 4005 — Cloudinary image management, image-upload queue
     service-service/     # Port 4006 — service templates and instances
     integration-service/ # Port 4007 — external platform sync, collection rules (feature folders)
+    notification-service/ # Port 4008 — sends the emails other services queue (email queue, EmailMessage log, SMTP)
   libs/shared/           # @app/shared: interfaces, constants, events, Prisma, utils; re-exports @tradeloom/contracts
   prisma/                # Schema and migrations
   scripts/data-fixes/    # One-off SQL data fixes
@@ -57,7 +58,7 @@ This project runs alongside `pim-project` on the same machine. Its ports are del
 
 ```bash
 npm install                    # Installs every workspace (never run npm install inside a workspace folder)
-npm run dev                    # Dev Postgres/Redis containers + all 8 services + frontend
+npm run dev                    # Dev Postgres/Redis containers + all 9 services + frontend (`notification-service` needs the mail catcher: `docker compose -f tradeloom-platform/docker-compose.dev.yml up -d mailpit`)
 npm run dev:api | dev:web      # Backend only / frontend only
 npm run infra:up | infra:down  # Dev containers only
 npm run test | build | lint    # Across workspaces (test: backend Jest, frontend Vitest, connector Vitest)
@@ -79,7 +80,7 @@ npm run prisma:migrate         # Run database migrations
 npm run db:push                # Push schema without a migration — throwaway DBs only (causes drift)
 npm run prisma:studio          # Open Prisma Studio GUI
 npm run docker:dev             # Dev compose (DB + Redis)
-npm run docker:up              # Full stack: DB, Redis, migrations, all 8 services (gateway on 4000; needs JWT_SECRET)
+npm run docker:up              # Full stack: DB, Redis, migrations, all 9 services (gateway on 4000; needs JWT_SECRET and the SMTP_* values)
 docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
                                # Server: + frontend and Caddy (deploy/Caddyfile: HTTPS for APP_DOMAIN, /api/* → gateway,
                                # the rest → frontend, one origin); no published DB/Redis ports; every password required
@@ -115,6 +116,8 @@ Browser (tradeloom-frontend :4010)
                  └──────────┴─────────┴──────────┘              │
                    BullMQ (Redis): sync-entity / sync-node / sync-service / sync-location
                    ───────────────────────────────────────────►  SyncProcessorService
+
+   entity (trade-in), auth ── BullMQ `email` queue (EmailOutbox) ──►  notification :4008 ──► SMTP (Brevo)
 ```
 
 **Communication rules:**
@@ -122,6 +125,7 @@ Browser (tradeloom-frontend :4010)
 - Message pattern names live in `MESSAGE_PATTERNS` (`libs/shared/src/constants`). Never inline a pattern string.
 - Every pattern's payload is declared once in `MessagePayloads` (`libs/shared/src/messages/message-payloads.ts`). Send with `sendMessage(client, MESSAGE_PATTERNS.X, payload)` (or `message$(...)` when the call needs rxjs operators such as `timeout`); handlers declare `@Payload() data: MessagePayload<typeof MESSAGE_PATTERNS.X>`. Never call `client.send` directly. Results are `unknown` to the sender unless listed in `MessageResults` — add an entry (wire-format type, e.g. `XRecord`, not a Prisma type with `Date`s) only when the sender reads the result. The build fails when a pattern has no payload entry; `message-payloads.spec.ts` fails when a handler's payload names another pattern or code bypasses the helpers.
 - Allowed service → service TCP calls: entity-service → image-service, node-service → image-service, image-service → entity/node-service (image URL write-back). Do not add new service-to-service TCP dependencies; publish a BullMQ event instead.
+- Emails reach notification-service only through `EmailOutbox.send` on the `email` queue, after the producer's transaction commits; the producer decides when and to whom, notification-service only delivers (its boundary: `notification-service/CLAUDE.md`).
 - Domain changes reach integration-service only through `EventBusService.publish*Event()` on the `sync-*` queues — never by calling integration-service directly.
 
 ## Key Architectural Rules
@@ -295,7 +299,7 @@ Larger refactors have their own design notes in [`docs/tech-debt/`](docs/tech-de
 | Pagination | `/integrations/sync-resources`, `/integrations/sync-jobs`, `/integrations/logs`, `/services` and `/entities` are paginated and entity pickers search the server; the remaining small lists are still capped at `MAX_LIST_RESULTS` = 1000 (`capped()` warns when hit); tree endpoints (`/entities/tree`, `/nodes/tree`) load the whole tenant, the node tree only the columns it shows (`NODE_TREE_COLUMNS`; 464 kB for phoneneed.se's 1,009 nodes, was 2.7 MB), so loading children per parent waits until a tenant has several thousand; entity CSV export reads attribute values 100 entities per request (`GET /entity-attribute-values`, 2026-11-08) — see [pagination.md](docs/tech-debt/pagination.md) | Bounded work |
 | Service model | Options are rows since 2026-11-03 (`ServiceOption`, one service per combination); still open: every service needs an entity (`entityId` required) so services not tied to a device cannot be modelled; the shop's currency is on the business profile since 2026-11-08 (G10 done); the service type's `ui` JSON and `isPrimary` go (decided 2026-12-05; icon → column `iconUrl`, `isPrimary` → custom field `is_primary`, badge and colour dropped): built and live 2026-12-05 (Repairs `svg_icon` now maps `serviceTemplate.iconUrl`); still open: removing `ui` from sync data, then dropping both columns — see [service-model.md](docs/design/service-model.md) | Layering, DRY |
 | Images | Decided 2026-11-20: the entity owns the image, a page may override it, services lose theirs, files by signed direct upload. Steps 1–2 done 2026-11-20 (forms clear images and upload files straight to Cloudinary, every other address is copied into the tenant's folder, imports sync at once); step 3 (page override, service image removed, empty collection image removed) built 2026-11-20, live 2026-11-20 (checked on two pages); entity alt text done 2026-11-20 (a page's empty alt text still sends nothing: changing it touches all category entries, needs approval); `Service.image` dropped 2026-11-20; failed import copies listed on the Entities and Pages screens 2026-11-20; a page's empty alt text sends what its image shows 2026-11-20; thumbnails and cleanup 2026-11-20 (Cloudinary released automatically, also by imports; Settings → Image storage lists unused Cloudinary files, the Shopify connection's Unused Files tab unused Shopify files; both delete only what the user selects). See [images.md](docs/design/images.md) | Definition of Done |
-| Password reset email | `forgot-password` creates a token but no email service sends it, so users cannot complete a reset in production (outside production the token is logged by auth-service). Trade-in requests wait on the same provider: neither the customer nor the shop gets an email when one arrives (the shop sees it under Trade-in → Requests; [trade-in.md](docs/design/trade-in.md)). **Skipped on purpose 2026-10-30** until a mail provider was chosen. **Provider chosen 2026-12-08: Brevo** (French, EU data, free 300 emails a day; sent through plain SMTP with host, user and password from config, so another provider is a configuration change); not built: waits on the emails' design and the shop's Brevo account and DNS records (`docs/design/trade-in.md` → Emails) | — |
+| Password reset email | `forgot-password` creates a token but no email service sends it, so users cannot complete a reset in production (outside production the token is logged by auth-service). Trade-in requests wait on the same provider: neither the customer nor the shop gets an email when one arrives (the shop sees it under Trade-in → Requests; [trade-in.md](docs/design/trade-in.md)). **Skipped on purpose 2026-10-30** until a mail provider was chosen. **Provider chosen 2026-12-08: Brevo** (French, EU data, free 300 emails a day). **notification-service built 2026-12-08** (step 1 of [emails.md](docs/design/emails.md): the `email` queue, SMTP, the `EmailMessage` log, the trade-in emails 1–2 as templates; tested against a local mail catcher, not deployed: the server's `.env` needs `SMTP_*` first, and compose refuses to start without them). Not yet: queuing them from trade-in requests, the status emails, the password reset email and page; the shop's Brevo account and DNS records (Waiting on the shop, item 21) | — |
 | Switched-off store connections | Syncs skip a connection with `isActive = false`, but some screen actions look the connection up without that filter: Shopify Unused Files (delete), Menu Sync, and others in `shopify.service.ts`, `unused-image-files.service.ts`, `target-fields.service.ts`, `provider-metadata.controller.ts`. On the dev copy (its phoneneed connection is off since 2026-12-04) they would still reach the live store. Found 2026-12-04; until fixed, never use them locally (Settings → Image storage too: same Cloudinary account) | Separation of concerns |
 | Off-server backups | The server dumps its database nightly (14 days, `/var/backups/tradeloom`) and Hostinger backs up the whole server weekly, but every copy is at Hostinger. **Skipped on purpose 2026-12-04** ("too much at this stage"): a copy elsewhere (the Mac pulling the dumps, or B2/R2) once real data is on the server — see [deploy.md](docs/deploy.md) → Backups | — |
 | Shopify client-credentials connections | Built 2026-11-03 (client ID + secret, token fetched and renewed by `ShopifyAccessTokens`) and unit-tested; **not yet run against a real store**: waiting for the user to save the dev store app's new client ID and secret. Then: throwaway stack connected by client ID and secret only, sync a device and repairs, secret stored sealed and never returned, a wrong secret fails with a clear log | Definition of Done |

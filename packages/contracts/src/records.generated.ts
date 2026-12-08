@@ -42,6 +42,8 @@ export const TradeInRequestStatusValues = ['received', 'device_arrived', 'checke
 
 export const TradeInPayoutMethodValues = ['swish', 'bank_transfer', 'store_credit'] as const;
 
+export const EmailStatusValues = ['queued', 'sent', 'failed'] as const;
+
 export const TenantRecordSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -650,3 +652,20 @@ export const TradeInRequestDeviceRecordSchema = z.object({
   position: z.number().int(),
 });
 export type TradeInRequestDeviceRecord = z.infer<typeof TradeInRequestDeviceRecordSchema>;
+
+export const EmailMessageRecordSchema = z.object({
+  id: z.string(),
+  tenantId: z.string(),
+  kind: z.string(),
+  refType: z.string(),
+  refId: z.string(),
+  onceKey: z.string().nullable(),
+  jobId: z.string(),
+  status: z.enum(EmailStatusValues),
+  error: z.string().nullable(),
+  providerMessageId: z.string().nullable(),
+  sentAt: z.iso.datetime().nullable(),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+});
+export type EmailMessageRecord = z.infer<typeof EmailMessageRecordSchema>;

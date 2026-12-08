@@ -53,6 +53,7 @@ model Tenant {
   tradeInQuestionScopes TradeInQuestionEntity[]
   tradeInAnswerScopes   TradeInAnswerEntity[]
   tradeInRequests       TradeInRequest[]
+  emailMessages         EmailMessage[]
   tradeInPageTexts      TradeInPageText[]
 
   // Integration service relations
@@ -1292,4 +1293,37 @@ model TradeInRequestDevice {
 
   @@index([requestId])
   @@index([tenantId])
+}
+
+// notification-service's log of the emails it sends (docs/design/emails.md). No
+// recipient and no content: it holds no personal data, so erasing a record's personal
+// fields never needs to reach it.
+model EmailMessage {
+  id                String      @id @default(uuid())
+  tenantId          String
+  tenant            Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  // EMAIL_KINDS in @app/shared
+  kind              String
+  // The record the email is about, e.g. trade_in_request + its id
+  refType           String
+  refId             String
+  // Sent at most once per tenant and key (e.g. a request's final price); null: no limit
+  onceKey           String?
+  // The queue job sending it; "Send again" retries that job
+  jobId             String      @unique
+  status            EmailStatus @default(queued)
+  error             String?
+  providerMessageId String?
+  sentAt            DateTime?
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+
+  @@unique([tenantId, onceKey])
+  @@index([tenantId, refType, refId])
+}
+
+enum EmailStatus {
+  queued
+  sent
+  failed
 }

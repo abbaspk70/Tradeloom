@@ -21,7 +21,8 @@ export type PlaceholderValues = Partial<Record<RepairPlaceholder, string>>;
 // {entity_name}; dots allow the Shopify adapter's older path placeholders
 const PLACEHOLDER = /\{([a-zA-Z_][a-zA-Z0-9_.]*)\}/g;
 
-const escapeHtml = (text: string): string =>
+// Text as HTML text or a double-quoted attribute value
+export const escapeHtml = (text: string): string =>
   text
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')

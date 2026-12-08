@@ -85,6 +85,7 @@ const tcpClient = (
       tcpClient(SERVICES.IMAGE, 'IMAGE', 4005),
       tcpClient(SERVICES.SERVICE, 'SERVICE', 4006),
       tcpClient(SERVICES.INTEGRATION, 'INTEGRATION', 4007),
+      tcpClient(SERVICES.NOTIFICATION, 'NOTIFICATION', 4008),
     ]),
   ],
   controllers: [

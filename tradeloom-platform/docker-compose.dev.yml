@@ -41,6 +41,18 @@ services:
       timeout: 5s
       retries: 5
 
+  # Catches every email notification-service sends in development: nothing reaches a
+  # real inbox. Web UI on http://localhost:4026, SMTP on 4025 (any login accepted)
+  mailpit:
+    image: axllent/mailpit:v1.34.0
+    container_name: tradeloom-mailpit-dev
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: '1'
+      MP_SMTP_AUTH_ALLOW_INSECURE: '1'
+    ports:
+      - "4025:1025"
+      - "4026:8025"
+
 volumes:
   postgres_data_dev:
   redis_data_dev:

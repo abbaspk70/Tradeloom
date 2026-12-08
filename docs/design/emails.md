@@ -26,7 +26,7 @@ Sending email is its own concern, so it gets its own service instead of joining 
 | | notification-service (port 4008, TCP only) |
 |---|---|
 | **Owns** | Rendering and sending emails (templates, SMTP), retries, the email log `EmailMessage`, and how long email data is kept |
-| **Takes in** | Jobs on the `email` queue: `{ tenantId, kind, to, data, ref: { resourceType, resourceId }, onceKey? }`. One payload type per kind in `@tradeloom/contracts` (`EmailJobs`), so a producer that sends the wrong data fails the build |
+| **Takes in** | Jobs on the `email` queue: `{ tenantId, kind, to, data, ref: { resourceType, resourceId }, onceKey? }`. One data type per kind (`EmailData` in `@app/shared`, `email/`, next to the queue's other types), so a producer that sends the wrong data fails the build |
 | **Reads, never writes** | The tenant's `BusinessProfile` (name, e-mail, website, phone, locale) for the sender name, Reply-To, footer and language: a read like the reports' (root CLAUDE.md → Separation of concerns), declared here |
 | **Answers (TCP, through the gateway)** | The emails of one record (`EMAIL_LIST_FOR`: kind, status, sentAt, error; for the request window), and "Send again" for a failed one (`EMAIL_RETRY`) |
 | **Never** | Decides when an email is sent or to whom; knows what a trade-in status means; writes another domain's tables; is called by another service over TCP (producers only queue) |
@@ -153,7 +153,7 @@ The request's note is the shop's own today. For 4b a second field **"Note to the
 
 ## Steps (after approval)
 
-1. notification-service: the service with its boundary (`CLAUDE.md`), the `email` queue and its worker, SMTP, `EmailMessage`, the email contracts, templates and their tests (rendering, escaping, plain text, once per key).
+1. notification-service: the service with its boundary (`CLAUDE.md`), the `email` queue and its worker, SMTP, `EmailMessage`, the email contracts, templates and their tests (rendering, escaping, plain text, once per key). **Built 2026-12-08** with the templates of emails 1–2 (draft texts): 35 unit tests; run locally against the mail catcher (both emails delivered with sender name, Reply-To and footer; a second once-only email skipped; another tenant sees no log rows; a failed attempt logged with its error, kept `queued` and delivered by the retry once the catcher was back). Not deployed: the server's `.env` needs `SMTP_*` first (`docs/deploy.md`). The gateway endpoints for the request window come with step 2.
 2. Trade-in emails 1–2 on new requests; 3–6 with "notify the customer", `TradeInRequestEmail`, the request window showing what was sent; the "note to the customer" field.
 3. Password reset: the email and the `/reset-password` page.
 4. Tested on the throwaway stack against a mail catcher (no real sending); then on the server with the shop's Brevo SMTP key, one test request to the shop's own address before customers get any.

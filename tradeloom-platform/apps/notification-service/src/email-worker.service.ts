@@ -1,0 +1,129 @@
+import {
+  ConflictException,
+  Injectable,
+  Logger,
+  OnModuleDestroy,
+  OnModuleInit,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { Queue, UnrecoverableError, Worker, type Job } from 'bullmq';
+import {
+  EMAIL_QUEUE,
+  EMAIL_RECIPIENT,
+  REDIS_CONFIG,
+  getErrorMessage,
+  runInJobContext,
+} from '@app/shared';
+import type { EmailJob } from '@app/shared';
+import { EmailLogService, withoutAddresses } from './email-log.service';
+import { ShopService } from './shop.service';
+import { SmtpSender } from './smtp-sender.service';
+import { renderEmail } from './templates/render-email';
+
+const connection = () => ({
+  host: REDIS_CONFIG.host,
+  port: REDIS_CONFIG.port,
+  password: REDIS_CONFIG.password,
+});
+
+/**
+ * Takes the email queue's jobs and sends them: logs the attempt, renders the kind's
+ * template for the tenant's shop, sends through SMTP. Producers decide when and to
+ * whom; a failed attempt is retried by the queue, and logged as failed after the last.
+ */
+@Injectable()
+export class EmailWorkerService implements OnModuleInit, OnModuleDestroy {
+  private readonly logger = new Logger(EmailWorkerService.name);
+  private readonly queue = new Queue<EmailJob>(EMAIL_QUEUE, {
+    connection: connection(),
+  });
+  private worker?: Worker<EmailJob>;
+  private readonly appUrl: string;
+
+  constructor(
+    private readonly log: EmailLogService,
+    private readonly shops: ShopService,
+    private readonly sender: SmtpSender,
+    config: ConfigService,
+  ) {
+    // Tradeloom's own address, for the links in the shop's emails
+    this.appUrl = config.getOrThrow<string>('APP_URL').replace(/\/$/, '');
+  }
+
+  onModuleInit() {
+    this.worker = new Worker<EmailJob>(
+      EMAIL_QUEUE,
+      (job) => runInJobContext(job.data, () => this.process(job)),
+      { connection: connection(), concurrency: 2 },
+    );
+  }
+
+  async onModuleDestroy() {
+    await this.worker?.close();
+    await this.queue.close();
+  }
+
+  async process(job: Job<EmailJob>): Promise<void> {
+    const email = job.data;
+    const context = {
+      tenantId: email.tenantId,
+      kind: email.kind,
+      ...email.ref,
+    };
+    const messageId = await this.log.start(job.id!, email);
+    if (!messageId) {
+      this.logger.log({
+        event: 'email_skipped',
+        ...context,
+        onceKey: email.onceKey,
+      });
+      return;
+    }
+    try {
+      const shop = await this.shops.load(email.tenantId);
+      const to = EMAIL_RECIPIENT[email.kind] === 'shop' ? shop.email : email.to;
+      if (!to) {
+        throw new UnrecoverableError(
+          EMAIL_RECIPIENT[email.kind] === 'shop'
+            ? 'The business profile has no e-mail address'
+            : 'The email has no recipient',
+        );
+      }
+      const providerMessageId = await this.sender.deliver({
+        ...renderEmail(email, shop, this.appUrl),
+        fromName: shop.name,
+        to,
+        replyTo: shop.email ?? undefined,
+      });
+      await this.log.sent(messageId, providerMessageId);
+      this.logger.log({ event: 'email_sent', ...context });
+    } catch (error) {
+      const final =
+        error instanceof UnrecoverableError ||
+        job.attemptsMade + 1 >= (job.opts.attempts ?? 1);
+      const message = getErrorMessage(error);
+      await this.log.failed(messageId, message, final);
+      this.logger.warn({
+        event: final ? 'email_failed' : 'email_retrying',
+        ...context,
+        attempt: job.attemptsMade + 1,
+        error: withoutAddresses(message),
+      });
+      throw error;
+    }
+  }
+
+  /** "Send again": retries a failed email's job while the queue still keeps it */
+  async retry(tenantId: string, id: string): Promise<{ success: true }> {
+    const jobId = await this.log.failedJobId(tenantId, id);
+    const job = await this.queue.getJob(jobId);
+    if (!job || !(await job.isFailed())) {
+      throw new ConflictException(
+        'This email is too old to send again (failed emails are kept 7 days)',
+      );
+    }
+    await this.log.requeued(tenantId, id);
+    await job.retry('failed');
+    return { success: true };
+  }
+}

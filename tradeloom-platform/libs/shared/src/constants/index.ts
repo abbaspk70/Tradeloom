@@ -6,11 +6,16 @@ export const SERVICES = {
   IMAGE: 'IMAGE_SERVICE',
   SERVICE: 'SERVICE_SERVICE',
   INTEGRATION: 'INTEGRATION_SERVICE',
+  NOTIFICATION: 'NOTIFICATION_SERVICE',
 } as const;
 
 export const MESSAGE_PATTERNS = {
   // Health probe answered by every TCP service
   HEALTH_CHECK: 'health.check',
+
+  // Email patterns (notification-service)
+  EMAIL_LIST_FOR: 'email.list_for',
+  EMAIL_RETRY: 'email.retry',
 
   // Auth patterns
   AUTH_LOGIN: 'auth.login',

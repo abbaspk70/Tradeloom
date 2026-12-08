@@ -46,6 +46,13 @@ ssh tradeloom-vps /opt/tradeloom/tradeloom-platform/deploy/update.sh
 
 A docs-only change needs only `git pull` in `/opt/tradeloom`, no rebuild.
 
+**Before the first update that includes notification-service (built 2026-12-08):** the
+server's `.env` needs `SMTP_HOST=smtp-relay.brevo.com`, `SMTP_PORT=587`, `SMTP_USER` (the
+Brevo SMTP login), `SMTP_PASSWORD` (the Brevo SMTP key, entered on the server by the shop,
+never sent by chat or email) and `SMTP_FROM_ADDRESS` (the verified sender). Compose refuses
+to start the stack without them, so `update.sh` stops at step 3 and the running version
+keeps serving.
+
 Going back: `cd /opt/tradeloom && git checkout <previous commit>` and run `update.sh`'s
 step 3 by hand (`cd tradeloom-platform && docker compose -f docker-compose.yml -f
 docker-compose.prod.yml up -d --build`); for data, restore the dump step 1 made (below).

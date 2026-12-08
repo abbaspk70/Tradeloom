@@ -13,10 +13,15 @@ const DEFAULT_SCHEMA = path.resolve(
 const OUTPUT = path.resolve(__dirname, '../src/records.generated.ts');
 
 // Never expose these over the API
-const EXCLUDED_MODELS = new Set(['RefreshToken', 'PasswordResetToken']);
+const EXCLUDED_MODELS = new Set([
+  'RefreshToken',
+  'PasswordResetToken',
+  'OAuthAuthorizationCode',
+]);
 const EXCLUDED_FIELDS = {
   User: new Set(['password']),
-  ApiToken: new Set(['tokenHash']),
+  ApiToken: new Set(['tokenHash', 'refreshTokenHash']),
+  TeamInvite: new Set(['tokenHash']),
 };
 
 // JSON wire format of Prisma scalar types

@@ -41,6 +41,12 @@ fi
 step "3/5 Build and restart (the running version serves until its container is replaced)"
 cd "$PLATFORM"
 $COMPOSE up -d --build || fail "build or start; the code is at $AFTER (go back: git checkout $BEFORE, then run this again)"
+# The Caddyfile is a bind-mounted file: a pull replaces it, and the running proxy keeps
+# the old one until its container is recreated (a second's pause for the site)
+if [ "$BEFORE" != "$AFTER" ] && git -C "$REPO" diff --name-only "$BEFORE" "$AFTER" | grep -q '^tradeloom-platform/deploy/Caddyfile$'; then
+  echo "Caddyfile changed: recreating the proxy"
+  $COMPOSE up -d --force-recreate --no-deps proxy || fail "proxy restart; the code is at $AFTER"
+fi
 
 step "4/5 Clear the build cache"
 docker builder prune -af > /dev/null && echo "done"

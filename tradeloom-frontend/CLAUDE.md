@@ -33,10 +33,11 @@ src/
     page.tsx                    # Root redirect → /login or /dashboard
     globals.css                 # Global Tailwind styles
     (auth)/                     # Public routes — no auth required
-      login/page.tsx
+      login/page.tsx            # ?next= (a path on this site only, safeNextPath in src/lib/next-path.ts) is where a successful login goes
       signup/page.tsx
       forgot-password/page.tsx
       reset-password/page.tsx   # The reset email's link (?token=): token read once and dropped from the address bar, new password twice
+      connect-claude/page.tsx   # The hosted connector's consent page (OAuth, from /authorize): not signed in → /login?next=…; app name, scopes (content:draft optional), Allow/Deny → POST /oauth/authorize → back to Claude
       accept-invite/page.tsx    # A team invitation's link (?token=): shop and name shown (lookup), password twice, then signed in (AuthContext.acceptInvite)
     (dashboard)/                # Protected routes — requires auth
       layout.tsx                # Dashboard shell: sidebar (SidebarNav), mobile header

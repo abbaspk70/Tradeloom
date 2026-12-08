@@ -134,6 +134,8 @@ export type TeamMember = Contracts.TeamMember;
 export type TeamInvite = Contracts.TeamInvite;
 export type InviteInfo = Contracts.InviteInfo;
 export type InviteMemberData = z.input<typeof Contracts.InviteMemberSchema>;
+export type OAuthClient = Contracts.OAuthClient;
+export type OAuthAuthorizeData = z.input<typeof Contracts.OAuthAuthorizeSchema>;
 
 export type ContentGuidelines = Contracts.ContentGuidelines;
 export type SaveContentGuidelinesData = z.input<typeof Contracts.SaveContentGuidelinesSchema>;

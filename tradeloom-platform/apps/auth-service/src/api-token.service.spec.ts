@@ -89,8 +89,10 @@ describe('ApiTokenService', () => {
           expiresInDays: 1,
         }),
       ).rejects.toBeInstanceOf(BadRequestException);
+      // Claude connections do not count against the limit
       expect(firstArgs(prisma.apiToken.count).where).toMatchObject({
         tenantId: 't1',
+        oauthClientId: null,
         revokedAt: null,
       });
       expect(prisma.apiToken.create).not.toHaveBeenCalled();
@@ -102,7 +104,7 @@ describe('ApiTokenService', () => {
     await service.findAll('t1');
     const args = firstArgs(prisma.apiToken.findMany);
     expect(args.where).toEqual({ tenantId: 't1' });
-    expect(args.omit).toEqual({ tokenHash: true });
+    expect(args.omit).toEqual({ tokenHash: true, refreshTokenHash: true });
   });
 
   describe('revoke', () => {

@@ -3,6 +3,7 @@ export * from './auth.contracts';
 export * from './auth.responses';
 export * from './api-token.contracts';
 export * from './team.contracts';
+export * from './oauth.contracts';
 export * from './tenant.contracts';
 export * from './business-profile.contracts';
 export * from './business-profile.responses';

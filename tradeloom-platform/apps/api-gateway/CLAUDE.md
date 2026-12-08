@@ -33,6 +33,7 @@ src/
   controllers/               # One controller per downstream resource group
     auth.controller.ts
     api-token.controller.ts    # /auth/api-tokens: list, create, revoke (tenant_admin, super_admin)
+    oauth.controller.ts        # /oauth/*: the hosted connector's OAuth backend (auth-service OAuthService). clients, token, revoke public (throttled); authorize needs a login (not a token); token-info content:read
     team.controller.ts         # /team: members and invitations (admins); POST /team/invites/lookup and /accept are public (PASSWORD_THROTTLE, token in the body)
     tenant.controller.ts
     entity.controller.ts
@@ -114,6 +115,7 @@ API clients (the content agent's connector, docs/design/content-agent.md) send `
 - Open a route to tokens only when the connector (`packages/mcp-server`) needs it, with the narrowest scope: reads take `content:read`, draft creation `content:draft`. Never open routes that write domain data, delete, sync, change connections or mappings, or manage users and tokens.
 - Opened so far (`content:read`): `GET /nodes` (filters `search`, `parentId` or `root`, `nodeGroupId`, `nodeTypeId`, `entityId`, `sort=name|position`), `/nodes/tree`, `/nodes/:id`, `/entities`, `/entities/tree`, `/entities/:id`, `GET /integrations/sync-resources` (`resourceType` + `resourceId` for one record), `GET /integrations/shopify/product-count`, `POST /integrations/shopify/menu-sync/preview` (reads only), `GET /content-drafts`, `GET /content-drafts/:id`, `GET /business-profile/content-guidelines`, `GET /node-groups`, `GET /node-types`. `content:draft`: `POST /content-drafts` (stores drafts; nothing changes until approval).
 - Never open approval to tokens: `POST /content-drafts/:id/approve` and `/reject` carry `@Roles(SUPER_ADMIN, TENANT_ADMIN)` and no scope, so tokens and the `user` role get 403. `PUT /business-profile/content-guidelines` likewise.
+- Claude's hosted connections (OAuth, `/oauth/*`) are `tl_pat_…` tokens too, with the scopes the person approved; the same rules apply. `POST /oauth/authorize` refuses tokens (a connection cannot make another).
 - `request.user.apiTokenId` names the token; `POST /content-drafts` stores it on the change set.
 
 ## Conventions

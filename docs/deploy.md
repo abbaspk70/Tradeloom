@@ -1,8 +1,8 @@
 # Deploying Tradeloom to the server
 
 The production stack runs on one VPS with Docker Compose: `docker-compose.yml` plus
-`docker-compose.prod.yml` (Caddy with HTTPS, the frontend, no published database
-ports, every password from `.env`). Address: https://tradeloom.srv1136771.hstgr.cloud.
+`docker-compose.prod.yml` (Caddy with HTTPS, the frontend, the hosted connector at
+`/mcp`, no published database ports, every password from `.env`). Address: https://tradeloom.srv1136771.hstgr.cloud.
 
 Since 2026-12-04 the server holds the real data (moved from the dev database) and is the
 only Tradeloom syncing to the live store phoneneed.se. The dev database on a developer's
@@ -41,6 +41,8 @@ ssh tradeloom-vps /opt/tradeloom/tradeloom-platform/deploy/update.sh
    while the running version keeps serving; changed services restart (seconds to a minute);
    migrations run on start (`migrate`, `prisma migrate deploy`), so they must be
    backwards-compatible (see CLAUDE.md → Database);
+   If the update changed `deploy/Caddyfile`, the proxy is recreated (`--force-recreate proxy`):
+   `git pull` replaces the bind-mounted file, so a running Caddy would keep the old one;
 4. `docker builder prune -af` (the build cache grows by gigabytes per build);
 5. waits up to 3 minutes for `/api/health`.
 
@@ -96,4 +98,5 @@ $C up -d
 
 Point the domain's DNS (A record) at the server, set `APP_DOMAIN` in `.env`, and
 `up -d` again: Caddy gets the new certificate. The content agent's connector then
-uses `https://<domain>/api`.
+uses `https://<domain>/api` (stdio) or `https://<domain>/mcp` (hosted; people connected in
+claude.ai remove and add the connector again with the new address).

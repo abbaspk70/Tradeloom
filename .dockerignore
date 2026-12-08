@@ -18,5 +18,4 @@ packages/*/coverage
 **/.env.*
 !**/.env.example
 
-# The connector runs on users' machines, never in an image
-packages/mcp-server
+# The connector's own image (packages/mcp-server/Dockerfile) bundles it from source

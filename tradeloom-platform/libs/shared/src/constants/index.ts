@@ -43,6 +43,12 @@ export const MESSAGE_PATTERNS = {
   TEAM_INVITE_ACCEPT: 'auth.team.invite_accept',
   TEAM_MEMBER_ROLE: 'auth.team.member_role',
   TEAM_MEMBER_REMOVE: 'auth.team.member_remove',
+  OAUTH_CLIENT_REGISTER: 'auth.oauth.client_register',
+  OAUTH_CLIENT_GET: 'auth.oauth.client_get',
+  OAUTH_AUTHORIZE: 'auth.oauth.authorize',
+  OAUTH_TOKEN: 'auth.oauth.token',
+  OAUTH_REVOKE: 'auth.oauth.revoke',
+  OAUTH_TOKEN_INFO: 'auth.oauth.token_info',
 
   // Tenant patterns
   TENANT_CREATE: 'tenant.create',

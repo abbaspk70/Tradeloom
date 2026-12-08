@@ -99,7 +99,12 @@ export class TradeloomApi {
       return await this.fetchImpl(this.config.apiUrl + path, {
         method,
         headers: {
-          authorization: `Bearer ${this.config.token}`,
+          ...(this.config.token && {
+            authorization: `Bearer ${this.config.token}`,
+          }),
+          ...(this.config.forwardedFor && {
+            'x-forwarded-for': this.config.forwardedFor,
+          }),
           accept: 'application/json',
           'user-agent': 'tradeloom-mcp',
           ...(body !== undefined && { 'content-type': 'application/json' }),

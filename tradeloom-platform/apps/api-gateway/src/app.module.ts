@@ -10,6 +10,7 @@ import { SERVICES } from '@app/shared';
 import { AuthController } from './controllers/auth.controller';
 import { ApiTokenController } from './controllers/api-token.controller';
 import { TeamController } from './controllers/team.controller';
+import { OAuthController } from './controllers/oauth.controller';
 import { ContentDraftController } from './controllers/content-draft.controller';
 import { HealthController } from './controllers/health.controller';
 import { TenantController } from './controllers/tenant.controller';
@@ -96,6 +97,7 @@ const tcpClient = (
     AuthController,
     ApiTokenController,
     TeamController,
+    OAuthController,
     ContentDraftController,
     TenantController,
     BusinessProfileController,

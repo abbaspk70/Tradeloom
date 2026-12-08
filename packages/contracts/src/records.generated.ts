@@ -127,7 +127,6 @@ export const TeamInviteRecordSchema = z.object({
   firstName: z.string(),
   lastName: z.string(),
   role: z.enum(UserRoleValues),
-  tokenHash: z.string(),
   expiresAt: z.iso.datetime(),
   sentAt: z.iso.datetime(),
   invitedByUserId: z.string(),
@@ -147,8 +146,18 @@ export const ApiTokenRecordSchema = z.object({
   createdAt: z.iso.datetime(),
   tenantId: z.string(),
   userId: z.string(),
+  oauthClientId: z.string().nullable(),
+  refreshExpiresAt: z.iso.datetime().nullable(),
 });
 export type ApiTokenRecord = z.infer<typeof ApiTokenRecordSchema>;
+
+export const OAuthClientRecordSchema = z.object({
+  id: z.string(),
+  clientName: z.string(),
+  redirectUris: z.array(z.string()),
+  createdAt: z.iso.datetime(),
+});
+export type OAuthClientRecord = z.infer<typeof OAuthClientRecordSchema>;
 
 export const ContentChangeSetRecordSchema = z.object({
   id: z.string(),

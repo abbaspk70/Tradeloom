@@ -24,6 +24,10 @@ import type {
   InviteTokenDto,
   AcceptInviteDto,
   ChangeMemberRoleDto,
+  RegisterOAuthClientDto,
+  OAuthAuthorizeDto,
+  OAuthTokenDto,
+  OAuthRevokeDto,
   ApproveContentChangeSetDto,
   ContentChangeSetQuery,
   CreateContentDraftsDto,
@@ -993,6 +997,16 @@ export interface MessagePayloads {
     userId: string;
     dto: ChangeMemberRoleDto;
   };
+  [MESSAGE_PATTERNS.OAUTH_CLIENT_REGISTER]: RegisterOAuthClientDto;
+  [MESSAGE_PATTERNS.OAUTH_CLIENT_GET]: { clientId: string };
+  [MESSAGE_PATTERNS.OAUTH_AUTHORIZE]: {
+    tenantId: string;
+    userId: string;
+    dto: OAuthAuthorizeDto;
+  };
+  [MESSAGE_PATTERNS.OAUTH_TOKEN]: OAuthTokenDto;
+  [MESSAGE_PATTERNS.OAUTH_REVOKE]: OAuthRevokeDto;
+  [MESSAGE_PATTERNS.OAUTH_TOKEN_INFO]: { tenantId: string; apiTokenId: string };
   [MESSAGE_PATTERNS.TEAM_MEMBER_REMOVE]: {
     tenantId: string;
     actorUserId: string;

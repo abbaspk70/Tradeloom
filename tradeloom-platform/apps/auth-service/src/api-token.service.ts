@@ -30,7 +30,10 @@ const LAST_USED_INTERVAL_MS = 5 * 60 * 1000;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-const apiTokenOmit = { tokenHash: true } satisfies Prisma.ApiTokenOmit;
+const apiTokenOmit = {
+  tokenHash: true,
+  refreshTokenHash: true,
+} satisfies Prisma.ApiTokenOmit;
 type ApiTokenRow = Prisma.ApiTokenGetPayload<{ omit: typeof apiTokenOmit }>;
 /** A token as listed (`ApiTokenSchema` on the wire): no hash, known scopes only. */
 type ApiTokenView = Omit<ApiTokenRow, 'scopes'> & { scopes: ApiTokenScope[] };
@@ -52,8 +55,14 @@ export class ApiTokenService {
     dto: CreateApiTokenDto,
   ): Promise<{ token: string; apiToken: ApiTokenView }> {
     const now = new Date();
+    // Claude connections (oauthClientId) are not counted: each person's sign-in makes one
     const active = await this.prisma.apiToken.count({
-      where: { tenantId, revokedAt: null, expiresAt: { gt: now } },
+      where: {
+        tenantId,
+        oauthClientId: null,
+        revokedAt: null,
+        expiresAt: { gt: now },
+      },
     });
     if (active >= MAX_ACTIVE_API_TOKENS) {
       throw new BadRequestException(
@@ -61,8 +70,7 @@ export class ApiTokenService {
       );
     }
 
-    // 32 random bytes: a hash without salt is enough, as for refresh tokens
-    const token = API_TOKEN_PREFIX + randomBytes(32).toString('base64url');
+    const { token, tokenHash, prefix } = newApiToken();
     const created = await this.prisma.apiToken.create({
       data: {
         tenantId,
@@ -70,8 +78,8 @@ export class ApiTokenService {
         name: dto.name,
         scopes: dto.scopes,
         expiresAt: new Date(now.getTime() + dto.expiresInDays * DAY_MS),
-        tokenHash: hashToken(token),
-        prefix: token.slice(0, VISIBLE_PREFIX_LENGTH),
+        tokenHash,
+        prefix,
       },
       omit: apiTokenOmit,
     });
@@ -154,12 +162,23 @@ export class ApiTokenService {
   }
 }
 
+/** A new token, its hash and its visible prefix (also used for Claude connections) */
+export function newApiToken() {
+  // 32 random bytes: a hash without salt is enough, as for refresh tokens
+  const token = API_TOKEN_PREFIX + randomBytes(32).toString('base64url');
+  return {
+    token,
+    tokenHash: hashToken(token),
+    prefix: token.slice(0, VISIBLE_PREFIX_LENGTH),
+  };
+}
+
 function toApiToken(row: ApiTokenRow): ApiTokenView {
   return { ...row, scopes: parseScopes(row.scopes) };
 }
 
 /** Stored scopes no longer known (a scope removed later) grant nothing. */
-function parseScopes(scopes: string[]): ApiTokenScope[] {
+export function parseScopes(scopes: string[]): ApiTokenScope[] {
   return scopes.flatMap((scope) => {
     const parsed = ApiTokenScopeSchema.safeParse(scope);
     return parsed.success ? [parsed.data] : [];

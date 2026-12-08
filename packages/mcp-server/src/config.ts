@@ -3,8 +3,10 @@ import { API_TOKEN_PREFIX } from '@tradeloom/contracts';
 export interface Config {
   /** The gateway's API root, e.g. http://localhost:4000/api */
   apiUrl: string;
-  /** A personal access token (Settings → API tokens) */
-  token: string;
+  /** A personal access token (Settings → API tokens); null for the public sign-in calls */
+  token: string | null;
+  /** Hosted: the client's IP, so the gateway's rate limits count per person, not per connector */
+  forwardedFor?: string;
 }
 
 /**

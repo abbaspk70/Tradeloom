@@ -18,7 +18,8 @@ export default function LoginPage() {
     setIsLoading(true);
 
     try {
-      await login(email, password);
+      // Back to where sign-in was asked for (e.g. connecting Claude), never another site
+      await login(email, password, new URLSearchParams(window.location.search).get('next'));
     } catch (err) {
       console.error('Login error:', err);
       if (err instanceof ApiError) {

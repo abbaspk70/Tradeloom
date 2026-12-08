@@ -1,11 +1,19 @@
 # Reverse proxy for docker-compose.prod.yml: HTTPS for APP_DOMAIN (certificate from
 # Let's Encrypt, renewed automatically; DNS must point the domain at the server).
-# /api/* goes to the gateway, everything else to the frontend: one address, no CORS.
+# /api/* goes to the gateway, the connector's addresses to mcp-server, everything else
+# to the frontend: one address, no CORS.
 {$APP_DOMAIN} {
 	encode zstd gzip
 
 	handle /api/* {
 		reverse_proxy api-gateway:4000
+	}
+
+	# The hosted connector for Claude (packages/mcp-server, content-agent.md 4a): the MCP
+	# endpoint and the OAuth addresses MCP clients look for at the site's root
+	@connector path /mcp /authorize /token /register /revoke /.well-known/oauth-authorization-server /.well-known/oauth-authorization-server/* /.well-known/oauth-protected-resource /.well-known/oauth-protected-resource/*
+	handle @connector {
+		reverse_proxy mcp-server:4011
 	}
 
 	handle {

@@ -18,7 +18,7 @@ package.json             # npm workspaces root (one package-lock.json); npm run 
 .dockerignore            # Docker build context is the repo root
 packages/
   contracts/             # @tradeloom/contracts: Zod request schemas + z.infer types, used by backend and frontend
-  mcp-server/            # @tradeloom/mcp-server: the content agent's MCP connector (stdio, personal access token); see its README
+  mcp-server/            # @tradeloom/mcp-server: the content agent's MCP connector: stdio (personal access token) and hosted at /mcp (OAuth sign-in, src/hosted/); see its README
 tradeloom-platform/           # Backend monorepo
   apps/
     api-gateway/         # Port 4000 — only HTTP entry point; JWT + tenant guards; TCP clients to all services
@@ -63,7 +63,7 @@ npm run dev:api | dev:web      # Backend only / frontend only
 npm run infra:up | infra:down  # Dev containers only
 npm run test | build | lint    # Across workspaces (test: backend Jest, frontend Vitest, connector Vitest)
 npm run contracts:generate     # Regenerate packages/contracts/src/records.generated.ts after schema.prisma changes
-npm run build -w @tradeloom/mcp-server   # Bundle the content agent's connector (dist/index.mjs)
+npm run build -w @tradeloom/mcp-server   # Bundle the content agent's connector (dist/index.mjs stdio, dist/http.mjs hosted)
 npm install <pkg> -w tradeloom-platform   # Add a dependency to one workspace
 ```
 
@@ -82,8 +82,8 @@ npm run prisma:studio          # Open Prisma Studio GUI
 npm run docker:dev             # Dev compose (DB + Redis)
 npm run docker:up              # Full stack: DB, Redis, migrations, all 9 services (gateway on 4000; needs JWT_SECRET and the SMTP_* values)
 docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
-                               # Server: + frontend and Caddy (deploy/Caddyfile: HTTPS for APP_DOMAIN, /api/* → gateway,
-                               # the rest → frontend, one origin); no published DB/Redis ports; every password required
+                               # Server: + frontend, connector and Caddy (deploy/Caddyfile: HTTPS for APP_DOMAIN, /api/* → gateway,
+                               # /mcp and the OAuth paths → mcp-server, the rest → frontend, one origin); no published DB/Redis ports; every password required
                                # from .env (template .env.production.example); only 80/443 open.
                                # The live server, updates (deploy/update.sh), backups and restores: docs/deploy.md
 ```
@@ -302,6 +302,7 @@ Larger refactors have their own design notes in [`docs/tech-debt/`](docs/tech-de
 | Switched-off store connections | Syncs skip a connection with `isActive = false`, but some screen actions look the connection up without that filter: Shopify Unused Files (delete), Menu Sync, and others in `shopify.service.ts`, `unused-image-files.service.ts`, `target-fields.service.ts`, `provider-metadata.controller.ts`. On the dev copy (its phoneneed connection is off since 2026-12-04) they would still reach the live store. Found 2026-12-04; until fixed, never use them locally (Settings → Image storage too: same Cloudinary account) | Separation of concerns |
 | Off-server backups | The server dumps its database nightly (14 days, `/var/backups/tradeloom`) and Hostinger backs up the whole server weekly, but every copy is at Hostinger. **Skipped on purpose 2026-12-04** ("too much at this stage"): a copy elsewhere (the Mac pulling the dumps, or B2/R2) once real data is on the server — see [deploy.md](docs/deploy.md) → Backups | — |
 | Shopify client-credentials connections | Built 2026-11-03 (client ID + secret, token fetched and renewed by `ShopifyAccessTokens`) and unit-tested; **not yet run against a real store**: waiting for the user to save the dev store app's new client ID and secret. Then: throwaway stack connected by client ID and secret only, sync a device and repairs, secret stored sealed and never returned, a wrong secret fails with a clear log | Definition of Done |
+| Hosted connector (Claude OAuth) | Built 2026-12-08 (content-agent.md 4a): registered `OAuthClient` rows are never deleted, also when no connection uses them (anyone can register one; rate-limited by `PASSWORD_THROTTLE`); expired codes are deleted only when a new one is made; Staff cannot see or revoke their own Claude connections (Settings → API tokens is admin-only). Not yet deployed and not yet added in claude.ai | Bounded work, Roles |
 
 ## Environment
 

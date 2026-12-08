@@ -3,13 +3,15 @@
 import { createContext, useContext, useEffect, useState, useCallback, useSyncExternalStore, ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { authApi, teamApi } from '@/lib/api';
+import { safeNextPath } from '@/lib/next-path';
 import type { User, AuthTokens } from '@/types';
 
 interface AuthContextType {
   user: User | null;
   isLoading: boolean;
   isAuthenticated: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  /** Signs in, then goes to `next` (a path on this site) or the dashboard */
+  login: (email: string, password: string, next?: string | null) => Promise<void>;
   signup: (data: {
     email: string;
     password: string;
@@ -107,11 +109,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (tokens?.accessToken) fetchUser(tokens.accessToken);
   }, [mounted, fetchUser]);
 
-  const login = async (email: string, password: string) => {
+  const login = async (email: string, password: string, next?: string | null) => {
     const tokens = await authApi.login({ email, password });
     storeTokens(tokens);
     await fetchUser(tokens.accessToken);
-    router.push('/dashboard');
+    router.push(safeNextPath(next));
   };
 
   const signup = async (data: {

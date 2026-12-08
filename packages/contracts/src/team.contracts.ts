@@ -62,7 +62,6 @@ export const TeamMemberSchema = UserRecordSchema.pick({
 export type TeamMember = z.infer<typeof TeamMemberSchema>;
 
 export const TeamInviteSchema = TeamInviteRecordSchema.omit({
-  tokenHash: true,
   tenantId: true,
 }).extend({ role: TeamRoleSchema });
 export type TeamInvite = z.infer<typeof TeamInviteSchema>;

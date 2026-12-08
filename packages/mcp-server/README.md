@@ -1,8 +1,21 @@
 # @tradeloom/mcp-server: the content agent's connector
 
-An MCP server that lets Claude (Claude Code or Claude desktop) read a shop's pages in Tradeloom and draft changes to them. It runs on your computer and talks to the Tradeloom API with a personal access token. Design: [docs/design/content-agent.md](../../docs/design/content-agent.md).
+An MCP server that lets Claude read a shop's pages in Tradeloom and draft changes to them. Two ways to run it:
+
+- **Hosted** (claude.ai, Claude on the phone, desktop, Claude Code): the server runs it at `https://<domain>/mcp`; you sign in to Tradeloom and approve, no token to copy. See *Hosted connector* below.
+- **Local** (stdio, for development): it runs on your computer and talks to the Tradeloom API with a personal access token. See *Setup*. Design: [docs/design/content-agent.md](../../docs/design/content-agent.md).
 
 It never changes anything itself: drafts wait in a change set until an admin approves it in Tradeloom → Drafts.
+
+## Hosted connector
+
+In Claude: Settings → Connectors → Add custom connector, URL `https://tradeloom.srv1136771.hstgr.cloud/mcp` (Claude Code: `claude mcp add --transport http tradeloom https://<domain>/mcp`). Claude opens Tradeloom's consent page (`/connect-claude`): sign in, choose whether Claude may draft, Allow. Every person in the shop (Admin or Staff) connects with their own login; Claude acts as that person.
+
+- The connection is listed in Settings → API tokens as "Claude: <app>"; revoking it there ends it at once. Removing a team member ends theirs. Unused for 30 days, it ends by itself.
+- Access tokens last an hour and are renewed by Claude with the refresh token (both rotate).
+- How it works: `src/hosted/` is an Express app with the SDK's OAuth router (`mcpAuthRouter`, metadata, registration, authorize, token, revoke) and a stateless Streamable HTTP endpoint at `/mcp`. `TradeloomOAuthProvider` stores nothing: registrations, codes and tokens are kept by auth-service behind the gateway's `/oauth/*` routes. Every client is public (no secret, PKCE). Each `/mcp` request builds the server with the caller's token, so the tools and their API calls are the same as in stdio mode.
+- A personal access token works on `/mcp` too (`Authorization: Bearer tl_pat_…`).
+- Deployed by `docker-compose.prod.yml` (service `mcp-server`, `packages/mcp-server/Dockerfile`); Caddy routes `/mcp`, `/authorize`, `/token`, `/register`, `/revoke` and `/.well-known/oauth-*` to it. Settings: `TRADELOOM_API_URL` (the gateway inside the network), `MCP_PUBLIC_URL` (the address Claude reaches), `TRADELOOM_APP_URL` (the consent page), `PORT` (4011), `TRUST_PROXY` (1 behind Caddy).
 
 ## Setup
 
@@ -60,12 +73,12 @@ The first draft call of a task starts a change set (title and summary) and retur
 ## Development
 
 ```bash
-npm run build -w @tradeloom/mcp-server      # esbuild bundle → dist/index.mjs (contracts bundled from source)
-npm run test -w @tradeloom/mcp-server       # Vitest: a real MCP client over an in-memory transport, API faked at fetch
+npm run build -w @tradeloom/mcp-server      # esbuild bundles → dist/index.mjs (stdio) and dist/http.mjs (hosted); contracts bundled from source
+npm run test -w @tradeloom/mcp-server       # Vitest: a real MCP client over an in-memory transport and over HTTP (hosted app), API faked at fetch
 npm run typecheck -w @tradeloom/mcp-server
 ```
 
 - Tool inputs reuse the `@tradeloom/contracts` request schemas; every API answer is parsed with its response schema (`TradeloomApi`), so a changed shape fails loudly.
 - API errors come back as tool errors the agent can act on (`400: <what to fix>`; 5xx with `ref <correlation id>`).
-- stdout carries the protocol: log to stderr only, and never the token.
+- stdout carries the protocol in stdio mode: log to stderr only, and never the token.
 - A new tool needs a gateway route open to tokens (`@ApiTokenScopes`, see `tradeloom-platform/apps/api-gateway/CLAUDE.md`): reads take `content:read`, drafting `content:draft`. Never add tools that write, delete, sync or approve.

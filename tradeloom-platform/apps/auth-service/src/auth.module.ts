@@ -7,6 +7,8 @@ import { AuthService } from './auth.service';
 import { ApiTokenController } from './api-token.controller';
 import { ApiTokenService } from './api-token.service';
 import { TeamController } from './team.controller';
+import { OAuthController } from './oauth.controller';
+import { OAuthService } from './oauth.service';
 import { TeamService } from './team.service';
 
 @Module({
@@ -34,7 +36,8 @@ import { TeamService } from './team.service';
     AuthController,
     ApiTokenController,
     TeamController,
+    OAuthController,
   ],
-  providers: [AuthService, ApiTokenService, TeamService],
+  providers: [AuthService, ApiTokenService, TeamService, OAuthService],
 })
 export class AuthModule {}

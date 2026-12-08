@@ -17,6 +17,7 @@ Handles all authentication concerns: user registration, login, JWT issuance, tok
 - Token refresh — accepts a valid refresh token, issues new token pair
 - Password reset — generates reset token, queues the email (Redis: the `email` queue), validates it, updates password
 - Personal access tokens — create, list, revoke, and resolve a `tl_pat_…` token to its user and scopes (`ApiTokenService`, docs/design/content-agent.md)
+- OAuth for Claude's hosted connector (`OAuthService`, docs/design/content-agent.md 4a): client registration, consent (authorization codes), code and refresh token exchange, revoke, token info
 - Team — list, invite (email `team_invite`), send again, cancel, accept (creates the user, signs in), change role, remove (`TeamService`)
 - Token validation for every gateway request (`AUTH_VALIDATE_TOKEN`): the signature, then the user is read, so a removed member or a changed role takes effect at once
 
@@ -30,6 +31,7 @@ src/
   token-hash.ts        # SHA-256 of refresh, reset and API tokens; only the hash is stored
   api-token.controller.ts / api-token.service.ts  # Personal access tokens (spec: api-token.service.spec.ts)
   team.controller.ts / team.service.ts  # Members and invitations (spec: team.service.spec.ts)
+  oauth.controller.ts / oauth.service.ts  # Claude's hosted connector: clients, codes, tokens (spec: oauth.service.spec.ts)
   main.ts              # Bootstrap — listens on TCP port 4002
 ```
 
@@ -40,7 +42,9 @@ src/
 - **RefreshToken** — `token` (SHA-256 of a random UUID), `expiresAt` (7 days), `userId`
 - **PasswordResetToken** — `token` (SHA-256), `expiresAt` (1 hour), `used`, `userId`
 - **Tenant** — created here during signup, in one transaction with its admin user
-- **ApiToken** — `tokenHash` (SHA-256 of `tl_pat_` + 32 random bytes), `prefix` (first characters, for the list), `scopes`, `expiresAt` (≤ 90 days), `lastUsedAt`, `revokedAt`, `tenantId`, `userId`
+- **ApiToken** — `tokenHash` (SHA-256 of `tl_pat_` + 32 random bytes), `prefix` (first characters, for the list), `scopes`, `expiresAt` (≤ 90 days), `lastUsedAt`, `revokedAt`, `tenantId`, `userId`; a Claude connection also has `oauthClientId`, `refreshTokenHash` and `refreshExpiresAt`
+- **OAuthClient** — `clientName`, `redirectUris` (registered by Claude; not tenant data, every client is public: no secret, PKCE)
+- **OAuthAuthorizationCode** — `codeHash`, `redirectUri`, `codeChallenge` (S256), `scopes`, `resource`, `expiresAt` (10 minutes), `clientId`, `tenantId`, `userId`; deleted when used
 
 ## Message Patterns
 
@@ -60,6 +64,10 @@ src/
 | `AUTH_API_TOKEN_CREATE` / `_FIND_ALL` / `_REVOKE` | The tenant's tokens; create returns the token once |
 | `TEAM_LIST` / `_INVITE` / `_INVITE_RESEND` / `_INVITE_CANCEL` | The tenant's members and invitations (admins, at the gateway) |
 | `TEAM_INVITE_INFO` / `_INVITE_ACCEPT` | Public: whose invitation a link is; accept it (creates the user with the invitation's role, deletes the invitation in the same transaction, signs in) |
+| `OAUTH_CLIENT_REGISTER` / `_CLIENT_GET` | Register a client (redirect URIs https, or http on localhost) / read one (404) |
+| `OAUTH_AUTHORIZE` | The signed-in person's Allow or Deny: a code (hash stored) or `error=access_denied`, as the redirect URL; an unregistered redirect is a 400, never a redirect |
+| `OAUTH_TOKEN` | Code + PKCE verifier → a connection (`ApiToken` row, access token 1 h, refresh token 30 days); refresh rotates both. Refusals are 400 `invalid_grant: …` |
+| `OAUTH_REVOKE` / `OAUTH_TOKEN_INFO` | Revoke a connection by either token / scopes and expiry of the calling token (the connector's bearer check) |
 | `TEAM_MEMBER_ROLE` / `_MEMBER_REMOVE` | Change a role or remove a member (never the owner; nobody removes themselves). Removing deletes the user: sessions, API tokens and reset links go with it |
 
 ## Security Notes
@@ -71,6 +79,7 @@ src/
 - Refresh rotation deletes the token with `deleteMany` and checks the count: of two requests with the same token, one gets new tokens and the other a 401.
 - A reset token is claimed (`updateMany` where `used: false`) in the same transaction that sets the password and deletes every refresh token; a password change also ends every session, in one transaction.
 - Personal access tokens: only the hash is stored, the token is returned once on creation. A token is refused when revoked, expired, or its user or tenant is inactive; stored scopes no longer known grant nothing. A tenant holds at most 20 active tokens. `lastUsedAt` is written at most every 5 minutes (best effort). Revoke is `updateMany` scoped by tenant; another tenant's token is a 404.
+- OAuth: codes and both tokens are stored as hashes; a code is claimed with `deleteMany` (works once, also after a failed exchange), checked against client, redirect URI, resource and PKCE verifier, and refused for an inactive user or tenant. Refresh rotation is a conditional `updateMany` on the old hash, so of two renewals one wins. Connections do not count against the 20-token limit; revoking in Settings and removing the person end them.
 - The gateway rate-limits these routes (`PASSWORD_THROTTLE`, api-gateway `throttle.ts`).
 
 ## Development

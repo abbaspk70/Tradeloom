@@ -24,6 +24,7 @@ model Tenant {
   // The shop's people (docs/design/team-members.md); one of them is the owner
   users            User[]
   teamInvites      TeamInvite[]
+  oauthCodes       OAuthAuthorizationCode[]
   entities         Entity[]
   entityTypes      EntityType[]
   nodes            Node[]
@@ -168,7 +169,8 @@ model User {
   passwordResetTokens PasswordResetToken[]
 
   // Personal access tokens (API clients such as the content agent)
-  apiTokens ApiToken[]
+  apiTokens  ApiToken[]
+  oauthCodes OAuthAuthorizationCode[]
 
   @@unique([tenantId], map: "User_owner_key", where: raw("\"isOwner\""))
   @@index([tenantId])
@@ -226,8 +228,52 @@ model ApiToken {
   userId   String
   user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  // Set when Claude connected through the hosted connector's sign-in (OAuth): the row
+  // is that connection, its token renewed with the refresh token (content-agent.md 4a)
+  oauthClientId    String?
+  oauthClient      OAuthClient? @relation(fields: [oauthClientId], references: [id], onDelete: Cascade)
+  refreshTokenHash String?      @unique
+  refreshExpiresAt DateTime?
+
   @@index([tenantId])
   @@index([userId])
+  @@index([oauthClientId])
+}
+
+// An app that registered itself with the hosted connector's sign-in (OAuth dynamic
+// client registration), e.g. one Claude installation. Public client: no secret, PKCE.
+// Not tenant data: a registration belongs to no shop until a person connects it.
+model OAuthClient {
+  id           String   @id @default(uuid())
+  clientName   String
+  redirectUris String[]
+  createdAt    DateTime @default(now())
+
+  codes  OAuthAuthorizationCode[]
+  tokens ApiToken[]
+}
+
+// A sign-in a person approved, waiting to be exchanged for tokens: single use,
+// 10 minutes. Only the SHA-256 of the code is stored.
+model OAuthAuthorizationCode {
+  id            String   @id @default(uuid())
+  codeHash      String   @unique
+  redirectUri   String
+  codeChallenge String
+  scopes        String[]
+  resource      String?
+  expiresAt     DateTime
+  createdAt     DateTime @default(now())
+
+  clientId String
+  client   OAuthClient @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  tenantId String
+  tenant   Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  userId   String
+  user     User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([clientId])
 }
 
 // Password reset token model

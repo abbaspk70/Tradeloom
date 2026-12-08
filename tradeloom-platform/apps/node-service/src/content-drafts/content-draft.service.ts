@@ -23,7 +23,7 @@ import type {
   CreateContentDraftsDto,
 } from '@app/shared';
 import { NodeService } from '../node.service';
-import { checkDrafts } from './content-draft-checks';
+import { checkDrafts, replaceKey } from './content-draft-checks';
 import { draftViews } from './content-draft-views';
 
 /** Pending change sets older than this are rejected (docs/design/content-agent.md). */
@@ -72,10 +72,26 @@ export class ContentDraftService {
         })
       : [];
 
+    // A page's update or collection rule the set already drafts is replaced (in its place)
+    const existingByKey = new Map(
+      existing.flatMap((row) => {
+        const key = replaceKey(payloadOf(row));
+        return key ? [[key, row] as const] : [];
+      }),
+    );
+    const replacing = dto.drafts.map(
+      (draft) => existingByKey.get(replaceKey(draft) ?? '') ?? null,
+    );
+    const replacedIds = new Set(
+      replacing.flatMap((row) => (row ? [row.id] : [])),
+    );
+
     const { errors, checked } = await checkDrafts(
       this.prisma,
       tenantId,
-      existing.map((draft) => ({ key: draft.key, payload: payloadOf(draft) })),
+      existing
+        .filter((row) => !replacedIds.has(row.id))
+        .map((draft) => ({ key: draft.key, payload: payloadOf(draft) })),
       dto.drafts,
       guidelines ?? DEFAULT_CONTENT_GUIDELINES,
     );
@@ -104,21 +120,41 @@ export class ContentDraftService {
               guidelinesUpdatedAt: guidelines?.updatedAt ?? null,
             },
           });
+      await Promise.all(
+        checked.flatMap((draft, index) => {
+          const row = replacing[index];
+          return row
+            ? [
+                tx.contentDraft.update({
+                  where: { id: row.id },
+                  data: {
+                    nodeId: draft.nodeId,
+                    payload: draft.input,
+                    baseUpdatedAt: draft.baseUpdatedAt,
+                    warnings: draft.warnings,
+                  },
+                }),
+              ]
+            : [];
+        }),
+      );
       await tx.contentDraft.createMany({
-        data: checked.map((draft, index) => ({
-          tenantId,
-          changeSetId: target.id,
-          position: existing.length + index,
-          key:
-            draft.input.action === 'createNode'
-              ? (draft.input.key ?? null)
-              : null,
-          action: draft.input.action,
-          nodeId: draft.nodeId,
-          payload: draft.input,
-          baseUpdatedAt: draft.baseUpdatedAt,
-          warnings: draft.warnings,
-        })),
+        data: checked
+          .filter((_, index) => !replacing[index])
+          .map((draft, index) => ({
+            tenantId,
+            changeSetId: target.id,
+            position: existing.length + index,
+            key:
+              draft.input.action === 'createNode'
+                ? (draft.input.key ?? null)
+                : null,
+            action: draft.input.action,
+            nodeId: draft.nodeId,
+            payload: draft.input,
+            baseUpdatedAt: draft.baseUpdatedAt,
+            warnings: draft.warnings,
+          })),
       });
       return target.id;
     });
@@ -127,6 +163,7 @@ export class ContentDraftService {
       tenantId,
       changeSetId,
       count: checked.length,
+      replaced: replacedIds.size,
       apiTokenId: drafter.apiTokenId,
     });
     return this.findOne(tenantId, changeSetId);

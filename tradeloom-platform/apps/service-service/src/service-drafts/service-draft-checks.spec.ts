@@ -52,19 +52,10 @@ const noCustomFieldProblems = () => undefined;
 const check = (
   prisma: PrismaService,
   incoming: DraftRequest[],
-  existing: DraftRequest[] = [],
   customFields: Parameters<
     typeof checkServiceDrafts
-  >[5] = noCustomFieldProblems,
-) =>
-  checkServiceDrafts(
-    prisma,
-    T,
-    parse(existing),
-    parse(incoming),
-    limits,
-    customFields,
-  );
+  >[4] = noCustomFieldProblems,
+) => checkServiceDrafts(prisma, T, parse(incoming), limits, customFields);
 
 const priceDraft = (n: number, price: number | null): DraftRequest => ({
   action: 'updateService',
@@ -109,16 +100,15 @@ describe('checkServiceDrafts', () => {
     ]);
   });
 
-  it('allows one draft per record in a set, also across requests', async () => {
+  it('allows one draft per record in a request', async () => {
     const prisma = setup({ services: [service(1), service(2)] });
-    const { errors } = await check(
-      prisma,
-      [priceDraft(1, 900), priceDraft(2, 900), priceDraft(2, 950)],
-      [priceDraft(1, 800)],
-    );
-    expect(errors).toHaveLength(2);
-    expect(errors[0]).toMatch(/^draft 1 .*one draft per record/);
-    expect(errors[1]).toMatch(/^draft 3 .*one draft per record/);
+    const { errors } = await check(prisma, [
+      priceDraft(1, 900),
+      priceDraft(2, 900),
+      priceDraft(2, 950),
+    ]);
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toMatch(/^draft 3 .*one draft per record/);
   });
 
   it('checks the campaign with the values the service keeps', async () => {
@@ -153,7 +143,6 @@ describe('checkServiceDrafts', () => {
           changes: { customFields: { nope: 'x' } },
         },
       ],
-      [],
       () => {
         throw new BadRequestException('Unknown custom field: nope');
       },

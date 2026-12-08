@@ -45,6 +45,22 @@ interface NewPage {
 }
 
 const isRef = (value: string) => value.startsWith(DRAFT_REF_PREFIX);
+
+/**
+ * What a draft changes, for drafts a later one replaces: a page's update, a page's
+ * collection rule on one provider. New pages and list orders are never replaced
+ * (other drafts of the set refer to them by position and key).
+ */
+export function replaceKey(draft: ContentDraftInput): string | null {
+  switch (draft.action) {
+    case 'updateNode':
+      return `updateNode:${draft.nodeId}`;
+    case 'setCollectionRule':
+      return `setCollectionRule:${draft.nodeId}:${draft.provider}`;
+    default:
+      return null;
+  }
+}
 const refKey = (value: string) => value.slice(DRAFT_REF_PREFIX.length);
 const slugOf = (draft: CreateNodeDraft) =>
   draft.node.slug || toSlug(draft.node.name);
@@ -52,8 +68,9 @@ const slugOf = (draft: CreateNodeDraft) =>
 /**
  * Checks what can be checked without writing (docs/design/content-agent.md, design
  * 2): every page, entity, group and type named exists in the tenant, a draft names
- * only new pages drafted before it, slugs are free, one update per page, a reorder
- * names exactly the list's pages. Errors refuse the whole request; SEO text longer
+ * only new pages drafted before it, slugs are free, one update and one collection
+ * rule per page and provider, a reorder names exactly the list's pages. `existing`
+ * leaves out the drafts the incoming ones replace. Errors refuse the whole request; SEO text longer
  * than the guidelines allow is a warning.
  */
 export async function checkDrafts(
@@ -74,7 +91,7 @@ export async function checkDrafts(
   const newPages = new Map<string, NewPage>();
   const unkeyedNewPages: NewPage[] = [];
   const draftedSlugs = new Set<string>();
-  const updatedNodes = new Set<string>();
+  const replaced = new Set<string>();
   const remember = (draft: ContentDraftInput) => {
     if (draft.action === 'createNode') {
       const page = {
@@ -86,7 +103,8 @@ export async function checkDrafts(
       else unkeyedNewPages.push(page);
       draftedSlugs.add(slugOf(draft));
     }
-    if (draft.action === 'updateNode') updatedNodes.add(draft.nodeId);
+    const key = replaceKey(draft);
+    if (key) replaced.add(key);
   };
   existing.forEach((draft) => remember(draft.payload));
 
@@ -142,9 +160,9 @@ export async function checkDrafts(
       case 'updateNode': {
         const node = data.nodes.get(draft.nodeId);
         nodeRef(draft.nodeId, 'page');
-        if (updatedNodes.has(draft.nodeId)) {
+        if (replaced.has(replaceKey(draft) ?? '')) {
           problems.push(
-            'the change set already updates this page; combine the changes',
+            'the request updates this page twice; combine the changes',
           );
         }
         if (draft.changes.parentId) nodeRef(draft.changes.parentId, 'parent');
@@ -174,6 +192,11 @@ export async function checkDrafts(
       }
       case 'setCollectionRule': {
         nodeRef(draft.nodeId, 'page');
+        if (replaced.has(replaceKey(draft) ?? '')) {
+          problems.push(
+            `the request sets this page's ${draft.provider} rule twice; keep one`,
+          );
+        }
         nodeId = isRef(draft.nodeId) ? null : draft.nodeId;
         break;
       }

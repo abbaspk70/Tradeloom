@@ -333,3 +333,91 @@ describe('ServiceDraftService.create: the prices permission', () => {
     await expect(create).rejects.not.toBeInstanceOf(ForbiddenException);
   });
 });
+
+describe('ServiceDraftService.create: adding to a set', () => {
+  it('replaces the set’s draft for the same record in its place, adds the rest', async () => {
+    const existing = [
+      draftRow(0, {
+        action: 'updateService',
+        serviceId: id(1),
+        changes: { seoTitle: 'Old title' },
+      }),
+      draftRow(1, {
+        action: 'updateServiceType',
+        serviceTemplateId: id(5),
+        changes: { warrantyMonths: 12 },
+      }),
+    ];
+    const { prisma } = setup(existing, {
+      services: [
+        { id: id(1), updatedAt: drafted },
+        { id: id(3), updatedAt: drafted },
+      ],
+    });
+    const createMany = jest.fn();
+    const withTx = Object.assign(prisma, {
+      contentGuidelines: { findUnique: jest.fn().mockResolvedValue(null) },
+      $transaction: (run: (tx: unknown) => Promise<unknown>) => run(withTx),
+    });
+    withTx.serviceDraft = Object.assign(withTx.serviceDraft, { createMany });
+    withTx.serviceChangeSet.update.mockResolvedValue({ id: SET });
+    withTx.serviceChangeSet.findFirst.mockResolvedValue({
+      id: SET,
+      status: 'pending',
+      drafts: [],
+    });
+    const service = new ServiceDraftService(
+      withTx as unknown as PrismaService,
+      {} as ServiceService,
+      {} as ServiceTemplateService,
+      {
+        changeChecker: () => Promise.resolve(() => undefined),
+      } as unknown as CustomFieldService,
+    );
+
+    await service.create(
+      T,
+      { userId: 'u1', apiTokenId: 'k1', apiTokenScopes: ['services:draft'] },
+      {
+        changeSetId: SET,
+        drafts: [
+          ServiceDraftInputSchema.parse({
+            action: 'updateService',
+            serviceId: id(1),
+            changes: { seoTitle: 'New title' },
+          }),
+          ServiceDraftInputSchema.parse({
+            action: 'updateService',
+            serviceId: id(3),
+            changes: { seoTitle: 'Another' },
+          }),
+        ],
+      },
+    );
+
+    // The draft for service 1 is replaced in place: same row, the new changes
+    expect(prisma.serviceDraft.update).toHaveBeenCalledWith({
+      where: { id: 'd0' },
+      data: expect.objectContaining({
+        payload: expect.objectContaining({
+          changes: { seoTitle: 'New title' },
+        }) as unknown,
+        baseUpdatedAt: drafted,
+      }) as unknown,
+    });
+    // Service 3 is new to the set: added after the set's drafts
+    expect(createMany).toHaveBeenCalledWith({
+      data: [
+        expect.objectContaining({ targetId: id(3), position: 2 }) as unknown,
+      ],
+    });
+    // The set is marked changed, so an approval of the old version is refused
+    expect(prisma.serviceChangeSet.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          updatedAt: expect.any(Date) as unknown,
+        }) as unknown,
+      }),
+    );
+  });
+});

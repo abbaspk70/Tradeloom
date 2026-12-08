@@ -24,7 +24,7 @@ const DRAFTING = {
 const { changeSetId, title, summary } = CreateContentDraftsSchema.shape;
 const changeSetFields = {
   changeSetId: changeSetId.describe(
-    'The change set to add to (from the first draft call of the task). Leave out only on the first call.',
+    'The change set to add to (from the first draft call of the task). Leave out only on the first call. A page update or collection rule for a page the set already has one for replaces it.',
   ),
   title: title.describe(
     'A new set: a short title, e.g. "Skärm pages for Galaxy S25". On a later call, replaces it.',
@@ -106,7 +106,7 @@ export function registerDraftTools(server: McpServer, api: TradeloomApi): void {
     {
       title: 'Draft page changes',
       description:
-        'Draft changes to existing pages: per page, only the fields that change (texts, SEO, flags, parent, group, type, device). A page edited by someone before approval is skipped, never overwritten. One update per page per set.',
+        'Draft changes to existing pages: per page, only the fields that change (texts, SEO, flags, parent, group, type, device). A page edited by someone before approval is skipped, never overwritten. One update per page per set: drafting a page again (same changeSetId) replaces its update whole.',
       inputSchema: {
         ...changeSetFields,
         updates: z

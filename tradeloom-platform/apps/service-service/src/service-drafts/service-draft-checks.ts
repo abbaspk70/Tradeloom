@@ -65,7 +65,8 @@ const idsOf = (
 /**
  * Checks what can be checked without writing (docs/design/content-agent.md, design
  * 2b): every service, type and option is the tenant's, one draft per record in a
- * set, a campaign price below the price and a campaign ending after it starts (with
+ * request (a draft for a record the set already drafts replaces that one, so the
+ * set's other drafts are not checked again), a campaign price below the price and a campaign ending after it starts (with
  * the values the record keeps), custom field values against their definitions.
  * Errors refuse the whole request; large price changes, a repair switched off and
  * SEO texts over the guidelines are warnings.
@@ -73,7 +74,6 @@ const idsOf = (
 export async function checkServiceDrafts(
   prisma: PrismaService,
   tenantId: string,
-  existing: ServiceDraftInput[],
   incoming: ServiceDraftInput[],
   limits: Limits,
   customFields: CustomFieldCheck,
@@ -96,9 +96,7 @@ export async function checkServiceDrafts(
   const templateById = new Map(templates.map((row) => [row.id, row]));
   const optionById = new Map(options.map((row) => [row.id, row]));
 
-  const drafted = new Set(
-    existing.map((draft) => `${draft.action}:${serviceDraftTargetId(draft)}`),
-  );
+  const drafted = new Set<string>();
   const errors: string[] = [];
   const checked: CheckedServiceDraft[] = [];
 
@@ -121,7 +119,7 @@ export async function checkServiceDrafts(
 
     if (drafted.has(`${draft.action}:${targetId}`)) {
       problems.push(
-        'the set already has a draft for this record; change that one instead (one draft per record)',
+        'the request has another draft for this record; combine them (one draft per record)',
       );
     }
     let baseUpdatedAt: Date | null = null;

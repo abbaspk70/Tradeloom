@@ -1,4 +1,4 @@
-import { checkDrafts } from './content-draft-checks';
+import { checkDrafts, replaceKey } from './content-draft-checks';
 import {
   fakePrisma,
   parseDraft,
@@ -158,7 +158,7 @@ describe('checkDrafts', () => {
     ]);
   });
 
-  it('records an update’s base and refuses a second update of the page', async () => {
+  it('records an update’s base and refuses two updates of a page in one request', async () => {
     const update = (title: string): DraftRequest => ({
       action: 'updateNode',
       nodeId: id(3),
@@ -171,10 +171,41 @@ describe('checkDrafts', () => {
       nodeId: id(3),
     });
 
-    const second = await run([update('B')], [update('A')]);
+    const second = await run([update('A'), update('B')]);
     expect(second.errors).toEqual([
-      'draft 1 (updateNode): the change set already updates this page; combine the changes',
+      'draft 2 (updateNode): the request updates this page twice; combine the changes',
     ]);
+  });
+
+  it('refuses two collection rules for a page and provider in one request', async () => {
+    const rule = (nodeId: string): DraftRequest => ({
+      action: 'setCollectionRule',
+      nodeId,
+      provider: 'shopify',
+      matchPolicy: 'all',
+      rules: [{ column: 'tag', relation: 'equals', condition: 'x' }],
+    });
+    const { errors } = await run([rule(id(3)), rule(id(2)), rule(id(3))]);
+    expect(errors).toEqual([
+      "draft 3 (setCollectionRule): the request sets this page's shopify rule twice; keep one",
+    ]);
+  });
+
+  it('names what a later draft replaces: updates and rules, never new pages or orders', () => {
+    const [update, rule, newPage] = [
+      { action: 'updateNode', nodeId: id(3), changes: { title: 'A' } },
+      {
+        action: 'setCollectionRule',
+        nodeId: id(3),
+        provider: 'shopify',
+        matchPolicy: 'all',
+        rules: [{ column: 'tag', relation: 'equals', condition: 'x' }],
+      },
+      create('New', id(2)),
+    ].map((draft) => parseDraft(draft as DraftRequest));
+    expect(replaceKey(update)).toBe(`updateNode:${id(3)}`);
+    expect(replaceKey(rule)).toBe(`setCollectionRule:${id(3)}:shopify`);
+    expect(replaceKey(newPage)).toBeNull();
   });
 
   it('warns, without refusing, when SEO texts are longer than the guidelines', async () => {

@@ -16,6 +16,7 @@ import {
   applyDraftsInOrder,
   draftedPriceFields,
   pageArgs,
+  serviceDraftTargetId,
   serviceOptionsArgs,
   toPage,
 } from '@app/shared';
@@ -84,10 +85,23 @@ export class ServiceDraftService {
         })
       : [];
 
+    // A draft for a record the set already drafts replaces that draft (in its place)
+    const existingByTarget = new Map(
+      existing.map((row) => [`${row.action}:${row.targetId}`, row]),
+    );
+    const replacing = dto.drafts.map(
+      (draft) =>
+        existingByTarget.get(
+          `${draft.action}:${serviceDraftTargetId(draft)}`,
+        ) ?? null,
+    );
+    const replacedIds = new Set(
+      replacing.flatMap((row) => (row ? [row.id] : [])),
+    );
+
     const { errors, checked } = await checkServiceDrafts(
       this.prisma,
       tenantId,
-      existing.map(payloadOf),
       dto.drafts,
       guidelines ?? DEFAULT_CONTENT_GUIDELINES,
       await this.customFields.changeChecker(tenantId),
@@ -117,17 +131,36 @@ export class ServiceDraftService {
               guidelinesUpdatedAt: guidelines?.updatedAt ?? null,
             },
           });
+      await Promise.all(
+        checked.flatMap((draft, index) => {
+          const row = replacing[index];
+          return row
+            ? [
+                tx.serviceDraft.update({
+                  where: { id: row.id },
+                  data: {
+                    payload: draft.input,
+                    baseUpdatedAt: draft.baseUpdatedAt,
+                    warnings: draft.warnings,
+                  },
+                }),
+              ]
+            : [];
+        }),
+      );
       await tx.serviceDraft.createMany({
-        data: checked.map((draft, index) => ({
-          tenantId,
-          changeSetId: target.id,
-          position: existing.length + index,
-          action: draft.input.action,
-          targetId: draft.targetId,
-          payload: draft.input,
-          baseUpdatedAt: draft.baseUpdatedAt,
-          warnings: draft.warnings,
-        })),
+        data: checked
+          .filter((_, index) => !replacing[index])
+          .map((draft, index) => ({
+            tenantId,
+            changeSetId: target.id,
+            position: existing.length + index,
+            action: draft.input.action,
+            targetId: draft.targetId,
+            payload: draft.input,
+            baseUpdatedAt: draft.baseUpdatedAt,
+            warnings: draft.warnings,
+          })),
       });
       return target.id;
     });
@@ -136,6 +169,7 @@ export class ServiceDraftService {
       tenantId,
       changeSetId,
       count: checked.length,
+      replaced: replacedIds.size,
       apiTokenId: drafter.apiTokenId,
     });
     return this.findOne(tenantId, changeSetId);

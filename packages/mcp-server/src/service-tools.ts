@@ -54,7 +54,7 @@ function serviceSummary(service: ServiceResponse) {
 const { changeSetId, title, summary } = CreateServiceDraftsSchema.shape;
 const changeSetFields = {
   changeSetId: changeSetId.describe(
-    'The service change set to add to (from the first service draft call of the task). Leave out only on the first call.',
+    'The service change set to add to (from the first service draft call of the task). Leave out only on the first call. A draft for a record the set already has one for replaces it.',
   ),
   title: title.describe(
     'A new set: a short title, e.g. "Screen prices +5 % for iPhone 13". On a later call, replaces it.',
@@ -264,8 +264,8 @@ export function registerServiceTools(
     {
       title: 'Draft service changes',
       description: allowed.prices
-        ? 'Draft changes to existing services (e.g. repairs): per service, only the fields that change: price, campaign (campaignPrice below the price, campaignStartsAt, campaignEndsAt; null clears), availability, leadTimeDays, durationMinutes/durationMaxMinutes, seoTitle, seoDescription, customFields (key → value, null clears), isActive. Names, devices, types and options are not changed here. One draft per service per set; a service edited before approval is skipped.'
-        : 'Draft changes to existing services (e.g. repairs): per service, only the fields that change: availability, leadTimeDays, durationMinutes/durationMaxMinutes, seoTitle, seoDescription, customFields (key → value, null clears), isActive. This connection may not change prices or campaigns: when asked to, tell the person it needs to be connected again with price changes allowed. One draft per service per set; a service edited before approval is skipped.',
+        ? 'Draft changes to existing services (e.g. repairs): per service, only the fields that change: price, campaign (campaignPrice below the price, campaignStartsAt, campaignEndsAt; null clears), availability, leadTimeDays, durationMinutes/durationMaxMinutes, seoTitle, seoDescription, customFields (key → value, null clears), isActive. Names, devices, types and options are not changed here. One draft per service per set: drafting a service again (same changeSetId) replaces its draft whole. A service edited before approval is skipped.'
+        : 'Draft changes to existing services (e.g. repairs): per service, only the fields that change: availability, leadTimeDays, durationMinutes/durationMaxMinutes, seoTitle, seoDescription, customFields (key → value, null clears), isActive. This connection may not change prices or campaigns: when asked to, tell the person it needs to be connected again with price changes allowed. One draft per service per set: drafting a service again (same changeSetId) replaces its draft whole. A service edited before approval is skipped.',
       inputSchema: {
         ...changeSetFields,
         updates: z

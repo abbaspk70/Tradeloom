@@ -4,6 +4,7 @@ import { PageQuerySchema, paginatedResponse } from './common.contracts';
 import {
   TradeInPayoutMethodValues,
   TradeInRequestStatusValues,
+  TradeInReturnMethodValues,
 } from './records.generated';
 
 // Conventions: see auth.contracts.ts.
@@ -16,11 +17,27 @@ export const TRADE_IN_REQUEST_DEVICES_MAX = 10;
 export const TRADE_IN_REQUEST_RETENTION_MONTHS = 3;
 /** Statuses that close a request (and start the retention period). */
 export const TRADE_IN_CLOSED_STATUSES = ['paid', 'returned'] as const;
+/**
+ * Statuses that email the customer when the shop sets them with "Notify the customer"
+ * (docs/design/emails.md, emails 3–6), each at most once per request. `checked` is the
+ * shop's own step.
+ */
+export const TRADE_IN_NOTIFY_STATUSES = [
+  'device_arrived',
+  'final_price',
+  'paid',
+  'returned',
+] as const;
+/** Statuses whose email states the final price: every device needs one first */
+export const TRADE_IN_FINAL_PRICE_STATUSES = ['final_price', 'paid'] as const;
 
 export const TradeInRequestStatusSchema = z.enum(TradeInRequestStatusValues);
 export type TradeInRequestStatus = z.infer<typeof TradeInRequestStatusSchema>;
 export const TradeInPayoutMethodSchema = z.enum(TradeInPayoutMethodValues);
 export type TradeInPayoutMethod = z.infer<typeof TradeInPayoutMethodSchema>;
+export const TradeInReturnMethodSchema = z.enum(TradeInReturnMethodValues);
+export type TradeInReturnMethod = z.infer<typeof TradeInReturnMethodSchema>;
+export const TRADE_IN_CUSTOMER_NOTE_MAX_LENGTH = 2000;
 
 const Text = (max: number) => z.string().trim().min(1).max(max);
 const KeySchema = z.string().trim().min(1).max(100);
@@ -120,6 +137,12 @@ export type TradeInRequestQuery = z.infer<typeof TradeInRequestQuerySchema>;
 export const UpdateTradeInRequestSchema = z.strictObject({
   status: TradeInRequestStatusSchema.optional(),
   note: z.string().max(5000).nullish(),
+  // Shown to the customer in the lower final price email; null clears it
+  customerNote: z.string().max(TRADE_IN_CUSTOMER_NOTE_MAX_LENGTH).nullish(),
+  // How the devices go back (status returned); picks the returned email's version
+  returnMethod: TradeInReturnMethodSchema.nullish(),
+  // Email the customer about the new status (TRADE_IN_NOTIFY_STATUSES), once per status
+  notifyCustomer: z.boolean().optional(),
   // Each device's final price after the check; null clears it
   devices: z
     .array(
@@ -193,6 +216,8 @@ export const TradeInRequestResponseSchema = TradeInRequestListItemSchema.extend(
       })
       .nullable(),
     note: z.string().nullable(),
+    customerNote: z.string().nullable(),
+    returnMethod: TradeInReturnMethodSchema.nullable(),
     closedAt: z.iso.datetime().nullable(),
     // When the personal data will be erased (closed requests only)
     erasesAt: z.iso.datetime().nullable(),

@@ -1,7 +1,9 @@
+import { TRADE_IN_FINAL_PRICE_STATUSES, TRADE_IN_NOTIFY_STATUSES } from '@tradeloom/contracts';
 import type {
   TradeInPayoutMethod,
   TradeInRequest,
   TradeInRequestStatus,
+  TradeInReturnMethod,
   UpdateTradeInRequestData,
 } from '@/types';
 
@@ -33,10 +35,23 @@ export const PAYOUT_LABELS: Record<TradeInPayoutMethod, string> = {
   store_credit: 'Store credit',
 };
 
-/** The form's state: status, note and each device's final price as typed. */
+export const RETURN_METHOD_LABELS: Record<TradeInReturnMethod, string> = {
+  post: 'By post, with the customer’s return label',
+  pickup: 'Collected in the shop',
+};
+
+/** Whether setting this status (from the saved one) can email the customer (emails 3–6) */
+export const canNotify = (request: TradeInRequest, status: TradeInRequestStatus) =>
+  status !== request.status && (TRADE_IN_NOTIFY_STATUSES as readonly string[]).includes(status);
+
+/** The form's state: status, notes, how a return goes back, each device's final price as typed. */
 export interface RequestForm {
   status: TradeInRequestStatus;
   note: string;
+  customerNote: string;
+  returnMethod: TradeInReturnMethod | null;
+  // "Notify the customer": ticked by default, unticked to correct a status quietly
+  notifyCustomer: boolean;
   finalPrices: Record<string, string>;
 }
 
@@ -44,6 +59,9 @@ export function requestToForm(request: TradeInRequest): RequestForm {
   return {
     status: request.status,
     note: request.note ?? '',
+    customerNote: request.customerNote ?? '',
+    returnMethod: request.returnMethod,
+    notifyCustomer: true,
     finalPrices: Object.fromEntries(
       request.devices.map((d) => [d.id, d.finalPrice === null ? '' : String(d.finalPrice)]),
     ),
@@ -67,10 +85,22 @@ export function formToUpdate(
     }
     if (finalPrice !== device.finalPrice) devices.push({ id: device.id, finalPrice });
   }
+  const notify = form.notifyCustomer && canNotify(request, form.status);
+  if (notify && (TRADE_IN_FINAL_PRICE_STATUSES as readonly string[]).includes(form.status)) {
+    const missing = request.devices.find((d) => (form.finalPrices[d.id] ?? '').trim() === '');
+    if (missing) return `${missing.deviceName}: enter the final price before notifying the customer`;
+  }
+  if (notify && form.status === 'returned' && !form.returnMethod) {
+    return 'Choose how the device goes back before notifying the customer';
+  }
   const note = form.note.trim() === '' ? null : form.note;
+  const customerNote = form.customerNote.trim() === '' ? null : form.customerNote;
   return {
     ...(form.status !== request.status && { status: form.status }),
+    ...(notify && { notifyCustomer: true }),
     ...(note !== request.note && { note }),
+    ...(customerNote !== request.customerNote && { customerNote }),
+    ...(form.returnMethod !== request.returnMethod && { returnMethod: form.returnMethod }),
     ...(devices.length > 0 && { devices }),
   };
 }

@@ -60,17 +60,23 @@ export function parseBody(body: string): Block[] {
 const fillLine = (text: string, values: EmailValues) =>
   fillPlaceholders(text, values).replace(/\s*\n\s*/g, ', ');
 
-const fillBlock = (block: Block, values: EmailValues): Block => {
-  if ('heading' in block) return { heading: fillLine(block.heading, values) };
-  if ('steps' in block) {
-    return { steps: block.steps.map((step) => fillLine(step, values)) };
+// A line left empty by its values (no note to the customer) goes, and so does a block
+const fillBlock = (block: Block, values: EmailValues): Block | null => {
+  if ('heading' in block) {
+    const heading = fillLine(block.heading, values).trim();
+    return heading ? { heading } : null;
   }
-  return {
-    lines: block.lines.flatMap((line) =>
-      fillPlaceholders(line, values).split('\n'),
-    ),
-    bold: block.bold,
-  };
+  if ('steps' in block) {
+    const steps = block.steps
+      .map((step) => fillLine(step, values).trim())
+      .filter(Boolean);
+    return steps.length > 0 ? { steps } : null;
+  }
+  const lines = block.lines
+    .flatMap((line) => fillPlaceholders(line, values).split('\n'))
+    .map((line) => line.trimEnd())
+    .filter((line) => line.trim());
+  return lines.length > 0 ? { lines, bold: block.bold } : null;
 };
 
 // Trailing punctuation ends a sentence, not the address
@@ -120,9 +126,9 @@ export function renderText(
   values: EmailValues,
 ): RenderedEmail {
   const subject = fillLine(template.subject, values);
-  const blocks = parseBody(template.body).map((block) =>
-    fillBlock(block, values),
-  );
+  const blocks = parseBody(template.body)
+    .map((block) => fillBlock(block, values))
+    .filter((block): block is Block => block !== null);
   const footer = footerLine(shop);
   const html = [
     `<!DOCTYPE html><html lang="${escapeHtml(shop.locale.slice(0, 2))}"><head><meta charset="utf-8"><title>${escapeHtml(subject)}</title></head>`,

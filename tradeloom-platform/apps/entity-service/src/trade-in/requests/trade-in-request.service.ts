@@ -11,6 +11,8 @@ import {
   PrismaService,
   getErrorMessage,
   TRADE_IN_CLOSED_STATUSES,
+  TRADE_IN_FINAL_PRICE_STATUSES,
+  TRADE_IN_NOTIFY_STATUSES,
   TRADE_IN_REQUEST_RETENTION_MONTHS,
   loadTradeInDevice,
   pageArgs,
@@ -18,6 +20,7 @@ import {
 } from '@app/shared';
 import type {
   CreateTradeInRequestDto,
+  EmailKind,
   Paginated,
   TradeInPayoutInput,
   TradeInRequestDeviceResponse,
@@ -50,6 +53,10 @@ type PayoutDetails = NonNullable<TradeInRequestResponse['payout']>;
 
 const isClosed = (status: TradeInRequestStatus) =>
   (TRADE_IN_CLOSED_STATUSES as readonly string[]).includes(status);
+
+type NotifyStatus = (typeof TRADE_IN_NOTIFY_STATUSES)[number];
+const isNotifyStatus = (status: TradeInRequestStatus): status is NotifyStatus =>
+  (TRADE_IN_NOTIFY_STATUSES as readonly string[]).includes(status);
 
 /** The sum of the final prices, once every device has one. */
 function finalTotal(devices: { finalPrice: Prisma.Decimal | null }[]) {
@@ -182,6 +189,8 @@ export class TradeInRequestService {
       );
     }
 
+    const notify = this.statusToNotify(existing, dto);
+
     const closedAt =
       dto.status === undefined
         ? undefined
@@ -196,6 +205,12 @@ export class TradeInRequestService {
         data: {
           ...(dto.status !== undefined && { status: dto.status, closedAt }),
           ...(dto.note !== undefined && { note: dto.note }),
+          ...(dto.customerNote !== undefined && {
+            customerNote: dto.customerNote,
+          }),
+          ...(dto.returnMethod !== undefined && {
+            returnMethod: dto.returnMethod,
+          }),
         },
       });
       for (const device of dto.devices ?? []) {
@@ -205,7 +220,9 @@ export class TradeInRequestService {
         });
       }
     });
-    return this.findOne(tenantId, id);
+    const saved = await this.findOne(tenantId, id);
+    if (notify) await this.queueStatusEmail(tenantId, saved, notify);
+    return saved;
   }
 
   async delete(tenantId: string, id: string): Promise<{ success: true }> {
@@ -237,6 +254,7 @@ export class TradeInRequestService {
         city: null,
         shopifyCustomerId: null,
         payoutDetails: null,
+        customerNote: null,
         erasedAt: now,
       },
     });
@@ -315,6 +333,7 @@ export class TradeInRequestService {
         name: device.deviceName,
         storage: device.storage,
         offer: device.offer,
+        finalPrice: null,
       })),
       offerTotal,
       payoutMethod: dto.payout.method,
@@ -341,6 +360,108 @@ export class TradeInRequestService {
         event: 'trade_in_request_emails_not_queued',
         tenantId,
         number: request.number,
+        error: getErrorMessage(error),
+      });
+    }
+  }
+
+  /**
+   * The status whose email this update sends (emails 3–6), or null: only with "Notify
+   * the customer" and a status that changes to one that emails. Refused before anything
+   * is written when the email could not say what it must.
+   */
+  private statusToNotify(
+    existing: TradeInRequestResponse,
+    dto: UpdateTradeInRequestDto,
+  ): NotifyStatus | null {
+    const status = dto.status;
+    if (
+      !dto.notifyCustomer ||
+      status === undefined ||
+      status === existing.status ||
+      !isNotifyStatus(status)
+    ) {
+      return null;
+    }
+    if (!existing.email) {
+      throw new BadRequestException(
+        'The customer cannot be notified: the request has no e-mail address',
+      );
+    }
+    const finalPrices = new Map(
+      existing.devices.map((device) => [device.id, device.finalPrice]),
+    );
+    for (const device of dto.devices ?? []) {
+      finalPrices.set(device.id, device.finalPrice);
+    }
+    if (
+      (TRADE_IN_FINAL_PRICE_STATUSES as readonly string[]).includes(status) &&
+      [...finalPrices.values()].some((price) => price === null)
+    ) {
+      throw new BadRequestException(
+        'Enter a final price for every device before notifying the customer',
+      );
+    }
+    const returnMethod =
+      dto.returnMethod === undefined ? existing.returnMethod : dto.returnMethod;
+    if (status === 'returned' && !returnMethod) {
+      throw new BadRequestException(
+        'Choose how the device goes back (by post or collected in the shop) before notifying the customer',
+      );
+    }
+    return status;
+  }
+
+  /**
+   * Emails 3–6 (docs/design/emails.md) after the status is saved, once per request and
+   * status. Like the received emails, a queue that cannot be reached is logged, not
+   * thrown: the status is saved, and the request window shows the email missing.
+   */
+  private async queueStatusEmail(
+    tenantId: string,
+    request: TradeInRequestResponse,
+    status: NotifyStatus,
+  ): Promise<void> {
+    const kind: EmailKind = {
+      device_arrived: 'trade_in_device_arrived' as const,
+      final_price:
+        request.finalTotal !== null && request.finalTotal < request.offerTotal
+          ? ('trade_in_final_price_lower' as const)
+          : ('trade_in_final_price_confirmed' as const),
+      paid: 'trade_in_paid' as const,
+      returned:
+        request.returnMethod === 'pickup'
+          ? ('trade_in_returned_pickup' as const)
+          : ('trade_in_returned_post' as const),
+    }[status];
+    try {
+      await this.emails.queue({
+        tenantId,
+        kind,
+        to: request.email ?? undefined,
+        data: {
+          number: request.number,
+          customerName: request.customerName ?? '',
+          devices: request.devices.map((device) => ({
+            name: device.deviceName,
+            storage: device.storage,
+            offer: device.offer,
+            finalPrice: device.finalPrice,
+          })),
+          offerTotal: request.offerTotal,
+          finalTotal: request.finalTotal,
+          payoutMethod: request.payoutMethod,
+          customerNote: request.customerNote,
+        },
+        ref: { resourceType: 'trade_in_request', resourceId: request.id },
+        onceKey: `trade_in_request:${request.id}:${status}`,
+      });
+    } catch (error) {
+      this.logger.error({
+        event: 'trade_in_status_email_not_queued',
+        tenantId,
+        number: request.number,
+        status,
         error: getErrorMessage(error),
       });
     }
@@ -430,6 +551,8 @@ export class TradeInRequestService {
       shopifyCustomerId: row.shopifyCustomerId,
       payout: this.readPayout(row),
       note: row.note,
+      customerNote: row.customerNote,
+      returnMethod: row.returnMethod,
       closedAt: row.closedAt?.toISOString() ?? null,
       erasesAt:
         row.closedAt && !row.erasedAt

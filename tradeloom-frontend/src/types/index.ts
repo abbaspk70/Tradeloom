@@ -153,6 +153,7 @@ export type SaveTradeInPageTemplatesData = z.input<typeof Contracts.SaveTradeInP
 export type SaveTradeInPageTextData = z.input<typeof Contracts.SaveTradeInPageTextSchema>;
 export type TradeInRequestListItem = Contracts.TradeInRequestListItem;
 export type TradeInRequest = Contracts.TradeInRequestResponse;
+export type TradeInReturnMethod = Contracts.TradeInReturnMethod;
 export type TradeInRequestStatus = Contracts.TradeInRequestStatus;
 export type TradeInPayoutMethod = Contracts.TradeInPayoutMethod;
 export type UpdateTradeInRequestData = z.input<typeof Contracts.UpdateTradeInRequestSchema>;

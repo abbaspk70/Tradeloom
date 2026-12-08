@@ -96,8 +96,8 @@ src/
                                 # Agent texts are shown as plain text, never rendered as HTML
     trade-in/                   # QuestionsTab + QuestionFormModal (answers, where asked, percentages per entity: EntityChips, EntityPicker),
                                 # BasePricesTab, PreviewTab (tradeInOffer from @tradeloom/contracts); question-form.ts and trade-in-csv.ts (tested);
-                                # RequestsTab (paginated, status filter, search) + RequestModal (customer, payout, devices, final prices, status, note, delete,
-                                # RequestEmails: the request's emails from notification-service, "Send again" for a failed one);
+                                # RequestsTab (paginated, status filter, search) + RequestModal (customer, payout, devices, final prices, status with "Notify the customer" and the return method, note to the customer, note, delete,
+                                # RequestEmails: the request's emails from notification-service, "Send again" for a failed one, looks again every 4 s while one waits);
                                 # trade-in-request.ts: labels and the form → update (tested);
                                 # PagesTab: page templates + shared FAQ (FaqEditor from ui/, also on service types), a device's own texts and its page as the store gets it
     custom-fields/              # CustomFieldInputs (one input per field; a service shows its template's value as placeholder),

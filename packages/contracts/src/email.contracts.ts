@@ -31,6 +31,12 @@ export const EmailMessageListSchema = z.array(EmailMessageSchema);
 export const EMAIL_KINDS = [
   'trade_in_request_received',
   'trade_in_request_alert',
+  'trade_in_device_arrived',
+  'trade_in_final_price_confirmed',
+  'trade_in_final_price_lower',
+  'trade_in_paid',
+  'trade_in_returned_post',
+  'trade_in_returned_pickup',
 ] as const;
 export const EmailKindSchema = z.enum(EMAIL_KINDS);
 export type EmailKind = z.infer<typeof EmailKindSchema>;
@@ -38,27 +44,61 @@ export type EmailKind = z.infer<typeof EmailKindSchema>;
 export const EMAIL_KIND_LABELS: Record<EmailKind, string> = {
   trade_in_request_received: 'Confirmation to the customer',
   trade_in_request_alert: 'Alert to the shop',
+  trade_in_device_arrived: 'Device arrived',
+  trade_in_final_price_confirmed: 'Final price as offered',
+  trade_in_final_price_lower: 'Final price lower than offered',
+  trade_in_paid: 'Paid',
+  trade_in_returned_post: 'Returned by post',
+  trade_in_returned_pickup: 'Ready to collect in the shop',
 };
 
 const TRADE_IN_REQUEST_PLACEHOLDERS = {
   number: 'The request number, e.g. 1001',
   devices: 'One line per device: name, storage and offer',
+  device_names: 'The devices by name, e.g. "iPhone 13 och iPhone 14"',
   device_count: 'The number of devices, e.g. "2 enheter"',
   offer_total: "The offer for all devices, in the shop's currency",
   payout_method: 'How the customer wants to be paid, e.g. Swish',
   shop_name: "The shop's name (business profile)",
 };
 
+const CUSTOMER_PLACEHOLDERS = {
+  first_name: "The customer's first name",
+  customer_name: "The customer's full name",
+  ...TRADE_IN_REQUEST_PLACEHOLDERS,
+};
+
+const FINAL_TOTAL = {
+  final_total: 'The final price for all devices, after the check',
+};
+
 /** Each kind's placeholders, written `{name}` in a text, with what they become */
 export const EMAIL_PLACEHOLDERS: Record<EmailKind, Record<string, string>> = {
-  trade_in_request_received: {
-    first_name: "The customer's first name",
-    customer_name: "The customer's full name",
-    ...TRADE_IN_REQUEST_PLACEHOLDERS,
-  },
+  trade_in_request_received: CUSTOMER_PLACEHOLDERS,
   trade_in_request_alert: {
     ...TRADE_IN_REQUEST_PLACEHOLDERS,
     request_link: 'The link to the trade-in requests in Tradeloom',
+  },
+  trade_in_device_arrived: CUSTOMER_PLACEHOLDERS,
+  trade_in_final_price_confirmed: { ...CUSTOMER_PLACEHOLDERS, ...FINAL_TOTAL },
+  trade_in_final_price_lower: {
+    ...CUSTOMER_PLACEHOLDERS,
+    ...FINAL_TOTAL,
+    price_changes: 'One line per device: name, storage, offer → final price',
+    customer_note:
+      'The request\'s "Note to the customer"; nothing when it is empty',
+  },
+  trade_in_paid: {
+    ...CUSTOMER_PLACEHOLDERS,
+    ...FINAL_TOTAL,
+    payout_info:
+      'A sentence on when the money arrives: bank transfer 1–2 banking days, store credit a separate email; nothing for Swish',
+  },
+  trade_in_returned_post: CUSTOMER_PLACEHOLDERS,
+  trade_in_returned_pickup: {
+    ...CUSTOMER_PLACEHOLDERS,
+    shop_address:
+      "The shop's first active location: name, street, postal code and city",
   },
 };
 

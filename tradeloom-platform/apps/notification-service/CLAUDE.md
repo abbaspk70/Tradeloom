@@ -16,9 +16,9 @@ Sends the emails other services queue. Design and texts: `docs/design/emails.md`
 |---|---|
 | **Owns** | Rendering and sending emails (the default texts, each shop's own texts `EmailTemplate`, the layout, SMTP), retries, the email log `EmailMessage`, and how long email data is kept |
 | **Takes in** | Jobs on the `email` queue (`EMAIL_QUEUE`): `EmailJob` (`@app/shared`, `email/`): `{ tenantId, kind, to?, data, ref, onceKey? }`, one data type per kind (`EmailData`), so a producer sending the wrong data fails the build. Producers queue with `EmailOutbox.queue` (`EmailOutboxModule`) after their transaction commits |
-| **Reads, never writes** | The tenant's `BusinessProfile` (`ShopService`): sender name, Reply-To, the shop's own address (emails to the shop, `EMAIL_RECIPIENT`), footer, language and currency. Without a profile: the tenant's name and no address |
+| **Reads, never writes** | The tenant's `BusinessProfile` (`ShopService`): sender name, Reply-To, the shop's own address (emails to the shop, `EMAIL_RECIPIENT`), footer, language and currency. Without a profile: the tenant's name and no address. Its first active `ShopLocation` (the locations list's order): where a returned device is collected (`{shop_address}`) |
 | **Answers (TCP)** | `EMAIL_LIST_FOR` (a record's emails: kind, status, error, sentAt), `EMAIL_RETRY` ("Send again" for a failed one; 404 outside the tenant, 409 unless failed or when its job is gone), `EMAIL_TEMPLATE_LIST` / `_SAVE` / `_RESET` / `_PREVIEW` (the shop's texts, Settings → Emails; an unknown placeholder 400) |
-| **Never** | Decides when an email is sent or to whom; knows what a trade-in status means; writes another domain's tables; is called over TCP by another service (producers only queue); logs or stores an address or an email's content |
+| **Never** | Decides when an email is sent or to whom; knows what a trade-in status means (the producer picks the kind); writes another domain's tables; is called over TCP by another service (producers only queue); logs or stores an address or an email's content |
 
 ## Source Structure
 
@@ -37,6 +37,7 @@ src/
     text-format.ts         # The body format (paragraphs, ## heading, 1. list, **bold**) → HTML (every value escaped, links) and plain text, the layout and footer
     render-email.ts        # DEFAULT_TEXTS, PREVIEW_CONTENT, kind → its placeholder values
     trade-in-request.ts    # Default texts and placeholder values of emails 1 (customer) and 2 (shop), Swedish
+    trade-in-status.ts     # Default texts and values of the status emails 3–6 (arrived, final price as offered / lower, paid, returned by post / pickup)
 ```
 
 ## Rules

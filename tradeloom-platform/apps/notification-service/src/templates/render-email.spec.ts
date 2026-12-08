@@ -1,6 +1,7 @@
-import type { EmailJob } from '@app/shared';
+import { EMAIL_KINDS, unknownPlaceholders } from '@app/shared';
+import type { EmailJob, EmailKind } from '@app/shared';
 import type { Shop } from '../shop.service';
-import { DEFAULT_TEXTS, renderEmail } from './render-email';
+import { DEFAULT_TEXTS, PREVIEW_CONTENT, renderEmail } from './render-email';
 import { footerLine, parseBody, renderText } from './text-format';
 import { firstName } from './trade-in-request';
 
@@ -11,13 +12,14 @@ const shop: Shop = {
   phone: '08-123',
   locale: 'sv-SE',
   currency: 'SEK',
+  address: null,
 };
 
 const request = {
   number: 1001,
   devices: [
-    { name: 'iPhone 13', storage: '128 GB', offer: 1850 },
-    { name: 'Pixel <b>8</b>', storage: null, offer: 2170 },
+    { name: 'iPhone 13', storage: '128 GB', offer: 1850, finalPrice: null },
+    { name: 'Pixel <b>8</b>', storage: null, offer: 2170, finalPrice: null },
   ],
   offerTotal: 4020,
   payoutMethod: 'swish' as const,
@@ -167,5 +169,72 @@ describe('the text format', () => {
 
   it('leaves an unknown placeholder as written', () => {
     expect(render('Hej {okänd}').text).toContain('Hej {okänd}');
+  });
+});
+
+describe('the status emails (3–6)', () => {
+  const pickupShop: Shop = {
+    ...shop,
+    address: 'PhoneNeed Vasastan\nOdengatan 1\n113 22 Stockholm',
+  };
+  const preview = (kind: EmailKind, from: Shop = shop) =>
+    renderEmail(
+      PREVIEW_CONTENT[kind],
+      DEFAULT_TEXTS[kind],
+      from,
+      'https://app.example',
+    );
+
+  it('uses in every default text only the placeholders its kind has', () => {
+    for (const kind of EMAIL_KINDS) {
+      const text = DEFAULT_TEXTS[kind];
+      expect([
+        kind,
+        unknownPlaceholders(kind, `${text.subject}\n${text.body}`),
+      ]).toEqual([kind, []]);
+    }
+  });
+
+  it('names the devices in the arrival email', () => {
+    const email = preview('trade_in_device_arrived');
+    expect(email.text).toContain('Vi har tagit emot iPhone 13 och iPhone 14.');
+    expect(email.text).toContain('oftast inom 2 arbetsdagar');
+  });
+
+  it('shows each device’s offer and final price and the note in the lower price email', () => {
+    const email = preview('trade_in_final_price_lower');
+    expect(email.text).toMatch(/iPhone 14: 2\s170\skr → 1\s700\skr/);
+    expect(email.text).toContain('Skärmen på iPhone 14 har en spricka');
+    expect(email.text).toMatch(/Nytt pris totalt: 3\s550\skr/);
+    expect(email.html).toMatch(
+      /<strong>Nytt pris totalt: 3\s550\skr<\/strong>/,
+    );
+  });
+
+  it('leaves out the note’s paragraph when there is no note', () => {
+    const content = PREVIEW_CONTENT.trade_in_final_price_lower;
+    const email = renderEmail(
+      {
+        ...content,
+        data: { ...content.data, customerNote: null },
+      } as typeof content,
+      DEFAULT_TEXTS.trade_in_final_price_lower,
+      shop,
+      'https://app.example',
+    );
+    expect(email.text).toMatch(/1\s700\skr\n\nNytt pris totalt/);
+    expect(email.html).not.toContain('<p style="margin:0 0 16px"></p>');
+  });
+
+  it('tells a bank transfer customer when the money arrives', () => {
+    expect(preview('trade_in_paid').text).toContain('1–2 bankdagar');
+  });
+
+  it('gives the shop’s address in the pickup email', () => {
+    const email = preview('trade_in_returned_pickup', pickupShop);
+    expect(email.text).toContain(
+      'PhoneNeed Vasastan\nOdengatan 1\n113 22 Stockholm',
+    );
+    expect(email.html).toContain('Odengatan 1<br>113 22 Stockholm');
   });
 });

@@ -5,14 +5,17 @@ import { tradeInApi } from '@/lib/api';
 import { Button, Modal } from '@/components/ui';
 import {
   PAYOUT_LABELS,
+  RETURN_METHOD_LABELS,
   STATUS_LABELS,
+  canNotify,
   formToUpdate,
   formatKr,
   requestToForm,
   type RequestForm,
 } from './trade-in-request';
 import { RequestEmails } from './RequestEmails';
-import type { TradeInRequest, TradeInRequestStatus } from '@/types';
+import { TRADE_IN_CUSTOMER_NOTE_MAX_LENGTH } from '@tradeloom/contracts';
+import type { TradeInRequest, TradeInRequestStatus, TradeInReturnMethod } from '@/types';
 
 interface RequestModalProps {
   id: string;
@@ -25,6 +28,7 @@ interface RequestModalProps {
 
 const message = (err: unknown, fallback: string) => (err instanceof Error ? err.message : fallback);
 const STATUSES = Object.keys(STATUS_LABELS) as TradeInRequestStatus[];
+const RETURN_METHODS = Object.keys(RETURN_METHOD_LABELS) as TradeInReturnMethod[];
 const formatDate = (iso: string) => new Date(iso).toLocaleDateString('sv-SE');
 
 /** One request: the customer, how to pay, each device as described; status, final prices and a note. */
@@ -201,32 +205,81 @@ export function RequestModal({ id, getToken, onError, onClose, onChanged }: Requ
           </section>
 
           <section className="grid gap-4 sm:grid-cols-2">
-            <label className="space-y-1">
-              <span className="block font-medium text-gray-900">Status</span>
-              <select
-                value={form.status}
-                onChange={(e) => setForm({ ...form, status: e.target.value as TradeInRequestStatus })}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg"
-              >
-                {STATUSES.map((s) => (
-                  <option key={s} value={s}>
-                    {STATUS_LABELS[s]}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="space-y-1">
-              <span className="block font-medium text-gray-900">Note (only for the shop)</span>
-              <textarea
-                value={form.note}
-                onChange={(e) => setForm({ ...form, note: e.target.value })}
-                rows={3}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg"
-              />
-            </label>
+            <div className="space-y-2">
+              <label className="block space-y-1">
+                <span className="block font-medium text-gray-900">Status</span>
+                <select
+                  value={form.status}
+                  onChange={(e) => setForm({ ...form, status: e.target.value as TradeInRequestStatus })}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                >
+                  {STATUSES.map((s) => (
+                    <option key={s} value={s}>
+                      {STATUS_LABELS[s]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {form.status === 'returned' && (
+                <fieldset className="space-y-1">
+                  <legend className="text-gray-700">How does the device go back?</legend>
+                  {RETURN_METHODS.map((method) => (
+                    <label key={method} className="flex items-center gap-2">
+                      <input
+                        type="radio"
+                        name="returnMethod"
+                        checked={form.returnMethod === method}
+                        onChange={() => setForm({ ...form, returnMethod: method })}
+                      />
+                      {RETURN_METHOD_LABELS[method]}
+                    </label>
+                  ))}
+                </fieldset>
+              )}
+              {canNotify(request, form.status) && (
+                <label className="flex items-start gap-2">
+                  <input
+                    type="checkbox"
+                    className="mt-0.5"
+                    checked={form.notifyCustomer}
+                    onChange={(e) => setForm({ ...form, notifyCustomer: e.target.checked })}
+                  />
+                  <span>
+                    Notify the customer by email
+                    <span className="block text-xs text-gray-500">
+                      Sent once per status; untick to correct a status without an email.
+                    </span>
+                  </span>
+                </label>
+              )}
+            </div>
+            <div className="space-y-3">
+              <label className="block space-y-1">
+                <span className="block font-medium text-gray-900">Note to the customer</span>
+                <textarea
+                  value={form.customerNote}
+                  onChange={(e) => setForm({ ...form, customerNote: e.target.value })}
+                  rows={2}
+                  maxLength={TRADE_IN_CUSTOMER_NOTE_MAX_LENGTH}
+                  placeholder="Why the final price is lower, e.g. a cracked screen"
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                />
+                <span className="block text-xs text-gray-500">In the email when the final price is lower than the offer.</span>
+              </label>
+              <label className="block space-y-1">
+                <span className="block font-medium text-gray-900">Note (only for the shop)</span>
+                <textarea
+                  value={form.note}
+                  onChange={(e) => setForm({ ...form, note: e.target.value })}
+                  rows={2}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                />
+              </label>
+            </div>
           </section>
 
-          <RequestEmails requestId={id} getToken={getToken} />
+          {/* Remounted after each save, so an email the save queued shows */}
+          <RequestEmails key={request.updatedAt} requestId={id} getToken={getToken} />
 
           {formError && <p className="text-red-600">{formError}</p>}
 

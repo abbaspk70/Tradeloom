@@ -14,17 +14,42 @@ export interface Shop {
   phone: string | null;
   locale: Locale;
   currency: string;
+  /** Where a device is collected: the first active location, one line each; null without one */
+  address: string | null;
 }
 
 /**
- * Reads the tenant's business profile (tenant-service's table), never writes it: the
- * one read across domains this service has (docs/design/emails.md, its boundary).
+ * Reads the tenant's business profile and locations (tenant-service's tables), never
+ * writes them: the one read across domains this service has (docs/design/emails.md,
+ * its boundary).
  */
 @Injectable()
 export class ShopService {
   constructor(private readonly prisma: PrismaService) {}
 
   async load(tenantId: string): Promise<Shop> {
+    const [shop, address] = await Promise.all([
+      this.loadProfile(tenantId),
+      this.loadAddress(tenantId),
+    ]);
+    return { ...shop, address };
+  }
+
+  private async loadAddress(tenantId: string): Promise<string | null> {
+    const location = await this.prisma.shopLocation.findFirst({
+      where: { tenantId, isActive: true },
+      orderBy: [{ position: 'desc' }, { id: 'asc' }],
+      select: { name: true, street: true, postalCode: true, city: true },
+    });
+    if (!location) return null;
+    return [
+      location.name,
+      location.street,
+      `${location.postalCode} ${location.city}`,
+    ].join('\n');
+  }
+
+  private async loadProfile(tenantId: string): Promise<Omit<Shop, 'address'>> {
     const profile = await this.prisma.businessProfile.findUnique({
       where: { tenantId },
       select: {

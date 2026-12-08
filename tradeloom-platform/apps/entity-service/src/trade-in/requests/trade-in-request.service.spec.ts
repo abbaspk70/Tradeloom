@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { loadTradeInDevice } from '@app/shared';
 import type {
   CreateTradeInRequestDto,
+  EmailJob,
   EmailOutbox,
   PrismaService,
   TradeInDevice,
@@ -122,6 +123,8 @@ const row = (over: object = {}) => ({
   payoutDetails: null,
   offerTotal: new Prisma.Decimal(4100),
   note: null,
+  customerNote: null,
+  returnMethod: null,
   closedAt: null,
   erasedAt: null,
   createdAt: new Date('2026-12-06T10:00:00Z'),
@@ -200,7 +203,14 @@ describe('TradeInRequestService.create', () => {
 
     const data = {
       number: 1001,
-      devices: [{ name: 'iPhone 15 Pro', storage: '256 GB', offer: 4100 }],
+      devices: [
+        {
+          name: 'iPhone 15 Pro',
+          storage: '256 GB',
+          offer: 4100,
+          finalPrice: null,
+        },
+      ],
       offerTotal: 4100,
       payoutMethod: 'swish',
     };
@@ -385,6 +395,172 @@ describe('TradeInRequestService.update', () => {
   });
 });
 
+describe('TradeInRequestService status emails', () => {
+  const priced = (finalPrice: number, over: object = {}) =>
+    row({
+      devices: [
+        { ...row().devices[0], finalPrice: new Prisma.Decimal(finalPrice) },
+      ],
+      ...over,
+    });
+
+  it('sends nothing without "Notify the customer"', async () => {
+    const { service, tradeInRequest, emails } = setUp();
+    tradeInRequest.findFirst.mockResolvedValue(row());
+    await service.update(TENANT, 'request-1', { status: 'device_arrived' });
+    expect(emails.queue).not.toHaveBeenCalled();
+  });
+
+  it('emails the customer once per status, after the status is saved', async () => {
+    const { service, tradeInRequest, emails } = setUp();
+    tradeInRequest.findFirst
+      .mockResolvedValueOnce(row())
+      .mockResolvedValueOnce(row({ status: 'device_arrived' }));
+    await service.update(TENANT, 'request-1', {
+      status: 'device_arrived',
+      notifyCustomer: true,
+    });
+    expect(tradeInRequest.updateMany).toHaveBeenCalled();
+    expect(emails.queue).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tenantId: TENANT,
+        kind: 'trade_in_device_arrived',
+        to: 'anna@example.com',
+        ref: { resourceType: 'trade_in_request', resourceId: 'request-1' },
+        onceKey: 'trade_in_request:request-1:device_arrived',
+      }),
+    );
+  });
+
+  it('sends nothing when the status stays the same', async () => {
+    const { service, tradeInRequest, emails } = setUp();
+    tradeInRequest.findFirst.mockResolvedValue(
+      row({ status: 'device_arrived' }),
+    );
+    await service.update(TENANT, 'request-1', {
+      status: 'device_arrived',
+      notifyCustomer: true,
+    });
+    expect(emails.queue).not.toHaveBeenCalled();
+  });
+
+  it('picks the lower final price email, with the note to the customer', async () => {
+    const { service, tradeInRequest, emails } = setUp();
+    tradeInRequest.findFirst
+      .mockResolvedValueOnce(row({ status: 'checked' }))
+      .mockResolvedValueOnce(
+        priced(3500, {
+          status: 'final_price',
+          customerNote: 'Spricka i skärmen',
+        }),
+      );
+    await service.update(TENANT, 'request-1', {
+      status: 'final_price',
+      customerNote: 'Spricka i skärmen',
+      devices: [{ id: 'device-1', finalPrice: 3500 }],
+      notifyCustomer: true,
+    });
+    expect(argOf(tradeInRequest.updateMany).data.customerNote).toBe(
+      'Spricka i skärmen',
+    );
+    const [job] = emails.queue.mock.calls[0] as [EmailJob];
+    expect(job).toMatchObject({
+      kind: 'trade_in_final_price_lower',
+      data: {
+        finalTotal: 3500,
+        offerTotal: 4100,
+        customerNote: 'Spricka i skärmen',
+        devices: [{ offer: 4100, finalPrice: 3500 }],
+      },
+      onceKey: 'trade_in_request:request-1:final_price',
+    });
+  });
+
+  it('picks the confirmed final price email when the price is the offer', async () => {
+    const { service, tradeInRequest, emails } = setUp();
+    tradeInRequest.findFirst
+      .mockResolvedValueOnce(priced(4100, { status: 'checked' }))
+      .mockResolvedValueOnce(priced(4100, { status: 'final_price' }));
+    await service.update(TENANT, 'request-1', {
+      status: 'final_price',
+      notifyCustomer: true,
+    });
+    expect(emails.queue).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: 'trade_in_final_price_confirmed' }),
+    );
+  });
+
+  it('refuses to notify a final price or payment while a device has no final price', async () => {
+    const { service, tradeInRequest, emails } = setUp();
+    tradeInRequest.findFirst.mockResolvedValue(row({ status: 'checked' }));
+    for (const status of ['final_price', 'paid'] as const) {
+      await expect(
+        service.update(TENANT, 'request-1', { status, notifyCustomer: true }),
+      ).rejects.toThrow('Enter a final price for every device');
+    }
+    expect(tradeInRequest.updateMany).not.toHaveBeenCalled();
+    expect(emails.queue).not.toHaveBeenCalled();
+  });
+
+  it('needs the return method to notify a return, and picks its version', async () => {
+    const { service, tradeInRequest, emails } = setUp();
+    tradeInRequest.findFirst.mockResolvedValue(
+      priced(3500, { status: 'final_price' }),
+    );
+    await expect(
+      service.update(TENANT, 'request-1', {
+        status: 'returned',
+        notifyCustomer: true,
+      }),
+    ).rejects.toThrow('Choose how the device goes back');
+    expect(tradeInRequest.updateMany).not.toHaveBeenCalled();
+
+    tradeInRequest.findFirst
+      .mockResolvedValueOnce(priced(3500, { status: 'final_price' }))
+      .mockResolvedValueOnce(
+        priced(3500, { status: 'returned', returnMethod: 'pickup' }),
+      );
+    await service.update(TENANT, 'request-1', {
+      status: 'returned',
+      returnMethod: 'pickup',
+      notifyCustomer: true,
+    });
+    expect(argOf(tradeInRequest.updateMany).data.returnMethod).toBe('pickup');
+    expect(emails.queue).toHaveBeenCalledWith(
+      expect.objectContaining({
+        kind: 'trade_in_returned_pickup',
+        onceKey: 'trade_in_request:request-1:returned',
+      }),
+    );
+  });
+
+  it('refuses to notify when the personal data is erased', async () => {
+    const { service, tradeInRequest } = setUp();
+    tradeInRequest.findFirst.mockResolvedValue(
+      row({ email: null, customerName: null, erasedAt: new Date() }),
+    );
+    await expect(
+      service.update(TENANT, 'request-1', {
+        status: 'device_arrived',
+        notifyCustomer: true,
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+
+  it('keeps the saved status when the email cannot be queued', async () => {
+    const { service, tradeInRequest, emails } = setUp();
+    tradeInRequest.findFirst
+      .mockResolvedValueOnce(row())
+      .mockResolvedValueOnce(row({ status: 'device_arrived' }));
+    emails.queue.mockRejectedValue(new Error('Redis down'));
+    const saved = await service.update(TENANT, 'request-1', {
+      status: 'device_arrived',
+      notifyCustomer: true,
+    });
+    expect(saved.status).toBe('device_arrived');
+  });
+});
+
 describe('TradeInRequestService erasure and delete', () => {
   it('erases personal data of requests closed over 3 months ago', async () => {
     const { service, tradeInRequest } = setUp();
@@ -403,6 +579,7 @@ describe('TradeInRequestService erasure and delete', () => {
       postalCode: null,
       city: null,
       payoutDetails: null,
+      customerNote: null,
       erasedAt: now,
     });
     expect(erasesAt(new Date('2026-12-06T12:00:00Z'))).toEqual(

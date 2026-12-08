@@ -16,6 +16,7 @@ const KIND_LABELS: Record<string, string> = EMAIL_KIND_LABELS;
 
 const message = (err: unknown, fallback: string) => (err instanceof Error ? err.message : fallback);
 const formatTime = (iso: string) => new Date(iso).toLocaleString('sv-SE');
+const WAITING_RELOAD_MS = 4000;
 
 function StatusLine({ email }: { email: EmailMessage }) {
   if (email.status === 'sent' && email.sentAt) {
@@ -61,6 +62,14 @@ export function RequestEmails({ requestId, getToken }: RequestEmailsProps) {
       cancelled = true;
     };
   }, [getToken, requestId, requestKey]);
+
+  // While an email waits (just queued, or between retries) the list looks again shortly
+  const waiting = loadedKey === requestKey && emails.some((email) => email.status === 'queued');
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = setTimeout(() => setReload((n) => n + 1), WAITING_RELOAD_MS);
+    return () => clearTimeout(timer);
+  }, [waiting, requestKey]);
 
   const retry = (id: string) => {
     const token = getToken();

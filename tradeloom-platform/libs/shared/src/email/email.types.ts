@@ -9,6 +9,8 @@ export interface TradeInEmailDevice {
   /** The priced size's label, e.g. "128 GB"; null for a device without sizes */
   storage: string | null;
   offer: number;
+  /** After the check; null until the shop enters it */
+  finalPrice: number | null;
 }
 
 /** What every trade-in request email shows; never payout details, only the method */
@@ -19,15 +21,39 @@ export interface TradeInRequestEmailData {
   payoutMethod: TradeInRequestRecord['payoutMethod'];
 }
 
+/** The customer's emails: addressed by name */
+export interface TradeInCustomerEmailData extends TradeInRequestEmailData {
+  customerName: string;
+}
+
+/** The status emails 3–6: also the final total and the shop's note to the customer */
+export interface TradeInStatusEmailData extends TradeInCustomerEmailData {
+  /** The sum of the final prices once every device has one */
+  finalTotal: number | null;
+  customerNote: string | null;
+}
+
 export interface EmailData {
-  trade_in_request_received: TradeInRequestEmailData & { customerName: string };
+  trade_in_request_received: TradeInCustomerEmailData;
   trade_in_request_alert: TradeInRequestEmailData;
+  trade_in_device_arrived: TradeInStatusEmailData;
+  trade_in_final_price_confirmed: TradeInStatusEmailData;
+  trade_in_final_price_lower: TradeInStatusEmailData;
+  trade_in_paid: TradeInStatusEmailData;
+  trade_in_returned_post: TradeInStatusEmailData;
+  trade_in_returned_pickup: TradeInStatusEmailData;
 }
 
 /** Who an email goes to: the address in the job, or the shop's own (business profile e-mail) */
 export const EMAIL_RECIPIENT: Record<EmailKind, 'job' | 'shop'> = {
   trade_in_request_received: 'job',
   trade_in_request_alert: 'shop',
+  trade_in_device_arrived: 'job',
+  trade_in_final_price_confirmed: 'job',
+  trade_in_final_price_lower: 'job',
+  trade_in_paid: 'job',
+  trade_in_returned_post: 'job',
+  trade_in_returned_pickup: 'job',
 };
 
 /** The record an email is about (shown with that record, e.g. a request's emails) */

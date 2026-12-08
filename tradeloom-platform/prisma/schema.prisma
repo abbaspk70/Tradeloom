@@ -1232,6 +1232,13 @@ enum TradeInRequestStatus {
   returned
 }
 
+enum TradeInReturnMethod {
+  // The customer's own return label
+  post
+  // Collected in the shop, free
+  pickup
+}
+
 enum TradeInPayoutMethod {
   swish
   bank_transfer
@@ -1259,6 +1266,10 @@ model TradeInRequest {
   offerTotal        Decimal                @db.Decimal(10, 2)
   // The shop's own notes
   note              String?
+  // Shown to the customer in the lower final price email (docs/design/emails.md, 4b)
+  customerNote      String?
+  // How a returned request's devices go back: chosen with the status, picks email 6's version
+  returnMethod      TradeInReturnMethod?
   // Set when the request is paid or returned, cleared when it is reopened
   closedAt          DateTime?
   // When the personal fields above were erased

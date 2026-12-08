@@ -37,6 +37,7 @@ describe('EmailWorkerService', () => {
     phone: null,
     locale: 'sv-SE',
     currency: 'SEK',
+    address: null,
   };
   const request = {
     number: 1001,

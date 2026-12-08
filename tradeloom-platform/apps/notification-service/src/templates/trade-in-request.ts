@@ -1,5 +1,9 @@
 import { formatMoney } from '@app/shared';
-import type { EmailData, TradeInRequestEmailData } from '@app/shared';
+import type {
+  EmailData,
+  TradeInCustomerEmailData,
+  TradeInRequestEmailData,
+} from '@app/shared';
 import type { Shop } from '../shop.service';
 import type { EmailText, EmailValues } from './text-format';
 
@@ -55,8 +59,16 @@ const PAYOUT_LABELS: Record<TradeInRequestEmailData['payoutMethod'], string> = {
 export const firstName = (fullName: string): string =>
   fullName.trim().split(/\s+/)[0] || fullName;
 
-const money = (shop: Shop, amount: number) =>
+export const money = (shop: Shop, amount: number) =>
   formatMoney(amount, shop.locale, shop.currency);
+
+/** "iPhone 13", "iPhone 13 och iPhone 14", "A, B och C" */
+const deviceNames = (request: TradeInRequestEmailData): string => {
+  const names = request.devices.map((device) => device.name);
+  return names.length > 1
+    ? `${names.slice(0, -1).join(', ')} och ${names[names.length - 1]}`
+    : (names[0] ?? '');
+};
 
 /** The placeholders every trade-in request email has */
 export function requestValues(
@@ -72,6 +84,7 @@ export function requestValues(
           `${device.name}${device.storage ? `, ${device.storage}` : ''} – ${money(shop, device.offer)}`,
       )
       .join('\n'),
+    device_names: deviceNames(request),
     device_count: `${count} ${count === 1 ? 'enhet' : 'enheter'}`,
     offer_total: money(shop, request.offerTotal),
     payout_method: PAYOUT_LABELS[request.payoutMethod],
@@ -79,9 +92,9 @@ export function requestValues(
   };
 }
 
-export const receivedValues = (
+export const customerValues = (
   shop: Shop,
-  request: EmailData['trade_in_request_received'],
+  request: TradeInCustomerEmailData,
 ): EmailValues => ({
   ...requestValues(shop, request),
   first_name: firstName(request.customerName),

@@ -40,6 +40,8 @@ export const UserRoleValues = ['SUPER_ADMIN', 'TENANT_ADMIN', 'USER'] as const;
 
 export const TradeInRequestStatusValues = ['received', 'device_arrived', 'checked', 'final_price', 'paid', 'returned'] as const;
 
+export const TradeInReturnMethodValues = ['post', 'pickup'] as const;
+
 export const TradeInPayoutMethodValues = ['swish', 'bank_transfer', 'store_credit'] as const;
 
 export const EmailStatusValues = ['queued', 'sent', 'failed'] as const;
@@ -630,6 +632,8 @@ export const TradeInRequestRecordSchema = z.object({
   payoutDetails: z.string().nullable(),
   offerTotal: z.string(),
   note: z.string().nullable(),
+  customerNote: z.string().nullable(),
+  returnMethod: z.enum(TradeInReturnMethodValues).nullable(),
   closedAt: z.iso.datetime().nullable(),
   erasedAt: z.iso.datetime().nullable(),
   createdAt: z.iso.datetime(),

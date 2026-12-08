@@ -21,6 +21,7 @@ describe('EmailTemplateService', () => {
     phone: null,
     locale: 'sv-SE',
     currency: 'SEK',
+    address: null,
   };
   const shops = { load: jest.fn() };
   const config = { getOrThrow: () => 'https://app.example/' };
@@ -49,7 +50,8 @@ describe('EmailTemplateService', () => {
     expect(prisma.emailTemplate.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: { tenantId: 't1' } }),
     );
-    expect(list).toEqual([
+    expect(list).toHaveLength(8);
+    expect(list.slice(0, 2)).toEqual([
       {
         kind: 'trade_in_request_received',
         ...DEFAULT_TEXTS.trade_in_request_received,

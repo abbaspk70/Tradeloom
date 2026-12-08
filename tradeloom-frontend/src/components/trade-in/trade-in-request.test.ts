@@ -21,6 +21,8 @@ const request: TradeInRequest = {
   shopifyCustomerId: null,
   payout: { swishNumber: '070' },
   note: null,
+  customerNote: null,
+  returnMethod: null,
   closedAt: null,
   erasesAt: null,
   updatedAt: '2026-12-06T10:00:00.000Z',
@@ -57,6 +59,7 @@ describe('formToUpdate', () => {
 
   it('sends the changed status, note and final prices only; an empty price clears it', () => {
     const form = {
+      ...requestToForm(request),
       status: 'checked' as const,
       note: 'Skärmen spräckt',
       finalPrices: { d1: '2 900', d2: '' },
@@ -77,5 +80,37 @@ describe('formToUpdate', () => {
     expect(formToUpdate(request, { ...requestToForm(request), finalPrices: { d1: 'abc', d2: '2500' } })).toBe(
       'iPhone 15: the final price is a number of kronor',
     );
+  });
+});
+
+describe('notifying the customer', () => {
+  it('notifies by default when the new status emails, and never for checked or an unchanged status', () => {
+    const form = { ...requestToForm(request), status: 'device_arrived' as const };
+    expect(formToUpdate(request, form)).toEqual({ status: 'device_arrived', notifyCustomer: true });
+    expect(formToUpdate(request, { ...form, notifyCustomer: false })).toEqual({ status: 'device_arrived' });
+    expect(formToUpdate(request, { ...form, status: 'checked' })).toEqual({ status: 'checked' });
+    expect(formToUpdate(request, requestToForm(request))).toEqual({});
+  });
+
+  it('needs every final price before notifying a final price', () => {
+    const form = { ...requestToForm(request), status: 'final_price' as const };
+    expect(formToUpdate(request, form)).toBe('iPhone 15: enter the final price before notifying the customer');
+    expect(formToUpdate(request, { ...form, notifyCustomer: false })).toEqual({ status: 'final_price' });
+    expect(formToUpdate(request, { ...form, finalPrices: { d1: '3100', d2: '2500' } })).toEqual({
+      status: 'final_price',
+      notifyCustomer: true,
+      devices: [{ id: 'd1', finalPrice: 3100 }],
+    });
+  });
+
+  it('needs the return method before notifying a return, and sends the note to the customer', () => {
+    const form = { ...requestToForm(request), status: 'returned' as const, customerNote: 'Spricka' };
+    expect(formToUpdate(request, form)).toBe('Choose how the device goes back before notifying the customer');
+    expect(formToUpdate(request, { ...form, returnMethod: 'pickup' })).toEqual({
+      status: 'returned',
+      notifyCustomer: true,
+      customerNote: 'Spricka',
+      returnMethod: 'pickup',
+    });
   });
 });

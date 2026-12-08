@@ -306,7 +306,7 @@ The trade-in entries are web pages on the store (`/pages/salj/<handle>`). Beside
 
 - **Sending:** plain SMTP (one mail module, host, port, user, password and sender from config, failing loudly when missing as every secret does), so another provider is a configuration change. The SMTP key is entered on the server only, never in chat, the repo or memory.
 - **The shop:** creates the Brevo account; adds Brevo's SPF and DKIM records (and DMARC if missing) to phoneneed.se's DNS (who hosts the DNS: to ask); picks the sending address (e.g. `no-reply@phoneneed.se`, or `info@phoneneed.se` so replies reach the shop); checks whether the free plan adds Brevo branding to transactional emails (if it does: Brevo's cheapest paid plan).
-- **Not designed yet:** which emails (the customer's confirmation with the request number and how to send the device, the shop's alert, status changes such as the final price, the password reset), their texts (Swedish, the shop approves them) and where Tradeloom sends them from (one service or each its own). Designed before anything is built.
+- **Drafted 2026-12-08 in [emails.md](emails.md)** (for approval): which emails (the customer's confirmation with the request number and how to send the device, the shop's alert, status changes such as the final price, the password reset), their texts (Swedish, the shop approves them) and where Tradeloom sends them from (one service or each its own). Designed before anything is built.
 
 ## Improvements (candidates, 2026-12-06)
 

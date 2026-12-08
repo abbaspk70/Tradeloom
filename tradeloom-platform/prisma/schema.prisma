@@ -842,7 +842,6 @@ model ServiceTemplate {
   slug                   String
   name                   String
   isActive               Boolean  @default(true)
-  isPrimary              Boolean  @default(false)
   position               Int      @default(0)
   description            Json     @default("{}")
   // What its options are called, e.g. "Skärmtyp" (sent as serviceTemplate.variantSchema.label)
@@ -863,9 +862,6 @@ model ServiceTemplate {
   faq                    Json     @default("[]")
   // Its icon (an image address); the cleanup of unused images keeps it
   iconUrl                String?
-  // No longer read or written: `ui.icon` moved to iconUrl, `isPrimary` to a custom
-  // field; both columns are dropped by a later migration (docs/design/service-model.md)
-  ui                     Json     @default("{}")
   // Values of the tenant's CustomFields that apply to repair types, by key
   customFields           Json     @default("{}")
   createdAt              DateTime @default(now())

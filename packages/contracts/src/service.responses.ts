@@ -19,7 +19,6 @@ import {
 export const ServiceTemplateResponseSchema = ServiceTemplateRecordSchema.extend(
   {
     description: jsonObject(),
-    ui: jsonObject(),
     customFields: CustomFieldValuesSchema,
     faq: FaqSchema,
     // Display order (position desc)

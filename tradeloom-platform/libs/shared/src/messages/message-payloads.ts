@@ -3,6 +3,8 @@ import type { ClientProxy } from '@nestjs/microservices';
 import { firstValueFrom, type Observable } from 'rxjs';
 import type {
   Provider,
+  EmailKind,
+  SaveEmailTemplateDto,
   AppProxyRequest,
   AppProxyTenant,
   CreateTradeInRequestDto,
@@ -974,6 +976,21 @@ export interface MessagePayloads {
     resourceId: string;
   };
   [MESSAGE_PATTERNS.EMAIL_RETRY]: { tenantId: string; id: string };
+  [MESSAGE_PATTERNS.EMAIL_TEMPLATE_LIST]: { tenantId: string };
+  [MESSAGE_PATTERNS.EMAIL_TEMPLATE_SAVE]: {
+    tenantId: string;
+    kind: EmailKind;
+    dto: SaveEmailTemplateDto;
+  };
+  [MESSAGE_PATTERNS.EMAIL_TEMPLATE_RESET]: {
+    tenantId: string;
+    kind: EmailKind;
+  };
+  [MESSAGE_PATTERNS.EMAIL_TEMPLATE_PREVIEW]: {
+    tenantId: string;
+    kind: EmailKind;
+    dto: SaveEmailTemplateDto;
+  };
 }
 
 /** Payload of patterns whose handler takes none; senders pass `{}`. */

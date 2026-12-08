@@ -16,6 +16,10 @@ export const MESSAGE_PATTERNS = {
   // Email patterns (notification-service)
   EMAIL_LIST_FOR: 'email.list_for',
   EMAIL_RETRY: 'email.retry',
+  EMAIL_TEMPLATE_LIST: 'email.template_list',
+  EMAIL_TEMPLATE_SAVE: 'email.template_save',
+  EMAIL_TEMPLATE_RESET: 'email.template_reset',
+  EMAIL_TEMPLATE_PREVIEW: 'email.template_preview',
 
   // Auth patterns
   AUTH_LOGIN: 'auth.login',

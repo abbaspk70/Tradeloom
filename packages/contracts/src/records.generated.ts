@@ -669,3 +669,14 @@ export const EmailMessageRecordSchema = z.object({
   updatedAt: z.iso.datetime(),
 });
 export type EmailMessageRecord = z.infer<typeof EmailMessageRecordSchema>;
+
+export const EmailTemplateRecordSchema = z.object({
+  id: z.string(),
+  tenantId: z.string(),
+  kind: z.string(),
+  subject: z.string(),
+  body: z.string(),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+});
+export type EmailTemplateRecord = z.infer<typeof EmailTemplateRecordSchema>;

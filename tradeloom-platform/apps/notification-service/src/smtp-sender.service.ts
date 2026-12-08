@@ -1,7 +1,7 @@
 import { Injectable, OnModuleDestroy } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createTransport, type Transporter } from 'nodemailer';
-import type { RenderedEmail } from './templates/blocks';
+import type { RenderedEmail } from './templates/text-format';
 
 export interface OutgoingEmail extends RenderedEmail {
   /** The shop's name, shown as the sender */

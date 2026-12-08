@@ -61,6 +61,7 @@ src/
     collection-rule-override.controller.ts
     shopify.controller.ts
     email.controller.ts        # GET /emails?resourceType=&resourceId= (a record's emails), POST /emails/:id/retry ("Send again"); notification-service, tenant-scoped there
+    email-template.controller.ts # GET /email-templates, PUT|DELETE /email-templates/:kind (admins; DELETE = reset to default), POST /email-templates/:kind/preview; notification-service
     trade-in-proxy.controller.ts # GET/POST /trade-in/proxy: @Public, the store's app proxy (phoneneed.se/apps/trade-in); integration-service checks Shopify's signature and names the tenant, then POST stores the sale basket (entity-service)
   guards/
     jwt-auth.guard.ts          # Validates Bearer JWT via auth-service, sets request.user, enforces @Roles,

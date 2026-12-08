@@ -10,6 +10,7 @@ import { LocationsTab } from '@/components/settings/LocationsTab';
 import { ImageStorageTab } from '@/components/settings/ImageStorageTab';
 import { ApiTokensTab } from '@/components/settings/ApiTokensTab';
 import { ContentGuidelinesTab } from '@/components/settings/ContentGuidelinesTab';
+import { EmailTemplatesTab } from '@/components/settings/EmailTemplatesTab';
 
 // Icons
 const ProfileIcon = () => (
@@ -46,7 +47,7 @@ export default function SettingsPage() {
   const { user, getToken } = useAuth();
   const [activeTab, setActiveTab] = useState('profile');
 
-  // Tokens and content guidelines are managed by admins only (the gateway refuses everyone else)
+  // Tokens, content guidelines and email texts are managed by admins only (the gateway refuses everyone else)
   const isAdmin = user?.role === 'TENANT_ADMIN' || user?.role === 'SUPER_ADMIN';
   const tabs = [
     { id: 'profile', name: 'Profile', icon: ProfileIcon },
@@ -54,6 +55,7 @@ export default function SettingsPage() {
     { id: 'locations', name: 'Locations', icon: BusinessIcon },
     { id: 'images', name: 'Image storage', icon: ImageIcon },
     { id: 'content-guidelines', name: 'Content guidelines', icon: BusinessIcon },
+    { id: 'emails', name: 'Emails', icon: BellIcon },
     { id: 'security', name: 'Security', icon: SecurityIcon },
     ...(isAdmin ? [{ id: 'api-tokens', name: 'API tokens', icon: SecurityIcon }] : []),
     { id: 'notifications', name: 'Notifications', icon: BellIcon },
@@ -94,6 +96,7 @@ export default function SettingsPage() {
           {activeTab === 'locations' && <LocationsTab getToken={getToken} />}
           {activeTab === 'images' && <ImageStorageTab getToken={getToken} />}
           {activeTab === 'content-guidelines' && <ContentGuidelinesTab getToken={getToken} canEdit={isAdmin} />}
+          {activeTab === 'emails' && <EmailTemplatesTab getToken={getToken} canEdit={isAdmin} />}
           {activeTab === 'security' && <SecurityTab getToken={getToken} />}
           {activeTab === 'api-tokens' && isAdmin && <ApiTokensTab getToken={getToken} />}
           {activeTab === 'notifications' && <NotificationsTab />}

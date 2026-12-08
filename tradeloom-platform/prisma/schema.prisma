@@ -54,6 +54,7 @@ model Tenant {
   tradeInAnswerScopes   TradeInAnswerEntity[]
   tradeInRequests       TradeInRequest[]
   emailMessages         EmailMessage[]
+  emailTemplates        EmailTemplate[]
   tradeInPageTexts      TradeInPageText[]
 
   // Integration service relations
@@ -1320,6 +1321,23 @@ model EmailMessage {
 
   @@unique([tenantId, onceKey])
   @@index([tenantId, refType, refId])
+}
+
+// A shop's own text for one kind of email (Settings → Emails); without a row the
+// default text of notification-service is used. Owned by notification-service.
+model EmailTemplate {
+  id        String   @id @default(uuid())
+  tenantId  String
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  // EMAIL_KINDS in @tradeloom/contracts
+  kind      String
+  subject   String
+  // Plain text with placeholders: a blank line starts a paragraph (emails.md → Texts)
+  body      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([tenantId, kind])
 }
 
 enum EmailStatus {

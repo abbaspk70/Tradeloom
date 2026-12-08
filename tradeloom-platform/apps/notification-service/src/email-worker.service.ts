@@ -16,6 +16,7 @@ import {
 } from '@app/shared';
 import type { EmailJob } from '@app/shared';
 import { EmailLogService, withoutAddresses } from './email-log.service';
+import { EmailTemplateService } from './email-template.service';
 import { ShopService } from './shop.service';
 import { SmtpSender } from './smtp-sender.service';
 import { renderEmail } from './templates/render-email';
@@ -28,8 +29,9 @@ const connection = () => ({
 
 /**
  * Takes the email queue's jobs and sends them: logs the attempt, renders the kind's
- * template for the tenant's shop, sends through SMTP. Producers decide when and to
- * whom; a failed attempt is retried by the queue, and logged as failed after the last.
+ * text (the shop's own or the default) for the tenant's shop, sends through SMTP.
+ * Producers decide when and to whom; a failed attempt is retried by the queue, and
+ * logged as failed after the last.
  */
 @Injectable()
 export class EmailWorkerService implements OnModuleInit, OnModuleDestroy {
@@ -43,6 +45,7 @@ export class EmailWorkerService implements OnModuleInit, OnModuleDestroy {
   constructor(
     private readonly log: EmailLogService,
     private readonly shops: ShopService,
+    private readonly templates: EmailTemplateService,
     private readonly sender: SmtpSender,
     config: ConfigService,
   ) {
@@ -89,8 +92,9 @@ export class EmailWorkerService implements OnModuleInit, OnModuleDestroy {
             : 'The email has no recipient',
         );
       }
+      const text = await this.templates.textFor(email.tenantId, email.kind);
       const providerMessageId = await this.sender.deliver({
-        ...renderEmail(email, shop, this.appUrl),
+        ...renderEmail(email, text, shop, this.appUrl),
         fromName: shop.name,
         to,
         replyTo: shop.email ?? undefined,

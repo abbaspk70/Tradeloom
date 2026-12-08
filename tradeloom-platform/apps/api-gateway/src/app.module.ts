@@ -26,6 +26,7 @@ import { EntityTypeController } from './controllers/entity-type.controller';
 import { EntityAttributeController } from './controllers/entity-attribute.controller';
 import { TradeInController } from './controllers/trade-in.controller';
 import { EmailController } from './controllers/email.controller';
+import { EmailTemplateController } from './controllers/email-template.controller';
 import { TradeInProxyController } from './controllers/trade-in-proxy.controller';
 import {
   EntityAttributeValueController,
@@ -111,6 +112,7 @@ const tcpClient = (
     TradeInProxyController,
     TradeInController,
     EmailController,
+    EmailTemplateController,
     EntityAttributeValueController,
     EntityAttributeValuesController,
     ExternalConnectionController,

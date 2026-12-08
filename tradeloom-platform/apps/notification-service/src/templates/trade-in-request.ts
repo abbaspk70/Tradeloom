@@ -1,10 +1,49 @@
 import { formatMoney } from '@app/shared';
 import type { EmailData, TradeInRequestEmailData } from '@app/shared';
 import type { Shop } from '../shop.service';
-import { renderBlocks, type Block, type RenderedEmail } from './blocks';
+import type { EmailText, EmailValues } from './text-format';
 
-// Texts from docs/design/emails.md → Texts (drafts until the shop approves them); Swedish only so far.
-// A shop with another language gets these until its texts exist.
+// Default texts from docs/design/emails.md → Texts (drafts until the shop approves
+// them); Swedish only so far. A shop changes them in Settings → Emails; its placeholders
+// are EMAIL_PLACEHOLDERS in @tradeloom/contracts.
+
+/** Email 1: to the customer when the request arrives */
+export const REQUEST_RECEIVED_TEXT: EmailText = {
+  subject: 'Vi har tagit emot din förfrågan #{number}',
+  body: `Hej {first_name}!
+
+Tack för att du vill sälja till oss. Här är din förfrågan:
+
+{devices}
+
+**Prisförslag totalt: {offer_total}**
+
+Utbetalning: {payout_method}
+
+## Så går du vidare
+
+1. Vi skickar en förbetald fraktsedel till dig inom kort.
+2. Säkerhetskopiera och återställ telefonen, logga ut från iCloud eller ditt Google-konto och stäng av Hitta min. Ta ur SIM-kort och minneskort.
+3. Packa telefonen väl och lämna paketet hos ett ombud.
+
+När telefonen har kommit fram kontrollerar vi den och bekräftar slutpriset. Prisförslaget bygger på dina svar; stämmer skicket får du det föreslagna priset.
+
+Har du frågor? Svara på det här mejlet och ange förfrågan #{number}.`,
+};
+
+/** Email 2: to the shop when a request arrives; the details stay in Tradeloom */
+export const REQUEST_ALERT_TEXT: EmailText = {
+  subject: 'Ny inbytesförfrågan #{number} – {device_count}, {offer_total}',
+  body: `{devices}
+
+**Prisförslag totalt: {offer_total}**
+
+Utbetalning: {payout_method}
+
+Öppna förfrågan i Tradeloom: {request_link}
+
+Skicka fraktsedeln till kunden.`,
+};
 
 const PAYOUT_LABELS: Record<TradeInRequestEmailData['payoutMethod'], string> = {
   swish: 'Swish',
@@ -19,63 +58,41 @@ export const firstName = (fullName: string): string =>
 const money = (shop: Shop, amount: number) =>
   formatMoney(amount, shop.locale, shop.currency);
 
-const deviceLines = (shop: Shop, request: TradeInRequestEmailData): string[] =>
-  request.devices.map(
-    (device) =>
-      `${device.name}${device.storage ? `, ${device.storage}` : ''} – ${money(shop, device.offer)}`,
-  );
-
-const summary = (
+/** The placeholders every trade-in request email has */
+export function requestValues(
   shop: Shop,
   request: TradeInRequestEmailData,
-  totalLabel: string,
-): Block[] => [
-  { lines: deviceLines(shop, request) },
-  { p: `${totalLabel}: ${money(shop, request.offerTotal)}`, bold: true },
-  { p: `Utbetalning: ${PAYOUT_LABELS[request.payoutMethod]}` },
-];
-
-/** Email 1: to the customer when the request arrives */
-export function requestReceived(
-  shop: Shop,
-  request: EmailData['trade_in_request_received'],
-): RenderedEmail {
-  return renderBlocks(
-    shop,
-    `Vi har tagit emot din förfrågan #${request.number}`,
-    [
-      { p: `Hej ${firstName(request.customerName)}!` },
-      { p: 'Tack för att du vill sälja till oss. Här är din förfrågan:' },
-      ...summary(shop, request, 'Prisförslag totalt'),
-      { heading: 'Så går du vidare' },
-      {
-        steps: [
-          'Vi skickar en förbetald fraktsedel till dig inom kort.',
-          'Säkerhetskopiera och återställ telefonen, logga ut från iCloud eller ditt Google-konto och stäng av Hitta min. Ta ur SIM-kort och minneskort.',
-          'Packa telefonen väl och lämna paketet hos ett ombud.',
-        ],
-      },
-      {
-        p: 'När telefonen har kommit fram kontrollerar vi den och bekräftar slutpriset. Prisförslaget bygger på dina svar; stämmer skicket får du det föreslagna priset.',
-      },
-      {
-        p: `Har du frågor? Svara på det här mejlet och ange förfrågan #${request.number}.`,
-      },
-    ],
-  );
+): EmailValues {
+  const count = request.devices.length;
+  return {
+    number: String(request.number),
+    devices: request.devices
+      .map(
+        (device) =>
+          `${device.name}${device.storage ? `, ${device.storage}` : ''} – ${money(shop, device.offer)}`,
+      )
+      .join('\n'),
+    device_count: `${count} ${count === 1 ? 'enhet' : 'enheter'}`,
+    offer_total: money(shop, request.offerTotal),
+    payout_method: PAYOUT_LABELS[request.payoutMethod],
+    shop_name: shop.name,
+  };
 }
 
-/** Email 2: to the shop when a request arrives; the details stay in Tradeloom */
-export function requestAlert(
+export const receivedValues = (
+  shop: Shop,
+  request: EmailData['trade_in_request_received'],
+): EmailValues => ({
+  ...requestValues(shop, request),
+  first_name: firstName(request.customerName),
+  customer_name: request.customerName.trim(),
+});
+
+export const alertValues = (
   shop: Shop,
   request: EmailData['trade_in_request_alert'],
   appUrl: string,
-): RenderedEmail {
-  const count = request.devices.length;
-  const subject = `Ny inbytesförfrågan #${request.number} – ${count} ${count === 1 ? 'enhet' : 'enheter'}, ${money(shop, request.offerTotal)}`;
-  return renderBlocks(shop, subject, [
-    ...summary(shop, request, 'Prisförslag totalt'),
-    { link: 'Öppna förfrågan i Tradeloom', url: `${appUrl}/trade-in` },
-    { p: 'Skicka fraktsedeln till kunden.' },
-  ]);
-}
+): EmailValues => ({
+  ...requestValues(shop, request),
+  request_link: `${appUrl}/trade-in`,
+});

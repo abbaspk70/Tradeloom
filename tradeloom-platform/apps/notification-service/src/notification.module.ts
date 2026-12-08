@@ -3,6 +3,8 @@ import { ConfigModule } from '@nestjs/config';
 import { HealthController, PrismaModule } from '@app/shared';
 import { EmailController } from './email.controller';
 import { EmailLogService } from './email-log.service';
+import { EmailTemplateController } from './email-template.controller';
+import { EmailTemplateService } from './email-template.service';
 import { EmailWorkerService } from './email-worker.service';
 import { ShopService } from './shop.service';
 import { SmtpSender } from './smtp-sender.service';
@@ -15,7 +17,13 @@ import { SmtpSender } from './smtp-sender.service';
     }),
     PrismaModule,
   ],
-  controllers: [HealthController, EmailController],
-  providers: [EmailLogService, EmailWorkerService, ShopService, SmtpSender],
+  controllers: [HealthController, EmailController, EmailTemplateController],
+  providers: [
+    EmailLogService,
+    EmailTemplateService,
+    EmailWorkerService,
+    ShopService,
+    SmtpSender,
+  ],
 })
 export class NotificationModule {}

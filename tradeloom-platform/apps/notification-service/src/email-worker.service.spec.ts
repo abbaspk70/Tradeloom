@@ -2,9 +2,11 @@ import type { ConfigService } from '@nestjs/config';
 import { UnrecoverableError, type Job } from 'bullmq';
 import type { EmailJob } from '@app/shared';
 import type { EmailLogService } from './email-log.service';
+import type { EmailTemplateService } from './email-template.service';
 import { EmailWorkerService } from './email-worker.service';
 import type { Shop, ShopService } from './shop.service';
 import type { SmtpSender } from './smtp-sender.service';
+import { DEFAULT_TEXTS } from './templates/render-email';
 
 jest.mock('bullmq', () => {
   const actual = jest.requireActual<typeof import('bullmq')>('bullmq');
@@ -18,11 +20,13 @@ jest.mock('bullmq', () => {
 describe('EmailWorkerService', () => {
   const log = { start: jest.fn(), sent: jest.fn(), failed: jest.fn() };
   const shops = { load: jest.fn() };
+  const templates = { textFor: jest.fn() };
   const sender = { deliver: jest.fn() };
   const config = { getOrThrow: () => 'https://app.example/' };
   const worker = new EmailWorkerService(
     log as unknown as EmailLogService,
     shops as unknown as ShopService,
+    templates as unknown as EmailTemplateService,
     sender as unknown as SmtpSender,
     config as unknown as ConfigService,
   );
@@ -67,6 +71,25 @@ describe('EmailWorkerService', () => {
     log.start.mockResolvedValue('m1');
     shops.load.mockResolvedValue(shop);
     sender.deliver.mockResolvedValue('<provider-id>');
+    templates.textFor.mockImplementation(
+      (_tenantId: string, kind: keyof typeof DEFAULT_TEXTS) =>
+        Promise.resolve(DEFAULT_TEXTS[kind]),
+    );
+  });
+
+  it('sends the tenant’s own text when it saved one', async () => {
+    templates.textFor.mockResolvedValue({
+      subject: 'Tack, {first_name}! (#{number})',
+      body: 'Vi hör av oss.',
+    });
+    await worker.process(jobOf(toCustomer));
+    expect(templates.textFor).toHaveBeenCalledWith(
+      't1',
+      'trade_in_request_received',
+    );
+    expect(sender.deliver).toHaveBeenCalledWith(
+      expect.objectContaining({ subject: 'Tack, Anna! (#1001)' }),
+    );
   });
 
   it('sends a customer’s email to the job’s address, replies going to the shop', async () => {

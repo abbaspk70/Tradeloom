@@ -1,12 +1,8 @@
-import type { TradeInRequestRecord } from '@tradeloom/contracts';
+import type { EmailKind, TradeInRequestRecord } from '@tradeloom/contracts';
 
-// The emails notification-service sends (docs/design/emails.md). Each kind has one
-// data type, so a producer sending the wrong data fails the build.
-export const EMAIL_KINDS = [
-  'trade_in_request_received',
-  'trade_in_request_alert',
-] as const;
-export type EmailKind = (typeof EMAIL_KINDS)[number];
+// The emails notification-service sends (docs/design/emails.md; the kinds are
+// EMAIL_KINDS in @tradeloom/contracts). Each kind has one data type, so a producer
+// sending the wrong data fails the build.
 
 export interface TradeInEmailDevice {
   name: string;

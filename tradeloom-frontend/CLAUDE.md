@@ -51,7 +51,7 @@ src/
       service-templates/page.tsx   # "Service Types" on screen (the route and API keep "templates")
       custom-fields/page.tsx    # Custom field definitions (repair types and repairs)
       trade-in/page.tsx         # Trade-in: Requests (the store's sale baskets), Questions (with the rounding step), Base prices (per device, CSV export/import), Pages (templates, shared FAQ, a device's own texts), Preview (a device's offer)
-      settings/page.tsx         # Profile, Business (BusinessProfileTab), Locations (LocationsTab), Image storage, Content guidelines (ContentGuidelinesTab; admins edit), Security, API tokens (admins only, ApiTokensTab), Notifications tabs
+      settings/page.tsx         # Profile, Business (BusinessProfileTab), Locations (LocationsTab), Image storage, Content guidelines (ContentGuidelinesTab; admins edit), Emails (EmailTemplatesTab; admins edit), Security, API tokens (admins only, ApiTokensTab), Notifications tabs
       content-drafts/page.tsx   # "Drafts": change sets the content agent drafted, by status (pending first), paginated
       content-drafts/[id]/page.tsx  # One change set: its drafts by kind (collapsible sections), one line each opened for details, a page's collection rules on its line; numbers are the apply order; admins untick drafts to leave them out, Approve / Reject
       integrations/
@@ -89,6 +89,7 @@ src/
                                 # LocationsTab.tsx: locations list (▲▼ reorder), LocationForm modal with opening hours (one period a day edited, more kept)
                                 # ApiTokensTab.tsx: personal access tokens (list, create modal, the new token shown once with Copy, revoke)
                                 # ContentGuidelinesTab.tsx: the shop's rules for the content agent and SEO lengths (read-only for non-admins)
+                                # EmailTemplatesTab.tsx: each email's subject and text, placeholder chips inserting at the cursor, unknown ones warned before saving, preview in a sandboxed iframe, Reset to default (read-only for non-admins)
     content-drafts/             # DraftRow.tsx: one draft in a line (name, where, its page's rules, warnings, outcome), opening to what it changes
                                 # (new page fields, change now → after, list before/after, rule; ids by the names in the draft's view); status labels.
                                 # draft-groups.ts: drafts by kind, collection rules by their page, a rule in one line (tested).
@@ -205,7 +206,7 @@ business-profile.ts  businessProfileApi (get: null until saved, save)
 locations.ts         locationApi (getAll, create, update, reorder, delete)
 api-tokens.ts        apiTokenApi (getAll, create: returns the token once, revoke)
 content.ts           contentDraftApi (getPage, getOne, approve with excluded draft ids, reject), contentGuidelinesApi (get, save)
-emails.ts            emailApi (getFor: a record's emails, retry: "Send again")
+emails.ts            emailApi (getFor: a record's emails, retry: "Send again"), emailTemplateApi (getAll, save, reset, preview: Settings → Emails)
 images.ts            imageApi (signUpload; upload: a file straight to Cloudinary with image-service's signature, returns its address)
 ```
 

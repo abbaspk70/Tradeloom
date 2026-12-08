@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { EMAIL_KIND_LABELS } from '@tradeloom/contracts';
 import { emailApi } from '@/lib/api';
 import { Button } from '@/components/ui';
 import type { EmailMessage } from '@/types';
@@ -10,11 +11,8 @@ interface RequestEmailsProps {
   getToken: () => string | null;
 }
 
-// The kinds a request's emails can have (notification-service's EMAIL_KINDS)
-const KIND_LABELS: Record<string, string> = {
-  trade_in_request_received: 'Confirmation to the customer',
-  trade_in_request_alert: 'Alert to the shop',
-};
+// An email's kind is a plain string in the log; a kind Tradeloom no longer has shows as written
+const KIND_LABELS: Record<string, string> = EMAIL_KIND_LABELS;
 
 const message = (err: unknown, fallback: string) => (err instanceof Error ? err.message : fallback);
 const formatTime = (iso: string) => new Date(iso).toLocaleString('sv-SE');

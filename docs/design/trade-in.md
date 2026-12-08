@@ -13,7 +13,7 @@ Status: approved 2026-12-05 (own model, storage as an attribute, receiver A). **
 - **Declined final price:** the device comes back free if collected in the shop; by post the customer buys a return label and sends it to the shop, which ships the device with it.
 - **Records:** the shop believes the purchase record is kept in Tradeloom (to confirm with its accountant, item 20). Then contact, address, payout details and the store customer id are erased 3 months after closing as now, while the name stays with the devices, prices and dates until the bookkeeping period ends (the end of the 7th calendar year after closing), then is erased too. **Not built:** `eraseExpired` still erases the name at 3 months; the change (two stages, the request window showing which one applies) waits for the accountant's answer, and must be live before 2027-03 (the first erasure possible). Whether the seller's address must also be kept for 7 years is part of the accountant's answer.
 
-**Still open (2026-12-06):** the theme showing the pages' description and FAQ (the shop; the texts are live since 2026-12-07); the sell page's device search and the redirect `/pages/salj` (the shop; the page and its menu item are live since 2026-12-07, "The sell page" below); emails to the customer and the shop (waits on a mail provider, as the password reset does); how the prepaid label reaches the customer; spam protection beyond Shopify's signature, only if spam appears; the terms text (shop item 18 in [repair-page-data.md](repair-page-data.md)). Details under Step 4, part 2.
+**Still open (2026-12-06):** the theme showing the pages' description and FAQ (the shop; the texts are live since 2026-12-07); the sell page's device search and the redirect `/pages/salj` (the shop; the page and its menu item are live since 2026-12-07, "The sell page" below); emails to the customer and the shop (provider chosen 2026-12-08: Brevo; "Emails" below); how the prepaid label reaches the customer; spam protection beyond Shopify's signature, only if spam appears; the terms text (shop item 18 in [repair-page-data.md](repair-page-data.md)). Details under Step 4, part 2.
 
 ## The shop's request (2026-12-05)
 
@@ -300,12 +300,20 @@ The trade-in entries are web pages on the store (`/pages/salj/<handle>`). Beside
 <p>Ja, upp till tio i samma förfrågan.</p>
 ```
 
+## Emails (provider chosen 2026-12-08)
+
+**Brevo**, compared on 2026-12-08 with Scaleway TEM, Amazon SES, Resend and Postmark. The volume is small (about two emails per request, a few status emails, password resets), so all were free or nearly free; the choice was where the customer data in the emails is kept. Brevo is a French company with EU data, 300 emails a day free, an established sender. Resend and Postmark keep data in the US; SES needs the most setup; Scaleway TEM was the runner-up (EU, almost free, less proven delivery).
+
+- **Sending:** plain SMTP (one mail module, host, port, user, password and sender from config, failing loudly when missing as every secret does), so another provider is a configuration change. The SMTP key is entered on the server only, never in chat, the repo or memory.
+- **The shop:** creates the Brevo account; adds Brevo's SPF and DKIM records (and DMARC if missing) to phoneneed.se's DNS (who hosts the DNS: to ask); picks the sending address (e.g. `no-reply@phoneneed.se`, or `info@phoneneed.se` so replies reach the shop); checks whether the free plan adds Brevo branding to transactional emails (if it does: Brevo's cheapest paid plan).
+- **Not designed yet:** which emails (the customer's confirmation with the request number and how to send the device, the shop's alert, status changes such as the final price, the password reset), their texts (Swedish, the shop approves them) and where Tradeloom sends them from (one service or each its own). Designed before anything is built.
+
 ## Improvements (candidates, 2026-12-06)
 
 Proposed after step 4 went live; none built. Suggested order: 1–3 before real volume (1 waits on the shop's choice of mail provider, 2 on its accountant), then 4–5 together, then 7 and 8, the rest after.
 
 **Before real volume**
-1. **Confirmation to the customer and the shop.** Today the customer sees only the on-screen receipt and the shop sees new requests only on the Requests tab. A mail provider (e.g. Resend, Postmark) gives the customer a confirmation with the request number and how to send the device, the shop an alert, and also unblocks the password reset email (Known Debt).
+1. **Confirmation to the customer and the shop.** Today the customer sees only the on-screen receipt and the shop sees new requests only on the Requests tab. A mail provider (Brevo, chosen 2026-12-08: see Emails) gives the customer a confirmation with the request number and how to send the device, the shop an alert, and also unblocks the password reset email (Known Debt).
 2. **Bookkeeping vs erasure (the shop asks its accountant; Waiting on the shop, item 20).** Buying a device from a private person is a purchase; Bokföringslagen normally keeps its record (seller, what, amount, date) for 7 years. Erasing name and payout details after 3 months is fine only if the accounting system keeps that record (e.g. the payout receipt). Also whether second-hand trade rules require recording the seller's identity or the IMEI. The retention period may change with the answer.
 3. **IMEI or serial number,** to check the device is not stolen or blocked and to match the device that arrives: optional for the customer, filled in by the shop on arrival; plus a check "Activation Lock / Google account removed" on arrival.
 

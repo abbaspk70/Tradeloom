@@ -15,7 +15,7 @@ Sends the emails other services queue. Design and texts: `docs/design/emails.md`
 | | |
 |---|---|
 | **Owns** | Rendering and sending emails (templates, SMTP), retries, the email log `EmailMessage`, and how long email data is kept |
-| **Takes in** | Jobs on the `email` queue (`EMAIL_QUEUE`): `EmailJob` (`@app/shared`, `email/`): `{ tenantId, kind, to?, data, ref, onceKey? }`, one data type per kind (`EmailData`), so a producer sending the wrong data fails the build. Producers queue with `EmailOutbox.send` (`EmailOutboxModule`) after their transaction commits |
+| **Takes in** | Jobs on the `email` queue (`EMAIL_QUEUE`): `EmailJob` (`@app/shared`, `email/`): `{ tenantId, kind, to?, data, ref, onceKey? }`, one data type per kind (`EmailData`), so a producer sending the wrong data fails the build. Producers queue with `EmailOutbox.queue` (`EmailOutboxModule`) after their transaction commits |
 | **Reads, never writes** | The tenant's `BusinessProfile` (`ShopService`): sender name, Reply-To, the shop's own address (emails to the shop, `EMAIL_RECIPIENT`), footer, language and currency. Without a profile: the tenant's name and no address |
 | **Answers (TCP)** | `EMAIL_LIST_FOR` (a record's emails: kind, status, error, sentAt), `EMAIL_RETRY` ("Send again" for a failed one; 404 outside the tenant, 409 unless failed or when its job is gone) |
 | **Never** | Decides when an email is sent or to whom; knows what a trade-in status means; writes another domain's tables; is called over TCP by another service (producers only queue); logs or stores an address or an email's content |

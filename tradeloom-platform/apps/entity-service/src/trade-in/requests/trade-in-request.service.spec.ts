@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { loadTradeInDevice } from '@app/shared';
 import type {
   CreateTradeInRequestDto,
+  EmailOutbox,
   PrismaService,
   TradeInDevice,
 } from '@app/shared';
@@ -96,8 +97,12 @@ function setUp() {
       ? (arg as (tx: unknown) => Promise<unknown>)(prisma)
       : Promise.all(arg as Promise<unknown>[]),
   );
-  const service = new TradeInRequestService(prisma as unknown as PrismaService);
-  return { service, prisma, tradeInRequest, tradeInRequestDevice };
+  const emails = { queue: jest.fn().mockResolvedValue(undefined) };
+  const service = new TradeInRequestService(
+    prisma as unknown as PrismaService,
+    emails as unknown as EmailOutbox,
+  );
+  return { service, prisma, tradeInRequest, tradeInRequestDevice, emails };
 }
 
 // A stored request row as Prisma returns it
@@ -184,6 +189,47 @@ describe('TradeInRequestService.create', () => {
       basePrice: 4600,
       offer: 4100,
       position: 0,
+    });
+  });
+
+  it('queues the customer’s confirmation and the shop’s alert once, without payout details', async () => {
+    const { service, tradeInRequest, emails } = setUp();
+    tradeInRequest.findFirst.mockResolvedValue(null);
+    tradeInRequest.create.mockResolvedValue({ id: 'request-1', number: 1001 });
+    await service.create(TENANT, null, dto());
+
+    const data = {
+      number: 1001,
+      devices: [{ name: 'iPhone 15 Pro', storage: '256 GB', offer: 4100 }],
+      offerTotal: 4100,
+      payoutMethod: 'swish',
+    };
+    const ref = { resourceType: 'trade_in_request', resourceId: 'request-1' };
+    expect(emails.queue).toHaveBeenCalledWith({
+      tenantId: TENANT,
+      kind: 'trade_in_request_received',
+      to: dto().customer.email,
+      data: { ...data, customerName: dto().customer.name },
+      ref,
+      onceKey: 'trade_in_request:request-1:received',
+    });
+    expect(emails.queue).toHaveBeenCalledWith({
+      tenantId: TENANT,
+      kind: 'trade_in_request_alert',
+      data,
+      ref,
+      onceKey: 'trade_in_request:request-1:alert',
+    });
+    expect(JSON.stringify(emails.queue.mock.calls)).not.toContain('0701234567');
+  });
+
+  it('keeps the request and its receipt when the emails cannot be queued', async () => {
+    const { service, tradeInRequest, emails } = setUp();
+    tradeInRequest.findFirst.mockResolvedValue(null);
+    tradeInRequest.create.mockResolvedValue({ id: 'request-1', number: 1001 });
+    emails.queue.mockRejectedValue(new Error('Redis down'));
+    await expect(service.create(TENANT, null, dto())).resolves.toMatchObject({
+      number: 1001,
     });
   });
 

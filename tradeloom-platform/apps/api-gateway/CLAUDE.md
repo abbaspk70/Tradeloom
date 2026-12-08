@@ -60,6 +60,7 @@ src/
     collection-rule-set-template.controller.ts
     collection-rule-override.controller.ts
     shopify.controller.ts
+    email.controller.ts        # GET /emails?resourceType=&resourceId= (a record's emails), POST /emails/:id/retry ("Send again"); notification-service, tenant-scoped there
     trade-in-proxy.controller.ts # GET/POST /trade-in/proxy: @Public, the store's app proxy (phoneneed.se/apps/trade-in); integration-service checks Shopify's signature and names the tenant, then POST stores the sale basket (entity-service)
   guards/
     jwt-auth.guard.ts          # Validates Bearer JWT via auth-service, sets request.user, enforces @Roles,
@@ -90,6 +91,7 @@ Registered in `app.module.ts` via `ClientsModule.registerAsync`:
 | `SERVICES.IMAGE`  | `IMAGE_SERVICE_HOST/PORT`             | 4005         |
 | `SERVICES.SERVICE`| `SERVICE_SERVICE_HOST/PORT`           | 4006         |
 | `SERVICES.INTEGRATION`| `INTEGRATION_SERVICE_HOST/PORT`   | 4007         |
+| `SERVICES.NOTIFICATION`| `NOTIFICATION_SERVICE_HOST/PORT` | 4008         |
 
 Inject a client in a controller:
 ```typescript

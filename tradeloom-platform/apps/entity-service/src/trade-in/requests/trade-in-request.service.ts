@@ -6,8 +6,10 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import {
+  EmailOutbox,
   FieldCipher,
   PrismaService,
+  getErrorMessage,
   TRADE_IN_CLOSED_STATUSES,
   TRADE_IN_REQUEST_RETENTION_MONTHS,
   loadTradeInDevice,
@@ -73,7 +75,10 @@ export class TradeInRequestService {
   private readonly logger = new Logger(TradeInRequestService.name);
   private readonly cipher = FieldCipher.fromEnv();
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly emails: EmailOutbox,
+  ) {}
 
   async create(
     tenantId: string,
@@ -117,6 +122,7 @@ export class TradeInRequestService {
       devices: priced.length,
       offerTotal,
     });
+    await this.queueReceivedEmails(tenantId, request, dto, priced, offerTotal);
     return {
       number: request.number,
       offerTotal,
@@ -288,6 +294,56 @@ export class TradeInRequestService {
       throw new BadRequestException(problems);
     }
     return priced;
+  }
+
+  /**
+   * Emails 1 and 2 (docs/design/emails.md): the customer's confirmation and the shop's
+   * alert, once per request. The request is saved and the customer has the receipt
+   * whatever happens here, so a queue that cannot be reached is logged, not thrown:
+   * an error would make the customer send the basket again.
+   */
+  private async queueReceivedEmails(
+    tenantId: string,
+    request: { id: string; number: number },
+    dto: CreateTradeInRequestDto,
+    priced: (PricedDevice & { deviceName: string })[],
+    offerTotal: number,
+  ): Promise<void> {
+    const data = {
+      number: request.number,
+      devices: priced.map((device) => ({
+        name: device.deviceName,
+        storage: device.storage,
+        offer: device.offer,
+      })),
+      offerTotal,
+      payoutMethod: dto.payout.method,
+    };
+    const ref = { resourceType: 'trade_in_request', resourceId: request.id };
+    try {
+      await this.emails.queue({
+        tenantId,
+        kind: 'trade_in_request_received',
+        to: dto.customer.email,
+        data: { ...data, customerName: dto.customer.name },
+        ref,
+        onceKey: `trade_in_request:${request.id}:received`,
+      });
+      await this.emails.queue({
+        tenantId,
+        kind: 'trade_in_request_alert',
+        data,
+        ref,
+        onceKey: `trade_in_request:${request.id}:alert`,
+      });
+    } catch (error) {
+      this.logger.error({
+        event: 'trade_in_request_emails_not_queued',
+        tenantId,
+        number: request.number,
+        error: getErrorMessage(error),
+      });
+    }
   }
 
   private async createNumbered(

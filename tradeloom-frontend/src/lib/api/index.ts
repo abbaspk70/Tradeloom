@@ -15,3 +15,4 @@ export * from './locations';
 export * from './images';
 export * from './api-tokens';
 export * from './content';
+export * from './emails';

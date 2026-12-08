@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { EmailOutboxModule } from '@app/shared';
 import { TradeInController } from './trade-in.controller';
 import { TradeInService } from './trade-in.service';
 import { TradeInPriceService } from './trade-in-price.service';
@@ -11,6 +12,7 @@ import { TradeInRequestService } from './requests/trade-in-request.service';
 // Reads entities and their attributes; never writes them. Requests (requests/): the
 // store's sale baskets, received through the app proxy.
 @Module({
+  imports: [EmailOutboxModule],
   controllers: [TradeInController, TradeInRequestController],
   providers: [
     TradeInService,

@@ -11,6 +11,7 @@ import {
   requestToForm,
   type RequestForm,
 } from './trade-in-request';
+import { RequestEmails } from './RequestEmails';
 import type { TradeInRequest, TradeInRequestStatus } from '@/types';
 
 interface RequestModalProps {
@@ -224,6 +225,8 @@ export function RequestModal({ id, getToken, onError, onClose, onChanged }: Requ
               />
             </label>
           </section>
+
+          <RequestEmails requestId={id} getToken={getToken} />
 
           {formError && <p className="text-red-600">{formError}</p>}
 

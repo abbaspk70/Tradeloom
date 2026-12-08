@@ -14,7 +14,7 @@ import type { EmailJob } from './email.types';
 @Injectable()
 export class EmailOutbox implements OnModuleDestroy {
   private readonly logger = new Logger(EmailOutbox.name);
-  private readonly queue = new Queue<EmailJob>(EMAIL_QUEUE, {
+  private readonly emailQueue = new Queue<EmailJob>(EMAIL_QUEUE, {
     connection: {
       host: REDIS_CONFIG.host,
       port: REDIS_CONFIG.port,
@@ -22,8 +22,8 @@ export class EmailOutbox implements OnModuleDestroy {
     },
   });
 
-  async send(job: EmailJob): Promise<void> {
-    await this.queue.add(job.kind, withCorrelationId(job), {
+  async queue(job: EmailJob): Promise<void> {
+    await this.emailQueue.add(job.kind, withCorrelationId(job), {
       ...EMAIL_JOB_OPTIONS,
       // Its own id: the email log keys on it, and "Send again" finds the job by it
       jobId: randomUUID(),
@@ -37,6 +37,6 @@ export class EmailOutbox implements OnModuleDestroy {
   }
 
   async onModuleDestroy() {
-    await this.queue.close();
+    await this.emailQueue.close();
   }
 }

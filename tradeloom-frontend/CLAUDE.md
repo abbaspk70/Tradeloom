@@ -95,7 +95,8 @@ src/
                                 # Agent texts are shown as plain text, never rendered as HTML
     trade-in/                   # QuestionsTab + QuestionFormModal (answers, where asked, percentages per entity: EntityChips, EntityPicker),
                                 # BasePricesTab, PreviewTab (tradeInOffer from @tradeloom/contracts); question-form.ts and trade-in-csv.ts (tested);
-                                # RequestsTab (paginated, status filter, search) + RequestModal (customer, payout, devices, final prices, status, note, delete);
+                                # RequestsTab (paginated, status filter, search) + RequestModal (customer, payout, devices, final prices, status, note, delete,
+                                # RequestEmails: the request's emails from notification-service, "Send again" for a failed one);
                                 # trade-in-request.ts: labels and the form → update (tested);
                                 # PagesTab: page templates + shared FAQ (FaqEditor from ui/, also on service types), a device's own texts and its page as the store gets it
     custom-fields/              # CustomFieldInputs (one input per field; a service shows its template's value as placeholder),
@@ -204,6 +205,7 @@ business-profile.ts  businessProfileApi (get: null until saved, save)
 locations.ts         locationApi (getAll, create, update, reorder, delete)
 api-tokens.ts        apiTokenApi (getAll, create: returns the token once, revoke)
 content.ts           contentDraftApi (getPage, getOne, approve with excluded draft ids, reject), contentGuidelinesApi (get, save)
+emails.ts            emailApi (getFor: a record's emails, retry: "Send again")
 images.ts            imageApi (signUpload; upload: a file straight to Cloudinary with image-service's signature, returns its address)
 ```
 

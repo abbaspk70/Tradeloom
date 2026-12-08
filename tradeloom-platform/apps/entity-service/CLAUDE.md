@@ -42,7 +42,7 @@ src/
     trade-in-page.service.ts              # TradeInPageService: page templates + shared FAQ, a device's own texts (TradeInPageText), the page preview (loadTradeInPageTexts)
     priced-sizes.ts                       # refuseUnassignPricedSizes: a priced size stays assigned (attribute screen, entity import)
     requests/                             # The store's sale baskets (step 4): TradeInRequestService (create recalculates with priceDevice,
-                                          # payout sealed with FieldCipher, numbered from 1001; list, one, update, delete; eraseExpired),
+                                          # payout sealed with FieldCipher, numbered from 1001, then the customer's confirmation and the shop's alert queued with EmailOutbox; list, one, update, delete; eraseExpired),
                                           # TradeInRequestRetention (erases personal data 3 months after closing, every 6 hours)
   unused-images.service.ts                # UnusedImagesService: images in the tenant's Cloudinary folder no record uses (report; deletes only the chosen ones)
   main.ts

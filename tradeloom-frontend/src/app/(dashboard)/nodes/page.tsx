@@ -373,8 +373,8 @@ export default function NodesPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Nodes"
-        description="Manage content nodes with hierarchical structure"
+        title="Pages"
+        description="Manage content pages with hierarchical structure"
         actions={
           <div className="flex gap-2">
             <Button variant="secondary" onClick={() => openDrawer('export')}>
@@ -393,7 +393,7 @@ export default function NodesPage() {
               <svg className="w-4 h-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
               </svg>
-              New Node
+              New Page
             </Button>
           </div>
         }
@@ -415,16 +415,16 @@ export default function NodesPage() {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
               </svg>
             }
-            title="No nodes yet"
-            description="Get started by creating your first node"
-            action={<Button onClick={() => setShowCreateModal(true)}>Create Node</Button>}
+            title="No pages yet"
+            description="Get started by creating your first page"
+            action={<Button onClick={() => setShowCreateModal(true)}>Create Page</Button>}
           />
         </Card>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <Card padding="sm" className="lg:col-span-1 max-h-[calc(100vh-200px)] overflow-y-auto">
             <div className="p-3 border-b border-gray-200 mb-2 flex items-center justify-between">
-              <h3 className="text-sm font-medium text-gray-900">Node Tree</h3>
+              <h3 className="text-sm font-medium text-gray-900">Page Tree</h3>
               <div className="flex items-center gap-2">
                 {isExportSelecting && selectedForExport.size > 0 && (
                   <button
@@ -482,7 +482,7 @@ export default function NodesPage() {
                   <svg className="mx-auto h-12 w-12 text-gray-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                   </svg>
-                  <p className="mt-2 text-sm">Select a node to view details</p>
+                  <p className="mt-2 text-sm">Select a page to view details</p>
                 </div>
               </div>
             )}
@@ -493,7 +493,7 @@ export default function NodesPage() {
       <Modal
         isOpen={showCreateModal}
         onClose={() => { setShowCreateModal(false); setParentIdForCreate(null); }}
-        title="Create Node"
+        title="Create Page"
         size="3xl"
       >
         <NodeForm
@@ -508,7 +508,7 @@ export default function NodesPage() {
       <Modal
         isOpen={!!editingNode}
         onClose={() => setEditingNode(null)}
-        title="Edit Node"
+        title="Edit Page"
         size="3xl"
       >
         {editingNode && (
@@ -529,7 +529,7 @@ export default function NodesPage() {
         onClose={handleDrawerClose}
         onImportSuccess={fetchData}
         getToken={getToken}
-        domainLabel="Node"
+        domainLabel="Page"
         importColumns={NODE_IMPORT_COLUMNS}
         templateRows={NODE_IMPORT_TEMPLATE_ROWS}
         formatNote={

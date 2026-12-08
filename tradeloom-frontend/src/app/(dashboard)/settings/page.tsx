@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import React, { useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { authApi, ApiError } from '@/lib/api';
 import type { User } from '@/types';
@@ -45,20 +45,20 @@ const BellIcon = () => (
 
 export default function SettingsPage() {
   const { user, getToken } = useAuth();
-  const [activeTab, setActiveTab] = useState('profile');
+  const [activeTab, setActiveTab] = useState('business');
 
   // Tokens, content guidelines and email texts are managed by admins only (the gateway refuses everyone else)
   const isAdmin = user?.role === 'TENANT_ADMIN' || user?.role === 'SUPER_ADMIN';
+  // The shop's settings first, then the signed-in user's own account
   const tabs = [
-    { id: 'profile', name: 'Profile', icon: ProfileIcon },
     { id: 'business', name: 'Business', icon: BusinessIcon },
     { id: 'locations', name: 'Locations', icon: BusinessIcon },
-    { id: 'images', name: 'Image storage', icon: ImageIcon },
-    { id: 'content-guidelines', name: 'Content guidelines', icon: BusinessIcon },
     { id: 'emails', name: 'Emails', icon: BellIcon },
-    { id: 'security', name: 'Security', icon: SecurityIcon },
-    ...(isAdmin ? [{ id: 'api-tokens', name: 'API tokens', icon: SecurityIcon }] : []),
-    { id: 'notifications', name: 'Notifications', icon: BellIcon },
+    { id: 'content-guidelines', name: 'Content guidelines', icon: BusinessIcon },
+    { id: 'images', name: 'Image storage', icon: ImageIcon },
+    { id: 'profile', name: 'Profile', icon: ProfileIcon, account: true },
+    { id: 'security', name: 'Security', icon: SecurityIcon, account: true },
+    ...(isAdmin ? [{ id: 'api-tokens', name: 'API tokens', icon: SecurityIcon, account: true }] : []),
   ];
 
   return (
@@ -72,19 +72,23 @@ export default function SettingsPage() {
         {/* Sidebar Navigation */}
         <Card padding="sm" className="lg:col-span-1 h-fit">
           <nav className="space-y-1 p-2">
-            {tabs.map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`w-full flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
-                  activeTab === tab.id
-                    ? 'bg-blue-50 text-blue-700'
-                    : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
-                }`}
-              >
-                <tab.icon />
-                {tab.name}
-              </button>
+            {tabs.map((tab, index) => (
+              <React.Fragment key={tab.id}>
+                {tab.account && !tabs[index - 1]?.account && (
+                  <p className="px-3 pt-4 pb-1 text-xs font-semibold uppercase tracking-wide text-gray-400">Your account</p>
+                )}
+                <button
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`w-full flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-lg transition-colors ${
+                    activeTab === tab.id
+                      ? 'bg-blue-50 text-blue-700'
+                      : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+                  }`}
+                >
+                  <tab.icon />
+                  {tab.name}
+                </button>
+              </React.Fragment>
             ))}
           </nav>
         </Card>
@@ -99,7 +103,6 @@ export default function SettingsPage() {
           {activeTab === 'emails' && <EmailTemplatesTab getToken={getToken} canEdit={isAdmin} />}
           {activeTab === 'security' && <SecurityTab getToken={getToken} />}
           {activeTab === 'api-tokens' && isAdmin && <ApiTokensTab getToken={getToken} />}
-          {activeTab === 'notifications' && <NotificationsTab />}
         </div>
       </div>
     </div>
@@ -266,53 +269,6 @@ function SecurityTab({ getToken }: { getToken: () => string | null }) {
           <Button type="submit" isLoading={isLoading}>Update Password</Button>
         </div>
       </form>
-    </Card>
-  );
-}
-
-// Notifications Tab Component
-function NotificationsTab() {
-  const [emailNotifications, setEmailNotifications] = useState(true);
-  const [pushNotifications, setPushNotifications] = useState(false);
-
-  return (
-    <Card>
-      <CardHeader title="Notification Preferences" description="Choose how you want to be notified" />
-
-      <div className="space-y-4">
-        <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
-          <div>
-            <p className="text-sm font-medium text-gray-900">Email Notifications</p>
-            <p className="text-sm text-gray-500">Receive email updates about your account</p>
-          </div>
-          <button
-            onClick={() => setEmailNotifications(!emailNotifications)}
-            className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${
-              emailNotifications ? 'bg-blue-600' : 'bg-gray-200'
-            }`}
-          >
-            <span className={`inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-              emailNotifications ? 'translate-x-5' : 'translate-x-0'
-            }`} />
-          </button>
-        </div>
-        <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
-          <div>
-            <p className="text-sm font-medium text-gray-900">Push Notifications</p>
-            <p className="text-sm text-gray-500">Receive push notifications in your browser</p>
-          </div>
-          <button
-            onClick={() => setPushNotifications(!pushNotifications)}
-            className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${
-              pushNotifications ? 'bg-blue-600' : 'bg-gray-200'
-            }`}
-          >
-            <span className={`inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-              pushNotifications ? 'translate-x-5' : 'translate-x-0'
-            }`} />
-          </button>
-        </div>
-      </div>
     </Card>
   );
 }

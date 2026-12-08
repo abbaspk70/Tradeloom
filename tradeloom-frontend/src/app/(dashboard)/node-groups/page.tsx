@@ -288,8 +288,8 @@ export default function NodeGroupsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Node Groups"
-        description="Organize nodes into groups for better management. Drag and drop to reorder."
+        title="Page Groups"
+        description="Organize pages into groups for better management. Drag and drop to reorder."
         actions={
           <div className="flex items-center gap-3">
             {saveMessage && (
@@ -334,9 +334,9 @@ export default function NodeGroupsPage() {
                 />
               </svg>
             }
-            title="No node groups yet"
-            description="Get started by creating your first node group"
-            action={<Button onClick={() => setShowCreateModal(true)}>Create Node Group</Button>}
+            title="No page groups yet"
+            description="Get started by creating your first page group"
+            action={<Button onClick={() => setShowCreateModal(true)}>Create Page Group</Button>}
           />
         </Card>
       ) : (
@@ -377,11 +377,11 @@ export default function NodeGroupsPage() {
         </div>
       )}
 
-      <Modal isOpen={showCreateModal} onClose={() => setShowCreateModal(false)} title="Create Node Group">
+      <Modal isOpen={showCreateModal} onClose={() => setShowCreateModal(false)} title="Create Page Group">
         <NodeGroupForm onSubmit={handleCreate} onCancel={() => setShowCreateModal(false)} />
       </Modal>
 
-      <Modal isOpen={!!editingNodeGroup} onClose={() => setEditingNodeGroup(null)} title="Edit Node Group">
+      <Modal isOpen={!!editingNodeGroup} onClose={() => setEditingNodeGroup(null)} title="Edit Page Group">
         {editingNodeGroup && (
           <NodeGroupForm
             nodeGroup={editingNodeGroup}

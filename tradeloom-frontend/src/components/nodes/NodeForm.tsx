@@ -96,7 +96,7 @@ export function NodeForm({ node, parentId, nodeGroups = [], nodeTypes = [], onSu
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className={labelClass}>Name *</label>
-              <input type="text" required value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} className={inputClass} placeholder="Node name" />
+              <input type="text" required value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} className={inputClass} placeholder="Page name" />
             </div>
             <div>
               <label className={labelClass}>Slug <span className="text-gray-400">(optional)</span></label>
@@ -114,14 +114,14 @@ export function NodeForm({ node, parentId, nodeGroups = [], nodeTypes = [], onSu
               />
             </div>
             <div>
-              <label className={labelClass}>Node Group</label>
+              <label className={labelClass}>Page Group</label>
               <select value={formData.nodeGroupId} onChange={(e) => setFormData({ ...formData, nodeGroupId: e.target.value })} className={inputClass}>
                 <option value="">None</option>
                 {nodeGroups.map((ng) => (<option key={ng.id} value={ng.id}>{ng.name}</option>))}
               </select>
             </div>
             <div>
-              <label className={labelClass}>Node Type</label>
+              <label className={labelClass}>Page Type</label>
               <select value={formData.nodeTypeId} onChange={(e) => setFormData({ ...formData, nodeTypeId: e.target.value })} className={inputClass}>
                 <option value="">None</option>
                 {nodeTypes.map((nt) => (<option key={nt.id} value={nt.id}>{nt.label}</option>))}

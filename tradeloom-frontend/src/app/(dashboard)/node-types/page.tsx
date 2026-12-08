@@ -26,7 +26,7 @@ export default function NodeTypesPage() {
     (token: string) =>
       nodeTypeApi.getAll(token)
         .then(setTypes)
-        .catch((err: unknown) => setError(err instanceof Error ? err.message : 'Failed to load node types'))
+        .catch((err: unknown) => setError(err instanceof Error ? err.message : 'Failed to load page types'))
         .finally(() => setIsLoading(false)),
     [],
   );
@@ -75,7 +75,7 @@ export default function NodeTypesPage() {
       setEditingType(null);
       resetForm();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save node type');
+      setError(err instanceof Error ? err.message : 'Failed to save page type');
     } finally {
       setIsSaving(false);
     }
@@ -84,12 +84,12 @@ export default function NodeTypesPage() {
   const handleDelete = async (id: string) => {
     const token = getToken();
     if (!token) return;
-    if (!confirm('Are you sure you want to delete this node type?')) return;
+    if (!confirm('Are you sure you want to delete this page type?')) return;
     try {
       await nodeTypeApi.delete(token, id);
       setTypes(types.filter((t) => t.id !== id));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to delete node type');
+      setError(err instanceof Error ? err.message : 'Failed to delete page type');
     }
   };
 
@@ -137,11 +137,11 @@ export default function NodeTypesPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Node Types"
-        description="Categorize nodes by type (e.g., Category, Collection, Page)"
+        title="Page Types"
+        description="Categorize pages by type (e.g., Category, Collection, Page)"
         actions={
           <Button onClick={() => { setEditingType(null); resetForm(); setShowForm(true); }}>
-            Add Node Type
+            Add Page Type
           </Button>
         }
       />
@@ -153,7 +153,7 @@ export default function NodeTypesPage() {
         </div>
       )}
 
-      <Modal isOpen={showForm} onClose={() => { setShowForm(false); setEditingType(null); resetForm(); }} title={editingType ? 'Edit Node Type' : 'Create Node Type'}>
+      <Modal isOpen={showForm} onClose={() => { setShowForm(false); setEditingType(null); resetForm(); }} title={editingType ? 'Edit Page Type' : 'Create Page Type'}>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">Key *</label>
@@ -177,7 +177,7 @@ export default function NodeTypesPage() {
 
       <Card>
         {types.length === 0 ? (
-          <div className="text-center py-12 text-gray-500">No node types defined yet. Create your first node type.</div>
+          <div className="text-center py-12 text-gray-500">No page types defined yet. Create your first page type.</div>
         ) : (
           <div className="divide-y divide-gray-200">
             {types.map((type) => (

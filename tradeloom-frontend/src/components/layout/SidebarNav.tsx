@@ -1,0 +1,186 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { useAuth } from '@/contexts/AuthContext';
+import { contentDraftApi } from '@/lib/api';
+
+const DashboardIcon = () => (
+  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+  </svg>
+);
+
+const TradeInIcon = () => (
+  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
+  </svg>
+);
+
+const EntitiesIcon = () => (
+  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+  </svg>
+);
+
+const PagesIcon = () => (
+  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+  </svg>
+);
+
+const ServicesIcon = () => (
+  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M11.42 15.17L17.25 21A2.652 2.652 0 0021 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 11-3.586-3.586l6.837-5.63m5.108-.233c.55-.164 1.163-.188 1.743-.14a4.5 4.5 0 004.486-6.336l-3.276 3.277a3.004 3.004 0 01-2.25-2.25l3.276-3.276a4.5 4.5 0 00-6.336 4.486c.091 1.076-.071 2.264-.904 2.95l-.102.085m-1.745 1.437L5.909 7.5H4.5L2.25 3.75l1.5-1.5L7.5 4.5v1.409l4.26 4.26m-1.745 1.437l1.745-1.437" />
+  </svg>
+);
+
+const IntegrationsIcon = () => (
+  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+  </svg>
+);
+
+const SettingsIcon = () => (
+  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+  </svg>
+);
+
+interface NavPage {
+  name: string;
+  href: string;
+  // A count shown next to the name (e.g. drafts waiting for approval)
+  badge?: 'pendingDrafts';
+}
+
+interface NavSection {
+  name: string;
+  icon: () => React.JSX.Element;
+  // The section's pages; the first is where the section's own link goes
+  pages: NavPage[];
+}
+
+/**
+ * The sidebar: each area once, its setup lists under it (shown while the area is open).
+ * Addresses stay as they were, so links and bookmarks keep working.
+ */
+const SECTIONS: NavSection[] = [
+  { name: 'Dashboard', icon: DashboardIcon, pages: [{ name: 'Dashboard', href: '/dashboard' }] },
+  { name: 'Trade-in', icon: TradeInIcon, pages: [{ name: 'Trade-in', href: '/trade-in' }] },
+  {
+    name: 'Entities',
+    icon: EntitiesIcon,
+    pages: [
+      { name: 'All entities', href: '/entities' },
+      { name: 'Types', href: '/entity-types' },
+      { name: 'Variants', href: '/entity-variants' },
+      { name: 'Attributes', href: '/entity-attributes' },
+    ],
+  },
+  {
+    name: 'Pages',
+    icon: PagesIcon,
+    pages: [
+      { name: 'All pages', href: '/nodes' },
+      { name: 'Drafts', href: '/content-drafts', badge: 'pendingDrafts' },
+      { name: 'Types', href: '/node-types' },
+      { name: 'Groups', href: '/node-groups' },
+    ],
+  },
+  {
+    name: 'Services',
+    icon: ServicesIcon,
+    pages: [
+      { name: 'All services', href: '/services' },
+      { name: 'Service types', href: '/service-templates' },
+      { name: 'Custom fields', href: '/custom-fields' },
+    ],
+  },
+  { name: 'Integrations', icon: IntegrationsIcon, pages: [{ name: 'Integrations', href: '/integrations' }] },
+  { name: 'Settings', icon: SettingsIcon, pages: [{ name: 'Settings', href: '/settings' }] },
+];
+
+const isOn = (pathname: string, href: string) => pathname === href || pathname.startsWith(href + '/');
+
+/** Drafts waiting for an admin's approval, looked up again on every navigation */
+function usePendingDrafts(pathname: string): number {
+  const { getToken } = useAuth();
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    const token = getToken();
+    if (!token) return;
+    let cancelled = false;
+    contentDraftApi
+      .getPage(token, { status: 'pending', limit: 1 })
+      .then((page) => {
+        if (!cancelled) setCount(page.meta.total);
+      })
+      // The badge is a hint: without it the Drafts page still lists them
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [getToken, pathname]);
+  return count;
+}
+
+export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
+  const pathname = usePathname();
+  const pendingDrafts = usePendingDrafts(pathname);
+
+  return (
+    <nav className="flex-1 mt-4 px-2 space-y-1">
+      {SECTIONS.map((section) => {
+        const open = section.pages.some((page) => isOn(pathname, page.href));
+        const hasPages = section.pages.length > 1;
+        return (
+          <div key={section.name}>
+            <Link
+              href={section.pages[0].href}
+              onClick={onNavigate}
+              className={`flex items-center px-4 py-3 text-sm font-medium rounded-lg transition-colors ${
+                open && !hasPages
+                  ? 'bg-gray-800 text-white'
+                  : open
+                    ? 'text-white'
+                    : 'text-gray-300 hover:bg-gray-800 hover:text-white'
+              }`}
+            >
+              <section.icon />
+              <span className="ml-3 flex-1">{section.name}</span>
+              {!open && section.pages.some((page) => page.badge) && pendingDrafts > 0 && (
+                <span className="ml-2 h-2 w-2 rounded-full bg-amber-400" aria-label="Drafts waiting" />
+              )}
+            </Link>
+            {hasPages && open && (
+              <div className="mt-1 mb-2 space-y-0.5">
+                {section.pages.map((page) => (
+                  <Link
+                    key={page.href}
+                    href={page.href}
+                    onClick={onNavigate}
+                    className={`flex items-center pl-12 pr-4 py-2 text-sm rounded-lg transition-colors ${
+                      isOn(pathname, page.href)
+                        ? 'bg-gray-800 text-white font-medium'
+                        : 'text-gray-400 hover:bg-gray-800 hover:text-white'
+                    }`}
+                  >
+                    <span className="flex-1">{page.name}</span>
+                    {page.badge === 'pendingDrafts' && pendingDrafts > 0 && (
+                      <span className="ml-2 rounded-full bg-amber-400 px-2 text-xs font-semibold text-gray-900">
+                        {pendingDrafts}
+                      </span>
+                    )}
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </nav>
+  );
+}

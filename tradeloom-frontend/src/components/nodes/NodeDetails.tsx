@@ -83,7 +83,7 @@ export function NodeDetails({ node, childCount, entity, nodeGroup, onEdit, onDel
         )}
         {nodeGroup && (
           <div className="bg-gray-50 rounded-lg p-4">
-            <dt className="text-sm font-medium text-gray-500">Node Group</dt>
+            <dt className="text-sm font-medium text-gray-500">Page Group</dt>
             <dd className="mt-1 text-sm text-gray-900">{nodeGroup.name}</dd>
           </div>
         )}

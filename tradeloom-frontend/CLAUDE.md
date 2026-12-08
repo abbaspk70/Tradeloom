@@ -37,7 +37,7 @@ src/
       signup/page.tsx
       forgot-password/page.tsx
     (dashboard)/                # Protected routes — requires auth
-      layout.tsx                # Dashboard shell with sidebar/nav
+      layout.tsx                # Dashboard shell: sidebar (SidebarNav), mobile header
       dashboard/page.tsx        # Home/stats page
       entities/page.tsx         # Entity tree management
       entity-types/page.tsx
@@ -51,7 +51,7 @@ src/
       service-templates/page.tsx   # "Service Types" on screen (the route and API keep "templates")
       custom-fields/page.tsx    # Custom field definitions (repair types and repairs)
       trade-in/page.tsx         # Trade-in: Requests (the store's sale baskets), Questions (with the rounding step), Base prices (per device, CSV export/import), Pages (templates, shared FAQ, a device's own texts), Preview (a device's offer)
-      settings/page.tsx         # Profile, Business (BusinessProfileTab), Locations (LocationsTab), Image storage, Content guidelines (ContentGuidelinesTab; admins edit), Emails (EmailTemplatesTab; admins edit), Security, API tokens (admins only, ApiTokensTab), Notifications tabs
+      settings/page.tsx         # The shop's tabs first: Business (BusinessProfileTab, opens here), Locations (LocationsTab), Emails (EmailTemplatesTab; admins edit), Content guidelines (ContentGuidelinesTab; admins edit), Image storage; then "Your account": Profile, Security, API tokens (admins only, ApiTokensTab)
       content-drafts/page.tsx   # "Drafts": change sets the content agent drafted, by status (pending first), paginated
       content-drafts/[id]/page.tsx  # One change set: its drafts by kind (collapsible sections), one line each opened for details, a page's collection rules on its line; numbers are the apply order; admins untick drafts to leave them out, Approve / Reject
       integrations/
@@ -60,6 +60,10 @@ src/
           [connectionId]/       # Per-connection Shopify settings
 
   components/
+    layout/                     # SidebarNav.tsx: the sidebar's sections (Dashboard, Trade-in, Entities, Pages, Services, Integrations, Settings),
+                                # each section's setup pages listed under it while it is open; the addresses stay as they were
+                                # (/nodes is "Pages", /service-templates "Service types"); Drafts shows how many change sets wait for approval.
+                                # A new screen goes into a section's pages, not a new top item
     ui/                         # Reusable design system components
       Button.tsx
       Card.tsx / CardHeader.tsx

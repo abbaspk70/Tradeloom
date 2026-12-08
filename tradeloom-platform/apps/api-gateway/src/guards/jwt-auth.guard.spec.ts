@@ -35,7 +35,7 @@ class Routes {
   open() {}
   @ApiTokenScopes('content:read')
   read() {}
-  @ApiTokenScopes('content:read', 'content:draft')
+  @ApiTokenScopes('content:read', 'pages:draft')
   draft() {}
   @Roles(UserRole.SUPER_ADMIN)
   @ApiTokenScopes('content:read')
@@ -101,7 +101,7 @@ describe('JwtAuthGuard', () => {
   });
 
   it('refuses an API token on a route not open to tokens, without a lookup', async () => {
-    authAnswers({ apiToken: principal(['content:read', 'content:draft']) });
+    authAnswers({ apiToken: principal(['content:read', 'pages:draft']) });
     await expect(run('open', 'Bearer tl_pat_x').result).rejects.toBeInstanceOf(
       ForbiddenException,
     );
@@ -121,7 +121,7 @@ describe('JwtAuthGuard', () => {
   it('refuses an API token missing one of the route’s scopes', async () => {
     authAnswers({ apiToken: principal(['content:read']) });
     await expect(run('draft', 'Bearer tl_pat_x').result).rejects.toThrow(
-      'API token lacks scope: content:draft',
+      'API token lacks scope: pages:draft',
     );
   });
 

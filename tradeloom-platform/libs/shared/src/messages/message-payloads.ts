@@ -30,6 +30,7 @@ import type {
   OAuthRevokeDto,
   ApproveContentChangeSetDto,
   ApproveServiceChangeSetDto,
+  ApiTokenScope,
   CreateServiceDraftsDto,
   ServiceChangeSetQuery,
   ContentChangeSetQuery,
@@ -567,6 +568,8 @@ export interface MessagePayloads {
     tenantId: string;
     userId: string;
     apiTokenId: string | null;
+    /** null: a signed-in person; a token's scopes otherwise (prices need prices:draft) */
+    apiTokenScopes: ApiTokenScope[] | null;
     dto: CreateServiceDraftsDto;
   };
   [MESSAGE_PATTERNS.SERVICE_CHANGE_SET_FIND_ALL]: {

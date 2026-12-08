@@ -69,7 +69,8 @@ export function createHostedApp(config: HostedConfig) {
       { apiUrl: config.apiUrl, token: req.auth!.token, forwardedFor: req.ip },
       config.fetchImpl,
     );
-    const server = createServer(api);
+    // Only the tools the connection's scopes allow
+    const server = createServer(api, req.auth!.scopes);
     const transport = new StreamableHTTPServerTransport({
       sessionIdGenerator: undefined,
     });

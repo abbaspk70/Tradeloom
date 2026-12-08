@@ -1,5 +1,8 @@
 import { z } from 'zod';
-import { ApiTokenScopeSchema } from './api-token.contracts';
+import {
+  ApiTokenScopeSchema,
+  ApiTokenScopesSchema,
+} from './api-token.contracts';
 
 // The hosted connector's sign-in (OAuth 2.1, docs/design/content-agent.md 4a). The
 // connector speaks OAuth to Claude; these are the calls it, and the consent page,
@@ -17,19 +20,22 @@ const RedirectUriSchema = z
     (uri) => {
       try {
         const url = new URL(uri);
-        const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
-        return (url.protocol === 'https:' || (url.protocol === 'http:' && local)) && !url.hash;
+        const local = ['localhost', '127.0.0.1', '[::1]'].includes(
+          url.hostname,
+        );
+        return (
+          (url.protocol === 'https:' || (url.protocol === 'http:' && local)) &&
+          !url.hash
+        );
       } catch {
         return false;
       }
     },
-    { message: 'Redirect URIs must be https (or http on localhost), without a fragment' },
+    {
+      message:
+        'Redirect URIs must be https (or http on localhost), without a fragment',
+    },
   );
-
-const ScopesSchema = z
-  .array(ApiTokenScopeSchema)
-  .min(1)
-  .refine((scopes) => new Set(scopes).size === scopes.length, { message: 'Scopes must not repeat' });
 
 /** Dynamic client registration, as the connector forwards it */
 export const RegisterOAuthClientSchema = z.strictObject({
@@ -45,7 +51,7 @@ export const OAuthAuthorizeSchema = z.strictObject({
   codeChallenge: z.string().min(43).max(128),
   state: z.string().max(1000).nullish(),
   resource: z.string().max(500).nullish(),
-  scopes: ScopesSchema,
+  scopes: ApiTokenScopesSchema,
   approved: z.boolean(),
 });
 export type OAuthAuthorizeDto = z.infer<typeof OAuthAuthorizeSchema>;
@@ -112,7 +118,10 @@ const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
  * loopback host with any port (RFC 8252 7.3: native apps such as Claude Code listen
  * on a port the system picks). The MCP SDK's authorize step checks the same way.
  */
-export function redirectUriMatches(requested: string, registered: string): boolean {
+export function redirectUriMatches(
+  requested: string,
+  registered: string,
+): boolean {
   if (requested === registered) return true;
   let req: URL;
   let reg: URL;
@@ -122,7 +131,8 @@ export function redirectUriMatches(requested: string, registered: string): boole
   } catch {
     return false;
   }
-  if (!LOOPBACK_HOSTS.has(req.hostname) || !LOOPBACK_HOSTS.has(reg.hostname)) return false;
+  if (!LOOPBACK_HOSTS.has(req.hostname) || !LOOPBACK_HOSTS.has(reg.hostname))
+    return false;
   return (
     req.protocol === reg.protocol &&
     req.hostname === reg.hostname &&

@@ -20,7 +20,7 @@ const authorizeDto = {
   codeChallenge: s256(VERIFIER),
   state: 'st',
   resource: 'https://app.example/mcp',
-  scopes: ['content:read' as const, 'content:draft' as const],
+  scopes: ['content:read' as const, 'pages:draft' as const],
   approved: true,
 };
 
@@ -69,7 +69,7 @@ describe('OAuthService', () => {
         clientId: 'c1',
         tenantId: 't1',
         userId: 'u1',
-        scopes: ['content:read', 'content:draft'],
+        scopes: ['content:read', 'pages:draft'],
       });
       expect(JSON.stringify(data)).not.toContain(code);
     });
@@ -128,7 +128,7 @@ describe('OAuthService', () => {
       userId: 'u1',
       redirectUri: authorizeDto.redirectUri,
       codeChallenge: s256(VERIFIER),
-      scopes: ['content:read', 'content:draft'],
+      scopes: ['content:read', 'pages:draft'],
       resource: 'https://app.example/mcp',
       expiresAt: new Date(Date.now() + 60_000),
       client: { clientName: 'Claude' },
@@ -154,7 +154,7 @@ describe('OAuthService', () => {
       const tokens = await exchange();
       expect(tokens.token_type).toBe('Bearer');
       expect(tokens.expires_in).toBe(3600);
-      expect(tokens.scope).toBe('content:read content:draft');
+      expect(tokens.scope).toBe('content:read pages:draft');
       expect(tokens.access_token.startsWith('tl_pat_')).toBe(true);
       const [{ data }] = prisma.apiToken.create.mock.calls[0] as [
         { data: Record<string, unknown> },

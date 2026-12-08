@@ -2,14 +2,16 @@
 
 import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { API_TOKEN_SCOPES, OAUTH_REFRESH_TOKEN_DAYS, type ApiTokenScope } from '@tradeloom/contracts';
+import { API_TOKEN_SCOPES, OAUTH_REFRESH_TOKEN_DAYS, toggleScope, type ApiTokenScope } from '@tradeloom/contracts';
 import { useAuth } from '@/contexts/AuthContext';
 import { oauthApi, ApiError } from '@/lib/api';
 import type { OAuthClient } from '@/types';
 
 const SCOPE_TEXT: Record<ApiTokenScope, string> = {
-  'content:read': 'Read your pages, entities and the store’s product counts',
-  'content:draft': 'Draft changes for an admin to approve in Tradeloom → Drafts (nothing changes until then)',
+  'content:read': 'Read your pages, entities, services and the store’s product counts',
+  'pages:draft': 'Draft page changes (new pages, texts, order, collection rules)',
+  'services:draft': 'Draft service changes (texts, availability, times, custom fields; service types and options)',
+  'prices:draft': 'Draft price and campaign changes too',
 };
 
 /**
@@ -40,10 +42,13 @@ function ConnectClaude() {
   const complete = !!(request.clientId && request.redirectUri && request.codeChallenge);
   const [client, setClient] = useState<OAuthClient | null>(null);
   const [error, setError] = useState(complete ? '' : 'This sign-in link is incomplete. Start connecting from Claude again.');
-  // Both by default: drafting is what the connector is for; a request for fewer is kept
+  // What Claude asked for (everything when it names nothing known), but prices only when
+  // the person ticks them: changing prices is a choice, not a default
   const [scopes, setScopes] = useState<ApiTokenScope[]>(() => {
     const asked = API_TOKEN_SCOPES.filter((scope) => request.requested.includes(scope));
-    return asked.length > 0 ? asked : [...API_TOKEN_SCOPES];
+    return (asked.length > 0 ? asked : [...API_TOKEN_SCOPES]).filter(
+      (scope) => scope !== 'prices:draft',
+    );
   });
   const [isSending, setIsSending] = useState(false);
 
@@ -92,8 +97,7 @@ function ConnectClaude() {
     }
   };
 
-  const toggle = (scope: ApiTokenScope) =>
-    setScopes((current) => (current.includes(scope) ? current.filter((s) => s !== scope) : [...current, scope]));
+  const toggle = (scope: ApiTokenScope) => setScopes((current) => toggleScope(current, scope));
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
@@ -115,7 +119,10 @@ function ConnectClaude() {
             </div>
             <div className="space-y-3">
               {API_TOKEN_SCOPES.map((scope) => (
-                <label key={scope} className="flex items-start gap-3 text-sm text-gray-800">
+                <label
+                  key={scope}
+                  className={`flex items-start gap-3 text-sm text-gray-800 ${scope === 'prices:draft' ? 'ml-6' : ''}`}
+                >
                   <input
                     type="checkbox"
                     className="mt-0.5"
@@ -128,7 +135,8 @@ function ConnectClaude() {
               ))}
             </div>
             <p className="text-xs text-gray-500">
-              It cannot approve drafts, delete, sync or change settings. The connection is listed under Settings → API
+              Drafts wait for an admin to approve them in Tradeloom → Drafts; nothing changes until then. It cannot
+              approve drafts, delete, sync or change settings. The connection is listed under Settings → API
               tokens, where an admin can revoke it; unused for {OAUTH_REFRESH_TOKEN_DAYS} days, it ends by itself.
             </p>
             <div className="flex gap-3">

@@ -1,14 +1,16 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { API_TOKEN_MAX_DAYS, API_TOKEN_SCOPES, type ApiTokenScope } from '@tradeloom/contracts';
+import { API_TOKEN_MAX_DAYS, API_TOKEN_SCOPES, toggleScope, type ApiTokenScope } from '@tradeloom/contracts';
 import { apiTokenApi } from '@/lib/api';
 import type { ApiToken } from '@/types';
 import { Button, Card, CardHeader, Modal } from '@/components/ui';
 
 const SCOPE_LABELS: Record<ApiTokenScope, string> = {
-  'content:read': 'Read pages and entities',
-  'content:draft': 'Create drafts (nothing changes until an admin approves them)',
+  'content:read': 'Read pages, entities and services',
+  'pages:draft': 'Draft page changes (nothing changes until an admin approves them)',
+  'services:draft': 'Draft service, service type and option changes, without prices',
+  'prices:draft': 'Draft price and campaign changes too (needs services)',
 };
 
 const formatDate = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString() : '—');
@@ -175,8 +177,7 @@ function CreateApiTokenModal({
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
 
-  const toggleScope = (scope: ApiTokenScope) =>
-    setScopes((current) => (current.includes(scope) ? current.filter((s) => s !== scope) : [...current, scope]));
+  const toggle = (scope: ApiTokenScope) => setScopes((current) => toggleScope(current, scope));
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -224,7 +225,7 @@ function CreateApiTokenModal({
                   type="checkbox"
                   className="mt-0.5"
                   checked={scopes.includes(scope)}
-                  onChange={() => toggleScope(scope)}
+                  onChange={() => toggle(scope)}
                 />
                 <span>
                   <span className="font-mono text-xs">{scope}</span> — {SCOPE_LABELS[scope]}

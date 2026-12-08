@@ -20,4 +20,5 @@ Services, service types and options:
 11. Read before drafting: find_services for the services concerned, get_service for one in full, list_service_types for types, options and custom fields.
 12. Draft with draft_service_updates, draft_service_type_update and draft_service_option_update. They make a service change set, separate from page sets (its own changeSetId; get_service_change_set shows the outcome). A task that changes pages and services makes one set of each.
 13. Prices only from what the person said: an amount, a percentage, a rounding rule. Never invent or estimate a price. Say the rule in the set's summary, and list the services you left out and why.
-14. A campaign price must be below the price; a campaign without an end runs until removed. Approval is when prices change in the store.`;
+14. A campaign price must be below the price; a campaign without an end runs until removed. Approval is when prices change in the store.
+15. What you may draft depends on how the person connected (pages, services, prices). When a tool for a task is missing or refuses for lack of permission, tell the person which permission it needs; they can connect again and tick it.`;

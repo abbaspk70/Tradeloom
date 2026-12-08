@@ -1,4 +1,5 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import type { ApiTokenScope } from '@tradeloom/contracts';
 import type { TradeloomApi } from './api';
 import { registerDraftTools } from './draft-tools';
 import { INSTRUCTIONS } from './instructions';
@@ -8,13 +9,25 @@ import { registerServiceTools } from './service-tools';
 export const SERVER_NAME = 'tradeloom';
 export const SERVER_VERSION = '0.0.1';
 
-export function createServer(api: TradeloomApi): McpServer {
+/**
+ * The connector for one caller. With the caller's scopes known (hosted: the token's),
+ * it offers only the draft tools they allow, and service drafts without price fields
+ * unless prices:draft is among them; without (stdio), every tool and the API refuses.
+ */
+export function createServer(
+  api: TradeloomApi,
+  scopes?: readonly string[],
+): McpServer {
+  const allows = (scope: ApiTokenScope) => !scopes || scopes.includes(scope);
   const server = new McpServer(
     { name: SERVER_NAME, version: SERVER_VERSION },
     { instructions: INSTRUCTIONS },
   );
   registerReadTools(server, api);
-  registerDraftTools(server, api);
-  registerServiceTools(server, api);
+  if (allows('pages:draft')) registerDraftTools(server, api);
+  registerServiceTools(server, api, {
+    draft: allows('services:draft'),
+    prices: allows('prices:draft'),
+  });
   return server;
 }

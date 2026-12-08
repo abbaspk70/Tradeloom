@@ -31,7 +31,7 @@ import { ZodBody, ZodQuery } from '../decorators/zod.decorator';
 
 /**
  * Content drafts (docs/design/content-agent.md, design 2): API clients draft
- * (content:draft), everyone in the tenant reads, only admins approve or reject.
+ * (pages:draft), everyone in the tenant reads, only admins approve or reject.
  * Approve and reject carry no token scope, so a token can never approve.
  */
 @Controller('content-drafts')
@@ -40,7 +40,7 @@ export class ContentDraftController {
     @Inject(SERVICES.NODE) private readonly nodeClient: ClientProxy,
   ) {}
 
-  @ApiTokenScopes('content:draft')
+  @ApiTokenScopes('pages:draft')
   @Post()
   async create(
     @CurrentUser() user: AuthenticatedUser,

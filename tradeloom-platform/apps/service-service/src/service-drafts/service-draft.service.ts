@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   Logger,
   NotFoundException,
@@ -13,11 +14,13 @@ import {
   UpdateServiceSchema,
   UpdateServiceTemplateSchema,
   applyDraftsInOrder,
+  draftedPriceFields,
   pageArgs,
   serviceOptionsArgs,
   toPage,
 } from '@app/shared';
 import type {
+  ApiTokenScope,
   ApproveServiceChangeSetDto,
   CreateServiceDraftsDto,
   ServiceChangeSetQuery,
@@ -40,6 +43,8 @@ type DraftRow = Prisma.ServiceDraftGetPayload<object>;
 export interface Drafter {
   userId: string;
   apiTokenId: string | null;
+  /** null: a signed-in person; a token's scopes otherwise */
+  apiTokenScopes: ApiTokenScope[] | null;
 }
 
 /**
@@ -64,6 +69,7 @@ export class ServiceDraftService {
     drafter: Drafter,
     dto: CreateServiceDraftsDto,
   ) {
+    refuseUnallowedPrices(drafter, dto.drafts);
     // The SEO limits: tenant-service's table, read only
     const guidelines = await this.prisma.contentGuidelines.findUnique({
       where: { tenantId },
@@ -404,6 +410,27 @@ export class ServiceDraftService {
         count,
       });
     }
+  }
+}
+
+/**
+ * Prices are their own permission (docs/design/content-agent.md, design 1a): a token
+ * or Claude connection without prices:draft may draft services, but no price fields.
+ */
+function refuseUnallowedPrices(drafter: Drafter, drafts: ServiceDraftInput[]) {
+  if (
+    !drafter.apiTokenScopes ||
+    drafter.apiTokenScopes.includes('prices:draft')
+  )
+    return;
+  const priced = drafts.flatMap((draft, index) => {
+    const fields = draftedPriceFields(draft);
+    return fields.length ? [`draft ${index + 1} (${fields.join(', ')})`] : [];
+  });
+  if (priced.length > 0) {
+    throw new ForbiddenException(
+      `This connection may not change prices: ${priced.join('; ')}. Leave the price fields out, or ask the person to connect again with price changes allowed.`,
+    );
   }
 }
 

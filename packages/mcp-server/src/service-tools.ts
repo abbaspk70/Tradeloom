@@ -3,6 +3,7 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import {
   CreateServiceDraftsSchema,
   CustomFieldResponseSchema,
+  ServiceDraftChangesSchema,
   SERVICE_DRAFTS_PER_REQUEST,
   ServiceChangeSetSchema,
   ServicePageResponseSchema,
@@ -69,6 +70,18 @@ type ChangeSetFields = {
 };
 
 const ServiceUpdateSchema = UpdateServiceDraftSchema.omit({ action: true });
+// Without the prices permission the tool has no price fields at all
+const ServiceUpdateWithoutPricesSchema = ServiceUpdateSchema.extend({
+  changes: ServiceDraftChangesSchema.omit({
+    price: true,
+    campaignPrice: true,
+    campaignStartsAt: true,
+    campaignEndsAt: true,
+  }).refine(
+    (changes) => Object.keys(changes).length > 0,
+    'Name at least one change',
+  ),
+});
 const ServiceTypeUpdateShape = UpdateServiceTypeDraftSchema.omit({
   action: true,
 }).shape;
@@ -79,6 +92,7 @@ const ServiceOptionUpdateShape = UpdateServiceOptionDraftSchema.omit({
 export function registerServiceTools(
   server: McpServer,
   api: TradeloomApi,
+  allowed: { draft: boolean; prices: boolean } = { draft: true, prices: true },
 ): void {
   server.registerTool(
     'find_services',
@@ -213,6 +227,8 @@ export function registerServiceTools(
       }),
   );
 
+  if (!allowed.draft) return;
+
   /** Sends the drafts and reports the set and the drafts this call added. */
   const send = (fields: ChangeSetFields, drafts: ServiceDraftInput[]) =>
     guarded(async () => {
@@ -247,12 +263,17 @@ export function registerServiceTools(
     'draft_service_updates',
     {
       title: 'Draft service changes',
-      description:
-        'Draft changes to existing services (e.g. repairs): per service, only the fields that change: price, campaign (campaignPrice below the price, campaignStartsAt, campaignEndsAt; null clears), availability, leadTimeDays, durationMinutes/durationMaxMinutes, seoTitle, seoDescription, customFields (key → value, null clears), isActive. Names, devices, types and options are not changed here. One draft per service per set; a service edited before approval is skipped.',
+      description: allowed.prices
+        ? 'Draft changes to existing services (e.g. repairs): per service, only the fields that change: price, campaign (campaignPrice below the price, campaignStartsAt, campaignEndsAt; null clears), availability, leadTimeDays, durationMinutes/durationMaxMinutes, seoTitle, seoDescription, customFields (key → value, null clears), isActive. Names, devices, types and options are not changed here. One draft per service per set; a service edited before approval is skipped.'
+        : 'Draft changes to existing services (e.g. repairs): per service, only the fields that change: availability, leadTimeDays, durationMinutes/durationMaxMinutes, seoTitle, seoDescription, customFields (key → value, null clears), isActive. This connection may not change prices or campaigns: when asked to, tell the person it needs to be connected again with price changes allowed. One draft per service per set; a service edited before approval is skipped.',
       inputSchema: {
         ...changeSetFields,
         updates: z
-          .array(ServiceUpdateSchema)
+          .array(
+            allowed.prices
+              ? ServiceUpdateSchema
+              : ServiceUpdateWithoutPricesSchema,
+          )
           .min(1)
           .max(SERVICE_DRAFTS_PER_REQUEST),
       },

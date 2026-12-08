@@ -31,11 +31,28 @@ The goal: the shop asks for content work in plain language, Claude prepares it w
 
 The connector needs to call the API as a user without a browser login.
 
-- `ApiToken` model: `tenantId`, `userId`, `name`, `tokenHash` (SHA-256; the token is shown once), `scopes` (`content:read`, `content:draft`), `expiresAt` (required, at most 90 days), `lastUsedAt`, `revokedAt`.
+- `ApiToken` model: `tenantId`, `userId`, `name`, `tokenHash` (SHA-256; the token is shown once), `scopes` (`content:read`, `content:draft`; split in 1a), `expiresAt` (required, at most 90 days), `lastUsedAt`, `revokedAt`.
 - The gateway's `JwtAuthGuard` also accepts `Authorization: Bearer tl_pat_<…>`: auth-service resolves it to the user and tenant (`AUTH_VALIDATE_API_TOKEN`), and the request is that user with the token's scopes. A `@Scopes(...)` check on the routes the connector uses; every other route refuses token requests.
 - Settings → API tokens: create (name, scopes, expiry), list, revoke. Only `tenant_admin` and above.
 - Built: the decorator is `@ApiTokenScopes(...)`; tokens are `tl_pat_` + 32 random bytes (base64url); a tenant holds at most 20 active tokens; a token is also refused when its user or tenant is inactive.
 - Security-relevant: verified end to end on a throwaway stack (another tenant's data unreachable, revoked and expired tokens refused, a token without `content:draft` cannot create drafts).
+
+### 1a. Scopes per kind of draft (built 2026-12-09)
+
+Decided 2026-12-09 (limiting Claude first): `content:draft` is split, so a token or Claude connection can be limited to what it may draft.
+
+| Scope | Allows |
+|---|---|
+| `content:read` | every read the agent uses (always) |
+| `pages:draft` | page change sets (`POST /content-drafts`) |
+| `services:draft` | service change sets (`POST /service-drafts`) without price fields |
+| `prices:draft` | a service draft's `price`, `campaignPrice`, `campaignStartsAt`, `campaignEndsAt` (`SERVICE_PRICE_FIELDS`); only together with `services:draft` |
+
+- The gateway checks `pages:draft` / `services:draft` per route; the price fields are inside the body, so the gateway passes the token's scopes to service-service, which refuses price fields without `prices:draft` (403 naming the drafts and fields) before reading anything. A signed-in person drafts everything, as before.
+- Existing tokens and connections with `content:draft` get all three (migration `20261209090000_split_draft_scopes`): nobody loses what they had.
+- Consent page and Settings → API tokens: one tick box per scope; prices indented under services, unticked by default on the consent page, and ticking prices ticks services (`toggleScope`, contracts). `ApiTokenScopesSchema` refuses prices without services.
+- The hosted connector offers only the tools a connection may use: no page draft tools without `pages:draft`, no service draft tools without `services:draft`, and `draft_service_updates` without price fields without `prices:draft`; the instructions tell Claude to name the missing permission.
+- Approving stays outside every scope.
 
 ### 2. Drafts (node-service, frontend)
 
@@ -202,3 +219,4 @@ Each step is useful alone: the menu preview and page search help the screens, to
 - 2026-12-08: step 6 built (hosted connector, design 4a). Decisions: every client is public (no secret; PKCE checked in auth-service, the connector stores nothing); a connection is an `ApiToken` row with `oauthClientId`, so it is listed and revoked in Settings → API tokens and does not count against the 20-token limit; access token 1 hour (`OAUTH_ACCESS_TOKEN_SECONDS`), refresh token 30 days (`OAUTH_REFRESH_TOKEN_DAYS`), both rotated on every renewal (a conditional `updateMany`: of two renewals with one token, one wins); codes are hashed, last 10 minutes and work once; the consent page is the frontend's `/connect-claude` (signs in first, `content:draft` can be unticked). Tables `OAuthClient`, `OAuthAuthorizationCode` and three `ApiToken` columns (migration `20261208190000_oauth_connector`); auth-service `OAuthService`; gateway `/oauth/*`; connector `src/hosted/` (Express, the SDK's `mcpAuthRouter`, stateless Streamable HTTP). Checked on a throwaway stack (35 checks, consent page in a browser: registration as a public client, sign-in and back to consent, Allow and Deny, wrong verifier, reused code, unregistered redirect, unknown client, another tenant's page invisible, the token refused approval, team management and new connections, refresh rotation with old tokens refused, revoke by Claude and in Settings, a read-only connection refused drafting, Staff connected and the connection ended by removing them, a personal token on `/mcp`). **Open:** deploy, then add the connector once in claude.ai by URL (`https://<domain>/mcp`). Debt: registered clients nobody uses are never deleted; Staff cannot revoke their own connections (Settings → API tokens is admin-only).
 - 2026-12-08: step 7 proposed (design 2b): scope decided with the shop: changes to existing repairs and service types (prices, campaigns, availability, texts, custom fields), no new repairs yet.
 - 2026-12-08: step 7 built (design 2b): tables `ServiceChangeSet`, `ServiceDraft` (migration `20261208220000_service_drafts`, applied to the dev database); service-service `service-drafts/` (checks, views, approval through `ServiceService.update` / `ServiceTemplateService.update`; an option through its type's whole option list); the approval loop moved to `@app/shared` `applyDraftsInOrder`, used by node-service too; gateway `/service-drafts` and `GET /services`, `/services/:id`, `/service-templates`, `/service-templates/:id`, `/custom-fields` opened to `content:read`; Drafts screen Pages | Services, the service set page with price totals; connector 7 tools (20 in all) and instructions 11–14. Checked on a throwaway stack (45 checks: the tools over the hosted `/mcp`, warnings, every refusal (duplicate, another tenant, campaign not below price, unknown custom field, a field drafts may not change, read-only token, token approval), nothing changed before approval, approval with a stale service and a left-out draft, the option list kept, a second approval 409, reject, the screen's totals and approval with an unticked draft). **Open:** deploy; first real use on phoneneed.se.
+- 2026-12-09: design 1a built (scopes per kind of draft): `content:draft` split into `pages:draft`, `services:draft`, `prices:draft`; existing tokens migrated to all three.

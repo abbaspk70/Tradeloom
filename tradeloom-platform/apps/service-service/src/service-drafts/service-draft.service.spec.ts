@@ -1,6 +1,6 @@
-import { ConflictException } from '@nestjs/common';
+import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { ServiceDraftInputSchema } from '@app/shared';
-import type { PrismaService } from '@app/shared';
+import type { ApiTokenScope, PrismaService } from '@app/shared';
 import type { z } from 'zod';
 import type { CustomFieldService } from '../custom-field.service';
 import type { ServiceService } from '../service.service';
@@ -261,5 +261,60 @@ describe('ServiceDraftService.approve', () => {
       where: { changeSetId: SET, tenantId: T, id: { in: ['d9'] } },
       data: { status: 'excluded' },
     });
+  });
+});
+
+describe('ServiceDraftService.create: the prices permission', () => {
+  const request = (changes: Record<string, unknown>) => ({
+    title: 't',
+    summary: 's',
+    drafts: [
+      ServiceDraftInputSchema.parse({
+        action: 'updateService',
+        serviceId: id(1),
+        changes: { seoTitle: 'x' },
+      }),
+      ServiceDraftInputSchema.parse({
+        action: 'updateService',
+        serviceId: id(2),
+        changes,
+      }),
+    ],
+  });
+  const drafter = (apiTokenScopes: ApiTokenScope[] | null) => ({
+    userId: 'u1',
+    apiTokenId: apiTokenScopes ? 'k1' : null,
+    apiTokenScopes,
+  });
+
+  it('refuses price fields from a token without prices:draft, naming them, before reading anything', async () => {
+    const { service, prisma } = setup([], {});
+    const create = service.create(
+      T,
+      drafter(['content:read', 'services:draft']),
+      request({ campaignPrice: 900, campaignEndsAt: '2027-01-01T00:00:00Z' }),
+    );
+    await expect(create).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(create).rejects.toThrow(
+      'draft 2 (campaignPrice, campaignEndsAt)',
+    );
+    expect(prisma.serviceChangeSet.findFirst).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [
+      'a token with prices:draft',
+      ['content:read', 'services:draft', 'prices:draft'],
+    ],
+    ['a signed-in person', null],
+  ] as const)('lets %s draft prices', async (_label, scopes) => {
+    const { service } = setup([], {});
+    const create = service.create(
+      T,
+      drafter(scopes ? [...scopes] : null),
+      request({ price: 1 }),
+    );
+    // Past the permission: it fails later, on the stub's missing tables
+    await expect(create).rejects.not.toBeInstanceOf(ForbiddenException);
   });
 });

@@ -15,7 +15,11 @@ export class ServiceDraftController {
   ) {
     return this.serviceDrafts.create(
       data.tenantId,
-      { userId: data.userId, apiTokenId: data.apiTokenId },
+      {
+        userId: data.userId,
+        apiTokenId: data.apiTokenId,
+        apiTokenScopes: data.apiTokenScopes,
+      },
       data.dto,
     );
   }

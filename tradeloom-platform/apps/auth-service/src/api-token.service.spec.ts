@@ -63,7 +63,7 @@ describe('ApiTokenService', () => {
       const before = Date.now();
       const { token, apiToken } = await service.create('t1', 'u1', {
         name: 'Content agent',
-        scopes: ['content:read', 'content:draft'],
+        scopes: ['content:read', 'pages:draft'],
         expiresInDays: 30,
       });
 
@@ -76,7 +76,7 @@ describe('ApiTokenService', () => {
       expect(data.expiresAt?.getTime()).toBeGreaterThanOrEqual(
         before + 30 * DAY,
       );
-      expect(apiToken.scopes).toEqual(['content:read', 'content:draft']);
+      expect(apiToken.scopes).toEqual(['content:read', 'pages:draft']);
     });
 
     it('counts only the tenant’s active tokens and refuses past the limit', async () => {

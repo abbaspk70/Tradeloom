@@ -86,7 +86,12 @@ describe('the hosted connector', () => {
       token_endpoint: 'http://localhost:1/token',
       registration_endpoint: 'http://localhost:1/register',
       code_challenge_methods_supported: ['S256'],
-      scopes_supported: ['content:read', 'content:draft'],
+      scopes_supported: [
+        'content:read',
+        'pages:draft',
+        'services:draft',
+        'prices:draft',
+      ],
     });
     const resource = (await (
       await fetch(`${base}/.well-known/oauth-protected-resource/mcp`)
@@ -245,7 +250,7 @@ describe('the hosted connector', () => {
       if (c.path === '/oauth/token-info') {
         return {
           json: {
-            scopes: ['content:read', 'content:draft'],
+            scopes: ['content:read', 'pages:draft'],
             expiresAt: '2099-01-01T00:00:00.000Z',
             clientId: 'c1',
           },
@@ -284,5 +289,46 @@ describe('the hosted connector', () => {
     expect(calls.every((c) => c.authorization === 'Bearer tl_pat_mine')).toBe(
       true,
     );
+  });
+
+  it('offers only the draft tools the connection may use, and no price fields without prices:draft', async () => {
+    route = (c) =>
+      c.path === '/oauth/token-info'
+        ? {
+            json: {
+              scopes: ['content:read', 'services:draft'],
+              expiresAt: '2099-01-01T00:00:00.000Z',
+              clientId: 'c1',
+            },
+          }
+        : undefined;
+    const mcp = new Client({ name: 'test', version: '1' });
+    await mcp.connect(
+      new StreamableHTTPClientTransport(new URL(`${base}/mcp`), {
+        requestInit: { headers: { authorization: 'Bearer tl_pat_services' } },
+      }),
+    );
+    const { tools } = await mcp.listTools();
+    const names = tools.map((tool) => tool.name);
+    expect(names).not.toContain('draft_pages');
+    expect(names).toContain('find_pages');
+    expect(names).toContain('draft_service_type_update');
+    const updates = tools.find((tool) => tool.name === 'draft_service_updates')!
+      .inputSchema as unknown as {
+      properties: {
+        updates: {
+          items: {
+            properties: { changes: { properties: Record<string, unknown> } };
+          };
+        };
+      };
+    };
+    const fields = Object.keys(
+      updates.properties.updates.items.properties.changes.properties,
+    );
+    expect(fields).toContain('seoTitle');
+    expect(fields).not.toContain('price');
+    expect(fields).not.toContain('campaignPrice');
+    await mcp.close();
   });
 });

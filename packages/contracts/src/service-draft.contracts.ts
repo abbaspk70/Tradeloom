@@ -35,6 +35,22 @@ export const ServiceDraftChangesSchema = UpdateServiceSchema.pick({
   isActive: true,
 });
 
+/** Service fields that are prices: drafting them needs the prices:draft scope too */
+export const SERVICE_PRICE_FIELDS = [
+  'price',
+  'campaignPrice',
+  'campaignStartsAt',
+  'campaignEndsAt',
+] as const;
+
+/** The price fields a draft changes (none for types and options) */
+export function draftedPriceFields(draft: ServiceDraftInput): string[] {
+  if (draft.action !== 'updateService') return [];
+  return SERVICE_PRICE_FIELDS.filter(
+    (field) => draft.changes[field] !== undefined,
+  );
+}
+
 /** What a draft may change on a service type */
 export const ServiceTypeDraftChangesSchema = UpdateServiceTemplateSchema.pick({
   description: true,

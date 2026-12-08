@@ -19,7 +19,7 @@ In Claude: Settings → Connectors → Add custom connector, URL `https://tradel
 
 ## Setup
 
-1. In Tradeloom, Settings → API tokens (admins): create a token with `content:read` (reading only) or `content:read` + `content:draft` (drafting too). Copy it; it is shown once.
+1. In Tradeloom, Settings → API tokens (admins): create a token with `content:read` (reading only), plus what it may draft: `pages:draft`, `services:draft`, `prices:draft` (prices and campaigns; needs `services:draft`). Copy it; it is shown once.
 2. Build the connector: `npm run build -w @tradeloom/mcp-server` (from the repo root; writes `packages/mcp-server/dist/index.mjs`).
 3. Add it to Claude with the gateway address and the token:
 
@@ -88,4 +88,4 @@ npm run typecheck -w @tradeloom/mcp-server
 - Tool inputs reuse the `@tradeloom/contracts` request schemas; every API answer is parsed with its response schema (`TradeloomApi`), so a changed shape fails loudly.
 - API errors come back as tool errors the agent can act on (`400: <what to fix>`; 5xx with `ref <correlation id>`).
 - stdout carries the protocol in stdio mode: log to stderr only, and never the token.
-- A new tool needs a gateway route open to tokens (`@ApiTokenScopes`, see `tradeloom-platform/apps/api-gateway/CLAUDE.md`): reads take `content:read`, drafting `content:draft`. Never add tools that write, delete, sync or approve.
+- A new tool needs a gateway route open to tokens (`@ApiTokenScopes`, see `tradeloom-platform/apps/api-gateway/CLAUDE.md`): reads take `content:read`, drafting the scope of what it drafts (`pages:draft`, `services:draft`; price fields `prices:draft`). The hosted server offers only the draft tools a connection's scopes allow (`createServer(api, scopes)`), and `draft_service_updates` without price fields when it lacks `prices:draft`. Never add tools that write, delete, sync or approve.

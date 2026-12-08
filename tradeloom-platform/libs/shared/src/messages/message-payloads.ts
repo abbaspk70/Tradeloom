@@ -1023,6 +1023,15 @@ export interface MessagePayloads {
   };
   [MESSAGE_PATTERNS.AUTH_API_TOKEN_FIND_ALL]: { tenantId: string };
   [MESSAGE_PATTERNS.AUTH_API_TOKEN_REVOKE]: { tenantId: string; id: string };
+  [MESSAGE_PATTERNS.AUTH_API_TOKEN_FIND_OWN]: {
+    tenantId: string;
+    userId: string;
+  };
+  [MESSAGE_PATTERNS.AUTH_API_TOKEN_REVOKE_OWN]: {
+    tenantId: string;
+    userId: string;
+    id: string;
+  };
   [MESSAGE_PATTERNS.TEAM_LIST]: { tenantId: string };
   [MESSAGE_PATTERNS.TEAM_INVITE]: {
     tenantId: string;

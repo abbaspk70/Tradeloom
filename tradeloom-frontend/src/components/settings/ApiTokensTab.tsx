@@ -24,9 +24,11 @@ function tokenState(apiToken: ApiToken): { label: string; className: string } {
 /**
  * Personal access tokens: an API client (such as the content agent's connector) uses
  * one to act as the user who created it, limited to the token's scopes. The token is
- * shown once, when created; only admins see this tab.
+ * shown once, when created. Admins see the tenant's tokens and create them; with
+ * `mine` (Staff) the tab lists only the person's own tokens and Claude connections,
+ * to revoke.
  */
-export function ApiTokensTab({ getToken }: { getToken: () => string | null }) {
+export function ApiTokensTab({ getToken, mine = false }: { getToken: () => string | null; mine?: boolean }) {
   const [apiTokens, setApiTokens] = useState<ApiToken[]>([]);
   const [reload, setReload] = useState(0);
   const [loadedKey, setLoadedKey] = useState(-1);
@@ -39,8 +41,7 @@ export function ApiTokensTab({ getToken }: { getToken: () => string | null }) {
     const token = getToken();
     if (!token) return;
     let cancelled = false;
-    apiTokenApi
-      .getAll(token)
+    (mine ? apiTokenApi.getMine(token) : apiTokenApi.getAll(token))
       .then((data) => {
         if (cancelled) return;
         setApiTokens(data);
@@ -55,14 +56,14 @@ export function ApiTokensTab({ getToken }: { getToken: () => string | null }) {
     return () => {
       cancelled = true;
     };
-  }, [getToken, reload]);
+  }, [getToken, reload, mine]);
 
   const revoke = async (apiToken: ApiToken) => {
     const token = getToken();
     if (!token) return;
     if (!window.confirm(`Revoke "${apiToken.name}"? Clients using it stop working at once.`)) return;
     try {
-      await apiTokenApi.revoke(token, apiToken.id);
+      await (mine ? apiTokenApi.revokeMine(token, apiToken.id) : apiTokenApi.revoke(token, apiToken.id));
       setReload((key) => key + 1);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'The token could not be revoked');
@@ -72,11 +73,20 @@ export function ApiTokensTab({ getToken }: { getToken: () => string | null }) {
   return (
     <Card>
       <div className="flex items-start justify-between gap-4">
-        <CardHeader
-          title="API tokens"
-          description="Tokens let an API client, such as the content agent, act as you with limited rights. Treat a token like a password."
-        />
-        <Button onClick={() => setIsCreateOpen(true)}>New token</Button>
+        {mine ? (
+          <CardHeader
+            title="Connected apps"
+            description="Apps you connected to Tradeloom, such as Claude, act as you with the rights you approved. Revoke one to disconnect it at once."
+          />
+        ) : (
+          <>
+            <CardHeader
+              title="API tokens"
+              description="Tokens let an API client, such as the content agent, act as you with limited rights. Treat a token like a password."
+            />
+            <Button onClick={() => setIsCreateOpen(true)}>New token</Button>
+          </>
+        )}
       </div>
 
       {error && (
@@ -103,7 +113,7 @@ export function ApiTokensTab({ getToken }: { getToken: () => string | null }) {
       {isLoading ? (
         <p className="text-sm text-gray-500">Loading…</p>
       ) : apiTokens.length === 0 ? (
-        <p className="text-sm text-gray-500">No API tokens yet.</p>
+        <p className="text-sm text-gray-500">{mine ? 'No connected apps.' : 'No API tokens yet.'}</p>
       ) : (
         <div className="overflow-x-auto">
           <table className="min-w-full text-sm">

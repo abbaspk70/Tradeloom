@@ -54,7 +54,7 @@ src/
       service-templates/page.tsx   # "Service Types" on screen (the route and API keep "templates")
       custom-fields/page.tsx    # Custom field definitions (repair types and repairs)
       trade-in/page.tsx         # Trade-in: Requests (the store's sale baskets), Questions (with the rounding step), Base prices (per device, CSV export/import), Pages (templates, shared FAQ, a device's own texts), Preview (a device's offer)
-      settings/page.tsx         # The shop's tabs first: Business (BusinessProfileTab, opens here), Locations (LocationsTab), Emails (EmailTemplatesTab; admins edit), Content guidelines (ContentGuidelinesTab; admins edit), Image storage, Team (TeamTab, admins only); then "Your account": Profile, Security, API tokens (admins only, ApiTokensTab)
+      settings/page.tsx         # The shop's tabs first: Business (BusinessProfileTab, opens here), Locations (LocationsTab), Emails (EmailTemplatesTab; admins edit), Content guidelines (ContentGuidelinesTab; admins edit), Image storage, Team (TeamTab, admins only); then "Your account": Profile, Security, API tokens (admins: the shop's tokens, ApiTokensTab) or Connected apps (Staff: their own tokens and Claude connections, `ApiTokensTab mine`)
       content-drafts/page.tsx   # "Drafts": change sets the content agent drafted, Pages | Services (?kind=services), by status (pending first), paginated
       content-drafts/services/[id]/page.tsx  # One service set: price totals (service-draft-summary.ts) and warnings first, a table per kind (services, types, options), field now → drafted with percent; admins untick, edit a draft (Edit draft) and Approve / Reject
       content-drafts/[id]/page.tsx  # One change set: its drafts by kind (collapsible sections), one line each opened for details, a page's collection rules on its line; numbers are the apply order; admins untick drafts to leave them out, edit a page change (Edit draft), Approve / Reject
@@ -96,7 +96,7 @@ src/
 
     settings/                   # BusinessProfileForm.tsx: the Business tab (loaded once, the form owns its values);
                                 # LocationsTab.tsx: locations list (▲▼ reorder), LocationForm modal with opening hours (one period a day edited, more kept)
-                                # ApiTokensTab.tsx: personal access tokens (list, create modal, the new token shown once with Copy, revoke)
+                                # ApiTokensTab.tsx: personal access tokens (list, create modal, the new token shown once with Copy, revoke; `mine`: the person's own only, no create)
                                 # ContentGuidelinesTab.tsx: the shop's rules for the content agent and SEO lengths (read-only for non-admins)
                                 # TeamTab.tsx: members (role select, Remove; the owner fixed), invitations (Send again, Cancel), Invite modal
                                 # EmailTemplatesTab.tsx: each email's subject and text, placeholder chips inserting at the cursor, unknown ones warned before saving, preview in a sandboxed iframe, Reset to default (read-only for non-admins)

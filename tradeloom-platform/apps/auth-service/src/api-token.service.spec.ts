@@ -127,6 +127,31 @@ describe('ApiTokenService', () => {
     });
   });
 
+  describe('own tokens (everyone, Staff included)', () => {
+    it('lists only the caller’s own, in the tenant', async () => {
+      prisma.apiToken.findMany.mockResolvedValue([]);
+      await service.findOwn('t1', 'u1');
+      expect(firstArgs(prisma.apiToken.findMany).where).toEqual({
+        tenantId: 't1',
+        userId: 'u1',
+      });
+    });
+
+    it('revokes only the caller’s own: another person’s token is a 404', async () => {
+      await service.revokeOwn('t1', 'u1', 'tok1');
+      expect(firstArgs(prisma.apiToken.updateMany).where).toEqual({
+        id: 'tok1',
+        tenantId: 't1',
+        userId: 'u1',
+        revokedAt: null,
+      });
+      prisma.apiToken.updateMany.mockResolvedValue({ count: 0 });
+      await expect(
+        service.revokeOwn('t1', 'u2', 'tok1'),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
+  });
+
   describe('validate', () => {
     it('resolves a valid token to its user, tenant and scopes', async () => {
       prisma.apiToken.findUnique.mockResolvedValue(storedToken());

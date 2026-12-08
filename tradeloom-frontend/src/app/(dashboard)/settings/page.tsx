@@ -60,7 +60,7 @@ export default function SettingsPage() {
     ...(isAdmin ? [{ id: 'team', name: 'Team', icon: ProfileIcon }] : []),
     { id: 'profile', name: 'Profile', icon: ProfileIcon, account: true },
     { id: 'security', name: 'Security', icon: SecurityIcon, account: true },
-    ...(isAdmin ? [{ id: 'api-tokens', name: 'API tokens', icon: SecurityIcon, account: true }] : []),
+    { id: 'api-tokens', name: isAdmin ? 'API tokens' : 'Connected apps', icon: SecurityIcon, account: true },
   ];
 
   return (
@@ -104,7 +104,7 @@ export default function SettingsPage() {
           {activeTab === 'content-guidelines' && <ContentGuidelinesTab getToken={getToken} canEdit={isAdmin} />}
           {activeTab === 'emails' && <EmailTemplatesTab getToken={getToken} canEdit={isAdmin} />}
           {activeTab === 'security' && <SecurityTab getToken={getToken} />}
-          {activeTab === 'api-tokens' && isAdmin && <ApiTokensTab getToken={getToken} />}
+          {activeTab === 'api-tokens' && <ApiTokensTab getToken={getToken} mine={!isAdmin} />}
           {activeTab === 'team' && isAdmin && user && <TeamTab getToken={getToken} currentUserId={user.id} />}
         </div>
       </div>

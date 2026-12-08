@@ -40,4 +40,20 @@ export class ApiTokenController {
   ) {
     return this.apiTokenService.revoke(data.tenantId, data.id);
   }
+
+  @MessagePattern(MESSAGE_PATTERNS.AUTH_API_TOKEN_FIND_OWN)
+  findOwn(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.AUTH_API_TOKEN_FIND_OWN>,
+  ) {
+    return this.apiTokenService.findOwn(data.tenantId, data.userId);
+  }
+
+  @MessagePattern(MESSAGE_PATTERNS.AUTH_API_TOKEN_REVOKE_OWN)
+  revokeOwn(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.AUTH_API_TOKEN_REVOKE_OWN>,
+  ) {
+    return this.apiTokenService.revokeOwn(data.tenantId, data.userId, data.id);
+  }
 }

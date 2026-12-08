@@ -32,7 +32,7 @@ src/
   main.ts                    # Bootstrap — listens on port 4000
   controllers/               # One controller per downstream resource group
     auth.controller.ts
-    api-token.controller.ts    # /auth/api-tokens: list, create, revoke (tenant_admin, super_admin)
+    api-token.controller.ts    # /auth/api-tokens: list, create, revoke (tenant_admin, super_admin); /auth/api-tokens/mine (GET, DELETE /:id): everyone's own tokens and Claude connections
     service-draft.controller.ts # /service-drafts: service change sets (design 2b); POST services:draft (price fields also prices:draft: the token's scopes go in the payload, service-service refuses with 403), reads content:read, approve/reject admins only and no scope
     oauth.controller.ts        # /oauth/*: the hosted connector's OAuth backend (auth-service OAuthService). clients, token, revoke public (throttled); authorize needs a login (not a token); token-info content:read
     team.controller.ts         # /team: members and invitations (admins); POST /team/invites/lookup and /accept are public (PASSWORD_THROTTLE, token in the body)

@@ -35,6 +35,8 @@ export const MESSAGE_PATTERNS = {
   AUTH_API_TOKEN_CREATE: 'auth.api_token.create',
   AUTH_API_TOKEN_FIND_ALL: 'auth.api_token.find_all',
   AUTH_API_TOKEN_REVOKE: 'auth.api_token.revoke',
+  AUTH_API_TOKEN_FIND_OWN: 'auth.api_token.find_own',
+  AUTH_API_TOKEN_REVOKE_OWN: 'auth.api_token.revoke_own',
   TEAM_LIST: 'auth.team.list',
   TEAM_INVITE: 'auth.team.invite',
   TEAM_INVITE_RESEND: 'auth.team.invite_resend',

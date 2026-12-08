@@ -93,25 +93,57 @@ export class ApiTokenService {
     return { token, apiToken: toApiToken(created) };
   }
 
-  async findAll(tenantId: string): Promise<ApiTokenView[]> {
+  /** The tenant's tokens and Claude connections (admins) */
+  findAll(tenantId: string): Promise<ApiTokenView[]> {
+    return this.list({ tenantId });
+  }
+
+  /** The caller's own tokens and Claude connections (everyone, Staff included) */
+  findOwn(tenantId: string, userId: string): Promise<ApiTokenView[]> {
+    return this.list({ tenantId, userId });
+  }
+
+  /** Revoking twice, or a token of another tenant, is the same 404. */
+  revoke(tenantId: string, id: string): Promise<{ success: true }> {
+    return this.revokeWhere({ id, tenantId });
+  }
+
+  /** Only the caller's own: another person's token is the same 404 as an unknown one. */
+  revokeOwn(
+    tenantId: string,
+    userId: string,
+    id: string,
+  ): Promise<{ success: true }> {
+    return this.revokeWhere({ id, tenantId, userId });
+  }
+
+  private async list(where: Prisma.ApiTokenWhereInput) {
     const rows = await this.prisma.apiToken.findMany({
-      where: { tenantId },
+      where,
       orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
       omit: apiTokenOmit,
     });
     return rows.map(toApiToken);
   }
 
-  /** Revoking twice, or a token of another tenant, is the same 404. */
-  async revoke(tenantId: string, id: string): Promise<{ success: true }> {
+  private async revokeWhere(where: {
+    id: string;
+    tenantId: string;
+    userId?: string;
+  }): Promise<{ success: true }> {
     const { count } = await this.prisma.apiToken.updateMany({
-      where: { id, tenantId, revokedAt: null },
+      where: { ...where, revokedAt: null },
       data: { revokedAt: new Date() },
     });
     if (count === 0) {
       throw new NotFoundException('API token not found or already revoked');
     }
-    this.logger.log({ event: 'api_token_revoked', tenantId, apiTokenId: id });
+    this.logger.log({
+      event: 'api_token_revoked',
+      tenantId: where.tenantId,
+      apiTokenId: where.id,
+      byOwner: where.userId !== undefined,
+    });
     return { success: true };
   }
 

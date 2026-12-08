@@ -28,7 +28,6 @@ import {
   repairTexts,
   serviceOptionsArgs,
   templateOptionColumns,
-  templateUiColumn,
   toBusinessSyncData,
   toEntityPages,
   toCustomFieldValues,
@@ -522,7 +521,6 @@ export class SourceDataService {
         description: template.description as JsonObject | undefined,
         ...templateOptionColumns(template),
         iconUrl: template.iconUrl,
-        ui: templateUiColumn(template),
         customFields: toCustomFieldValues(template.customFields),
       },
       // In the shop's currency, like every price it sends

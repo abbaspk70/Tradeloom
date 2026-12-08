@@ -197,7 +197,7 @@ describe('ServiceTemplateService lookup changes', () => {
     expect(data).not.toHaveProperty('isActive');
     expect(data).not.toHaveProperty('description');
     expect(data).not.toHaveProperty('iconUrl');
-    const columns = { hasVariants: false, variantSchema: null, ui: {} };
+    const columns = { hasVariants: false, variantSchema: null };
     expect(eventBus.publishLookupChange).toHaveBeenCalledWith(
       TENANT,
       'serviceTemplate',
@@ -255,7 +255,7 @@ describe('ServiceTemplateService lookup changes', () => {
     ]);
   });
 
-  it('saves the icon as iconUrl and publishes it as iconUrl and the old ui.icon', async () => {
+  it('saves the icon as iconUrl and publishes it as iconUrl', async () => {
     const before = {
       id: 'st1',
       name: 'Skärmbyte',
@@ -290,7 +290,7 @@ describe('ServiceTemplateService lookup changes', () => {
       Record<string, unknown>,
       Record<string, unknown>,
     ];
-    expect(published.ui).toEqual({ icon: 'https://cdn.example/old.svg' });
-    expect(now.ui).toEqual({ icon: 'https://cdn.example/new.svg' });
+    expect(published.iconUrl).toBe('https://cdn.example/old.svg');
+    expect(now.iconUrl).toBe('https://cdn.example/new.svg');
   });
 });

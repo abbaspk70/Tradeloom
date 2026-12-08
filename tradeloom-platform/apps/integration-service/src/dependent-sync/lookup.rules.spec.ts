@@ -36,7 +36,7 @@ const storeMappings: MappedSet[] = [
       'variantLabel',
       'serviceTemplate.name',
       'serviceTemplate.description',
-      'serviceTemplate.ui.icon',
+      'serviceTemplate.iconUrl',
       'entityVariant.name',
       'relatedServices[].id',
     ],
@@ -80,31 +80,23 @@ describe('LOOKUP_RULES on the store’s mapping sets', () => {
     expect(stale('serviceTemplate', 'description')).toEqual([
       'service.serviceTemplate',
     ]);
-    expect(stale('serviceTemplate', 'ui')).toEqual(['service.serviceTemplate']);
-  });
-
-  it('an icon change (iconUrl and the ui built from it) re-syncs repairs mapping either field', () => {
-    // The store maps the old serviceTemplate.ui.icon
-    expect(stale('serviceTemplate', 'iconUrl', 'ui')).toEqual([
+    expect(stale('serviceTemplate', 'iconUrl')).toEqual([
       'service.serviceTemplate',
     ]);
-    const newIcon: MappedSet[] = storeMappings.map((set) =>
+  });
+
+  it('an icon change re-syncs repairs mapping the icon, no other column does', () => {
+    const withoutIcon: MappedSet[] = storeMappings.map((set) =>
       set.resourceType === 'service'
         ? {
             ...set,
-            fields: set.fields.map((field) =>
-              field === 'serviceTemplate.ui.icon'
-                ? 'serviceTemplate.iconUrl'
-                : field,
+            fields: set.fields.filter(
+              (field) => field !== 'serviceTemplate.iconUrl',
             ),
           }
         : set,
     );
-    expect(staleWith(newIcon, 'serviceTemplate', 'iconUrl', 'ui')).toEqual([
-      'service.serviceTemplate',
-    ]);
-    // Neither mapping is stale when only the other column changes
-    expect(staleWith(newIcon, 'serviceTemplate', 'ui')).toEqual([]);
+    expect(staleWith(withoutIcon, 'serviceTemplate', 'iconUrl')).toEqual([]);
   });
 
   it('a template’s variant labels re-sync its repairs, and the lists ordered by them', () => {

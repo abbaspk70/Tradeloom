@@ -1057,14 +1057,6 @@ export const RESOURCE_TYPES: ResourceTypeDefinition[] = [
         description: 'Icon URL of the service type',
       },
       {
-        // Kept while stores still map it; goes with the `ui` column
-        key: 'serviceTemplate.ui.icon',
-        label: 'Template Icon (old, use Template Icon)',
-        type: 'image',
-        group: 'Template',
-        description: 'The same address as serviceTemplate.iconUrl',
-      },
-      {
         key: 'serviceTemplate.customFields',
         label: 'Template Custom Fields',
         type: 'json',

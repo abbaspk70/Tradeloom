@@ -226,8 +226,6 @@ export interface ServiceSyncEvent extends BaseSyncEvent {
             description?: Record<string, unknown>;
             variantSchema?: Record<string, unknown> | null;
             iconUrl: string | null;
-            // { icon } from iconUrl while stores map serviceTemplate.ui.icon
-            ui: Record<string, string>;
             customFields: CustomFieldValues;
           };
           // Related services (same entity + same entityVariant, excluding current)

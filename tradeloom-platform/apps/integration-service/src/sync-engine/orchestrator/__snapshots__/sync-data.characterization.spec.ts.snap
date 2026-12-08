@@ -787,7 +787,6 @@ exports[`sync data for a service is loaded by SourceDataService (also bulk Stage
       "key": "repair",
       "name": "Repair",
       "slug": undefined,
-      "ui": {},
       "variantSchema": {
         "options": [
           {

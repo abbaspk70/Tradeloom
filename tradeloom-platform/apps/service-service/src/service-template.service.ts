@@ -11,7 +11,6 @@ import {
   serviceOptionsArgs,
   serviceSnapshotSelect,
   templateOptionColumns,
-  templateUiColumn,
   toServiceSnapshot,
 } from '@app/shared';
 import type {
@@ -39,7 +38,6 @@ type TemplateWithOptions = Prisma.ServiceTemplateGetPayload<{
 const syncedColumns = (template: TemplateWithOptions) => ({
   ...template,
   ...templateOptionColumns(template),
-  ui: templateUiColumn(template),
 });
 
 // A CSV cell of option names: "Original|Premium"

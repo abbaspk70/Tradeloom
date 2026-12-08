@@ -73,19 +73,6 @@ export function templateOptionColumns(template: {
   };
 }
 
-/**
- * The type's icon as the old `ui` object, so the source field `serviceTemplate.ui.icon`
- * sends the same address while a store still maps it; also the `ui` lookup column, so
- * an icon change re-syncs those repairs. Removed once stores map
- * `serviceTemplate.iconUrl` (docs/design/service-model.md → Service type display
- * fields, step 5).
- */
-export function templateUiColumn(template: {
-  iconUrl: string | null;
-}): Record<string, string> {
-  return template.iconUrl ? { icon: template.iconUrl } : {};
-}
-
 export interface OrderedService {
   serviceTemplate?: { position?: number } | null;
   serviceOption?: { position?: number } | null;

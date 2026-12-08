@@ -147,7 +147,7 @@ Asked 2026-11-02 whether the options rule (at least one, the first unnamed) shou
 
 ### Service type display fields: `ui` and `isPrimary` (decided 2026-12-05)
 
-Principle 4 ([repair-page-data.md](repair-page-data.md)) applied to the service type: what Tradeloom only shows becomes a custom field; what it works with stays a column. **Steps 1–4 done 2026-12-05** (built, dry-run, deployed, store mapping switched and checked); step 5 open.
+Principle 4 ([repair-page-data.md](repair-page-data.md)) applied to the service type: what Tradeloom only shows becomes a custom field; what it works with stays a column. **Steps 1–4 done 2026-12-05** (built, dry-run, deployed, store mapping switched and checked); step 5a done 2026-12-08, 5b (dropping the columns) open.
 
 **Checked on the server (read-only, 2026-12-05):**
 
@@ -171,6 +171,8 @@ Principle 4 ([repair-page-data.md](repair-page-data.md)) applied to the service 
 3. **Dry run (2026-12-05):** the Docker disk had 4 GB free, too little for a stack build, so the dev copy was restored into a scratch database in the dev Postgres (store connection off, credentials emptied) and service- and integration-service ran from the working tree against it. Migration: 10 of 10 icons copied unchanged, `is_primary` defined and true on Skärmbyte and Batteribyte only, the images-in-use icons identical, `prisma migrate diff` empty. Mapping preview for one repair of each of the 10 types: `serviceTemplate.ui.icon` and `serviceTemplate.iconUrl` both send the type's address. An icon edit saves `iconUrl`, leaves `ui` alone and re-schedules the 171 Skärmbyte repairs (`changedColumns: iconUrl,ui`), which found no active connection. The scratch database was dropped. Not checked in a browser (the form change is type-checked and linted only).
 4. **Deploy; on the server** switch the Repairs mapping `serviceTemplate.ui.icon` → `serviceTemplate.iconUrl` and sync one repair to check `svg_icon` is unchanged (same address, so no rollout of the rest is needed). **Done 2026-12-05:** server updated to `dd85458` (backup first; migration: 10 of 10 icons, 0 `is_primary` mismatches); the preview of iPhone 15 Skärmbyte Premium on live data gave the same address for both fields, then the mapping row was switched (`field_mapping.update`); one re-sync of that repair (`dependentOf`, 827 ms) sent `svg_icon` = the Skärmbyte icon as before, status synced, no error. The other repairs keep their stored value, which is the same address.
 5. **Then:** remove `ui` from sync data, the `ui` lookup column and the source field `serviceTemplate.ui.icon` (no mapping reads it since 2026-12-05), then a later migration drops `ui` and `isPrimary` (code first, column after).
+   - **5a done 2026-12-08:** `ui` removed from sync data, the `serviceTemplate` lookup columns and the source fields (`templateUiColumn` gone). Checked on the server first: no mapping reads `serviceTemplate.ui` (the one enabled `isPrimary` mapping is the Category page's `Node.isPrimary`, which stays).
+   - **5b open:** after 5a is deployed, a migration drops `ServiceTemplate.ui` and `ServiceTemplate.isPrimary`, then `contracts:generate` and `service.responses.ts`'s `ui` override go.
 
 ## Migration
 

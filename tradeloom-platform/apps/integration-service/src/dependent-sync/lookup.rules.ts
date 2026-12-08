@@ -145,7 +145,6 @@ const SERVICE_TEMPLATE_COLUMNS: (keyof Columns<'serviceTemplate'>)[] = [
   'description',
   'variantSchema',
   'iconUrl',
-  'ui',
   'seoTitleTemplate',
   'seoDescriptionTemplate',
   'faq',

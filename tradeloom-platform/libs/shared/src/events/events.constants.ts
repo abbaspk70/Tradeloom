@@ -42,8 +42,6 @@ export const LOOKUP_SYNCED_COLUMNS = {
     'description',
     'variantSchema',
     'iconUrl',
-    // Built from iconUrl (templateUiColumn) while stores map serviceTemplate.ui.icon
-    'ui',
     'warrantyMonths',
     'durationMinutes',
     'durationMaxMinutes',

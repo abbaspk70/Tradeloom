@@ -54,7 +54,7 @@ export interface Change {
   changed: Set<string>;
 }
 
-// `serviceTemplate.ui.icon` under `serviceTemplate` → `ui`
+// `serviceTemplate.description.text` under `serviceTemplate` → `description`
 const columnOf = (field: string, path: string): string =>
   field
     .slice(path.length)

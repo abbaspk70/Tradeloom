@@ -14,7 +14,7 @@ export const SET_STATUS: Record<SetStatus, { label: string; className: string }>
   rejected: { label: 'Rejected', className: 'bg-gray-100 text-gray-600' },
 };
 
-const DRAFT_STATUS: Record<DraftStatus, { label: string; className: string }> = {
+export const DRAFT_STATUS: Record<DraftStatus, { label: string; className: string }> = {
   pending: { label: 'Pending', className: 'bg-blue-50 text-blue-700' },
   excluded: { label: 'Left out', className: 'bg-gray-100 text-gray-600' },
   applied: { label: 'Applied', className: 'bg-green-50 text-green-700' },

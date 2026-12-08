@@ -2,7 +2,7 @@
  * What applies to every shop. Each shop's own rules (structure, collections, tone) are
  * its content guidelines, read with get_guidelines; nothing shop-specific belongs here.
  */
-export const INSTRUCTIONS = `Tradeloom holds a shop's pages (navigation, product collections, service pages) and syncs them to its store. These tools read them and draft changes. They never change anything themselves: every draft waits in a change set until an admin approves it in Tradeloom (Drafts screen).
+export const INSTRUCTIONS = `Tradeloom holds a shop's pages (navigation, product collections, service pages) and its services (e.g. repairs: prices, campaigns, availability, texts), grouped by service type and option, and syncs them to its store. These tools read them and draft changes. They never change anything themselves: every draft waits in a change set until an admin approves it in Tradeloom (Drafts screen).
 
 How to work:
 1. Call get_guidelines first, every task. The shop's guidelines say how its pages are built; follow them.
@@ -14,4 +14,10 @@ How to work:
 7. A new page that later drafts refer to (a child page, its place in a list, its collection rule) needs a key; refer to it as "draft:<key>".
 8. A reorder names every page of the list exactly once, the new ones included, first shown first.
 9. The summary says what the set does and why, and which guideline or sibling page each kind of draft follows. Mention anything you were unsure about.
-10. When the drafts are in, tell the person the set is waiting for approval in Tradeloom → Drafts. Use get_change_set to see the outcome after a decision.`;
+10. When the drafts are in, tell the person the set is waiting for approval in Tradeloom → Drafts. Use get_change_set to see the outcome after a decision.
+
+Services, service types and options:
+11. Read before drafting: find_services for the services concerned, get_service for one in full, list_service_types for types, options and custom fields.
+12. Draft with draft_service_updates, draft_service_type_update and draft_service_option_update. They make a service change set, separate from page sets (its own changeSetId; get_service_change_set shows the outcome). A task that changes pages and services makes one set of each.
+13. Prices only from what the person said: an amount, a percentage, a rounding rule. Never invent or estimate a price. Say the rule in the set's summary, and list the services you left out and why.
+14. A campaign price must be below the price; a campaign without an end runs until removed. Approval is when prices change in the store.`;

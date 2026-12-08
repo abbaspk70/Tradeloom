@@ -1,0 +1,265 @@
+import { ConflictException } from '@nestjs/common';
+import { ServiceDraftInputSchema } from '@app/shared';
+import type { PrismaService } from '@app/shared';
+import type { z } from 'zod';
+import type { CustomFieldService } from '../custom-field.service';
+import type { ServiceService } from '../service.service';
+import type { ServiceTemplateService } from '../service-template.service';
+import { ServiceDraftService } from './service-draft.service';
+
+const T = 't1';
+const SET = 'set1';
+const id = (n: number) =>
+  `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+const drafted = new Date('2026-12-08T10:00:00Z');
+const later = new Date('2026-12-08T11:00:00Z');
+
+function draftRow(
+  position: number,
+  request: z.input<typeof ServiceDraftInputSchema>,
+) {
+  const payload = ServiceDraftInputSchema.parse(request);
+  const targetId =
+    payload.action === 'updateService'
+      ? payload.serviceId
+      : payload.action === 'updateServiceType'
+        ? payload.serviceTemplateId
+        : payload.serviceOptionId;
+  return {
+    id: `d${position}`,
+    position,
+    action: payload.action,
+    targetId,
+    payload,
+    baseUpdatedAt: drafted,
+    status: 'pending',
+  };
+}
+
+interface Rows {
+  services?: { id: string; updatedAt: Date }[];
+  templates?: { id: string; updatedAt: Date }[];
+  options?: {
+    id: string;
+    updatedAt: Date;
+    key: string | null;
+    label: string | null;
+    serviceTemplateId: string;
+  }[];
+}
+
+function setup(drafts: ReturnType<typeof draftRow>[], rows: Rows) {
+  const byIds =
+    <R extends { id: string }>(found: R[]) =>
+    ({
+      where,
+    }: {
+      where: { id?: { in: string[] }; serviceTemplateId?: string };
+    }) =>
+      Promise.resolve(
+        found.filter(
+          (row) =>
+            (!where.id || where.id.in.includes(row.id)) &&
+            (!where.serviceTemplateId ||
+              ('serviceTemplateId' in row &&
+                row.serviceTemplateId === where.serviceTemplateId)),
+        ),
+      );
+  const prisma = {
+    serviceChangeSet: {
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      update: jest.fn(),
+      findFirst: jest.fn().mockResolvedValue({ id: SET, drafts: [] }),
+    },
+    serviceDraft: {
+      updateMany: jest.fn(),
+      update: jest.fn(),
+      findMany: jest.fn().mockResolvedValue(drafts),
+    },
+    service: { findMany: jest.fn(byIds(rows.services ?? [])) },
+    serviceTemplate: { findMany: jest.fn(byIds(rows.templates ?? [])) },
+    serviceOption: {
+      findMany: jest.fn(byIds(rows.options ?? [])),
+      findFirst: jest.fn(({ where }: { where: { id: string } }) =>
+        Promise.resolve(
+          (rows.options ?? []).find((option) => option.id === where.id) ?? null,
+        ),
+      ),
+    },
+  };
+  const services = { update: jest.fn().mockResolvedValue({}) };
+  const templates = { update: jest.fn().mockResolvedValue({}) };
+  const service = new ServiceDraftService(
+    prisma as unknown as PrismaService,
+    services as unknown as ServiceService,
+    templates as unknown as ServiceTemplateService,
+    {} as CustomFieldService,
+  );
+  const statusOf = (draftId: string) =>
+    (
+      prisma.serviceDraft.update.mock.calls as [
+        { where: { id: string }; data: { status: string; error?: string } },
+      ][]
+    ).find(([args]) => args.where.id === draftId)?.[0].data;
+  return { prisma, services, templates, service, statusOf };
+}
+
+const approve = (
+  service: ServiceDraftService,
+  excludeDraftIds: string[] = [],
+) => service.approve(T, SET, 'admin', { excludeDraftIds });
+
+describe('ServiceDraftService.approve', () => {
+  it('applies a service update through the screens’ update, in its full shape', async () => {
+    const drafts = [
+      draftRow(0, {
+        action: 'updateService',
+        serviceId: id(1),
+        changes: { price: 1290 },
+      }),
+    ];
+    const { services, service, statusOf, prisma } = setup(drafts, {
+      services: [{ id: id(1), updatedAt: drafted }],
+    });
+    await approve(service);
+    expect(services.update).toHaveBeenCalledWith(
+      T,
+      id(1),
+      expect.objectContaining({ price: 1290 }),
+    );
+    // Fields not drafted stay absent: the update keeps their stored values
+    const dto = (services.update.mock.calls[0] as [string, string, object])[2];
+    expect(Object.entries(dto).filter(([, v]) => v !== undefined)).toEqual([
+      ['price', 1290],
+    ]);
+    expect(statusOf('d0')).toMatchObject({ status: 'applied' });
+    expect(prisma.serviceChangeSet.update).toHaveBeenCalledWith({
+      where: { id: SET },
+      data: { status: 'applied' },
+    });
+  });
+
+  it('skips a record edited since drafting as stale and goes on', async () => {
+    const drafts = [
+      draftRow(0, {
+        action: 'updateService',
+        serviceId: id(1),
+        changes: { price: 1 },
+      }),
+      draftRow(1, {
+        action: 'updateServiceType',
+        serviceTemplateId: id(2),
+        changes: { warrantyMonths: 12 },
+      }),
+    ];
+    const { services, templates, service, statusOf } = setup(drafts, {
+      services: [{ id: id(1), updatedAt: later }],
+      templates: [{ id: id(2), updatedAt: drafted }],
+    });
+    await approve(service);
+    expect(services.update).not.toHaveBeenCalled();
+    expect(statusOf('d0')).toMatchObject({ status: 'stale' });
+    expect(templates.update).toHaveBeenCalledWith(
+      T,
+      id(2),
+      expect.objectContaining({ warrantyMonths: 12 }),
+    );
+    expect(statusOf('d1')).toMatchObject({ status: 'applied' });
+  });
+
+  it('changes an option through its type’s whole list, the others as they are', async () => {
+    const options = [
+      {
+        id: id(11),
+        key: 'original',
+        label: 'Original',
+        serviceTemplateId: id(2),
+        updatedAt: drafted,
+      },
+      {
+        id: id(12),
+        key: 'standard',
+        label: 'Standard',
+        serviceTemplateId: id(2),
+        updatedAt: drafted,
+      },
+    ];
+    const drafts = [
+      draftRow(0, {
+        action: 'updateServiceOption',
+        serviceOptionId: id(12),
+        changes: { description: 'Kompatibel skärm', warrantyMonths: 6 },
+      }),
+    ];
+    const { templates, service } = setup(drafts, { options });
+    await approve(service);
+    const dto = (
+      templates.update.mock.calls[0] as [
+        string,
+        string,
+        { options: Record<string, unknown>[] },
+      ]
+    )[2];
+    expect(dto.options).toEqual([
+      expect.objectContaining({
+        id: id(11),
+        key: 'original',
+        label: 'Original',
+      }),
+      expect.objectContaining({
+        id: id(12),
+        key: 'standard',
+        label: 'Standard',
+        description: 'Kompatibel skärm',
+        warrantyMonths: 6,
+      }),
+    ]);
+    expect(dto.options[0].description).toBeUndefined();
+  });
+
+  it('stops at a failure; drafts before it stay applied', async () => {
+    const drafts = [0, 1, 2].map((n) =>
+      draftRow(n, {
+        action: 'updateService',
+        serviceId: id(n + 1),
+        changes: { price: 100 },
+      }),
+    );
+    const { services, service, statusOf, prisma } = setup(drafts, {
+      services: [1, 2, 3].map((n) => ({ id: id(n), updatedAt: drafted })),
+    });
+    services.update
+      .mockResolvedValueOnce({})
+      .mockRejectedValueOnce(new ConflictException('Taken'));
+    await approve(service);
+    expect(services.update).toHaveBeenCalledTimes(2);
+    expect(statusOf('d0')).toMatchObject({ status: 'applied' });
+    expect(statusOf('d1')).toEqual({ status: 'failed', error: 'Taken' });
+    expect(statusOf('d2')).toBeUndefined();
+    expect(prisma.serviceChangeSet.update).toHaveBeenCalledWith({
+      where: { id: SET },
+      data: { status: 'failed', error: 'Stopped at draft 2: Taken' },
+    });
+  });
+
+  it('is claimed once: a second approval is a 409', async () => {
+    const { service, prisma } = setup([], {});
+    prisma.serviceChangeSet.updateMany.mockResolvedValue({ count: 0 });
+    prisma.serviceChangeSet.findFirst.mockResolvedValue({ status: 'applied' });
+    await expect(approve(service)).rejects.toBeInstanceOf(ConflictException);
+  });
+
+  it('scopes the claim and the left-out drafts by tenant', async () => {
+    const { service, prisma } = setup([], {});
+    await approve(service, ['d9']);
+    expect(prisma.serviceChangeSet.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: SET, tenantId: T, status: 'pending' },
+      }),
+    );
+    expect(prisma.serviceDraft.updateMany).toHaveBeenCalledWith({
+      where: { changeSetId: SET, tenantId: T, id: { in: ['d9'] } },
+      data: { status: 'excluded' },
+    });
+  });
+});

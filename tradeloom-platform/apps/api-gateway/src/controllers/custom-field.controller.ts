@@ -28,6 +28,7 @@ import type {
   UpdateCustomFieldDto,
 } from '@app/shared';
 import { CurrentUser } from '../decorators/current-user.decorator';
+import { ApiTokenScopes } from '../decorators/api-token-scopes.decorator';
 import { ZodBody, ZodQuery } from '../decorators/zod.decorator';
 
 // Fields the shop adds to repair types and repairs
@@ -49,6 +50,7 @@ export class CustomFieldController {
     );
   }
 
+  @ApiTokenScopes('content:read')
   @Get()
   async findAll(@CurrentUser() user: AuthenticatedUser) {
     return sendMessage(

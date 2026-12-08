@@ -58,6 +58,29 @@ The connector needs to call the API as a user without a browser login.
 
 The drafts belong to node-service (the pages' domain). Entity (device) drafts come later, in entity-service, with the same shape.
 
+### 2b. Service drafts: repairs and service types (step 7, built 2026-12-08)
+
+The same idea for the shop's services: Claude drafts, an admin approves in Tradeloom → Drafts, and only then does anything change (and sync to the store). Scope decided 2026-12-08: changes to **existing** repairs and service types; new repairs later.
+
+**Where:** the drafts belong to service-service (the services' domain), in its own tables `ServiceChangeSet` and `ServiceDraft`, the same shape and statuses as the page sets (2). node-service never writes services and service-service never writes pages, so a set holds one domain's drafts; a task touching both (a page and its repairs) is two sets. The approval loop both use (claim the set, mark left-out drafts, apply in order, stale check, stop on the first failure) moves into `@app/shared` as one helper with the per-draft apply passed in, so it is not written twice.
+
+| Action | Target | What a draft may change |
+|---|---|---|
+| `updateService` | a repair | `price`, campaign (`campaignPrice`, `campaignStartsAt`, `campaignEndsAt`), `availability`, `leadTimeDays`, `durationMinutes`/`durationMaxMinutes`, `seoTitle`, `seoDescription`, `customFields`, `isActive` |
+| `updateServiceType` | a service type | `description`, `faq`, `seoTitleTemplate`, `seoDescriptionTemplate`, `warrantyMonths`, `durationMinutes`/`durationMaxMinutes`, `customFields` |
+| `updateServiceOption` | an option (part type) | `description`, `warrantyMonths`, `durationMinutes`/`durationMaxMinutes` |
+
+Not drafted: names, slugs, SKU, entity, type, option or entity variant of a repair (its identity and the combination rule), a type's key, slug, name, options, icon and position; creating or deleting anything.
+
+- **Checks at drafting** (400, nothing stored): every id in the tenant; the payload passes the same contract as the screens' update (`UpdateServiceSchema` etc., narrowed to the fields above); custom field values against their definitions (`CustomFieldService`); a campaign ends after it starts; one draft per record per set. **Warnings** (stored, shown first): a price change over 30 % either way, a campaign price not below the price, SEO texts over the tenant's limits, a repair switched off.
+- **Stale:** each draft keeps the record's `updatedAt`; a record changed since is skipped, never overwritten.
+- **Approve** (admins): applies through `ServiceService.update`, `ServiceTemplateService.update` and the option update, each its own transaction with events after commit, so the store sync runs as for a hand edit. A type or option change re-syncs all of its repairs (as today). **Approval is when prices change on the live store.**
+- **Screen:** Drafts has two lists, Pages and Services (`?kind=services`); the sidebar badge counts both. A service set shows a table per action: repair (device, type, option), field, old → new, with price changes as amount and percent, and totals ("42 repairs: 38 up, 4 down, average +8 %"). Left-out drafts and Approve/Reject as for pages.
+- **Agent:** read tools `find_services` (`GET /services`: search, type, entity, active, availability), `get_service`, `list_service_types` (with options and custom field definitions, `GET /service-templates`, `GET /custom-fields`), `get_service_change_set`; draft tools `draft_service_updates` (up to 500 repairs a call, one set across calls), `draft_service_type_update`, `draft_service_option_update`. All reads `content:read`, drafting `content:draft`; approving never.
+- The instructions add: prices only from what the person asked (an amount, a percentage, a rounding rule), never invented; state the rule in the set's summary; list repairs left out and why.
+
+Size: about 3–4 days (tables and checks, the shared approval helper, the screen's service view, 6 tools, throwaway-stack check). Risks: a wrong price set approved without reading: the totals and warnings lead the screen, and large changes are flagged; sync load from a type change (all its repairs re-sync, as a hand edit does).
+
 ### 3. Read endpoints the agent needs
 
 Most exist (`GET /nodes/tree`, `GET /nodes/:id`, `GET /entities`, `GET /entities/tree`). Missing:
@@ -132,7 +155,7 @@ Done after step 5, so tenants get tools and drafts real use has already tested; 
 
 - Entity drafts (new devices) in entity-service.
 - The in-Tradeloom assistant (option 2) on the same tools and drafts.
-- Service texts (repairs, repair types) and custom field values.
+- New repairs drafted (generation for a new device), after step 7.
 
 ## Steps
 
@@ -142,6 +165,7 @@ Done after step 5, so tenants get tools and drafts real use has already tested; 
 4. The connector (design 4), read tools first, then the draft tools.
 5. First real use: the next brand's Reservdelar subcategories, compared with the December 2026 hand-run result.
 6. Hosted connector for tenants (design 4a): HTTP mode, container, OAuth login and consent, with the throwaway-stack security check.
+7. Service drafts (design 2b): changes to existing repairs, service types and options, approved in Drafts; read and draft tools in the connector.
 
 Each step is useful alone: the menu preview and page search help the screens, tokens allow other scripts to use the API properly.
 
@@ -176,3 +200,5 @@ Each step is useful alone: the menu preview and page search help the screens, to
 - 2026-12-04: the first real set (Samsung Galaxy S Skärmar, 60 drafts) showed that a long set is hard to review in apply order: the change set screen now groups drafts by kind in collapsible sections, one line each (opened for details), with each page's collection rule on its line; a draft's view names the ids in its fields (parent, entity, page group, page type). The set still applies in its stored order.
 - 2026-12-08: decided with the shop: the connector goes live hosted (step 6) so people can use it from claude.ai, the phone and other computers; approval stays in Tradeloom → Drafts (the connector never approves). Order: team members first ([team-members.md](team-members.md): today one user per shop, so others could only use the owner's login), then the hosted connector, then repair drafts (prices, texts) through the same change sets.
 - 2026-12-08: step 6 built (hosted connector, design 4a). Decisions: every client is public (no secret; PKCE checked in auth-service, the connector stores nothing); a connection is an `ApiToken` row with `oauthClientId`, so it is listed and revoked in Settings → API tokens and does not count against the 20-token limit; access token 1 hour (`OAUTH_ACCESS_TOKEN_SECONDS`), refresh token 30 days (`OAUTH_REFRESH_TOKEN_DAYS`), both rotated on every renewal (a conditional `updateMany`: of two renewals with one token, one wins); codes are hashed, last 10 minutes and work once; the consent page is the frontend's `/connect-claude` (signs in first, `content:draft` can be unticked). Tables `OAuthClient`, `OAuthAuthorizationCode` and three `ApiToken` columns (migration `20261208190000_oauth_connector`); auth-service `OAuthService`; gateway `/oauth/*`; connector `src/hosted/` (Express, the SDK's `mcpAuthRouter`, stateless Streamable HTTP). Checked on a throwaway stack (35 checks, consent page in a browser: registration as a public client, sign-in and back to consent, Allow and Deny, wrong verifier, reused code, unregistered redirect, unknown client, another tenant's page invisible, the token refused approval, team management and new connections, refresh rotation with old tokens refused, revoke by Claude and in Settings, a read-only connection refused drafting, Staff connected and the connection ended by removing them, a personal token on `/mcp`). **Open:** deploy, then add the connector once in claude.ai by URL (`https://<domain>/mcp`). Debt: registered clients nobody uses are never deleted; Staff cannot revoke their own connections (Settings → API tokens is admin-only).
+- 2026-12-08: step 7 proposed (design 2b): scope decided with the shop: changes to existing repairs and service types (prices, campaigns, availability, texts, custom fields), no new repairs yet.
+- 2026-12-08: step 7 built (design 2b): tables `ServiceChangeSet`, `ServiceDraft` (migration `20261208220000_service_drafts`, applied to the dev database); service-service `service-drafts/` (checks, views, approval through `ServiceService.update` / `ServiceTemplateService.update`; an option through its type's whole option list); the approval loop moved to `@app/shared` `applyDraftsInOrder`, used by node-service too; gateway `/service-drafts` and `GET /services`, `/services/:id`, `/service-templates`, `/service-templates/:id`, `/custom-fields` opened to `content:read`; Drafts screen Pages | Services, the service set page with price totals; connector 7 tools (20 in all) and instructions 11–14. Checked on a throwaway stack (45 checks: the tools over the hosted `/mcp`, warnings, every refusal (duplicate, another tenant, campaign not below price, unknown custom field, a field drafts may not change, read-only token, token approval), nothing changed before approval, approval with a stale service and a left-out draft, the option list kept, a second approval 409, reject, the screen's totals and approval with an unticked draft). **Open:** deploy; first real use on phoneneed.se.

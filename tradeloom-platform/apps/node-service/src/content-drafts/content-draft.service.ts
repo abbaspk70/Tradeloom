@@ -1,7 +1,6 @@
 import {
   BadRequestException,
   ConflictException,
-  HttpException,
   Injectable,
   Logger,
   NotFoundException,
@@ -13,8 +12,7 @@ import {
   DRAFT_REF_PREFIX,
   EventBusService,
   PrismaService,
-  getErrorMessage,
-  getErrorStack,
+  applyDraftsInOrder,
   pageArgs,
   toPage,
 } from '@app/shared';
@@ -233,9 +231,9 @@ export class ContentDraftService {
       return nodeId;
     };
 
-    let failure: string | null = null;
-    for (const draft of drafts) {
-      try {
+    const failure = await applyDraftsInOrder(
+      drafts,
+      async (draft) => {
         const outcome = await this.applyDraft(
           tenantId,
           draft,
@@ -245,34 +243,24 @@ export class ContentDraftService {
         if (outcome.createdKey && outcome.nodeId) {
           created.set(outcome.createdKey, outcome.nodeId);
         }
+        return outcome;
+      },
+      async (draft, outcome) => {
         await this.prisma.contentDraft.update({
           where: { id: draft.id },
-          data: {
-            status: outcome.status,
-            nodeId: outcome.nodeId ?? draft.nodeId,
-            error: outcome.error ?? null,
-            appliedAt: outcome.status === 'stale' ? null : new Date(),
-          },
+          data:
+            outcome.status === 'failed'
+              ? { status: 'failed', error: outcome.error }
+              : {
+                  status: outcome.status,
+                  nodeId: outcome.nodeId ?? draft.nodeId,
+                  error: outcome.error ?? null,
+                  appliedAt: outcome.status === 'stale' ? null : new Date(),
+                },
         });
-      } catch (error) {
-        const message =
-          error instanceof HttpException
-            ? getErrorMessage(error)
-            : 'Unexpected error; see the node-service log';
-        if (!(error instanceof HttpException)) {
-          this.logger.error(
-            `Content draft ${draft.id} failed: ${getErrorMessage(error)}`,
-            getErrorStack(error),
-          );
-        }
-        await this.prisma.contentDraft.update({
-          where: { id: draft.id },
-          data: { status: 'failed', error: message },
-        });
-        failure = `Stopped at draft ${draft.position + 1}: ${message}`;
-        break;
-      }
-    }
+      },
+      this.logger,
+    );
 
     await this.prisma.contentChangeSet.update({
       where: { id },

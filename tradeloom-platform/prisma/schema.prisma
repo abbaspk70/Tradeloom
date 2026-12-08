@@ -47,6 +47,8 @@ model Tenant {
   contentGuidelines     ContentGuidelines?
   contentChangeSets     ContentChangeSet[]
   contentDrafts         ContentDraft[]
+  serviceChangeSets     ServiceChangeSet[]
+  serviceDrafts         ServiceDraft[]
   tradeInSettings       TradeInSettings?
   tradeInBasePrices     TradeInBasePrice[]
   tradeInQuestions      TradeInQuestion[]
@@ -360,6 +362,63 @@ enum ContentDraftStatus {
   // The page changed after drafting (or the list it reorders): not applied
   stale
   failed
+}
+
+// Changes to existing services, service types and options, drafted by an API client
+// (the content agent) and applied only when an admin approves the set
+// (docs/design/content-agent.md, design 2b). Owned by service-service; the same
+// statuses as the page sets (node-service).
+model ServiceChangeSet {
+  id                  String                 @id @default(uuid())
+  title               String
+  summary             String
+  status              ContentChangeSetStatus @default(pending)
+  createdByUserId     String
+  createdByApiTokenId String?
+  guidelinesUpdatedAt DateTime?
+  decidedByUserId     String?
+  decidedAt           DateTime?
+  error               String?
+  createdAt           DateTime               @default(now())
+  updatedAt           DateTime               @updatedAt
+
+  tenantId String
+  tenant   Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  drafts   ServiceDraft[]
+
+  @@index([tenantId, status, createdAt])
+}
+
+// One change in a service set: targetId is the service, service type or option the
+// action names; one draft per record and action in a set
+model ServiceDraft {
+  id            String             @id @default(uuid())
+  position      Int
+  action        ServiceDraftAction
+  targetId      String
+  payload       Json
+  // The record's updatedAt when drafted: changed since → stale, not applied
+  baseUpdatedAt DateTime
+  status        ContentDraftStatus @default(pending)
+  error         String?
+  warnings      String[]
+  appliedAt     DateTime?
+  createdAt     DateTime           @default(now())
+
+  changeSetId String
+  changeSet   ServiceChangeSet @relation(fields: [changeSetId], references: [id], onDelete: Cascade)
+  tenantId    String
+  tenant      Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([changeSetId, action, targetId])
+  @@index([changeSetId, position])
+  @@index([tenantId])
+}
+
+enum ServiceDraftAction {
+  updateService
+  updateServiceType
+  updateServiceOption
 }
 
 model PasswordResetToken {

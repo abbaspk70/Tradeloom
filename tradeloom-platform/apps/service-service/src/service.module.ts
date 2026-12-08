@@ -13,6 +13,8 @@ import { CustomFieldService } from './custom-field.service';
 import { ServiceOptionWriter } from './service-options';
 import { ServiceIntegrity } from './service-integrity';
 import { ServiceCoverageService } from './service-coverage.service';
+import { ServiceDraftController } from './service-drafts/service-draft.controller';
+import { ServiceDraftService } from './service-drafts/service-draft.service';
 
 @Module({
   imports: [
@@ -27,6 +29,7 @@ import { ServiceCoverageService } from './service-coverage.service';
     ServiceTemplateController,
     ServiceController,
     CustomFieldController,
+    ServiceDraftController,
   ],
   providers: [
     ServiceTemplateService,
@@ -38,6 +41,7 @@ import { ServiceCoverageService } from './service-coverage.service';
     ServiceOptionWriter,
     ServiceIntegrity,
     ServiceCoverageService,
+    ServiceDraftService,
   ],
 })
 export class ServiceModule {}

@@ -67,8 +67,15 @@ The token stays in that local configuration; never put it in the repo. Revoke it
 | `draft_page_updates` | changes to existing pages | same |
 | `draft_reorder` | a list's new order | same |
 | `draft_collection_rule` | a product page's collection rule | same |
+| `find_services` | services (e.g. repairs) by search, type, device, active, availability, with prices | `GET /services` |
+| `get_service` | one service in full (texts, custom fields) | `GET /services/:id` |
+| `list_service_types` | service types with options, shared texts, and the custom field definitions | `GET /service-templates`, `GET /custom-fields` |
+| `get_service_change_set` | a service set's status and each draft's outcome | `GET /service-drafts/:id` |
+| `draft_service_updates` | changes to existing services: price, campaign, availability, lead time, time, SEO, custom fields, active | `POST /service-drafts` |
+| `draft_service_type_update` | a service type's description, FAQ, SEO templates, warranty, time, custom fields | same |
+| `draft_service_option_update` | an option's description, warranty, time | same |
 
-The first draft call of a task starts a change set (title and summary) and returns its `changeSetId`; later calls pass it, so one task is one set to review. The server's instructions (`src/instructions.ts`) hold only what applies to every shop; each shop's rules are its content guidelines.
+The first draft call of a task starts a change set (title and summary) and returns its `changeSetId`; later calls pass it, so one task is one set to review. Page drafts and service drafts are separate sets (each kept by the service that owns the records): a task touching both makes one of each. Service drafts never create, delete or rename; prices change in the store when an admin approves. The server's instructions (`src/instructions.ts`) hold only what applies to every shop; each shop's rules are its content guidelines.
 
 ## Development
 

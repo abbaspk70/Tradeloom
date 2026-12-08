@@ -34,6 +34,11 @@ src/
   service-coverage.service.ts    # ServiceCoverageService: which entities offer services (GET /services/coverage, /coverage/entities)
   custom-field.controller.ts     # TCP handlers for CustomField CRUD, usage, delete
   custom-field.service.ts        # CustomFieldService: definitions; applyChanges checks and merges customFields on every write
+  service-drafts/                # Change sets the content agent drafts for existing services, types and options; applied only when an admin approves
+    service-draft.controller.ts  # TCP handlers SERVICE_DRAFTS_CREATE, SERVICE_CHANGE_SET_FIND_ALL/FIND_ONE/APPROVE/REJECT
+    service-draft.service.ts     # create (checks, then stores), findPage, findOne, approve (applies in order through ServiceService / ServiceTemplateService), reject
+    service-draft-checks.ts      # checkServiceDrafts: records in the tenant, one draft per record, campaign rules, custom fields; warnings
+    service-draft-views.ts       # serviceDraftViews: each draft's record by name and its current values
   main.ts
 ```
 
@@ -98,6 +103,14 @@ An update that changes none of these (a price, a text) skips the checks.
 ## CSV import
 
 Each column that names a record takes its id, its handle or its name, tried in that order and case-insensitive: the type by id, key or name; the entity and entity variant by id, slug or name (the variant only among the entity's own); the option by id, name or key. A name several records share is the row's error, naming their handles. The service is the one with the row's `id` (the export writes it) or, without one, the one with the slug (a slug match never moves a service to another entity: that row is an error); matched by id and without a slug column, it keeps its slug. Everything the rows refer to is read in one query each (`loadLookups`); rows are then written one by one in file order, so a later row sees an earlier one. `BULK_IMPORT_SERVICES_MAX` (1000) rows per request; the frontend sends larger files in chunks. Errors carry the row's position in the request (`ImportRowErrorSchema`); the frontend counts across chunks and shows the spreadsheet row. An empty cell keeps the stored value; a `-` cell clears it (`CLEAR_CELL`, frontend `service-csv.ts`).
+
+## Service drafts
+
+An API client with a `content:draft` token (the content agent, `docs/design/content-agent.md` design 2b) drafts changes to **existing** records in a `ServiceChangeSet`: `updateService` (price, campaign, availability, lead time, repair time, SEO texts, custom fields, active), `updateServiceType` (description, FAQ, SEO templates, warranty, repair time, custom fields), `updateServiceOption` (description, warranty, repair time). Nothing creates, deletes or changes what a service is (entity, type, option, name, slug). Page drafts are node-service's own sets; a task touching both makes one set of each.
+
+- **Create** checks without writing (`checkServiceDrafts`): every record in the tenant, one draft per record and action in a set (also `@@unique([changeSetId, action, targetId])`), a campaign price below the price and a campaign ending after it starts with the values the record keeps (`campaignNotBelowPrice`), custom fields through `CustomFieldService.changeChecker`. Any error refuses the request (400). Warnings, stored with the draft: a price change over `PRICE_CHANGE_WARNING_PERCENT` (30 %) either way, a removed price, a service switched off, SEO texts over the tenant's `ContentGuidelines` limits (read only). Each draft stores the record's `updatedAt`.
+- **Approve** (admins, at the gateway) claims the set (`pending` → `applying`), marks left-out drafts `excluded`, then applies in order with `applyDraftsInOrder` (`@app/shared`, shared with node-service): `ServiceService.update` and `ServiceTemplateService.update` with the drafted fields only (parsed into the update's full shape), so events and lookup re-syncs run as for a hand edit; an option change goes through its type's update with the whole option list as it is. A record edited since drafting is `stale` (skipped); the first failure stops the set. Approval is when prices change in the store.
+- Pending sets older than 30 days are rejected when the list is read.
 
 ## Service coverage
 

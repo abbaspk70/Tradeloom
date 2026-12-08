@@ -143,6 +143,10 @@ export type ContentChangeSet = Contracts.ContentChangeSet;
 export type ContentChangeSetSummary = Contracts.ContentChangeSetSummary;
 export type ContentChangeSetPageQuery = Partial<Contracts.ContentChangeSetQuery>;
 export type ContentDraft = Contracts.ContentDraft;
+export type ServiceChangeSet = Contracts.ServiceChangeSet;
+export type ServiceChangeSetSummary = Contracts.ServiceChangeSetSummary;
+export type ServiceChangeSetPageQuery = Partial<Contracts.ServiceChangeSetQuery>;
+export type ServiceDraft = Contracts.ServiceDraft;
 
 export type CustomField = Contracts.CustomFieldResponse;
 export type CustomFieldUsage = Contracts.CustomFieldUsage;

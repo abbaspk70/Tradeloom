@@ -29,6 +29,9 @@ import type {
   OAuthTokenDto,
   OAuthRevokeDto,
   ApproveContentChangeSetDto,
+  ApproveServiceChangeSetDto,
+  CreateServiceDraftsDto,
+  ServiceChangeSetQuery,
   ContentChangeSetQuery,
   CreateContentDraftsDto,
   SaveContentGuidelinesDto,
@@ -556,6 +559,30 @@ export interface MessagePayloads {
     dto: ApproveContentChangeSetDto;
   };
   [MESSAGE_PATTERNS.CONTENT_CHANGE_SET_REJECT]: {
+    tenantId: string;
+    id: string;
+    userId: string;
+  };
+  [MESSAGE_PATTERNS.SERVICE_DRAFTS_CREATE]: {
+    tenantId: string;
+    userId: string;
+    apiTokenId: string | null;
+    dto: CreateServiceDraftsDto;
+  };
+  [MESSAGE_PATTERNS.SERVICE_CHANGE_SET_FIND_ALL]: {
+    tenantId: string;
+  } & ServiceChangeSetQuery;
+  [MESSAGE_PATTERNS.SERVICE_CHANGE_SET_FIND_ONE]: {
+    tenantId: string;
+    id: string;
+  };
+  [MESSAGE_PATTERNS.SERVICE_CHANGE_SET_APPROVE]: {
+    tenantId: string;
+    id: string;
+    userId: string;
+    dto: ApproveServiceChangeSetDto;
+  };
+  [MESSAGE_PATTERNS.SERVICE_CHANGE_SET_REJECT]: {
     tenantId: string;
     id: string;
     userId: string;

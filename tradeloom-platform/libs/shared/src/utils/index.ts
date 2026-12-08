@@ -20,3 +20,4 @@ export * from './record-index';
 export * from './build-tree';
 export * from './images';
 export * from './trade-in';
+export * from './apply-drafts';

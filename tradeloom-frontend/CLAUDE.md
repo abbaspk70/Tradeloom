@@ -55,7 +55,8 @@ src/
       custom-fields/page.tsx    # Custom field definitions (repair types and repairs)
       trade-in/page.tsx         # Trade-in: Requests (the store's sale baskets), Questions (with the rounding step), Base prices (per device, CSV export/import), Pages (templates, shared FAQ, a device's own texts), Preview (a device's offer)
       settings/page.tsx         # The shop's tabs first: Business (BusinessProfileTab, opens here), Locations (LocationsTab), Emails (EmailTemplatesTab; admins edit), Content guidelines (ContentGuidelinesTab; admins edit), Image storage, Team (TeamTab, admins only); then "Your account": Profile, Security, API tokens (admins only, ApiTokensTab)
-      content-drafts/page.tsx   # "Drafts": change sets the content agent drafted, by status (pending first), paginated
+      content-drafts/page.tsx   # "Drafts": change sets the content agent drafted, Pages | Services (?kind=services), by status (pending first), paginated
+      content-drafts/services/[id]/page.tsx  # One service set: price totals (service-draft-summary.ts) and warnings first, a table per kind (services, types, options), field now → drafted with percent; admins untick and Approve / Reject
       content-drafts/[id]/page.tsx  # One change set: its drafts by kind (collapsible sections), one line each opened for details, a page's collection rules on its line; numbers are the apply order; admins untick drafts to leave them out, Approve / Reject
       integrations/
         page.tsx                # Integration hub
@@ -65,7 +66,7 @@ src/
   components/
     layout/                     # SidebarNav.tsx: the sidebar's sections (Dashboard, Trade-in, Entities, Pages, Services, Integrations, Settings),
                                 # each section's setup pages listed under it while it is open; the addresses stay as they were
-                                # (/nodes is "Pages", /service-templates "Service types"); Drafts shows how many change sets wait for approval.
+                                # (/nodes is "Pages", /service-templates "Service types"); Drafts shows how many change sets (pages and services) wait for approval.
                                 # Sections with adminOnly (Integrations) are hidden from Staff (role USER); the gateway refuses them anyway.
                                 # A new screen goes into a section's pages, not a new top item
     ui/                         # Reusable design system components
@@ -102,6 +103,7 @@ src/
     content-drafts/             # DraftRow.tsx: one draft in a line (name, where, its page's rules, warnings, outcome), opening to what it changes
                                 # (new page fields, change now → after, list before/after, rule; ids by the names in the draft's view); status labels.
                                 # draft-groups.ts: drafts by kind, collection rules by their page, a rule in one line (tested).
+                                # service-draft-summary.ts: a service draft's rows (now → drafted, price percent) and the set's price totals (tested).
                                 # Agent texts are shown as plain text, never rendered as HTML
     trade-in/                   # QuestionsTab + QuestionFormModal (answers, where asked, percentages per entity: EntityChips, EntityPicker),
                                 # BasePricesTab, PreviewTab (tradeInOffer from @tradeloom/contracts); question-form.ts and trade-in-csv.ts (tested);
@@ -215,7 +217,7 @@ business-profile.ts  businessProfileApi (get: null until saved, save)
 locations.ts         locationApi (getAll, create, update, reorder, delete)
 api-tokens.ts        apiTokenApi (getAll, create: returns the token once, revoke)
 team.ts              teamApi (get, invite, resend, cancel, changeRole, remove; public: lookup, accept)
-content.ts           contentDraftApi (getPage, getOne, approve with excluded draft ids, reject), contentGuidelinesApi (get, save)
+content.ts           contentDraftApi (page sets: getPage, getOne, approve with excluded draft ids, reject), serviceDraftApi (service sets, the same), contentGuidelinesApi (get, save)
 emails.ts            emailApi (getFor: a record's emails, retry: "Send again"), emailTemplateApi (getAll, save, reset, preview: Settings → Emails)
 images.ts            imageApi (signUpload; upload: a file straight to Cloudinary with image-service's signature, returns its address)
 ```

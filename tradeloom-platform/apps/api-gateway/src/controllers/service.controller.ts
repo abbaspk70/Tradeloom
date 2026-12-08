@@ -34,6 +34,7 @@ import type {
   ServiceQuery,
   UpdateServiceDto,
 } from '@app/shared';
+import { ApiTokenScopes } from '../decorators/api-token-scopes.decorator';
 import { ZodBody, ZodQuery } from '../decorators/zod.decorator';
 
 @Controller('services')
@@ -54,6 +55,7 @@ export class ServiceController {
     });
   }
 
+  @ApiTokenScopes('content:read')
   @Get()
   findAll(
     @TenantId() tenantId: string,
@@ -85,6 +87,7 @@ export class ServiceController {
     );
   }
 
+  @ApiTokenScopes('content:read')
   @Get(':id')
   findOne(@TenantId() tenantId: string, @Param('id') id: string) {
     return sendMessage(this.serviceClient, MESSAGE_PATTERNS.SERVICE_FIND_ONE, {

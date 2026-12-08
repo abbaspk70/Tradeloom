@@ -1,6 +1,6 @@
 import * as Contracts from '@tradeloom/contracts';
 import { fetchParsed, toQueryString } from './client';
-import type { ContentChangeSetPageQuery, SaveContentGuidelinesData } from '@/types';
+import type { ContentChangeSetPageQuery, SaveContentGuidelinesData, ServiceChangeSetPageQuery } from '@/types';
 
 // Change sets an API client (the content agent) drafted; nothing changes until an admin approves
 export const contentDraftApi = {
@@ -20,6 +20,26 @@ export const contentDraftApi = {
 
   reject: (token: string, id: string) =>
     fetchParsed(Contracts.ContentChangeSetSchema, `/content-drafts/${id}/reject`, { method: 'POST', token }),
+};
+
+// Change sets of changes to existing services, service types and options; applied when an admin approves
+export const serviceDraftApi = {
+  getPage: (token: string, query: ServiceChangeSetPageQuery = {}) =>
+    fetchParsed(Contracts.ServiceChangeSetPageSchema, `/service-drafts${toQueryString(query)}`, { token }),
+
+  getOne: (token: string, id: string) =>
+    fetchParsed(Contracts.ServiceChangeSetSchema, `/service-drafts/${id}`, { token }),
+
+  /** Applies the set's drafts in order, leaving out those excluded (admins only). */
+  approve: (token: string, id: string, excludeDraftIds: string[]) =>
+    fetchParsed(Contracts.ServiceChangeSetSchema, `/service-drafts/${id}/approve`, {
+      method: 'POST',
+      token,
+      body: JSON.stringify({ excludeDraftIds }),
+    }),
+
+  reject: (token: string, id: string) =>
+    fetchParsed(Contracts.ServiceChangeSetSchema, `/service-drafts/${id}/reject`, { method: 'POST', token }),
 };
 
 // The shop's rules for content the agent writes, and the SEO text lengths drafts are checked against

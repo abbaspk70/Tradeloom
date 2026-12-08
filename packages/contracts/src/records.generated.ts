@@ -12,6 +12,8 @@ export const ContentDraftActionValues = ['createNode', 'updateNode', 'reorderNod
 
 export const ContentDraftStatusValues = ['pending', 'excluded', 'applied', 'queued', 'stale', 'failed'] as const;
 
+export const ServiceDraftActionValues = ['updateService', 'updateServiceType', 'updateServiceOption'] as const;
+
 export const AttributeDataTypeValues = ['STRING', 'NUMBER', 'BOOLEAN', 'ENUM'] as const;
 
 export const ProviderValues = ['shopify', 'woocommerce'] as const;
@@ -193,6 +195,40 @@ export const ContentDraftRecordSchema = z.object({
   tenantId: z.string(),
 });
 export type ContentDraftRecord = z.infer<typeof ContentDraftRecordSchema>;
+
+export const ServiceChangeSetRecordSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  summary: z.string(),
+  status: z.enum(ContentChangeSetStatusValues),
+  createdByUserId: z.string(),
+  createdByApiTokenId: z.string().nullable(),
+  guidelinesUpdatedAt: z.iso.datetime().nullable(),
+  decidedByUserId: z.string().nullable(),
+  decidedAt: z.iso.datetime().nullable(),
+  error: z.string().nullable(),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+  tenantId: z.string(),
+});
+export type ServiceChangeSetRecord = z.infer<typeof ServiceChangeSetRecordSchema>;
+
+export const ServiceDraftRecordSchema = z.object({
+  id: z.string(),
+  position: z.number().int(),
+  action: z.enum(ServiceDraftActionValues),
+  targetId: z.string(),
+  payload: z.json(),
+  baseUpdatedAt: z.iso.datetime(),
+  status: z.enum(ContentDraftStatusValues),
+  error: z.string().nullable(),
+  warnings: z.array(z.string()),
+  appliedAt: z.iso.datetime().nullable(),
+  createdAt: z.iso.datetime(),
+  changeSetId: z.string(),
+  tenantId: z.string(),
+});
+export type ServiceDraftRecord = z.infer<typeof ServiceDraftRecordSchema>;
 
 export const EntityTypeRecordSchema = z.object({
   id: z.string(),

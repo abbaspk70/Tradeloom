@@ -16,17 +16,37 @@ Status: **draft for approval**, nothing built. Provider: Brevo, chosen 2026-12-0
 
 - `checked` sends nothing: it is the shop's own step before the final price.
 - **"Notify the customer"** is a checkbox next to the status in the request window, ticked by default. A shop that corrects a status by mistake unticks it, so the customer gets no wrong email.
-- **Each status email is sent once per request.** The request records when each was sent (`TradeInRequestEmail`: request, kind, sentAt, or an error). Moving a status back and forth does not send it again; the request window shows what was sent and when, and a failed one with "Send again".
+- **Each status email is sent once per request.** Moving a status back and forth does not send it again; the request window shows what was sent and when, and a failed one with "Send again" (both from notification-service, below).
 - The shop's alert carries no personal data beyond the number, the devices and the total; the details are in Tradeloom (link to the request).
 
-## How it is sent
+## How it is sent: notification-service (revised 2026-12-08)
 
-- **One `email` queue (BullMQ).** The service that makes the change queues the email **after its transaction commits**, as with sync events: entity-service for the trade-in emails, auth-service for the password reset. A failing provider never fails the request or the status change; the job retries (`DEFAULT_JOB_OPTIONS`).
-- **One worker, in tenant-service.** It owns the business profile, which the emails need: the shop's name, its e-mail address (the alert's recipient and the Reply-To), its website and its language. The worker renders the email and sends it through SMTP (nodemailer; host, port, user, key and sender address from config, refused at start when missing). No new TCP dependency.
-- **The job carries the data to fill in, not the rendered email**, and its `tenantId`, `correlationId` (`runInJobContext`) and the kind. Templates are code: HTML and plain text, one per kind and language (`sv-SE` first, `en-GB` from the same keys).
-- **Personal data in Redis.** Jobs hold an e-mail address and a name: completed jobs are removed at once (`removeOnComplete: true`), failed ones after 7 days (not kept forever as sync jobs are). Brevo keeps its own sending logs (covered by its DPA; check its retention setting).
-- **Sender:** "PhoneNeed" `<no-reply@phoneneed.se>` (the shop picks the address), Reply-To the business profile's e-mail, so a customer's reply reaches the shop.
-- **Not in the emails:** payout details (bank account, Swish number). The customer gets only the method ("Swish").
+Sending email is its own concern, so it gets its own service instead of joining tenant-service (tenants and the business profile) or the services that trigger emails. Its boundary:
+
+| | notification-service (port 4008, TCP only) |
+|---|---|
+| **Owns** | Rendering and sending emails (templates, SMTP), retries, the email log `EmailMessage`, and how long email data is kept |
+| **Takes in** | Jobs on the `email` queue: `{ tenantId, kind, to, data, ref: { resourceType, resourceId }, onceKey? }`. One payload type per kind in `@tradeloom/contracts` (`EmailJobs`), so a producer that sends the wrong data fails the build |
+| **Reads, never writes** | The tenant's `BusinessProfile` (name, e-mail, website, phone, locale) for the sender name, Reply-To, footer and language: a read like the reports' (root CLAUDE.md → Separation of concerns), declared here |
+| **Answers (TCP, through the gateway)** | The emails of one record (`EMAIL_LIST_FOR`: kind, status, sentAt, error; for the request window), and "Send again" for a failed one (`EMAIL_RETRY`) |
+| **Never** | Decides when an email is sent or to whom; knows what a trade-in status means; writes another domain's tables; is called by another service over TCP (producers only queue) |
+
+**The producers decide; notification-service delivers.**
+- entity-service (trade-in) queues emails 1–6, **after its transaction commits**: on a new request, and on a status change when "notify the customer" is ticked. It sends what the email shows (number, first name, devices, prices, payout method), never payout details.
+- auth-service queues email 7 on forgot-password.
+- A queued email never fails the change that queued it; the job retries (`DEFAULT_JOB_OPTIONS`, attempts and backoff).
+
+**Once per request.** A status email carries `onceKey` (`trade_in_request:<id>:final_price`); `EmailMessage` is unique per tenant and `onceKey`, so a second one is skipped and logged. The trade-in code knows nothing about the log.
+
+**`EmailMessage`** (tenant-scoped): kind, `ref` (resource type and id), `onceKey`, status (`queued`, `sent`, `failed`), sentAt, error, the provider's message id. **No recipient address and no email content**: the log holds no personal data, so the trade-in erasure after 3 months has nothing to reach here. Deleting a request leaves its log rows (ids only).
+
+**Personal data in Redis.** A job holds an address, a name (and for the reset, the link): completed jobs are removed at once, failed ones after 7 days (not kept forever as sync jobs are); "Send again" works only within those 7 days. Brevo keeps its own sending logs (its DPA; check its retention setting).
+
+**Templates** are code in notification-service: HTML and plain text per kind and language (`sv-SE` first; `en-GB` for the reset and later shops), values HTML-escaped, tested. Texts editable on a screen only if a second shop needs other wording.
+
+**Like every service:** `HealthController` (`GET /api/health` probes it), `CorrelationLogger`, `RpcExceptionsFilter`, `CorrelationInterceptor`; the worker restores the correlation id with `runInJobContext`; logs `{ event: 'email_sent' | 'email_failed', tenantId, kind, ref }`, never the address. SMTP host, port, user, key and sender address from config, refused at start when missing. The shared Dockerfile with `APP=notification-service`, a compose entry without a published port, and its own `CLAUDE.md` stating this boundary.
+
+**Sender:** "PhoneNeed" `<no-reply@phoneneed.se>` (the shop picks the address), Reply-To the business profile's e-mail, so a customer's reply reaches the shop. **Not in the emails:** payout details (bank account, Swish number); the customer gets only the method ("Swish").
 
 **Password reset sender.** The reset is Tradeloom's own email, not the shop's. Tradeloom has no domain of its own yet (only `tradeloom.srv1136771.hstgr.cloud`), so until it has one the reset is sent from the same Brevo account and address, signed "Tradeloom". It needs a page the link opens: `/reset-password?token=…` in the frontend (missing today; the reset API exists). Text in English, as Tradeloom's screens are.
 
@@ -133,7 +153,7 @@ The request's note is the shop's own today. For 4b a second field **"Note to the
 
 ## Steps (after approval)
 
-1. The mail module (SMTP, config), the `email` queue and its worker in tenant-service; templates and their tests (rendering, escaping, plain text).
+1. notification-service: the service with its boundary (`CLAUDE.md`), the `email` queue and its worker, SMTP, `EmailMessage`, the email contracts, templates and their tests (rendering, escaping, plain text, once per key).
 2. Trade-in emails 1–2 on new requests; 3–6 with "notify the customer", `TradeInRequestEmail`, the request window showing what was sent; the "note to the customer" field.
 3. Password reset: the email and the `/reset-password` page.
 4. Tested on the throwaway stack against a mail catcher (no real sending); then on the server with the shop's Brevo SMTP key, one test request to the shop's own address before customers get any.

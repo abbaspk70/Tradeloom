@@ -24,7 +24,11 @@ import type {
   UpdateExternalConnectionDto,
 } from '@app/shared';
 import { ZodBody } from '../decorators/zod.decorator';
+import { ADMIN_ROLES, Roles } from '../decorators/roles.decorator';
 
+// Integrations are admin-only (docs/design/team-members.md): one wrong mapping or sync
+// changes the live store
+@Roles(...ADMIN_ROLES)
 @Controller('integrations/connections')
 @UseGuards(JwtAuthGuard, TenantGuard)
 export class ExternalConnectionController {

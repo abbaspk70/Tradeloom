@@ -20,7 +20,7 @@ import {
   RETURNED_POST_TEXT,
   statusValues,
 } from './trade-in-status';
-import { passwordResetValues } from './tradeloom';
+import { passwordResetValues, teamInviteValues } from './tradeloom';
 import {
   renderText,
   type EmailText,
@@ -104,6 +104,8 @@ const placeholderValues = (
       return alertValues(shop, content.data, appUrl);
     case 'password_reset':
       return passwordResetValues(content.data, appUrl);
+    case 'team_invite':
+      return teamInviteValues(content.data, appUrl);
     default:
       // Emails 3–6
       return statusValues(shop, content.data);

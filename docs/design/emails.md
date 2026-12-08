@@ -13,6 +13,7 @@ Status: all seven emails live since 2026-12-08 (the password reset checked on th
 | 5 | Paid | customer | status → `paid` | if ticked |
 | 6 | Returned | customer | status → `returned` | if ticked |
 | 7 | Password reset | a Tradeloom user | forgot-password | always |
+| 8 | Team invitation | an invited person | an admin invites (Settings → Team) or sends again | always; Tradeloom's own, English ([team-members.md](team-members.md)) |
 
 - `checked` sends nothing: it is the shop's own step before the final price.
 - **"Notify the customer"** is a checkbox next to the status in the request window, ticked by default. A shop that corrects a status by mistake unticks it, so the customer gets no wrong email.

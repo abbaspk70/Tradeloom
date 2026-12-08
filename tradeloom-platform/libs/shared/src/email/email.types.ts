@@ -44,6 +44,13 @@ export interface EmailData {
   trade_in_returned_pickup: TradeInStatusEmailData;
   /** The token goes into the reset link notification-service builds (APP_URL) */
   password_reset: { email: string; token: string };
+  /** An invitation to join a shop; the token goes into the accept link */
+  team_invite: {
+    shopName: string;
+    inviterName: string;
+    firstName: string;
+    token: string;
+  };
 }
 
 /** Who an email goes to: the address in the job, or the shop's own (business profile e-mail) */
@@ -57,6 +64,7 @@ export const EMAIL_RECIPIENT: Record<SentEmailKind, 'job' | 'shop'> = {
   trade_in_returned_post: 'job',
   trade_in_returned_pickup: 'job',
   password_reset: 'job',
+  team_invite: 'job',
 };
 
 /** The record an email is about (shown with that record, e.g. a request's emails) */

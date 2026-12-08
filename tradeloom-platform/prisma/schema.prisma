@@ -21,8 +21,9 @@ model Tenant {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  // Relations - exactly one owner user per tenant
-  owner            User?
+  // The shop's people (docs/design/team-members.md); one of them is the owner
+  users            User[]
+  teamInvites      TeamInvite[]
   entities         Entity[]
   entityTypes      EntityType[]
   nodes            Node[]
@@ -141,20 +142,23 @@ model ShopLocation {
   @@index([tenantId])
 }
 
-// User model - each user owns exactly one tenant
+// A person of one shop (docs/design/team-members.md): the owner who signed up, or a
+// member invited by an admin
 model User {
-  id        String   @id @default(uuid())
-  email     String   @unique // Globally unique since 1 tenant = 1 user
-  password  String
-  firstName String
-  lastName  String
-  role      UserRole @default(TENANT_ADMIN) // Owner is always admin
-  isActive  Boolean  @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id          String    @id @default(uuid())
+  email       String    @unique // One email, one shop: login needs no shop picker
+  password    String
+  firstName   String
+  lastName    String
+  role        UserRole  @default(USER)
+  // The person who signed up: always an admin, never removed or demoted
+  isOwner     Boolean   @default(false)
+  isActive    Boolean   @default(true)
+  lastLoginAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
 
-  // Tenant relation - user owns exactly one tenant
-  tenantId String @unique // One-to-one: each user has exactly one tenant
+  tenantId String
   tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
   // Refresh tokens
@@ -165,6 +169,31 @@ model User {
 
   // Personal access tokens (API clients such as the content agent)
   apiTokens ApiToken[]
+
+  @@unique([tenantId], map: "User_owner_key", where: raw("\"isOwner\""))
+  @@index([tenantId])
+}
+
+// An invitation to join a shop, sent by email; accepting it creates the user and
+// deletes the invite. Only the SHA-256 of the token is stored.
+model TeamInvite {
+  id              String   @id @default(uuid())
+  email           String
+  firstName       String
+  lastName        String
+  role            UserRole
+  tokenHash       String   @unique
+  expiresAt       DateTime
+  // When the email was last queued (Send again renews the token and the expiry)
+  sentAt          DateTime
+  invitedByUserId String
+  createdAt       DateTime @default(now())
+
+  tenantId String
+  tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, email])
+  @@index([tenantId])
 }
 
 // Refresh token model for JWT refresh tokens

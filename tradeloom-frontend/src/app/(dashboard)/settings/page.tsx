@@ -11,6 +11,7 @@ import { ImageStorageTab } from '@/components/settings/ImageStorageTab';
 import { ApiTokensTab } from '@/components/settings/ApiTokensTab';
 import { ContentGuidelinesTab } from '@/components/settings/ContentGuidelinesTab';
 import { EmailTemplatesTab } from '@/components/settings/EmailTemplatesTab';
+import { TeamTab } from '@/components/settings/TeamTab';
 
 // Icons
 const ProfileIcon = () => (
@@ -47,7 +48,7 @@ export default function SettingsPage() {
   const { user, getToken } = useAuth();
   const [activeTab, setActiveTab] = useState('business');
 
-  // Tokens, content guidelines and email texts are managed by admins only (the gateway refuses everyone else)
+  // The team, tokens, content guidelines and email texts are managed by admins only (the gateway refuses everyone else)
   const isAdmin = user?.role === 'TENANT_ADMIN' || user?.role === 'SUPER_ADMIN';
   // The shop's settings first, then the signed-in user's own account
   const tabs = [
@@ -56,6 +57,7 @@ export default function SettingsPage() {
     { id: 'emails', name: 'Emails', icon: BellIcon },
     { id: 'content-guidelines', name: 'Content guidelines', icon: BusinessIcon },
     { id: 'images', name: 'Image storage', icon: ImageIcon },
+    ...(isAdmin ? [{ id: 'team', name: 'Team', icon: ProfileIcon }] : []),
     { id: 'profile', name: 'Profile', icon: ProfileIcon, account: true },
     { id: 'security', name: 'Security', icon: SecurityIcon, account: true },
     ...(isAdmin ? [{ id: 'api-tokens', name: 'API tokens', icon: SecurityIcon, account: true }] : []),
@@ -103,6 +105,7 @@ export default function SettingsPage() {
           {activeTab === 'emails' && <EmailTemplatesTab getToken={getToken} canEdit={isAdmin} />}
           {activeTab === 'security' && <SecurityTab getToken={getToken} />}
           {activeTab === 'api-tokens' && isAdmin && <ApiTokensTab getToken={getToken} />}
+          {activeTab === 'team' && isAdmin && user && <TeamTab getToken={getToken} currentUserId={user.id} />}
         </div>
       </div>
     </div>

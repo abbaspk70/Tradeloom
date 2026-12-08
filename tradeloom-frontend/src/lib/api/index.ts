@@ -14,5 +14,6 @@ export * from './business-profile';
 export * from './locations';
 export * from './images';
 export * from './api-tokens';
+export * from './team';
 export * from './content';
 export * from './emails';

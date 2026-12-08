@@ -27,7 +27,11 @@ import type {
   SyncBulkBody,
   SyncableResourceType,
 } from '@app/shared';
+import { ADMIN_ROLES, Roles } from '../decorators/roles.decorator';
 
+// Integrations are admin-only (docs/design/team-members.md): one wrong mapping or sync
+// changes the live store
+@Roles(...ADMIN_ROLES)
 @Controller('integrations/manual-sync')
 @UseGuards(JwtAuthGuard, TenantGuard)
 export class ManualSyncController {

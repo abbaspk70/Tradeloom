@@ -13,8 +13,8 @@ import { ClientProxy } from '@nestjs/microservices';
 
 import { JwtAuthGuard, TenantGuard } from '../guards';
 import { TenantId } from '../decorators/tenant.decorator';
-import { MESSAGE_PATTERNS, SERVICES, UserRole, sendMessage } from '@app/shared';
-import { Roles } from '../decorators/roles.decorator';
+import { MESSAGE_PATTERNS, SERVICES, sendMessage } from '@app/shared';
+import { ADMIN_ROLES, ALL_ROLES, Roles } from '../decorators/roles.decorator';
 import { ZodBody, ZodQuery } from '../decorators/zod.decorator';
 import { ApiTokenScopes } from '../decorators/api-token-scopes.decorator';
 import {
@@ -44,6 +44,9 @@ import type {
  * HTTP endpoints for Shopify-specific operations.
  * Routes to integration-service via TCP.
  */
+// Integrations are admin-only (docs/design/team-members.md): one wrong mapping or sync
+// changes the live store
+@Roles(...ADMIN_ROLES)
 @Controller('integrations/shopify')
 @UseGuards(JwtAuthGuard, TenantGuard)
 export class ShopifyController {
@@ -243,6 +246,7 @@ export class ShopifyController {
    * POST /integrations/shopify/menu-sync/preview
    */
   @ApiTokenScopes('content:read')
+  @Roles(...ALL_ROLES) // Staff drafts with Claude, which reads these
   @Post('menu-sync/preview')
   @HttpCode(HttpStatus.OK)
   previewMenu(
@@ -266,6 +270,7 @@ export class ShopifyController {
    * GET /integrations/shopify/product-count?tag=…&productType=…
    */
   @ApiTokenScopes('content:read')
+  @Roles(...ALL_ROLES) // Staff drafts with Claude, which reads these
   @Get('product-count')
   productCount(
     @TenantId() tenantId: string,
@@ -299,7 +304,6 @@ export class ShopifyController {
    * POST /integrations/shopify/:connectionId/unused-image-files/delete
    */
   @Post(':connectionId/unused-image-files/delete')
-  @Roles(UserRole.SUPER_ADMIN, UserRole.TENANT_ADMIN) // removes files from the store
   deleteUnusedImageFiles(
     @TenantId() tenantId: string,
     @Param('connectionId') connectionId: string,

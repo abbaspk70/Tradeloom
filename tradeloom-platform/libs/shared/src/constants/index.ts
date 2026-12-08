@@ -35,6 +35,14 @@ export const MESSAGE_PATTERNS = {
   AUTH_API_TOKEN_CREATE: 'auth.api_token.create',
   AUTH_API_TOKEN_FIND_ALL: 'auth.api_token.find_all',
   AUTH_API_TOKEN_REVOKE: 'auth.api_token.revoke',
+  TEAM_LIST: 'auth.team.list',
+  TEAM_INVITE: 'auth.team.invite',
+  TEAM_INVITE_RESEND: 'auth.team.invite_resend',
+  TEAM_INVITE_CANCEL: 'auth.team.invite_cancel',
+  TEAM_INVITE_INFO: 'auth.team.invite_info',
+  TEAM_INVITE_ACCEPT: 'auth.team.invite_accept',
+  TEAM_MEMBER_ROLE: 'auth.team.member_role',
+  TEAM_MEMBER_REMOVE: 'auth.team.member_remove',
 
   // Tenant patterns
   TENANT_CREATE: 'tenant.create',

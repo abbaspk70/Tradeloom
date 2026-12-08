@@ -112,12 +112,29 @@ export const UserRecordSchema = z.object({
   firstName: z.string(),
   lastName: z.string(),
   role: z.enum(UserRoleValues),
+  isOwner: z.boolean(),
   isActive: z.boolean(),
+  lastLoginAt: z.iso.datetime().nullable(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
   tenantId: z.string(),
 });
 export type UserRecord = z.infer<typeof UserRecordSchema>;
+
+export const TeamInviteRecordSchema = z.object({
+  id: z.string(),
+  email: z.string(),
+  firstName: z.string(),
+  lastName: z.string(),
+  role: z.enum(UserRoleValues),
+  tokenHash: z.string(),
+  expiresAt: z.iso.datetime(),
+  sentAt: z.iso.datetime(),
+  invitedByUserId: z.string(),
+  createdAt: z.iso.datetime(),
+  tenantId: z.string(),
+});
+export type TeamInviteRecord = z.infer<typeof TeamInviteRecordSchema>;
 
 export const ApiTokenRecordSchema = z.object({
   id: z.string(),

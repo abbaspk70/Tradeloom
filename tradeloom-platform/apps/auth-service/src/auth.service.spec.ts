@@ -98,6 +98,10 @@ describe('AuthService', () => {
         role: 'tenant_admin',
       });
       expect(tokens.expiresIn).toBe(900);
+      expect(prisma.user.update).toHaveBeenCalledWith({
+        where: { id: 'u1' },
+        data: { lastLoginAt: expect.any(Date) as unknown },
+      });
       // Only the hash of the refresh token is stored
       expect(prisma.refreshToken.create).toHaveBeenCalledWith({
         data: expect.objectContaining({
@@ -138,6 +142,41 @@ describe('AuthService', () => {
       expect(
         await refusal(service.login({ email: user.email, password: PASSWORD })),
       ).toEqual({ status: 401, message: 'User account is deactivated' });
+    });
+  });
+
+  describe('validateToken', () => {
+    const tokenFor = (role = 'tenant_admin') =>
+      jwt.sign({ sub: 'u1', email: user.email, tenantId: 't1', role });
+
+    it('answers with the role the user has now, not the one in the token', async () => {
+      prisma.user.findUnique.mockResolvedValue({ ...user, role: 'USER' });
+      const payload = await service.validateToken(tokenFor());
+      expect(payload).toMatchObject({
+        sub: 'u1',
+        tenantId: 't1',
+        role: 'user',
+      });
+    });
+
+    it('refuses a removed or deactivated user at once', async () => {
+      prisma.user.findUnique.mockResolvedValue(null);
+      expect(await service.validateToken(tokenFor())).toBeNull();
+      prisma.user.findUnique.mockResolvedValue({ ...user, isActive: false });
+      expect(await service.validateToken(tokenFor())).toBeNull();
+    });
+
+    it('refuses a token whose tenant is not the user’s', async () => {
+      prisma.user.findUnique.mockResolvedValue({ ...user, tenantId: 't2' });
+      expect(await service.validateToken(tokenFor())).toBeNull();
+    });
+
+    it('refuses a bad signature without reading the user', async () => {
+      const forged = new JwtService({
+        secret: 'another-secret-32-characters-long!!',
+      }).sign({ sub: 'u1', tenantId: 't1', role: 'tenant_admin' });
+      expect(await service.validateToken(forged)).toBeNull();
+      expect(prisma.user.findUnique).not.toHaveBeenCalled();
     });
   });
 
@@ -390,10 +429,18 @@ describe('AuthService', () => {
       );
       const tokens = await service.signup(dto);
       const [{ data }] = prisma.user.create.mock.calls[0] as [
-        { data: { password: string; tenantId: string; role: string } },
+        {
+          data: {
+            password: string;
+            tenantId: string;
+            role: string;
+            isOwner: boolean;
+          };
+        },
       ];
       expect(data.tenantId).toBe('t2');
       expect(data.role).toBe('TENANT_ADMIN');
+      expect(data.isOwner).toBe(true);
       expect(data.password).not.toBe(PASSWORD);
       expect(bcrypt.compareSync(PASSWORD, data.password)).toBe(true);
       expect(jwt.verify<JwtPayload>(tokens.accessToken).tenantId).toBe('t2');

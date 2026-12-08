@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useState, useCallback, useSyncExternalStore, ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
-import { authApi } from '@/lib/api';
+import { authApi, teamApi } from '@/lib/api';
 import type { User, AuthTokens } from '@/types';
 
 interface AuthContextType {
@@ -18,6 +18,8 @@ interface AuthContextType {
     companyName: string;
     companySlug: string;
   }) => Promise<void>;
+  /** Accepts a team invitation (its link's token) and signs the new member in */
+  acceptInvite: (token: string, password: string) => Promise<void>;
   logout: () => void;
   getToken: () => string | null;
   getTenantId: () => string | null;
@@ -126,6 +128,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     router.push('/dashboard');
   };
 
+  const acceptInvite = async (token: string, password: string) => {
+    const tokens = await teamApi.accept(token, password);
+    storeTokens(tokens);
+    await fetchUser(tokens.accessToken);
+    router.push('/dashboard');
+  };
+
   const logout = () => {
     clearTokens();
     setUser(null);
@@ -140,6 +149,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isAuthenticated: !!user,
         login,
         signup,
+        acceptInvite,
         logout,
         getToken,
         getTenantId,

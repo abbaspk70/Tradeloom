@@ -23,7 +23,7 @@ tradeloom-platform/           # Backend monorepo
   apps/
     api-gateway/         # Port 4000 — only HTTP entry point; JWT + tenant guards; TCP clients to all services
     tenant-service/      # Port 4001 — tenant/org management
-    auth-service/        # Port 4002 — JWT issue/validate, refresh tokens, password resets
+    auth-service/        # Port 4002 — JWT issue/validate, refresh tokens, password resets, team members and invitations
     entity-service/      # Port 4003 — entities, attributes, variants, hierarchies
     node-service/        # Port 4004 — content nodes, SEO, hierarchical content
     image-service/       # Port 4005 — Cloudinary image management, image-upload queue
@@ -147,7 +147,7 @@ These are hard rules. Code that breaks one is a bug, even if it works.
    - Path parameters with a fixed set of values use `@ZodParam('provider', ProviderSchema)`.
    - Never type a body or query inline (`@Body() body: { ... }`) or as a bare `@Query('x') x: string` — neither is validated.
    - Services do not re-validate gateway-validated payloads.
-5. **Roles** use the shared `UserRole` enum values (`super_admin`, `tenant_admin`, `user`) via `@Roles(...)`. Endpoints taking a tenant id in the path must also check ownership (`assertCanAccessTenant` in `tenant.controller.ts`).
+5. **Roles** use the shared `UserRole` enum values (`super_admin`, `tenant_admin`, `user`) via `@Roles(...)` (`ADMIN_ROLES`, `ALL_ROLES` in the gateway's `roles.decorator.ts`); the screens call `tenant_admin` Admin and `user` Staff (docs/design/team-members.md). Integrations (`/integrations/*`) are admin-only except the reads the content agent uses; a new admin-only area gets `@Roles(...ADMIN_ROLES)` and is hidden from Staff in the sidebar. A missing role is a 403. Endpoints taking a tenant id in the path must also check ownership (`assertCanAccessTenant` in `tenant.controller.ts`).
    **Personal access tokens** (`Bearer tl_pat_…`, Settings → API tokens) act as their user, but only on routes marked `@ApiTokenScopes(...)` with a scope the token holds; every other route refuses them (403). Mark a route only for the content agent's needs, never a destructive or admin route — see `api-gateway/CLAUDE.md` → Personal access tokens.
 6. **Multi-table writes run in `this.prisma.$transaction(async (tx) => ...)`.** Events (`EventBusService`) and queue jobs are published **after** the transaction commits, never inside it.
 7. **Prisma includes are defined once.** When the same `include` is used more than once, extract a `const xInclude = { ... } satisfies Prisma.XInclude` and derive the type with `Prisma.XGetPayload<{ include: typeof xInclude }>` (see `serviceListInclude`, `relatedServiceSelect`).
@@ -202,8 +202,8 @@ New feature code in integration-service goes into a feature folder, one module e
 | Code | Meaning |
 |---|---|
 | 400 | Validation failure, inactive/invalid tenant |
-| 401 | Missing/invalid JWT, insufficient role (current guard behaviour) |
-| 403 | Tenant header mismatch, tenant ownership violation |
+| 401 | Missing/invalid JWT, removed or deactivated user |
+| 403 | Insufficient role, tenant header mismatch, tenant ownership violation, a route closed to API tokens |
 | 404 | Entity not found in the caller's tenant |
 | 409 | Unique constraint (slug/key) conflict |
 
@@ -265,8 +265,8 @@ Key models: Tenant, User, EntityType, Entity, EntityAttribute, AttributeValue, E
 
 - Every tenant-owned model has `tenantId`; unique constraints are scoped per tenant (e.g. `@@unique([tenantId, slug])`).
 - Schema change workflow: edit `schema.prisma` → `npm run prisma:migrate` (creates + applies the migration) → services pick up the regenerated client. Migrations must be backwards-compatible: remove code using a column before dropping the column.
-- Applying migrations someone else wrote (after a pull): `npm run db:deploy` (`prisma migrate deploy`) — applies pending migrations without the drift check.
-- Never use `npm run db:push` on a database you keep: it changes the schema outside migration history, and `prisma migrate dev` then reports drift and offers to **reset (wipe) the database**. Always decline that prompt; fix drift with a migration (use `IF NOT EXISTS` when the change already exists in some databases) and apply it with `db:deploy`.
+- Applying migrations someone else wrote (after a pull): `npm run prisma:migrate:prod` (`prisma migrate deploy`) — applies pending migrations without the drift check.
+- Never use `npm run db:push` on a database you keep: it changes the schema outside migration history, and `prisma migrate dev` then reports drift and offers to **reset (wipe) the database**. Always decline that prompt; fix drift with a migration (use `IF NOT EXISTS` when the change already exists in some databases) and apply it with `prisma:migrate:prod`.
 - After any `schema.prisma` change also run `npm run contracts:generate`: it regenerates the wire-format record schemas (`XRecordSchema` / `XRecord`) the frontend's response types are built on. `records.generated.spec.ts` fails while the file is stale.
 - `prisma generate` needs `DATABASE_URL` set (any value) because `prisma.config.ts` reads it.
 

@@ -2,7 +2,7 @@
 
 ## Overview
 
-Handles all authentication concerns: user registration, login, JWT issuance, token refresh, and password reset. Each user owns exactly one tenant (1:1 relationship).
+Handles all authentication concerns: user registration, login, JWT issuance, token refresh, password reset, and the shop's people (team members and invitations, docs/design/team-members.md). A shop has many users; each email belongs to one shop, and the user who signed up is its owner.
 
 ## Port
 
@@ -17,7 +17,8 @@ Handles all authentication concerns: user registration, login, JWT issuance, tok
 - Token refresh — accepts a valid refresh token, issues new token pair
 - Password reset — generates reset token, queues the email (Redis: the `email` queue), validates it, updates password
 - Personal access tokens — create, list, revoke, and resolve a `tl_pat_…` token to its user and scopes (`ApiTokenService`, docs/design/content-agent.md)
-- JWT validation is done at the API Gateway level, not here
+- Team — list, invite (email `team_invite`), send again, cancel, accept (creates the user, signs in), change role, remove (`TeamService`)
+- Token validation for every gateway request (`AUTH_VALIDATE_TOKEN`): the signature, then the user is read, so a removed member or a changed role takes effect at once
 
 ## Source Structure
 
@@ -28,12 +29,14 @@ src/
   auth.service.ts      # Business logic — bcrypt, JWT sign, Prisma queries (spec: auth.service.spec.ts)
   token-hash.ts        # SHA-256 of refresh, reset and API tokens; only the hash is stored
   api-token.controller.ts / api-token.service.ts  # Personal access tokens (spec: api-token.service.spec.ts)
+  team.controller.ts / team.service.ts  # Members and invitations (spec: team.service.spec.ts)
   main.ts              # Bootstrap — listens on TCP port 4002
 ```
 
 ## Key Models (Prisma)
 
-- **User** — `id`, `email` (globally unique), `password` (bcrypt, cost 10), `firstName`, `lastName`, `role`, `tenantId` (1:1)
+- **User** — `id`, `email` (globally unique: one email, one shop), `password` (bcrypt, cost 10), `firstName`, `lastName`, `role` (`TENANT_ADMIN` Admin, `USER` Staff), `isOwner` (the person who signed up; one per tenant, partial unique index `User_owner_key`; always an admin, never removed or demoted), `lastLoginAt`, `tenantId`
+- **TeamInvite** — `email` (one open invitation per tenant and email), names, `role`, `tokenHash` (SHA-256 of 32 random bytes), `expiresAt` (7 days, `TEAM_INVITE_DAYS`), `sentAt` (Send again at most once a minute; it renews token and expiry), `invitedByUserId`; deleted when accepted or cancelled
 - **RefreshToken** — `token` (SHA-256 of a random UUID), `expiresAt` (7 days), `userId`
 - **PasswordResetToken** — `token` (SHA-256), `expiresAt` (1 hour), `used`, `userId`
 - **Tenant** — created here during signup, in one transaction with its admin user
@@ -55,9 +58,14 @@ src/
 | `AUTH_UPDATE_PROFILE` / `AUTH_CHANGE_PASSWORD` | The caller's own profile and password |
 | `AUTH_VALIDATE_API_TOKEN` | Resolve a personal access token to user, tenant, role and scopes, or null (the gateway's `JwtAuthGuard`) |
 | `AUTH_API_TOKEN_CREATE` / `_FIND_ALL` / `_REVOKE` | The tenant's tokens; create returns the token once |
+| `TEAM_LIST` / `_INVITE` / `_INVITE_RESEND` / `_INVITE_CANCEL` | The tenant's members and invitations (admins, at the gateway) |
+| `TEAM_INVITE_INFO` / `_INVITE_ACCEPT` | Public: whose invitation a link is; accept it (creates the user with the invitation's role, deletes the invitation in the same transaction, signs in) |
+| `TEAM_MEMBER_ROLE` / `_MEMBER_REMOVE` | Change a role or remove a member (never the owner; nobody removes themselves). Removing deletes the user: sessions, API tokens and reset links go with it |
 
 ## Security Notes
 
+- An address that has an account anywhere cannot be invited (409, without naming the shop); accepting checks again (P2002 → 409).
+- Every lookup by id (members, invitations) is scoped by `tenantId`.
 - `JWT_SECRET` is required: the service does not start without it (no default, root rule 10). Access tokens last 15 minutes.
 - A login for an unknown e-mail runs a bcrypt comparison against a fixed hash and answers like a wrong password, so neither the answer nor its time tells whether an account exists. `forgot-password` answers the same either way, also when the email could not be queued (logged as `password_reset_email_not_queued`, never with the address). The token is never logged.
 - Refresh rotation deletes the token with `deleteMany` and checks the count: of two requests with the same token, one gets new tokens and the other a 401.

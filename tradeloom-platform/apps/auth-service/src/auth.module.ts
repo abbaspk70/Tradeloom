@@ -6,6 +6,8 @@ import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { ApiTokenController } from './api-token.controller';
 import { ApiTokenService } from './api-token.service';
+import { TeamController } from './team.controller';
+import { TeamService } from './team.service';
 
 @Module({
   imports: [
@@ -27,7 +29,12 @@ import { ApiTokenService } from './api-token.service';
       inject: [ConfigService],
     }),
   ],
-  controllers: [HealthController, AuthController, ApiTokenController],
-  providers: [AuthService, ApiTokenService],
+  controllers: [
+    HealthController,
+    AuthController,
+    ApiTokenController,
+    TeamController,
+  ],
+  providers: [AuthService, ApiTokenService, TeamService],
 })
 export class AuthModule {}

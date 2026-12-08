@@ -43,7 +43,7 @@ export const EmailKindSchema = z.enum(EMAIL_KINDS);
 export type EmailKind = z.infer<typeof EmailKindSchema>;
 
 /** Tradeloom's own emails: sent as Tradeloom, in English, their texts fixed */
-export const TRADELOOM_EMAIL_KINDS = ['password_reset'] as const;
+export const TRADELOOM_EMAIL_KINDS = ['password_reset', 'team_invite'] as const;
 export type TradeloomEmailKind = (typeof TRADELOOM_EMAIL_KINDS)[number];
 /** Every email notification-service sends */
 export type SentEmailKind = EmailKind | TradeloomEmailKind;

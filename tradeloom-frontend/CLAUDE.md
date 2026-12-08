@@ -37,6 +37,7 @@ src/
       signup/page.tsx
       forgot-password/page.tsx
       reset-password/page.tsx   # The reset email's link (?token=): token read once and dropped from the address bar, new password twice
+      accept-invite/page.tsx    # A team invitation's link (?token=): shop and name shown (lookup), password twice, then signed in (AuthContext.acceptInvite)
     (dashboard)/                # Protected routes — requires auth
       layout.tsx                # Dashboard shell: sidebar (SidebarNav), mobile header
       dashboard/page.tsx        # Home/stats page
@@ -52,7 +53,7 @@ src/
       service-templates/page.tsx   # "Service Types" on screen (the route and API keep "templates")
       custom-fields/page.tsx    # Custom field definitions (repair types and repairs)
       trade-in/page.tsx         # Trade-in: Requests (the store's sale baskets), Questions (with the rounding step), Base prices (per device, CSV export/import), Pages (templates, shared FAQ, a device's own texts), Preview (a device's offer)
-      settings/page.tsx         # The shop's tabs first: Business (BusinessProfileTab, opens here), Locations (LocationsTab), Emails (EmailTemplatesTab; admins edit), Content guidelines (ContentGuidelinesTab; admins edit), Image storage; then "Your account": Profile, Security, API tokens (admins only, ApiTokensTab)
+      settings/page.tsx         # The shop's tabs first: Business (BusinessProfileTab, opens here), Locations (LocationsTab), Emails (EmailTemplatesTab; admins edit), Content guidelines (ContentGuidelinesTab; admins edit), Image storage, Team (TeamTab, admins only); then "Your account": Profile, Security, API tokens (admins only, ApiTokensTab)
       content-drafts/page.tsx   # "Drafts": change sets the content agent drafted, by status (pending first), paginated
       content-drafts/[id]/page.tsx  # One change set: its drafts by kind (collapsible sections), one line each opened for details, a page's collection rules on its line; numbers are the apply order; admins untick drafts to leave them out, Approve / Reject
       integrations/
@@ -64,6 +65,7 @@ src/
     layout/                     # SidebarNav.tsx: the sidebar's sections (Dashboard, Trade-in, Entities, Pages, Services, Integrations, Settings),
                                 # each section's setup pages listed under it while it is open; the addresses stay as they were
                                 # (/nodes is "Pages", /service-templates "Service types"); Drafts shows how many change sets wait for approval.
+                                # Sections with adminOnly (Integrations) are hidden from Staff (role USER); the gateway refuses them anyway.
                                 # A new screen goes into a section's pages, not a new top item
     ui/                         # Reusable design system components
       Button.tsx
@@ -94,6 +96,7 @@ src/
                                 # LocationsTab.tsx: locations list (▲▼ reorder), LocationForm modal with opening hours (one period a day edited, more kept)
                                 # ApiTokensTab.tsx: personal access tokens (list, create modal, the new token shown once with Copy, revoke)
                                 # ContentGuidelinesTab.tsx: the shop's rules for the content agent and SEO lengths (read-only for non-admins)
+                                # TeamTab.tsx: members (role select, Remove; the owner fixed), invitations (Send again, Cancel), Invite modal
                                 # EmailTemplatesTab.tsx: each email's subject and text, placeholder chips inserting at the cursor, unknown ones warned before saving, preview in a sandboxed iframe, Reset to default (read-only for non-admins)
     content-drafts/             # DraftRow.tsx: one draft in a line (name, where, its page's rules, warnings, outcome), opening to what it changes
                                 # (new page fields, change now → after, list before/after, rule; ids by the names in the draft's view); status labels.
@@ -210,6 +213,7 @@ shopify.ts           shopifyApi (menu: getMenu, previewMenu, syncMenu; productCo
 business-profile.ts  businessProfileApi (get: null until saved, save)
 locations.ts         locationApi (getAll, create, update, reorder, delete)
 api-tokens.ts        apiTokenApi (getAll, create: returns the token once, revoke)
+team.ts              teamApi (get, invite, resend, cancel, changeRole, remove; public: lookup, accept)
 content.ts           contentDraftApi (getPage, getOne, approve with excluded draft ids, reject), contentGuidelinesApi (get, save)
 emails.ts            emailApi (getFor: a record's emails, retry: "Send again"), emailTemplateApi (getAll, save, reset, preview: Settings → Emails)
 images.ts            imageApi (signUpload; upload: a file straight to Cloudinary with image-service's signature, returns its address)

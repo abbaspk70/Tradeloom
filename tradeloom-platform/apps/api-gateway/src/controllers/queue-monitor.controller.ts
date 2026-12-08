@@ -19,7 +19,7 @@ import {
   UserRole,
   sendMessage,
 } from '@app/shared';
-import { Roles } from '../decorators/roles.decorator';
+import { ADMIN_ROLES, Roles } from '../decorators/roles.decorator';
 import { ZodBody, ZodParam, ZodQuery } from '../decorators/zod.decorator';
 import {
   CleanQueueBodySchema,
@@ -34,6 +34,9 @@ import type {
   QueueName,
 } from '@app/shared';
 
+// Integrations are admin-only (docs/design/team-members.md): one wrong mapping or sync
+// changes the live store
+@Roles(...ADMIN_ROLES)
 @Controller('integrations/queues')
 @UseGuards(JwtAuthGuard, TenantGuard)
 export class QueueMonitorController {

@@ -17,6 +17,7 @@ import type {
   UnsyncQuery,
 } from '@app/shared';
 import { ZodBody, ZodQuery } from '../decorators/zod.decorator';
+import { ADMIN_ROLES, Roles } from '../decorators/roles.decorator';
 
 /**
  * Manual Unsync Controller
@@ -29,6 +30,9 @@ import { ZodBody, ZodQuery } from '../decorators/zod.decorator';
  * - Clean up sync records for resources that were deleted externally
  * - Reset sync state before re-syncing with different mapping
  */
+// Integrations are admin-only (docs/design/team-members.md): one wrong mapping or sync
+// changes the live store
+@Roles(...ADMIN_ROLES)
 @Controller('integrations/manual-unsync')
 @UseGuards(JwtAuthGuard, TenantGuard)
 export class ManualUnsyncController {

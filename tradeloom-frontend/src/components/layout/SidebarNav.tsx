@@ -61,6 +61,8 @@ interface NavSection {
   icon: () => React.JSX.Element;
   // The section's pages; the first is where the section's own link goes
   pages: NavPage[];
+  // Shown to admins only (the gateway refuses Staff there anyway)
+  adminOnly?: boolean;
 }
 
 /**
@@ -99,7 +101,12 @@ const SECTIONS: NavSection[] = [
       { name: 'Custom fields', href: '/custom-fields' },
     ],
   },
-  { name: 'Integrations', icon: IntegrationsIcon, pages: [{ name: 'Integrations', href: '/integrations' }] },
+  {
+    name: 'Integrations',
+    icon: IntegrationsIcon,
+    pages: [{ name: 'Integrations', href: '/integrations' }],
+    adminOnly: true,
+  },
   { name: 'Settings', icon: SettingsIcon, pages: [{ name: 'Settings', href: '/settings' }] },
 ];
 
@@ -130,10 +137,13 @@ function usePendingDrafts(pathname: string): number {
 export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
   const pendingDrafts = usePendingDrafts(pathname);
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'TENANT_ADMIN' || user?.role === 'SUPER_ADMIN';
+  const sections = SECTIONS.filter((section) => isAdmin || !section.adminOnly);
 
   return (
     <nav className="flex-1 mt-4 px-2 space-y-1">
-      {SECTIONS.map((section) => {
+      {sections.map((section) => {
         const open = section.pages.some((page) => isOn(pathname, page.href));
         const hasPages = section.pages.length > 1;
         return (

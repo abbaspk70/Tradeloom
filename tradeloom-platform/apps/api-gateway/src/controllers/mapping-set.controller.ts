@@ -29,7 +29,11 @@ import type {
   UpdateMappingSetDto,
 } from '@app/shared';
 import { ZodBody, ZodQuery } from '../decorators/zod.decorator';
+import { ADMIN_ROLES, Roles } from '../decorators/roles.decorator';
 
+// Integrations are admin-only (docs/design/team-members.md): one wrong mapping or sync
+// changes the live store
+@Roles(...ADMIN_ROLES)
 @Controller('integrations/mapping-sets')
 @UseGuards(JwtAuthGuard, TenantGuard)
 export class MappingSetController {

@@ -263,3 +263,32 @@ describe('the password reset email (Tradeloom’s own)', () => {
     expect(email.text.endsWith('--\n\nTradeloom')).toBe(true);
   });
 });
+
+describe('the team invitation (Tradeloom’s own)', () => {
+  it('names the shop and the inviter and links to the accept page', () => {
+    const email = renderEmail(
+      {
+        kind: 'team_invite',
+        data: {
+          shopName: 'Phone <Need>',
+          inviterName: 'Ali Ahmed',
+          firstName: 'Sara',
+          token: 'x y',
+        },
+      },
+      TRADELOOM_TEXTS.team_invite,
+      TRADELOOM_SENDER,
+      'https://app.example',
+    );
+    expect(email.subject).toBe(
+      'Ali Ahmed invited you to Phone <Need> on Tradeloom',
+    );
+    expect(email.text).toContain('Hi Sara,');
+    expect(email.text).toContain(
+      'https://app.example/accept-invite?token=x%20y',
+    );
+    // A shop name is a value: escaped, never markup
+    expect(email.html).toContain('Phone &lt;Need&gt;');
+    expect(email.html).not.toContain('Phone <Need>');
+  });
+});

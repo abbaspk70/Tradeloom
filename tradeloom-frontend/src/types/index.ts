@@ -128,6 +128,13 @@ export type UpdateShopLocationData = z.input<typeof Contracts.UpdateShopLocation
 export type ApiToken = Contracts.ApiToken;
 export type CreateApiTokenData = z.input<typeof Contracts.CreateApiTokenSchema>;
 
+export type TeamRole = Contracts.TeamRole;
+export type Team = Contracts.Team;
+export type TeamMember = Contracts.TeamMember;
+export type TeamInvite = Contracts.TeamInvite;
+export type InviteInfo = Contracts.InviteInfo;
+export type InviteMemberData = z.input<typeof Contracts.InviteMemberSchema>;
+
 export type ContentGuidelines = Contracts.ContentGuidelines;
 export type SaveContentGuidelinesData = z.input<typeof Contracts.SaveContentGuidelinesSchema>;
 export type ContentChangeSet = Contracts.ContentChangeSet;

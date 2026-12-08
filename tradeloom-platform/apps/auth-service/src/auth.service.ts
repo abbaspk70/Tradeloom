@@ -61,7 +61,7 @@ export class AuthService {
 
   // Combined signup: creates tenant + owner user in one transaction
   async signup(signupDto: SignupDto): Promise<TokenResponseDto> {
-    // Check if email already exists (globally unique in 1:1 model)
+    // Emails are globally unique: one email, one shop
     const existingUser = await this.prisma.user.findFirst({
       where: { email: signupDto.email },
     });
@@ -99,18 +99,19 @@ export class AuthService {
           firstName: signupDto.firstName,
           lastName: signupDto.lastName,
           tenantId: tenant.id,
-          role: UserRole.TENANT_ADMIN, // Owner is always TENANT_ADMIN
+          role: UserRole.TENANT_ADMIN, // The owner is always an admin
+          isOwner: true,
         },
       });
 
       return { tenant, user };
     });
 
-    return this.generateTokens(result.user);
+    return this.signIn(result.user);
   }
 
   async login(loginDto: LoginDto): Promise<TokenResponseDto> {
-    // In 1:1 model, email is globally unique - no need for tenant ID
+    // Emails are globally unique, so the email alone finds the shop
     const user = await this.prisma.user.findFirst({
       where: { email: loginDto.email },
     });
@@ -127,16 +128,37 @@ export class AuthService {
       return throwUnauthorized('User account is deactivated');
     }
 
-    return this.generateTokens(user);
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: { lastLoginAt: new Date() },
+    });
+    return this.signIn(user);
   }
 
-  validateToken(token: string): JwtPayload | null {
+  /**
+   * Every request's check (the gateway's JwtAuthGuard). The token's signature is not
+   * enough: the user is read, so a removed member or a changed role takes effect at
+   * once instead of when the 15-minute token runs out.
+   */
+  async validateToken(token: string): Promise<JwtPayload | null> {
+    let payload: JwtPayload;
     try {
-      const payload = this.jwtService.verify<JwtPayload>(token);
-      return payload;
+      payload = this.jwtService.verify<JwtPayload>(token);
     } catch {
       return null;
     }
+    const user = await this.prisma.user.findUnique({
+      where: { id: payload.sub },
+      select: { email: true, role: true, isActive: true, tenantId: true },
+    });
+    if (!user || !user.isActive || user.tenantId !== payload.tenantId) {
+      return null;
+    }
+    return {
+      ...payload,
+      email: user.email,
+      role: SharedUserRole[user.role],
+    };
   }
 
   async refreshToken(refreshTokenValue: string): Promise<TokenResponseDto> {
@@ -169,7 +191,7 @@ export class AuthService {
       return throwUnauthorized('Invalid refresh token');
     }
 
-    return this.generateTokens(refreshToken.user);
+    return this.signIn(refreshToken.user);
   }
 
   async getUser(
@@ -376,7 +398,8 @@ export class AuthService {
     return { message: 'Password changed successfully' };
   }
 
-  private async generateTokens(user: User): Promise<TokenResponseDto> {
+  /** A new session: an access token and a stored refresh token */
+  async signIn(user: User): Promise<TokenResponseDto> {
     const payload: JwtPayload = {
       sub: user.id,
       email: user.email,

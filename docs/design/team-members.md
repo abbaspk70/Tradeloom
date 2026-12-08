@@ -1,6 +1,6 @@
 # Team members: several people per shop
 
-Status: **draft for approval** (2026-12-08). Nothing built.
+Status: approved 2026-12-08 (Staff edits directly; integrations admin-only). **Built 2026-12-08**, not deployed.
 
 ## Why
 
@@ -36,22 +36,23 @@ Today a `user` can already do everything not marked `@Roles` (20 routes are). No
 
 ### Data (auth-service, migration)
 
-- `User.tenantId`: drop `@unique`, add `@@index([tenantId])`. `Tenant.owner User?` becomes `Tenant.users User[]` plus `Tenant.ownerUserId` (unique, set for every existing tenant from its one user in the migration).
+- `User.tenantId`: drop `@unique`, add `@@index([tenantId])`. `Tenant.owner User?` becomes `Tenant.users User[]`; the owner is `User.isOwner` (a partial unique index `User_owner_key` allows one per tenant; the migration `20261208150000_team_members` marks every existing user, each the only one of its shop). New users default to `USER`.
 - `User.email` stays globally unique: one email, one shop, so login needs no shop picker. A person in two shops uses two addresses (revisit when a real case appears).
 - `User.lastLoginAt` (written on login).
-- New `TeamInvite`: `tenantId`, `email`, `firstName`, `lastName`, `role`, `tokenHash` (SHA-256, `token-hash.ts`), `expiresAt` (7 days), `invitedByUserId`, `acceptedAt`, `createdAt`. One open invite per tenant and email; an address that already has an account anywhere is refused (409, without saying which shop).
+- New `TeamInvite`: `tenantId`, `email`, `firstName`, `lastName`, `role`, `tokenHash` (SHA-256, `token-hash.ts`), `expiresAt` (7 days), `sentAt`, `invitedByUserId`, `createdAt`. Accepting or cancelling deletes it, so `@@unique([tenantId, email])` is the one open invite per tenant and email; an address that already has an account anywhere is refused (409, without saying which shop). Send again renews token and expiry, at most once a minute.
 
 ### auth-service (owns users, sessions, invites)
 
-- `TeamService`: `list(tenantId)` (members and open invites), `invite(tenantId, invitedBy, dto)`, `resendInvite`, `cancelInvite`, `acceptInvite(token, password)` (claims the invite with `updateMany` where not accepted and not expired, creates the user, one transaction; then signs in), `changeRole(tenantId, actor, userId, role)`, `remove(tenantId, actor, userId)`. Every lookup by id is scoped by `tenantId`; the owner and the last admin are refused (409).
+- `TeamService`: `list(tenantId)` (members and open invites), `invite(tenantId, actor, dto)`, `resend`, `cancel`, `info(token)`, `accept(token, password)` (claims the invite with `deleteMany` on its id and hash, creates the user, one transaction; then signs in), `changeRole(tenantId, actor, userId, role)`, `remove(tenantId, actor, userId)`. Every lookup by id is scoped by `tenantId`; the owner cannot be demoted or removed (400), so a shop always keeps an admin; nobody removes themselves.
 - Remove deletes the user: sessions (refresh tokens), API tokens and reset tokens go with it (`Cascade`, already). Change sets keep `createdByUserId` / `decidedByUserId` and show "a removed member".
 - **Role changes and removals take effect at once.** Today `validateToken` only checks the JWT's signature, so a removed person would keep working for up to 15 minutes with the old role. `AUTH_VALIDATE_TOKEN` reads the user (active, role, tenant) by id; one indexed query per request.
 - Invite emails: a new Tradeloom kind `team_invite` (`TRADELOOM_EMAIL_KINDS`), queued with `EmailOutbox` after the invite is saved, like `password_reset`.
 
 ### Gateway
 
-- `GET /team` (members and invites; admins), `POST /team/invites`, `POST /team/invites/:id/resend`, `DELETE /team/invites/:id`, `PUT /team/members/:id/role`, `DELETE /team/members/:id` (admins). `GET /team/invites/:token` (public: shop name and email for the accept page), `POST /team/invites/accept` (public, `PASSWORD_THROTTLE`). Zod bodies in `packages/contracts` (`team.contracts.ts`), responses in `team.responses.ts`.
-- `@Roles(SUPER_ADMIN, TENANT_ADMIN)` on the integrations controllers listed in the table.
+- `GET /team` (members and invites; admins), `POST /team/invites`, `POST /team/invites/:id/resend`, `DELETE /team/invites/:id`, `PUT /team/members/:id/role`, `DELETE /team/members/:id` (admins). `POST /team/invites/lookup` (public: shop name and person for the accept page; the token in the body keeps it out of access logs), `POST /team/invites/accept` (public); both `PASSWORD_THROTTLE`. Bodies and responses in `packages/contracts` (`team.contracts.ts`).
+- `@Roles(...ADMIN_ROLES)` on every `/integrations/*` controller; the three reads the content agent uses (sync-resources list, product count, menu preview) override it with `ALL_ROLES`, so Staff can draft with Claude.
+- A missing role is now **403** (was 401, which made the frontend renew the session and retry).
 - None of these routes open to API tokens.
 
 ### Frontend
@@ -64,6 +65,10 @@ Today a `user` can already do everything not marked `@Roles` (20 routes are). No
 
 - Shop picker for one email in several shops; ownership transfer; more roles (e.g. read-only); per-person permissions; two-factor sign-in. Each is added when a real need appears.
 
+## Verification (2026-12-08)
+
+Unit specs: `team.service.spec.ts` (16: hashed token emailed, 7 days, address in use, second invite, queue failure keeps the invite, resend renews and waits a minute, another tenant 404, accept with the invitation's role and never as owner, two accepts create one account, expired or unknown link, P2002 → 409, owner protected, removing yourself refused) and `validateToken` in `auth.service.spec.ts` (role read live, removed or deactivated user refused, tenant mismatch, bad signature without a read). Throwaway stack with a mail catcher, 55 API checks: the invitation email from Tradeloom with the shop and inviter; the token stored hashed only; second invite and an address with an account 409 (shop not named); `SUPER_ADMIN` and unknown keys 400; another shop sees none and gets 404 on resend, cancel, role and remove; lookup, short password 400, accept signs in, a used link 400; Staff refused (403) on the team, tokens, connections, mapping sets, manual sync, logs, approval and guidelines, allowed on sync-resources, product counts, entities, pages, services and catalogue edits; promotion and demotion work at once on the same access token; the owner neither demoted nor removed; a removed member refused at once, their session not renewed, their login refused; an expired link 400, Send again renews it and voids the old link, a cancelled link 400. Browser, 12 checks: the Team tab (owner fixed, invite, invitation listed), the accept page (token dropped from the address bar, greeting, mismatch refused, signed in), Staff without Integrations, Team and API tokens, the role select, no console errors.
+
 ## Steps
 
 1. Migration (users per tenant, owner, invites, last login) and auth-service `TeamService` with specs; `validateToken` reads the user.
@@ -75,7 +80,7 @@ Today a `user` can already do everything not marked `@Roles` (20 routes are). No
 
 About 3 days.
 
-## Open questions for the shop
+## Decided with the shop (2026-12-08)
 
-1. Staff may edit prices and services directly in the screens (as today). Should Staff instead only draft, with an admin approving? Proposed: Staff edits directly; the shop chooses who gets Staff.
-2. Integrations admin-only for Staff, as in the table?
+1. Staff edits prices and services directly in the screens, as today; the shop chooses who gets Staff.
+2. Integrations are admin-only for Staff, as in the table.

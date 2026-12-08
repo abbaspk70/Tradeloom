@@ -71,7 +71,9 @@ export class JwtAuthGuard implements CanActivate {
 
       if (requiredRoles && requiredRoles.length > 0) {
         if (!requiredRoles.includes(user.role)) {
-          throw new UnauthorizedException('Insufficient permissions');
+          // 403, not 401: the person is signed in, only their role is short (a 401
+          // would make the frontend renew the session and try again)
+          throw new ForbiddenException('Insufficient permissions');
         }
       }
 

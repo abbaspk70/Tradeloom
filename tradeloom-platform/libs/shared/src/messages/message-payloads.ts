@@ -20,6 +20,10 @@ import type {
   BulkUpdateServicesDto,
   ChangePasswordDto,
   CreateApiTokenDto,
+  InviteMemberDto,
+  InviteTokenDto,
+  AcceptInviteDto,
+  ChangeMemberRoleDto,
   ApproveContentChangeSetDto,
   ContentChangeSetQuery,
   CreateContentDraftsDto,
@@ -969,6 +973,31 @@ export interface MessagePayloads {
   };
   [MESSAGE_PATTERNS.AUTH_API_TOKEN_FIND_ALL]: { tenantId: string };
   [MESSAGE_PATTERNS.AUTH_API_TOKEN_REVOKE]: { tenantId: string; id: string };
+  [MESSAGE_PATTERNS.TEAM_LIST]: { tenantId: string };
+  [MESSAGE_PATTERNS.TEAM_INVITE]: {
+    tenantId: string;
+    actorUserId: string;
+    dto: InviteMemberDto;
+  };
+  [MESSAGE_PATTERNS.TEAM_INVITE_RESEND]: {
+    tenantId: string;
+    actorUserId: string;
+    id: string;
+  };
+  [MESSAGE_PATTERNS.TEAM_INVITE_CANCEL]: { tenantId: string; id: string };
+  [MESSAGE_PATTERNS.TEAM_INVITE_INFO]: InviteTokenDto;
+  [MESSAGE_PATTERNS.TEAM_INVITE_ACCEPT]: AcceptInviteDto;
+  [MESSAGE_PATTERNS.TEAM_MEMBER_ROLE]: {
+    tenantId: string;
+    actorUserId: string;
+    userId: string;
+    dto: ChangeMemberRoleDto;
+  };
+  [MESSAGE_PATTERNS.TEAM_MEMBER_REMOVE]: {
+    tenantId: string;
+    actorUserId: string;
+    userId: string;
+  };
   [MESSAGE_PATTERNS.HEALTH_CHECK]: EmptyPayload;
   [MESSAGE_PATTERNS.EMAIL_LIST_FOR]: {
     tenantId: string;

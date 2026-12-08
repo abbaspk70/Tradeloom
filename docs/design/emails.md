@@ -1,6 +1,6 @@
 # Emails (draft, 2026-12-08)
 
-Status: emails 1–2 live, 3–6 live, 7 (password reset) built 2026-12-08. Provider: Brevo, chosen 2026-12-08 ([trade-in.md](trade-in.md) → Emails). Covers the trade-in emails and the password reset (Known Debt in the root `CLAUDE.md`).
+Status: all seven emails live since 2026-12-08 (the password reset checked on the server with the shop's own account). Provider: Brevo, chosen 2026-12-08 ([trade-in.md](trade-in.md) → Emails). Covers the trade-in emails and the password reset.
 
 ## Which emails
 

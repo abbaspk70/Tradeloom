@@ -36,6 +36,7 @@ src/
       login/page.tsx
       signup/page.tsx
       forgot-password/page.tsx
+      reset-password/page.tsx   # The reset email's link (?token=): token read once and dropped from the address bar, new password twice
     (dashboard)/                # Protected routes — requires auth
       layout.tsx                # Dashboard shell: sidebar (SidebarNav), mobile header
       dashboard/page.tsx        # Home/stats page

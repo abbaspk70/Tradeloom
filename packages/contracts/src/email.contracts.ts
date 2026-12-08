@@ -39,7 +39,16 @@ export const EMAIL_KINDS = [
   'trade_in_returned_pickup',
 ] as const;
 export const EmailKindSchema = z.enum(EMAIL_KINDS);
+/** The shop's emails: sent for the shop, their texts editable in Settings → Emails */
 export type EmailKind = z.infer<typeof EmailKindSchema>;
+
+/** Tradeloom's own emails: sent as Tradeloom, in English, their texts fixed */
+export const TRADELOOM_EMAIL_KINDS = ['password_reset'] as const;
+export type TradeloomEmailKind = (typeof TRADELOOM_EMAIL_KINDS)[number];
+/** Every email notification-service sends */
+export type SentEmailKind = EmailKind | TradeloomEmailKind;
+export const isTradeloomEmail = (kind: string): kind is TradeloomEmailKind =>
+  (TRADELOOM_EMAIL_KINDS as readonly string[]).includes(kind);
 
 export const EMAIL_KIND_LABELS: Record<EmailKind, string> = {
   trade_in_request_received: 'Confirmation to the customer',

@@ -38,6 +38,7 @@ src/
     render-email.ts        # DEFAULT_TEXTS, PREVIEW_CONTENT, kind → its placeholder values
     trade-in-request.ts    # Default texts and placeholder values of emails 1 (customer) and 2 (shop), Swedish
     trade-in-status.ts     # Default texts and values of the status emails 3–6 (arrived, final price as offered / lower, paid, returned by post / pickup)
+    tradeloom.ts           # Tradeloom's own emails (TRADELOOM_EMAIL_KINDS: the password reset): fixed English text, sent as "Tradeloom" with no shop details
 ```
 
 ## Rules
@@ -46,6 +47,7 @@ src/
 - **Retries:** `EMAIL_JOB_OPTIONS` (5 attempts, backoff from 30 s). An attempt's error is written to the log with the row still `queued`; after the last attempt, or an `UnrecoverableError` (no recipient), the row is `failed`. Completed jobs are removed at once and failed ones after 7 days (`FAILED_EMAIL_KEPT_SECONDS`): jobs hold an address and a name. "Send again" retries the failed job while it exists.
 - **No personal data in the log:** `EmailMessage` holds the kind, the record (`refType`, `refId`), the key, the status, the time and the error with addresses removed (`withoutAddresses`); logs carry `{ event, tenantId, kind, resourceType, resourceId }`, never an address.
 - **Texts are the shop's, the layout is ours:** a kind is sent with the tenant's `EmailTemplate` row, else its default (`DEFAULT_TEXTS`, Swedish only for now). A text may use only its kind's placeholders (`EMAIL_PLACEHOLDERS`, `unknownPlaceholders` in `@tradeloom/contracts`), checked on save and preview. The structure is parsed before values are filled, so a value never becomes markup. A new kind: its name in `EMAIL_KINDS` and `EMAIL_KIND_LABELS`, its placeholders in `EMAIL_PLACEHOLDERS`, its data type in `EmailData`, its recipient in `EMAIL_RECIPIENT`, its default text, values and example data in `render-email.ts`, a spec.
+- **Tradeloom's own emails** (`TRADELOOM_EMAIL_KINDS` in `@tradeloom/contracts`: `password_reset`) are not the shop's: no `EmailTemplate`, not in Settings → Emails, sent with `TRADELOOM_SENDER` (name "Tradeloom", no Reply-To, no shop footer) and the fixed text in `templates/tradeloom.ts`, always to the job's `to`. The address is the same `SMTP_FROM_ADDRESS` until Tradeloom has a domain of its own.
 - **Links** to Tradeloom use `APP_URL` (required).
 
 ## Configuration

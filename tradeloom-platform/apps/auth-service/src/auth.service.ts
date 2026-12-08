@@ -5,7 +5,12 @@ import { ConfigService } from '@nestjs/config';
 import * as bcrypt from 'bcryptjs';
 import { randomUUID } from 'crypto';
 import { hashToken } from './token-hash';
-import { PrismaService, UserRole as SharedUserRole } from '@app/shared';
+import {
+  EmailOutbox,
+  PrismaService,
+  UserRole as SharedUserRole,
+  getErrorMessage,
+} from '@app/shared';
 import type {
   ChangePasswordDto,
   ForgotPasswordDto,
@@ -19,6 +24,9 @@ import type {
 import { User, UserRole, Prisma } from '@prisma/client';
 
 // Helper functions to throw RPC exceptions with status codes
+// One reset email a minute per account (forgotPassword)
+const RESET_EMAIL_INTERVAL_MS = 60_000;
+
 const throwUnauthorized = (message: string): never => {
   throw new RpcException({ status: 401, message });
 };
@@ -48,6 +56,7 @@ export class AuthService {
     private readonly prisma: PrismaService,
     private readonly jwtService: JwtService,
     private readonly configService: ConfigService,
+    private readonly emails: EmailOutbox,
   ) {}
 
   // Combined signup: creates tenant + owner user in one transaction
@@ -193,6 +202,24 @@ export class AuthService {
       };
     }
 
+    // One email a minute per account: the route is public, so a stranger knowing the
+    // address could otherwise fill its inbox. The answer stays the same either way.
+    const recent = await this.prisma.passwordResetToken.findFirst({
+      where: {
+        userId: user.id,
+        used: false,
+        createdAt: { gt: new Date(Date.now() - RESET_EMAIL_INTERVAL_MS) },
+      },
+      select: { id: true },
+    });
+    if (recent) {
+      this.logger.log({ event: 'password_reset_throttled', userId: user.id });
+      return {
+        message:
+          'If an account exists with this email, a reset link will be sent',
+      };
+    }
+
     // Invalidate any existing reset tokens
     await this.prisma.passwordResetToken.updateMany({
       where: { userId: user.id, used: false },
@@ -209,13 +236,23 @@ export class AuthService {
       },
     });
 
-    // The token must only reach the account owner (by email). Returning it in the
-    // response let anyone reset any account knowing just the email address.
-    // TODO: send it with an email service (e.g. SendGrid, Mailgun).
-    if (process.env.NODE_ENV !== 'production') {
-      this.logger.warn(
-        `Password reset token for user ${user.id} (development only, not sent by email): ${resetToken}`,
-      );
+    // The token reaches only the account owner, by email (docs/design/emails.md,
+    // email 7); never in the response. A queue that cannot be reached is logged: the
+    // answer must not tell whether the account exists.
+    try {
+      await this.emails.queue({
+        tenantId: user.tenantId,
+        kind: 'password_reset',
+        to: user.email,
+        data: { email: user.email, token: resetToken },
+        ref: { resourceType: 'user', resourceId: user.id },
+      });
+    } catch (error) {
+      this.logger.error({
+        event: 'password_reset_email_not_queued',
+        userId: user.id,
+        error: getErrorMessage(error),
+      });
     }
     return {
       message:

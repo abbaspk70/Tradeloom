@@ -1,4 +1,9 @@
-import type { EmailData, EmailKind, TradeInStatusEmailData } from '@app/shared';
+import type {
+  EmailData,
+  EmailKind,
+  SentEmailKind,
+  TradeInStatusEmailData,
+} from '@app/shared';
 import type { Shop } from '../shop.service';
 import {
   REQUEST_ALERT_TEXT,
@@ -15,6 +20,7 @@ import {
   RETURNED_POST_TEXT,
   statusValues,
 } from './trade-in-status';
+import { passwordResetValues } from './tradeloom';
 import {
   renderText,
   type EmailText,
@@ -24,8 +30,8 @@ import {
 
 /** A kind with its data: a queued job, or the example data of a preview */
 export type EmailContent = {
-  [K in EmailKind]: { kind: K; data: EmailData[K] };
-}[EmailKind];
+  [K in SentEmailKind]: { kind: K; data: EmailData[K] };
+}[SentEmailKind];
 
 /** Tradeloom's text for each kind, used until the shop saves its own */
 export const DEFAULT_TEXTS: Record<EmailKind, EmailText> = {
@@ -96,6 +102,8 @@ const placeholderValues = (
       return customerValues(shop, content.data);
     case 'trade_in_request_alert':
       return alertValues(shop, content.data, appUrl);
+    case 'password_reset':
+      return passwordResetValues(content.data, appUrl);
     default:
       // Emails 3–6
       return statusValues(shop, content.data);

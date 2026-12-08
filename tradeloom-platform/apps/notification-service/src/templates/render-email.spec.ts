@@ -4,6 +4,7 @@ import type { Shop } from '../shop.service';
 import { DEFAULT_TEXTS, PREVIEW_CONTENT, renderEmail } from './render-email';
 import { footerLine, parseBody, renderText } from './text-format';
 import { firstName } from './trade-in-request';
+import { TRADELOOM_SENDER, TRADELOOM_TEXTS } from './tradeloom';
 
 const shop: Shop = {
   name: 'PhoneNeed',
@@ -236,5 +237,29 @@ describe('the status emails (3–6)', () => {
       'PhoneNeed Vasastan\nOdengatan 1\n113 22 Stockholm',
     );
     expect(email.html).toContain('Odengatan 1<br>113 22 Stockholm');
+  });
+});
+
+describe('the password reset email (Tradeloom’s own)', () => {
+  it('links to the reset page with the token, in English, as Tradeloom', () => {
+    const email = renderEmail(
+      {
+        kind: 'password_reset',
+        data: { email: 'owner@example.test', token: 'a b&c' },
+      },
+      TRADELOOM_TEXTS.password_reset,
+      TRADELOOM_SENDER,
+      'https://app.example',
+    );
+    expect(email.subject).toBe('Reset your Tradeloom password');
+    expect(email.text).toContain(
+      'Reset it here: https://app.example/reset-password?token=a%20b%26c',
+    );
+    expect(email.text).toContain('(owner@example.test)');
+    expect(email.html).toContain(
+      '<a href="https://app.example/reset-password?token=a%20b%26c">',
+    );
+    expect(email.html).toContain('<html lang="en">');
+    expect(email.text.endsWith('--\n\nTradeloom')).toBe(true);
   });
 });

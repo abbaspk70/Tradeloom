@@ -1,4 +1,4 @@
-import type { EmailKind, TradeInRequestRecord } from '@tradeloom/contracts';
+import type { SentEmailKind, TradeInRequestRecord } from '@tradeloom/contracts';
 
 // The emails notification-service sends (docs/design/emails.md; the kinds are
 // EMAIL_KINDS in @tradeloom/contracts). Each kind has one data type, so a producer
@@ -42,10 +42,12 @@ export interface EmailData {
   trade_in_paid: TradeInStatusEmailData;
   trade_in_returned_post: TradeInStatusEmailData;
   trade_in_returned_pickup: TradeInStatusEmailData;
+  /** The token goes into the reset link notification-service builds (APP_URL) */
+  password_reset: { email: string; token: string };
 }
 
 /** Who an email goes to: the address in the job, or the shop's own (business profile e-mail) */
-export const EMAIL_RECIPIENT: Record<EmailKind, 'job' | 'shop'> = {
+export const EMAIL_RECIPIENT: Record<SentEmailKind, 'job' | 'shop'> = {
   trade_in_request_received: 'job',
   trade_in_request_alert: 'shop',
   trade_in_device_arrived: 'job',
@@ -54,6 +56,7 @@ export const EMAIL_RECIPIENT: Record<EmailKind, 'job' | 'shop'> = {
   trade_in_paid: 'job',
   trade_in_returned_post: 'job',
   trade_in_returned_pickup: 'job',
+  password_reset: 'job',
 };
 
 /** The record an email is about (shown with that record, e.g. a request's emails) */
@@ -62,7 +65,7 @@ export interface EmailRef {
   resourceId: string;
 }
 
-interface EmailJobOf<K extends EmailKind> {
+interface EmailJobOf<K extends SentEmailKind> {
   tenantId: string;
   kind: K;
   /** Required for kinds addressed to the job's recipient, ignored for the shop's */
@@ -74,4 +77,4 @@ interface EmailJobOf<K extends EmailKind> {
 }
 
 /** A job on the email queue */
-export type EmailJob = { [K in EmailKind]: EmailJobOf<K> }[EmailKind];
+export type EmailJob = { [K in SentEmailKind]: EmailJobOf<K> }[SentEmailKind];

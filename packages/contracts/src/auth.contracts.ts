@@ -17,7 +17,8 @@ export const SlugSchema = z
   .min(1)
   .regex(/^[a-z0-9-]+$/, SLUG_MESSAGE);
 
-const PasswordSchema = z.string().min(6);
+export const PASSWORD_MIN_LENGTH = 6;
+const PasswordSchema = z.string().min(PASSWORD_MIN_LENGTH);
 
 // Matches class-validator's isEmail() defaults (unicode allowed, TLD required,
 // no leading/double dots, no IP literals) so existing accounts can still log in.

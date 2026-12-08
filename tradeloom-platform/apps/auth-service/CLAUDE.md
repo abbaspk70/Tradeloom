@@ -15,7 +15,7 @@ Handles all authentication concerns: user registration, login, JWT issuance, tok
 - User registration (creates User + Tenant atomically)
 - Login — validates credentials, returns `accessToken` + `refreshToken`
 - Token refresh — accepts a valid refresh token, issues new token pair
-- Password reset — generates reset token, validates it, updates password
+- Password reset — generates reset token, queues the email (Redis: the `email` queue), validates it, updates password
 - Personal access tokens — create, list, revoke, and resolve a `tl_pat_…` token to its user and scopes (`ApiTokenService`, docs/design/content-agent.md)
 - JWT validation is done at the API Gateway level, not here
 
@@ -50,7 +50,7 @@ src/
 | `AUTH_VALIDATE_TOKEN` | Verify an access token (the gateway's `JwtAuthGuard`) |
 | `AUTH_REFRESH_TOKEN` | Exchange a refresh token for a new pair (rotation) |
 | `AUTH_GET_USER` | The caller's user, without the password |
-| `AUTH_FORGOT_PASSWORD` | Create a reset token (not sent yet: no mail provider; logged outside production) |
+| `AUTH_FORGOT_PASSWORD` | Create a reset token and queue the reset email (`password_reset`, `EmailOutbox`; the link opens the frontend's `/reset-password`). At most one email a minute per account: a second request within that minute sends nothing and answers the same |
 | `AUTH_RESET_PASSWORD` | Use a reset token, set the password |
 | `AUTH_UPDATE_PROFILE` / `AUTH_CHANGE_PASSWORD` | The caller's own profile and password |
 | `AUTH_VALIDATE_API_TOKEN` | Resolve a personal access token to user, tenant, role and scopes, or null (the gateway's `JwtAuthGuard`) |
@@ -59,7 +59,7 @@ src/
 ## Security Notes
 
 - `JWT_SECRET` is required: the service does not start without it (no default, root rule 10). Access tokens last 15 minutes.
-- A login for an unknown e-mail runs a bcrypt comparison against a fixed hash and answers like a wrong password, so neither the answer nor its time tells whether an account exists. `forgot-password` answers the same either way.
+- A login for an unknown e-mail runs a bcrypt comparison against a fixed hash and answers like a wrong password, so neither the answer nor its time tells whether an account exists. `forgot-password` answers the same either way, also when the email could not be queued (logged as `password_reset_email_not_queued`, never with the address). The token is never logged.
 - Refresh rotation deletes the token with `deleteMany` and checks the count: of two requests with the same token, one gets new tokens and the other a 401.
 - A reset token is claimed (`updateMany` where `used: false`) in the same transaction that sets the password and deletes every refresh token; a password change also ends every session, in one transaction.
 - Personal access tokens: only the hash is stored, the token is returned once on creation. A token is refused when revoked, expired, or its user or tenant is inactive; stored scopes no longer known grant nothing. A tenant holds at most 20 active tokens. `lastUsedAt` is written at most every 5 minutes (best effort). Revoke is `updateMany` scoped by tenant; another tenant's token is a 404.

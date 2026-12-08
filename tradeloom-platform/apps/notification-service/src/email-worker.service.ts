@@ -12,14 +12,17 @@ import {
   EMAIL_RECIPIENT,
   REDIS_CONFIG,
   getErrorMessage,
+  isTradeloomEmail,
   runInJobContext,
 } from '@app/shared';
 import type { EmailJob } from '@app/shared';
 import { EmailLogService, withoutAddresses } from './email-log.service';
 import { EmailTemplateService } from './email-template.service';
-import { ShopService } from './shop.service';
+import { ShopService, type Shop } from './shop.service';
 import { SmtpSender } from './smtp-sender.service';
 import { renderEmail } from './templates/render-email';
+import type { EmailText } from './templates/text-format';
+import { TRADELOOM_SENDER, TRADELOOM_TEXTS } from './templates/tradeloom';
 
 const connection = () => ({
   host: REDIS_CONFIG.host,
@@ -83,7 +86,7 @@ export class EmailWorkerService implements OnModuleInit, OnModuleDestroy {
       return;
     }
     try {
-      const shop = await this.shops.load(email.tenantId);
+      const { shop, text } = await this.senderAndText(email);
       const to = EMAIL_RECIPIENT[email.kind] === 'shop' ? shop.email : email.to;
       if (!to) {
         throw new UnrecoverableError(
@@ -92,7 +95,6 @@ export class EmailWorkerService implements OnModuleInit, OnModuleDestroy {
             : 'The email has no recipient',
         );
       }
-      const text = await this.templates.textFor(email.tenantId, email.kind);
       const providerMessageId = await this.sender.deliver({
         ...renderEmail(email, text, shop, this.appUrl),
         fromName: shop.name,
@@ -115,6 +117,20 @@ export class EmailWorkerService implements OnModuleInit, OnModuleDestroy {
       });
       throw error;
     }
+  }
+
+  /** The shop's email in its text, or Tradeloom's own (fixed text, sent as Tradeloom) */
+  private async senderAndText(
+    email: EmailJob,
+  ): Promise<{ shop: Shop; text: EmailText }> {
+    if (isTradeloomEmail(email.kind)) {
+      return { shop: TRADELOOM_SENDER, text: TRADELOOM_TEXTS[email.kind] };
+    }
+    const [shop, text] = await Promise.all([
+      this.shops.load(email.tenantId),
+      this.templates.textFor(email.tenantId, email.kind),
+    ]);
+    return { shop, text };
   }
 
   /** "Send again": retries a failed email's job while the queue still keeps it */

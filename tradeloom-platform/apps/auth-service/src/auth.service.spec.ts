@@ -2,7 +2,12 @@ import { JwtService } from '@nestjs/jwt';
 import type { ConfigService } from '@nestjs/config';
 import { RpcException } from '@nestjs/microservices';
 import * as bcrypt from 'bcryptjs';
-import type { JwtPayload, PrismaService } from '@app/shared';
+import type {
+  EmailJob,
+  EmailOutbox,
+  JwtPayload,
+  PrismaService,
+} from '@app/shared';
 import { AuthService } from './auth.service';
 import { hashToken } from './token-hash';
 
@@ -49,6 +54,7 @@ describe('AuthService', () => {
       deleteMany: jest.fn(),
     },
     passwordResetToken: {
+      findFirst: jest.fn(),
       findUnique: jest.fn(),
       create: jest.fn(),
       updateMany: jest.fn(),
@@ -59,10 +65,12 @@ describe('AuthService', () => {
     secret: SECRET,
     signOptions: { expiresIn: 900 },
   });
+  const emails = { queue: jest.fn() };
   const service = new AuthService(
     prisma as unknown as PrismaService,
     jwt,
     {} as ConfigService,
+    emails as unknown as EmailOutbox,
   );
 
   beforeEach(() => {
@@ -218,6 +226,54 @@ describe('AuthService', () => {
       const minutes = (data.expiresAt.getTime() - Date.now()) / 60_000;
       expect(minutes).toBeGreaterThan(59);
       expect(minutes).toBeLessThanOrEqual(60);
+    });
+
+    it('emails the owner the token whose hash it stored', async () => {
+      prisma.user.findUnique.mockResolvedValue(user);
+      await service.forgotPassword({ email: user.email });
+      const [job] = emails.queue.mock.calls[0] as [EmailJob];
+      expect(job).toMatchObject({
+        tenantId: 't1',
+        kind: 'password_reset',
+        to: user.email,
+        ref: { resourceType: 'user', resourceId: 'u1' },
+      });
+      const { token } = job.data as { token: string };
+      const [{ data }] = prisma.passwordResetToken.create.mock.calls[0] as [
+        { data: { token: string } },
+      ];
+      expect(hashToken(token)).toBe(data.token);
+    });
+
+    it('sends nothing for an unknown address', async () => {
+      prisma.user.findUnique.mockResolvedValue(null);
+      await service.forgotPassword({ email: 'nobody@example.test' });
+      expect(emails.queue).not.toHaveBeenCalled();
+    });
+
+    it('sends at most one email a minute per account, answering the same', async () => {
+      prisma.user.findUnique.mockResolvedValue(user);
+      prisma.passwordResetToken.findFirst.mockResolvedValue({ id: 'recent' });
+      expect(await service.forgotPassword({ email: user.email })).toEqual({
+        message,
+      });
+      expect(prisma.passwordResetToken.create).not.toHaveBeenCalled();
+      expect(emails.queue).not.toHaveBeenCalled();
+      const [{ where }] = prisma.passwordResetToken.findFirst.mock.calls[0] as [
+        { where: { userId: string; createdAt: { gt: Date } } },
+      ];
+      expect(where.userId).toBe('u1');
+      expect(Date.now() - where.createdAt.gt.getTime()).toBeGreaterThanOrEqual(
+        59_000,
+      );
+    });
+
+    it('answers the same when the email cannot be queued', async () => {
+      prisma.user.findUnique.mockResolvedValue(user);
+      emails.queue.mockRejectedValue(new Error('Redis down'));
+      expect(await service.forgotPassword({ email: user.email })).toEqual({
+        message,
+      });
     });
   });
 

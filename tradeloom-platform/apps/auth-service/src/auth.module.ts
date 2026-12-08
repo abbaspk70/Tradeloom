@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
-import { PrismaModule, HealthController } from '@app/shared';
+import { EmailOutboxModule, PrismaModule, HealthController } from '@app/shared';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { ApiTokenController } from './api-token.controller';
@@ -14,6 +14,7 @@ import { ApiTokenService } from './api-token.service';
       envFilePath: ['.env', '.env.local'],
     }),
     PrismaModule,
+    EmailOutboxModule,
     JwtModule.registerAsync({
       imports: [ConfigModule],
       useFactory: (configService: ConfigService) => ({

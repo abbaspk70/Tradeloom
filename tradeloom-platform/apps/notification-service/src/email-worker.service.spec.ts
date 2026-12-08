@@ -150,4 +150,26 @@ describe('EmailWorkerService', () => {
       true,
     );
   });
+
+  it('sends Tradeloom’s own email as Tradeloom, without the shop or its texts', async () => {
+    await worker.process(
+      jobOf({
+        tenantId: 't1',
+        kind: 'password_reset',
+        to: 'owner@example.com',
+        data: { email: 'owner@example.com', token: 'tok' },
+        ref: { resourceType: 'user', resourceId: 'u1' },
+      }),
+    );
+    expect(shops.load).not.toHaveBeenCalled();
+    expect(templates.textFor).not.toHaveBeenCalled();
+    expect(sender.deliver).toHaveBeenCalledWith(
+      expect.objectContaining({
+        fromName: 'Tradeloom',
+        to: 'owner@example.com',
+        replyTo: undefined,
+        subject: 'Reset your Tradeloom password',
+      }),
+    );
+  });
 });

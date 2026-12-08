@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
-import { contentDraftApi } from '@/lib/api';
+import { ApiError, contentDraftApi } from '@/lib/api';
 import type { ContentChangeSet, ContentDraft } from '@/types';
 import { Button, Card, PageHeader } from '@/components/ui';
 import {
@@ -71,12 +71,16 @@ export default function ContentChangeSetPage() {
     try {
       const decided =
         action === 'approve'
-          ? await contentDraftApi.approve(token, changeSet.id, [...excluded])
+          ? await contentDraftApi.approve(token, changeSet.id, [...excluded], changeSet.updatedAt)
           : await contentDraftApi.reject(token, changeSet.id);
       setChangeSet(decided);
       setExcluded(new Set());
     } catch (err) {
       setError(err instanceof Error ? err.message : `The change set could not be ${action}d`);
+      // Drafts were added or replaced meanwhile: show the set as it is now
+      if (err instanceof ApiError && err.status === 409) {
+        setChangeSet(await contentDraftApi.getOne(token, changeSet.id).catch(() => changeSet));
+      }
     } finally {
       setBusy(null);
     }

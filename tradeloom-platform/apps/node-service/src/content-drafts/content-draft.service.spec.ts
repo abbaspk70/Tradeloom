@@ -11,6 +11,8 @@ import {
 
 const T = 't1';
 const SET = 'set1';
+/** The set's updatedAt as the approver saw it */
+const SEEN = '2026-12-09T10:00:00.000Z';
 const id = (n: number) =>
   `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const drafted = new Date('2026-12-01T10:00:00Z');
@@ -114,11 +116,19 @@ describe('ContentDraftService.approve', () => {
       nodes,
     );
 
-    await service.approve(T, SET, 'admin', { excludeDraftIds: [] });
+    await service.approve(T, SET, 'admin', {
+      excludeDraftIds: [],
+      seenUpdatedAt: SEEN,
+    });
 
     // Claimed once, in the tenant
     expect(prisma.contentChangeSet.updateMany).toHaveBeenCalledWith({
-      where: { id: SET, tenantId: T, status: 'pending' },
+      where: {
+        id: SET,
+        tenantId: T,
+        status: 'pending',
+        updatedAt: new Date(SEEN),
+      },
       data: expect.objectContaining({
         status: 'applying',
         decidedByUserId: 'admin',
@@ -169,7 +179,10 @@ describe('ContentDraftService.approve', () => {
       nodes,
     );
 
-    await service.approve(T, SET, 'admin', { excludeDraftIds: [] });
+    await service.approve(T, SET, 'admin', {
+      excludeDraftIds: [],
+      seenUpdatedAt: SEEN,
+    });
 
     expect(outcome('d0')?.data).toMatchObject({ status: 'stale' });
     expect(outcome('d1')?.data).toMatchObject({ status: 'stale' });
@@ -206,7 +219,10 @@ describe('ContentDraftService.approve', () => {
         new ConflictException("Node with slug 'b' already exists"),
       );
 
-    await service.approve(T, SET, 'admin', { excludeDraftIds: [] });
+    await service.approve(T, SET, 'admin', {
+      excludeDraftIds: [],
+      seenUpdatedAt: SEEN,
+    });
 
     expect(outcome('d0')?.data).toMatchObject({ status: 'applied' });
     expect(outcome('d1')?.data).toMatchObject({
@@ -225,7 +241,10 @@ describe('ContentDraftService.approve', () => {
 
   it('leaves out the drafts the approver excluded, in the set and tenant only', async () => {
     const { prisma, service } = setup([], []);
-    await service.approve(T, SET, 'admin', { excludeDraftIds: [id(7)] });
+    await service.approve(T, SET, 'admin', {
+      excludeDraftIds: [id(7)],
+      seenUpdatedAt: SEEN,
+    });
     expect(prisma.contentDraft.updateMany).toHaveBeenCalledWith({
       where: { changeSetId: SET, tenantId: T, id: { in: [id(7)] } },
       data: { status: 'excluded' },
@@ -237,8 +256,24 @@ describe('ContentDraftService.approve', () => {
     prisma.contentChangeSet.updateMany.mockResolvedValue({ count: 0 });
     prisma.contentChangeSet.findFirst.mockResolvedValue({ status: 'applied' });
     await expect(
-      service.approve(T, SET, 'admin', { excludeDraftIds: [] }),
+      service.approve(T, SET, 'admin', {
+        excludeDraftIds: [],
+        seenUpdatedAt: SEEN,
+      }),
     ).rejects.toThrow('The change set is applied');
+    expect(nodeService.create).not.toHaveBeenCalled();
+  });
+
+  it('refuses a set changed after the approver opened it', async () => {
+    const { prisma, nodeService, service } = setup([], []);
+    prisma.contentChangeSet.updateMany.mockResolvedValue({ count: 0 });
+    prisma.contentChangeSet.findFirst.mockResolvedValue({ status: 'pending' });
+    await expect(
+      service.approve(T, SET, 'admin', {
+        excludeDraftIds: [],
+        seenUpdatedAt: SEEN,
+      }),
+    ).rejects.toThrow('after you opened it');
     expect(nodeService.create).not.toHaveBeenCalled();
   });
 });

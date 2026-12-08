@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
-import { serviceDraftApi } from '@/lib/api';
+import { ApiError, serviceDraftApi } from '@/lib/api';
 import type { ServiceChangeSet, ServiceDraft } from '@/types';
 import { Button, Card, PageHeader } from '@/components/ui';
 import { DRAFT_STATUS, SET_STATUS, StatusBadge } from '@/components/content-drafts/DraftRow';
@@ -72,12 +72,16 @@ export default function ServiceChangeSetPage() {
     try {
       const decided =
         action === 'approve'
-          ? await serviceDraftApi.approve(token, changeSet.id, [...excluded])
+          ? await serviceDraftApi.approve(token, changeSet.id, [...excluded], changeSet.updatedAt)
           : await serviceDraftApi.reject(token, changeSet.id);
       setChangeSet(decided);
       setExcluded(new Set());
     } catch (err) {
       setError(err instanceof Error ? err.message : `The change set could not be ${action}d`);
+      // Drafts were added or replaced meanwhile: show the set as it is now
+      if (err instanceof ApiError && err.status === 409) {
+        setChangeSet(await serviceDraftApi.getOne(token, changeSet.id).catch(() => changeSet));
+      }
     } finally {
       setBusy(null);
     }

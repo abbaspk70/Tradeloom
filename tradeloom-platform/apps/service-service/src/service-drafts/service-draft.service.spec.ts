@@ -9,6 +9,8 @@ import { ServiceDraftService } from './service-draft.service';
 
 const T = 't1';
 const SET = 'set1';
+/** The set's updatedAt as the approver saw it */
+const SEEN = '2026-12-09T10:00:00.000Z';
 const id = (n: number) =>
   `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const drafted = new Date('2026-12-08T10:00:00Z');
@@ -107,7 +109,7 @@ function setup(drafts: ReturnType<typeof draftRow>[], rows: Rows) {
 const approve = (
   service: ServiceDraftService,
   excludeDraftIds: string[] = [],
-) => service.approve(T, SET, 'admin', { excludeDraftIds });
+) => service.approve(T, SET, 'admin', { excludeDraftIds, seenUpdatedAt: SEEN });
 
 describe('ServiceDraftService.approve', () => {
   it('applies a service update through the screens’ update, in its full shape', async () => {
@@ -254,13 +256,26 @@ describe('ServiceDraftService.approve', () => {
     await approve(service, ['d9']);
     expect(prisma.serviceChangeSet.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { id: SET, tenantId: T, status: 'pending' },
+        where: {
+          id: SET,
+          tenantId: T,
+          status: 'pending',
+          updatedAt: new Date(SEEN),
+        },
       }),
     );
     expect(prisma.serviceDraft.updateMany).toHaveBeenCalledWith({
       where: { changeSetId: SET, tenantId: T, id: { in: ['d9'] } },
       data: { status: 'excluded' },
     });
+  });
+
+  it('refuses a set changed after the approver opened it', async () => {
+    const { service, prisma, services } = setup([], {});
+    prisma.serviceChangeSet.updateMany.mockResolvedValue({ count: 0 });
+    prisma.serviceChangeSet.findFirst.mockResolvedValue({ status: 'pending' });
+    await expect(approve(service)).rejects.toThrow('after you opened it');
+    expect(services.update).not.toHaveBeenCalled();
   });
 });
 

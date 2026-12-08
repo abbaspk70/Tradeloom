@@ -10,12 +10,15 @@ export const contentDraftApi = {
   getOne: (token: string, id: string) =>
     fetchParsed(Contracts.ContentChangeSetSchema, `/content-drafts/${id}`, { token }),
 
-  /** Applies the set's drafts in order, leaving out those excluded (admins only). */
-  approve: (token: string, id: string, excludeDraftIds: string[]) =>
+  /**
+   * Applies the set's drafts in order, leaving out those excluded (admins only).
+   * seenUpdatedAt: the set's updatedAt as shown; a set changed since is a 409.
+   */
+  approve: (token: string, id: string, excludeDraftIds: string[], seenUpdatedAt: string) =>
     fetchParsed(Contracts.ContentChangeSetSchema, `/content-drafts/${id}/approve`, {
       method: 'POST',
       token,
-      body: JSON.stringify({ excludeDraftIds }),
+      body: JSON.stringify({ excludeDraftIds, seenUpdatedAt }),
     }),
 
   reject: (token: string, id: string) =>
@@ -30,12 +33,15 @@ export const serviceDraftApi = {
   getOne: (token: string, id: string) =>
     fetchParsed(Contracts.ServiceChangeSetSchema, `/service-drafts/${id}`, { token }),
 
-  /** Applies the set's drafts in order, leaving out those excluded (admins only). */
-  approve: (token: string, id: string, excludeDraftIds: string[]) =>
+  /**
+   * Applies the set's drafts in order, leaving out those excluded (admins only).
+   * seenUpdatedAt: the set's updatedAt as shown; a set changed since is a 409.
+   */
+  approve: (token: string, id: string, excludeDraftIds: string[], seenUpdatedAt: string) =>
     fetchParsed(Contracts.ServiceChangeSetSchema, `/service-drafts/${id}/approve`, {
       method: 'POST',
       token,
-      body: JSON.stringify({ excludeDraftIds }),
+      body: JSON.stringify({ excludeDraftIds, seenUpdatedAt }),
     }),
 
   reject: (token: string, id: string) =>

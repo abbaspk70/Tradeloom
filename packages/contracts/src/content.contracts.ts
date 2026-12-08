@@ -146,6 +146,9 @@ export const ApproveContentChangeSetSchema = z.strictObject({
     .array(z.guid())
     .max(CONTENT_DRAFTS_PER_REQUEST)
     .default([]),
+  // The set's updatedAt as the approver saw it: drafts added or replaced since make
+  // the approval a 409, so nothing is applied that the approver did not see
+  seenUpdatedAt: z.iso.datetime(),
 });
 export type ApproveContentChangeSetDto = z.infer<
   typeof ApproveContentChangeSetSchema

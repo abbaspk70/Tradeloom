@@ -90,6 +90,8 @@ export class ContentDraftService {
             data: {
               ...(dto.title && { title: dto.title }),
               ...(dto.summary && { summary: dto.summary }),
+              // An approval of the set as it was before is refused
+              updatedAt: new Date(),
             },
           })
         : await tx.contentChangeSet.create({
@@ -199,9 +201,15 @@ export class ContentDraftService {
     userId: string,
     dto: ApproveContentChangeSetDto,
   ) {
-    // Claimed once: a second approval finds it no longer pending
+    // Claimed once (a second approval finds it no longer pending), and only as the
+    // approver saw it: drafts added or replaced since leave it unclaimed
     const { count } = await this.prisma.contentChangeSet.updateMany({
-      where: { id, tenantId, status: 'pending' },
+      where: {
+        id,
+        tenantId,
+        status: 'pending',
+        updatedAt: new Date(dto.seenUpdatedAt),
+      },
       data: {
         status: 'applying',
         decidedByUserId: userId,
@@ -388,6 +396,11 @@ export class ContentDraftService {
       select: { status: true },
     });
     if (!set) throw new NotFoundException('Change set not found');
+    if (set.status === 'pending') {
+      throw new ConflictException(
+        'Drafts were added to or replaced in this change set after you opened it; look at it again',
+      );
+    }
     throw new ConflictException(`The change set is ${set.status}`);
   }
 

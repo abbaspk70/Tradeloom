@@ -60,7 +60,7 @@ const setup = ({ connection = true } = {}) => {
   const service = new UnusedImageFilesService(
     prisma as unknown as PrismaService,
     { deleteFiles } as unknown as ShopifyApiService,
-    { read: () => ({}) } as unknown as ConnectionCredentialsService,
+    { forStore: () => ({}) } as unknown as ConnectionCredentialsService,
   );
   return { service, prisma, deleteFiles };
 };

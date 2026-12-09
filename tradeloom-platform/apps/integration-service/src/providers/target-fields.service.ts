@@ -47,7 +47,7 @@ export class TargetFieldsService {
     if (connection.provider !== SHOPIFY_PROVIDER_KEY) return baseFields;
 
     const credentials =
-      this.connectionCredentials.read<ShopifyCredentials>(connection);
+      this.connectionCredentials.forStore<ShopifyCredentials>(connection);
     const storeFields = await this.shopifyFields(
       credentials,
       targetType,

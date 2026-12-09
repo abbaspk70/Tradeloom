@@ -93,7 +93,7 @@ export class ProviderMetadataController {
       data.targetType === 'metaobject'
     ) {
       const credentials =
-        this.connectionCredentials.read<ShopifyCredentials>(connection);
+        this.connectionCredentials.forStore<ShopifyCredentials>(connection);
       return this.shopifyApiService.getMetaobjectDefinitions(credentials);
     }
 

@@ -55,9 +55,7 @@ export class ShopifyService {
     return connection;
   }
 
-  /**
-   * Get credentials from connection
-   */
+  /** The stored settings (sales channels, auto-publish); reading them never calls the store. */
   private getCredentials(connection: ExternalConnection): ShopifyCredentials {
     return this.connectionCredentials.read<ShopifyCredentials>(connection);
   }
@@ -70,7 +68,8 @@ export class ShopifyService {
     connectionId: string,
   ): Promise<ShopifySalesChannel[]> {
     const connection = await this.getShopifyConnection(tenantId, connectionId);
-    const credentials = this.getCredentials(connection);
+    const credentials =
+      this.connectionCredentials.forStore<ShopifyCredentials>(connection);
 
     return this.shopifyApiService.getPublications(credentials);
   }
@@ -145,7 +144,8 @@ export class ShopifyService {
     publicationIds?: string[], // If not provided, use configured channels
   ): Promise<ShopifyPublishResult> {
     const connection = await this.getShopifyConnection(tenantId, connectionId);
-    const credentials = this.getCredentials(connection);
+    const credentials =
+      this.connectionCredentials.forStore<ShopifyCredentials>(connection);
 
     // Get the sync resource
     const syncResource = await this.prisma.syncResource.findFirst({
@@ -197,7 +197,8 @@ export class ShopifyService {
     publicationIds: string[],
   ): Promise<void> {
     const connection = await this.getShopifyConnection(tenantId, connectionId);
-    const credentials = this.getCredentials(connection);
+    const credentials =
+      this.connectionCredentials.forStore<ShopifyCredentials>(connection);
 
     const syncResource = await this.prisma.syncResource.findFirst({
       where: {
@@ -234,7 +235,8 @@ export class ShopifyService {
     syncResourceIds?: string[], // If not provided, publish all synced collections
   ): Promise<ShopifyBulkPublishResult> {
     const connection = await this.getShopifyConnection(tenantId, connectionId);
-    const credentials = this.getCredentials(connection);
+    const credentials =
+      this.connectionCredentials.forStore<ShopifyCredentials>(connection);
 
     const channelsToPublish = credentials.sales_channel_ids || [];
     if (!channelsToPublish.length) {
@@ -331,7 +333,8 @@ export class ShopifyService {
     syncResourceId: string,
   ): Promise<CollectionPublicationStatus> {
     const connection = await this.getShopifyConnection(tenantId, connectionId);
-    const credentials = this.getCredentials(connection);
+    const credentials =
+      this.connectionCredentials.forStore<ShopifyCredentials>(connection);
 
     const syncResource = await this.prisma.syncResource.findFirst({
       where: {

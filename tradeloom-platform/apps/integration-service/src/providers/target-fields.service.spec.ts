@@ -52,7 +52,7 @@ function setup(
       ),
   };
   const credentials = {
-    read: jest.fn().mockReturnValue({ shop_domain: 'x.myshopify.com' }),
+    forStore: jest.fn().mockReturnValue({ shop_domain: 'x.myshopify.com' }),
   };
   const service = new TargetFieldsService(
     prisma as unknown as PrismaService,

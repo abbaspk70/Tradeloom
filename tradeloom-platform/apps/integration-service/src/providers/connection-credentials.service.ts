@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import { FieldCipher } from '@app/shared';
 import { ExternalConnection } from '@prisma/client';
 import { ProviderRegistry } from './provider.registry';
@@ -39,6 +39,22 @@ export class ConnectionCredentialsService {
           : value;
     }
     return decrypted as T;
+  }
+
+  /**
+   * Credentials for a call to the store a user asked for on screen. A switched-off
+   * connection never reaches its store (409): the dev copy keeps the live store's
+   * connection switched off, and its screens must not touch that store.
+   */
+  forStore<T = Credentials>(
+    connection: StoredConnection & Pick<ExternalConnection, 'isActive'>,
+  ): T {
+    if (!connection.isActive) {
+      throw new ConflictException(
+        `The ${connection.provider} connection is switched off. Switch it on under Integrations → Connections to use the store.`,
+      );
+    }
+    return this.read<T>(connection);
   }
 
   /** Encrypts secret fields before storing; already-encrypted values are kept as they are. */

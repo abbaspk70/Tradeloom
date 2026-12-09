@@ -51,6 +51,19 @@ describe('ConnectionCredentialsService', () => {
     ).toEqual(plain);
   });
 
+  it('gives store credentials only for a switched-on connection', () => {
+    const service = withKeys(`k1:${k1}`, 'k1');
+    const connection = {
+      tenantId: 't1',
+      provider: 'shopify' as const,
+      credentials: service.seal('t1', 'shopify', plain) as never,
+    };
+    expect(service.forStore({ ...connection, isActive: true })).toEqual(plain);
+    expect(() => service.forStore({ ...connection, isActive: false })).toThrow(
+      /shopify connection is switched off/,
+    );
+  });
+
   it('does not double-encrypt and leaves blanks alone', () => {
     const service = withKeys(`k1:${k1}`, 'k1');
     const sealed = service.seal('t1', 'shopify', plain);

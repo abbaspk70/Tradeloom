@@ -127,7 +127,8 @@ export class UnusedImageFilesService {
         `Shopify connection ${connectionId} not found`,
       );
     }
-    return this.connectionCredentials.read<ShopifyCredentials>(connection);
+    // Also the report: a list of files nothing can delete would only mislead
+    return this.connectionCredentials.forStore<ShopifyCredentials>(connection);
   }
 
   // The files uploaded for the tenant (all, or the chosen ones)

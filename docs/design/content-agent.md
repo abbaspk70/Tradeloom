@@ -115,7 +115,7 @@ Decided with the shop 2026-12-09: Claude drafts new repairs (one draft per repai
 - Price and campaign fields need `prices:draft`, as for updates; creating repairs needs `services:draft`.
 - **Approve:** `ServiceService.create` (the screens' create: integrity checks, sync event after commit). A combination created by someone after drafting is `stale` (skipped), never a second repair.
 - **Screen:** the service set lists new repairs in their own table (repair by name, price, other fields), with the count in the totals; admins edit them like updates (same combination).
-- **Agent:** `draft_new_services` (up to 500 a call, one set across calls with the update tools). Instructions: the guidelines say which types and options a device gets by default (a type or option they leave out only when the person asks); within them, copy a sibling device's repairs (types, options, prices) unless the person said otherwise, and name the sibling and the guideline in the summary.
+- **Agent:** `draft_new_services` (up to 500 a call, one set across calls with the update tools). Instructions: the guidelines say which types and options a device gets by default (a type or option they leave out only when the person asks); within them, copy a sibling device's repairs (types, options, prices) unless the person said otherwise, and name the sibling and the guideline in the summary. Before drafting, the agent shows the planned list per device (type, option, price, sibling) and drafts only what the person confirms (added 2026-12-09).
 
 **8b. New devices** (entity-service, its own `EntityChangeSet` / `EntityDraft`, same shape and statuses):
 

@@ -89,6 +89,7 @@ describe('the hosted connector', () => {
       scopes_supported: [
         'content:read',
         'pages:draft',
+        'entities:draft',
         'services:draft',
         'prices:draft',
       ],

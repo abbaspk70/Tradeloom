@@ -10,6 +10,7 @@ import { ApiTokenRecordSchema } from './records.generated';
 export const API_TOKEN_SCOPES = [
   'content:read',
   'pages:draft',
+  'entities:draft',
   'services:draft',
   'prices:draft',
 ] as const;

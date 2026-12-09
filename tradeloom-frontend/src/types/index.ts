@@ -147,6 +147,10 @@ export type ServiceChangeSet = Contracts.ServiceChangeSet;
 export type ServiceChangeSetSummary = Contracts.ServiceChangeSetSummary;
 export type ServiceChangeSetPageQuery = Partial<Contracts.ServiceChangeSetQuery>;
 export type ServiceDraft = Contracts.ServiceDraft;
+export type EntityChangeSet = Contracts.EntityChangeSet;
+export type EntityChangeSetSummary = Contracts.EntityChangeSetSummary;
+export type EntityChangeSetPageQuery = Partial<Contracts.EntityChangeSetQuery>;
+export type EntityDraft = Contracts.EntityDraft;
 
 export type CustomField = Contracts.CustomFieldResponse;
 export type CustomFieldUsage = Contracts.CustomFieldUsage;

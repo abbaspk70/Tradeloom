@@ -32,6 +32,9 @@ import type {
   ApproveServiceChangeSetDto,
   EditContentDraftDto,
   EditServiceDraftDto,
+  CreateEntityDraftsDto,
+  EntityChangeSetQuery,
+  ApproveEntityChangeSetDto,
   ApiTokenScope,
   CreateServiceDraftsDto,
   ServiceChangeSetQuery,
@@ -605,6 +608,30 @@ export interface MessagePayloads {
     draftId: string;
     userId: string;
     dto: EditServiceDraftDto;
+  };
+  [MESSAGE_PATTERNS.ENTITY_DRAFTS_CREATE]: {
+    tenantId: string;
+    userId: string;
+    apiTokenId: string | null;
+    dto: CreateEntityDraftsDto;
+  };
+  [MESSAGE_PATTERNS.ENTITY_CHANGE_SET_FIND_ALL]: {
+    tenantId: string;
+  } & EntityChangeSetQuery;
+  [MESSAGE_PATTERNS.ENTITY_CHANGE_SET_FIND_ONE]: {
+    tenantId: string;
+    id: string;
+  };
+  [MESSAGE_PATTERNS.ENTITY_CHANGE_SET_APPROVE]: {
+    tenantId: string;
+    id: string;
+    userId: string;
+    dto: ApproveEntityChangeSetDto;
+  };
+  [MESSAGE_PATTERNS.ENTITY_CHANGE_SET_REJECT]: {
+    tenantId: string;
+    id: string;
+    userId: string;
   };
   [MESSAGE_PATTERNS.CONTENT_GUIDELINES_GET]: { tenantId: string };
   [MESSAGE_PATTERNS.CONTENT_GUIDELINES_SAVE]: {

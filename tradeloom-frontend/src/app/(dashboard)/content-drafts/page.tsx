@@ -5,18 +5,35 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ContentChangeSetStatusValues } from '@tradeloom/contracts';
 import { useAuth } from '@/contexts/AuthContext';
-import { contentDraftApi, serviceDraftApi } from '@/lib/api';
-import type { ContentChangeSetSummary, PageMeta, ServiceChangeSetSummary } from '@/types';
+import { contentDraftApi, entityDraftApi, serviceDraftApi } from '@/lib/api';
+import type {
+  ContentChangeSetSummary,
+  EntityChangeSetSummary,
+  PageMeta,
+  ServiceChangeSetSummary,
+} from '@/types';
 import { Card, EmptyState, PageHeader, Pagination } from '@/components/ui';
 import { SET_STATUS, StatusBadge } from '@/components/content-drafts/DraftRow';
 
 type StatusFilter = (typeof ContentChangeSetStatusValues)[number] | '';
-/** Page sets (node-service) and service sets (service-service) are listed apart */
-type Kind = 'pages' | 'services';
+/** Page sets (node-service), service sets (service-service) and entity sets (entity-service) are listed apart */
+type Kind = 'pages' | 'services' | 'entities';
 const KINDS: { kind: Kind; label: string }[] = [
   { kind: 'pages', label: 'Pages' },
   { kind: 'services', label: 'Services' },
+  { kind: 'entities', label: 'Entities' },
 ];
+const kindOf = (param: string | null): Kind => (param === 'services' || param === 'entities' ? param : 'pages');
+const listPath = (kind: Kind) => (kind === 'pages' ? '/content-drafts' : `/content-drafts?kind=${kind}`);
+const setPath = (kind: Kind, id: string) =>
+  kind === 'pages' ? `/content-drafts/${id}` : `/content-drafts/${kind}/${id}`;
+
+function pageOf(kind: Kind, token: string, query: { page: number; limit: number; status?: StatusFilter }) {
+  const filter = { page: query.page, limit: query.limit, ...(query.status && { status: query.status }) };
+  if (kind === 'services') return serviceDraftApi.getPage(token, filter);
+  if (kind === 'entities') return entityDraftApi.getPage(token, filter);
+  return contentDraftApi.getPage(token, filter);
+}
 
 export default function ContentDraftsPage() {
   return (
@@ -30,11 +47,11 @@ export default function ContentDraftsPage() {
 function ContentDrafts() {
   const { getToken } = useAuth();
   const router = useRouter();
-  const kind: Kind = useSearchParams().get('kind') === 'services' ? 'services' : 'pages';
+  const kind = kindOf(useSearchParams().get('kind'));
   const [status, setStatus] = useState<StatusFilter>('pending');
   const [page, setPage] = useState(1);
   const [result, setResult] = useState<{
-    data: (ContentChangeSetSummary | ServiceChangeSetSummary)[];
+    data: (ContentChangeSetSummary | ServiceChangeSetSummary | EntityChangeSetSummary)[];
     meta: PageMeta;
   } | null>(null);
   const [error, setError] = useState('');
@@ -46,8 +63,7 @@ function ContentDrafts() {
     const token = getToken();
     if (!token) return;
     let cancelled = false;
-    const query = { page, limit: 25, ...(status && { status }) };
-    (kind === 'services' ? serviceDraftApi.getPage(token, query) : contentDraftApi.getPage(token, query))
+    pageOf(kind, token, { page, limit: 25, status })
       .then((data) => {
         if (cancelled) return;
         setResult(data);
@@ -68,7 +84,7 @@ function ContentDrafts() {
     <div className="space-y-6">
       <PageHeader
         title="Drafts"
-        description="Change sets drafted by the content agent: pages, and services with their prices and texts. Nothing changes in Tradeloom or the store until an admin approves a set."
+        description="Change sets drafted by the content agent: pages, services with their prices and texts, and new entities. Nothing changes in Tradeloom or the store until an admin approves a set."
       />
 
       <Card>
@@ -82,7 +98,7 @@ function ContentDrafts() {
                 aria-selected={kind === option.kind}
                 onClick={() => {
                   setPage(1);
-                  router.replace(option.kind === 'services' ? '/content-drafts?kind=services' : '/content-drafts');
+                  router.replace(listPath(option.kind));
                 }}
                 className={`px-3 py-1.5 ${kind === option.kind ? 'bg-blue-600 text-white' : 'bg-white text-gray-700 hover:bg-gray-50'}`}
               >
@@ -131,7 +147,7 @@ function ContentDrafts() {
                 {result.data.map((set) => (
                   <tr key={set.id} className="border-b border-gray-100 align-top">
                     <td className="py-2 pr-4">
-                      <Link href={kind === 'services' ? `/content-drafts/services/${set.id}` : `/content-drafts/${set.id}`} className="font-medium text-blue-700 hover:underline">
+                      <Link href={setPath(kind, set.id)} className="font-medium text-blue-700 hover:underline">
                         {set.title}
                       </Link>
                       <p className="text-gray-500 line-clamp-2">{set.summary}</p>

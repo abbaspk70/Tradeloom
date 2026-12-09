@@ -49,6 +49,8 @@ model Tenant {
   contentDrafts         ContentDraft[]
   serviceChangeSets     ServiceChangeSet[]
   serviceDrafts         ServiceDraft[]
+  entityChangeSets      EntityChangeSet[]
+  entityDrafts          EntityDraft[]
   tradeInSettings       TradeInSettings?
   tradeInBasePrices     TradeInBasePrice[]
   tradeInQuestions      TradeInQuestion[]
@@ -414,6 +416,57 @@ model ServiceDraft {
   @@unique([changeSetId, action, targetId])
   @@index([changeSetId, position])
   @@index([tenantId])
+}
+
+// New entities an API client (the content agent) drafts, created only when an admin
+// approves the set (docs/design/content-agent.md, design 2c). Same statuses as page sets
+model EntityChangeSet {
+  id                  String                 @id @default(uuid())
+  title               String
+  summary             String
+  status              ContentChangeSetStatus @default(pending)
+  createdByUserId     String
+  createdByApiTokenId String?
+  decidedByUserId     String?
+  decidedAt           DateTime?
+  error               String?
+  createdAt           DateTime               @default(now())
+  updatedAt           DateTime               @updatedAt
+
+  tenantId String
+  tenant   Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  drafts   EntityDraft[]
+
+  @@index([tenantId, status, createdAt])
+}
+
+// One new entity in a set: targetId is its slug, one draft per slug in a set
+model EntityDraft {
+  id        String             @id @default(uuid())
+  position  Int
+  action    EntityDraftAction
+  targetId  String
+  // The entity created when applied
+  entityId  String?
+  payload   Json
+  status    ContentDraftStatus @default(pending)
+  error     String?
+  warnings  String[]
+  appliedAt DateTime?
+  createdAt DateTime           @default(now())
+
+  changeSetId String
+  changeSet   EntityChangeSet @relation(fields: [changeSetId], references: [id], onDelete: Cascade)
+  tenantId    String
+  tenant      Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([changeSetId, action, targetId])
+  @@index([changeSetId, position])
+  @@index([tenantId])
+}
+
+enum EntityDraftAction {
+  createEntity
 }
 
 enum ServiceDraftAction {

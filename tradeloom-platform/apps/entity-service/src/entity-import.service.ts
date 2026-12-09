@@ -21,6 +21,7 @@ import { EntityService } from './entity.service';
 
 import { refuseUnlinkInUse } from './entity-variant-links';
 import { refuseUnassignPricedSizes } from './trade-in/priced-sizes';
+import { attributeValueKey } from './attribute-value-key';
 /**
  * CSV bulk import of entities: parents and variants by id, slug or name, types by id, key or
  * label (a name several records share is the row's error), attributes by key; creates or
@@ -293,7 +294,7 @@ export class EntityImportService {
                   // Create the value with label as both value and label
                   const newValue = await this.prisma.attributeValue.create({
                     data: {
-                      value: valueLabel.toLowerCase().replace(/\s+/g, '-'),
+                      value: attributeValueKey(valueLabel),
                       label: valueLabel,
                       position: nextPosition,
                       attributeId,

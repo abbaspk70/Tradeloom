@@ -1,7 +1,12 @@
 import type { z } from 'zod';
 import * as Contracts from '@tradeloom/contracts';
 import { fetchParsed, toQueryString } from './client';
-import type { ContentChangeSetPageQuery, SaveContentGuidelinesData, ServiceChangeSetPageQuery } from '@/types';
+import type {
+  ContentChangeSetPageQuery,
+  EntityChangeSetPageQuery,
+  SaveContentGuidelinesData,
+  ServiceChangeSetPageQuery,
+} from '@/types';
 
 // Change sets an API client (the content agent) drafted; nothing changes until an admin approves
 export const contentDraftApi = {
@@ -79,6 +84,28 @@ export const serviceDraftApi = {
       token,
       body: JSON.stringify(body),
     }),
+};
+
+// Change sets of new entities; created when an admin approves
+export const entityDraftApi = {
+  getPage: (token: string, query: EntityChangeSetPageQuery = {}) =>
+    fetchParsed(Contracts.EntityChangeSetPageSchema, `/entity-drafts${toQueryString(query)}`, { token }),
+
+  getOne: (token: string, id: string) => fetchParsed(Contracts.EntityChangeSetSchema, `/entity-drafts/${id}`, { token }),
+
+  /**
+   * Creates the set's entities in order, leaving out those excluded (admins only).
+   * seenUpdatedAt: the set's updatedAt as shown; a set changed since is a 409.
+   */
+  approve: (token: string, id: string, excludeDraftIds: string[], seenUpdatedAt: string) =>
+    fetchParsed(Contracts.EntityChangeSetSchema, `/entity-drafts/${id}/approve`, {
+      method: 'POST',
+      token,
+      body: JSON.stringify({ excludeDraftIds, seenUpdatedAt }),
+    }),
+
+  reject: (token: string, id: string) =>
+    fetchParsed(Contracts.EntityChangeSetSchema, `/entity-drafts/${id}/reject`, { method: 'POST', token }),
 };
 
 // The shop's rules for content the agent writes, and the SEO text lengths drafts are checked against

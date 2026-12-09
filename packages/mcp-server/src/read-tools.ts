@@ -3,6 +3,7 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import {
   ContentChangeSetSchema,
   ContentGuidelinesSchema,
+  EntityAttributeValueResponseSchema,
   EntityPageResponseSchema,
   MenuSyncPreviewSchema,
   NodeGroupResponseSchema,
@@ -176,7 +177,7 @@ export function registerReadTools(server: McpServer, api: TradeloomApi): void {
     {
       title: 'Find devices',
       description:
-        "Search the shop's devices (entities: brands, series, models) by name or slug, each with the pages linked to it. Paginated: page, limit (max 25).",
+        "Search the shop's devices (entities: brands, series, models) by name or slug, each with its attribute values (e.g. colour, storage) and the pages linked to it. Paginated: page, limit (max 25).",
       inputSchema: {
         search: z.string().trim().min(1).max(100).optional(),
         entityTypeId: z.guid().optional(),
@@ -192,6 +193,22 @@ export function registerReadTools(server: McpServer, api: TradeloomApi): void {
           '/entities',
           query,
         );
+        const values = result.data.length
+          ? await api.get(
+              z.array(EntityAttributeValueResponseSchema),
+              '/entity-attribute-values',
+              { entityIds: result.data.map((device) => device.id).join(',') },
+            )
+          : [];
+        const attributesOf = (entityId: string) => {
+          const byKey: Record<string, string[]> = {};
+          for (const row of values) {
+            if (row.entityId !== entityId) continue;
+            const { key } = row.attributeValue.attribute;
+            (byKey[key] ??= []).push(row.attributeValue.label);
+          }
+          return byKey;
+        };
         const devices = await Promise.all(
           result.data.map(async (device) => {
             const pages = await api.get(NodePageResponseSchema, '/nodes', {
@@ -204,6 +221,7 @@ export function registerReadTools(server: McpServer, api: TradeloomApi): void {
               slug: device.slug,
               parentId: device.parentId,
               entityTypeId: device.entityTypeId,
+              attributes: attributesOf(device.id),
               pages: pages.data.map(
                 ({ id, name, parentId, nodeGroupId, isPrimary }) => ({
                   id,

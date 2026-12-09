@@ -21,6 +21,8 @@ import { EntityAttributeValueService } from './entity-attribute-value.service';
 import { EntityVariantController } from './entity-variant.controller';
 import { EntityVariantService } from './entity-variant.service';
 import { TradeInModule } from './trade-in/trade-in.module';
+import { EntityDraftController } from './entity-drafts/entity-draft.controller';
+import { EntityDraftService } from './entity-drafts/entity-draft.service';
 
 @Module({
   imports: [
@@ -56,6 +58,7 @@ import { TradeInModule } from './trade-in/trade-in.module';
     EntityAttributeController,
     EntityAttributeValueController,
     EntityVariantController,
+    EntityDraftController,
   ],
   providers: [
     EntityImportService,
@@ -66,6 +69,7 @@ import { TradeInModule } from './trade-in/trade-in.module';
     EntityAttributeService,
     EntityAttributeValueService,
     EntityVariantService,
+    EntityDraftService,
   ],
 })
 export class EntityModule {}

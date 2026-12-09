@@ -25,6 +25,7 @@ import type {
   ReorderEntityTypesDto,
   UpdateEntityTypeDto,
 } from '@app/shared';
+import { ApiTokenScopes } from '../decorators/api-token-scopes.decorator';
 import { CurrentUser } from '../decorators/current-user.decorator';
 import { ZodBody } from '../decorators/zod.decorator';
 
@@ -45,6 +46,8 @@ export class EntityTypeController {
     });
   }
 
+  // The content agent reads the types to give a drafted entity one
+  @ApiTokenScopes('content:read')
   @Get()
   async findAll(@CurrentUser() user: AuthenticatedUser) {
     return sendMessage(

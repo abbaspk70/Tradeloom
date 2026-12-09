@@ -45,6 +45,12 @@ src/
                                           # payout sealed with FieldCipher, numbered from 1001, then the customer's confirmation and the shop's alert queued with EmailOutbox; list, one, update (with "Notify the customer" a status email 3–6 queued after the save, once per status; customerNote, returnMethod), delete; eraseExpired),
                                           # TradeInRequestRetention (erases personal data 3 months after closing, every 6 hours)
   unused-images.service.ts                # UnusedImagesService: images in the tenant's Cloudinary folder no record uses (report; deletes only the chosen ones)
+  attribute-value-key.ts                  # attributeValueKey: a value's key from its label (import and drafted entities)
+  entity-drafts/                          # New entities the content agent drafts (docs/design/content-agent.md 2c); created only when an admin approves
+    entity-draft.controller.ts            # TCP handlers ENTITY_DRAFTS_CREATE, ENTITY_CHANGE_SET_FIND_ALL/FIND_ONE/APPROVE/REJECT
+    entity-draft.service.ts               # create (checks, then stores; same slug replaces), findPage, findOne, approve (in order: new values, EntityService.create, setEntityAttributes; the new id kept on the draft), reject
+    entity-draft-checks.ts                # checkEntityDrafts: parent, type, attributes in the tenant, slug free and once per request; warnings (no image, new values, a type new under its parent)
+    entity-draft-lookup.ts                # entityDraftLookup: a draft's slug, parent path, type and values (existing by id, new labels), read once per request
   main.ts
 ```
 
@@ -112,3 +118,7 @@ All queries filter by `tenantId`. Unique constraints are scoped per tenant:
 # From tradeloom-platform/
 npm run start:entity:dev
 ```
+
+## Entity drafts
+
+An API client with an `entities:draft` token (the content agent, `docs/design/content-agent.md` design 2c) drafts **new** entities in an `EntityChangeSet`: `createEntity` with the screens' create fields (name, slug, parent, type, image, alt text) and attribute values by attribute key and label. Existing entities are never changed by a draft, and attributes are never created (an unknown key is a 400); a label the attribute lacks is created on it at approval (`attributeValueKey`). A draft's `targetId` is its slug: drafting the same slug again in a pending set replaces that draft. Checks (400): parent, type and attributes in the tenant, the slug free and once per request; warnings: no image, new values, a type its parent has no other child of. **Approve** (admins, at the gateway; `seenUpdatedAt` as for the other sets) creates in order through `EntityService.create` and `EntityAttributeValueService.setEntityAttributes`, so the sync events are a hand-made entity's; the created entity's id is stored on the draft (`entityId`), and the agent drafts its pages and services from it in a second round. The first failure (a slug taken since, an image that cannot be copied) stops the set. Pending sets older than 30 days are rejected when the list is read.

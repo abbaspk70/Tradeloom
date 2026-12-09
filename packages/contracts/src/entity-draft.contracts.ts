@@ -1,0 +1,122 @@
+import { z } from 'zod';
+import {
+  ContentChangeSetStatusValues,
+  EntityChangeSetRecordSchema,
+  EntityDraftRecordSchema,
+} from './records.generated';
+import { PageQuerySchema, paginatedResponse } from './common.contracts';
+import { CreateEntitySchema } from './entity.contracts';
+
+// New entities (e.g. a shop's devices) drafted by an API client (the content agent)
+// and created only when an admin approves the set (docs/design/content-agent.md,
+// design 2c). Existing entities are never changed here; a new entity's pages and
+// services are drafted once it exists (a second round).
+
+/** A new entity's own fields: what the screens' create takes, without its position */
+export const NewEntityFieldsSchema = CreateEntitySchema.pick({
+  name: true,
+  slug: true,
+  image: true,
+  imageAltText: true,
+  parentId: true,
+  entityTypeId: true,
+});
+
+export const ENTITY_DRAFT_ATTRIBUTE_VALUES_MAX = 50;
+
+export const CreateEntityDraftSchema = z.strictObject({
+  action: z.literal('createEntity'),
+  entity: NewEntityFieldsSchema,
+  // { attributeKey: value labels }: a label the attribute has is linked (case ignored),
+  // a new one is created on the attribute. Attributes are never created here
+  attributes: z
+    .record(
+      z.string().min(1),
+      z
+        .array(z.string().trim().min(1).max(100))
+        .max(ENTITY_DRAFT_ATTRIBUTE_VALUES_MAX),
+    )
+    .prefault({}),
+});
+export type CreateEntityDraft = z.infer<typeof CreateEntityDraftSchema>;
+
+export const EntityDraftInputSchema = z.discriminatedUnion('action', [
+  CreateEntityDraftSchema,
+]);
+export type EntityDraftInput = z.infer<typeof EntityDraftInputSchema>;
+
+export const ENTITY_DRAFTS_PER_REQUEST = 100;
+
+// POST /entity-drafts: a new change set (title and summary), or more drafts for a
+// pending one (changeSetId; a title or summary given replaces the set's). A draft with
+// the slug of one the set has replaces it
+export const CreateEntityDraftsSchema = z
+  .strictObject({
+    changeSetId: z.guid().optional(),
+    title: z.string().trim().min(1).max(200).optional(),
+    summary: z.string().trim().min(1).max(10_000).optional(),
+    drafts: z
+      .array(EntityDraftInputSchema)
+      .min(1)
+      .max(ENTITY_DRAFTS_PER_REQUEST),
+  })
+  .refine((body) => body.changeSetId || (body.title && body.summary), {
+    message: 'A new change set needs a title and a summary',
+  });
+export type CreateEntityDraftsDto = z.infer<typeof CreateEntityDraftsSchema>;
+
+export const EntityChangeSetQuerySchema = PageQuerySchema.extend({
+  status: z.enum(ContentChangeSetStatusValues).optional(),
+});
+export type EntityChangeSetQuery = z.infer<typeof EntityChangeSetQuerySchema>;
+
+export const ApproveEntityChangeSetSchema = z.strictObject({
+  // Drafts the approver leaves out
+  excludeDraftIds: z.array(z.guid()).max(ENTITY_DRAFTS_PER_REQUEST).default([]),
+  // The set's updatedAt as the approver saw it: drafts added or replaced since make
+  // the approval a 409, so nothing is created that the approver did not see
+  seenUpdatedAt: z.iso.datetime(),
+});
+export type ApproveEntityChangeSetDto = z.infer<
+  typeof ApproveEntityChangeSetSchema
+>;
+
+// ==================== Responses ====================
+
+/** A drafted new entity as shown: names, not ids, read when the set is shown */
+export const EntityDraftViewSchema = z.object({
+  slug: z.string(),
+  /** The parent's path from the root, e.g. ["Apple", "iPhone"]; empty at the root */
+  parentPath: z.array(z.string()),
+  entityTypeLabel: z.string().nullable(),
+  attributes: z.array(
+    z.object({
+      key: z.string(),
+      name: z.string(),
+      values: z.array(z.object({ label: z.string(), isNew: z.boolean() })),
+    }),
+  ),
+});
+export type EntityDraftView = z.infer<typeof EntityDraftViewSchema>;
+
+export const EntityDraftSchema = EntityDraftRecordSchema.extend({
+  payload: EntityDraftInputSchema,
+  view: EntityDraftViewSchema,
+});
+export type EntityDraft = z.infer<typeof EntityDraftSchema>;
+
+export const EntityChangeSetSummarySchema = EntityChangeSetRecordSchema.extend({
+  draftCount: z.number().int(),
+});
+export type EntityChangeSetSummary = z.infer<
+  typeof EntityChangeSetSummarySchema
+>;
+
+export const EntityChangeSetPageSchema = paginatedResponse(
+  EntityChangeSetSummarySchema,
+);
+
+export const EntityChangeSetSchema = EntityChangeSetRecordSchema.extend({
+  drafts: z.array(EntityDraftSchema),
+});
+export type EntityChangeSet = z.infer<typeof EntityChangeSetSchema>;

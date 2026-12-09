@@ -2,6 +2,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import type { ApiTokenScope } from '@tradeloom/contracts';
 import type { TradeloomApi } from './api';
 import { registerDraftTools } from './draft-tools';
+import { registerEntityTools } from './entity-tools';
 import { INSTRUCTIONS } from './instructions';
 import { registerReadTools } from './read-tools';
 import { registerServiceTools } from './service-tools';
@@ -25,6 +26,7 @@ export function createServer(
   );
   registerReadTools(server, api);
   if (allows('pages:draft')) registerDraftTools(server, api);
+  registerEntityTools(server, api, { draft: allows('entities:draft') });
   registerServiceTools(server, api, {
     draft: allows('services:draft'),
     prices: allows('prices:draft'),

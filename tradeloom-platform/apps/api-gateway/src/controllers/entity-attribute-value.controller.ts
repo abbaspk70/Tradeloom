@@ -25,6 +25,7 @@ import type {
   SetEntityAttributeValueDto,
   SetEntityAttributeValuesDto,
 } from '@app/shared';
+import { ApiTokenScopes } from '../decorators/api-token-scopes.decorator';
 import { CurrentUser } from '../decorators/current-user.decorator';
 import { ZodBody, ZodQuery } from '../decorators/zod.decorator';
 
@@ -110,6 +111,8 @@ export class EntityAttributeValuesController {
     @Inject(SERVICES.ENTITY) private readonly entityClient: ClientProxy,
   ) {}
 
+  // The content agent reads a sibling entity's values to copy them
+  @ApiTokenScopes('content:read')
   @Get()
   async findForEntities(
     @CurrentUser() user: AuthenticatedUser,

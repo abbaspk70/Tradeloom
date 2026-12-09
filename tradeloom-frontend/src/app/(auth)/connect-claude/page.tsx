@@ -10,6 +10,7 @@ import type { OAuthClient } from '@/types';
 const SCOPE_TEXT: Record<ApiTokenScope, string> = {
   'content:read': 'Read your pages, entities, services and the store’s product counts',
   'pages:draft': 'Draft page changes (new pages, texts, order, collection rules)',
+  'entities:draft': 'Draft new entities (name, parent, type, image, attribute values)',
   'services:draft': 'Draft service changes (texts, availability, times, custom fields; service types and options)',
   'prices:draft': 'Draft price and campaign changes too',
 };

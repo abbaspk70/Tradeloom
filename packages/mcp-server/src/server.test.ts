@@ -39,6 +39,7 @@ describe('tradeloom MCP server', () => {
     const byName = new Map(tools.map((tool) => [tool.name, tool]));
     expect([...byName.keys()].sort()).toEqual([
       'draft_collection_rule',
+      'draft_new_entities',
       'draft_new_services',
       'draft_page_updates',
       'draft_pages',
@@ -50,10 +51,12 @@ describe('tradeloom MCP server', () => {
       'find_pages',
       'find_services',
       'get_change_set',
+      'get_entity_change_set',
       'get_guidelines',
       'get_page',
       'get_service',
       'get_service_change_set',
+      'list_entity_types_and_attributes',
       'list_page_groups_and_types',
       'list_service_types',
       'page_tree',

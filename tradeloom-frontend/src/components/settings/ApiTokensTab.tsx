@@ -9,6 +9,7 @@ import { Button, Card, CardHeader, Modal } from '@/components/ui';
 const SCOPE_LABELS: Record<ApiTokenScope, string> = {
   'content:read': 'Read pages, entities and services',
   'pages:draft': 'Draft page changes (nothing changes until an admin approves them)',
+  'entities:draft': 'Draft new entities',
   'services:draft': 'Draft service, service type and option changes, without prices',
   'prices:draft': 'Draft price and campaign changes too (needs services)',
 };

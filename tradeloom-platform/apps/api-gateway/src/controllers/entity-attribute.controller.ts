@@ -31,6 +31,7 @@ import type {
   UpdateAttributeValueDto,
   UpdateEntityAttributeDto,
 } from '@app/shared';
+import { ApiTokenScopes } from '../decorators/api-token-scopes.decorator';
 import { CurrentUser } from '../decorators/current-user.decorator';
 import { ZodBody } from '../decorators/zod.decorator';
 
@@ -57,6 +58,8 @@ export class EntityAttributeController {
     );
   }
 
+  // The content agent reads attributes and their values to draft an entity's values
+  @ApiTokenScopes('content:read')
   @Get()
   async findAll(@CurrentUser() user: AuthenticatedUser) {
     return sendMessage(

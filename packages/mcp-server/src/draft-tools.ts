@@ -43,9 +43,9 @@ type ChangeSetFields = {
 const NewPageSchema = CreateNodeDraftSchema.omit({ action: true });
 const PageUpdateSchema = UpdateNodeDraftSchema.omit({ action: true });
 const ReorderShape = ReorderNodesDraftSchema.omit({ action: true }).shape;
-const CollectionRuleShape = SetCollectionRuleDraftSchema.omit({
+const CollectionRuleSchema = SetCollectionRuleDraftSchema.omit({
   action: true,
-}).shape;
+});
 
 export function registerDraftTools(server: McpServer, api: TradeloomApi): void {
   /** Sends the drafts and reports the set and the drafts this call added. */
@@ -137,17 +137,27 @@ export function registerDraftTools(server: McpServer, api: TradeloomApi): void {
   );
 
   server.registerTool(
-    'draft_collection_rule',
+    'draft_collection_rules',
     {
-      title: 'Draft a collection rule',
+      title: 'Draft collection rules',
       description:
-        'Draft the store collection rule of a product page (an id or "draft:<key>"): which products it shows. Rules have a column (tag, product_type, title), a relation (equals, contains, not_contains, starts_with) and a condition; matchPolicy all (every rule) or any. Replaces the page\'s current rule once approved.',
-      inputSchema: { ...changeSetFields, ...CollectionRuleShape },
+        'Draft the store collection rules of product pages (each an id or "draft:<key>"): which products each shows. All the pages of a task go in one call. Rules have a column (tag, product_type, title), a relation (equals, contains, not_contains, starts_with) and a condition; matchPolicy all (every rule) or any. Each replaces its page\'s current rule once approved; drafting a page\'s rule again in the same set replaces that draft.',
+      inputSchema: {
+        ...changeSetFields,
+        collections: z
+          .array(CollectionRuleSchema)
+          .min(1)
+          .max(CONTENT_DRAFTS_PER_REQUEST),
+      },
       annotations: DRAFTING,
     },
-    ({ nodeId, provider, matchPolicy, rules, ...fields }) =>
-      send(fields, [
-        { action: 'setCollectionRule', nodeId, provider, matchPolicy, rules },
-      ]),
+    ({ collections, ...fields }) =>
+      send(
+        fields,
+        collections.map((collection) => ({
+          action: 'setCollectionRule',
+          ...collection,
+        })),
+      ),
   );
 }

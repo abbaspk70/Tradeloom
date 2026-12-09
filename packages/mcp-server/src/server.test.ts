@@ -38,7 +38,7 @@ describe('tradeloom MCP server', () => {
     const { tools } = await client.listTools();
     const byName = new Map(tools.map((tool) => [tool.name, tool]));
     expect([...byName.keys()].sort()).toEqual([
-      'draft_collection_rule',
+      'draft_collection_rules',
       'draft_new_entities',
       'draft_new_services',
       'draft_page_updates',
@@ -64,7 +64,7 @@ describe('tradeloom MCP server', () => {
       'list_service_types',
       'page_tree',
       'preview_menu',
-      'store_product_count',
+      'store_product_counts',
     ]);
     for (const tool of tools) {
       expect(tool.description).toBeTruthy();
@@ -347,6 +347,44 @@ describe('tradeloom MCP server', () => {
     ]);
   });
 
+  it("draft_collection_rules sends every page's rule in one call", async () => {
+    const { calls, call } = await connect((c) =>
+      at$(c, 'POST', '/content-drafts')
+        ? { status: 400, json: { message: ['stop here'] } }
+        : undefined,
+    );
+    const rule = (model: string) => ({
+      nodeId: `draft:${model.replace(' ', '-')}`,
+      matchPolicy: 'all',
+      rules: [
+        {
+          column: 'tag',
+          relation: 'equals',
+          condition: `${model} Reservdelar`,
+        },
+        { column: 'product_type', relation: 'equals', condition: 'Skärm' },
+      ],
+    });
+    await call('draft_collection_rules', {
+      changeSetId: id(50),
+      collections: [rule('Galaxy S24'), rule('Galaxy S25')],
+    });
+    expect(calls).toHaveLength(1);
+    const body = calls[0].body as { drafts: Record<string, unknown>[] };
+    expect(body.drafts).toEqual([
+      {
+        action: 'setCollectionRule',
+        provider: 'shopify',
+        ...rule('Galaxy S24'),
+      },
+      {
+        action: 'setCollectionRule',
+        provider: 'shopify',
+        ...rule('Galaxy S25'),
+      },
+    ]);
+  });
+
   it('refuses a first draft call without title and summary, before calling the API', async () => {
     const { calls, call } = await connect(() => undefined);
     const result = await call('draft_reorder', {
@@ -421,29 +459,68 @@ describe('tradeloom MCP server', () => {
     expect(result.text).toContain('unexpected shape');
   });
 
-  it('store_product_count needs a tag or a product type', async () => {
-    const { calls, call } = await connect((c) =>
-      at$(c, 'GET', '/integrations/shopify/product-count')
+  it('store_product_counts checks many pages in one call, a failed check keeps the others', async () => {
+    const { calls, call } = await connect((c) => {
+      if (!at$(c, 'GET', '/integrations/shopify/product-count'))
+        return undefined;
+      if (c.url.searchParams.get('tag') === 'Broken')
+        return { status: 502, json: { message: 'Shopify is down' } };
+      return {
+        json: {
+          count: Number(c.url.searchParams.get('tag')?.slice(-1) ?? 0),
+          precision: 'EXACT',
+          query: 'status:active',
+        },
+      };
+    });
+    expect((await call('store_product_counts', { checks: [{}] })).isError).toBe(
+      true,
+    );
+    expect(calls).toHaveLength(0);
+    const checks = [1, 2, 3, 4, 5, 6].map((n) => ({
+      tag: `Galaxy S2${n}`,
+      productType: 'Skärm',
+    }));
+    const result = (
+      await call('store_product_counts', {
+        checks: [...checks, { tag: 'Broken' }],
+      })
+    ).json() as { counts: Record<string, unknown>[] };
+    expect(result.counts.map((row) => row.count)).toEqual([
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      undefined,
+    ]);
+    expect(result.counts[0]).toEqual({
+      tag: 'Galaxy S21',
+      productType: 'Skärm',
+      count: 1,
+      precision: 'EXACT',
+    });
+    expect(result.counts[6].error).toContain('Shopify is down');
+    expect(Object.fromEntries(calls[0].url.searchParams)).toEqual({
+      tag: 'Galaxy S21',
+      productType: 'Skärm',
+    });
+  });
+
+  it('find_pages says how to narrow a search with more than one page of results', async () => {
+    const { call } = await connect((c) =>
+      at$(c, 'GET', '/nodes')
         ? {
             json: {
-              count: 3,
-              precision: 'EXACT',
-              query: 'status:active tag:"x"',
+              data: [node(1, 'Skärmskydd', null)],
+              meta: { total: 398, page: 1, limit: 50, totalPages: 8 },
             },
           }
         : undefined,
     );
-    expect((await call('store_product_count', {})).isError).toBe(true);
-    const result = (
-      await call('store_product_count', {
-        tag: 'iPhone 15 Reservdelar',
-        productType: 'Skärm',
-      })
-    ).json();
-    expect(result.count).toBe(3);
-    expect(Object.fromEntries(calls[0].url.searchParams)).toEqual({
-      tag: 'iPhone 15 Reservdelar',
-      productType: 'Skärm',
-    });
+    const result = (await call('find_pages', { search: 'Skärm' })).json();
+    expect(result.more).toContain('398 pages match');
+    expect(result.more).toContain('nodeTypeId');
   });
 });

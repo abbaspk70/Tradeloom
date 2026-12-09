@@ -22,6 +22,24 @@ import { asJson, asText, guarded, pageSummary, treeText } from './format';
 const READ_ONLY = { readOnlyHint: true, openWorldHint: false } as const;
 // A parent chain longer than this is a data error (a cycle); the path stops there
 const MAX_PATH_DEPTH = 30;
+// One call checks a brand's models; a few at a time keep within the store's API limits
+const PRODUCT_COUNT_CHECKS_MAX = 50;
+const PRODUCT_COUNT_CONCURRENCY = 4;
+
+/** Runs work over items a few at a time, results in the items' order */
+async function inBatches<T, R>(
+  items: T[],
+  size: number,
+  work: (item: T) => Promise<R>,
+): Promise<R[]> {
+  const results: R[] = [];
+  for (let start = 0; start < items.length; start += size) {
+    results.push(
+      ...(await Promise.all(items.slice(start, start + size).map(work))),
+    );
+  }
+  return results;
+}
 
 export function registerReadTools(server: McpServer, api: TradeloomApi): void {
   server.registerTool(
@@ -81,14 +99,20 @@ export function registerReadTools(server: McpServer, api: TradeloomApi): void {
     {
       title: 'Find pages',
       description:
-        "Search pages by name or slug, or list a parent's children ('root' for the top level), a group's, a type's or a device's pages. sort=position lists them as the store shows them (first shown first). Paginated: page, limit (max 100). Returns summaries; get_page has the texts.",
+        "Search pages by name or slug, or list a parent's children ('root' for the top level), a group's, a type's or a device's pages. The filters combine with search: a word that is also part of other names (\"Skärm\" in \"Skärmskydd\") is narrowed with parentId, nodeGroupId or nodeTypeId. sort=position lists them as the store shows them (first shown first). Paginated: page, limit (max 100). Returns summaries; get_page has the texts.",
       inputSchema: NodeQuerySchema.shape,
       annotations: READ_ONLY,
     },
     (query) =>
       guarded(async () => {
         const result = await api.get(NodePageResponseSchema, '/nodes', query);
-        return asJson({ ...result.meta, pages: result.data.map(pageSummary) });
+        return asJson({
+          ...result.meta,
+          pages: result.data.map(pageSummary),
+          ...(result.meta.totalPages > 1 && {
+            more: `${result.meta.total} pages match; this is page ${result.meta.page} of ${result.meta.totalPages}. To find fewer, combine search with parentId, nodeGroupId or nodeTypeId.`,
+          }),
+        });
       }),
   );
 
@@ -239,28 +263,48 @@ export function registerReadTools(server: McpServer, api: TradeloomApi): void {
   );
 
   server.registerTool(
-    'store_product_count',
+    'store_product_counts',
     {
-      title: 'Store product count',
+      title: 'Store product counts',
       description:
-        'How many active products the store has with a tag, a product type, or both. Use it to check that a collection page would not be empty before drafting it.',
+        'How many active products the store has for each check: a tag, a product type, or both (both must match). Check every page of a task in one call (up to 50), so a collection page is never drafted empty. A check that fails returns its error; the others still count.',
       inputSchema: {
-        tag: z.string().trim().min(1).max(255).optional(),
-        productType: z.string().trim().min(1).max(255).optional(),
+        checks: z
+          .array(
+            z.strictObject({
+              tag: z.string().trim().min(1).max(255).optional(),
+              productType: z.string().trim().min(1).max(255).optional(),
+            }),
+          )
+          .min(1)
+          .max(PRODUCT_COUNT_CHECKS_MAX),
       },
       annotations: { ...READ_ONLY, openWorldHint: true },
     },
-    (query) =>
+    ({ checks }) =>
       guarded(async () => {
-        if (!query.tag && !query.productType)
-          throw new Error('Give a tag, a product type or both');
-        return asJson(
-          await api.get(
-            ShopifyProductCountSchema,
-            '/integrations/shopify/product-count',
-            query,
-          ),
+        if (checks.some((check) => !check.tag && !check.productType))
+          throw new Error('Give each check a tag, a product type or both');
+        const counts = await inBatches(
+          checks,
+          PRODUCT_COUNT_CONCURRENCY,
+          async (check) => {
+            try {
+              const { count, precision } = await api.get(
+                ShopifyProductCountSchema,
+                '/integrations/shopify/product-count',
+                check,
+              );
+              return { ...check, count, precision };
+            } catch (error) {
+              return {
+                ...check,
+                error: error instanceof Error ? error.message : String(error),
+              };
+            }
+          },
         );
+        return asJson({ counts });
       }),
   );
 

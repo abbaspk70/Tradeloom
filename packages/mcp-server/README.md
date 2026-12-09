@@ -56,17 +56,17 @@ The token stays in that local configuration; never put it in the repo. Revoke it
 |---|---|---|
 | `get_guidelines` | the shop's content guidelines and SEO length limits | `GET /business-profile/content-guidelines` |
 | `list_page_groups_and_types` | page groups and types with their ids | `GET /node-groups`, `GET /node-types` |
-| `find_pages` | search pages, or list a parent's, group's, type's or device's pages | `GET /nodes` |
+| `find_pages` | search pages, or list a parent's, group's, type's or device's pages (filters combine with search) | `GET /nodes` |
 | `get_page` | one page in full, its parent path, children in order, store sync state | `GET /nodes/:id`, `GET /nodes`, `GET /integrations/sync-resources` |
 | `page_tree` | an indented tree in list order, names, ids and flags | `GET /nodes/tree` |
 | `find_devices` | devices (entities) with the pages linked to them | `GET /entities`, `GET /nodes` |
-| `store_product_count` | active store products by tag and/or product type | `GET /integrations/shopify/product-count` |
+| `store_product_counts` | active store products by tag and/or product type, up to 50 checks per call (4 at a time) | `GET /integrations/shopify/product-count` |
 | `preview_menu` | what a menu sync would change (reads only) | `POST /integrations/shopify/menu-sync/preview` |
 | `get_change_set` | a set's status and each draft's outcome | `GET /content-drafts/:id` |
 | `draft_pages` | new pages | `POST /content-drafts` |
 | `draft_page_updates` | changes to existing pages | same |
 | `draft_reorder` | a list's new order | same |
-| `draft_collection_rule` | a product page's collection rule | same |
+| `draft_collection_rules` | product pages' collection rules, all of a task's in one call | same |
 | `find_services` | services (e.g. repairs) by search, type, device, active, availability, with prices | `GET /services` |
 | `get_service` | one service in full (texts, custom fields) | `GET /services/:id` |
 | `list_service_types` | service types with options, shared texts, and the custom field definitions | `GET /service-templates`, `GET /custom-fields` |

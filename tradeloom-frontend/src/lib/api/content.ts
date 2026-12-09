@@ -4,6 +4,7 @@ import { fetchParsed, toQueryString } from './client';
 import type {
   ContentChangeSetPageQuery,
   EntityChangeSetPageQuery,
+  TradeInChangeSetPageQuery,
   SaveContentGuidelinesData,
   ServiceChangeSetPageQuery,
 } from '@/types';
@@ -106,6 +107,29 @@ export const entityDraftApi = {
 
   reject: (token: string, id: string) =>
     fetchParsed(Contracts.EntityChangeSetSchema, `/entity-drafts/${id}/reject`, { method: 'POST', token }),
+};
+
+// Change sets of trade-in price lists; saved when an admin approves
+export const tradeInDraftApi = {
+  getPage: (token: string, query: TradeInChangeSetPageQuery = {}) =>
+    fetchParsed(Contracts.TradeInChangeSetPageSchema, `/trade-in-drafts${toQueryString(query)}`, { token }),
+
+  getOne: (token: string, id: string) =>
+    fetchParsed(Contracts.TradeInChangeSetSchema, `/trade-in-drafts/${id}`, { token }),
+
+  /**
+   * Saves the set's price lists in order, leaving out those excluded (admins only).
+   * seenUpdatedAt: the set's updatedAt as shown; a set changed since is a 409.
+   */
+  approve: (token: string, id: string, excludeDraftIds: string[], seenUpdatedAt: string) =>
+    fetchParsed(Contracts.TradeInChangeSetSchema, `/trade-in-drafts/${id}/approve`, {
+      method: 'POST',
+      token,
+      body: JSON.stringify({ excludeDraftIds, seenUpdatedAt }),
+    }),
+
+  reject: (token: string, id: string) =>
+    fetchParsed(Contracts.TradeInChangeSetSchema, `/trade-in-drafts/${id}/reject`, { method: 'POST', token }),
 };
 
 // The shop's rules for content the agent writes, and the SEO text lengths drafts are checked against

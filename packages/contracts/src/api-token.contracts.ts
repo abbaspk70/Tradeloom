@@ -13,6 +13,7 @@ export const API_TOKEN_SCOPES = [
   'entities:draft',
   'services:draft',
   'prices:draft',
+  'tradein:draft',
 ] as const;
 export const ApiTokenScopeSchema = z.enum(API_TOKEN_SCOPES);
 export type ApiTokenScope = z.infer<typeof ApiTokenScopeSchema>;

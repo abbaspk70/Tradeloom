@@ -41,6 +41,7 @@ import type {
   UpdateTradeInQuestionDto,
   UpdateTradeInRequestDto,
 } from '@app/shared';
+import { ApiTokenScopes } from '../decorators/api-token-scopes.decorator';
 import { CurrentUser } from '../decorators/current-user.decorator';
 import { ZodBody, ZodQuery } from '../decorators/zod.decorator';
 
@@ -131,6 +132,8 @@ export class TradeInController {
     );
   }
 
+  // The content agent reads prices before drafting new ones (tradein:draft)
+  @ApiTokenScopes('content:read')
   @Get('prices')
   async findPrices(
     @CurrentUser() user: AuthenticatedUser,

@@ -41,6 +41,10 @@ src/
     trade-in-price.service.ts             # TradeInPriceService: base prices per device and storage size, CSV import
     trade-in-page.service.ts              # TradeInPageService: page templates + shared FAQ, a device's own texts (TradeInPageText), the page preview (loadTradeInPageTexts)
     priced-sizes.ts                       # refuseUnassignPricedSizes: a priced size stays assigned (attribute screen, entity import)
+    drafts/                               # Trade-in price lists the content agent drafts (docs/design/content-agent.md 2d); saved only when an admin approves
+      trade-in-draft.controller.ts        # TCP handlers TRADE_IN_DRAFTS_CREATE, TRADE_IN_CHANGE_SET_FIND_ALL/FIND_ONE/APPROVE/REJECT
+      trade-in-draft.service.ts           # create (checked with TradeInPriceService.problems; the device's prices now kept as before; same device replaces), findPage, findOne, approve (stale when the prices changed since, else TradeInPriceService.save), reject
+      trade-in-price-diff.ts              # samePrices, priceRows (old → new per size, the attribute's order), priceWarnings
     requests/                             # The store's sale baskets (step 4): TradeInRequestService (create recalculates with priceDevice,
                                           # payout sealed with FieldCipher, numbered from 1001, then the customer's confirmation and the shop's alert queued with EmailOutbox; list, one, update (with "Notify the customer" a status email 3–6 queued after the save, once per status; customerNote, returnMethod), delete; eraseExpired),
                                           # TradeInRequestRetention (erases personal data 3 months after closing, every 6 hours)

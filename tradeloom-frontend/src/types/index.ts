@@ -151,6 +151,10 @@ export type EntityChangeSet = Contracts.EntityChangeSet;
 export type EntityChangeSetSummary = Contracts.EntityChangeSetSummary;
 export type EntityChangeSetPageQuery = Partial<Contracts.EntityChangeSetQuery>;
 export type EntityDraft = Contracts.EntityDraft;
+export type TradeInChangeSet = Contracts.TradeInChangeSet;
+export type TradeInChangeSetSummary = Contracts.TradeInChangeSetSummary;
+export type TradeInChangeSetPageQuery = Partial<Contracts.TradeInChangeSetQuery>;
+export type TradeInDraft = Contracts.TradeInDraft;
 
 export type CustomField = Contracts.CustomFieldResponse;
 export type CustomFieldUsage = Contracts.CustomFieldUsage;

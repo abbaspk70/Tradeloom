@@ -12,6 +12,7 @@ const SCOPE_LABELS: Record<ApiTokenScope, string> = {
   'entities:draft': 'Draft new entities',
   'services:draft': 'Draft service, service type and option changes, without prices',
   'prices:draft': 'Draft price and campaign changes too (needs services)',
+  'tradein:draft': 'Draft trade-in prices',
 };
 
 const formatDate = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString() : '—');

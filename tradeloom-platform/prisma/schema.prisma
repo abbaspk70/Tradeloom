@@ -51,6 +51,8 @@ model Tenant {
   serviceDrafts         ServiceDraft[]
   entityChangeSets      EntityChangeSet[]
   entityDrafts          EntityDraft[]
+  tradeInChangeSets     TradeInChangeSet[]
+  tradeInDrafts         TradeInDraft[]
   tradeInSettings       TradeInSettings?
   tradeInBasePrices     TradeInBasePrice[]
   tradeInQuestions      TradeInQuestion[]
@@ -467,6 +469,57 @@ model EntityDraft {
 
 enum EntityDraftAction {
   createEntity
+}
+
+// Trade-in base prices drafted by an API client (the content agent) and saved only
+// when an admin approves the set (docs/design/content-agent.md, design 2d)
+model TradeInChangeSet {
+  id                  String                 @id @default(uuid())
+  title               String
+  summary             String
+  status              ContentChangeSetStatus @default(pending)
+  createdByUserId     String
+  createdByApiTokenId String?
+  decidedByUserId     String?
+  decidedAt           DateTime?
+  error               String?
+  createdAt           DateTime               @default(now())
+  updatedAt           DateTime               @updatedAt
+
+  tenantId String
+  tenant   Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  drafts   TradeInDraft[]
+
+  @@index([tenantId, status, createdAt])
+}
+
+// One device's whole new price list: targetId is the device (entity) id, one draft per
+// device in a set. before: its prices when drafted; changed since, the draft is stale
+model TradeInDraft {
+  id        String             @id @default(uuid())
+  position  Int
+  action    TradeInDraftAction
+  targetId  String
+  before    Json
+  payload   Json
+  status    ContentDraftStatus @default(pending)
+  error     String?
+  warnings  String[]
+  appliedAt DateTime?
+  createdAt DateTime           @default(now())
+
+  changeSetId String
+  changeSet   TradeInChangeSet @relation(fields: [changeSetId], references: [id], onDelete: Cascade)
+  tenantId    String
+  tenant      Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([changeSetId, action, targetId])
+  @@index([changeSetId, position])
+  @@index([tenantId])
+}
+
+enum TradeInDraftAction {
+  setTradeInPrices
 }
 
 enum ServiceDraftAction {

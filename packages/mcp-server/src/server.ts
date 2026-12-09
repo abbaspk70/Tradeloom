@@ -6,6 +6,7 @@ import { registerEntityTools } from './entity-tools';
 import { INSTRUCTIONS } from './instructions';
 import { registerReadTools } from './read-tools';
 import { registerServiceTools } from './service-tools';
+import { registerTradeInTools } from './trade-in-tools';
 
 export const SERVER_NAME = 'tradeloom';
 export const SERVER_VERSION = '0.0.1';
@@ -31,5 +32,6 @@ export function createServer(
     draft: allows('services:draft'),
     prices: allows('prices:draft'),
   });
+  registerTradeInTools(server, api, { draft: allows('tradein:draft') });
   return server;
 }

@@ -5,25 +5,27 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ContentChangeSetStatusValues } from '@tradeloom/contracts';
 import { useAuth } from '@/contexts/AuthContext';
-import { contentDraftApi, entityDraftApi, serviceDraftApi } from '@/lib/api';
+import { contentDraftApi, entityDraftApi, serviceDraftApi, tradeInDraftApi } from '@/lib/api';
 import type {
   ContentChangeSetSummary,
   EntityChangeSetSummary,
   PageMeta,
   ServiceChangeSetSummary,
+  TradeInChangeSetSummary,
 } from '@/types';
 import { Card, EmptyState, PageHeader, Pagination } from '@/components/ui';
 import { SET_STATUS, StatusBadge } from '@/components/content-drafts/DraftRow';
 
 type StatusFilter = (typeof ContentChangeSetStatusValues)[number] | '';
-/** Page sets (node-service), service sets (service-service) and entity sets (entity-service) are listed apart */
-type Kind = 'pages' | 'services' | 'entities';
+/** Page sets (node-service), service sets (service-service), entity and trade-in sets (entity-service) are listed apart */
+type Kind = 'pages' | 'services' | 'entities' | 'trade-in';
 const KINDS: { kind: Kind; label: string }[] = [
   { kind: 'pages', label: 'Pages' },
   { kind: 'services', label: 'Services' },
   { kind: 'entities', label: 'Entities' },
+  { kind: 'trade-in', label: 'Trade-in' },
 ];
-const kindOf = (param: string | null): Kind => (param === 'services' || param === 'entities' ? param : 'pages');
+const kindOf = (param: string | null): Kind => KINDS.find((option) => option.kind === param)?.kind ?? 'pages';
 const listPath = (kind: Kind) => (kind === 'pages' ? '/content-drafts' : `/content-drafts?kind=${kind}`);
 const setPath = (kind: Kind, id: string) =>
   kind === 'pages' ? `/content-drafts/${id}` : `/content-drafts/${kind}/${id}`;
@@ -32,6 +34,7 @@ function pageOf(kind: Kind, token: string, query: { page: number; limit: number;
   const filter = { page: query.page, limit: query.limit, ...(query.status && { status: query.status }) };
   if (kind === 'services') return serviceDraftApi.getPage(token, filter);
   if (kind === 'entities') return entityDraftApi.getPage(token, filter);
+  if (kind === 'trade-in') return tradeInDraftApi.getPage(token, filter);
   return contentDraftApi.getPage(token, filter);
 }
 
@@ -51,7 +54,7 @@ function ContentDrafts() {
   const [status, setStatus] = useState<StatusFilter>('pending');
   const [page, setPage] = useState(1);
   const [result, setResult] = useState<{
-    data: (ContentChangeSetSummary | ServiceChangeSetSummary | EntityChangeSetSummary)[];
+    data: (ContentChangeSetSummary | ServiceChangeSetSummary | EntityChangeSetSummary | TradeInChangeSetSummary)[];
     meta: PageMeta;
   } | null>(null);
   const [error, setError] = useState('');
@@ -84,7 +87,7 @@ function ContentDrafts() {
     <div className="space-y-6">
       <PageHeader
         title="Drafts"
-        description="Change sets drafted by the content agent: pages, services with their prices and texts, and new entities. Nothing changes in Tradeloom or the store until an admin approves a set."
+        description="Change sets drafted by the content agent: pages, services with their prices and texts, new entities and trade-in prices. Nothing changes in Tradeloom or the store until an admin approves a set."
       />
 
       <Card>

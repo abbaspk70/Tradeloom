@@ -105,15 +105,19 @@ export class TradeInPriceService {
     return toPage(rows.map(toResponse), total, query);
   }
 
-  /** The values of the attribute marked for trade-in, or null when none is marked. */
-  private async storageValues(
+  /** The attribute marked for trade-in and its values, or null when none is marked. */
+  async storageValues(
     tenantId: string,
   ): Promise<{ name: string; values: StorageValue[] } | null> {
     const attribute = await this.prisma.entityAttribute.findFirst({
       where: { tenantId, isTradeinKey: true },
       select: {
         name: true,
-        values: { select: { id: true, value: true, label: true } },
+        // The screens' order: highest position first
+        values: {
+          select: { id: true, value: true, label: true },
+          orderBy: { position: 'desc' },
+        },
       },
     });
     return attribute;
@@ -144,19 +148,18 @@ export class TradeInPriceService {
     return sizes;
   }
 
-  /** Replaces the entity's prices with the request's list. */
-  async save(
+  /**
+   * Why this list cannot be the device's prices (none: it can): sizes listed twice,
+   * a one price mixed with sizes, sizes of no trade-in attribute or not assigned to
+   * the device. Also checks drafted lists before they are stored.
+   */
+  async problems(
     tenantId: string,
-    entityId: string,
-    dto: SaveTradeInPricesDto,
-  ): Promise<TradeInBasePriceResponse[]> {
-    const entity = await this.prisma.entity.findFirst({
-      where: { id: entityId, tenantId },
-      select: { id: true, name: true },
-    });
-    if (!entity) throw new NotFoundException(`Entity ${entityId} not found`);
-
-    const valueIds = dto.prices.map((p) => p.attributeValueId);
+    entity: { id: string; name: string },
+    prices: SaveTradeInPricesDto['prices'],
+  ): Promise<string[]> {
+    const entityId = entity.id;
+    const valueIds = prices.map((p) => p.attributeValueId);
     const problems: string[] = [];
     if (new Set(valueIds).size !== valueIds.length) {
       problems.push('a value of the trade-in price attribute is listed twice');
@@ -186,6 +189,21 @@ export class TradeInPriceService {
       storage?.name ?? 'trade-in price attribute',
     );
     if (problem) problems.push(problem);
+    return problems;
+  }
+
+  /** Replaces the entity's prices with the request's list. */
+  async save(
+    tenantId: string,
+    entityId: string,
+    dto: SaveTradeInPricesDto,
+  ): Promise<TradeInBasePriceResponse[]> {
+    const entity = await this.prisma.entity.findFirst({
+      where: { id: entityId, tenantId },
+      select: { id: true, name: true },
+    });
+    if (!entity) throw new NotFoundException(`Entity ${entityId} not found`);
+    const problems = await this.problems(tenantId, entity, dto.prices);
     if (problems.length) throw new BadRequestException(problems.join('; '));
 
     await this.prisma.$transaction(async (tx) => {

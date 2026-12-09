@@ -98,15 +98,7 @@ export async function entityDraftLookup(
     attributes.map((attribute) => [attribute.key.toLowerCase(), attribute]),
   );
 
-  const pathOf = (id: string): string[] => {
-    const path: string[] = [];
-    let current = ancestors.get(id);
-    while (current && path.length < MAX_DEPTH) {
-      path.unshift(current.name);
-      current = current.parentId ? ancestors.get(current.parentId) : undefined;
-    }
-    return path;
-  };
+  const pathOf = (id: string) => pathFrom(ancestors, id);
 
   return (draft) => {
     const problems: string[] = [];
@@ -165,13 +157,26 @@ export async function entityDraftLookup(
   };
 }
 
+type Ancestors = Map<string, { name: string; parentId: string | null }>;
+
+/** Names from the root down to the entity, itself included (ancestorsOf read it) */
+export function pathFrom(ancestors: Ancestors, id: string): string[] {
+  const path: string[] = [];
+  let current = ancestors.get(id);
+  while (current && path.length < MAX_DEPTH) {
+    path.unshift(current.name);
+    current = current.parentId ? ancestors.get(current.parentId) : undefined;
+  }
+  return path;
+}
+
 /** The tenant's entities from the given ones up to their roots, by id */
-async function ancestorsOf(
+export async function ancestorsOf(
   prisma: PrismaService,
   tenantId: string,
   ids: string[],
-): Promise<Map<string, { name: string; parentId: string | null }>> {
-  const found = new Map<string, { name: string; parentId: string | null }>();
+): Promise<Ancestors> {
+  const found: Ancestors = new Map();
   let wanted = ids;
   for (let depth = 0; depth < MAX_DEPTH && wanted.length > 0; depth++) {
     const rows = await prisma.entity.findMany({

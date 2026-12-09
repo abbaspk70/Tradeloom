@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
-import { contentDraftApi, entityDraftApi, serviceDraftApi } from '@/lib/api';
+import { contentDraftApi, entityDraftApi, serviceDraftApi, tradeInDraftApi } from '@/lib/api';
 
 const DashboardIcon = () => (
   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -112,7 +112,7 @@ const SECTIONS: NavSection[] = [
 
 const isOn = (pathname: string, href: string) => pathname === href || pathname.startsWith(href + '/');
 
-/** Change sets (pages, services and entities) waiting for an admin's approval, looked up again on every navigation */
+/** Change sets (pages, services, entities and trade-in prices) waiting for an admin's approval, looked up again on every navigation */
 function usePendingDrafts(pathname: string): number {
   const { getToken } = useAuth();
   const [count, setCount] = useState(0);
@@ -125,9 +125,10 @@ function usePendingDrafts(pathname: string): number {
       contentDraftApi.getPage(token, waiting),
       serviceDraftApi.getPage(token, waiting),
       entityDraftApi.getPage(token, waiting),
+      tradeInDraftApi.getPage(token, waiting),
     ])
-      .then(([pages, services, entities]) => {
-        if (!cancelled) setCount(pages.meta.total + services.meta.total + entities.meta.total);
+      .then((pages) => {
+        if (!cancelled) setCount(pages.reduce((sum, page) => sum + page.meta.total, 0));
       })
       // The badge is a hint: without it the Drafts page still lists them
       .catch(() => {});

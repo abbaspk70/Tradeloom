@@ -13,6 +13,7 @@ const SCOPE_TEXT: Record<ApiTokenScope, string> = {
   'entities:draft': 'Draft new entities (name, parent, type, image, attribute values)',
   'services:draft': 'Draft service changes (texts, availability, times, custom fields; service types and options)',
   'prices:draft': 'Draft price and campaign changes too',
+  'tradein:draft': 'Draft trade-in prices (what you pay per device and size)',
 };
 
 /**
@@ -43,12 +44,12 @@ function ConnectClaude() {
   const complete = !!(request.clientId && request.redirectUri && request.codeChallenge);
   const [client, setClient] = useState<OAuthClient | null>(null);
   const [error, setError] = useState(complete ? '' : 'This sign-in link is incomplete. Start connecting from Claude again.');
-  // What Claude asked for (everything when it names nothing known), but prices only when
-  // the person ticks them: changing prices is a choice, not a default
+  // What Claude asked for (everything when it names nothing known), but prices and
+  // trade-in prices only when the person ticks them: changing prices is a choice, not a default
   const [scopes, setScopes] = useState<ApiTokenScope[]>(() => {
     const asked = API_TOKEN_SCOPES.filter((scope) => request.requested.includes(scope));
     return (asked.length > 0 ? asked : [...API_TOKEN_SCOPES]).filter(
-      (scope) => scope !== 'prices:draft',
+      (scope) => scope !== 'prices:draft' && scope !== 'tradein:draft',
     );
   });
   const [isSending, setIsSending] = useState(false);

@@ -35,6 +35,9 @@ import type {
   CreateEntityDraftsDto,
   EntityChangeSetQuery,
   ApproveEntityChangeSetDto,
+  CreateTradeInDraftsDto,
+  TradeInChangeSetQuery,
+  ApproveTradeInChangeSetDto,
   ApiTokenScope,
   CreateServiceDraftsDto,
   ServiceChangeSetQuery,
@@ -629,6 +632,30 @@ export interface MessagePayloads {
     dto: ApproveEntityChangeSetDto;
   };
   [MESSAGE_PATTERNS.ENTITY_CHANGE_SET_REJECT]: {
+    tenantId: string;
+    id: string;
+    userId: string;
+  };
+  [MESSAGE_PATTERNS.TRADE_IN_DRAFTS_CREATE]: {
+    tenantId: string;
+    userId: string;
+    apiTokenId: string | null;
+    dto: CreateTradeInDraftsDto;
+  };
+  [MESSAGE_PATTERNS.TRADE_IN_CHANGE_SET_FIND_ALL]: {
+    tenantId: string;
+  } & TradeInChangeSetQuery;
+  [MESSAGE_PATTERNS.TRADE_IN_CHANGE_SET_FIND_ONE]: {
+    tenantId: string;
+    id: string;
+  };
+  [MESSAGE_PATTERNS.TRADE_IN_CHANGE_SET_APPROVE]: {
+    tenantId: string;
+    id: string;
+    userId: string;
+    dto: ApproveTradeInChangeSetDto;
+  };
+  [MESSAGE_PATTERNS.TRADE_IN_CHANGE_SET_REJECT]: {
     tenantId: string;
     id: string;
     userId: string;

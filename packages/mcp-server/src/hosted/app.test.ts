@@ -92,6 +92,7 @@ describe('the hosted connector', () => {
         'entities:draft',
         'services:draft',
         'prices:draft',
+        'tradein:draft',
       ],
     });
     const resource = (await (
@@ -314,6 +315,8 @@ describe('the hosted connector', () => {
     expect(names).not.toContain('draft_pages');
     expect(names).toContain('find_pages');
     expect(names).toContain('draft_service_type_update');
+    expect(names).not.toContain('draft_trade_in_prices');
+    expect(names).toContain('get_trade_in_prices');
     const updates = tools.find((tool) => tool.name === 'draft_service_updates')!
       .inputSchema as unknown as {
       properties: {

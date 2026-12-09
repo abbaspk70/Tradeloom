@@ -14,6 +14,7 @@ import { OAuthController } from './controllers/oauth.controller';
 import { ContentDraftController } from './controllers/content-draft.controller';
 import { ServiceDraftController } from './controllers/service-draft.controller';
 import { EntityDraftController } from './controllers/entity-draft.controller';
+import { TradeInDraftController } from './controllers/trade-in-draft.controller';
 import { HealthController } from './controllers/health.controller';
 import { TenantController } from './controllers/tenant.controller';
 import { EntityController } from './controllers/entity.controller';
@@ -103,6 +104,7 @@ const tcpClient = (
     ContentDraftController,
     ServiceDraftController,
     EntityDraftController,
+    TradeInDraftController,
     TenantController,
     BusinessProfileController,
     ShopLocationController,

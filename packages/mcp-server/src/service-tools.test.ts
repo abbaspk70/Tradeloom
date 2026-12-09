@@ -64,7 +64,7 @@ function changeSet(drafts: Record<string, unknown>[]) {
       id: id(60 + position),
       position,
       action: payload.action,
-      targetId: payload.serviceId,
+      targetId: payload.serviceId ?? 'combination',
       payload,
       baseUpdatedAt: at,
       status: 'pending',
@@ -154,6 +154,39 @@ describe('service tools', () => {
         warnings: ['Price 1000 → 1500 (+50 %)'],
       }),
       expect.objectContaining({ warnings: [] }),
+    ]);
+  });
+
+  it('draft_new_services sends new services with the action filled in and reports their fields', async () => {
+    const { calls, call } = await connect((c) => {
+      if (!at$(c, 'POST', '/service-drafts')) return undefined;
+      const body = c.body as { drafts: Record<string, unknown>[] };
+      return { status: 201, json: changeSet(body.drafts) };
+    });
+    const result = await call('draft_new_services', {
+      changeSetId: id(50),
+      services: [
+        {
+          entityId: id(30),
+          serviceTemplateId: id(20),
+          serviceOptionId: id(21),
+          fields: { price: 2499 },
+        },
+      ],
+    });
+    expect(result.isError).toBe(false);
+    const body = calls[0].body as { drafts: Record<string, unknown>[] };
+    expect(body.drafts).toEqual([
+      {
+        action: 'createService',
+        entityId: id(30),
+        serviceTemplateId: id(20),
+        serviceOptionId: id(21),
+        fields: { price: 2499 },
+      },
+    ]);
+    expect(result.json().added).toEqual([
+      expect.objectContaining({ changes: { price: 2499 } }),
     ]);
   });
 

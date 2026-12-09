@@ -12,7 +12,7 @@ export const ContentDraftActionValues = ['createNode', 'updateNode', 'reorderNod
 
 export const ContentDraftStatusValues = ['pending', 'excluded', 'applied', 'queued', 'stale', 'failed'] as const;
 
-export const ServiceDraftActionValues = ['updateService', 'updateServiceType', 'updateServiceOption'] as const;
+export const ServiceDraftActionValues = ['createService', 'updateService', 'updateServiceType', 'updateServiceOption'] as const;
 
 export const AttributeDataTypeValues = ['STRING', 'NUMBER', 'BOOLEAN', 'ENUM'] as const;
 
@@ -219,7 +219,7 @@ export const ServiceDraftRecordSchema = z.object({
   action: z.enum(ServiceDraftActionValues),
   targetId: z.string(),
   payload: z.json(),
-  baseUpdatedAt: z.iso.datetime(),
+  baseUpdatedAt: z.iso.datetime().nullable(),
   status: z.enum(ContentDraftStatusValues),
   error: z.string().nullable(),
   warnings: z.array(z.string()),

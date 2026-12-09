@@ -329,6 +329,21 @@ describe('the hosted connector', () => {
     expect(fields).toContain('seoTitle');
     expect(fields).not.toContain('price');
     expect(fields).not.toContain('campaignPrice');
+    const created = tools.find((tool) => tool.name === 'draft_new_services')!
+      .inputSchema as unknown as {
+      properties: {
+        services: {
+          items: {
+            properties: { fields: { properties: Record<string, unknown> } };
+          };
+        };
+      };
+    };
+    const newFields = Object.keys(
+      created.properties.services.items.properties.fields.properties,
+    );
+    expect(newFields).toContain('sku');
+    expect(newFields).not.toContain('price');
     await mcp.close();
   });
 });

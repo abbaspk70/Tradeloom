@@ -12,22 +12,32 @@ import { DraftChangesEditor } from '@/components/content-drafts/DraftChangesEdit
 import {
   FIELD_LABEL,
   changeRows,
+  draftedValues,
   formatPercent,
+  newServicesText,
   priceSummary,
   priceSummaryText,
+  withDraftedValues,
   type ChangeRow,
 } from '@/components/content-drafts/service-draft-summary';
 
 const SECTION_LABEL: Record<ServiceDraft['action'], string> = {
+  createService: 'New services',
   updateService: 'Service changes',
   updateServiceType: 'Service type changes',
   updateServiceOption: 'Option changes',
 };
-const SECTION_ORDER: ServiceDraft['action'][] = ['updateService', 'updateServiceType', 'updateServiceOption'];
+const SECTION_ORDER: ServiceDraft['action'][] = [
+  'createService',
+  'updateService',
+  'updateServiceType',
+  'updateServiceOption',
+];
 
 /**
- * One service change set: price totals and warnings first, then a table per kind
- * (services, service types, options) with each field now → drafted. Admins untick
+ * One service change set: totals (new services, price changes) and warnings first,
+ * then a table per kind (new services, services, service types, options) with each
+ * field now → drafted; a new service shows its name and the values it gets. Admins untick
  * drafts to leave them out and approve or reject; the store changes on approval.
  */
 export default function ServiceChangeSetPage() {
@@ -96,7 +106,7 @@ export default function ServiceChangeSetPage() {
     if (!token || !changeSet) return;
     try {
       const saved = await serviceDraftApi.editDraft(token, changeSet.id, draft.id, {
-        draft: { ...draft.payload, changes } as ServiceDraft['payload'],
+        draft: withDraftedValues(draft, changes),
         seenUpdatedAt: changeSet.updatedAt,
       });
       setChangeSet(saved);
@@ -135,7 +145,8 @@ export default function ServiceChangeSetPage() {
 
   const isPending = changeSet.status === 'pending';
   const canDecide = isPending && isAdmin;
-  const prices = priceSummaryText(priceSummary(changeSet.drafts.filter((draft) => !excluded.has(draft.id))));
+  const includedDrafts = changeSet.drafts.filter((draft) => !excluded.has(draft.id));
+  const totals = [newServicesText(includedDrafts), priceSummaryText(priceSummary(includedDrafts))].filter(Boolean);
   const warned = changeSet.drafts.filter((draft) => draft.warnings.length > 0);
 
   return (
@@ -180,7 +191,7 @@ export default function ServiceChangeSetPage() {
           <p className="text-sm text-gray-700 whitespace-pre-wrap">{changeSet.summary}</p>
           <StatusBadge {...SET_STATUS[changeSet.status]} />
         </div>
-        {prices && <p className="mt-3 text-sm font-medium text-gray-900">{prices}</p>}
+        {totals.length > 0 && <p className="mt-3 text-sm font-medium text-gray-900">{totals.join(' · ')}</p>}
         {changeSet.error && (
           <p className="mt-3 rounded bg-red-50 border border-red-200 px-3 py-2 text-sm text-red-700">
             {changeSet.error}
@@ -223,8 +234,10 @@ export default function ServiceChangeSetPage() {
                 <tr className="text-left text-gray-500 border-b border-gray-100">
                   {canDecide && <th className="py-2 pl-4 w-8" />}
                   <th className="py-2 px-4 font-medium w-10">#</th>
-                  <th className="py-2 pr-4 font-medium">{action === 'updateService' ? 'Service' : 'Record'}</th>
-                  <th className="py-2 pr-4 font-medium">Change</th>
+                  <th className="py-2 pr-4 font-medium">
+                    {action === 'createService' || action === 'updateService' ? 'Service' : 'Record'}
+                  </th>
+                  <th className="py-2 pr-4 font-medium">{action === 'createService' ? 'Values' : 'Change'}</th>
                   <th className="py-2 pr-4 font-medium">Status</th>
                 </tr>
               </thead>
@@ -248,7 +261,7 @@ export default function ServiceChangeSetPage() {
                       <td className="py-2 pr-4">
                         {editingId === draft.id ? (
                           <DraftChangesEditor
-                            changes={draft.payload.changes as Record<string, unknown>}
+                            changes={draftedValues(draft)}
                             current={draft.view.current}
                             labels={FIELD_LABEL}
                             onSave={(changes) => saveDraft(draft, changes)}
@@ -256,7 +269,7 @@ export default function ServiceChangeSetPage() {
                           />
                         ) : (
                           <>
-                            <ChangeList rows={changeRows(draft)} />
+                            <ChangeList rows={changeRows(draft)} isNew={draft.action === 'createService'} />
                             {canDecide && (
                               <button
                                 type="button"
@@ -298,15 +311,21 @@ function show(value: unknown): string {
   return JSON.stringify(value);
 }
 
-function ChangeList({ rows }: { rows: ChangeRow[] }) {
+/** A new service has no values now: only what it gets */
+function ChangeList({ rows, isNew }: { rows: ChangeRow[]; isNew: boolean }) {
+  if (isNew && rows.length === 0) return <p className="text-gray-500">No values drafted</p>;
   return (
     <dl className="space-y-1">
       {rows.map((row) => (
         <div key={row.field} className="flex flex-wrap gap-x-2">
           <dt className="text-gray-500">{row.label}</dt>
           <dd className="text-gray-900 break-words">
-            <span className="text-gray-500 line-through decoration-gray-300">{show(row.current)}</span>
-            {' → '}
+            {!isNew && (
+              <>
+                <span className="text-gray-500 line-through decoration-gray-300">{show(row.current)}</span>
+                {' → '}
+              </>
+            )}
             <span className="font-medium">{show(row.value)}</span>
             {row.percent !== null && (
               <span className={`ml-1 ${row.percent >= 0 ? 'text-green-700' : 'text-red-700'}`}>

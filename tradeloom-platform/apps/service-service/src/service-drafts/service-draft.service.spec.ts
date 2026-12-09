@@ -1,5 +1,5 @@
 import { ConflictException, ForbiddenException } from '@nestjs/common';
-import { ServiceDraftInputSchema } from '@app/shared';
+import { ServiceDraftInputSchema, serviceDraftTargetId } from '@app/shared';
 import type { ApiTokenScope, PrismaService } from '@app/shared';
 import type { z } from 'zod';
 import type { CustomFieldService } from '../custom-field.service';
@@ -21,26 +21,31 @@ function draftRow(
   request: z.input<typeof ServiceDraftInputSchema>,
 ) {
   const payload = ServiceDraftInputSchema.parse(request);
-  const targetId =
-    payload.action === 'updateService'
-      ? payload.serviceId
-      : payload.action === 'updateServiceType'
-        ? payload.serviceTemplateId
-        : payload.serviceOptionId;
   return {
     id: `d${position}`,
     position,
     action: payload.action,
-    targetId,
+    targetId: serviceDraftTargetId(payload),
     payload,
-    baseUpdatedAt: drafted,
+    baseUpdatedAt: payload.action === 'createService' ? null : drafted,
     status: 'pending',
   };
 }
 
 interface Rows {
-  services?: { id: string; updatedAt: Date }[];
-  templates?: { id: string; updatedAt: Date }[];
+  services?: { id: string; updatedAt: Date; name?: string }[];
+  templates?: {
+    id: string;
+    updatedAt: Date;
+    name?: string;
+    namePattern?: string | null;
+    options?: { id: string; label: string | null }[];
+  }[];
+  entities?: {
+    id: string;
+    name: string;
+    entityVariants: { entityVariant: { id: string; name: string } }[];
+  }[];
   options?: {
     id: string;
     updatedAt: Date;
@@ -79,6 +84,7 @@ function setup(drafts: ReturnType<typeof draftRow>[], rows: Rows) {
       findMany: jest.fn().mockResolvedValue(drafts),
     },
     service: { findMany: jest.fn(byIds(rows.services ?? [])) },
+    entity: { findMany: jest.fn(byIds(rows.entities ?? [])) },
     serviceTemplate: { findMany: jest.fn(byIds(rows.templates ?? [])) },
     serviceOption: {
       findMany: jest.fn(byIds(rows.options ?? [])),
@@ -89,7 +95,10 @@ function setup(drafts: ReturnType<typeof draftRow>[], rows: Rows) {
       ),
     },
   };
-  const services = { update: jest.fn().mockResolvedValue({}) };
+  const services = {
+    update: jest.fn().mockResolvedValue({}),
+    create: jest.fn().mockResolvedValue({}),
+  };
   const templates = { update: jest.fn().mockResolvedValue({}) };
   const service = new ServiceDraftService(
     prisma as unknown as PrismaService,
@@ -138,6 +147,70 @@ describe('ServiceDraftService.approve', () => {
     expect(prisma.serviceChangeSet.update).toHaveBeenCalledWith({
       where: { id: SET },
       data: { status: 'applied' },
+    });
+  });
+
+  it('creates a new service through the screens’ create, named from its type’s pattern', async () => {
+    const newService = {
+      action: 'createService' as const,
+      entityId: id(1),
+      serviceTemplateId: id(10),
+      serviceOptionId: id(11),
+      fields: { price: 2499, sku: 'rep17skaori' },
+    };
+    const { services, service, statusOf } = setup([draftRow(0, newService)], {
+      entities: [{ id: id(1), name: 'iPhone 17', entityVariants: [] }],
+      templates: [
+        {
+          id: id(10),
+          updatedAt: drafted,
+          name: 'Skärmbyte',
+          namePattern: '{entity_name} {template_name} ({variant_name})',
+          options: [{ id: id(11), label: 'Original' }],
+        },
+      ],
+    });
+    await approve(service);
+    const dto = (services.create.mock.calls[0] as [string, object])[1];
+    expect(
+      Object.fromEntries(
+        Object.entries(dto).filter(([, value]) => value !== undefined),
+      ),
+    ).toEqual({
+      name: 'iPhone 17 Skärmbyte (Original)',
+      entityId: id(1),
+      serviceTemplateId: id(10),
+      serviceOptionId: id(11),
+      entityVariantId: null,
+      price: 2499,
+      sku: 'rep17skaori',
+    });
+    expect(statusOf('d0')).toMatchObject({ status: 'applied' });
+  });
+
+  it('skips a new service whose combination someone created since drafting', async () => {
+    const { services, service, statusOf } = setup(
+      [
+        draftRow(0, {
+          action: 'createService',
+          entityId: id(1),
+          serviceTemplateId: id(10),
+          serviceOptionId: id(11),
+        }),
+      ],
+      {
+        // The combination lookup answers the service holding it
+        services: [
+          { id: id(5), updatedAt: later, name: 'iPhone 17 Skärmbyte' },
+        ],
+      },
+    );
+    await approve(service);
+    expect(services.create).not.toHaveBeenCalled();
+    expect(statusOf('d0')).toMatchObject({
+      status: 'stale',
+      error:
+        '"iPhone 17 Skärmbyte" was created for this combination after this draft was made',
     });
   });
 

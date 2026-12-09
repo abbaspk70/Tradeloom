@@ -1,7 +1,9 @@
 import { z } from 'zod';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import {
+  CreateServiceDraftSchema,
   CreateServiceDraftsSchema,
+  NewServiceDraftFieldsSchema,
   CustomFieldResponseSchema,
   ServiceDraftChangesSchema,
   SERVICE_DRAFTS_PER_REQUEST,
@@ -18,8 +20,8 @@ import type { ServiceDraftInput, ServiceResponse } from '@tradeloom/contracts';
 import type { TradeloomApi } from './api';
 import { asJson, guarded } from './format';
 
-// Services (e.g. a shop's repairs), their types and options: read, and draft
-// changes to existing ones (docs/design/content-agent.md, design 2b)
+// Services (e.g. a shop's repairs), their types and options: read, draft changes to
+// existing ones and new services (docs/design/content-agent.md, designs 2b and 2c)
 
 const READ_ONLY = { readOnlyHint: true, openWorldHint: false } as const;
 const DRAFTING = {
@@ -81,6 +83,15 @@ const ServiceUpdateWithoutPricesSchema = ServiceUpdateSchema.extend({
     (changes) => Object.keys(changes).length > 0,
     'Name at least one change',
   ),
+});
+const NewServiceSchema = CreateServiceDraftSchema.omit({ action: true });
+const NewServiceWithoutPricesSchema = NewServiceSchema.extend({
+  fields: NewServiceDraftFieldsSchema.omit({
+    price: true,
+    campaignPrice: true,
+    campaignStartsAt: true,
+    campaignEndsAt: true,
+  }).prefault({}),
 });
 const ServiceTypeUpdateShape = UpdateServiceTypeDraftSchema.omit({
   action: true,
@@ -252,7 +263,10 @@ export function registerServiceTools(
           action: draft.action,
           target: draft.view.target,
           current: draft.view.current,
-          changes: draft.payload.changes,
+          changes:
+            draft.payload.action === 'createService'
+              ? draft.payload.fields
+              : draft.payload.changes,
           warnings: draft.warnings,
         })),
         next: 'Pass changeSetId to further service draft calls. Nothing changes until an admin approves the set in Tradeloom → Drafts; the store is updated then.',
@@ -283,6 +297,33 @@ export function registerServiceTools(
       send(
         fields,
         updates.map((update) => ({ action: 'updateService', ...update })),
+      ),
+  );
+
+  server.registerTool(
+    'draft_new_services',
+    {
+      title: 'Draft new services',
+      description:
+        (allowed.prices
+          ? "Draft new services (e.g. a device's repairs): per service its entityId (the device), serviceTemplateId (the type), serviceOptionId (one of the type's options, from list_service_types), entityVariantId (only for services per entity variant), and fields: price, campaign, sku, availability, leadTimeDays, durationMinutes/durationMaxMinutes, seoTitle, seoDescription, customFields, isActive. "
+          : "Draft new services (e.g. a device's repairs): per service its entityId (the device), serviceTemplateId (the type), serviceOptionId (one of the type's options, from list_service_types), entityVariantId (only for services per entity variant), and fields: sku, availability, leadTimeDays, durationMinutes/durationMaxMinutes, seoTitle, seoDescription, customFields, isActive. This connection may not set prices: a new service without a price is not offered in the store until an admin sets one; tell the person. ") +
+        "Name and slug come from the type's name pattern (shown in the answer). One service per entity, type, option and entity variant: an existing one is refused (draft_service_updates changes it instead). Drafting the same combination again (same changeSetId) replaces its draft whole.",
+      inputSchema: {
+        ...changeSetFields,
+        services: z
+          .array(
+            allowed.prices ? NewServiceSchema : NewServiceWithoutPricesSchema,
+          )
+          .min(1)
+          .max(SERVICE_DRAFTS_PER_REQUEST),
+      },
+      annotations: DRAFTING,
+    },
+    ({ services, ...fields }) =>
+      send(
+        fields,
+        services.map((service) => ({ action: 'createService', ...service })),
       ),
   );
 

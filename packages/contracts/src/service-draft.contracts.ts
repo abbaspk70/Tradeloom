@@ -6,15 +6,16 @@ import {
 } from './records.generated';
 import { PageQuerySchema, paginatedResponse } from './common.contracts';
 import {
+  CreateServiceSchema,
   ServiceOptionInputSchema,
   UpdateServiceSchema,
   UpdateServiceTemplateSchema,
 } from './service.contracts';
 
-// Changes to existing services, service types and options, drafted by an API client
-// (the content agent) and applied only when an admin approves the set
-// (docs/design/content-agent.md, design 2b). Nothing here creates or deletes, and
-// nothing changes what a service is (its entity, type, option, name or slug).
+// Changes to existing services, service types and options, and new services, drafted
+// by an API client (the content agent) and applied only when an admin approves the set
+// (docs/design/content-agent.md, designs 2b and 2c). Nothing here deletes, and nothing
+// changes what an existing service is (its entity, type, option, name or slug).
 
 const atLeastOne = (changes: object) => Object.keys(changes).length > 0;
 const NAME_A_CHANGE = 'Name at least one change';
@@ -43,13 +44,34 @@ export const SERVICE_PRICE_FIELDS = [
   'campaignEndsAt',
 ] as const;
 
-/** The price fields a draft changes (none for types and options) */
+/** The price fields a draft sets (none for types and options) */
 export function draftedPriceFields(draft: ServiceDraftInput): string[] {
-  if (draft.action !== 'updateService') return [];
-  return SERVICE_PRICE_FIELDS.filter(
-    (field) => draft.changes[field] !== undefined,
-  );
+  const fields =
+    draft.action === 'updateService'
+      ? draft.changes
+      : draft.action === 'createService'
+        ? draft.fields
+        : null;
+  if (!fields) return [];
+  return SERVICE_PRICE_FIELDS.filter((field) => fields[field] !== undefined);
 }
+
+/** What a new service's draft sets besides what it is (its name and slug come from its type's name pattern) */
+export const NewServiceDraftFieldsSchema = CreateServiceSchema.pick({
+  sku: true,
+  price: true,
+  campaignPrice: true,
+  campaignStartsAt: true,
+  campaignEndsAt: true,
+  availability: true,
+  leadTimeDays: true,
+  durationMinutes: true,
+  durationMaxMinutes: true,
+  seoTitle: true,
+  seoDescription: true,
+  customFields: true,
+  isActive: true,
+});
 
 /** What a draft may change on a service type */
 export const ServiceTypeDraftChangesSchema = UpdateServiceTemplateSchema.pick({
@@ -89,12 +111,24 @@ export const UpdateServiceOptionDraftSchema = z.strictObject({
   changes: ServiceOptionDraftChangesSchema.refine(atLeastOne, NAME_A_CHANGE),
 });
 
+// A new service: one of its type's options is always named (a type's options are read first)
+export const CreateServiceDraftSchema = z.strictObject({
+  action: z.literal('createService'),
+  entityId: z.guid(),
+  serviceTemplateId: z.guid(),
+  serviceOptionId: z.guid(),
+  entityVariantId: z.guid().nullish(),
+  fields: NewServiceDraftFieldsSchema.prefault({}),
+});
+
 export const ServiceDraftInputSchema = z.discriminatedUnion('action', [
+  CreateServiceDraftSchema,
   UpdateServiceDraftSchema,
   UpdateServiceTypeDraftSchema,
   UpdateServiceOptionDraftSchema,
 ]);
 export type ServiceDraftInput = z.infer<typeof ServiceDraftInputSchema>;
+export type CreateServiceDraft = z.infer<typeof CreateServiceDraftSchema>;
 export type UpdateServiceDraft = z.infer<typeof UpdateServiceDraftSchema>;
 export type UpdateServiceTypeDraft = z.infer<
   typeof UpdateServiceTypeDraftSchema
@@ -103,9 +137,29 @@ export type UpdateServiceOptionDraft = z.infer<
   typeof UpdateServiceOptionDraftSchema
 >;
 
-/** The record a draft changes */
+/** What makes a service unique, as one key: "entity:type:option:variant" ('-' without a variant) */
+export function serviceCombinationKey(combination: {
+  entityId: string;
+  serviceTemplateId: string;
+  serviceOptionId: string;
+  entityVariantId?: string | null;
+}): string {
+  return [
+    combination.entityId,
+    combination.serviceTemplateId,
+    combination.serviceOptionId,
+    combination.entityVariantId ?? '-',
+  ].join(':');
+}
+
+/**
+ * The record a draft changes; for a new service its combination (entity, type, option,
+ * entity variant), of which there is one service at most
+ */
 export function serviceDraftTargetId(draft: ServiceDraftInput): string {
   switch (draft.action) {
+    case 'createService':
+      return serviceCombinationKey(draft);
     case 'updateService':
       return draft.serviceId;
     case 'updateServiceType':
@@ -166,13 +220,13 @@ export type EditServiceDraftDto = z.infer<typeof EditServiceDraftSchema>;
 
 /** What a draft changes, read when shown: names, not ids. */
 export const ServiceDraftViewSchema = z.object({
-  /** The record by name: "iPhone 13 · Skärmbyte · Original", a type's or an option's name */
+  /** The record by name: "iPhone 13 · Skärmbyte · Original", a type's or an option's name; a new service's name from its type's pattern */
   target: z.string(),
-  /** updateService: the entity, type and option names; the others: the type */
+  /** createService, updateService: the entity, type and option names; the others: the type */
   entityName: z.string().nullable(),
   serviceTypeName: z.string().nullable(),
   optionLabel: z.string().nullable(),
-  /** The record's current value of each changed field (prices as numbers) */
+  /** The record's current value of each changed field (prices as numbers); empty for a new service */
   current: z.record(z.string(), z.unknown()),
 });
 export type ServiceDraftView = z.infer<typeof ServiceDraftViewSchema>;

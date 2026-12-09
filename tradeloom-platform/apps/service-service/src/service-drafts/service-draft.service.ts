@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import {
+  CreateServiceSchema,
   DEFAULT_CONTENT_GUIDELINES,
   PrismaService,
   ServiceDraftInputSchema,
@@ -23,6 +24,7 @@ import {
 import type {
   ApiTokenScope,
   ApproveServiceChangeSetDto,
+  CreateServiceDraft,
   CreateServiceDraftsDto,
   EditServiceDraftDto,
   ServiceChangeSetQuery,
@@ -33,6 +35,7 @@ import { CustomFieldService } from '../custom-field.service';
 import { ServiceService } from '../service.service';
 import { ServiceTemplateService } from '../service-template.service';
 import { checkServiceDrafts } from './service-draft-checks';
+import { newServiceLookup, takenCombinations } from './new-service-drafts';
 import { serviceDraftViews } from './service-draft-views';
 
 /** Pending change sets older than this are rejected (as page sets are) */
@@ -50,10 +53,11 @@ export interface Drafter {
 }
 
 /**
- * Service drafts (docs/design/content-agent.md, design 2b): changes to existing
- * services, service types and options an API client proposes and an admin approves.
- * Approving applies each draft through the screens' own updates (ServiceService,
- * ServiceTemplateService), so the store sync runs as for a hand edit.
+ * Service drafts (docs/design/content-agent.md, designs 2b and 2c): new services and
+ * changes to existing services, service types and options an API client proposes and
+ * an admin approves. Approving applies each draft through the screens' own create and
+ * updates (ServiceService, ServiceTemplateService), so the store sync runs as for a
+ * hand edit.
  */
 @Injectable()
 export class ServiceDraftService {
@@ -388,15 +392,18 @@ export class ServiceDraftService {
     draft: DraftRow,
     updatedAtBefore: Map<string, Date>,
   ): Promise<{ status: 'applied' | 'stale'; error?: string }> {
+    const payload = payloadOf(draft);
+    if (payload.action === 'createService') {
+      return this.createService(tenantId, payload);
+    }
     const before = updatedAtBefore.get(`${draft.action}:${draft.targetId}`);
     if (!before) throw new NotFoundException('The record no longer exists');
-    if (before.getTime() !== draft.baseUpdatedAt.getTime()) {
+    if (before.getTime() !== draft.baseUpdatedAt?.getTime()) {
       return {
         status: 'stale',
         error: 'The record was edited after this draft was made',
       };
     }
-    const payload = payloadOf(draft);
     switch (payload.action) {
       // The narrowed changes in the update's full shape (fields not drafted absent)
       case 'updateService':
@@ -417,6 +424,44 @@ export class ServiceDraftService {
         await this.updateOption(tenantId, payload);
         break;
     }
+    return { status: 'applied' };
+  }
+
+  /**
+   * A new service through the screens' create (integrity checks, sync event after
+   * commit), named from its type's pattern as it is now. A service someone created
+   * with the same combination since drafting makes the draft stale, never a second one.
+   */
+  private async createService(
+    tenantId: string,
+    draft: CreateServiceDraft,
+  ): Promise<{ status: 'applied' | 'stale'; error?: string }> {
+    const [describe, taken] = await Promise.all([
+      newServiceLookup(this.prisma, tenantId, [draft]),
+      takenCombinations(this.prisma, tenantId, [draft]),
+    ]);
+    const holder = [...taken.values()][0];
+    if (holder) {
+      return {
+        status: 'stale',
+        error: `"${holder}" was created for this combination after this draft was made`,
+      };
+    }
+    const described = describe(draft);
+    if ('problem' in described)
+      throw new BadRequestException(described.problem);
+    // The drafted fields in the create's full shape (fields not drafted absent)
+    await this.services.create(
+      tenantId,
+      CreateServiceSchema.parse({
+        ...draft.fields,
+        name: described.name,
+        entityId: draft.entityId,
+        serviceTemplateId: draft.serviceTemplateId,
+        serviceOptionId: draft.serviceOptionId,
+        entityVariantId: draft.entityVariantId ?? null,
+      }),
+    );
     return { status: 'applied' };
   }
 

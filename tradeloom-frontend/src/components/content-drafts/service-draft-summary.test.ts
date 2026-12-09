@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { ServiceDraft } from '@/types';
-import { changeRows, formatPercent, priceSummary, priceSummaryText } from './service-draft-summary';
+import {
+  changeRows,
+  formatPercent,
+  newServicesText,
+  priceSummary,
+  priceSummaryText,
+  withDraftedValues,
+} from './service-draft-summary';
 
 const draft = (
   changes: Record<string, unknown>,
@@ -65,5 +72,33 @@ describe('priceSummary', () => {
   it('formats small changes with a decimal', () => {
     expect(formatPercent(4.5)).toBe('+4.5 %');
     expect(formatPercent(-12.4)).toBe('−12 %');
+  });
+});
+
+describe('new services', () => {
+  const newService = (fields: Record<string, unknown>) =>
+    ({
+      action: 'createService',
+      payload: { action: 'createService', entityId: 'e', serviceTemplateId: 't', serviceOptionId: 'o', fields },
+      view: { target: 'iPhone 17 Skärmbyte Original', entityName: null, serviceTypeName: null, optionLabel: null, current: {} },
+    }) as unknown as ServiceDraft;
+
+  it('lists the fields a new service gets, with nothing now', () => {
+    expect(changeRows(newService({ price: 2499, sku: 'rep17' }))).toEqual([
+      { field: 'price', label: 'Price', current: null, value: 2499, percent: null },
+      { field: 'sku', label: 'SKU', current: null, value: 'rep17', percent: null },
+    ]);
+  });
+
+  it('counts new services apart from price changes', () => {
+    const drafts = [newService({ price: 2499 }), newService({}), draft({ price: 1100 }, { price: 1000 })];
+    expect(newServicesText(drafts)).toBe('2 new services');
+    expect(priceSummary(drafts).count).toBe(1);
+    expect(newServicesText([draft({ price: 1 }, { price: 2 })])).toBeNull();
+  });
+
+  it('puts an edit back where the draft keeps its values', () => {
+    expect(withDraftedValues(newService({ price: 1 }), { price: 2 })).toMatchObject({ fields: { price: 2 } });
+    expect(withDraftedValues(draft({ price: 1 }, {}), { price: 2 })).toMatchObject({ changes: { price: 2 } });
   });
 });

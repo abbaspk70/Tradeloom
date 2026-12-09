@@ -72,10 +72,11 @@ The token stays in that local configuration; never put it in the repo. Revoke it
 | `list_service_types` | service types with options, shared texts, and the custom field definitions | `GET /service-templates`, `GET /custom-fields` |
 | `get_service_change_set` | a service set's status and each draft's outcome | `GET /service-drafts/:id` |
 | `draft_service_updates` | changes to existing services: price, campaign, availability, lead time, time, SEO, custom fields, active | `POST /service-drafts` |
+| `draft_new_services` | new services (e.g. a device's repairs): entity, type, option, entity variant and their values; name and slug from the type's name pattern | `POST /service-drafts` |
 | `draft_service_type_update` | a service type's description, FAQ, SEO templates, warranty, time, custom fields | same |
 | `draft_service_option_update` | an option's description, warranty, time | same |
 
-The first draft call of a task starts a change set (title and summary) and returns its `changeSetId`; later calls pass it, so one task is one set to review. Page drafts and service drafts are separate sets (each kept by the service that owns the records): a task touching both makes one of each. Service drafts never create, delete or rename; prices change in the store when an admin approves. The server's instructions (`src/instructions.ts`) hold only what applies to every shop; each shop's rules are its content guidelines.
+The first draft call of a task starts a change set (title and summary) and returns its `changeSetId`; later calls pass it, so one task is one set to review. Page drafts and service drafts are separate sets (each kept by the service that owns the records): a task touching both makes one of each. Service drafts create services (`draft_new_services`) but never delete or rename one; prices change in the store when an admin approves. The server's instructions (`src/instructions.ts`) hold only what applies to every shop; each shop's rules are its content guidelines.
 
 ## Development
 
@@ -88,4 +89,4 @@ npm run typecheck -w @tradeloom/mcp-server
 - Tool inputs reuse the `@tradeloom/contracts` request schemas; every API answer is parsed with its response schema (`TradeloomApi`), so a changed shape fails loudly.
 - API errors come back as tool errors the agent can act on (`400: <what to fix>`; 5xx with `ref <correlation id>`).
 - stdout carries the protocol in stdio mode: log to stderr only, and never the token.
-- A new tool needs a gateway route open to tokens (`@ApiTokenScopes`, see `tradeloom-platform/apps/api-gateway/CLAUDE.md`): reads take `content:read`, drafting the scope of what it drafts (`pages:draft`, `services:draft`; price fields `prices:draft`). The hosted server offers only the draft tools a connection's scopes allow (`createServer(api, scopes)`), and `draft_service_updates` without price fields when it lacks `prices:draft`. Never add tools that write, delete, sync or approve.
+- A new tool needs a gateway route open to tokens (`@ApiTokenScopes`, see `tradeloom-platform/apps/api-gateway/CLAUDE.md`): reads take `content:read`, drafting the scope of what it drafts (`pages:draft`, `services:draft`; price fields `prices:draft`). The hosted server offers only the draft tools a connection's scopes allow (`createServer(api, scopes)`), and `draft_service_updates` and `draft_new_services` without price fields when it lacks `prices:draft`. Never add tools that write, delete, sync or approve.

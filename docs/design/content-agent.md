@@ -98,6 +98,36 @@ Not drafted: names, slugs, SKU, entity, type, option or entity variant of a repa
 
 Size: about 3–4 days (tables and checks, the shared approval helper, the screen's service view, 6 tools, throwaway-stack check). Risks: a wrong price set approved without reading: the totals and warnings lead the screen, and large changes are flagged; sync load from a type change (all its repairs re-sync, as a hand edit does).
 
+### 2c. New repairs and new devices (step 8)
+
+Decided with the shop 2026-12-09: Claude drafts new repairs (one draft per repair, with its price) and new devices (entities), and a new device gets its pages and repairs in **two rounds**: the device set is approved first, then Claude drafts the device's pages and repairs as ordinary sets. No set refers to a record another service's set has not created yet, so each service keeps its own drafts and approval never runs across services.
+
+**8a. New repairs** (service-service, in the service change sets of 2b):
+
+| Action | Payload | |
+|---|---|---|
+| `createService` | `entityId`, `serviceTemplateId`, `serviceOptionId`, `entityVariantId` (optional), `fields`: `sku`, the price and campaign fields, `availability`, `leadTimeDays`, `durationMinutes`/`durationMaxMinutes`, `seoTitle`, `seoDescription`, `customFields`, `isActive` | the option is always named (the agent reads the type's options) |
+
+- The draft's record (`targetId`) is the combination `entity:type:option:variant`, so a set holds one draft per new repair and drafting the same combination again replaces it, as for updates.
+- Name and slug come from the type's name pattern (`serviceName`), as generation names them; they are shown in the draft and computed again when approved.
+- **Checks** (400): entity, type, option of that type and entity variant of that entity in the tenant; the combination not taken by an existing repair; the slug free; campaign rules and custom fields as for updates. **Warnings:** no price (not offered in the store until one is set), created switched off, SEO texts over the limits.
+- Price and campaign fields need `prices:draft`, as for updates; creating repairs needs `services:draft`.
+- **Approve:** `ServiceService.create` (the screens' create: integrity checks, sync event after commit). A combination created by someone after drafting is `stale` (skipped), never a second repair.
+- **Screen:** the service set lists new repairs in their own table (repair by name, price, other fields), with the count in the totals; admins edit them like updates (same combination).
+- **Agent:** `draft_new_services` (up to 500 a call, one set across calls with the update tools). Instructions: copy a sibling device's repairs (types, options, prices) unless the person said otherwise, and name the sibling in the summary.
+
+**8b. New devices** (entity-service, its own `EntityChangeSet` / `EntityDraft`, same shape and statuses):
+
+| Action | Payload |
+|---|---|
+| `createEntity` | `name`, `slug` (optional), `parentId`, `entityTypeId`, `image` (a web address; copied into the tenant's folder as the screens' create does), `imageAltText`, `attributes`: `{ attributeKey: [labels] }` (an existing label is linked, a new one is created on the attribute) |
+
+- Only creates; editing existing entities is not drafted (decided 2026-12-09). Parent, type and attributes must exist in the tenant (an attribute is never created by a draft); name and slug free among the entities; a set's drafts may not share a slug. Warnings: no image, a parent with no other children of that type.
+- New scope `entities:draft` (a tick box on the consent page and in Settings → API tokens); existing tokens do not get it: a person connects again to allow it.
+- **Approve:** entity-service's own create and attribute-value write in order, events after commit; a slug taken since drafting fails the draft and stops the set.
+- **Screen:** Drafts gets a third list, Entities; a set shows each new entity with its parent path, type, image and attribute values.
+- **Agent:** `draft_new_entities` and `get_entity_change_set`; the instructions say to finish the round (ask the person to approve) before drafting the new entity's pages and repairs, and to copy a sibling's attribute values only where the person or the manufacturer's data says so.
+
 ### 3. Read endpoints the agent needs
 
 Most exist (`GET /nodes/tree`, `GET /nodes/:id`, `GET /entities`, `GET /entities/tree`). Missing:
@@ -170,9 +200,7 @@ Done after step 5, so tenants get tools and drafts real use has already tested; 
 
 ### 5. Later
 
-- Entity drafts (new devices) in entity-service.
 - The in-Tradeloom assistant (option 2) on the same tools and drafts.
-- New repairs drafted (generation for a new device), after step 7.
 
 ## Steps
 
@@ -183,6 +211,7 @@ Done after step 5, so tenants get tools and drafts real use has already tested; 
 5. First real use: the next brand's Reservdelar subcategories, compared with the December 2026 hand-run result.
 6. Hosted connector for tenants (design 4a): HTTP mode, container, OAuth login and consent, with the throwaway-stack security check.
 7. Service drafts (design 2b): changes to existing repairs, service types and options, approved in Drafts; read and draft tools in the connector.
+8. New repairs and new devices (design 2c): 8a new repairs in the service sets, 8b entity drafts in entity-service.
 
 Each step is useful alone: the menu preview and page search help the screens, tokens allow other scripts to use the API properly.
 
@@ -224,3 +253,5 @@ Each step is useful alone: the menu preview and page search help the screens, to
 - 2026-12-08: admins edit drafts before approving (Drafts screen → open a draft → Edit draft): a page change or a service, type or option change, each drafted field edited (text, number, yes/no, JSON for custom fields and FAQ) or dropped from the draft (one stays). `PUT /content-drafts/:id/drafts/:draftId` and `PUT /service-drafts/:id/drafts/:draftId`, admins only, closed to tokens; the edit replaces the draft whole (same record), is checked as a drafted one (errors 400, warnings stored) and saves only at the set's version the admin saw, so it never overwrites Claude's newer replacement unseen (409, the screen reloads the set). Approve is off while a draft is being edited. New pages, list orders and collection rules are not edited on the screen.
 - 2026-12-08: everyone sees and revokes their own tokens and Claude connections: `GET /auth/api-tokens/mine`, `DELETE /auth/api-tokens/mine/:id` (all roles, scoped by the JWT's user; closed to tokens; another person's token is a 404). Staff get Settings → Connected apps (list and Revoke, no New token); admins keep API tokens with the whole shop's.
 - 2026-12-08: hosted connector used for real from several MCP apps against the live data: page sets "iPhone Skal – SEO-uppdatering av 42 modellpages" (43 drafts), "iPhone Duo Skal" (1) and "iPhone Skal – tydlig föräldrasida" (1), and service set "iPhone 15 Byte laddkontakt: 799 → 1 199 kr" (1); all 46 drafts applied, the 91 resources synced since all `synced`. Decided with the shop: any MCP app may register and connect (open dynamic registration stays; each connection is still a signed-in, consented, revocable token), so restricting registration to Claude's redirect URIs is not planned.
+- 2026-12-09: step 8 decided with the shop (design 2c): new devices and new repairs, in two rounds (the device set approved first, then its pages and repairs); a device draft holds name, parent, type, image and attribute values (no trade-in prices, no edits of existing devices); repairs one draft each, with price.
+- 2026-12-09: step 8a built (new repairs): `createService` in the service change sets (migration `20261209140000_service_drafts_create`: enum value, `baseUpdatedAt` nullable), checks and views in service-service `new-service-drafts.ts`, approval through `ServiceService.create`; the service set screen lists new services first with the count in the totals; connector `draft_new_services` (21 tools) and instruction 16. Checked on a throwaway stack (31 checks: names from the type's pattern, warnings, the same combination replacing its draft, refusals (existing combination, another type's option, another shop's device and type, campaign, a drafted name), the prices permission at the tool and the API, a pages-only connection, another shop, the token refused approval, nothing created before approval, the screen's New services table, totals and an admin's price edit, approval creating the service with its name, slug, price and SKU, a combination made by hand meanwhile `stale`, a second approval 409, a new service without a price).

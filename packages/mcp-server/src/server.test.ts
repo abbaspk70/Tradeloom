@@ -39,6 +39,7 @@ describe('tradeloom MCP server', () => {
     const byName = new Map(tools.map((tool) => [tool.name, tool]));
     expect([...byName.keys()].sort()).toEqual([
       'draft_collection_rule',
+      'draft_new_services',
       'draft_page_updates',
       'draft_pages',
       'draft_reorder',

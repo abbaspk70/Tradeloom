@@ -395,10 +395,11 @@ model ServiceDraft {
   id            String             @id @default(uuid())
   position      Int
   action        ServiceDraftAction
+  // The record; for createService its combination "entity:type:option:variant" (serviceDraftTargetId)
   targetId      String
   payload       Json
-  // The record's updatedAt when drafted: changed since → stale, not applied
-  baseUpdatedAt DateTime
+  // The record's updatedAt when drafted: changed since → stale, not applied; null for createService
+  baseUpdatedAt DateTime?
   status        ContentDraftStatus @default(pending)
   error         String?
   warnings      String[]
@@ -416,6 +417,7 @@ model ServiceDraft {
 }
 
 enum ServiceDraftAction {
+  createService
   updateService
   updateServiceType
   updateServiceOption

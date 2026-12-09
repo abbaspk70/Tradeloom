@@ -11,6 +11,7 @@ export interface ChangeRow {
 }
 
 export const FIELD_LABEL: Record<string, string> = {
+  sku: 'SKU',
   price: 'Price',
   campaignPrice: 'Campaign price',
   campaignStartsAt: 'Campaign starts',
@@ -32,9 +33,22 @@ export const FIELD_LABEL: Record<string, string> = {
 
 const PRICE_FIELDS = new Set(['price', 'campaignPrice']);
 
+/** What a draft sets: an update's changes, a new service's fields */
+export function draftedValues(draft: ServiceDraft): Record<string, unknown> {
+  return draft.payload.action === 'createService' ? draft.payload.fields : draft.payload.changes;
+}
+
+/** A draft with its drafted values replaced (an admin's edit) */
+export function withDraftedValues(draft: ServiceDraft, values: Record<string, unknown>): ServiceDraft['payload'] {
+  return (
+    draft.payload.action === 'createService'
+      ? { ...draft.payload, fields: values }
+      : { ...draft.payload, changes: values }
+  ) as ServiceDraft['payload'];
+}
+
 export function changeRows(draft: ServiceDraft): ChangeRow[] {
-  const changes = draft.payload.changes as Record<string, unknown>;
-  return Object.entries(changes)
+  return Object.entries(draftedValues(draft))
     .filter(([, value]) => value !== undefined)
     .map(([field, value]) => {
       const current = draft.view.current[field] ?? null;
@@ -51,6 +65,13 @@ export function changeRows(draft: ServiceDraft): ChangeRow[] {
 function percentChange(current: unknown, value: unknown): number | null {
   if (typeof current !== 'number' || typeof value !== 'number' || current === 0) return null;
   return ((value - current) / current) * 100;
+}
+
+/** "3 new services" when the drafts create any */
+export function newServicesText(drafts: ServiceDraft[]): string | null {
+  const count = drafts.filter((draft) => draft.action === 'createService').length;
+  if (count === 0) return null;
+  return `${count} new ${count === 1 ? 'service' : 'services'}`;
 }
 
 export interface PriceSummary {

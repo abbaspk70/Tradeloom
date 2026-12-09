@@ -12,6 +12,12 @@ import type {
   ServiceDraftInput,
 } from '@app/shared';
 import { campaignNotBelowPrice } from '../campaign-columns';
+import { combinationTaken } from '../service-integrity';
+import {
+  createDrafts,
+  newServiceLookup,
+  takenCombinations,
+} from './new-service-drafts';
 
 /** A price change larger than this, either way, is a warning */
 export const PRICE_CHANGE_WARNING_PERCENT = 30;
@@ -20,8 +26,8 @@ export const PRICE_CHANGE_WARNING_PERCENT = 30;
 export interface CheckedServiceDraft {
   input: ServiceDraftInput;
   targetId: string;
-  /** The record's updatedAt now, to tell later edits from the draft's */
-  baseUpdatedAt: Date;
+  /** The record's updatedAt now, to tell later edits from the draft's; null for a new service */
+  baseUpdatedAt: Date | null;
   warnings: string[];
 }
 
@@ -63,13 +69,15 @@ const idsOf = (
 ];
 
 /**
- * Checks what can be checked without writing (docs/design/content-agent.md, design
- * 2b): every service, type and option is the tenant's, one draft per record in a
- * request (a draft for a record the set already drafts replaces that one, so the
- * set's other drafts are not checked again), a campaign price below the price and a campaign ending after it starts (with
- * the values the record keeps), custom field values against their definitions.
- * Errors refuse the whole request; large price changes, a repair switched off and
- * SEO texts over the guidelines are warnings.
+ * Checks what can be checked without writing (docs/design/content-agent.md, designs
+ * 2b and 2c): every service, type and option is the tenant's, one draft per record in
+ * a request (a draft for a record the set already drafts replaces that one, so the
+ * set's other drafts are not checked again), a campaign price below the price and a
+ * campaign ending after it starts (with the values the record keeps), custom field
+ * values against their definitions. A new service's option belongs to its type, its
+ * entity variant to its entity, and its combination and slug are free.
+ * Errors refuse the whole request; large price changes, a repair switched off or
+ * without a price and SEO texts over the guidelines are warnings.
  */
 export async function checkServiceDrafts(
   prisma: PrismaService,
@@ -95,6 +103,27 @@ export async function checkServiceDrafts(
   const serviceById = new Map(services.map((row) => [row.id, row]));
   const templateById = new Map(templates.map((row) => [row.id, row]));
   const optionById = new Map(options.map((row) => [row.id, row]));
+
+  const creates = createDrafts(incoming);
+  const [describe, taken] = await Promise.all([
+    newServiceLookup(prisma, tenantId, creates),
+    takenCombinations(prisma, tenantId, creates),
+  ]);
+  const newSlugs = creates.flatMap((draft) => {
+    const described = describe(draft);
+    return 'slug' in described ? [described.slug] : [];
+  });
+  const takenSlugs = new Set(
+    newSlugs.length === 0
+      ? []
+      : (
+          await prisma.service.findMany({
+            where: { tenantId, slug: { in: newSlugs } },
+            select: { slug: true },
+          })
+        ).map((row) => row.slug),
+  );
+  const draftedSlugs = new Set<string>();
 
   const drafted = new Set<string>();
   const errors: string[] = [];
@@ -123,15 +152,54 @@ export async function checkServiceDrafts(
       );
     }
     let baseUpdatedAt: Date | null = null;
+    let found = false;
     switch (draft.action) {
+      case 'createService': {
+        const described = describe(draft);
+        if ('problem' in described) {
+          problems.push(described.problem);
+          break;
+        }
+        found = true;
+        const holder = taken.get(targetId);
+        if (holder) problems.push(combinationTaken(holder));
+        if (takenSlugs.has(described.slug)) {
+          problems.push(
+            `the slug "${described.slug}" (from the name "${described.name}") is taken by another service`,
+          );
+        } else if (draftedSlugs.has(described.slug)) {
+          problems.push(
+            `another new service of the request has the slug "${described.slug}"`,
+          );
+        }
+        draftedSlugs.add(described.slug);
+        problems.push(...campaignProblems(draft.fields));
+        customFieldProblem({}, draft.fields.customFields, 'service');
+        if (draft.fields.price == null) {
+          warnings.push('No price: not offered in the store until one is set');
+        }
+        if (draft.fields.isActive === false) {
+          warnings.push('Created switched off: not in the store');
+        }
+        warnings.push(...seoWarnings(draft.fields, limits));
+        break;
+      }
       case 'updateService': {
         const service = serviceById.get(draft.serviceId);
         if (!service) {
           problems.push(`service ${draft.serviceId} not found`);
           break;
         }
+        found = true;
         baseUpdatedAt = service.updatedAt;
-        problems.push(...campaignProblems(service, draft.changes));
+        problems.push(
+          ...campaignProblems({
+            price: after(service, draft.changes, 'price'),
+            campaignPrice: after(service, draft.changes, 'campaignPrice'),
+            campaignStartsAt: after(service, draft.changes, 'campaignStartsAt'),
+            campaignEndsAt: after(service, draft.changes, 'campaignEndsAt'),
+          }),
+        );
         customFieldProblem(
           service.customFields,
           draft.changes.customFields,
@@ -146,6 +214,7 @@ export async function checkServiceDrafts(
           problems.push(`service type ${draft.serviceTemplateId} not found`);
           break;
         }
+        found = true;
         baseUpdatedAt = template.updatedAt;
         customFieldProblem(
           template.customFields,
@@ -160,12 +229,13 @@ export async function checkServiceDrafts(
           problems.push(`option ${draft.serviceOptionId} not found`);
           break;
         }
+        found = true;
         baseUpdatedAt = option.updatedAt;
         break;
       }
     }
 
-    if (problems.length > 0 || !baseUpdatedAt) {
+    if (problems.length > 0 || !found) {
       errors.push(
         `draft ${index + 1} (${draft.action}): ${problems.join('; ')}`,
       );
@@ -189,18 +259,20 @@ const after = <K extends keyof ServiceChanges & keyof ServiceCheck>(
   key: K,
 ) => (changes[key] !== undefined ? changes[key] : service[key]);
 
-function campaignProblems(
-  service: ServiceCheck,
-  changes: ServiceChanges,
-): string[] {
+interface CampaignValues {
+  price?: number | Prisma.Decimal | null;
+  campaignPrice?: number | Prisma.Decimal | null;
+  campaignStartsAt?: string | Date | null;
+  campaignEndsAt?: string | Date | null;
+}
+
+/** The campaign rules on the values a service has after the draft */
+function campaignProblems(values: CampaignValues): string[] {
   const problems: string[] = [];
-  const belowPrice = campaignNotBelowPrice(
-    after(service, changes, 'price'),
-    after(service, changes, 'campaignPrice'),
-  );
+  const belowPrice = campaignNotBelowPrice(values.price, values.campaignPrice);
   if (belowPrice) problems.push(belowPrice);
-  const startsAt = after(service, changes, 'campaignStartsAt');
-  const endsAt = after(service, changes, 'campaignEndsAt');
+  const startsAt = values.campaignStartsAt;
+  const endsAt = values.campaignEndsAt;
   if (
     startsAt != null &&
     endsAt != null &&
@@ -233,17 +305,26 @@ function serviceWarnings(
   if (changes.isActive === false && service.isActive) {
     warnings.push('Switches the service off: it leaves the store');
   }
-  if (changes.seoTitle && changes.seoTitle.length > limits.seoTitleMax) {
+  warnings.push(...seoWarnings(changes, limits));
+  return warnings;
+}
+
+function seoWarnings(
+  texts: { seoTitle?: string | null; seoDescription?: string | null },
+  limits: Limits,
+): string[] {
+  const warnings: string[] = [];
+  if (texts.seoTitle && texts.seoTitle.length > limits.seoTitleMax) {
     warnings.push(
-      `SEO title is ${changes.seoTitle.length} characters (guideline: ${limits.seoTitleMax})`,
+      `SEO title is ${texts.seoTitle.length} characters (guideline: ${limits.seoTitleMax})`,
     );
   }
   if (
-    changes.seoDescription &&
-    changes.seoDescription.length > limits.seoDescriptionMax
+    texts.seoDescription &&
+    texts.seoDescription.length > limits.seoDescriptionMax
   ) {
     warnings.push(
-      `SEO description is ${changes.seoDescription.length} characters (guideline: ${limits.seoDescriptionMax})`,
+      `SEO description is ${texts.seoDescription.length} characters (guideline: ${limits.seoDescriptionMax})`,
     );
   }
   return warnings;

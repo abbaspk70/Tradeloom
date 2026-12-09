@@ -115,7 +115,7 @@ Decided with the shop 2026-12-09: Claude drafts new repairs (one draft per repai
 - Price and campaign fields need `prices:draft`, as for updates; creating repairs needs `services:draft`.
 - **Approve:** `ServiceService.create` (the screens' create: integrity checks, sync event after commit). A combination created by someone after drafting is `stale` (skipped), never a second repair.
 - **Screen:** the service set lists new repairs in their own table (repair by name, price, other fields), with the count in the totals; admins edit them like updates (same combination).
-- **Agent:** `draft_new_services` (up to 500 a call, one set across calls with the update tools). Instructions: copy a sibling device's repairs (types, options, prices) unless the person said otherwise, and name the sibling in the summary.
+- **Agent:** `draft_new_services` (up to 500 a call, one set across calls with the update tools). Instructions: the guidelines say which types and options a device gets by default (a type or option they leave out only when the person asks); within them, copy a sibling device's repairs (types, options, prices) unless the person said otherwise, and name the sibling and the guideline in the summary.
 
 **8b. New devices** (entity-service, its own `EntityChangeSet` / `EntityDraft`, same shape and statuses):
 
@@ -149,7 +149,8 @@ Most exist (`GET /nodes/tree`, `GET /nodes/:id`, `GET /entities`, `GET /entities
   - a sub page's collection: Tillbehör by tag = the page name; Reservdelar by tag = "<device> Reservdelar" and the product type;
   - a model's sub page only where the store has at least 2 matching products;
   - texts in Swedish in the style of the sibling pages; a new device's pages copy a sibling's texts with the name replaced; no pictures copied from other sites;
-  - the main menu is synced only after its preview.
+  - the main menu is synced only after its preview;
+  - repairs for a new device: Skärmbyte with the option Original only for devices other than iPhones and iPads; iPhones and iPads get their sibling's screen options; other options only when asked (added 2026-12-09).
 
 ### 4. The connector (`packages/mcp-server`)
 

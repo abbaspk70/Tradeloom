@@ -22,6 +22,7 @@ export const FIELD_LABEL: Record<string, string> = {
   durationMaxMinutes: 'Time up to (min)',
   seoTitle: 'SEO title',
   seoDescription: 'SEO description',
+  descriptionHtml: 'Description',
   seoTitleTemplate: 'SEO title template',
   seoDescriptionTemplate: 'SEO description template',
   customFields: 'Custom fields',

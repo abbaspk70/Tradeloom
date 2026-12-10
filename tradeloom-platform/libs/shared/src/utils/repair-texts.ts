@@ -65,7 +65,7 @@ export function repairPlaceholderValues(
  * interface: sync data must stay a Record.
  */
 export type RepairTexts = {
-  // The repair type's description
+  // The repair's own description, else its repair type's
   descriptionHtml: string;
   // The part type's description
   partDescription: string;
@@ -83,6 +83,8 @@ export interface RepairTextsSource {
   serviceOption: { description: string | null };
   seoTitle: string | null;
   seoDescription: string | null;
+  // Its own description (HTML); empty sends the template's
+  descriptionHtml: string | null;
   customFields: unknown;
   serviceTemplate: {
     description: unknown;
@@ -127,7 +129,9 @@ export function repairTexts(
   );
   return {
     descriptionHtml: fillPlaceholders(
-      descriptionHtmlOf(template.description),
+      service.descriptionHtml?.trim()
+        ? service.descriptionHtml
+        : descriptionHtmlOf(template.description),
       values,
       { html: true },
     ),

@@ -215,6 +215,11 @@ export class ServiceImportService {
             price: row.price,
             seoTitle: row.seoTitle,
             seoDescription: row.seoDescription,
+            // Not in the file: kept; empty: cleared (its type's is sent)
+            descriptionHtml:
+              row.descriptionHtml === undefined
+                ? undefined
+                : row.descriptionHtml || null,
             isActive: row.isActive,
             availability: row.availability,
             leadTimeDays: row.leadTimeDays,
@@ -237,6 +242,11 @@ export class ServiceImportService {
             price: row.price,
             seoTitle: row.seoTitle,
             seoDescription: row.seoDescription,
+            // Not in the file: kept; empty: cleared (its type's is sent)
+            descriptionHtml:
+              row.descriptionHtml === undefined
+                ? undefined
+                : row.descriptionHtml || null,
             isActive: row.isActive ?? true,
             availability: row.availability,
             leadTimeDays: row.leadTimeDays,

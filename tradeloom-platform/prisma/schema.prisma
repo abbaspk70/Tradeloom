@@ -1028,6 +1028,8 @@ model Service {
   price              Decimal?         @db.Decimal(10, 2)
   seoTitle           String?
   seoDescription     String?
+  // Its own description (HTML, placeholders allowed); else its template's is sent
+  descriptionHtml    String?
   isActive           Boolean          @default(true)
   // Repair page details
   availability       PartAvailability @default(in_stock)

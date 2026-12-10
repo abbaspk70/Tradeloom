@@ -22,6 +22,7 @@ const repair = (
   serviceOption: { description: 'Originaldel till {entity_name}' },
   seoTitle: null,
   seoDescription: null,
+  descriptionHtml: null,
   customFields: {},
   ...overrides,
   serviceTemplate: {
@@ -112,6 +113,19 @@ describe('repairTexts', () => {
       'Egen titel',
       'Egen text',
     ]);
+  });
+
+  it('sends the repair’s own description over the type’s, filled; a blank one counts as none', () => {
+    const own = repairTexts(
+      repair({ descriptionHtml: '<h2>Laga {entity_name}</h2><p>Snabbt.</p>' }),
+      values,
+    );
+    expect(own.descriptionHtml).toBe(
+      '<h2>Laga iPhone 15 &amp; Plus</h2><p>Snabbt.</p>',
+    );
+    expect(
+      repairTexts(repair({ descriptionHtml: '  ' }), values).descriptionHtml,
+    ).toBe('<p>Original skärm för <b>iPhone 15 &amp; Plus</b></p>');
   });
 
   it('fills custom text values, the repair’s over the type’s', () => {

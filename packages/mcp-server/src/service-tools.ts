@@ -133,7 +133,7 @@ export function registerServiceTools(
     {
       title: 'Get a service',
       description:
-        'One service in full: price, campaign, availability, lead time, repair time, SEO texts and its own custom field values, with its device, type and option.',
+        "One service in full: price, campaign, availability, lead time, repair time, SEO texts, its own description (descriptionHtml; null: its type's description is shown) and its own custom field values, with its device, type and option.",
       inputSchema: { id: z.guid() },
       annotations: READ_ONLY,
     },
@@ -148,6 +148,7 @@ export function registerServiceTools(
           durationMaxMinutes: service.durationMaxMinutes,
           seoTitle: service.seoTitle,
           seoDescription: service.seoDescription,
+          descriptionHtml: service.descriptionHtml,
           customFields: service.customFields,
           serviceTypeId: service.serviceTemplateId,
           optionId: service.serviceOptionId,
@@ -278,8 +279,8 @@ export function registerServiceTools(
     {
       title: 'Draft service changes',
       description: allowed.prices
-        ? 'Draft changes to existing services (e.g. repairs): per service, only the fields that change: price, campaign (campaignPrice below the price, campaignStartsAt, campaignEndsAt; null clears), availability, leadTimeDays, durationMinutes/durationMaxMinutes, seoTitle, seoDescription, customFields (key → value, null clears), isActive. Names, devices, types and options are not changed here. One draft per service per set: drafting a service again (same changeSetId) replaces its draft whole. A service edited before approval is skipped.'
-        : 'Draft changes to existing services (e.g. repairs): per service, only the fields that change: availability, leadTimeDays, durationMinutes/durationMaxMinutes, seoTitle, seoDescription, customFields (key → value, null clears), isActive. This connection may not change prices or campaigns: when asked to, tell the person it needs to be connected again with price changes allowed. One draft per service per set: drafting a service again (same changeSetId) replaces its draft whole. A service edited before approval is skipped.',
+        ? 'Draft changes to existing services (e.g. repairs): per service, only the fields that change: price, campaign (campaignPrice below the price, campaignStartsAt, campaignEndsAt; null clears), availability, leadTimeDays, durationMinutes/durationMaxMinutes, seoTitle, seoDescription, descriptionHtml (its own description, HTML; null shows the type description), customFields (key → value, null clears), isActive. Names, devices, types and options are not changed here. One draft per service per set: drafting a service again (same changeSetId) replaces its draft whole. A service edited before approval is skipped.'
+        : 'Draft changes to existing services (e.g. repairs): per service, only the fields that change: availability, leadTimeDays, durationMinutes/durationMaxMinutes, seoTitle, seoDescription, descriptionHtml (its own description, HTML; null shows the type description), customFields (key → value, null clears), isActive. This connection may not change prices or campaigns: when asked to, tell the person it needs to be connected again with price changes allowed. One draft per service per set: drafting a service again (same changeSetId) replaces its draft whole. A service edited before approval is skipped.',
       inputSchema: {
         ...changeSetFields,
         updates: z
@@ -306,8 +307,8 @@ export function registerServiceTools(
       title: 'Draft new services',
       description:
         (allowed.prices
-          ? "Draft new services (e.g. a device's repairs): per service its entityId (the device), serviceTemplateId (the type), serviceOptionId (one of the type's options, from list_service_types), entityVariantId (only for services per entity variant), and fields: price, campaign, sku, availability, leadTimeDays, durationMinutes/durationMaxMinutes, seoTitle, seoDescription, customFields, isActive. "
-          : "Draft new services (e.g. a device's repairs): per service its entityId (the device), serviceTemplateId (the type), serviceOptionId (one of the type's options, from list_service_types), entityVariantId (only for services per entity variant), and fields: sku, availability, leadTimeDays, durationMinutes/durationMaxMinutes, seoTitle, seoDescription, customFields, isActive. This connection may not set prices: a new service without a price is not offered in the store until an admin sets one; tell the person. ") +
+          ? "Draft new services (e.g. a device's repairs): per service its entityId (the device), serviceTemplateId (the type), serviceOptionId (one of the type's options, from list_service_types), entityVariantId (only for services per entity variant), and fields: price, campaign, sku, availability, leadTimeDays, durationMinutes/durationMaxMinutes, seoTitle, seoDescription, descriptionHtml, customFields, isActive. "
+          : "Draft new services (e.g. a device's repairs): per service its entityId (the device), serviceTemplateId (the type), serviceOptionId (one of the type's options, from list_service_types), entityVariantId (only for services per entity variant), and fields: sku, availability, leadTimeDays, durationMinutes/durationMaxMinutes, seoTitle, seoDescription, descriptionHtml, customFields, isActive. This connection may not set prices: a new service without a price is not offered in the store until an admin sets one; tell the person. ") +
         "Name and slug come from the type's name pattern (shown in the answer). One service per entity, type, option and entity variant: an existing one is refused (draft_service_updates changes it instead). Drafting the same combination again (same changeSetId) replaces its draft whole.",
       inputSchema: {
         ...changeSetFields,

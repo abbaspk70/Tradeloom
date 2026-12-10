@@ -55,6 +55,7 @@ const serviceRow = {
   currency: 'SEK',
   seoTitle: null,
   seoDescription: null,
+  descriptionHtml: null,
   isActive: true,
   availability: 'order',
   leadTimeDays: 3,

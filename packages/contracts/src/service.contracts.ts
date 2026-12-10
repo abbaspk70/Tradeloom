@@ -182,6 +182,9 @@ export type BulkImportServiceTemplatesDto = z.infer<
 
 // ==================== Service ====================
 
+/** A service's own description: a page's text, not a book */
+export const SERVICE_DESCRIPTION_MAX = 20_000;
+
 const ServiceContentShape = {
   slug: optionalNotNull(z.string()),
   sku: z.string().nullish(),
@@ -189,6 +192,8 @@ const ServiceContentShape = {
   price: z.number().nullish(),
   seoTitle: z.string().nullish(),
   seoDescription: z.string().nullish(),
+  // Its own description (HTML, placeholders allowed); null sends its type's
+  descriptionHtml: z.string().max(SERVICE_DESCRIPTION_MAX).nullish(),
   // No image: a service's pages show its entity's (docs/design/images.md)
   isActive: optionalNotNull(z.boolean()),
   availability: optionalNotNull(PartAvailabilitySchema),

@@ -120,7 +120,7 @@ src/
       ServiceFilters.tsx        # Search, template/entity/status filters, result count
       ServiceTable.tsx          # One page of services + pager
       CoverageEntityTable.tsx   # Coverage page: an entity's offered and missing service types and its pages
-      ServiceForm.tsx           # Create/edit modal (owns its form state; mount with a key per service); option select for types with named options
+      ServiceForm.tsx           # Create/edit modal (owns its form state; mount with a key per service); option select for types with named options; tabs Basic Info, Description (its own description, RichTextEditor; empty sends its type's, "Start from the type's description" copies it with placeholders), SEO
       ServiceOptionsEditor.tsx  # A service type's options (rows ↔ API list); "+ Add options" names the unnamed one first
       RenameServicesModal.tsx   # "Rename services" on a service type: preview, optional slugs, apply
       service-csv.ts            # Import/export columns and CSV row mapping

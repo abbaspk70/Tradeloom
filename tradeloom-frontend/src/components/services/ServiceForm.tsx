@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { entityApi, serviceApi } from '@/lib/api';
-import { SearchableSelect } from '@/components/ui';
+import { RichTextEditor, SearchableSelect, stripTrailingEmptyBlocks } from '@/components/ui';
 import type { SearchableSelectOption } from '@/components/ui';
 import { EntityPicker } from '@/components/entities/EntityPicker';
 import type {
@@ -45,6 +45,7 @@ function initialFormData(service: Service | null) {
     price: service?.price?.toString() || '',
     seoTitle: service?.seoTitle || '',
     seoDescription: service?.seoDescription || '',
+    descriptionHtml: service?.descriptionHtml || '',
     isActive: service?.isActive ?? true,
     availability: service?.availability ?? ('in_stock' as PartAvailability),
     leadTimeDays: service?.leadTimeDays?.toString() ?? '',
@@ -59,10 +60,16 @@ function initialFormData(service: Service | null) {
   };
 }
 
-/** Create/edit modal for one service (basic info, SEO). Its pages show its entity's image. */
+/** A service type's stored description ({ html_template }), '' without one */
+function descriptionTemplateOf(description: unknown): string {
+  const html = (description as { html_template?: unknown } | null | undefined)?.html_template;
+  return typeof html === 'string' ? html : '';
+}
+
+/** Create/edit modal for one service (basic info, description, SEO). Its pages show its entity's image. */
 export function ServiceForm({ service, templates, templateOptions, customFields, onClose, onSaved, onError }: ServiceFormProps) {
   const { getToken } = useAuth();
-  const [activeTab, setActiveTab] = useState<'basic' | 'seo'>('basic');
+  const [activeTab, setActiveTab] = useState<'basic' | 'description' | 'seo'>('basic');
   // The form's entity with its variants (looked up by id when editing)
   const [formEntity, setFormEntity] = useState<Entity | null>(null);
   const [formData, setFormData] = useState(() => initialFormData(service));
@@ -95,6 +102,8 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
     variant_name: optionChoices.find((o) => o.id === formData.serviceOptionId)?.label ?? '',
     price: formData.price ? Number(formData.price).toLocaleString('sv-SE') : '',
   };
+  // The type's description, sent while this service has none of its own
+  const templateDescription = descriptionTemplateOf(selectedTemplate?.description);
   const generatedSeoTitle = selectedTemplate?.seoTitleTemplate
     ? fillPlaceholders(selectedTemplate.seoTitleTemplate, placeholderValues)
     : '';
@@ -134,6 +143,8 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
         price: formData.price ? parseFloat(formData.price) : null,
         seoTitle: formData.seoTitle || null,
         seoDescription: formData.seoDescription || null,
+        // Empty: the type's description is sent
+        descriptionHtml: stripTrailingEmptyBlocks(formData.descriptionHtml) || null,
         isActive: formData.isActive,
         serviceTemplateId: formData.serviceTemplateId,
         entityId: formData.entityId,
@@ -181,6 +192,7 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
         <div className="flex border-b border-gray-200 px-6 bg-white">
           {([
             { key: 'basic', label: 'Basic Info', icon: '📋' },
+            { key: 'description', label: 'Description', icon: '📝' },
             { key: 'seo', label: 'SEO', icon: '🔍' },
           ] as const).map((tab) => (
             <button
@@ -479,6 +491,35 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
                     />
                   </button>
                 </div>
+              </div>
+            )}
+
+            {activeTab === 'description' && (
+              <div className="space-y-4">
+                <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                  <h4 className="text-sm font-medium text-blue-800 mb-1">The service’s own description</h4>
+                  <p className="text-xs text-blue-700">
+                    Shown on its page instead of the service type’s description. Leave it empty to use the type’s.
+                    Placeholders such as {'{entity_name}'} and {'{price}'} are filled when it is sent to the store.
+                  </p>
+                </div>
+                {!stripTrailingEmptyBlocks(formData.descriptionHtml) && templateDescription && (
+                  <div className="flex items-center justify-between gap-4 rounded-lg border border-gray-200 bg-gray-50 px-4 py-3">
+                    <p className="text-sm text-gray-600">Empty: the service type’s description is used.</p>
+                    <button
+                      type="button"
+                      onClick={() => setFormData({ ...formData, descriptionHtml: templateDescription })}
+                      className="shrink-0 text-sm font-medium text-blue-700 hover:underline"
+                    >
+                      Start from the type’s description
+                    </button>
+                  </div>
+                )}
+                <RichTextEditor
+                  value={formData.descriptionHtml}
+                  onChange={(html) => setFormData({ ...formData, descriptionHtml: html })}
+                  minHeight={240}
+                />
               </div>
             )}
 

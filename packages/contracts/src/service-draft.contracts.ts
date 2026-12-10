@@ -32,6 +32,7 @@ export const ServiceDraftChangesSchema = UpdateServiceSchema.pick({
   durationMaxMinutes: true,
   seoTitle: true,
   seoDescription: true,
+  descriptionHtml: true,
   customFields: true,
   isActive: true,
 });
@@ -69,6 +70,7 @@ export const NewServiceDraftFieldsSchema = CreateServiceSchema.pick({
   durationMaxMinutes: true,
   seoTitle: true,
   seoDescription: true,
+  descriptionHtml: true,
   customFields: true,
   isActive: true,
 });

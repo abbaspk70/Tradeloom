@@ -81,6 +81,7 @@ export const SERVICE_IMPORT_COLUMNS: ColumnDef[] = [
   { key: 'campaignEndsAt', label: 'Campaign End', aliases: ['campaignendsat', 'campaign_end', 'campaignend'], group: 'Campaign' },
   { key: 'seoTitle', label: 'SEO Title', aliases: ['seotitle', 'seo_title'], group: 'SEO' },
   { key: 'seoDescription', label: 'SEO Description', aliases: ['seodescription', 'seo_description'], group: 'SEO' },
+  { key: 'descriptionHtml', label: 'Description', aliases: ['description', 'descriptionhtml', 'description_html'], group: 'Texts' },
 ];
 
 export const SERVICE_EXPORT_COLUMNS: ColumnDef[] = [
@@ -103,6 +104,7 @@ export const SERVICE_EXPORT_COLUMNS: ColumnDef[] = [
   { key: 'campaignEndsAt', label: 'Campaign End', group: 'Campaign', defaultSelected: false },
   { key: 'seoTitle', label: 'SEO Title', group: 'SEO', defaultSelected: false },
   { key: 'seoDescription', label: 'SEO Description', group: 'SEO', defaultSelected: false },
+  { key: 'descriptionHtml', label: 'Description', group: 'Texts', defaultSelected: false },
 ];
 
 /** One column per custom field, after the fixed ones (import and export). */
@@ -188,6 +190,7 @@ export function toServiceImportRow(
     customFields: customFieldCells(row, customFields, rowNumber),
     seoTitle: clearable(row.seoTitle, text),
     seoDescription: clearable(row.seoDescription, text),
+    descriptionHtml: clearable(row.descriptionHtml, text),
   };
 }
 
@@ -220,6 +223,7 @@ export function serviceExportValue(s: Service, key: string): string {
     case 'campaignEndsAt': return s.campaignEndsAt ?? '';
     case 'seoTitle': return s.seoTitle ?? '';
     case 'seoDescription': return s.seoDescription ?? '';
+    case 'descriptionHtml': return s.descriptionHtml ?? '';
     default: return '';
   }
 }

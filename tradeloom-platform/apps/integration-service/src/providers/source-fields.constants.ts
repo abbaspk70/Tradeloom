@@ -774,7 +774,8 @@ export const RESOURCE_TYPES: ResourceTypeDefinition[] = [
         label: 'Description (filled in)',
         type: 'html',
         group: 'Texts',
-        description: "The template's description with placeholders filled",
+        description:
+          "The repair's own description, else the template's, with placeholders filled",
       },
       {
         key: 'partDescription',

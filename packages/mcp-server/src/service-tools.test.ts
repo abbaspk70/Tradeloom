@@ -10,6 +10,7 @@ function service(n: number, extra: Record<string, unknown> = {}) {
     price: '1290.00',
     seoTitle: null,
     seoDescription: null,
+    descriptionHtml: null,
     isActive: true,
     availability: 'in_stock',
     leadTimeDays: null,

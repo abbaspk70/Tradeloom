@@ -132,6 +132,7 @@ export class ServiceService {
         price: dto.price,
         seoTitle: dto.seoTitle,
         seoDescription: dto.seoDescription,
+        descriptionHtml: dto.descriptionHtml || null,
         isActive: dto.isActive ?? true,
         availability: dto.availability,
         leadTimeDays: dto.leadTimeDays,
@@ -267,6 +268,9 @@ export class ServiceService {
         ...(dto.seoTitle !== undefined && { seoTitle: dto.seoTitle }),
         ...(dto.seoDescription !== undefined && {
           seoDescription: dto.seoDescription,
+        }),
+        ...(dto.descriptionHtml !== undefined && {
+          descriptionHtml: dto.descriptionHtml || null,
         }),
         ...(dto.isActive !== undefined && { isActive: dto.isActive }),
         ...(dto.availability !== undefined && {

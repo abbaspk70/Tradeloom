@@ -20,7 +20,7 @@ In Claude: Settings → Connectors → Add custom connector, URL `https://tradel
 ## Setup
 
 1. In Tradeloom, Settings → API tokens (admins): create a token with `content:read` (reading only), plus what it may draft: `pages:draft`, `services:draft`, `prices:draft` (prices and campaigns; needs `services:draft`). Copy it; it is shown once.
-2. Build the connector: `npm run build -w @tradeloom/mcp-server` (from the repo root; writes `packages/mcp-server/dist/index.mjs`).
+2. Build the connector: `npm run build -w @tradeloom/mcp-server` (from the repo root; writes `packages/mcp-server/dist/index.mjs`). Build it again after every pull that changes `packages/mcp-server` or `packages/contracts`, then reconnect (`/mcp` in Claude Code): deploying the server updates only the hosted connector, and a stale `dist/` lacks the new tool fields (Claude then reports the field as missing).
 3. Add it to Claude with the gateway address and the token:
 
    **Claude Code**

@@ -444,18 +444,21 @@ model EntityChangeSet {
 
 // One new entity in a set: targetId is its slug, one draft per slug in a set
 model EntityDraft {
-  id        String             @id @default(uuid())
-  position  Int
-  action    EntityDraftAction
-  targetId  String
-  // The entity created when applied
-  entityId  String?
-  payload   Json
-  status    ContentDraftStatus @default(pending)
-  error     String?
-  warnings  String[]
-  appliedAt DateTime?
-  createdAt DateTime           @default(now())
+  id            String             @id @default(uuid())
+  position      Int
+  action        EntityDraftAction
+  // createEntity: the new entity's slug; updateEntity: the entity's id
+  targetId      String
+  // The entity created when applied; updateEntity: the entity changed
+  entityId      String?
+  payload       Json
+  // updateEntity: the entity's updatedAt when drafted; changed since → stale, not applied
+  baseUpdatedAt DateTime?
+  status        ContentDraftStatus @default(pending)
+  error         String?
+  warnings      String[]
+  appliedAt     DateTime?
+  createdAt     DateTime           @default(now())
 
   changeSetId String
   changeSet   EntityChangeSet @relation(fields: [changeSetId], references: [id], onDelete: Cascade)
@@ -469,6 +472,8 @@ model EntityDraft {
 
 enum EntityDraftAction {
   createEntity
+  // An existing entity's image and alt text (2026-12-14)
+  updateEntity
 }
 
 // Trade-in base prices drafted by an API client (the content agent) and saved only

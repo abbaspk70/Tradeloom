@@ -75,6 +75,7 @@ The token stays in that local configuration; never put it in the repo. Revoke it
 | `draft_new_services` | new services (e.g. a device's repairs): entity, type, option, entity variant and their values; name and slug from the type's name pattern | `POST /service-drafts` |
 | `list_entity_types_and_attributes` | entity types by id, attributes by key with their value labels | `GET /entity-types`, `GET /entity-attributes` |
 | `draft_new_entities` | new entities (e.g. devices): name, slug, parent, type, image, alt text, attribute values by label (new labels created) | `POST /entity-drafts` |
+| `draft_entity_updates` | an existing entity's image (a web address, copied to the shop's storage on approval) and alt text; nothing else; stale when the entity was edited since | `POST /entity-drafts` |
 | `get_entity_change_set` | an entity set's outcome, with each created entity's id for the second round | `GET /entity-drafts/:id` |
 | `get_trade_in_prices` | devices' trade-in base prices per storage size (one device, or all priced ones) | `GET /trade-in/prices` |
 | `draft_trade_in_prices` | a device's whole new trade-in price list, sizes by label (needs `tradein:draft`) | `GET /entity-attributes`, `POST /trade-in-drafts` |

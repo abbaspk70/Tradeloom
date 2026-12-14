@@ -4,13 +4,18 @@ import {
   EntityChangeSetRecordSchema,
   EntityDraftRecordSchema,
 } from './records.generated';
-import { PageQuerySchema, paginatedResponse } from './common.contracts';
-import { CreateEntitySchema } from './entity.contracts';
+import {
+  ImageUrlSchema,
+  PageQuerySchema,
+  paginatedResponse,
+} from './common.contracts';
+import { CreateEntitySchema, UpdateEntitySchema } from './entity.contracts';
 
 // New entities (e.g. a shop's devices) drafted by an API client (the content agent)
 // and created only when an admin approves the set (docs/design/content-agent.md,
-// design 2c). Existing entities are never changed here; a new entity's pages and
-// services are drafted once it exists (a second round).
+// design 2c). Of an existing entity only the image and its alt text are drafted
+// (2026-12-14); a new entity's pages and services are drafted once it exists (a
+// second round).
 
 /** A new entity's own fields: what the screens' create takes, without its position */
 export const NewEntityFieldsSchema = CreateEntitySchema.pick({
@@ -40,8 +45,29 @@ export const CreateEntityDraftSchema = z.strictObject({
 });
 export type CreateEntityDraft = z.infer<typeof CreateEntityDraftSchema>;
 
+/**
+ * What a draft may change on an existing entity: its image (a web address, copied into
+ * the tenant's folder when applied; a draft never removes one) and the image's alt text
+ * (null clears it: the store then gets the entity's name)
+ */
+export const EntityDraftChangesSchema = UpdateEntitySchema.pick({
+  imageAltText: true,
+})
+  .extend({ image: ImageUrlSchema.optional() })
+  .refine((changes) => Object.keys(changes).length > 0, {
+    message: 'Name at least one change',
+  });
+
+export const UpdateEntityDraftSchema = z.strictObject({
+  action: z.literal('updateEntity'),
+  entityId: z.guid(),
+  changes: EntityDraftChangesSchema,
+});
+export type UpdateEntityDraft = z.infer<typeof UpdateEntityDraftSchema>;
+
 export const EntityDraftInputSchema = z.discriminatedUnion('action', [
   CreateEntityDraftSchema,
+  UpdateEntityDraftSchema,
 ]);
 export type EntityDraftInput = z.infer<typeof EntityDraftInputSchema>;
 
@@ -49,7 +75,7 @@ export const ENTITY_DRAFTS_PER_REQUEST = 100;
 
 // POST /entity-drafts: a new change set (title and summary), or more drafts for a
 // pending one (changeSetId; a title or summary given replaces the set's). A draft with
-// the slug of one the set has replaces it
+// the slug (new entities) or the entity (updates) of one the set has replaces it
 export const CreateEntityDraftsSchema = z
   .strictObject({
     changeSetId: z.guid().optional(),
@@ -83,8 +109,10 @@ export type ApproveEntityChangeSetDto = z.infer<
 
 // ==================== Responses ====================
 
-/** A drafted new entity as shown: names, not ids, read when the set is shown */
+/** A drafted entity as shown: names, not ids, read when the set is shown */
 export const EntityDraftViewSchema = z.object({
+  /** A new entity's drafted name; an update's entity as it is named now */
+  name: z.string(),
   slug: z.string(),
   /** The parent's path from the root, e.g. ["Apple", "iPhone"]; empty at the root */
   parentPath: z.array(z.string()),
@@ -96,6 +124,13 @@ export const EntityDraftViewSchema = z.object({
       values: z.array(z.object({ label: z.string(), isNew: z.boolean() })),
     }),
   ),
+  /** updateEntity: the image and alt text the entity has now (null: a new entity) */
+  current: z
+    .object({
+      image: z.string().nullable(),
+      imageAltText: z.string().nullable(),
+    })
+    .nullable(),
 });
 export type EntityDraftView = z.infer<typeof EntityDraftViewSchema>;
 

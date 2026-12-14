@@ -59,10 +59,11 @@ function changeSet(drafts: Record<string, unknown>[]) {
     drafts: drafts.map((payload, position) => ({
       id: id(60 + position),
       position,
-      action: 'createEntity',
+      action: payload.action,
       targetId: 'iphone-17',
       entityId: null,
       payload,
+      baseUpdatedAt: payload.action === 'updateEntity' ? at : null,
       status: 'pending',
       error: null,
       warnings: ['Creates new values: Color Mist Blue'],
@@ -71,6 +72,7 @@ function changeSet(drafts: Record<string, unknown>[]) {
       changeSetId: id(50),
       tenantId: 't1',
       view: {
+        name: 'iPhone 17',
         slug: 'iphone-17',
         parentPath: ['Apple', 'iPhone'],
         entityTypeLabel: 'Device',
@@ -84,6 +86,13 @@ function changeSet(drafts: Record<string, unknown>[]) {
             ],
           },
         ],
+        current:
+          payload.action === 'updateEntity'
+            ? {
+                image: 'https://res.cloudinary.com/x/old.png',
+                imageAltText: null,
+              }
+            : null,
       },
     })),
   };
@@ -161,6 +170,10 @@ describe('entity tools', () => {
       devices: { attributes: Record<string, string[]> }[];
     };
     expect(answer.devices[0].attributes).toEqual({ color: ['Black'] });
+    expect(answer.devices[0]).toMatchObject({
+      image: null,
+      imageAltText: null,
+    });
     const valuesCall = calls.find((c) =>
       c.url.pathname.endsWith('/entity-attribute-values'),
     );
@@ -201,6 +214,61 @@ describe('entity tools', () => {
         entityId: null,
       }),
     ]);
+  });
+
+  it('draft_entity_updates sends updateEntity drafts with the image now and the change', async () => {
+    const { calls, call } = await connect((c) => {
+      if (!at$(c, 'POST', '/entity-drafts')) return undefined;
+      const body = c.body as { drafts: Record<string, unknown>[] };
+      return { status: 201, json: changeSet(body.drafts) };
+    });
+    const result = await call('draft_entity_updates', {
+      changeSetId: id(50),
+      updates: [
+        {
+          entityId: id(1),
+          changes: {
+            image: 'https://www.apple.com/iphone-17.jpg',
+            imageAltText: 'iPhone 17 i Mist Blue',
+          },
+        },
+      ],
+    });
+    expect(result.isError).toBe(false);
+    const body = calls[0].body as { drafts: Record<string, unknown>[] };
+    expect(body.drafts).toEqual([
+      {
+        action: 'updateEntity',
+        entityId: id(1),
+        changes: {
+          image: 'https://www.apple.com/iphone-17.jpg',
+          imageAltText: 'iPhone 17 i Mist Blue',
+        },
+      },
+    ]);
+    expect(result.json().drafts).toEqual([
+      expect.objectContaining({
+        action: 'updateEntity',
+        changes: {
+          image: 'https://www.apple.com/iphone-17.jpg',
+          imageAltText: 'iPhone 17 i Mist Blue',
+        },
+        now: {
+          image: 'https://res.cloudinary.com/x/old.png',
+          imageAltText: null,
+        },
+      }),
+    ]);
+  });
+
+  it('draft_entity_updates changes only the image and its alt text', async () => {
+    const { calls, call } = await connect(() => undefined);
+    const result = await call('draft_entity_updates', {
+      changeSetId: id(50),
+      updates: [{ entityId: id(1), changes: { name: 'Renamed' } }],
+    });
+    expect(result.isError).toBe(true);
+    expect(calls).toHaveLength(0);
   });
 
   it('needs a title and summary on the first call', async () => {

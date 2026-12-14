@@ -11,8 +11,9 @@ import { DRAFT_STATUS, SET_STATUS, StatusBadge } from '@/components/content-draf
 
 /**
  * One entity change set: new entities, each with where it goes, its type, image and
- * attribute values (new values marked). Admins untick drafts to leave them out and
- * approve or reject; the entities are created and synced on approval.
+ * attribute values (new values marked), and new images of existing entities (now →
+ * drafted). Admins untick drafts to leave them out and approve or reject; the entities
+ * are created or changed and synced on approval.
  */
 export default function EntityChangeSetPage() {
   const { id } = useParams<{ id: string }>();
@@ -50,8 +51,8 @@ export default function EntityChangeSetPage() {
     const included = changeSet.drafts.length - excluded.size;
     const question =
       action === 'approve'
-        ? `Create ${included} of ${changeSet.drafts.length} entities? They are created at once and sync to the store.`
-        : 'Reject this change set? None of its entities are created.';
+        ? `Apply ${included} of ${changeSet.drafts.length} drafts? Entities are created or changed at once and sync to the store.`
+        : 'Reject this change set? Nothing in it is created or changed.';
     if (!window.confirm(question)) return;
     setBusy(action);
     setError('');
@@ -96,6 +97,8 @@ export default function EntityChangeSetPage() {
   const isPending = changeSet.status === 'pending';
   const canDecide = isPending && isAdmin;
   const warned = changeSet.drafts.filter((draft) => draft.warnings.length > 0);
+  const creates = changeSet.drafts.filter((draft) => draft.payload.action === 'createEntity').length;
+  const updates = changeSet.drafts.length - creates;
   const newValues = changeSet.drafts.reduce(
     (count, draft) =>
       count + draft.view.attributes.reduce((sum, attribute) => sum + attribute.values.filter((v) => v.isNew).length, 0),
@@ -145,8 +148,13 @@ export default function EntityChangeSetPage() {
           <StatusBadge {...SET_STATUS[changeSet.status]} />
         </div>
         <p className="mt-3 text-sm font-medium text-gray-900">
-          {changeSet.drafts.length} new {changeSet.drafts.length === 1 ? 'entity' : 'entities'}
-          {newValues > 0 && ` · ${newValues} new attribute ${newValues === 1 ? 'value' : 'values'}`}
+          {[
+            creates > 0 && `${creates} new ${creates === 1 ? 'entity' : 'entities'}`,
+            updates > 0 && `${updates} image ${updates === 1 ? 'change' : 'changes'}`,
+            newValues > 0 && `${newValues} new attribute ${newValues === 1 ? 'value' : 'values'}`,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
         </p>
         {changeSet.error && (
           <p className="mt-3 rounded bg-red-50 border border-red-200 px-3 py-2 text-sm text-red-700">
@@ -161,7 +169,7 @@ export default function EntityChangeSetPage() {
             <ul className="mt-1 list-disc pl-5">
               {warned.slice(0, 20).map((draft) => (
                 <li key={draft.id}>
-                  {draft.position + 1}. {draft.payload.entity.name}: {draft.warnings.join('; ')}
+                  {draft.position + 1}. {draft.view.name}: {draft.warnings.join('; ')}
                 </li>
               ))}
               {warned.length > 20 && <li>… and {warned.length - 20} more below</li>}
@@ -170,10 +178,11 @@ export default function EntityChangeSetPage() {
         )}
         {isPending && (
           <p className="mt-3 text-xs text-gray-500">
-            Numbers show the order they are created in
+            Numbers show the order they are applied in
             {canDecide && ' · untick a draft to leave it out'}
             {!isAdmin && ' · only admins approve'}
-            {' · their pages and services are drafted once they exist'}
+            {creates > 0 && " · new entities' pages and services are drafted once they exist"}
+            {updates > 0 && ' · an entity edited after drafting is skipped'}
           </p>
         )}
       </Card>
@@ -208,19 +217,34 @@ export default function EntityChangeSetPage() {
   );
 }
 
-/** One new entity; agent texts are shown as text, never rendered as HTML */
-function EntityDraftRow({
-  draft,
-  canDecide,
-  included,
-  onToggle,
-}: {
+/** One draft; agent texts are shown as text, never rendered as HTML */
+function EntityDraftRow(props: {
   draft: EntityDraft;
   canDecide: boolean;
   included: boolean;
   onToggle: () => void;
 }) {
-  const { entity } = draft.payload;
+  return props.draft.payload.action === 'updateEntity' ? (
+    <ImageChangeRow {...props} />
+  ) : (
+    <NewEntityRow {...props} />
+  );
+}
+
+/** The include box, number, status and error every row shows */
+function DraftCells({
+  draft,
+  canDecide,
+  included,
+  onToggle,
+  children,
+}: {
+  draft: EntityDraft;
+  canDecide: boolean;
+  included: boolean;
+  onToggle: () => void;
+  children: React.ReactNode;
+}) {
   return (
     <tr className={`border-b border-gray-100 align-top ${included ? '' : 'opacity-50'}`}>
       {canDecide && (
@@ -234,24 +258,85 @@ function EntityDraftRow({
         </td>
       )}
       <td className="py-2 px-4 text-gray-500">{draft.position + 1}</td>
+      {children}
+      <td className="py-2 pr-4">
+        <StatusBadge {...DRAFT_STATUS[draft.status]} />
+        {draft.error && <p className="mt-1 text-xs text-red-700">{draft.error}</p>}
+      </td>
+    </tr>
+  );
+}
+
+function Warnings({ warnings }: { warnings: string[] }) {
+  return (
+    <>
+      {warnings.map((warning) => (
+        <p key={warning} className="mt-1 text-yellow-700">
+          ⚠ {warning}
+        </p>
+      ))}
+    </>
+  );
+}
+
+function Picture({ src, alt }: { src: string | null | undefined; alt: string }) {
+  return src ? (
+    <Thumbnail src={src} alt={alt} size={40} />
+  ) : (
+    <span className="inline-block w-10 h-10 rounded bg-gray-100" aria-label="No image" />
+  );
+}
+
+/** An existing entity's image and alt text: now → drafted (a field not drafted stays) */
+function ImageChangeRow(props: { draft: EntityDraft; canDecide: boolean; included: boolean; onToggle: () => void }) {
+  const { draft } = props;
+  if (draft.payload.action !== 'updateEntity') return null;
+  const { changes } = draft.payload;
+  const now = draft.view.current;
+  const image = changes.image ?? now?.image;
+  const altText = changes.imageAltText !== undefined ? changes.imageAltText : now?.imageAltText;
+  return (
+    <DraftCells {...props}>
+      <td className="py-2 pr-4">
+        <p className="font-medium text-gray-900">{draft.view.name}</p>
+        <p className="text-xs text-gray-500">{draft.view.slug} · image change</p>
+        <div className="mt-2 flex items-center gap-2">
+          <Picture src={now?.image} alt={now?.imageAltText || draft.view.name} />
+          <span className="text-gray-400" aria-hidden>
+            →
+          </span>
+          <Picture src={image} alt={altText || draft.view.name} />
+        </div>
+        {changes.imageAltText !== undefined && (
+          <p className="mt-1 text-xs text-gray-500">
+            Alt text: {now?.imageAltText || '(the name)'} → {altText || '(the name)'}
+          </p>
+        )}
+        <Warnings warnings={draft.warnings} />
+      </td>
+      <td className="py-2 pr-4 text-gray-700">{draft.view.parentPath.join(' › ') || '—'}</td>
+      <td className="py-2 pr-4 text-gray-700">{draft.view.entityTypeLabel ?? '—'}</td>
+      <td className="py-2 pr-4 text-gray-500">—</td>
+    </DraftCells>
+  );
+}
+
+function NewEntityRow(props: { draft: EntityDraft; canDecide: boolean; included: boolean; onToggle: () => void }) {
+  const { draft } = props;
+  if (draft.payload.action !== 'createEntity') return null;
+  const { entity } = draft.payload;
+  return (
+    <DraftCells {...props}>
       <td className="py-2 pr-4">
         <div className="flex items-start gap-3">
-          {entity.image ? (
-            <Thumbnail src={entity.image} alt={entity.imageAltText || entity.name} size={40} />
-          ) : (
-            <span className="inline-block w-10 h-10 rounded bg-gray-100" aria-label="No image" />
-          )}
+          <Picture src={entity.image} alt={entity.imageAltText || entity.name} />
           <div>
             <p className="font-medium text-gray-900">{entity.name}</p>
             <p className="text-xs text-gray-500">{draft.view.slug}</p>
             {entity.imageAltText && <p className="text-xs text-gray-500">Alt text: {entity.imageAltText}</p>}
           </div>
         </div>
-        {draft.warnings.map((warning) => (
-          <p key={warning} className="mt-1 text-yellow-700">
-            ⚠ {warning}
-          </p>
-        ))}
+        <Warnings warnings={draft.warnings} />
       </td>
       <td className="py-2 pr-4 text-gray-700">{draft.view.parentPath.join(' › ') || '—'}</td>
       <td className="py-2 pr-4 text-gray-700">{draft.view.entityTypeLabel ?? '—'}</td>
@@ -277,10 +362,6 @@ function EntityDraftRow({
           </dl>
         )}
       </td>
-      <td className="py-2 pr-4">
-        <StatusBadge {...DRAFT_STATUS[draft.status]} />
-        {draft.error && <p className="mt-1 text-xs text-red-700">{draft.error}</p>}
-      </td>
-    </tr>
+    </DraftCells>
   );
 }

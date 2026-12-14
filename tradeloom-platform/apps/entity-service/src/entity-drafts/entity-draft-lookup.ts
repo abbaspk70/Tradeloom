@@ -1,5 +1,9 @@
 import { PrismaService, toSlug } from '@app/shared';
-import type { CreateEntityDraft, EntityDraftView } from '@app/shared';
+import type {
+  CreateEntityDraft,
+  EntityDraftInput,
+  EntityDraftView,
+} from '@app/shared';
 import { attributeValueKey } from '../attribute-value-key';
 
 /** Ancestors are read level by level; a deeper chain than this is cut (cycle-safe) */
@@ -18,18 +22,31 @@ export interface ResolvedAttribute {
   values: ResolvedValue[];
 }
 
-/** A drafted entity as it would be created, with what is wrong with it */
+/** An entity an update draft changes, as it is now */
+export interface DraftedEntityNow {
+  id: string;
+  name: string;
+  slug: string;
+  image: string | null;
+  imageAltText: string | null;
+  updatedAt: Date;
+}
+
+/** A drafted entity as it would be created or changed, with what is wrong with it */
 export interface DescribedEntityDraft {
+  name: string;
   slug: string;
   parentPath: string[];
   parentName: string | null;
   entityTypeLabel: string | null;
   attributes: ResolvedAttribute[];
+  /** updateEntity: the entity now (null when it is not in the tenant, or a new entity) */
+  current: DraftedEntityNow | null;
   problems: string[];
 }
 
 export type EntityDraftLookup = (
-  draft: CreateEntityDraft,
+  draft: EntityDraftInput,
 ) => DescribedEntityDraft;
 
 export const draftSlug = (draft: CreateEntityDraft) =>
@@ -40,6 +57,7 @@ export function toEntityDraftView(
   described: DescribedEntityDraft,
 ): EntityDraftView {
   return {
+    name: described.name,
     slug: described.slug,
     parentPath: described.parentPath,
     entityTypeLabel: described.entityTypeLabel,
@@ -51,28 +69,59 @@ export function toEntityDraftView(
         isNew: value.attributeValueId === null,
       })),
     })),
+    current: described.current && {
+      image: described.current.image,
+      imageAltText: described.current.imageAltText,
+    },
   };
 }
 
 /**
- * Reads, once for all of them, what new entity drafts name (parents with their
- * ancestors, entity types, the tenant's attributes and values) and describes each:
- * its slug, parent path, type and attribute values (existing ones by id, new labels
- * to create), and what does not exist in the tenant.
+ * Reads, once for all of them, what entity drafts name (parents with their ancestors,
+ * entity types, the tenant's attributes and values, the entities updates change) and
+ * describes each: a new entity's slug, parent path, type and attribute values
+ * (existing ones by id, new labels to create); an update's entity as it is now, with
+ * its path and type; and what does not exist in the tenant.
  */
 export async function entityDraftLookup(
   prisma: PrismaService,
   tenantId: string,
-  drafts: CreateEntityDraft[],
+  drafts: EntityDraftInput[],
 ): Promise<EntityDraftLookup> {
-  const parentIds = new Set(
-    drafts.flatMap((draft) =>
+  const creates = drafts.filter(
+    (draft): draft is CreateEntityDraft => draft.action === 'createEntity',
+  );
+  const updatedIds = drafts.flatMap((draft) =>
+    draft.action === 'updateEntity' ? [draft.entityId] : [],
+  );
+  const updated = updatedIds.length
+    ? await prisma.entity.findMany({
+        where: { tenantId, id: { in: updatedIds } },
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          image: true,
+          imageAltText: true,
+          updatedAt: true,
+          parentId: true,
+          entityTypeId: true,
+        },
+      })
+    : [];
+  const updatedById = new Map(updated.map((row) => [row.id, row]));
+  const parentIds = new Set([
+    ...creates.flatMap((draft) =>
       draft.entity.parentId ? [draft.entity.parentId] : [],
     ),
-  );
-  const typeIds = drafts.flatMap((draft) =>
-    draft.entity.entityTypeId ? [draft.entity.entityTypeId] : [],
-  );
+    ...updated.flatMap((row) => (row.parentId ? [row.parentId] : [])),
+  ]);
+  const typeIds = [
+    ...creates.flatMap((draft) =>
+      draft.entity.entityTypeId ? [draft.entity.entityTypeId] : [],
+    ),
+    ...updated.flatMap((row) => (row.entityTypeId ? [row.entityTypeId] : [])),
+  ];
   const [ancestors, types, attributes] = await Promise.all([
     ancestorsOf(prisma, tenantId, [...parentIds]),
     prisma.entityType.findMany({
@@ -100,7 +149,37 @@ export async function entityDraftLookup(
 
   const pathOf = (id: string) => pathFrom(ancestors, id);
 
+  const describeUpdate = (entityId: string): DescribedEntityDraft => {
+    const row = updatedById.get(entityId);
+    if (!row) {
+      return {
+        name: '',
+        slug: '',
+        parentPath: [],
+        parentName: null,
+        entityTypeLabel: null,
+        attributes: [],
+        current: null,
+        problems: [`entity ${entityId} not found`],
+      };
+    }
+    const { parentId, entityTypeId, ...current } = row;
+    return {
+      name: row.name,
+      slug: row.slug,
+      parentPath: parentId ? pathOf(parentId) : [],
+      parentName: parentId ? (ancestors.get(parentId)?.name ?? null) : null,
+      entityTypeLabel: entityTypeId
+        ? (typeById.get(entityTypeId) ?? null)
+        : null,
+      attributes: [],
+      current,
+      problems: [],
+    };
+  };
+
   return (draft) => {
+    if (draft.action === 'updateEntity') return describeUpdate(draft.entityId);
     const problems: string[] = [];
     const { parentId, entityTypeId } = draft.entity;
     const parent = parentId ? ancestors.get(parentId) : undefined;
@@ -147,11 +226,13 @@ export async function entityDraftLookup(
     }
 
     return {
+      name: draft.entity.name,
       slug: draftSlug(draft),
       parentPath: parentId ? pathOf(parentId) : [],
       parentName: parent?.name ?? null,
       entityTypeLabel,
       attributes: resolved,
+      current: null,
       problems,
     };
   };

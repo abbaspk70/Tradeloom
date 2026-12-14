@@ -22,6 +22,9 @@ const COLOR = id(20);
 const STORAGE = id(21);
 const BLACK = id(30);
 const GB256 = id(31);
+const IPHONE16 = id(3);
+const EDITED = new Date('2026-12-14T09:00:00.000Z');
+const PHOTO = 'https://res.cloudinary.com/x/iphone-16.png';
 
 /** The tenant: Apple › iPhone › iPhone 16, attributes colour (Black) and storage (256 GB) */
 const entities = [
@@ -40,11 +43,14 @@ const entities = [
     entityTypeId: SERIES,
   },
   {
-    id: id(3),
+    id: IPHONE16,
     name: 'iPhone 16',
     slug: 'iphone-16',
     parentId: IPHONE,
     entityTypeId: DEVICE,
+    image: PHOTO,
+    imageAltText: null,
+    updatedAt: EDITED,
   },
 ];
 const types = [
@@ -129,6 +135,10 @@ const newEntity = (
   },
   attributes: attributeLabels,
 });
+const imageUpdate = (
+  entityId: string,
+  changes: { image?: string; imageAltText?: string | null },
+): DraftRequest => ({ action: 'updateEntity', entityId, changes });
 const check = (drafts: DraftRequest[]) =>
   checkEntityDrafts(prismaStub() as unknown as PrismaService, T, parse(drafts));
 
@@ -152,6 +162,7 @@ describe('checkEntityDrafts', () => {
           ),
         ])[0],
         targetId: 'iphone-17',
+        baseUpdatedAt: null,
         warnings: ['Creates new values: Color Cosmic Orange'],
       },
     ]);
@@ -186,6 +197,56 @@ describe('checkEntityDrafts', () => {
     ]);
   });
 
+  it("accepts an existing entity's new image, keyed by its id with its updatedAt", async () => {
+    const { errors, checked } = await check([
+      imageUpdate(IPHONE16, {
+        image: 'https://www.apple.com/iphone-16.jpg',
+        imageAltText: 'iPhone 16 i svart',
+      }),
+    ]);
+    expect(errors).toEqual([]);
+    expect(checked).toEqual([
+      expect.objectContaining({
+        targetId: IPHONE16,
+        baseUpdatedAt: EDITED,
+        warnings: [],
+      }),
+    ]);
+  });
+
+  it('refuses an entity not in the tenant, one twice and an empty change; warns about the same image', async () => {
+    const { errors, checked } = await check([
+      imageUpdate(id(99), { image: 'https://example.com/a.jpg' }),
+      imageUpdate(IPHONE16, { image: PHOTO }),
+      imageUpdate(IPHONE16, { imageAltText: 'Svart' }),
+    ]);
+    expect(errors).toEqual([
+      `draft 1: entity ${id(99)} not found`,
+      'draft 3: the request has another draft for this entity; one per entity',
+    ]);
+    expect(checked[0].warnings).toEqual([
+      'The image is the one the entity has now',
+    ]);
+    expect(() => parse([imageUpdate(IPHONE16, {})])).toThrow(
+      'Name at least one change',
+    );
+    expect(() =>
+      parse([
+        {
+          action: 'updateEntity',
+          entityId: IPHONE16,
+          changes: { name: 'X' },
+        } as never,
+      ]),
+    ).toThrow();
+    const other = await checkEntityDrafts(
+      prismaStub() as unknown as PrismaService,
+      'other',
+      parse([imageUpdate(IPHONE16, { image: 'https://example.com/a.jpg' })]),
+    );
+    expect(other.errors).toEqual([`draft 1: entity ${IPHONE16} not found`]);
+  });
+
   it('finds nothing of another tenant', async () => {
     const { errors } = await checkEntityDrafts(
       prismaStub() as unknown as PrismaService,
@@ -199,17 +260,33 @@ describe('checkEntityDrafts', () => {
 });
 
 describe('EntityDraftService.approve', () => {
-  function setup(drafts: DraftRequest[]) {
+  function setup(drafts: DraftRequest[], baseUpdatedAt: Date | null = null) {
     const rows = parse(drafts).map((payload, position) => ({
       id: `d${position}`,
       position,
       action: payload.action,
-      targetId: payload.entity.name,
+      targetId:
+        payload.action === 'createEntity'
+          ? payload.entity.name
+          : payload.entityId,
       payload,
+      baseUpdatedAt,
       status: 'pending',
     }));
+    const stub = prismaStub();
     const prisma = {
-      ...prismaStub(),
+      ...stub,
+      entity: {
+        ...stub.entity,
+        findFirst: jest.fn(
+          ({ where }: { where: { id: string; tenantId: string } }) =>
+            Promise.resolve(
+              entities.find(
+                (row) => where.tenantId === T && row.id === where.id,
+              ) ?? null,
+            ),
+        ),
+      },
       entityChangeSet: {
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         update: jest.fn(),
@@ -232,6 +309,9 @@ describe('EntityDraftService.approve', () => {
         created += 1;
         return Promise.resolve({ id: `new-${created}` });
       }),
+      update: jest.fn((_tenantId: string, entityId: string) =>
+        Promise.resolve({ id: entityId }),
+      ),
     };
     const attributeService = {
       createValue: jest.fn(
@@ -325,6 +405,49 @@ describe('EntityDraftService.approve', () => {
         status: 'failed',
         error: "Stopped at draft 2: Entity with slug 'taken' already exists",
       },
+    });
+  });
+
+  it("changes an existing entity's image through the screens' update", async () => {
+    const { entityService, service, savedOf } = setup(
+      [imageUpdate(IPHONE16, { image: 'https://www.apple.com/iphone-16.jpg' })],
+      EDITED,
+    );
+    await approve(service);
+    expect(entityService.update).toHaveBeenCalledWith(T, IPHONE16, {
+      image: 'https://www.apple.com/iphone-16.jpg',
+    });
+    expect(entityService.create).not.toHaveBeenCalled();
+    expect(savedOf('d0')).toMatchObject({
+      status: 'applied',
+      entityId: IPHONE16,
+    });
+  });
+
+  it('skips an entity edited since drafting and goes on; a deleted one stops the set', async () => {
+    const stale = setup(
+      [
+        imageUpdate(IPHONE16, { imageAltText: 'Svart' }),
+        newEntity('iPhone 17'),
+      ],
+      new Date('2026-12-13T09:00:00.000Z'),
+    );
+    await approve(stale.service);
+    expect(stale.entityService.update).not.toHaveBeenCalled();
+    expect(stale.savedOf('d0')).toMatchObject({
+      status: 'stale',
+      error: 'The entity was edited after this draft was made',
+    });
+    expect(stale.savedOf('d1')).toMatchObject({ status: 'applied' });
+
+    const gone = setup(
+      [imageUpdate(id(99), { imageAltText: 'Svart' })],
+      EDITED,
+    );
+    await approve(gone.service);
+    expect(gone.savedOf('d0')).toEqual({
+      status: 'failed',
+      error: 'The entity no longer exists',
     });
   });
 

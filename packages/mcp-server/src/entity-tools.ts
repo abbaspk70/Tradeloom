@@ -7,14 +7,15 @@ import {
   EntityAttributeResponseSchema,
   EntityChangeSetSchema,
   EntityTypeResponseSchema,
+  UpdateEntityDraftSchema,
 } from '@tradeloom/contracts';
 import type { EntityChangeSet, EntityDraftInput } from '@tradeloom/contracts';
 import type { TradeloomApi } from './api';
 import { asJson, guarded } from './format';
 
-// Entities (e.g. a shop's devices): their types and attributes, and drafting new ones
-// (docs/design/content-agent.md, design 2c). A new entity's pages and services are
-// drafted once it exists, in a second round.
+// Entities (e.g. a shop's devices): their types and attributes, drafting new ones and
+// new images of existing ones (docs/design/content-agent.md, design 2c). A new
+// entity's pages and services are drafted once it exists, in a second round.
 
 const READ_ONLY = { readOnlyHint: true, openWorldHint: false } as const;
 const DRAFTING = {
@@ -26,13 +27,19 @@ const DRAFTING = {
 
 const { changeSetId, title, summary } = CreateEntityDraftsSchema.shape;
 const NewEntitySchema = CreateEntityDraftSchema.omit({ action: true });
+const EntityUpdateSchema = UpdateEntityDraftSchema.omit({ action: true });
 
 /** A set's drafts as the agent reads them: the new entity's id once created */
 const draftsOf = (set: EntityChangeSet) =>
   set.drafts.map((draft) => ({
     position: draft.position,
-    name: draft.payload.entity.name,
+    action: draft.payload.action,
+    name: draft.view.name,
     slug: draft.view.slug,
+    ...(draft.payload.action === 'updateEntity' && {
+      changes: draft.payload.changes,
+      now: draft.view.current,
+    }),
     parentPath: draft.view.parentPath,
     entityType: draft.view.entityTypeLabel,
     attributes: Object.fromEntries(
@@ -84,7 +91,7 @@ export function registerEntityTools(
     {
       title: 'Get an entity change set',
       description:
-        "An entity change set's status and each new entity's outcome (pending, applied with the new entityId, failed with its error, left out), with warnings. Use the entityIds of applied drafts to draft the new entities' pages and services.",
+        "An entity change set's status and each draft's outcome (pending, applied with the entityId, stale (the entity was edited after drafting), failed with its error, left out), with warnings. Use the entityIds of applied new entities to draft their pages and services.",
       inputSchema: { id: z.guid() },
       annotations: READ_ONLY,
     },
@@ -152,6 +159,55 @@ export function registerEntityTools(
           draftsInSet: set.drafts.length,
           drafts: draftsOf(set),
           next: 'Pass changeSetId to further entity draft calls. Nothing is created until an admin approves the set in Tradeloom → Drafts (Entities). Then use get_entity_change_set for the new entityIds and draft their pages and services.',
+        });
+      }),
+  );
+
+  server.registerTool(
+    'draft_entity_updates',
+    {
+      title: 'Draft entity image changes',
+      description:
+        "Draft a new image for existing entities (e.g. devices): per entity its entityId (from find_devices, which shows the image it has now) and changes: image (a web address of a picture the shop may use; copied into the shop's image storage when approved; a draft never removes an image) and/or imageAltText (what the picture shows; null clears it, the store then gets the entity's name). Nothing else about an entity is changed here. Pages without their own image show their entity's, so the new image reaches those pages too. Nothing changes until an admin approves the set; an entity edited after drafting is skipped. One set with draft_new_entities (same changeSetId); drafting the same entity again replaces its draft whole.",
+      inputSchema: {
+        changeSetId: changeSetId.describe(
+          'The entity change set to add to (from the first call of the task). Leave out only on the first call.',
+        ),
+        title: title.describe(
+          'A new set: a short title, e.g. "New photos for iPhone 16 models". On a later call, replaces it.',
+        ),
+        summary: summary.describe(
+          'A new set: what changes and why, where each picture comes from (the person, the manufacturer), and anything uncertain.',
+        ),
+        updates: z
+          .array(EntityUpdateSchema)
+          .min(1)
+          .max(ENTITY_DRAFTS_PER_REQUEST),
+      },
+      annotations: DRAFTING,
+    },
+    ({ updates, ...fields }) =>
+      guarded(async () => {
+        if (!fields.changeSetId && !(fields.title && fields.summary)) {
+          throw new Error(
+            'The first entity draft call of a task needs a title and a summary; later calls pass changeSetId.',
+          );
+        }
+        const drafts: EntityDraftInput[] = updates.map((update) => ({
+          action: 'updateEntity',
+          ...update,
+        }));
+        const set = await api.post(EntityChangeSetSchema, '/entity-drafts', {
+          ...fields,
+          drafts,
+        });
+        return asJson({
+          changeSetId: set.id,
+          title: set.title,
+          status: set.status,
+          draftsInSet: set.drafts.length,
+          drafts: draftsOf(set),
+          next: 'Pass changeSetId to further entity draft calls. Nothing changes until an admin approves the set in Tradeloom → Drafts (Entities).',
         });
       }),
   );

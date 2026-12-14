@@ -12,7 +12,7 @@ export const ContentDraftActionValues = ['createNode', 'updateNode', 'reorderNod
 
 export const ContentDraftStatusValues = ['pending', 'excluded', 'applied', 'queued', 'stale', 'failed'] as const;
 
-export const EntityDraftActionValues = ['createEntity'] as const;
+export const EntityDraftActionValues = ['createEntity', 'updateEntity'] as const;
 
 export const TradeInDraftActionValues = ['setTradeInPrices'] as const;
 
@@ -257,6 +257,7 @@ export const EntityDraftRecordSchema = z.object({
   targetId: z.string(),
   entityId: z.string().nullable(),
   payload: z.json(),
+  baseUpdatedAt: z.iso.datetime().nullable(),
   status: z.enum(ContentDraftStatusValues),
   error: z.string().nullable(),
   warnings: z.array(z.string()),

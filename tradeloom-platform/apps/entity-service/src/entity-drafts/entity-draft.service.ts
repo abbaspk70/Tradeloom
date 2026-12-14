@@ -10,6 +10,7 @@ import {
   CreateAttributeValueSchema,
   CreateEntitySchema,
   EntityDraftInputSchema,
+  UpdateEntitySchema,
   PrismaService,
   applyDraftsInOrder,
   pageArgs,
@@ -22,6 +23,7 @@ import type {
   DraftOutcome,
   EntityChangeSetQuery,
   EntityDraftInput,
+  UpdateEntityDraft,
 } from '@app/shared';
 import { EntityService } from '../entity.service';
 import { EntityAttributeService } from '../entity-attribute.service';
@@ -82,10 +84,13 @@ export class EntityDraftService {
     );
     if (errors.length > 0) throw new BadRequestException(errors);
 
-    // A draft with the slug of one the set has replaces it (in its place)
-    const existingBySlug = new Map(existing.map((row) => [row.targetId, row]));
+    // A draft with the target (slug, or entity) of one the set has replaces it (in its place)
+    const existingByTarget = new Map(
+      existing.map((row) => [`${row.action}:${row.targetId}`, row]),
+    );
     const replacing = checked.map(
-      (draft) => existingBySlug.get(draft.targetId) ?? null,
+      (draft) =>
+        existingByTarget.get(`${draft.input.action}:${draft.targetId}`) ?? null,
     );
 
     const changeSetId = await this.prisma.$transaction(async (tx) => {
@@ -115,7 +120,11 @@ export class EntityDraftService {
             ? [
                 tx.entityDraft.update({
                   where: { id: row.id },
-                  data: { payload: draft.input, warnings: draft.warnings },
+                  data: {
+                    payload: draft.input,
+                    baseUpdatedAt: draft.baseUpdatedAt,
+                    warnings: draft.warnings,
+                  },
                 }),
               ]
             : [];
@@ -131,6 +140,7 @@ export class EntityDraftService {
             action: draft.input.action,
             targetId: draft.targetId,
             payload: draft.input,
+            baseUpdatedAt: draft.baseUpdatedAt,
             warnings: draft.warnings,
           })),
       });
@@ -206,9 +216,11 @@ export class EntityDraftService {
   }
 
   /**
-   * Creates the set's entities in order, each through the screens' own create (its
-   * own write, sync events after it). A failed draft (a slug taken since drafting, an
-   * image that cannot be copied) stops the set; entities created before it stay.
+   * Applies the set's drafts in order, each through the screens' own create or update
+   * (its own write, sync events after it). An entity edited after its update was
+   * drafted is skipped as stale. A failed draft (a slug taken since drafting, an image
+   * that cannot be copied, an entity deleted since) stops the set; drafts applied
+   * before it stay.
    */
   async approve(
     tenantId: string,
@@ -247,7 +259,12 @@ export class EntityDraftService {
       EntityDraftOutcome
     >(
       drafts,
-      (draft) => this.createEntity(tenantId, payloadOf(draft)),
+      (draft) => {
+        const payload = payloadOf(draft);
+        return payload.action === 'createEntity'
+          ? this.createEntity(tenantId, payload)
+          : this.updateEntity(tenantId, payload, draft.baseUpdatedAt);
+      },
       async (draft, outcome) => {
         await this.prisma.entityDraft.update({
           where: { id: draft.id },
@@ -308,6 +325,33 @@ export class EntityDraftService {
       );
     }
     return { status: 'applied', entityId: entity.id };
+  }
+
+  /** An existing entity's image and alt text, through the screens' update */
+  private async updateEntity(
+    tenantId: string,
+    draft: UpdateEntityDraft,
+    baseUpdatedAt: Date | null,
+  ): Promise<EntityDraftOutcome> {
+    const entity = await this.prisma.entity.findFirst({
+      where: { id: draft.entityId, tenantId },
+      select: { updatedAt: true },
+    });
+    if (!entity) throw new NotFoundException('The entity no longer exists');
+    if (entity.updatedAt.getTime() !== baseUpdatedAt?.getTime()) {
+      return {
+        status: 'stale',
+        error: 'The entity was edited after this draft was made',
+        entityId: draft.entityId,
+      };
+    }
+    // The drafted fields in the update's full shape (fields not drafted absent)
+    await this.entities.update(
+      tenantId,
+      draft.entityId,
+      UpdateEntitySchema.parse(draft.changes),
+    );
+    return { status: 'applied', entityId: draft.entityId };
   }
 
   /** The values' ids, creating the labels the attributes do not have yet */

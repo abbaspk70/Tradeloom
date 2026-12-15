@@ -20,8 +20,9 @@ import {
 const atLeastOne = (changes: object) => Object.keys(changes).length > 0;
 const NAME_A_CHANGE = 'Name at least one change';
 
-/** What a draft may change on a service (a repair) */
+/** What a draft may change on a service (a repair); sku fills or corrects the store's product code */
 export const ServiceDraftChangesSchema = UpdateServiceSchema.pick({
+  sku: true,
   price: true,
   priceIsFrom: true,
   campaignPrice: true,

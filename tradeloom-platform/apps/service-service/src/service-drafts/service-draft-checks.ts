@@ -45,6 +45,7 @@ type Limits = Pick<
 
 const serviceCheckSelect = {
   id: true,
+  sku: true,
   price: true,
   campaignPrice: true,
   campaignStartsAt: true,
@@ -304,6 +305,15 @@ function serviceWarnings(
   }
   if (changes.isActive === false && service.isActive) {
     warnings.push('Switches the service off: it leaves the store');
+  }
+  // Filling an empty SKU is routine; replacing one may break what the store or
+  // stock keeping matches on
+  if (changes.sku !== undefined && service.sku && changes.sku !== service.sku) {
+    warnings.push(
+      changes.sku
+        ? `Changes the SKU (now ${service.sku})`
+        : `Removes the SKU (now ${service.sku})`,
+    );
   }
   warnings.push(...seoWarnings(changes, limits));
   return warnings;

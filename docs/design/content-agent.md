@@ -85,7 +85,7 @@ The same idea for the shop's services: Claude drafts, an admin approves in Trade
 
 | Action | Target | What a draft may change |
 |---|---|---|
-| `updateService` | a repair | `price`, `priceIsFrom`, campaign (`campaignPrice`, `campaignStartsAt`, `campaignEndsAt`), `availability`, `leadTimeDays`, `durationMinutes`/`durationMaxMinutes`, `seoTitle`, `seoDescription`, `customFields`, `isActive` |
+| `updateService` | a repair | `sku` (a warning when it replaces or removes one), `price`, `priceIsFrom`, campaign (`campaignPrice`, `campaignStartsAt`, `campaignEndsAt`), `availability`, `leadTimeDays`, `durationMinutes`/`durationMaxMinutes`, `seoTitle`, `seoDescription`, `customFields`, `isActive` |
 | `updateServiceType` | a service type | `description`, `faq`, `seoTitleTemplate`, `seoDescriptionTemplate`, `warrantyMonths`, `durationMinutes`/`durationMaxMinutes`, `customFields` |
 | `updateServiceOption` | an option (part type) | `description`, `warrantyMonths`, `durationMinutes`/`durationMaxMinutes` |
 

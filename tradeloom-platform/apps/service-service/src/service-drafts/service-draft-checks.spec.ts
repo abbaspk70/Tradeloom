@@ -13,6 +13,7 @@ const limits = { seoTitleMax: 70, seoDescriptionMax: 160 };
 
 const service = (n: number, overrides: Record<string, unknown> = {}) => ({
   id: id(n),
+  sku: null as string | null,
   price: new Prisma.Decimal(1000),
   campaignPrice: null,
   campaignStartsAt: null,
@@ -175,6 +176,30 @@ describe('checkServiceDrafts', () => {
         'Switches the service off: it leaves the store',
         'SEO title is 80 characters (guideline: 70)',
       ],
+    ]);
+  });
+
+  it('accepts a SKU; warns only when it replaces or removes one', async () => {
+    const sku = (n: number, value: string | null): DraftRequest => ({
+      action: 'updateService',
+      serviceId: id(n),
+      changes: { sku: value },
+    });
+    const { errors, checked } = await check(
+      setup({
+        services: [
+          service(1),
+          service(2, { sku: 'old' }),
+          service(3, { sku: 'old' }),
+        ],
+      }),
+      [sku(1, 'repplahdm'), sku(2, 'new'), sku(3, null)],
+    );
+    expect(errors).toEqual([]);
+    expect(checked.map((draft) => draft.warnings)).toEqual([
+      [],
+      ['Changes the SKU (now old)'],
+      ['Removes the SKU (now old)'],
     ]);
   });
 });

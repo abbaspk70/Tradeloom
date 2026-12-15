@@ -161,6 +161,18 @@ describe('SourceDataService images', () => {
     expect((await load('')).image).toBe('https://cdn/iphone.png');
   });
 
+  it("sends its own image only, with that image's alt text, as ownImage", async () => {
+    const own = await load('https://cdn/own.png');
+    expect(own.ownImage).toBe('https://cdn/own.png');
+    expect(own.ownImageAltText).toBe('Screen');
+    // No image of its own: empty, whatever its entity has
+    for (const empty of [null, '']) {
+      const borrowed = await load(empty);
+      expect(borrowed.ownImage).toBeNull();
+      expect(borrowed.ownImageAltText).toBeNull();
+    }
+  });
+
   it('describes a page image with its alt text, else what the image shows', async () => {
     // The entity's image: the entity's name (it has no alt text)
     expect((await load(null)).imageAltText).toBe('iPhone');

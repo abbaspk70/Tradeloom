@@ -344,6 +344,8 @@ export class SourceDataService {
       seoDescription: node.seoDescription,
       imageAltText: pageAltText(node),
       image: pageImage(node.image, node.entity?.image),
+      ownImage: node.image || null,
+      ownImageAltText: node.image ? node.imageAltText || node.name : null,
       parentId: node.parentId,
       nodeTypeId: node.nodeTypeId,
       createdAt: node.createdAt.toISOString(),

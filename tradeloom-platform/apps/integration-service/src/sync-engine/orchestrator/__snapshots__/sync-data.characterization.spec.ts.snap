@@ -305,6 +305,8 @@ exports[`sync data for a node is loaded by SourceDataService (also bulk Stage 2 
       "label": "Repair page",
     },
     "nodeTypeId": "nt1",
+    "ownImage": "https://img.example/n1.png",
+    "ownImageAltText": "Screen",
     "parent": null,
     "parentId": null,
     "pathSlugs": [

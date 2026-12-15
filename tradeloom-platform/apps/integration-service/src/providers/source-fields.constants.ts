@@ -275,6 +275,22 @@ export const RESOURCE_TYPES: ResourceTypeDefinition[] = [
         type: 'string',
         group: 'Basic',
       },
+      {
+        key: 'ownImage',
+        label: 'Image (its own only)',
+        type: 'image',
+        group: 'Basic',
+        description:
+          "Empty when the page has no image of its own: for a store that shows the linked entity's image itself. Collections keep Image",
+      },
+      {
+        key: 'ownImageAltText',
+        label: 'Image Alt Text (its own image only)',
+        type: 'string',
+        group: 'Basic',
+        description:
+          'Its alt text, else its name; empty when the page has no image of its own',
+      },
       { key: 'isActive', label: 'Is Active', type: 'boolean', group: 'Basic' },
       {
         key: 'isMenuItem',

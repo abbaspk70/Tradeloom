@@ -285,7 +285,12 @@ export interface NodeSyncEvent extends BaseSyncEvent {
         seoDescription?: string | null;
         // Its alt text, else its name (own image) or its entity's alt text or name
         imageAltText: string;
+        // Its own image, else its entity's
         image?: string | null;
+        // Its own image only, and that image's alt text (else its name): null without
+        // one, for a store that shows the linked entity's image itself
+        ownImage: string | null;
+        ownImageAltText: string | null;
         parentId?: string | null;
         nodeTypeId?: string | null;
         // ISO 8601

@@ -218,7 +218,7 @@ Basic: `name`, `slug`, `image`, `imageAltText` (its alt text, else its name; als
 Relations: `entityType.key`, `parent.id`, `parent.entityType.key`, `children[].id`, `nodes[].id`
 
 ### Node fields
-Basic: `name`, `slug`, `title`, `shortDescription`, `descriptionHtml`, `imageAltText` (its own, else the entity's alt text or name when it shows the entity's image, else its name: `pageAltText`), `image` (its own, else its entity's: `pageImage`; the same in `relatedNodes[]` and an entity's `nodes[]`; `ENTITY_RULES` re-sync the pages without their own when the entity's image changes), `isActive`, `createdAt`, `updatedAt`
+Basic: `name`, `slug`, `title`, `shortDescription`, `descriptionHtml`, `imageAltText` (its own, else the entity's alt text or name when it shows the entity's image, else its name: `pageAltText`), `image` (its own, else its entity's: `pageImage`; the same in `relatedNodes[]` and an entity's `nodes[]`; `ENTITY_RULES` re-sync the pages without their own when the entity's image changes), `ownImage` / `ownImageAltText` (its own image only and that image's alt text, else its name; null without one: for a store whose theme shows the linked entity's image itself, so an entity's new image re-syncs only the entity and the collections; collections keep `image`, they cannot follow the entity reference), `isActive`, `createdAt`, `updatedAt`
 SEO: `seoTitle`, `seoDescription`
 Path: `pathSlugs` (computed — array of ancestor slugs from root to current node)
 Relations: `nodeType.key`, `nodeGroup.name`, `parent.id`, `children[].id`

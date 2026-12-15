@@ -29,6 +29,7 @@ export function BulkEditServicesModal({ count, scopeLabel, onClose, onApply }: B
   const [durationMode, setDurationMode] = useState<'keep' | 'set' | 'clear'>('keep');
   const [durationMinutes, setDurationMinutes] = useState('');
   const [durationMaxMinutes, setDurationMaxMinutes] = useState('');
+  const [priceIsFrom, setPriceIsFrom] = useState<'' | 'yes' | 'no'>('');
   const [campaignMode, setCampaignMode] = useState<'keep' | 'price' | 'percentOff' | 'clear'>('keep');
   const [campaignValue, setCampaignValue] = useState('');
   const [campaignStartsAt, setCampaignStartsAt] = useState('');
@@ -46,6 +47,7 @@ export function BulkEditServicesModal({ count, scopeLabel, onClose, onApply }: B
       durationMaxMinutes: toOptionalInt(durationMaxMinutes),
     }),
     ...(durationMode === 'clear' && { durationMinutes: null, durationMaxMinutes: null }),
+    ...(priceIsFrom && { priceIsFrom: priceIsFrom === 'yes' }),
     ...(campaignMode === 'clear' && { campaign: { mode: 'clear' as const } }),
     ...(campaignMode === 'price' && campaignValue !== '' && {
       campaign: {
@@ -155,6 +157,21 @@ export function BulkEditServicesModal({ count, scopeLabel, onClose, onApply }: B
               </div>
             </div>
           )}
+        </div>
+
+        <div className="grid grid-cols-2 gap-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Starting price (&quot;från&quot;)</label>
+            <select
+              value={priceIsFrom}
+              onChange={(e) => setPriceIsFrom(e.target.value as '' | 'yes' | 'no')}
+              className={fieldClass}
+            >
+              <option value="">Don&apos;t change</option>
+              <option value="yes">Yes: the store shows &quot;från&quot; before the price</option>
+              <option value="no">No: an exact price</option>
+            </select>
+          </div>
         </div>
 
         <div className="space-y-3 border-t border-gray-200 pt-4">

@@ -330,7 +330,7 @@ describe('ServiceService.bulkUpdate', () => {
 
     const result = await service.bulkUpdate(TENANT, {
       ids: [...OWN, OWN[0]],
-      data: { availability: 'order', leadTimeDays: 3 },
+      data: { availability: 'order', priceIsFrom: undefined, leadTimeDays: 3 },
     });
 
     expect(result).toEqual({ updated: 2, skipped: [] });
@@ -339,7 +339,7 @@ describe('ServiceService.bulkUpdate', () => {
     });
     expect(prisma.service.updateMany).toHaveBeenCalledWith({
       where: { tenantId: TENANT, id: { in: OWN } },
-      data: { availability: 'order', leadTimeDays: 3 },
+      data: { availability: 'order', priceIsFrom: undefined, leadTimeDays: 3 },
     });
     const [tenant, created, updated] = events.publishBulk.mock.calls[0] as [
       string,
@@ -355,6 +355,7 @@ describe('ServiceService.bulkUpdate', () => {
       ids: OWN,
       data: {
         availability: undefined,
+        priceIsFrom: undefined,
         campaign: {
           mode: 'percentOff',
           percent: 10,
@@ -392,12 +393,17 @@ describe('ServiceService.bulkUpdate', () => {
       ids: OWN,
       data: {
         availability: undefined,
+        priceIsFrom: undefined,
         campaign: { mode: 'price', price: 999 },
       },
     });
     await service.bulkUpdate(TENANT, {
       ids: OWN,
-      data: { availability: 'in_stock', campaign: { mode: 'clear' } },
+      data: {
+        availability: 'in_stock',
+        priceIsFrom: undefined,
+        campaign: { mode: 'clear' },
+      },
     });
     expect(prisma.service.updateMany.mock.calls.map(([args]) => args)).toEqual([
       {
@@ -427,6 +433,7 @@ describe('ServiceService.bulkUpdate', () => {
       ids: OWN,
       data: {
         availability: undefined,
+        priceIsFrom: undefined,
         campaign: { mode: 'price', price: 1299 },
       },
     });
@@ -456,7 +463,7 @@ describe('ServiceService.bulkUpdate', () => {
     await expect(
       service.bulkUpdate(TENANT, {
         ids: OWN,
-        data: { availability: 'unavailable' },
+        data: { availability: 'unavailable', priceIsFrom: undefined },
       }),
     ).rejects.toThrow(NotFoundException);
     expect(prisma.service.updateMany).not.toHaveBeenCalled();

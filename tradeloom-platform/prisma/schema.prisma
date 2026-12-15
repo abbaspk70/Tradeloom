@@ -1031,6 +1031,9 @@ model Service {
   slug               String
   sku                String?
   price              Decimal?         @db.Decimal(10, 2)
+  // The price is a starting price ("från 1 990 kr"): texts, the store and structured
+  // data say so (a generic service whose final price depends on the device)
+  priceIsFrom        Boolean          @default(false)
   seoTitle           String?
   seoDescription     String?
   // Its own description (HTML, placeholders allowed); else its template's is sent

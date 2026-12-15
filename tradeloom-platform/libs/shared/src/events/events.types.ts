@@ -171,6 +171,8 @@ export interface ServiceSyncEvent extends BaseSyncEvent {
           variantKey?: string | null;
           variantLabel?: string | null;
           price?: number | null;
+          // The price is a starting price ("från 1 990 kr")
+          priceIsFrom: boolean;
           // The lowest and highest current price of its type for its entity and
           // variant (the options), itself included; null when none has a price
           priceFrom: number | null;
@@ -237,6 +239,7 @@ export interface ServiceSyncEvent extends BaseSyncEvent {
                 sku?: string | null;
                 variantKey?: string | null;
                 price?: number | null;
+                priceIsFrom: boolean;
                 currency: string;
                 image?: string | null;
                 isActive: boolean;
@@ -308,6 +311,7 @@ export interface NodeSyncEvent extends BaseSyncEvent {
             slug: string;
             sku?: string | null;
             price?: number | null;
+            priceIsFrom: boolean;
             currency: string;
             variantKey?: string | null;
             image?: string | null;

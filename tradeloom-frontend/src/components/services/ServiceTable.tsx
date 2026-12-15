@@ -125,6 +125,7 @@ export function ServiceTable({
                     </div>
                   ) : service.price ? (
                     <div className="text-sm font-medium text-gray-900">
+                      {service.priceIsFrom && <span className="font-normal text-gray-500">från </span>}
                       {parseFloat(service.price.toString()).toLocaleString('sv-SE')} {currency}
                     </div>
                   ) : (

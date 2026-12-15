@@ -8,9 +8,9 @@ export const REPAIR_PLACEHOLDERS = {
   entity_variant_name: 'Device variant, e.g. Pro',
   service_name: 'The repair’s name',
   template_name: 'Repair type, e.g. Skärmbyte',
-  price: 'Price, e.g. 1 299',
+  price: 'Price, e.g. 1 299 ("från 1 299" for a starting price)',
   price_from:
-    'Price of this repair type for the device: "från 799 kr" when its part types differ in price, else "799 kr"',
+    'Price of this repair type for the device: "från 799 kr" when its part types differ in price or it is a starting price, else "799 kr"',
   booking_url: 'Booking link of the business profile, opening on this repair',
   warranty: 'Warranty, e.g. 12 månaders garanti',
   duration: 'Repair time, e.g. 45 min',

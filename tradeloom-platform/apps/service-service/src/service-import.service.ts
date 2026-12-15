@@ -213,6 +213,7 @@ export class ServiceImportService {
             slug,
             sku: row.sku,
             price: row.price,
+            priceIsFrom: row.priceIsFrom,
             seoTitle: row.seoTitle,
             seoDescription: row.seoDescription,
             // Not in the file: kept; empty: cleared (its type's is sent)
@@ -240,6 +241,7 @@ export class ServiceImportService {
             slug,
             sku: row.sku,
             price: row.price,
+            priceIsFrom: row.priceIsFrom,
             seoTitle: row.seoTitle,
             seoDescription: row.seoDescription,
             // Not in the file: kept; empty: cleared (its type's is sent)

@@ -24,6 +24,8 @@ describe('toServiceImportRow', () => {
     expect(toServiceImportRow({ ...base, isActive: 'Ja' }, 0).isActive).toBe(true);
     expect(toServiceImportRow({ ...base, isActive: 'false' }, 0).isActive).toBe(false);
     expect(toServiceImportRow({ ...base, isActive: '0' }, 0).isActive).toBe(false);
+    expect(toServiceImportRow({ ...base, priceIsFrom: 'ja' }, 0).priceIsFrom).toBe(true);
+    expect(toServiceImportRow({ ...base, priceIsFrom: '' }, 0).priceIsFrom).toBeUndefined();
     expect(() => toServiceImportRow({ ...base, isActive: 'aktiv' }, 0)).toThrow('Row 2: Active "aktiv" is not yes or no');
   });
 

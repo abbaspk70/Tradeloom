@@ -12,6 +12,8 @@ import { STORE_LABELS, formatMoney, formatPrice } from './store-labels';
 export interface RepairPlaceholderSource {
   name: string;
   price?: number | null;
+  // A starting price: {price} and {price_from} say "från"
+  priceIsFrom?: boolean;
   // The lowest and highest price of its type for its device and variant, itself included
   priceFrom?: number | null;
   priceTo?: number | null;
@@ -29,7 +31,8 @@ export interface RepairPlaceholderSource {
   serviceTemplate?: { name: string } | null;
 }
 
-// "från 1 290 kr" when its type's options differ in price, "2 400 kr" when they do not
+// "från 1 290 kr" when its type's options differ in price or its price is a starting
+// price, "2 400 kr" otherwise
 const priceFromText = (
   data: RepairPlaceholderSource,
   locale: Locale,
@@ -37,9 +40,16 @@ const priceFromText = (
   const { priceFrom, priceTo } = data;
   if (priceFrom == null) return '';
   const text = formatMoney(priceFrom, locale, data.currency ?? 'SEK');
-  return priceTo != null && priceTo > priceFrom
+  return data.priceIsFrom || (priceTo != null && priceTo > priceFrom)
     ? `${STORE_LABELS[locale].from} ${text}`
     : text;
+};
+
+// "1 299", or "från 1 299" for a starting price (templates write "{price} kr")
+const priceText = (data: RepairPlaceholderSource, locale: Locale): string => {
+  if (data.price == null) return '';
+  const text = formatPrice(data.price, locale);
+  return data.priceIsFrom ? `${STORE_LABELS[locale].from} ${text}` : text;
 };
 
 export function repairPlaceholderValues(
@@ -52,7 +62,7 @@ export function repairPlaceholderValues(
     entity_name: data.entity?.name ?? '',
     entity_variant_name: data.entityVariant?.name ?? '',
     variant_name: data.variantLabel ?? '',
-    price: data.price != null ? formatPrice(data.price, locale) : '',
+    price: priceText(data, locale),
     price_from: priceFromText(data, locale),
     booking_url: data.bookingUrl ?? '',
     warranty: data.warrantyLabel ?? '',

@@ -52,6 +52,7 @@ const serviceRow = {
   sku: null,
   serviceOptionId: 'o1',
   price: '899.5', // Prisma Decimal serialises as a string
+  priceIsFrom: false,
   currency: 'SEK',
   seoTitle: null,
   seoDescription: null,
@@ -121,7 +122,11 @@ describe('service responses', () => {
   it('rejects a template whose JSON column is not an object', () => {
     expect(
       ServiceTemplateResponseSchema.safeParse(
-        asJson({ ...template, options: [option], description: 'not-an-object' }),
+        asJson({
+          ...template,
+          options: [option],
+          description: 'not-an-object',
+        }),
       ).success,
     ).toBe(false);
   });

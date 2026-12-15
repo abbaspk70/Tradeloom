@@ -204,6 +204,7 @@ exports[`sync data for a node is loaded by SourceDataService (also bulk Stage 2 
           "isActive": true,
           "name": "Screen repair Pro",
           "price": 89,
+          "priceIsFrom": undefined,
           "serviceTemplate": {
             "id": "st1",
             "key": "repair",
@@ -225,6 +226,7 @@ exports[`sync data for a node is loaded by SourceDataService (also bulk Stage 2 
           "isActive": true,
           "name": "Screen repair Base",
           "price": 89,
+          "priceIsFrom": undefined,
           "serviceTemplate": {
             "id": "st1",
             "key": "repair",
@@ -663,6 +665,7 @@ exports[`sync data for a service is loaded by SourceDataService (also bulk Stage
     "partDescription": "",
     "price": 89,
     "priceFrom": 89,
+    "priceIsFrom": undefined,
     "priceTo": 89,
     "regularPrice": 99.5,
     "relatedServices": [
@@ -880,6 +883,7 @@ exports[`sync data for a service is loaded by SourceDataService (also bulk Stage
           "isActive": true,
           "name": true,
           "price": true,
+          "priceIsFrom": true,
           "serviceOption": {
             "select": {
               "key": true,

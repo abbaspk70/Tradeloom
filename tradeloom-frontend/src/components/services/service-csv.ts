@@ -6,7 +6,7 @@ import {
   parseCustomFieldCell,
 } from '@/components/custom-fields/custom-field-values';
 // '-' clears SKU, price, entity variant, times, campaign, SEO texts and custom fields;
-// name, type, entity, option, slug, availability and Active a service always has
+// name, type, entity, option, slug, availability, Starting Price and Active a service always has
 import { CLEAR_CELL, clearable, optionalBoolean } from '@/components/import-export/cells';
 
 const PART_AVAILABILITIES: PartAvailability[] = ['in_stock', 'order', 'unavailable'];
@@ -70,6 +70,7 @@ export const SERVICE_IMPORT_COLUMNS: ColumnDef[] = [
   { key: 'sku', label: 'SKU', group: 'Basic' },
   { key: 'serviceVariant', label: 'Service Variant', aliases: ['servicevariant', 'service_variant', 'variantkey', 'variant_key'], group: 'Basic' },
   { key: 'price', label: 'Price', group: 'Basic' },
+  { key: 'priceIsFrom', label: 'Starting Price', aliases: ['priceisfrom', 'price_is_from', 'starting_price'], group: 'Basic' },
   { key: 'entityVariant', label: 'Entity Variant', aliases: ['entityvariant', 'entity_variant'], group: 'Basic' },
   { key: 'isActive', label: 'Active', aliases: ['isactive', 'is_active', 'active'], group: 'Basic' },
   { key: 'availability', label: 'Availability', aliases: ['availability', 'part_availability'], group: 'Repair details' },
@@ -94,6 +95,7 @@ export const SERVICE_EXPORT_COLUMNS: ColumnDef[] = [
   { key: 'serviceVariant', label: 'Service Variant', group: 'Basic', defaultSelected: true },
   { key: 'entityVariant', label: 'Entity Variant', group: 'Basic', defaultSelected: true },
   { key: 'price', label: 'Price', group: 'Basic', defaultSelected: true },
+  { key: 'priceIsFrom', label: 'Starting Price', group: 'Basic', defaultSelected: false },
   { key: 'isActive', label: 'Active', group: 'Basic', defaultSelected: true },
   { key: 'availability', label: 'Availability', group: 'Repair details', defaultSelected: true },
   { key: 'leadTimeDays', label: 'Lead Time (days)', group: 'Repair details', defaultSelected: true },
@@ -178,6 +180,7 @@ export function toServiceImportRow(
     sku: clearable(row.sku, text),
     serviceVariant: row.serviceVariant,
     price: clearable(row.price, (v) => optionalPrice(v, 'Price', rowNumber)),
+    priceIsFrom: optionalBoolean(row.priceIsFrom, 'Starting Price', rowNumber),
     entityVariant: clearable(row.entityVariant, text),
     isActive: optionalBoolean(row.isActive, 'Active', rowNumber),
     availability: optionalAvailability(row.availability, rowNumber),
@@ -213,6 +216,7 @@ export function serviceExportValue(s: Service, key: string): string {
     case 'serviceVariant': return serviceVariantLabel(s);
     case 'entityVariant': return s.entityVariant?.name ?? '';
     case 'price': return s.price?.toString() ?? '';
+    case 'priceIsFrom': return s.priceIsFrom ? 'true' : 'false';
     case 'isActive': return s.isActive ? 'true' : 'false';
     case 'availability': return s.availability;
     case 'leadTimeDays': return s.leadTimeDays?.toString() ?? '';

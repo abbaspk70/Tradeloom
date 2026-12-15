@@ -96,6 +96,21 @@ describe('repairJsonLd during a campaign', () => {
   });
 });
 
+describe('repairJsonLd with a starting price', () => {
+  it('gives the lowest price in a PriceSpecification, not an exact price', () => {
+    const graph = repairJsonLd({ ...repair, priceIsFrom: true })['@graph'] as {
+      offers: Record<string, unknown>;
+    }[];
+    expect(graph[0].offers.price).toBeUndefined();
+    expect(graph[0].offers.priceCurrency).toBe('SEK');
+    expect(graph[0].offers.priceSpecification).toEqual({
+      '@type': 'PriceSpecification',
+      minPrice: 1299,
+      priceCurrency: 'SEK',
+    });
+  });
+});
+
 describe('priceRange', () => {
   it('takes the lowest and highest price set, a price of 0 included', () => {
     expect(priceRange([1290, null, 799, undefined, 3690])).toEqual({
@@ -135,6 +150,25 @@ describe('deviceRepairsJsonLd', () => {
         jsonLd?.hasOfferCatalog as { itemListElement: { price: number }[] }
       ).itemListElement.map((offer) => offer.price),
     ).toEqual([1299, 499]);
+  });
+
+  it('offers a starting price as a minimum, the range unchanged', () => {
+    const jsonLd = deviceRepairsJsonLd('Laga MacBook', [
+      {
+        name: 'Skärmbyte',
+        price: 1990,
+        currency: 'SEK',
+        isActive: true,
+        priceIsFrom: true,
+      },
+    ]);
+    expect(jsonLd?.offers).toMatchObject({ lowPrice: 1990, highPrice: 1990 });
+    expect(
+      (jsonLd?.hasOfferCatalog as { itemListElement: unknown[] })
+        .itemListElement[0],
+    ).toMatchObject({
+      priceSpecification: { '@type': 'PriceSpecification', minPrice: 1990 },
+    });
   });
 
   it('is null for a page without a priced repair', () => {

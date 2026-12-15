@@ -62,6 +62,30 @@ describe('repairPlaceholderValues', () => {
     expect(priceFrom(null, null)).toBe('');
   });
 
+  it('says "från" in price and price_from for a starting price', () => {
+    const from = repairPlaceholderValues({
+      name: 'x',
+      price: 1990,
+      priceIsFrom: true,
+      priceFrom: 1990,
+      priceTo: 1990,
+    });
+    expect(from.price).toBe('från 1\u00a0990');
+    expect(from.price_from).toBe('från 1\u00a0990\u00a0kr');
+    expect(
+      repairTexts(
+        repair(),
+        repairPlaceholderValues({
+          name: 'x',
+          price: 1990,
+          priceIsFrom: true,
+          entity: { name: 'MacBook' },
+          serviceTemplate: { name: 'Skärmbyte' },
+        }),
+      ).seoTitle,
+    ).toBe('Skärmbyte MacBook – från 1\u00a0990 kr');
+  });
+
   it('formats prices in the shop’s language and the repair’s currency', () => {
     const english = repairPlaceholderValues({
       name: 'x',

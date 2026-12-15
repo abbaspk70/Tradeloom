@@ -16,7 +16,10 @@ import {
   UpdateServiceOptionDraftSchema,
   UpdateServiceTypeDraftSchema,
 } from '@tradeloom/contracts';
-import type { ServiceDraftInput, ServiceResponse } from '@tradeloom/contracts';
+import type {
+  ServiceDraftInputSchema,
+  ServiceResponse,
+} from '@tradeloom/contracts';
 import type { TradeloomApi } from './api';
 import { asJson, guarded } from './format';
 
@@ -43,6 +46,7 @@ function serviceSummary(service: ServiceResponse) {
     serviceType: service.serviceTemplate?.name ?? service.serviceTemplateId,
     option: service.serviceOption?.label ?? null,
     price: amount(service.price),
+    priceIsFrom: service.priceIsFrom,
     campaignPrice: amount(service.campaignPrice),
     campaignStartsAt: service.campaignStartsAt,
     campaignEndsAt: service.campaignEndsAt,
@@ -76,6 +80,7 @@ const ServiceUpdateSchema = UpdateServiceDraftSchema.omit({ action: true });
 const ServiceUpdateWithoutPricesSchema = ServiceUpdateSchema.extend({
   changes: ServiceDraftChangesSchema.omit({
     price: true,
+    priceIsFrom: true,
     campaignPrice: true,
     campaignStartsAt: true,
     campaignEndsAt: true,
@@ -88,6 +93,7 @@ const NewServiceSchema = CreateServiceDraftSchema.omit({ action: true });
 const NewServiceWithoutPricesSchema = NewServiceSchema.extend({
   fields: NewServiceDraftFieldsSchema.omit({
     price: true,
+    priceIsFrom: true,
     campaignPrice: true,
     campaignStartsAt: true,
     campaignEndsAt: true,
@@ -241,8 +247,11 @@ export function registerServiceTools(
 
   if (!allowed.draft) return;
 
-  /** Sends the drafts and reports the set and the drafts this call added. */
-  const send = (fields: ChangeSetFields, drafts: ServiceDraftInput[]) =>
+  /** Sends the drafts (as the API takes them: its input) and reports the set and the drafts this call added. */
+  const send = (
+    fields: ChangeSetFields,
+    drafts: z.input<typeof ServiceDraftInputSchema>[],
+  ) =>
     guarded(async () => {
       if (!fields.changeSetId && !(fields.title && fields.summary)) {
         throw new Error(
@@ -279,7 +288,7 @@ export function registerServiceTools(
     {
       title: 'Draft service changes',
       description: allowed.prices
-        ? 'Draft changes to existing services (e.g. repairs): per service, only the fields that change: price, campaign (campaignPrice below the price, campaignStartsAt, campaignEndsAt; null clears), availability, leadTimeDays, durationMinutes/durationMaxMinutes, seoTitle, seoDescription, descriptionHtml (its own description, HTML; null shows the type description), customFields (key → value, null clears), isActive. Names, devices, types and options are not changed here. One draft per service per set: drafting a service again (same changeSetId) replaces its draft whole. A service edited before approval is skipped.'
+        ? 'Draft changes to existing services (e.g. repairs): per service, only the fields that change: price, priceIsFrom (true: a starting price, shown as "från 1 990 kr"), campaign (campaignPrice below the price, campaignStartsAt, campaignEndsAt; null clears), availability, leadTimeDays, durationMinutes/durationMaxMinutes, seoTitle, seoDescription, descriptionHtml (its own description, HTML; null shows the type description), customFields (key → value, null clears), isActive. Names, devices, types and options are not changed here. One draft per service per set: drafting a service again (same changeSetId) replaces its draft whole. A service edited before approval is skipped.'
         : 'Draft changes to existing services (e.g. repairs): per service, only the fields that change: availability, leadTimeDays, durationMinutes/durationMaxMinutes, seoTitle, seoDescription, descriptionHtml (its own description, HTML; null shows the type description), customFields (key → value, null clears), isActive. This connection may not change prices or campaigns: when asked to, tell the person it needs to be connected again with price changes allowed. One draft per service per set: drafting a service again (same changeSetId) replaces its draft whole. A service edited before approval is skipped.',
       inputSchema: {
         ...changeSetFields,
@@ -307,7 +316,7 @@ export function registerServiceTools(
       title: 'Draft new services',
       description:
         (allowed.prices
-          ? "Draft new services (e.g. a device's repairs): per service its entityId (the device), serviceTemplateId (the type), serviceOptionId (one of the type's options, from list_service_types), entityVariantId (only for services per entity variant), and fields: price, campaign, sku, availability, leadTimeDays, durationMinutes/durationMaxMinutes, seoTitle, seoDescription, descriptionHtml, customFields, isActive. "
+          ? "Draft new services (e.g. a device's repairs): per service its entityId (the device), serviceTemplateId (the type), serviceOptionId (one of the type's options, from list_service_types), entityVariantId (only for services per entity variant), and fields: price, priceIsFrom (true: a starting price, shown with 'från'), campaign, sku, availability, leadTimeDays, durationMinutes/durationMaxMinutes, seoTitle, seoDescription, descriptionHtml, customFields, isActive. "
           : "Draft new services (e.g. a device's repairs): per service its entityId (the device), serviceTemplateId (the type), serviceOptionId (one of the type's options, from list_service_types), entityVariantId (only for services per entity variant), and fields: sku, availability, leadTimeDays, durationMinutes/durationMaxMinutes, seoTitle, seoDescription, descriptionHtml, customFields, isActive. This connection may not set prices: a new service without a price is not offered in the store until an admin sets one; tell the person. ") +
         "Name and slug come from the type's name pattern (shown in the answer). One service per entity, type, option and entity variant: an existing one is refused (draft_service_updates changes it instead). Drafting the same combination again (same changeSetId) replaces its draft whole.",
       inputSchema: {

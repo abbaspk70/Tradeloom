@@ -71,7 +71,7 @@ The token stays in that local configuration; never put it in the repo. Revoke it
 | `get_service` | one service in full (texts, custom fields) | `GET /services/:id` |
 | `list_service_types` | service types with options, shared texts, and the custom field definitions | `GET /service-templates`, `GET /custom-fields` |
 | `get_service_change_set` | a service set's status and each draft's outcome | `GET /service-drafts/:id` |
-| `draft_service_updates` | changes to existing services: price, campaign, availability, lead time, time, SEO, custom fields, active | `POST /service-drafts` |
+| `draft_service_updates` | changes to existing services: price, starting price ("från"), campaign, availability, lead time, time, SEO, custom fields, active | `POST /service-drafts` |
 | `draft_new_services` | new services (e.g. a device's repairs): entity, type, option, entity variant and their values; name and slug from the type's name pattern | `POST /service-drafts` |
 | `list_entity_types_and_attributes` | entity types by id, attributes by key with their value labels | `GET /entity-types`, `GET /entity-attributes` |
 | `draft_new_entities` | new entities (e.g. devices): name, slug, parent, type, image, alt text, attribute values by label (new labels created) | `POST /entity-drafts` |

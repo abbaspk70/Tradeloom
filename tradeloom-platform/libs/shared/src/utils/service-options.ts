@@ -125,6 +125,7 @@ export const relatedServiceSelect = {
   slug: true,
   sku: true,
   price: true,
+  priceIsFrom: true,
   campaignPrice: true,
   campaignStartsAt: true,
   campaignEndsAt: true,

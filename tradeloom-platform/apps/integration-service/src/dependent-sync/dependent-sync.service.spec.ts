@@ -13,6 +13,7 @@ const snapshot: ServiceSnapshot = {
   slug: 'screen',
   sku: null,
   price: 1000,
+  priceIsFrom: false,
   isActive: true,
 };
 
@@ -92,6 +93,22 @@ describe('DependentSyncService', () => {
 
     expect(prisma.node.findMany).not.toHaveBeenCalled();
     expect(published()).toEqual([]);
+  });
+
+  it('re-syncs the device page’s list and structured data when a price becomes a starting price', async () => {
+    const changed = { ...snapshot, priceIsFrom: true };
+    for (const internalField of ['entity.services[].priceIsFrom', 'jsonLd']) {
+      const { prisma, service, published } = setup(changed);
+      prisma.mappingSet.findMany.mockResolvedValue([
+        {
+          resourceType: 'node',
+          nodeTypeFilter: ['service'],
+          fieldMappings: [{ internalField }],
+        },
+      ]);
+      await service.scheduleDependents(serviceEvent('updated', snapshot));
+      expect(published()).toEqual(['node:laga-device1']);
+    }
   });
 
   it('finds a deleted repair’s lists from the snapshot sent with the event', async () => {

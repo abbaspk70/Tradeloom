@@ -130,6 +130,7 @@ export class ServiceService {
         slug,
         sku: dto.sku,
         price: dto.price,
+        priceIsFrom: dto.priceIsFrom,
         seoTitle: dto.seoTitle,
         seoDescription: dto.seoDescription,
         descriptionHtml: dto.descriptionHtml || null,
@@ -265,6 +266,9 @@ export class ServiceService {
         ...(dto.slug && { slug: dto.slug }),
         ...(dto.sku !== undefined && { sku: dto.sku }),
         ...(dto.price !== undefined && { price: dto.price }),
+        ...(dto.priceIsFrom !== undefined && {
+          priceIsFrom: dto.priceIsFrom,
+        }),
         ...(dto.seoTitle !== undefined && { seoTitle: dto.seoTitle }),
         ...(dto.seoDescription !== undefined && {
           seoDescription: dto.seoDescription,

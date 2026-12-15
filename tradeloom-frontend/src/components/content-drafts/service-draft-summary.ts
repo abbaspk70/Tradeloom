@@ -13,6 +13,7 @@ export interface ChangeRow {
 export const FIELD_LABEL: Record<string, string> = {
   sku: 'SKU',
   price: 'Price',
+  priceIsFrom: 'Starting price',
   campaignPrice: 'Campaign price',
   campaignStartsAt: 'Campaign starts',
   campaignEndsAt: 'Campaign ends',

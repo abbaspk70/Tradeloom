@@ -80,6 +80,7 @@ An instance of a service template.
 | `entityVariantId`   | FK → EntityVariant (optional; must be linked to the entity) |
 | `availability`, `leadTimeDays`, `durationMinutes` / `durationMaxMinutes` | Repair page details |
 | `seoTitle`, `seoDescription`, `descriptionHtml` | Its own texts (HTML for the description, placeholders allowed); empty (an empty string is stored as null) sends its template's (`repairTexts`, `@app/shared`) |
+| `priceIsFrom` | The price is a starting price: `{price}` / `{price_from}` say "från", structured data gives `minPrice` (`repair-texts.ts`, `structured-data.ts`). In the snapshot and `SERVICE_LIST_COLUMNS`, so device pages and sibling repairs re-sync. A price field for drafts (`SERVICE_PRICE_FIELDS`) |
 | `campaignPrice`, `campaignStartsAt`, `campaignEndsAt` | A campaign (no start = from now, no end = until removed); `campaignColumns` checks the order; `campaignNotBelowPrice` refuses a campaign price not below the price on create, update and import, and bulk edit skips (and returns as `skipped`) the services it would leave so. `ServiceEvents.publish` queues a re-sync at each future start and end |
 
 ### CustomField

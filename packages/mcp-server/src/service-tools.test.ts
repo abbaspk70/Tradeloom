@@ -8,6 +8,7 @@ function service(n: number, extra: Record<string, unknown> = {}) {
     slug: `iphone-13-skarmbyte-${n}`,
     sku: null,
     price: '1290.00',
+    priceIsFrom: false,
     seoTitle: null,
     seoDescription: null,
     descriptionHtml: null,

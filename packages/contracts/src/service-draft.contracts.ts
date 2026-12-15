@@ -23,6 +23,7 @@ const NAME_A_CHANGE = 'Name at least one change';
 /** What a draft may change on a service (a repair) */
 export const ServiceDraftChangesSchema = UpdateServiceSchema.pick({
   price: true,
+  priceIsFrom: true,
   campaignPrice: true,
   campaignStartsAt: true,
   campaignEndsAt: true,
@@ -40,6 +41,7 @@ export const ServiceDraftChangesSchema = UpdateServiceSchema.pick({
 /** Service fields that are prices: drafting them needs the prices:draft scope too */
 export const SERVICE_PRICE_FIELDS = [
   'price',
+  'priceIsFrom',
   'campaignPrice',
   'campaignStartsAt',
   'campaignEndsAt',
@@ -61,6 +63,7 @@ export function draftedPriceFields(draft: ServiceDraftInput): string[] {
 export const NewServiceDraftFieldsSchema = CreateServiceSchema.pick({
   sku: true,
   price: true,
+  priceIsFrom: true,
   campaignPrice: true,
   campaignStartsAt: true,
   campaignEndsAt: true,

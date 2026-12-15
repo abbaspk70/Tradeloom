@@ -120,6 +120,7 @@ describe('ServiceImportService: CSV rows', () => {
     slug: undefined,
     isActive: undefined,
     availability: undefined,
+    priceIsFrom: undefined,
     customFields: undefined,
   };
 

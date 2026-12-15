@@ -627,6 +627,13 @@ export const RESOURCE_TYPES: ResourceTypeDefinition[] = [
         description: 'Array of service prices',
       },
       {
+        key: 'entity.services[].priceIsFrom',
+        label: 'Service Prices are "from"',
+        type: 'json',
+        group: 'Entity Services',
+        description: 'Array of true/false: each price is a starting price',
+      },
+      {
         key: 'entity.services[].currency',
         label: 'Service Currencies',
         type: 'json',
@@ -721,6 +728,14 @@ export const RESOURCE_TYPES: ResourceTypeDefinition[] = [
         type: 'number',
         group: 'Basic',
         description: 'The current price: the campaign price while one runs',
+      },
+      {
+        key: 'priceIsFrom',
+        label: 'Price is "from"',
+        type: 'boolean',
+        group: 'Basic',
+        description:
+          'The price is a starting price: show "från" before it ({price} and {price_from} already do)',
       },
       {
         key: 'priceFrom',
@@ -1107,6 +1122,13 @@ export const RESOURCE_TYPES: ResourceTypeDefinition[] = [
         type: 'json',
         group: 'Related Services',
         description: 'Array of related service prices',
+      },
+      {
+        key: 'relatedServices[].priceIsFrom',
+        label: 'Related Service Prices are "from"',
+        type: 'json',
+        group: 'Related Services',
+        description: 'Array of true/false: each price is a starting price',
       },
       {
         key: 'relatedServices[].serviceTemplate.name',

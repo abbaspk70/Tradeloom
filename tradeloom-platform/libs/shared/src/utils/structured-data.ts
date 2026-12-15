@@ -12,9 +12,26 @@ const AVAILABILITY: Record<PartAvailability, string> = {
   unavailable: `${SCHEMA}/OutOfStock`,
 };
 
+// An offer's price: exact, or for a starting price the lowest it can be (schema.org
+// price is the exact amount, so a starting price goes in a PriceSpecification)
+function offerPrice(price: number, currency: string, isFrom?: boolean): JsonLd {
+  return isFrom
+    ? {
+        priceSpecification: {
+          '@type': 'PriceSpecification',
+          minPrice: price,
+          priceCurrency: currency,
+        },
+        priceCurrency: currency,
+      }
+    : { price, priceCurrency: currency };
+}
+
 export interface RepairJsonLdSource {
   name: string;
   price?: number | null;
+  // A starting price ("från 1 990 kr")
+  priceIsFrom?: boolean;
   currency: string;
   // ISO 8601: the running campaign's end, so the offer says until when it holds
   campaignEndsAt?: string | null;
@@ -40,8 +57,7 @@ export function repairJsonLd(repair: RepairJsonLdSource): JsonLd {
     ...(repair.price != null && {
       offers: {
         '@type': 'Offer',
-        price: repair.price,
-        priceCurrency: repair.currency,
+        ...offerPrice(repair.price, repair.currency, repair.priceIsFrom),
         availability: AVAILABILITY[repair.availability],
         ...(repair.campaignEndsAt && {
           priceValidUntil: repair.campaignEndsAt.slice(0, 10),
@@ -81,6 +97,7 @@ export function repairJsonLd(repair: RepairJsonLdSource): JsonLd {
 export interface PricedRepair {
   name: string;
   price?: number | null;
+  priceIsFrom?: boolean;
   currency: string;
   isActive: boolean;
 }
@@ -156,8 +173,7 @@ export function deviceRepairsJsonLd(
       name: pageName,
       itemListElement: priced.map((repair) => ({
         '@type': 'Offer',
-        price: repair.price,
-        priceCurrency: repair.currency,
+        ...offerPrice(repair.price, repair.currency, repair.priceIsFrom),
         itemOffered: { '@type': 'Service', name: repair.name },
       })),
     },

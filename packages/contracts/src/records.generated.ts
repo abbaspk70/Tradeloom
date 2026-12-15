@@ -491,6 +491,7 @@ export const ServiceRecordSchema = z.object({
   slug: z.string(),
   sku: z.string().nullable(),
   price: z.string().nullable(),
+  priceIsFrom: z.boolean(),
   seoTitle: z.string().nullable(),
   seoDescription: z.string().nullable(),
   descriptionHtml: z.string().nullable(),

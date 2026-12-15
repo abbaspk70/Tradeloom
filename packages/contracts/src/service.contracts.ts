@@ -190,6 +190,8 @@ const ServiceContentShape = {
   sku: z.string().nullish(),
   // In the shop's currency (business profile)
   price: z.number().nullish(),
+  // The price is a starting price: "från 1 990 kr" in texts and the store
+  priceIsFrom: optionalNotNull(z.boolean()),
   seoTitle: z.string().nullish(),
   seoDescription: z.string().nullish(),
   // Its own description (HTML, placeholders allowed); null sends its type's
@@ -300,6 +302,7 @@ export const BulkUpdateServicesSchema = z.strictObject({
       leadTimeDays: LeadTimeDaysSchema.nullish(),
       durationMinutes: DurationMinutesSchema.nullish(),
       durationMaxMinutes: DurationMinutesSchema.nullish(),
+      priceIsFrom: optionalNotNull(z.boolean()),
       campaign: BulkCampaignSchema.optional(),
     })
     .refine((data) => Object.values(data).some((v) => v !== undefined), {

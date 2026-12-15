@@ -43,6 +43,7 @@ function initialFormData(service: Service | null) {
     sku: service?.sku || '',
     serviceOptionId: service?.serviceOptionId ?? '',
     price: service?.price?.toString() || '',
+    priceIsFrom: service?.priceIsFrom ?? false,
     seoTitle: service?.seoTitle || '',
     seoDescription: service?.seoDescription || '',
     descriptionHtml: service?.descriptionHtml || '',
@@ -100,7 +101,10 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
     entity_name: formEntity?.id === formData.entityId ? formEntity.name : '',
     entity_variant_name: entityVariantOptions.find((v) => v.id === formData.entityVariantId)?.name ?? '',
     variant_name: optionChoices.find((o) => o.id === formData.serviceOptionId)?.label ?? '',
-    price: formData.price ? Number(formData.price).toLocaleString('sv-SE') : '',
+    // A starting price is "från 1 990", as the server fills it
+    price: formData.price
+      ? `${formData.priceIsFrom ? 'från ' : ''}${Number(formData.price).toLocaleString('sv-SE')}`
+      : '',
   };
   // The type's description, sent while this service has none of its own
   const templateDescription = descriptionTemplateOf(selectedTemplate?.description);
@@ -141,6 +145,7 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
         // Left out for a type with one option: the server takes it
         serviceOptionId: formData.serviceOptionId || undefined,
         price: formData.price ? parseFloat(formData.price) : null,
+        priceIsFrom: formData.priceIsFrom,
         seoTitle: formData.seoTitle || null,
         seoDescription: formData.seoDescription || null,
         // Empty: the type's description is sent
@@ -346,6 +351,15 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
                         className="block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm"
                         placeholder="0.00"
                       />
+                      <label className="mt-2 flex items-center gap-2 text-xs text-gray-600">
+                        <input
+                          type="checkbox"
+                          checked={formData.priceIsFrom}
+                          onChange={(e) => setFormData({ ...formData, priceIsFrom: e.target.checked })}
+                          className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                        />
+                        Starting price: the store shows &quot;från&quot; before it
+                      </label>
                     </div>
                   </div>
                 </div>

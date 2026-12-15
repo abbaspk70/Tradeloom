@@ -52,6 +52,7 @@ export const serviceSnapshotSelect = {
   slug: true,
   sku: true,
   price: true,
+  priceIsFrom: true,
   campaignPrice: true,
   campaignStartsAt: true,
   campaignEndsAt: true,
@@ -146,6 +147,7 @@ export const toServiceSnapshot = (
   slug: row.slug,
   sku: row.sku,
   price: currentPrice(row, at).price,
+  priceIsFrom: row.priceIsFrom,
   isActive: row.isActive,
 });
 

@@ -47,7 +47,7 @@ Decided 2026-12-09 (limiting Claude first): `content:draft` is split, so a token
 | `pages:draft` | page change sets (`POST /content-drafts`) |
 | `entities:draft` | entity change sets (`POST /entity-drafts`, design 2c; added 2026-12-09, not given to existing tokens) |
 | `services:draft` | service change sets (`POST /service-drafts`) without price fields |
-| `prices:draft` | a service draft's `price`, `campaignPrice`, `campaignStartsAt`, `campaignEndsAt` (`SERVICE_PRICE_FIELDS`); only together with `services:draft` |
+| `prices:draft` | a service draft's `price`, `priceIsFrom`, `campaignPrice`, `campaignStartsAt`, `campaignEndsAt` (`SERVICE_PRICE_FIELDS`); only together with `services:draft` |
 | `tradein:draft` | trade-in change sets (`POST /trade-in-drafts`, design 2d; added 2026-12-09, not ticked by default on the consent page, not given to existing tokens) |
 
 - The gateway checks `pages:draft` / `services:draft` per route; the price fields are inside the body, so the gateway passes the token's scopes to service-service, which refuses price fields without `prices:draft` (403 naming the drafts and fields) before reading anything. A signed-in person drafts everything, as before.
@@ -85,7 +85,7 @@ The same idea for the shop's services: Claude drafts, an admin approves in Trade
 
 | Action | Target | What a draft may change |
 |---|---|---|
-| `updateService` | a repair | `price`, campaign (`campaignPrice`, `campaignStartsAt`, `campaignEndsAt`), `availability`, `leadTimeDays`, `durationMinutes`/`durationMaxMinutes`, `seoTitle`, `seoDescription`, `customFields`, `isActive` |
+| `updateService` | a repair | `price`, `priceIsFrom`, campaign (`campaignPrice`, `campaignStartsAt`, `campaignEndsAt`), `availability`, `leadTimeDays`, `durationMinutes`/`durationMaxMinutes`, `seoTitle`, `seoDescription`, `customFields`, `isActive` |
 | `updateServiceType` | a service type | `description`, `faq`, `seoTitleTemplate`, `seoDescriptionTemplate`, `warrantyMonths`, `durationMinutes`/`durationMaxMinutes`, `customFields` |
 | `updateServiceOption` | an option (part type) | `description`, `warrantyMonths`, `durationMinutes`/`durationMaxMinutes` |
 

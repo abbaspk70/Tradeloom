@@ -1,8 +1,10 @@
 import {
   DEFAULT_SERVICE_NAME_PATTERN,
+  attributePlaceholderValues,
   fillPlaceholders,
   placeholdersIn,
   serviceName,
+  unknownRepairPlaceholders,
 } from './placeholders';
 import { ServiceNamePatternSchema } from './service.contracts';
 
@@ -84,5 +86,29 @@ describe('ServiceNamePatternSchema', () => {
     expect(ok('{entity_name} {template_name}')).toBe(true);
     expect(ok('{template_name} {variant_name}')).toBe(false);
     expect(ok('{entity_name} {price} kr')).toBe(false);
+  });
+});
+
+describe('attribute placeholders', () => {
+  it('gives each attribute its labels, comma-joined', () => {
+    expect(
+      attributePlaceholderValues({
+        model_number: ['A2403', 'A2172'],
+        color: [],
+      }),
+    ).toEqual({
+      'attribute.model_number': 'A2403, A2172',
+      'attribute.color': '',
+    });
+    expect(attributePlaceholderValues(undefined)).toEqual({});
+  });
+
+  it('names the placeholders that are neither repair placeholders nor the shop’s attributes', () => {
+    expect(
+      unknownRepairPlaceholders(
+        '{entity_name} {attribute.screen_type} {attribute.screen} {entity_nam}',
+        ['screen_type', 'color'],
+      ),
+    ).toEqual(['attribute.screen', 'entity_nam']);
   });
 });

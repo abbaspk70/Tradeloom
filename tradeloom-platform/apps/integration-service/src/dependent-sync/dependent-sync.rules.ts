@@ -373,12 +373,12 @@ export const ENTITY_RULES: DependencyRule<EntitySnapshot>[] = [
         }),
       ),
   },
-  // {entity_name} in a repair's filled-in texts
+  // {entity_name} and {attribute.<key>} in a repair's filled-in texts
   ...FILLED_TEXT_FIELDS.map((field): DependencyRule<EntitySnapshot> => ({
     dependent: 'service',
     field,
     membership: [],
-    copied: ['name'],
+    copied: ['name', 'attributes'],
     find: async ({ prisma, tenantId, resourceId }) =>
       ids(
         await prisma.service.findMany({

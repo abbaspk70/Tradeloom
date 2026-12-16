@@ -183,7 +183,7 @@ describe('staleDependents on the store’s mapping sets', () => {
     ).toEqual([]);
   });
 
-  it('a renamed device refreshes its repairs when they send a text filled with its name', () => {
+  it('a renamed device or new attribute values refresh its repairs when they send a text filled with them', () => {
     const withDescription: MappedSet[] = [
       ...storeMappings,
       {
@@ -197,6 +197,10 @@ describe('staleDependents on the store’s mapping sets', () => {
       'service.seoTitle',
       'service.serviceTemplate.description',
     ]);
+    // {attribute.<key>} in the same texts
+    expect(stale(ENTITY_RULES, updated('attributes'), withDescription)).toEqual(
+      ['service.seoTitle', 'service.serviceTemplate.description'],
+    );
     // An image change fills no text
     expect(stale(ENTITY_RULES, updated('image'), withDescription)).toEqual([
       'node.entity',

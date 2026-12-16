@@ -446,11 +446,13 @@ export class SourceDataService {
         .map((other) => other.price),
     ]);
     const details = repairDetails(service, business.locale);
+    const entityAttributes = toEntityAttributes(service.entity.attributeValues);
     // Texts are sent filled in, so a store never resolves placeholders
     const texts = repairTexts(
       service,
       repairPlaceholderValues({
         ...service,
+        entity: { name: service.entity.name, attributes: entityAttributes },
         currency,
         ...details,
         price,
@@ -502,7 +504,7 @@ export class SourceDataService {
         image: service.entity.image,
         imageAltText: entityAltText(service.entity),
         position: service.entity.position,
-        attributes: toEntityAttributes(service.entity.attributeValues),
+        attributes: entityAttributes,
         entityType: service.entity.entityType
           ? {
               id: service.entity.entityType.id,

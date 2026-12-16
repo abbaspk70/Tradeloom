@@ -1,5 +1,6 @@
 import { Logger } from '@nestjs/common';
 import {
+  emptyAttributePlaceholder,
   fillPlaceholders,
   getErrorMessage,
   repairPlaceholderValues,
@@ -281,7 +282,7 @@ export class ShopifyAdapter extends BaseProviderAdapter {
       fallback: (name) =>
         placeholders.includes(name)
           ? toText(this.getNestedValue(sourceData, name, sourceData))
-          : undefined,
+          : emptyAttributePlaceholder(name),
     });
   }
 

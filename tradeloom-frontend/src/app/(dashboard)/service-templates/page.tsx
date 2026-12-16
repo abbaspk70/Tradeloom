@@ -2,17 +2,20 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
-import { businessProfileApi, customFieldApi, serviceTemplateApi } from '@/lib/api';
+import { businessProfileApi, customFieldApi, entityAttributeApi, serviceTemplateApi } from '@/lib/api';
 import {
   DEFAULT_SERVICE_NAME_PATTERN,
   REPAIR_PLACEHOLDERS,
   SERVICE_NAME_PLACEHOLDERS,
+  attributePlaceholder,
   fillPlaceholders,
+  placeholdersIn,
   serviceName,
+  unknownRepairPlaceholders,
 } from '@tradeloom/contracts';
 import type { FaqItem } from '@tradeloom/contracts';
 import { FaqEditor, RichTextEditor, stripTrailingEmptyBlocks } from '@/components/ui';
-import type { CustomField, CustomFieldValues, ServiceTemplate, CreateServiceTemplateData, UpdateServiceTemplateData } from '@/types';
+import type { CustomField, CustomFieldValues, EntityAttribute, ServiceTemplate, CreateServiceTemplateData, UpdateServiceTemplateData } from '@/types';
 import { CustomFieldInputs } from '@/components/custom-fields/CustomFieldInputs';
 import { customFieldChanges } from '@/components/custom-fields/custom-field-values';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -58,16 +61,6 @@ const parseDescription = (json: string): DescriptionSchema => {
   return { ...emptyDescription };
 };
 
-// Extract placeholders from HTML template automatically
-const extractPlaceholders = (template: string): string[] => {
-  const regex = /\{([a-zA-Z_][a-zA-Z0-9_]*)\}/g;
-  const matches = new Set<string>();
-  let match;
-  while ((match = regex.exec(template)) !== null) {
-    matches.add(match[1]);
-  }
-  return Array.from(matches);
-};
 
 export default function ServiceTemplatesPage() {
   const { getToken } = useAuth();
@@ -89,6 +82,8 @@ export default function ServiceTemplatesPage() {
   const [activeTab, setActiveTab] = useState<'basic' | 'schema'>('basic');
   // The tenant's custom fields that are set on templates, and the form's values
   const [customFields, setCustomFields] = useState<CustomField[]>([]);
+  // The shop's attributes, for the {attribute.<key>} placeholders
+  const [attributes, setAttributes] = useState<EntityAttribute[]>([]);
   const [customValues, setCustomValues] = useState<CustomFieldValues>({});
   const [faq, setFaq] = useState<FaqItem[]>([]);
   const templateFields = customFields.filter((f) => f.appliesTo === 'serviceTemplate');
@@ -106,7 +101,13 @@ export default function ServiceTemplatesPage() {
     duration: formData.durationMinutes
       ? `${formData.durationMinutes}${formData.durationMaxMinutes ? `–${formData.durationMaxMinutes}` : ''} min`
       : '',
+    // Each attribute's first value as the example device's (a device without one gets '')
+    ...Object.fromEntries(
+      attributes.map((attribute) => [attributePlaceholder(attribute.key), attribute.values?.[0]?.label ?? '']),
+    ),
   };
+  const attributeKeys = attributes.map((attribute) => attribute.key);
+  const unknownIn = (text: string) => unknownRepairPlaceholders(text, attributeKeys);
 
   // Drag and drop state
   const [draggedId, setDraggedId] = useState<string | null>(null);
@@ -143,6 +144,10 @@ export default function ServiceTemplatesPage() {
       .getAll(token)
       .then((fields) => { if (!cancelled) setCustomFields(fields); })
       .catch((err: unknown) => { if (!cancelled) setError(err instanceof Error ? err.message : 'Failed to load custom fields'); });
+    entityAttributeApi
+      .getAll(token)
+      .then((rows) => { if (!cancelled) setAttributes(rows); })
+      .catch((err: unknown) => { if (!cancelled) setError(err instanceof Error ? err.message : 'Failed to load attributes'); });
     return () => { cancelled = true; };
   }, [getToken]);
 
@@ -462,13 +467,23 @@ export default function ServiceTemplatesPage() {
                       {Object.keys(REPAIR_PLACEHOLDERS).map((name) => (
                         <code key={name} title={REPAIR_PLACEHOLDERS[name as keyof typeof REPAIR_PLACEHOLDERS]} className="mx-0.5 px-1 bg-gray-100 rounded">{`{${name}}`}</code>
                       ))}
+                      {attributes.length > 0 && (
+                        <>
+                          {' '}· the device&apos;s attributes (empty when it has none):{' '}
+                          {attributes.map((attribute) => (
+                            <code key={attribute.key} title={`${attribute.name}: the device's values, comma-separated`} className="mx-0.5 px-1 bg-gray-100 rounded">{`{${attributePlaceholder(attribute.key)}}`}</code>
+                          ))}
+                        </>
+                      )}
                     </p>
                     <div><label className="block text-sm font-medium text-gray-700 mb-1">SEO title</label>
                       <input type="text" maxLength={500} value={formData.seoTitleTemplate} onChange={e => setFormData({ ...formData, seoTitleTemplate: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg" placeholder="{template_name} {entity_name} – {price} kr" />
-                      {formData.seoTitleTemplate && <p className="mt-1 text-xs text-gray-500">Example: {fillPlaceholders(formData.seoTitleTemplate, exampleValues)}</p>}</div>
+                      {formData.seoTitleTemplate && <p className="mt-1 text-xs text-gray-500">Example: {fillPlaceholders(formData.seoTitleTemplate, exampleValues)}</p>}
+                      <UnknownPlaceholders names={unknownIn(formData.seoTitleTemplate)} /></div>
                     <div><label className="block text-sm font-medium text-gray-700 mb-1">SEO description</label>
                       <textarea maxLength={500} value={formData.seoDescriptionTemplate} onChange={e => setFormData({ ...formData, seoDescriptionTemplate: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg" rows={2} placeholder="Laga din {entity_name}: {template_name} med {warranty}." />
-                      {formData.seoDescriptionTemplate && <p className="mt-1 text-xs text-gray-500">Example: {fillPlaceholders(formData.seoDescriptionTemplate, exampleValues)}</p>}</div>
+                      {formData.seoDescriptionTemplate && <p className="mt-1 text-xs text-gray-500">Example: {fillPlaceholders(formData.seoDescriptionTemplate, exampleValues)}</p>}
+                      <UnknownPlaceholders names={unknownIn(formData.seoDescriptionTemplate)} /></div>
                   </div>
                   <div className="border-t pt-4">
                     <FaqEditor
@@ -499,7 +514,7 @@ export default function ServiceTemplatesPage() {
                         <RichTextEditor
                           value={description.html_template}
                           onChange={(html) => {
-                            const extracted = extractPlaceholders(html);
+                            const extracted = placeholdersIn(html);
                             setDescription({ html_template: html, placeholders: extracted });
                           }}
                           minHeight={100}
@@ -529,6 +544,12 @@ export default function ServiceTemplatesPage() {
                             <code className="text-indigo-600 font-mono whitespace-nowrap">{'{template_name}'}</code>
                             <span className="text-gray-400">— Template name</span>
                           </div>
+                          {attributes.map((attribute) => (
+                            <div key={attribute.key} className="flex items-baseline gap-1.5">
+                              <code className="text-indigo-600 font-mono whitespace-nowrap">{`{${attributePlaceholder(attribute.key)}}`}</code>
+                              <span className="text-gray-400">— {attribute.name} (empty when the device has none)</span>
+                            </div>
+                          ))}
                         </div>
                         <p className="text-xs text-gray-400 mt-2 italic">Custom dot-notation paths are also supported (e.g. {'{entity.parent.name}'}).</p>
                       </div>
@@ -576,3 +597,12 @@ export default function ServiceTemplatesPage() {
   );
 }
 
+/** Placeholders a text uses that are filled with nothing: a typo, or an attribute the shop does not have */
+function UnknownPlaceholders({ names }: { names: string[] }) {
+  if (names.length === 0) return null;
+  return (
+    <p className="mt-1 text-xs text-yellow-700">
+      ⚠ Unknown {names.length === 1 ? 'placeholder' : 'placeholders'}: {names.map((name) => `{${name}}`).join(', ')}
+    </p>
+  );
+}

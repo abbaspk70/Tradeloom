@@ -16,7 +16,53 @@ export const REPAIR_PLACEHOLDERS = {
   duration: 'Repair time, e.g. 45 min',
 } as const;
 export type RepairPlaceholder = keyof typeof REPAIR_PLACEHOLDERS;
-export type PlaceholderValues = Partial<Record<RepairPlaceholder, string>>;
+
+/**
+ * {attribute.<key>}: the device's values of one of the shop's attributes (e.g.
+ * {attribute.screen_type} → "OLED"), comma-joined; empty when the device has none.
+ */
+export const ATTRIBUTE_PLACEHOLDER_PREFIX = 'attribute.';
+export type AttributePlaceholder = `attribute.${string}`;
+export const attributePlaceholder = (key: string): AttributePlaceholder =>
+  `${ATTRIBUTE_PLACEHOLDER_PREFIX}${key}`;
+
+export type PlaceholderValues = Partial<
+  Record<RepairPlaceholder | AttributePlaceholder, string>
+>;
+
+/** The device's attribute values as placeholder values ({ 'attribute.color': 'Black, White' }) */
+export function attributePlaceholderValues(
+  attributes: Readonly<Record<string, readonly string[]>> | null | undefined,
+): Partial<Record<AttributePlaceholder, string>> {
+  return Object.fromEntries(
+    Object.entries(attributes ?? {}).map(([key, labels]) => [
+      attributePlaceholder(key),
+      labels.join(', '),
+    ]),
+  );
+}
+
+/**
+ * An attribute placeholder the device has no value for is filled empty, never left as
+ * written in a store text (a fillPlaceholders fallback)
+ */
+export const emptyAttributePlaceholder = (name: string): string | undefined =>
+  name.startsWith(ATTRIBUTE_PLACEHOLDER_PREFIX) ? '' : undefined;
+
+/**
+ * The placeholders in a repair type's text that are neither repair placeholders nor
+ * one of the shop's attributes (shown as a warning where the text is edited)
+ */
+export function unknownRepairPlaceholders(
+  text: string,
+  attributeKeys: readonly string[],
+): string[] {
+  const attributes = new Set<string>(attributeKeys.map(attributePlaceholder));
+  return placeholdersIn(text).filter(
+    (name) =>
+      !Object.hasOwn(REPAIR_PLACEHOLDERS, name) && !attributes.has(name),
+  );
+}
 
 // {entity_name}; dots allow the Shopify adapter's older path placeholders
 const PLACEHOLDER = /\{([a-zA-Z_][a-zA-Z0-9_.]*)\}/g;

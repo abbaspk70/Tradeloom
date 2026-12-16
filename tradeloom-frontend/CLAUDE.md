@@ -51,7 +51,7 @@ src/
       node-groups/page.tsx
       services/page.tsx
       services/coverage/page.tsx  # Service coverage: entities per top-level entity and service type, pages without services, entity list by gap
-      service-templates/page.tsx   # "Service Types" on screen (the route and API keep "templates")
+      service-templates/page.tsx   # "Service Types" on screen (the route and API keep "templates"); the SEO and description placeholders include the shop's attributes ({attribute.<key>}), unknown placeholders warned
       custom-fields/page.tsx    # Custom field definitions (repair types and repairs)
       trade-in/page.tsx         # Trade-in: Requests (the store's sale baskets), Questions (with the rounding step), Base prices (per device, CSV export/import), Pages (templates, shared FAQ, a device's own texts), Preview (a device's offer)
       settings/page.tsx         # The shop's tabs first: Business (BusinessProfileTab, opens here), Locations (LocationsTab), Emails (EmailTemplatesTab; admins edit), Content guidelines (ContentGuidelinesTab; admins edit), Image storage, Team (TeamTab, admins only); then "Your account": Profile, Security, API tokens (admins: the shop's tokens, ApiTokensTab) or Connected apps (Staff: their own tokens and Claude connections, `ApiTokensTab mine`)

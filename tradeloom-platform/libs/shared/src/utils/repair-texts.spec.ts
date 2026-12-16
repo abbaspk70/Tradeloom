@@ -167,6 +167,43 @@ describe('repairTexts', () => {
     });
   });
 
+  it('fills {attribute.<key>} with the device’s values; one it has none of is empty, never left as written', () => {
+    const withAttributes = repairPlaceholderValues({
+      name: 'x',
+      entity: {
+        name: 'iPhone 12',
+        attributes: { screen_type: ['OLED'], model_number: ['A2403', 'A2172'] },
+      },
+      serviceTemplate: { name: 'Skärmbyte' },
+    });
+    const texts = repairTexts(
+      repair(
+        {},
+        {
+          seoTitleTemplate:
+            '{template_name} {entity_name} ({attribute.screen_type}-skärm)',
+          seoDescriptionTemplate:
+            'Modell {attribute.model_number}.{attribute.color}',
+          faq: [
+            {
+              question: 'Vilken skärm?',
+              answer: '<p>{attribute.screen_type} & {attribute.color}</p>',
+            },
+          ],
+        },
+      ),
+      withAttributes,
+    );
+    expect(texts.seoTitle).toBe('Skärmbyte iPhone 12 (OLED-skärm)');
+    expect(texts.seoDescription).toBe('Modell A2403, A2172.');
+    expect(texts.faq[0].answer).toBe('<p>OLED & </p>');
+    // Other unknown placeholders still show, so a typo is seen
+    expect(
+      repairTexts(repair({}, { seoTitleTemplate: '{entity_nam}' }), values)
+        .seoTitle,
+    ).toBe('{entity_nam}');
+  });
+
   it('sends empty texts when nothing is set', () => {
     const texts = repairTexts(
       repair(

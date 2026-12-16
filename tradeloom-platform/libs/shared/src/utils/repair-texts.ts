@@ -1,4 +1,9 @@
-import { DEFAULT_LOCALE, fillPlaceholders } from '@tradeloom/contracts';
+import {
+  DEFAULT_LOCALE,
+  attributePlaceholderValues,
+  emptyAttributePlaceholder,
+  fillPlaceholders,
+} from '@tradeloom/contracts';
 import type {
   CustomFieldValues,
   FaqItem,
@@ -26,7 +31,8 @@ export interface RepairPlaceholderSource {
   variantLabel?: string | null;
   warrantyLabel?: string;
   durationLabel?: string;
-  entity?: { name: string } | null;
+  // attributes: its device's value labels per attribute key, for {attribute.<key>}
+  entity?: { name: string; attributes?: Record<string, string[]> } | null;
   entityVariant?: { name: string } | null;
   serviceTemplate?: { name: string } | null;
 }
@@ -67,6 +73,7 @@ export function repairPlaceholderValues(
     booking_url: data.bookingUrl ?? '',
     warranty: data.warrantyLabel ?? '',
     duration: data.durationLabel ?? '',
+    ...attributePlaceholderValues(data.entity?.attributes),
   };
 }
 
@@ -123,8 +130,10 @@ export function repairTexts(
   values: PlaceholderValues,
 ): RepairTexts {
   const template = service.serviceTemplate;
+  // An attribute the device has no value for is filled empty
+  const fallback = emptyAttributePlaceholder;
   const fill = (text: string | null | undefined) =>
-    text ? fillPlaceholders(text, values) : '';
+    text ? fillPlaceholders(text, values, { fallback }) : '';
   const customFields = Object.fromEntries(
     Object.entries(
       resolveCustomFields(template.customFields, service.customFields),
@@ -143,7 +152,7 @@ export function repairTexts(
         ? service.descriptionHtml
         : descriptionHtmlOf(template.description),
       values,
-      { html: true },
+      { html: true, fallback },
     ),
     partDescription: fill(service.serviceOption.description),
     seoTitle: orNull(service.seoTitle || fill(template.seoTitleTemplate)),
@@ -154,7 +163,7 @@ export function repairTexts(
     // Answers may hold simple HTML, so their values are escaped
     faq: faqOf(template.faq).map((item) => ({
       question: fill(item.question),
-      answer: fillPlaceholders(item.answer, values, { html: true }),
+      answer: fillPlaceholders(item.answer, values, { html: true, fallback }),
     })),
   };
 }

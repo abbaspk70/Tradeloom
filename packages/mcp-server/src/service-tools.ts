@@ -4,6 +4,7 @@ import {
   CreateServiceDraftSchema,
   CreateServiceDraftsSchema,
   NewServiceDraftFieldsSchema,
+  REPAIR_PLACEHOLDERS,
   CustomFieldResponseSchema,
   ServiceDraftChangesSchema,
   SERVICE_DRAFTS_PER_REQUEST,
@@ -341,8 +342,13 @@ export function registerServiceTools(
     'draft_service_type_update',
     {
       title: 'Draft a service type change',
-      description:
-        'Draft changes to a service type: description ({ html_template }), faq (the whole list of { question, answer }), seoTitleTemplate, seoDescriptionTemplate, warrantyMonths, durationMinutes/durationMaxMinutes, customFields. Every service of the type shows the change (and re-syncs) once approved.',
+      description: `Draft changes to a service type: description ({ html_template }), faq (the whole list of { question, answer }), seoTitleTemplate, seoDescriptionTemplate, warrantyMonths, durationMinutes/durationMaxMinutes, customFields. Every service of the type shows the change (and re-syncs) once approved. Texts may use placeholders, filled per service: ${Object.keys(
+        REPAIR_PLACEHOLDERS,
+      )
+        .map((name) => `{${name}}`)
+        .join(
+          ', ',
+        )}, and {attribute.<key>} for the device's values of an attribute (keys from list_entity_types_and_attributes; empty when the device has none, so use one only where its devices have values).`,
       inputSchema: { ...changeSetFields, ...ServiceTypeUpdateShape },
       annotations: DRAFTING,
     },

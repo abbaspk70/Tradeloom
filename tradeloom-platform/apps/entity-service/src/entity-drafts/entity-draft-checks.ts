@@ -1,6 +1,11 @@
 import { PrismaService } from '@app/shared';
 import type { CreateEntityDraft, EntityDraftInput } from '@app/shared';
-import { draftSlug, entityDraftLookup } from './entity-draft-lookup';
+import {
+  draftSlug,
+  entityDraftLookup,
+  type CurrentAttribute,
+  type ResolvedAttribute,
+} from './entity-draft-lookup';
 
 /** A submitted draft that passed the checks, with what is stored next to it */
 export interface CheckedEntityDraft {
@@ -19,7 +24,8 @@ export interface CheckedEntityDraft {
  * tenant and is drafted once in the request. Errors refuse the whole request (a draft
  * with the target of one the set has replaces that one, so the set's other drafts are
  * not checked again). No image, new attribute values, a type the parent has no other
- * child of, and an update that changes nothing are warnings.
+ * child of, an update that changes nothing, and an update replacing or removing an
+ * attribute's values are warnings (filling an attribute without values is not).
  */
 export async function checkEntityDrafts(
   prisma: PrismaService,
@@ -74,7 +80,14 @@ export async function checkEntityDrafts(
         input: draft,
         targetId: draft.entityId,
         baseUpdatedAt: described.current.updatedAt,
-        warnings: unchangedWarnings(draft.changes, described.current),
+        warnings: [
+          ...unchangedWarnings(draft.changes, described.current),
+          ...newValueWarnings(described.attributes),
+          ...attributeChangeWarnings(
+            described.attributes,
+            described.current.attributes,
+          ),
+        ],
       });
       return;
     }
@@ -97,14 +110,7 @@ export async function checkEntityDrafts(
     if (!draft.entity.image) {
       warnings.push('No image: the store shows none until one is set');
     }
-    const newValues = described.attributes.flatMap((attribute) =>
-      attribute.values
-        .filter((value) => value.attributeValueId === null)
-        .map((value) => `${attribute.name} ${value.label}`),
-    );
-    if (newValues.length > 0) {
-      warnings.push(`Creates new values: ${newValues.join(', ')}`);
-    }
+    warnings.push(...newValueWarnings(described.attributes));
     const { parentId, entityTypeId } = draft.entity;
     if (
       parentId &&
@@ -149,4 +155,43 @@ function unchangedWarnings(
     warnings.push('The alt text is the one the entity has now');
   }
   return warnings;
+}
+
+/** Labels the drafted attributes do not have yet: created on approval */
+function newValueWarnings(attributes: ResolvedAttribute[]): string[] {
+  const newValues = attributes.flatMap((attribute) =>
+    attribute.values
+      .filter((value) => value.attributeValueId === null)
+      .map((value) => `${attribute.name} ${value.label}`),
+  );
+  return newValues.length > 0
+    ? [`Creates new values: ${newValues.join(', ')}`]
+    : [];
+}
+
+/**
+ * Per drafted attribute of an existing entity: the same values, or values that replace
+ * or remove the ones it has (filling an attribute without values says nothing)
+ */
+function attributeChangeWarnings(
+  drafted: ResolvedAttribute[],
+  current: CurrentAttribute[],
+): string[] {
+  return drafted.flatMap((attribute) => {
+    const now = current.find((row) => row.key === attribute.key)?.labels ?? [];
+    const next = attribute.values.map((value) => value.label);
+    const same = (labels: string[]) =>
+      new Set(labels.map((label) => label.toLowerCase()));
+    const [nowSet, nextSet] = [same(now), same(next)];
+    if (
+      nowSet.size === nextSet.size &&
+      [...nowSet].every((label) => nextSet.has(label))
+    ) {
+      return [`${attribute.name}: the values the entity has now`];
+    }
+    if (now.length === 0) return [];
+    return next.length === 0
+      ? [`Removes ${attribute.name} (now ${now.join(', ')})`]
+      : [`Replaces ${attribute.name} (now ${now.join(', ')})`];
+  });
 }

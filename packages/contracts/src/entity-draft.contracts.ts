@@ -13,9 +13,9 @@ import { CreateEntitySchema, UpdateEntitySchema } from './entity.contracts';
 
 // New entities (e.g. a shop's devices) drafted by an API client (the content agent)
 // and created only when an admin approves the set (docs/design/content-agent.md,
-// design 2c). Of an existing entity only the image and its alt text are drafted
-// (2026-12-14); a new entity's pages and services are drafted once it exists (a
-// second round).
+// design 2c). Of an existing entity the image, its alt text (2026-12-14) and attribute
+// values (2026-12-16) are drafted; a new entity's pages and services are drafted once
+// it exists (a second round).
 
 /** A new entity's own fields: what the screens' create takes, without its position */
 export const NewEntityFieldsSchema = CreateEntitySchema.pick({
@@ -29,34 +29,44 @@ export const NewEntityFieldsSchema = CreateEntitySchema.pick({
 
 export const ENTITY_DRAFT_ATTRIBUTE_VALUES_MAX = 50;
 
+/**
+ * { attributeKey: value labels }: a label the attribute has is linked (case ignored), a
+ * new one is created on the attribute. Attributes are never created here
+ */
+export const EntityDraftAttributesSchema = z.record(
+  z.string().min(1),
+  z
+    .array(z.string().trim().min(1).max(100))
+    .max(ENTITY_DRAFT_ATTRIBUTE_VALUES_MAX),
+);
+
 export const CreateEntityDraftSchema = z.strictObject({
   action: z.literal('createEntity'),
   entity: NewEntityFieldsSchema,
-  // { attributeKey: value labels }: a label the attribute has is linked (case ignored),
-  // a new one is created on the attribute. Attributes are never created here
-  attributes: z
-    .record(
-      z.string().min(1),
-      z
-        .array(z.string().trim().min(1).max(100))
-        .max(ENTITY_DRAFT_ATTRIBUTE_VALUES_MAX),
-    )
-    .prefault({}),
+  attributes: EntityDraftAttributesSchema.prefault({}),
 });
 export type CreateEntityDraft = z.infer<typeof CreateEntityDraftSchema>;
 
 /**
  * What a draft may change on an existing entity: its image (a web address, copied into
- * the tenant's folder when applied; a draft never removes one) and the image's alt text
- * (null clears it: the store then gets the entity's name)
+ * the tenant's folder when applied; a draft never removes one), the image's alt text
+ * (null clears it: the store then gets the entity's name) and attribute values (each
+ * attribute named gets exactly the labels given, [] removes its values; attributes not
+ * named keep theirs)
  */
 export const EntityDraftChangesSchema = UpdateEntitySchema.pick({
   imageAltText: true,
 })
-  .extend({ image: ImageUrlSchema.optional() })
-  .refine((changes) => Object.keys(changes).length > 0, {
-    message: 'Name at least one change',
-  });
+  .extend({
+    image: ImageUrlSchema.optional(),
+    attributes: EntityDraftAttributesSchema.optional(),
+  })
+  .refine(
+    ({ attributes, ...fields }) =>
+      Object.values(fields).some((value) => value !== undefined) ||
+      Object.keys(attributes ?? {}).length > 0,
+    { message: 'Name at least one change' },
+  );
 
 export const UpdateEntityDraftSchema = z.strictObject({
   action: z.literal('updateEntity'),
@@ -124,11 +134,21 @@ export const EntityDraftViewSchema = z.object({
       values: z.array(z.object({ label: z.string(), isNew: z.boolean() })),
     }),
   ),
-  /** updateEntity: the image and alt text the entity has now (null: a new entity) */
+  /**
+   * updateEntity: the image, alt text and drafted attributes' value labels the entity
+   * has now (null: a new entity)
+   */
   current: z
     .object({
       image: z.string().nullable(),
       imageAltText: z.string().nullable(),
+      attributes: z.array(
+        z.object({
+          key: z.string(),
+          name: z.string(),
+          labels: z.array(z.string()),
+        }),
+      ),
     })
     .nullable(),
 });

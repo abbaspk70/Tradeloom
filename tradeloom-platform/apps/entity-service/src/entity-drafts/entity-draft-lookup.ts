@@ -22,6 +22,13 @@ export interface ResolvedAttribute {
   values: ResolvedValue[];
 }
 
+/** An attribute's value labels on an entity now */
+export interface CurrentAttribute {
+  key: string;
+  name: string;
+  labels: string[];
+}
+
 /** An entity an update draft changes, as it is now */
 export interface DraftedEntityNow {
   id: string;
@@ -30,6 +37,8 @@ export interface DraftedEntityNow {
   image: string | null;
   imageAltText: string | null;
   updatedAt: Date;
+  /** The values of the attributes the draft names, in the draft's order */
+  attributes: CurrentAttribute[];
 }
 
 /** A drafted entity as it would be created or changed, with what is wrong with it */
@@ -72,6 +81,7 @@ export function toEntityDraftView(
     current: described.current && {
       image: described.current.image,
       imageAltText: described.current.imageAltText,
+      attributes: described.current.attributes,
     },
   };
 }
@@ -81,7 +91,8 @@ export function toEntityDraftView(
  * entity types, the tenant's attributes and values, the entities updates change) and
  * describes each: a new entity's slug, parent path, type and attribute values
  * (existing ones by id, new labels to create); an update's entity as it is now, with
- * its path and type; and what does not exist in the tenant.
+ * its path, type and the values of the attributes it names, and its drafted values;
+ * and what does not exist in the tenant.
  */
 export async function entityDraftLookup(
   prisma: PrismaService,
@@ -106,6 +117,14 @@ export async function entityDraftLookup(
           updatedAt: true,
           parentId: true,
           entityTypeId: true,
+          attributeValues: {
+            where: { tenantId },
+            select: {
+              attributeValue: {
+                select: { label: true, position: true, attributeId: true },
+              },
+            },
+          },
         },
       })
     : [];
@@ -149,50 +168,13 @@ export async function entityDraftLookup(
 
   const pathOf = (id: string) => pathFrom(ancestors, id);
 
-  const describeUpdate = (entityId: string): DescribedEntityDraft => {
-    const row = updatedById.get(entityId);
-    if (!row) {
-      return {
-        name: '',
-        slug: '',
-        parentPath: [],
-        parentName: null,
-        entityTypeLabel: null,
-        attributes: [],
-        current: null,
-        problems: [`entity ${entityId} not found`],
-      };
-    }
-    const { parentId, entityTypeId, ...current } = row;
-    return {
-      name: row.name,
-      slug: row.slug,
-      parentPath: parentId ? pathOf(parentId) : [],
-      parentName: parentId ? (ancestors.get(parentId)?.name ?? null) : null,
-      entityTypeLabel: entityTypeId
-        ? (typeById.get(entityTypeId) ?? null)
-        : null,
-      attributes: [],
-      current,
-      problems: [],
-    };
-  };
-
-  return (draft) => {
-    if (draft.action === 'updateEntity') return describeUpdate(draft.entityId);
-    const problems: string[] = [];
-    const { parentId, entityTypeId } = draft.entity;
-    const parent = parentId ? ancestors.get(parentId) : undefined;
-    if (parentId && !parent) problems.push(`parent ${parentId} not found`);
-    const entityTypeLabel = entityTypeId
-      ? (typeById.get(entityTypeId) ?? null)
-      : null;
-    if (entityTypeId && entityTypeLabel === null) {
-      problems.push(`entity type ${entityTypeId} not found`);
-    }
-
+  /** Drafted labels per attribute key: existing values by id, new labels to create */
+  const resolveAttributes = (
+    labelsByKey: Record<string, string[]>,
+    problems: string[],
+  ): ResolvedAttribute[] => {
     const resolved: ResolvedAttribute[] = [];
-    for (const [key, labels] of Object.entries(draft.attributes)) {
+    for (const [key, labels] of Object.entries(labelsByKey)) {
       const attribute = attributeByKey.get(key.toLowerCase());
       if (!attribute) {
         problems.push(
@@ -224,6 +206,71 @@ export async function entityDraftLookup(
         values,
       });
     }
+    return resolved;
+  };
+
+  const describeUpdate = (
+    draft: Extract<EntityDraftInput, { action: 'updateEntity' }>,
+  ): DescribedEntityDraft => {
+    const row = updatedById.get(draft.entityId);
+    if (!row) {
+      return {
+        name: '',
+        slug: '',
+        parentPath: [],
+        parentName: null,
+        entityTypeLabel: null,
+        attributes: [],
+        current: null,
+        problems: [`entity ${draft.entityId} not found`],
+      };
+    }
+    const problems: string[] = [];
+    const attributes = resolveAttributes(
+      draft.changes.attributes ?? {},
+      problems,
+    );
+    const { parentId, entityTypeId, attributeValues, ...entity } = row;
+    const current: DraftedEntityNow = {
+      ...entity,
+      attributes: attributes.map((attribute) => ({
+        key: attribute.key,
+        name: attribute.name,
+        labels: attributeValues
+          .map((link) => link.attributeValue)
+          .filter((value) => value.attributeId === attribute.attributeId)
+          .sort((a, b) => a.position - b.position)
+          .map((value) => value.label),
+      })),
+    };
+    return {
+      name: row.name,
+      slug: row.slug,
+      parentPath: parentId ? pathOf(parentId) : [],
+      parentName: parentId ? (ancestors.get(parentId)?.name ?? null) : null,
+      entityTypeLabel: entityTypeId
+        ? (typeById.get(entityTypeId) ?? null)
+        : null,
+      attributes,
+      current,
+      problems,
+    };
+  };
+
+  return (draft) => {
+    if (draft.action === 'updateEntity') return describeUpdate(draft);
+    const problems: string[] = [];
+    const { parentId, entityTypeId } = draft.entity;
+    const parent = parentId ? ancestors.get(parentId) : undefined;
+    if (parentId && !parent) problems.push(`parent ${parentId} not found`);
+    const entityTypeLabel = entityTypeId
+      ? (typeById.get(entityTypeId) ?? null)
+      : null;
+    if (entityTypeId && entityTypeLabel === null) {
+      problems.push(`entity type ${entityTypeId} not found`);
+    }
+
+    const resolved = resolveAttributes(draft.attributes, problems);
 
     return {
       name: draft.entity.name,

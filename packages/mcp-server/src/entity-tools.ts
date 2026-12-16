@@ -14,7 +14,8 @@ import type { TradeloomApi } from './api';
 import { asJson, guarded } from './format';
 
 // Entities (e.g. a shop's devices): their types and attributes, drafting new ones and
-// new images of existing ones (docs/design/content-agent.md, design 2c). A new
+// new images and attribute values of existing ones (docs/design/content-agent.md,
+// design 2c). A new
 // entity's pages and services are drafted once it exists, in a second round.
 
 const READ_ONLY = { readOnlyHint: true, openWorldHint: false } as const;
@@ -166,18 +167,18 @@ export function registerEntityTools(
   server.registerTool(
     'draft_entity_updates',
     {
-      title: 'Draft entity image changes',
+      title: 'Draft entity image and attribute changes',
       description:
-        "Draft a new image for existing entities (e.g. devices): per entity its entityId (from find_devices, which shows the image it has now) and changes: image (a web address of a picture the shop may use; copied into the shop's image storage when approved; a draft never removes an image) and/or imageAltText (what the picture shows; null clears it, the store then gets the entity's name). Nothing else about an entity is changed here. Pages without their own image show their entity's, so the new image reaches those pages too. Nothing changes until an admin approves the set; an entity edited after drafting is skipped. One set with draft_new_entities (same changeSetId); drafting the same entity again replaces its draft whole.",
+        "Draft changes to existing entities (e.g. devices): per entity its entityId (from find_devices, which shows its image and attribute values now) and changes, any of: image (a web address of a picture the shop may use; copied into the shop's image storage when approved; a draft never removes an image), imageAltText (what the picture shows; null clears it, the store then gets the entity's name), attributes ({ attributeKey: [value labels] }, keys from list_entity_types_and_attributes: each attribute named gets exactly these values, existing labels linked, new ones created; [] removes its values; attributes not named keep theirs; attributes are never created). Fill an attribute without values freely; replace values the entity has only when they are wrong, and say why in the summary. Name, parent and type are not changed here. Pages without their own image show their entity's, so the new image reaches those pages too. Nothing changes until an admin approves the set; an entity edited after drafting is skipped. One set with draft_new_entities (same changeSetId); drafting the same entity again replaces its draft whole.",
       inputSchema: {
         changeSetId: changeSetId.describe(
           'The entity change set to add to (from the first call of the task). Leave out only on the first call.',
         ),
         title: title.describe(
-          'A new set: a short title, e.g. "New photos for iPhone 16 models". On a later call, replaces it.',
+          'A new set: a short title, e.g. "New photos for iPhone 16 models" or "Screen types of iPhone models". On a later call, replaces it.',
         ),
         summary: summary.describe(
-          'A new set: what changes and why, where each picture comes from (the person, the manufacturer), and anything uncertain.',
+          'A new set: what changes and why, where each picture and value comes from (the person, the manufacturer), and anything uncertain.',
         ),
         updates: z
           .array(EntityUpdateSchema)

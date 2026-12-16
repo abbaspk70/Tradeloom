@@ -8,6 +8,7 @@ import { PrismaService, capped, MAX_LIST_RESULTS } from '@app/shared';
 import { EntityAttributeValue, Prisma } from '@prisma/client';
 import { EntityEvents } from './entity-events';
 import { refuseUnassignPricedSizes } from './trade-in/priced-sizes';
+import { replaceAttributeLinks, touchEntity } from './entity-attribute-links';
 
 type EntityAttributeValueWithDetails = EntityAttributeValue & {
   attributeValue: {
@@ -133,10 +134,36 @@ export class EntityAttributeValueService {
           },
         });
       }
+      await touchEntity(tx, tenantId, entityId);
     });
     await this.events.publishChanged(tenantId, previous);
 
     return this.getEntityAttributes(tenantId, entityId);
+  }
+
+  /**
+   * Gives an entity exactly these values of these attributes, keeping its values of
+   * every other attribute (entity drafts)
+   */
+  async replaceEntityAttributes(
+    tenantId: string,
+    entityId: string,
+    attributeIds: string[],
+    attributeValueIds: string[],
+  ): Promise<void> {
+    await this.verifyEntityBelongsToTenant(tenantId, entityId);
+    await this.verifyAttributeValuesBelongToTenant(tenantId, attributeValueIds);
+    const previous = await this.events.snapshots(tenantId, { id: entityId });
+    await this.prisma.$transaction((tx) =>
+      replaceAttributeLinks(
+        tx,
+        tenantId,
+        entityId,
+        attributeIds,
+        attributeValueIds,
+      ),
+    );
+    await this.events.publishChanged(tenantId, previous);
   }
 
   /**
@@ -164,13 +191,17 @@ export class EntityAttributeValueService {
     }
 
     const previous = await this.events.snapshots(tenantId, { id: entityId });
-    const link = await this.prisma.entityAttributeValue.create({
-      data: {
-        tenantId,
-        entityId,
-        attributeValueId,
-      },
-      include: entityAttributeValueInclude,
+    const link = await this.prisma.$transaction(async (tx) => {
+      const created = await tx.entityAttributeValue.create({
+        data: {
+          tenantId,
+          entityId,
+          attributeValueId,
+        },
+        include: entityAttributeValueInclude,
+      });
+      await touchEntity(tx, tenantId, entityId);
+      return created;
     });
     await this.events.publishChanged(tenantId, previous);
     return link;
@@ -200,9 +231,13 @@ export class EntityAttributeValueService {
     await refuseUnassignPricedSizes(this.prisma, tenantId, entityId, {
       attributeValueId,
     });
-    await this.prisma.entityAttributeValue.delete({
-      where: { id: existing.id },
-    });
+    await this.prisma.$transaction([
+      this.prisma.entityAttributeValue.delete({ where: { id: existing.id } }),
+      this.prisma.entity.updateMany({
+        where: { id: entityId, tenantId },
+        data: { updatedAt: new Date() },
+      }),
+    ]);
     await this.events.publishChanged(tenantId, previous);
 
     return { success: true };

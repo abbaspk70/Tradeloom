@@ -34,6 +34,7 @@ function setup() {
       create: jest.fn(({ data }: { data: object }) =>
         Promise.resolve({ ...data, id: `new-${++created}` }),
       ),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
     entityType: {
       findMany: jest
@@ -237,7 +238,7 @@ describe('EntityImportService.bulkImport', () => {
 
   it('replaces the values of the attributes a row names, creating missing values', async () => {
     const { prisma, run } = setup();
-    await run([
+    const result = await run([
       {
         name: 'iPhone 15',
         slug: 'iphone-15',
@@ -253,7 +254,13 @@ describe('EntityImportService.bulkImport', () => {
         tenantId: TENANT,
       },
     });
-    // Only the color values: the entity's other attributes keep theirs
+    expect(result.errors).toEqual([]);
+    // Only the color values: the entity's other attributes keep theirs; the entity is
+    // marked edited
+    expect(prisma.entity.updateMany).toHaveBeenCalledWith({
+      where: { id: 'iphone-15', tenantId: TENANT },
+      data: { updatedAt: expect.any(Date) as unknown },
+    });
     expect(prisma.entityAttributeValue.deleteMany).toHaveBeenCalledWith({
       where: {
         tenantId: TENANT,

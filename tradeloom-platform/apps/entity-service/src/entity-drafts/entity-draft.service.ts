@@ -50,8 +50,9 @@ type EntityDraftOutcome = DraftOutcome & { entityId?: string };
 
 /**
  * Entity drafts (docs/design/content-agent.md, design 2c): new entities an API client
- * proposes and an admin approves. Approving creates each through the screens' own
- * create and attribute write (EntityService, EntityAttributeValueService), so the
+ * proposes and changes to existing ones (image, alt text, attribute values) an admin
+ * approves. Approving writes each through the screens' own create, update and
+ * attribute writes (EntityService, EntityAttributeValueService), so the
  * store sync runs as for a hand-made entity. The new entity's id is kept on its draft:
  * its pages and services are drafted from it in a second round.
  */
@@ -327,7 +328,10 @@ export class EntityDraftService {
     return { status: 'applied', entityId: entity.id };
   }
 
-  /** An existing entity's image and alt text, through the screens' update */
+  /**
+   * An existing entity's attribute values (new labels created first; the attributes
+   * not drafted keep theirs), then its image and alt text through the screens' update
+   */
   private async updateEntity(
     tenantId: string,
     draft: UpdateEntityDraft,
@@ -345,12 +349,29 @@ export class EntityDraftService {
         entityId: draft.entityId,
       };
     }
-    // The drafted fields in the update's full shape (fields not drafted absent)
-    await this.entities.update(
-      tenantId,
-      draft.entityId,
-      UpdateEntitySchema.parse(draft.changes),
-    );
+    const { attributes, ...fields } = draft.changes;
+    if (attributes) {
+      const describe = await entityDraftLookup(this.prisma, tenantId, [draft]);
+      const described = describe(draft);
+      if (described.problems.length > 0) {
+        throw new BadRequestException(described.problems.join('; '));
+      }
+      const valueIds = await this.valueIdsFor(tenantId, described.attributes);
+      await this.attributeValues.replaceEntityAttributes(
+        tenantId,
+        draft.entityId,
+        described.attributes.map((attribute) => attribute.attributeId),
+        valueIds,
+      );
+    }
+    if (Object.values(fields).some((value) => value !== undefined)) {
+      // The drafted fields in the update's full shape (fields not drafted absent)
+      await this.entities.update(
+        tenantId,
+        draft.entityId,
+        UpdateEntitySchema.parse(fields),
+      );
+    }
     return { status: 'applied', entityId: draft.entityId };
   }
 

@@ -8,12 +8,13 @@ const ENTITY = 'e1';
 
 describe('EntityAttributeValueService', () => {
   let prisma: {
-    entity: { findFirst: jest.Mock };
+    entity: { findFirst: jest.Mock; updateMany: jest.Mock };
     attributeValue: { findMany: jest.Mock };
     entityAttributeValue: {
       findUnique: jest.Mock;
       findMany: jest.Mock;
       create: jest.Mock;
+      createMany: jest.Mock;
       deleteMany: jest.Mock;
     };
     tradeInBasePrice: { findMany: jest.Mock };
@@ -25,7 +26,10 @@ describe('EntityAttributeValueService', () => {
 
   beforeEach(() => {
     prisma = {
-      entity: { findFirst: jest.fn().mockResolvedValue({ id: ENTITY }) },
+      entity: {
+        findFirst: jest.fn().mockResolvedValue({ id: ENTITY }),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
       // Only av-own belongs to the caller's tenant
       attributeValue: {
         findMany: jest.fn(({ where }: { where: { id: { in: string[] } } }) =>
@@ -38,13 +42,15 @@ describe('EntityAttributeValueService', () => {
         findUnique: jest.fn().mockResolvedValue(null),
         findMany: jest.fn().mockResolvedValue([]),
         create: jest.fn().mockResolvedValue({ id: 'link' }),
+        createMany: jest.fn(),
         deleteMany: jest.fn(),
       },
       tradeInBasePrice: { findMany: jest.fn().mockResolvedValue([]) },
       $transaction: jest.fn(),
     };
     prisma.$transaction.mockImplementation(
-      (fn: (tx: typeof prisma) => Promise<unknown>) => fn(prisma),
+      (work: ((tx: typeof prisma) => Promise<unknown>) | Promise<unknown>[]) =>
+        typeof work === 'function' ? work(prisma) : Promise.all(work),
     );
     events = {
       snapshots: jest.fn().mockResolvedValue(before),
@@ -152,5 +158,62 @@ describe('EntityAttributeValueService', () => {
       service.removeEntityAttribute(TENANT, ENTITY, 'av-own'),
     ).rejects.toThrow(ConflictException);
     expect(remove).not.toHaveBeenCalled();
+  });
+
+  it('marks the entity edited on every link change, so older drafts go stale', async () => {
+    await service.setEntityAttributes(TENANT, ENTITY, ['av-own']);
+    await service.addEntityAttribute(TENANT, ENTITY, 'av-own');
+    prisma.entityAttributeValue.findUnique.mockResolvedValue({ id: 'link' });
+    Object.assign(prisma.entityAttributeValue, { delete: jest.fn() });
+    await service.removeEntityAttribute(TENANT, ENTITY, 'av-own');
+    await service.replaceEntityAttributes(
+      TENANT,
+      ENTITY,
+      ['attr1'],
+      ['av-own'],
+    );
+
+    expect(prisma.entity.updateMany).toHaveBeenCalledTimes(4);
+    for (const [args] of prisma.entity.updateMany.mock.calls as [
+      { where: unknown; data: { updatedAt: unknown } },
+    ][]) {
+      expect(args.where).toEqual({ id: ENTITY, tenantId: TENANT });
+      expect(args.data.updatedAt).toBeInstanceOf(Date);
+    }
+  });
+
+  it('replaces only the named attributes’ values, scoped to the tenant', async () => {
+    await service.replaceEntityAttributes(
+      TENANT,
+      ENTITY,
+      ['attr1'],
+      ['av-own'],
+    );
+
+    expect(prisma.entityAttributeValue.deleteMany).toHaveBeenCalledWith({
+      where: {
+        tenantId: TENANT,
+        entityId: ENTITY,
+        attributeValue: { attributeId: { in: ['attr1'] } },
+      },
+    });
+    expect(prisma.entityAttributeValue.createMany).toHaveBeenCalledWith({
+      data: [
+        { tenantId: TENANT, entityId: ENTITY, attributeValueId: 'av-own' },
+      ],
+    });
+    expect(events.publishChanged).toHaveBeenCalledWith(TENANT, before);
+  });
+
+  it('refuses replacing with another tenant’s value before writing', async () => {
+    await expect(
+      service.replaceEntityAttributes(
+        TENANT,
+        ENTITY,
+        ['attr1'],
+        ['av-foreign'],
+      ),
+    ).rejects.toThrow(NotFoundException);
+    expect(prisma.entityAttributeValue.deleteMany).not.toHaveBeenCalled();
   });
 });

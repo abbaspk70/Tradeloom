@@ -150,7 +150,7 @@ export default function EntityChangeSetPage() {
         <p className="mt-3 text-sm font-medium text-gray-900">
           {[
             creates > 0 && `${creates} new ${creates === 1 ? 'entity' : 'entities'}`,
-            updates > 0 && `${updates} image ${updates === 1 ? 'change' : 'changes'}`,
+            updates > 0 && `${updates} ${updates === 1 ? 'entity' : 'entities'} changed`,
             newValues > 0 && `${newValues} new attribute ${newValues === 1 ? 'value' : 'values'}`,
           ]
             .filter(Boolean)
@@ -225,7 +225,7 @@ function EntityDraftRow(props: {
   onToggle: () => void;
 }) {
   return props.draft.payload.action === 'updateEntity' ? (
-    <ImageChangeRow {...props} />
+    <EntityChangeRow {...props} />
   ) : (
     <NewEntityRow {...props} />
   );
@@ -287,26 +287,35 @@ function Picture({ src, alt }: { src: string | null | undefined; alt: string }) 
   );
 }
 
-/** An existing entity's image and alt text: now → drafted (a field not drafted stays) */
-function ImageChangeRow(props: { draft: EntityDraft; canDecide: boolean; included: boolean; onToggle: () => void }) {
+/**
+ * An existing entity's image, alt text and attribute values: now → drafted (a field or
+ * attribute not drafted stays)
+ */
+function EntityChangeRow(props: { draft: EntityDraft; canDecide: boolean; included: boolean; onToggle: () => void }) {
   const { draft } = props;
   if (draft.payload.action !== 'updateEntity') return null;
   const { changes } = draft.payload;
   const now = draft.view.current;
   const image = changes.image ?? now?.image;
   const altText = changes.imageAltText !== undefined ? changes.imageAltText : now?.imageAltText;
+  const changesImage = changes.image !== undefined || changes.imageAltText !== undefined;
+  const kinds = [changesImage && 'image', draft.view.attributes.length > 0 && 'attributes'].filter(Boolean);
   return (
     <DraftCells {...props}>
       <td className="py-2 pr-4">
         <p className="font-medium text-gray-900">{draft.view.name}</p>
-        <p className="text-xs text-gray-500">{draft.view.slug} · image change</p>
-        <div className="mt-2 flex items-center gap-2">
-          <Picture src={now?.image} alt={now?.imageAltText || draft.view.name} />
-          <span className="text-gray-400" aria-hidden>
-            →
-          </span>
-          <Picture src={image} alt={altText || draft.view.name} />
-        </div>
+        <p className="text-xs text-gray-500">
+          {draft.view.slug} · {kinds.join(' and ')} change
+        </p>
+        {changesImage && (
+          <div className="mt-2 flex items-center gap-2">
+            <Picture src={now?.image} alt={now?.imageAltText || draft.view.name} />
+            <span className="text-gray-400" aria-hidden>
+              →
+            </span>
+            <Picture src={image} alt={altText || draft.view.name} />
+          </div>
+        )}
         {changes.imageAltText !== undefined && (
           <p className="mt-1 text-xs text-gray-500">
             Alt text: {now?.imageAltText || '(the name)'} → {altText || '(the name)'}
@@ -316,8 +325,46 @@ function ImageChangeRow(props: { draft: EntityDraft; canDecide: boolean; include
       </td>
       <td className="py-2 pr-4 text-gray-700">{draft.view.parentPath.join(' › ') || '—'}</td>
       <td className="py-2 pr-4 text-gray-700">{draft.view.entityTypeLabel ?? '—'}</td>
-      <td className="py-2 pr-4 text-gray-500">—</td>
+      <td className="py-2 pr-4">
+        {draft.view.attributes.length === 0 ? (
+          <span className="text-gray-500">—</span>
+        ) : (
+          <dl className="space-y-1">
+            {draft.view.attributes.map((attribute) => {
+              const labelsNow = now?.attributes.find((row) => row.key === attribute.key)?.labels ?? [];
+              return (
+                <div key={attribute.key} className="flex flex-wrap gap-x-2">
+                  <dt className="text-gray-500">{attribute.name}</dt>
+                  <dd className="text-gray-900">
+                    <span className="text-gray-500">{labelsNow.join(', ') || '(none)'}</span>
+                    <span className="mx-1 text-gray-400" aria-hidden>
+                      →
+                    </span>
+                    <AttributeValues values={attribute.values} />
+                  </dd>
+                </div>
+              );
+            })}
+          </dl>
+        )}
+      </td>
     </DraftCells>
+  );
+}
+
+/** Drafted value labels, the ones the attribute does not have yet marked new */
+function AttributeValues({ values }: { values: EntityDraft['view']['attributes'][number]['values'] }) {
+  if (values.length === 0) return <span>(none)</span>;
+  return (
+    <>
+      {values.map((value, index) => (
+        <span key={value.label}>
+          {index > 0 && ', '}
+          {value.label}
+          {value.isNew && <span className="ml-1 text-xs text-blue-700">(new)</span>}
+        </span>
+      ))}
+    </>
   );
 }
 
@@ -349,13 +396,7 @@ function NewEntityRow(props: { draft: EntityDraft; canDecide: boolean; included:
               <div key={attribute.key} className="flex flex-wrap gap-x-2">
                 <dt className="text-gray-500">{attribute.name}</dt>
                 <dd className="text-gray-900">
-                  {attribute.values.map((value, index) => (
-                    <span key={value.label}>
-                      {index > 0 && ', '}
-                      {value.label}
-                      {value.isNew && <span className="ml-1 text-xs text-blue-700">(new)</span>}
-                    </span>
-                  ))}
+                  <AttributeValues values={attribute.values} />
                 </dd>
               </div>
             ))}

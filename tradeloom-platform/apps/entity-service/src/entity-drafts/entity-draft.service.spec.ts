@@ -26,7 +26,10 @@ const IPHONE16 = id(3);
 const EDITED = new Date('2026-12-14T09:00:00.000Z');
 const PHOTO = 'https://res.cloudinary.com/x/iphone-16.png';
 
-/** The tenant: Apple › iPhone › iPhone 16, attributes colour (Black) and storage (256 GB) */
+/**
+ * The tenant: Apple › iPhone › iPhone 16 (colour Black), attributes colour (Black) and
+ * storage (256 GB)
+ */
 const entities = [
   {
     id: APPLE,
@@ -51,6 +54,10 @@ const entities = [
     image: PHOTO,
     imageAltText: null,
     updatedAt: EDITED,
+    // Black now; no storage
+    attributeValues: [
+      { attributeValue: { label: 'Black', position: 0, attributeId: COLOR } },
+    ],
   },
 ];
 const types = [
@@ -137,7 +144,11 @@ const newEntity = (
 });
 const imageUpdate = (
   entityId: string,
-  changes: { image?: string; imageAltText?: string | null },
+  changes: {
+    image?: string;
+    imageAltText?: string | null;
+    attributes?: Record<string, string[]>;
+  },
 ): DraftRequest => ({ action: 'updateEntity', entityId, changes });
 const check = (drafts: DraftRequest[]) =>
   checkEntityDrafts(prismaStub() as unknown as PrismaService, T, parse(drafts));
@@ -247,6 +258,44 @@ describe('checkEntityDrafts', () => {
     expect(other.errors).toEqual([`draft 1: entity ${IPHONE16} not found`]);
   });
 
+  it("drafts an existing entity's attribute values: filling one says nothing, replacing or removing one warns", async () => {
+    const fill = await check([
+      imageUpdate(IPHONE16, { attributes: { storage: ['256 GB'] } }),
+    ]);
+    expect(fill.errors).toEqual([]);
+    expect(fill.checked[0].warnings).toEqual([]);
+
+    const replace = await check([
+      imageUpdate(IPHONE16, { attributes: { color: ['Black', 'White'] } }),
+    ]);
+    expect(replace.checked[0].warnings).toEqual([
+      'Creates new values: Color White',
+      'Replaces Color (now Black)',
+    ]);
+
+    const same = await check([
+      imageUpdate(IPHONE16, { attributes: { color: ['black'] } }),
+    ]);
+    expect(same.checked[0].warnings).toEqual([
+      'Color: the values the entity has now',
+    ]);
+
+    const remove = await check([
+      imageUpdate(IPHONE16, { attributes: { color: [] } }),
+    ]);
+    expect(remove.checked[0].warnings).toEqual(['Removes Color (now Black)']);
+
+    const unknown = await check([
+      imageUpdate(IPHONE16, { attributes: { screen_type: ['OLED'] } }),
+    ]);
+    expect(unknown.errors).toEqual([
+      'draft 1: attribute "screen_type" not found (drafts never create attributes)',
+    ]);
+    expect(() => parse([imageUpdate(IPHONE16, { attributes: {} })])).toThrow(
+      'Name at least one change',
+    );
+  });
+
   it('finds nothing of another tenant', async () => {
     const { errors } = await checkEntityDrafts(
       prismaStub() as unknown as PrismaService,
@@ -321,6 +370,7 @@ describe('EntityDraftService.approve', () => {
     };
     const valueService = {
       setEntityAttributes: jest.fn().mockResolvedValue([]),
+      replaceEntityAttributes: jest.fn().mockResolvedValue(undefined),
     };
     const service = new EntityDraftService(
       prisma as unknown as PrismaService,
@@ -422,6 +472,47 @@ describe('EntityDraftService.approve', () => {
       status: 'applied',
       entityId: IPHONE16,
     });
+  });
+
+  it("replaces the drafted attributes' values (new labels created first), then the image; others kept", async () => {
+    const both = setup(
+      [
+        imageUpdate(IPHONE16, {
+          image: 'https://www.apple.com/iphone-16.jpg',
+          attributes: { color: ['White'], storage: ['256 GB'] },
+        }),
+      ],
+      EDITED,
+    );
+    await approve(both.service);
+    expect(both.attributeService.createValue).toHaveBeenCalledWith(T, COLOR, {
+      value: 'white',
+      label: 'White',
+    });
+    expect(both.valueService.replaceEntityAttributes).toHaveBeenCalledWith(
+      T,
+      IPHONE16,
+      [COLOR, STORAGE],
+      [`${COLOR}-white`, GB256],
+    );
+    expect(both.entityService.update).toHaveBeenCalledWith(T, IPHONE16, {
+      image: 'https://www.apple.com/iphone-16.jpg',
+    });
+    expect(both.savedOf('d0')).toMatchObject({ status: 'applied' });
+
+    const only = setup(
+      [imageUpdate(IPHONE16, { attributes: { color: [] } })],
+      EDITED,
+    );
+    await approve(only.service);
+    expect(only.valueService.replaceEntityAttributes).toHaveBeenCalledWith(
+      T,
+      IPHONE16,
+      [COLOR],
+      [],
+    );
+    expect(only.entityService.update).not.toHaveBeenCalled();
+    expect(only.valueService.setEntityAttributes).not.toHaveBeenCalled();
   });
 
   it('skips an entity edited since drafting and goes on; a deleted one stops the set', async () => {

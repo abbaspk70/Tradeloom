@@ -91,6 +91,7 @@ function changeSet(drafts: Record<string, unknown>[]) {
             ? {
                 image: 'https://res.cloudinary.com/x/old.png',
                 imageAltText: null,
+                attributes: [{ key: 'color', name: 'Color', labels: [] }],
               }
             : null,
       },
@@ -256,12 +257,48 @@ describe('entity tools', () => {
         now: {
           image: 'https://res.cloudinary.com/x/old.png',
           imageAltText: null,
+          attributes: [{ key: 'color', name: 'Color', labels: [] }],
         },
       }),
     ]);
   });
 
-  it('draft_entity_updates changes only the image and its alt text', async () => {
+  it('draft_entity_updates sends attribute values; the set shows them drafted and now', async () => {
+    const { calls, call } = await connect((c) => {
+      if (!at$(c, 'POST', '/entity-drafts')) return undefined;
+      const body = c.body as { drafts: Record<string, unknown>[] };
+      return { status: 201, json: changeSet(body.drafts) };
+    });
+    const result = await call('draft_entity_updates', {
+      title: 'Colours of iPhone 17',
+      summary: 'From apple.com',
+      updates: [
+        {
+          entityId: id(1),
+          changes: { attributes: { color: ['Black', 'Mist Blue'] } },
+        },
+      ],
+    });
+    expect(result.isError).toBe(false);
+    const body = calls[0].body as { drafts: Record<string, unknown>[] };
+    expect(body.drafts).toEqual([
+      {
+        action: 'updateEntity',
+        entityId: id(1),
+        changes: { attributes: { color: ['Black', 'Mist Blue'] } },
+      },
+    ]);
+    expect(result.json().drafts).toEqual([
+      expect.objectContaining({
+        attributes: { color: ['Black', 'Mist Blue (new)'] },
+        now: expect.objectContaining({
+          attributes: [{ key: 'color', name: 'Color', labels: [] }],
+        }) as unknown,
+      }),
+    ]);
+  });
+
+  it('draft_entity_updates changes only the image, its alt text and attribute values', async () => {
     const { calls, call } = await connect(() => undefined);
     const result = await call('draft_entity_updates', {
       changeSetId: id(50),

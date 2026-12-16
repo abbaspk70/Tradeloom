@@ -12,6 +12,7 @@ import type {
   ServiceDraftInput,
 } from '@app/shared';
 import { campaignNotBelowPrice } from '../campaign-columns';
+import { addAttributeGapWarnings } from './attribute-gap-warnings';
 import { combinationTaken } from '../service-integrity';
 import {
   createDrafts,
@@ -78,7 +79,8 @@ const idsOf = (
  * values against their definitions. A new service's option belongs to its type, its
  * entity variant to its entity, and its combination and slug are free.
  * Errors refuse the whole request; large price changes, a repair switched off or
- * without a price and SEO texts over the guidelines are warnings.
+ * without a price, SEO texts over the guidelines and a type's or option's texts using an
+ * attribute some of its repairs' devices lack ({attribute.<key>}) are warnings.
  */
 export async function checkServiceDrafts(
   prisma: PrismaService,
@@ -245,6 +247,9 @@ export async function checkServiceDrafts(
     }
     drafted.add(`${draft.action}:${targetId}`);
   });
+  if (errors.length === 0) {
+    await addAttributeGapWarnings(prisma, tenantId, checked);
+  }
   return { errors, checked };
 }
 

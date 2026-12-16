@@ -202,4 +202,87 @@ describe('checkServiceDrafts', () => {
       ['Removes the SKU (now old)'],
     ]);
   });
+
+  it('warns when a type’s or option’s texts use an attribute some of its repairs’ devices lack', async () => {
+    const prisma = setup({
+      templates: [{ id: id(20), customFields: {}, updatedAt: at }],
+      options: [{ id: id(30), updatedAt: at }],
+    }) as unknown as Record<string, unknown>;
+    // The shop has screen_type; 3 of the type's repairs and 1 of the option's lack it
+    const attributes = {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([
+          { id: 'attr-screen', key: 'screen_type', name: 'Skärmtyp' },
+        ]),
+    };
+    const count = jest.fn(
+      ({ where }: { where: { serviceTemplateId?: string } }) =>
+        Promise.resolve(where.serviceTemplateId ? 3 : 1),
+    );
+    Object.assign(prisma, { entityAttribute: attributes });
+    Object.assign(prisma.service as object, { count });
+
+    const { errors, checked } = await check(
+      prisma as unknown as PrismaService,
+      [
+        {
+          action: 'updateServiceType',
+          serviceTemplateId: id(20),
+          changes: {
+            seoTitleTemplate: '{template_name} ({attribute.screen_type}-skärm)',
+            faq: [{ question: 'Färg?', answer: '{attribute.colour}' }],
+          },
+        },
+        {
+          action: 'updateServiceOption',
+          serviceOptionId: id(30),
+          changes: { description: 'Ny {attribute.screen_type}-skärm' },
+        },
+      ],
+    );
+    expect(errors).toEqual([]);
+    // In the order of the drafted fields (FAQ before the SEO templates)
+    expect(checked[0].warnings).toEqual([
+      '{attribute.colour}: the shop has no attribute "colour", so the text gets it empty',
+      '3 repairs of this type have devices without Skärmtyp: their text gets it empty',
+    ]);
+    expect(checked[1].warnings).toEqual([
+      '1 repair of this part type has a device without Skärmtyp: their text gets it empty',
+    ]);
+    // Scoped to the tenant, the type's repairs and devices without a value of the attribute
+    expect(attributes.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { tenantId: T, key: { in: ['colour', 'screen_type'] } },
+      }),
+    );
+    expect(count).toHaveBeenCalledWith({
+      where: {
+        tenantId: T,
+        serviceTemplateId: id(20),
+        entity: {
+          attributeValues: {
+            none: {
+              tenantId: T,
+              attributeValue: { attributeId: 'attr-screen' },
+            },
+          },
+        },
+      },
+    });
+  });
+
+  it('reads nothing more when no text uses an attribute', async () => {
+    const prisma = setup({
+      templates: [{ id: id(20), customFields: {}, updatedAt: at }],
+    });
+    const { checked } = await check(prisma, [
+      {
+        action: 'updateServiceType',
+        serviceTemplateId: id(20),
+        changes: { seoTitleTemplate: '{template_name} {entity_name}' },
+      },
+    ]);
+    expect(checked[0].warnings).toEqual([]);
+  });
 });

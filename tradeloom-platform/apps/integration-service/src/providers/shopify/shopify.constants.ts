@@ -111,7 +111,7 @@ export const SHOPIFY_TARGET_TYPES: TargetTypeDefinition[] = [
       { key: 'handle', label: 'Handle (URL slug)', type: 'string' },
       { key: 'image', label: 'Image URL', type: 'image' },
       { key: 'imageAlt', label: 'Image Alt Text', type: 'string' },
-      { key: 'templateSuffix', label: 'Template Suffix', type: 'string' },
+      // No templateSuffix: a collection's template comes from its type's sync target config
       { key: 'seoTitle', label: 'SEO Title', type: 'string' },
       { key: 'seoDescription', label: 'SEO Description', type: 'string' },
       // Dynamic metafields will be added when fetching with connection

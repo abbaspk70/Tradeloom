@@ -7,6 +7,7 @@ import {
   syncTargetConfigApi,
   providerMetadataApi,
   resourceTypeApi,
+  shopifyApi,
   ApiError,
   type ProviderMetadataResponse,
   type ResourceTypeResponse,
@@ -14,14 +15,21 @@ import {
   type ResourceTypeKeyResponse,
 } from '@/lib/api';
 import type { SyncTargetConfig, CreateSyncTargetConfigData } from '@/types';
+import type { ThemeTemplates } from '@tradeloom/contracts';
+import { suffixInTheme, templatesForConfig } from '@/lib/theme-templates';
+
+// The template select's choice that switches to typing a name
+const OTHER_TEMPLATE = '__other__';
 
 interface SyncTargetConfigListProps {
   provider?: string;
+  // The Shopify connection whose published theme lists the templates to choose from
+  connectionId?: string;
   onError: (message: string) => void;
   onSuccess: (message: string) => void;
 }
 
-export function SyncTargetConfigList({ provider: filterProvider, onError, onSuccess }: SyncTargetConfigListProps) {
+export function SyncTargetConfigList({ provider: filterProvider, connectionId, onError, onSuccess }: SyncTargetConfigListProps) {
   const { getToken } = useAuth();
   const [configs, setConfigs] = useState<SyncTargetConfig[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -46,6 +54,10 @@ export function SyncTargetConfigList({ provider: filterProvider, onError, onSucc
     targetType: '',
     templateSuffix: null,
   });
+
+  // The published theme's templates (null until read, or without a connection)
+  const [theme, setTheme] = useState<ThemeTemplates | null>(null);
+  const [isTypingSuffix, setIsTypingSuffix] = useState(false);
 
   const resourceTypeKeys = loadedKeys.resourceType === formData.resourceType ? loadedKeys.keys : [];
 
@@ -78,6 +90,21 @@ export function SyncTargetConfigList({ provider: filterProvider, onError, onSucc
       })
       .catch((err: unknown) => console.error('Failed to load dropdown data:', err));
   }, [getToken, requestConfigs]);
+
+  useEffect(() => {
+    const token = getToken();
+    if (!token || !connectionId) return;
+    let cancelled = false;
+    shopifyApi
+      .getThemeTemplates(token, connectionId)
+      .then((data) => {
+        if (!cancelled) setTheme(data);
+      })
+      .catch((err: unknown) => console.error('Failed to load theme templates:', err));
+    return () => {
+      cancelled = true;
+    };
+  }, [getToken, connectionId]);
 
   useEffect(() => {
     const token = getToken();
@@ -141,6 +168,7 @@ export function SyncTargetConfigList({ provider: filterProvider, onError, onSucc
 
   const resetForm = () => {
     setIsFormOpen(false);
+    setIsTypingSuffix(false);
     setEditingConfig(null);
     setFormData({
       provider: 'shopify',
@@ -153,6 +181,7 @@ export function SyncTargetConfigList({ provider: filterProvider, onError, onSucc
 
   const openEditForm = (config: SyncTargetConfig) => {
     setEditingConfig(config);
+    setIsTypingSuffix(false);
     setFormData({
       provider: config.provider,
       resourceType: config.resourceType,
@@ -162,6 +191,15 @@ export function SyncTargetConfigList({ provider: filterProvider, onError, onSucc
     });
     setIsFormOpen(true);
   };
+
+  // The theme's templates for the form's resource and target type; a select when the
+  // stored suffix is one of them (or empty), else the name is typed
+  const offeredTemplates =
+    theme && !theme.unavailableReason ? templatesForConfig(theme, formData.resourceType, formData.targetType) : [];
+  const suffixListed =
+    !formData.templateSuffix || offeredTemplates.some((template) => template.suffix === formData.templateSuffix);
+  const showTemplateSelect = offeredTemplates.length > 0 && suffixListed && !isTypingSuffix;
+  const formSuffixInTheme = suffixInTheme(theme, formData);
 
   const providerLabels: Record<string, string> = {
     shopify: 'Shopify',
@@ -259,14 +297,64 @@ export function SyncTargetConfigList({ provider: filterProvider, onError, onSucc
               </div>
 
               <div className="md:col-span-2">
-                <label className="block text-sm font-medium text-gray-700 mb-1">Template Suffix (optional)</label>
-                <input
-                  type="text"
-                  value={formData.templateSuffix || ''}
-                  onChange={(e) => setFormData({ ...formData, templateSuffix: e.target.value || null })}
-                  placeholder="e.g., custom-template"
-                  className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm"
-                />
+                <label className="block text-sm font-medium text-gray-700 mb-1">Template (optional)</label>
+                {showTemplateSelect ? (
+                  <select
+                    value={formData.templateSuffix ?? ''}
+                    onChange={(e) => {
+                      if (e.target.value === OTHER_TEMPLATE) setIsTypingSuffix(true);
+                      else setFormData({ ...formData, templateSuffix: e.target.value || null });
+                    }}
+                    className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm"
+                  >
+                    <option value="">Default template</option>
+                    {offeredTemplates
+                      .filter((template) => template.suffix !== null)
+                      .map((template) => (
+                        <option key={template.filename} value={template.suffix ?? ''}>
+                          {template.suffix} ({template.filename.replace(/^templates\//, '')})
+                        </option>
+                      ))}
+                    <option value={OTHER_TEMPLATE}>Other (type a name)…</option>
+                  </select>
+                ) : (
+                  <input
+                    type="text"
+                    value={formData.templateSuffix || ''}
+                    onChange={(e) => setFormData({ ...formData, templateSuffix: e.target.value || null })}
+                    placeholder="e.g., custom-template"
+                    className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm"
+                  />
+                )}
+                {theme?.unavailableReason ? (
+                  <p className="text-xs text-gray-500 mt-1">
+                    No list of templates: {theme.unavailableReason}. Type the name after the dot in the theme&apos;s
+                    file name (entities.<strong>device</strong>.json → device).
+                  </p>
+                ) : theme && formData.resourceType && formData.targetType && offeredTemplates.length === 0 ? (
+                  <p className="text-xs text-gray-500 mt-1">
+                    The published theme ({theme.themeName}) has no templates for this target; type a name if it is in
+                    another theme.
+                  </p>
+                ) : null}
+                {!showTemplateSelect && offeredTemplates.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsTypingSuffix(false);
+                      if (!suffixListed) setFormData({ ...formData, templateSuffix: null });
+                    }}
+                    className="text-xs text-blue-700 hover:underline mt-1"
+                  >
+                    Choose from the theme instead
+                  </button>
+                )}
+                {formSuffixInTheme === false && (
+                  <p className="text-xs text-amber-700 mt-1">
+                    The published theme ({theme?.themeName}) has no template &quot;{formData.templateSuffix}&quot; for this
+                    target: until it has, these pages may show with the default template.
+                  </p>
+                )}
               </div>
             </div>
 
@@ -309,7 +397,14 @@ export function SyncTargetConfigList({ provider: filterProvider, onError, onSucc
                     <td className="px-4 py-3 text-sm text-gray-900">{config.resourceType}</td>
                     <td className="px-4 py-3 text-sm text-gray-600 font-mono">{config.resourceTypeKey}</td>
                     <td className="px-4 py-3 text-sm text-gray-900">{config.targetType}</td>
-                    <td className="px-4 py-3 text-sm text-gray-500">{config.templateSuffix || '-'}</td>
+                    <td className="px-4 py-3 text-sm text-gray-500">
+                      {config.templateSuffix || '-'}
+                      {suffixInTheme(theme, config) === false && (
+                        <span className="ml-2 text-xs bg-amber-50 border border-amber-200 text-amber-800 rounded px-1.5 py-0.5">
+                          not in the published theme
+                        </span>
+                      )}
+                    </td>
                     <td className="px-4 py-3 text-sm text-right">
                       <Button variant="secondary" size="sm" onClick={() => openEditForm(config)} className="mr-2">
                         Edit

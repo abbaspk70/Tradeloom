@@ -250,6 +250,10 @@ export interface MessagePayloads {
     tenantId: string;
     connectionId: string;
   };
+  [MESSAGE_PATTERNS.SHOPIFY_THEME_TEMPLATES]: {
+    tenantId: string;
+    connectionId: string;
+  };
   [MESSAGE_PATTERNS.MANUAL_SYNC_ENTITY]: { tenantId: string; entityId: string };
   [MESSAGE_PATTERNS.MANUAL_SYNC_NODE]: { tenantId: string; nodeId: string };
   [MESSAGE_PATTERNS.MANUAL_SYNC_SERVICE]: {

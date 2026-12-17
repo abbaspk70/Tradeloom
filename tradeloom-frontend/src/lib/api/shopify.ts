@@ -30,6 +30,14 @@ export const shopifyApi = {
       { token }
     ),
 
+  // The published theme's templates a sync target config can name (reads the theme)
+  getThemeTemplates: (token: string, connectionId: string) =>
+    fetchParsed(
+      Contracts.ThemeTemplatesSchema,
+      `/integrations/shopify/${connectionId}/theme-templates`,
+      { token }
+    ),
+
   // Get available sales channels from Shopify store
   getSalesChannels: (token: string, connectionId: string) =>
     fetchParsed(

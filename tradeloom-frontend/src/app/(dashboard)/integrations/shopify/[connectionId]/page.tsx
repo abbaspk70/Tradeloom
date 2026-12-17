@@ -310,6 +310,7 @@ export default function ShopifyConnectionPage() {
           <div className="space-y-6">
             <SyncTargetConfigList
               provider="shopify"
+              connectionId={connectionId}
               onError={(err) => setError(err)}
               onSuccess={(msg) => setSuccessMessage(msg)}
             />

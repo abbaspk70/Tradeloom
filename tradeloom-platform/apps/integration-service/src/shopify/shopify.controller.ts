@@ -6,6 +6,7 @@ import { MenuSyncService } from './menu-sync.service';
 import { UnusedImageFilesService } from './unused-image-files.service';
 import { StoreProductsService } from './store-products.service';
 import { TemplateCheckService } from './template-check.service';
+import { ThemeTemplatesService } from './theme-templates.service';
 import type { MessagePayload } from '@app/shared';
 
 /**
@@ -22,6 +23,7 @@ export class ShopifyController {
     private readonly unusedImageFiles: UnusedImageFilesService,
     private readonly storeProducts: StoreProductsService,
     private readonly templateCheck: TemplateCheckService,
+    private readonly themeTemplates: ThemeTemplatesService,
   ) {}
 
   /**
@@ -211,5 +213,14 @@ export class ShopifyController {
     data: MessagePayload<typeof MESSAGE_PATTERNS.SHOPIFY_TEMPLATE_CHECK>,
   ) {
     return this.templateCheck.report(data.tenantId, data.connectionId);
+  }
+
+  /** The published theme's templates a sync target config can name */
+  @MessagePattern(MESSAGE_PATTERNS.SHOPIFY_THEME_TEMPLATES)
+  themeTemplatesList(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.SHOPIFY_THEME_TEMPLATES>,
+  ) {
+    return this.themeTemplates.list(data.tenantId, data.connectionId);
   }
 }

@@ -362,6 +362,7 @@ export const MESSAGE_PATTERNS = {
   SHOPIFY_UNUSED_IMAGE_FILES: 'shopify.unused_image_files',
   SHOPIFY_DELETE_UNUSED_IMAGE_FILES: 'shopify.delete_unused_image_files',
   SHOPIFY_TEMPLATE_CHECK: 'shopify.template_check',
+  SHOPIFY_THEME_TEMPLATES: 'shopify.theme_templates',
 
   // CollectionRuleSetTemplate patterns
   COLLECTION_RULE_SET_TEMPLATE: {

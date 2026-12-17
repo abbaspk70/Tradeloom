@@ -332,4 +332,20 @@ export class ShopifyController {
       { tenantId, connectionId },
     );
   }
+
+  /**
+   * The published theme's templates a sync target config can name (reads the theme)
+   * GET /integrations/shopify/:connectionId/theme-templates
+   */
+  @Get(':connectionId/theme-templates')
+  themeTemplates(
+    @TenantId() tenantId: string,
+    @Param('connectionId') connectionId: string,
+  ) {
+    return sendMessage(
+      this.integrationClient,
+      MESSAGE_PATTERNS.SHOPIFY_THEME_TEMPLATES,
+      { tenantId, connectionId },
+    );
+  }
 }

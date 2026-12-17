@@ -411,3 +411,28 @@ export const TemplateCheckSchema = z.object({
   notInStore: z.number().int(),
 });
 export type TemplateCheck = z.infer<typeof TemplateCheckSchema>;
+
+// GET /integrations/shopify/:connectionId/theme-templates: the templates of the shop's
+// published theme a sync target config can name
+export const ThemeTemplateSchema = z.object({
+  // e.g. templates/metaobject/entities.device.json
+  filename: z.string(),
+  targetType: z.enum(['metaobject', 'collection']),
+  // The metaobject type the template is for (null for collections)
+  metaobjectType: z.string().nullable(),
+  // What a config stores to use it; null = the type's default template
+  suffix: z.string().nullable(),
+});
+export type ThemeTemplate = z.infer<typeof ThemeTemplateSchema>;
+
+export const ThemeTemplatesSchema = z.object({
+  themeName: z.string().nullable(),
+  templates: z.array(ThemeTemplateSchema),
+  // The metaobject type each resource type syncs to (its mapping sets)
+  metaobjectTypes: z.array(
+    z.object({ resourceType: z.string(), metaobjectType: z.string() }),
+  ),
+  // Why the theme could not be read (e.g. the app lacks read_themes); null when read
+  unavailableReason: z.string().nullable(),
+});
+export type ThemeTemplates = z.infer<typeof ThemeTemplatesSchema>;

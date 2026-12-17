@@ -44,7 +44,7 @@ src/
       dashboard/page.tsx        # Home/stats page
       entities/page.tsx         # Entity tree management
       entity-types/page.tsx
-      entity-attributes/page.tsx
+      entity-attributes/page.tsx # Export CSV / Import CSV of attributes and their values (adds only)
       entity-variants/page.tsx
       nodes/page.tsx            # Node tree management (tree items carry NODE_TREE_COLUMNS only; details, edit and export load whole nodes)
       node-types/page.tsx
@@ -137,7 +137,7 @@ src/
       parse-csv-file.ts         # CSV text → rows keyed by column key (key, label or alias headers); spreadsheetRows: API row errors → spreadsheet rows (header is row 1)
       types.ts                  # ColumnDef, ImportResult, ImportExportDrawerProps
 
-    entity-attributes/          # Attribute management
+    entity-attributes/          # Attribute management; attribute-csv.ts (export and import rows, one per value; tested) and AttributeImportModal: Import CSV shows the server's dry run (new attributes and values, errors by spreadsheet row) and imports only from there
     integrations/               # Integration feature components; UnusedImageFiles is the Shopify connection's Unused Files tab (select, confirm, delete); TemplateCheck sits under its Target Configs (reads the store on a button, lists entries on another template); SyncTargetConfigList offers the published theme's templates as a select (`lib/theme-templates.ts`; typed name as fallback) and marks a suffix the theme lacks; settings/ImageStorageTab the same for unused Cloudinary images
       ConnectionForm.tsx
       ConnectionList.tsx

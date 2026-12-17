@@ -73,6 +73,29 @@ export type EntityAttributeValueResponse = z.infer<
   typeof EntityAttributeValueResponseSchema
 >;
 
+/** One attribute named by the attribute import: whether it is new, and its new values */
+export const AttributeImportPlanItemSchema = z.object({
+  key: z.string(),
+  name: z.string(),
+  isNew: z.boolean(),
+  newValues: z.array(z.object({ value: z.string(), label: z.string() })),
+  // Values in the file the attribute already has (by value, or label case ignored)
+  existingValues: z.number().int(),
+});
+export type AttributeImportPlanItem = z.infer<
+  typeof AttributeImportPlanItemSchema
+>;
+
+export const AttributeImportResultSchema = z.object({
+  attributes: z.array(AttributeImportPlanItemSchema),
+  createdAttributes: z.number().int(),
+  createdValues: z.number().int(),
+  errors: z.array(ImportRowErrorSchema),
+  // false for a dry run, or when an error kept everything from being written
+  applied: z.boolean(),
+});
+export type AttributeImportResult = z.infer<typeof AttributeImportResultSchema>;
+
 export const BulkImportEntitiesResultSchema = z.object({
   created: z.number().int(),
   updated: z.number().int(),

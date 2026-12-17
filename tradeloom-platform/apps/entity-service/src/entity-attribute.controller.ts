@@ -3,12 +3,22 @@ import { MessagePattern, Payload } from '@nestjs/microservices';
 import { MESSAGE_PATTERNS } from '@app/shared';
 import type { MessagePayload } from '@app/shared';
 import { EntityAttributeService } from './entity-attribute.service';
+import { EntityAttributeImportService } from './entity-attribute-import.service';
 
 @Controller()
 export class EntityAttributeController {
   constructor(
     private readonly entityAttributeService: EntityAttributeService,
+    private readonly attributeImport: EntityAttributeImportService,
   ) {}
+
+  @MessagePattern(MESSAGE_PATTERNS.ENTITY_ATTRIBUTE_IMPORT)
+  async importAttributes(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.ENTITY_ATTRIBUTE_IMPORT>,
+  ) {
+    return this.attributeImport.import(data.tenantId, data.dto);
+  }
 
   // ==================== EntityAttribute Handlers ====================
 

@@ -200,6 +200,8 @@ export type AttributeDataType = (typeof Contracts.AttributeDataTypeValues)[numbe
 export type EntityAttribute = Contracts.EntityAttributeResponse;
 
 export type CreateEntityAttributeData = z.input<typeof Contracts.CreateEntityAttributeSchema>;
+export type AttributeImportRow = z.input<typeof Contracts.AttributeImportRowSchema>;
+export type AttributeImportResult = Contracts.AttributeImportResult;
 
 export type UpdateEntityAttributeData = z.input<typeof Contracts.UpdateEntityAttributeSchema>;
 

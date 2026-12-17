@@ -136,6 +136,41 @@ export type ReorderEntityAttributesDto = z.infer<
   typeof ReorderEntityAttributesSchema
 >;
 
+/**
+ * A new attribute's key: what an {attribute.<key>} placeholder can name (letters,
+ * digits, underscores; no dashes or dots)
+ */
+export const ATTRIBUTE_KEY_PATTERN = /^[a-z][a-z0-9_]*$/;
+export const ATTRIBUTE_IMPORT_ROWS_MAX = 5000;
+
+/**
+ * One row of the attribute import (Entity Attributes → Import CSV): one value of an
+ * attribute, or an attribute without values (no value or label). The attribute's own
+ * columns are read for a new attribute only; an existing one keeps its settings.
+ * Value empty: made from the label like every import (`attributeValueKey`); label
+ * empty: the value.
+ */
+export const AttributeImportRowSchema = z.strictObject({
+  key: z.string().trim().min(1).max(100),
+  name: z.string().trim().max(200).optional(),
+  dataType: z.enum(AttributeDataTypeValues).optional(),
+  unit: z.string().trim().max(50).optional(),
+  isFilterable: z.boolean().optional(),
+  value: z.string().trim().max(100).optional(),
+  label: z.string().trim().max(200).optional(),
+});
+export type AttributeImportRow = z.infer<typeof AttributeImportRowSchema>;
+
+// dryRun: the plan only. Otherwise everything is written, or nothing when a row has an
+// error. Only adds: existing attributes and values are never changed or removed
+export const ImportEntityAttributesSchema = z.strictObject({
+  rows: z.array(AttributeImportRowSchema).min(1).max(ATTRIBUTE_IMPORT_ROWS_MAX),
+  dryRun: z.boolean().default(false),
+});
+export type ImportEntityAttributesDto = z.infer<
+  typeof ImportEntityAttributesSchema
+>;
+
 // ==================== AttributeValue ====================
 
 export const CreateAttributeValueSchema = z.strictObject({

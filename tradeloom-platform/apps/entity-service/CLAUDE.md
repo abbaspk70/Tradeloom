@@ -31,6 +31,8 @@ src/
   entity-type.service.ts
   entity-attribute.controller.ts          # TCP handlers for EntityAttribute CRUD
   entity-attribute.service.ts
+  entity-attribute-import.service.ts      # EntityAttributeImportService: the attribute CSV (ENTITY_ATTRIBUTE_IMPORT, POST /entity-attributes/import): adds the attributes and values the tenant lacks in one transaction, all or nothing, dryRun = the plan only; never changes or removes, links no entity, publishes nothing
+  attribute-import.ts                     # planAttributeImport: rows grouped by key; a new attribute's key fits {attribute.<key>} (ATTRIBUTE_KEY_PATTERN), needs a name, its own columns agree across rows; values matched by value or label (case ignored), made with attributeValueKey; errors by row
   entity-attribute-value.controller.ts    # TCP handlers for EntityAttributeValue CRUD
   entity-attribute-value.service.ts
   entity-variant.controller.ts            # TCP handlers for EntityVariant CRUD

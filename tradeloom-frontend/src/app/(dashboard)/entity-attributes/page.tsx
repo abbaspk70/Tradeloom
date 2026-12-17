@@ -1,11 +1,20 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
-import { entityAttributeApi } from '@/lib/api';
-import type { EntityAttribute, CreateEntityAttributeData, UpdateEntityAttributeData, AttributeDataType } from '@/types';
+import { businessProfileApi, entityAttributeApi } from '@/lib/api';
+import type {
+  EntityAttribute,
+  CreateEntityAttributeData,
+  UpdateEntityAttributeData,
+  AttributeDataType,
+  AttributeImportResult,
+} from '@/types';
 import { PageHeader, Card, Button, Modal } from '@/components/ui';
-import { AttributeValueManager } from '@/components/entity-attributes';
+import { AttributeImportModal, AttributeValueManager } from '@/components/entity-attributes';
+import { attributesCSV, parseAttributeCSV } from '@/components/entity-attributes/attribute-csv';
+import type { ParsedAttributeCSV } from '@/components/entity-attributes/attribute-csv';
+import { downloadCSV } from '@/lib/csv';
 
 export default function EntityAttributesPage() {
   const { getToken } = useAuth();
@@ -17,6 +26,12 @@ export default function EntityAttributesPage() {
   const [editingAttribute, setEditingAttribute] = useState<EntityAttribute | null>(null);
   const [draggedId, setDraggedId] = useState<string | null>(null);
   const [managingValuesFor, setManagingValuesFor] = useState<EntityAttribute | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  // The file being imported and the server's plan for it
+  const [importFile, setImportFile] = useState<ParsedAttributeCSV | null>(null);
+  const [importPlan, setImportPlan] = useState<AttributeImportResult | null>(null);
+  const [isImporting, setIsImporting] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
 
   const [formData, setFormData] = useState({
     key: '',
@@ -115,6 +130,59 @@ export default function EntityAttributesPage() {
     }
   };
 
+  const handleExport = async () => {
+    const token = getToken();
+    if (!token) return;
+    const separator = await businessProfileApi.csvSeparator(token);
+    downloadCSV(attributesCSV(attributes, separator), 'entity-attributes.csv');
+  };
+
+  // The file is read here and checked by the server (a dry run) before the preview opens
+  const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    const token = getToken();
+    if (!file || !token) return;
+    setNotice(null);
+    try {
+      const parsed = parseAttributeCSV(await file.text());
+      setIsImporting(true);
+      const plan = await entityAttributeApi.import(token, parsed.rows, true);
+      setImportFile(parsed);
+      setImportPlan(plan);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'The file could not be read');
+    } finally {
+      setIsImporting(false);
+    }
+  };
+
+  const closeImport = () => {
+    setImportFile(null);
+    setImportPlan(null);
+  };
+
+  const handleImport = async () => {
+    const token = getToken();
+    if (!token || !importFile) return;
+    try {
+      setIsImporting(true);
+      const result = await entityAttributeApi.import(token, importFile.rows, false);
+      if (!result.applied) {
+        // Changed since the preview: show the new plan with its errors
+        setImportPlan(result);
+        return;
+      }
+      closeImport();
+      setNotice(`Imported ${result.createdAttributes} attributes and ${result.createdValues} values.`);
+      await fetchAttributes(token);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Import failed');
+    } finally {
+      setIsImporting(false);
+    }
+  };
+
   const handleDragStart = (e: React.DragEvent, id: string) => {
     setDraggedId(id);
     e.dataTransfer.effectAllowed = 'move';
@@ -171,11 +239,35 @@ export default function EntityAttributesPage() {
         title="Entity Attributes"
         description="Define custom attributes for entity variants (e.g., Color, Storage, Size)"
         actions={
-          <Button onClick={() => { setEditingAttribute(null); resetForm(); setShowForm(true); }}>
-            Add Attribute
-          </Button>
+          <div className="flex gap-2">
+            <Button variant="secondary" onClick={handleExport} disabled={attributes.length === 0}>
+              Export CSV
+            </Button>
+            <Button variant="secondary" onClick={() => fileInput.current?.click()} disabled={isImporting}>
+              {isImporting && !importPlan ? 'Checking...' : 'Import CSV'}
+            </Button>
+            <input ref={fileInput} type="file" accept=".csv,text/csv" className="hidden" onChange={handleImportFile} />
+            <Button onClick={() => { setEditingAttribute(null); resetForm(); setShowForm(true); }}>
+              Add Attribute
+            </Button>
+          </div>
         }
       />
+
+      <AttributeImportModal
+        plan={importPlan}
+        lines={importFile?.lines ?? []}
+        isImporting={isImporting}
+        onImport={handleImport}
+        onClose={closeImport}
+      />
+
+      {notice && (
+        <div className="bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg">
+          {notice}
+          <button onClick={() => setNotice(null)} className="ml-2 text-green-600 hover:text-green-800">×</button>
+        </div>
+      )}
 
       {error && (
         <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">

@@ -99,6 +99,7 @@ export const MESSAGE_PATTERNS = {
   ENTITY_ATTRIBUTE_UPDATE: 'entity_attribute.update',
   ENTITY_ATTRIBUTE_REORDER: 'entity_attribute.reorder',
   ENTITY_ATTRIBUTE_DELETE: 'entity_attribute.delete',
+  ENTITY_ATTRIBUTE_IMPORT: 'entity_attribute.import',
 
   // AttributeValue patterns
   ATTRIBUTE_VALUE_CREATE: 'attribute_value.create',

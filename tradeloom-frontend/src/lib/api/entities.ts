@@ -5,6 +5,7 @@ import type {
   EntityPageQuery,
   BulkImportEntityRow,
   CreateAttributeValueData,
+  AttributeImportRow,
   CreateEntityAttributeData,
   CreateEntityData,
   CreateEntityTypeData,
@@ -193,6 +194,14 @@ export const entityAttributeApi = {
     fetchParsed(Contracts.SuccessResponseSchema, `/entity-attributes/${id}`, {
       method: 'DELETE',
       token,
+    }),
+
+  // Adds the attributes and values the shop lacks, all or nothing; dryRun: the plan only
+  import: (token: string, rows: AttributeImportRow[], dryRun: boolean) =>
+    fetchParsed(Contracts.AttributeImportResultSchema, '/entity-attributes/import', {
+      method: 'POST',
+      token,
+      body: JSON.stringify({ rows, dryRun }),
     }),
 
   reorder: (token: string, attributeIds: string[]) =>

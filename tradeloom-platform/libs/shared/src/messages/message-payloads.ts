@@ -53,6 +53,7 @@ import type {
   CreateCollectionRuleOverrideBody,
   CreateCollectionRuleSetTemplateBody,
   CreateEntityAttributeDto,
+  ImportEntityAttributesDto,
   CreateEntityDto,
   CreateEntityTypeDto,
   CreateEntityVariantDto,
@@ -719,6 +720,10 @@ export interface MessagePayloads {
     attributeIds: string[];
   };
   [MESSAGE_PATTERNS.ENTITY_ATTRIBUTE_DELETE]: { tenantId: string; id: string };
+  [MESSAGE_PATTERNS.ENTITY_ATTRIBUTE_IMPORT]: {
+    tenantId: string;
+    dto: ImportEntityAttributesDto;
+  };
   [MESSAGE_PATTERNS.ATTRIBUTE_VALUE_CREATE]: {
     tenantId: string;
     attributeId: string;

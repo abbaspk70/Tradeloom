@@ -14,6 +14,7 @@ import { ClientProxy } from '@nestjs/microservices';
 import {
   CreateAttributeValueSchema,
   CreateEntityAttributeSchema,
+  ImportEntityAttributesSchema,
   MESSAGE_PATTERNS,
   ReorderAttributeValuesSchema,
   ReorderEntityAttributesSchema,
@@ -26,6 +27,7 @@ import type {
   AuthenticatedUser,
   CreateAttributeValueDto,
   CreateEntityAttributeDto,
+  ImportEntityAttributesDto,
   ReorderAttributeValuesDto,
   ReorderEntityAttributesDto,
   UpdateAttributeValueDto,
@@ -51,6 +53,23 @@ export class EntityAttributeController {
     return sendMessage(
       this.entityClient,
       MESSAGE_PATTERNS.ENTITY_ATTRIBUTE_CREATE,
+      {
+        tenantId: user.tenantId,
+        dto,
+      },
+    );
+  }
+
+  // A CSV of attributes and values: adds what the tenant lacks (dryRun: the plan only)
+  @Post('import')
+  @HttpCode(HttpStatus.OK)
+  async import(
+    @CurrentUser() user: AuthenticatedUser,
+    @ZodBody(ImportEntityAttributesSchema) dto: ImportEntityAttributesDto,
+  ) {
+    return sendMessage(
+      this.entityClient,
+      MESSAGE_PATTERNS.ENTITY_ATTRIBUTE_IMPORT,
       {
         tenantId: user.tenantId,
         dto,

@@ -16,6 +16,7 @@ import { EntityTypeController } from './entity-type.controller';
 import { EntityTypeService } from './entity-type.service';
 import { EntityAttributeController } from './entity-attribute.controller';
 import { EntityAttributeService } from './entity-attribute.service';
+import { EntityAttributeImportService } from './entity-attribute-import.service';
 import { EntityAttributeValueController } from './entity-attribute-value.controller';
 import { EntityAttributeValueService } from './entity-attribute-value.service';
 import { EntityVariantController } from './entity-variant.controller';
@@ -67,6 +68,7 @@ import { EntityDraftService } from './entity-drafts/entity-draft.service';
     EntityEvents,
     EntityTypeService,
     EntityAttributeService,
+    EntityAttributeImportService,
     EntityAttributeValueService,
     EntityVariantService,
     EntityDraftService,

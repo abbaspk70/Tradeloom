@@ -1,6 +1,7 @@
 import { NotFoundException } from '@nestjs/common';
 import type { PrismaService } from '@app/shared';
 import { UnusedImageFilesService } from './unused-image-files.service';
+import { ActiveShopifyConnection } from './active-shopify-connection';
 import type { ShopifyApiService } from '../providers/shopify/shopify-api.service';
 import type { ConnectionCredentialsService } from '../providers/connection-credentials.service';
 
@@ -60,7 +61,10 @@ const setup = ({ connection = true } = {}) => {
   const service = new UnusedImageFilesService(
     prisma as unknown as PrismaService,
     { deleteFiles } as unknown as ShopifyApiService,
-    { forStore: () => ({}) } as unknown as ConnectionCredentialsService,
+    new ActiveShopifyConnection(
+      prisma as unknown as PrismaService,
+      { forStore: () => ({}) } as unknown as ConnectionCredentialsService,
+    ),
   );
   return { service, prisma, deleteFiles };
 };

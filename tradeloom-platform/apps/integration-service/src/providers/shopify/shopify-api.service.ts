@@ -8,6 +8,7 @@ import { ShopifyFilesApi } from './shopify-files.api';
 import { ShopifyPublicationsApi } from './shopify-publications.api';
 import { ShopifyMenusApi } from './shopify-menus.api';
 import { ShopifyRedirectsApi } from './shopify-redirects.api';
+import { ShopifyTemplatesApi } from './shopify-templates.api';
 
 export type { ShopifyCredentials } from './shopify-graphql.client';
 export type {
@@ -16,6 +17,7 @@ export type {
 } from './shopify-definitions.api';
 export { toMetaobjectFields } from './shopify-metaobjects.api';
 export type { CollectionInput } from './shopify-collections.api';
+export type { StoreTemplate } from './shopify-templates.api';
 export type {
   ShopifyMenuItemInput,
   ShopifyMenuResult,
@@ -40,6 +42,7 @@ export class ShopifyApiService {
   private readonly publications = new ShopifyPublicationsApi(this.client);
   private readonly menus = new ShopifyMenusApi(this.client);
   private readonly redirects = new ShopifyRedirectsApi(this.client);
+  private readonly templates = new ShopifyTemplatesApi(this.client);
 
   // Explicitly typed delegates: bind() would type them as any here
   // (strictBindCallApply is off), and callers would lose every type
@@ -108,6 +111,9 @@ export class ShopifyApiService {
   ) => this.files.uploadImageFromUrl(...args);
   readonly deleteFiles: ShopifyFilesApi['deleteFiles'] = (...args) =>
     this.files.deleteFiles(...args);
+  readonly templateSuffixes: ShopifyTemplatesApi['templateSuffixes'] = (
+    ...args
+  ) => this.templates.templateSuffixes(...args);
 
   readonly getPublications: ShopifyPublicationsApi['getPublications'] = (
     ...args

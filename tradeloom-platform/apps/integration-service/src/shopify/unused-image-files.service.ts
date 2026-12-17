@@ -1,4 +1,4 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import {
   capped,
   getErrorMessage,
@@ -11,8 +11,7 @@ import type {
   UnusedImageFiles,
 } from '@app/shared';
 import { ShopifyApiService } from '../providers/shopify/shopify-api.service';
-import type { ShopifyCredentials } from '../providers/shopify/shopify-api.service';
-import { ConnectionCredentialsService } from '../providers/connection-credentials.service';
+import { ActiveShopifyConnection } from './active-shopify-connection';
 
 // Sync statuses after which a store entry may still show a file it no longer should
 const UNFINISHED_SYNC = ['pending', 'syncing', 'failed'] as const;
@@ -30,14 +29,15 @@ export class UnusedImageFilesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly shopifyApi: ShopifyApiService,
-    private readonly connectionCredentials: ConnectionCredentialsService,
+    private readonly shopifyConnection: ActiveShopifyConnection,
   ) {}
 
   async report(
     tenantId: string,
     connectionId: string,
   ): Promise<UnusedImageFiles> {
-    await this.connection(tenantId, connectionId);
+    // Also the report: a list of files nothing can delete would only mislead
+    await this.shopifyConnection.forConnection(tenantId, connectionId);
     const [uploads, used, notSyncedRecords] = await Promise.all([
       this.uploads(tenantId),
       this.usedAddresses(tenantId),
@@ -71,7 +71,10 @@ export class UnusedImageFilesService {
     connectionId: string,
     ids: string[],
   ): Promise<DeleteUnusedImageFilesResult> {
-    const credentials = await this.connection(tenantId, connectionId);
+    const credentials = await this.shopifyConnection.forConnection(
+      tenantId,
+      connectionId,
+    );
     // Checked again now: an image may be in use again since the report
     const [uploads, used] = await Promise.all([
       this.uploads(tenantId, ids),
@@ -113,22 +116,6 @@ export class UnusedImageFilesService {
       }
     }
     return result;
-  }
-
-  private async connection(
-    tenantId: string,
-    connectionId: string,
-  ): Promise<ShopifyCredentials> {
-    const connection = await this.prisma.externalConnection.findFirst({
-      where: { id: connectionId, tenantId, provider: 'shopify' },
-    });
-    if (!connection) {
-      throw new NotFoundException(
-        `Shopify connection ${connectionId} not found`,
-      );
-    }
-    // Also the report: a list of files nothing can delete would only mislead
-    return this.connectionCredentials.forStore<ShopifyCredentials>(connection);
   }
 
   // The files uploaded for the tenant (all, or the chosen ones)

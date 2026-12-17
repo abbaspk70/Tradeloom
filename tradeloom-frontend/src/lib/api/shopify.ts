@@ -22,6 +22,14 @@ export const shopifyApi = {
       { method: 'POST', token, body: JSON.stringify({ ids }) }
     ),
 
+  // Store entries whose template is not the one their type's sync target config names (reads the store)
+  getTemplateCheck: (token: string, connectionId: string) =>
+    fetchParsed(
+      Contracts.TemplateCheckSchema,
+      `/integrations/shopify/${connectionId}/template-check`,
+      { token }
+    ),
+
   // Get available sales channels from Shopify store
   getSalesChannels: (token: string, connectionId: string) =>
     fetchParsed(

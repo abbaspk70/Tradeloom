@@ -5,6 +5,7 @@ import { ShopifyService } from './shopify.service';
 import { MenuSyncService } from './menu-sync.service';
 import { UnusedImageFilesService } from './unused-image-files.service';
 import { StoreProductsService } from './store-products.service';
+import { TemplateCheckService } from './template-check.service';
 import type { MessagePayload } from '@app/shared';
 
 /**
@@ -20,6 +21,7 @@ export class ShopifyController {
     private readonly menuSyncService: MenuSyncService,
     private readonly unusedImageFiles: UnusedImageFilesService,
     private readonly storeProducts: StoreProductsService,
+    private readonly templateCheck: TemplateCheckService,
   ) {}
 
   /**
@@ -200,5 +202,14 @@ export class ShopifyController {
       data.connectionId,
       data.ids,
     );
+  }
+
+  /** Store entries whose template is not the one their type's config names */
+  @MessagePattern(MESSAGE_PATTERNS.SHOPIFY_TEMPLATE_CHECK)
+  templateCheckReport(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.SHOPIFY_TEMPLATE_CHECK>,
+  ) {
+    return this.templateCheck.report(data.tenantId, data.connectionId);
   }
 }

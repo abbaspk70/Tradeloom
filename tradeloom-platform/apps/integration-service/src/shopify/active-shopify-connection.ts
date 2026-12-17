@@ -21,4 +21,24 @@ export class ActiveShopifyConnection {
     }
     return this.connectionCredentials.read<ShopifyCredentials>(connection);
   }
+
+  /**
+   * The credentials of one of the tenant's Shopify connections, for a screen action
+   * on the store: a 404 when the tenant has no such connection, a 409 when it is
+   * switched off (`forStore`).
+   */
+  async forConnection(
+    tenantId: string,
+    connectionId: string,
+  ): Promise<ShopifyCredentials> {
+    const connection = await this.prisma.externalConnection.findFirst({
+      where: { id: connectionId, tenantId, provider: 'shopify' },
+    });
+    if (!connection) {
+      throw new NotFoundException(
+        `Shopify connection ${connectionId} not found`,
+      );
+    }
+    return this.connectionCredentials.forStore<ShopifyCredentials>(connection);
+  }
 }

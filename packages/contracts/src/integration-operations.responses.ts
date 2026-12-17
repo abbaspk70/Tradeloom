@@ -384,3 +384,30 @@ export const DeleteUnusedImageFilesResultSchema = z.object({
 export type DeleteUnusedImageFilesResult = z.infer<
   typeof DeleteUnusedImageFilesResultSchema
 >;
+
+// GET /integrations/shopify/:connectionId/template-check: store entries whose template
+// is not the one their type's sync target config names. Read only.
+export const TemplateMismatchSchema = z.object({
+  resourceType: z.enum(['entity', 'node', 'service']),
+  resourceId: z.string(),
+  name: z.string(),
+  // The record's entity type, node type or service type key (null: it has none)
+  typeKey: z.string().nullable(),
+  targetType: z.enum(['metaobject', 'collection']),
+  handle: z.string().nullable(),
+  // The suffix its type's sync target config names. null: it names none, so a sync
+  // sends none and the entry keeps what it has (expected the default template)
+  expected: z.string().nullable(),
+  // The suffix the entry has in the store now; null = the default template
+  actual: z.string().nullable(),
+});
+export type TemplateMismatch = z.infer<typeof TemplateMismatchSchema>;
+
+export const TemplateCheckSchema = z.object({
+  mismatches: z.array(TemplateMismatchSchema),
+  // Entries compared
+  checked: z.number().int(),
+  // Synced entries Shopify no longer has
+  notInStore: z.number().int(),
+});
+export type TemplateCheck = z.infer<typeof TemplateCheckSchema>;

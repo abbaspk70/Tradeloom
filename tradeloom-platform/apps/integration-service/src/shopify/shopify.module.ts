@@ -7,10 +7,11 @@ import { MenuSyncService } from './menu-sync.service';
 import { UnusedImageFilesService } from './unused-image-files.service';
 import { ActiveShopifyConnection } from './active-shopify-connection';
 import { StoreProductsService } from './store-products.service';
+import { TemplateCheckService } from './template-check.service';
 
 /**
  * Shopify-specific operations: config, collection publishing, menu sync and its
- * preview, unused image files, store product counts.
+ * preview, unused image files, store product counts, the template check.
  */
 @Module({
   imports: [ProvidersModule, SyncResourcesModule],
@@ -21,6 +22,7 @@ import { StoreProductsService } from './store-products.service';
     MenuSyncService,
     StoreProductsService,
     UnusedImageFilesService,
+    TemplateCheckService,
   ],
 })
 export class ShopifyModule {}

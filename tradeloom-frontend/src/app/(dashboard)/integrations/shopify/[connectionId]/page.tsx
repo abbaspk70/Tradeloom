@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { UnusedImageFiles } from '@/components/integrations/UnusedImageFiles';
+import { TemplateCheck } from '@/components/integrations/TemplateCheck';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/contexts/AuthContext';
@@ -306,11 +307,14 @@ export default function ShopifyConnectionPage() {
         )}
 
         {activeTab === 'target-configs' && (
-          <SyncTargetConfigList
-            provider="shopify"
-            onError={(err) => setError(err)}
-            onSuccess={(msg) => setSuccessMessage(msg)}
-          />
+          <div className="space-y-6">
+            <SyncTargetConfigList
+              provider="shopify"
+              onError={(err) => setError(err)}
+              onSuccess={(msg) => setSuccessMessage(msg)}
+            />
+            <TemplateCheck connectionId={connectionId} />
+          </div>
         )}
 
         {activeTab === 'collection-rules' && (

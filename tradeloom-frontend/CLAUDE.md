@@ -138,7 +138,7 @@ src/
       types.ts                  # ColumnDef, ImportResult, ImportExportDrawerProps
 
     entity-attributes/          # Attribute management
-    integrations/               # Integration feature components; UnusedImageFiles is the Shopify connection's Unused Files tab (select, confirm, delete); settings/ImageStorageTab the same for unused Cloudinary images
+    integrations/               # Integration feature components; UnusedImageFiles is the Shopify connection's Unused Files tab (select, confirm, delete); TemplateCheck sits under its Target Configs (reads the store on a button, lists entries on another template); settings/ImageStorageTab the same for unused Cloudinary images
       ConnectionForm.tsx
       ConnectionList.tsx
       CollectionRules.tsx           # Collection rule tab container

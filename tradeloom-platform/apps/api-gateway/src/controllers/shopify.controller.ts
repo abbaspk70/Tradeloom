@@ -315,4 +315,21 @@ export class ShopifyController {
       { tenantId, connectionId, ids: body.ids },
     );
   }
+
+  /**
+   * Store entries whose template is not the one their type's sync target config
+   * names (reads the store, writes nothing)
+   * GET /integrations/shopify/:connectionId/template-check
+   */
+  @Get(':connectionId/template-check')
+  templateCheck(
+    @TenantId() tenantId: string,
+    @Param('connectionId') connectionId: string,
+  ) {
+    return sendMessage(
+      this.integrationClient,
+      MESSAGE_PATTERNS.SHOPIFY_TEMPLATE_CHECK,
+      { tenantId, connectionId },
+    );
+  }
 }

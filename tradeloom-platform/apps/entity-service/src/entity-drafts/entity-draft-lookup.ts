@@ -154,6 +154,7 @@ export async function entityDraftLookup(
         id: true,
         key: true,
         name: true,
+        singleValue: true,
         values: {
           where: { tenantId },
           select: { id: true, value: true, label: true },
@@ -198,6 +199,14 @@ export async function entityDraftLookup(
             ? { label: existing.label, attributeValueId: existing.id }
             : { label, attributeValueId: null },
         );
+      }
+      if (attribute.singleValue && values.length > 1) {
+        problems.push(
+          `attribute "${attribute.key}" takes one value per entity (drafted: ${values
+            .map((value) => value.label)
+            .join(', ')})`,
+        );
+        continue;
       }
       resolved.push({
         attributeId: attribute.id,

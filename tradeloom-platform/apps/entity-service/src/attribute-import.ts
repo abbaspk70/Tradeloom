@@ -16,7 +16,7 @@ export interface ExistingAttribute {
 /** A new attribute's own columns, from its first row that gives each */
 export type NewAttributeSettings = Pick<
   AttributeImportRow,
-  'dataType' | 'unit' | 'isFilterable'
+  'dataType' | 'unit' | 'isFilterable' | 'singleValue'
 >;
 
 export interface AttributeImportPlan {
@@ -31,7 +31,13 @@ interface NumberedRow {
   data: AttributeImportRow;
 }
 
-const SETTING_COLUMNS = ['name', 'dataType', 'unit', 'isFilterable'] as const;
+const SETTING_COLUMNS = [
+  'name',
+  'dataType',
+  'unit',
+  'isFilterable',
+  'singleValue',
+] as const;
 
 /**
  * What the attribute import adds: the attributes the tenant lacks and the values each
@@ -119,6 +125,7 @@ function newAttributeName(
     dataType: chosen.dataType?.data.dataType,
     unit: chosen.unit?.data.unit,
     isFilterable: chosen.isFilterable?.data.isFilterable,
+    singleValue: chosen.singleValue?.data.singleValue,
   });
   return name ?? key;
 }

@@ -25,6 +25,8 @@ describe('EntityAttributeService', () => {
       update: jest.Mock;
     };
     $transaction: jest.Mock;
+    entityAttributeValue: { groupBy: jest.Mock };
+    entity: { findMany: jest.Mock };
   };
   let service: EntityAttributeService;
   let events: { snapshots: jest.Mock; publishChanged: jest.Mock };
@@ -42,7 +44,9 @@ describe('EntityAttributeService', () => {
         // The owned attribute by id; no other attribute has the new key
         findFirst: jest.fn(({ where }: { where: { NOT?: unknown } }) =>
           Promise.resolve(
-            where.NOT ? null : { id: ATTRIBUTE, key: 'color', values: [] },
+            where.NOT
+              ? null
+              : { id: ATTRIBUTE, key: 'color', name: 'Färg', values: [] },
           ),
         ),
         update: jest.fn(({ data }: { data: Record<string, unknown> }) =>
@@ -73,6 +77,8 @@ describe('EntityAttributeService', () => {
         ),
       },
       $transaction: jest.fn().mockResolvedValue([]),
+      entityAttributeValue: { groupBy: jest.fn().mockResolvedValue([]) },
+      entity: { findMany: jest.fn().mockResolvedValue([]) },
     };
     events = {
       snapshots: jest.fn().mockResolvedValue(before),
@@ -104,6 +110,53 @@ describe('EntityAttributeService', () => {
       ],
     ]);
     expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+  });
+
+  it('makes an attribute one-value only when no entity has several of its values', async () => {
+    prisma.entityAttributeValue.groupBy.mockResolvedValue([
+      { entityId: 'e1' },
+      { entityId: 'e2' },
+    ]);
+    prisma.entity.findMany.mockResolvedValue([
+      { name: 'iPhone 15' },
+      { name: 'iPad Air' },
+    ]);
+    await expect(
+      service.updateAttribute(
+        TENANT,
+        ATTRIBUTE,
+        UpdateEntityAttributeSchema.parse({ singleValue: true }),
+      ),
+    ).rejects.toThrow(
+      '2 entities have several values of "Färg" (e.g. iPhone 15, iPad Air)',
+    );
+    expect(prisma.entityAttributeValue.groupBy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { tenantId: TENANT, attributeValue: { attributeId: ATTRIBUTE } },
+      }),
+    );
+    expect(prisma.entityAttribute.update).not.toHaveBeenCalled();
+
+    prisma.entityAttributeValue.groupBy.mockResolvedValue([]);
+    await service.updateAttribute(
+      TENANT,
+      ATTRIBUTE,
+      UpdateEntityAttributeSchema.parse({ singleValue: true }),
+    );
+    expect(prisma.entityAttribute.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ singleValue: true }) as unknown,
+      }),
+    );
+  });
+
+  it('refuses a key an {attribute.<key>} placeholder cannot name', () => {
+    expect(
+      UpdateEntityAttributeSchema.safeParse({ key: 'Device-Category' }).success,
+    ).toBe(false);
+    expect(
+      UpdateEntityAttributeSchema.safeParse({ key: 'device_category' }).success,
+    ).toBe(true);
   });
 
   it('republishes the devices of an attribute whose key changes', async () => {

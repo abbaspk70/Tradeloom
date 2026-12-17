@@ -99,8 +99,20 @@ export type EntityAttributeValuesQuery = z.infer<
 
 // ==================== EntityAttribute ====================
 
+/**
+ * An attribute's key: what an {attribute.<key>} placeholder can name (lower-case
+ * letters, digits, underscores, starting with a letter; docs/design/attributes.md)
+ */
+export const ATTRIBUTE_KEY_PATTERN = /^[a-z][a-z0-9_]*$/;
+const AttributeKeySchema = z
+  .string()
+  .regex(
+    ATTRIBUTE_KEY_PATTERN,
+    'Use lower-case letters, digits and underscores, starting with a letter (e.g. device_category)',
+  );
+
 export const CreateEntityAttributeSchema = z.strictObject({
-  key: z.string().min(1),
+  key: AttributeKeySchema,
   name: z.string().min(1),
   dataType: optionalNotNull(z.enum(AttributeDataTypeValues)),
   unit: z.string().nullish(),
@@ -108,6 +120,8 @@ export const CreateEntityAttributeSchema = z.strictObject({
   isTradeinKey: optionalNotNull(z.boolean()),
   // Asked first in the trade-in picker (e.g. colour); no effect on the price
   tradeInAsked: optionalNotNull(z.boolean()),
+  // An entity takes at most one value (e.g. device category)
+  singleValue: optionalNotNull(z.boolean()),
   position: optionalNotNull(PositionSchema),
 });
 export type CreateEntityAttributeDto = z.infer<
@@ -115,7 +129,7 @@ export type CreateEntityAttributeDto = z.infer<
 >;
 
 export const UpdateEntityAttributeSchema = z.strictObject({
-  key: optionalNotNull(z.string()),
+  key: optionalNotNull(AttributeKeySchema),
   name: optionalNotNull(z.string()),
   dataType: optionalNotNull(z.enum(AttributeDataTypeValues)),
   unit: z.string().nullish(),
@@ -123,6 +137,8 @@ export const UpdateEntityAttributeSchema = z.strictObject({
   isTradeinKey: optionalNotNull(z.boolean()),
   // Asked first in the trade-in picker (e.g. colour); no effect on the price
   tradeInAsked: optionalNotNull(z.boolean()),
+  // An entity takes at most one value (e.g. device category)
+  singleValue: optionalNotNull(z.boolean()),
   position: optionalNotNull(PositionSchema),
 });
 export type UpdateEntityAttributeDto = z.infer<
@@ -136,11 +152,6 @@ export type ReorderEntityAttributesDto = z.infer<
   typeof ReorderEntityAttributesSchema
 >;
 
-/**
- * A new attribute's key: what an {attribute.<key>} placeholder can name (letters,
- * digits, underscores; no dashes or dots)
- */
-export const ATTRIBUTE_KEY_PATTERN = /^[a-z][a-z0-9_]*$/;
 export const ATTRIBUTE_IMPORT_ROWS_MAX = 5000;
 
 /**
@@ -156,6 +167,7 @@ export const AttributeImportRowSchema = z.strictObject({
   dataType: z.enum(AttributeDataTypeValues).optional(),
   unit: z.string().trim().max(50).optional(),
   isFilterable: z.boolean().optional(),
+  singleValue: z.boolean().optional(),
   value: z.string().trim().max(100).optional(),
   label: z.string().trim().max(200).optional(),
 });

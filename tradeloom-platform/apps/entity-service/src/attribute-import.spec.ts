@@ -61,6 +61,7 @@ describe('planAttributeImport', () => {
       dataType: undefined,
       unit: 'tum',
       isFilterable: false,
+      singleValue: undefined,
     });
     // An existing attribute's own columns are not read
     expect(plan.settings.has('color')).toBe(false);

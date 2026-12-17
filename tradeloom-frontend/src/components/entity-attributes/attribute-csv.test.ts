@@ -9,6 +9,7 @@ const attribute = (key: string, values: Array<{ value: string; label: string }>)
     dataType: 'STRING',
     unit: null,
     isFilterable: true,
+    singleValue: key === 'model_number',
     values,
   }) as unknown as EntityAttribute;
 
@@ -23,10 +24,10 @@ describe('attributesCSV', () => {
     ]);
     // Every cell is quoted
     expect(csv.trim().replace(/"/g, '').split(/\r?\n/)).toEqual([
-      'key,name,dataType,unit,isFilterable,value,label',
-      'color,COLOR,STRING,,true,black,Black',
-      'color,COLOR,STRING,,true,blue,Blue',
-      'model_number,MODEL_NUMBER,STRING,,true,,',
+      'key,name,dataType,unit,isFilterable,singleValue,value,label',
+      'color,COLOR,STRING,,true,false,black,Black',
+      'color,COLOR,STRING,,true,false,blue,Blue',
+      'model_number,MODEL_NUMBER,STRING,,true,true,,',
     ]);
   });
 
@@ -39,6 +40,7 @@ describe('attributesCSV', () => {
         dataType: 'STRING',
         unit: undefined,
         isFilterable: true,
+        singleValue: false,
         value: 'black',
         label: 'Black',
       },

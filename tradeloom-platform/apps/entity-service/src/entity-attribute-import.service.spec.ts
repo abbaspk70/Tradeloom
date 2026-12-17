@@ -77,6 +77,7 @@ describe('EntityAttributeImportService.import', () => {
           dataType: 'STRING',
           unit: null,
           isFilterable: true,
+          singleValue: false,
           position: 5,
         },
       ],

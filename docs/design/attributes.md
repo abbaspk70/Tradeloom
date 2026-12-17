@@ -1,6 +1,6 @@
 # Entity attributes: guidelines
 
-Status: proposed 2026-12-17. Covers how the shop defines device attributes, their values and how they reach the store. The review of today's attributes is at the end.
+Status: proposed 2026-12-17; key format and one-value attributes enforced in code 2026-12-17. Covers how the shop defines device attributes, their values and how they reach the store. The review of today's attributes is at the end.
 
 ## What an attribute is, and what reaches the store
 
@@ -14,6 +14,7 @@ Only two things leave Tradeloom: the attribute's **key** and the **labels** of t
 | Name | Shown on Tradeloom's screens and in the mapping picker |
 | Value | The value's stable identifier in Tradeloom (imports, drafts) |
 | Label | **What customers read**: sent to the store and filled into texts |
+| One value per entity | Every write refuses a second value (screens, entity CSV import, the Claude app's drafts); switching it on is refused while an entity has several |
 | Trade-in prices / Asked first | Used by trade-in (storage; colour) |
 | Data type, unit, filterable | **Nothing yet**: stored only. Put a unit in the label ("128 GB"); the store decides what it filters on |
 
@@ -27,7 +28,7 @@ Only two things leave Tradeloom: the attribute's **key** and the **labels** of t
 
 ## Keys
 
-- Lower-case English, words joined by `_`: `device_category`, `model_number`, `parts_pairing`. Letters, digits and `_` only, starting with a letter, or `{attribute.<key>}` cannot name it (the CSV import refuses other keys).
+- Lower-case English, words joined by `_`: `device_category`, `model_number`, `parts_pairing`. Letters, digits and `_` only, starting with a letter, or `{attribute.<key>}` cannot name it; the form and the CSV import refuse other keys, and the form warns before a key is changed.
 - **Never change a key once the store uses it.** The theme reads it (`attributes.device_category`), mappings and texts name it; a changed key empties all of them until each is updated.
 
 ## Names
@@ -45,7 +46,7 @@ Only two things leave Tradeloom: the attribute's **key** and the **labels** of t
 
 ## One value or several
 
-Decide it per attribute when creating it and write it in the table below; Tradeloom does not enforce it.
+Decide it per attribute when creating it: tick **One value per entity** (CSV column `singleValue`) for the first kind, and Tradeloom refuses a second value everywhere. The device screen offers no second value; remove the current one first.
 
 - **One value per device**: device category, biometrics, parts pairing. In texts `{attribute.<key>}` then reads as one word.
 - **Several values per device**: colours, storage sizes and model numbers a model comes in. In texts they read comma-joined ("Svart, Vit"), so use them in lists, not in sentences.
@@ -70,9 +71,9 @@ Give the attribute two values, `ja` = "Ja" and `nej` = "Nej", and link every dev
 
 | Key | Name | One or several | Devices | Notes |
 |---|---|---|---|---|
-| `device_category` | Enhetstyp | one | 536 of 536 | Labels in English (Smartphone, Tablet, Laptop, Smartwatch): Swedish would be Mobil, Surfplatta, Bärbar dator, Smartklocka |
-| `biometrics` | Biometrics | one | 512 | Labels in English; "Face recognition" and "Fingerprint recognition" → Ansiktsigenkänning, Fingeravtryck; Face ID and Touch ID stay. Name → Biometri |
-| `parts_pairing` | Parts Pairing | one | 0 | Data type Boolean and no values: give it Ja and Nej (see Yes/no). Name → Delparning, or what the shop calls it |
+| `device_category` | Enhetstyp | one (tick One value) | 536 of 536 | Labels in English (Smartphone, Tablet, Laptop, Smartwatch): Swedish would be Mobil, Surfplatta, Bärbar dator, Smartklocka |
+| `biometrics` | Biometrics | one (tick One value) | 512 | Labels in English; "Face recognition" and "Fingerprint recognition" → Ansiktsigenkänning, Fingeravtryck; Face ID and Touch ID stay. Name → Biometri |
+| `parts_pairing` | Parts Pairing | one (tick One value) | 0 | Data type Boolean and no values: give it Ja and Nej (see Yes/no). Name → Delparning, or what the shop calls it |
 | `model_number` | Modellnummer | several | 34 | Fine; on 34 devices so far |
 | `storage` | Lagring | several | 44 | Trade-in prices; fine |
 | `color` | Färg | several | 44 | Labels in English (Black, White, Space Gray): the manufacturer's Swedish colour names |

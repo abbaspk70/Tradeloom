@@ -24,6 +24,7 @@ const attribute = (n: number, key: string, name: string) => ({
   isFilterable: true,
   isTradeinKey: false,
   tradeInAsked: false,
+  singleValue: false,
   position: 0,
   createdAt: at,
   updatedAt: at,
@@ -124,6 +125,11 @@ describe('entity tools', () => {
               ...attribute(20, 'color', 'Color'),
               values: [value(30, id(20), 'Black')],
             },
+            {
+              ...attribute(21, 'device_category', 'Enhetstyp'),
+              singleValue: true,
+              values: [value(31, id(21), 'Smartphone')],
+            },
           ],
         };
       }
@@ -132,7 +138,15 @@ describe('entity tools', () => {
     const answer = (await call('list_entity_types_and_attributes')).json();
     expect(answer).toEqual({
       entityTypes: [{ id: id(10), key: 'device', label: 'Device' }],
-      attributes: [{ key: 'color', name: 'Color', values: ['Black'] }],
+      attributes: [
+        { key: 'color', name: 'Color', singleValue: false, values: ['Black'] },
+        {
+          key: 'device_category',
+          name: 'Enhetstyp',
+          singleValue: true,
+          values: ['Smartphone'],
+        },
+      ],
     });
   });
 

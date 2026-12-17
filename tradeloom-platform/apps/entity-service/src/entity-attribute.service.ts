@@ -158,6 +158,7 @@ export class EntityAttributeService {
         isFilterable: dto.isFilterable ?? true,
         isTradeinKey: dto.isTradeinKey ?? false,
         tradeInAsked: dto.tradeInAsked ?? false,
+        singleValue: dto.singleValue ?? false,
         position,
         tenantId,
       },
@@ -222,6 +223,9 @@ export class EntityAttributeService {
     }
 
     await this.checkTradeInMark(tenantId, id, dto.isTradeinKey);
+    if (dto.singleValue && !attribute.singleValue) {
+      await this.refuseEntitiesWithSeveral(tenantId, id, attribute.name);
+    }
 
     const keyChanged = dto.key !== undefined && dto.key !== attribute.key;
     const previous = keyChanged
@@ -237,6 +241,7 @@ export class EntityAttributeService {
         isFilterable: dto.isFilterable,
         isTradeinKey: dto.isTradeinKey,
         tradeInAsked: dto.tradeInAsked,
+        singleValue: dto.singleValue,
         position: dto.position,
       },
       include: { values: { orderBy: { position: 'desc' } } },
@@ -253,6 +258,35 @@ export class EntityAttributeService {
       );
     }
     return updated;
+  }
+
+  /**
+   * An attribute becomes one-value only while no entity has several of its values:
+   * otherwise a 409 naming some of them, to be fixed first.
+   */
+  private async refuseEntitiesWithSeveral(
+    tenantId: string,
+    attributeId: string,
+    name: string,
+  ): Promise<void> {
+    const several = await this.prisma.entityAttributeValue.groupBy({
+      by: ['entityId'],
+      where: { tenantId, attributeValue: { attributeId } },
+      having: { entityId: { _count: { gt: 1 } } },
+    });
+    if (several.length === 0) return;
+    const examples = await this.prisma.entity.findMany({
+      where: {
+        tenantId,
+        id: { in: several.slice(0, 5).map((row) => row.entityId) },
+      },
+      select: { name: true },
+    });
+    throw new ConflictException(
+      `${several.length} entities have several values of "${name}" (e.g. ${examples
+        .map((entity) => entity.name)
+        .join(', ')}). Leave one value on each first.`,
+    );
   }
 
   async reorderAttributes(

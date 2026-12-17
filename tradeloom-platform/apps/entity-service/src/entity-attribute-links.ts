@@ -1,3 +1,4 @@
+import { BadRequestException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { refuseUnassignPricedSizes } from './trade-in/priced-sizes';
 
@@ -14,6 +15,58 @@ export async function touchEntity(
     where: { id: entityId, tenantId },
     data: { updatedAt: new Date() },
   });
+}
+
+/**
+ * Refuses (400) an entity holding two or more values of a one-value attribute
+ * (`singleValue`, e.g. device category). Run inside the write's transaction, after
+ * the links are written, so the throw undoes them; every link write calls it.
+ */
+export async function refuseSeveralValues(
+  db: Prisma.TransactionClient,
+  tenantId: string,
+  entityId: string,
+): Promise<void> {
+  const links = await db.entityAttributeValue.findMany({
+    where: {
+      tenantId,
+      entityId,
+      attributeValue: { attribute: { singleValue: true } },
+    },
+    select: {
+      attributeValue: {
+        select: {
+          label: true,
+          attribute: { select: { id: true, name: true } },
+        },
+      },
+    },
+  });
+  const labelsByAttribute = new Map<
+    string,
+    { name: string; labels: string[] }
+  >();
+  for (const { attributeValue } of links) {
+    const entry = labelsByAttribute.get(attributeValue.attribute.id) ?? {
+      name: attributeValue.attribute.name,
+      labels: [],
+    };
+    entry.labels.push(attributeValue.label);
+    labelsByAttribute.set(attributeValue.attribute.id, entry);
+  }
+  const several = [...labelsByAttribute.values()].filter(
+    (entry) => entry.labels.length > 1,
+  );
+  if (several.length > 0) {
+    throw new BadRequestException(
+      several
+        .map(
+          (entry) =>
+            `"${entry.name}" takes one value per entity (given: ${entry.labels.join(', ')})`,
+        )
+        .join('; '),
+    );
+  }
 }
 
 /**
@@ -45,5 +98,6 @@ export async function replaceAttributeLinks(
       attributeValueId,
     })),
   });
+  await refuseSeveralValues(tx, tenantId, entityId);
   await touchEntity(tx, tenantId, entityId);
 }

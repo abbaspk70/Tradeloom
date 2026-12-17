@@ -77,6 +77,13 @@ const attributes = [
     name: 'Storage',
     values: [{ id: GB256, value: '256-gb', label: '256 GB' }],
   },
+  {
+    id: id(97),
+    key: 'device_category',
+    name: 'Enhetstyp',
+    singleValue: true,
+    values: [{ id: id(96), value: 'smartphone', label: 'Smartphone' }],
+  },
 ];
 
 type Where = {
@@ -294,6 +301,23 @@ describe('checkEntityDrafts', () => {
     expect(() => parse([imageUpdate(IPHONE16, { attributes: {} })])).toThrow(
       'Name at least one change',
     );
+  });
+
+  it('refuses two values for a one-value attribute', async () => {
+    const two = await check([
+      imageUpdate(IPHONE16, {
+        attributes: { device_category: ['Smartphone', 'Tablet'] },
+      }),
+    ]);
+    expect(two.errors).toEqual([
+      'draft 1: attribute "device_category" takes one value per entity (drafted: Smartphone, Tablet)',
+    ]);
+    const one = await check([
+      imageUpdate(IPHONE16, {
+        attributes: { device_category: ['Smartphone'] },
+      }),
+    ]);
+    expect(one.errors).toEqual([]);
   });
 
   it('finds nothing of another tenant', async () => {

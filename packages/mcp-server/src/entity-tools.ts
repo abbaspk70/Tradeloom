@@ -67,7 +67,7 @@ export function registerEntityTools(
     {
       title: 'Entity types and attributes',
       description:
-        'The entity types (e.g. brand, series, device) with ids, and the attributes entities carry (e.g. colour, storage) with their keys and the value labels they have. A drafted entity names its type by id and its values by attribute key and label.',
+        'The entity types (e.g. brand, series, device) with ids, and the attributes entities carry (e.g. colour, storage) with their keys, the value labels they have and singleValue (true: an entity takes exactly one of its values, e.g. device category). A drafted entity names its type by id and its values by attribute key and label.',
       annotations: READ_ONLY,
     },
     () =>
@@ -81,6 +81,8 @@ export function registerEntityTools(
           attributes: attributes.map((attribute) => ({
             key: attribute.key,
             name: attribute.name,
+            // One value per entity: a draft naming two is refused
+            singleValue: attribute.singleValue,
             values: (attribute.values ?? []).map((value) => value.label),
           })),
         });

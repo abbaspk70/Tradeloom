@@ -13,6 +13,7 @@ const storage = {
   isFilterable: true,
   isTradeinKey: true,
   tradeInAsked: false,
+  singleValue: false,
   position: 0,
   createdAt: at,
   updatedAt: at,

@@ -86,6 +86,7 @@ export class EntityAttributeImportService {
             dataType: settings?.dataType ?? AttributeDataType.STRING,
             unit: settings?.unit || null,
             isFilterable: settings?.isFilterable ?? true,
+            singleValue: settings?.singleValue ?? false,
             position: base + newAttributes.length - index,
           };
         }),

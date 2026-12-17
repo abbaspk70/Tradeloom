@@ -8,7 +8,11 @@ import { PrismaService, capped, MAX_LIST_RESULTS } from '@app/shared';
 import { EntityAttributeValue, Prisma } from '@prisma/client';
 import { EntityEvents } from './entity-events';
 import { refuseUnassignPricedSizes } from './trade-in/priced-sizes';
-import { replaceAttributeLinks, touchEntity } from './entity-attribute-links';
+import {
+  refuseSeveralValues,
+  replaceAttributeLinks,
+  touchEntity,
+} from './entity-attribute-links';
 
 type EntityAttributeValueWithDetails = EntityAttributeValue & {
   attributeValue: {
@@ -134,6 +138,7 @@ export class EntityAttributeValueService {
           },
         });
       }
+      await refuseSeveralValues(tx, tenantId, entityId);
       await touchEntity(tx, tenantId, entityId);
     });
     await this.events.publishChanged(tenantId, previous);
@@ -200,6 +205,7 @@ export class EntityAttributeValueService {
         },
         include: entityAttributeValueInclude,
       });
+      await refuseSeveralValues(tx, tenantId, entityId);
       await touchEntity(tx, tenantId, entityId);
       return created;
     });

@@ -82,6 +82,8 @@ export function EntityAttributeManager({ entity, onBack }: EntityAttributeManage
 
   // Get already assigned attribute value IDs to filter them out
   const assignedValueIds = new Set(entityAttributes.map((a) => a.attributeValueId));
+  // A one-value attribute the entity already has: its value is removed before another is added
+  const heldAttributeIds = new Set(entityAttributes.map((a) => a.attributeValue.attribute.id));
 
   if (isLoading) {
     return <div className="flex items-center justify-center h-64"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600"></div></div>;
@@ -123,7 +125,10 @@ export function EntityAttributeManager({ entity, onBack }: EntityAttributeManage
                 >
                   <option value="">-- Select Attribute --</option>
                   {allAttributes.map((attr) => (
-                    <option key={attr.id} value={attr.id}>{attr.name}{attr.unit ? ` (${attr.unit})` : ''}</option>
+                    <option key={attr.id} value={attr.id} disabled={attr.singleValue && heldAttributeIds.has(attr.id)}>
+                      {attr.name}{attr.unit ? ` (${attr.unit})` : ''}
+                      {attr.singleValue && heldAttributeIds.has(attr.id) ? ' — one value: remove the current one first' : ''}
+                    </option>
                   ))}
                 </select>
               </div>

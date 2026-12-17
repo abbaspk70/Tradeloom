@@ -5,12 +5,15 @@ import { optionalBoolean } from '@/components/import-export/cells';
 import type { AttributeDataType, AttributeImportRow, EntityAttribute } from '@/types';
 
 // One row per value; an attribute without values has one row with value and label empty
-const COLUMNS = ['key', 'name', 'dataType', 'unit', 'isFilterable', 'value', 'label'] as const;
+const COLUMNS = ['key', 'name', 'dataType', 'unit', 'isFilterable', 'singleValue', 'value', 'label'] as const;
 
 /** The shop's attributes and values in the import's format, in their screen order */
 export function attributesCSV(attributes: EntityAttribute[], separator: CsvSeparator = ','): string {
   const rows = attributes.flatMap((attribute) => {
-    const own = [attribute.key, attribute.name, attribute.dataType, attribute.unit ?? '', String(attribute.isFilterable)];
+    const own = [
+      attribute.key, attribute.name, attribute.dataType, attribute.unit ?? '',
+      String(attribute.isFilterable), String(attribute.singleValue),
+    ];
     const values = attribute.values ?? [];
     return values.length === 0 ? [[...own, '', '']] : values.map((value) => [...own, value.value, value.label]);
   });
@@ -49,6 +52,7 @@ export function parseAttributeCSV(text: string): ParsedAttributeCSV {
       dataType: dataTypeCell(cell('dataType'), rowNumber),
       unit: cell('unit'),
       isFilterable: optionalBoolean(cell('isFilterable'), 'isFilterable', rowNumber),
+      singleValue: optionalBoolean(cell('singleValue'), 'singleValue', rowNumber),
       value: cell('value'),
       label: cell('label'),
     });

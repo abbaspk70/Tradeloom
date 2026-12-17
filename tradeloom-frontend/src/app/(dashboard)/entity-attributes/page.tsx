@@ -15,6 +15,7 @@ import { AttributeImportModal, AttributeValueManager } from '@/components/entity
 import { attributesCSV, parseAttributeCSV } from '@/components/entity-attributes/attribute-csv';
 import type { ParsedAttributeCSV } from '@/components/entity-attributes/attribute-csv';
 import { downloadCSV } from '@/lib/csv';
+import { ATTRIBUTE_KEY_PATTERN } from '@tradeloom/contracts';
 
 export default function EntityAttributesPage() {
   const { getToken } = useAuth();
@@ -41,6 +42,7 @@ export default function EntityAttributesPage() {
     isFilterable: true,
     isTradeinKey: false,
     tradeInAsked: false,
+    singleValue: false,
   });
 
   const fetchAttributes = useCallback(
@@ -67,6 +69,7 @@ export default function EntityAttributesPage() {
       isFilterable: true,
       isTradeinKey: false,
       tradeInAsked: false,
+      singleValue: false,
     });
   };
 
@@ -80,6 +83,7 @@ export default function EntityAttributesPage() {
       isFilterable: attr.isFilterable,
       isTradeinKey: attr.isTradeinKey,
       tradeInAsked: attr.tradeInAsked,
+      singleValue: attr.singleValue,
     });
     setShowForm(true);
   };
@@ -97,6 +101,7 @@ export default function EntityAttributesPage() {
       isFilterable: formData.isFilterable,
       isTradeinKey: formData.isTradeinKey,
       tradeInAsked: formData.tradeInAsked,
+      singleValue: formData.singleValue,
     };
 
     try {
@@ -281,7 +286,13 @@ export default function EntityAttributesPage() {
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Key *</label>
-              <input type="text" value={formData.key} onChange={(e) => setFormData({ ...formData, key: e.target.value })} placeholder="e.g., color, storage" className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" required />
+              <input type="text" value={formData.key} onChange={(e) => setFormData({ ...formData, key: e.target.value })} placeholder="e.g., device_category" pattern={ATTRIBUTE_KEY_PATTERN.source} title="Lower-case letters, digits and underscores, starting with a letter" className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" required />
+              {formData.key && !ATTRIBUTE_KEY_PATTERN.test(formData.key) && (
+                <p className="text-xs text-red-600 mt-1">Lower-case letters, digits and underscores, starting with a letter (e.g. device_category)</p>
+              )}
+              {editingAttribute && formData.key !== editingAttribute.key && (
+                <p className="text-xs text-amber-700 mt-1">The store, mappings and texts that use “{editingAttribute.key}” stop finding it.</p>
+              )}
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Name *</label>
@@ -309,6 +320,10 @@ export default function EntityAttributesPage() {
               <span className="text-sm">Filterable</span>
             </label>
             <label className="flex items-center gap-2">
+              <input type="checkbox" checked={formData.singleValue} onChange={(e) => setFormData({ ...formData, singleValue: e.target.checked })} className="w-4 h-4 text-indigo-600 rounded" />
+              <span className="text-sm">One value per entity (e.g. device category)</span>
+            </label>
+            <label className="flex items-center gap-2">
               <input type="checkbox" checked={formData.isTradeinKey} onChange={(e) => setFormData({ ...formData, isTradeinKey: e.target.checked })} className="w-4 h-4 text-indigo-600 rounded" />
               <span className="text-sm">Trade-in price attribute (base prices per value, e.g. storage; only one)</span>
             </label>
@@ -319,7 +334,7 @@ export default function EntityAttributesPage() {
           </div>
           <div className="flex justify-end gap-3 pt-4">
             <Button type="button" variant="secondary" onClick={() => { setShowForm(false); setEditingAttribute(null); resetForm(); }}>Cancel</Button>
-            <Button type="submit" disabled={isSaving || !formData.key || !formData.name}>{isSaving ? 'Saving...' : editingAttribute ? 'Update' : 'Create'}</Button>
+            <Button type="submit" disabled={isSaving || !ATTRIBUTE_KEY_PATTERN.test(formData.key) || !formData.name}>{isSaving ? 'Saving...' : editingAttribute ? 'Update' : 'Create'}</Button>
           </div>
         </form>
       </Modal>
@@ -339,6 +354,7 @@ export default function EntityAttributesPage() {
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
+                  {attr.singleValue && <span className="text-xs bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded">One value</span>}
                   {attr.isFilterable && <span className="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded">Filterable</span>}
                   {attr.isTradeinKey && <span className="text-xs bg-amber-100 text-amber-700 px-2 py-0.5 rounded">Trade-in prices</span>}
                   {attr.tradeInAsked && !attr.isTradeinKey && <span className="text-xs bg-amber-100 text-amber-700 px-2 py-0.5 rounded">Asked in trade-in</span>}

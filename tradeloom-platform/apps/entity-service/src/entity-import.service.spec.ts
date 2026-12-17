@@ -60,6 +60,8 @@ function setup() {
     entityAttributeValue: {
       deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
       createMany: jest.fn().mockResolvedValue({ count: 0 }),
+      // No one-value attribute holds two values (refuseSeveralValues)
+      findMany: jest.fn().mockResolvedValue([]),
     },
     tradeInBasePrice: {
       findMany: jest.fn().mockResolvedValue([]),

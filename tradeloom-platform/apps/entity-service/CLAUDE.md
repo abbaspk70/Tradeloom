@@ -86,6 +86,8 @@ Defines attribute schemas and their predefined values.
 
 How the shop names attributes, keys, values and labels, and what reaches the store: [docs/design/attributes.md](../../../docs/design/attributes.md). `dataType`, `unit` and `isFilterable` are stored and shown only; nothing reads them.
 
+`singleValue` ("One value per entity"): every link write — set, add, `replaceAttributeLinks` (entity CSV import, drafts) — calls `refuseSeveralValues` inside its transaction after writing (400, rolled back); entity drafts are refused when made (`entityDraftLookup`); switching it on is a 409 while any entity has several values (`refuseEntitiesWithSeveral`). Keys must match `ATTRIBUTE_KEY_PATTERN` (create, update, attribute import).
+
 - `EntityAttribute` — schema definition (`key`, `name`, `dataType`, `isFilterable`, `isTradeinKey`: the trade-in price attribute, "Trade-in prices" on screen, e.g. storage; one per tenant, `tradeInAsked`: asked first in trade-in)
 - `AttributeValue` — predefined values for an attribute (e.g., "Black", "128 GB")
 - `EntityAttributeValue` — junction: which `AttributeValue` is assigned to which `Entity`

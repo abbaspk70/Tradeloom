@@ -184,7 +184,9 @@ export class TradeInController {
     });
   }
 
-  // Pages (docs/design/trade-in.md step 5): templates and the shared FAQ
+  // Pages (docs/design/trade-in.md step 5): templates and the shared FAQ. The content
+  // agent reads them and a device's page before drafting texts (tradein:draft)
+  @ApiTokenScopes('content:read')
   @Get('page-templates')
   async getPageTemplates(@CurrentUser() user: AuthenticatedUser) {
     return sendMessage(
@@ -207,6 +209,7 @@ export class TradeInController {
   }
 
   // A device's own page texts and its page as the store gets it
+  @ApiTokenScopes('content:read')
   @Get('pages/:entityId')
   async getPage(
     @CurrentUser() user: AuthenticatedUser,

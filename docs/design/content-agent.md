@@ -48,7 +48,7 @@ Decided 2026-12-09 (limiting Claude first): `content:draft` is split, so a token
 | `entities:draft` | entity change sets (`POST /entity-drafts`, design 2c; added 2026-12-09, not given to existing tokens) |
 | `services:draft` | service change sets (`POST /service-drafts`) without price fields |
 | `prices:draft` | a service draft's `price`, `priceIsFrom`, `campaignPrice`, `campaignStartsAt`, `campaignEndsAt` (`SERVICE_PRICE_FIELDS`); only together with `services:draft` |
-| `tradein:draft` | trade-in change sets (`POST /trade-in-drafts`, design 2d; added 2026-12-09, not ticked by default on the consent page, not given to existing tokens) |
+| `tradein:draft` | trade-in change sets (`POST /trade-in-drafts`: prices, design 2d; page texts, design 2e; added 2026-12-09, not ticked by default on the consent page, not given to existing tokens) |
 
 - The gateway checks `pages:draft` / `services:draft` per route; the price fields are inside the body, so the gateway passes the token's scopes to service-service, which refuses price fields without `prices:draft` (403 naming the drafts and fields) before reading anything. A signed-in person drafts everything, as before.
 - Existing tokens and connections with `content:draft` get all three (migration `20261209090000_split_draft_scopes`): nobody loses what they had.
@@ -141,6 +141,16 @@ Only devices' base prices (what the shop pays per device and storage size); ques
 - **Screen:** Drafts → Trade-in; a set shows per device each size now → new, warnings and "changed since drafting".
 - **Agent:** `get_trade_in_prices` (`GET /trade-in/prices`, opened to `content:read`), `draft_trade_in_prices` (sizes by label; the connector resolves them from the trade-in attribute), `get_trade_in_change_set`. Instruction 18: prices only from what the person said, the list shown and confirmed before drafting.
 
+### 2e. Trade-in page texts (step 10, decided 2026-12-18)
+
+The trade-in pages' texts join the trade-in change sets (the user's request, 2026-12-18): a device's own texts and the shared templates and FAQ. Questions, deductions and rounding still stay on the Trade-in screen.
+
+- **Data:** two more actions in `TradeInDraft` (migration `20261218120000_trade_in_page_drafts`). `setTradeInPageText` = a device's own `description` (HTML), `seoTitle`, `seoDescription`; only the fields given change, null or empty drops the device's own text so the template applies; `targetId` = the device, so a device can have a price draft and a text draft in one set. `setTradeInPageTemplates` = `descriptionTemplate`, `seoTitleTemplate`, `seoDescriptionTemplate` and `faq` (the whole list); only the fields given change; `targetId` = `templates`. One draft per action and target in a set (drafting again replaces it). `before` = the device's own texts, or the templates and FAQ, when drafted.
+- **Checks** (400): the device in the tenant, once per request; at least one field; the screen's limits (`SaveTradeInPageTextSchema`, `SaveTradeInPageTemplatesSchema`). Warnings (`trade-in-page-diff.ts`): a field unchanged, a placeholder trade-in pages do not fill, a device's own text removed (the template applies), a device without a trade-in price (no page yet); for templates always "changes every device's page" with the count, FAQ questions removed.
+- **Approve** (admins): skipped as `stale` when a drafted field differs from `before` (fields the draft leaves out may change meanwhile); else the screen's saves, `TradeInPageService.savePage` (the device's other texts kept) or `saveTemplates` (only the fields given); both re-sync the store's trade-in entries.
+- **Screen:** Drafts → Trade-in; a text draft shows each field now → drafted as plain text, the FAQ as two lists.
+- **Agent:** `get_trade_in_page_templates` and `get_trade_in_page` (`GET /trade-in/page-templates`, `GET /trade-in/pages/:entityId`, opened to `content:read`), `draft_trade_in_page_texts`, `draft_trade_in_page_templates` (scope `tradein:draft`). Instruction 19: read the templates first, prefer a template change over many devices' identical own texts, show a template or FAQ change before drafting it.
+
 ### 3. Read endpoints the agent needs
 
 Most exist (`GET /nodes/tree`, `GET /nodes/:id`, `GET /entities`, `GET /entities/tree`). Missing:
@@ -229,6 +239,7 @@ Done after step 5, so tenants get tools and drafts real use has already tested; 
 7. Service drafts (design 2b): changes to existing repairs, service types and options, approved in Drafts; read and draft tools in the connector.
 8. New repairs and new devices (design 2c): 8a new repairs in the service sets, 8b entity drafts in entity-service.
 9. Trade-in base prices (design 2d).
+10. Trade-in page texts (design 2e).
 
 Each step is useful alone: the menu preview and page search help the screens, tokens allow other scripts to use the API properly.
 
@@ -277,3 +288,4 @@ Each step is useful alone: the menu preview and page search help the screens, to
 - 2026-12-09: the friction seen in the first real use (2026-12-04) fixed in the connector: `store_product_counts` checks up to 50 tag/product type pairs per call (4 at a time against the store; a failed check returns its error, the others still count) instead of one call per model, `draft_collection_rules` drafts many pages' rules per call instead of one each, and `find_pages` says that its filters combine with search and, when a search matches more than one page of results, how to narrow it ("Skärm" also matches every Skärmskydd page). `page_tree` already shows depth 3 by default. For the Samsung Galaxy S set this would have been 2 calls instead of 62. The deployed tools replace `store_product_count` and `draft_collection_rule`.
 - 2026-12-14: entity drafts change an existing entity's image and alt text (`updateEntity`, the user's request): enum value and `EntityDraft.baseUpdatedAt` (migration `20261214120000_entity_update_drafts`), checks and stale skip in entity-service, the set screen shows now → drafted, connector tool `draft_entity_updates` (same `entities:draft` scope) and `find_devices` shows each device's image and alt text. Page images stay manual (drafts never set them).
 - 2026-12-16: entity update drafts carry attribute values (`changes.attributes`, the user's request): checks and warnings in entity-service, approval through `replaceEntityAttributes` (shared with the CSV import, `entity-attribute-links.ts`); attribute value writes (screens, import, drafts) now mark the entity edited; the set screen shows each drafted attribute now → drafted; connector `draft_entity_updates` takes `attributes`. No migration.
+- 2026-12-18: step 10 built (trade-in page texts, design 2e, the user's request): `TradeInDraft` actions `setTradeInPageText` and `setTradeInPageTemplates` (migration `20261218120000_trade_in_page_drafts`), checks and warnings in `trade-in/drafts/trade-in-page-diff.ts`, approval through `TradeInPageService`; `GET /trade-in/page-templates` and `GET /trade-in/pages/:entityId` opened to `content:read`; the set page shows texts now → drafted; connector `get_trade_in_page_templates`, `get_trade_in_page`, `draft_trade_in_page_texts`, `draft_trade_in_page_templates` (32 tools), instruction 19.

@@ -32,6 +32,46 @@ const storage = {
   })),
 };
 
+const textView = (payload: Record<string, unknown>) =>
+  payload.action === 'setTradeInPrices'
+    ? {
+        entityName: 'iPhone 13',
+        parentPath: ['Apple', 'iPhone'],
+        attributeName: 'Storage',
+        rows: [{ size: '128 GB', before: 3000, after: 2700 }],
+        texts: [],
+        faq: null,
+      }
+    : payload.action === 'setTradeInPageText'
+      ? {
+          entityName: 'iPhone 13',
+          parentPath: ['Apple', 'iPhone'],
+          attributeName: null,
+          rows: [],
+          texts: [{ field: 'seoTitle', before: null, after: payload.seoTitle }],
+          faq: null,
+        }
+      : {
+          entityName: 'All trade-in pages',
+          parentPath: [],
+          attributeName: null,
+          rows: [],
+          texts: [],
+          faq: { before: [], after: payload.faq },
+        };
+
+const beforeOf = (payload: Record<string, unknown>) =>
+  payload.action === 'setTradeInPrices'
+    ? [{ attributeValueId: GB128, price: 3000 }]
+    : payload.action === 'setTradeInPageText'
+      ? { description: null, seoTitle: null, seoDescription: null }
+      : {
+          descriptionTemplate: null,
+          seoTitleTemplate: null,
+          seoDescriptionTemplate: null,
+          faq: [],
+        };
+
 function changeSet(drafts: Record<string, unknown>[]) {
   return {
     id: id(50),
@@ -49,9 +89,9 @@ function changeSet(drafts: Record<string, unknown>[]) {
     drafts: drafts.map((payload, position) => ({
       id: id(60 + position),
       position,
-      action: 'setTradeInPrices',
+      action: payload.action,
       targetId: id(1),
-      before: [{ attributeValueId: GB128, price: 3000 }],
+      before: beforeOf(payload),
       payload,
       status: 'pending',
       error: null,
@@ -60,13 +100,7 @@ function changeSet(drafts: Record<string, unknown>[]) {
       createdAt: at,
       changeSetId: id(50),
       tenantId: 't1',
-      view: {
-        entityName: 'iPhone 13',
-        parentPath: ['Apple', 'iPhone'],
-        attributeName: 'Storage',
-        rows: [{ size: '128 GB', before: 3000, after: 2700 }],
-        changedSince: false,
-      },
+      view: { ...textView(payload), changedSince: false },
     })),
   };
 }
@@ -154,5 +188,109 @@ describe('trade-in tools', () => {
     expect(result.isError).toBe(true);
     expect(result.text).toContain('"1 TB" is not a value of Storage');
     expect(calls.some((c) => c.method === 'POST')).toBe(false);
+  });
+
+  it('get_trade_in_page_templates and get_trade_in_page read the texts', async () => {
+    const templates = {
+      descriptionTemplate: '<p>Sälj din {entity_name}</p>',
+      seoTitleTemplate: 'Sälj {entity_name}',
+      seoDescriptionTemplate: null,
+      faq: [{ question: 'Hur får jag betalt?', answer: 'Till kontot.' }],
+    };
+    const devicePage = {
+      own: { description: null, seoTitle: null, seoDescription: null },
+      page: {
+        description: '<p>Sälj din iPhone 13</p>',
+        seoTitle: 'Sälj iPhone 13',
+        seoDescription: null,
+        faq: templates.faq,
+      },
+    };
+    const { call } = await connect((c) =>
+      at$(c, 'GET', '/trade-in/page-templates')
+        ? { json: templates }
+        : at$(c, 'GET', `/trade-in/pages/${id(1)}`)
+          ? { json: devicePage }
+          : undefined,
+    );
+    expect((await call('get_trade_in_page_templates', {})).json()).toEqual(
+      templates,
+    );
+    expect(
+      (await call('get_trade_in_page', { entityId: id(1) })).json(),
+    ).toEqual(devicePage);
+  });
+
+  it('draft_trade_in_page_texts sends one text draft per device and reports old → new', async () => {
+    const { calls, call } = await connect((c) =>
+      at$(c, 'POST', '/trade-in-drafts')
+        ? {
+            status: 201,
+            json: changeSet(
+              (c.body as { drafts: Record<string, unknown>[] }).drafts,
+            ),
+          }
+        : undefined,
+    );
+    const result = await call('draft_trade_in_page_texts', {
+      title: 'iPhone 13 text',
+      summary: 'As asked',
+      devices: [{ entityId: id(1), seoTitle: 'Sälj din {entity_name} idag' }],
+    });
+    expect(result.isError).toBe(false);
+    expect((calls[0].body as { drafts: unknown[] }).drafts).toEqual([
+      {
+        action: 'setTradeInPageText',
+        entityId: id(1),
+        seoTitle: 'Sälj din {entity_name} idag',
+      },
+    ]);
+    expect((result.json() as { drafts: unknown[] }).drafts[0]).toMatchObject({
+      kind: 'page texts',
+      device: 'iPhone 13',
+      texts: [
+        {
+          field: 'seoTitle',
+          before: null,
+          after: 'Sälj din {entity_name} idag',
+        },
+      ],
+    });
+  });
+
+  it('draft_trade_in_page_templates sends the fields given, and refuses none', async () => {
+    const faq = [{ question: 'Hur får jag betalt?', answer: 'Inom 2 dagar.' }];
+    const { calls, call } = await connect((c) =>
+      at$(c, 'POST', '/trade-in-drafts')
+        ? {
+            status: 201,
+            json: changeSet(
+              (c.body as { drafts: Record<string, unknown>[] }).drafts,
+            ),
+          }
+        : undefined,
+    );
+    const empty = await call('draft_trade_in_page_templates', {
+      title: 'FAQ',
+      summary: 'x',
+    });
+    expect(empty.isError).toBe(true);
+    expect(calls).toHaveLength(0);
+
+    const result = await call('draft_trade_in_page_templates', {
+      title: 'FAQ',
+      summary: 'Payment answer',
+      faq,
+    });
+    expect(result.isError).toBe(false);
+    expect(calls[0].body).toEqual({
+      title: 'FAQ',
+      summary: 'Payment answer',
+      drafts: [{ action: 'setTradeInPageTemplates', faq }],
+    });
+    expect((result.json() as { drafts: unknown[] }).drafts[0]).toMatchObject({
+      kind: 'templates',
+      faq: { after: faq },
+    });
   });
 });

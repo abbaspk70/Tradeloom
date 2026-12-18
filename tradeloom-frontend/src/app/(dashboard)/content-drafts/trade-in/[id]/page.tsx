@@ -11,9 +11,10 @@ import { DRAFT_STATUS, SET_STATUS, StatusBadge } from '@/components/content-draf
 import { priceText, tradeInTotalsText } from '@/components/content-drafts/trade-in-draft-summary';
 
 /**
- * One trade-in change set: per device its prices per size, old → new. Admins untick
- * devices to leave them out and approve or reject; approved prices are saved as on the
- * Trade-in screen and the store's trade-in entries follow.
+ * One trade-in change set: per device its prices per size or its own page texts, and
+ * the shared page templates and FAQ, each now → drafted. Admins untick drafts to leave
+ * them out and approve or reject; approved drafts are saved as on the Trade-in screen
+ * and the store's trade-in entries follow.
  */
 export default function TradeInChangeSetPage() {
   const { id } = useParams<{ id: string }>();
@@ -51,8 +52,8 @@ export default function TradeInChangeSetPage() {
     const included = changeSet.drafts.length - excluded.size;
     const question =
       action === 'approve'
-        ? `Save the trade-in prices of ${included} of ${changeSet.drafts.length} devices? Customers see them in the store at once.`
-        : 'Reject this change set? No trade-in price changes.';
+        ? `Save ${included} of ${changeSet.drafts.length} trade-in drafts? Customers see the prices and pages in the store at once.`
+        : 'Reject this change set? Nothing changes.';
     if (!window.confirm(question)) return;
     setBusy(action);
     setError('');
@@ -98,7 +99,8 @@ export default function TradeInChangeSetPage() {
   const canDecide = isPending && isAdmin;
   const warned = changeSet.drafts.filter((draft) => draft.warnings.length > 0);
   const changedSince = changeSet.drafts.filter((draft) => draft.view.changedSince);
-  const attributeName = changeSet.drafts[0]?.view.attributeName ?? 'Size';
+  const hasPrices = changeSet.drafts.some((draft) => draft.action === 'setTradeInPrices');
+  const hasTexts = changeSet.drafts.some((draft) => draft.action !== 'setTradeInPrices');
 
   return (
     <div className="space-y-6">
@@ -107,7 +109,7 @@ export default function TradeInChangeSetPage() {
       </Link>
       <PageHeader
         title={changeSet.title}
-        description={`Trade-in prices · drafted ${new Date(changeSet.createdAt).toLocaleString()}${
+        description={`Trade-in · drafted ${new Date(changeSet.createdAt).toLocaleString()}${
           changeSet.decidedAt ? ` · decided ${new Date(changeSet.decidedAt).toLocaleString()}` : ''
         }`}
         actions={
@@ -150,15 +152,15 @@ export default function TradeInChangeSetPage() {
         )}
         {changedSince.length > 0 && (
           <p className="mt-3 rounded border border-yellow-200 bg-yellow-50 px-3 py-2 text-sm text-yellow-800">
-            {changedSince.length === 1 ? '1 device’s' : `${changedSince.length} devices’`} prices changed after drafting:
-            approving skips {changedSince.length === 1 ? 'it' : 'them'}. Ask Claude to draft{' '}
+            {changedSince.length === 1 ? '1 draft’s' : `${changedSince.length} drafts’`} prices or texts changed after
+            drafting: approving skips {changedSince.length === 1 ? 'it' : 'them'}. Ask Claude to draft{' '}
             {changedSince.length === 1 ? 'it' : 'them'} again.
           </p>
         )}
         {warned.length > 0 && (
           <div className="mt-3 rounded border border-yellow-200 bg-yellow-50 px-3 py-2 text-sm text-yellow-800">
             <p className="font-medium">
-              {warned.length} {warned.length === 1 ? 'device has' : 'devices have'} warnings
+              {warned.length} {warned.length === 1 ? 'draft has' : 'drafts have'} warnings
             </p>
             <ul className="mt-1 list-disc pl-5">
               {warned.slice(0, 20).map((draft) => (
@@ -172,8 +174,10 @@ export default function TradeInChangeSetPage() {
         )}
         {isPending && (
           <p className="mt-3 text-xs text-gray-500">
-            Each device’s whole price list is replaced: a size without a new price loses its price
-            {canDecide && ' · untick a device to leave it out'}
+            {hasPrices && 'Each device’s whole price list is replaced: a size without a new price loses its price'}
+            {hasPrices && hasTexts && ' · '}
+            {hasTexts && 'Texts a draft leaves out stay as they are; an empty one means the template applies'}
+            {canDecide && ' · untick a draft to leave it out'}
             {!isAdmin && ' · only admins approve'}
           </p>
         )}
@@ -185,7 +189,7 @@ export default function TradeInChangeSetPage() {
             <tr className="text-left text-gray-500 border-b border-gray-100">
               {canDecide && <th className="py-2 pl-4 w-8" />}
               <th className="py-2 px-4 font-medium">Device</th>
-              <th className="py-2 pr-4 font-medium">Prices ({attributeName}: now → new)</th>
+              <th className="py-2 pr-4 font-medium">Now → drafted</th>
               <th className="py-2 pr-4 font-medium">Status</th>
             </tr>
           </thead>
@@ -206,7 +210,16 @@ export default function TradeInChangeSetPage() {
   );
 }
 
-/** One device's price list, old → new per size */
+const TEXT_LABELS: Record<string, string> = {
+  description: 'Description',
+  seoTitle: 'SEO title',
+  seoDescription: 'SEO description',
+  descriptionTemplate: 'Description template',
+  seoTitleTemplate: 'SEO title template',
+  seoDescriptionTemplate: 'SEO description template',
+};
+
+/** One draft: a device's price list (old → new per size), its own texts, or the templates */
 function TradeInDraftRow({
   draft,
   canDecide,
@@ -240,32 +253,104 @@ function TradeInDraftRow({
           </p>
         ))}
         {view.changedSince && (
-          <p className="mt-1 text-yellow-700">⚠ Prices changed after drafting: approving skips this device</p>
+          <p className="mt-1 text-yellow-700">⚠ Changed after drafting: approving skips this draft</p>
         )}
       </td>
       <td className="py-2 pr-4">
-        <table className="text-sm">
-          <tbody>
-            {view.rows.map((row) => {
-              const changed = row.before !== row.after;
-              return (
-                <tr key={row.size ?? 'one'}>
-                  <td className="pr-4 text-gray-500">{row.size ?? 'One price'}</td>
-                  <td className="pr-2 text-right text-gray-500">{priceText(row.before)}</td>
-                  <td className="pr-2 text-gray-400">→</td>
-                  <td className={`text-right ${changed ? 'font-medium text-gray-900' : 'text-gray-500'}`}>
-                    {priceText(row.after)}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+        {draft.action === 'setTradeInPrices' ? (
+          <PriceRows draft={draft} />
+        ) : (
+          <TextChanges draft={draft} />
+        )}
       </td>
       <td className="py-2 pr-4">
         <StatusBadge {...DRAFT_STATUS[draft.status]} />
         {draft.error && <p className="mt-1 text-xs text-red-700">{draft.error}</p>}
       </td>
     </tr>
+  );
+}
+
+function PriceRows({ draft }: { draft: TradeInDraft }) {
+  const { view } = draft;
+  return (
+    <>
+      <p className="text-xs text-gray-500">Prices ({view.attributeName ?? 'size'})</p>
+      <table className="text-sm">
+        <tbody>
+          {view.rows.map((row) => {
+            const changed = row.before !== row.after;
+            return (
+              <tr key={row.size ?? 'one'}>
+                <td className="pr-4 text-gray-500">{row.size ?? 'One price'}</td>
+                <td className="pr-2 text-right text-gray-500">{priceText(row.before)}</td>
+                <td className="pr-2 text-gray-400">→</td>
+                <td className={`text-right ${changed ? 'font-medium text-gray-900' : 'text-gray-500'}`}>
+                  {priceText(row.after)}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </>
+  );
+}
+
+/** Drafted texts now → drafted, as plain text (agent texts are never rendered as HTML) */
+function TextChanges({ draft }: { draft: TradeInDraft }) {
+  const { view } = draft;
+  const none = draft.action === 'setTradeInPageText' ? '— (the template applies)' : '— (none)';
+  return (
+    <div className="space-y-3 max-w-3xl">
+      {view.texts.map((text) => (
+        <div key={text.field}>
+          <p className="text-xs font-medium text-gray-500">{TEXT_LABELS[text.field] ?? text.field}</p>
+          <div className="grid grid-cols-2 gap-2">
+            <TextBox text={text.before} none={none} />
+            <TextBox text={text.after} none={none} changed={text.before !== text.after} />
+          </div>
+        </div>
+      ))}
+      {view.faq && (
+        <div>
+          <p className="text-xs font-medium text-gray-500">FAQ (every trade-in page)</p>
+          <div className="grid grid-cols-2 gap-2">
+            <FaqList items={view.faq.before} />
+            <FaqList items={view.faq.after} changed />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function TextBox({ text, none, changed = false }: { text: string | null; none: string; changed?: boolean }) {
+  return (
+    <p
+      className={`max-h-48 overflow-auto whitespace-pre-wrap break-words rounded border px-2 py-1 text-xs ${
+        changed ? 'border-blue-200 bg-blue-50 text-gray-900' : 'border-gray-200 bg-gray-50 text-gray-600'
+      }`}
+    >
+      {text ?? none}
+    </p>
+  );
+}
+
+function FaqList({ items, changed = false }: { items: { question: string; answer: string }[]; changed?: boolean }) {
+  return (
+    <ol
+      className={`max-h-72 overflow-auto rounded border px-2 py-1 text-xs list-decimal pl-6 space-y-1 ${
+        changed ? 'border-blue-200 bg-blue-50 text-gray-900' : 'border-gray-200 bg-gray-50 text-gray-600'
+      }`}
+    >
+      {items.length === 0 && <li className="list-none -ml-4">— (none)</li>}
+      {items.map((item, index) => (
+        <li key={index}>
+          <span className="font-medium">{item.question}</span>
+          <span className="block whitespace-pre-wrap">{item.answer}</span>
+        </li>
+      ))}
+    </ol>
   );
 }

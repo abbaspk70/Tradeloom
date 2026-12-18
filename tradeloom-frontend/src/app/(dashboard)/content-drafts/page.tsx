@@ -87,7 +87,7 @@ function ContentDrafts() {
     <div className="space-y-6">
       <PageHeader
         title="Drafts"
-        description="Change sets drafted by the content agent: pages, services with their prices and texts, new entities and trade-in prices. Nothing changes in Tradeloom or the store until an admin approves a set."
+        description="Change sets drafted by the content agent: pages, services with their prices and texts, new entities, and trade-in prices and pages. Nothing changes in Tradeloom or the store until an admin approves a set."
       />
 
       <Card>

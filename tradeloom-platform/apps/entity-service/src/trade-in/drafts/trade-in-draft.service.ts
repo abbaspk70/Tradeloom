@@ -8,27 +8,56 @@ import {
 import { Prisma } from '@prisma/client';
 import {
   PrismaService,
+  TRADE_IN_PAGE_TEXT_FIELDS,
   TradeInDraftInputSchema,
+  TradeInOwnTextsSchema,
   TradeInPriceListSchema,
+  TradeInTemplateTextsSchema,
   applyDraftsInOrder,
   pageArgs,
   toPage,
+  tradeInDeviceIds,
+  tradeInDraftTarget,
 } from '@app/shared';
 import type {
   ApproveTradeInChangeSetDto,
   CreateTradeInDraftsDto,
   DraftOutcome,
+  SetTradeInPageTemplatesDraft,
+  SetTradeInPageTextDraft,
+  SetTradeInPricesDraft,
   TradeInChangeSetQuery,
   TradeInDraftInput,
+  TradeInOwnTexts,
   TradeInPriceList,
+  TradeInTemplateTexts,
 } from '@app/shared';
 import { TradeInPriceService } from '../trade-in-price.service';
+import { TradeInPageService } from '../trade-in-page.service';
 import { ancestorsOf, pathFrom } from '../../entity-drafts/entity-draft-lookup';
 import { priceRows, priceWarnings, samePrices } from './trade-in-price-diff';
+import {
+  TEMPLATE_TEXT_FIELDS,
+  pageTextWarnings,
+  sameOwnTexts,
+  sameTemplates,
+  templateWarnings,
+  textRows,
+} from './trade-in-page-diff';
 
 /** Pending change sets older than this are rejected (as the other sets are) */
 const PENDING_DAYS = 30;
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** A device without texts of its own: the templates apply */
+const NO_OWN_TEXTS: TradeInOwnTexts = {
+  description: null,
+  seoTitle: null,
+  seoDescription: null,
+};
+
+/** A draft's set key: one draft per action and target */
+const draftKey = (action: string, target: string) => `${action}:${target}`;
 
 /** Who drafted: the token's user, and the token when drafted through one */
 export interface Drafter {
@@ -37,11 +66,12 @@ export interface Drafter {
 }
 
 /**
- * Trade-in price drafts (docs/design/content-agent.md, design 2d): a device's whole
- * new price list that an API client proposes and an admin approves. Approving saves
- * through the Trade-in screen's own save (TradeInPriceService.save: its checks, the
- * store's trade-in entry re-synced). A device whose prices changed after drafting is
- * skipped as stale.
+ * Trade-in drafts (docs/design/content-agent.md, designs 2d and 2e) that an API client
+ * proposes and an admin approves: a device's whole new price list, a device's own page
+ * texts, or the shared page templates and FAQ. Approving saves through the Trade-in
+ * screen's own saves (TradeInPriceService.save, TradeInPageService.savePage /
+ * saveTemplates: their checks, the store's trade-in entries re-synced). A draft whose
+ * prices or texts changed after drafting is skipped as stale.
  */
 @Injectable()
 export class TradeInDraftService {
@@ -50,6 +80,7 @@ export class TradeInDraftService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly prices: TradeInPriceService,
+    private readonly pages: TradeInPageService,
   ) {}
 
   async create(
@@ -65,16 +96,17 @@ export class TradeInDraftService {
     const existing = set
       ? await this.prisma.tradeInDraft.findMany({
           where: { changeSetId: set.id, tenantId },
-          select: { id: true, targetId: true },
+          select: { id: true, action: true, targetId: true },
           orderBy: { position: 'asc' },
         })
       : [];
-    // A draft for a device the set has replaces it (in its place)
-    const existingByDevice = new Map(
-      existing.map((row) => [row.targetId, row]),
+    // A draft for a target the set has (same action) replaces it (in its place)
+    const existingByKey = new Map(
+      existing.map((row) => [draftKey(row.action, row.targetId), row]),
     );
     const replacing = checked.map(
-      (draft) => existingByDevice.get(draft.input.entityId) ?? null,
+      (draft) =>
+        existingByKey.get(draftKey(draft.input.action, draft.target)) ?? null,
     );
 
     const changeSetId = await this.prisma.$transaction(async (tx) => {
@@ -122,7 +154,7 @@ export class TradeInDraftService {
             changeSetId: target.id,
             position: existing.length + index,
             action: draft.input.action,
-            targetId: draft.input.entityId,
+            targetId: draft.target,
             before: draft.before,
             payload: draft.input,
             warnings: draft.warnings,
@@ -142,38 +174,86 @@ export class TradeInDraftService {
   }
 
   /**
-   * Every draft checked as the Trade-in screen's save would check it; any problem
-   * refuses the whole request (400). Each gets its device's prices now and warnings.
+   * Every draft checked as the Trade-in screen's saves would check it; any problem
+   * refuses the whole request (400). Each gets what it changes as it is now (`before`)
+   * and warnings.
    */
   private async check(tenantId: string, drafts: TradeInDraftInput[]) {
-    const ids = drafts.map((draft) => draft.entityId);
-    const [entities, current, storage] = await Promise.all([
-      this.prisma.entity.findMany({
-        where: { tenantId, id: { in: ids } },
-        select: { id: true, name: true },
-      }),
-      this.currentPrices(tenantId, ids),
-      this.prices.storageValues(tenantId),
-    ]);
+    const ids = [...new Set(drafts.flatMap(deviceIdOf))];
+    const draftsTemplates = drafts.some(
+      (draft) => draft.action === 'setTradeInPageTemplates',
+    );
+    const [entities, current, storage, own, templates, pricedIds] =
+      await Promise.all([
+        this.prisma.entity.findMany({
+          where: { tenantId, id: { in: ids } },
+          select: { id: true, name: true },
+        }),
+        this.currentPrices(tenantId, ids),
+        this.prices.storageValues(tenantId),
+        this.ownTexts(tenantId, ids),
+        draftsTemplates ? this.pages.getTemplates(tenantId) : null,
+        draftsTemplates ? tradeInDeviceIds(this.prisma, tenantId) : [],
+      ]);
     const entityById = new Map(entities.map((entity) => [entity.id, entity]));
     const errors: string[] = [];
     const seen = new Set<string>();
     const checked: {
       input: TradeInDraftInput;
-      before: TradeInPriceList;
+      target: string;
+      before: TradeInPriceList | TradeInOwnTexts | TradeInTemplateTexts;
       warnings: string[];
     }[] = [];
     for (const [index, input] of drafts.entries()) {
+      const target = tradeInDraftTarget(input);
+      const key = draftKey(input.action, target);
+      if (input.action === 'setTradeInPageTemplates') {
+        if (seen.has(key)) {
+          errors.push(`drafts[${index}]: the templates are drafted twice`);
+          continue;
+        }
+        seen.add(key);
+        // Read above whenever a templates draft is in the request
+        const before = templates!;
+        const faq =
+          input.faq === undefined
+            ? null
+            : { before: before.faq, after: input.faq };
+        checked.push({
+          input,
+          target,
+          before,
+          warnings: templateWarnings(
+            textRows(before, input, TEMPLATE_TEXT_FIELDS),
+            faq,
+            pricedIds.length,
+          ),
+        });
+        continue;
+      }
       const entity = entityById.get(input.entityId);
       if (!entity) {
         errors.push(`drafts[${index}]: entity ${input.entityId} not found`);
         continue;
       }
-      if (seen.has(entity.id)) {
+      if (seen.has(key)) {
         errors.push(`drafts[${index}]: ${entity.name} is drafted twice`);
         continue;
       }
-      seen.add(entity.id);
+      seen.add(key);
+      if (input.action === 'setTradeInPageText') {
+        const before = own.get(entity.id) ?? NO_OWN_TEXTS;
+        checked.push({
+          input,
+          target,
+          before,
+          warnings: pageTextWarnings(
+            textRows(before, input, TRADE_IN_PAGE_TEXT_FIELDS),
+            { priced: current.has(entity.id) },
+          ),
+        });
+        continue;
+      }
       const problems = await this.prices.problems(
         tenantId,
         entity,
@@ -183,7 +263,7 @@ export class TradeInDraftService {
         errors.push(`drafts[${index}]: ${problem}`);
       const before = current.get(entity.id) ?? [];
       const rows = priceRows(before, input.prices, storage?.values ?? []);
-      checked.push({ input, before, warnings: priceWarnings(rows) });
+      checked.push({ input, target, before, warnings: priceWarnings(rows) });
     }
     if (errors.length > 0) throw new BadRequestException(errors);
     return checked;
@@ -219,34 +299,83 @@ export class TradeInDraftService {
     if (!set) throw new NotFoundException('Change set not found');
     const drafts = set.drafts.map((draft) => ({
       ...draft,
-      before: TradeInPriceListSchema.parse(draft.before),
       payload: payloadOf(draft),
     }));
-    const ids = drafts.map((draft) => draft.payload.entityId);
-    const [ancestors, current, storage] = await Promise.all([
+    const ids = [
+      ...new Set(drafts.flatMap((draft) => deviceIdOf(draft.payload))),
+    ];
+    const [ancestors, current, storage, own, templates] = await Promise.all([
       ancestorsOf(this.prisma, tenantId, ids),
       this.currentPrices(tenantId, ids),
       this.prices.storageValues(tenantId),
+      this.ownTexts(tenantId, ids),
+      drafts.some((draft) => draft.payload.action === 'setTradeInPageTemplates')
+        ? this.pages.getTemplates(tenantId)
+        : null,
     ]);
+    const noView = { attributeName: null, rows: [], texts: [], faq: null };
     return {
       ...set,
       drafts: drafts.map((draft) => {
-        const entityId = draft.payload.entityId;
-        const path = pathFrom(ancestors, entityId);
+        const { payload } = draft;
+        const pending = draft.status === 'pending';
+        if (payload.action === 'setTradeInPageTemplates') {
+          const before = TradeInTemplateTextsSchema.parse(draft.before);
+          return {
+            ...draft,
+            before,
+            view: {
+              ...noView,
+              entityName: 'All trade-in pages',
+              parentPath: [],
+              texts: textRows(before, payload, TEMPLATE_TEXT_FIELDS),
+              faq:
+                payload.faq === undefined
+                  ? null
+                  : { before: before.faq, after: payload.faq },
+              changedSince:
+                pending &&
+                templates !== null &&
+                !sameTemplates(before, templates, payload),
+            },
+          };
+        }
+        const path = pathFrom(ancestors, payload.entityId);
+        const device = {
+          entityName: path.at(-1) ?? 'Deleted entity',
+          parentPath: path.slice(0, -1),
+        };
+        if (payload.action === 'setTradeInPageText') {
+          const before = TradeInOwnTextsSchema.parse(draft.before);
+          return {
+            ...draft,
+            before,
+            view: {
+              ...noView,
+              ...device,
+              texts: textRows(before, payload, TRADE_IN_PAGE_TEXT_FIELDS),
+              changedSince:
+                pending &&
+                !sameOwnTexts(
+                  before,
+                  own.get(payload.entityId) ?? NO_OWN_TEXTS,
+                  payload,
+                ),
+            },
+          };
+        }
+        const before = TradeInPriceListSchema.parse(draft.before);
         return {
           ...draft,
+          before,
           view: {
-            entityName: path.at(-1) ?? 'Deleted entity',
-            parentPath: path.slice(0, -1),
+            ...noView,
+            ...device,
             attributeName: storage?.name ?? null,
-            rows: priceRows(
-              draft.before,
-              draft.payload.prices,
-              storage?.values ?? [],
-            ),
+            rows: priceRows(before, payload.prices, storage?.values ?? []),
             changedSince:
-              draft.status === 'pending' &&
-              !samePrices(draft.before, current.get(entityId) ?? []),
+              pending &&
+              !samePrices(before, current.get(payload.entityId) ?? []),
           },
         };
       }),
@@ -310,7 +439,7 @@ export class TradeInDraftService {
     });
     const failure = await applyDraftsInOrder(
       drafts,
-      (draft) => this.savePrices(tenantId, draft),
+      (draft) => this.applyDraft(tenantId, draft),
       async (draft, outcome) => {
         await this.prisma.tradeInDraft.update({
           where: { id: draft.id },
@@ -343,13 +472,41 @@ export class TradeInDraftService {
     return this.findOne(tenantId, id);
   }
 
-  private async savePrices(
+  /** One draft saved through the Trade-in screen's save, unless stale */
+  private applyDraft(
     tenantId: string,
     draft: { before: Prisma.JsonValue; payload: Prisma.JsonValue },
   ): Promise<DraftOutcome> {
-    const { entityId, prices } = payloadOf(draft);
+    const payload = payloadOf(draft);
+    switch (payload.action) {
+      case 'setTradeInPrices':
+        return this.savePrices(
+          tenantId,
+          payload,
+          TradeInPriceListSchema.parse(draft.before),
+        );
+      case 'setTradeInPageText':
+        return this.savePageText(
+          tenantId,
+          payload,
+          TradeInOwnTextsSchema.parse(draft.before),
+        );
+      case 'setTradeInPageTemplates':
+        return this.saveTemplates(
+          tenantId,
+          payload,
+          TradeInTemplateTextsSchema.parse(draft.before),
+        );
+    }
+  }
+
+  private async savePrices(
+    tenantId: string,
+    { entityId, prices }: SetTradeInPricesDraft,
+    before: TradeInPriceList,
+  ): Promise<DraftOutcome> {
     const now = (await this.currentPrices(tenantId, [entityId])).get(entityId);
-    if (!samePrices(TradeInPriceListSchema.parse(draft.before), now ?? [])) {
+    if (!samePrices(before, now ?? [])) {
       return {
         status: 'stale',
         error: 'The device’s trade-in prices changed after drafting',
@@ -357,6 +514,71 @@ export class TradeInDraftService {
     }
     await this.prices.save(tenantId, entityId, { prices });
     return { status: 'applied' };
+  }
+
+  private async savePageText(
+    tenantId: string,
+    draft: SetTradeInPageTextDraft,
+    before: TradeInOwnTexts,
+  ): Promise<DraftOutcome> {
+    const now =
+      (await this.ownTexts(tenantId, [draft.entityId])).get(draft.entityId) ??
+      NO_OWN_TEXTS;
+    if (!sameOwnTexts(before, now, draft)) {
+      return {
+        status: 'stale',
+        error: 'The device’s trade-in page texts changed after drafting',
+      };
+    }
+    // The texts the draft leaves out stay as they are
+    const drafted = (field: (typeof TRADE_IN_PAGE_TEXT_FIELDS)[number]) =>
+      draft[field] === undefined ? now[field] : draft[field];
+    await this.pages.savePage(tenantId, draft.entityId, {
+      description: drafted('description'),
+      seoTitle: drafted('seoTitle'),
+      seoDescription: drafted('seoDescription'),
+    });
+    return { status: 'applied' };
+  }
+
+  private async saveTemplates(
+    tenantId: string,
+    draft: SetTradeInPageTemplatesDraft,
+    before: TradeInTemplateTexts,
+  ): Promise<DraftOutcome> {
+    const now = await this.pages.getTemplates(tenantId);
+    if (!sameTemplates(before, now, draft)) {
+      return {
+        status: 'stale',
+        error: 'The trade-in page templates changed after drafting',
+      };
+    }
+    // saveTemplates changes only the fields given
+    await this.pages.saveTemplates(tenantId, {
+      descriptionTemplate: draft.descriptionTemplate,
+      seoTitleTemplate: draft.seoTitleTemplate,
+      seoDescriptionTemplate: draft.seoDescriptionTemplate,
+      faq: draft.faq,
+    });
+    return { status: 'applied' };
+  }
+
+  /** The devices' own page texts (a device without any is absent) */
+  private async ownTexts(
+    tenantId: string,
+    entityIds: string[],
+  ): Promise<Map<string, TradeInOwnTexts>> {
+    if (entityIds.length === 0) return new Map();
+    const rows = await this.prisma.tradeInPageText.findMany({
+      where: { tenantId, entityId: { in: entityIds } },
+      select: {
+        entityId: true,
+        description: true,
+        seoTitle: true,
+        seoDescription: true,
+      },
+    });
+    return new Map(rows.map(({ entityId, ...texts }) => [entityId, texts]));
   }
 
   /** The devices' prices now, as price lists (a device without prices is absent) */
@@ -425,6 +647,10 @@ export class TradeInDraftService {
     }
   }
 }
+
+/** The device a draft is about; none for the shared templates */
+const deviceIdOf = (draft: TradeInDraftInput): string[] =>
+  draft.action === 'setTradeInPageTemplates' ? [] : [draft.entityId];
 
 /** A stored payload, parsed again: it was validated with this schema when drafted. */
 function payloadOf(draft: { payload: Prisma.JsonValue }): TradeInDraftInput {

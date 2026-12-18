@@ -5,11 +5,16 @@ import {
   TradeInDraftRecordSchema,
 } from './records.generated';
 import { PageQuerySchema, paginatedResponse } from './common.contracts';
-import { SaveTradeInPricesSchema } from './trade-in.contracts';
+import { FaqSchema } from './service.contracts';
+import {
+  SaveTradeInPageTemplatesSchema,
+  SaveTradeInPageTextSchema,
+  SaveTradeInPricesSchema,
+} from './trade-in.contracts';
 
-// Trade-in base prices drafted by an API client (the content agent) and saved only
-// when an admin approves the set (docs/design/content-agent.md, design 2d). Questions,
-// deductions, rounding and page texts are not drafted.
+// Trade-in base prices and page texts drafted by an API client (the content agent) and
+// saved only when an admin approves the set (docs/design/content-agent.md, designs 2d
+// and 2e). Questions, deductions and rounding are not drafted.
 
 // One device's whole new price list, as the Trade-in screen saves it: sizes left out
 // lose their price
@@ -20,14 +25,96 @@ export const SetTradeInPricesDraftSchema = z.strictObject({
 });
 export type SetTradeInPricesDraft = z.infer<typeof SetTradeInPricesDraftSchema>;
 
+const hasAField = (fields: readonly string[]) => (draft: object) =>
+  fields.some(
+    (field) => (draft as Record<string, unknown>)[field] !== undefined,
+  );
+
+export const TRADE_IN_PAGE_TEXT_FIELDS = [
+  'description',
+  'seoTitle',
+  'seoDescription',
+] as const;
+
+// A device's own page texts: the fields given change, the others stay; null or empty
+// drops the device's own text, so the template applies again
+export const SetTradeInPageTextDraftSchema = z
+  .strictObject({
+    action: z.literal('setTradeInPageText'),
+    entityId: z.uuid(),
+    ...SaveTradeInPageTextSchema.shape,
+  })
+  .refine(hasAField(TRADE_IN_PAGE_TEXT_FIELDS), {
+    message: 'Give at least one of description, seoTitle, seoDescription',
+  });
+export type SetTradeInPageTextDraft = z.infer<
+  typeof SetTradeInPageTextDraftSchema
+>;
+
+export const TRADE_IN_PAGE_TEMPLATE_FIELDS = [
+  'descriptionTemplate',
+  'seoTitleTemplate',
+  'seoDescriptionTemplate',
+  'faq',
+] as const;
+
+// The texts every trade-in page uses unless the device has its own, and the shared
+// FAQ (its whole list): the fields given change, the others stay
+export const SetTradeInPageTemplatesDraftSchema = z
+  .strictObject({
+    action: z.literal('setTradeInPageTemplates'),
+    ...SaveTradeInPageTemplatesSchema.shape,
+    // The whole list; left out keeps it (a draft has no null for "keep")
+    faq: FaqSchema.optional(),
+  })
+  .refine(hasAField(TRADE_IN_PAGE_TEMPLATE_FIELDS), {
+    message:
+      'Give at least one of descriptionTemplate, seoTitleTemplate, seoDescriptionTemplate, faq',
+  });
+export type SetTradeInPageTemplatesDraft = z.infer<
+  typeof SetTradeInPageTemplatesDraftSchema
+>;
+
 export const TradeInDraftInputSchema = z.discriminatedUnion('action', [
   SetTradeInPricesDraftSchema,
+  SetTradeInPageTextDraftSchema,
+  SetTradeInPageTemplatesDraftSchema,
 ]);
 export type TradeInDraftInput = z.infer<typeof TradeInDraftInputSchema>;
 
-/** A device's prices when drafted (the draft's `before`) */
+/** The target a draft replaces in its set: the device, or the shared templates */
+export const TRADE_IN_TEMPLATES_TARGET = 'templates';
+export const tradeInDraftTarget = (draft: TradeInDraftInput): string =>
+  draft.action === 'setTradeInPageTemplates'
+    ? TRADE_IN_TEMPLATES_TARGET
+    : draft.entityId;
+
+/** A device's prices when drafted (a price draft's `before`) */
 export const TradeInPriceListSchema = SaveTradeInPricesSchema.shape.prices;
 export type TradeInPriceList = z.infer<typeof TradeInPriceListSchema>;
+
+/** A device's own page texts when drafted (a page text draft's `before`) */
+export const TradeInOwnTextsSchema = z.object({
+  description: z.string().nullable(),
+  seoTitle: z.string().nullable(),
+  seoDescription: z.string().nullable(),
+});
+export type TradeInOwnTexts = z.infer<typeof TradeInOwnTextsSchema>;
+
+/** The templates and FAQ when drafted (a templates draft's `before`) */
+export const TradeInTemplateTextsSchema = z.object({
+  descriptionTemplate: z.string().nullable(),
+  seoTitleTemplate: z.string().nullable(),
+  seoDescriptionTemplate: z.string().nullable(),
+  faq: FaqSchema,
+});
+export type TradeInTemplateTexts = z.infer<typeof TradeInTemplateTextsSchema>;
+
+export const TradeInDraftBeforeSchema = z.union([
+  TradeInPriceListSchema,
+  TradeInOwnTextsSchema,
+  TradeInTemplateTextsSchema,
+]);
 
 export const TRADE_IN_DRAFTS_PER_REQUEST = 200;
 
@@ -70,8 +157,9 @@ export type ApproveTradeInChangeSetDto = z.infer<
 
 // ==================== Responses ====================
 
-/** A drafted price list as shown: names, not ids, read when the set is shown */
+/** A draft as shown: names, not ids, read when the set is shown */
 export const TradeInDraftViewSchema = z.object({
+  /** The device; for a templates draft "All trade-in pages" */
   entityName: z.string(),
   /** The device's parents from the root, e.g. ["Apple", "iPhone"] */
   parentPath: z.array(z.string()),
@@ -85,21 +173,30 @@ export const TradeInDraftViewSchema = z.object({
       after: z.number().nullable(),
     }),
   ),
-  /** The device's prices changed after drafting: approving skips the draft as stale */
+  /** A text draft: each drafted text now → drafted (null: none, the template applies) */
+  texts: z.array(
+    z.object({
+      field: z.string(),
+      before: z.string().nullable(),
+      after: z.string().nullable(),
+    }),
+  ),
+  /** A templates draft that sets the FAQ: the list now → drafted */
+  faq: z.object({ before: FaqSchema, after: FaqSchema }).nullable(),
+  /** What the draft changes changed after drafting: approving skips the draft as stale */
   changedSince: z.boolean(),
 });
 export type TradeInDraftView = z.infer<typeof TradeInDraftViewSchema>;
 
 export const TradeInDraftSchema = TradeInDraftRecordSchema.extend({
-  before: TradeInPriceListSchema,
+  before: TradeInDraftBeforeSchema,
   payload: TradeInDraftInputSchema,
   view: TradeInDraftViewSchema,
 });
 export type TradeInDraft = z.infer<typeof TradeInDraftSchema>;
 
-export const TradeInChangeSetSummarySchema = TradeInChangeSetRecordSchema.extend(
-  { draftCount: z.number().int() },
-);
+export const TradeInChangeSetSummarySchema =
+  TradeInChangeSetRecordSchema.extend({ draftCount: z.number().int() });
 export type TradeInChangeSetSummary = z.infer<
   typeof TradeInChangeSetSummarySchema
 >;

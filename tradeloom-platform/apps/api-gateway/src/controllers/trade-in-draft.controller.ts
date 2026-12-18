@@ -30,8 +30,8 @@ import { Roles } from '../decorators/roles.decorator';
 import { ZodBody, ZodQuery } from '../decorators/zod.decorator';
 
 /**
- * Trade-in price drafts (docs/design/content-agent.md, design 2d): a device's whole new
- * price list. API clients draft (tradein:draft), everyone in the tenant reads, only
+ * Trade-in drafts (docs/design/content-agent.md, designs 2d and 2e): a device's whole
+ * new price list, its own page texts, or the shared page templates and FAQ. API clients draft (tradein:draft), everyone in the tenant reads, only
  * admins approve or reject. Approve and reject carry no token scope, so a token can
  * never approve.
  */

@@ -498,8 +498,10 @@ model TradeInChangeSet {
   @@index([tenantId, status, createdAt])
 }
 
-// One device's whole new price list: targetId is the device (entity) id, one draft per
-// device in a set. before: its prices when drafted; changed since, the draft is stale
+// A trade-in draft: one device's whole new price list (setTradeInPrices), a device's own
+// page texts (setTradeInPageText; targetId both times the device's id) or the shared page
+// templates and FAQ (setTradeInPageTemplates, targetId "templates"); one per action and
+// target in a set. before: what the draft changes, when drafted; changed since, it is stale
 model TradeInDraft {
   id        String             @id @default(uuid())
   position  Int
@@ -525,6 +527,8 @@ model TradeInDraft {
 
 enum TradeInDraftAction {
   setTradeInPrices
+  setTradeInPageText
+  setTradeInPageTemplates
 }
 
 enum ServiceDraftAction {

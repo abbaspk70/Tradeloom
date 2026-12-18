@@ -79,7 +79,11 @@ The token stays in that local configuration; never put it in the repo. Revoke it
 | `get_entity_change_set` | an entity set's outcome, with each created entity's id for the second round | `GET /entity-drafts/:id` |
 | `get_trade_in_prices` | devices' trade-in base prices per storage size (one device, or all priced ones) | `GET /trade-in/prices` |
 | `draft_trade_in_prices` | a device's whole new trade-in price list, sizes by label (needs `tradein:draft`) | `GET /entity-attributes`, `POST /trade-in-drafts` |
-| `get_trade_in_change_set` | a trade-in set's outcome, per device old → new | `GET /trade-in-drafts/:id` |
+| `get_trade_in_page_templates` | the trade-in pages' templates (description, SEO title and description) and shared FAQ, with the placeholders | `GET /trade-in/page-templates` |
+| `get_trade_in_page` | a device's own trade-in texts and its page as the store gets it | `GET /trade-in/pages/:entityId` |
+| `draft_trade_in_page_texts` | devices' own trade-in page texts; only the fields given change, empty = the template applies (needs `tradein:draft`) | `POST /trade-in-drafts` |
+| `draft_trade_in_page_templates` | the trade-in page templates and the shared FAQ (whole list); only the fields given change (needs `tradein:draft`) | `POST /trade-in-drafts` |
+| `get_trade_in_change_set` | a trade-in set's outcome, prices or texts old → new | `GET /trade-in-drafts/:id` |
 | `draft_service_type_update` | a service type's description, FAQ, SEO templates, warranty, time, custom fields | same |
 | `draft_service_option_update` | an option's description, warranty, time | same |
 

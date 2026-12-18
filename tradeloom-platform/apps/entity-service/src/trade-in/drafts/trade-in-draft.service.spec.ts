@@ -1,6 +1,8 @@
 import { BadRequestException, ConflictException } from '@nestjs/common';
-import type { PrismaService } from '@app/shared';
+import { CreateTradeInDraftsSchema } from '@app/shared';
+import type { PrismaService, TradeInOwnTexts } from '@app/shared';
 import type { TradeInPriceService } from '../trade-in-price.service';
+import type { TradeInPageService } from '../trade-in-page.service';
 import { TradeInDraftService } from './trade-in-draft.service';
 
 const T = 't1';
@@ -50,6 +52,25 @@ function setup() {
     tenantId: string;
   }[] = [];
   let drafts: DraftRow[] = [];
+  let ownTexts: (TradeInOwnTexts & { entityId: string; tenantId: string })[] = [
+    {
+      entityId: IPHONE_15,
+      tenantId: T,
+      description: null,
+      seoTitle: 'Sälj din {entity_name}',
+      seoDescription: null,
+    },
+  ];
+  let templates = {
+    descriptionTemplate: '<p>Sälj din {entity_name}</p>' as string | null,
+    seoTitleTemplate: 'Sälj {entity_name}',
+    seoDescriptionTemplate: null as string | null,
+    faq: [
+      // Keys in the order Postgres returns them (jsonb sorts them)
+      { answer: 'Till ditt konto.', question: 'Hur får jag betalt?' },
+      { answer: 'Med fraktsedel.', question: 'Hur skickar jag?' },
+    ],
+  };
 
   const prisma = {
     entity: {
@@ -67,15 +88,50 @@ function setup() {
       findMany: jest.fn(
         ({
           where,
+          distinct,
+        }: {
+          where: { tenantId: string; entityId?: { in: string[] } };
+          distinct?: string[];
+        }) => {
+          const rows = prices.filter(
+            (row) =>
+              row.tenantId === where.tenantId &&
+              (!where.entityId || where.entityId.in.includes(row.entityId)),
+          );
+          // distinct: ['entityId'] (the priced devices)
+          return Promise.resolve(
+            distinct
+              ? rows.filter(
+                  (row, index) =>
+                    rows.findIndex(
+                      (other) => other.entityId === row.entityId,
+                    ) === index,
+                )
+              : rows,
+          );
+        },
+      ),
+    },
+    tradeInPageText: {
+      findMany: jest.fn(
+        ({
+          where,
         }: {
           where: { tenantId: string; entityId: { in: string[] } };
         }) =>
           Promise.resolve(
-            prices.filter(
-              (row) =>
-                row.tenantId === where.tenantId &&
-                where.entityId.in.includes(row.entityId),
-            ),
+            ownTexts
+              .filter(
+                (row) =>
+                  row.tenantId === where.tenantId &&
+                  where.entityId.in.includes(row.entityId),
+              )
+              .map((row) => ({
+                entityId: row.entityId,
+                description: row.description,
+                seoTitle: row.seoTitle,
+                seoDescription: row.seoDescription,
+              })),
           ),
       ),
     },
@@ -204,13 +260,26 @@ function setup() {
     ),
     save: jest.fn(),
   };
+  const pageService = {
+    getTemplates: jest.fn(() => Promise.resolve(templates)),
+    savePage: jest.fn(),
+    saveTemplates: jest.fn(),
+  };
   const service = new TradeInDraftService(
     prisma as PrismaService,
     priceService as unknown as TradeInPriceService,
+    pageService as unknown as TradeInPageService,
   );
   return {
     service,
     priceService,
+    pageService,
+    setOwnTexts: (next: typeof ownTexts) => {
+      ownTexts = next;
+    },
+    setTemplates: (next: typeof templates) => {
+      templates = next;
+    },
     sets,
     drafts: () => drafts,
     setPrices: (next: typeof prices) => {
@@ -250,6 +319,8 @@ describe('TradeInDraftService', () => {
         { size: '256 GB', before: 3500, after: 3200 },
         { size: '128 GB', before: 3000, after: 2700 },
       ],
+      texts: [],
+      faq: null,
       changedSince: false,
     });
   });
@@ -374,5 +445,203 @@ describe('TradeInDraftService', () => {
     });
     expect(drafts()).toHaveLength(1);
     expect(drafts()[0].warnings).toEqual(['Removes the price for 256 GB']);
+  });
+
+  describe('page texts', () => {
+    const ownText = {
+      action: 'setTradeInPageText' as const,
+      entityId: IPHONE_15,
+      description:
+        '<p>Vi köper din {entity_name} för upp till {max_price}.</p>',
+      seoTitle: null,
+    };
+
+    it('stores the device’s own texts now, shows the drafted ones now → new, beside its price draft', async () => {
+      const { service, drafts } = setup();
+      const set = await service.create(T, drafter, {
+        title: 'iPhone 15 trade-in',
+        summary: 'Own text as asked',
+        drafts: [lower, ownText],
+      });
+      expect(drafts()).toHaveLength(2);
+      expect(drafts()[1]).toMatchObject({
+        action: 'setTradeInPageText',
+        targetId: IPHONE_15,
+      });
+      const draft = set.drafts[1];
+      expect(draft.before).toEqual({
+        description: null,
+        seoTitle: 'Sälj din {entity_name}',
+        seoDescription: null,
+      });
+      expect(draft.view).toEqual({
+        entityName: 'iPhone 15',
+        parentPath: ['Apple'],
+        attributeName: null,
+        rows: [],
+        texts: [
+          { field: 'description', before: null, after: ownText.description },
+          { field: 'seoTitle', before: 'Sälj din {entity_name}', after: null },
+        ],
+        faq: null,
+        changedSince: false,
+      });
+      expect(draft.warnings).toEqual([
+        "seoTitle: the device's own text removed, the template applies",
+      ]);
+    });
+
+    it('warns about an unpriced device, an unknown placeholder and an unchanged text', async () => {
+      const { service } = setup();
+      const set = await service.create(T, drafter, {
+        title: 'iPhone 14',
+        summary: 'x',
+        drafts: [
+          {
+            action: 'setTradeInPageText',
+            entityId: IPHONE_14,
+            seoTitle: 'Sälj {entity_name} i {city}',
+            seoDescription: '  ',
+          },
+        ],
+      });
+      expect(set.drafts[0].warnings).toEqual([
+        'seoTitle: unknown placeholder {city} (shown as written)',
+        'seoDescription unchanged',
+        'The device has no trade-in price: its page reaches the store only once it has one',
+      ]);
+    });
+
+    it('approves through the page save, keeping the texts it leaves out, or skips it as stale', async () => {
+      const { service, pageService, setOwnTexts } = setup();
+      const set = await service.create(T, drafter, {
+        title: 'iPhone 15 text',
+        summary: 'x',
+        drafts: [{ ...ownText, seoTitle: undefined }],
+      });
+      await service.approve(T, set.id, 'admin', {
+        excludeDraftIds: [],
+        seenUpdatedAt: SEEN,
+      });
+      expect(pageService.savePage).toHaveBeenCalledWith(T, IPHONE_15, {
+        description: ownText.description,
+        seoTitle: 'Sälj din {entity_name}',
+        seoDescription: null,
+      });
+
+      const second = await service.create(T, drafter, {
+        title: 'iPhone 15 text again',
+        summary: 'x',
+        drafts: [ownText],
+      });
+      setOwnTexts([
+        {
+          entityId: IPHONE_15,
+          tenantId: T,
+          description: '<p>Edited on the screen</p>',
+          seoTitle: 'Sälj din {entity_name}',
+          seoDescription: null,
+        },
+      ]);
+      const done = await service.approve(T, second.id, 'admin', {
+        excludeDraftIds: [],
+        seenUpdatedAt: SEEN,
+      });
+      expect(pageService.savePage).toHaveBeenCalledTimes(1);
+      expect(done.drafts[0].status).toBe('stale');
+    });
+
+    it('drafts the shared templates and FAQ with their warnings, and saves only the fields given', async () => {
+      const { service, pageService, drafts } = setup();
+      const faq = [
+        { question: 'Hur får jag betalt?', answer: 'Inom 2 dagar.' },
+        {
+          question: 'Hur gammal får {entity_name} vara?',
+          answer: 'Alla åldrar.',
+        },
+      ];
+      const set = await service.create(T, drafter, {
+        title: 'Trade-in FAQ',
+        summary: 'x',
+        drafts: [{ action: 'setTradeInPageTemplates', faq }],
+      });
+      expect(drafts()[0].targetId).toBe('templates');
+      expect(set.drafts[0].view).toMatchObject({
+        entityName: 'All trade-in pages',
+        texts: [],
+        faq: { after: faq },
+      });
+      expect(set.drafts[0].warnings).toEqual([
+        'Changes the trade-in page of every device without its own text (1 priced device)',
+        'faq: 1 question removed ("Hur skickar jag?")',
+      ]);
+      await service.approve(T, set.id, 'admin', {
+        excludeDraftIds: [],
+        seenUpdatedAt: SEEN,
+      });
+      expect(pageService.saveTemplates).toHaveBeenCalledWith(T, {
+        descriptionTemplate: undefined,
+        seoTitleTemplate: undefined,
+        seoDescriptionTemplate: undefined,
+        faq,
+      });
+    });
+
+    it('skips a templates draft whose fields changed since, but not for a field it leaves alone', async () => {
+      const { service, pageService, setTemplates } = setup();
+      const set = await service.create(T, drafter, {
+        title: 'SEO title',
+        summary: 'x',
+        drafts: [
+          {
+            action: 'setTradeInPageTemplates',
+            seoTitleTemplate: 'Sälj {entity_name} snabbt',
+          },
+        ],
+      });
+      setTemplates({
+        descriptionTemplate: '<p>Changed on the screen</p>',
+        seoTitleTemplate: 'Sälj {entity_name}',
+        seoDescriptionTemplate: null,
+        faq: [],
+      });
+      const first = await service.approve(T, set.id, 'admin', {
+        excludeDraftIds: [],
+        seenUpdatedAt: SEEN,
+      });
+      expect(first.drafts[0].status).toBe('applied');
+
+      const second = await service.create(T, drafter, {
+        title: 'SEO title again',
+        summary: 'x',
+        drafts: [
+          {
+            action: 'setTradeInPageTemplates',
+            seoTitleTemplate: 'Sälj {entity_name} idag',
+          },
+        ],
+      });
+      setTemplates({
+        descriptionTemplate: null,
+        seoTitleTemplate: 'Edited',
+        seoDescriptionTemplate: null,
+        faq: [],
+      });
+      const done = await service.approve(T, second.id, 'admin', {
+        excludeDraftIds: [],
+        seenUpdatedAt: SEEN,
+      });
+      expect(done.drafts[0].status).toBe('stale');
+      expect(pageService.saveTemplates).toHaveBeenCalledTimes(1);
+    });
+
+    it('refuses a text draft that changes nothing', () => {
+      const parsed = CreateTradeInDraftsSchema.safeParse({
+        title: 'x',
+        summary: 'x',
+        drafts: [{ action: 'setTradeInPageText', entityId: IPHONE_15 }],
+      });
+      expect(parsed.success).toBe(false);
+    });
   });
 });

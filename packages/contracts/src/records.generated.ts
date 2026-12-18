@@ -14,7 +14,7 @@ export const ContentDraftStatusValues = ['pending', 'excluded', 'applied', 'queu
 
 export const EntityDraftActionValues = ['createEntity', 'updateEntity'] as const;
 
-export const TradeInDraftActionValues = ['setTradeInPrices'] as const;
+export const TradeInDraftActionValues = ['setTradeInPrices', 'setTradeInPageText', 'setTradeInPageTemplates'] as const;
 
 export const ServiceDraftActionValues = ['createService', 'updateService', 'updateServiceType', 'updateServiceOption'] as const;
 

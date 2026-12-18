@@ -65,10 +65,10 @@ export function EntityAttributeManager({ entity, onBack }: EntityAttributeManage
     }
   };
 
-  const handleRemoveAttribute = async (attributeValueId: string) => {
+  const handleRemoveAttribute = async (attributeValueId: string, description: string) => {
     const token = getToken();
     if (!token) return;
-    if (!confirm('Remove this attribute from the entity?')) return;
+    if (!confirm(`Remove "${description}" from this entity?`)) return;
     try {
       await entityAttributeValueApi.remove(token, entity.id, attributeValueId);
       setEntityAttributes(entityAttributes.filter((a) => a.attributeValueId !== attributeValueId));
@@ -85,6 +85,31 @@ export function EntityAttributeManager({ entity, onBack }: EntityAttributeManage
   // A one-value attribute the entity already has: its value is removed before another is added
   const heldAttributeIds = new Set(entityAttributes.map((a) => a.attributeValue.attribute.id));
 
+  // One row per attribute with all its values, in the attribute list's order (values in theirs)
+  const attributeOrder = new Map(allAttributes.map((attribute, index) => [attribute.id, index]));
+  const singleValueIds = new Set(allAttributes.filter((attribute) => attribute.singleValue).map((attribute) => attribute.id));
+  const valueOrder = new Map(allAttributes.flatMap((attribute) => (attribute.values ?? []).map((value, index) => [value.id, index] as const)));
+  const groupsById = new Map<string, { attribute: EntityAttributeValue['attributeValue']['attribute']; links: EntityAttributeValue[] }>();
+  for (const link of entityAttributes) {
+    const attribute = link.attributeValue.attribute;
+    const group = groupsById.get(attribute.id) ?? { attribute, links: [] };
+    group.links.push(link);
+    groupsById.set(attribute.id, group);
+  }
+  const lastPlace = Number.MAX_SAFE_INTEGER;
+  const attributeGroups = [...groupsById.values()]
+    .sort((a, b) => (attributeOrder.get(a.attribute.id) ?? lastPlace) - (attributeOrder.get(b.attribute.id) ?? lastPlace))
+    .map((group) => ({
+      ...group,
+      links: [...group.links].sort((a, b) => (valueOrder.get(a.attributeValueId) ?? lastPlace) - (valueOrder.get(b.attributeValueId) ?? lastPlace)),
+    }));
+
+  const openAddModal = (attributeId = '') => {
+    setSelectedAttributeId(attributeId);
+    setSelectedValueId('');
+    setShowAddModal(true);
+  };
+
   if (isLoading) {
     return <div className="flex items-center justify-center h-64"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600"></div></div>;
   }
@@ -97,7 +122,7 @@ export function EntityAttributeManager({ entity, onBack }: EntityAttributeManage
         actions={
           <div className="flex gap-3">
             <Button variant="secondary" onClick={onBack}>← Back</Button>
-            <Button onClick={() => setShowAddModal(true)}>Add Attribute</Button>
+            <Button onClick={() => openAddModal()}>Add Attribute</Button>
           </div>
         }
       />
@@ -161,15 +186,35 @@ export function EntityAttributeManager({ entity, onBack }: EntityAttributeManage
           <div className="text-center py-12 text-gray-500">No attributes assigned yet. Add your first attribute.</div>
         ) : (
           <div className="divide-y divide-gray-200">
-            {entityAttributes.map((attr) => (
-              <div key={attr.id} className="p-4 flex items-center justify-between hover:bg-gray-50">
-                <div>
-                  <span className="font-medium text-gray-900">{attr.attributeValue.attribute.name}</span>
-                  {attr.attributeValue.attribute.unit && <span className="text-gray-500 text-sm ml-1">({attr.attributeValue.attribute.unit})</span>}
-                  <span className="mx-2 text-gray-400">:</span>
-                  <span className="text-indigo-600">{attr.attributeValue.label}</span>
+            {attributeGroups.map(({ attribute, links }) => (
+              <div key={attribute.id} className="p-4 flex items-start justify-between gap-4 hover:bg-gray-50">
+                <div className="min-w-0">
+                  <div className="font-medium text-gray-900">
+                    {attribute.name}
+                    {attribute.unit && <span className="text-gray-500 text-sm font-normal ml-1">({attribute.unit})</span>}
+                    {singleValueIds.has(attribute.id) && <span className="ml-2 text-xs font-normal text-gray-500">one value</span>}
+                  </div>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {links.map((link) => (
+                      <span key={link.id} className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-3 py-1 text-sm text-indigo-700">
+                        {link.attributeValue.label}
+                        <button
+                          onClick={() => handleRemoveAttribute(link.attributeValueId, `${attribute.name}: ${link.attributeValue.label}`)}
+                          className="ml-1 text-indigo-400 hover:text-red-600"
+                          title="Remove this value"
+                          aria-label={`Remove ${link.attributeValue.label}`}
+                        >
+                          ×
+                        </button>
+                      </span>
+                    ))}
+                  </div>
                 </div>
-                <button onClick={() => handleRemoveAttribute(attr.attributeValueId)} className="text-red-600 hover:text-red-800 text-sm">Remove</button>
+                {!singleValueIds.has(attribute.id) && (
+                  <button onClick={() => openAddModal(attribute.id)} className="shrink-0 text-sm text-indigo-600 hover:text-indigo-800">
+                    + Add value
+                  </button>
+                )}
               </div>
             ))}
           </div>

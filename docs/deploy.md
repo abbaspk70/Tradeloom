@@ -60,6 +60,24 @@ step 3 by hand (`cd tradeloom-platform && docker compose -f docker-compose.yml -
 docker-compose.prod.yml up -d --build`); for data, restore the dump step 1 made (below).
 Return to `main` (`git checkout main`) once the fix is pushed.
 
+## Debugging the live server
+
+Logs, correlation ids, health and read-only queries replace the local terminal and debugger;
+never attach a debugger to the live services. Gaps and planned improvements (alerts, uptime
+checks, log search): [tech-debt/observability.md](tech-debt/observability.md).
+
+- **Browser**: DevTools work as locally (Console, Network; every `/api` response carries `x-correlation-id`).
+- **Logs** (JSON lines, `LOG_FORMAT=json`), on the server in `/opt/tradeloom/tradeloom-platform`:
+  `docker compose -f docker-compose.yml -f docker-compose.prod.yml logs -f --tail=200 entity-service`,
+  or all services `logs --since=30m`. Rotated at 10 MB × 3 per container: look soon after a problem.
+- **One request across services**: a 5xx on screen shows `(ref <id>)`;
+  `docker compose -f docker-compose.yml -f docker-compose.prod.yml logs --since=2h | grep <id>`.
+- **Health**: `https://tradeloom.srv1136771.hstgr.cloud/api/health` (503 names the service down); `docker ps`.
+- **Data**: read-only `psql` in `tradeloom-postgres` (wrap in `BEGIN READ ONLY; … ROLLBACK;`); the
+  Integrations screens (sync jobs, logs, sync resources) show what reached the store and why a write failed.
+- **Stepping through code**: reproduce on the Mac or the throwaway stack with similar data; if the
+  logs say too little, add a `logger.log({ event: ... })` line and deploy.
+
 ## Backups
 
 - **Nightly dump** (`deploy/backup.sh`, root cron `/etc/cron.d/tradeloom-backup`, 02:30 UTC):

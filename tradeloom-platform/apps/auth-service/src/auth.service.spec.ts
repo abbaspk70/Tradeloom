@@ -9,11 +9,14 @@ import type {
   PrismaService,
 } from '@app/shared';
 import { AuthService } from './auth.service';
+import type { SignupReviewService } from './signup-review.service';
 import { hashToken } from './token-hash';
 
 const SECRET = 'spec-secret-at-least-32-characters-long';
 const PASSWORD = 'Passw0rd!long';
 const passwordHash = bcrypt.hashSync(PASSWORD, 4);
+
+const approvedShop = { isActive: true, approval: 'approved' };
 
 const user = {
   id: 'u1',
@@ -24,6 +27,8 @@ const user = {
   tenantId: 't1',
   role: 'TENANT_ADMIN',
   isActive: true,
+  // What validateToken selects with the user
+  tenant: approvedShop,
 };
 
 /** The RPC status a call was refused with (RpcException `{ status, message }`). */
@@ -66,11 +71,14 @@ describe('AuthService', () => {
     signOptions: { expiresIn: 900 },
   });
   const emails = { queue: jest.fn() };
+  const config = { get: jest.fn() };
+  const signupReview = { alertReviewers: jest.fn() };
   const service = new AuthService(
     prisma as unknown as PrismaService,
     jwt,
-    {} as ConfigService,
+    config as unknown as ConfigService,
     emails as unknown as EmailOutbox,
+    signupReview as unknown as SignupReviewService,
   );
 
   beforeEach(() => {
@@ -82,6 +90,8 @@ describe('AuthService', () => {
         : Promise.all(arg as Promise<unknown>[]),
     );
     prisma.refreshToken.create.mockResolvedValue({});
+    // signIn reads whether the shop may sign in
+    prisma.tenant.findUnique.mockResolvedValue(approvedShop);
   });
 
   describe('login', () => {
@@ -142,6 +152,38 @@ describe('AuthService', () => {
       expect(
         await refusal(service.login({ email: user.email, password: PASSWORD })),
       ).toEqual({ status: 401, message: 'User account is deactivated' });
+    });
+  });
+
+  describe('a shop that may not sign in', () => {
+    it('gets no session while waiting for approval, rejected or deactivated (403)', async () => {
+      prisma.user.findFirst.mockResolvedValue(user);
+      for (const shop of [
+        { isActive: true, approval: 'pending' },
+        { isActive: true, approval: 'rejected' },
+        { isActive: false, approval: 'approved' },
+      ]) {
+        prisma.tenant.findUnique.mockResolvedValueOnce(shop);
+        const refused = await refusal(
+          service.login({ email: user.email, password: PASSWORD }),
+        );
+        expect(refused.status).toBe(403);
+      }
+      expect(prisma.refreshToken.create).not.toHaveBeenCalled();
+    });
+
+    it('loses its access tokens at once', async () => {
+      const token = jwt.sign({
+        sub: 'u1',
+        email: user.email,
+        tenantId: 't1',
+        role: 'tenant_admin',
+      });
+      prisma.user.findUnique.mockResolvedValue({
+        ...user,
+        tenant: { isActive: true, approval: 'pending' },
+      });
+      expect(await service.validateToken(token)).toBeNull();
     });
   });
 
@@ -420,9 +462,33 @@ describe('AuthService', () => {
       expect(prisma.tenant.create).not.toHaveBeenCalled();
     });
 
-    it('creates the tenant and its admin together, storing a hashed password', async () => {
+    it('creates a shop waiting for approval: no session, the super admins told', async () => {
       prisma.user.findFirst.mockResolvedValue(null);
-      prisma.tenant.findUnique.mockResolvedValue(null);
+      prisma.tenant.findUnique.mockResolvedValueOnce(null);
+      prisma.tenant.create.mockResolvedValue({ id: 't2', name: 'Shop' });
+      prisma.user.create.mockImplementation(({ data }: { data: object }) =>
+        Promise.resolve({ ...user, ...data, id: 'u2' }),
+      );
+      const result = await service.signup(dto);
+      expect(result).toEqual({ status: 'pending' });
+      expect(prisma.tenant.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          approval: 'pending',
+          reviewedAt: null,
+        }) as unknown,
+      });
+      expect(prisma.refreshToken.create).not.toHaveBeenCalled();
+      expect(signupReview.alertReviewers).toHaveBeenCalledWith(
+        { id: 't2', name: 'Shop' },
+        expect.objectContaining({ id: 'u2', email: dto.email }),
+      );
+    });
+
+    it('creates the tenant and its admin together, storing a hashed password', async () => {
+      // A test stack approving signups at once signs in
+      config.get.mockReturnValue('true');
+      prisma.user.findFirst.mockResolvedValue(null);
+      prisma.tenant.findUnique.mockResolvedValueOnce(null);
       prisma.tenant.create.mockResolvedValue({ id: 't2' });
       prisma.user.create.mockImplementation(({ data }: { data: object }) =>
         Promise.resolve({ ...user, ...data, id: 'u2' }),
@@ -443,7 +509,9 @@ describe('AuthService', () => {
       expect(data.isOwner).toBe(true);
       expect(data.password).not.toBe(PASSWORD);
       expect(bcrypt.compareSync(PASSWORD, data.password)).toBe(true);
+      if (tokens.status !== 'approved') throw new Error('expected a session');
       expect(jwt.verify<JwtPayload>(tokens.accessToken).tenantId).toBe('t2');
+      expect(signupReview.alertReviewers).not.toHaveBeenCalled();
     });
   });
 });

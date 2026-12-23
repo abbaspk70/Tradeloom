@@ -10,16 +10,26 @@ datasource db {
   provider = "postgresql"
 }
 
+enum TenantApproval {
+  pending
+  approved
+  rejected
+}
+
 // Tenant model - represents each organization/company (1 tenant = 1 user)
 model Tenant {
-  id        String   @id @default(uuid())
-  name      String
-  slug      String   @unique
-  domain    String?
-  isActive  Boolean  @default(true)
-  settings  Json?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id         String         @id @default(uuid())
+  name       String
+  slug       String         @unique
+  domain     String?
+  isActive   Boolean        @default(true)
+  // A signup waits for Tradeloom's operator (docs/design/signup-approval.md): nobody of a
+  // pending or rejected shop can sign in or use a token
+  approval   TenantApproval @default(pending)
+  reviewedAt DateTime?
+  settings   Json?
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
 
   // The shop's people (docs/design/team-members.md); one of them is the owner
   users            User[]

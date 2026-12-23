@@ -4,8 +4,9 @@ import type { LoginCredentials, SignupData, UpdateProfileData } from '@/types';
 
 // Auth API
 export const authApi = {
+  // A session only when the shop is approved at once; otherwise it waits for approval
   signup: (data: SignupData) =>
-    fetchParsed(Contracts.TokenResponseSchema, '/auth/signup', {
+    fetchParsed(Contracts.SignupResultSchema, '/auth/signup', {
       method: 'POST',
       body: JSON.stringify(data),
     }),

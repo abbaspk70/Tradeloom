@@ -24,6 +24,7 @@ import type {
   InviteTokenDto,
   AcceptInviteDto,
   ChangeMemberRoleDto,
+  SignupReviewQuery,
   RegisterOAuthClientDto,
   OAuthAuthorizeDto,
   OAuthTokenDto,
@@ -1098,6 +1099,18 @@ export interface MessagePayloads {
     tenantId: string;
     userId: string;
     id: string;
+  };
+  [MESSAGE_PATTERNS.SIGNUP_REVIEW_LIST]: SignupReviewQuery;
+  /** tenantId: the shop reviewed; the reviewer is a super admin of another shop */
+  [MESSAGE_PATTERNS.SIGNUP_REVIEW_APPROVE]: {
+    tenantId: string;
+    reviewerId: string;
+    reviewerTenantId: string;
+  };
+  [MESSAGE_PATTERNS.SIGNUP_REVIEW_REJECT]: {
+    tenantId: string;
+    reviewerId: string;
+    reviewerTenantId: string;
   };
   [MESSAGE_PATTERNS.TEAM_LIST]: { tenantId: string };
   [MESSAGE_PATTERNS.TEAM_INVITE]: {

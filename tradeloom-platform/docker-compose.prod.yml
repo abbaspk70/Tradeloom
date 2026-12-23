@@ -39,6 +39,9 @@ services:
 
   auth-service:
     <<: *logging
+    environment:
+      # Signups always wait for approval on the server, whatever .env says
+      SIGNUP_AUTO_APPROVE: 'false'
 
   entity-service:
     <<: *logging

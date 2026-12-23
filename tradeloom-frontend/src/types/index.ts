@@ -243,6 +243,11 @@ export type SyncResourcePageQuery = Partial<Contracts.SyncResourceQuery>;
 
 export type PageMeta = Contracts.PageMeta;
 
+// Signups waiting for approval (super admins)
+export type SignupReview = Contracts.SignupReview;
+export type TenantApproval = Contracts.TenantApproval;
+export type SignupReviewPageQuery = Partial<Contracts.SignupReviewQuery>;
+
 export type CreateSyncResourceData = z.input<typeof Contracts.CreateSyncResourceSchema>;
 
 export type UpdateSyncResourceData = z.input<typeof Contracts.UpdateSyncResourceSchema>;

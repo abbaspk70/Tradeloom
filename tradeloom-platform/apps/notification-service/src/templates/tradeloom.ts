@@ -2,7 +2,8 @@ import type { EmailData, TradeloomEmailKind } from '@app/shared';
 import type { Shop } from '../shop.service';
 import type { EmailText, EmailValues } from './text-format';
 
-// Tradeloom's own emails (docs/design/emails.md, email 7; the team invitation): sent as Tradeloom, not as
+// Tradeloom's own emails (docs/design/emails.md, email 7; the team invitation; the
+// signup approval emails, docs/design/signup-approval.md): sent as Tradeloom, not as
 // the shop, in English like Tradeloom's screens; their texts are fixed (no Settings).
 
 /** Tradeloom as the sender: its name on top and in the footer, no Reply-To */
@@ -39,6 +40,18 @@ The link works once, for 7 days.
 
 If you did not expect this, ignore this email.`,
   },
+  signup_review_alert: {
+    subject: 'New Tradeloom signup: {shop_name}',
+    body: `{owner_name} ({owner_email}) signed up {shop_name} on Tradeloom.
+
+Nobody of the shop can sign in until you approve it: {signups_link}`,
+  },
+  signup_approved: {
+    subject: 'Your Tradeloom account is approved',
+    body: `Hi {first_name},
+
+{shop_name} is approved on Tradeloom. Sign in here: {login_link}`,
+  },
 };
 
 /** The accept page with the token (docs/design/team-members.md) */
@@ -59,4 +72,24 @@ export const passwordResetValues = (
 ): EmailValues => ({
   email: data.email,
   reset_link: `${appUrl}/reset-password?token=${encodeURIComponent(data.token)}`,
+});
+
+/** The Signups screen, where a super admin approves the shop */
+export const signupReviewAlertValues = (
+  data: EmailData['signup_review_alert'],
+  appUrl: string,
+): EmailValues => ({
+  shop_name: data.shopName,
+  owner_name: data.ownerName,
+  owner_email: data.ownerEmail,
+  signups_link: `${appUrl}/signups`,
+});
+
+export const signupApprovedValues = (
+  data: EmailData['signup_approved'],
+  appUrl: string,
+): EmailValues => ({
+  shop_name: data.shopName,
+  first_name: data.firstName,
+  login_link: `${appUrl}/login`,
 });

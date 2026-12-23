@@ -19,6 +19,7 @@ export default function SignupPage() {
   });
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [waiting, setWaiting] = useState(false);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
@@ -48,7 +49,7 @@ export default function SignupPage() {
     setIsLoading(true);
 
     try {
-      await signup({
+      const result = await signup({
         email: formData.email,
         password: formData.password,
         firstName: formData.firstName,
@@ -56,6 +57,7 @@ export default function SignupPage() {
         companyName: formData.companyName,
         companySlug: formData.companySlug,
       });
+      if (result === 'pending') setWaiting(true);
     } catch (err) {
       console.error('Signup error:', err);
       if (err instanceof ApiError) {
@@ -69,6 +71,23 @@ export default function SignupPage() {
       setIsLoading(false);
     }
   };
+
+  if (waiting) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-md w-full space-y-6 text-center">
+          <h2 className="text-3xl font-extrabold text-gray-900">Thanks for signing up</h2>
+          <p className="text-gray-700">
+            {formData.companyName} is waiting for approval. We email you at{' '}
+            <span className="font-medium">{formData.email}</span> once it is approved; then you can sign in.
+          </p>
+          <Link href="/login" className="font-medium text-blue-600 hover:text-blue-500">
+            Back to sign in
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">

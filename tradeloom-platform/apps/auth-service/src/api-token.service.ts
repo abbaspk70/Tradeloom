@@ -17,6 +17,7 @@ import type {
   ApiTokenScope,
   CreateApiTokenDto,
 } from '@app/shared';
+import { tenantAccessRefusal, tenantAccessSelect } from './tenant-access';
 import { hashToken } from './token-hash';
 
 /** Active (not revoked, not expired) tokens a tenant may hold at once. */
@@ -149,7 +150,7 @@ export class ApiTokenService {
 
   /**
    * The user and scopes a token stands for, or null when it is unknown, revoked or
-   * expired, or its user or tenant is inactive.
+   * expired, or its user is inactive or its tenant may not sign in (tenant-access.ts).
    */
   async validate(token: string): Promise<ApiTokenPrincipal | null> {
     if (!token.startsWith(API_TOKEN_PREFIX)) {
@@ -159,7 +160,7 @@ export class ApiTokenService {
       where: { tokenHash: hashToken(token) },
       include: {
         user: { select: { email: true, role: true, isActive: true } },
-        tenant: { select: { isActive: true } },
+        tenant: { select: tenantAccessSelect },
       },
     });
     const now = new Date();
@@ -168,7 +169,7 @@ export class ApiTokenService {
       row.revokedAt ||
       row.expiresAt <= now ||
       !row.user.isActive ||
-      !row.tenant.isActive
+      tenantAccessRefusal(row.tenant)
     ) {
       return null;
     }

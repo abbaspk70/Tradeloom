@@ -23,7 +23,7 @@ tradeloom-platform/           # Backend monorepo
   apps/
     api-gateway/         # Port 4000 — only HTTP entry point; JWT + tenant guards; TCP clients to all services
     tenant-service/      # Port 4001 — tenant/org management
-    auth-service/        # Port 4002 — JWT issue/validate, refresh tokens, password resets, team members and invitations
+    auth-service/        # Port 4002 — JWT issue/validate, refresh tokens, password resets, team members and invitations, signup approval
     entity-service/      # Port 4003 — entities, attributes, variants, hierarchies
     node-service/        # Port 4004 — content nodes, SEO, hierarchical content
     image-service/       # Port 4005 — Cloudinary image management, image-upload queue
@@ -147,7 +147,7 @@ These are hard rules. Code that breaks one is a bug, even if it works.
    - Path parameters with a fixed set of values use `@ZodParam('provider', ProviderSchema)`.
    - Never type a body or query inline (`@Body() body: { ... }`) or as a bare `@Query('x') x: string` — neither is validated.
    - Services do not re-validate gateway-validated payloads.
-5. **Roles** use the shared `UserRole` enum values (`super_admin`, `tenant_admin`, `user`) via `@Roles(...)` (`ADMIN_ROLES`, `ALL_ROLES` in the gateway's `roles.decorator.ts`); the screens call `tenant_admin` Admin and `user` Staff (docs/design/team-members.md). Integrations (`/integrations/*`) are admin-only except the reads the content agent uses; a new admin-only area gets `@Roles(...ADMIN_ROLES)` and is hidden from Staff in the sidebar. A missing role is a 403. Endpoints taking a tenant id in the path must also check ownership (`assertCanAccessTenant` in `tenant.controller.ts`).
+5. **Roles** use the shared `UserRole` enum values (`super_admin`, `tenant_admin`, `user`) via `@Roles(...)` (`ADMIN_ROLES`, `ALL_ROLES` in the gateway's `roles.decorator.ts`); the screens call `tenant_admin` Admin and `user` Staff (docs/design/team-members.md). `super_admin` is Tradeloom's operator: given only by `scripts/data-fixes/make-platform-owner.sql`, it approves signups (Signups screen; a new shop's people cannot sign in until then, docs/design/signup-approval.md). Integrations (`/integrations/*`) are admin-only except the reads the content agent uses; a new admin-only area gets `@Roles(...ADMIN_ROLES)` and is hidden from Staff in the sidebar. A missing role is a 403. Endpoints taking a tenant id in the path must also check ownership (`assertCanAccessTenant` in `tenant.controller.ts`).
    **Personal access tokens** (`Bearer tl_pat_…`, Settings → API tokens) act as their user, but only on routes marked `@ApiTokenScopes(...)` with a scope the token holds; every other route refuses them (403). Mark a route only for the content agent's needs, never a destructive or admin route — see `api-gateway/CLAUDE.md` → Personal access tokens.
 6. **Multi-table writes run in `this.prisma.$transaction(async (tx) => ...)`.** Events (`EventBusService`) and queue jobs are published **after** the transaction commits, never inside it.
 7. **Prisma includes are defined once.** When the same `include` is used more than once, extract a `const xInclude = { ... } satisfies Prisma.XInclude` and derive the type with `Prisma.XGetPayload<{ include: typeof xInclude }>` (see `serviceListInclude`, `relatedServiceSelect`).
@@ -245,7 +245,7 @@ New feature code in integration-service goes into a feature folder, one module e
 
 - Specs live next to the code as `*.spec.ts`; Jest roots are `apps/` and `libs/`. Frontend helpers have Vitest tests (`*.test.ts`, see `tradeloom-frontend/CLAUDE.md` → Tests).
 - `npm run test` runs Jest with `NODE_OPTIONS=--experimental-vm-modules` so specs can load ESM-only packages (jsdom, used by `html-to-richtext.util.ts`); a bare `npx jest` needs the same option.
-- Security-relevant fixes (tenant scoping, roles) are verified end-to-end against a throwaway stack: `API_GATEWAY_HOST_PORT=4900 CLOUDINARY_CLOUD_NAME= CLOUDINARY_API_KEY= CLOUDINARY_API_SECRET= docker compose -p tradeloom-test up -d --build` (compose otherwise takes the real Cloudinary credentials from `tradeloom-platform/.env`, and any image URL in test data is sent to that account; the empty shell variables win), then `docker compose -p tradeloom-test down -v --rmi local`. Never test with signups in the shared dev database.
+- Security-relevant fixes (tenant scoping, roles) are verified end-to-end against a throwaway stack: `API_GATEWAY_HOST_PORT=4900 CLOUDINARY_CLOUD_NAME= CLOUDINARY_API_KEY= CLOUDINARY_API_SECRET= docker compose -p tradeloom-test up -d --build` (compose otherwise takes the real Cloudinary credentials from `tradeloom-platform/.env`, and any image URL in test data is sent to that account; the empty shell variables win), then `docker compose -p tradeloom-test down -v --rmi local`. Signups there wait for approval like on the server; add `SIGNUP_AUTO_APPROVE=true` to that command for tests that need a signed-in shop at once. Never test with signups in the shared dev database.
 
 ## Definition of Done
 

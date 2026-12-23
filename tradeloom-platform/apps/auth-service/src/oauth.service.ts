@@ -21,6 +21,7 @@ import type {
   RegisterOAuthClientDto,
 } from '@app/shared';
 import { newApiToken, parseScopes } from './api-token.service';
+import { tenantAccessRefusal, tenantAccessSelect } from './tenant-access';
 import { hashToken } from './token-hash';
 
 /** A code waits this long to be exchanged */
@@ -165,9 +166,11 @@ export class OAuthService {
     }
     const user = await this.prisma.user.findFirst({
       where: { id: code.userId, tenantId: code.tenantId, isActive: true },
-      select: { id: true },
+      select: { id: true, tenant: { select: tenantAccessSelect } },
     });
-    if (!user) throw invalidGrant('the account is no longer active');
+    if (!user || tenantAccessRefusal(user.tenant)) {
+      throw invalidGrant('the account is no longer active');
+    }
 
     const access = newApiToken();
     const refreshToken = randomBytes(32).toString('base64url');
@@ -204,11 +207,15 @@ export class OAuthService {
   ): Promise<OAuthTokens> {
     const row = await this.prisma.apiToken.findUnique({
       where: { refreshTokenHash: hashToken(dto.refreshToken) },
-      include: { user: { select: { isActive: true } } },
+      include: {
+        user: { select: { isActive: true } },
+        tenant: { select: tenantAccessSelect },
+      },
     });
     const now = Date.now();
     if (
       !row ||
+      tenantAccessRefusal(row.tenant) ||
       row.oauthClientId !== dto.clientId ||
       row.revokedAt ||
       !row.refreshExpiresAt ||

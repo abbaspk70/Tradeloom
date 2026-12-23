@@ -130,6 +130,9 @@ services:
       AUTH_SERVICE_HOST: 0.0.0.0
       AUTH_SERVICE_PORT: '4002'
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in the shell or .env}
+      # true: a signup is approved at once (throwaway test stacks only; the server
+      # override pins false, docs/design/signup-approval.md)
+      SIGNUP_AUTO_APPROVE: ${SIGNUP_AUTO_APPROVE:-false}
     depends_on: *needs-db-redis
 
   # Entity Service

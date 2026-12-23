@@ -45,6 +45,10 @@ export const MESSAGE_PATTERNS = {
   TEAM_INVITE_ACCEPT: 'auth.team.invite_accept',
   TEAM_MEMBER_ROLE: 'auth.team.member_role',
   TEAM_MEMBER_REMOVE: 'auth.team.member_remove',
+  // Signups waiting for Tradeloom's operator (docs/design/signup-approval.md)
+  SIGNUP_REVIEW_LIST: 'auth.signup_review.list',
+  SIGNUP_REVIEW_APPROVE: 'auth.signup_review.approve',
+  SIGNUP_REVIEW_REJECT: 'auth.signup_review.reject',
   OAUTH_CLIENT_REGISTER: 'auth.oauth.client_register',
   OAUTH_CLIENT_GET: 'auth.oauth.client_get',
   OAUTH_AUTHORIZE: 'auth.oauth.authorize',

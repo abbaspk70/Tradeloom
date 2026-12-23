@@ -30,7 +30,7 @@ function storedToken(overrides: Record<string, unknown> = {}) {
     tenantId: 't1',
     userId: 'u1',
     user: { email: 'owner@example.test', role: 'TENANT_ADMIN', isActive: true },
-    tenant: { isActive: true },
+    tenant: { isActive: true, approval: 'approved' },
     ...overrides,
   };
 }
@@ -180,7 +180,14 @@ describe('ApiTokenService', () => {
           user: { email: 'a@b.c', role: 'USER', isActive: false },
         }),
       ],
-      ['of an inactive tenant', storedToken({ tenant: { isActive: false } })],
+      [
+        'of an inactive tenant',
+        storedToken({ tenant: { isActive: false, approval: 'approved' } }),
+      ],
+      [
+        'of a shop waiting for approval',
+        storedToken({ tenant: { isActive: true, approval: 'pending' } }),
+      ],
     ])('refuses a token that is %s', async (_label, row) => {
       prisma.apiToken.findUnique.mockResolvedValue(row);
       await expect(service.validate('tl_pat_secret')).resolves.toBeNull();

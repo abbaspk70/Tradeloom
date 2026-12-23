@@ -292,3 +292,40 @@ describe('the team invitation (Tradeloom’s own)', () => {
     expect(email.html).not.toContain('Phone <Need>');
   });
 });
+
+describe('the signup approval emails (Tradeloom’s own)', () => {
+  it('tells a super admin who signed up and links to the Signups screen', () => {
+    const email = renderEmail(
+      {
+        kind: 'signup_review_alert',
+        data: {
+          shopName: 'Fix <Shop>',
+          ownerName: 'Sara Berg',
+          ownerEmail: 'sara@example.test',
+        },
+      },
+      TRADELOOM_TEXTS.signup_review_alert,
+      TRADELOOM_SENDER,
+      'https://app.example',
+    );
+    expect(email.subject).toBe('New Tradeloom signup: Fix <Shop>');
+    expect(email.text).toContain('Sara Berg (sara@example.test)');
+    expect(email.text).toContain('https://app.example/signups');
+    expect(email.html).toContain('Fix &lt;Shop&gt;');
+  });
+
+  it('tells the person who signed up that they can sign in', () => {
+    const email = renderEmail(
+      {
+        kind: 'signup_approved',
+        data: { shopName: 'Fix Shop', firstName: 'Sara' },
+      },
+      TRADELOOM_TEXTS.signup_approved,
+      TRADELOOM_SENDER,
+      'https://app.example',
+    );
+    expect(email.subject).toBe('Your Tradeloom account is approved');
+    expect(email.text).toContain('Hi Sara,');
+    expect(email.text).toContain('Sign in here: https://app.example/login');
+  });
+});

@@ -70,6 +70,8 @@ src/
                                 # each section's setup pages listed under it while it is open; the addresses stay as they were
                                 # (/nodes is "Pages", /service-templates "Service types"); Drafts shows how many change sets (pages, services and entities) wait for approval.
                                 # Sections with adminOnly (Integrations) are hidden from Staff (role USER); the gateway refuses them anyway.
+                                # Sections with platformOnly (Signups, /signups: approve new shops, docs/design/signup-approval.md) only for SUPER_ADMIN.
+                                # The signup page shows "waiting for approval" when /auth/signup answers { status: 'pending' } (no session).
                                 # A new screen goes into a section's pages, not a new top item
     ui/                         # Reusable design system components
       Button.tsx

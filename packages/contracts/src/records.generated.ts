@@ -6,6 +6,8 @@
 // not included; compose them where an endpoint returns them.
 import { z } from 'zod';
 
+export const TenantApprovalValues = ['pending', 'approved', 'rejected'] as const;
+
 export const ContentChangeSetStatusValues = ['pending', 'applying', 'applied', 'failed', 'rejected'] as const;
 
 export const ContentDraftActionValues = ['createNode', 'updateNode', 'reorderNodes', 'setCollectionRule'] as const;
@@ -58,6 +60,8 @@ export const TenantRecordSchema = z.object({
   slug: z.string(),
   domain: z.string().nullable(),
   isActive: z.boolean(),
+  approval: z.enum(TenantApprovalValues),
+  reviewedAt: z.iso.datetime().nullable(),
   settings: z.json().nullable(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),

@@ -19,7 +19,7 @@ interface AuthContextType {
     lastName: string;
     companyName: string;
     companySlug: string;
-  }) => Promise<void>;
+  }) => Promise<'pending' | 'signed-in'>;
   /** Accepts a team invitation (its link's token) and signs the new member in */
   acceptInvite: (token: string, password: string) => Promise<void>;
   logout: () => void;
@@ -124,10 +124,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     companyName: string;
     companySlug: string;
   }) => {
-    const tokens = await authApi.signup(data);
+    const result = await authApi.signup(data);
+    // The shop waits for Tradeloom's approval (docs/design/signup-approval.md): no session yet
+    if (result.status === 'pending') return 'pending';
+    const tokens = { accessToken: result.accessToken, refreshToken: result.refreshToken, expiresIn: result.expiresIn };
     storeTokens(tokens);
     await fetchUser(tokens.accessToken);
     router.push('/dashboard');
+    return 'signed-in';
   };
 
   const acceptInvite = async (token: string, password: string) => {

@@ -15,6 +15,7 @@ export * from './locations';
 export * from './images';
 export * from './api-tokens';
 export * from './team';
+export * from './signups';
 export * from './oauth';
 export * from './content';
 export * from './emails';

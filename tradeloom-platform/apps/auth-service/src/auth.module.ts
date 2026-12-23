@@ -10,6 +10,8 @@ import { TeamController } from './team.controller';
 import { OAuthController } from './oauth.controller';
 import { OAuthService } from './oauth.service';
 import { TeamService } from './team.service';
+import { SignupReviewController } from './signup-review.controller';
+import { SignupReviewService } from './signup-review.service';
 
 @Module({
   imports: [
@@ -37,7 +39,14 @@ import { TeamService } from './team.service';
     ApiTokenController,
     TeamController,
     OAuthController,
+    SignupReviewController,
   ],
-  providers: [AuthService, ApiTokenService, TeamService, OAuthService],
+  providers: [
+    AuthService,
+    ApiTokenService,
+    TeamService,
+    OAuthService,
+    SignupReviewService,
+  ],
 })
 export class AuthModule {}

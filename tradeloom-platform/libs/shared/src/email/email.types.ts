@@ -51,6 +51,14 @@ export interface EmailData {
     firstName: string;
     token: string;
   };
+  /** To each super admin: a new shop waits for approval (docs/design/signup-approval.md) */
+  signup_review_alert: {
+    shopName: string;
+    ownerName: string;
+    ownerEmail: string;
+  };
+  /** To the person who signed up, once the shop is approved */
+  signup_approved: { shopName: string; firstName: string };
 }
 
 /** Who an email goes to: the address in the job, or the shop's own (business profile e-mail) */
@@ -65,6 +73,8 @@ export const EMAIL_RECIPIENT: Record<SentEmailKind, 'job' | 'shop'> = {
   trade_in_returned_pickup: 'job',
   password_reset: 'job',
   team_invite: 'job',
+  signup_review_alert: 'job',
+  signup_approved: 'job',
 };
 
 /** The record an email is about (shown with that record, e.g. a request's emails) */

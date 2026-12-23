@@ -49,6 +49,12 @@ const SettingsIcon = () => (
   </svg>
 );
 
+const SignupsIcon = () => (
+  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
+  </svg>
+);
+
 interface NavPage {
   name: string;
   href: string;
@@ -63,6 +69,8 @@ interface NavSection {
   pages: NavPage[];
   // Shown to admins only (the gateway refuses Staff there anyway)
   adminOnly?: boolean;
+  // Shown to Tradeloom's operator (super admin) only: platform pages, not one shop's
+  platformOnly?: boolean;
 }
 
 /**
@@ -108,6 +116,12 @@ const SECTIONS: NavSection[] = [
     adminOnly: true,
   },
   { name: 'Settings', icon: SettingsIcon, pages: [{ name: 'Settings', href: '/settings' }] },
+  {
+    name: 'Signups',
+    icon: SignupsIcon,
+    pages: [{ name: 'Signups', href: '/signups' }],
+    platformOnly: true,
+  },
 ];
 
 const isOn = (pathname: string, href: string) => pathname === href || pathname.startsWith(href + '/');
@@ -144,7 +158,10 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
   const pendingDrafts = usePendingDrafts(pathname);
   const { user } = useAuth();
   const isAdmin = user?.role === 'TENANT_ADMIN' || user?.role === 'SUPER_ADMIN';
-  const sections = SECTIONS.filter((section) => isAdmin || !section.adminOnly);
+  const isPlatformOwner = user?.role === 'SUPER_ADMIN';
+  const sections = SECTIONS.filter(
+    (section) => (isAdmin || !section.adminOnly) && (isPlatformOwner || !section.platformOnly),
+  );
 
   return (
     <nav className="flex-1 mt-4 px-2 space-y-1">

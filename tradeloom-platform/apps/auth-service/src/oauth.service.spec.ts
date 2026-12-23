@@ -147,7 +147,10 @@ describe('OAuthService', () => {
     beforeEach(() => {
       prisma.oAuthAuthorizationCode.findUnique.mockResolvedValue(stored);
       prisma.oAuthAuthorizationCode.deleteMany.mockResolvedValue({ count: 1 });
-      prisma.user.findFirst.mockResolvedValue({ id: 'u1' });
+      prisma.user.findFirst.mockResolvedValue({
+        id: 'u1',
+        tenant: { isActive: true, approval: 'approved' },
+      });
     });
 
     it('makes the connection: an API token row with a refresh token, hashes only', async () => {
@@ -201,6 +204,12 @@ describe('OAuthService', () => {
       prisma.oAuthAuthorizationCode.findUnique.mockResolvedValue(stored);
       prisma.user.findFirst.mockResolvedValue(null);
       await expect(exchange()).rejects.toThrow(/no longer active/);
+      // A shop waiting for approval gets no connection
+      prisma.user.findFirst.mockResolvedValue({
+        id: 'u1',
+        tenant: { isActive: true, approval: 'pending' },
+      });
+      await expect(exchange()).rejects.toThrow(/no longer active/);
     });
   });
 
@@ -213,6 +222,7 @@ describe('OAuthService', () => {
       refreshExpiresAt: new Date(Date.now() + 60_000),
       scopes: ['content:read'],
       user: { isActive: true },
+      tenant: { isActive: true, approval: 'approved' },
     };
     const refresh = (clientId = 'c1') =>
       service.token({
@@ -243,6 +253,7 @@ describe('OAuthService', () => {
         [{ ...row, revokedAt: new Date() }, 'c1'],
         [{ ...row, refreshExpiresAt: new Date(Date.now() - 1) }, 'c1'],
         [{ ...row, user: { isActive: false } }, 'c1'],
+        [{ ...row, tenant: { isActive: true, approval: 'pending' } }, 'c1'],
         [null, 'c1'],
       ] as const) {
         prisma.apiToken.findUnique.mockResolvedValue(stored);

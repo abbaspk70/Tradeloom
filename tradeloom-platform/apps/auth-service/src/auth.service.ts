@@ -5,6 +5,8 @@ import { ConfigService } from '@nestjs/config';
 import * as bcrypt from 'bcryptjs';
 import { randomUUID } from 'crypto';
 import { hashToken } from './token-hash';
+import { SignupReviewService } from './signup-review.service';
+import { tenantAccessRefusal, tenantAccessSelect } from './tenant-access';
 import {
   EmailOutbox,
   PrismaService,
@@ -18,6 +20,7 @@ import type {
   LoginDto,
   ResetPasswordDto,
   SignupDto,
+  SignupResult,
   TokenResponseDto,
   UpdateProfileDto,
 } from '@app/shared';
@@ -39,6 +42,10 @@ const throwNotFound = (message: string): never => {
   throw new RpcException({ status: 404, message });
 };
 
+const throwForbidden = (message: string): never => {
+  throw new RpcException({ status: 403, message });
+};
+
 const throwBadRequest = (message: string): never => {
   throw new RpcException({ status: 400, message });
 };
@@ -57,10 +64,18 @@ export class AuthService {
     private readonly jwtService: JwtService,
     private readonly configService: ConfigService,
     private readonly emails: EmailOutbox,
+    private readonly signupReview: SignupReviewService,
   ) {}
 
-  // Combined signup: creates tenant + owner user in one transaction
-  async signup(signupDto: SignupDto): Promise<TokenResponseDto> {
+  /**
+   * Combined signup: creates tenant + owner user in one transaction. The shop waits
+   * for a super admin's approval (docs/design/signup-approval.md), so no session is
+   * returned; SIGNUP_AUTO_APPROVE=true (test stacks only, never on the server)
+   * approves it at once and signs in.
+   */
+  async signup(signupDto: SignupDto): Promise<SignupResult> {
+    const autoApprove =
+      this.configService.get<string>('SIGNUP_AUTO_APPROVE') === 'true';
     // Emails are globally unique: one email, one shop
     const existingUser = await this.prisma.user.findFirst({
       where: { email: signupDto.email },
@@ -89,6 +104,8 @@ export class AuthService {
           slug: signupDto.companySlug,
           domain: signupDto.domain,
           settings: (signupDto.settings as Prisma.InputJsonValue) || {},
+          approval: autoApprove ? 'approved' : 'pending',
+          reviewedAt: autoApprove ? new Date() : null,
         },
       });
 
@@ -107,7 +124,12 @@ export class AuthService {
       return { tenant, user };
     });
 
-    return this.signIn(result.user);
+    if (autoApprove) {
+      return { status: 'approved', ...(await this.signIn(result.user)) };
+    }
+    this.logger.log({ event: 'signup_pending', tenantId: result.tenant.id });
+    await this.signupReview.alertReviewers(result.tenant, result.user);
+    return { status: 'pending' };
   }
 
   async login(loginDto: LoginDto): Promise<TokenResponseDto> {
@@ -137,8 +159,9 @@ export class AuthService {
 
   /**
    * Every request's check (the gateway's JwtAuthGuard). The token's signature is not
-   * enough: the user is read, so a removed member or a changed role takes effect at
-   * once instead of when the 15-minute token runs out.
+   * enough: the user and the shop's access are read, so a removed member, a changed
+   * role or a deactivated shop takes effect at once instead of when the 15-minute
+   * token runs out.
    */
   async validateToken(token: string): Promise<JwtPayload | null> {
     let payload: JwtPayload;
@@ -149,9 +172,20 @@ export class AuthService {
     }
     const user = await this.prisma.user.findUnique({
       where: { id: payload.sub },
-      select: { email: true, role: true, isActive: true, tenantId: true },
+      select: {
+        email: true,
+        role: true,
+        isActive: true,
+        tenantId: true,
+        tenant: { select: tenantAccessSelect },
+      },
     });
-    if (!user || !user.isActive || user.tenantId !== payload.tenantId) {
+    if (
+      !user ||
+      !user.isActive ||
+      user.tenantId !== payload.tenantId ||
+      tenantAccessRefusal(user.tenant)
+    ) {
       return null;
     }
     return {
@@ -398,8 +432,22 @@ export class AuthService {
     return { message: 'Password changed successfully' };
   }
 
-  /** A new session: an access token and a stored refresh token */
+  /**
+   * A new session: an access token and a stored refresh token. Every way in (login,
+   * refresh, accepting an invitation) comes here, so a shop waiting for approval,
+   * rejected or deactivated gets none (403: signed in, not allowed).
+   */
   async signIn(user: User): Promise<TokenResponseDto> {
+    const tenant = await this.prisma.tenant.findUnique({
+      where: { id: user.tenantId },
+      select: tenantAccessSelect,
+    });
+    const refusal = tenant
+      ? tenantAccessRefusal(tenant)
+      : 'This shop no longer exists.';
+    if (refusal) {
+      return throwForbidden(refusal);
+    }
     const payload: JwtPayload = {
       sub: user.id,
       email: user.email,

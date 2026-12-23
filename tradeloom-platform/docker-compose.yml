@@ -50,6 +50,8 @@ services:
   postgres:
     image: postgres:16-alpine
     container_name: tradeloom-postgres
+    # Back by itself after a server reboot, like the services
+    restart: unless-stopped
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
@@ -70,6 +72,8 @@ services:
   redis:
     image: redis:7-alpine
     container_name: tradeloom-redis
+    # Back by itself after a server reboot, like the services
+    restart: unless-stopped
     command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD:-redis}
     ports:
       - "6381:6379"

@@ -1,6 +1,6 @@
 # Observability on the live server: alerts, uptime, log search
 
-**Status:** Open (noted 2026-12-23) · **Effort:** M (O1 S, O2–O4 S each, O5 M)
+**Status:** O1 done 2026-12-23; O2–O6 open (noted 2026-12-23) · **Effort:** M (O1 S, O2–O4 S each, O5 M)
 
 ## Today (what already works)
 
@@ -16,7 +16,7 @@ How to debug the live server today is in [deploy.md → Debugging the live serve
 
 | # | Gap | Consequence |
 |---|---|---|
-| O1 | `postgres` and `redis` have no `restart:` policy (`docker inspect` on the server 2026-12-23: `restart=no`; every other container is `unless-stopped`) | After a server reboot (Hostinger maintenance, a kernel update) the database and Redis stay down, so every service fails until someone runs `docker compose up -d` by hand |
+| O1 | Done 2026-12-23. Was: `postgres` and `redis` had no `restart:` policy (`docker inspect` on the server 2026-12-23: `restart=no`; every other container is `unless-stopped`) | After a server reboot (Hostinger maintenance, a kernel update) the database and Redis stay down, so every service fails until someone runs `docker compose up -d` by hand |
 | O2 | Nobody is told when something breaks | A 500, a failed sync or a crashed service is seen only when someone happens to look at a screen or the logs |
 | O3 | No uptime check from outside | The site or `/api/health` can be down for hours unnoticed (also certificate expiry, DNS) |
 | O4 | Only the gateway and connector have a Docker healthcheck | `docker ps` shows `Up` for a service that is running but stuck (no TCP answer); `/api/health` sees it, Docker does not |
@@ -27,7 +27,7 @@ How to debug the live server today is in [deploy.md → Debugging the live serve
 
 Smallest first; each step stands alone. No new service-to-service dependency, no code defaults for secrets (DSNs and tokens come from `.env`, failing loudly when a feature is enabled without them).
 
-### O1 — restart policy for the database and Redis (S, do first)
+### O1 — restart policy for the database and Redis (S) — done 2026-12-23
 
 - `docker-compose.yml`: give `postgres` and `redis` `restart: unless-stopped` (the services already get it from the shared anchor).
 - Verify: on the throwaway stack `docker inspect -f '{{.HostConfig.RestartPolicy.Name}}' tradeloom-postgres`; on the server after `update.sh`, the same command shows `unless-stopped` for both. Optionally a planned `reboot` of the VPS, then `/api/health` 200 without manual steps.

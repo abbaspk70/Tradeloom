@@ -18,7 +18,7 @@ debt lives in the Known Debt table in the root `CLAUDE.md`.
 | [Reliable Shopify writes](shopify-write-reliability.md): retry failed targets with backoff, never re-send a create, store why a sync failed | Done 2026-10-31 (no duplicate creates; transient failures retried; failure reasons stored and shown; retries logged) | M |
 | [Storefront outputs](storefront-outputs.md): stale lists on pages, collections only for node types with rules, menus linking straight to collections | Done 2026-11-01 (main-menu synced, data fixes run, live-checked); open for the user: the theme change and two test URL redirects (see its Open items) | M |
 | [Gateway hardening and test gaps](gateway-hardening-and-tests.md): no rate limit on login, CORS `*` fallback, no security headers, 50 MB body on every route, a high `npm audit` finding; auth-service, sync relationship code and the frontend untested | Done 2026-11-19 (H1–H7, T1–T4), H9 `next` 2026-11-20; open: unreachable `npm audit` findings waiting on releases (H8 `effect` via Prisma, H10 `glob`/`minimatch` in Jest, Nest CLI and typescript-eslint) and the service-types screen split | M |
-| [Observability on the live server](observability.md): Postgres and Redis not restarted after a reboot, no error alerts, no uptime check, healthchecks only on the gateway, logs only in rotated container files | Open (noted 2026-12-23); order O1 → O3 → O2 → O6 → O4 → O5 | M |
+| [Observability on the live server](observability.md): no error alerts, no uptime check, healthchecks only on the gateway, logs only in rotated container files | O1 (restart policy for Postgres and Redis) done 2026-12-23; open in order O3 → O2 → O6 → O4 → O5 | M |
 
 Effort: S ≈ under a day, M ≈ 1–3 days, L ≈ a week or more.
 

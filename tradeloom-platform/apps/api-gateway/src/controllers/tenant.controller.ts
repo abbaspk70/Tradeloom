@@ -23,7 +23,6 @@ import type {
   CreateTenantDto,
   UpdateTenantDto,
 } from '@app/shared';
-import { Public } from '../decorators/public.decorator';
 import { Roles } from '../decorators/roles.decorator';
 import { CurrentUser } from '../decorators/current-user.decorator';
 import { ZodBody } from '../decorators/zod.decorator';
@@ -45,8 +44,10 @@ export class TenantController {
     @Inject(SERVICES.TENANT) private readonly tenantClient: ClientProxy,
   ) {}
 
+  // Shops sign up through POST /auth/signup (owner and approval included); a bare
+  // tenant without a user is Tradeloom's operator's to create
   @Post()
-  @Public() // Allow public tenant creation for self-service signup
+  @Roles(UserRole.SUPER_ADMIN)
   async create(@ZodBody(CreateTenantSchema) createTenantDto: CreateTenantDto) {
     return sendMessage(
       this.tenantClient,
@@ -74,7 +75,7 @@ export class TenantController {
   }
 
   @Get('slug/:slug')
-  @Public()
+  @Roles(UserRole.SUPER_ADMIN)
   async findBySlug(@Param('slug') slug: string) {
     return sendMessage(
       this.tenantClient,

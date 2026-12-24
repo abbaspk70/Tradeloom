@@ -67,7 +67,7 @@ Not a separate project: a separate project would need its own signups, sign-in, 
 
 | | |
 |---|---|
-| **Owns** | Chat settings per shop (bot name, tone, language, colours, allowed websites, hand-off address), the chat keys, chat questions and answers, the chat's own searchable copy of each shop's knowledge, conversations and their messages, usage counts per shop and month |
+| **Owns** | Chat settings per shop (bot name, tone, language, colours, allowed websites, hand-off address), the chat keys, chat questions and answers, leads (§ 9), the chat's own searchable copy of each shop's knowledge, conversations and their messages, usage counts per shop and month |
 | **Takes in** | Change events on its own `chat-index` queue (below); visitor messages through the gateway's public `/chat/*` routes; settings and knowledge edits from the shop's screens |
 | **Reads** | Published records of other domains (services, entities, locations, business profile, trade-in prices) from the shared database when an event arrives, read-only, tenant-scoped, as integration-service's `SourceDataService` does |
 | **Answers** | The visitor's chat (an answer, or a hand-off form); the shop's screens (settings, knowledge, conversations, unanswered questions) |
@@ -127,17 +127,50 @@ Tradeloom stores the conversations on the shop's behalf, so it is the shop's dat
 - no personal data is asked for except in the hand-off form, which says what it is for;
 - a data processing agreement for chat customers is needed before the first shop other than phoneneed.se.
 
-### 8. Hand-off to a person
+### 8. Hand-off to a person, as a lead
 
-The form takes a name, an email or phone number, and the question; chat-service queues an email (`chat_hand_off`, `EmailOutbox`, after its write commits) to the shop's hand-off address, with the conversation so far. The visitor gets a copy. Later possibly: the shop answers in Tradeloom and the visitor gets the answer by email.
+The form takes a name, an email or phone number, and the question. chat-service stores it as a **lead** (below), then queues an email (`chat_hand_off`, `EmailOutbox`, after its write commits) to the shop's hand-off address, with the conversation so far. The visitor gets a copy. Later possibly: the shop answers in Tradeloom and the visitor gets the answer by email.
+
+### 9. Leads (decided 2026-12-24)
+
+A hand-off is the moment a visitor becomes a possible customer, and for most shops that is what they buy a chatbot for. An email alone leaves it in one person's inbox: nobody sees whether it was answered, and it is gone when that person is away. So every submitted contact form is a record the shop works through.
+
+- `ChatLead` (chat-service owns it): tenant, conversation (the conversation's text stays in the conversation), name, email and/or phone, the question, why the bot handed off (`hand_off` reason: not in the facts, the visitor asked, booking, other), status `new` → `contacted` → `closed` (with `closed` also for spam), who changed it and when, created at.
+- The email to the shop's hand-off address still goes out (it is how a small shop notices), with a link to the lead in Tradeloom.
+- On the shop's screens: **Leads** in the Chat section, newest first, filter by status, open one to see the conversation and set the status (Staff and Admins: answering customers is everyday work). The dashboard shows how many are `new`.
+- Personal data: kept like conversations (the shop's 30, 90 or 180 days after the last change, by the daily job), never sent to the model, never in logs (`{ event, tenantId, leadId }` only). Deleting a conversation for a privacy request deletes its lead.
+- Counted in the statistics (leads per month, how many were contacted), as numbers without text.
+- Not a CRM: no assignment, notes thread, reminders or pipeline. If shops ask for those, export (CSV) or a webhook to their own tools comes first.
+- Later (step 5): a trade-in or booking request started from the chat creates Tradeloom's own record (a trade-in request already is one) instead of a lead.
+
+### 10. Knowledge sources (decided 2026-12-24)
+
+The bot reads only its copy (`ChatKnowledge`); each kind of data reaches the copy through a **knowledge source**: a builder that reads one origin and writes facts with its own `sourceType`, and knows how to rebuild them. The answer loop, search and screens never know where a fact came from beyond its `sourceType`. Adding an origin is adding a source, nothing else changes.
+
+| Source | Origin | Kept fresh by | Plan | Step |
+|---|---|---|---|---|
+| Tradeloom records (`service`, `location`, `business`, `trade_in`) | The shop's data in Tradeloom (read-only, tenant-scoped) | `chat-index` notes from `EventBusService`, rebuild | `chat` (+ `catalog`, `trade_in` per kind) | 2b, built |
+| The shop's questions and answers (`faq`) | Entered on the Chat screens (chat-service owns them) | Written with each edit | `chat` | 4 |
+| Simple services (`chat_service`) | The chat-only shop's own list (§ 2) | Written with each edit | `chat` without `catalog` | 4 |
+| Web pages (`web_page`) | The shop's sitemap or list of addresses | Weekly re-read, rebuild | `chat` | 4 |
+| Documents (`document`) | Uploaded PDFs | On upload | `chat` | 5 |
+| Store catalog (e.g. Shopify products) | The shop's store, through a connection | The store's webhooks or a nightly read | `chat` | later, when a shop asks |
+
+Rules for every source:
+- It writes facts only for its own `sourceType` and the job's tenant, replacing what it wrote before (as `ChatIndexService.replace` does).
+- Facts are short text: a title and a body with English labels and values in the shop's format, so search and the model treat every source alike.
+- When sources disagree, Tradeloom's own data wins over a web page or a document (§ 2); the bot's instructions say so, and each fact's source is in what the search returns.
+- It never calls another service over TCP; Tradeloom data comes through notes and read-only reads, outside data through chat-service's own fetches (web pages, store APIs) with the shop's permission.
+- The Knowledge screen lists the sources with their fact counts and last update, and rebuilds one or all.
 
 ## The shop's screens (frontend)
 
 A **Chat** section in the sidebar (feature `chat`):
 
 - **Settings**: bot name, greeting, tone, language, colours, allowed websites, hand-off address, privacy link, the snippet with Copy, keys (new, revoke), usage this month;
-- **Knowledge**: questions and answers; links to Locations and Services; Rebuild;
+- **Knowledge**: its sources with fact counts and last update (§ 10), questions and answers; links to Locations and Services; Rebuild;
 - **Conversations**: list and read (paginated, newest first), filter "not answered" and "handed off";
+- **Leads**: the contact forms visitors sent (§ 9), newest first, by status; open one to read the conversation and mark it contacted or closed;
 - **Unanswered questions**: what visitors asked that the bot could not answer, grouped. This shows the shop what content is missing;
 - **Try it**: the chat itself inside Tradeloom, so the shop tests before pasting the line.
 
@@ -148,12 +181,12 @@ A **Chat** section in the sidebar (feature `chat`):
    - **2a** (built 2026-12-24): chat-service (port 4009), `ChatSettings` and `ChatKey`, gateway `/chat/settings` and `/chat/keys` (admins, feature `chat`);
    - **2b** (built 2026-12-24): the `chat-index` queue and the copy of the knowledge (services, locations and opening hours, business profile, trade-in prices), rebuild; `GET /chat/knowledge` (counts per kind) and `POST /chat/knowledge/rebuild`; search (full-text) comes with 2c;
    - **2c** (built 2026-12-24): answering on the Claude API with the tools, conversations, usage and limits, Try it (`ANTHROPIC_API_KEY`, required by chat-service, never a code default; on the server since 2026-12-24);
-   - **2d**: the public widget routes (key, allowed websites, rate limits) and the widget script;
+   - **2d**: the public widget routes (key, allowed websites, rate limits) and the widget script; the contact form stores a `ChatLead` (§ 9) and queues the hand-off email;
    - **2e**: the shop's Chat screens (settings, keys and snippet, Try it);
    - **2f**: the answer test picks the model (§ 4).
    Live on phoneneed.se first, from its existing data.
-3. **The shop's side**: conversations, unanswered questions, usage, privacy deletion.
-4. **Chat-only shops**: questions and answers, simple services and the shop's web pages, the widget's own address, signup for the Chat plan, the processing agreement.
+3. **The shop's side**: conversations, unanswered questions, leads (list, status, the count on the dashboard), usage, privacy deletion.
+4. **Chat-only shops**: questions and answers, simple services and the shop's web pages (each a knowledge source, § 10), the widget's own address, signup for the Chat plan, the processing agreement.
 5. **Extras**: documents (PDFs) as knowledge; starting a trade-in or booking request from the chat; a store platform's cart (Shopify) for shops on that platform; a Shopify theme app extension.
 6. **Billing**: plans with prices, payment (e.g. Stripe), allowances from the plan.
 

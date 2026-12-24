@@ -325,3 +325,12 @@ export type GenerateServicesData = z.input<typeof Contracts.GenerateServiceReque
 export type RenameServicesData = z.input<typeof Contracts.RenameServicesSchema>;
 export type RenameServicesPreview = Contracts.RenameServicesPreview;
 export type RenameServicesResult = Contracts.RenameServicesResult;
+
+// The shop's chatbot (docs/design/chatbot.md)
+export type ChatSettings = Contracts.ChatSettingsResponse;
+export type SaveChatSettingsData = z.input<typeof Contracts.SaveChatSettingsSchema>;
+export type ChatKey = Contracts.ChatKeyResponse;
+export type ChatKnowledgeSummary = Contracts.ChatKnowledgeSummaryResponse;
+export type ChatUsage = Contracts.ChatUsageResponse;
+export type ChatReply = Contracts.ChatReplyResponse;
+export type ChatTryMessageData = z.input<typeof Contracts.ChatTryMessageSchema>;

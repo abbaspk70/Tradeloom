@@ -7,6 +7,7 @@ describe('featureOfPath', () => {
     expect(featureOfPath('/services/coverage')).toBe('catalog');
     expect(featureOfPath('/integrations/shopify/abc')).toBe('store_sync');
     expect(featureOfPath('/trade-in')).toBe('trade_in');
+    expect(featureOfPath('/chat')).toBe('chat');
   });
 
   it('takes the longest prefix: a trade-in draft is trade-in', () => {

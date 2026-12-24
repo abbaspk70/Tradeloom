@@ -1,4 +1,4 @@
-export { ApiError, ResponseContractError } from './client';
+export { API_URL, ApiError, ResponseContractError } from './client';
 export * from './auth';
 export * from './entities';
 export * from './nodes';
@@ -19,3 +19,4 @@ export * from './signups';
 export * from './oauth';
 export * from './content';
 export * from './emails';
+export * from './chat';

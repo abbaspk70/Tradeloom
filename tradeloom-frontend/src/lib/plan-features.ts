@@ -19,6 +19,7 @@ const SCREEN_FEATURES: [prefix: string, feature: TenantFeature][] = [
   ['/custom-fields', 'catalog'],
   ['/integrations', 'store_sync'],
   ['/trade-in', 'trade_in'],
+  ['/chat', 'chat'],
 ];
 
 /** The feature a screen needs, or null when every plan has it */

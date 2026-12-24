@@ -184,7 +184,7 @@ A **Chat** section in the sidebar (feature `chat`):
    - **2b** (built 2026-12-24): the `chat-index` queue and the copy of the knowledge (services, locations and opening hours, business profile, trade-in prices), rebuild; `GET /chat/knowledge` (counts per kind) and `POST /chat/knowledge/rebuild`; search (full-text) comes with 2c;
    - **2c** (built 2026-12-24): answering on the Claude API with the tools, conversations, usage and limits, Try it (`ANTHROPIC_API_KEY`, required by chat-service, never a code default; on the server since 2026-12-24);
    - **2d** (built 2026-12-24): the public widget routes (key, allowed websites, rate limits) and the widget script; the contact form stores a `ChatLead` (§ 9, with the hand-off reason) and queues the `chat_lead_alert` email (the visitor's copy not yet, § 8);
-   - **2e**: the shop's Chat screens (settings, keys and snippet, Try it);
+   - **2e** (built 2026-12-24): the shop's Chat screens (`/chat`, admins, feature `chat`): Settings (with this month's usage), On your website (the line to paste with Copy, keys: new, revoke), Knowledge (facts per kind, Rebuild), Try it. Conversations, leads and unanswered questions come with step 3;
    - **2f**: the answer test picks the model (§ 4).
    Live on phoneneed.se first, from its existing data.
 3. **The shop's side**: conversations, unanswered questions, leads (list, status, the count on the dashboard), usage, privacy deletion.

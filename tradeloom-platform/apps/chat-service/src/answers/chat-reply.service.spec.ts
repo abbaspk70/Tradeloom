@@ -16,7 +16,7 @@ const usage = {
 
 const message = (content: unknown[], stop_reason: string): Anthropic.Message =>
   ({
-    model: 'claude-haiku-5-5',
+    model: 'claude-sonnet-5-5',
     content,
     stop_reason,
     usage,

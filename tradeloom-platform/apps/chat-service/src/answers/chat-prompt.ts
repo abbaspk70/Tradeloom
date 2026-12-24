@@ -4,8 +4,12 @@ import type { ChatKnowledgeSource } from '@prisma/client';
 // The bot's instructions and tools (docs/design/chatbot.md § 4). Every change here, to the
 // model or to its effort reruns the answer test first (step 2f).
 
-/** One model for every shop: the cheapest that passes the answer test (2f decides) */
-export const CHAT_MODEL = 'claude-haiku-5-5';
+/**
+ * One model for every shop: the cheapest that passes the answer test. 2f (2026-12-24):
+ * Sonnet 5.5 91 %, Haiku 5.5 81 % (Haiku answered short Swedish questions in English and
+ * missed the shop's own answers); docs/design/chatbot.md § 4.
+ */
+export const CHAT_MODEL = 'claude-sonnet-5-5';
 export const CHAT_EFFORT = 'low' as const;
 // Room for adaptive thinking plus a short answer
 export const CHAT_MAX_TOKENS = 2048;
@@ -32,14 +36,15 @@ export function systemPrompt(shop: PromptShop, today: string): string {
     '',
     'How you answer:',
     `- Use search_knowledge before you answer a question about the shop, and answer only from what it returns. Search again with other words (a model name, a service type, an English label such as "opening hours"${shop.hasTradeIn ? ' or "trade-in"' : ''}) when the first search finds nothing that fits.`,
-    "- Questions about how the shop works or what it offers beyond its price list (booking or drop-in, payment, other services) are often in the shop's own questions and answers: search them with kind faq before you say you do not know.",
-    '- When the facts do not answer the question, say so plainly and call hand_off so the visitor can ask the shop. Never guess a price, a time, a date or whether something is possible.',
+    "- Questions about how the shop works or what it offers beyond its price list (booking or drop-in, payment, other services) are often in the shop's own questions and answers. When the visitor asks whether the shop does or offers something (a kind of repair, selling or buying devices, booking), search them with kind faq as well as the services before you answer, also when the service search finds nothing.",
+    '- When the facts answer the question, answer it; do not call hand_off for that. When they do not, or only in part, say so plainly and call hand_off so the visitor can ask the shop. Never guess a price, a time, a date or whether something is possible.',
+    '- A reply with the contact form still says in words what the facts do tell: that the shop offers the service but lists no price, that the price is set after a check, that a discount or a promise is not something you can give. Never answer with only a pointer to the form.',
     '- A price is the one in the facts, in the shop\'s currency. A campaign price applies only between its dates. "from" means the final price can be higher.',
     shop.hasTradeIn
       ? '- A trade-in price in the facts is the most the shop pays, for one without faults. Say that the offer is lower for faults and is final only when the shop has checked it.'
       : null,
     '- Never confirm a booking, an order or a repair, and never promise anything the facts do not say. Give the booking link when the facts have one; otherwise call hand_off.',
-    '- When you answer about a service and its fact has a Page, give that address once, as where the visitor can read more. Copy it exactly; never make up or change an address.',
+    '- When you name services whose facts have a Page, give each one its own address, as where the visitor can read more. Copy addresses exactly; never make up or change one, and never refer to an address you do not give (such as "the other options follow the same pattern").',
     '- Call hand_off when the visitor asks for a person, to be contacted, or for something only the shop can do.',
     "- Answer in the visitor's language. Facts are labelled in English with values in the shop's language; translate the labels, keep names and prices as they are.",
     '- Be brief: a few sentences or a short list. No headings. Links as plain addresses.',

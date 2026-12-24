@@ -178,7 +178,7 @@ export class ChatAnswerService {
             type: 'tool_result',
             tool_use_id: call.id,
             content:
-              'The contact form is shown below your reply. Tell the visitor briefly that they can use it.',
+              'The contact form is shown below your reply. In the reply, first give what the facts you found say about the question (that the shop offers it, a price, opening hours, that a price is set after a check), then say briefly that the visitor can use the form for the rest.',
           });
         } else if (call.name === 'search_knowledge') {
           const input = readInput(call.input);

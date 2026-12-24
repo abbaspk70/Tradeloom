@@ -24,6 +24,9 @@ export const MESSAGE_PATTERNS = {
   CHAT_KNOWLEDGE_REBUILD: 'chat.knowledge_rebuild',
   CHAT_REPLY: 'chat.reply',
   CHAT_USAGE: 'chat.usage',
+  CHAT_WIDGET_CONFIG: 'chat.widget_config',
+  CHAT_WIDGET_MESSAGE: 'chat.widget_message',
+  CHAT_WIDGET_LEAD: 'chat.widget_lead',
 
   // Email patterns (notification-service)
   EMAIL_LIST_FOR: 'email.list_for',

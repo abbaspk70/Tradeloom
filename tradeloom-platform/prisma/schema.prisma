@@ -90,6 +90,7 @@ model Tenant {
   chatKnowledge         ChatKnowledge[]
   chatConversations     ChatConversation[]
   chatUsage             ChatUsage[]
+  chatLeads             ChatLead[]
 
   // Integration service relations
   externalConnections        ExternalConnection[]
@@ -1726,11 +1727,13 @@ model ChatConversation {
   channel       ChatChannel
   // The visitor's messages so far (CHAT_CONVERSATION_MAX_MESSAGES)
   messageCount  Int           @default(0)
-  // The bot showed the contact form
+  // The bot showed the contact form, and why (the hand_off tool's reason)
   handedOff     Boolean       @default(false)
+  handOffReason String?
   createdAt     DateTime      @default(now())
   lastMessageAt DateTime      @default(now())
   messages      ChatMessage[]
+  leads         ChatLead[]
 
   @@index([tenantId, lastMessageAt])
   @@index([lastMessageAt])
@@ -1767,4 +1770,34 @@ model ChatUsage {
   updatedAt        DateTime @updatedAt
 
   @@id([tenantId, month, model])
+}
+
+enum ChatLeadStatus {
+  new
+  contacted
+  closed
+}
+
+// A visitor who sent the chat's contact form (docs/design/chatbot.md § 9): personal data,
+// deleted with its conversation; never sent to the model, never logged
+model ChatLead {
+  id              String           @id @default(uuid())
+  tenantId        String
+  tenant          Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  conversationId  String
+  conversation    ChatConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  name            String
+  email           String?
+  phone           String?
+  question        String
+  // Why the bot handed off (not_in_facts, visitor_asked, booking, other); null when the visitor opened the form
+  reason          String?
+  status          ChatLeadStatus   @default(new)
+  statusChangedAt DateTime?
+  // The user who last changed the status (no relation: a removed member keeps the history)
+  statusChangedBy String?
+  createdAt       DateTime         @default(now())
+
+  @@index([tenantId, status, createdAt])
+  @@index([conversationId])
 }

@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import {
   ForbiddenException,
+  HttpException,
+  HttpStatus,
   Injectable,
   Logger,
   NotFoundException,
@@ -44,6 +46,8 @@ type Usage = {
 type Answer = {
   text: string | null;
   handOff: boolean;
+  // The hand_off tool's reason, kept on the conversation for the lead
+  handOffReason: string | null;
   notAnswered: boolean;
   model: string;
   usage: Usage;
@@ -58,7 +62,16 @@ type Conversation = {
   isNew: boolean;
 };
 
+const HAND_OFF_REASONS = new Set<string>([
+  'not_in_facts',
+  'visitor_asked',
+  'booking',
+  'other',
+]);
 const KINDS = new Set<string>(['service', 'location', 'business', 'trade_in']);
+
+// A visitor typing fast is fine; a script is not (the gateway limits per IP as well)
+export const WIDGET_MESSAGES_PER_MINUTE = 6;
 
 // "2026-12" in UTC, the month usage is counted in
 export const usageMonth = (at: Date = new Date()) =>
@@ -121,6 +134,9 @@ export class ChatReplyService {
     if (conversation.messageCount >= CHAT_CONVERSATION_MAX_MESSAGES) {
       return limited('conversation');
     }
+    if (input.channel === 'widget' && !conversation.isNew) {
+      await this.refuseTooFast(tenantId, conversation.id);
+    }
     if ((await this.monthMessages(tenantId)) >= chatAllowance(shop.features)) {
       // Kept, so the shop sees what was asked while its month was used up
       await this.save(tenantId, conversation, input.message, null);
@@ -181,6 +197,7 @@ export class ChatReplyService {
       outputTokens: 0,
     };
     let handOff = false;
+    let handOffReason: string | null = null;
     let notAnswered = false;
     let model = CHAT_MODEL;
     for (let round = 0; ; round++) {
@@ -202,7 +219,14 @@ export class ChatReplyService {
       usage.cacheWriteTokens += response.usage.cache_creation_input_tokens ?? 0;
       usage.outputTokens += response.usage.output_tokens;
       if (response.stop_reason === 'refusal') {
-        return { text: null, handOff: true, notAnswered: true, model, usage };
+        return {
+          text: null,
+          handOff: true,
+          handOffReason: 'other',
+          notAnswered: true,
+          model,
+          usage,
+        };
       }
       const calls = response.content.filter(
         (block): block is Anthropic.ToolUseBlock => block.type === 'tool_use',
@@ -212,7 +236,14 @@ export class ChatReplyService {
           .flatMap((block) => (block.type === 'text' ? [block.text] : []))
           .join('\n')
           .trim();
-        return { text: text || null, handOff, notAnswered, model, usage };
+        return {
+          text: text || null,
+          handOff,
+          handOffReason,
+          notAnswered,
+          model,
+          usage,
+        };
       }
       // Sent back unmodified, thinking blocks included
       messages.push({ role: 'assistant', content: response.content });
@@ -220,7 +251,11 @@ export class ChatReplyService {
       for (const call of calls) {
         if (call.name === 'hand_off') {
           handOff = true;
-          notAnswered ||= readInput(call.input).reason === 'not_in_facts';
+          const reason = readInput(call.input).reason;
+          handOffReason ??= HAND_OFF_REASONS.has(reason ?? '')
+            ? reason!
+            : 'other';
+          notAnswered ||= reason === 'not_in_facts';
           results.push({
             type: 'tool_result',
             tool_use_id: call.id,
@@ -315,6 +350,27 @@ export class ChatReplyService {
     return { ...existing, channel, isNew: false };
   }
 
+  /** 429 when the visitor sent WIDGET_MESSAGES_PER_MINUTE in the last minute */
+  private async refuseTooFast(
+    tenantId: string,
+    conversationId: string,
+  ): Promise<void> {
+    const recent = await this.prisma.chatMessage.count({
+      where: {
+        tenantId,
+        conversationId,
+        role: 'user',
+        createdAt: { gt: new Date(Date.now() - 60_000) },
+      },
+    });
+    if (recent >= WIDGET_MESSAGES_PER_MINUTE) {
+      throw new HttpException(
+        'Too many messages; wait a moment',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+  }
+
   private async monthMessages(tenantId: string): Promise<number> {
     const total = await this.prisma.chatUsage.aggregate({
       where: { tenantId, month: usageMonth() },
@@ -371,7 +427,10 @@ export class ChatReplyService {
         data: {
           messageCount: { increment: 1 },
           lastMessageAt: now,
-          ...(answer?.handOff && { handedOff: true }),
+          ...(answer?.handOff && {
+            handedOff: true,
+            handOffReason: answer.handOffReason,
+          }),
         },
       });
       if (answer) {

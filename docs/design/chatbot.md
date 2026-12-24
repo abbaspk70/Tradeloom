@@ -104,15 +104,17 @@ The bot's instructions: answer only from what the tools return; say so when it d
 - The widget has its own address on Tradeloom's own domain, e.g. `chat.<domain>` (decided 2026-12-24): one more DNS record and Caddy site on the server. The address in the snippet cannot change once shops have pasted it, so it is chosen before the first shop other than phoneneed.se pastes the line, and it is not the hosting provider's name (`tradeloom.srv1136771.hstgr.cloud` would tie every shop's site to Hostinger). phoneneed.se may try the widget on the current address, since it is Tradeloom's own shop. A separate address also lets the widget accept requests from any shop's website while the app stays strict, keeps the chat's limits apart from the app's, and lets the chat move to its own server or a CDN later without touching anyone's site.
 - The shop copies one line from its chat settings: `<script src="https://chat.<domain>/widget.js" data-key="tl_chat_…" async></script>`. The script draws the chat button and window (in a shadow root, so the site's styles do not break it, and the site's scripts cannot read the conversation through it).
 - The chat key is **public** (it is in the page), so it only names the shop. It grants nothing else. A new key can be made and the old one revoked at any time.
-- Gateway routes `/chat/*` are public (no JWT): the key decides the shop; the request's `Origin` must be one of the shop's allowed websites (CORS per shop); a shop without `chat`, or not approved, or deactivated gets nothing.
+- Gateway routes `/chat/widget/*` are public (no JWT): the key decides the shop; the request's `Origin` must be one of the shop's allowed websites (CORS per shop); a shop without `chat`, or not approved, or deactivated gets nothing.
 - A conversation id (random, kept in the visitor's browser for the visit) ties messages together. The visitor never signs in.
 - On Shopify the same line goes in through a theme app extension later (one click for the shop); until then it is pasted into the theme.
+
+Built 2026-12-24 (2d): `GET /api/chat/widget/config?key=`, `POST /api/chat/widget/messages` and `POST /api/chat/widget/leads` (gateway `ChatWidgetController`, `@Public`). CORS for `/api/chat/widget/*` accepts any website without credentials (`corsOptions` in `cors-origins.ts`; every other route keeps `CORS_ORIGINS`); chat-service (`WidgetAccessService`) then answers only a working key of an approved, active shop with `chat` whose chat is switched on (otherwise one 404, "This chat is not available") and whose allowed websites include the request's `Origin` (403). The script is `tradeloom-frontend/public/chat-widget.js`, served for now at `https://<Tradeloom's address>/chat-widget.js` (API at the same origin's `/api`; `data-api` overrides it, for tests); the widget's own address (`chat.<domain>/widget.js`) still waits for the domain (step 4). A key that does not work shows no widget. The conversation id is kept in `sessionStorage` per key (the browser tab).
 
 ### 6. Cost and abuse limits
 
 Every visitor message costs money and the routes are public:
 
-- per visitor (conversation and IP): a message limit per minute and per conversation, a maximum message length, a maximum number of turns kept in the conversation sent to the model;
+- per visitor (conversation and IP): a message limit per minute and per conversation (built 2d: 6 visitor messages a minute per conversation in chat-service, 429; per IP at the gateway 20 messages, 5 contact forms and 60 configs a minute), a maximum message length, a maximum number of turns kept in the conversation sent to the model;
 - per shop: a monthly message allowance by plan (§ 1); when it runs out the chat shows the contact form instead of answering, and the shop's admins get an email at 80 % and 100 %;
 - the shop sees its usage per month on the chat settings;
 - the model, and the effort it runs at, is one setting for all shops (§ 4), recorded in the usage so cost per shop can be followed;
@@ -129,7 +131,7 @@ Tradeloom stores the conversations on the shop's behalf, so it is the shop's dat
 
 ### 8. Hand-off to a person, as a lead
 
-The form takes a name, an email or phone number, and the question. chat-service stores it as a **lead** (below), then queues an email (`chat_hand_off`, `EmailOutbox`, after its write commits) to the shop's hand-off address, with the conversation so far. The visitor gets a copy. Later possibly: the shop answers in Tradeloom and the visitor gets the answer by email.
+The form takes a name, an email or phone number, and the question. chat-service stores it as a **lead** (below), then queues an email (`chat_lead_alert`, `EmailOutbox`, after its write commits) to the shop's hand-off address (else the business profile's), with the conversation so far. The visitor's copy is **not built yet** (2d sends the shop's email only): it needs a second email kind in the shop's language and sends a message to an address a stranger typed, so it waits for the shop's screens (step 3) where the shop can switch it off. Later possibly: the shop answers in Tradeloom and the visitor gets the answer by email.
 
 ### 9. Leads (decided 2026-12-24)
 
@@ -181,7 +183,7 @@ A **Chat** section in the sidebar (feature `chat`):
    - **2a** (built 2026-12-24): chat-service (port 4009), `ChatSettings` and `ChatKey`, gateway `/chat/settings` and `/chat/keys` (admins, feature `chat`);
    - **2b** (built 2026-12-24): the `chat-index` queue and the copy of the knowledge (services, locations and opening hours, business profile, trade-in prices), rebuild; `GET /chat/knowledge` (counts per kind) and `POST /chat/knowledge/rebuild`; search (full-text) comes with 2c;
    - **2c** (built 2026-12-24): answering on the Claude API with the tools, conversations, usage and limits, Try it (`ANTHROPIC_API_KEY`, required by chat-service, never a code default; on the server since 2026-12-24);
-   - **2d**: the public widget routes (key, allowed websites, rate limits) and the widget script; the contact form stores a `ChatLead` (§ 9) and queues the hand-off email;
+   - **2d** (built 2026-12-24): the public widget routes (key, allowed websites, rate limits) and the widget script; the contact form stores a `ChatLead` (§ 9, with the hand-off reason) and queues the `chat_lead_alert` email (the visitor's copy not yet, § 8);
    - **2e**: the shop's Chat screens (settings, keys and snippet, Try it);
    - **2f**: the answer test picks the model (§ 4).
    Live on phoneneed.se first, from its existing data.

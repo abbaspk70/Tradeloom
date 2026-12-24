@@ -57,6 +57,7 @@ import { ShopifyController } from './controllers/shopify.controller';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { TenantGuard } from './guards/tenant.guard';
 import { ChatController } from './controllers/chat.controller';
+import { ChatWidgetController } from './controllers/chat-widget.controller';
 
 // Each downstream service is a TCP client at <PREFIX>_SERVICE_HOST / _PORT
 const tcpClient = (
@@ -105,6 +106,7 @@ const tcpClient = (
     TeamController,
     SignupReviewController,
     ChatController,
+    ChatWidgetController,
     OAuthController,
     ContentDraftController,
     ServiceDraftController,

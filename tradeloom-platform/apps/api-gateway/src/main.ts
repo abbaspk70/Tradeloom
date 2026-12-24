@@ -3,9 +3,9 @@ import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { json, urlencoded } from 'express';
 import helmet from 'helmet';
-import { CorrelationLogger, CORRELATION_ID_HEADER } from '@app/shared';
+import { CorrelationLogger } from '@app/shared';
 import { AppModule } from './app.module';
-import { corsOrigins } from './cors-origins';
+import { corsOptions } from './cors-origins';
 import { correlationIdMiddleware } from './middleware/correlation-id.middleware';
 
 const BODY_LIMIT = '1mb';
@@ -43,14 +43,8 @@ async function bootstrap() {
   app.use(json({ limit: BODY_LIMIT }));
   app.use(urlencoded({ extended: true, limit: BODY_LIMIT }));
 
-  // Enable CORS
-  app.enableCors({
-    origin: corsOrigins(process.env),
-    methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
-    credentials: true,
-    // Lets the frontend read the id it reports with errors
-    exposedHeaders: [CORRELATION_ID_HEADER],
-  });
+  // CORS: the app's origins, and any website for the chat widget's routes
+  app.enableCors(corsOptions(process.env));
 
   // Request validation is per-parameter: @ZodBody / @ZodQuery (see decorators/zod.decorator.ts)
 

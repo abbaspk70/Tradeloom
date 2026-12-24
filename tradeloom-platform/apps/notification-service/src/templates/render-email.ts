@@ -20,6 +20,7 @@ import {
   RETURNED_POST_TEXT,
   statusValues,
 } from './trade-in-status';
+import { CHAT_LEAD_ALERT_TEXT, chatLeadValues } from './chat-lead';
 import {
   passwordResetValues,
   signupApprovedValues,
@@ -48,6 +49,7 @@ export const DEFAULT_TEXTS: Record<EmailKind, EmailText> = {
   trade_in_paid: PAID_TEXT,
   trade_in_returned_post: RETURNED_POST_TEXT,
   trade_in_returned_pickup: RETURNED_PICKUP_TEXT,
+  chat_lead_alert: CHAT_LEAD_ALERT_TEXT,
 };
 
 /** Example data for previews (Settings → Emails) */
@@ -94,6 +96,23 @@ export const PREVIEW_CONTENT: Record<EmailKind, EmailContent> = (() => {
       kind: 'trade_in_returned_pickup',
       data: status,
     },
+    chat_lead_alert: {
+      kind: 'chat_lead_alert',
+      data: {
+        name: 'Anna Svensson',
+        email: 'anna@example.com',
+        phone: '070-123 45 67',
+        question: 'Kan ni byta skärm på min iPhone 13 i dag?',
+        conversation: [
+          { role: 'user', text: 'Vad kostar skärmbyte på iPhone 13?' },
+          {
+            role: 'assistant',
+            text: 'Skärmbyte på iPhone 13 kostar 1 990 kr och tar 30–60 minuter.',
+          },
+          { role: 'user', text: 'Kan ni göra det i dag?' },
+        ],
+      },
+    },
   };
 })();
 
@@ -107,6 +126,8 @@ const placeholderValues = (
       return customerValues(shop, content.data);
     case 'trade_in_request_alert':
       return alertValues(shop, content.data, appUrl);
+    case 'chat_lead_alert':
+      return chatLeadValues(shop, content.data, appUrl);
     case 'password_reset':
       return passwordResetValues(content.data, appUrl);
     case 'team_invite':

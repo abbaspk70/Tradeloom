@@ -17,10 +17,10 @@ No business logic lives here — it is purely a routing and security layer.
 - Expose all REST endpoints under `/api/...`
 - Validate JWT tokens (`JwtAuthGuard` applied globally via `APP_GUARD`)
 - Enforce tenant isolation (`TenantGuard` applied globally via `APP_GUARD`)
-- CORS: `CORS_ORIGINS` (comma-separated, `cors-origins.ts`); unset, the dev frontend (`localhost:4010`, `127.0.0.1:4010`) outside production, and the gateway refuses to start in production — never any origin
+- CORS: `CORS_ORIGINS` (comma-separated, `cors-origins.ts`); unset, the dev frontend (`localhost:4010`, `127.0.0.1:4010`) outside production, and the gateway refuses to start in production — never any origin; the one exception is the chat widget's routes (`/api/chat/widget/*`, `WIDGET_PATH_PREFIX`): any website, without credentials (`corsOptions`), because chat-service checks the shop's own allowed websites. Never add another route under that prefix that needs a login
 - Security headers with `helmet()` (nosniff, HSTS, frame and referrer policy; no `X-Powered-By`)
 - JSON bodies up to 1 MB; the four CSV import routes (`LARGE_BODY_ROUTES` in `main.ts`) up to 50 MB. A new route that takes a whole file goes into that list
-- Rate-limit requests per client IP (`ThrottlerGuard`, `throttle.ts`): 600 a minute on every route; 10 a minute on the routes that check a password or send a token (signup, login, forgot/reset password, password change; `PASSWORD_THROTTLE`) and 30 on refresh (`REFRESH_THROTTLE`); `/health` is exempt. A new route of that kind takes `@Throttle(PASSWORD_THROTTLE)`. Over the limit: 429 with `Retry-After`. Behind proxies set `TRUST_PROXY` to their number, or every client shares the proxy's budget; unset, `X-Forwarded-For` is ignored. Counters are in memory: several gateway instances need the Redis storage
+- Rate-limit requests per client IP (`ThrottlerGuard`, `throttle.ts`): 600 a minute on every route; 10 a minute on the routes that check a password or send a token (signup, login, forgot/reset password, password change; `PASSWORD_THROTTLE`) and 30 on refresh (`REFRESH_THROTTLE`); the chat widget 20 messages, 5 contact forms and 60 configs a minute (`WIDGET_*_THROTTLE`); `/health` is exempt. A new route of that kind takes `@Throttle(PASSWORD_THROTTLE)`. Over the limit: 429 with `Retry-After`. Behind proxies set `TRUST_PROXY` to their number, or every client shares the proxy's budget; unset, `X-Forwarded-For` is ignored. Counters are in memory: several gateway instances need the Redis storage
 - Forward requests to the correct downstream service using `ClientProxy.send()`
 - Return upstream responses directly to the HTTP client
 
@@ -68,6 +68,7 @@ src/
     email.controller.ts        # GET /emails?resourceType=&resourceId= (a record's emails), POST /emails/:id/retry ("Send again"); notification-service, tenant-scoped there
     email-template.controller.ts # GET /email-templates, PUT|DELETE /email-templates/:kind (admins; DELETE = reset to default), POST /email-templates/:kind/preview; notification-service
     signup-review.controller.ts  # /signups: super admin only — list, approve, reject, PUT /:tenantId/features (the shop's plan, SetTenantFeaturesSchema)
+    chat-widget.controller.ts  # /chat/widget/config|messages|leads: @Public, the chat widget on shops' websites; passes the key and the Origin header to chat-service, which names the shop
     trade-in-proxy.controller.ts # GET/POST /trade-in/proxy: @Public, the store's app proxy (phoneneed.se/apps/trade-in); integration-service checks Shopify's signature and names the tenant, then POST stores the sale basket (entity-service)
   guards/
     jwt-auth.guard.ts          # Validates Bearer JWT via auth-service (which reads the user: removals and role changes apply at once), sets request.user, enforces @Roles,

@@ -62,6 +62,8 @@ export const ChatChannelValues = ['widget', 'try'] as const;
 
 export const ChatMessageRoleValues = ['user', 'assistant'] as const;
 
+export const ChatLeadStatusValues = ['new', 'contacted', 'closed'] as const;
+
 export const TenantRecordSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -876,6 +878,7 @@ export const ChatConversationRecordSchema = z.object({
   channel: z.enum(ChatChannelValues),
   messageCount: z.number().int(),
   handedOff: z.boolean(),
+  handOffReason: z.string().nullable(),
   createdAt: z.iso.datetime(),
   lastMessageAt: z.iso.datetime(),
 });
@@ -904,3 +907,19 @@ export const ChatUsageRecordSchema = z.object({
   updatedAt: z.iso.datetime(),
 });
 export type ChatUsageRecord = z.infer<typeof ChatUsageRecordSchema>;
+
+export const ChatLeadRecordSchema = z.object({
+  id: z.string(),
+  tenantId: z.string(),
+  conversationId: z.string(),
+  name: z.string(),
+  email: z.string().nullable(),
+  phone: z.string().nullable(),
+  question: z.string(),
+  reason: z.string().nullable(),
+  status: z.enum(ChatLeadStatusValues),
+  statusChangedAt: z.iso.datetime().nullable(),
+  statusChangedBy: z.string().nullable(),
+  createdAt: z.iso.datetime(),
+});
+export type ChatLeadRecord = z.infer<typeof ChatLeadRecordSchema>;

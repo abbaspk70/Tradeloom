@@ -1,12 +1,14 @@
 import { Controller } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
 import { MESSAGE_PATTERNS } from '@app/shared';
-import type { MessagePayload } from '@app/shared';
+import type { ChatWidgetConfigResponse, MessagePayload } from '@app/shared';
 import { ChatKeyService } from './chat-key.service';
 import { ChatSettingsService } from './chat-settings.service';
 import { ChatIndexService } from './knowledge/chat-index.service';
 import { ChatIndexWorker } from './knowledge/chat-index.worker';
 import { ChatReplyService } from './answers/chat-reply.service';
+import { ChatLeadService } from './widget/chat-lead.service';
+import { WidgetAccessService } from './widget/widget-access.service';
 
 // The shop's chat settings, keys and knowledge copy (admins with feature `chat`, at the gateway)
 @Controller()
@@ -17,6 +19,8 @@ export class ChatController {
     private readonly knowledge: ChatIndexService,
     private readonly indexWorker: ChatIndexWorker,
     private readonly replies: ChatReplyService,
+    private readonly widgetAccess: WidgetAccessService,
+    private readonly leads: ChatLeadService,
   ) {}
 
   @MessagePattern(MESSAGE_PATTERNS.CHAT_SETTINGS_GET)
@@ -89,5 +93,43 @@ export class ChatController {
     data: MessagePayload<typeof MESSAGE_PATTERNS.CHAT_USAGE>,
   ) {
     return this.replies.usage(data.tenantId);
+  }
+
+  // The widget's public routes: the key and Origin decide the shop (WidgetAccessService)
+  @MessagePattern(MESSAGE_PATTERNS.CHAT_WIDGET_CONFIG)
+  async widgetConfig(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.CHAT_WIDGET_CONFIG>,
+  ): Promise<ChatWidgetConfigResponse> {
+    const { settings } = await this.widgetAccess.resolve(data.key, data.origin);
+    return {
+      botName: settings.botName,
+      greeting: settings.greeting,
+      color: settings.color,
+      language: settings.language,
+      privacyUrl: settings.privacyUrl,
+    };
+  }
+
+  @MessagePattern(MESSAGE_PATTERNS.CHAT_WIDGET_MESSAGE)
+  async widgetMessage(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.CHAT_WIDGET_MESSAGE>,
+  ) {
+    const { tenantId } = await this.widgetAccess.resolve(data.key, data.origin);
+    return this.replies.reply(tenantId, {
+      channel: 'widget',
+      conversationId: data.conversationId,
+      message: data.message,
+    });
+  }
+
+  @MessagePattern(MESSAGE_PATTERNS.CHAT_WIDGET_LEAD)
+  async widgetLead(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.CHAT_WIDGET_LEAD>,
+  ) {
+    const shop = await this.widgetAccess.resolve(data.key, data.origin);
+    return this.leads.create(shop, data.dto);
   }
 }

@@ -1,0 +1,411 @@
+/*
+ * Tradeloom's chat widget for a shop's own website (docs/design/chatbot.md § 5).
+ *
+ *   <script src="https://<tradeloom>/chat-widget.js" data-key="tl_chat_…" async></script>
+ *
+ * Plain script, no build step and no dependencies; everything lives in a shadow root so
+ * the shop's styles and ours never meet. It talks only to <script origin>/api/chat/widget/*
+ * (data-api overrides that, for tests). The visitor's conversation id is kept in
+ * sessionStorage per key: it ends with the browser tab, nothing else is stored.
+ */
+(function () {
+  "use strict";
+
+  var script =
+    document.currentScript ||
+    document.querySelector('script[src*="chat-widget.js"][data-key]');
+  if (!script || window.__tradeloomChat) return;
+  window.__tradeloomChat = true;
+
+  var key = script.getAttribute("data-key") || "";
+  var api = (
+    script.getAttribute("data-api") || new URL(script.src).origin + "/api"
+  ).replace(/\/$/, "");
+  var storageKey = "tradeloom-chat:" + key;
+
+  var TEXTS = {
+    en: {
+      open: "Open chat",
+      close: "Close chat",
+      placeholder: "Write a message…",
+      send: "Send",
+      note: "An automated assistant answers from the shop's information.",
+      privacy: "Privacy",
+      typing: "Writing…",
+      contactTitle: "Leave your details and the shop will contact you",
+      name: "Name",
+      email: "Email",
+      phone: "Phone",
+      question: "Your question",
+      contactSend: "Send",
+      contactNeed: "Give an email address or a phone number.",
+      contactDone: "Thank you! The shop will contact you.",
+      contactOpen: "Contact the shop",
+      tooFast: "Slow down a little and try again in a moment.",
+      unavailable: "The chat is not available right now. Try again later.",
+      limitConversation:
+        "This conversation is long enough. Leave your details and the shop will help you.",
+      limitAllowance:
+        "The chat cannot answer right now. Leave your details and the shop will help you.",
+      failed: "Something went wrong. Try again.",
+    },
+    sv: {
+      open: "Öppna chatten",
+      close: "Stäng chatten",
+      placeholder: "Skriv ett meddelande…",
+      send: "Skicka",
+      note: "En automatisk assistent svarar utifrån butikens information.",
+      privacy: "Integritet",
+      typing: "Skriver…",
+      contactTitle: "Lämna dina uppgifter så kontaktar butiken dig",
+      name: "Namn",
+      email: "E-post",
+      phone: "Telefon",
+      question: "Din fråga",
+      contactSend: "Skicka",
+      contactNeed: "Ange en e-postadress eller ett telefonnummer.",
+      contactDone: "Tack! Butiken kontaktar dig.",
+      contactOpen: "Kontakta butiken",
+      tooFast: "Vänta en liten stund och försök igen.",
+      unavailable: "Chatten är inte tillgänglig just nu. Försök igen senare.",
+      limitConversation:
+        "Samtalet har blivit långt. Lämna dina uppgifter så hjälper butiken dig.",
+      limitAllowance:
+        "Chatten kan inte svara just nu. Lämna dina uppgifter så hjälper butiken dig.",
+      failed: "Något gick fel. Försök igen.",
+    },
+  };
+
+  function request(method, path, body) {
+    return fetch(api + "/chat/widget/" + path, {
+      method: method,
+      headers: body ? { "Content-Type": "application/json" } : undefined,
+      body: body ? JSON.stringify(body) : undefined,
+      credentials: "omit",
+    }).then(function (response) {
+      return response
+        .json()
+        .catch(function () {
+          return null;
+        })
+        .then(function (data) {
+          return { status: response.status, data: data };
+        });
+    });
+  }
+
+  function el(tag, attrs, children) {
+    var node = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (name) {
+      if (name === "text") node.textContent = attrs[name];
+      else node.setAttribute(name, attrs[name]);
+    });
+    (children || []).forEach(function (child) {
+      node.appendChild(child);
+    });
+    return node;
+  }
+
+  // The bot writes plain text; web addresses become links, nothing else is markup
+  function messageText(node, text) {
+    text.split(/(https?:\/\/[^\s<>"')]+)/).forEach(function (part, index) {
+      if (index % 2 === 1) {
+        node.appendChild(
+          el("a", { href: part, target: "_blank", rel: "noopener", text: part }),
+        );
+      } else if (part) {
+        node.appendChild(document.createTextNode(part));
+      }
+    });
+  }
+
+  function readConversation() {
+    try {
+      return sessionStorage.getItem(storageKey);
+    } catch {
+      return null;
+    }
+  }
+  function keepConversation(id) {
+    try {
+      sessionStorage.setItem(storageKey, id);
+    } catch {
+      /* private mode: the conversation lasts as long as the page */
+    }
+  }
+
+  request("GET", "config?key=" + encodeURIComponent(key)).then(
+    function (result) {
+      // A key that does not work, a switched-off chat or another website: no widget
+      if (result.status !== 200 || !result.data) return;
+      start(result.data);
+    },
+    function () {},
+  );
+
+  function start(config) {
+    var t = TEXTS[config.language] || TEXTS.en;
+    var color = /^#[0-9a-fA-F]{6}$/.test(config.color) ? config.color : "#2563eb";
+    var conversationId = readConversation();
+    var busy = false;
+
+    var host = el("div", { id: "tradeloom-chat" });
+    var root = host.attachShadow({ mode: "open" });
+    root.appendChild(
+      el("style", {
+        text:
+          ":host{all:initial}" +
+          "*{box-sizing:border-box;font-family:system-ui,-apple-system,'Segoe UI',sans-serif}" +
+          ".button{position:fixed;right:20px;bottom:20px;width:56px;height:56px;border-radius:50%;border:0;background:" + color + ";color:#fff;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.25);z-index:2147483646;display:flex;align-items:center;justify-content:center}" +
+          ".button svg{width:26px;height:26px;fill:currentColor}" +
+          ".panel{position:fixed;right:20px;bottom:88px;width:360px;max-width:calc(100vw - 24px);height:520px;max-height:calc(100vh - 110px);background:#fff;color:#111;border-radius:14px;box-shadow:0 10px 40px rgba(0,0,0,.25);display:none;flex-direction:column;overflow:hidden;z-index:2147483647;font-size:14px;line-height:1.45}" +
+          ".panel.open{display:flex}" +
+          ".head{background:" + color + ";color:#fff;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;font-weight:600}" +
+          ".head button{background:none;border:0;color:#fff;font-size:22px;line-height:1;cursor:pointer}" +
+          ".note{font-size:11px;color:#555;padding:6px 14px;border-bottom:1px solid #eee}" +
+          ".note a{color:#555}" +
+          ".log{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px}" +
+          ".msg{max-width:85%;padding:8px 11px;border-radius:12px;white-space:pre-wrap;word-wrap:break-word}" +
+          ".msg a{color:inherit}" +
+          ".bot{background:#f1f3f5;align-self:flex-start}" +
+          ".user{background:" + color + ";color:#fff;align-self:flex-end}" +
+          ".info{align-self:center;font-size:12px;color:#555;text-align:center}" +
+          ".typing{color:#777;font-style:italic}" +
+          "form.send{display:flex;gap:6px;padding:10px;border-top:1px solid #eee}" +
+          "textarea,input{flex:1;border:1px solid #ccc;border-radius:8px;padding:8px;font-size:14px;resize:none;color:#111;background:#fff}" +
+          "button.primary{background:" + color + ";color:#fff;border:0;border-radius:8px;padding:8px 12px;cursor:pointer;font-size:14px}" +
+          "button.primary:disabled{opacity:.6;cursor:default}" +
+          "button.link{background:none;border:0;color:" + color + ";cursor:pointer;text-decoration:underline;font-size:13px;align-self:center}" +
+          ".contact{display:flex;flex-direction:column;gap:6px;background:#f8f9fa;border-radius:10px;padding:10px}" +
+          ".contact strong{font-size:13px}" +
+          ".contact .error{color:#b42318;font-size:12px}",
+      }),
+    );
+
+    var button = el("button", {
+      class: "button",
+      type: "button",
+      "aria-label": t.open,
+      "aria-expanded": "false",
+    });
+    button.innerHTML =
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H8l-4 4V6a2 2 0 0 1 2-2z"/></svg>';
+
+    var closeButton = el("button", {
+      type: "button",
+      "aria-label": t.close,
+      text: "×",
+    });
+    var note = el("div", { class: "note", text: t.note + " " });
+    if (config.privacyUrl) {
+      note.appendChild(
+        el("a", {
+          href: config.privacyUrl,
+          target: "_blank",
+          rel: "noopener",
+          text: t.privacy,
+        }),
+      );
+    }
+    var log = el("div", { class: "log", "aria-live": "polite" });
+    var input = el("textarea", {
+      rows: "1",
+      maxlength: "1000",
+      placeholder: t.placeholder,
+      "aria-label": t.placeholder,
+    });
+    var sendButton = el("button", {
+      class: "primary",
+      type: "submit",
+      text: t.send,
+    });
+    var sendForm = el("form", { class: "send" }, [input, sendButton]);
+    var panel = el(
+      "div",
+      { class: "panel", role: "dialog", "aria-label": config.botName },
+      [
+        el("div", { class: "head" }, [
+          el("span", { text: config.botName }),
+          closeButton,
+        ]),
+        note,
+        log,
+        sendForm,
+      ],
+    );
+    root.appendChild(button);
+    root.appendChild(panel);
+    document.body.appendChild(host);
+
+    function add(kind, text) {
+      var node = el("div", { class: kind === "info" ? "info" : "msg " + kind });
+      messageText(node, text);
+      log.appendChild(node);
+      log.scrollTop = log.scrollHeight;
+      return node;
+    }
+    add("bot", config.greeting);
+
+    var lastQuestion = "";
+    var contactShown = false;
+    var contactLink = null;
+
+    function offerContact() {
+      if (contactShown || !conversationId) return;
+      if (contactLink) return;
+      contactLink = el("button", {
+        class: "link",
+        type: "button",
+        text: t.contactOpen,
+      });
+      contactLink.addEventListener("click", showContact);
+      log.appendChild(contactLink);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    function showContact() {
+      if (contactShown || !conversationId) return;
+      contactShown = true;
+      if (contactLink) contactLink.remove();
+      var name = el("input", { "aria-label": t.name, placeholder: t.name, maxlength: "100", autocomplete: "name" });
+      var email = el("input", { type: "email", "aria-label": t.email, placeholder: t.email, maxlength: "200", autocomplete: "email" });
+      var phone = el("input", { type: "tel", "aria-label": t.phone, placeholder: t.phone, maxlength: "30", autocomplete: "tel" });
+      var question = el("textarea", { rows: "2", "aria-label": t.question, placeholder: t.question, maxlength: "1000" });
+      question.value = lastQuestion;
+      var error = el("div", { class: "error", role: "alert" });
+      var submit = el("button", { class: "primary", type: "submit", text: t.contactSend });
+      var form = el("form", { class: "contact" }, [
+        el("strong", { text: t.contactTitle }),
+        name,
+        email,
+        phone,
+        question,
+        error,
+        submit,
+      ]);
+      form.addEventListener("submit", function (event) {
+        event.preventDefault();
+        error.textContent = "";
+        var lead = {
+          key: key,
+          conversationId: conversationId,
+          name: name.value.trim(),
+          email: email.value.trim() || null,
+          phone: phone.value.trim() || null,
+          question: question.value.trim(),
+        };
+        if (!lead.email && !lead.phone) {
+          error.textContent = t.contactNeed;
+          return;
+        }
+        if (!lead.name || !lead.question) {
+          error.textContent = t.failed;
+          return;
+        }
+        submit.disabled = true;
+        request("POST", "leads", lead).then(
+          function (result) {
+            if (result.status === 200 || result.status === 201) {
+              form.replaceWith(el("div", { class: "info", text: t.contactDone }));
+              return;
+            }
+            submit.disabled = false;
+            error.textContent =
+              result.status === 429
+                ? t.tooFast
+                : result.status === 400
+                  ? t.contactNeed
+                  : t.failed;
+          },
+          function () {
+            submit.disabled = false;
+            error.textContent = t.failed;
+          },
+        );
+      });
+      log.appendChild(form);
+      log.scrollTop = log.scrollHeight;
+      name.focus();
+    }
+
+    function send(text) {
+      busy = true;
+      sendButton.disabled = true;
+      lastQuestion = text;
+      add("user", text);
+      var typing = add("bot", t.typing);
+      typing.classList.add("typing");
+      var body = { key: key, message: text };
+      if (conversationId) body.conversationId = conversationId;
+      request("POST", "messages", body)
+        .then(
+          function (result) {
+            typing.remove();
+            var reply = result.data;
+            if (result.status === 404 && conversationId) {
+              // Deleted after the shop's retention days: start a new conversation
+              conversationId = null;
+              try {
+                sessionStorage.removeItem(storageKey);
+              } catch {}
+              add("info", t.failed);
+            } else if (result.status === 429) {
+              add("info", t.tooFast);
+            } else if (result.status !== 200 || !reply) {
+              add("info", t.unavailable);
+              offerContact();
+            } else {
+              conversationId = reply.conversationId;
+              keepConversation(conversationId);
+              if (reply.reply) add("bot", reply.reply);
+              if (reply.limit === "conversation") add("info", t.limitConversation);
+              if (reply.limit === "allowance") add("info", t.limitAllowance);
+              if (reply.handOff) showContact();
+            }
+          },
+          function () {
+            typing.remove();
+            add("info", t.unavailable);
+          },
+        )
+        .then(function () {
+          busy = false;
+          sendButton.disabled = false;
+        });
+    }
+
+    sendForm.addEventListener("submit", function (event) {
+      event.preventDefault();
+      var text = input.value.trim();
+      if (!text || busy) return;
+      input.value = "";
+      send(text.slice(0, 1000));
+    });
+    input.addEventListener("keydown", function (event) {
+      if (event.key === "Enter" && !event.shiftKey) {
+        event.preventDefault();
+        sendForm.requestSubmit();
+      }
+    });
+
+    function setOpen(open) {
+      panel.classList.toggle("open", open);
+      button.setAttribute("aria-expanded", open ? "true" : "false");
+      button.setAttribute("aria-label", open ? t.close : t.open);
+      if (open) input.focus();
+    }
+    button.addEventListener("click", function () {
+      setOpen(!panel.classList.contains("open"));
+    });
+    closeButton.addEventListener("click", function () {
+      setOpen(false);
+      button.focus();
+    });
+    panel.addEventListener("keydown", function (event) {
+      if (event.key === "Escape") {
+        setOpen(false);
+        button.focus();
+      }
+    });
+  }
+})();

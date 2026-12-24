@@ -37,6 +37,7 @@ export const EMAIL_KINDS = [
   'trade_in_paid',
   'trade_in_returned_post',
   'trade_in_returned_pickup',
+  'chat_lead_alert',
 ] as const;
 export const EmailKindSchema = z.enum(EMAIL_KINDS);
 /** The shop's emails: sent for the shop, their texts editable in Settings → Emails */
@@ -64,6 +65,7 @@ export const EMAIL_KIND_LABELS: Record<EmailKind, string> = {
   trade_in_paid: 'Paid',
   trade_in_returned_post: 'Returned by post',
   trade_in_returned_pickup: 'Ready to collect in the shop',
+  chat_lead_alert: 'Chat: a visitor asked to be contacted',
 };
 
 const TRADE_IN_REQUEST_PLACEHOLDERS = {
@@ -113,6 +115,14 @@ export const EMAIL_PLACEHOLDERS: Record<EmailKind, Record<string, string>> = {
     ...CUSTOMER_PLACEHOLDERS,
     shop_address:
       "The shop's first active location: name, street, postal code and city",
+  },
+  chat_lead_alert: {
+    lead_name: "The visitor's name",
+    lead_contact: 'The email address and/or phone number they gave',
+    question: 'What they want help with',
+    conversation: 'The conversation with the chat so far, one line per message',
+    lead_link: 'The link to the chat leads in Tradeloom',
+    shop_name: "The shop's name (business profile)",
   },
 };
 

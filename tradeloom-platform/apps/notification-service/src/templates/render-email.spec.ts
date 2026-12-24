@@ -329,3 +329,33 @@ describe('the signup approval emails (Tradeloom’s own)', () => {
     expect(email.text).toContain('Sign in here: https://app.example/login');
   });
 });
+
+describe('the chat lead email', () => {
+  it('gives the shop the visitor’s contact, question, the conversation and a link', () => {
+    const email = renderEmail(
+      {
+        kind: 'chat_lead_alert',
+        data: {
+          name: ' Anna ',
+          email: 'anna@example.com',
+          phone: null,
+          question: 'Kan ni i dag?',
+          conversation: [
+            { role: 'user', text: 'Vad kostar\nskärmbyte?' },
+            { role: 'assistant', text: '1 990 kr.' },
+          ],
+        },
+      },
+      DEFAULT_TEXTS.chat_lead_alert,
+      shop,
+      'https://app.example',
+    );
+    expect(email.subject).toBe('Ny kontaktförfrågan från chatten – Anna');
+    expect(email.text).toContain('anna@example.com');
+    expect(email.text).toContain('Frågan: Kan ni i dag?');
+    expect(email.text).toContain(
+      'Besökare: Vad kostar skärmbyte?\nChatten: 1 990 kr.',
+    );
+    expect(email.text).toContain('https://app.example/chat/leads');
+  });
+});

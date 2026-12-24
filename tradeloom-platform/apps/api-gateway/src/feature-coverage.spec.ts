@@ -18,6 +18,8 @@ const EVERY_PLAN = new Set([
   'SignupReviewController',
   'TeamController',
   'TenantController',
+  // Public, the chat widget on shops' websites; chat-service checks the plan (`chat`)
+  'ChatWidgetController',
   // Public, called by the store's trade-in form through Shopify's app proxy
   'TradeInProxyController',
 ]);

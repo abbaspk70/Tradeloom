@@ -42,6 +42,14 @@ export interface EmailData {
   trade_in_paid: TradeInStatusEmailData;
   trade_in_returned_post: TradeInStatusEmailData;
   trade_in_returned_pickup: TradeInStatusEmailData;
+  /** To the shop's hand-off address: a visitor sent the chat's contact form (docs/design/chatbot.md § 9) */
+  chat_lead_alert: {
+    name: string;
+    email: string | null;
+    phone: string | null;
+    question: string;
+    conversation: { role: 'user' | 'assistant'; text: string }[];
+  };
   /** The token goes into the reset link notification-service builds (APP_URL) */
   password_reset: { email: string; token: string };
   /** An invitation to join a shop; the token goes into the accept link */
@@ -71,6 +79,8 @@ export const EMAIL_RECIPIENT: Record<SentEmailKind, 'job' | 'shop'> = {
   trade_in_paid: 'job',
   trade_in_returned_post: 'job',
   trade_in_returned_pickup: 'job',
+  // The chat's hand-off address, else the business profile's (chat-service decides)
+  chat_lead_alert: 'job',
   password_reset: 'job',
   team_invite: 'job',
   signup_review_alert: 'job',

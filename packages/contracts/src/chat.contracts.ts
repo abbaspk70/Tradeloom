@@ -157,3 +157,59 @@ export const ChatUsageResponseSchema = z.object({
   allowance: z.number().int(),
 });
 export type ChatUsageResponse = z.infer<typeof ChatUsageResponseSchema>;
+
+// The widget's public routes (docs/design/chatbot.md § 5): no login, the key names the
+// shop and the request's Origin must be one of its allowed websites.
+
+/** A chat key as the snippet carries it */
+export const ChatKeySchema = z
+  .string()
+  .regex(/^tl_chat_[A-Za-z0-9_-]{20,40}$/, 'Not a chat key');
+
+/** GET /chat/widget/config?key= */
+export const ChatWidgetConfigQuerySchema = z.object({ key: ChatKeySchema });
+export type ChatWidgetConfigQuery = z.infer<typeof ChatWidgetConfigQuerySchema>;
+
+/** What the widget shows before the first message: the shop's look and words, nothing else */
+export const ChatWidgetConfigResponseSchema = z.object({
+  botName: z.string(),
+  greeting: z.string(),
+  color: z.string(),
+  language: ChatLanguageSchema,
+  privacyUrl: z.string().nullable(),
+});
+export type ChatWidgetConfigResponse = z.infer<
+  typeof ChatWidgetConfigResponseSchema
+>;
+
+/** POST /chat/widget/messages: a visitor's message; the reply is ChatReplyResponseSchema */
+export const ChatWidgetMessageSchema = z.strictObject({
+  key: ChatKeySchema,
+  conversationId: z.uuid().nullish(),
+  message: z.string().trim().min(1).max(CHAT_MESSAGE_MAX_LENGTH),
+});
+export type ChatWidgetMessageDto = z.infer<typeof ChatWidgetMessageSchema>;
+
+/** POST /chat/widget/leads: the contact form; an email or a phone number is required */
+export const ChatWidgetLeadSchema = z
+  .strictObject({
+    key: ChatKeySchema,
+    conversationId: z.uuid(),
+    name: z.string().trim().min(1).max(100),
+    email: z.email().max(200).nullish(),
+    phone: z
+      .string()
+      .trim()
+      .regex(/^\+?[0-9 ()-]{5,30}$/, 'A phone number')
+      .nullish(),
+    question: z.string().trim().min(1).max(CHAT_MESSAGE_MAX_LENGTH),
+  })
+  .refine((lead) => !!lead.email || !!lead.phone, {
+    message: 'An email address or a phone number',
+    path: ['email'],
+  });
+export type ChatWidgetLeadDto = z.infer<typeof ChatWidgetLeadSchema>;
+
+export const ChatWidgetLeadResponseSchema = z.object({
+  success: z.literal(true),
+});

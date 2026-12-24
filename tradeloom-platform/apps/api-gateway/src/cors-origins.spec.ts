@@ -1,4 +1,9 @@
-import { corsOrigins, DEV_CORS_ORIGINS } from './cors-origins';
+import {
+  corsOptions,
+  corsOrigins,
+  DEV_CORS_ORIGINS,
+  WIDGET_PATH_PREFIX,
+} from './cors-origins';
 
 describe('corsOrigins', () => {
   it('takes the configured origins, trimmed', () => {
@@ -22,5 +27,37 @@ describe('corsOrigins', () => {
   it('allows the dev frontend outside production', () => {
     expect(corsOrigins({})).toEqual(DEV_CORS_ORIGINS);
     expect(corsOrigins({ NODE_ENV: 'development' })).toEqual(DEV_CORS_ORIGINS);
+  });
+});
+
+describe('corsOptions', () => {
+  const env = {
+    CORS_ORIGINS: 'https://app.example.com',
+    NODE_ENV: 'production',
+  };
+  const optionsFor = (url: string) => {
+    let result: unknown;
+    corsOptions(env)({ url }, (error, options) => {
+      expect(error).toBeNull();
+      result = options;
+    });
+    return result as { origin: unknown; credentials: boolean };
+  };
+
+  it("keeps the app's origins and credentials on every app route", () => {
+    expect(optionsFor('/api/chat/settings')).toMatchObject({
+      origin: ['https://app.example.com'],
+      credentials: true,
+    });
+    expect(optionsFor('/api/chat/widgetx')).toMatchObject({
+      credentials: true,
+    });
+  });
+
+  it("lets any website call the widget's routes, without credentials", () => {
+    expect(optionsFor(`${WIDGET_PATH_PREFIX}messages`)).toMatchObject({
+      origin: true,
+      credentials: false,
+    });
   });
 });

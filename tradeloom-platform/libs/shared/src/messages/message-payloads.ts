@@ -27,6 +27,7 @@ import type {
   SignupReviewQuery,
   SetTenantFeaturesDto,
   SaveChatSettingsDto,
+  ChatWidgetLeadDto,
   RegisterOAuthClientDto,
   OAuthAuthorizeDto,
   OAuthTokenDto,
@@ -1180,6 +1181,19 @@ export interface MessagePayloads {
     message: string;
   };
   [MESSAGE_PATTERNS.CHAT_USAGE]: { tenantId: string };
+  // The widget's public routes: no tenant yet, the key decides it (with the Origin)
+  [MESSAGE_PATTERNS.CHAT_WIDGET_CONFIG]: { key: string; origin: string | null };
+  [MESSAGE_PATTERNS.CHAT_WIDGET_MESSAGE]: {
+    key: string;
+    origin: string | null;
+    conversationId?: string | null;
+    message: string;
+  };
+  [MESSAGE_PATTERNS.CHAT_WIDGET_LEAD]: {
+    key: string;
+    origin: string | null;
+    dto: ChatWidgetLeadDto;
+  };
   [MESSAGE_PATTERNS.EMAIL_TEMPLATE_LIST]: { tenantId: string };
   [MESSAGE_PATTERNS.EMAIL_TEMPLATE_SAVE]: {
     tenantId: string;

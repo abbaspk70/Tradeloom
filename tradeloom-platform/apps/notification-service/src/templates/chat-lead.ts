@@ -1,0 +1,47 @@
+import type { EmailData } from '@app/shared';
+import type { Shop } from '../shop.service';
+import type { EmailText, EmailValues } from './text-format';
+
+// The chat's lead email (docs/design/chatbot.md § 9): to the shop's hand-off address when
+// a visitor sends the contact form. Swedish like the shop's other default texts; the shop
+// changes it in Settings → Emails.
+
+export const CHAT_LEAD_ALERT_TEXT: EmailText = {
+  subject: 'Ny kontaktförfrågan från chatten – {lead_name}',
+  body: `{lead_name} vill bli kontaktad.
+
+**{lead_contact}**
+
+Frågan: {question}
+
+## Samtalet i chatten
+
+{conversation}
+
+Se förfrågan i Tradeloom: {lead_link}`,
+};
+
+// The visitor's and the bot's lines, as the shop reads them
+const SPEAKERS = { user: 'Besökare', assistant: 'Chatten' } as const;
+// A long conversation is cut at the start: the latest messages explain the question
+const CONVERSATION_LINES = 20;
+
+export const chatLeadValues = (
+  shop: Shop,
+  lead: EmailData['chat_lead_alert'],
+  appUrl: string,
+): EmailValues => ({
+  lead_name: lead.name.trim(),
+  lead_contact: [lead.email, lead.phone].filter(Boolean).join(', '),
+  question: lead.question.trim(),
+  conversation:
+    lead.conversation
+      .slice(-CONVERSATION_LINES)
+      .map(
+        (message) =>
+          `${SPEAKERS[message.role]}: ${message.text.replace(/\s+/g, ' ').trim()}`,
+      )
+      .join('\n') || '–',
+  lead_link: `${appUrl}/chat/leads`,
+  shop_name: shop.name,
+});

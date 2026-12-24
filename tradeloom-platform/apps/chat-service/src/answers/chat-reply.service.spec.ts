@@ -30,7 +30,7 @@ describe('ChatReplyService', () => {
   const prisma = {
     tenant: { findUnique: jest.fn() },
     chatConversation: { create: jest.fn(), findFirst: jest.fn() },
-    chatMessage: { findMany: jest.fn() },
+    chatMessage: { findMany: jest.fn(), count: jest.fn() },
     chatUsage: { aggregate: jest.fn() },
     $transaction: jest.fn((fn: (client: typeof tx) => Promise<unknown>) =>
       fn(tx),
@@ -165,8 +165,41 @@ describe('ChatReplyService', () => {
     });
     expect(tx.chatConversation.updateMany).toHaveBeenCalledWith({
       where: { id: reply.conversationId, tenantId: 't1' },
-      data: expect.objectContaining({ handedOff: true }) as unknown,
+      data: expect.objectContaining({
+        handedOff: true,
+        handOffReason: 'not_in_facts',
+      }) as unknown,
     });
+  });
+
+  it('limits a widget conversation to a few messages a minute (429), never Try it', async () => {
+    prisma.chatConversation.findFirst.mockResolvedValue({
+      id: 'c9',
+      messageCount: 8,
+    });
+    prisma.chatMessage.count.mockResolvedValue(6);
+    await expect(
+      service.reply('t1', {
+        channel: 'widget',
+        conversationId: 'c9',
+        message: 'hej',
+      }),
+    ).rejects.toMatchObject({ status: 429 });
+    expect(prisma.chatMessage.count).toHaveBeenCalledWith({
+      where: expect.objectContaining({
+        tenantId: 't1',
+        conversationId: 'c9',
+        role: 'user',
+      }) as unknown,
+    });
+    expect(claude.create).not.toHaveBeenCalled();
+
+    prisma.chatMessage.count.mockClear();
+    claude.create.mockResolvedValueOnce(
+      message([{ type: 'text', text: 'ok' }], 'end_turn'),
+    );
+    await ask('hej', 'c9');
+    expect(prisma.chatMessage.count).not.toHaveBeenCalled();
   });
 
   it('ignores an unknown kind and a missing query from the model', async () => {

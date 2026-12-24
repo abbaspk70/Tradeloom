@@ -1,5 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
+import { EMAIL_KINDS } from '@app/shared';
 import type { PrismaService } from '@app/shared';
 import { EmailTemplateService } from './email-template.service';
 import type { Shop, ShopService } from './shop.service';
@@ -50,7 +51,7 @@ describe('EmailTemplateService', () => {
     expect(prisma.emailTemplate.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: { tenantId: 't1' } }),
     );
-    expect(list).toHaveLength(8);
+    expect(list).toHaveLength(EMAIL_KINDS.length);
     expect(list.slice(0, 2)).toEqual([
       {
         kind: 'trade_in_request_received',

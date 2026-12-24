@@ -1,0 +1,111 @@
+import type Anthropic from '@anthropic-ai/sdk';
+import type { ChatKnowledgeSource } from '@prisma/client';
+
+// The bot's instructions and tools (docs/design/chatbot.md § 4). Every change here, to the
+// model or to its effort reruns the answer test first (step 2f).
+
+/** One model for every shop: the cheapest that passes the answer test (2f decides) */
+export const CHAT_MODEL = 'claude-haiku-5-5';
+export const CHAT_EFFORT = 'low' as const;
+// Room for adaptive thinking plus a short answer
+export const CHAT_MAX_TOKENS = 2048;
+// Searches per visitor message before the bot must answer with what it has
+export const MAX_TOOL_ROUNDS = 4;
+// Earlier messages of the conversation sent with a new one (plain text, both sides)
+export const HISTORY_MESSAGES = 12;
+
+export type PromptShop = {
+  shopName: string;
+  website: string | null;
+  botName: string;
+  tone: string;
+  hasTradeIn: boolean;
+};
+
+/**
+ * The instructions: the same bytes for one shop all day (the prompt cache), so the date
+ * is the only part that changes and nothing per visitor goes in.
+ */
+export function systemPrompt(shop: PromptShop, today: string): string {
+  return [
+    `You are ${shop.botName}, the chat assistant on the website of ${shop.shopName}${shop.website ? ` (${shop.website})` : ''}. You answer visitors' questions about the shop: its services and prices, opening hours and address, how to contact or book${shop.hasTradeIn ? ', and what the shop pays for a trade-in' : ''}.`,
+    '',
+    'How you answer:',
+    `- Use search_knowledge before you answer a question about the shop, and answer only from what it returns. Search again with other words (a model name, a service type, an English label such as "opening hours"${shop.hasTradeIn ? ' or "trade-in"' : ''}) when the first search finds nothing that fits.`,
+    '- When the facts do not answer the question, say so plainly and call hand_off so the visitor can ask the shop. Never guess a price, a time, a date or whether something is possible.',
+    '- A price is the one in the facts, in the shop\'s currency. A campaign price applies only between its dates. "from" means the final price can be higher.',
+    shop.hasTradeIn
+      ? '- A trade-in price in the facts is the most the shop pays, for one without faults. Say that the offer is lower for faults and is final only when the shop has checked it.'
+      : null,
+    '- Never confirm a booking, an order or a repair, and never promise anything the facts do not say. Give the booking link when the facts have one; otherwise call hand_off.',
+    '- Call hand_off when the visitor asks for a person, to be contacted, or for something only the shop can do.',
+    "- Answer in the visitor's language. Facts are labelled in English with values in the shop's language; translate the labels, keep names and prices as they are.",
+    '- Be brief: a few sentences or a short list. No headings. Links as plain addresses.',
+    '- You are an automated assistant; say so if asked. Never ask for personal details: the contact form asks for what the shop needs.',
+    '- Stay on the shop. For anything else, say politely that you can only help with questions about the shop.',
+    shop.tone ? `\nThe shop's wishes for your tone: ${shop.tone}` : null,
+    `\nToday is ${today}.`,
+  ]
+    .filter((line): line is string => line !== null)
+    .join('\n');
+}
+
+const KINDS: ChatKnowledgeSource[] = [
+  'service',
+  'location',
+  'business',
+  'trade_in',
+];
+
+/** The tools, in a fixed order (the prompt cache) */
+export function chatTools(hasTradeIn: boolean): Anthropic.Tool[] {
+  const kinds = hasTradeIn ? KINDS : KINDS.filter((k) => k !== 'trade_in');
+  return [
+    {
+      name: 'search_knowledge',
+      description:
+        "Searches the shop's facts: its services with prices, times and warranty; its locations with address and opening hours; the business with its contacts" +
+        (hasTradeIn ? '; trade-in prices per model' : '') +
+        '. Words match parts of names ("iphone 13 skärm"). Returns the best matches, at most 12.',
+      input_schema: {
+        type: 'object',
+        properties: {
+          query: {
+            type: 'string',
+            description:
+              'Words to look for: a model, a service type, or a label such as "opening hours". May be empty with a kind, to list that kind.',
+          },
+          kind: {
+            type: 'string',
+            enum: kinds,
+            description: 'Only facts of this kind',
+          },
+        },
+        required: ['query'],
+        additionalProperties: false,
+      },
+    },
+    {
+      name: 'hand_off',
+      description:
+        'Shows the visitor a contact form to reach the shop. Use it when the facts do not answer the question, when the visitor asks for a person or to be contacted, or to book when there is no booking link.',
+      input_schema: {
+        type: 'object',
+        properties: {
+          reason: {
+            type: 'string',
+            enum: ['not_in_facts', 'visitor_asked', 'booking', 'other'],
+          },
+        },
+        required: ['reason'],
+        additionalProperties: false,
+      },
+    },
+  ];
+}
+
+/** A search's facts as the model reads them */
+export function factsText(facts: { title: string; body: string }[]): string {
+  if (facts.length === 0) return 'No facts found.';
+  return facts.map((fact) => `## ${fact.title}\n${fact.body}`).join('\n\n');
+}

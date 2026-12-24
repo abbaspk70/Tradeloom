@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '@app/shared';
 import type {
+  ChatConversationDays,
   ChatLanguage,
   ChatSettingsResponse,
   SaveChatSettingsDto,
@@ -19,6 +20,7 @@ export const DEFAULT_CHAT_SETTINGS: ChatSettingsResponse = {
   handOffEmail: null,
   privacyUrl: null,
   color: '#2563eb',
+  conversationDays: 90,
 };
 
 /** The shop's chat settings (docs/design/chatbot.md § 5): one row per shop */
@@ -74,5 +76,7 @@ function toResponse(row: ChatSettings): ChatSettingsResponse {
     handOffEmail: row.handOffEmail,
     privacyUrl: row.privacyUrl,
     color: row.color,
+    // Only CHAT_CONVERSATION_DAYS are ever written
+    conversationDays: row.conversationDays as ChatConversationDays,
   };
 }

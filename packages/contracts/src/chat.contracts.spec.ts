@@ -1,4 +1,8 @@
-import { SaveChatSettingsSchema } from './chat.contracts';
+import {
+  ChatTryMessageSchema,
+  SaveChatSettingsSchema,
+  chatAllowance,
+} from './chat.contracts';
 
 const valid = {
   enabled: true,
@@ -10,6 +14,7 @@ const valid = {
   handOffEmail: 'support@example.test',
   privacyUrl: 'https://phoneneed.se/policies/privacy-policy',
   color: '#0f766e',
+  conversationDays: 90,
 };
 
 describe('SaveChatSettingsSchema', () => {
@@ -68,5 +73,39 @@ describe('SaveChatSettingsSchema', () => {
       privacyUrl: null,
     });
     expect(parsed.handOffEmail).toBeNull();
+  });
+});
+
+describe('conversation days, allowance and Try it', () => {
+  it('keeps conversations 30, 90 or 180 days only', () => {
+    expect(
+      SaveChatSettingsSchema.safeParse({ ...valid, conversationDays: 180 })
+        .success,
+    ).toBe(true);
+    expect(
+      SaveChatSettingsSchema.safeParse({ ...valid, conversationDays: 365 })
+        .success,
+    ).toBe(false);
+  });
+
+  it('gives each plan its allowance, a custom set the largest it includes', () => {
+    expect(chatAllowance(['chat'])).toBe(1000);
+    expect(chatAllowance(['chat', 'catalog'])).toBe(3000);
+    expect(chatAllowance(['chat', 'catalog', 'store_sync', 'trade_in'])).toBe(
+      5000,
+    );
+    expect(chatAllowance(['chat', 'trade_in'])).toBe(5000);
+  });
+
+  it('takes a message up to 1000 characters', () => {
+    expect(ChatTryMessageSchema.safeParse({ message: ' Hej ' }).success).toBe(
+      true,
+    );
+    expect(
+      ChatTryMessageSchema.safeParse({ message: 'x'.repeat(1001) }).success,
+    ).toBe(false);
+    expect(ChatTryMessageSchema.safeParse({ message: '  ' }).success).toBe(
+      false,
+    );
   });
 });

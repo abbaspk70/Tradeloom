@@ -1,0 +1,291 @@
+import type Anthropic from '@anthropic-ai/sdk';
+import type { PrismaService } from '@app/shared';
+import type { ChatSettingsService } from '../chat-settings.service';
+import { DEFAULT_CHAT_SETTINGS } from '../chat-settings.service';
+import { ChatReplyService } from './chat-reply.service';
+import type { ClaudeClient } from './claude-client';
+import type { KnowledgeSearch } from './knowledge-search';
+
+const usage = {
+  input_tokens: 100,
+  output_tokens: 20,
+  cache_read_input_tokens: 50,
+  cache_creation_input_tokens: 0,
+};
+
+const message = (content: unknown[], stop_reason: string): Anthropic.Message =>
+  ({
+    model: 'claude-haiku-5-5',
+    content,
+    stop_reason,
+    usage,
+  }) as unknown as Anthropic.Message;
+
+describe('ChatReplyService', () => {
+  const tx = {
+    chatMessage: { create: jest.fn() },
+    chatConversation: { create: jest.fn(), updateMany: jest.fn() },
+    chatUsage: { upsert: jest.fn() },
+  };
+  const prisma = {
+    tenant: { findUnique: jest.fn() },
+    chatConversation: { create: jest.fn(), findFirst: jest.fn() },
+    chatMessage: { findMany: jest.fn() },
+    chatUsage: { aggregate: jest.fn() },
+    $transaction: jest.fn((fn: (client: typeof tx) => Promise<unknown>) =>
+      fn(tx),
+    ),
+  };
+  const settings = { get: jest.fn() };
+  const search = { search: jest.fn() };
+  const claude = {
+    create: jest.fn<
+      Promise<Anthropic.Message>,
+      [Anthropic.MessageCreateParamsNonStreaming]
+    >(),
+  };
+  const service = new ChatReplyService(
+    prisma as unknown as PrismaService,
+    settings as unknown as ChatSettingsService,
+    search as unknown as KnowledgeSearch,
+    claude as unknown as ClaudeClient,
+  );
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    prisma.tenant.findUnique.mockResolvedValue({
+      name: 'Shop A',
+      features: ['chat', 'catalog'],
+      businessProfile: null,
+    });
+    settings.get.mockResolvedValue(DEFAULT_CHAT_SETTINGS);
+    prisma.chatConversation.create.mockResolvedValue({
+      id: 'c1',
+      messageCount: 0,
+    });
+    prisma.chatMessage.findMany.mockResolvedValue([]);
+    prisma.chatUsage.aggregate.mockResolvedValue({ _sum: { messages: 10 } });
+    search.search.mockResolvedValue([
+      { sourceType: 'service', title: 'Screen', body: 'Price: 1 000 kr' },
+    ]);
+  });
+
+  const ask = (text = 'Vad kostar skärmbyte?', conversationId?: string) =>
+    service.reply('t1', { channel: 'try', conversationId, message: text });
+
+  it('searches the shop’s facts, answers from them and stores both messages and the usage', async () => {
+    claude.create
+      .mockResolvedValueOnce(
+        message(
+          [
+            {
+              type: 'tool_use',
+              id: 'u1',
+              name: 'search_knowledge',
+              input: { query: 'skärmbyte', kind: 'service' },
+            },
+          ],
+          'tool_use',
+        ),
+      )
+      .mockResolvedValueOnce(
+        message([{ type: 'text', text: 'Det kostar 1 000 kr.' }], 'end_turn'),
+      );
+
+    const reply = await ask();
+
+    expect(reply).toEqual({
+      conversationId: expect.any(String) as unknown,
+      reply: 'Det kostar 1 000 kr.',
+      handOff: false,
+      limit: null,
+    });
+    expect(search.search).toHaveBeenCalledWith('t1', 'skärmbyte', 'service');
+    const second = claude.create.mock.calls[1][0];
+    expect(second.messages.at(-1)).toEqual({
+      role: 'user',
+      content: [
+        {
+          type: 'tool_result',
+          tool_use_id: 'u1',
+          content: '## Screen\nPrice: 1 000 kr',
+        },
+      ],
+    });
+    expect(JSON.stringify(second)).not.toContain('t1');
+    expect(tx.chatConversation.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        id: reply.conversationId,
+        tenantId: 't1',
+        channel: 'try',
+      }) as unknown,
+    });
+    expect(tx.chatMessage.create).toHaveBeenCalledTimes(2);
+    expect(tx.chatUsage.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        create: expect.objectContaining({
+          tenantId: 't1',
+          messages: 1,
+          inputTokens: 200,
+          cacheReadTokens: 100,
+          outputTokens: 40,
+        }) as unknown,
+      }),
+    );
+  });
+
+  it('shows the contact form when the bot hands off, and marks a question it could not answer', async () => {
+    claude.create
+      .mockResolvedValueOnce(
+        message(
+          [
+            {
+              type: 'tool_use',
+              id: 'u1',
+              name: 'hand_off',
+              input: { reason: 'not_in_facts' },
+            },
+          ],
+          'tool_use',
+        ),
+      )
+      .mockResolvedValueOnce(
+        message(
+          [{ type: 'text', text: 'Fråga butiken i formuläret.' }],
+          'end_turn',
+        ),
+      );
+    const reply = await ask('Lagar ni tvättmaskiner?');
+    expect(reply.handOff).toBe(true);
+    expect(tx.chatMessage.create).toHaveBeenLastCalledWith({
+      data: expect.objectContaining({
+        role: 'assistant',
+        notAnswered: true,
+      }) as unknown,
+    });
+    expect(tx.chatConversation.updateMany).toHaveBeenCalledWith({
+      where: { id: reply.conversationId, tenantId: 't1' },
+      data: expect.objectContaining({ handedOff: true }) as unknown,
+    });
+  });
+
+  it('ignores an unknown kind and a missing query from the model', async () => {
+    claude.create
+      .mockResolvedValueOnce(
+        message(
+          [
+            {
+              type: 'tool_use',
+              id: 'u1',
+              name: 'search_knowledge',
+              input: { kind: 'tenant' },
+            },
+          ],
+          'tool_use',
+        ),
+      )
+      .mockResolvedValueOnce(
+        message([{ type: 'text', text: 'ok' }], 'end_turn'),
+      );
+    await ask();
+    expect(search.search).toHaveBeenCalledWith('t1', '', undefined);
+  });
+
+  it('makes the last round answer without tools', async () => {
+    const searchCall = message(
+      [
+        {
+          type: 'tool_use',
+          id: 'u',
+          name: 'search_knowledge',
+          input: { query: 'x' },
+        },
+      ],
+      'tool_use',
+    );
+    claude.create
+      .mockResolvedValueOnce(searchCall)
+      .mockResolvedValueOnce(searchCall)
+      .mockResolvedValueOnce(searchCall)
+      .mockResolvedValueOnce(searchCall)
+      .mockResolvedValueOnce(
+        message([{ type: 'text', text: 'done' }], 'end_turn'),
+      );
+    await ask();
+    const last = claude.create.mock.calls[4][0];
+    expect(last.tool_choice).toEqual({ type: 'none' });
+    expect(claude.create.mock.calls[0][0].tool_choice).toBeUndefined();
+  });
+
+  it('hands off without a reply on a refusal', async () => {
+    claude.create.mockResolvedValueOnce(message([], 'refusal'));
+    expect(await ask()).toMatchObject({ reply: null, handOff: true });
+  });
+
+  it('is unavailable (503) when the API fails, and stores nothing, not even the conversation', async () => {
+    claude.create.mockRejectedValue(new Error('overloaded'));
+    await expect(ask()).rejects.toMatchObject({ status: 503 });
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(prisma.chatConversation.create).not.toHaveBeenCalled();
+  });
+
+  it('refuses a shop without chat, and another shop’s conversation', async () => {
+    prisma.tenant.findUnique.mockResolvedValueOnce({
+      name: 'B',
+      features: ['catalog'],
+      businessProfile: null,
+    });
+    await expect(ask()).rejects.toMatchObject({ status: 403 });
+    prisma.chatConversation.findFirst.mockResolvedValue(null);
+    await expect(ask('hej', 'other')).rejects.toMatchObject({ status: 404 });
+    expect(prisma.chatConversation.findFirst).toHaveBeenCalledWith({
+      where: { id: 'other', tenantId: 't1', channel: 'try' },
+      select: { id: true, messageCount: true },
+    });
+  });
+
+  it('stops a long conversation, and a used-up month keeps the question unanswered', async () => {
+    prisma.chatConversation.findFirst.mockResolvedValue({
+      id: 'c2',
+      messageCount: 30,
+    });
+    expect(await ask('hej', 'c2')).toEqual({
+      conversationId: 'c2',
+      reply: null,
+      handOff: true,
+      limit: 'conversation',
+    });
+
+    prisma.chatUsage.aggregate.mockResolvedValue({ _sum: { messages: 3000 } });
+    expect(await ask()).toMatchObject({ handOff: true, limit: 'allowance' });
+    expect(claude.create).not.toHaveBeenCalled();
+    expect(tx.chatMessage.create).toHaveBeenCalledTimes(1);
+    expect(tx.chatUsage.upsert).not.toHaveBeenCalled();
+  });
+
+  it('sends earlier messages as plain text before the new one', async () => {
+    prisma.chatConversation.findFirst.mockResolvedValue({
+      id: 'c3',
+      messageCount: 1,
+    });
+    prisma.chatMessage.findMany.mockResolvedValue([
+      { role: 'assistant', text: 'Det kostar 1 000 kr.' },
+      { role: 'user', text: 'Vad kostar skärmbyte?' },
+    ]);
+    claude.create.mockResolvedValueOnce(
+      message([{ type: 'text', text: 'Ja.' }], 'end_turn'),
+    );
+    await ask('Har ni öppet idag?', 'c3');
+    const params = claude.create.mock.calls[0][0];
+    expect(params.messages).toEqual([
+      { role: 'user', content: 'Vad kostar skärmbyte?' },
+      { role: 'assistant', content: 'Det kostar 1 000 kr.' },
+      { role: 'user', content: 'Har ni öppet idag?' },
+    ]);
+    expect(prisma.chatMessage.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { tenantId: 't1', conversationId: 'c3' },
+      }),
+    );
+  });
+});

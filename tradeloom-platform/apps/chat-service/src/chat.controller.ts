@@ -6,6 +6,7 @@ import { ChatKeyService } from './chat-key.service';
 import { ChatSettingsService } from './chat-settings.service';
 import { ChatIndexService } from './knowledge/chat-index.service';
 import { ChatIndexWorker } from './knowledge/chat-index.worker';
+import { ChatReplyService } from './answers/chat-reply.service';
 
 // The shop's chat settings, keys and knowledge copy (admins with feature `chat`, at the gateway)
 @Controller()
@@ -15,6 +16,7 @@ export class ChatController {
     private readonly keys: ChatKeyService,
     private readonly knowledge: ChatIndexService,
     private readonly indexWorker: ChatIndexWorker,
+    private readonly replies: ChatReplyService,
   ) {}
 
   @MessagePattern(MESSAGE_PATTERNS.CHAT_SETTINGS_GET)
@@ -71,5 +73,21 @@ export class ChatController {
     data: MessagePayload<typeof MESSAGE_PATTERNS.CHAT_KNOWLEDGE_REBUILD>,
   ) {
     return this.indexWorker.requestRebuild(data.tenantId);
+  }
+
+  @MessagePattern(MESSAGE_PATTERNS.CHAT_REPLY)
+  reply(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.CHAT_REPLY>,
+  ) {
+    return this.replies.reply(data.tenantId, data);
+  }
+
+  @MessagePattern(MESSAGE_PATTERNS.CHAT_USAGE)
+  usage(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.CHAT_USAGE>,
+  ) {
+    return this.replies.usage(data.tenantId);
   }
 }

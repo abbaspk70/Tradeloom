@@ -30,7 +30,7 @@ tradeloom-platform/           # Backend monorepo
     service-service/     # Port 4006 — service templates and instances
     integration-service/ # Port 4007 — external platform sync, collection rules (feature folders)
     notification-service/ # Port 4008 — sends the emails other services queue (email queue, EmailMessage log, SMTP)
-    chat-service/        # Port 4009 — the shop's chatbot on its own website (docs/design/chatbot.md; being built: settings, chat keys and the knowledge copy so far)
+    chat-service/        # Port 4009 — the shop's chatbot on its own website (docs/design/chatbot.md; being built: settings, chat keys, the knowledge copy and answers so far)
   libs/shared/           # @app/shared: interfaces, constants, events, Prisma, utils; re-exports @tradeloom/contracts
   prisma/                # Schema and migrations
   scripts/data-fixes/    # One-off SQL data fixes
@@ -250,7 +250,7 @@ New feature code in integration-service goes into a feature folder, one module e
 
 - Specs live next to the code as `*.spec.ts`; Jest roots are `apps/` and `libs/`. Frontend helpers have Vitest tests (`*.test.ts`, see `tradeloom-frontend/CLAUDE.md` → Tests).
 - `npm run test` runs Jest with `NODE_OPTIONS=--experimental-vm-modules` so specs can load ESM-only packages (jsdom, used by `html-to-richtext.util.ts`); a bare `npx jest` needs the same option.
-- Security-relevant fixes (tenant scoping, roles) are verified end-to-end against a throwaway stack: `API_GATEWAY_HOST_PORT=4900 CLOUDINARY_CLOUD_NAME= CLOUDINARY_API_KEY= CLOUDINARY_API_SECRET= docker compose -p tradeloom-test up -d --build` (compose otherwise takes the real Cloudinary credentials from `tradeloom-platform/.env`, and any image URL in test data is sent to that account; the empty shell variables win), then `docker compose -p tradeloom-test down -v --rmi local`. Signups there wait for approval like on the server; add `SIGNUP_AUTO_APPROVE=true` to that command for tests that need a signed-in shop at once. Never test with signups in the shared dev database.
+- Security-relevant fixes (tenant scoping, roles) are verified end-to-end against a throwaway stack: `API_GATEWAY_HOST_PORT=4900 CLOUDINARY_CLOUD_NAME= CLOUDINARY_API_KEY= CLOUDINARY_API_SECRET= docker compose -p tradeloom-test up -d --build` (compose otherwise takes the real Cloudinary credentials from `tradeloom-platform/.env`, and any image URL in test data is sent to that account; the empty shell variables win), then `docker compose -p tradeloom-test down -v --rmi local`. Compose also needs `JWT_SECRET`, the `SMTP_*` values, `APP_URL` and `ANTHROPIC_API_KEY` set for both commands (any value for a test: chat-service's answers are tested with `ANTHROPIC_BASE_URL` pointing at a stub of the API, never the real one). Signups there wait for approval like on the server; add `SIGNUP_AUTO_APPROVE=true` to that command for tests that need a signed-in shop at once. Never test with signups in the shared dev database.
 
 ## Definition of Done
 

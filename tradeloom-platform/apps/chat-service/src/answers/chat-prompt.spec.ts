@@ -1,0 +1,96 @@
+import { chatTools, factsText, systemPrompt } from './chat-prompt';
+import { searchWords } from './knowledge-search';
+import { historyMessages } from './chat-reply.service';
+
+const shop = {
+  shopName: 'PhoneNeed',
+  website: 'https://phoneneed.se',
+  botName: 'Fixy',
+  tone: 'friendly',
+  hasTradeIn: true,
+};
+
+describe('systemPrompt', () => {
+  it('names the bot and the shop, keeps to the facts and ends with the date', () => {
+    const prompt = systemPrompt(shop, '2026-12-24');
+    expect(prompt).toContain(
+      'You are Fixy, the chat assistant on the website of PhoneNeed (https://phoneneed.se)',
+    );
+    expect(prompt).toContain('answer only from what it returns');
+    expect(prompt).toContain("The shop's wishes for your tone: friendly");
+    expect(prompt.endsWith('Today is 2026-12-24.')).toBe(true);
+  });
+
+  it('is the same text all day, and mentions trade-in only with the feature', () => {
+    expect(systemPrompt(shop, '2026-12-24')).toBe(
+      systemPrompt(shop, '2026-12-24'),
+    );
+    const withoutTradeIn = systemPrompt(
+      { ...shop, hasTradeIn: false, tone: '' },
+      '2026-12-24',
+    );
+    expect(withoutTradeIn).not.toMatch(/trade-in/i);
+    expect(withoutTradeIn).not.toContain('tone');
+  });
+});
+
+describe('chatTools', () => {
+  it('offers search and hand-off; trade-in facts only with the feature', () => {
+    const names = (hasTradeIn: boolean) =>
+      chatTools(hasTradeIn).map((tool) => tool.name);
+    expect(names(true)).toEqual(['search_knowledge', 'hand_off']);
+    const kinds = (hasTradeIn: boolean) =>
+      (
+        chatTools(hasTradeIn)[0].input_schema.properties as {
+          kind: { enum: string[] };
+        }
+      ).kind.enum;
+    expect(kinds(true)).toContain('trade_in');
+    expect(kinds(false)).not.toContain('trade_in');
+  });
+});
+
+describe('factsText', () => {
+  it('writes each fact under its title, and says when nothing was found', () => {
+    expect(
+      factsText([
+        { title: 'A', body: 'Price: 1 kr' },
+        { title: 'B', body: 'x' },
+      ]),
+    ).toBe('## A\nPrice: 1 kr\n\n## B\nx');
+    expect(factsText([])).toBe('No facts found.');
+  });
+});
+
+describe('searchWords', () => {
+  it('lower-cases and splits on anything but letters and digits, keeping å ä ö', () => {
+    expect(searchWords('iPhone 13 Skärmbyte, pris?')).toEqual([
+      'iphone',
+      '13',
+      'skärmbyte',
+      'pris',
+    ]);
+  });
+
+  it('drops one-letter words but keeps digits, each word once, at most eight', () => {
+    expect(searchWords('a 5 s x iphone iphone')).toEqual(['5', 'iphone']);
+    expect(searchWords('a1 b2 c3 d4 e5 f6 g7 h8 i9 j10')).toHaveLength(8);
+    expect(searchWords('  ?! ')).toEqual([]);
+  });
+});
+
+describe('historyMessages', () => {
+  it('starts with the visitor and joins messages left unanswered', () => {
+    expect(
+      historyMessages([
+        { role: 'assistant', text: 'old answer' },
+        { role: 'user', text: 'one' },
+        { role: 'user', text: 'two' },
+        { role: 'assistant', text: 'answer' },
+      ]),
+    ).toEqual([
+      { role: 'user', content: 'one\n\ntwo' },
+      { role: 'assistant', content: 'answer' },
+    ]);
+  });
+});

@@ -6,6 +6,10 @@ import { ChatKeyService } from './chat-key.service';
 import { ChatSettingsService } from './chat-settings.service';
 import { ChatIndexService } from './knowledge/chat-index.service';
 import { ChatIndexWorker } from './knowledge/chat-index.worker';
+import { ChatReplyService } from './answers/chat-reply.service';
+import { ChatRetentionWorker } from './answers/chat-retention.worker';
+import { ClaudeClient } from './answers/claude-client';
+import { KnowledgeSearch } from './answers/knowledge-search';
 
 @Module({
   imports: [
@@ -21,6 +25,10 @@ import { ChatIndexWorker } from './knowledge/chat-index.worker';
     ChatKeyService,
     ChatIndexService,
     ChatIndexWorker,
+    ChatReplyService,
+    ChatRetentionWorker,
+    ClaudeClient,
+    KnowledgeSearch,
   ],
 })
 export class ChatModule {}

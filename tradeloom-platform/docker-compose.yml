@@ -263,6 +263,10 @@ services:
       <<: [*log-env, *db-env, *redis-env]
       CHAT_SERVICE_HOST: 0.0.0.0
       CHAT_SERVICE_PORT: '4009'
+      # Answers on the Claude API (docs/design/chatbot.md § 4); never a default
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:?Set ANTHROPIC_API_KEY (chat-service)}
+      # Tests point it at a stub of the API
+      ANTHROPIC_BASE_URL: ${ANTHROPIC_BASE_URL:-https://api.anthropic.com}
     depends_on: *needs-db-redis
 
   # API Gateway

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { TenantFeature } from './plans.contracts';
 import {
   ChatKeyRecordSchema,
   ChatKnowledgeSourceValues,
@@ -34,6 +35,40 @@ export const ChatOriginSchema = z
     { message: 'A website address like https://www.example.com (no path)' },
   );
 
+/** Days a conversation is kept after its last message (docs/design/chatbot.md § 7) */
+export const CHAT_CONVERSATION_DAYS = [30, 90, 180] as const;
+export const ChatConversationDaysSchema = z.union(
+  CHAT_CONVERSATION_DAYS.map((days) => z.literal(days)),
+);
+export type ChatConversationDays = (typeof CHAT_CONVERSATION_DAYS)[number];
+
+/** A visitor's message, at most this long */
+export const CHAT_MESSAGE_MAX_LENGTH = 1000;
+
+/** A conversation ends (contact form) after this many visitor messages */
+export const CHAT_CONVERSATION_MAX_MESSAGES = 30;
+
+/** Messages a month the plan answers (docs/design/chatbot.md, decided question 2) */
+export const CHAT_MONTHLY_MESSAGES = {
+  chat: 1000,
+  chat_pro: 3000,
+  tradeloom: 5000,
+} as const;
+
+/** The shop's monthly allowance: its plan's, or for a custom set the largest it includes */
+export function chatAllowance(features: readonly TenantFeature[]): number {
+  if (
+    features.some(
+      (feature) => feature === 'store_sync' || feature === 'trade_in',
+    )
+  ) {
+    return CHAT_MONTHLY_MESSAGES.tradeloom;
+  }
+  return features.includes('catalog')
+    ? CHAT_MONTHLY_MESSAGES.chat_pro
+    : CHAT_MONTHLY_MESSAGES.chat;
+}
+
 /** PUT /chat/settings: the whole settings */
 export const SaveChatSettingsSchema = z.strictObject({
   enabled: z.boolean(),
@@ -53,6 +88,7 @@ export const SaveChatSettingsSchema = z.strictObject({
     .max(500)
     .nullish(),
   color: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'A colour like #2563eb'),
+  conversationDays: ChatConversationDaysSchema,
 });
 export type SaveChatSettingsDto = z.infer<typeof SaveChatSettingsSchema>;
 
@@ -61,7 +97,10 @@ export const ChatSettingsResponseSchema = ChatSettingsRecordSchema.omit({
   tenantId: true,
   createdAt: true,
   updatedAt: true,
-}).extend({ language: ChatLanguageSchema });
+}).extend({
+  language: ChatLanguageSchema,
+  conversationDays: ChatConversationDaysSchema,
+});
 export type ChatSettingsResponse = z.infer<typeof ChatSettingsResponseSchema>;
 
 /** GET /chat/keys, POST /chat/keys: newest first, revoked ones kept for the record */
@@ -89,3 +128,32 @@ export type ChatKnowledgeSummaryResponse = z.infer<
 export const ChatKnowledgeRebuildResponseSchema = z.object({
   queued: z.literal(true),
 });
+
+/** POST /chat/try: a message in Try it (the shop's admins test the bot in Tradeloom) */
+export const ChatTryMessageSchema = z.strictObject({
+  // Absent: a new conversation
+  conversationId: z.uuid().nullish(),
+  message: z.string().trim().min(1).max(CHAT_MESSAGE_MAX_LENGTH),
+});
+export type ChatTryMessageDto = z.infer<typeof ChatTryMessageSchema>;
+
+/** Why the bot did not answer: the conversation or the shop's month ran out */
+export const ChatLimitSchema = z.enum(['conversation', 'allowance']);
+export type ChatLimit = z.infer<typeof ChatLimitSchema>;
+
+/** The bot's reply; handOff: show the contact form (with or without a reply) */
+export const ChatReplyResponseSchema = z.object({
+  conversationId: z.uuid(),
+  reply: z.string().nullable(),
+  handOff: z.boolean(),
+  limit: ChatLimitSchema.nullable(),
+});
+export type ChatReplyResponse = z.infer<typeof ChatReplyResponseSchema>;
+
+/** GET /chat/usage: this month's answered messages against the allowance */
+export const ChatUsageResponseSchema = z.object({
+  month: z.string(),
+  messages: z.number().int(),
+  allowance: z.number().int(),
+});
+export type ChatUsageResponse = z.infer<typeof ChatUsageResponseSchema>;

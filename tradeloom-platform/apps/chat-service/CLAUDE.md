@@ -2,7 +2,7 @@
 
 ## Overview
 
-The shop's chatbot on its own website (docs/design/chatbot.md). Being built in parts; built so far (2026-12-24): the shop's chat settings, its public chat keys and the copy of its knowledge. Still to come (design note, step 2): search, answering with the Claude API, the widget's public routes and limits.
+The shop's chatbot on its own website (docs/design/chatbot.md). Being built in parts; built so far (2026-12-24): the shop's chat settings, its public chat keys, the copy of its knowledge and answers on the Claude API (Try it). Still to come (design note, step 2): the widget's public routes and their limits, the shop's screens.
 
 ## Port
 
@@ -14,10 +14,11 @@ The shop's chatbot on its own website (docs/design/chatbot.md). Being built in p
 
 | | |
 |---|---|
-| **Owns** | `ChatSettings` (one row per shop; defaults until the first save), `ChatKey` (public keys `tl_chat_…`), `ChatKnowledge` (the copy of what the bot may say: one fact per record) |
+| **Owns** | `ChatSettings` (one row per shop; defaults until the first save), `ChatKey` (public keys `tl_chat_…`), `ChatKnowledge` (the copy of what the bot may say: one fact per record), `ChatConversation` / `ChatMessage` (visitors' conversations: personal data, deleted after the shop's `conversationDays`), `ChatUsage` (answered messages and tokens per month and model, no text, a year) |
 | **Takes in** | The shop's settings, key and knowledge requests from the gateway (`/chat/*`: admins, feature `chat`); notes on the `chat-index` queue (`ChatIndexJob`, queued by `EventBusService.noteForChat` after commit) |
 | **Reads, never writes** | When a note runs: the tenant's plan (`features`) and business profile, its services (with entity, type, option, variant), shop locations, and entities' trade-in base prices; always by the job's `tenantId` |
-| **Answers** | Settings, keys, the knowledge summary; queues a rebuild |
+| **Answers** | Settings, keys, the knowledge summary; queues a rebuild; a visitor's message (`CHAT_REPLY`: Try it now, the widget in 2d); this month's usage |
+| **Calls** | The Claude API (Messages), with the shop's facts only; `ANTHROPIC_API_KEY` required |
 | **Never** | Writes another service's tables; calls another service over TCP; answers for a shop other than the payload's `tenantId` |
 
 ## Source Structure
@@ -26,13 +27,19 @@ The shop's chatbot on its own website (docs/design/chatbot.md). Being built in p
 src/
   main.ts                  # TCP on CHAT_SERVICE_PORT (4009), CorrelationLogger, RpcExceptionsFilter, CorrelationInterceptor
   chat.module.ts           # Config, Prisma; HealthController
-  chat.controller.ts       # @MessagePattern handlers: CHAT_SETTINGS_GET / _SAVE, CHAT_KEY_LIST / _CREATE / _REVOKE, CHAT_KNOWLEDGE_SUMMARY / _REBUILD
+  chat.controller.ts       # @MessagePattern handlers: CHAT_SETTINGS_GET / _SAVE, CHAT_KEY_LIST / _CREATE / _REVOKE, CHAT_KNOWLEDGE_SUMMARY / _REBUILD, CHAT_REPLY, CHAT_USAGE
   chat-settings.service.ts # get (DEFAULT_CHAT_SETTINGS without a row), save (upsert; the whole settings)
   chat-key.service.ts      # list, create (at most MAX_ACTIVE_CHAT_KEYS working, 409), revoke (updateMany by id + tenantId; 404)
   knowledge/
     facts.ts               # Pure: a service, location, business profile or entity's trade-in prices → a fact (title, body); null when the store does not show it
     chat-index.service.ts  # A note → read the record(s) again → replace their facts in one transaction (scope per target); business/all rebuild the shop; summary
     chat-index.worker.ts   # BullMQ Worker on CHAT_INDEX_QUEUE (concurrency 1, runInJobContext); requestRebuild
+  answers/
+    chat-prompt.ts         # CHAT_MODEL, effort, limits; systemPrompt (same bytes per shop and day), chatTools (fixed order), factsText
+    knowledge-search.ts    # searchWords; KnowledgeSearch: word parts in title (3) and body (1), tenant-scoped SQL
+    claude-client.ts       # The Anthropic SDK client (timeout 30 s, 2 retries); ANTHROPIC_BASE_URL for the test stub
+    chat-reply.service.ts  # The loop: shop + plan, conversation, limits, model + tools, save (messages, counts, usage) in one transaction
+    chat-retention.worker.ts # Daily (BullMQ job scheduler): conversations past conversationDays, usage older than a year
 ```
 
 ## Rules
@@ -40,8 +47,11 @@ src/
 - A chat key is public: it is in every page of the shop's site. It is stored as it is (no hash) and names the shop, nothing more. Never let a key grant more than "this is shop X's chat".
 - Settings and keys are always looked up by the payload's `tenantId` (root rules 2 and 3).
 - **The knowledge copy is derived, never edited**: every fact is rebuilt from its record, so a lost note costs only freshness (the rebuild fixes it). Facts follow the plan: shops without `chat` are skipped, services need `catalog`, trade-in prices `trade_in`; only what the store shows (offered services, active locations). A campaign is written with its dates, not as the current price, because nothing re-indexes when it starts or ends.
+- **Answers come only from the shop's facts.** Every tool call is run with the payload's `tenantId`; the model's input is read defensively (`readInput`) and never chooses a shop. A change to the instructions, the tools, the model or its effort reruns the answer test (design step 2f) before it goes live.
+- **The prompt cache and preserved thinking:** keep `systemPrompt` and `chatTools` byte-stable for a shop within a day (nothing per visitor, no timestamps beyond the date, tools in a fixed order). History goes back as plain text; within one answer the assistant turns (thinking blocks included) go back unmodified.
+- **Tests never call the real API**: specs mock `ClaudeClient`; the throwaway stack runs chat-service with `ANTHROPIC_BASE_URL` pointing at a stub (any `ANTHROPIC_API_KEY`).
 - One job at a time (worker concurrency 1): a rebuild and a record's update replace overlapping rows.
-- Contracts: `packages/contracts/src/chat.contracts.ts` (`SaveChatSettingsSchema`: origins only, https or http on localhost, lower case without a trailing slash, as browsers send them in `Origin`; `ChatKnowledgeSummaryResponseSchema`). Switching the chat on in its settings queues a rebuild.
+- Contracts: `packages/contracts/src/chat.contracts.ts` (`SaveChatSettingsSchema`: origins only, https or http on localhost, lower case without a trailing slash, as browsers send them in `Origin`; `ChatKnowledgeSummaryResponseSchema`, `ChatTryMessageSchema`, `ChatReplyResponseSchema`, `ChatUsageResponseSchema`, `CHAT_CONVERSATION_DAYS`, `chatAllowance`). Switching the chat on in its settings queues a rebuild.
 
 ## Development
 
@@ -49,3 +59,5 @@ src/
 # From tradeloom-platform/
 npm run start:chat:dev
 ```
+
+`ANTHROPIC_API_KEY` must be set (`.env`); locally any value with `ANTHROPIC_BASE_URL` at a stub, or a real key of your own (every answer costs money). Never commit a key.

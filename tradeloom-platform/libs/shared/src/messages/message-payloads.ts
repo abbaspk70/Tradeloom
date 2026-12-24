@@ -1172,6 +1172,14 @@ export interface MessagePayloads {
   [MESSAGE_PATTERNS.CHAT_KEY_REVOKE]: { tenantId: string; id: string };
   [MESSAGE_PATTERNS.CHAT_KNOWLEDGE_SUMMARY]: { tenantId: string };
   [MESSAGE_PATTERNS.CHAT_KNOWLEDGE_REBUILD]: { tenantId: string };
+  // A visitor's message; the gateway decides the shop (JWT for Try it, the key for the widget)
+  [MESSAGE_PATTERNS.CHAT_REPLY]: {
+    tenantId: string;
+    channel: 'widget' | 'try';
+    conversationId?: string | null;
+    message: string;
+  };
+  [MESSAGE_PATTERNS.CHAT_USAGE]: { tenantId: string };
   [MESSAGE_PATTERNS.EMAIL_TEMPLATE_LIST]: { tenantId: string };
   [MESSAGE_PATTERNS.EMAIL_TEMPLATE_SAVE]: {
     tenantId: string;

@@ -79,17 +79,17 @@ Not a separate project: a separate project would need its own signups, sign-in, 
 - Only what the store shows: active services, published records. A price is shown as Tradeloom has it, in the shop's currency.
 - A full rebuild per shop (`POST /chat/knowledge/rebuild`, the button in 2e; also when the chat is switched on in its settings, since notes are skipped while a shop lacks `chat`), since events can be missed. A business profile change rebuilds the whole shop: its language, currency and booking link are in every fact.
 - Facts (built 2026-12-24, `ChatKnowledge`): one per offered service (entity, type, option, price or "from", a campaign with its dates rather than the current price, time, warranty, availability, booking link), per active location (address, contacts, hours), the business (contacts, currency) and per entity with trade-in base prices ("up to", per size). Labels are English, values in the shop's format. Services need `catalog`, trade-in prices `trade_in`. Not yet in the copy: service descriptions (they hold placeholders: filled in 2c or later with the repair texts), attribute value renames (seen at the next rebuild).
-- Search: PostgreSQL full-text search first (per-shop language configuration, Swedish for phoneneed.se). Embeddings (pgvector) only if full-text search measurably misses questions.
+- Search (built 2026-12-24, `KnowledgeSearch`): word parts in title (counts 3) and body (1), best first, at most 12 facts, optionally one kind. Not PostgreSQL full-text search after all: Swedish compounds ("skärm" in "Skärmbyte") are what visitors type, and full-text matches whole words; a shop has a few thousand facts at most. Embeddings (pgvector) only if the answer test shows search missing questions.
 
 ### 4. Answering: our own loop on the Claude API
 
 chat-service sends the conversation to the Claude API (Messages API, Anthropic TypeScript SDK) with its own tools, and runs the tool calls itself:
 
-- `search_knowledge(query)`: the shop's copy, best matches with their source;
-- `find_services(query)`: services with price, time and warranty (the device when the shop has `catalog`);
-- `opening_hours(location?)`;
-- `trade_in_estimate(device, size, answers)` when the shop has `trade_in`;
-- `hand_off(reason)`: shows the contact form.
+- `search_knowledge(query, kind?)`: the shop's copy, best matches; `kind` (service, location, business, trade_in) narrows it, and with no words lists that kind (the locations with their hours). One tool instead of the planned `find_services` and `opening_hours` (built 2026-12-24): services and locations are facts in the same copy;
+- `hand_off(reason)`: shows the contact form (`not_in_facts` marks the answer as not answered, for the shop's unanswered questions);
+- `trade_in_estimate(device, size, answers)` when the shop has `trade_in`: **not built yet** (2c answers with the base prices as "up to"; the estimate with deductions needs the trade-in questions in the copy, step 5 "starting a trade-in from the chat" is the natural place).
+
+Built 2026-12-24 (2c): `ChatReplyService` runs the loop (at most `MAX_TOOL_ROUNDS` = 4 searches, then an answer without tools), Claude Haiku 5.5 at effort `low`, adaptive thinking, the instructions cached per shop and day (`systemPrompt`: no per-visitor text, the date at the end). Earlier messages are sent as plain text (the last 12, no thinking blocks), so nothing replayed is bound to an older request; within one answer the assistant turns go back unchanged. The model never sees a tenant id. A failed API call is a 503 ("cannot answer right now") and stores nothing. Conversations (`ChatConversation`, `ChatMessage`) are written with their first answer; usage per month and model (`ChatUsage`: answered messages and tokens, no text). Limits in 2c: 1,000 characters a message, 30 visitor messages a conversation, the plan's monthly allowance (`chatAllowance`; a used-up month stores the question and shows the contact form without calling the model). Per-minute limits per visitor come with the public routes (2d); the 80 % and 100 % emails to the shop's admins are **not built yet** (they need an email kind, step 3 with usage on the screens). Retention: `ChatSettings.conversationDays` (30, 90 or 180; 90 default), a daily job deletes conversations past it and usage counts older than a year (`ChatRetentionWorker`). Try it: `POST /chat/try` (admins, counted in usage), `GET /chat/usage`.
 
 Every tool reads only the shop decided by the chat key. The model never sees a tenant id, and the conversation cannot choose one.
 
@@ -147,7 +147,7 @@ A **Chat** section in the sidebar (feature `chat`):
 2. **chat-service with answers only**, in parts:
    - **2a** (built 2026-12-24): chat-service (port 4009), `ChatSettings` and `ChatKey`, gateway `/chat/settings` and `/chat/keys` (admins, feature `chat`);
    - **2b** (built 2026-12-24): the `chat-index` queue and the copy of the knowledge (services, locations and opening hours, business profile, trade-in prices), rebuild; `GET /chat/knowledge` (counts per kind) and `POST /chat/knowledge/rebuild`; search (full-text) comes with 2c;
-   - **2c**: answering on the Claude API with the tools, conversations, usage and limits (needs an Anthropic API key: `ANTHROPIC_API_KEY`, required by chat-service, never a code default);
+   - **2c** (built 2026-12-24): answering on the Claude API with the tools, conversations, usage and limits, Try it (`ANTHROPIC_API_KEY`, required by chat-service, never a code default; on the server since 2026-12-24);
    - **2d**: the public widget routes (key, allowed websites, rate limits) and the widget script;
    - **2e**: the shop's Chat screens (settings, keys and snippet, Try it);
    - **2f**: the answer test picks the model (§ 4).

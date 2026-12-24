@@ -88,6 +88,8 @@ model Tenant {
   chatSettings          ChatSettings?
   chatKeys              ChatKey[]
   chatKnowledge         ChatKnowledge[]
+  chatConversations     ChatConversation[]
+  chatUsage             ChatUsage[]
 
   // Integration service relations
   externalConnections        ExternalConnection[]
@@ -1637,27 +1639,29 @@ enum EmailStatus {
 
 // The shop's chatbot on its own website (docs/design/chatbot.md). Owned by chat-service.
 model ChatSettings {
-  tenantId       String   @id
-  tenant         Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  tenantId         String   @id
+  tenant           Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   // Off until the shop switches it on: the widget answers nothing while off
-  enabled        Boolean  @default(false)
-  botName        String   @default("Assistant")
+  enabled          Boolean  @default(false)
+  botName          String   @default("Assistant")
   // The first message the widget shows
-  greeting       String   @default("Hi! How can I help you?")
+  greeting         String   @default("Hi! How can I help you?")
   // How the bot writes, in the shop's words (e.g. "friendly, short, informal")
-  tone           String   @default("")
+  tone             String   @default("")
   // The language of the greeting and the widget's buttons; answers follow the visitor's language
-  language       String   @default("en")
+  language         String   @default("en")
   // Websites allowed to use the shop's chat keys (origins: https://phoneneed.se)
-  allowedOrigins String[] @default([])
+  allowedOrigins   String[] @default([])
   // Where hand-offs go; empty: the business profile's email
-  handOffEmail   String?
+  handOffEmail     String?
   // The shop's privacy page, linked from the widget
-  privacyUrl     String?
+  privacyUrl       String?
   // The widget's colour (#rrggbb)
-  color          String   @default("#2563eb")
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  color            String   @default("#2563eb")
+  // Days a conversation is kept after its last message (CHAT_CONVERSATION_DAYS)
+  conversationDays Int      @default(90)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
 }
 
 // A public key naming the shop in the website snippet (tl_chat_…). It is in every page
@@ -1700,4 +1704,67 @@ model ChatKnowledge {
 
   @@unique([tenantId, sourceType, sourceId])
   @@index([tenantId, groupId])
+}
+
+// Where a conversation took place: the widget on the shop's website, or Try it in Tradeloom
+enum ChatChannel {
+  widget
+  try
+}
+
+enum ChatMessageRole {
+  user
+  assistant
+}
+
+// A visitor's conversation with the shop's bot (docs/design/chatbot.md § 4, § 7): personal
+// data on the shop's behalf, deleted conversationDays after its last message
+model ChatConversation {
+  id            String        @id @default(uuid())
+  tenantId      String
+  tenant        Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  channel       ChatChannel
+  // The visitor's messages so far (CHAT_CONVERSATION_MAX_MESSAGES)
+  messageCount  Int           @default(0)
+  // The bot showed the contact form
+  handedOff     Boolean       @default(false)
+  createdAt     DateTime      @default(now())
+  lastMessageAt DateTime      @default(now())
+  messages      ChatMessage[]
+
+  @@index([tenantId, lastMessageAt])
+  @@index([lastMessageAt])
+}
+
+model ChatMessage {
+  id             String           @id @default(uuid())
+  tenantId       String
+  conversationId String
+  conversation   ChatConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  role           ChatMessageRole
+  text           String
+  // An answer where the bot had nothing to answer with and offered the contact form
+  notAnswered    Boolean          @default(false)
+  createdAt      DateTime         @default(now())
+
+  @@index([conversationId, createdAt])
+  @@index([tenantId, createdAt])
+}
+
+// What the shop's chat used per month and model, without any text (kept a year)
+model ChatUsage {
+  tenantId         String
+  tenant           Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  // "2026-12" (UTC)
+  month            String
+  model            String
+  // Visitor messages answered by the model
+  messages         Int      @default(0)
+  inputTokens      Int      @default(0)
+  cacheReadTokens  Int      @default(0)
+  cacheWriteTokens Int      @default(0)
+  outputTokens     Int      @default(0)
+  updatedAt        DateTime @updatedAt
+
+  @@id([tenantId, month, model])
 }

@@ -58,6 +58,10 @@ export const EmailStatusValues = ['queued', 'sent', 'failed'] as const;
 
 export const ChatKnowledgeSourceValues = ['service', 'location', 'business', 'trade_in'] as const;
 
+export const ChatChannelValues = ['widget', 'try'] as const;
+
+export const ChatMessageRoleValues = ['user', 'assistant'] as const;
+
 export const TenantRecordSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -839,6 +843,7 @@ export const ChatSettingsRecordSchema = z.object({
   handOffEmail: z.string().nullable(),
   privacyUrl: z.string().nullable(),
   color: z.string(),
+  conversationDays: z.number().int(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });
@@ -864,3 +869,38 @@ export const ChatKnowledgeRecordSchema = z.object({
   updatedAt: z.iso.datetime(),
 });
 export type ChatKnowledgeRecord = z.infer<typeof ChatKnowledgeRecordSchema>;
+
+export const ChatConversationRecordSchema = z.object({
+  id: z.string(),
+  tenantId: z.string(),
+  channel: z.enum(ChatChannelValues),
+  messageCount: z.number().int(),
+  handedOff: z.boolean(),
+  createdAt: z.iso.datetime(),
+  lastMessageAt: z.iso.datetime(),
+});
+export type ChatConversationRecord = z.infer<typeof ChatConversationRecordSchema>;
+
+export const ChatMessageRecordSchema = z.object({
+  id: z.string(),
+  tenantId: z.string(),
+  conversationId: z.string(),
+  role: z.enum(ChatMessageRoleValues),
+  text: z.string(),
+  notAnswered: z.boolean(),
+  createdAt: z.iso.datetime(),
+});
+export type ChatMessageRecord = z.infer<typeof ChatMessageRecordSchema>;
+
+export const ChatUsageRecordSchema = z.object({
+  tenantId: z.string(),
+  month: z.string(),
+  model: z.string(),
+  messages: z.number().int(),
+  inputTokens: z.number().int(),
+  cacheReadTokens: z.number().int(),
+  cacheWriteTokens: z.number().int(),
+  outputTokens: z.number().int(),
+  updatedAt: z.iso.datetime(),
+});
+export type ChatUsageRecord = z.infer<typeof ChatUsageRecordSchema>;

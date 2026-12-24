@@ -1,0 +1,75 @@
+import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import type { ChatKnowledgeSource } from '@prisma/client';
+import { PrismaService } from '@app/shared';
+
+/** At most this many facts per search: enough for a device's services, small for the model */
+export const SEARCH_RESULTS = 12;
+const MAX_WORDS = 8;
+
+export type FoundFact = {
+  sourceType: ChatKnowledgeSource;
+  title: string;
+  body: string;
+};
+
+/**
+ * The words of a search, lower case, letters and digits only (Swedish letters kept),
+ * each once, at most MAX_WORDS. One-letter words are left out, except digits.
+ */
+export function searchWords(query: string): string[] {
+  const words = query
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((word) => word.length > 1 || /\d/.test(word));
+  return [...new Set(words)].slice(0, MAX_WORDS);
+}
+
+// A word as an ILIKE pattern: anywhere in the text, % and _ taken literally
+const containing = (word: string) => `%${word.replace(/[\\%_]/g, '\\$&')}%`;
+
+/**
+ * The shop's knowledge copy searched by words: a word in a fact's title counts three, in
+ * its body one; best first. Word parts match ("skärm" finds "Skärmbyte"), which Swedish
+ * compounds need and full-text search would miss. A few thousand facts per shop at most.
+ */
+@Injectable()
+export class KnowledgeSearch {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async search(
+    tenantId: string,
+    query: string,
+    kind?: ChatKnowledgeSource,
+  ): Promise<FoundFact[]> {
+    const words = searchWords(query);
+    const kindFilter = kind
+      ? Prisma.sql`AND "sourceType" = ${kind}::"ChatKnowledgeSource"`
+      : Prisma.empty;
+    if (words.length === 0) {
+      // Only a kind: its first facts (the locations, the business)
+      if (!kind) return [];
+      return this.prisma.$queryRaw<FoundFact[]>`
+        SELECT "sourceType", title, body FROM "ChatKnowledge"
+        WHERE "tenantId" = ${tenantId} ${kindFilter}
+        ORDER BY title LIMIT ${SEARCH_RESULTS}`;
+    }
+    const score = Prisma.join(
+      words.map(
+        (word) => Prisma.sql`
+          (CASE WHEN title ILIKE ${containing(word)} THEN 3 ELSE 0 END
+         + CASE WHEN body ILIKE ${containing(word)} THEN 1 ELSE 0 END)`,
+      ),
+      ' + ',
+    );
+    return this.prisma.$queryRaw<FoundFact[]>`
+      SELECT "sourceType", title, body FROM (
+        SELECT "sourceType", title, body, (${score}) AS score
+        FROM "ChatKnowledge"
+        WHERE "tenantId" = ${tenantId} ${kindFilter}
+      ) scored
+      WHERE score > 0
+      ORDER BY score DESC, title
+      LIMIT ${SEARCH_RESULTS}`;
+  }
+}

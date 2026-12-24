@@ -65,6 +65,8 @@ start the stack from the images already built:
 `cd /opt/tradeloom/tradeloom-platform && docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d`.
 Then check `/api/health` and the front page.
 
+**chat-service needs `ANTHROPIC_API_KEY`** in the server's `.env` (since 2026-12-24, step 2c of docs/design/chatbot.md; entered on the server by the shop, never sent by chat). Compose refuses to start the stack without it.
+
 Going back: `cd /opt/tradeloom && git checkout <previous commit>` and run `update.sh`'s
 step 3 by hand (`cd tradeloom-platform && docker compose -f docker-compose.yml -f
 docker-compose.prod.yml up -d --build`); for data, restore the dump step 1 made (below).

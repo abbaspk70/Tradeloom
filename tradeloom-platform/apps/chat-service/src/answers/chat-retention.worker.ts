@@ -1,0 +1,75 @@
+import {
+  Injectable,
+  Logger,
+  OnModuleDestroy,
+  OnModuleInit,
+} from '@nestjs/common';
+import { Queue, Worker } from 'bullmq';
+import { PrismaService, REDIS_CONFIG } from '@app/shared';
+
+const connection = () => ({
+  host: REDIS_CONFIG.host,
+  port: REDIS_CONFIG.port,
+  password: REDIS_CONFIG.password,
+});
+
+// chat-service's own queue for its daily job; nothing else queues on it
+const RETENTION_QUEUE = 'chat-retention';
+const DAY_MS = 24 * 60 * 60 * 1000;
+// Without settings a shop keeps conversations this long (DEFAULT_CHAT_SETTINGS)
+const DEFAULT_DAYS = 90;
+// Usage counts have no text and are kept a year (docs/design/chatbot.md § 7)
+const USAGE_MONTHS = 12;
+
+/**
+ * Deletes, once a day, every shop's conversations older than its conversationDays (after
+ * the last message) and usage counts older than a year. Each row is judged by its own
+ * shop's setting; a scheduler in Redis runs it once however many instances start.
+ */
+@Injectable()
+export class ChatRetentionWorker implements OnModuleInit, OnModuleDestroy {
+  private readonly logger = new Logger(ChatRetentionWorker.name);
+  private readonly queue = new Queue(RETENTION_QUEUE, {
+    connection: connection(),
+  });
+  private worker?: Worker;
+
+  constructor(private readonly prisma: PrismaService) {}
+
+  async onModuleInit() {
+    this.worker = new Worker(RETENTION_QUEUE, () => this.deleteOld(), {
+      connection: connection(),
+    });
+    await this.queue.upsertJobScheduler(
+      'daily',
+      { every: DAY_MS },
+      {
+        name: 'chat.retention',
+        opts: { removeOnComplete: true, removeOnFail: 50 },
+      },
+    );
+  }
+
+  async onModuleDestroy() {
+    await this.worker?.close();
+    await this.queue.close();
+  }
+
+  async deleteOld(at: Date = new Date()): Promise<void> {
+    const conversations = await this.prisma.$executeRaw`
+      DELETE FROM "ChatConversation" c
+      WHERE c."lastMessageAt" < ${at}::timestamp - make_interval(days => COALESCE(
+        (SELECT s."conversationDays" FROM "ChatSettings" s WHERE s."tenantId" = c."tenantId"),
+        ${DEFAULT_DAYS}))`;
+    const oldest = new Date(at);
+    oldest.setUTCMonth(oldest.getUTCMonth() - USAGE_MONTHS);
+    const usage = await this.prisma.chatUsage.deleteMany({
+      where: { month: { lt: oldest.toISOString().slice(0, 7) } },
+    });
+    this.logger.log({
+      event: 'chat_retention_done',
+      conversations,
+      usageRows: usage.count,
+    });
+  }
+}

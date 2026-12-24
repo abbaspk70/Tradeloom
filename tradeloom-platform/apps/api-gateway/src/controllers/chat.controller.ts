@@ -13,10 +13,15 @@ import { ClientProxy } from '@nestjs/microservices';
 import {
   MESSAGE_PATTERNS,
   SERVICES,
+  ChatTryMessageSchema,
   SaveChatSettingsSchema,
   sendMessage,
 } from '@app/shared';
-import type { AuthenticatedUser, SaveChatSettingsDto } from '@app/shared';
+import type {
+  AuthenticatedUser,
+  ChatTryMessageDto,
+  SaveChatSettingsDto,
+} from '@app/shared';
 import { CurrentUser } from '../decorators/current-user.decorator';
 import { ADMIN_ROLES, Roles } from '../decorators/roles.decorator';
 import { RequiresFeature } from '../decorators/requires-feature.decorator';
@@ -95,5 +100,27 @@ export class ChatController {
       MESSAGE_PATTERNS.CHAT_KNOWLEDGE_REBUILD,
       { tenantId: user.tenantId },
     );
+  }
+
+  @Get('usage')
+  async usage(@CurrentUser() user: AuthenticatedUser) {
+    return sendMessage(this.chatClient, MESSAGE_PATTERNS.CHAT_USAGE, {
+      tenantId: user.tenantId,
+    });
+  }
+
+  // Try it: the shop's admins talk to their own bot (counted in the month's usage)
+  @Post('try')
+  @HttpCode(HttpStatus.OK)
+  async tryMessage(
+    @CurrentUser() user: AuthenticatedUser,
+    @ZodBody(ChatTryMessageSchema) dto: ChatTryMessageDto,
+  ) {
+    return sendMessage(this.chatClient, MESSAGE_PATTERNS.CHAT_REPLY, {
+      tenantId: user.tenantId,
+      channel: 'try',
+      conversationId: dto.conversationId,
+      message: dto.message,
+    });
   }
 }

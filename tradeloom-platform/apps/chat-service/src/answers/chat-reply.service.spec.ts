@@ -2,6 +2,7 @@ import type Anthropic from '@anthropic-ai/sdk';
 import type { PrismaService } from '@app/shared';
 import type { ChatSettingsService } from '../chat-settings.service';
 import { DEFAULT_CHAT_SETTINGS } from '../chat-settings.service';
+import { ChatAnswerService } from './chat-answer.service';
 import { ChatReplyService } from './chat-reply.service';
 import type { ClaudeClient } from './claude-client';
 import type { KnowledgeSearch } from './knowledge-search';
@@ -46,9 +47,12 @@ describe('ChatReplyService', () => {
   };
   const service = new ChatReplyService(
     prisma as unknown as PrismaService,
-    settings as unknown as ChatSettingsService,
-    search as unknown as KnowledgeSearch,
-    claude as unknown as ClaudeClient,
+    new ChatAnswerService(
+      prisma as unknown as PrismaService,
+      settings as unknown as ChatSettingsService,
+      search as unknown as KnowledgeSearch,
+      claude as unknown as ClaudeClient,
+    ),
   );
 
   beforeEach(() => {

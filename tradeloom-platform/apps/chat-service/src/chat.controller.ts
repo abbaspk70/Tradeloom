@@ -3,6 +3,7 @@ import { MessagePattern, Payload } from '@nestjs/microservices';
 import { MESSAGE_PATTERNS } from '@app/shared';
 import type { ChatWidgetConfigResponse, MessagePayload } from '@app/shared';
 import { ChatKeyService } from './chat-key.service';
+import { ChatQuestionService } from './knowledge/chat-question.service';
 import { ChatSettingsService } from './chat-settings.service';
 import { ChatIndexService } from './knowledge/chat-index.service';
 import { ChatIndexWorker } from './knowledge/chat-index.worker';
@@ -21,6 +22,7 @@ export class ChatController {
     private readonly replies: ChatReplyService,
     private readonly widgetAccess: WidgetAccessService,
     private readonly leads: ChatLeadService,
+    private readonly questions: ChatQuestionService,
   ) {}
 
   @MessagePattern(MESSAGE_PATTERNS.CHAT_SETTINGS_GET)
@@ -37,6 +39,38 @@ export class ChatController {
     data: MessagePayload<typeof MESSAGE_PATTERNS.CHAT_SETTINGS_SAVE>,
   ) {
     return this.settings.save(data.tenantId, data.dto);
+  }
+
+  @MessagePattern(MESSAGE_PATTERNS.CHAT_QUESTION_LIST)
+  listQuestions(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.CHAT_QUESTION_LIST>,
+  ) {
+    return this.questions.list(data.tenantId);
+  }
+
+  @MessagePattern(MESSAGE_PATTERNS.CHAT_QUESTION_CREATE)
+  createQuestion(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.CHAT_QUESTION_CREATE>,
+  ) {
+    return this.questions.create(data.tenantId, data.dto);
+  }
+
+  @MessagePattern(MESSAGE_PATTERNS.CHAT_QUESTION_UPDATE)
+  updateQuestion(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.CHAT_QUESTION_UPDATE>,
+  ) {
+    return this.questions.update(data.tenantId, data.id, data.dto);
+  }
+
+  @MessagePattern(MESSAGE_PATTERNS.CHAT_QUESTION_DELETE)
+  deleteQuestion(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.CHAT_QUESTION_DELETE>,
+  ) {
+    return this.questions.delete(data.tenantId, data.id);
   }
 
   @MessagePattern(MESSAGE_PATTERNS.CHAT_KEY_LIST)

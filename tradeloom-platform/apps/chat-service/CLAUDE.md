@@ -14,7 +14,7 @@ The shop's chatbot on its own website (docs/design/chatbot.md). Being built in p
 
 | | |
 |---|---|
-| **Owns** | `ChatSettings` (one row per shop; defaults until the first save), `ChatKey` (public keys `tl_chat_…`), `ChatKnowledge` (the copy of what the bot may say: one fact per record), `ChatConversation` / `ChatMessage` (visitors' conversations: personal data, deleted after the shop's `conversationDays`), `ChatUsage` (answered messages and tokens per month and model, no text, a year), `ChatLead` (a visitor's contact form: personal data, removed with its conversation) |
+| **Owns** | `ChatSettings` (one row per shop; defaults until the first save), `ChatKey` (public keys `tl_chat_…`), `ChatKnowledge` (the copy of what the bot may say: one fact per record), `ChatConversation` / `ChatMessage` (visitors' conversations: personal data, deleted after the shop's `conversationDays`), `ChatUsage` (answered messages and tokens per month and model, no text, a year), `ChatLead` (a visitor's contact form: personal data, removed with its conversation), `ChatQuestion` (the shop's own questions and answers; each one a `faq` fact, replaced with every edit) |
 | **Takes in** | The shop's settings, key and knowledge requests from the gateway (`/chat/*`: admins, feature `chat`); the widget's requests (`/chat/widget/*`, public: a key and the browser's `Origin`, never a tenant id); notes on the `chat-index` queue (`ChatIndexJob`, queued by `EventBusService.noteForChat` after commit) |
 | **Reads, never writes** | When a note runs: the tenant's plan (`features`) and business profile, its services (with entity, type, option, variant), shop locations, and entities' trade-in base prices; always by the job's `tenantId` |
 | **Answers** | Settings, keys, the knowledge summary; queues a rebuild; a visitor's message (`CHAT_REPLY`: Try it; `CHAT_WIDGET_MESSAGE`); the widget's config (`CHAT_WIDGET_CONFIG`) and contact form (`CHAT_WIDGET_LEAD`); this month's usage |
@@ -33,12 +33,14 @@ src/
   knowledge/
     facts.ts               # Pure: a service, location, business profile or entity's trade-in prices → a fact (title, body); null when the store does not show it
     chat-index.service.ts  # A note → read the record(s) again → replace their facts in one transaction (scope per target); business/all rebuild the shop; summary
+    chat-question.service.ts # The shop's questions and answers: list, create (at most MAX_CHAT_QUESTIONS), update, delete; the faq fact in the same transaction
     chat-index.worker.ts   # BullMQ Worker on CHAT_INDEX_QUEUE (concurrency 1, runInJobContext); requestRebuild
   answers/
     chat-prompt.ts         # CHAT_MODEL, effort, limits; systemPrompt (same bytes per shop and day), chatTools (fixed order), factsText
+    chat-answer.service.ts # One answer: the shop's prompt data (403 without chat) and the loop with the tools, nothing stored; the model is a parameter only for the answer test
     knowledge-search.ts    # searchWords; KnowledgeSearch: word parts in title (3) and body (1), tenant-scoped SQL
     claude-client.ts       # The Anthropic SDK client (timeout 30 s, 2 retries); ANTHROPIC_BASE_URL for the test stub
-    chat-reply.service.ts  # The loop: shop + plan, conversation, limits, model + tools, save (messages, counts, usage) in one transaction
+    chat-reply.service.ts  # A visitor's message: conversation, limits, ChatAnswerService, save (messages, counts, usage) in one transaction
     chat-retention.worker.ts # Daily (BullMQ job scheduler): conversations past conversationDays, usage older than a year
   widget/
     widget-access.service.ts # A key + Origin → the shop (working key, approved active shop with chat, chat on, allowed website) or 404 / 403
@@ -52,7 +54,7 @@ src/
 - **The knowledge copy is derived, never edited**: every fact is rebuilt from its record, so a lost note costs only freshness (the rebuild fixes it). Facts follow the plan: shops without `chat` are skipped, services need `catalog`, trade-in prices `trade_in`; only what the store shows (offered services, active locations). A campaign is written with its dates, not as the current price, because nothing re-indexes when it starts or ends.
 - **Answers come only from the shop's facts.** Every tool call is run with the payload's `tenantId`; the model's input is read defensively (`readInput`) and never chooses a shop. A change to the instructions, the tools, the model or its effort reruns the answer test (design step 2f) before it goes live.
 - **The prompt cache and preserved thinking:** keep `systemPrompt` and `chatTools` byte-stable for a shop within a day (nothing per visitor, no timestamps beyond the date, tools in a fixed order). History goes back as plain text; within one answer the assistant turns (thinking blocks included) go back unmodified.
-- **Tests never call the real API**: specs mock `ClaudeClient`; the throwaway stack runs chat-service with `ANTHROPIC_BASE_URL` pointing at a stub (any `ANTHROPIC_API_KEY`).
+- **Tests never call the real API**: specs mock `ClaudeClient`; the throwaway stack runs chat-service with `ANTHROPIC_BASE_URL` pointing at a stub (any `ANTHROPIC_API_KEY`). The one exception is the answer test (`eval/`, README there): it runs on the server with the real key, costs money, and is run only when the person paying agrees.
 - **The widget's requests name a shop only by its key.** Every widget handler starts with `WidgetAccessService.resolve(key, origin)` and uses the tenant it returns; a conversation or lead id from the visitor is looked up with that tenant and channel `widget`. Every reason a key does not work is the same 404, so a visitor learns nothing about the shop. Widget conversations are limited to `WIDGET_MESSAGES_PER_MINUTE` (6) visitor messages a minute (429); the gateway limits per IP.
 - Leads' details (name, email, phone, question) are never logged: `{ event, tenantId, leadId }` only.
 - One job at a time (worker concurrency 1): a rebuild and a record's update replace overlapping rows.

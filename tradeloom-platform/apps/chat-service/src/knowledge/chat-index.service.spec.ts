@@ -40,6 +40,7 @@ describe('ChatIndexService', () => {
     service: { findMany: jest.fn() },
     entity: { findMany: jest.fn() },
     shopLocation: { findMany: jest.fn() },
+    chatQuestion: { findMany: jest.fn() },
     chatKnowledge: {
       deleteMany: jest.fn((args: unknown) => ({ op: 'deleteMany', args })),
       createMany: jest.fn((args: unknown) => ({ op: 'createMany', args })),
@@ -167,11 +168,19 @@ describe('ChatIndexService', () => {
   it('rebuilds the whole shop for the business profile and for `all`', async () => {
     shop(['chat', 'catalog']);
     prisma.service.findMany.mockResolvedValue([serviceRow()]);
+    prisma.chatQuestion.findMany.mockResolvedValue([
+      { id: 'q1', question: 'Drop-in?', answer: 'Ja.' },
+    ]);
     await service.index({ tenantId: 't1', target: 'business' });
     expect(prisma.service.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: { tenantId: 't1' } }),
     );
+    expect(prisma.chatQuestion.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { tenantId: 't1' } }),
+    );
     expect(replaced().where).toEqual({ tenantId: 't1' });
+    // The shop's own questions are written again with the rest
+    expect(replaced().data.map((fact) => fact.sourceType)).toContain('faq');
   });
 
   it('ignores a job without the record it names', async () => {

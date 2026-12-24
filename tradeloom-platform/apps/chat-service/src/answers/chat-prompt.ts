@@ -32,6 +32,7 @@ export function systemPrompt(shop: PromptShop, today: string): string {
     '',
     'How you answer:',
     `- Use search_knowledge before you answer a question about the shop, and answer only from what it returns. Search again with other words (a model name, a service type, an English label such as "opening hours"${shop.hasTradeIn ? ' or "trade-in"' : ''}) when the first search finds nothing that fits.`,
+    "- Questions about how the shop works or what it offers beyond its price list (booking or drop-in, payment, other services) are often in the shop's own questions and answers: search them with kind faq before you say you do not know.",
     '- When the facts do not answer the question, say so plainly and call hand_off so the visitor can ask the shop. Never guess a price, a time, a date or whether something is possible.',
     '- A price is the one in the facts, in the shop\'s currency. A campaign price applies only between its dates. "from" means the final price can be higher.',
     shop.hasTradeIn
@@ -55,6 +56,7 @@ const KINDS: ChatKnowledgeSource[] = [
   'location',
   'business',
   'trade_in',
+  'faq',
 ];
 
 /** The tools, in a fixed order (the prompt cache) */
@@ -66,6 +68,7 @@ export function chatTools(hasTradeIn: boolean): Anthropic.Tool[] {
       description:
         "Searches the shop's facts: its services with prices, times and warranty; its locations with address and opening hours; the business with its contacts" +
         (hasTradeIn ? '; trade-in prices per model' : '') +
+        "; the shop's own questions and answers (kind faq: how the shop works, such as drop-in, and what it offers beyond the price list)" +
         '. Words match parts of names ("iphone 13 skärm"). Returns the best matches, at most 12.',
       input_schema: {
         type: 'object',

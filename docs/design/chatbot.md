@@ -152,7 +152,7 @@ The bot reads only its copy (`ChatKnowledge`); each kind of data reaches the cop
 | Source | Origin | Kept fresh by | Plan | Step |
 |---|---|---|---|---|
 | Tradeloom records (`service`, `location`, `business`, `trade_in`) | The shop's data in Tradeloom (read-only, tenant-scoped) | `chat-index` notes from `EventBusService`, rebuild | `chat` (+ `catalog`, `trade_in` per kind) | 2b, built |
-| The shop's questions and answers (`faq`) | Entered on the Chat screens (chat-service owns them) | Written with each edit | `chat` | 4 |
+| The shop's questions and answers (`faq`) | Entered on Chat → Knowledge (`ChatQuestion`, chat-service owns them; at most 100, answers up to 1,000 characters) | Written with each edit, in the same transaction | `chat` | built 2026-12-24 (brought forward from step 4 for the answer test: phoneneed.se's drop-in, used phones, data recovery and water damage are in no record) |
 | Simple services (`chat_service`) | The chat-only shop's own list (§ 2) | Written with each edit | `chat` without `catalog` | 4 |
 | Web pages (`web_page`) | The shop's sitemap or list of addresses | Weekly re-read, rebuild | `chat` | 4 |
 | Documents (`document`) | Uploaded PDFs | On upload | `chat` | 5 |
@@ -185,7 +185,7 @@ A **Chat** section in the sidebar (feature `chat`):
    - **2c** (built 2026-12-24): answering on the Claude API with the tools, conversations, usage and limits, Try it (`ANTHROPIC_API_KEY`, required by chat-service, never a code default; on the server since 2026-12-24);
    - **2d** (built 2026-12-24): the public widget routes (key, allowed websites, rate limits) and the widget script; the contact form stores a `ChatLead` (§ 9, with the hand-off reason) and queues the `chat_lead_alert` email (the visitor's copy not yet, § 8);
    - **2e** (built 2026-12-24): the shop's Chat screens (`/chat`, admins, feature `chat`): Settings (with this month's usage), On your website (the line to paste with Copy, keys: new, revoke), Knowledge (facts per kind, Rebuild), Try it. Conversations, leads and unanswered questions come with step 3;
-   - **2f**: the answer test picks the model (§ 4).
+   - **2f**: the answer test picks the model (§ 4). The test is `apps/chat-service/eval/` (cases from the live knowledge copy, the real answer loop with nothing stored, fixed checks plus an Opus 5.5 judge; README there); the shop's questions and answers (§ 10) were built for it.
    Live on phoneneed.se first, from its existing data.
 3. **The shop's side**: conversations, unanswered questions, leads (list, status, the count on the dashboard), usage, privacy deletion.
 4. **Chat-only shops**: questions and answers, simple services and the shop's web pages (each a knowledge source, § 10), the widget's own address, signup for the Chat plan, the processing agreement.

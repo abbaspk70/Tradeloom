@@ -1,0 +1,6 @@
+dist/
+out/
+# Built from the live knowledge copy (the shop's contacts and prices): never committed
+facts.csv
+cases.json
+cases.md

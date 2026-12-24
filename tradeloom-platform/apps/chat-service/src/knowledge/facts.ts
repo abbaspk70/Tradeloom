@@ -254,3 +254,18 @@ export function tradeInFact(
     ].join('\n'),
   };
 }
+
+/** One of the shop's own questions and answers, as the bot reads it */
+export function questionFact(row: {
+  id: string;
+  question: string;
+  answer: string;
+}): KnowledgeFact {
+  return {
+    sourceType: 'faq',
+    sourceId: row.id,
+    groupId: null,
+    title: row.question,
+    body: row.answer,
+  };
+}

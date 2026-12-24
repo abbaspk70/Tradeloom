@@ -3,9 +3,11 @@ import { ConfigModule } from '@nestjs/config';
 import { EmailOutboxModule, HealthController, PrismaModule } from '@app/shared';
 import { ChatController } from './chat.controller';
 import { ChatKeyService } from './chat-key.service';
+import { ChatQuestionService } from './knowledge/chat-question.service';
 import { ChatSettingsService } from './chat-settings.service';
 import { ChatIndexService } from './knowledge/chat-index.service';
 import { ChatIndexWorker } from './knowledge/chat-index.worker';
+import { ChatAnswerService } from './answers/chat-answer.service';
 import { ChatReplyService } from './answers/chat-reply.service';
 import { ChatRetentionWorker } from './answers/chat-retention.worker';
 import { ClaudeClient } from './answers/claude-client';
@@ -29,11 +31,13 @@ import { WidgetAccessService } from './widget/widget-access.service';
     ChatIndexService,
     ChatIndexWorker,
     ChatReplyService,
+    ChatAnswerService,
     ChatRetentionWorker,
     ClaudeClient,
     KnowledgeSearch,
     WidgetAccessService,
     ChatLeadService,
+    ChatQuestionService,
   ],
 })
 export class ChatModule {}

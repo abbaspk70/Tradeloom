@@ -1,5 +1,6 @@
 import {
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
@@ -14,12 +15,14 @@ import {
   MESSAGE_PATTERNS,
   SERVICES,
   ChatTryMessageSchema,
+  SaveChatQuestionSchema,
   SaveChatSettingsSchema,
   sendMessage,
 } from '@app/shared';
 import type {
   AuthenticatedUser,
   ChatTryMessageDto,
+  SaveChatQuestionDto,
   SaveChatSettingsDto,
 } from '@app/shared';
 import { CurrentUser } from '../decorators/current-user.decorator';
@@ -78,6 +81,49 @@ export class ChatController {
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     return sendMessage(this.chatClient, MESSAGE_PATTERNS.CHAT_KEY_REVOKE, {
+      tenantId: user.tenantId,
+      id,
+    });
+  }
+
+  // The shop's own questions and answers: each one a fact the bot answers from
+  @Get('questions')
+  async listQuestions(@CurrentUser() user: AuthenticatedUser) {
+    return sendMessage(this.chatClient, MESSAGE_PATTERNS.CHAT_QUESTION_LIST, {
+      tenantId: user.tenantId,
+    });
+  }
+
+  @Post('questions')
+  async createQuestion(
+    @CurrentUser() user: AuthenticatedUser,
+    @ZodBody(SaveChatQuestionSchema) dto: SaveChatQuestionDto,
+  ) {
+    return sendMessage(this.chatClient, MESSAGE_PATTERNS.CHAT_QUESTION_CREATE, {
+      tenantId: user.tenantId,
+      dto,
+    });
+  }
+
+  @Put('questions/:id')
+  async updateQuestion(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @ZodBody(SaveChatQuestionSchema) dto: SaveChatQuestionDto,
+  ) {
+    return sendMessage(this.chatClient, MESSAGE_PATTERNS.CHAT_QUESTION_UPDATE, {
+      tenantId: user.tenantId,
+      id,
+      dto,
+    });
+  }
+
+  @Delete('questions/:id')
+  async deleteQuestion(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return sendMessage(this.chatClient, MESSAGE_PATTERNS.CHAT_QUESTION_DELETE, {
       tenantId: user.tenantId,
       id,
     });

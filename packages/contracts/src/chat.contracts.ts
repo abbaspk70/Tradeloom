@@ -3,6 +3,7 @@ import type { TenantFeature } from './plans.contracts';
 import {
   ChatKeyRecordSchema,
   ChatKnowledgeSourceValues,
+  ChatQuestionRecordSchema,
   ChatSettingsRecordSchema,
 } from './records.generated';
 
@@ -128,6 +129,27 @@ export type ChatKnowledgeSummaryResponse = z.infer<
 export const ChatKnowledgeRebuildResponseSchema = z.object({
   queued: z.literal(true),
 });
+
+/** The shop's own questions and answers for the bot (docs/design/chatbot.md § 10) */
+export const MAX_CHAT_QUESTIONS = 100;
+export const CHAT_QUESTION_MAX_LENGTH = 200;
+export const CHAT_ANSWER_MAX_LENGTH = 1000;
+
+/** POST /chat/questions, PUT /chat/questions/:id */
+export const SaveChatQuestionSchema = z.strictObject({
+  question: z.string().trim().min(1).max(CHAT_QUESTION_MAX_LENGTH),
+  answer: z.string().trim().min(1).max(CHAT_ANSWER_MAX_LENGTH),
+});
+export type SaveChatQuestionDto = z.infer<typeof SaveChatQuestionSchema>;
+
+/** GET /chat/questions: oldest first, as the shop wrote them */
+export const ChatQuestionResponseSchema = ChatQuestionRecordSchema.omit({
+  tenantId: true,
+});
+export type ChatQuestionResponse = z.infer<typeof ChatQuestionResponseSchema>;
+export const ChatQuestionListResponseSchema = z.array(
+  ChatQuestionResponseSchema,
+);
 
 /** POST /chat/try: a message in Try it (the shop's admins test the bot in Tradeloom) */
 export const ChatTryMessageSchema = z.strictObject({

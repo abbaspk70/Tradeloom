@@ -28,6 +28,7 @@ import type {
   SetTenantFeaturesDto,
   SaveChatSettingsDto,
   ChatWidgetLeadDto,
+  SaveChatQuestionDto,
   RegisterOAuthClientDto,
   OAuthAuthorizeDto,
   OAuthTokenDto,
@@ -1171,6 +1172,17 @@ export interface MessagePayloads {
   [MESSAGE_PATTERNS.CHAT_KEY_LIST]: { tenantId: string };
   [MESSAGE_PATTERNS.CHAT_KEY_CREATE]: { tenantId: string };
   [MESSAGE_PATTERNS.CHAT_KEY_REVOKE]: { tenantId: string; id: string };
+  [MESSAGE_PATTERNS.CHAT_QUESTION_LIST]: { tenantId: string };
+  [MESSAGE_PATTERNS.CHAT_QUESTION_CREATE]: {
+    tenantId: string;
+    dto: SaveChatQuestionDto;
+  };
+  [MESSAGE_PATTERNS.CHAT_QUESTION_UPDATE]: {
+    tenantId: string;
+    id: string;
+    dto: SaveChatQuestionDto;
+  };
+  [MESSAGE_PATTERNS.CHAT_QUESTION_DELETE]: { tenantId: string; id: string };
   [MESSAGE_PATTERNS.CHAT_KNOWLEDGE_SUMMARY]: { tenantId: string };
   [MESSAGE_PATTERNS.CHAT_KNOWLEDGE_REBUILD]: { tenantId: string };
   // A visitor's message; the gateway decides the shop (JWT for Try it, the key for the widget)

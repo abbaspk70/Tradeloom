@@ -53,7 +53,7 @@ src/
       services/coverage/page.tsx  # Service coverage: entities per top-level entity and service type, pages without services, entity list by gap
       service-templates/page.tsx   # "Service Types" on screen (the route and API keep "templates"); the SEO and description placeholders include the shop's attributes ({attribute.<key>}), unknown placeholders warned
       custom-fields/page.tsx    # Custom field definitions (repair types and repairs)
-      chat/page.tsx             # Chat (admins, feature chat; docs/design/chatbot.md): Settings (ChatSettingsTab, usage this month on top), On your website (ChatWebsiteTab: the line to paste from chatSnippet, keys), Knowledge (ChatKnowledgeTab: facts per kind, Rebuild), Try it (ChatTryTab)
+      chat/page.tsx             # Chat (admins, feature chat; docs/design/chatbot.md): Settings (ChatSettingsTab, usage this month on top), On your website (ChatWebsiteTab: the line to paste from chatSnippet, keys), Knowledge (ChatKnowledgeTab: facts per kind, Rebuild; ChatQuestionsCard: the shop's own questions and answers, add / edit / remove), Try it (ChatTryTab)
       trade-in/page.tsx         # Trade-in: Requests (the store's sale baskets), Questions (with the rounding step), Base prices (per device, CSV export/import), Pages (templates, shared FAQ, a device's own texts), Preview (a device's offer)
       settings/page.tsx         # The shop's tabs first: Business (BusinessProfileTab, opens here), Locations (LocationsTab), Emails (EmailTemplatesTab; admins edit), Content guidelines (ContentGuidelinesTab; admins edit), Image storage, Team (TeamTab, admins only); then "Your account": Profile, Security, API tokens (admins: the shop's tokens, ApiTokensTab) or Connected apps (Staff: their own tokens and Claude connections, `ApiTokensTab mine`)
       content-drafts/page.tsx   # "Drafts": change sets the content agent drafted, Pages | Services (?kind=services) | Entities (?kind=entities) | Trade-in (?kind=trade-in), by status (pending first), paginated
@@ -227,7 +227,7 @@ locations.ts         locationApi (getAll, create, update, reorder, delete)
 api-tokens.ts        apiTokenApi (getAll, create: returns the token once, revoke)
 team.ts              teamApi (get, invite, resend, cancel, changeRole, remove; public: lookup, accept)
 content.ts           contentDraftApi (page sets: getPage, getOne, approve with excluded draft ids, reject), serviceDraftApi (service sets, the same), entityDraftApi (entity sets, the same, no edit), contentGuidelinesApi (get, save)
-chat.ts              chatApi (settings, keys, knowledge summary and rebuild, usage, tryMessage)
+chat.ts              chatApi (settings, keys, knowledge summary and rebuild, questions, usage, tryMessage)
 emails.ts            emailApi (getFor: a record's emails, retry: "Send again"), emailTemplateApi (getAll, save, reset, preview: Settings → Emails)
 images.ts            imageApi (signUpload; upload: a file straight to Cloudinary with image-service's signature, returns its address)
 ```

@@ -9,6 +9,7 @@ import type {
 } from '@app/shared';
 import {
   businessFact,
+  questionFact,
   locationFact,
   serviceFact,
   shopContext,
@@ -74,6 +75,7 @@ const SOURCES: ChatKnowledgeSource[] = [
   'location',
   'business',
   'trade_in',
+  'faq',
 ];
 
 /**
@@ -189,10 +191,14 @@ export class ChatIndexService {
 
   private async rebuild(context: IndexContext): Promise<void> {
     const tenantId = context.shop.tenantId;
-    const [services, tradeIns, locations] = await Promise.all([
+    const [services, tradeIns, locations, questions] = await Promise.all([
       this.services(context, {}),
       this.tradeIns(context, {}),
       this.locations(context, {}),
+      this.prisma.chatQuestion.findMany({
+        where: { tenantId },
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      }),
     ]);
     const business = businessFact(context.shop);
     const facts = [
@@ -200,6 +206,7 @@ export class ChatIndexService {
       ...locations.facts,
       ...services.facts,
       ...tradeIns.facts,
+      ...questions.map(questionFact),
     ];
     await this.replace(tenantId, {}, facts);
     this.logger.log({

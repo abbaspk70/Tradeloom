@@ -87,6 +87,7 @@ model Tenant {
   tradeInPageTexts      TradeInPageText[]
   chatSettings          ChatSettings?
   chatKeys              ChatKey[]
+  chatQuestions         ChatQuestion[]
   chatKnowledge         ChatKnowledge[]
   chatConversations     ChatConversation[]
   chatUsage             ChatUsage[]
@@ -1684,6 +1685,21 @@ enum ChatKnowledgeSource {
   location
   business
   trade_in
+  faq
+}
+
+/// The shop's own questions and answers for its chatbot (docs/design/chatbot.md § 10): written
+/// on the Chat screen, each one a fact (sourceType faq) replaced with every edit
+model ChatQuestion {
+  id        String   @id @default(uuid())
+  tenantId  String
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  question  String
+  answer    String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([tenantId, createdAt])
 }
 
 // chat-service's copy of what the shop's bot may say: one row per fact, rebuilt from

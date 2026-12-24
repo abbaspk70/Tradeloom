@@ -1,6 +1,6 @@
 # Chatbot for any website
 
-**Status:** proposed 2026-12-24 · nothing built. Open questions at the end; decide them before step 1.
+**Status:** proposed 2026-12-24 · nothing built. The six open questions were decided 2026-12-24 (see Decided questions at the end); still open: plan prices, Tradeloom's own domain.
 
 ## Problem
 
@@ -33,7 +33,15 @@ A shop has a **plan** that lists its features. The chat-only plan does not give 
 
 Every plan keeps: Settings (business profile, locations, team, API tokens, emails), Dashboard.
 
-Suggested plans, names and prices to be decided: **Chat** (`chat`), **Chat + catalog** (`chat`, `catalog`), **Tradeloom** (everything; phoneneed.se).
+Plans (decided 2026-12-24; prices still open, see § 6):
+
+| Plan | Features | Messages a month |
+|---|---|---|
+| **Chat** | `chat` | 1,000 |
+| **Chat Pro** | `chat`, `catalog` | 3,000 |
+| **Tradeloom** | everything (phoneneed.se) | 5,000 |
+
+A message is one visitor question and its answer.
 
 - Stored on the tenant: `Tenant.features` (a list of the values above). A table of plans with prices comes with billing (step 6). Until then the platform owner sets the features on the Signups screen when approving a shop. Existing shops get every feature in the migration.
 - The gateway refuses a route outside the shop's features with 403, by a decorator next to `@Roles` (e.g. `@RequiresFeature('store_sync')`), checked in one guard against the tenant read for the request. The sidebar hides sections the shop lacks, as it hides admin-only sections from Staff today.
@@ -46,8 +54,8 @@ A chat-only shop needs a few simple kinds of knowledge, not the full catalog:
 - **Questions and answers**: the shop's FAQ, edited in a list (owned by chat-service).
 - **Opening hours and locations**: the existing Settings → Locations.
 - **Business details**: the existing business profile (name, contact, currency).
-- **Services with prices**: the simple form of a service (name, price, time, description). A shop with `catalog` gets the full service model instead. Whether chat-only shops use the existing service tables with a default entity and type, or a plain list in chat-service, is open question 1.
-- Later: **web pages and documents** the bot reads from (open question 4).
+- **Services with prices**: a simple list owned by chat-service, one more kind of chat knowledge next to questions and answers: name, price (fixed or "from"), time, description (decided 2026-12-24). Not the service tables: every `Service` needs an entity and a service type with options (Known Debt → Service model), so a chat-only shop would get a made-up entity and type that every service screen then shows. A shop with `catalog` answers from its real services instead; a chat-only shop that moves to `catalog` gets a one-time import of its list. If services without an entity become possible, this can be reconsidered.
+- **Web pages** of the shop's own website (decided 2026-12-24): not in step 2 (phoneneed.se answers from its structured data, which is more reliable than its pages), but required before the Chat plan is sold (step 4), since for most chat-only shops the website is their knowledge. The shop gives its sitemap or a list of addresses; chat-service reads them again weekly and keeps their text in its copy of the knowledge; the shop can untick a page. When sources disagree, Tradeloom's own data wins over a page (a price in the shop's list beats one on an old page), and the bot's instructions say so. PDFs and other documents come later, when a customer asks.
 
 A shop with `catalog` and `trade_in` (phoneneed.se) also gets answers from its entities, services per device, trade-in prices and the trade-in offer calculation (`tradeInOffer`, `@tradeloom/contracts`). It is the same bot with more knowledge.
 
@@ -84,13 +92,16 @@ chat-service sends the conversation to the Claude API (Messages API, Anthropic T
 
 Every tool reads only the shop decided by the chat key. The model never sees a tenant id, and the conversation cannot choose one.
 
+**The model** (decided 2026-12-24): the cheapest that passes the answer test. Before step 2 goes live, 50–100 real phoneneed.se questions with their correct answers (Swedish and English; trick questions, a price that is not in the data, a booking request) are run on Claude Haiku 5.5 and Claude Sonnet 5.5. Haiku is used if it passes (estimated ~$0.002 a message against Sonnet's ~$0.02; about 12,000 tokens in and 600 out over two calls, list prices, to be measured), Sonnet otherwise. Opus is not considered: looking up a fact and saying it clearly does not need its extra reasoning. The model and its effort are one setting for all shops; every change to it, the instructions or the tools reruns the same test first.
+
 Why not Managed Agents: a chat needs short, fast replies and many conversations at once, and its tools are reads of our own data. A hosted agent with a workspace per conversation adds start-up time and runtime cost and gives nothing here.
 
 The bot's instructions: answer only from what the tools return; say so when it does not know, and offer the hand-off; never confirm a booking or promise a price the tools did not give; a trade-in price is an estimate, the final price is set when the device is checked (as on the store today); answer in the visitor's language; the shop's tone and its content guidelines.
 
 ### 5. The website snippet and the public routes
 
-- The shop copies one line from its chat settings: `<script src="https://<domain>/chat/widget.js" data-key="tl_chat_…" async></script>`. The script draws the chat button and window (in a shadow root, so the site's styles do not break it, and the site's scripts cannot read the conversation through it).
+- The widget has its own address on Tradeloom's own domain, e.g. `chat.<domain>` (decided 2026-12-24): one more DNS record and Caddy site on the server. The address in the snippet cannot change once shops have pasted it, so it is chosen before the first shop other than phoneneed.se pastes the line, and it is not the hosting provider's name (`tradeloom.srv1136771.hstgr.cloud` would tie every shop's site to Hostinger). phoneneed.se may try the widget on the current address, since it is Tradeloom's own shop. A separate address also lets the widget accept requests from any shop's website while the app stays strict, keeps the chat's limits apart from the app's, and lets the chat move to its own server or a CDN later without touching anyone's site.
+- The shop copies one line from its chat settings: `<script src="https://chat.<domain>/widget.js" data-key="tl_chat_…" async></script>`. The script draws the chat button and window (in a shadow root, so the site's styles do not break it, and the site's scripts cannot read the conversation through it).
 - The chat key is **public** (it is in the page), so it only names the shop. It grants nothing else. A new key can be made and the old one revoked at any time.
 - Gateway routes `/chat/*` are public (no JWT): the key decides the shop; the request's `Origin` must be one of the shop's allowed websites (CORS per shop); a shop without `chat`, or not approved, or deactivated gets nothing.
 - A conversation id (random, kept in the visitor's browser for the visit) ties messages together. The visitor never signs in.
@@ -101,15 +112,16 @@ The bot's instructions: answer only from what the tools return; say so when it d
 Every visitor message costs money and the routes are public:
 
 - per visitor (conversation and IP): a message limit per minute and per conversation, a maximum message length, a maximum number of turns kept in the conversation sent to the model;
-- per shop: a monthly message allowance by plan; when it runs out the chat shows the contact form instead of answering, and the shop's admins get an email at 80 % and 100 %;
+- per shop: a monthly message allowance by plan (§ 1); when it runs out the chat shows the contact form instead of answering, and the shop's admins get an email at 80 % and 100 %;
 - the shop sees its usage per month on the chat settings;
-- the model, and the effort it runs at, is one setting for all shops (open question 3), recorded in the usage so cost per shop can be followed.
+- the model, and the effort it runs at, is one setting for all shops (§ 4), recorded in the usage so cost per shop can be followed;
+- plan prices are set from the measured cost per message (§ 4), so that the model's cost for a shop on its full allowance stays under about 20 % of its plan price (the rest pays for the server, email and support). A shop that runs out sees the contact form, can buy more, or upgrades.
 
 ### 7. Privacy
 
 Tradeloom stores the conversations on the shop's behalf, so it is the shop's data processor (GDPR):
 
-- conversations are kept for a set time (open question 5), then deleted by a daily job;
+- conversations are deleted after 90 days by default, by a daily job; each shop can choose 30, 90 or 180 days (decided 2026-12-24). Unanswered questions are kept like conversations: visitors type names and phone numbers into questions, so their text is personal data. Statistics (message counts, not answered, handed off) are kept for a year as plain numbers, without text. Hand-off emails follow the email log's retention;
 - the widget says it is an automated assistant and links to the shop's privacy page (a chat setting);
 - no personal data is asked for except in the hand-off form, which says what it is for;
 - a data processing agreement for chat customers is needed before the first shop other than phoneneed.se.
@@ -131,20 +143,25 @@ A **Chat** section in the sidebar (feature `chat`):
 ## Build order
 
 1. **Plans**: `Tenant.features`, the feature guard, the sidebar, features on the Signups screen. Existing shops get everything. Useful on its own: a shop can be given part of Tradeloom.
-2. **chat-service with answers only**: settings, key, `chat-index` queue and its copy of the knowledge, the tools above, the public routes with limits, the widget, Try it. Live on phoneneed.se first, from its existing data.
+2. **chat-service with answers only**: settings, key, `chat-index` queue and its copy of the knowledge, the tools above, the public routes with limits, the widget, Try it. The answer test picks the model (§ 4). Live on phoneneed.se first, from its existing data.
 3. **The shop's side**: conversations, unanswered questions, usage, privacy deletion.
-4. **Chat-only shops**: questions and answers and simple services, signup for the Chat plan, the processing agreement.
-5. **Extras**: web pages and documents as knowledge; starting a trade-in or booking request from the chat; a store platform's cart (Shopify) for shops on that platform; a Shopify theme app extension.
+4. **Chat-only shops**: questions and answers, simple services and the shop's web pages, the widget's own address, signup for the Chat plan, the processing agreement.
+5. **Extras**: documents (PDFs) as knowledge; starting a trade-in or booking request from the chat; a store platform's cart (Shopify) for shops on that platform; a Shopify theme app extension.
 6. **Billing**: plans with prices, payment (e.g. Stripe), allowances from the plan.
 
-## Open questions
+## Decided questions (2026-12-24)
 
-1. Simple services for chat-only shops: the existing service tables (with a default entity and service type created for the shop) or a plain list in chat-service? The first keeps one model and lets a shop grow into `catalog`; the second keeps chat-service independent.
-2. Plan names, prices and monthly message allowances.
-3. Which Claude model and effort answer visitors (quality against cost per message); measured on phoneneed.se's real questions before chat-only shops start.
-4. Web pages and documents as knowledge: needed for the first chat-only shops, or later?
-5. How long conversations are kept (e.g. 90 days).
-6. The widget's own address: the main domain (`/chat/*`), or its own (`chat.<domain>`) so its traffic and limits are separate from the app.
+1. **Simple services for chat-only shops**: chat-service's own list, not the service tables (§ 2).
+2. **Plans and allowances**: Chat 1,000, Chat Pro 3,000, Tradeloom 5,000 messages a month (§ 1). Prices follow from the measured cost per message (§ 6).
+3. **Model**: Claude Haiku 5.5 or Claude Sonnet 5.5, the cheapest that passes the answer test on phoneneed.se's questions (§ 4).
+4. **Web pages**: required before the Chat plan is sold (step 4), not for phoneneed.se (step 2); documents later (§ 2).
+5. **Conversations**: 90 days by default, 30 or 180 by the shop's choice; statistics a year without text (§ 7).
+6. **Widget address**: its own subdomain on Tradeloom's own domain, chosen before another shop pastes the line (§ 5).
+
+## Still open
+
+- Plan prices: after the answer test has measured the cost per message (optionally with a look at what other chat products charge).
+- Tradeloom's own domain (needed for the widget's address and, later, the app).
 
 ## Verification (when built)
 

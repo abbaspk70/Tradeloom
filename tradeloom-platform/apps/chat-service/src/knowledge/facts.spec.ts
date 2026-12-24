@@ -16,7 +16,7 @@ const profile = {
   locale: 'sv-SE',
   currency: 'SEK',
 };
-const shop = shopContext('t1', profile);
+const shop = shopContext('t1', profile, null);
 const at = new Date('2026-12-24T12:00:00Z');
 
 const service = (
@@ -80,6 +80,18 @@ describe('serviceFact', () => {
     );
   });
 
+  it('links the page the shop shows the service on, its placeholders filled', () => {
+    const linked = shopContext(
+      't1',
+      profile,
+      'https://shop-a.example/pages/repairs/laga-{entity_slug}?s={service_slug}',
+    );
+    expect(serviceFact(service(), linked, at)!.body).toContain(
+      'Page: https://shop-a.example/pages/repairs/laga-iphone-15?s=iphone-15-skarmbyte-original',
+    );
+    expect(serviceFact(service(), shop, at)!.body).not.toContain('Page');
+  });
+
   it('says "from" for a starting price and leaves out a missing price', () => {
     expect(
       plain(serviceFact(service({ priceIsFrom: true }), shop, at)!.body),
@@ -131,12 +143,16 @@ describe('serviceFact', () => {
   });
 
   it('uses the shop’s currency and language', () => {
-    const english = shopContext('t1', {
-      ...profile,
-      locale: 'en-GB',
-      currency: 'EUR',
-      bookingUrl: null,
-    });
+    const english = shopContext(
+      't1',
+      {
+        ...profile,
+        locale: 'en-GB',
+        currency: 'EUR',
+        bookingUrl: null,
+      },
+      null,
+    );
     const body = serviceFact(service({ price: 99.5 }), english, at)!.body;
     expect(body).toContain('Price: €99.50');
     expect(body).toMatch(/Warranty: 12 months/);
@@ -192,7 +208,7 @@ describe('businessFact', () => {
   });
 
   it('is null without a business profile', () => {
-    expect(businessFact(shopContext('t1', null))).toBeNull();
+    expect(businessFact(shopContext('t1', null, null))).toBeNull();
   });
 });
 

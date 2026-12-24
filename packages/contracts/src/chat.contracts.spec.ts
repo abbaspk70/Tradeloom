@@ -76,6 +76,31 @@ describe('SaveChatSettingsSchema', () => {
   });
 });
 
+describe('the service page link', () => {
+  const parse = (serviceLink: string | null) =>
+    SaveChatSettingsSchema.safeParse({ ...valid, serviceLink });
+
+  it('takes an https address with the known placeholders, or null', () => {
+    expect(
+      parse('https://phoneneed.se/pages/categories/laga-{entity_slug}').success,
+    ).toBe(true);
+    expect(
+      parse('https://shop.example/r?d={entity_name}&s={service_slug}').success,
+    ).toBe(true);
+    expect(parse(null).success).toBe(true);
+    expect(SaveChatSettingsSchema.safeParse(valid).success).toBe(true);
+  });
+
+  it.each([
+    ['plain http', 'http://phoneneed.se/{entity_slug}'],
+    ['no address', 'phoneneed.se/{entity_slug}'],
+    ['an unknown placeholder', 'https://phoneneed.se/{device}'],
+    ['a space', 'https://phoneneed.se/a b'],
+  ])('refuses %s', (_name, link) => {
+    expect(parse(link).success).toBe(false);
+  });
+});
+
 describe('conversation days, allowance and Try it', () => {
   it('keeps conversations 30, 90 or 180 days only', () => {
     expect(

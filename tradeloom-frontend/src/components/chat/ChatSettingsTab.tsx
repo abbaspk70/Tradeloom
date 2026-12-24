@@ -16,6 +16,7 @@ interface Form {
   origins: string;
   handOffEmail: string;
   privacyUrl: string;
+  serviceLink: string;
   color: string;
   conversationDays: ChatConversationDays;
 }
@@ -29,6 +30,7 @@ const toForm = (settings: ChatSettings): Form => ({
   origins: settings.allowedOrigins.join('\n'),
   handOffEmail: settings.handOffEmail ?? '',
   privacyUrl: settings.privacyUrl ?? '',
+  serviceLink: settings.serviceLink ?? '',
   color: settings.color,
   conversationDays: settings.conversationDays,
 });
@@ -96,6 +98,7 @@ export function ChatSettingsTab({ getToken, onError }: { getToken: () => string 
       allowedOrigins: originsFromText(form.origins),
       handOffEmail: form.handOffEmail.trim() || null,
       privacyUrl: form.privacyUrl.trim() || null,
+      serviceLink: form.serviceLink.trim() || null,
       color: form.color,
       conversationDays: form.conversationDays,
     });
@@ -225,6 +228,22 @@ export function ChatSettingsTab({ getToken, onError }: { getToken: () => string 
           <Field label="Privacy page" hint="Linked under the bot's note that it is automated (https)." error={errors.privacyUrl}>
             <input type="url" className={inputClass} value={form.privacyUrl} onChange={(e) => set('privacyUrl', e.target.value)} />
           </Field>
+          <div className="md:col-span-2">
+            <Field
+              label="Service page link"
+              hint="Where a visitor reads about a service on your website; the bot gives it with its answer. Placeholders filled per service: {entity_slug}, {entity_name}, {service_slug}, {service_name}. Empty: no link."
+              error={errors.serviceLink}
+            >
+              <input
+                type="text"
+                className={inputClass}
+                maxLength={500}
+                placeholder="https://www.example.com/pages/repairs/{entity_slug}"
+                value={form.serviceLink}
+                onChange={(e) => set('serviceLink', e.target.value)}
+              />
+            </Field>
+          </div>
         </div>
         <div className="mt-6 flex items-center gap-3">
           <Button onClick={save} disabled={isSaving}>

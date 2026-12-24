@@ -40,4 +40,16 @@ describe('ChatSettingsService', () => {
     await service.save('t1', { ...dto, enabled: false });
     expect(indexWorker.requestRebuild).not.toHaveBeenCalled();
   });
+
+  it('rebuilds when the service page link changes, also while off: it is in every service fact', async () => {
+    const link = 'https://shop.example/pages/repairs/{entity_slug}';
+    prisma.chatSettings.findUnique.mockResolvedValue({
+      enabled: true,
+      serviceLink: link,
+    });
+    await service.save('t1', { ...dto, serviceLink: link });
+    expect(indexWorker.requestRebuild).not.toHaveBeenCalled();
+    await service.save('t1', { ...dto, enabled: false, serviceLink: null });
+    expect(indexWorker.requestRebuild).toHaveBeenCalledWith('t1');
+  });
 });

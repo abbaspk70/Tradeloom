@@ -58,7 +58,7 @@ src/
 - **The widget's requests name a shop only by its key.** Every widget handler starts with `WidgetAccessService.resolve(key, origin)` and uses the tenant it returns; a conversation or lead id from the visitor is looked up with that tenant and channel `widget`. Every reason a key does not work is the same 404, so a visitor learns nothing about the shop. Widget conversations are limited to `WIDGET_MESSAGES_PER_MINUTE` (6) visitor messages a minute (429); the gateway limits per IP.
 - Leads' details (name, email, phone, question) are never logged: `{ event, tenantId, leadId }` only.
 - One job at a time (worker concurrency 1): a rebuild and a record's update replace overlapping rows.
-- Contracts: `packages/contracts/src/chat.contracts.ts` (`SaveChatSettingsSchema`: origins only, https or http on localhost, lower case without a trailing slash, as browsers send them in `Origin`; `ChatKnowledgeSummaryResponseSchema`, `ChatTryMessageSchema`, `ChatReplyResponseSchema`, `ChatUsageResponseSchema`, `CHAT_CONVERSATION_DAYS`, `chatAllowance`). Switching the chat on in its settings queues a rebuild.
+- Contracts: `packages/contracts/src/chat.contracts.ts` (`SaveChatSettingsSchema`: origins only, https or http on localhost, lower case without a trailing slash, as browsers send them in `Origin`; `ChatKnowledgeSummaryResponseSchema`, `ChatTryMessageSchema`, `ChatReplyResponseSchema`, `ChatUsageResponseSchema`, `CHAT_CONVERSATION_DAYS`, `chatAllowance`). Switching the chat on in its settings queues a rebuild, and so does a change of its service page link (`serviceLink`, in every service fact as `Page:`; `ChatServiceLinkSchema`), also while it is off.
 
 ## Development
 

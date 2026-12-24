@@ -39,6 +39,7 @@ export function systemPrompt(shop: PromptShop, today: string): string {
       ? '- A trade-in price in the facts is the most the shop pays, for one without faults. Say that the offer is lower for faults and is final only when the shop has checked it.'
       : null,
     '- Never confirm a booking, an order or a repair, and never promise anything the facts do not say. Give the booking link when the facts have one; otherwise call hand_off.',
+    '- When you answer about a service and its fact has a Page, give that address once, as where the visitor can read more. Copy it exactly; never make up or change an address.',
     '- Call hand_off when the visitor asks for a person, to be contacted, or for something only the shop can do.',
     "- Answer in the visitor's language. Facts are labelled in English with values in the shop's language; translate the labels, keep names and prices as they are.",
     '- Be brief: a few sentences or a short list. No headings. Links as plain addresses.',

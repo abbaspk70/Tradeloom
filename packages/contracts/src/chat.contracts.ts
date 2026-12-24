@@ -71,6 +71,36 @@ export function chatAllowance(features: readonly TenantFeature[]): number {
 }
 
 /** PUT /chat/settings: the whole settings */
+/** The placeholders a service page link may use, filled per service (as the booking link's) */
+export const CHAT_SERVICE_LINK_PLACEHOLDERS = [
+  'entity_slug',
+  'entity_name',
+  'service_slug',
+  'service_name',
+] as const;
+
+/**
+ * Where a visitor reads about a service on the shop's own website, on any platform:
+ * https://phoneneed.se/pages/categories/laga-{entity_slug}. Checked as text, since the
+ * placeholders are filled per service; an unknown placeholder would reach visitors as is.
+ */
+export const ChatServiceLinkSchema = z
+  .string()
+  .trim()
+  .max(500)
+  .regex(/^https:\/\/[^\s/]+\S*$/, 'An address starting with https://')
+  .refine(
+    (value) =>
+      [...value.matchAll(/\{([^}]*)\}/g)].every((match) =>
+        (CHAT_SERVICE_LINK_PLACEHOLDERS as readonly string[]).includes(
+          match[1],
+        ),
+      ),
+    {
+      message: `Only ${CHAT_SERVICE_LINK_PLACEHOLDERS.map((name) => `{${name}}`).join(', ')}`,
+    },
+  );
+
 export const SaveChatSettingsSchema = z.strictObject({
   enabled: z.boolean(),
   botName: z.string().trim().min(1).max(40),
@@ -90,6 +120,7 @@ export const SaveChatSettingsSchema = z.strictObject({
     .nullish(),
   color: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'A colour like #2563eb'),
   conversationDays: ChatConversationDaysSchema,
+  serviceLink: ChatServiceLinkSchema.nullish(),
 });
 export type SaveChatSettingsDto = z.infer<typeof SaveChatSettingsSchema>;
 

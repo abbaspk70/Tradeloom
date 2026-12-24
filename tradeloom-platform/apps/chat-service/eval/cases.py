@@ -35,6 +35,11 @@ def price(title):
 cases = []
 
 
+def js_escape(text):
+    # Only what is special in a JavaScript RegExp (re.escape also escapes '-', which 'u' mode refuses)
+    return re.sub(r'([.*+?^${}()|\[\]\\/])', r'\\\1', text)
+
+
 def case(id, tags, turns, reference, facts_=(), include=(), exclude=(), hand_off=None, lang='sv', time=False):
     for title in facts_:
         assert title in facts, f'{id}: no fact {title!r}'
@@ -46,7 +51,9 @@ def case(id, tags, turns, reference, facts_=(), include=(), exclude=(), hand_off
         'facts': list(facts_),
         'prices': [price(title) for title in facts_],
         'times': [re.search(r'Time: (.*)', facts[t]).group(1) for t in facts_] if time else [],
-        'include': list(include),
+        # A service fact's page link (the chat setting) must be in the answer, exactly
+        'include': list(include) + sorted({js_escape(m.group(1)) for t in facts_
+                                           for m in [re.search(r'^Page: (\S+)$', facts[t], re.M)] if m}),
         'exclude': list(exclude),
         'hand_off': hand_off,
         'reference': reference,

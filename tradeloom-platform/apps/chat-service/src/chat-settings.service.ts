@@ -21,6 +21,7 @@ export const DEFAULT_CHAT_SETTINGS: ChatSettingsResponse = {
   privacyUrl: null,
   color: '#2563eb',
   conversationDays: 90,
+  serviceLink: null,
 };
 
 /** The shop's chat settings (docs/design/chatbot.md § 5): one row per shop */
@@ -46,18 +47,23 @@ export class ChatSettingsService {
       ...dto,
       handOffEmail: dto.handOffEmail ?? null,
       privacyUrl: dto.privacyUrl ?? null,
+      serviceLink: dto.serviceLink ?? null,
     };
     const before = await this.prisma.chatSettings.findUnique({
       where: { tenantId },
-      select: { enabled: true },
+      select: { enabled: true, serviceLink: true },
     });
     const row = await this.prisma.chatSettings.upsert({
       where: { tenantId },
       create: { tenantId, ...data },
       update: data,
     });
-    // Switched on: the copy may be old (notes are skipped while a shop lacks `chat`)
-    if (row.enabled && !before?.enabled) {
+    // Switched on: the copy may be old (notes are skipped while a shop lacks `chat`).
+    // A new service page link is in every service's fact, also while the chat is off
+    // (the copy is kept for a shop with `chat` either way).
+    const switchedOn = row.enabled && !before?.enabled;
+    const linkChanged = (before?.serviceLink ?? null) !== row.serviceLink;
+    if (switchedOn || linkChanged) {
       await this.indexWorker.requestRebuild(tenantId);
     }
     return toResponse(row);
@@ -78,5 +84,6 @@ function toResponse(row: ChatSettings): ChatSettingsResponse {
     color: row.color,
     // Only CHAT_CONVERSATION_DAYS are ever written
     conversationDays: row.conversationDays as ChatConversationDays,
+    serviceLink: row.serviceLink,
   };
 }

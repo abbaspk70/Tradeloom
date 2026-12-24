@@ -232,12 +232,17 @@ export class ChatIndexService {
             currency: true,
           },
         },
+        chatSettings: { select: { serviceLink: true } },
       },
     });
     if (!tenant?.features.includes('chat')) return null;
     return {
       features: tenant.features,
-      shop: shopContext(tenantId, tenant.businessProfile),
+      shop: shopContext(
+        tenantId,
+        tenant.businessProfile,
+        tenant.chatSettings?.serviceLink ?? null,
+      ),
     };
   }
 

@@ -36,6 +36,8 @@ export type ShopContext = {
   email: string | null;
   phone: string | null;
   bookingUrl: string | null;
+  // The chat setting: where a service is shown on the shop's website
+  serviceLink: string | null;
 };
 
 export function shopContext(
@@ -49,6 +51,7 @@ export function shopContext(
     locale: string;
     currency: string;
   } | null,
+  serviceLink: string | null,
 ): ShopContext {
   return {
     tenantId,
@@ -59,6 +62,7 @@ export function shopContext(
     email: profile?.email ?? null,
     phone: profile?.phone ?? null,
     bookingUrl: profile?.bookingUrl ?? null,
+    serviceLink,
   };
 }
 
@@ -128,6 +132,13 @@ export function serviceFact(
         .filter(Boolean)
         .join(' ')
     : null;
+  // The booking link and the service page link fill the same placeholders
+  const linkValues = {
+    serviceSlug: service.slug,
+    serviceName: service.name,
+    entitySlug: service.entity.slug,
+    entityName: service.entity.name,
+  };
   return {
     sourceType: 'service',
     sourceId: service.id,
@@ -143,15 +154,8 @@ export function serviceFact(
       ['Time', details.durationLabel],
       ['Warranty', details.warrantyLabel],
       ['Availability', details.availabilityLabel],
-      [
-        'Booking',
-        bookingUrlFor(shop.bookingUrl, {
-          serviceSlug: service.slug,
-          serviceName: service.name,
-          entitySlug: service.entity.slug,
-          entityName: service.entity.name,
-        }),
-      ],
+      ['Page', bookingUrlFor(shop.serviceLink, linkValues)],
+      ['Booking', bookingUrlFor(shop.bookingUrl, linkValues)],
     ]),
   };
 }

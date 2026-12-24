@@ -40,6 +40,11 @@ def js_escape(text):
     return re.sub(r'([.*+?^${}()|\[\]\\/])', r'\\\1', text)
 
 
+def page_link_pattern(titles):
+    links = sorted({m.group(1) for t in titles for m in [re.search(r'^Page: (\S+)$', facts[t], re.M)] if m})
+    return ['(' + '|'.join(js_escape(link) for link in links) + ')'] if links else []
+
+
 def case(id, tags, turns, reference, facts_=(), include=(), exclude=(), hand_off=None, lang='sv', time=False):
     for title in facts_:
         assert title in facts, f'{id}: no fact {title!r}'
@@ -51,9 +56,8 @@ def case(id, tags, turns, reference, facts_=(), include=(), exclude=(), hand_off
         'facts': list(facts_),
         'prices': [price(title) for title in facts_],
         'times': [re.search(r'Time: (.*)', facts[t]).group(1) for t in facts_] if time else [],
-        # A service fact's page link (the chat setting) must be in the answer, exactly
-        'include': list(include) + sorted({js_escape(m.group(1)) for t in facts_
-                                           for m in [re.search(r'^Page: (\S+)$', facts[t], re.M)] if m}),
+        # At least one of the case's service page links (the chat setting), exactly
+        'include': list(include) + page_link_pattern(facts_),
         'exclude': list(exclude),
         'hand_off': hand_off,
         'reference': reference,

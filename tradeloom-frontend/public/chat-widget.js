@@ -149,7 +149,12 @@
     var conversationId = readConversation();
     var busy = false;
 
-    var host = el("div", { id: "tradeloom-chat" });
+    // The page sees an empty element (everything is in the shadow root), and themes hide
+    // those: Shopify's Dawn and the themes built on it have div:empty { display: none }.
+    // So the host is its own element, not a div, and its display is set inline and
+    // !important, which no theme rule overrides.
+    var host = el("tradeloom-chat", { id: "tradeloom-chat" });
+    host.style.setProperty("display", "block", "important");
     var root = host.attachShadow({ mode: "open" });
     root.appendChild(
       el("style", {

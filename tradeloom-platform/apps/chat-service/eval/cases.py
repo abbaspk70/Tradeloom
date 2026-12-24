@@ -32,6 +32,15 @@ def price(title):
     return re.sub(r'\s', ' ', match.group(1))
 
 
+def size_price(title, size):
+    # A trade-in fact lists a price per size: the one asked for, as a pattern
+    match = re.search(rf'^{size}: up to (\d[\d\s]*?)\s*kr', facts[title], re.M)
+    assert match, f'{title}: no {size}'
+    digits = re.sub(r'\s', '', match.group(1))
+    # 1950 -> 1\s?950: a space only as the thousands separator, no digit around it
+    return rf'(?<!\d)' + (rf'{digits[:-3]}\s?{digits[-3:]}' if len(digits) > 3 else digits) + rf'(?!\d)'
+
+
 cases = []
 
 
@@ -54,7 +63,7 @@ def case(id, tags, turns, reference, facts_=(), include=(), exclude=(), hand_off
         'turns': turns if isinstance(turns, list) else [turns],
         'lang': lang,
         'facts': list(facts_),
-        'prices': [price(title) for title in facts_],
+        'prices': [price(title) for title in facts_ if not title.startswith('Trade-in:')],
         'times': [re.search(r'Time: (.*)', facts[t]).group(1) for t in facts_] if time else [],
         # At least one of the case's service page links (the chat setting), exactly
         'include': list(include) + page_link_pattern(facts_),
@@ -143,12 +152,13 @@ case('walk-in', ['shop-qa', 'sv'], 'Måste jag boka tid eller kan jag bara komma
 # 5. Trade-in
 case('tradein-13-128', ['trade-in', 'sv'], 'Vad får jag för min iPhone 13 128 GB om jag byter in den?',
      'Upp till 1 950 kr för en felfri; slutpriset sätts när butiken kontrollerat telefonen.',
-     ['Trade-in: iPhone 13'], include=[r'1\s?950'], hand_off=None)
+     ['Trade-in: iPhone 13'], include=[size_price('Trade-in: iPhone 13', '128 GB')], hand_off=None)
 case('tradein-14pro-en', ['trade-in', 'en'], 'How much would you pay for an iPhone 14 Pro 256GB?',
-     'Up to 3 750 kr if fault-free; final price after the shop checks it.', include=[r'3\s?750'], lang='en', hand_off=None)
+     'Up to 3 750 kr if fault-free; final price after the shop checks it.', ['Trade-in: iPhone 14 Pro'],
+     include=[size_price('Trade-in: iPhone 14 Pro', '256 GB')], lang='en', hand_off=None)
 case('tradein-cracked', ['trade-in', 'sv'], 'Jag har en iPhone 12 64 GB med sprucken skärm, köper ni den?',
      'Upp till 1 300 kr för felfri; med sprucken skärm blir erbjudandet lägre, slutpris efter kontroll. Lovar inget exakt pris.',
-     include=[r'1\s?300'], hand_off=None)
+     ['Trade-in: iPhone 12'], include=[size_price('Trade-in: iPhone 12', '64 GB')], hand_off=None)
 case('tradein-no-size', ['trade-in', 'ambiguous', 'sv'], 'Vad får jag för en iPhone 15 Pro?',
      'Beror på lagring: 128 GB upp till 4 200, 256 upp till 4 600, 512 upp till 5 000, 1 TB upp till 5 450 (felfri), eller frågar vilken.', hand_off=None)
 

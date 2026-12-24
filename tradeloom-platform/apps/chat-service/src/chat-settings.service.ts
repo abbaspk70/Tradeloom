@@ -6,6 +6,7 @@ import type {
   SaveChatSettingsDto,
 } from '@app/shared';
 import type { ChatSettings } from '@prisma/client';
+import { ChatIndexWorker } from './knowledge/chat-index.worker';
 
 /** What a shop has before its first save: switched off, nothing allowed */
 export const DEFAULT_CHAT_SETTINGS: ChatSettingsResponse = {
@@ -23,7 +24,10 @@ export const DEFAULT_CHAT_SETTINGS: ChatSettingsResponse = {
 /** The shop's chat settings (docs/design/chatbot.md § 5): one row per shop */
 @Injectable()
 export class ChatSettingsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly indexWorker: ChatIndexWorker,
+  ) {}
 
   async get(tenantId: string): Promise<ChatSettingsResponse> {
     const row = await this.prisma.chatSettings.findUnique({
@@ -41,11 +45,19 @@ export class ChatSettingsService {
       handOffEmail: dto.handOffEmail ?? null,
       privacyUrl: dto.privacyUrl ?? null,
     };
+    const before = await this.prisma.chatSettings.findUnique({
+      where: { tenantId },
+      select: { enabled: true },
+    });
     const row = await this.prisma.chatSettings.upsert({
       where: { tenantId },
       create: { tenantId, ...data },
       update: data,
     });
+    // Switched on: the copy may be old (notes are skipped while a shop lacks `chat`)
+    if (row.enabled && !before?.enabled) {
+      await this.indexWorker.requestRebuild(tenantId);
+    }
     return toResponse(row);
   }
 }

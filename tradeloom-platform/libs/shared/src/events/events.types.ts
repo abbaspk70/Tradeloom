@@ -519,3 +519,26 @@ export interface ImageUploadResult {
   url?: string;
   error?: string;
 }
+
+/**
+ * A note to chat-service (CHAT_INDEX_QUEUE): read this record again and update the
+ * shop's knowledge copy. `all` rebuilds the shop's whole copy. No data: chat-service
+ * reads the record when the job runs, as the sync jobs do.
+ */
+export type ChatIndexTarget =
+  | 'entity'
+  | 'service'
+  | 'location'
+  | 'trade_in'
+  | 'service_template'
+  | 'business'
+  | 'all';
+
+export interface ChatIndexJob {
+  tenantId: string;
+  target: ChatIndexTarget;
+  // The record's id; absent for `business` and `all`
+  resourceId?: string;
+  // Correlation id of the request that caused the note (set by EventBusService)
+  correlationId?: string;
+}

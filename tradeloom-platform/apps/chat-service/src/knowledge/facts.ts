@@ -1,0 +1,256 @@
+import {
+  DEFAULT_CURRENCY,
+  bookingUrlFor,
+  formatMoney,
+  isOffered,
+  openingHoursLabel,
+  profileLocale,
+  repairDetails,
+  toOpeningHours,
+} from '@app/shared';
+import type { Locale, RepairDetailsSource } from '@app/shared';
+import type { ChatKnowledgeSource } from '@prisma/client';
+
+// The chat's facts (docs/design/chatbot.md § 3): what the bot may say about a record,
+// as text. Labels are English (the bot answers in the visitor's language); values are
+// in the shop's own format, as its store shows them.
+
+/** One row of the shop's knowledge copy, before it is stored */
+export type KnowledgeFact = {
+  sourceType: ChatKnowledgeSource;
+  sourceId: string;
+  groupId: string | null;
+  title: string;
+  body: string;
+};
+
+type Price = number | { toString(): string } | null;
+
+/** The shop as every fact needs it: its business profile, or the defaults */
+export type ShopContext = {
+  tenantId: string;
+  locale: Locale;
+  currency: string;
+  name: string | null;
+  website: string | null;
+  email: string | null;
+  phone: string | null;
+  bookingUrl: string | null;
+};
+
+export function shopContext(
+  tenantId: string,
+  profile: {
+    name: string;
+    website: string | null;
+    email: string | null;
+    phone: string | null;
+    bookingUrl: string | null;
+    locale: string;
+    currency: string;
+  } | null,
+): ShopContext {
+  return {
+    tenantId,
+    locale: profileLocale(profile),
+    currency: profile?.currency ?? DEFAULT_CURRENCY,
+    name: profile?.name ?? null,
+    website: profile?.website ?? null,
+    email: profile?.email ?? null,
+    phone: profile?.phone ?? null,
+    bookingUrl: profile?.bookingUrl ?? null,
+  };
+}
+
+const money = (price: Price, shop: ShopContext) =>
+  formatMoney(Number(price), shop.locale, shop.currency);
+
+const day = (date: Date) => date.toISOString().slice(0, 10);
+
+// "Label: value" lines, leaving out the empty ones
+const lines = (entries: [string, string | null | undefined][]) =>
+  entries
+    .filter((entry): entry is [string, string] => !!entry[1])
+    .map(([label, value]) => `${label}: ${value}`)
+    .join('\n');
+
+export interface ServiceFactSource extends RepairDetailsSource {
+  id: string;
+  name: string;
+  slug: string;
+  price: Price;
+  priceIsFrom: boolean;
+  isActive: boolean;
+  campaignPrice: Price;
+  campaignStartsAt: Date | null;
+  campaignEndsAt: Date | null;
+  entityId: string;
+  entity: { name: string; slug: string };
+  entityVariant: { name: string } | null;
+  serviceOption: RepairDetailsSource['serviceOption'] & {
+    label: string | null;
+  };
+  serviceTemplate: RepairDetailsSource['serviceTemplate'] & {
+    name: string;
+    isActive: boolean;
+  };
+}
+
+/**
+ * A service as the store offers it, or null when the store does not (inactive, or
+ * of an inactive type). A campaign is written with its dates, not as the current
+ * price: the copy is not rebuilt when a campaign starts or ends.
+ */
+export function serviceFact(
+  service: ServiceFactSource,
+  shop: ShopContext,
+  at: Date = new Date(),
+): KnowledgeFact | null {
+  if (!isOffered(service)) return null;
+  const details = repairDetails(service, shop.locale);
+  const price =
+    service.price == null
+      ? null
+      : `${service.priceIsFrom ? 'from ' : ''}${money(service.price, shop)}`;
+  const campaignRuns =
+    service.campaignPrice != null &&
+    (!service.campaignEndsAt || at < service.campaignEndsAt);
+  const campaign = campaignRuns
+    ? [
+        money(service.campaignPrice, shop),
+        service.campaignStartsAt && service.campaignStartsAt > at
+          ? `from ${day(service.campaignStartsAt)}`
+          : null,
+        service.campaignEndsAt
+          ? `until ${day(service.campaignEndsAt)}`
+          : 'until further notice',
+      ]
+        .filter(Boolean)
+        .join(' ')
+    : null;
+  return {
+    sourceType: 'service',
+    sourceId: service.id,
+    groupId: service.entityId,
+    title: service.name,
+    body: lines([
+      ['For', service.entity.name],
+      ['Variant', service.entityVariant?.name],
+      ['Service type', service.serviceTemplate.name],
+      ['Option', service.serviceOption.label],
+      ['Price', price],
+      ['Campaign price', campaign],
+      ['Time', details.durationLabel],
+      ['Warranty', details.warrantyLabel],
+      ['Availability', details.availabilityLabel],
+      [
+        'Booking',
+        bookingUrlFor(shop.bookingUrl, {
+          serviceSlug: service.slug,
+          serviceName: service.name,
+          entitySlug: service.entity.slug,
+          entityName: service.entity.name,
+        }),
+      ],
+    ]),
+  };
+}
+
+export interface LocationFactSource {
+  id: string;
+  name: string;
+  street: string;
+  district: string | null;
+  postalCode: string;
+  city: string;
+  phone: string | null;
+  email: string | null;
+  openingHours: unknown;
+  isActive: boolean;
+}
+
+/** An active location with its address, contacts (the shop's when empty) and hours */
+export function locationFact(
+  location: LocationFactSource,
+  shop: ShopContext,
+): KnowledgeFact | null {
+  if (!location.isActive) return null;
+  const hours = openingHoursLabel(
+    toOpeningHours(location.openingHours),
+    shop.locale,
+  );
+  return {
+    sourceType: 'location',
+    sourceId: location.id,
+    groupId: null,
+    title: location.name,
+    body: [
+      lines([
+        [
+          'Address',
+          `${location.street}, ${location.postalCode} ${location.city}`,
+        ],
+        ['District', location.district],
+        ['Phone', location.phone ?? shop.phone],
+        ['Email', location.email ?? shop.email],
+      ]),
+      hours ? `Opening hours:\n${hours}` : 'Opening hours: not given',
+    ].join('\n'),
+  };
+}
+
+/** The shop itself, from its business profile; null without one */
+export function businessFact(shop: ShopContext): KnowledgeFact | null {
+  if (!shop.name) return null;
+  return {
+    sourceType: 'business',
+    sourceId: shop.tenantId,
+    groupId: null,
+    title: shop.name,
+    body: lines([
+      ['Website', shop.website],
+      ['Email', shop.email],
+      ['Phone', shop.phone],
+      // A link with a service's placeholders belongs to each service, not the shop
+      ['Booking', shop.bookingUrl?.includes('{') ? null : shop.bookingUrl],
+      ['Prices in', shop.currency],
+    ]),
+  };
+}
+
+export interface TradeInFactSource {
+  id: string;
+  name: string;
+  tradeInBasePrices: {
+    price: Price;
+    attributeValue: { label: string; position: number } | null;
+  }[];
+}
+
+/**
+ * An entity's trade-in base prices (one, or one per value such as storage). They are
+ * the most the shop pays: the offer is lower for faults and final when checked.
+ */
+export function tradeInFact(
+  entity: TradeInFactSource,
+  shop: ShopContext,
+): KnowledgeFact | null {
+  if (entity.tradeInBasePrices.length === 0) return null;
+  const prices = [...entity.tradeInBasePrices].sort(
+    (a, b) =>
+      (a.attributeValue?.position ?? 0) - (b.attributeValue?.position ?? 0),
+  );
+  return {
+    sourceType: 'trade_in',
+    sourceId: entity.id,
+    groupId: entity.id,
+    title: `Trade-in: ${entity.name}`,
+    body: [
+      ...prices.map(
+        (base) =>
+          `${base.attributeValue?.label ?? 'Base price'}: up to ${money(base.price, shop)}`,
+      ),
+      'The base price is for one without faults; the offer is lower for faults and is final only when the shop has checked it.',
+    ].join('\n'),
+  };
+}

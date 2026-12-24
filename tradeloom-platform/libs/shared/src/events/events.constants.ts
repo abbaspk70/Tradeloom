@@ -13,6 +13,12 @@ export const SYNC_QUEUES = {
   TRADE_IN: 'sync-trade-in',
 } as const;
 
+// Notes to chat-service that a record its copy of the shop's knowledge shows may have
+// changed (docs/design/chatbot.md § 3). Its own queue: the sync-* queues deliver each
+// job to integration-service only. Notes within CHAT_INDEX_DELAY_MS collapse into one.
+export const CHAT_INDEX_QUEUE = 'chat-index' as const;
+export const CHAT_INDEX_DELAY_MS = 5_000;
+
 // Queue for async image uploads
 export const IMAGE_UPLOAD_QUEUE = 'image-upload' as const;
 

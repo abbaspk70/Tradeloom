@@ -20,6 +20,8 @@ export const MESSAGE_PATTERNS = {
   CHAT_KEY_LIST: 'chat.key_list',
   CHAT_KEY_CREATE: 'chat.key_create',
   CHAT_KEY_REVOKE: 'chat.key_revoke',
+  CHAT_KNOWLEDGE_SUMMARY: 'chat.knowledge_summary',
+  CHAT_KNOWLEDGE_REBUILD: 'chat.knowledge_rebuild',
 
   // Email patterns (notification-service)
   EMAIL_LIST_FOR: 'email.list_for',

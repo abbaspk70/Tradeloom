@@ -6,6 +6,8 @@ import {
   SYNC_QUEUES,
   COLLECTION_RULE_JOB_OPTIONS,
   COLLECTION_RULE_QUEUE,
+  CHAT_INDEX_DELAY_MS,
+  CHAT_INDEX_QUEUE,
   DEFAULT_JOB_OPTIONS,
   DEPENDENT_SYNC_DELAY_MS,
   LOOKUP_QUEUE,
@@ -29,6 +31,8 @@ import {
   TradeInSyncEvent,
   SyncEvent,
   SyncJobName,
+  ChatIndexJob,
+  ChatIndexTarget,
 } from './events.types';
 
 // What a delete's database rules removed or changed, read before the delete ran
@@ -57,6 +61,7 @@ export class EventBusService implements OnModuleDestroy {
   private tradeInQueue: Queue;
   private lookupQueue: Queue;
   private collectionRuleQueue: Queue;
+  private chatIndexQueue: Queue;
 
   constructor() {
     const connection = {
@@ -72,6 +77,7 @@ export class EventBusService implements OnModuleDestroy {
     this.tradeInQueue = new Queue(SYNC_QUEUES.TRADE_IN, { connection });
     this.lookupQueue = new Queue(LOOKUP_QUEUE, { connection });
     this.collectionRuleQueue = new Queue(COLLECTION_RULE_QUEUE, { connection });
+    this.chatIndexQueue = new Queue(CHAT_INDEX_QUEUE, { connection });
 
     this.logger.log('EventBusService initialized with Redis queues');
   }
@@ -85,6 +91,7 @@ export class EventBusService implements OnModuleDestroy {
       this.tradeInQueue.close(),
       this.lookupQueue.close(),
       this.collectionRuleQueue.close(),
+      this.chatIndexQueue.close(),
     ]);
     this.logger.log('EventBusService queues closed');
   }
@@ -102,6 +109,7 @@ export class EventBusService implements OnModuleDestroy {
       this.logger.debug(
         `Published entity event: ${jobName} for ${event.resourceId}`,
       );
+      await this.noteForChat(event.tenantId, 'entity', event.resourceId);
     } catch (error) {
       this.logger.error(
         `Failed to publish entity event: ${getErrorMessage(error)}`,
@@ -123,6 +131,7 @@ export class EventBusService implements OnModuleDestroy {
       this.logger.debug(
         `Published service event: ${jobName} for ${event.resourceId}`,
       );
+      await this.noteForChat(event.tenantId, 'service', event.resourceId);
     } catch (error) {
       this.logger.error(
         `Failed to publish service event: ${getErrorMessage(error)}`,
@@ -165,6 +174,7 @@ export class EventBusService implements OnModuleDestroy {
       this.logger.debug(
         `Published location event: ${jobName} for ${event.resourceId}`,
       );
+      await this.noteForChat(event.tenantId, 'location', event.resourceId);
     } catch (error) {
       this.logger.error(
         `Failed to publish location event: ${getErrorMessage(error)}`,
@@ -182,6 +192,7 @@ export class EventBusService implements OnModuleDestroy {
       ...DEFAULT_JOB_OPTIONS,
       jobId: `${event.tenantId}-trade_in-${event.resourceId}-${event.action}-${Date.now()}`,
     });
+    await this.noteForChat(event.tenantId, 'trade_in', event.resourceId);
   }
 
   /**
@@ -239,6 +250,13 @@ export class EventBusService implements OnModuleDestroy {
         replace: true,
       },
     });
+    if (event.resourceType !== 'node') {
+      await this.noteForChat(
+        event.tenantId,
+        event.resourceType,
+        event.resourceId,
+      );
+    }
   }
 
   /**
@@ -309,6 +327,12 @@ export class EventBusService implements OnModuleDestroy {
         withCorrelationId(event),
         DEFAULT_JOB_OPTIONS,
       );
+      // The shop's chat copies service types' names and details and the business
+      if (lookupType === 'serviceTemplate') {
+        await this.noteForChat(tenantId, 'service_template', before.id);
+      } else if (lookupType === 'businessProfile') {
+        await this.noteForChat(tenantId, 'business');
+      }
     } catch (error) {
       this.logger.error(
         `Failed to publish ${lookupType} ${before.id} change: ${getErrorMessage(error)}`,
@@ -423,6 +447,38 @@ export class EventBusService implements OnModuleDestroy {
         jobId: `collection-rule-${request.draftId}`,
       },
     );
+  }
+
+  /**
+   * Tells chat-service a record its knowledge copy shows may have changed (see
+   * CHAT_INDEX_QUEUE). Notes for the same record within CHAT_INDEX_DELAY_MS share a job
+   * id and collapse; chat-service reads the record when the job runs and skips shops
+   * without the chat feature. The change is already saved and the copy can be
+   * rebuilt, so a failed note is logged, never thrown into the domain write.
+   */
+  async noteForChat(
+    tenantId: string,
+    target: ChatIndexTarget,
+    resourceId?: string,
+  ): Promise<void> {
+    const job: ChatIndexJob = { tenantId, target, resourceId };
+    const window = Math.floor(Date.now() / CHAT_INDEX_DELAY_MS);
+    try {
+      await this.chatIndexQueue.add(`chat.${target}`, withCorrelationId(job), {
+        ...DEFAULT_JOB_OPTIONS,
+        removeOnComplete: true,
+        delay: CHAT_INDEX_DELAY_MS,
+        jobId: `${tenantId}-${target}-${resourceId ?? 'shop'}-${window}`,
+      });
+    } catch (error) {
+      this.logger.error({
+        event: 'chat_note_failed',
+        tenantId,
+        target,
+        resourceId,
+        error: getErrorMessage(error),
+      });
+    }
   }
 
   private queueFor(event: SyncEvent): Queue {

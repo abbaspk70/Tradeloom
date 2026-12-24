@@ -1170,6 +1170,8 @@ export interface MessagePayloads {
   [MESSAGE_PATTERNS.CHAT_KEY_LIST]: { tenantId: string };
   [MESSAGE_PATTERNS.CHAT_KEY_CREATE]: { tenantId: string };
   [MESSAGE_PATTERNS.CHAT_KEY_REVOKE]: { tenantId: string; id: string };
+  [MESSAGE_PATTERNS.CHAT_KNOWLEDGE_SUMMARY]: { tenantId: string };
+  [MESSAGE_PATTERNS.CHAT_KNOWLEDGE_REBUILD]: { tenantId: string };
   [MESSAGE_PATTERNS.EMAIL_TEMPLATE_LIST]: { tenantId: string };
   [MESSAGE_PATTERNS.EMAIL_TEMPLATE_SAVE]: {
     tenantId: string;

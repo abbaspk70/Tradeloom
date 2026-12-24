@@ -23,7 +23,7 @@ import { RequiresFeature } from '../decorators/requires-feature.decorator';
 import { ZodBody } from '../decorators/zod.decorator';
 
 /**
- * The shop's chatbot: settings and public keys (chat-service, docs/design/chatbot.md).
+ * The shop's chatbot: settings, public keys and the knowledge copy (chat-service, docs/design/chatbot.md).
  * Admins of shops whose plan has `chat`; never API tokens.
  */
 @RequiresFeature('chat')
@@ -76,5 +76,24 @@ export class ChatController {
       tenantId: user.tenantId,
       id,
     });
+  }
+
+  @Get('knowledge')
+  async knowledgeSummary(@CurrentUser() user: AuthenticatedUser) {
+    return sendMessage(
+      this.chatClient,
+      MESSAGE_PATTERNS.CHAT_KNOWLEDGE_SUMMARY,
+      { tenantId: user.tenantId },
+    );
+  }
+
+  @Post('knowledge/rebuild')
+  @HttpCode(HttpStatus.ACCEPTED)
+  async rebuildKnowledge(@CurrentUser() user: AuthenticatedUser) {
+    return sendMessage(
+      this.chatClient,
+      MESSAGE_PATTERNS.CHAT_KNOWLEDGE_REBUILD,
+      { tenantId: user.tenantId },
+    );
   }
 }

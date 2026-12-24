@@ -4,13 +4,17 @@ import { MESSAGE_PATTERNS } from '@app/shared';
 import type { MessagePayload } from '@app/shared';
 import { ChatKeyService } from './chat-key.service';
 import { ChatSettingsService } from './chat-settings.service';
+import { ChatIndexService } from './knowledge/chat-index.service';
+import { ChatIndexWorker } from './knowledge/chat-index.worker';
 
-// The shop's chat settings and keys (admins with feature `chat`, at the gateway)
+// The shop's chat settings, keys and knowledge copy (admins with feature `chat`, at the gateway)
 @Controller()
 export class ChatController {
   constructor(
     private readonly settings: ChatSettingsService,
     private readonly keys: ChatKeyService,
+    private readonly knowledge: ChatIndexService,
+    private readonly indexWorker: ChatIndexWorker,
   ) {}
 
   @MessagePattern(MESSAGE_PATTERNS.CHAT_SETTINGS_GET)
@@ -51,5 +55,21 @@ export class ChatController {
     data: MessagePayload<typeof MESSAGE_PATTERNS.CHAT_KEY_REVOKE>,
   ) {
     return this.keys.revoke(data.tenantId, data.id);
+  }
+
+  @MessagePattern(MESSAGE_PATTERNS.CHAT_KNOWLEDGE_SUMMARY)
+  knowledgeSummary(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.CHAT_KNOWLEDGE_SUMMARY>,
+  ) {
+    return this.knowledge.summary(data.tenantId);
+  }
+
+  @MessagePattern(MESSAGE_PATTERNS.CHAT_KNOWLEDGE_REBUILD)
+  rebuildKnowledge(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.CHAT_KNOWLEDGE_REBUILD>,
+  ) {
+    return this.indexWorker.requestRebuild(data.tenantId);
   }
 }

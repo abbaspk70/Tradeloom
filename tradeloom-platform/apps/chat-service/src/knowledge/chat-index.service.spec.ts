@@ -1,0 +1,182 @@
+import type { PrismaService } from '@app/shared';
+import { ChatIndexService } from './chat-index.service';
+
+const serviceRow = (overrides: Record<string, unknown> = {}) => ({
+  id: 's1',
+  name: 'Screen repair',
+  slug: 'screen-repair',
+  price: 1000,
+  priceIsFrom: false,
+  isActive: true,
+  availability: 'in_stock',
+  leadTimeDays: null,
+  durationMinutes: null,
+  durationMaxMinutes: null,
+  campaignPrice: null,
+  campaignStartsAt: null,
+  campaignEndsAt: null,
+  entityId: 'e1',
+  entity: { name: 'Phone X', slug: 'phone-x' },
+  entityVariant: null,
+  serviceOption: {
+    label: null,
+    warrantyMonths: null,
+    durationMinutes: null,
+    durationMaxMinutes: null,
+  },
+  serviceTemplate: {
+    name: 'Screen',
+    isActive: true,
+    warrantyMonths: null,
+    durationMinutes: null,
+    durationMaxMinutes: null,
+  },
+  ...overrides,
+});
+
+describe('ChatIndexService', () => {
+  const prisma = {
+    tenant: { findUnique: jest.fn() },
+    service: { findMany: jest.fn() },
+    entity: { findMany: jest.fn() },
+    shopLocation: { findMany: jest.fn() },
+    chatKnowledge: {
+      deleteMany: jest.fn((args: unknown) => ({ op: 'deleteMany', args })),
+      createMany: jest.fn((args: unknown) => ({ op: 'createMany', args })),
+    },
+    $transaction: jest.fn((ops: unknown[]) => Promise.resolve(ops)),
+  };
+  const service = new ChatIndexService(prisma as unknown as PrismaService);
+
+  const shop = (features: string[]) =>
+    prisma.tenant.findUnique.mockResolvedValue({
+      features,
+      businessProfile: null,
+    });
+
+  const replaced = () => ({
+    where: (
+      prisma.chatKnowledge.deleteMany.mock.calls[0][0] as { where: unknown }
+    ).where,
+    data: (
+      prisma.chatKnowledge.createMany.mock.calls[0][0] as {
+        data: { sourceType: string; sourceId: string; tenantId: string }[];
+      }
+    ).data,
+  });
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    prisma.service.findMany.mockResolvedValue([]);
+    prisma.entity.findMany.mockResolvedValue([]);
+    prisma.shopLocation.findMany.mockResolvedValue([]);
+  });
+
+  it('skips a shop without the chat feature', async () => {
+    shop(['catalog']);
+    await service.index({
+      tenantId: 't1',
+      target: 'service',
+      resourceId: 's1',
+    });
+    expect(prisma.service.findMany).not.toHaveBeenCalled();
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('replaces a service’s fact, reading it within the shop', async () => {
+    shop(['chat', 'catalog']);
+    prisma.service.findMany.mockResolvedValue([serviceRow()]);
+    await service.index({
+      tenantId: 't1',
+      target: 'service',
+      resourceId: 's1',
+    });
+    expect(prisma.service.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: 's1', tenantId: 't1' } }),
+    );
+    const { where, data } = replaced();
+    expect(where).toEqual({
+      sourceType: 'service',
+      sourceId: 's1',
+      tenantId: 't1',
+    });
+    expect(data).toEqual([
+      expect.objectContaining({
+        sourceType: 'service',
+        sourceId: 's1',
+        tenantId: 't1',
+      }),
+    ]);
+  });
+
+  it('removes the fact of a deleted or inactive service', async () => {
+    shop(['chat', 'catalog']);
+    prisma.service.findMany.mockResolvedValue([
+      serviceRow({ isActive: false }),
+    ]);
+    await service.index({
+      tenantId: 't1',
+      target: 'service',
+      resourceId: 's1',
+    });
+    expect(replaced().data).toEqual([]);
+  });
+
+  it('gives no service facts without catalog, and no trade-in facts without trade_in', async () => {
+    shop(['chat']);
+    prisma.service.findMany.mockResolvedValue([serviceRow()]);
+    prisma.entity.findMany.mockResolvedValue([
+      {
+        id: 'e1',
+        name: 'Phone X',
+        tradeInBasePrices: [{ price: 100, attributeValue: null }],
+      },
+    ]);
+    await service.index({ tenantId: 't1', target: 'entity', resourceId: 'e1' });
+    expect(replaced().data).toEqual([]);
+  });
+
+  it('replaces an entity’s services and trade-in prices, also those moved away', async () => {
+    shop(['chat', 'catalog', 'trade_in']);
+    prisma.service.findMany.mockResolvedValue([serviceRow()]);
+    prisma.entity.findMany.mockResolvedValue([
+      {
+        id: 'e1',
+        name: 'Phone X',
+        tradeInBasePrices: [{ price: 100, attributeValue: null }],
+      },
+    ]);
+    await service.index({ tenantId: 't1', target: 'entity', resourceId: 'e1' });
+    expect(prisma.service.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { entityId: 'e1', tenantId: 't1' } }),
+    );
+    const { where, data } = replaced();
+    expect(where).toEqual({
+      OR: [
+        { groupId: 'e1' },
+        { sourceType: 'service', sourceId: { in: ['s1'] } },
+      ],
+      tenantId: 't1',
+    });
+    expect(data.map((fact) => fact.sourceType)).toEqual([
+      'service',
+      'trade_in',
+    ]);
+  });
+
+  it('rebuilds the whole shop for the business profile and for `all`', async () => {
+    shop(['chat', 'catalog']);
+    prisma.service.findMany.mockResolvedValue([serviceRow()]);
+    await service.index({ tenantId: 't1', target: 'business' });
+    expect(prisma.service.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { tenantId: 't1' } }),
+    );
+    expect(replaced().where).toEqual({ tenantId: 't1' });
+  });
+
+  it('ignores a job without the record it names', async () => {
+    shop(['chat', 'catalog']);
+    await service.index({ tenantId: 't1', target: 'service' });
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+});

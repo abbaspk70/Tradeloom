@@ -181,3 +181,86 @@ describe('EventBusService.scheduleCampaignSync', () => {
     expect(queue.add).not.toHaveBeenCalled();
   });
 });
+
+describe('EventBusService.noteForChat', () => {
+  const setup = () => {
+    const chatIndexQueue = { add: jest.fn().mockResolvedValue(undefined) };
+    const lookupQueue = { add: jest.fn().mockResolvedValue(undefined) };
+    const serviceQueue = { add: jest.fn().mockResolvedValue(undefined) };
+    const logger = { log: jest.fn(), error: jest.fn(), debug: jest.fn() };
+    const service = Object.assign(
+      Object.create(EventBusService.prototype) as object,
+      { chatIndexQueue, lookupQueue, serviceQueue, logger },
+    ) as unknown as EventBusService;
+    return { service, chatIndexQueue, logger };
+  };
+
+  it('queues a delayed note per record, its id shared within the delay window', async () => {
+    const { service, chatIndexQueue } = setup();
+    await service.noteForChat('t1', 'service', 's1');
+    const [name, job, options] = chatIndexQueue.add.mock.calls[0] as [
+      string,
+      object,
+      { delay: number; jobId: string; removeOnComplete: boolean },
+    ];
+    expect(name).toBe('chat.service');
+    expect(job).toEqual({
+      tenantId: 't1',
+      target: 'service',
+      resourceId: 's1',
+    });
+    expect(options.delay).toBe(5_000);
+    expect(options.removeOnComplete).toBe(true);
+    expect(options.jobId).toMatch(/^t1-service-s1-\d+$/);
+  });
+
+  it('notes a published service for the chat too', async () => {
+    const { service, chatIndexQueue } = setup();
+    await service.publishServiceEvent({
+      tenantId: 't1',
+      resourceType: 'service',
+      resourceId: 's1',
+      action: 'updated',
+      timestamp: new Date(),
+      data: null,
+    });
+    expect(chatIndexQueue.add).toHaveBeenCalledWith(
+      'chat.service',
+      expect.objectContaining({ resourceId: 's1' }),
+      expect.any(Object),
+    );
+  });
+
+  it('notes service type and business profile changes', async () => {
+    const { service, chatIndexQueue } = setup();
+    await service.publishLookupChange(
+      't1',
+      'serviceTemplate',
+      { id: 'st1', name: 'Screen' },
+      { name: 'Display' },
+    );
+    await service.publishLookupChange(
+      't1',
+      'businessProfile',
+      { id: 'bp1', name: 'A' },
+      { name: 'B' },
+    );
+    expect(
+      chatIndexQueue.add.mock.calls.map(([, job]) => job as object),
+    ).toEqual([
+      { tenantId: 't1', target: 'service_template', resourceId: 'st1' },
+      { tenantId: 't1', target: 'business', resourceId: undefined },
+    ]);
+  });
+
+  it('logs a failed note and never throws into the domain write', async () => {
+    const { service, chatIndexQueue, logger } = setup();
+    chatIndexQueue.add.mockRejectedValue(new Error('redis down'));
+    await expect(
+      service.noteForChat('t1', 'location', 'l1'),
+    ).resolves.toBeUndefined();
+    expect(logger.error).toHaveBeenCalledWith(
+      expect.objectContaining({ event: 'chat_note_failed', tenantId: 't1' }),
+    );
+  });
+});

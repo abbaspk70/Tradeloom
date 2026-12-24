@@ -4,6 +4,8 @@ import { HealthController, PrismaModule } from '@app/shared';
 import { ChatController } from './chat.controller';
 import { ChatKeyService } from './chat-key.service';
 import { ChatSettingsService } from './chat-settings.service';
+import { ChatIndexService } from './knowledge/chat-index.service';
+import { ChatIndexWorker } from './knowledge/chat-index.worker';
 
 @Module({
   imports: [
@@ -14,6 +16,11 @@ import { ChatSettingsService } from './chat-settings.service';
     PrismaModule,
   ],
   controllers: [HealthController, ChatController],
-  providers: [ChatSettingsService, ChatKeyService],
+  providers: [
+    ChatSettingsService,
+    ChatKeyService,
+    ChatIndexService,
+    ChatIndexWorker,
+  ],
 })
 export class ChatModule {}

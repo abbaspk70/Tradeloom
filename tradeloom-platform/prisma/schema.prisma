@@ -87,6 +87,7 @@ model Tenant {
   tradeInPageTexts      TradeInPageText[]
   chatSettings          ChatSettings?
   chatKeys              ChatKey[]
+  chatKnowledge         ChatKnowledge[]
 
   // Integration service relations
   externalConnections        ExternalConnection[]
@@ -1670,4 +1671,33 @@ model ChatKey {
   createdAt DateTime  @default(now())
 
   @@index([tenantId])
+}
+
+// What a fact in the chat's knowledge copy came from (docs/design/chatbot.md § 3)
+enum ChatKnowledgeSource {
+  service
+  location
+  business
+  trade_in
+}
+
+// chat-service's copy of what the shop's bot may say: one row per fact, rebuilt from
+// the shop's records when a chat-index job runs (never edited by hand). A visitor's
+// question reads only these rows, never the core services' tables.
+model ChatKnowledge {
+  id         String              @id @default(uuid())
+  tenantId   String
+  tenant     Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  sourceType ChatKnowledgeSource
+  // The record's id (the tenant's for the business fact; the entity's for trade-in prices)
+  sourceId   String
+  // The entity a service or trade-in fact belongs to, so an entity's change finds its facts
+  groupId    String?
+  title      String
+  // The fact as text for the bot (labels in English, values in the shop's format)
+  body       String
+  updatedAt  DateTime            @updatedAt
+
+  @@unique([tenantId, sourceType, sourceId])
+  @@index([tenantId, groupId])
 }

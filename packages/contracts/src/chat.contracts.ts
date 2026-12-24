@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   ChatKeyRecordSchema,
+  ChatKnowledgeSourceValues,
   ChatSettingsRecordSchema,
 } from './records.generated';
 
@@ -69,3 +70,22 @@ export const ChatKeyResponseSchema = ChatKeyRecordSchema.omit({
 });
 export type ChatKeyResponse = z.infer<typeof ChatKeyResponseSchema>;
 export const ChatKeyListResponseSchema = z.array(ChatKeyResponseSchema);
+
+export const ChatKnowledgeSourceSchema = z.enum(ChatKnowledgeSourceValues);
+export type ChatKnowledgeSource = z.infer<typeof ChatKnowledgeSourceSchema>;
+
+/** GET /chat/knowledge: how much of the shop the bot knows, per kind of fact */
+export const ChatKnowledgeSummaryResponseSchema = z.object({
+  total: z.number().int(),
+  bySource: z.record(ChatKnowledgeSourceSchema, z.number().int()),
+  // The latest change to the copy; null while it is empty
+  updatedAt: z.iso.datetime().nullable(),
+});
+export type ChatKnowledgeSummaryResponse = z.infer<
+  typeof ChatKnowledgeSummaryResponseSchema
+>;
+
+/** POST /chat/knowledge/rebuild: the rebuild is queued and runs in a few seconds */
+export const ChatKnowledgeRebuildResponseSchema = z.object({
+  queued: z.literal(true),
+});

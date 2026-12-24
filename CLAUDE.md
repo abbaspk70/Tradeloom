@@ -30,7 +30,7 @@ tradeloom-platform/           # Backend monorepo
     service-service/     # Port 4006 — service templates and instances
     integration-service/ # Port 4007 — external platform sync, collection rules (feature folders)
     notification-service/ # Port 4008 — sends the emails other services queue (email queue, EmailMessage log, SMTP)
-    chat-service/        # Port 4009 — the shop's chatbot on its own website (docs/design/chatbot.md; being built: settings and chat keys so far)
+    chat-service/        # Port 4009 — the shop's chatbot on its own website (docs/design/chatbot.md; being built: settings, chat keys and the knowledge copy so far)
   libs/shared/           # @app/shared: interfaces, constants, events, Prisma, utils; re-exports @tradeloom/contracts
   prisma/                # Schema and migrations
   scripts/data-fixes/    # One-off SQL data fixes
@@ -226,6 +226,7 @@ New feature code in integration-service goes into a feature folder, one module e
 - Jobs always use `DEFAULT_JOB_OPTIONS` (attempts + exponential backoff). Never enqueue without retry config.
 - Event `data` (bulk and manual jobs) must match its type exactly — e.g. `price` is a `number`, never a Prisma `Decimal` (it serialises to a string).
 - Adding a computed source field requires updating every publisher listed in `integration-service/CLAUDE.md` → "Adding a new source field".
+- chat-service keeps its own copy of the shop's knowledge (docs/design/chatbot.md § 3): `publishEntityEvent`, `publishServiceEvent`, `publishLocationEvent`, `publishTradeInEvent`, dependent syncs and lookup changes of service types and the business profile also queue a `ChatIndexJob` on the `chat-index` queue (`EventBusService.noteForChat`, delayed `CHAT_INDEX_DELAY_MS` so notes collapse; nodes are not in it). A new kind of record the bot should know gets a target there and in `ChatIndexService`.
 - An approved content draft's collection rule (node-service) reaches integration-service as a `CollectionRuleRequest` on the `content-collection-rule` queue (`EventBusService.requestCollectionRule`, `COLLECTION_RULE_JOB_OPTIONS`: retried until the page has a store collection), never by TCP.
 - Lookups (service templates, entity variants, node groups and types, entity types) publish a `LookupChangedEvent` on the `sync-lookup` queue when an update or reorder changes a column synced data copies (`EventBusService.publishLookupChange`, columns in `LOOKUP_SYNCED_COLUMNS`); integration-service re-syncs the records showing them. A new lookup column copied into sync data goes into `LOOKUP_SYNCED_COLUMNS` and `LOOKUP_RULES`.
 

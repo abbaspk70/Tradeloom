@@ -56,6 +56,7 @@ import { CollectionRuleOverrideController } from './controllers/collection-rule-
 import { ShopifyController } from './controllers/shopify.controller';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { TenantGuard } from './guards/tenant.guard';
+import { ChatController } from './controllers/chat.controller';
 
 // Each downstream service is a TCP client at <PREFIX>_SERVICE_HOST / _PORT
 const tcpClient = (
@@ -94,6 +95,7 @@ const tcpClient = (
       tcpClient(SERVICES.SERVICE, 'SERVICE', 4006),
       tcpClient(SERVICES.INTEGRATION, 'INTEGRATION', 4007),
       tcpClient(SERVICES.NOTIFICATION, 'NOTIFICATION', 4008),
+      tcpClient(SERVICES.CHAT, 'CHAT', 4009),
     ]),
   ],
   controllers: [
@@ -102,6 +104,7 @@ const tcpClient = (
     ApiTokenController,
     TeamController,
     SignupReviewController,
+    ChatController,
     OAuthController,
     ContentDraftController,
     ServiceDraftController,

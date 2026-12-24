@@ -1,0 +1,80 @@
+import {
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Inject,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Put,
+} from '@nestjs/common';
+import { ClientProxy } from '@nestjs/microservices';
+import {
+  MESSAGE_PATTERNS,
+  SERVICES,
+  SaveChatSettingsSchema,
+  sendMessage,
+} from '@app/shared';
+import type { AuthenticatedUser, SaveChatSettingsDto } from '@app/shared';
+import { CurrentUser } from '../decorators/current-user.decorator';
+import { ADMIN_ROLES, Roles } from '../decorators/roles.decorator';
+import { RequiresFeature } from '../decorators/requires-feature.decorator';
+import { ZodBody } from '../decorators/zod.decorator';
+
+/**
+ * The shop's chatbot: settings and public keys (chat-service, docs/design/chatbot.md).
+ * Admins of shops whose plan has `chat`; never API tokens.
+ */
+@RequiresFeature('chat')
+@Roles(...ADMIN_ROLES)
+@Controller('chat')
+export class ChatController {
+  constructor(
+    @Inject(SERVICES.CHAT) private readonly chatClient: ClientProxy,
+  ) {}
+
+  @Get('settings')
+  async getSettings(@CurrentUser() user: AuthenticatedUser) {
+    return sendMessage(this.chatClient, MESSAGE_PATTERNS.CHAT_SETTINGS_GET, {
+      tenantId: user.tenantId,
+    });
+  }
+
+  @Put('settings')
+  async saveSettings(
+    @CurrentUser() user: AuthenticatedUser,
+    @ZodBody(SaveChatSettingsSchema) dto: SaveChatSettingsDto,
+  ) {
+    return sendMessage(this.chatClient, MESSAGE_PATTERNS.CHAT_SETTINGS_SAVE, {
+      tenantId: user.tenantId,
+      dto,
+    });
+  }
+
+  @Get('keys')
+  async listKeys(@CurrentUser() user: AuthenticatedUser) {
+    return sendMessage(this.chatClient, MESSAGE_PATTERNS.CHAT_KEY_LIST, {
+      tenantId: user.tenantId,
+    });
+  }
+
+  @Post('keys')
+  async createKey(@CurrentUser() user: AuthenticatedUser) {
+    return sendMessage(this.chatClient, MESSAGE_PATTERNS.CHAT_KEY_CREATE, {
+      tenantId: user.tenantId,
+    });
+  }
+
+  @Post('keys/:id/revoke')
+  @HttpCode(HttpStatus.OK)
+  async revokeKey(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return sendMessage(this.chatClient, MESSAGE_PATTERNS.CHAT_KEY_REVOKE, {
+      tenantId: user.tenantId,
+      id,
+    });
+  }
+}

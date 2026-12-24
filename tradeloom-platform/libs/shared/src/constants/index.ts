@@ -7,11 +7,19 @@ export const SERVICES = {
   SERVICE: 'SERVICE_SERVICE',
   INTEGRATION: 'INTEGRATION_SERVICE',
   NOTIFICATION: 'NOTIFICATION_SERVICE',
+  CHAT: 'CHAT_SERVICE',
 } as const;
 
 export const MESSAGE_PATTERNS = {
   // Health probe answered by every TCP service
   HEALTH_CHECK: 'health.check',
+
+  // Chat patterns (chat-service, docs/design/chatbot.md)
+  CHAT_SETTINGS_GET: 'chat.settings_get',
+  CHAT_SETTINGS_SAVE: 'chat.settings_save',
+  CHAT_KEY_LIST: 'chat.key_list',
+  CHAT_KEY_CREATE: 'chat.key_create',
+  CHAT_KEY_REVOKE: 'chat.key_revoke',
 
   // Email patterns (notification-service)
   EMAIL_LIST_FOR: 'email.list_for',

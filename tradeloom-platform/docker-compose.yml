@@ -251,6 +251,20 @@ services:
       SMTP_FROM_ADDRESS: ${SMTP_FROM_ADDRESS:?Set SMTP_FROM_ADDRESS (e.g. no-reply@phoneneed.se)}
     depends_on: *needs-db-redis
 
+  # Chat Service: the shop's chatbot on its own website (docs/design/chatbot.md)
+  chat-service:
+    <<: *service-defaults
+    build:
+      <<: *service-build
+      args:
+        APP: chat-service
+    container_name: tradeloom-chat-service
+    environment:
+      <<: [*log-env, *db-env, *redis-env]
+      CHAT_SERVICE_HOST: 0.0.0.0
+      CHAT_SERVICE_PORT: '4009'
+    depends_on: *needs-db-redis
+
   # API Gateway
   api-gateway:
     <<: *service-defaults
@@ -280,6 +294,8 @@ services:
       INTEGRATION_SERVICE_PORT: '4007'
       NOTIFICATION_SERVICE_HOST: notification-service
       NOTIFICATION_SERVICE_PORT: '4008'
+      CHAT_SERVICE_HOST: chat-service
+      CHAT_SERVICE_PORT: '4009'
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in the shell or .env}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:4010,http://127.0.0.1:4010,http://localhost:4000,http://localhost:4200}
     ports:
@@ -300,6 +316,7 @@ services:
       - service-service
       - integration-service
       - notification-service
+      - chat-service
 
 volumes:
   postgres_data:

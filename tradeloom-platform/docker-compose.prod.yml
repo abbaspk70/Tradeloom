@@ -63,6 +63,9 @@ services:
     environment:
       APP_URL: https://${APP_DOMAIN:?Set APP_DOMAIN in .env}
 
+  chat-service:
+    <<: *logging
+
   api-gateway:
     <<: *logging
     ports: !override

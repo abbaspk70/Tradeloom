@@ -31,6 +31,7 @@ export class HealthController {
     @Inject(SERVICES.SERVICE) service: ClientProxy,
     @Inject(SERVICES.INTEGRATION) integration: ClientProxy,
     @Inject(SERVICES.NOTIFICATION) notification: ClientProxy,
+    @Inject(SERVICES.CHAT) chat: ClientProxy,
   ) {
     this.clients = {
       tenant,
@@ -41,6 +42,7 @@ export class HealthController {
       service,
       integration,
       notification,
+      chat,
     };
   }
 

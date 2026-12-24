@@ -1,6 +1,6 @@
 # Chatbot for any website
 
-**Status:** proposed 2026-12-24 · step 1 (plans) built 2026-12-24, the rest not built. The six open questions were decided 2026-12-24 (see Decided questions at the end); still open: plan prices, Tradeloom's own domain.
+**Status:** proposed 2026-12-24 · step 1 (plans) built 2026-12-24; step 2 being built: 2a (chat-service, settings, keys) built 2026-12-24. The six open questions were decided 2026-12-24 (see Decided questions at the end); still open: plan prices, Tradeloom's own domain.
 
 ## Problem
 
@@ -143,7 +143,14 @@ A **Chat** section in the sidebar (feature `chat`):
 ## Build order
 
 1. **Plans** (built 2026-12-24): `Tenant.features` (default every feature, also for new signups), `@RequiresFeature` on the gateway controllers (`feature-coverage.spec.ts` keeps every controller decided), `planAllows` in the frontend (sidebar, "Not in your plan", dashboard, Drafts), Change plan on the Signups screen (`PUT /signups/:tenantId/features`). Existing shops get everything. Useful on its own: a shop can be given part of Tradeloom. The `chat` feature opens nothing yet.
-2. **chat-service with answers only**: settings, key, `chat-index` queue and its copy of the knowledge, the tools above, the public routes with limits, the widget, Try it. The answer test picks the model (§ 4). Live on phoneneed.se first, from its existing data.
+2. **chat-service with answers only**, in parts:
+   - **2a** (built 2026-12-24): chat-service (port 4009), `ChatSettings` and `ChatKey`, gateway `/chat/settings` and `/chat/keys` (admins, feature `chat`);
+   - **2b**: the `chat-index` queue and the copy of the knowledge (services, locations and opening hours, business profile, trade-in prices), rebuild;
+   - **2c**: answering on the Claude API with the tools, conversations, usage and limits (needs an Anthropic API key: `ANTHROPIC_API_KEY`, required by chat-service, never a code default);
+   - **2d**: the public widget routes (key, allowed websites, rate limits) and the widget script;
+   - **2e**: the shop's Chat screens (settings, keys and snippet, Try it);
+   - **2f**: the answer test picks the model (§ 4).
+   Live on phoneneed.se first, from its existing data.
 3. **The shop's side**: conversations, unanswered questions, usage, privacy deletion.
 4. **Chat-only shops**: questions and answers, simple services and the shop's web pages, the widget's own address, signup for the Chat plan, the processing agreement.
 5. **Extras**: documents (PDFs) as knowledge; starting a trade-in or booking request from the chat; a store platform's cart (Shopify) for shops on that platform; a Shopify theme app extension.

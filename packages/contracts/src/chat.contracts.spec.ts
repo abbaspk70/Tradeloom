@@ -1,0 +1,72 @@
+import { SaveChatSettingsSchema } from './chat.contracts';
+
+const valid = {
+  enabled: true,
+  botName: 'PhoneNeed',
+  greeting: 'Hej! Vad kan jag hjälpa dig med?',
+  tone: 'friendly and short',
+  language: 'sv',
+  allowedOrigins: ['https://phoneneed.se', 'https://www.phoneneed.se/'],
+  handOffEmail: 'support@example.test',
+  privacyUrl: 'https://phoneneed.se/policies/privacy-policy',
+  color: '#0f766e',
+};
+
+describe('SaveChatSettingsSchema', () => {
+  it('takes valid settings; origins without the trailing slash, lower case', () => {
+    const parsed = SaveChatSettingsSchema.parse({
+      ...valid,
+      allowedOrigins: ['https://PhoneNeed.se/'],
+    });
+    expect(parsed.allowedOrigins).toEqual(['https://phoneneed.se']);
+    expect(SaveChatSettingsSchema.safeParse(valid).success).toBe(true);
+  });
+
+  it.each([
+    ['a path', 'https://phoneneed.se/pages/contact'],
+    ['plain http', 'http://phoneneed.se'],
+    ['not an address', 'phoneneed.se'],
+    ['a wildcard', 'https://*.phoneneed.se'],
+  ])('refuses an origin with %s', (_name, origin) => {
+    expect(
+      SaveChatSettingsSchema.safeParse({ ...valid, allowedOrigins: [origin] })
+        .success,
+    ).toBe(false);
+  });
+
+  it('allows http on localhost for testing', () => {
+    expect(
+      SaveChatSettingsSchema.safeParse({
+        ...valid,
+        allowedOrigins: ['http://localhost:3000'],
+      }).success,
+    ).toBe(true);
+  });
+
+  it('refuses unknown keys, an unknown language, a bad colour and an http privacy page', () => {
+    expect(SaveChatSettingsSchema.safeParse({ ...valid, x: 1 }).success).toBe(
+      false,
+    );
+    expect(
+      SaveChatSettingsSchema.safeParse({ ...valid, language: 'de' }).success,
+    ).toBe(false);
+    expect(
+      SaveChatSettingsSchema.safeParse({ ...valid, color: 'blue' }).success,
+    ).toBe(false);
+    expect(
+      SaveChatSettingsSchema.safeParse({
+        ...valid,
+        privacyUrl: 'http://phoneneed.se/privacy',
+      }).success,
+    ).toBe(false);
+  });
+
+  it('clears the hand-off address and privacy page with null', () => {
+    const parsed = SaveChatSettingsSchema.parse({
+      ...valid,
+      handOffEmail: null,
+      privacyUrl: null,
+    });
+    expect(parsed.handOffEmail).toBeNull();
+  });
+});

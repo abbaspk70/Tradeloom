@@ -1,0 +1,66 @@
+import { Injectable } from '@nestjs/common';
+import { PrismaService } from '@app/shared';
+import type {
+  ChatLanguage,
+  ChatSettingsResponse,
+  SaveChatSettingsDto,
+} from '@app/shared';
+import type { ChatSettings } from '@prisma/client';
+
+/** What a shop has before its first save: switched off, nothing allowed */
+export const DEFAULT_CHAT_SETTINGS: ChatSettingsResponse = {
+  enabled: false,
+  botName: 'Assistant',
+  greeting: 'Hi! How can I help you?',
+  tone: '',
+  language: 'en',
+  allowedOrigins: [],
+  handOffEmail: null,
+  privacyUrl: null,
+  color: '#2563eb',
+};
+
+/** The shop's chat settings (docs/design/chatbot.md § 5): one row per shop */
+@Injectable()
+export class ChatSettingsService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async get(tenantId: string): Promise<ChatSettingsResponse> {
+    const row = await this.prisma.chatSettings.findUnique({
+      where: { tenantId },
+    });
+    return row ? toResponse(row) : DEFAULT_CHAT_SETTINGS;
+  }
+
+  async save(
+    tenantId: string,
+    dto: SaveChatSettingsDto,
+  ): Promise<ChatSettingsResponse> {
+    const data = {
+      ...dto,
+      handOffEmail: dto.handOffEmail ?? null,
+      privacyUrl: dto.privacyUrl ?? null,
+    };
+    const row = await this.prisma.chatSettings.upsert({
+      where: { tenantId },
+      create: { tenantId, ...data },
+      update: data,
+    });
+    return toResponse(row);
+  }
+}
+
+function toResponse(row: ChatSettings): ChatSettingsResponse {
+  return {
+    enabled: row.enabled,
+    botName: row.botName,
+    greeting: row.greeting,
+    tone: row.tone,
+    // Stored as text; only CHAT_LANGUAGES are ever written
+    language: row.language as ChatLanguage,
+    allowedOrigins: row.allowedOrigins,
+    handOffEmail: row.handOffEmail,
+    privacyUrl: row.privacyUrl,
+    color: row.color,
+  };
+}

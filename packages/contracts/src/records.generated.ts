@@ -825,3 +825,28 @@ export const EmailTemplateRecordSchema = z.object({
   updatedAt: z.iso.datetime(),
 });
 export type EmailTemplateRecord = z.infer<typeof EmailTemplateRecordSchema>;
+
+export const ChatSettingsRecordSchema = z.object({
+  tenantId: z.string(),
+  enabled: z.boolean(),
+  botName: z.string(),
+  greeting: z.string(),
+  tone: z.string(),
+  language: z.string(),
+  allowedOrigins: z.array(z.string()),
+  handOffEmail: z.string().nullable(),
+  privacyUrl: z.string().nullable(),
+  color: z.string(),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+});
+export type ChatSettingsRecord = z.infer<typeof ChatSettingsRecordSchema>;
+
+export const ChatKeyRecordSchema = z.object({
+  id: z.string(),
+  tenantId: z.string(),
+  key: z.string(),
+  revokedAt: z.iso.datetime().nullable(),
+  createdAt: z.iso.datetime(),
+});
+export type ChatKeyRecord = z.infer<typeof ChatKeyRecordSchema>;

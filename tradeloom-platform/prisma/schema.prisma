@@ -26,21 +26,21 @@ enum TenantFeature {
 
 // Tenant model - represents each organization/company (1 tenant = 1 user)
 model Tenant {
-  id         String         @id @default(uuid())
+  id         String          @id @default(uuid())
   name       String
-  slug       String         @unique
+  slug       String          @unique
   domain     String?
-  isActive   Boolean        @default(true)
+  isActive   Boolean         @default(true)
   // A signup waits for Tradeloom's operator (docs/design/signup-approval.md): nobody of a
   // pending or rejected shop can sign in or use a token
-  approval   TenantApproval @default(pending)
+  approval   TenantApproval  @default(pending)
   reviewedAt DateTime?
   // What the shop's plan gives (docs/design/chatbot.md § 1); set by the operator on the
   // Signups screen. The gateway refuses routes of features the shop lacks.
   features   TenantFeature[] @default([chat, catalog, store_sync, trade_in])
   settings   Json?
-  createdAt  DateTime       @default(now())
-  updatedAt  DateTime       @updatedAt
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
 
   // The shop's people (docs/design/team-members.md); one of them is the owner
   users            User[]
@@ -85,6 +85,8 @@ model Tenant {
   emailMessages         EmailMessage[]
   emailTemplates        EmailTemplate[]
   tradeInPageTexts      TradeInPageText[]
+  chatSettings          ChatSettings?
+  chatKeys              ChatKey[]
 
   // Integration service relations
   externalConnections        ExternalConnection[]
@@ -1630,4 +1632,42 @@ enum EmailStatus {
   queued
   sent
   failed
+}
+
+// The shop's chatbot on its own website (docs/design/chatbot.md). Owned by chat-service.
+model ChatSettings {
+  tenantId       String   @id
+  tenant         Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  // Off until the shop switches it on: the widget answers nothing while off
+  enabled        Boolean  @default(false)
+  botName        String   @default("Assistant")
+  // The first message the widget shows
+  greeting       String   @default("Hi! How can I help you?")
+  // How the bot writes, in the shop's words (e.g. "friendly, short, informal")
+  tone           String   @default("")
+  // The language of the greeting and the widget's buttons; answers follow the visitor's language
+  language       String   @default("en")
+  // Websites allowed to use the shop's chat keys (origins: https://phoneneed.se)
+  allowedOrigins String[] @default([])
+  // Where hand-offs go; empty: the business profile's email
+  handOffEmail   String?
+  // The shop's privacy page, linked from the widget
+  privacyUrl     String?
+  // The widget's colour (#rrggbb)
+  color          String   @default("#2563eb")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+// A public key naming the shop in the website snippet (tl_chat_…). It is in every page
+// of the shop's site, so it grants nothing but "this is shop X's chat".
+model ChatKey {
+  id        String    @id @default(uuid())
+  tenantId  String
+  tenant    Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  key       String    @unique
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([tenantId])
 }

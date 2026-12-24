@@ -26,6 +26,7 @@ import type {
   ChangeMemberRoleDto,
   SignupReviewQuery,
   SetTenantFeaturesDto,
+  SaveChatSettingsDto,
   RegisterOAuthClientDto,
   OAuthAuthorizeDto,
   OAuthTokenDto,
@@ -1161,6 +1162,14 @@ export interface MessagePayloads {
     resourceId: string;
   };
   [MESSAGE_PATTERNS.EMAIL_RETRY]: { tenantId: string; id: string };
+  [MESSAGE_PATTERNS.CHAT_SETTINGS_GET]: { tenantId: string };
+  [MESSAGE_PATTERNS.CHAT_SETTINGS_SAVE]: {
+    tenantId: string;
+    dto: SaveChatSettingsDto;
+  };
+  [MESSAGE_PATTERNS.CHAT_KEY_LIST]: { tenantId: string };
+  [MESSAGE_PATTERNS.CHAT_KEY_CREATE]: { tenantId: string };
+  [MESSAGE_PATTERNS.CHAT_KEY_REVOKE]: { tenantId: string; id: string };
   [MESSAGE_PATTERNS.EMAIL_TEMPLATE_LIST]: { tenantId: string };
   [MESSAGE_PATTERNS.EMAIL_TEMPLATE_SAVE]: {
     tenantId: string;

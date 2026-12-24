@@ -30,6 +30,7 @@ tradeloom-platform/           # Backend monorepo
     service-service/     # Port 4006 — service templates and instances
     integration-service/ # Port 4007 — external platform sync, collection rules (feature folders)
     notification-service/ # Port 4008 — sends the emails other services queue (email queue, EmailMessage log, SMTP)
+    chat-service/        # Port 4009 — the shop's chatbot on its own website (docs/design/chatbot.md; being built: settings and chat keys so far)
   libs/shared/           # @app/shared: interfaces, constants, events, Prisma, utils; re-exports @tradeloom/contracts
   prisma/                # Schema and migrations
   scripts/data-fixes/    # One-off SQL data fixes
@@ -58,7 +59,7 @@ This project runs alongside `pim-project` on the same machine. Its ports are del
 
 ```bash
 npm install                    # Installs every workspace (never run npm install inside a workspace folder)
-npm run dev                    # Dev Postgres/Redis containers + all 9 services + frontend (`notification-service` needs the mail catcher: `docker compose -f tradeloom-platform/docker-compose.dev.yml up -d mailpit`)
+npm run dev                    # Dev Postgres/Redis containers + all 10 services + frontend (`notification-service` needs the mail catcher: `docker compose -f tradeloom-platform/docker-compose.dev.yml up -d mailpit`)
 npm run dev:api | dev:web      # Backend only / frontend only
 npm run infra:up | infra:down  # Dev containers only
 npm run test | build | lint    # Across workspaces (test: backend Jest, frontend Vitest, connector Vitest)
@@ -80,7 +81,7 @@ npm run prisma:migrate         # Run database migrations
 npm run db:push                # Push schema without a migration — throwaway DBs only (causes drift)
 npm run prisma:studio          # Open Prisma Studio GUI
 npm run docker:dev             # Dev compose (DB + Redis)
-npm run docker:up              # Full stack: DB, Redis, migrations, all 9 services (gateway on 4000; needs JWT_SECRET and the SMTP_* values)
+npm run docker:up              # Full stack: DB, Redis, migrations, all 10 services (gateway on 4000; needs JWT_SECRET and the SMTP_* values)
 docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
                                # Server: + frontend, connector and Caddy (deploy/Caddyfile: HTTPS for APP_DOMAIN, /api/* → gateway,
                                # /mcp and the OAuth paths → mcp-server, the rest → frontend, one origin); no published DB/Redis ports; every password required
@@ -118,6 +119,8 @@ Browser (tradeloom-frontend :4010)
                    ───────────────────────────────────────────►  SyncProcessorService
 
    entity (trade-in), auth ── BullMQ `email` queue (EmailOutbox) ──►  notification :4008 ──► SMTP (Brevo)
+
+   gateway /chat/* ──► chat :4009 (the shop's chatbot; docs/design/chatbot.md)
 ```
 
 **Communication rules:**

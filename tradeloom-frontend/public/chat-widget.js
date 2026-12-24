@@ -183,7 +183,15 @@
           "button.link{background:none;border:0;color:" + color + ";cursor:pointer;text-decoration:underline;font-size:13px;align-self:center}" +
           ".contact{display:flex;flex-direction:column;gap:6px;background:#f8f9fa;border-radius:10px;padding:10px}" +
           ".contact strong{font-size:13px}" +
-          ".contact .error{color:#b42318;font-size:12px}",
+          ".contact .error{color:#b42318;font-size:12px}" +
+          // Phones: the whole screen (its height follows the visible part above the
+          // keyboard, see fitToScreen), fields at 16px (iOS zooms the page into smaller
+          // ones), the round button hidden while open (the header's × closes)
+          "@media (max-width:600px){" +
+          ".panel{top:0;left:0;right:0;bottom:auto;width:100%;max-width:none;height:100%;max-height:none;border-radius:0}" +
+          "textarea,input{font-size:16px}" +
+          ".button[aria-expanded=true]{display:none}" +
+          "}",
       }),
     );
 
@@ -393,11 +401,33 @@
       }
     });
 
+    var phone = window.matchMedia("(max-width: 600px)");
+    var screenArea = window.visualViewport;
+
+    // On a phone the keyboard covers the bottom of the screen without changing what
+    // fixed elements measure against, so the panel takes the visible part's size and
+    // place itself: its header stays in view while the visitor types
+    function fitToScreen() {
+      if (!phone.matches || !screenArea || !panel.classList.contains("open")) {
+        panel.style.height = "";
+        panel.style.top = "";
+        return;
+      }
+      panel.style.height = screenArea.height + "px";
+      panel.style.top = screenArea.offsetTop + "px";
+    }
+    if (screenArea) {
+      screenArea.addEventListener("resize", fitToScreen);
+      screenArea.addEventListener("scroll", fitToScreen);
+    }
+
     function setOpen(open) {
       panel.classList.toggle("open", open);
       button.setAttribute("aria-expanded", open ? "true" : "false");
       button.setAttribute("aria-label", open ? t.close : t.open);
-      if (open) input.focus();
+      fitToScreen();
+      // On a phone the keyboard would cover the greeting: the visitor taps the field
+      if (open && !phone.matches) input.focus();
     }
     button.addEventListener("click", function () {
       setOpen(!panel.classList.contains("open"));

@@ -1,9 +1,11 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { SidebarNav } from '@/components/layout/SidebarNav';
+import { EmptyState } from '@/components/ui';
+import { planAllows } from '@/lib/plan-features';
 
 // Icons as simple SVG components
 
@@ -29,6 +31,7 @@ const CloseIcon = () => (
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const { user, isLoading, isAuthenticated, logout } = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   useEffect(() => {
@@ -126,7 +129,15 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
         {/* Page content */}
         <main className="py-6 px-4 sm:px-6 lg:px-8">
-          {children}
+          {/* A screen of a feature the shop's plan lacks (docs/design/chatbot.md § 1) */}
+          {user && !planAllows(user.features, pathname) ? (
+            <EmptyState
+              title="Not in your plan"
+              description="This part of Tradeloom is not included in your shop's plan."
+            />
+          ) : (
+            children
+          )}
         </main>
       </div>
     </div>

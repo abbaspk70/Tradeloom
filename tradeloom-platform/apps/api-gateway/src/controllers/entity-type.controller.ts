@@ -28,7 +28,9 @@ import type {
 import { ApiTokenScopes } from '../decorators/api-token-scopes.decorator';
 import { CurrentUser } from '../decorators/current-user.decorator';
 import { ZodBody } from '../decorators/zod.decorator';
+import { RequiresFeature } from '../decorators/requires-feature.decorator';
 
+@RequiresFeature('catalog')
 @Controller('entity-types')
 export class EntityTypeController {
   constructor(

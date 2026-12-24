@@ -14,6 +14,7 @@ Handles all authentication concerns: user registration, login, JWT issuance, tok
 
 - User registration (creates User + Tenant atomically); the shop waits for a super admin's approval (`SignupReviewService`, docs/design/signup-approval.md)
 - Shop access (`tenant-access.ts`): a shop waiting for approval, rejected or deactivated gets no session (`signIn`, 403) and its tokens stop working (`validateToken`, API tokens, OAuth)
+- Shop plans: `Tenant.features` is passed on with every validated token and API token (the gateway's `@RequiresFeature` check) and with `/auth/me`; the operator sets it (`SignupReviewService.setFeatures`, docs/design/chatbot.md § 1)
 - Login — validates credentials, returns `accessToken` + `refreshToken`
 - Token refresh — accepts a valid refresh token, issues new token pair
 - Password reset — generates reset token, queues the email (Redis: the `email` queue), validates it, updates password
@@ -44,7 +45,7 @@ src/
 - **TeamInvite** — `email` (one open invitation per tenant and email), names, `role`, `tokenHash` (SHA-256 of 32 random bytes), `expiresAt` (7 days, `TEAM_INVITE_DAYS`), `sentAt` (Send again at most once a minute; it renews token and expiry), `invitedByUserId`; deleted when accepted or cancelled
 - **RefreshToken** — `token` (SHA-256 of a random UUID), `expiresAt` (7 days), `userId`
 - **PasswordResetToken** — `token` (SHA-256), `expiresAt` (1 hour), `used`, `userId`
-- **Tenant** — created here during signup, in one transaction with its admin user; `approval` (`pending` / `approved` / `rejected`) and `reviewedAt` are owned here
+- **Tenant** — created here during signup, in one transaction with its admin user; `approval` (`pending` / `approved` / `rejected`), `reviewedAt` and `features` (the plan; every feature by default) are owned here
 - **ApiToken** — `tokenHash` (SHA-256 of `tl_pat_` + 32 random bytes), `prefix` (first characters, for the list), `scopes`, `expiresAt` (≤ 90 days), `lastUsedAt`, `revokedAt`, `tenantId`, `userId`; a Claude connection also has `oauthClientId`, `refreshTokenHash` and `refreshExpiresAt`
 - **OAuthClient** — `clientName`, `redirectUris` (registered by Claude; not tenant data, every client is public: no secret, PKCE)
 - **OAuthAuthorizationCode** — `codeHash`, `redirectUri`, `codeChallenge` (S256), `scopes`, `resource`, `expiresAt` (10 minutes), `clientId`, `tenantId`, `userId`; deleted when used
@@ -56,11 +57,11 @@ src/
 | Pattern | Description |
 |---|---|
 | `AUTH_SIGNUP` | Create tenant (pending) + admin user, email every super admin (`signup_review_alert`), answer `{ status: 'pending' }`; with `SIGNUP_AUTO_APPROVE=true` (test stacks; pinned false on the server) approved at once with tokens |
-| `SIGNUP_REVIEW_LIST` / `_APPROVE` / `_REJECT` | Super admins (at the gateway): signups by approval, paginated; approve (waiting or rejected; emails the owner `signup_approved` once) or reject (waiting only, 409 otherwise); never the reviewer's own shop (400) |
+| `SIGNUP_REVIEW_LIST` / `_APPROVE` / `_REJECT` / `_SET_FEATURES` | Super admins (at the gateway): signups by approval with their plan, paginated; approve (waiting or rejected; emails the owner `signup_approved` once) or reject (waiting only, 409 otherwise); set the shop's whole list of features (any state); never the reviewer's own shop (400) |
 | `AUTH_LOGIN` | Check credentials, return tokens |
-| `AUTH_VALIDATE_TOKEN` | Verify an access token (the gateway's `JwtAuthGuard`) |
+| `AUTH_VALIDATE_TOKEN` | Verify an access token (the gateway's `JwtAuthGuard`); answers with the shop's `features` |
 | `AUTH_REFRESH_TOKEN` | Exchange a refresh token for a new pair (rotation) |
-| `AUTH_GET_USER` | The caller's user, without the password |
+| `AUTH_GET_USER` | The caller's user, without the password, with the shop's `features` (`CurrentUserResponseSchema`) |
 | `AUTH_FORGOT_PASSWORD` | Create a reset token and queue the reset email (`password_reset`, `EmailOutbox`; the link opens the frontend's `/reset-password`). At most one email a minute per account: a second request within that minute sends nothing and answers the same |
 | `AUTH_RESET_PASSWORD` | Use a reset token, set the password |
 | `AUTH_UPDATE_PROFILE` / `AUTH_CHANGE_PASSWORD` | The caller's own profile and password |

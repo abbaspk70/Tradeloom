@@ -49,6 +49,7 @@ export const MESSAGE_PATTERNS = {
   SIGNUP_REVIEW_LIST: 'auth.signup_review.list',
   SIGNUP_REVIEW_APPROVE: 'auth.signup_review.approve',
   SIGNUP_REVIEW_REJECT: 'auth.signup_review.reject',
+  SIGNUP_REVIEW_SET_FEATURES: 'auth.signup_review.set_features',
   OAUTH_CLIENT_REGISTER: 'auth.oauth.client_register',
   OAUTH_CLIENT_GET: 'auth.oauth.client_get',
   OAUTH_AUTHORIZE: 'auth.oauth.authorize',

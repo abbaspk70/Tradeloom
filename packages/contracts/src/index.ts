@@ -4,6 +4,7 @@ export * from './auth.responses';
 export * from './api-token.contracts';
 export * from './team.contracts';
 export * from './signup-review.contracts';
+export * from './plans.contracts';
 export * from './oauth.contracts';
 export * from './tenant.contracts';
 export * from './business-profile.contracts';

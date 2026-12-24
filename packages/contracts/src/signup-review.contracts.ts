@@ -35,6 +35,7 @@ export const SignupReviewSchema = TenantRecordSchema.pick({
   domain: true,
   approval: true,
   reviewedAt: true,
+  features: true,
   createdAt: true,
 }).extend({
   owner: z

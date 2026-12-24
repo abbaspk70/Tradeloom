@@ -11,9 +11,12 @@ export default function DashboardPage() {
   const [stats, setStats] = useState({ totalEntities: 0, rootEntities: 0 });
   const [recentEntities, setRecentEntities] = useState<Array<{ id: string; name: string; slug: string }>>([]);
 
+  // Entities are part of the catalog; a shop without it sees its account only
+  const hasCatalog = user?.features.includes('catalog') ?? false;
+
   useEffect(() => {
     const token = getToken();
-    if (!token) return;
+    if (!token || !hasCatalog) return;
     // Counts come from the page totals; only five rows are transferred
     Promise.all([
       entityApi.getPage(token, { sort: 'recent', limit: 5 }),
@@ -24,7 +27,7 @@ export default function DashboardPage() {
         setRecentEntities(recent.data);
       })
       .catch((err: unknown) => console.error('Failed to fetch stats:', err));
-  }, [getToken]);
+  }, [getToken, hasCatalog]);
 
   return (
     <div className="space-y-6">
@@ -35,6 +38,8 @@ export default function DashboardPage() {
 
       {/* Stats Grid */}
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        {hasCatalog && (
+          <>
         <StatCard
           icon={
             <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -55,6 +60,8 @@ export default function DashboardPage() {
           value={stats.rootEntities}
           color="green"
         />
+          </>
+        )}
         <StatCard
           icon={
             <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -84,6 +91,7 @@ export default function DashboardPage() {
         <Card>
           <CardHeader title="Quick Actions" />
           <div className="space-y-3">
+            {hasCatalog && (
             <Link
               href="/entities"
               className="flex items-center gap-4 p-4 rounded-lg border border-gray-200 hover:border-blue-300 hover:bg-blue-50 transition-colors"
@@ -98,6 +106,7 @@ export default function DashboardPage() {
                 <p className="text-xs text-gray-500">Add a new entity to your collection</p>
               </div>
             </Link>
+            )}
             <Link
               href="/settings"
               className="flex items-center gap-4 p-4 rounded-lg border border-gray-200 hover:border-blue-300 hover:bg-blue-50 transition-colors"
@@ -116,7 +125,7 @@ export default function DashboardPage() {
           </div>
         </Card>
 
-        {/* Recent Entities */}
+        {hasCatalog && (
         <Card>
           <CardHeader
             title="Recent Entities"
@@ -150,6 +159,7 @@ export default function DashboardPage() {
             </ul>
           )}
         </Card>
+        )}
       </div>
     </div>
   );

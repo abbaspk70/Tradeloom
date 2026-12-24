@@ -14,6 +14,7 @@ import {
   toPage,
 } from '@app/shared';
 import type {
+  SetTenantFeaturesDto,
   SignupReview,
   SignupReviewPage,
   SignupReviewQuery,
@@ -22,8 +23,8 @@ import { Prisma, UserRole } from '@prisma/client';
 
 // Signups waiting for Tradeloom's operator (docs/design/signup-approval.md). Platform
 // level, not one shop's: only super admins reach it, and it reads and writes every
-// tenant's approval. Owns Tenant.approval; whether a shop's people may sign in is
-// tenant-access.ts.
+// tenant's approval. Owns Tenant.approval and Tenant.features (the shop's plan,
+// docs/design/chatbot.md § 1); whether a shop's people may sign in is tenant-access.ts.
 
 const signupReviewSelect = {
   id: true,
@@ -32,6 +33,7 @@ const signupReviewSelect = {
   domain: true,
   approval: true,
   reviewedAt: true,
+  features: true,
   createdAt: true,
   users: {
     where: { isOwner: true },
@@ -168,6 +170,30 @@ export class SignupReviewService {
       });
     }
     return rejected;
+  }
+
+  /**
+   * The shop's plan: its whole list of features. Works in every approval state, so the
+   * plan can be set before approving. Takes effect on the shop's next request.
+   */
+  async setFeatures(
+    tenantId: string,
+    reviewer: Reviewer,
+    dto: SetTenantFeaturesDto,
+  ): Promise<SignupReview> {
+    const before = await this.findReviewable(tenantId, reviewer);
+    await this.prisma.tenant.updateMany({
+      where: { id: tenantId },
+      data: { features: dto.features },
+    });
+    this.logger.log({
+      event: 'tenant_features_set',
+      tenantId,
+      reviewerId: reviewer.reviewerId,
+      before: before.features,
+      features: dto.features,
+    });
+    return this.findReviewable(tenantId, reviewer);
   }
 
   private async findReviewable(

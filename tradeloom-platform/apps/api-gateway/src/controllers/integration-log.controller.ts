@@ -25,10 +25,12 @@ import type {
 } from '@app/shared';
 import { ZodBody, ZodQuery } from '../decorators/zod.decorator';
 import { ADMIN_ROLES, Roles } from '../decorators/roles.decorator';
+import { RequiresFeature } from '../decorators/requires-feature.decorator';
 
 // Integrations are admin-only (docs/design/team-members.md): one wrong mapping or sync
 // changes the live store
 @Roles(...ADMIN_ROLES)
+@RequiresFeature('store_sync')
 @Controller('integrations/logs')
 @UseGuards(JwtAuthGuard, TenantGuard)
 export class IntegrationLogController {

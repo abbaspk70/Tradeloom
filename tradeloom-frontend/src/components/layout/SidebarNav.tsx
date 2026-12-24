@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { contentDraftApi, entityDraftApi, serviceDraftApi, tradeInDraftApi } from '@/lib/api';
+import { planAllows } from '@/lib/plan-features';
 
 const DashboardIcon = () => (
   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -126,20 +127,23 @@ const SECTIONS: NavSection[] = [
 
 const isOn = (pathname: string, href: string) => pathname === href || pathname.startsWith(href + '/');
 
-/** Change sets (pages, services, entities and trade-in prices) waiting for an admin's approval, looked up again on every navigation */
-function usePendingDrafts(pathname: string): number {
+/**
+ * Change sets (pages, services, entities and trade-in prices) waiting for an admin's
+ * approval, looked up again on every navigation; only the kinds the shop's plan has.
+ */
+function usePendingDrafts(pathname: string, hasCatalog: boolean, hasTradeIn: boolean): number {
   const { getToken } = useAuth();
   const [count, setCount] = useState(0);
   useEffect(() => {
     const token = getToken();
-    if (!token) return;
+    if (!token || !hasCatalog) return;
     let cancelled = false;
     const waiting = { status: 'pending' as const, limit: 1 };
     Promise.all([
       contentDraftApi.getPage(token, waiting),
       serviceDraftApi.getPage(token, waiting),
       entityDraftApi.getPage(token, waiting),
-      tradeInDraftApi.getPage(token, waiting),
+      ...(hasTradeIn ? [tradeInDraftApi.getPage(token, waiting)] : []),
     ])
       .then((pages) => {
         if (!cancelled) setCount(pages.reduce((sum, page) => sum + page.meta.total, 0));
@@ -149,18 +153,23 @@ function usePendingDrafts(pathname: string): number {
     return () => {
       cancelled = true;
     };
-  }, [getToken, pathname]);
-  return count;
+  }, [getToken, pathname, hasCatalog, hasTradeIn]);
+  return hasCatalog ? count : 0;
 }
 
 export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
-  const pendingDrafts = usePendingDrafts(pathname);
   const { user } = useAuth();
+  const features = user?.features ?? [];
+  const pendingDrafts = usePendingDrafts(pathname, features.includes('catalog'), features.includes('trade_in'));
   const isAdmin = user?.role === 'TENANT_ADMIN' || user?.role === 'SUPER_ADMIN';
   const isPlatformOwner = user?.role === 'SUPER_ADMIN';
+  // A section shows when the role may see it and the shop's plan has its screens
   const sections = SECTIONS.filter(
-    (section) => (isAdmin || !section.adminOnly) && (isPlatformOwner || !section.platformOnly),
+    (section) =>
+      (isAdmin || !section.adminOnly) &&
+      (isPlatformOwner || !section.platformOnly) &&
+      planAllows(features, section.pages[0].href),
   );
 
   return (

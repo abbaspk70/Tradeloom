@@ -32,7 +32,9 @@ import type {
 import { CurrentUser } from '../decorators/current-user.decorator';
 import { ApiTokenScopes } from '../decorators/api-token-scopes.decorator';
 import { ZodBody, ZodQuery } from '../decorators/zod.decorator';
+import { RequiresFeature } from '../decorators/requires-feature.decorator';
 
+@RequiresFeature('catalog')
 @Controller('service-templates')
 export class ServiceTemplateController {
   constructor(

@@ -3,7 +3,7 @@ import type * as Contracts from '@tradeloom/contracts';
 
 // Request shapes come from the shared Zod contracts (what the gateway validates).
 // Auth types
-export type User = Contracts.UserResponse;
+export type User = Contracts.CurrentUserResponse;
 
 export type AuthTokens = Contracts.TokenResponse;
 
@@ -246,6 +246,7 @@ export type PageMeta = Contracts.PageMeta;
 // Signups waiting for approval (super admins)
 export type SignupReview = Contracts.SignupReview;
 export type TenantApproval = Contracts.TenantApproval;
+export type TenantFeature = Contracts.TenantFeature;
 export type SignupReviewPageQuery = Partial<Contracts.SignupReviewQuery>;
 
 export type CreateSyncResourceData = z.input<typeof Contracts.CreateSyncResourceSchema>;

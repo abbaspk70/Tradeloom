@@ -36,7 +36,9 @@ import type {
 } from '@app/shared';
 import { ApiTokenScopes } from '../decorators/api-token-scopes.decorator';
 import { ZodBody, ZodQuery } from '../decorators/zod.decorator';
+import { RequiresFeature } from '../decorators/requires-feature.decorator';
 
+@RequiresFeature('catalog')
 @Controller('services')
 @UseGuards(JwtAuthGuard, TenantGuard)
 export class ServiceController {

@@ -30,8 +30,10 @@ import type {
 import { CurrentUser } from '../decorators/current-user.decorator';
 import { ApiTokenScopes } from '../decorators/api-token-scopes.decorator';
 import { ZodBody, ZodQuery } from '../decorators/zod.decorator';
+import { RequiresFeature } from '../decorators/requires-feature.decorator';
 
 // Fields the shop adds to repair types and repairs
+@RequiresFeature('catalog')
 @Controller('custom-fields')
 export class CustomFieldController {
   constructor(

@@ -25,6 +25,7 @@ import type {
   AcceptInviteDto,
   ChangeMemberRoleDto,
   SignupReviewQuery,
+  SetTenantFeaturesDto,
   RegisterOAuthClientDto,
   OAuthAuthorizeDto,
   OAuthTokenDto,
@@ -136,7 +137,7 @@ import type { ServiceHealth } from '../health/health.controller';
 import type { UploadedImage } from '../interfaces/image.interface';
 import type {
   ApiTokenPrincipal,
-  JwtPayload,
+  ValidatedToken,
 } from '../interfaces/user.interface';
 
 /**
@@ -1112,6 +1113,12 @@ export interface MessagePayloads {
     reviewerId: string;
     reviewerTenantId: string;
   };
+  [MESSAGE_PATTERNS.SIGNUP_REVIEW_SET_FEATURES]: {
+    tenantId: string;
+    reviewerId: string;
+    reviewerTenantId: string;
+    dto: SetTenantFeaturesDto;
+  };
   [MESSAGE_PATTERNS.TEAM_LIST]: { tenantId: string };
   [MESSAGE_PATTERNS.TEAM_INVITE]: {
     tenantId: string;
@@ -1183,7 +1190,7 @@ export type MessagePayload<P extends MessagePattern> = MessagePayloads[P];
  * docs/tech-debt/response-contracts.md).
  */
 export interface MessageResults {
-  [MESSAGE_PATTERNS.AUTH_VALIDATE_TOKEN]: JwtPayload | null;
+  [MESSAGE_PATTERNS.AUTH_VALIDATE_TOKEN]: ValidatedToken | null;
   [MESSAGE_PATTERNS.AUTH_VALIDATE_API_TOKEN]: ApiTokenPrincipal | null;
   [MESSAGE_PATTERNS.TENANT_FIND_ONE]: TenantRecord;
   [MESSAGE_PATTERNS.TENANT_FIND_BY_SLUG]: TenantRecord;

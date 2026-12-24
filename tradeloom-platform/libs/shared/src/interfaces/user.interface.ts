@@ -1,4 +1,4 @@
-import type { ApiTokenScope } from '@tradeloom/contracts';
+import type { ApiTokenScope, TenantFeature } from '@tradeloom/contracts';
 
 export interface IUser {
   id: string;
@@ -27,11 +27,19 @@ export interface JwtPayload {
   exp?: number;
 }
 
+/** AUTH_VALIDATE_TOKEN's answer: the token, checked against the user and shop as they are now */
+export interface ValidatedToken extends JwtPayload {
+  /** What the shop's plan gives (docs/design/chatbot.md § 1) */
+  features: TenantFeature[];
+}
+
 export interface AuthenticatedUser {
   userId: string;
   email: string;
   tenantId: string;
   role: UserRole;
+  /** What the shop's plan gives; `@RequiresFeature` routes check it (docs/design/chatbot.md § 1) */
+  features: TenantFeature[];
   /**
    * Set when the request came with a personal access token instead of a login: the
    * scopes it holds. Routes without `@ApiTokenScopes(...)` refuse such requests.
@@ -49,4 +57,5 @@ export interface ApiTokenPrincipal {
   role: UserRole;
   apiTokenId: string;
   apiTokenScopes: ApiTokenScope[];
+  features: TenantFeature[];
 }

@@ -31,6 +31,7 @@ import { ApiTokenScopes } from '../decorators/api-token-scopes.decorator';
 import { CurrentUser } from '../decorators/current-user.decorator';
 import { Roles } from '../decorators/roles.decorator';
 import { ZodBody, ZodQuery } from '../decorators/zod.decorator';
+import { RequiresFeature } from '../decorators/requires-feature.decorator';
 
 /**
  * Service drafts (docs/design/content-agent.md, design 2b): changes to existing services,
@@ -38,6 +39,7 @@ import { ZodBody, ZodQuery } from '../decorators/zod.decorator';
  * (services:draft; price fields also prices:draft, checked by service-service), everyone in the tenant reads, only admins approve or reject.
  * Approve and reject carry no token scope, so a token can never approve.
  */
+@RequiresFeature('catalog')
 @Controller('service-drafts')
 export class ServiceDraftController {
   constructor(

@@ -21,8 +21,10 @@ import type {
   ResetPasswordDto,
   SignupDto,
   SignupResult,
+  TenantFeature,
   TokenResponseDto,
   UpdateProfileDto,
+  ValidatedToken,
 } from '@app/shared';
 import { User, UserRole, Prisma } from '@prisma/client';
 
@@ -163,7 +165,7 @@ export class AuthService {
    * role or a deactivated shop takes effect at once instead of when the 15-minute
    * token runs out.
    */
-  async validateToken(token: string): Promise<JwtPayload | null> {
+  async validateToken(token: string): Promise<ValidatedToken | null> {
     let payload: JwtPayload;
     try {
       payload = this.jwtService.verify<JwtPayload>(token);
@@ -192,6 +194,7 @@ export class AuthService {
       ...payload,
       email: user.email,
       role: SharedUserRole[user.role],
+      features: user.tenant.features,
     };
   }
 
@@ -228,20 +231,23 @@ export class AuthService {
     return this.signIn(refreshToken.user);
   }
 
+  /** /auth/me: the user and what their shop's plan gives */
   async getUser(
     userId: string,
     tenantId: string,
-  ): Promise<Omit<User, 'password'>> {
+  ): Promise<Omit<User, 'password'> & { features: TenantFeature[] }> {
     const user = await this.prisma.user.findFirst({
       where: { id: userId, tenantId },
       omit: { password: true },
+      include: { tenant: { select: { features: true } } },
     });
 
     if (!user) {
       return throwNotFound('User not found');
     }
 
-    return user;
+    const { tenant, ...rest } = user;
+    return { ...rest, features: tenant.features };
   }
 
   // Password Reset: Generate reset token

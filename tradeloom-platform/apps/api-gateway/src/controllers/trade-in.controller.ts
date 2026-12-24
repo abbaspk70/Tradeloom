@@ -44,8 +44,10 @@ import type {
 import { ApiTokenScopes } from '../decorators/api-token-scopes.decorator';
 import { CurrentUser } from '../decorators/current-user.decorator';
 import { ZodBody, ZodQuery } from '../decorators/zod.decorator';
+import { RequiresFeature } from '../decorators/requires-feature.decorator';
 
 // Trade-in: base prices, questions and the offer per device (docs/design/trade-in.md)
+@RequiresFeature('trade_in')
 @Controller('trade-in')
 export class TradeInController {
   constructor(

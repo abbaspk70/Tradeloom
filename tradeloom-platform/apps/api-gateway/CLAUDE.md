@@ -67,11 +67,12 @@ src/
     shopify.controller.ts
     email.controller.ts        # GET /emails?resourceType=&resourceId= (a record's emails), POST /emails/:id/retry ("Send again"); notification-service, tenant-scoped there
     email-template.controller.ts # GET /email-templates, PUT|DELETE /email-templates/:kind (admins; DELETE = reset to default), POST /email-templates/:kind/preview; notification-service
+    signup-review.controller.ts  # /signups: super admin only — list, approve, reject, PUT /:tenantId/features (the shop's plan, SetTenantFeaturesSchema)
     trade-in-proxy.controller.ts # GET/POST /trade-in/proxy: @Public, the store's app proxy (phoneneed.se/apps/trade-in); integration-service checks Shopify's signature and names the tenant, then POST stores the sale basket (entity-service)
   guards/
     jwt-auth.guard.ts          # Validates Bearer JWT via auth-service (which reads the user: removals and role changes apply at once), sets request.user, enforces @Roles,
                                # rejects an x-tenant-id header that differs from the JWT tenant (403);
-                               # also accepts personal access tokens (`tl_pat_…`, see below)
+                               # also accepts personal access tokens (`tl_pat_…`, see below); then checks @RequiresFeature against the shop's plan
     tenant.guard.ts            # Resolves x-tenant-id / x-tenant-slug to an active tenant (public routes)
   decorators/
     current-user.decorator.ts  # @CurrentUser() — AuthenticatedUser from the JWT
@@ -81,6 +82,9 @@ src/
                                # Every /integrations/* controller is @Roles(...ADMIN_ROLES); the three content-agent reads
                                # (sync-resources list, product-count, menu-sync preview) override it with ALL_ROLES
     api-token-scopes.decorator.ts # @ApiTokenScopes(...) — opens a route to personal access tokens
+    requires-feature.decorator.ts # @RequiresFeature('catalog' | 'store_sync' | 'trade_in' | 'chat') on a controller — the shop's plan must have it (403,
+                               # "Your shop's plan does not include …"); features come with the validated token from auth-service.
+                               # feature-coverage.spec.ts: every controller has one or is listed as part of every plan
     zod.decorator.ts           # @ZodBody(schema), @ZodQuery(schema)
   pipes/
     zod-validation.pipe.ts     # Zod parse → 400 with message[] + field-level errors

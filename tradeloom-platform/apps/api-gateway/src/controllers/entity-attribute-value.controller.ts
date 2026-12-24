@@ -28,7 +28,9 @@ import type {
 import { ApiTokenScopes } from '../decorators/api-token-scopes.decorator';
 import { CurrentUser } from '../decorators/current-user.decorator';
 import { ZodBody, ZodQuery } from '../decorators/zod.decorator';
+import { RequiresFeature } from '../decorators/requires-feature.decorator';
 
+@RequiresFeature('catalog')
 @Controller('entities/:entityId/attributes')
 export class EntityAttributeValueController {
   constructor(
@@ -105,6 +107,7 @@ export class EntityAttributeValueController {
 }
 
 // The values of several entities in one request (the entity CSV export)
+@RequiresFeature('catalog')
 @Controller('entity-attribute-values')
 export class EntityAttributeValuesController {
   constructor(

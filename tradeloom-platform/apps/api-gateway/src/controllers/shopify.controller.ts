@@ -37,6 +37,7 @@ import type {
   SyncMenuBody,
   UnpublishCollectionBody,
 } from '@app/shared';
+import { RequiresFeature } from '../decorators/requires-feature.decorator';
 
 /**
  * ShopifyController (API Gateway)
@@ -47,6 +48,7 @@ import type {
 // Integrations are admin-only (docs/design/team-members.md): one wrong mapping or sync
 // changes the live store
 @Roles(...ADMIN_ROLES)
+@RequiresFeature('store_sync')
 @Controller('integrations/shopify')
 @UseGuards(JwtAuthGuard, TenantGuard)
 export class ShopifyController {

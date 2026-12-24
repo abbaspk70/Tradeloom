@@ -32,4 +32,12 @@ export class SignupReviewController {
   ) {
     return this.signups.reject(data.tenantId, data);
   }
+
+  @MessagePattern(MESSAGE_PATTERNS.SIGNUP_REVIEW_SET_FEATURES)
+  setFeatures(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.SIGNUP_REVIEW_SET_FEATURES>,
+  ) {
+    return this.signups.setFeatures(data.tenantId, data, data.dto);
+  }
 }

@@ -27,7 +27,9 @@ import type {
 } from '@app/shared';
 import { CurrentUser } from '../decorators/current-user.decorator';
 import { ZodBody } from '../decorators/zod.decorator';
+import { RequiresFeature } from '../decorators/requires-feature.decorator';
 
+@RequiresFeature('catalog')
 @Controller('entity-variants')
 export class EntityVariantController {
   constructor(

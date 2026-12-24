@@ -70,7 +70,10 @@ src/
                                 # each section's setup pages listed under it while it is open; the addresses stay as they were
                                 # (/nodes is "Pages", /service-templates "Service types"); Drafts shows how many change sets (pages, services and entities) wait for approval.
                                 # Sections with adminOnly (Integrations) are hidden from Staff (role USER); the gateway refuses them anyway.
-                                # Sections with platformOnly (Signups, /signups: approve new shops, docs/design/signup-approval.md) only for SUPER_ADMIN.
+                                # Sections with platformOnly (Signups, /signups: approve new shops, docs/design/signup-approval.md; set each shop's plan, "Change plan") only for SUPER_ADMIN.
+                                # Sections whose screens the shop's plan lacks are hidden (`planAllows`, src/lib/plan-features.ts: screen → feature, tested);
+                                # the dashboard layout shows "Not in your plan" on such a screen, and the dashboard and Drafts leave out what the plan lacks.
+                                # A new screen of a feature goes into SCREEN_FEATURES.
                                 # The signup page shows "waiting for approval" when /auth/signup answers { status: 'pending' } (no session).
                                 # A new screen goes into a section's pages, not a new top item
     ui/                         # Reusable design system components

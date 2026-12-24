@@ -16,6 +16,14 @@ enum TenantApproval {
   rejected
 }
 
+/// The parts of Tradeloom a shop's plan gives (docs/design/chatbot.md § 1)
+enum TenantFeature {
+  chat
+  catalog
+  store_sync
+  trade_in
+}
+
 // Tenant model - represents each organization/company (1 tenant = 1 user)
 model Tenant {
   id         String         @id @default(uuid())
@@ -27,6 +35,9 @@ model Tenant {
   // pending or rejected shop can sign in or use a token
   approval   TenantApproval @default(pending)
   reviewedAt DateTime?
+  // What the shop's plan gives (docs/design/chatbot.md § 1); set by the operator on the
+  // Signups screen. The gateway refuses routes of features the shop lacks.
+  features   TenantFeature[] @default([chat, catalog, store_sync, trade_in])
   settings   Json?
   createdAt  DateTime       @default(now())
   updatedAt  DateTime       @updatedAt

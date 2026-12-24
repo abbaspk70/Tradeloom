@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { UserRecordSchema } from './records.generated';
+import { TenantFeatureValues, UserRecordSchema } from './records.generated';
 
 // Response shapes of the auth endpoints. Conventions: see entity.responses.ts.
 
@@ -16,6 +16,12 @@ export const UserResponseSchema = UserRecordSchema.extend({
   password: z.never().optional(),
 });
 export type UserResponse = z.infer<typeof UserResponseSchema>;
+
+// /auth/me: the user and what their shop's plan gives (docs/design/chatbot.md § 1)
+export const CurrentUserResponseSchema = UserResponseSchema.extend({
+  features: z.array(z.enum(TenantFeatureValues)),
+});
+export type CurrentUserResponse = z.infer<typeof CurrentUserResponseSchema>;
 
 export const MessageResponseSchema = z.object({ message: z.string() });
 export type MessageResponse = z.infer<typeof MessageResponseSchema>;

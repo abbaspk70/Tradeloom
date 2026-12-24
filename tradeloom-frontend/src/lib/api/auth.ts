@@ -18,7 +18,7 @@ export const authApi = {
     }),
 
   me: (token: string) =>
-    fetchParsed(Contracts.UserResponseSchema, '/auth/me', { token }),
+    fetchParsed(Contracts.CurrentUserResponseSchema, '/auth/me', { token }),
 
   refresh: (refreshToken: string) =>
     fetchParsed(Contracts.TokenResponseSchema, '/auth/refresh', {

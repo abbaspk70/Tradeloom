@@ -30,7 +30,7 @@ function storedToken(overrides: Record<string, unknown> = {}) {
     tenantId: 't1',
     userId: 'u1',
     user: { email: 'owner@example.test', role: 'TENANT_ADMIN', isActive: true },
-    tenant: { isActive: true, approval: 'approved' },
+    tenant: { isActive: true, approval: 'approved', features: ['catalog'] },
     ...overrides,
   };
 }
@@ -163,6 +163,7 @@ describe('ApiTokenService', () => {
         role: 'tenant_admin',
         apiTokenId: 'tok1',
         apiTokenScopes: ['content:read'],
+        features: ['catalog'],
       });
       expect(firstArgs(prisma.apiToken.findUnique).where).toEqual({
         tokenHash: hashToken('tl_pat_secret'),

@@ -28,6 +28,7 @@ import { ApiTokenScopes } from '../decorators/api-token-scopes.decorator';
 import { CurrentUser } from '../decorators/current-user.decorator';
 import { Roles } from '../decorators/roles.decorator';
 import { ZodBody, ZodQuery } from '../decorators/zod.decorator';
+import { RequiresFeature } from '../decorators/requires-feature.decorator';
 
 /**
  * Trade-in drafts (docs/design/content-agent.md, designs 2d and 2e): a device's whole
@@ -35,6 +36,7 @@ import { ZodBody, ZodQuery } from '../decorators/zod.decorator';
  * admins approve or reject. Approve and reject carry no token scope, so a token can
  * never approve.
  */
+@RequiresFeature('trade_in')
 @Controller('trade-in-drafts')
 export class TradeInDraftController {
   constructor(

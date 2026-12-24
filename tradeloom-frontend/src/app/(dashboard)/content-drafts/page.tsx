@@ -48,7 +48,9 @@ export default function ContentDraftsPage() {
 
 /** Change sets the content agent drafted, newest first; waiting ones first by default. */
 function ContentDrafts() {
-  const { getToken } = useAuth();
+  const { getToken, user } = useAuth();
+  // Trade-in sets only for shops whose plan has trade-in
+  const kinds = KINDS.filter((option) => option.kind !== 'trade-in' || user?.features.includes('trade_in'));
   const router = useRouter();
   const kind = kindOf(useSearchParams().get('kind'));
   const [status, setStatus] = useState<StatusFilter>('pending');
@@ -93,7 +95,7 @@ function ContentDrafts() {
       <Card>
         <div className="flex flex-wrap items-center gap-3 mb-4">
           <div className="flex rounded-lg border border-gray-300 overflow-hidden text-sm" role="tablist">
-            {KINDS.map((option) => (
+            {kinds.map((option) => (
               <button
                 key={option.kind}
                 type="button"

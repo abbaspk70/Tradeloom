@@ -191,6 +191,7 @@ export class ApiTokenService {
       role: SharedUserRole[row.user.role],
       apiTokenId: row.id,
       apiTokenScopes: parseScopes(row.scopes),
+      features: row.tenant.features,
     };
   }
 }

@@ -8,6 +8,8 @@ import type { Prisma, Tenant } from '@prisma/client';
 export const tenantAccessSelect = {
   isActive: true,
   approval: true,
+  // What the plan gives, passed on to the gateway's feature check (docs/design/chatbot.md § 1)
+  features: true,
 } satisfies Prisma.TenantSelect;
 
 export const SIGNUP_PENDING_MESSAGE =

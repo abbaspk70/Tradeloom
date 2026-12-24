@@ -16,7 +16,11 @@ const SECRET = 'spec-secret-at-least-32-characters-long';
 const PASSWORD = 'Passw0rd!long';
 const passwordHash = bcrypt.hashSync(PASSWORD, 4);
 
-const approvedShop = { isActive: true, approval: 'approved' };
+const approvedShop = {
+  isActive: true,
+  approval: 'approved',
+  features: ['catalog', 'trade_in'],
+};
 
 const user = {
   id: 'u1',
@@ -199,6 +203,12 @@ describe('AuthService', () => {
         tenantId: 't1',
         role: 'user',
       });
+    });
+
+    it('passes on what the shop’s plan gives', async () => {
+      prisma.user.findUnique.mockResolvedValue(user);
+      const payload = await service.validateToken(tokenFor());
+      expect(payload?.features).toEqual(['catalog', 'trade_in']);
     });
 
     it('refuses a removed or deactivated user at once', async () => {

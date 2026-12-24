@@ -11,12 +11,14 @@ import type { ApiTokenScope, AuthenticatedUser } from '@app/shared';
 import { JwtAuthGuard } from './jwt-auth.guard';
 import { ApiTokenScopes } from '../decorators/api-token-scopes.decorator';
 import { Roles } from '../decorators/roles.decorator';
+import { RequiresFeature } from '../decorators/requires-feature.decorator';
 
 const jwtPayload = {
   sub: 'u1',
   email: 'owner@example.test',
   tenantId: 't1',
   role: UserRole.TENANT_ADMIN,
+  features: ['catalog'],
 };
 
 function principal(scopes: ApiTokenScope[]) {
@@ -27,6 +29,7 @@ function principal(scopes: ApiTokenScope[]) {
     role: UserRole.TENANT_ADMIN,
     apiTokenId: 'tok1',
     apiTokenScopes: scopes,
+    features: ['catalog'],
   };
 }
 
@@ -40,6 +43,12 @@ class Routes {
   @Roles(UserRole.SUPER_ADMIN)
   @ApiTokenScopes('content:read')
   superAdminRead() {}
+  @RequiresFeature('catalog')
+  @ApiTokenScopes('content:read')
+  catalogRead() {}
+  @RequiresFeature('trade_in')
+  @ApiTokenScopes('content:read')
+  tradeInRead() {}
 }
 
 /** The route method, as Nest passes it to the guard (metadata is read from it). */
@@ -96,6 +105,7 @@ describe('JwtAuthGuard', () => {
       email: 'owner@example.test',
       tenantId: 't1',
       role: UserRole.TENANT_ADMIN,
+      features: ['catalog'],
     });
     expect(sentPatterns()).toEqual([MESSAGE_PATTERNS.AUTH_VALIDATE_TOKEN]);
   });
@@ -151,6 +161,23 @@ describe('JwtAuthGuard', () => {
     authAnswers({ apiToken: principal(['content:read']) });
     await expect(
       run('read', 'Bearer tl_pat_x', { 'x-tenant-id': 't2' }).result,
+    ).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('lets a shop in on a route of a feature its plan has', async () => {
+    authAnswers({ jwt: jwtPayload });
+    await expect(run('catalogRead', 'Bearer eyJ.jwt.sig').result).resolves.toBe(
+      true,
+    );
+  });
+
+  it('refuses a route of a feature the plan lacks with 403, for logins and tokens', async () => {
+    authAnswers({ jwt: jwtPayload, apiToken: principal(['content:read']) });
+    await expect(
+      run('tradeInRead', 'Bearer eyJ.jwt.sig').result,
+    ).rejects.toThrow("Your shop's plan does not include trade_in");
+    await expect(
+      run('tradeInRead', 'Bearer tl_pat_x').result,
     ).rejects.toBeInstanceOf(ForbiddenException);
   });
 });

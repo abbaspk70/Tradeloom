@@ -31,12 +31,14 @@ import { ApiTokenScopes } from '../decorators/api-token-scopes.decorator';
 import { CurrentUser } from '../decorators/current-user.decorator';
 import { Roles } from '../decorators/roles.decorator';
 import { ZodBody, ZodQuery } from '../decorators/zod.decorator';
+import { RequiresFeature } from '../decorators/requires-feature.decorator';
 
 /**
  * Content drafts (docs/design/content-agent.md, design 2): API clients draft
  * (pages:draft), everyone in the tenant reads, only admins approve or reject.
  * Approve and reject carry no token scope, so a token can never approve.
  */
+@RequiresFeature('catalog')
 @Controller('content-drafts')
 export class ContentDraftController {
   constructor(

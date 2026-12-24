@@ -1,11 +1,25 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { TENANT_APPROVAL_LABELS, TenantApprovalValues } from '@tradeloom/contracts';
+import {
+  TENANT_APPROVAL_LABELS,
+  TENANT_FEATURE_LABELS,
+  TENANT_PLANS,
+  TenantApprovalValues,
+  TenantFeatureValues,
+  planOf,
+} from '@tradeloom/contracts';
 import { useAuth } from '@/contexts/AuthContext';
 import { signupReviewApi } from '@/lib/api';
-import type { PageMeta, SignupReview, TenantApproval } from '@/types';
-import { Card, EmptyState, PageHeader, Pagination } from '@/components/ui';
+import type { PageMeta, SignupReview, TenantApproval, TenantFeature } from '@/types';
+import { Card, EmptyState, Modal, PageHeader, Pagination } from '@/components/ui';
+
+/** "Chat Pro", or the features of a custom set */
+function planLabel(features: readonly TenantFeature[]): string {
+  const plan = planOf(features);
+  if (plan) return TENANT_PLANS[plan].label;
+  return features.length === 0 ? 'Settings only' : `Custom: ${features.join(', ')}`;
+}
 
 /**
  * Shops that signed up, waiting first (docs/design/signup-approval.md). Nobody of a
@@ -19,6 +33,7 @@ export default function SignupsPage() {
   const [error, setError] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
+  const [planFor, setPlanFor] = useState<SignupReview | null>(null);
   const requestKey = `${approval}|${page}|${reload}`;
   const [loadedKey, setLoadedKey] = useState('');
   const isLoading = loadedKey !== requestKey;
@@ -112,6 +127,7 @@ export default function SignupsPage() {
                 <tr className="text-left text-gray-500 border-b border-gray-200">
                   <th className="py-2 pr-4 font-medium">Shop</th>
                   <th className="py-2 pr-4 font-medium">Signed up by</th>
+                  <th className="py-2 pr-4 font-medium">Plan</th>
                   <th className="py-2 pr-4 font-medium">Signed up</th>
                   {approval !== 'pending' && <th className="py-2 pr-4 font-medium">Decided</th>}
                   <th className="py-2 font-medium" />
@@ -135,6 +151,16 @@ export default function SignupsPage() {
                       ) : (
                         <span className="text-gray-400">No owner</span>
                       )}
+                    </td>
+                    <td className="py-2 pr-4 text-gray-700">
+                      <p>{planLabel(signup.features)}</p>
+                      <button
+                        type="button"
+                        onClick={() => setPlanFor(signup)}
+                        className="text-blue-600 hover:text-blue-500"
+                      >
+                        Change plan
+                      </button>
                     </td>
                     <td className="py-2 pr-4 text-gray-600 whitespace-nowrap">
                       {new Date(signup.createdAt).toLocaleString()}
@@ -174,6 +200,106 @@ export default function SignupsPage() {
           </div>
         )}
       </Card>
+
+      {planFor && (
+        <PlanModal
+          signup={planFor}
+          onClose={() => setPlanFor(null)}
+          onSaved={() => {
+            setPlanFor(null);
+            setReload((value) => value + 1);
+          }}
+        />
+      )}
     </div>
+  );
+}
+
+/** A shop's plan: pick one, or tick features for a custom set. Takes effect on the shop's next request. */
+function PlanModal({
+  signup,
+  onClose,
+  onSaved,
+}: {
+  signup: SignupReview;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const { getToken } = useAuth();
+  const [features, setFeatures] = useState<TenantFeature[]>(signup.features);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const plan = planOf(features);
+
+  const toggle = (feature: TenantFeature) =>
+    setFeatures((current) =>
+      current.includes(feature) ? current.filter((value) => value !== feature) : [...current, feature],
+    );
+
+  const save = async () => {
+    const token = getToken();
+    if (!token) return;
+    setSaving(true);
+    setError('');
+    try {
+      await signupReviewApi.setFeatures(token, signup.id, features);
+      onSaved();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'The plan could not be saved');
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Modal isOpen onClose={onClose} title={`Plan of ${signup.name}`} size="md">
+      <div className="space-y-5 text-sm">
+        <fieldset className="space-y-2">
+          <legend className="font-medium text-gray-900 mb-1">Plan</legend>
+          {(Object.keys(TENANT_PLANS) as (keyof typeof TENANT_PLANS)[]).map((key) => (
+            <label key={key} className="flex items-center gap-2">
+              <input
+                type="radio"
+                name="plan"
+                checked={plan === key}
+                onChange={() => setFeatures([...TENANT_PLANS[key].features])}
+              />
+              <span>{TENANT_PLANS[key].label}</span>
+            </label>
+          ))}
+          {plan === null && <p className="text-gray-500">Custom set</p>}
+        </fieldset>
+
+        <fieldset className="space-y-2">
+          <legend className="font-medium text-gray-900 mb-1">Features</legend>
+          {TenantFeatureValues.map((feature) => (
+            <label key={feature} className="flex items-center gap-2">
+              <input type="checkbox" checked={features.includes(feature)} onChange={() => toggle(feature)} />
+              <span>{TENANT_FEATURE_LABELS[feature]}</span>
+            </label>
+          ))}
+          <p className="text-gray-500">Settings, team and the dashboard are in every plan.</p>
+        </fieldset>
+
+        {error && <p className="text-red-700">{error}</p>}
+
+        <div className="flex justify-end gap-2">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-3 py-1.5 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={save}
+            disabled={saving}
+            className="px-3 py-1.5 rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50"
+          >
+            Save plan
+          </button>
+        </div>
+      </div>
+    </Modal>
   );
 }

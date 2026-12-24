@@ -28,10 +28,12 @@ import type {
 import { ZodBody, ZodQuery } from '../decorators/zod.decorator';
 import { ApiTokenScopes } from '../decorators/api-token-scopes.decorator';
 import { ADMIN_ROLES, ALL_ROLES, Roles } from '../decorators/roles.decorator';
+import { RequiresFeature } from '../decorators/requires-feature.decorator';
 
 // Integrations are admin-only (docs/design/team-members.md): one wrong mapping or sync
 // changes the live store
 @Roles(...ADMIN_ROLES)
+@RequiresFeature('store_sync')
 @Controller('integrations/sync-resources')
 @UseGuards(JwtAuthGuard, TenantGuard)
 export class SyncResourceController {

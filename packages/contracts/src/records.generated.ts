@@ -8,6 +8,8 @@ import { z } from 'zod';
 
 export const TenantApprovalValues = ['pending', 'approved', 'rejected'] as const;
 
+export const TenantFeatureValues = ['chat', 'catalog', 'store_sync', 'trade_in'] as const;
+
 export const ContentChangeSetStatusValues = ['pending', 'applying', 'applied', 'failed', 'rejected'] as const;
 
 export const ContentDraftActionValues = ['createNode', 'updateNode', 'reorderNodes', 'setCollectionRule'] as const;
@@ -62,6 +64,7 @@ export const TenantRecordSchema = z.object({
   isActive: z.boolean(),
   approval: z.enum(TenantApprovalValues),
   reviewedAt: z.iso.datetime().nullable(),
+  features: z.array(z.enum(TenantFeatureValues)),
   settings: z.json().nullable(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),

@@ -12,6 +12,7 @@ import { ClientProxy } from '@nestjs/microservices';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator';
 import { ROLES_KEY } from '../decorators/roles.decorator';
 import { API_TOKEN_SCOPES_KEY } from '../decorators/api-token-scopes.decorator';
+import { REQUIRED_FEATURE_KEY } from '../decorators/requires-feature.decorator';
 import {
   SERVICES,
   MESSAGE_PATTERNS,
@@ -20,7 +21,11 @@ import {
   API_TOKEN_PREFIX,
   sendMessage,
 } from '@app/shared';
-import type { ApiTokenScope, AuthenticatedUser } from '@app/shared';
+import type {
+  ApiTokenScope,
+  AuthenticatedUser,
+  TenantFeature,
+} from '@app/shared';
 import type { Request } from 'express';
 import { headerValue } from './gateway-request';
 import type { GatewayRequest } from './gateway-request';
@@ -77,6 +82,16 @@ export class JwtAuthGuard implements CanActivate {
         }
       }
 
+      // The shop's plan (docs/design/chatbot.md § 1); 403 like a role, never 401
+      const requiredFeature = this.reflector.getAllAndOverride<
+        TenantFeature | undefined
+      >(REQUIRED_FEATURE_KEY, [context.getHandler(), context.getClass()]);
+      if (requiredFeature && !user.features.includes(requiredFeature)) {
+        throw new ForbiddenException(
+          `Your shop's plan does not include ${requiredFeature}`,
+        );
+      }
+
       return true;
     } catch (error) {
       if (
@@ -103,6 +118,7 @@ export class JwtAuthGuard implements CanActivate {
       email: payload.email,
       tenantId: payload.tenantId,
       role: payload.role,
+      features: payload.features,
     };
   }
 
@@ -145,6 +161,7 @@ export class JwtAuthGuard implements CanActivate {
       role: principal.role,
       apiTokenScopes: principal.apiTokenScopes,
       apiTokenId: principal.apiTokenId,
+      features: principal.features,
     };
   }
 

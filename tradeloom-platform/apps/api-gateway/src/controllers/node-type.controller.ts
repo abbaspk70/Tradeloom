@@ -28,7 +28,9 @@ import type {
 import { CurrentUser } from '../decorators/current-user.decorator';
 import { ZodBody } from '../decorators/zod.decorator';
 import { ApiTokenScopes } from '../decorators/api-token-scopes.decorator';
+import { RequiresFeature } from '../decorators/requires-feature.decorator';
 
+@RequiresFeature('catalog')
 @Controller('node-types')
 export class NodeTypeController {
   constructor(

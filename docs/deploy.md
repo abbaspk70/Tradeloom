@@ -56,6 +56,15 @@ never sent by chat or email) and `SMTP_FROM_ADDRESS` (the verified sender). Comp
 to start the stack without them, so `update.sh` stops at step 3 and the running version
 keeps serving.
 
+**Step 3 stops with "Conflict. The container name "/<id>_tradeloom-…" is already in use"**
+(happened 2026-12-24, about 10 minutes down): Compose had stopped the old containers and left
+every Tradeloom container in `Created`, so the site is **down**, not on the old version. The
+data is in the named volumes and untouched. Remove the half-made container whose name starts
+with an id (`docker ps -a | grep _tradeloom-`, then `docker rm <its id>`; it never ran) and
+start the stack from the images already built:
+`cd /opt/tradeloom/tradeloom-platform && docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d`.
+Then check `/api/health` and the front page.
+
 Going back: `cd /opt/tradeloom && git checkout <previous commit>` and run `update.sh`'s
 step 3 by hand (`cd tradeloom-platform && docker compose -f docker-compose.yml -f
 docker-compose.prod.yml up -d --build`); for data, restore the dump step 1 made (below).

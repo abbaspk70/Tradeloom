@@ -41,6 +41,7 @@ describe('ChatIndexService', () => {
     entity: { findMany: jest.fn() },
     shopLocation: { findMany: jest.fn() },
     chatQuestion: { findMany: jest.fn() },
+    chatSimpleService: { findMany: jest.fn() },
     chatKnowledge: {
       deleteMany: jest.fn((args: unknown) => ({ op: 'deleteMany', args })),
       createMany: jest.fn((args: unknown) => ({ op: 'createMany', args })),
@@ -181,6 +182,37 @@ describe('ChatIndexService', () => {
     expect(replaced().where).toEqual({ tenantId: 't1' });
     // The shop's own questions are written again with the rest
     expect(replaced().data.map((fact) => fact.sourceType)).toContain('faq');
+  });
+
+  it('rebuilds a chat-only shop with its own services', async () => {
+    shop(['chat']);
+    prisma.chatQuestion.findMany.mockResolvedValue([]);
+    prisma.chatSimpleService.findMany.mockResolvedValue([
+      {
+        id: 'cs1',
+        name: 'Däckbyte',
+        price: 499,
+        priceIsFrom: true,
+        duration: '30 min',
+        description: null,
+        link: null,
+      },
+    ]);
+    await service.index({ tenantId: 't1', target: 'all' });
+    expect(prisma.chatSimpleService.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { tenantId: 't1' } }),
+    );
+    expect(replaced().data.map((fact) => fact.sourceType)).toEqual([
+      'chat_service',
+    ]);
+  });
+
+  it('gives a shop with `catalog` no facts from its own services list', async () => {
+    shop(['chat', 'catalog']);
+    prisma.service.findMany.mockResolvedValue([]);
+    prisma.chatQuestion.findMany.mockResolvedValue([]);
+    await service.index({ tenantId: 't1', target: 'all' });
+    expect(prisma.chatSimpleService.findMany).not.toHaveBeenCalled();
   });
 
   it('ignores a job without the record it names', async () => {

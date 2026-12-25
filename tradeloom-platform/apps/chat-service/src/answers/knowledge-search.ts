@@ -44,7 +44,7 @@ export class KnowledgeSearch {
   ): Promise<FoundFact[]> {
     const words = searchWords(query);
     const kindFilter = kind
-      ? Prisma.sql`AND "sourceType" = ${kind}::"ChatKnowledgeSource"`
+      ? Prisma.sql`AND "sourceType"::text IN (${Prisma.join(sourcesOf(kind))})`
       : Prisma.empty;
     if (words.length === 0) {
       // Only a kind: its first facts (the locations, the business)
@@ -72,4 +72,12 @@ export class KnowledgeSearch {
       ORDER BY score DESC, title
       LIMIT ${SEARCH_RESULTS}`;
   }
+}
+
+/**
+ * The fact kinds a tool kind covers: a chat-only shop's own services (chat_service) are
+ * services to the bot, so its tools and instructions stay the same for every plan
+ */
+export function sourcesOf(kind: ChatKnowledgeSource): ChatKnowledgeSource[] {
+  return kind === 'service' ? ['service', 'chat_service'] : [kind];
 }

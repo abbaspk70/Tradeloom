@@ -56,7 +56,7 @@ export const TradeInPayoutMethodValues = ['swish', 'bank_transfer', 'store_credi
 
 export const EmailStatusValues = ['queued', 'sent', 'failed'] as const;
 
-export const ChatKnowledgeSourceValues = ['service', 'location', 'business', 'trade_in', 'faq'] as const;
+export const ChatKnowledgeSourceValues = ['service', 'location', 'business', 'trade_in', 'faq', 'chat_service'] as const;
 
 export const ChatChannelValues = ['widget', 'try'] as const;
 
@@ -861,6 +861,20 @@ export const ChatKeyRecordSchema = z.object({
   createdAt: z.iso.datetime(),
 });
 export type ChatKeyRecord = z.infer<typeof ChatKeyRecordSchema>;
+
+export const ChatSimpleServiceRecordSchema = z.object({
+  id: z.string(),
+  tenantId: z.string(),
+  name: z.string(),
+  price: z.string().nullable(),
+  priceIsFrom: z.boolean(),
+  duration: z.string().nullable(),
+  description: z.string().nullable(),
+  link: z.string().nullable(),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+});
+export type ChatSimpleServiceRecord = z.infer<typeof ChatSimpleServiceRecordSchema>;
 
 export const ChatQuestionRecordSchema = z.object({
   id: z.string(),

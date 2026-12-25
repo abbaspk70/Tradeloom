@@ -4,6 +4,7 @@ import { MESSAGE_PATTERNS } from '@app/shared';
 import type { ChatWidgetConfigResponse, MessagePayload } from '@app/shared';
 import { ChatKeyService } from './chat-key.service';
 import { ChatQuestionService } from './knowledge/chat-question.service';
+import { ChatSimpleServices } from './knowledge/chat-simple-services';
 import { ChatSettingsService } from './chat-settings.service';
 import { ChatIndexService } from './knowledge/chat-index.service';
 import { ChatIndexWorker } from './knowledge/chat-index.worker';
@@ -25,6 +26,7 @@ export class ChatController {
     private readonly widgetAccess: WidgetAccessService,
     private readonly leads: ChatLeadService,
     private readonly questions: ChatQuestionService,
+    private readonly simpleServices: ChatSimpleServices,
     private readonly conversations: ChatConversationService,
     private readonly statistics: ChatStatisticsService,
   ) {}
@@ -115,6 +117,39 @@ export class ChatController {
     data: MessagePayload<typeof MESSAGE_PATTERNS.CHAT_QUESTION_DELETE>,
   ) {
     return this.questions.delete(data.tenantId, data.id);
+  }
+
+  // A chat-only shop's own services with prices
+  @MessagePattern(MESSAGE_PATTERNS.CHAT_SIMPLE_SERVICE_LIST)
+  listSimpleServices(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.CHAT_SIMPLE_SERVICE_LIST>,
+  ) {
+    return this.simpleServices.list(data.tenantId);
+  }
+
+  @MessagePattern(MESSAGE_PATTERNS.CHAT_SIMPLE_SERVICE_CREATE)
+  createSimpleService(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.CHAT_SIMPLE_SERVICE_CREATE>,
+  ) {
+    return this.simpleServices.create(data.tenantId, data.dto);
+  }
+
+  @MessagePattern(MESSAGE_PATTERNS.CHAT_SIMPLE_SERVICE_UPDATE)
+  updateSimpleService(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.CHAT_SIMPLE_SERVICE_UPDATE>,
+  ) {
+    return this.simpleServices.update(data.tenantId, data.id, data.dto);
+  }
+
+  @MessagePattern(MESSAGE_PATTERNS.CHAT_SIMPLE_SERVICE_DELETE)
+  deleteSimpleService(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.CHAT_SIMPLE_SERVICE_DELETE>,
+  ) {
+    return this.simpleServices.delete(data.tenantId, data.id);
   }
 
   // The shop's leads (Staff and Admins, at the gateway)

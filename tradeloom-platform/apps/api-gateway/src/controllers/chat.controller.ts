@@ -17,6 +17,7 @@ import {
   ChatConversationQuerySchema,
   ChatTryMessageSchema,
   SaveChatQuestionSchema,
+  SaveChatSimpleServiceSchema,
   SaveChatSettingsSchema,
   sendMessage,
 } from '@app/shared';
@@ -25,6 +26,7 @@ import type {
   ChatConversationQuery,
   ChatTryMessageDto,
   SaveChatQuestionDto,
+  SaveChatSimpleServiceDto,
   SaveChatSettingsDto,
 } from '@app/shared';
 import { CurrentUser } from '../decorators/current-user.decorator';
@@ -119,6 +121,53 @@ export class ChatController {
       id,
       dto,
     });
+  }
+
+  // A chat-only shop's own services with prices: each one a fact while the plan has no `catalog`
+  @Get('services')
+  async listSimpleServices(@CurrentUser() user: AuthenticatedUser) {
+    return sendMessage(
+      this.chatClient,
+      MESSAGE_PATTERNS.CHAT_SIMPLE_SERVICE_LIST,
+      { tenantId: user.tenantId },
+    );
+  }
+
+  @Post('services')
+  async createSimpleService(
+    @CurrentUser() user: AuthenticatedUser,
+    @ZodBody(SaveChatSimpleServiceSchema) dto: SaveChatSimpleServiceDto,
+  ) {
+    return sendMessage(
+      this.chatClient,
+      MESSAGE_PATTERNS.CHAT_SIMPLE_SERVICE_CREATE,
+      { tenantId: user.tenantId, dto },
+    );
+  }
+
+  @Put('services/:id')
+  async updateSimpleService(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @ZodBody(SaveChatSimpleServiceSchema) dto: SaveChatSimpleServiceDto,
+  ) {
+    return sendMessage(
+      this.chatClient,
+      MESSAGE_PATTERNS.CHAT_SIMPLE_SERVICE_UPDATE,
+      { tenantId: user.tenantId, id, dto },
+    );
+  }
+
+  @Delete('services/:id')
+  async deleteSimpleService(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return sendMessage(
+      this.chatClient,
+      MESSAGE_PATTERNS.CHAT_SIMPLE_SERVICE_DELETE,
+      { tenantId: user.tenantId, id },
+    );
   }
 
   @Delete('questions/:id')

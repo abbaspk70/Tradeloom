@@ -29,6 +29,7 @@ import type {
   SaveChatSettingsDto,
   ChatWidgetLeadDto,
   SaveChatQuestionDto,
+  SaveChatSimpleServiceDto,
   ChatLeadQuery,
   ChatConversationQuery,
   UpdateChatLeadDto,
@@ -1186,6 +1187,20 @@ export interface MessagePayloads {
     dto: SaveChatQuestionDto;
   };
   [MESSAGE_PATTERNS.CHAT_QUESTION_DELETE]: { tenantId: string; id: string };
+  [MESSAGE_PATTERNS.CHAT_SIMPLE_SERVICE_LIST]: { tenantId: string };
+  [MESSAGE_PATTERNS.CHAT_SIMPLE_SERVICE_CREATE]: {
+    tenantId: string;
+    dto: SaveChatSimpleServiceDto;
+  };
+  [MESSAGE_PATTERNS.CHAT_SIMPLE_SERVICE_UPDATE]: {
+    tenantId: string;
+    id: string;
+    dto: SaveChatSimpleServiceDto;
+  };
+  [MESSAGE_PATTERNS.CHAT_SIMPLE_SERVICE_DELETE]: {
+    tenantId: string;
+    id: string;
+  };
   [MESSAGE_PATTERNS.CHAT_LEAD_LIST]: { tenantId: string; query: ChatLeadQuery };
   [MESSAGE_PATTERNS.CHAT_LEAD_GET]: { tenantId: string; id: string };
   // userId: the team member setting the status (shown with the lead)

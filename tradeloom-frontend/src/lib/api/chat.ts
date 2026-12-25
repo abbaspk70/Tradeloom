@@ -5,6 +5,7 @@ import type {
   ChatLeadStatus,
   ChatTryMessageData,
   SaveChatQuestionData,
+  SaveChatSimpleServiceData,
   SaveChatSettingsData,
   UpdateChatLeadData,
 } from '@/types';
@@ -51,6 +52,27 @@ export const chatApi = {
 
   deleteQuestion: (token: string, id: string) =>
     fetchParsed(Contracts.SuccessResponseSchema, `/chat/questions/${id}`, { method: 'DELETE', token }),
+
+  // A chat-only shop's own services with prices
+  getSimpleServices: (token: string) =>
+    fetchParsed(Contracts.ChatSimpleServiceListResponseSchema, '/chat/services', { token }),
+
+  createSimpleService: (token: string, data: SaveChatSimpleServiceData) =>
+    fetchParsed(Contracts.ChatSimpleServiceResponseSchema, '/chat/services', {
+      method: 'POST',
+      token,
+      body: JSON.stringify(data),
+    }),
+
+  updateSimpleService: (token: string, id: string, data: SaveChatSimpleServiceData) =>
+    fetchParsed(Contracts.ChatSimpleServiceResponseSchema, `/chat/services/${id}`, {
+      method: 'PUT',
+      token,
+      body: JSON.stringify(data),
+    }),
+
+  deleteSimpleService: (token: string, id: string) =>
+    fetchParsed(Contracts.SuccessResponseSchema, `/chat/services/${id}`, { method: 'DELETE', token }),
 
   getUsage: (token: string) => fetchParsed(Contracts.ChatUsageResponseSchema, '/chat/usage', { token }),
 

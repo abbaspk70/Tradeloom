@@ -1,6 +1,10 @@
 import { z } from 'zod';
 import type { TenantFeature } from './plans.contracts';
-import { PageQuerySchema, paginatedResponse } from './common.contracts';
+import {
+  PageQuerySchema,
+  optionalNotNull,
+  paginatedResponse,
+} from './common.contracts';
 import {
   ChatKeyRecordSchema,
   ChatKnowledgeSourceValues,
@@ -9,6 +13,7 @@ import {
   ChatLeadStatusValues,
   ChatMessageRecordSchema,
   ChatQuestionRecordSchema,
+  ChatSimpleServiceRecordSchema,
   ChatSettingsRecordSchema,
 } from './records.generated';
 
@@ -187,6 +192,41 @@ export const ChatQuestionResponseSchema = ChatQuestionRecordSchema.omit({
 export type ChatQuestionResponse = z.infer<typeof ChatQuestionResponseSchema>;
 export const ChatQuestionListResponseSchema = z.array(
   ChatQuestionResponseSchema,
+);
+
+/**
+ * A chat-only shop's own services with prices (docs/design/chatbot.md § 2): the bot's services
+ * when the shop's plan has no `catalog`
+ */
+export const MAX_CHAT_SIMPLE_SERVICES = 200;
+
+/** POST /chat/services, PUT /chat/services/:id */
+export const SaveChatSimpleServiceSchema = z.strictObject({
+  name: z.string().trim().min(1).max(100),
+  // Empty: the price is given after a look at the job
+  price: z.number().min(0).max(1_000_000).multipleOf(0.01).nullish(),
+  priceIsFrom: optionalNotNull(z.boolean()),
+  duration: z.string().trim().max(60).nullish(),
+  description: z.string().trim().max(1000).nullish(),
+  link: z
+    .url({ protocol: /^https$/ })
+    .max(500)
+    .nullish(),
+});
+export type SaveChatSimpleServiceDto = z.infer<
+  typeof SaveChatSimpleServiceSchema
+>;
+
+/** GET /chat/services: oldest first, as the shop wrote them */
+export const ChatSimpleServiceResponseSchema =
+  ChatSimpleServiceRecordSchema.omit({ tenantId: true }).extend({
+    price: z.number().nullable(),
+  });
+export type ChatSimpleServiceResponse = z.infer<
+  typeof ChatSimpleServiceResponseSchema
+>;
+export const ChatSimpleServiceListResponseSchema = z.array(
+  ChatSimpleServiceResponseSchema,
 );
 
 /** POST /chat/try: a message in Try it (the shop's admins test the bot in Tradeloom) */

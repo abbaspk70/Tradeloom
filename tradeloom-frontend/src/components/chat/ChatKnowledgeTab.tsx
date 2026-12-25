@@ -2,18 +2,28 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import type { ChatKnowledgeSource } from '@tradeloom/contracts';
+import type { ChatKnowledgeSource, TenantFeature } from '@tradeloom/contracts';
+import { useAuth } from '@/contexts/AuthContext';
 import { chatApi } from '@/lib/api';
 import type { ChatKnowledgeSummary } from '@/types';
 import { Button, Card, CardHeader } from '@/components/ui';
 import { ChatQuestionsCard } from './ChatQuestionsCard';
+import { ChatSimpleServicesCard } from './ChatSimpleServicesCard';
 
-const SOURCES: { source: ChatKnowledgeSource; label: string; from: string; href: string }[] = [
-  { source: 'service', label: 'Services', from: 'Offered services with their prices and times', href: '/services' },
-  { source: 'location', label: 'Locations', from: 'Active locations with addresses and opening hours', href: '/settings' },
-  { source: 'business', label: 'Business', from: 'Your business profile: contacts and currency', href: '/settings' },
-  { source: 'trade_in', label: 'Trade-in prices', from: 'What you pay for a device, as “up to”', href: '/trade-in' },
-  { source: 'faq', label: 'Your questions and answers', from: 'Written below', href: '/chat' },
+// Each kind with the plan that gives it: a shop without `catalog` writes its own services below
+const SOURCES: {
+  source: ChatKnowledgeSource;
+  label: string;
+  from: string;
+  href: string;
+  shown: (features: readonly TenantFeature[]) => boolean;
+}[] = [
+  { source: 'service', label: 'Services', from: 'Offered services with their prices and times', href: '/services', shown: (f) => f.includes('catalog') },
+  { source: 'chat_service', label: 'Your services and prices', from: 'Written below', href: '/chat', shown: (f) => !f.includes('catalog') },
+  { source: 'location', label: 'Locations', from: 'Active locations with addresses and opening hours', href: '/settings?tab=locations', shown: () => true },
+  { source: 'business', label: 'Business', from: 'Your business profile: contacts and currency', href: '/settings', shown: () => true },
+  { source: 'trade_in', label: 'Trade-in prices', from: 'What you pay for a device, as “up to”', href: '/trade-in', shown: (f) => f.includes('trade_in') },
+  { source: 'faq', label: 'Your questions and answers', from: 'Written below', href: '/chat', shown: () => true },
 ];
 
 /**
@@ -22,6 +32,8 @@ const SOURCES: { source: ChatKnowledgeSource; label: string; from: string; href:
  * again (after a large import, or when something looks out of date).
  */
 export function ChatKnowledgeTab({ getToken, onError }: { getToken: () => string | null; onError: (message: string) => void }) {
+  const features = useAuth().user?.features ?? [];
+  const hasCatalog = features.includes('catalog');
   const [summary, setSummary] = useState<ChatKnowledgeSummary | null>(null);
   const [reload, setReload] = useState(0);
   const [queued, setQueued] = useState(false);
@@ -59,7 +71,11 @@ export function ChatKnowledgeTab({ getToken, onError }: { getToken: () => string
       <Card>
         <CardHeader
           title="What the bot knows"
-          description="The bot answers only from these facts, copied from your data in Tradeloom. A change to a service, location or price reaches the bot within seconds."
+          description={
+            hasCatalog
+              ? 'The bot answers only from these facts, copied from your data in Tradeloom. A change to a service, location or price reaches the bot within seconds.'
+              : 'The bot answers only from these facts: your services and questions below, and your business profile and locations under Settings. A change reaches the bot within seconds.'
+          }
           actions={
             <div className="flex items-center gap-2">
               <Button size="sm" variant="secondary" onClick={() => setReload((n) => n + 1)}>
@@ -85,7 +101,7 @@ export function ChatKnowledgeTab({ getToken, onError }: { getToken: () => string
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-100">
-            {SOURCES.map(({ source, label, from, href }) => (
+            {SOURCES.filter(({ shown }) => shown(features)).map(({ source, label, from, href }) => (
               <tr key={source}>
                 <td className="py-2 pr-4 font-medium text-gray-900">
                   <Link href={href} className="hover:text-indigo-700">
@@ -115,6 +131,7 @@ export function ChatKnowledgeTab({ getToken, onError }: { getToken: () => string
           </p>
         )}
       </Card>
+      {!hasCatalog && <ChatSimpleServicesCard getToken={getToken} onError={onError} onChanged={() => setReload((n) => n + 1)} />}
       <ChatQuestionsCard getToken={getToken} onError={onError} onChanged={() => setReload((n) => n + 1)} />
     </div>
   );

@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import type { TenantFeature } from '@prisma/client';
+import type { ChatSimpleService, TenantFeature } from '@prisma/client';
 import { PrismaService } from '@app/shared';
 import type {
   ChatIndexJob,
@@ -13,8 +13,10 @@ import {
   locationFact,
   serviceFact,
   shopContext,
+  simpleServiceFact,
   tradeInFact,
 } from './facts';
+import { hasSimpleServices } from './chat-simple-services';
 import type { KnowledgeFact, ShopContext } from './facts';
 
 const serviceFactSelect = {
@@ -76,6 +78,7 @@ const SOURCES: ChatKnowledgeSource[] = [
   'business',
   'trade_in',
   'faq',
+  'chat_service',
 ];
 
 /**
@@ -191,15 +194,23 @@ export class ChatIndexService {
 
   private async rebuild(context: IndexContext): Promise<void> {
     const tenantId = context.shop.tenantId;
-    const [services, tradeIns, locations, questions] = await Promise.all([
-      this.services(context, {}),
-      this.tradeIns(context, {}),
-      this.locations(context, {}),
-      this.prisma.chatQuestion.findMany({
-        where: { tenantId },
-        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-      }),
-    ]);
+    const [services, tradeIns, locations, questions, simpleServices] =
+      await Promise.all([
+        this.services(context, {}),
+        this.tradeIns(context, {}),
+        this.locations(context, {}),
+        this.prisma.chatQuestion.findMany({
+          where: { tenantId },
+          orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+        }),
+        // A shop with `catalog` answers from its real services instead
+        hasSimpleServices(context.features)
+          ? this.prisma.chatSimpleService.findMany({
+              where: { tenantId },
+              orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+            })
+          : Promise.resolve<ChatSimpleService[]>([]),
+      ]);
     const business = businessFact(context.shop);
     const facts = [
       ...(business ? [business] : []),
@@ -207,6 +218,7 @@ export class ChatIndexService {
       ...services.facts,
       ...tradeIns.facts,
       ...questions.map(questionFact),
+      ...simpleServices.map((row) => simpleServiceFact(row, context.shop)),
     ];
     await this.replace(tenantId, {}, facts);
     this.logger.log({

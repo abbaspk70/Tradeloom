@@ -88,6 +88,7 @@ model Tenant {
   chatSettings          ChatSettings?
   chatKeys              ChatKey[]
   chatQuestions         ChatQuestion[]
+  chatSimpleServices    ChatSimpleService[]
   chatKnowledge         ChatKnowledge[]
   chatConversations     ChatConversation[]
   chatUsage             ChatUsage[]
@@ -1692,6 +1693,30 @@ enum ChatKnowledgeSource {
   business
   trade_in
   faq
+  chat_service
+}
+
+/// A chat-only shop's own list of services with prices (docs/design/chatbot.md § 2, § 10): written on
+/// the Chat screen, each one a fact (sourceType chat_service) replaced with every edit. Not the
+/// service tables: a shop with `catalog` answers from its real services and gets no such facts
+model ChatSimpleService {
+  id          String   @id @default(uuid())
+  tenantId    String
+  tenant      Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  name        String
+  // Empty: the price is given after a look at the job
+  price       Decimal? @db.Decimal(10, 2)
+  // "from" the price
+  priceIsFrom Boolean  @default(false)
+  // How long it takes, in the shop's words ("30–60 min")
+  duration    String?
+  description String?
+  // The service's page on the shop's website (https)
+  link        String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([tenantId, createdAt])
 }
 
 /// The shop's own questions and answers for its chatbot (docs/design/chatbot.md § 10): written

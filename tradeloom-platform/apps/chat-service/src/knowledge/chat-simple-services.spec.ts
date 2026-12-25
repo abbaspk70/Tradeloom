@@ -1,0 +1,148 @@
+import type { PrismaService } from '@app/shared';
+import { MAX_CHAT_SIMPLE_SERVICES } from '@app/shared';
+import { ChatSimpleServices, hasSimpleServices } from './chat-simple-services';
+
+describe('ChatSimpleServices', () => {
+  const at = new Date('2026-12-26T10:00:00Z');
+  const row = {
+    id: 'cs1',
+    tenantId: 't1',
+    name: 'Däckbyte',
+    price: { toString: () => '499.00' },
+    priceIsFrom: false,
+    duration: null,
+    description: null,
+    link: null,
+    createdAt: at,
+    updatedAt: at,
+  };
+  const tx = {
+    chatSimpleService: {
+      create: jest.fn(),
+      updateMany: jest.fn(),
+      findFirstOrThrow: jest.fn(),
+      deleteMany: jest.fn(),
+    },
+    chatKnowledge: { create: jest.fn(), deleteMany: jest.fn() },
+    tenant: { findUnique: jest.fn() },
+  };
+  const prisma = {
+    chatSimpleService: { findMany: jest.fn(), count: jest.fn() },
+    $transaction: jest.fn((fn: (client: typeof tx) => Promise<unknown>) =>
+      fn(tx),
+    ),
+  };
+  const service = new ChatSimpleServices(prisma as unknown as PrismaService);
+  const dto = { name: 'Däckbyte', price: 499, priceIsFrom: undefined };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    prisma.chatSimpleService.count.mockResolvedValue(0);
+    tx.chatSimpleService.create.mockResolvedValue(row);
+    tx.chatSimpleService.updateMany.mockResolvedValue({ count: 1 });
+    tx.chatSimpleService.findFirstOrThrow.mockResolvedValue(row);
+    tx.chatSimpleService.deleteMany.mockResolvedValue({ count: 1 });
+    tx.tenant.findUnique.mockResolvedValue({
+      features: ['chat'],
+      businessProfile: null,
+    });
+  });
+
+  it('lists the shop’s services only, oldest first, prices as numbers', async () => {
+    prisma.chatSimpleService.findMany.mockResolvedValue([row]);
+    const [listed] = await service.list('t1');
+    expect(prisma.chatSimpleService.findMany).toHaveBeenCalledWith({
+      where: { tenantId: 't1' },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    });
+    expect(listed).toMatchObject({ id: 'cs1', price: 499, priceIsFrom: false });
+    expect(listed).not.toHaveProperty('tenantId');
+  });
+
+  it('creates a service and its fact in one transaction for a chat-only shop', async () => {
+    await service.create('t1', dto);
+    expect(tx.chatSimpleService.create).toHaveBeenCalledWith({
+      data: {
+        tenantId: 't1',
+        name: 'Däckbyte',
+        price: 499,
+        duration: null,
+        description: null,
+        link: null,
+      },
+    });
+    expect(tx.chatKnowledge.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        tenantId: 't1',
+        sourceType: 'chat_service',
+        sourceId: 'cs1',
+      }) as unknown,
+    });
+  });
+
+  it('keeps the list of a shop with `catalog` without facts', async () => {
+    tx.tenant.findUnique.mockResolvedValue({
+      features: ['chat', 'catalog'],
+      businessProfile: null,
+    });
+    await service.create('t1', dto);
+    expect(tx.chatSimpleService.create).toHaveBeenCalled();
+    expect(tx.chatKnowledge.create).not.toHaveBeenCalled();
+  });
+
+  it('refuses more than the maximum (409)', async () => {
+    prisma.chatSimpleService.count.mockResolvedValue(MAX_CHAT_SIMPLE_SERVICES);
+    await expect(service.create('t1', dto)).rejects.toMatchObject({
+      status: 409,
+    });
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('updates by id and tenant, replacing the fact; null clears, an absent “from” is kept', async () => {
+    await service.update('t1', 'cs1', { ...dto, price: null, link: null });
+    expect(tx.chatSimpleService.updateMany).toHaveBeenCalledWith({
+      where: { id: 'cs1', tenantId: 't1' },
+      data: {
+        name: 'Däckbyte',
+        price: null,
+        duration: null,
+        description: null,
+        link: null,
+      },
+    });
+    expect(tx.chatKnowledge.deleteMany).toHaveBeenCalledWith({
+      where: { tenantId: 't1', sourceType: 'chat_service', sourceId: 'cs1' },
+    });
+    expect(tx.chatKnowledge.create).toHaveBeenCalled();
+  });
+
+  it('changes nothing of another shop’s service (404)', async () => {
+    tx.chatSimpleService.updateMany.mockResolvedValue({ count: 0 });
+    await expect(service.update('t1', 'cs9', dto)).rejects.toMatchObject({
+      status: 404,
+    });
+    tx.chatSimpleService.deleteMany.mockResolvedValue({ count: 0 });
+    await expect(service.delete('t1', 'cs9')).rejects.toMatchObject({
+      status: 404,
+    });
+    expect(tx.chatKnowledge.create).not.toHaveBeenCalled();
+  });
+
+  it('deletes by id and tenant with its fact', async () => {
+    await expect(service.delete('t1', 'cs1')).resolves.toEqual({
+      success: true,
+    });
+    expect(tx.chatSimpleService.deleteMany).toHaveBeenCalledWith({
+      where: { id: 'cs1', tenantId: 't1' },
+    });
+    expect(tx.chatKnowledge.deleteMany).toHaveBeenCalledWith({
+      where: { tenantId: 't1', sourceType: 'chat_service', sourceId: 'cs1' },
+    });
+  });
+
+  it('answers from the own list only with `chat` and without `catalog`', () => {
+    expect(hasSimpleServices(['chat'])).toBe(true);
+    expect(hasSimpleServices(['chat', 'catalog'])).toBe(false);
+    expect(hasSimpleServices(['catalog'])).toBe(false);
+  });
+});

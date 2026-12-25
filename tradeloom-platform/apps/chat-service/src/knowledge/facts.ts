@@ -273,3 +273,39 @@ export function questionFact(row: {
     body: row.answer,
   };
 }
+
+export interface SimpleServiceFactSource {
+  id: string;
+  name: string;
+  price: Price;
+  priceIsFrom: boolean;
+  duration: string | null;
+  description: string | null;
+  link: string | null;
+}
+
+/** A chat-only shop's own service (ChatSimpleService): what the bot says about it, like a service */
+export function simpleServiceFact(
+  service: SimpleServiceFactSource,
+  shop: ShopContext,
+): KnowledgeFact {
+  return {
+    sourceType: 'chat_service',
+    sourceId: service.id,
+    groupId: null,
+    title: service.name,
+    body: lines([
+      [
+        'Price',
+        service.price == null
+          ? 'given after the shop has looked at the job'
+          : `${service.priceIsFrom ? 'from ' : ''}${money(service.price, shop)}`,
+      ],
+      ['Time', service.duration],
+      ['About', service.description?.replace(/\s+/g, ' ')],
+      ['Page', service.link],
+      // A booking link with placeholders is filled per catalog service; these have no entity or slug
+      ['Booking', shop.bookingUrl?.includes('{') ? null : shop.bookingUrl],
+    ]),
+  };
+}

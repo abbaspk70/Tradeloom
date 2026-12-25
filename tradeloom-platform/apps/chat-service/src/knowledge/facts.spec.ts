@@ -3,6 +3,7 @@ import {
   locationFact,
   serviceFact,
   shopContext,
+  simpleServiceFact,
   tradeInFact,
 } from './facts';
 import type { ServiceFactSource } from './facts';
@@ -253,5 +254,45 @@ describe('tradeInFact', () => {
     expect(
       tradeInFact({ id: 'e1', name: 'x', tradeInBasePrices: [] }, shop),
     ).toBeNull();
+  });
+});
+
+describe('simpleServiceFact', () => {
+  const row = {
+    id: 'cs1',
+    name: 'Däckbyte',
+    price: 499,
+    priceIsFrom: true,
+    duration: '30–45 min',
+    description: 'Byte av\n fyra däck.',
+    link: 'https://shop-a.example/dackbyte',
+  };
+
+  it('writes a chat-only shop’s service like a service: price, time, about, page', () => {
+    const plain = shopContext(
+      't1',
+      { ...profile, bookingUrl: 'https://shop-a.example/boka' },
+      null,
+    );
+    const fact = simpleServiceFact(row, plain);
+    expect(fact).toMatchObject({
+      sourceType: 'chat_service',
+      sourceId: 'cs1',
+      groupId: null,
+      title: 'Däckbyte',
+    });
+    expect(fact.body).toContain('Price: from 499');
+    expect(fact.body).toContain('Time: 30–45 min');
+    expect(fact.body).toContain('About: Byte av fyra däck.');
+    expect(fact.body).toContain('Page: https://shop-a.example/dackbyte');
+    expect(fact.body).toContain('Booking: https://shop-a.example/boka');
+  });
+
+  it('says when the price comes later, and leaves out a booking link made for catalog services', () => {
+    const fact = simpleServiceFact(
+      { ...row, price: null, duration: null, description: null, link: null },
+      shop,
+    );
+    expect(fact.body).toBe('Price: given after the shop has looked at the job');
   });
 });

@@ -4,6 +4,7 @@ import { EmailOutboxModule, HealthController, PrismaModule } from '@app/shared';
 import { ChatController } from './chat.controller';
 import { ChatKeyService } from './chat-key.service';
 import { ChatQuestionService } from './knowledge/chat-question.service';
+import { ChatSimpleServices } from './knowledge/chat-simple-services';
 import { ChatSettingsService } from './chat-settings.service';
 import { ChatIndexService } from './knowledge/chat-index.service';
 import { ChatIndexWorker } from './knowledge/chat-index.worker';
@@ -41,6 +42,7 @@ import { WidgetAccessService } from './widget/widget-access.service';
     WidgetAccessService,
     ChatLeadService,
     ChatQuestionService,
+    ChatSimpleServices,
     ChatConversationService,
     ChatStatisticsService,
     ChatUsageAlerts,

@@ -97,6 +97,12 @@ export function LeadModal({ id, getToken, onError, onClose, onChanged }: LeadMod
             </dd>
             <dt className="text-gray-500">Question</dt>
             <dd className="whitespace-pre-wrap">{lead.question}</dd>
+            {lead.preferredTime && (
+              <>
+                <dt className="text-gray-500">Time that suits</dt>
+                <dd className="whitespace-pre-wrap">{lead.preferredTime} (asked for, not booked)</dd>
+              </>
+            )}
             <dt className="text-gray-500">Why the form</dt>
             <dd>{leadReason(lead.reason)}</dd>
           </dl>

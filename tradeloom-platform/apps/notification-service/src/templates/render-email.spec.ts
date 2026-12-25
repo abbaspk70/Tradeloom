@@ -397,6 +397,29 @@ describe('the chat lead email', () => {
       'Besökare: Vad kostar skärmbyte?\nChatten: 1 990 kr.',
     );
     expect(email.text).toContain('https://app.example/chat/leads');
+    expect(email.text).not.toContain('Tid som passar');
+  });
+
+  it('adds a booking request’s time to the question, also in a shop’s own text', () => {
+    const email = renderEmail(
+      {
+        kind: 'chat_lead_alert',
+        data: {
+          name: 'Anna',
+          email: null,
+          phone: '070-123 45 67',
+          question: 'Boka skärmbyte iPhone 13',
+          preferredTime: ' tisdag eftermiddag ',
+          conversation: [],
+        },
+      },
+      { subject: 'Ny bokning', body: '{question}' },
+      shop,
+      'https://app.example',
+    );
+    expect(email.text).toContain(
+      'Boka skärmbyte iPhone 13\nTid som passar besökaren: tisdag eftermiddag',
+    );
   });
 });
 

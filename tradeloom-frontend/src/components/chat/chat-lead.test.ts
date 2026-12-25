@@ -4,6 +4,7 @@ import { leadContactLinks, leadReason } from './chat-lead';
 describe('leadReason', () => {
   it('names the known reasons and the form opened without one', () => {
     expect(leadReason('not_in_facts')).toBe('The bot did not know');
+    expect(leadReason('booking')).toBe('Booking request');
     expect(leadReason(null)).toBe('The visitor opened the form');
   });
 

@@ -1903,6 +1903,9 @@ model ChatLead {
   email           String?
   phone           String?
   question        String
+  // A booking request's time that suits the visitor, in their words (the form asks only
+  // when the bot handed off to book; docs/design/chatbot.md step 5b); never a booking
+  preferredTime   String?
   // Why the bot handed off (not_in_facts, visitor_asked, booking, other); null when the visitor opened the form
   reason          String?
   status          ChatLeadStatus   @default(new)

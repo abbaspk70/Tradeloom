@@ -52,7 +52,15 @@ export const chatLeadValues = (
 ): EmailValues => ({
   lead_name: lead.name.trim(),
   lead_contact: [lead.email, lead.phone].filter(Boolean).join(', '),
-  question: lead.question.trim(),
+  // A booking request's time goes with the question, so a shop's own text shows it too
+  question: [
+    lead.question.trim(),
+    lead.preferredTime?.trim()
+      ? `Tid som passar besökaren: ${lead.preferredTime.trim()}`
+      : null,
+  ]
+    .filter(Boolean)
+    .join('\n'),
   conversation:
     lead.conversation
       .slice(-CONVERSATION_LINES)

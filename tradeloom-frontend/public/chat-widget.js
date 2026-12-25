@@ -40,6 +40,11 @@
       contactSend: "Send",
       contactNeed: "Give an email address or a phone number.",
       contactDone: "Thank you! The shop will contact you.",
+      bookingTitle:
+        "Leave your details and a time that suits you; the shop will contact you to agree on the booking",
+      preferredTime: "A time that suits you, e.g. Tuesday afternoon",
+      bookingDone:
+        "Thank you! The shop will contact you to agree on a time. Nothing is booked yet.",
       contactOpen: "Contact the shop",
       tooFast: "Slow down a little and try again in a moment.",
       unavailable: "The chat is not available right now. Try again later.",
@@ -65,6 +70,11 @@
       contactSend: "Skicka",
       contactNeed: "Ange en e-postadress eller ett telefonnummer.",
       contactDone: "Tack! Butiken kontaktar dig.",
+      bookingTitle:
+        "Lämna dina uppgifter och en tid som passar, så kontaktar butiken dig för att bestämma bokningen",
+      preferredTime: "En tid som passar, t.ex. tisdag eftermiddag",
+      bookingDone:
+        "Tack! Butiken kontaktar dig för att bestämma en tid. Inget är bokat ännu.",
       contactOpen: "Kontakta butiken",
       tooFast: "Vänta en liten stund och försök igen.",
       unavailable: "Chatten är inte tillgänglig just nu. Försök igen senare.",
@@ -276,8 +286,11 @@
       log.scrollTop = log.scrollHeight;
     }
 
-    function showContact() {
+    // booking: the bot handed off to book, so the form also asks for a time (a request,
+    // never a booking: the shop contacts the visitor)
+    function showContact(booking) {
       if (contactShown || !conversationId) return;
+      booking = booking === true;
       contactShown = true;
       if (contactLink) contactLink.remove();
       var name = el("input", { "aria-label": t.name, placeholder: t.name, maxlength: "100", autocomplete: "name" });
@@ -285,17 +298,19 @@
       var phone = el("input", { type: "tel", "aria-label": t.phone, placeholder: t.phone, maxlength: "30", autocomplete: "tel" });
       var question = el("textarea", { rows: "2", "aria-label": t.question, placeholder: t.question, maxlength: "1000" });
       question.value = lastQuestion;
+      var preferredTime = el("input", { "aria-label": t.preferredTime, placeholder: t.preferredTime, maxlength: "200" });
       var error = el("div", { class: "error", role: "alert" });
       var submit = el("button", { class: "primary", type: "submit", text: t.contactSend });
       var form = el("form", { class: "contact" }, [
-        el("strong", { text: t.contactTitle }),
+        el("strong", { text: booking ? t.bookingTitle : t.contactTitle }),
         name,
         email,
         phone,
         question,
+      ].concat(booking ? [preferredTime] : [], [
         error,
         submit,
-      ]);
+      ]));
       form.addEventListener("submit", function (event) {
         event.preventDefault();
         error.textContent = "";
@@ -307,6 +322,7 @@
           phone: phone.value.trim() || null,
           question: question.value.trim(),
         };
+        if (booking && preferredTime.value.trim()) lead.preferredTime = preferredTime.value.trim();
         if (!lead.email && !lead.phone) {
           error.textContent = t.contactNeed;
           return;
@@ -319,7 +335,7 @@
         request("POST", "leads", lead).then(
           function (result) {
             if (result.status === 200 || result.status === 201) {
-              form.replaceWith(el("div", { class: "info", text: t.contactDone }));
+              form.replaceWith(el("div", { class: "info", text: booking ? t.bookingDone : t.contactDone }));
               return;
             }
             submit.disabled = false;
@@ -373,7 +389,7 @@
               if (reply.reply) add("bot", reply.reply);
               if (reply.limit === "conversation") add("info", t.limitConversation);
               if (reply.limit === "allowance") add("info", t.limitAllowance);
-              if (reply.handOff) showContact();
+              if (reply.handOff) showContact(reply.booking === true);
             }
           },
           function () {

@@ -48,6 +48,8 @@ export interface EmailData {
     email: string | null;
     phone: string | null;
     question: string;
+    // A booking request's time that suits the visitor; absent in jobs queued before step 5b
+    preferredTime?: string | null;
     conversation: { role: 'user' | 'assistant'; text: string }[];
   };
   /**

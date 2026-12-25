@@ -109,6 +109,7 @@ export function LeadsList({ getToken, onError }: LeadsListProps) {
                     </td>
                     <td className="px-4 py-2 max-w-md truncate" title={row.question}>
                       {row.question}
+                      {row.preferredTime && <div className="text-xs text-gray-500 truncate">Suits: {row.preferredTime}</div>}
                     </td>
                     <td className="px-4 py-2 text-gray-600">{leadReason(row.reason)}</td>
                     <td className="px-4 py-2">

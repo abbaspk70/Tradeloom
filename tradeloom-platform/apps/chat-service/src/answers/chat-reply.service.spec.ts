@@ -200,6 +200,7 @@ describe('ChatReplyService', () => {
       conversationId: expect.any(String) as unknown,
       reply: 'Det kostar 1 000 kr.',
       handOff: false,
+      booking: false,
       limit: null,
     });
     expect(search.search).toHaveBeenCalledWith('t1', 'skärmbyte', 'service');
@@ -259,6 +260,7 @@ describe('ChatReplyService', () => {
       );
     const reply = await ask('Lagar ni tvättmaskiner?');
     expect(reply.handOff).toBe(true);
+    expect(reply.booking).toBe(false);
     expect(tx.chatMessage.create).toHaveBeenLastCalledWith({
       data: expect.objectContaining({
         role: 'assistant',
@@ -271,6 +273,30 @@ describe('ChatReplyService', () => {
         handedOff: true,
         handOffReason: 'not_in_facts',
       }) as unknown,
+    });
+  });
+
+  it('says when the bot handed off to book, so the form asks for a time', async () => {
+    claude.create
+      .mockResolvedValueOnce(
+        message(
+          [
+            {
+              type: 'tool_use',
+              id: 'u1',
+              name: 'hand_off',
+              input: { reason: 'booking' },
+            },
+          ],
+          'tool_use',
+        ),
+      )
+      .mockResolvedValueOnce(
+        message([{ type: 'text', text: 'Lämna dina uppgifter.' }], 'end_turn'),
+      );
+    expect(await ask('Kan jag boka på tisdag?')).toMatchObject({
+      handOff: true,
+      booking: true,
     });
   });
 
@@ -388,6 +414,7 @@ describe('ChatReplyService', () => {
       conversationId: 'c2',
       reply: null,
       handOff: true,
+      booking: false,
       limit: 'conversation',
     });
 

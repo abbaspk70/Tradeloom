@@ -309,11 +309,15 @@ export type ChatTryMessageDto = z.infer<typeof ChatTryMessageSchema>;
 export const ChatLimitSchema = z.enum(['conversation', 'allowance']);
 export type ChatLimit = z.infer<typeof ChatLimitSchema>;
 
-/** The bot's reply; handOff: show the contact form (with or without a reply) */
+/**
+ * The bot's reply; handOff: show the contact form (with or without a reply); booking: the
+ * bot handed off for a booking, so the form also asks for a time that suits the visitor
+ */
 export const ChatReplyResponseSchema = z.object({
   conversationId: z.uuid(),
   reply: z.string().nullable(),
   handOff: z.boolean(),
+  booking: z.boolean(),
   limit: ChatLimitSchema.nullable(),
 });
 export type ChatReplyResponse = z.infer<typeof ChatReplyResponseSchema>;
@@ -396,6 +400,8 @@ export const ChatWidgetLeadSchema = z
       .regex(/^\+?[0-9 ()-]{5,30}$/, 'A phone number')
       .nullish(),
     question: z.string().trim().min(1).max(CHAT_MESSAGE_MAX_LENGTH),
+    // A booking request's time that suits the visitor, in their words ("tisdag em")
+    preferredTime: z.string().trim().max(200).nullish(),
   })
   .refine((lead) => !!lead.email || !!lead.phone, {
     message: 'An email address or a phone number',

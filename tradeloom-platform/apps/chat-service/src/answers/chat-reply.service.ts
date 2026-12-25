@@ -88,6 +88,7 @@ export class ChatReplyService {
       conversationId: conversation.id,
       reply: null,
       handOff: true,
+      booking: false,
       limit,
     });
     if (conversation.messageCount >= CHAT_CONVERSATION_MAX_MESSAGES) {
@@ -132,6 +133,7 @@ export class ChatReplyService {
       conversationId: conversation.id,
       reply: answer.text,
       handOff: answer.handOff,
+      booking: answer.handOffReason === 'booking',
       limit: null,
     };
   }

@@ -16,7 +16,7 @@ export const LEAD_STATUS_COLORS: Record<ChatLeadStatus, string> = {
 const REASON_LABELS: Record<string, string> = {
   not_in_facts: 'The bot did not know',
   visitor_asked: 'The visitor asked for a person',
-  booking: 'Booking',
+  booking: 'Booking request',
   other: 'Other',
 };
 

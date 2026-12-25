@@ -974,6 +974,7 @@ export const ChatLeadRecordSchema = z.object({
   email: z.string().nullable(),
   phone: z.string().nullable(),
   question: z.string(),
+  preferredTime: z.string().nullable(),
   reason: z.string().nullable(),
   status: z.enum(ChatLeadStatusValues),
   statusChangedAt: z.iso.datetime().nullable(),

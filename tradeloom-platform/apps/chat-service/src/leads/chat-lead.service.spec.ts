@@ -81,6 +81,7 @@ describe('ChatLeadService', () => {
         email: 'ada@example.test',
         phone: null,
         question: dto.question,
+        preferredTime: null,
         conversation: [
           { role: 'user', text: 'Lagar ni tvättmaskiner?' },
           { role: 'assistant', text: 'Fråga butiken.' },
@@ -88,6 +89,29 @@ describe('ChatLeadService', () => {
       },
       ref: { resourceType: 'chat_lead', resourceId: 'l1' },
     });
+  });
+
+  it('keeps a booking request’s time on the lead and in the shop’s email', async () => {
+    prisma.chatConversation.findFirst.mockResolvedValue({
+      id: 'c1',
+      handOffReason: 'booking',
+    });
+    await service.create(shop, { ...dto, preferredTime: 'tisdag em' });
+    expect(tx.chatLead.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          preferredTime: 'tisdag em',
+          reason: 'booking',
+        }) as unknown,
+      }),
+    );
+    expect(outbox.queue).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          preferredTime: 'tisdag em',
+        }) as unknown,
+      }),
+    );
   });
 
   it('prefers the chat’s hand-off address', async () => {

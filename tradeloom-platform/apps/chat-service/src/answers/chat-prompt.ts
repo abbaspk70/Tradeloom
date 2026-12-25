@@ -145,6 +145,11 @@ const tradeInEstimateTool: Anthropic.Tool = {
         description:
           'The device as named in its trade-in fact\'s title, e.g. "iPhone 13"',
       },
+      language: {
+        type: 'string',
+        description:
+          'The language the visitor writes in, e.g. "English" or "Swedish"',
+      },
       storage: {
         type: 'string',
         description: 'Its size as the fact lists it, e.g. "128 GB"',
@@ -164,7 +169,7 @@ const tradeInEstimateTool: Anthropic.Tool = {
         },
       },
     },
-    required: ['device', 'answers'],
+    required: ['device', 'language', 'answers'],
     additionalProperties: false,
   },
 };

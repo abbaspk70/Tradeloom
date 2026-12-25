@@ -225,13 +225,14 @@ export class ChatAnswerService {
 
   /** The trade_in_estimate tool: the device's fact by name, then the estimate on its data */
   private async estimate(tenantId: string, input: unknown): Promise<string> {
-    const { device, storage, answers } = readEstimateInput(input);
+    const { device, language, storage, answers } = readEstimateInput(input);
     const fact = device ? await this.search.tradeIn(tenantId, device) : null;
     const data = TradeInEstimateDataSchema.safeParse(fact?.data);
     if (!fact || !data.success) {
       return `No trade-in prices for "${device}". Search kind trade_in for the device's exact name, then call trade_in_estimate again with it.`;
     }
     return tradeInEstimate(fact.title.replace(/^Trade-in: /, ''), data.data, {
+      language,
       storage,
       answers,
     });
@@ -277,6 +278,7 @@ function readInput(input: unknown): {
 // The estimate tool's input, read defensively; at most 50 answers (a form never has more)
 function readEstimateInput(input: unknown): {
   device: string;
+  language: string | null;
   storage: string | null;
   answers: { question: string; answer: string }[];
 } {
@@ -289,6 +291,10 @@ function readEstimateInput(input: unknown): {
   const answers = Array.isArray(record.answers) ? record.answers : [];
   return {
     device: text(record.device),
+    // A language name, never more: it goes back into the reply's instruction
+    language: /^[\p{L} ()-]{2,40}$/u.test(text(record.language))
+      ? text(record.language)
+      : null,
     storage: text(record.storage) || null,
     answers: answers.slice(0, 50).flatMap((item: unknown) => {
       if (!item || typeof item !== 'object') return [];

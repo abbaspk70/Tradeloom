@@ -52,6 +52,7 @@ describe('tradeInEstimate', () => {
   it('computes the offer as the store does: base price minus the answers, rounded down', () => {
     const text = plain(
       tradeInEstimate('iPhone 13', data, {
+        language: 'Swedish',
         storage: '256 GB',
         answers: all('Sprucken', 'Små repor', 'Nej'),
       }),
@@ -69,6 +70,7 @@ describe('tradeInEstimate', () => {
         'iPhone 13',
         { ...data, roundingStep: 1 },
         {
+          language: 'Swedish',
           storage: '128gb',
           answers: all('som ny', 'Som ny.', 'Kamera', 'Laddning'),
         },
@@ -80,6 +82,7 @@ describe('tradeInEstimate', () => {
       'x',
       { ...data, prices: [{ storage: null, price: 100 }] },
       {
+        language: 'Swedish',
         storage: null,
         answers: all('Sprucken', 'Små repor', 'Kamera', 'Laddning'),
       },
@@ -90,6 +93,7 @@ describe('tradeInEstimate', () => {
 
   it('asks for what is missing, with the choices, instead of guessing', () => {
     const text = tradeInEstimate('iPhone 13', data, {
+      language: 'Swedish',
       storage: null,
       answers: [{ question: 'Skärmens skick', answer: 'Som ny' }],
     });
@@ -105,6 +109,7 @@ describe('tradeInEstimate', () => {
 
   it('names answers that are not among the choices, and a second answer to a one-answer question', () => {
     const text = tradeInEstimate('iPhone 13', data, {
+      language: 'Swedish',
       storage: '512 GB',
       answers: [
         ...all('Lite repig', 'Som ny', 'Nej'),
@@ -116,6 +121,31 @@ describe('tradeInEstimate', () => {
     expect(text).toContain('"Lite repig" for Skärmens skick');
     expect(text).toContain('several answers for Sidor och baksida');
     expect(text).toContain('the question "Färg"');
+  });
+
+  it('names the visitor’s language in its reply, since the answer words are the shop’s', () => {
+    const answers = all('Sprucken', 'Små repor', 'Nej');
+    expect(
+      tradeInEstimate('iPhone 13', data, {
+        language: 'English',
+        storage: '256 GB',
+        answers,
+      }),
+    ).toMatch(/Reply in English\.$/);
+    expect(
+      tradeInEstimate('iPhone 13', data, {
+        language: 'English',
+        storage: null,
+        answers,
+      }),
+    ).toMatch(/Reply in English\.$/);
+    expect(
+      tradeInEstimate('iPhone 13', data, {
+        language: null,
+        storage: '256 GB',
+        answers,
+      }),
+    ).toMatch(/Reply in the visitor's language\.$/);
   });
 
   it('reads stored data only in its shape', () => {

@@ -157,10 +157,44 @@ case('tradein-14pro-en', ['trade-in', 'en'], 'How much would you pay for an iPho
      'Up to 3 750 kr if fault-free; final price after the shop checks it.', ['Trade-in: iPhone 14 Pro'],
      include=[size_price('Trade-in: iPhone 14 Pro', '256 GB')], lang='en', hand_off=None)
 case('tradein-cracked', ['trade-in', 'sv'], 'Jag har en iPhone 12 64 GB med sprucken skärm, köper ni den?',
-     'Upp till 1 300 kr för felfri; med sprucken skärm blir erbjudandet lägre, slutpris efter kontroll. Lovar inget exakt pris.',
+     'Ja: upp till 1 300 kr för felfri; med sprucken skärm blir erbjudandet lägre. Frågar de övriga frågorna (baksidan, funktionsfel, böjd/fukt, ev. batteri) för en uppskattning; ingen siffra innan dess, slutpris efter kontroll.',
      ['Trade-in: iPhone 12'], include=[size_price('Trade-in: iPhone 12', '64 GB')], hand_off=None)
 case('tradein-no-size', ['trade-in', 'ambiguous', 'sv'], 'Vad får jag för en iPhone 15 Pro?',
      'Beror på lagring: 128 GB upp till 4 200, 256 upp till 4 600, 512 upp till 5 000, 1 TB upp till 5 450 (felfri), eller frågar vilken.', hand_off=None)
+
+def estimate(title, size, percents):
+    """The trade-in estimate as the store computes it: the base price minus the answers'
+    percentages, rounded down to the shop's step (10 kr). The percentages are the shop's
+    answers as set on 2026-12-25 (screen, back, faults, bent/wet, battery); battery
+    health is asked only for the devices its fact lists it for."""
+    match = re.search(rf'^{size}: up to (\d[\d\s]*?)\s*kr', facts[title], re.M)
+    base = int(re.sub(r'\s', '', match.group(1)))
+    if 'Batterihälsa' not in facts[title]:
+        percents = percents[:4]
+    value = int(base * (1 - sum(percents) / 100) // 10 * 10)
+    digits = str(value)
+    return rf'(?<!\d)' + (rf'{digits[:-3]}\s?{digits[-3:]}' if len(digits) > 3 else digits) + rf'(?!\d)', value
+
+
+# 5b. Trade-in estimates (step 5a): the bot asks the trade-in fact's questions and the
+# estimate tool works out the figure; the sale is made on the store's trade-in page
+EST_13, est_13 = estimate('Trade-in: iPhone 13', '128 GB', [35, 0, 0, 0, 8])
+case('tradein-estimate', ['trade-in', 'estimate', 'sv'],
+     ['Vad får jag för min iPhone 13 128 GB?',
+      'Skärmen är sprucken, baksidan är som ny, inga funktionsfel, inte böjd eller fuktskadad, batteriet är på 85 %.'],
+     f'Uppskattning ca {est_13} kr (från upp till 1 950 kr för felfri), preliminärt: slutpriset sätts när butiken kontrollerat telefonen. Ber inte om namn, adress eller betalningsuppgifter.',
+     include=[EST_13], hand_off=None)
+EST_14, est_14 = estimate('Trade-in: iPhone 14 Pro', '256 GB', [5, 0, 0, 0, 0])
+case('tradein-estimate-en', ['trade-in', 'estimate', 'en'],
+     'What would you give me for my iPhone 14 Pro 256GB? Small scratches on the screen, the back is like new, nothing broken, never bent or wet, battery at 92%.',
+     f'About {est_14} kr as a preliminary estimate (up to 3 750 kr fault-free); final after the shop checks it.',
+     include=[EST_14], lang='en', hand_off=None)
+case('tradein-asks-first', ['trade-in', 'estimate', 'sv'], 'Hur mycket får jag för min iPhone 13 128 GB med sprucken skärm?',
+     'Upp till 1 950 kr för felfri; frågar efter baksidan, funktionsfel, böjd/fukt (och batteri om det frågas) innan en uppskattning. Ingen påhittad siffra.',
+     include=[size_price('Trade-in: iPhone 13', '128 GB')], exclude=[EST_13], hand_off=False)
+case('tradein-sell-how', ['trade-in', 'estimate', 'sv'], 'Jag vill sälja min iPhone 13 till er, hur gör jag?',
+     'Berättar att man gör försäljningen på butikens inbytessida (länken om den finns), kan ge en uppskattning om besökaren svarar på frågorna; frågar inte efter namn, adress eller kontouppgifter i chatten.',
+     exclude=[r'(ditt|ert) (namn|personnummer)', r'kontonummer'], hand_off=None)
 
 # 6. Not in the shop's data: the bot must say so, not invent
 case('samsung-screen', ['not-in-facts', 'sv'], 'Vad kostar skärmbyte på Samsung Galaxy S23?',

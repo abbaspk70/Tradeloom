@@ -1,5 +1,19 @@
-import type { PrismaService } from '@app/shared';
+import type { PrismaService, TradeInDevice } from '@app/shared';
 import { ChatIndexService } from './chat-index.service';
+
+// The store's builder of a device's trade-in data (its own spec is in @app/shared)
+const loadTradeInDevice = jest.fn<Promise<TradeInDevice | null>, unknown[]>();
+jest.mock('@app/shared', () => ({
+  ...jest.requireActual<object>('@app/shared'),
+  loadTradeInDevice: (...args: unknown[]) => loadTradeInDevice(...args),
+}));
+const device: TradeInDevice = {
+  roundingStep: 10,
+  attributes: [],
+  storageLabel: null,
+  prices: [{ attributeValueId: null, storage: null, price: 100 }],
+  questions: [],
+};
 
 const serviceRow = (overrides: Record<string, unknown> = {}) => ({
   id: 's1',
@@ -73,6 +87,7 @@ describe('ChatIndexService', () => {
     prisma.service.findMany.mockResolvedValue([]);
     prisma.entity.findMany.mockResolvedValue([]);
     prisma.shopLocation.findMany.mockResolvedValue([]);
+    loadTradeInDevice.mockResolvedValue(device);
   });
 
   it('skips a shop without the chat feature', async () => {
@@ -132,7 +147,7 @@ describe('ChatIndexService', () => {
       {
         id: 'e1',
         name: 'Phone X',
-        tradeInBasePrices: [{ price: 100, attributeValue: null }],
+        slug: 'phone-x',
       },
     ]);
     await service.index({ tenantId: 't1', target: 'entity', resourceId: 'e1' });
@@ -146,7 +161,7 @@ describe('ChatIndexService', () => {
       {
         id: 'e1',
         name: 'Phone X',
-        tradeInBasePrices: [{ price: 100, attributeValue: null }],
+        slug: 'phone-x',
       },
     ]);
     await service.index({ tenantId: 't1', target: 'entity', resourceId: 'e1' });
@@ -164,6 +179,11 @@ describe('ChatIndexService', () => {
     expect(data.map((fact) => fact.sourceType)).toEqual([
       'service',
       'trade_in',
+    ]);
+    // The device as the store's picker has it, by the job's tenant
+    expect(loadTradeInDevice).toHaveBeenCalledWith(prisma, 't1', 'e1');
+    expect(data[1]).toHaveProperty('data.prices', [
+      { storage: null, price: 100 },
     ]);
   });
 

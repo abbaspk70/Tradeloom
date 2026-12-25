@@ -1666,6 +1666,9 @@ model ChatSettings {
   // Where a visitor reads about a service on the shop's website, with placeholders
   // ({entity_slug}, {service_slug}, …) filled per service; empty: the bot gives no page link
   serviceLink      String?
+  // Where a device's trade-in (selling it to the shop) is made on the shop's website,
+  // with {entity_slug} / {entity_name}; the Page of every trade-in fact
+  tradeInLink      String?
   // The widget's colour (#rrggbb)
   color            String   @default("#2563eb")
   // Days a conversation is kept after its last message (CHAT_CONVERSATION_DAYS)
@@ -1783,6 +1786,9 @@ model ChatKnowledge {
   title      String
   // The fact as text for the bot (labels in English, values in the shop's format)
   body       String
+  // What a tool computes with, besides the text: a trade-in fact's prices and questions
+  // (TradeInEstimateData, the estimate tool); null for every other kind
+  data       Json?
   updatedAt  DateTime            @updatedAt
 
   @@unique([tenantId, sourceType, sourceId])

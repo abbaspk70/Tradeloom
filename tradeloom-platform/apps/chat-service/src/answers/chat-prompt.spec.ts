@@ -30,7 +30,14 @@ describe('systemPrompt', () => {
       { ...shop, hasTradeIn: false, tone: '' },
       '2026-12-24',
     );
+    expect(systemPrompt(shop, '2026-12-24')).toContain(
+      'call trade_in_estimate',
+    );
+    expect(systemPrompt(shop, '2026-12-24')).toContain(
+      'Never ask for a name, an address or payment details in the chat.',
+    );
     expect(withoutTradeIn).not.toMatch(/trade-in/i);
+    expect(withoutTradeIn).not.toContain('trade_in_estimate');
     expect(withoutTradeIn).not.toContain('tone');
   });
 
@@ -44,10 +51,15 @@ describe('systemPrompt', () => {
 });
 
 describe('chatTools', () => {
-  it('offers search and hand-off; trade-in facts only with the feature', () => {
+  it('offers search and hand-off; trade-in facts and the estimate only with the feature', () => {
     const names = (hasTradeIn: boolean) =>
       chatTools(hasTradeIn, false).map((tool) => tool.name);
-    expect(names(true)).toEqual(['search_knowledge', 'hand_off']);
+    expect(names(true)).toEqual([
+      'search_knowledge',
+      'hand_off',
+      'trade_in_estimate',
+    ]);
+    expect(names(false)).toEqual(['search_knowledge', 'hand_off']);
     const kinds = (hasTradeIn: boolean, hasPages = false) =>
       (
         chatTools(hasTradeIn, hasPages)[0].input_schema.properties as {

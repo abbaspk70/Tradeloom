@@ -8,7 +8,7 @@ import {
   repairDetails,
   toOpeningHours,
 } from '@app/shared';
-import type { Locale, RepairDetailsSource } from '@app/shared';
+import type { Locale, RepairDetailsSource, TradeInDevice } from '@app/shared';
 import type { ChatKnowledgeSource } from '@prisma/client';
 import { textParts } from './page-text';
 
@@ -23,6 +23,8 @@ export type KnowledgeFact = {
   groupId: string | null;
   title: string;
   body: string;
+  // What a tool computes with (trade_in facts only)
+  data?: TradeInEstimateData;
 };
 
 type Price = number | { toString(): string } | null;
@@ -37,9 +39,14 @@ export type ShopContext = {
   email: string | null;
   phone: string | null;
   bookingUrl: string | null;
-  // The chat setting: where a service is shown on the shop's website
+  // The chat settings: where a service is shown, and where a device's trade-in is made,
+  // on the shop's website
   serviceLink: string | null;
+  tradeInLink: string | null;
 };
+
+/** A shop without the chat's page links (a fact that uses neither) */
+export const NO_LINKS = { serviceLink: null, tradeInLink: null };
 
 export function shopContext(
   tenantId: string,
@@ -52,7 +59,7 @@ export function shopContext(
     locale: string;
     currency: string;
   } | null,
-  serviceLink: string | null,
+  links: { serviceLink: string | null; tradeInLink: string | null },
 ): ShopContext {
   return {
     tenantId,
@@ -63,7 +70,8 @@ export function shopContext(
     email: profile?.email ?? null,
     phone: profile?.phone ?? null,
     bookingUrl: profile?.bookingUrl ?? null,
-    serviceLink,
+    serviceLink: links.serviceLink,
+    tradeInLink: links.tradeInLink,
   };
 }
 
@@ -226,37 +234,85 @@ export function businessFact(shop: ShopContext): KnowledgeFact | null {
 export interface TradeInFactSource {
   id: string;
   name: string;
-  tradeInBasePrices: {
-    price: Price;
-    attributeValue: { label: string; position: number } | null;
-  }[];
+  slug: string;
 }
 
 /**
- * An entity's trade-in base prices (one, or one per value such as storage). They are
- * the most the shop pays: the offer is lower for faults and final when checked.
+ * What the trade-in estimate tool computes with (ChatKnowledge.data of a trade_in fact):
+ * the device's base prices and its questions with the percentage each answer takes off,
+ * as the store's picker has them (loadTradeInDevice). Colour and other asked attributes
+ * do not change the price and are left out.
+ */
+export type TradeInEstimateData = {
+  // The shop's money format, for the estimate's figures
+  locale: Locale;
+  currency: string;
+  roundingStep: number;
+  storageLabel: string | null;
+  prices: { storage: string | null; price: number }[];
+  questions: {
+    label: string;
+    multiple: boolean;
+    answers: { label: string; percent: number }[];
+  }[];
+};
+
+/**
+ * An entity's trade-in base prices (one, or one per value such as storage) and the
+ * questions the estimate asks. The prices are the most the shop pays: the offer is
+ * lower for faults and final when checked. The percentages stay out of the text (the
+ * tool computes with them); the sale itself is made on the shop's trade-in page.
  */
 export function tradeInFact(
   entity: TradeInFactSource,
+  device: TradeInDevice,
   shop: ShopContext,
 ): KnowledgeFact | null {
-  if (entity.tradeInBasePrices.length === 0) return null;
-  const prices = [...entity.tradeInBasePrices].sort(
-    (a, b) =>
-      (a.attributeValue?.position ?? 0) - (b.attributeValue?.position ?? 0),
-  );
+  if (device.prices.length === 0) return null;
+  const data: TradeInEstimateData = {
+    locale: shop.locale,
+    currency: shop.currency,
+    roundingStep: device.roundingStep,
+    storageLabel: device.storageLabel,
+    prices: device.prices.map(({ storage, price }) => ({ storage, price })),
+    questions: device.questions.map((question) => ({
+      label: question.label,
+      multiple: question.multiple,
+      answers: question.answers.map(({ label, percent }) => ({
+        label,
+        percent,
+      })),
+    })),
+  };
+  const page = bookingUrlFor(shop.tradeInLink, {
+    entitySlug: entity.slug,
+    entityName: entity.name,
+    serviceSlug: '',
+    serviceName: '',
+  });
   return {
     sourceType: 'trade_in',
     sourceId: entity.id,
     groupId: entity.id,
     title: `Trade-in: ${entity.name}`,
     body: [
-      ...prices.map(
+      ...data.prices.map(
         (base) =>
-          `${base.attributeValue?.label ?? 'Base price'}: up to ${money(base.price, shop)}`,
+          `${base.storage ?? 'Base price'}: up to ${money(base.price, shop)}`,
       ),
       'The base price is for one without faults; the offer is lower for faults and is final only when the shop has checked it.',
+      ...(data.questions.length > 0
+        ? [
+            `Questions for an estimate${data.storageLabel && data.prices.length > 1 ? ` (after the ${data.storageLabel})` : ''}:`,
+            ...data.questions.map(
+              (question) =>
+                `- ${question.label}${question.multiple ? ' (one or more)' : ''}: ${question.answers.map((answer) => answer.label).join(' / ')}`,
+            ),
+          ]
+        : []),
+      ...(page ? [`Trade-in page: ${page}`] : []),
     ].join('\n'),
+    data,
   };
 }
 

@@ -52,4 +52,23 @@ describe('ChatSettingsService', () => {
     await service.save('t1', { ...dto, enabled: false, serviceLink: null });
     expect(indexWorker.requestRebuild).toHaveBeenCalledWith('t1');
   });
+
+  it('rebuilds when the trade-in page link changes; a save without it keeps it', async () => {
+    const link = 'https://shop.example/pages/salj/{entity_slug}';
+    prisma.chatSettings.findUnique.mockResolvedValue({
+      enabled: true,
+      serviceLink: null,
+      tradeInLink: null,
+    });
+    await service.save('t1', { ...dto, tradeInLink: link });
+    expect(indexWorker.requestRebuild).toHaveBeenCalledTimes(1);
+
+    // As a client from before the setting sends it
+    await service.save('t1', { ...dto, tradeInLink: undefined });
+    const update = (
+      prisma.chatSettings.upsert.mock.calls[1] as [{ update: object }]
+    )[0].update;
+    expect(update).toHaveProperty('tradeInLink', undefined);
+    expect(indexWorker.requestRebuild).toHaveBeenCalledTimes(1);
+  });
 });

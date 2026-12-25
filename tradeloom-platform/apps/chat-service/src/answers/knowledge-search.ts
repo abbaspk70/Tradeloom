@@ -73,6 +73,27 @@ export class KnowledgeSearch {
       LIMIT ${SEARCH_RESULTS}`;
   }
 
+  /**
+   * A device's trade-in fact by its name, as the fact's title gives it ("iPhone 13" or
+   * "Trade-in: iPhone 13", case ignored), with what the estimate computes with; null
+   * when the shop has none by that name.
+   */
+  async tradeIn(
+    tenantId: string,
+    device: string,
+  ): Promise<{ title: string; data: unknown } | null> {
+    const name = device.trim().replace(/^trade-in:\s*/i, '');
+    if (!name) return null;
+    return this.prisma.chatKnowledge.findFirst({
+      where: {
+        tenantId,
+        sourceType: 'trade_in',
+        title: { equals: `Trade-in: ${name}`, mode: 'insensitive' },
+      },
+      select: { title: true, data: true },
+    });
+  }
+
   /** Whether the shop's knowledge has text from its web pages (the instructions mention them then) */
   async hasPages(tenantId: string): Promise<boolean> {
     const count = await this.prisma.chatKnowledge.count({

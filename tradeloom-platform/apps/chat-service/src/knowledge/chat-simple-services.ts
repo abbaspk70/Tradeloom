@@ -9,7 +9,7 @@ import type {
   ChatSimpleServiceResponse,
   SaveChatSimpleServiceDto,
 } from '@app/shared';
-import { shopContext, simpleServiceFact } from './facts';
+import { NO_LINKS, shopContext, simpleServiceFact } from './facts';
 
 /**
  * A chat-only shop's own services with prices (docs/design/chatbot.md § 2, § 10). chat-service
@@ -111,7 +111,11 @@ export class ChatSimpleServices {
       },
     });
     if (!hasSimpleServices(tenant?.features ?? [])) return;
-    const shop = shopContext(tenantId, tenant?.businessProfile ?? null, null);
+    const shop = shopContext(
+      tenantId,
+      tenant?.businessProfile ?? null,
+      NO_LINKS,
+    );
     await tx.chatKnowledge.create({
       data: { ...simpleServiceFact(service, shop), tenantId },
     });

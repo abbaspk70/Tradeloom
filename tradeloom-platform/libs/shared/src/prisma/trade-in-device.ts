@@ -48,8 +48,8 @@ const toQuestionSource = (row: QuestionSourceRow): TradeInQuestionSource => ({
  * One device as the store's trade-in picker asks it: the asked attributes (colour)
  * with the device's own values, its base prices per storage size, and the questions
  * with the percentages that apply to it. The one builder: the Trade-in preview
- * (entity-service) and the store's `trade_in` entries (integration-service sync
- * data). Null when the entity is not the tenant's.
+ * (entity-service), the store's `trade_in` entries (integration-service sync
+ * data) and the chat's trade-in estimate (chat-service's knowledge copy). Null when the entity is not the tenant's.
  */
 export async function loadTradeInDevice(
   prisma: PrismaService,

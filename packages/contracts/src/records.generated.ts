@@ -848,6 +848,7 @@ export const ChatSettingsRecordSchema = z.object({
   visitorCopy: z.boolean(),
   privacyUrl: z.string().nullable(),
   serviceLink: z.string().nullable(),
+  tradeInLink: z.string().nullable(),
   color: z.string(),
   conversationDays: z.number().int(),
   createdAt: z.iso.datetime(),
@@ -911,6 +912,7 @@ export const ChatKnowledgeRecordSchema = z.object({
   groupId: z.string().nullable(),
   title: z.string(),
   body: z.string(),
+  data: z.json().nullable(),
   updatedAt: z.iso.datetime(),
 });
 export type ChatKnowledgeRecord = z.infer<typeof ChatKnowledgeRecordSchema>;

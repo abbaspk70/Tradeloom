@@ -1,4 +1,5 @@
 import {
+  NO_LINKS,
   businessFact,
   locationFact,
   serviceFact,
@@ -7,6 +8,7 @@ import {
   tradeInFact,
 } from './facts';
 import type { ServiceFactSource } from './facts';
+import type { TradeInDevice } from '@app/shared';
 
 const profile = {
   name: 'Shop A',
@@ -17,7 +19,7 @@ const profile = {
   locale: 'sv-SE',
   currency: 'SEK',
 };
-const shop = shopContext('t1', profile, null);
+const shop = shopContext('t1', profile, NO_LINKS);
 const at = new Date('2026-12-24T12:00:00Z');
 
 const service = (
@@ -82,11 +84,11 @@ describe('serviceFact', () => {
   });
 
   it('links the page the shop shows the service on, its placeholders filled', () => {
-    const linked = shopContext(
-      't1',
-      profile,
-      'https://shop-a.example/pages/repairs/laga-{entity_slug}?s={service_slug}',
-    );
+    const linked = shopContext('t1', profile, {
+      serviceLink:
+        'https://shop-a.example/pages/repairs/laga-{entity_slug}?s={service_slug}',
+      tradeInLink: null,
+    });
     expect(serviceFact(service(), linked, at)!.body).toContain(
       'Page: https://shop-a.example/pages/repairs/laga-iphone-15?s=iphone-15-skarmbyte-original',
     );
@@ -152,7 +154,7 @@ describe('serviceFact', () => {
         currency: 'EUR',
         bookingUrl: null,
       },
-      null,
+      NO_LINKS,
     );
     const body = serviceFact(service({ price: 99.5 }), english, at)!.body;
     expect(body).toContain('Price: €99.50');
@@ -209,51 +211,108 @@ describe('businessFact', () => {
   });
 
   it('is null without a business profile', () => {
-    expect(businessFact(shopContext('t1', null, null))).toBeNull();
+    expect(businessFact(shopContext('t1', null, NO_LINKS))).toBeNull();
   });
 });
 
 describe('tradeInFact', () => {
-  it('lists the base prices per value in their order, as the most the shop pays', () => {
-    const fact = tradeInFact(
+  const entity = { id: 'e1', name: 'iPhone 15', slug: 'iphone-15' };
+  const device: TradeInDevice = {
+    roundingStep: 10,
+    attributes: [{ key: 'color', label: 'Färg', values: [] }],
+    storageLabel: 'Lagring',
+    prices: [
+      { attributeValueId: 'v2', storage: '256 GB', price: 5000 },
+      { attributeValueId: 'v1', storage: '128 GB', price: 4500 },
+    ],
+    questions: [
       {
-        id: 'e1',
-        name: 'iPhone 15',
-        tradeInBasePrices: [
-          { price: 5000, attributeValue: { label: '256 GB', position: 1 } },
-          { price: 4500, attributeValue: { label: '128 GB', position: 0 } },
+        key: 'screen',
+        label: 'Skärmens skick',
+        multiple: false,
+        answers: [
+          { key: 'ny', label: 'Som ny', percent: 0 },
+          { key: 'sprucken', label: 'Sprucken', percent: 35 },
         ],
       },
-      shop,
-    )!;
+      {
+        key: 'faults',
+        label: 'Funktionsfel',
+        multiple: true,
+        answers: [{ key: 'kamera', label: 'Kamera', percent: 20 }],
+      },
+    ],
+  };
+
+  it('lists the base prices in the store’s order and the questions without percentages', () => {
+    const fact = tradeInFact(entity, device, shop)!;
     expect(fact).toMatchObject({
       sourceType: 'trade_in',
       sourceId: 'e1',
       groupId: 'e1',
       title: 'Trade-in: iPhone 15',
     });
-    expect(plain(fact.body).split('\n').slice(0, 2)).toEqual([
-      '128 GB: up to 4 500 kr',
+    expect(plain(fact.body).split('\n')).toEqual([
       '256 GB: up to 5 000 kr',
+      '128 GB: up to 4 500 kr',
+      'The base price is for one without faults; the offer is lower for faults and is final only when the shop has checked it.',
+      'Questions for an estimate (after the Lagring):',
+      '- Skärmens skick: Som ny / Sprucken',
+      '- Funktionsfel (one or more): Kamera',
     ]);
+    expect(fact.body).not.toContain('%');
+  });
+
+  it('keeps the prices and percentages for the estimate tool, colour left out', () => {
+    expect(tradeInFact(entity, device, shop)!.data).toEqual({
+      locale: 'sv-SE',
+      currency: 'SEK',
+      roundingStep: 10,
+      storageLabel: 'Lagring',
+      prices: [
+        { storage: '256 GB', price: 5000 },
+        { storage: '128 GB', price: 4500 },
+      ],
+      questions: [
+        {
+          label: 'Skärmens skick',
+          multiple: false,
+          answers: [
+            { label: 'Som ny', percent: 0 },
+            { label: 'Sprucken', percent: 35 },
+          ],
+        },
+        {
+          label: 'Funktionsfel',
+          multiple: true,
+          answers: [{ label: 'Kamera', percent: 20 }],
+        },
+      ],
+    });
+  });
+
+  it('gives the device’s trade-in page when the shop set the link', () => {
+    const linked = shopContext('t1', profile, {
+      serviceLink: null,
+      tradeInLink: 'https://shop-a.example/pages/salj/{entity_slug}',
+    });
+    expect(tradeInFact(entity, device, linked)!.body).toContain(
+      'Trade-in page: https://shop-a.example/pages/salj/iphone-15',
+    );
+    expect(tradeInFact(entity, device, shop)!.body).not.toContain('page');
   });
 
   it('writes one base price, and is null without prices', () => {
-    expect(
-      plain(
-        tradeInFact(
-          {
-            id: 'e1',
-            name: 'iPhone 15',
-            tradeInBasePrices: [{ price: 3000, attributeValue: null }],
-          },
-          shop,
-        )!.body,
-      ),
-    ).toContain('Base price: up to 3 000 kr');
-    expect(
-      tradeInFact({ id: 'e1', name: 'x', tradeInBasePrices: [] }, shop),
-    ).toBeNull();
+    const one = {
+      ...device,
+      storageLabel: null,
+      prices: [{ attributeValueId: null, storage: null, price: 3000 }],
+      questions: [],
+    };
+    const body = plain(tradeInFact(entity, one, shop)!.body);
+    expect(body).toContain('Base price: up to 3 000 kr');
+    expect(body).not.toContain('Questions');
+    expect(tradeInFact(entity, { ...device, prices: [] }, shop)).toBeNull();
   });
 });
 
@@ -272,7 +331,7 @@ describe('simpleServiceFact', () => {
     const plain = shopContext(
       't1',
       { ...profile, bookingUrl: 'https://shop-a.example/boka' },
-      null,
+      NO_LINKS,
     );
     const fact = simpleServiceFact(row, plain);
     expect(fact).toMatchObject({

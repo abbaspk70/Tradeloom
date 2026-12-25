@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { CHAT_CONVERSATION_DAYS, SaveChatSettingsSchema, type ChatConversationDays } from '@tradeloom/contracts';
+import { useAuth } from '@/contexts/AuthContext';
 import { chatApi } from '@/lib/api';
 import { originsFromText } from '@/lib/chat-snippet';
 import type { ChatSettings, ChatUsage } from '@/types';
@@ -19,6 +20,7 @@ interface Form {
   visitorCopy: boolean;
   privacyUrl: string;
   serviceLink: string;
+  tradeInLink: string;
   color: string;
   conversationDays: ChatConversationDays;
 }
@@ -34,6 +36,7 @@ const toForm = (settings: ChatSettings): Form => ({
   visitorCopy: settings.visitorCopy,
   privacyUrl: settings.privacyUrl ?? '',
   serviceLink: settings.serviceLink ?? '',
+  tradeInLink: settings.tradeInLink ?? '',
   color: settings.color,
   conversationDays: settings.conversationDays,
 });
@@ -58,6 +61,7 @@ function Field({ label, hint, error, children }: { label: string; hint?: string;
  * usage on top. Loaded once; the form owns its values until saved.
  */
 export function ChatSettingsTab({ getToken, onError }: { getToken: () => string | null; onError: (message: string) => void }) {
+  const hasTradeIn = (useAuth().user?.features ?? []).includes('trade_in');
   const [form, setForm] = useState<Form | null>(null);
   const [usage, setUsage] = useState<ChatUsage | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -103,6 +107,7 @@ export function ChatSettingsTab({ getToken, onError }: { getToken: () => string 
       visitorCopy: form.visitorCopy,
       privacyUrl: form.privacyUrl.trim() || null,
       serviceLink: form.serviceLink.trim() || null,
+      tradeInLink: form.tradeInLink.trim() || null,
       color: form.color,
       conversationDays: form.conversationDays,
     });
@@ -267,6 +272,24 @@ export function ChatSettingsTab({ getToken, onError }: { getToken: () => string 
               />
             </Field>
           </div>
+          {hasTradeIn && (
+            <div className="md:col-span-2">
+              <Field
+                label="Trade-in page link"
+                hint="Where a visitor sells a device to you on your website. The bot can estimate what you pay from your trade-in questions; the sale itself is made on this page, never in the chat. Placeholders filled per device: {entity_slug}, {entity_name}. Empty: no link."
+                error={errors.tradeInLink}
+              >
+                <input
+                  type="text"
+                  className={inputClass}
+                  maxLength={500}
+                  placeholder="https://www.example.com/pages/sell/{entity_slug}"
+                  value={form.tradeInLink}
+                  onChange={(e) => set('tradeInLink', e.target.value)}
+                />
+              </Field>
+            </div>
+          )}
         </div>
         <div className="mt-6 flex items-center gap-3">
           <Button onClick={save} disabled={isSaving}>

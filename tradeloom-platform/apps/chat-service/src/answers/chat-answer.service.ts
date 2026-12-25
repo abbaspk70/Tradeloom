@@ -21,6 +21,10 @@ import {
 import type { PromptShop } from './chat-prompt';
 import { ClaudeClient } from './claude-client';
 import { KnowledgeSearch } from './knowledge-search';
+import {
+  TradeInEstimateDataSchema,
+  tradeInEstimate,
+} from './trade-in-estimate';
 
 export type Usage = {
   inputTokens: number;
@@ -185,6 +189,12 @@ export class ChatAnswerService {
             content:
               'The contact form is shown below your reply. In the reply, first give what the facts you found say about the question (that the shop offers it, a price, opening hours, that a price is set after a check), then say briefly that the visitor can use the form for the rest.',
           });
+        } else if (call.name === 'trade_in_estimate' && shop.hasTradeIn) {
+          results.push({
+            type: 'tool_result',
+            tool_use_id: call.id,
+            content: await this.estimate(tenantId, call.input),
+          });
         } else if (call.name === 'search_knowledge') {
           const input = readInput(call.input);
           const kind = KINDS.has(input.kind ?? '')
@@ -211,6 +221,20 @@ export class ChatAnswerService {
       }
       messages.push({ role: 'user', content: results });
     }
+  }
+
+  /** The trade_in_estimate tool: the device's fact by name, then the estimate on its data */
+  private async estimate(tenantId: string, input: unknown): Promise<string> {
+    const { device, storage, answers } = readEstimateInput(input);
+    const fact = device ? await this.search.tradeIn(tenantId, device) : null;
+    const data = TradeInEstimateDataSchema.safeParse(fact?.data);
+    if (!fact || !data.success) {
+      return `No trade-in prices for "${device}". Search kind trade_in for the device's exact name, then call trade_in_estimate again with it.`;
+    }
+    return tradeInEstimate(fact.title.replace(/^Trade-in: /, ''), data.data, {
+      storage,
+      answers,
+    });
   }
 
   private async callModel(
@@ -247,6 +271,32 @@ function readInput(input: unknown): {
     query: text(record.query),
     kind: text(record.kind),
     reason: text(record.reason),
+  };
+}
+
+// The estimate tool's input, read defensively; at most 50 answers (a form never has more)
+function readEstimateInput(input: unknown): {
+  device: string;
+  storage: string | null;
+  answers: { question: string; answer: string }[];
+} {
+  const record =
+    input && typeof input === 'object'
+      ? (input as Record<string, unknown>)
+      : {};
+  const text = (value: unknown) =>
+    typeof value === 'string' ? value.slice(0, 200) : '';
+  const answers = Array.isArray(record.answers) ? record.answers : [];
+  return {
+    device: text(record.device),
+    storage: text(record.storage) || null,
+    answers: answers.slice(0, 50).flatMap((item: unknown) => {
+      if (!item || typeof item !== 'object') return [];
+      const pair = item as Record<string, unknown>;
+      const question = text(pair.question);
+      const answer = text(pair.answer);
+      return question && answer ? [{ question, answer }] : [];
+    }),
   };
 }
 

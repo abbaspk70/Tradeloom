@@ -44,6 +44,7 @@ describe('ChatReplyService', () => {
   const search = {
     search: jest.fn(),
     hasPages: jest.fn().mockResolvedValue(false),
+    tradeIn: jest.fn(),
   };
   const claude = {
     create: jest.fn<
@@ -83,6 +84,92 @@ describe('ChatReplyService', () => {
 
   const ask = (text = 'Vad kostar skärmbyte?', conversationId?: string) =>
     service.reply('t1', { channel: 'try', conversationId, message: text });
+
+  it('works out a trade-in estimate from the device’s fact, by the shop’s tenant', async () => {
+    prisma.tenant.findUnique.mockResolvedValue({
+      name: 'Shop A',
+      features: ['chat', 'trade_in'],
+      businessProfile: null,
+    });
+    search.tradeIn.mockResolvedValue({
+      title: 'Trade-in: iPhone 13',
+      data: {
+        locale: 'sv-SE',
+        currency: 'SEK',
+        roundingStep: 10,
+        storageLabel: 'Lagring',
+        prices: [{ storage: '128 GB', price: 600 }],
+        questions: [
+          {
+            label: 'Skärmens skick',
+            multiple: false,
+            answers: [{ label: 'Sprucken', percent: 35 }],
+          },
+        ],
+      },
+    });
+    claude.create
+      .mockResolvedValueOnce(
+        message(
+          [
+            {
+              type: 'tool_use',
+              id: 'u1',
+              name: 'trade_in_estimate',
+              input: {
+                device: 'iPhone 13',
+                answers: [{ question: 'Skärmens skick', answer: 'Sprucken' }],
+                tenantId: 'other',
+              },
+            },
+          ],
+          'tool_use',
+        ),
+      )
+      .mockResolvedValueOnce(
+        message([{ type: 'text', text: 'Ungefär 390 kr.' }], 'end_turn'),
+      );
+
+    await ask('Vad får jag för min iPhone 13 med sprucken skärm?');
+
+    expect(search.tradeIn).toHaveBeenCalledWith('t1', 'iPhone 13');
+    expect(
+      claude.create.mock.calls[0][0].tools?.map((t) =>
+        'name' in t ? t.name : '',
+      ),
+    ).toContain('trade_in_estimate');
+    const result = JSON.stringify(
+      claude.create.mock.calls[1][0].messages.at(-1),
+    );
+    expect(result.replace(/\\u00a0|\u00a0/g, ' ')).toContain(
+      'Estimate for iPhone 13: 390 kr',
+    );
+  });
+
+  it('refuses the estimate tool for a shop without trade-in', async () => {
+    claude.create
+      .mockResolvedValueOnce(
+        message(
+          [
+            {
+              type: 'tool_use',
+              id: 'u1',
+              name: 'trade_in_estimate',
+              input: { device: 'iPhone 13', answers: [] },
+            },
+          ],
+          'tool_use',
+        ),
+      )
+      .mockResolvedValueOnce(
+        message([{ type: 'text', text: 'Nej.' }], 'end_turn'),
+      );
+    await ask();
+    expect(search.tradeIn).not.toHaveBeenCalled();
+    expect(
+      JSON.stringify(claude.create.mock.calls[1][0].messages.at(-1)),
+    ).toContain('Unknown tool trade_in_estimate');
+  });
 
   it('searches the shop’s facts, answers from them and stores both messages and the usage', async () => {
     claude.create

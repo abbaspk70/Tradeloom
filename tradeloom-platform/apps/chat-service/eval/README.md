@@ -17,7 +17,7 @@ the person paying has agreed to the run. Tests in `npm run test` never call the 
 | `web-pages.json` | Sample pages of a made-up shop (example.se) for `--pages`: delivery, returns, an old price list that disagrees with the real prices, a page with an instruction hidden in it. Committed: no live data. |
 | `build.mjs` | Bundles the runner into `dist/run-eval.cjs` for the chat-service container (npm packages stay external). |
 
-With `--pages web-pages.json` (copy it with the other files) the runner adds the sample pages to every search and writes the instructions for a shop with web pages; the cases tagged `pages` run only then.
+With `--pages web-pages.json` (copy it with the other files) the runner adds the sample pages to every search and writes the instructions for a shop with web pages; the cases tagged `pages` run only then. The cases tagged `estimate` (the trade-in estimate tool, step 5a) need the live copy rebuilt by a chat-service with that step (their trade-in facts list the questions); their expected figures are worked out in `cases.py` from the base prices and the shop's answer percentages of 2026-12-25.
 
 ## Running it (phoneneed.se)
 

@@ -101,6 +101,25 @@ describe('the service page link', () => {
   });
 });
 
+describe('the trade-in page link', () => {
+  const parse = (tradeInLink: string | null) =>
+    SaveChatSettingsSchema.safeParse({ ...valid, tradeInLink });
+
+  it('takes the device placeholders, or null', () => {
+    expect(parse('https://phoneneed.se/pages/salj/{entity_slug}').success).toBe(
+      true,
+    );
+    expect(parse(null).success).toBe(true);
+  });
+
+  it('refuses a service placeholder: a trade-in is per device', () => {
+    expect(parse('https://phoneneed.se/salj/{service_slug}').success).toBe(
+      false,
+    );
+    expect(parse('http://phoneneed.se/salj/{entity_slug}').success).toBe(false);
+  });
+});
+
 describe('conversation days, allowance and Try it', () => {
   it('keeps conversations 30, 90 or 180 days only', () => {
     expect(

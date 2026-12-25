@@ -90,27 +90,45 @@ export const CHAT_SERVICE_LINK_PLACEHOLDERS = [
   'service_name',
 ] as const;
 
+// A link on the shop's own website with placeholders filled per record; checked as
+// text, since an unknown placeholder would reach visitors as is
+const chatLinkSchema = (placeholders: readonly string[]) =>
+  z
+    .string()
+    .trim()
+    .max(500)
+    .regex(/^https:\/\/[^\s/]+\S*$/, 'An address starting with https://')
+    .refine(
+      (value) =>
+        [...value.matchAll(/\{([^}]*)\}/g)].every((match) =>
+          placeholders.includes(match[1]),
+        ),
+      {
+        message: `Only ${placeholders.map((name) => `{${name}}`).join(', ')}`,
+      },
+    );
+
 /**
  * Where a visitor reads about a service on the shop's own website, on any platform:
- * https://phoneneed.se/pages/categories/laga-{entity_slug}. Checked as text, since the
- * placeholders are filled per service; an unknown placeholder would reach visitors as is.
+ * https://phoneneed.se/pages/categories/laga-{entity_slug}.
  */
-export const ChatServiceLinkSchema = z
-  .string()
-  .trim()
-  .max(500)
-  .regex(/^https:\/\/[^\s/]+\S*$/, 'An address starting with https://')
-  .refine(
-    (value) =>
-      [...value.matchAll(/\{([^}]*)\}/g)].every((match) =>
-        (CHAT_SERVICE_LINK_PLACEHOLDERS as readonly string[]).includes(
-          match[1],
-        ),
-      ),
-    {
-      message: `Only ${CHAT_SERVICE_LINK_PLACEHOLDERS.map((name) => `{${name}}`).join(', ')}`,
-    },
-  );
+export const ChatServiceLinkSchema = chatLinkSchema(
+  CHAT_SERVICE_LINK_PLACEHOLDERS,
+);
+
+/** The placeholders a trade-in page link may use, filled per device */
+export const CHAT_TRADE_IN_LINK_PLACEHOLDERS = [
+  'entity_slug',
+  'entity_name',
+] as const;
+
+/**
+ * Where a visitor sells a device to the shop (the trade-in request is made there, never
+ * in the chat): https://phoneneed.se/pages/salj/{entity_slug}.
+ */
+export const ChatTradeInLinkSchema = chatLinkSchema(
+  CHAT_TRADE_IN_LINK_PLACEHOLDERS,
+);
 
 export const SaveChatSettingsSchema = z.strictObject({
   enabled: z.boolean(),
@@ -134,6 +152,8 @@ export const SaveChatSettingsSchema = z.strictObject({
   color: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'A colour like #2563eb'),
   conversationDays: ChatConversationDaysSchema,
   serviceLink: ChatServiceLinkSchema.nullish(),
+  // Absent keeps it (older clients); null clears it
+  tradeInLink: ChatTradeInLinkSchema.nullish(),
 });
 export type SaveChatSettingsDto = z.infer<typeof SaveChatSettingsSchema>;
 

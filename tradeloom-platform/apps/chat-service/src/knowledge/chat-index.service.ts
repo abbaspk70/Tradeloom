@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { ChatSimpleService, TenantFeature } from '@prisma/client';
-import { PrismaService } from '@app/shared';
+import { PrismaService, loadTradeInDevice } from '@app/shared';
 import type {
   ChatIndexJob,
   ChatKnowledgeSource,
@@ -59,12 +59,7 @@ const serviceFactSelect = {
 const tradeInFactSelect = {
   id: true,
   name: true,
-  tradeInBasePrices: {
-    select: {
-      price: true,
-      attributeValue: { select: { label: true, position: true } },
-    },
-  },
+  slug: true,
 } satisfies Prisma.EntitySelect;
 
 // The shop for one job: its plan decides which kinds of facts the bot gets
@@ -252,17 +247,16 @@ export class ChatIndexService {
             currency: true,
           },
         },
-        chatSettings: { select: { serviceLink: true } },
+        chatSettings: { select: { serviceLink: true, tradeInLink: true } },
       },
     });
     if (!tenant?.features.includes('chat')) return null;
     return {
       features: tenant.features,
-      shop: shopContext(
-        tenantId,
-        tenant.businessProfile,
-        tenant.chatSettings?.serviceLink ?? null,
-      ),
+      shop: shopContext(tenantId, tenant.businessProfile, {
+        serviceLink: tenant.chatSettings?.serviceLink ?? null,
+        tradeInLink: tenant.chatSettings?.tradeInLink ?? null,
+      }),
     };
   }
 
@@ -297,11 +291,20 @@ export class ChatIndexService {
       select: tradeInFactSelect,
       orderBy: { id: 'asc' },
     });
+    if (!features.includes('trade_in')) {
+      return { ids: rows.map((row) => row.id), facts: [] };
+    }
+    // Each device as the store's picker asks it (its questions resolved for it), so the
+    // estimate in the chat is the store's
+    const devices = await Promise.all(
+      rows.map((row) => loadTradeInDevice(this.prisma, shop.tenantId, row.id)),
+    );
     return {
       ids: rows.map((row) => row.id),
-      facts: features.includes('trade_in')
-        ? rows.flatMap((row) => tradeInFact(row, shop) ?? [])
-        : [],
+      facts: rows.flatMap((row, index) => {
+        const device = devices[index];
+        return (device && tradeInFact(row, device, shop)) ?? [];
+      }),
     };
   }
 

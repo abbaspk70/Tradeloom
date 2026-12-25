@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useAuth } from '@/contexts/AuthContext';
 import { chatApi, entityApi } from '@/lib/api';
 import { PageHeader, Card, CardHeader } from '@/components/ui';
+import { ChatSetupCard } from '@/components/chat/ChatSetupCard';
 
 export default function DashboardPage() {
   const { user, getToken } = useAuth();
@@ -15,6 +16,8 @@ export default function DashboardPage() {
   const hasCatalog = user?.features.includes('catalog') ?? false;
   // The chat's contact forms nobody has answered yet (docs/design/chatbot.md § 9)
   const hasChat = user?.features.includes('chat') ?? false;
+  // The chat's settings are the admins' (the checklist reads them)
+  const isAdmin = user?.role === 'TENANT_ADMIN' || user?.role === 'SUPER_ADMIN';
   const [newLeads, setNewLeads] = useState<number | null>(null);
 
   useEffect(() => {
@@ -53,6 +56,8 @@ export default function DashboardPage() {
         title="Dashboard"
         description={`Welcome back, ${user?.firstName}!`}
       />
+
+      {hasChat && isAdmin && <ChatSetupCard getToken={getToken} />}
 
       {/* Stats Grid */}
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">

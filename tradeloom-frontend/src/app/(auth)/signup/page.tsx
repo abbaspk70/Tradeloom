@@ -1,13 +1,27 @@
 'use client';
 
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import type { TenantPlan } from '@tradeloom/contracts';
+import { SIGNUP_PLANS, planFromParam } from '@/components/auth/signup-plan';
 import { useAuth } from '@/contexts/AuthContext';
 import { ApiError } from '@/lib/api';
 import { slugifyWithLocale } from 'simply-slugy';
 
+// useSearchParams needs a Suspense boundary for the static build
 export default function SignupPage() {
+  return (
+    <Suspense>
+      <SignupForm />
+    </Suspense>
+  );
+}
+
+function SignupForm() {
   const { signup } = useAuth();
+  // A link can choose the plan (/signup?plan=chat); the operator can change it on approval
+  const [plan, setPlan] = useState<TenantPlan>(planFromParam(useSearchParams().get('plan')));
   const [formData, setFormData] = useState({
     email: '',
     password: '',
@@ -56,6 +70,7 @@ export default function SignupPage() {
         lastName: formData.lastName,
         companyName: formData.companyName,
         companySlug: formData.companySlug,
+        plan,
       });
       if (result === 'pending') setWaiting(true);
     } catch (err) {
@@ -78,7 +93,7 @@ export default function SignupPage() {
         <div className="max-w-md w-full space-y-6 text-center">
           <h2 className="text-3xl font-extrabold text-gray-900">Thanks for signing up</h2>
           <p className="text-gray-700">
-            {formData.companyName} is waiting for approval. We email you at{' '}
+            {formData.companyName} ({SIGNUP_PLANS.find((option) => option.plan === plan)?.label}) is waiting for approval. We email you at{' '}
             <span className="font-medium">{formData.email}</span> once it is approved; then you can sign in.
           </p>
           <Link href="/login" className="font-medium text-blue-600 hover:text-blue-500">
@@ -110,6 +125,34 @@ export default function SignupPage() {
               {error}
             </div>
           )}
+
+          <fieldset>
+            <legend className="block text-sm font-medium text-gray-700">Plan</legend>
+            <div className="mt-2 space-y-2">
+              {SIGNUP_PLANS.map((option) => (
+                <label
+                  key={option.plan}
+                  className={`flex cursor-pointer gap-3 rounded-md border p-3 ${plan === option.plan ? 'border-blue-600 bg-blue-50' : 'border-gray-300 bg-white'}`}
+                >
+                  <input
+                    type="radio"
+                    name="plan"
+                    value={option.plan}
+                    checked={plan === option.plan}
+                    onChange={() => setPlan(option.plan)}
+                    className="mt-1 h-4 w-4 text-blue-600"
+                  />
+                  <span>
+                    <span className="block text-sm font-medium text-gray-900">{option.label}</span>
+                    <span className="block text-xs text-gray-600">{option.description}</span>
+                    <span className="block text-xs text-gray-500">
+                      Chat: {option.messages.toLocaleString('en-GB')} answered messages a month
+                    </span>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
 
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-4">

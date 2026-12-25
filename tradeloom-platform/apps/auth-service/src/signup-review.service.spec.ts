@@ -51,7 +51,10 @@ describe('SignupReviewService', () => {
         { email: 'a@example.test' },
         { email: 'b@example.test' },
       ]);
-      await service.alertReviewers({ id: 't2', name: 'Fix Shop' }, owner);
+      await service.alertReviewers(
+        { id: 't2', name: 'Fix Shop', features: ['chat'] },
+        owner,
+      );
       expect(prisma.user.findMany).toHaveBeenCalledWith({
         where: { role: 'SUPER_ADMIN', isActive: true },
         select: { email: true },
@@ -66,7 +69,21 @@ describe('SignupReviewService', () => {
             shopName: 'Fix Shop',
             ownerName: 'Sara Berg',
             ownerEmail: 'sara@example.test',
+            plan: 'Chat',
           },
+        }),
+      );
+    });
+
+    it('names a set no plan has by its features', async () => {
+      prisma.user.findMany.mockResolvedValue([{ email: 'a@example.test' }]);
+      await service.alertReviewers(
+        { id: 't2', name: 'Fix Shop', features: ['chat', 'trade_in'] },
+        owner,
+      );
+      expect(emails.queue).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ plan: 'chat, trade_in' }) as unknown,
         }),
       );
     });
@@ -75,7 +92,10 @@ describe('SignupReviewService', () => {
       prisma.user.findMany.mockResolvedValue([{ email: 'a@example.test' }]);
       emails.queue.mockRejectedValue(new Error('redis down'));
       await expect(
-        service.alertReviewers({ id: 't2', name: 'Fix Shop' }, owner),
+        service.alertReviewers(
+          { id: 't2', name: 'Fix Shop', features: ['chat'] },
+          owner,
+        ),
       ).resolves.toBeUndefined();
     });
   });

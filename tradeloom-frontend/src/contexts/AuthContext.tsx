@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useState, useCallback, useSyncExt
 import { useRouter } from 'next/navigation';
 import { authApi, teamApi } from '@/lib/api';
 import { safeNextPath } from '@/lib/next-path';
-import type { User, AuthTokens } from '@/types';
+import type { User, AuthTokens, SignupData } from '@/types';
 
 interface AuthContextType {
   user: User | null;
@@ -12,14 +12,7 @@ interface AuthContextType {
   isAuthenticated: boolean;
   /** Signs in, then goes to `next` (a path on this site) or the dashboard */
   login: (email: string, password: string, next?: string | null) => Promise<void>;
-  signup: (data: {
-    email: string;
-    password: string;
-    firstName: string;
-    lastName: string;
-    companyName: string;
-    companySlug: string;
-  }) => Promise<'pending' | 'signed-in'>;
+  signup: (data: SignupData) => Promise<'pending' | 'signed-in'>;
   /** Accepts a team invitation (its link's token) and signs the new member in */
   acceptInvite: (token: string, password: string) => Promise<void>;
   logout: () => void;
@@ -116,14 +109,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     router.push(safeNextPath(next));
   };
 
-  const signup = async (data: {
-    email: string;
-    password: string;
-    firstName: string;
-    lastName: string;
-    companyName: string;
-    companySlug: string;
-  }) => {
+  const signup = async (data: SignupData) => {
     const result = await authApi.signup(data);
     // The shop waits for Tradeloom's approval (docs/design/signup-approval.md): no session yet
     if (result.status === 'pending') return 'pending';

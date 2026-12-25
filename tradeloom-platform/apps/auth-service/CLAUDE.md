@@ -56,7 +56,7 @@ src/
 
 | Pattern | Description |
 |---|---|
-| `AUTH_SIGNUP` | Create tenant (pending) + admin user, email every super admin (`signup_review_alert`), answer `{ status: 'pending' }`; with `SIGNUP_AUTO_APPROVE=true` (test stacks; pinned false on the server) approved at once with tokens |
+| `AUTH_SIGNUP` | Create tenant (pending, with the features of the plan asked for: `plan`, absent = every feature) + admin user, email every super admin (`signup_review_alert`, naming the plan), answer `{ status: 'pending' }`; with `SIGNUP_AUTO_APPROVE=true` (test stacks; pinned false on the server) approved at once with tokens |
 | `SIGNUP_REVIEW_LIST` / `_APPROVE` / `_REJECT` / `_SET_FEATURES` | Super admins (at the gateway): signups by approval with their plan, paginated; approve (waiting or rejected; emails the owner `signup_approved` once) or reject (waiting only, 409 otherwise); set the shop's whole list of features (any state); never the reviewer's own shop (400) |
 | `AUTH_LOGIN` | Check credentials, return tokens |
 | `AUTH_VALIDATE_TOKEN` | Verify an access token (the gateway's `JwtAuthGuard`); answers with the shop's `features` |

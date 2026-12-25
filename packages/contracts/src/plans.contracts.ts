@@ -24,6 +24,9 @@ export const TENANT_PLANS = {
   { label: string; features: readonly TenantFeature[] }
 >;
 export type TenantPlan = keyof typeof TENANT_PLANS;
+export const TenantPlanSchema = z.enum(
+  Object.keys(TENANT_PLANS) as [TenantPlan, ...TenantPlan[]],
+);
 
 /** The plan whose features are exactly these, or null for a custom set */
 export function planOf(features: readonly TenantFeature[]): TenantPlan | null {

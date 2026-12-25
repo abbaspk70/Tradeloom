@@ -302,6 +302,7 @@ describe('the signup approval emails (Tradeloom’s own)', () => {
           shopName: 'Fix <Shop>',
           ownerName: 'Sara Berg',
           ownerEmail: 'sara@example.test',
+          plan: 'Chat',
         },
       },
       TRADELOOM_TEXTS.signup_review_alert,
@@ -309,7 +310,9 @@ describe('the signup approval emails (Tradeloom’s own)', () => {
       'https://app.example',
     );
     expect(email.subject).toBe('New Tradeloom signup: Fix <Shop>');
-    expect(email.text).toContain('Sara Berg (sara@example.test)');
+    expect(email.text).toContain(
+      'Sara Berg (sara@example.test) signed up Fix <Shop> on Tradeloom, plan Chat.',
+    );
     expect(email.text).toContain('https://app.example/signups');
     expect(email.html).toContain('Fix &lt;Shop&gt;');
   });

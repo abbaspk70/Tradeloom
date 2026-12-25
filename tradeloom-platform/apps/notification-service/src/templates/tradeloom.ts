@@ -42,7 +42,7 @@ If you did not expect this, ignore this email.`,
   },
   signup_review_alert: {
     subject: 'New Tradeloom signup: {shop_name}',
-    body: `{owner_name} ({owner_email}) signed up {shop_name} on Tradeloom.
+    body: `{owner_name} ({owner_email}) signed up {shop_name} on Tradeloom, plan {plan}.
 
 Nobody of the shop can sign in until you approve it: {signups_link}`,
   },
@@ -90,6 +90,7 @@ export const signupReviewAlertValues = (
   shop_name: data.shopName,
   owner_name: data.ownerName,
   owner_email: data.ownerEmail,
+  plan: data.plan ?? 'Tradeloom',
   signups_link: `${appUrl}/signups`,
 });
 

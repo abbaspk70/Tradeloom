@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { TenantSettings } from './tenant.contracts';
 import { jsonObject, optionalNotNull } from './common.contracts';
 import type { TokenResponse } from './auth.responses';
+import { TenantPlanSchema } from './plans.contracts';
 
 // Conversion conventions for every *.contracts.ts migrated from class-validator:
 // - Bodies are z.strictObject (unknown keys → 400, like forbidNonWhitelisted).
@@ -43,6 +44,9 @@ export const SignupSchema = z.strictObject({
   companySlug: SlugSchema,
   domain: z.string().nullish(),
   settings: jsonObject<TenantSettings>().nullish(),
+  // The plan asked for (docs/design/chatbot.md § 1): the shop starts with its features and
+  // the operator can change them on approval. Absent: Tradeloom (every feature)
+  plan: TenantPlanSchema.optional(),
 });
 export type SignupDto = z.infer<typeof SignupSchema>;
 

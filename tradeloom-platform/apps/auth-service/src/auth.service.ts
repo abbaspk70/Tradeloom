@@ -10,6 +10,7 @@ import { tenantAccessRefusal, tenantAccessSelect } from './tenant-access';
 import {
   EmailOutbox,
   PrismaService,
+  TENANT_PLANS,
   UserRole as SharedUserRole,
   getErrorMessage,
 } from '@app/shared';
@@ -108,6 +109,7 @@ export class AuthService {
           settings: (signupDto.settings as Prisma.InputJsonValue) || {},
           approval: autoApprove ? 'approved' : 'pending',
           reviewedAt: autoApprove ? new Date() : null,
+          features: [...TENANT_PLANS[signupDto.plan ?? 'tradeloom'].features],
         },
       });
 
@@ -129,7 +131,11 @@ export class AuthService {
     if (autoApprove) {
       return { status: 'approved', ...(await this.signIn(result.user)) };
     }
-    this.logger.log({ event: 'signup_pending', tenantId: result.tenant.id });
+    this.logger.log({
+      event: 'signup_pending',
+      tenantId: result.tenant.id,
+      plan: signupDto.plan ?? 'tradeloom',
+    });
     await this.signupReview.alertReviewers(result.tenant, result.user);
     return { status: 'pending' };
   }

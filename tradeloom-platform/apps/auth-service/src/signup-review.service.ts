@@ -10,11 +10,14 @@ import {
   PrismaService,
   getErrorMessage,
   getErrorStack,
+  TENANT_PLANS,
   pageArgs,
+  planOf,
   toPage,
 } from '@app/shared';
 import type {
   SetTenantFeaturesDto,
+  TenantFeature,
   SignupReview,
   SignupReviewPage,
   SignupReviewQuery,
@@ -64,7 +67,7 @@ export class SignupReviewService {
    * same email), so each failure is logged and the shop waits on the Signups screen.
    */
   async alertReviewers(
-    tenant: { id: string; name: string },
+    tenant: { id: string; name: string; features: TenantFeature[] },
     owner: { firstName: string; lastName: string; email: string },
   ): Promise<void> {
     const reviewers = await this.prisma.user.findMany({
@@ -89,6 +92,7 @@ export class SignupReviewService {
               shopName: tenant.name,
               ownerName: `${owner.firstName} ${owner.lastName}`,
               ownerEmail: owner.email,
+              plan: planLabel(tenant.features),
             },
             ref: { resourceType: 'tenant', resourceId: tenant.id },
           })
@@ -220,4 +224,10 @@ function toSignupReview({ users, ...tenant }: SignupReviewRow): SignupReview {
     createdAt: tenant.createdAt.toISOString(),
     owner: users[0] ?? null,
   };
+}
+
+/** The plan's name, or the features for a set no plan has */
+function planLabel(features: TenantFeature[]): string {
+  const plan = planOf(features);
+  return plan ? TENANT_PLANS[plan].label : features.join(', ') || 'no features';
 }

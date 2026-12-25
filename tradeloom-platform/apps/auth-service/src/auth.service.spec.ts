@@ -485,6 +485,8 @@ describe('AuthService', () => {
         data: expect.objectContaining({
           approval: 'pending',
           reviewedAt: null,
+          // No plan asked for: Tradeloom, every feature (as before plans were asked)
+          features: ['chat', 'catalog', 'store_sync', 'trade_in'],
         }) as unknown,
       });
       expect(prisma.refreshToken.create).not.toHaveBeenCalled();
@@ -492,6 +494,19 @@ describe('AuthService', () => {
         { id: 't2', name: 'Shop' },
         expect.objectContaining({ id: 'u2', email: dto.email }),
       );
+    });
+
+    it('starts the shop with the features of the plan asked for', async () => {
+      prisma.user.findFirst.mockResolvedValue(null);
+      prisma.tenant.findUnique.mockResolvedValueOnce(null);
+      prisma.tenant.create.mockResolvedValue({ id: 't3', name: 'Shop' });
+      prisma.user.create.mockImplementation(({ data }: { data: object }) =>
+        Promise.resolve({ ...user, ...data, id: 'u3' }),
+      );
+      await service.signup({ ...dto, plan: 'chat' });
+      expect(prisma.tenant.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ features: ['chat'] }) as unknown,
+      });
     });
 
     it('creates the tenant and its admin together, storing a hashed password', async () => {

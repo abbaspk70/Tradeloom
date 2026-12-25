@@ -8,6 +8,7 @@ Anyone could sign up on the live server and get a working shop at once. Tradeloo
 
 ## Decisions
 
+- **The plan is asked at signup** (2026-12-25, docs/design/chatbot.md step 4c): `plan` (`chat`, `chat_pro`, `tradeloom`; absent: `tradeloom`) sets `Tenant.features` when the shop is created; the alert email names it, and the operator can change it on approval.
 - **Signup still works, but the shop waits.** `POST /auth/signup` creates the shop and its owner as before, with `Tenant.approval = pending`, and answers `{ status: 'pending' }` without a session. The signup page then says the shop is waiting and that an email follows.
 - **Nobody of a waiting or rejected shop gets in**, by any route. `tenant-access.ts` (auth-service) is the one check: approval `approved` and `isActive`. It runs:
   - when a session starts (`AuthService.signIn`: login, refresh, accepting an invitation), refused with 403 and a message the login page shows ("Your account is waiting for approval…", "Your signup was not approved.", "This shop is deactivated.");

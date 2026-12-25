@@ -69,6 +69,8 @@ export interface EmailData {
     shopName: string;
     ownerName: string;
     ownerEmail: string;
+    // The plan asked for (absent in alerts queued before plans were asked at signup)
+    plan?: string;
   };
   /** To the person who signed up, once the shop is approved */
   signup_approved: { shopName: string; firstName: string };

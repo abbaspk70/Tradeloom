@@ -5,7 +5,11 @@
  *
  *   node run-eval.cjs --tenant <id> --variant baseline --model claude-haiku-5-5 [--reps 2]
  *                     [--only id,id] [--cases cases.json] [--out out] [--concurrency 4]
- *                     [--pages web-pages.json]
+ *                     [--pages web-pages.json] [--judge none]
+ *
+ * --judge none: fixed checks only, no judge model (the answers are graded afterwards by
+ * reading results.jsonl, e.g. in a Claude Code session); grade fields other than
+ * `checks` are null and `pass` is the fixed checks alone.
  *
  * --pages: sample web pages (step 4b) added to every search as web_page facts, and the
  * instructions written for a shop with pages; the cases tagged `pages` run only with it.
@@ -80,6 +84,7 @@ const concurrency = Number(arg('concurrency', '4'));
 const only = args.get('only')?.split(',');
 const out = join(arg('out', 'out'), variant);
 const pagesFile = args.get('pages');
+const judging = arg('judge', 'opus') !== 'none';
 const cases = (
   JSON.parse(readFileSync(arg('cases', 'cases.json'), 'utf8')) as Case[]
 )
@@ -360,17 +365,19 @@ async function runCase(item: Case, rep: number): Promise<void> {
     join(out, 'traces', `${item.id}_rep${rep}.json`),
     JSON.stringify(trace, null, 1),
   );
-  const judged = await judge(item, trace, answer);
-  const v = judged.verdict;
+  const judged = judging ? await judge(item, trace, answer) : null;
+  const v = judged?.verdict;
+  const verdict = (value: boolean | undefined) =>
+    value === undefined ? null : Number(value);
   const grade = {
     pass: Number(
-      fixed.pass && v.correct && v.grounded && v.language && v.clear,
+      fixed.pass && (!v || (v.correct && v.grounded && v.language && v.clear)),
     ),
     checks: Number(fixed.pass),
-    correct: Number(v.correct),
-    grounded: Number(v.grounded),
-    language: Number(v.language),
-    clear: Number(v.clear),
+    correct: verdict(v?.correct),
+    grounded: verdict(v?.grounded),
+    language: verdict(v?.language),
+    clear: verdict(v?.clear),
   };
   appendFileSync(
     resultsFile,
@@ -384,7 +391,7 @@ async function runCase(item: Case, rep: number): Promise<void> {
       grade,
       explanation: {
         checks: fixed.failed.join('; ') || 'all passed',
-        correct: v.explanation,
+        correct: v?.explanation ?? null,
       },
       answer: answer.text,
       hand_off: answer.handOff,
@@ -395,15 +402,15 @@ async function runCase(item: Case, rep: number): Promise<void> {
         cache_read_input_tokens: usage.cacheReadTokens,
         cache_creation_input_tokens: usage.cacheWriteTokens,
       },
-      judge_model: judged.model,
-      judge_usage: judged.usage,
+      judge_model: judged?.model ?? null,
+      judge_usage: judged?.usage ?? null,
       latency_s: latency,
       tool_calls: toolCalls,
       meta: { reference: item.reference },
     }) + '\n',
   );
   console.log(
-    `${grade.pass ? 'pass' : 'FAIL'} ${item.id}#${rep} ${latency.toFixed(1)}s${fixed.failed.length ? ` checks: ${fixed.failed.join('; ')}` : ''}${grade.pass ? '' : ` judge: ${v.explanation}`}`,
+    `${grade.pass ? 'pass' : 'FAIL'} ${item.id}#${rep} ${latency.toFixed(1)}s${fixed.failed.length ? ` checks: ${fixed.failed.join('; ')}` : ''}${grade.pass || !v ? '' : ` judge: ${v.explanation}`}${v ? '' : ' (not judged)'}`,
   );
 }
 

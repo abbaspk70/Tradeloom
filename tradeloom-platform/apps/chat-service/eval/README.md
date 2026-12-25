@@ -51,3 +51,8 @@ deploy; delete `/tmp/chat-eval` and `/tmp/chat-eval-out` on the server after a r
 
 A case passes when every fixed check passes and the judge finds the answer correct, grounded, in the
 visitor's language and clear.
+
+`--judge none` skips the judge (and its cost): `pass` is then the fixed checks only and the grade
+fields are `null`, for grading the answers by hand (in a Claude Code session reading
+`results.jsonl` against each case's reference). Hand grades are stricter on wording than the
+judge and are not comparable one to one with judged runs.

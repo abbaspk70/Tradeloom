@@ -76,11 +76,18 @@ export const chatApi = {
     }),
 
   // The website's conversations and the questions the bot could not answer (admins)
-  getConversations: (token: string, query: { page?: number; limit?: number; filter?: ChatConversationFilter } = {}) =>
+  getConversations: (
+    token: string,
+    query: { page?: number; limit?: number; filter?: ChatConversationFilter; search?: string } = {},
+  ) =>
     fetchParsed(Contracts.ChatConversationPageSchema, `/chat/conversations${toQueryString(query)}`, { token }),
 
   getConversation: (token: string, id: string) =>
     fetchParsed(Contracts.ChatConversationResponseSchema, `/chat/conversations/${id}`, { token }),
+
+  // A visitor's privacy request: the conversation, its messages and its contact form
+  deleteConversation: (token: string, id: string) =>
+    fetchParsed(Contracts.SuccessResponseSchema, `/chat/conversations/${id}`, { method: 'DELETE', token }),
 
   getUnanswered: (token: string) => fetchParsed(Contracts.ChatUnansweredResponseSchema, '/chat/unanswered', { token }),
 

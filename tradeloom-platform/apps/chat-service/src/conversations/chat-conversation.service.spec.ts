@@ -7,6 +7,7 @@ describe('ChatConversationService', () => {
       findMany: jest.fn<Promise<unknown>, [{ where: unknown }]>(),
       count: jest.fn(),
       findFirst: jest.fn(),
+      deleteMany: jest.fn<Promise<{ count: number }>, [unknown]>(),
     },
     chatMessage: { findMany: jest.fn() },
     $transaction: jest.fn((queries: Array<Promise<unknown>>) =>
@@ -63,6 +64,46 @@ describe('ChatConversationService', () => {
       notAnsweredCount: 1,
       lead: { id: 'l1', name: 'Ada', status: 'new' },
     });
+  });
+
+  it('searches message text and the contact form, any case, within the shop', async () => {
+    await service.list('t1', { page: 1, limit: 20, search: 'ada@example' });
+    const contains = { contains: 'ada@example', mode: 'insensitive' };
+    expect(prisma.chatConversation.findMany.mock.calls[0][0].where).toEqual({
+      tenantId: 't1',
+      channel: 'widget',
+      OR: [
+        { messages: { some: { text: contains } } },
+        {
+          leads: {
+            some: {
+              OR: [
+                { name: contains },
+                { email: contains },
+                { phone: contains },
+              ],
+            },
+          },
+        },
+      ],
+    });
+  });
+
+  it('deletes only the shop’s website conversation; its messages and lead go by cascade', async () => {
+    prisma.chatConversation.deleteMany.mockResolvedValueOnce({ count: 1 });
+    await expect(service.delete('t1', 'c1', 'u1')).resolves.toEqual({
+      success: true,
+    });
+    expect(prisma.chatConversation.deleteMany).toHaveBeenCalledWith({
+      where: { id: 'c1', tenantId: 't1', channel: 'widget' },
+    });
+  });
+
+  it('refuses to delete another shop’s or a Try it conversation (404)', async () => {
+    prisma.chatConversation.deleteMany.mockResolvedValueOnce({ count: 0 });
+    await expect(service.delete('t1', 'c9', 'u1')).rejects.toThrow(
+      'Conversation not found',
+    );
   });
 
   it('filters not answered and handed off in the query', async () => {

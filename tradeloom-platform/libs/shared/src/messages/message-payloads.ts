@@ -1200,6 +1200,12 @@ export interface MessagePayloads {
     query: ChatConversationQuery;
   };
   [MESSAGE_PATTERNS.CHAT_CONVERSATION_GET]: { tenantId: string; id: string };
+  // A privacy request: the conversation, its messages and its contact form; userId for the log
+  [MESSAGE_PATTERNS.CHAT_CONVERSATION_DELETE]: {
+    tenantId: string;
+    id: string;
+    userId: string;
+  };
   [MESSAGE_PATTERNS.CHAT_UNANSWERED]: { tenantId: string };
   [MESSAGE_PATTERNS.CHAT_STATISTICS]: { tenantId: string };
   [MESSAGE_PATTERNS.CHAT_KNOWLEDGE_SUMMARY]: { tenantId: string };

@@ -53,6 +53,14 @@ export class ChatController {
     return this.conversations.findOne(data.tenantId, data.id);
   }
 
+  @MessagePattern(MESSAGE_PATTERNS.CHAT_CONVERSATION_DELETE)
+  deleteConversation(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.CHAT_CONVERSATION_DELETE>,
+  ) {
+    return this.conversations.delete(data.tenantId, data.id, data.userId);
+  }
+
   @MessagePattern(MESSAGE_PATTERNS.CHAT_UNANSWERED)
   unanswered(
     @Payload()

@@ -131,6 +131,7 @@ Tradeloom stores the conversations on the shop's behalf, so it is the shop's dat
 - conversations are deleted after 90 days by default, by a daily job; each shop can choose 30, 90 or 180 days (decided 2026-12-24). Unanswered questions are kept like conversations: visitors type names and phone numbers into questions, so their text is personal data. Statistics (message counts, not answered, handed off) are kept for a year as plain numbers, without text (built 2026-12-25: `ChatMonth` per shop and month, counted in the same transaction as the event: website conversations started, not-answered answers, conversations handed off (the bot's hand-off or the visitor opening the form, once each), messages over the allowance, leads, leads first marked contacted (`ChatLead.contactedAt`); answered messages come from `ChatUsage`, Try it included as in the allowance. The daily job deletes both after a year. A migration filled the months from what was still kept; over-allowance messages start at zero). Hand-off emails follow the email log's retention;
 - the widget says it is an automated assistant and links to the shop's privacy page (a chat setting);
 - no personal data is asked for except in the hand-off form, which says what it is for;
+- a visitor who asks to be forgotten (built 2026-12-25): on Chat → **Conversations** an admin searches the visitor's name, email or phone (their contact form) or any text they typed (`?search=`, any case), opens each conversation and deletes it (`DELETE /api/chat/conversations/:id`, admins; also from Unanswered questions). Its messages and contact form go with it, and so do its unanswered questions; the month's statistics stay, as they hold no text. The delete is logged with who did it, never with the visitor's text. What stays elsewhere: the hand-off email in the shop's own inbox (the shop's to delete), and a hand-off email job that failed keeps its text in Redis for 7 days (`FAILED_EMAIL_KEPT_SECONDS`, for Send again). The email log (`EmailMessage`) holds no text;
 - a data processing agreement for chat customers is needed before the first shop other than phoneneed.se.
 
 ### 8. Hand-off to a person, as a lead
@@ -144,7 +145,7 @@ A hand-off is the moment a visitor becomes a possible customer, and for most sho
 - `ChatLead` (chat-service owns it): tenant, conversation (the conversation's text stays in the conversation), name, email and/or phone, the question, why the bot handed off (`hand_off` reason: not in the facts, the visitor asked, booking, other), status `new` → `contacted` → `closed` (with `closed` also for spam), who changed it and when, created at.
 - The email to the shop's hand-off address still goes out (it is how a small shop notices), with a link to the lead in Tradeloom.
 - On the shop's screens: **Leads** in the Chat section, newest first, filter by status, open one to see the conversation and set the status (Staff and Admins: answering customers is everyday work). The dashboard shows how many are `new`.
-- Personal data: kept like conversations (the shop's 30, 90 or 180 days after the last change, by the daily job), never sent to the model, never in logs (`{ event, tenantId, leadId }` only). Deleting a conversation for a privacy request deletes its lead.
+- Personal data: kept like conversations (the shop's 30, 90 or 180 days after the last change, by the daily job), never sent to the model, never in logs (`{ event, tenantId, leadId }` only). Deleting a conversation for a privacy request deletes its lead (built 2026-12-25, § 7).
 - Counted in the statistics (leads per month, how many were contacted), as numbers without text.
 - Not a CRM: no assignment, notes thread, reminders or pipeline. If shops ask for those, export (CSV) or a webhook to their own tools comes first.
 - Later (step 5): a trade-in or booking request started from the chat creates Tradeloom's own record (a trade-in request already is one) instead of a lead.
@@ -181,7 +182,7 @@ A **Chat** section in the sidebar (feature `chat`):
 
 - **Settings**: bot name, greeting, tone, language, colours, allowed websites, hand-off address, privacy link, the snippet with Copy, keys (new, revoke), usage this month;
 - **Knowledge**: its sources with fact counts and last update (§ 10), questions and answers; links to Locations and Services; Rebuild;
-- **Conversations** (built 2026-12-25, admins): list and read (paginated, latest message first), filter "not answered" and "handed off"; the website's only (Try it is the admins' own testing); a conversation shows its lead's name and status;
+- **Conversations** (built 2026-12-25, admins): list and read (paginated, latest message first), filter "not answered" and "handed off", search text, name, email or phone; the website's only (Try it is the admins' own testing); a conversation shows its lead's name and status, and **Delete conversation** for a privacy request (§ 7);
 - **Leads** (built 2026-12-25, Staff too): the contact forms visitors sent (§ 9), newest first, by status; open one to read the conversation and mark it contacted or closed;
 - **Unanswered questions** (built 2026-12-25, admins): what visitors asked that the bot could not answer, grouped. This shows the shop what content is missing. The question is the visitor's message before each not-answered answer (the newest 1,000 kept); questions sharing at least half their words (`searchWords`) are one group, most asked first, the newest ten of each listed and each opens its conversation. A month whose allowance is used up stores the question without an answer, so it is not listed here;
 - **Try it**: the chat itself inside Tradeloom, so the shop tests before pasting the line.
@@ -201,7 +202,8 @@ A **Chat** section in the sidebar (feature `chat`):
    - **3a** (built 2026-12-25): leads (list, status, the count in the sidebar and on the dashboard, Staff too; § 9);
    - **3b** (built 2026-12-25): conversations and unanswered questions (admins; the shop's screens above);
    - **3c** (built 2026-12-25): usage: the monthly statistics, the Usage tab and the 80 % and 100 % emails (§ 6, § 7);
-   - still to come: privacy deletion, the visitor's copy of the contact form (§ 8).
+   - **3d** (built 2026-12-25): privacy deletion: search the conversations, delete one with its lead (§ 7);
+   - still to come: the visitor's copy of the contact form (§ 8).
 4. **Chat-only shops**: questions and answers, simple services and the shop's web pages (each a knowledge source, § 10), the widget's own address, signup for the Chat plan, the processing agreement.
 5. **Extras**: documents (PDFs) as knowledge; starting a trade-in or booking request from the chat; a store platform's cart (Shopify) for shops on that platform; a Shopify theme app extension.
 6. **Billing**: plans with prices, payment (e.g. Stripe), allowances from the plan.

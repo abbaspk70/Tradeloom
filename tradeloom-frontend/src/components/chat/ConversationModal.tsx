@@ -13,13 +13,30 @@ interface ConversationModalProps {
   getToken: () => string | null;
   onError: (message: string) => void;
   onClose: () => void;
+  onDeleted: () => void;
 }
 
 const message = (err: unknown, fallback: string) => (err instanceof Error ? err.message : fallback);
 
 /** One conversation on the shop's website: its messages, whether the bot handed off, the contact form sent. */
-export function ConversationModal({ id, getToken, onError, onClose }: ConversationModalProps) {
+export function ConversationModal({ id, getToken, onError, onClose, onDeleted }: ConversationModalProps) {
   const [conversation, setConversation] = useState<ChatConversation | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
+  // A visitor asked to be forgotten: everything they wrote goes, the month's numbers stay
+  const remove = async () => {
+    const token = getToken();
+    const what = conversation?.lead ? 'its messages and the contact form' : 'its messages';
+    if (!token || !confirm(`Delete this conversation with ${what}? This cannot be undone.`)) return;
+    setDeleting(true);
+    try {
+      await chatApi.deleteConversation(token, id);
+      onDeleted();
+    } catch (err: unknown) {
+      onError(message(err, 'Failed to delete the conversation'));
+      setDeleting(false);
+    }
+  };
 
   useEffect(() => {
     const token = getToken();
@@ -69,6 +86,20 @@ export function ConversationModal({ id, getToken, onError, onClose }: Conversati
           )}
 
           <ConversationMessages messages={conversation.messages} empty="No messages." />
+
+          <div className="flex items-center justify-between gap-4 border-t border-gray-200 pt-4">
+            <p className="text-xs text-gray-500">
+              When a visitor asks to have their data removed, delete their conversations. The month’s statistics
+              keep only numbers.
+            </p>
+            <button
+              onClick={remove}
+              disabled={deleting}
+              className="shrink-0 px-3 py-1.5 text-sm rounded-md border border-red-300 text-red-700 hover:bg-red-50 disabled:opacity-50"
+            >
+              {deleting ? 'Deleting…' : 'Delete conversation'}
+            </button>
+          </div>
         </div>
       )}
     </Modal>

@@ -30,7 +30,7 @@ tradeloom-platform/           # Backend monorepo
     service-service/     # Port 4006 — service templates and instances
     integration-service/ # Port 4007 — external platform sync, collection rules (feature folders)
     notification-service/ # Port 4008 — sends the emails other services queue (email queue, EmailMessage log, SMTP)
-    chat-service/        # Port 4009 — the shop's chatbot on its own website (docs/design/chatbot.md; being built: settings, chat keys, the knowledge copy, answers, the widget, the Chat screens, Leads, conversations, unanswered questions and usage (statistics, the 80 % and 100 % emails) so far; the widget script is `tradeloom-frontend/public/chat-widget.js`)
+    chat-service/        # Port 4009 — the shop's chatbot on its own website (docs/design/chatbot.md; being built: settings, chat keys, the knowledge copy, answers, the widget, the Chat screens, Leads, conversations (search, delete on a visitor's request), unanswered questions and usage (statistics, the 80 % and 100 % emails) so far; the widget script is `tradeloom-frontend/public/chat-widget.js`)
   libs/shared/           # @app/shared: interfaces, constants, events, Prisma, utils; re-exports @tradeloom/contracts
   prisma/                # Schema and migrations
   scripts/data-fixes/    # One-off SQL data fixes

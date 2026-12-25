@@ -19,7 +19,13 @@ const message = (err: unknown, fallback: string) => (err instanceof Error ? err.
 export function UnansweredQuestions({ getToken, onError }: UnansweredQuestionsProps) {
   const [result, setResult] = useState<ChatUnanswered | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
+  // Bumped after a delete so the questions are read again
+  const [reload, setReload] = useState(0);
   const close = useCallback(() => setOpenId(null), []);
+  const deleted = useCallback(() => {
+    setOpenId(null);
+    setReload((count) => count + 1);
+  }, []);
 
   useEffect(() => {
     const token = getToken();
@@ -36,7 +42,7 @@ export function UnansweredQuestions({ getToken, onError }: UnansweredQuestionsPr
     return () => {
       cancelled = true;
     };
-  }, [getToken, onError]);
+  }, [getToken, onError, reload]);
 
   if (!result) return <p className="text-sm text-gray-500">Loading…</p>;
 
@@ -81,7 +87,16 @@ export function UnansweredQuestions({ getToken, onError }: UnansweredQuestionsPr
         </Card>
       ))}
 
-      {openId && <ConversationModal key={openId} id={openId} getToken={getToken} onError={onError} onClose={close} />}
+      {openId && (
+        <ConversationModal
+          key={openId}
+          id={openId}
+          getToken={getToken}
+          onError={onError}
+          onClose={close}
+          onDeleted={deleted}
+        />
+      )}
     </div>
   );
 }

@@ -28,13 +28,30 @@ const EMPTY: Record<ChatConversationFilter | '', string> = {
 /** The website's conversations, latest message first; one opens in a window. */
 export function ConversationsList({ getToken, onError }: ConversationsListProps) {
   const [filter, setFilter] = useState<ChatConversationFilter | ''>('');
+  const [searchInput, setSearchInput] = useState('');
+  const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
+  // Bumped after a delete so the page is read again
+  const [reload, setReload] = useState(0);
   const [result, setResult] = useState<{ rows: ChatConversationListItem[]; meta: PageMeta } | null>(null);
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const close = useCallback(() => setOpenId(null), []);
+  const deleted = useCallback(() => {
+    setOpenId(null);
+    setReload((count) => count + 1);
+  }, []);
 
-  const requestKey = JSON.stringify({ filter, page });
+  // Typing waits 300 ms before searching; a new search starts at page 1
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setSearch(searchInput.trim());
+      setPage(1);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
+
+  const requestKey = JSON.stringify({ filter, search, page, reload });
   const isLoading = loadedKey !== requestKey;
 
   useEffect(() => {
@@ -42,7 +59,7 @@ export function ConversationsList({ getToken, onError }: ConversationsListProps)
     if (!token) return;
     let cancelled = false;
     chatApi
-      .getConversations(token, { page, limit: 50, filter: filter || undefined })
+      .getConversations(token, { page, limit: 50, filter: filter || undefined, search: search || undefined })
       .then((answer) => {
         if (!cancelled) setResult({ rows: answer.data, meta: answer.meta });
       })
@@ -55,7 +72,7 @@ export function ConversationsList({ getToken, onError }: ConversationsListProps)
     return () => {
       cancelled = true;
     };
-  }, [getToken, onError, page, requestKey, filter]);
+  }, [getToken, onError, page, requestKey, filter, search]);
 
   return (
     <div className="space-y-4">
@@ -77,11 +94,21 @@ export function ConversationsList({ getToken, onError }: ConversationsListProps)
           </button>
         ))}
         {isLoading && <span className="text-sm text-gray-500">Loading…</span>}
+        <input
+          type="search"
+          value={searchInput}
+          onChange={(event) => setSearchInput(event.target.value)}
+          placeholder="Search text, name, email or phone"
+          aria-label="Search conversations"
+          className="ml-auto w-72 rounded-md border border-gray-300 px-3 py-1.5 text-sm"
+        />
       </div>
 
       <Card>
         {result && result.rows.length === 0 ? (
-          <p className="p-6 text-sm text-gray-500 text-center">{EMPTY[filter]}</p>
+          <p className="p-6 text-sm text-gray-500 text-center">
+            {search ? `No conversation contains “${search}”.` : EMPTY[filter]}
+          </p>
         ) : (
           <div className="overflow-x-auto">
             <table className="min-w-full text-sm">
@@ -133,7 +160,16 @@ export function ConversationsList({ getToken, onError }: ConversationsListProps)
         )}
       </Card>
 
-      {openId && <ConversationModal key={openId} id={openId} getToken={getToken} onError={onError} onClose={close} />}
+      {openId && (
+        <ConversationModal
+          key={openId}
+          id={openId}
+          getToken={getToken}
+          onError={onError}
+          onClose={close}
+          onDeleted={deleted}
+        />
+      )}
     </div>
   );
 }

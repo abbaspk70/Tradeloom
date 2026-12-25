@@ -355,9 +355,13 @@ export type ChatConversationFilter = z.infer<
   typeof ChatConversationFilterSchema
 >;
 
-/** The website's conversations, newest message first */
+/**
+ * The website's conversations, newest message first. `search` finds a visitor's conversations for a
+ * privacy request: text in any message, or the name, email or phone of its contact form
+ */
 export const ChatConversationQuerySchema = PageQuerySchema.extend({
   filter: ChatConversationFilterSchema.optional(),
+  search: z.string().trim().min(1).max(100).optional(),
 });
 export type ChatConversationQuery = z.infer<typeof ChatConversationQuerySchema>;
 

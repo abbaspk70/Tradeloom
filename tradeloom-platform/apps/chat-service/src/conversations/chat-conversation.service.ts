@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import {
   MAX_LIST_RESULTS,
@@ -46,11 +46,13 @@ type ConversationRow = Prisma.ChatConversationGetPayload<{
 /**
  * The website's conversations as the shop's admins read them (docs/design/chatbot.md, the shop's screens):
  * the list (newest message first, not answered or handed off), one conversation, and the
- * questions the bot could not answer, grouped. Try it conversations are the admins' own
- * tests and are left out. Read-only: nothing here changes a conversation.
+ * questions the bot could not answer, grouped, and deleting one for a privacy request. Try it
+ * conversations are the admins' own tests and are left out.
  */
 @Injectable()
 export class ChatConversationService {
+  private readonly logger = new Logger(ChatConversationService.name);
+
   constructor(private readonly prisma: PrismaService) {}
 
   async list(tenantId: string, query: ChatConversationQuery) {
@@ -61,6 +63,7 @@ export class ChatConversationService {
       ...(query.filter === 'not_answered' && {
         messages: { some: { notAnswered: true } },
       }),
+      ...(query.search && { OR: searchMatches(query.search) }),
     };
     const [rows, total] = await this.prisma.$transaction([
       this.prisma.chatConversation.findMany({
@@ -88,6 +91,25 @@ export class ChatConversationService {
       ...toListItem(row),
       messages: await conversationMessages(this.prisma, tenantId, id),
     };
+  }
+
+  /**
+   * A visitor's request to be forgotten (GDPR): the conversation goes with its messages and its
+   * contact form (database cascade), so its unanswered questions go too. The month's statistics
+   * stay: they are numbers without text. Logged without any of the visitor's text.
+   */
+  async delete(tenantId: string, id: string, userId: string) {
+    const { count } = await this.prisma.chatConversation.deleteMany({
+      where: { id, tenantId, channel: 'widget' },
+    });
+    if (count === 0) throw new NotFoundException('Conversation not found');
+    this.logger.log({
+      event: 'chat_conversation_deleted',
+      tenantId,
+      conversationId: id,
+      userId,
+    });
+    return { success: true };
   }
 
   /** Each not-answered answer's question: the visitor's message just before it */
@@ -119,6 +141,21 @@ export class ChatConversationService {
     }));
     return { questions: questions.length, groups: groupUnanswered(questions) };
   }
+}
+
+/** A message's text, or the contact form's name, email or phone, containing the search (any case) */
+function searchMatches(search: string): Prisma.ChatConversationWhereInput[] {
+  const contains = { contains: search, mode: 'insensitive' as const };
+  return [
+    { messages: { some: { text: contains } } },
+    {
+      leads: {
+        some: {
+          OR: [{ name: contains }, { email: contains }, { phone: contains }],
+        },
+      },
+    },
+  ];
 }
 
 function toListItem(row: ConversationRow): ChatConversationListItem {

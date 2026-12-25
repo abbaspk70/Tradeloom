@@ -178,6 +178,19 @@ export class ChatController {
     );
   }
 
+  // A visitor's privacy request: the conversation with its messages and contact form
+  @Delete('conversations/:id')
+  async deleteConversation(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return sendMessage(
+      this.chatClient,
+      MESSAGE_PATTERNS.CHAT_CONVERSATION_DELETE,
+      { tenantId: user.tenantId, id, userId: user.userId },
+    );
+  }
+
   @Get('unanswered')
   async unanswered(@CurrentUser() user: AuthenticatedUser) {
     return sendMessage(this.chatClient, MESSAGE_PATTERNS.CHAT_UNANSWERED, {

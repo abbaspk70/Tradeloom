@@ -34,6 +34,7 @@ export const MESSAGE_PATTERNS = {
   CHAT_LEAD_UPDATE: 'chat.lead_update',
   CHAT_CONVERSATION_LIST: 'chat.conversation_list',
   CHAT_CONVERSATION_GET: 'chat.conversation_get',
+  CHAT_CONVERSATION_DELETE: 'chat.conversation_delete',
   CHAT_UNANSWERED: 'chat.unanswered',
   CHAT_WIDGET_CONFIG: 'chat.widget_config',
   CHAT_WIDGET_MESSAGE: 'chat.widget_message',

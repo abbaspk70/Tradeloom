@@ -6,10 +6,11 @@ import type { ChatKnowledgeSource } from '@prisma/client';
 
 /**
  * One model for every shop: the cheapest that passes the answer test. 2f (2026-12-24):
- * Sonnet 5.5 91 %, Haiku 5.5 81 % (Haiku answered short Swedish questions in English and
- * missed the shop's own answers); docs/design/chatbot.md § 4.
+ * Sonnet 5.5 91 %, Haiku 5.5 81 %. With the instructions of 2026-12-26 (the visitor's
+ * language through every tool, the basic facts in the prompt): Haiku 96 %, Sonnet 98 %,
+ * Haiku at a fourteenth of the cost, so Haiku (decided 2026-12-26); docs/design/chatbot.md § 4.
  */
-export const CHAT_MODEL = 'claude-sonnet-5-5';
+export const CHAT_MODEL = 'claude-haiku-5-5';
 export const CHAT_EFFORT = 'low' as const;
 // Room for adaptive thinking plus a short answer
 export const CHAT_MAX_TOKENS = 2048;

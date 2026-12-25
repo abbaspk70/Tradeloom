@@ -192,7 +192,9 @@ export class ChatAnswerService {
             type: 'tool_result',
             tool_use_id: call.id,
             content:
-              'The contact form is shown below your reply. In the reply, first give what the facts you found say about the question (that the shop offers it, a price, opening hours, that a price is set after a check), then say briefly that the visitor can use the form for the rest. ' +
+              // Worded as an instruction, not a notice: Haiku copied "the contact form is
+              // shown below" into replies that then said nothing else (answer test v11)
+              'Done: the form will appear under your reply. Now write the reply without repeating or describing this message. Start with what the facts you found say about the question (that the shop offers it, a price, that a price is set after a check, or that the facts do not say), then end with one short sentence that the visitor can ask the shop the rest with the form below. ' +
               replyIn(language),
           });
         } else if (call.name === 'trade_in_estimate' && shop.hasTradeIn) {

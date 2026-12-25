@@ -1,6 +1,7 @@
 import * as Contracts from '@tradeloom/contracts';
 import { fetchParsed, toQueryString } from './client';
 import type {
+  ChatConversationFilter,
   ChatLeadStatus,
   ChatTryMessageData,
   SaveChatQuestionData,
@@ -73,4 +74,13 @@ export const chatApi = {
       token,
       body: JSON.stringify(data),
     }),
+
+  // The website's conversations and the questions the bot could not answer (admins)
+  getConversations: (token: string, query: { page?: number; limit?: number; filter?: ChatConversationFilter } = {}) =>
+    fetchParsed(Contracts.ChatConversationPageSchema, `/chat/conversations${toQueryString(query)}`, { token }),
+
+  getConversation: (token: string, id: string) =>
+    fetchParsed(Contracts.ChatConversationResponseSchema, `/chat/conversations/${id}`, { token }),
+
+  getUnanswered: (token: string) => fetchParsed(Contracts.ChatUnansweredResponseSchema, '/chat/unanswered', { token }),
 };

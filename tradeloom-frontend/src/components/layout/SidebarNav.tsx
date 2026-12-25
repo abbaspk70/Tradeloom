@@ -128,6 +128,8 @@ const SECTIONS: NavSection[] = [
     icon: ChatIcon,
     pages: [
       { name: 'Chatbot', href: '/chat', adminOnly: true },
+      { name: 'Conversations', href: '/chat/conversations', adminOnly: true },
+      { name: 'Unanswered questions', href: '/chat/unanswered', adminOnly: true },
       { name: 'Leads', href: '/chat/leads', badge: 'newLeads' },
     ],
   },

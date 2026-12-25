@@ -9,9 +9,10 @@ import { ChatIndexService } from './knowledge/chat-index.service';
 import { ChatIndexWorker } from './knowledge/chat-index.worker';
 import { ChatReplyService } from './answers/chat-reply.service';
 import { ChatLeadService } from './leads/chat-lead.service';
+import { ChatConversationService } from './conversations/chat-conversation.service';
 import { WidgetAccessService } from './widget/widget-access.service';
 
-// The shop's chat settings, keys, knowledge copy and leads (feature `chat`, roles at the gateway)
+// The shop's chat settings, keys, knowledge copy, leads and conversations (feature `chat`, roles at the gateway)
 @Controller()
 export class ChatController {
   constructor(
@@ -23,7 +24,32 @@ export class ChatController {
     private readonly widgetAccess: WidgetAccessService,
     private readonly leads: ChatLeadService,
     private readonly questions: ChatQuestionService,
+    private readonly conversations: ChatConversationService,
   ) {}
+
+  @MessagePattern(MESSAGE_PATTERNS.CHAT_CONVERSATION_LIST)
+  listConversations(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.CHAT_CONVERSATION_LIST>,
+  ) {
+    return this.conversations.list(data.tenantId, data.query);
+  }
+
+  @MessagePattern(MESSAGE_PATTERNS.CHAT_CONVERSATION_GET)
+  getConversation(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.CHAT_CONVERSATION_GET>,
+  ) {
+    return this.conversations.findOne(data.tenantId, data.id);
+  }
+
+  @MessagePattern(MESSAGE_PATTERNS.CHAT_UNANSWERED)
+  unanswered(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.CHAT_UNANSWERED>,
+  ) {
+    return this.conversations.unanswered(data.tenantId);
+  }
 
   @MessagePattern(MESSAGE_PATTERNS.CHAT_SETTINGS_GET)
   getSettings(

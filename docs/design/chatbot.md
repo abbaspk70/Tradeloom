@@ -181,9 +181,9 @@ A **Chat** section in the sidebar (feature `chat`):
 
 - **Settings**: bot name, greeting, tone, language, colours, allowed websites, hand-off address, privacy link, the snippet with Copy, keys (new, revoke), usage this month;
 - **Knowledge**: its sources with fact counts and last update (§ 10), questions and answers; links to Locations and Services; Rebuild;
-- **Conversations**: list and read (paginated, newest first), filter "not answered" and "handed off";
+- **Conversations** (built 2026-12-25, admins): list and read (paginated, latest message first), filter "not answered" and "handed off"; the website's only (Try it is the admins' own testing); a conversation shows its lead's name and status;
 - **Leads** (built 2026-12-25, Staff too): the contact forms visitors sent (§ 9), newest first, by status; open one to read the conversation and mark it contacted or closed;
-- **Unanswered questions**: what visitors asked that the bot could not answer, grouped. This shows the shop what content is missing;
+- **Unanswered questions** (built 2026-12-25, admins): what visitors asked that the bot could not answer, grouped. This shows the shop what content is missing. The question is the visitor's message before each not-answered answer (the newest 1,000 kept); questions sharing at least half their words (`searchWords`) are one group, most asked first, the newest ten of each listed and each opens its conversation. A month whose allowance is used up stores the question without an answer, so it is not listed here;
 - **Try it**: the chat itself inside Tradeloom, so the shop tests before pasting the line.
 
 ## Build order
@@ -199,7 +199,8 @@ A **Chat** section in the sidebar (feature `chat`):
    Live on phoneneed.se first, from its existing data.
 3. **The shop's side**, in parts:
    - **3a** (built 2026-12-25): leads (list, status, the count in the sidebar and on the dashboard, Staff too; § 9);
-   - still to come: conversations, unanswered questions, usage (with the 80 % and 100 % emails), privacy deletion, the visitor's copy of the contact form (§ 8).
+   - **3b** (built 2026-12-25): conversations and unanswered questions (admins; the shop's screens above);
+   - still to come: usage (with the 80 % and 100 % emails), privacy deletion, the visitor's copy of the contact form (§ 8).
 4. **Chat-only shops**: questions and answers, simple services and the shop's web pages (each a knowledge source, § 10), the widget's own address, signup for the Chat plan, the processing agreement.
 5. **Extras**: documents (PDFs) as knowledge; starting a trade-in or booking request from the chat; a store platform's cart (Shopify) for shops on that platform; a Shopify theme app extension.
 6. **Billing**: plans with prices, payment (e.g. Stripe), allowances from the plan.

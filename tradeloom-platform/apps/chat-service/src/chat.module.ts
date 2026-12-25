@@ -13,6 +13,7 @@ import { ChatRetentionWorker } from './answers/chat-retention.worker';
 import { ClaudeClient } from './answers/claude-client';
 import { KnowledgeSearch } from './answers/knowledge-search';
 import { ChatLeadService } from './leads/chat-lead.service';
+import { ChatConversationService } from './conversations/chat-conversation.service';
 import { WidgetAccessService } from './widget/widget-access.service';
 
 @Module({
@@ -38,6 +39,7 @@ import { WidgetAccessService } from './widget/widget-access.service';
     WidgetAccessService,
     ChatLeadService,
     ChatQuestionService,
+    ChatConversationService,
   ],
 })
 export class ChatModule {}

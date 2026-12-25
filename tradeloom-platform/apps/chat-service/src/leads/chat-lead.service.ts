@@ -8,12 +8,10 @@ import type {
   UpdateChatLeadDto,
 } from '@app/shared';
 import type { WidgetShop } from '../widget/widget-access.service';
+import { conversationMessages } from '../conversations/conversation-messages';
 
 // The conversation in the shop's email: the latest messages (notification-service cuts to 20)
 const EMAIL_MESSAGES = 20;
-// A conversation has at most CHAT_CONVERSATION_MAX_MESSAGES visitor messages and as many
-// answers; this bounds the read if that limit ever grows
-const LEAD_MESSAGES = 100;
 
 // What the Leads screen lists (never the tenant, the conversation id or a user id)
 const leadListSelect = {
@@ -137,18 +135,7 @@ export class ChatLeadService {
     });
     if (!lead) throw new NotFoundException('Lead not found');
     const [messages, changedBy] = await Promise.all([
-      this.prisma.chatMessage.findMany({
-        where: { tenantId, conversationId: lead.conversationId },
-        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-        take: LEAD_MESSAGES,
-        select: {
-          id: true,
-          role: true,
-          text: true,
-          notAnswered: true,
-          createdAt: true,
-        },
-      }),
+      conversationMessages(this.prisma, tenantId, lead.conversationId),
       // Read-only: the team member's name (auth-service's table), within the shop
       lead.statusChangedBy
         ? this.prisma.user.findFirst({
@@ -170,10 +157,7 @@ export class ChatLeadService {
       statusChangedByName: changedBy
         ? `${changedBy.firstName} ${changedBy.lastName}`.trim()
         : null,
-      messages: messages.map((message) => ({
-        ...message,
-        createdAt: message.createdAt.toISOString(),
-      })),
+      messages,
     };
   }
 

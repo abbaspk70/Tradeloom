@@ -14,6 +14,7 @@ import { ClientProxy } from '@nestjs/microservices';
 import {
   MESSAGE_PATTERNS,
   SERVICES,
+  ChatConversationQuerySchema,
   ChatTryMessageSchema,
   SaveChatQuestionSchema,
   SaveChatSettingsSchema,
@@ -21,6 +22,7 @@ import {
 } from '@app/shared';
 import type {
   AuthenticatedUser,
+  ChatConversationQuery,
   ChatTryMessageDto,
   SaveChatQuestionDto,
   SaveChatSettingsDto,
@@ -28,10 +30,11 @@ import type {
 import { CurrentUser } from '../decorators/current-user.decorator';
 import { ADMIN_ROLES, Roles } from '../decorators/roles.decorator';
 import { RequiresFeature } from '../decorators/requires-feature.decorator';
-import { ZodBody } from '../decorators/zod.decorator';
+import { ZodBody, ZodQuery } from '../decorators/zod.decorator';
 
 /**
- * The shop's chatbot: settings, public keys and the knowledge copy (chat-service, docs/design/chatbot.md).
+ * The shop's chatbot: settings, public keys, the knowledge copy, the website's conversations and
+ * the questions it could not answer (chat-service, docs/design/chatbot.md).
  * Admins of shops whose plan has `chat`; never API tokens.
  */
 @RequiresFeature('chat')
@@ -146,6 +149,40 @@ export class ChatController {
       MESSAGE_PATTERNS.CHAT_KNOWLEDGE_REBUILD,
       { tenantId: user.tenantId },
     );
+  }
+
+  @Get('conversations')
+  async listConversations(
+    @CurrentUser() user: AuthenticatedUser,
+    @ZodQuery(ChatConversationQuerySchema) query: ChatConversationQuery,
+  ) {
+    return sendMessage(
+      this.chatClient,
+      MESSAGE_PATTERNS.CHAT_CONVERSATION_LIST,
+      { tenantId: user.tenantId, query },
+    );
+  }
+
+  @Get('conversations/:id')
+  async getConversation(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return sendMessage(
+      this.chatClient,
+      MESSAGE_PATTERNS.CHAT_CONVERSATION_GET,
+      {
+        tenantId: user.tenantId,
+        id,
+      },
+    );
+  }
+
+  @Get('unanswered')
+  async unanswered(@CurrentUser() user: AuthenticatedUser) {
+    return sendMessage(this.chatClient, MESSAGE_PATTERNS.CHAT_UNANSWERED, {
+      tenantId: user.tenantId,
+    });
   }
 
   @Get('usage')

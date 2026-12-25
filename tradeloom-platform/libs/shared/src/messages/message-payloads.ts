@@ -30,6 +30,7 @@ import type {
   ChatWidgetLeadDto,
   SaveChatQuestionDto,
   ChatLeadQuery,
+  ChatConversationQuery,
   UpdateChatLeadDto,
   RegisterOAuthClientDto,
   OAuthAuthorizeDto,
@@ -1194,6 +1195,12 @@ export interface MessagePayloads {
     userId: string;
     dto: UpdateChatLeadDto;
   };
+  [MESSAGE_PATTERNS.CHAT_CONVERSATION_LIST]: {
+    tenantId: string;
+    query: ChatConversationQuery;
+  };
+  [MESSAGE_PATTERNS.CHAT_CONVERSATION_GET]: { tenantId: string; id: string };
+  [MESSAGE_PATTERNS.CHAT_UNANSWERED]: { tenantId: string };
   [MESSAGE_PATTERNS.CHAT_KNOWLEDGE_SUMMARY]: { tenantId: string };
   [MESSAGE_PATTERNS.CHAT_KNOWLEDGE_REBUILD]: { tenantId: string };
   // A visitor's message; the gateway decides the shop (JWT for Try it, the key for the widget)

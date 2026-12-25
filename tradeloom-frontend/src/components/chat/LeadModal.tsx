@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { chatApi } from '@/lib/api';
 import { Button, Modal } from '@/components/ui';
+import { ConversationMessages, formatChatTime as formatTime } from './ConversationMessages';
 import { LEAD_STATUS_COLORS, LEAD_STATUS_LABELS, leadContactLinks, leadReason } from './chat-lead';
 import type { ChatLead, ChatLeadStatus } from '@/types';
 
@@ -16,7 +17,6 @@ interface LeadModalProps {
 }
 
 const message = (err: unknown, fallback: string) => (err instanceof Error ? err.message : fallback);
-const formatTime = (iso: string) => new Date(iso).toLocaleString('sv-SE', { dateStyle: 'short', timeStyle: 'short' });
 // The buttons each status offers: forward, and back for a mistake
 const NEXT_STATUSES: Record<ChatLeadStatus, ChatLeadStatus[]> = {
   new: ['contacted', 'closed'],
@@ -103,27 +103,7 @@ export function LeadModal({ id, getToken, onError, onClose, onChanged }: LeadMod
 
           <div>
             <h3 className="text-sm font-medium text-gray-900 mb-2">The conversation</h3>
-            {lead.messages.length === 0 ? (
-              <p className="text-sm text-gray-500">No messages before the form.</p>
-            ) : (
-              <ol className="space-y-2 max-h-80 overflow-y-auto rounded-lg border border-gray-200 bg-gray-50 p-3">
-                {lead.messages.map((m) => (
-                  <li key={m.id} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-                    <div
-                      className={`max-w-[80%] rounded-lg px-3 py-2 text-sm whitespace-pre-wrap ${
-                        m.role === 'user' ? 'bg-indigo-600 text-white' : 'bg-white border border-gray-200 text-gray-800'
-                      }`}
-                    >
-                      {m.text}
-                      <div className={`mt-1 text-xs ${m.role === 'user' ? 'text-indigo-200' : 'text-gray-400'}`}>
-                        {m.role === 'user' ? 'Visitor' : 'Bot'} · {formatTime(m.createdAt)}
-                        {m.notAnswered && ' · not answered'}
-                      </div>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            )}
+            <ConversationMessages messages={lead.messages} empty="No messages before the form." />
           </div>
 
           <div className="flex flex-wrap justify-end gap-2 border-t border-gray-100 pt-4">

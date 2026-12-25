@@ -1,0 +1,32 @@
+import type { ChatConversationMessage } from '@/types';
+
+export const formatChatTime = (iso: string) =>
+  new Date(iso).toLocaleString('sv-SE', { dateStyle: 'short', timeStyle: 'short' });
+
+/** A conversation as the shop reads it: the visitor on the right, the bot on the left. Text only, never HTML. */
+export function ConversationMessages({ messages, empty }: { messages: ChatConversationMessage[]; empty: string }) {
+  if (messages.length === 0) return <p className="text-sm text-gray-500">{empty}</p>;
+  return (
+    <ol className="space-y-2 max-h-[28rem] overflow-y-auto rounded-lg border border-gray-200 bg-gray-50 p-3">
+      {messages.map((m) => (
+        <li key={m.id} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+          <div
+            className={`max-w-[80%] rounded-lg px-3 py-2 text-sm whitespace-pre-wrap ${
+              m.role === 'user'
+                ? 'bg-indigo-600 text-white'
+                : m.notAnswered
+                  ? 'bg-amber-50 border border-amber-300 text-gray-800'
+                  : 'bg-white border border-gray-200 text-gray-800'
+            }`}
+          >
+            {m.text}
+            <div className={`mt-1 text-xs ${m.role === 'user' ? 'text-indigo-200' : 'text-gray-400'}`}>
+              {m.role === 'user' ? 'Visitor' : 'Bot'} · {formatChatTime(m.createdAt)}
+              {m.notAnswered && ' · not answered'}
+            </div>
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}

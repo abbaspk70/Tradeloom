@@ -4,6 +4,7 @@ import { PageQuerySchema, paginatedResponse } from './common.contracts';
 import {
   ChatKeyRecordSchema,
   ChatKnowledgeSourceValues,
+  ChatConversationRecordSchema,
   ChatLeadRecordSchema,
   ChatLeadStatusValues,
   ChatMessageRecordSchema,
@@ -165,7 +166,7 @@ export const ChatKnowledgeRebuildResponseSchema = z.object({
   queued: z.literal(true),
 });
 
-/** The shop's own questions and answers for the bot (docs/design/chatbot.md § 10) */
+/** The shop's own questions and answers for the bot (docs/design/chatbot.md, the shop's screens) */
 export const MAX_CHAT_QUESTIONS = 100;
 export const CHAT_QUESTION_MAX_LENGTH = 200;
 export const CHAT_ANSWER_MAX_LENGTH = 1000;
@@ -296,18 +297,108 @@ export const ChatLeadListItemSchema = ChatLeadRecordSchema.omit({
 export type ChatLeadListItem = z.infer<typeof ChatLeadListItemSchema>;
 export const ChatLeadPageSchema = paginatedResponse(ChatLeadListItemSchema);
 
+/** A message as the shop's screens show it */
+export const ChatConversationMessageSchema = ChatMessageRecordSchema.pick({
+  id: true,
+  role: true,
+  text: true,
+  notAnswered: true,
+  createdAt: true,
+});
+export type ChatConversationMessage = z.infer<
+  typeof ChatConversationMessageSchema
+>;
+
 /** One lead with the conversation it came from, oldest message first */
 export const ChatLeadResponseSchema = ChatLeadListItemSchema.extend({
   // The team member who last set the status; null before a change or once removed
   statusChangedByName: z.string().nullable(),
-  messages: z.array(
-    ChatMessageRecordSchema.pick({
-      id: true,
-      role: true,
-      text: true,
-      notAnswered: true,
-      createdAt: true,
-    }),
-  ),
+  messages: z.array(ChatConversationMessageSchema),
 });
 export type ChatLeadResponse = z.infer<typeof ChatLeadResponseSchema>;
+
+// ==================== Conversations and unanswered questions (the shop's screens) ====================
+
+/** "not_answered": the bot had no answer at least once; "handed_off": it showed the contact form */
+export const CHAT_CONVERSATION_FILTERS = [
+  'not_answered',
+  'handed_off',
+] as const;
+export const ChatConversationFilterSchema = z.enum(CHAT_CONVERSATION_FILTERS);
+export type ChatConversationFilter = z.infer<
+  typeof ChatConversationFilterSchema
+>;
+
+/** The website's conversations, newest message first */
+export const ChatConversationQuerySchema = PageQuerySchema.extend({
+  filter: ChatConversationFilterSchema.optional(),
+});
+export type ChatConversationQuery = z.infer<typeof ChatConversationQuerySchema>;
+
+// The contact form sent from a conversation, to open it on the Leads screen
+const ChatConversationLeadSchema = ChatLeadRecordSchema.pick({
+  id: true,
+  name: true,
+  status: true,
+});
+
+export const ChatConversationListItemSchema = ChatConversationRecordSchema.pick(
+  {
+    id: true,
+    messageCount: true,
+    handedOff: true,
+    handOffReason: true,
+    createdAt: true,
+    lastMessageAt: true,
+  },
+).extend({
+  // The visitor's first message, to recognise the conversation
+  firstMessage: z.string().nullable(),
+  // Answers where the bot had nothing to answer with
+  notAnsweredCount: z.number().int(),
+  lead: ChatConversationLeadSchema.nullable(),
+});
+export type ChatConversationListItem = z.infer<
+  typeof ChatConversationListItemSchema
+>;
+export const ChatConversationPageSchema = paginatedResponse(
+  ChatConversationListItemSchema,
+);
+
+/** One conversation, oldest message first */
+export const ChatConversationResponseSchema =
+  ChatConversationListItemSchema.extend({
+    messages: z.array(ChatConversationMessageSchema),
+  });
+export type ChatConversationResponse = z.infer<
+  typeof ChatConversationResponseSchema
+>;
+
+/** A visitor's question the bot could not answer, and where it was asked */
+export const ChatUnansweredQuestionSchema = z.object({
+  text: z.string(),
+  askedAt: z.string(),
+  conversationId: z.string(),
+});
+export type ChatUnansweredQuestion = z.infer<
+  typeof ChatUnansweredQuestionSchema
+>;
+
+/** Questions with mostly the same words, newest first; groups asked most often first */
+export const ChatUnansweredGroupSchema = z.object({
+  count: z.number().int(),
+  lastAskedAt: z.string(),
+  // At most UNANSWERED_GROUP_EXAMPLES, newest first
+  questions: z.array(ChatUnansweredQuestionSchema),
+});
+export type ChatUnansweredGroup = z.infer<typeof ChatUnansweredGroupSchema>;
+export const UNANSWERED_GROUP_EXAMPLES = 10;
+
+export const ChatUnansweredResponseSchema = z.object({
+  // Questions read: the website's not-answered ones still kept (newest 1,000 at most)
+  questions: z.number().int(),
+  groups: z.array(ChatUnansweredGroupSchema),
+});
+export type ChatUnansweredResponse = z.infer<
+  typeof ChatUnansweredResponseSchema
+>;

@@ -149,6 +149,8 @@ A hand-off is the moment a visitor becomes a possible customer, and for most sho
 - Not a CRM: no assignment, notes thread, reminders or pipeline. If shops ask for those, export (CSV) or a webhook to their own tools comes first.
 - Later (step 5): a trade-in or booking request started from the chat creates Tradeloom's own record (a trade-in request already is one) instead of a lead.
 
+Built 2026-12-25 (3a): `GET /api/chat/leads` (`?status=&page=&limit=`, newest first), `GET /api/chat/leads/:id` (with the conversation, oldest message first, and the name of who last set the status) and `PUT /api/chat/leads/:id` (`{ status }`), gateway `ChatLeadController` (feature `chat`, Staff and Admins, never API tokens). The screen is **Chat → Leads** (`/chat/leads`, the address the lead email already links to): New first, filters Contacted, Closed and All; a lead opens in a window with mailto and tel links, the question, why the form was shown, the conversation, and buttons forward (contacted, close) and back (to new, for a mistake). The sidebar counts the new ones next to Leads and the dashboard shows New chat leads; Staff see the Chat section with Leads only. Retention: the daily job keeps a conversation until the shop's days have passed after its last message **or its lead's last status change**, whichever is later, and the lead goes with it. Leads per month in the statistics come with usage (step 3).
+
 ### 10. Knowledge sources (decided 2026-12-24)
 
 The bot reads only its copy (`ChatKnowledge`); each kind of data reaches the copy through a **knowledge source**: a builder that reads one origin and writes facts with its own `sourceType`, and knows how to rebuild them. The answer loop, search and screens never know where a fact came from beyond its `sourceType`. Adding an origin is adding a source, nothing else changes.
@@ -180,7 +182,7 @@ A **Chat** section in the sidebar (feature `chat`):
 - **Settings**: bot name, greeting, tone, language, colours, allowed websites, hand-off address, privacy link, the snippet with Copy, keys (new, revoke), usage this month;
 - **Knowledge**: its sources with fact counts and last update (§ 10), questions and answers; links to Locations and Services; Rebuild;
 - **Conversations**: list and read (paginated, newest first), filter "not answered" and "handed off";
-- **Leads**: the contact forms visitors sent (§ 9), newest first, by status; open one to read the conversation and mark it contacted or closed;
+- **Leads** (built 2026-12-25, Staff too): the contact forms visitors sent (§ 9), newest first, by status; open one to read the conversation and mark it contacted or closed;
 - **Unanswered questions**: what visitors asked that the bot could not answer, grouped. This shows the shop what content is missing;
 - **Try it**: the chat itself inside Tradeloom, so the shop tests before pasting the line.
 
@@ -195,7 +197,9 @@ A **Chat** section in the sidebar (feature `chat`):
    - **2e** (built 2026-12-24): the shop's Chat screens (`/chat`, admins, feature `chat`): Settings (with this month's usage), On your website (the line to paste with Copy, keys: new, revoke), Knowledge (facts per kind, Rebuild), Try it. Conversations, leads and unanswered questions come with step 3;
    - **2f** (done 2026-12-24: Sonnet 5.5, 97 %): the answer test picks the model (§ 4). The test is `apps/chat-service/eval/` (cases from the live knowledge copy, the real answer loop with nothing stored, fixed checks plus an Opus 5.5 judge; README there); the shop's questions and answers (§ 10) were built for it.
    Live on phoneneed.se first, from its existing data.
-3. **The shop's side**: conversations, unanswered questions, leads (list, status, the count on the dashboard), usage, privacy deletion.
+3. **The shop's side**, in parts:
+   - **3a** (built 2026-12-25): leads (list, status, the count in the sidebar and on the dashboard, Staff too; § 9);
+   - still to come: conversations, unanswered questions, usage (with the 80 % and 100 % emails), privacy deletion, the visitor's copy of the contact form (§ 8).
 4. **Chat-only shops**: questions and answers, simple services and the shop's web pages (each a knowledge source, § 10), the widget's own address, signup for the Chat plan, the processing agreement.
 5. **Extras**: documents (PDFs) as knowledge; starting a trade-in or booking request from the chat; a store platform's cart (Shopify) for shops on that platform; a Shopify theme app extension.
 6. **Billing**: plans with prices, payment (e.g. Stripe), allowances from the plan.

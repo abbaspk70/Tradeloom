@@ -23,7 +23,8 @@ const USAGE_MONTHS = 12;
 
 /**
  * Deletes, once a day, every shop's conversations older than its conversationDays (after
- * the last message) and usage counts older than a year. Each row is judged by its own
+ * the last message, or a later status change of its lead; the lead goes with it) and
+ * usage counts older than a year. Each row is judged by its own
  * shop's setting; a scheduler in Redis runs it once however many instances start.
  */
 @Injectable()
@@ -58,7 +59,9 @@ export class ChatRetentionWorker implements OnModuleInit, OnModuleDestroy {
   async deleteOld(at: Date = new Date()): Promise<void> {
     const conversations = await this.prisma.$executeRaw`
       DELETE FROM "ChatConversation" c
-      WHERE c."lastMessageAt" < ${at}::timestamp - make_interval(days => COALESCE(
+      WHERE GREATEST(c."lastMessageAt", (
+        SELECT MAX(l."statusChangedAt") FROM "ChatLead" l WHERE l."conversationId" = c."id"
+      )) < ${at}::timestamp - make_interval(days => COALESCE(
         (SELECT s."conversationDays" FROM "ChatSettings" s WHERE s."tenantId" = c."tenantId"),
         ${DEFAULT_DAYS}))`;
     const oldest = new Date(at);

@@ -1,0 +1,275 @@
+import type { EmailOutbox, PrismaService } from '@app/shared';
+import { DEFAULT_CHAT_SETTINGS } from '../chat-settings.service';
+import { ChatLeadService } from './chat-lead.service';
+
+describe('ChatLeadService', () => {
+  const tx = {
+    chatLead: { create: jest.fn() },
+    chatConversation: { updateMany: jest.fn() },
+  };
+  const prisma = {
+    chatConversation: { findFirst: jest.fn() },
+    chatMessage: { findMany: jest.fn() },
+    businessProfile: { findUnique: jest.fn() },
+    $transaction: jest.fn((fn: (client: typeof tx) => Promise<unknown>) =>
+      fn(tx),
+    ),
+  };
+  const outbox = { queue: jest.fn() };
+  const service = new ChatLeadService(
+    prisma as unknown as PrismaService,
+    outbox as unknown as EmailOutbox,
+  );
+  const shop = { tenantId: 't1', settings: DEFAULT_CHAT_SETTINGS };
+  const dto = {
+    key: 'tl_chat_key',
+    conversationId: 'c1',
+    name: 'Ada',
+    email: 'ada@example.test',
+    question: 'Lagar ni tvättmaskiner?',
+  };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    prisma.chatConversation.findFirst.mockResolvedValue({
+      id: 'c1',
+      handOffReason: 'not_in_facts',
+    });
+    tx.chatLead.create.mockResolvedValue({ id: 'l1' });
+    prisma.chatMessage.findMany.mockResolvedValue([
+      { role: 'assistant', text: 'Fråga butiken.' },
+      { role: 'user', text: 'Lagar ni tvättmaskiner?' },
+    ]);
+    prisma.businessProfile.findUnique.mockResolvedValue({
+      email: 'shop@example.test',
+    });
+  });
+
+  it('stores the lead on its widget conversation, then emails the shop the conversation in order', async () => {
+    await expect(service.create(shop, dto)).resolves.toEqual({ success: true });
+    expect(prisma.chatConversation.findFirst).toHaveBeenCalledWith({
+      where: { id: 'c1', tenantId: 't1', channel: 'widget' },
+      select: { id: true, handOffReason: true },
+    });
+    expect(tx.chatLead.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          tenantId: 't1',
+          conversationId: 'c1',
+          phone: null,
+          reason: 'not_in_facts',
+        }) as unknown,
+      }),
+    );
+    expect(tx.chatConversation.updateMany).toHaveBeenCalledWith({
+      where: { id: 'c1', tenantId: 't1' },
+      data: expect.objectContaining({ handedOff: true }) as unknown,
+    });
+    expect(outbox.queue).toHaveBeenCalledWith({
+      tenantId: 't1',
+      kind: 'chat_lead_alert',
+      to: 'shop@example.test',
+      data: {
+        name: 'Ada',
+        email: 'ada@example.test',
+        phone: null,
+        question: dto.question,
+        conversation: [
+          { role: 'user', text: 'Lagar ni tvättmaskiner?' },
+          { role: 'assistant', text: 'Fråga butiken.' },
+        ],
+      },
+      ref: { resourceType: 'chat_lead', resourceId: 'l1' },
+    });
+  });
+
+  it('prefers the chat’s hand-off address', async () => {
+    await service.create(
+      {
+        ...shop,
+        settings: {
+          ...DEFAULT_CHAT_SETTINGS,
+          handOffEmail: 'chat@example.test',
+        },
+      },
+      dto,
+    );
+    expect(outbox.queue).toHaveBeenCalledWith(
+      expect.objectContaining({ to: 'chat@example.test' }),
+    );
+    expect(prisma.businessProfile.findUnique).not.toHaveBeenCalled();
+  });
+
+  it('keeps the lead without an address to email', async () => {
+    prisma.businessProfile.findUnique.mockResolvedValue(null);
+    await expect(service.create(shop, dto)).resolves.toEqual({ success: true });
+    expect(tx.chatLead.create).toHaveBeenCalled();
+    expect(outbox.queue).not.toHaveBeenCalled();
+  });
+
+  it('refuses another shop’s or a Try it conversation (404) and stores nothing', async () => {
+    prisma.chatConversation.findFirst.mockResolvedValue(null);
+    await expect(service.create(shop, dto)).rejects.toMatchObject({
+      status: 404,
+    });
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+});
+
+describe('ChatLeadService: the shop’s side', () => {
+  const prisma = {
+    chatLead: {
+      findMany: jest.fn(),
+      count: jest.fn(),
+      findFirst: jest.fn(),
+      updateMany: jest.fn(),
+    },
+    chatMessage: { findMany: jest.fn() },
+    user: { findFirst: jest.fn() },
+    $transaction: jest.fn((queries: Promise<unknown>[]) =>
+      Promise.all(queries),
+    ),
+  };
+  const service = new ChatLeadService(
+    prisma as unknown as PrismaService,
+    {} as EmailOutbox,
+  );
+  const created = new Date('2026-12-25T10:00:00Z');
+  const lead = {
+    id: 'l1',
+    conversationId: 'c1',
+    name: 'Ada',
+    email: 'ada@example.test',
+    phone: null,
+    question: 'Lagar ni tvättmaskiner?',
+    reason: 'not_in_facts',
+    status: 'new',
+    statusChangedAt: null,
+    statusChangedBy: null,
+    createdAt: created,
+  };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    prisma.chatLead.findMany.mockResolvedValue([]);
+    prisma.chatLead.count.mockResolvedValue(0);
+    prisma.chatLead.findFirst.mockResolvedValue(lead);
+    prisma.chatLead.updateMany.mockResolvedValue({ count: 1 });
+    prisma.chatMessage.findMany.mockResolvedValue([
+      {
+        id: 'm1',
+        role: 'user',
+        text: 'Lagar ni tvättmaskiner?',
+        notAnswered: false,
+        createdAt: created,
+      },
+    ]);
+  });
+
+  it('lists the shop’s leads of one status, newest first, one page', async () => {
+    prisma.chatLead.count.mockResolvedValue(51);
+    const page = await service.list('t1', {
+      page: 2,
+      limit: 50,
+      status: 'new',
+    });
+    expect(prisma.chatLead.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { tenantId: 't1', status: 'new' },
+        orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+        skip: 50,
+        take: 50,
+      }),
+    );
+    expect(prisma.chatLead.count).toHaveBeenCalledWith({
+      where: { tenantId: 't1', status: 'new' },
+    });
+    expect(page.meta).toEqual({ total: 51, page: 2, limit: 50, totalPages: 2 });
+  });
+
+  it('lists every status without a filter', async () => {
+    await service.list('t1', { page: 1, limit: 50 });
+    expect(prisma.chatLead.count).toHaveBeenCalledWith({
+      where: { tenantId: 't1' },
+    });
+  });
+
+  it('reads one lead with its conversation, within the shop, without ids it does not need', async () => {
+    const result = await service.findOne('t1', 'l1');
+    expect(prisma.chatLead.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: 'l1', tenantId: 't1' } }),
+    );
+    expect(prisma.chatMessage.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { tenantId: 't1', conversationId: 'c1' },
+      }),
+    );
+    expect(prisma.user.findFirst).not.toHaveBeenCalled();
+    expect(result).toEqual({
+      id: 'l1',
+      name: 'Ada',
+      email: 'ada@example.test',
+      phone: null,
+      question: 'Lagar ni tvättmaskiner?',
+      reason: 'not_in_facts',
+      status: 'new',
+      statusChangedAt: null,
+      createdAt: '2026-12-25T10:00:00.000Z',
+      statusChangedByName: null,
+      messages: [
+        {
+          id: 'm1',
+          role: 'user',
+          text: 'Lagar ni tvättmaskiner?',
+          notAnswered: false,
+          createdAt: '2026-12-25T10:00:00.000Z',
+        },
+      ],
+    });
+  });
+
+  it('names who changed the status, looked up within the shop', async () => {
+    prisma.chatLead.findFirst.mockResolvedValue({
+      ...lead,
+      status: 'contacted',
+      statusChangedAt: created,
+      statusChangedBy: 'u1',
+    });
+    prisma.user.findFirst.mockResolvedValue({
+      firstName: 'Bo',
+      lastName: 'Ek',
+    });
+    const result = await service.findOne('t1', 'l1');
+    expect(prisma.user.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: 'u1', tenantId: 't1' } }),
+    );
+    expect(result.statusChangedByName).toBe('Bo Ek');
+  });
+
+  it('refuses another shop’s lead (404)', async () => {
+    prisma.chatLead.findFirst.mockResolvedValue(null);
+    await expect(service.findOne('t2', 'l1')).rejects.toMatchObject({
+      status: 404,
+    });
+  });
+
+  it('sets the status by id and tenant, with who and when', async () => {
+    await service.update('t1', 'l1', 'u1', { status: 'contacted' });
+    expect(prisma.chatLead.updateMany).toHaveBeenCalledWith({
+      where: { id: 'l1', tenantId: 't1' },
+      data: {
+        status: 'contacted',
+        statusChangedAt: expect.any(Date) as unknown,
+        statusChangedBy: 'u1',
+      },
+    });
+  });
+
+  it('changes nothing of another shop’s lead (404)', async () => {
+    prisma.chatLead.updateMany.mockResolvedValue({ count: 0 });
+    await expect(
+      service.update('t2', 'l1', 'u1', { status: 'closed' }),
+    ).rejects.toMatchObject({ status: 404 });
+    expect(prisma.chatLead.findFirst).not.toHaveBeenCalled();
+  });
+});

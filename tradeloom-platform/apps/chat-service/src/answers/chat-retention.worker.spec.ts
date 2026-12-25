@@ -19,6 +19,8 @@ describe('ChatRetentionWorker.deleteOld', () => {
     const sql = strings.join('?');
     expect(sql).toContain('DELETE FROM "ChatConversation"');
     expect(sql).toContain('"conversationDays"');
+    // A lead's later status change keeps its conversation (and the lead) longer
+    expect(sql).toContain('MAX(l."statusChangedAt")');
     expect(values).toEqual([new Date('2026-12-24T03:00:00Z'), 90]);
     expect(prisma.chatUsage.deleteMany).toHaveBeenCalledWith({
       where: { month: { lt: '2025-12' } },

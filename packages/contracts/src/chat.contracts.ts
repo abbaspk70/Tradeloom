@@ -1,8 +1,12 @@
 import { z } from 'zod';
 import type { TenantFeature } from './plans.contracts';
+import { PageQuerySchema, paginatedResponse } from './common.contracts';
 import {
   ChatKeyRecordSchema,
   ChatKnowledgeSourceValues,
+  ChatLeadRecordSchema,
+  ChatLeadStatusValues,
+  ChatMessageRecordSchema,
   ChatQuestionRecordSchema,
   ChatSettingsRecordSchema,
 } from './records.generated';
@@ -266,3 +270,44 @@ export type ChatWidgetLeadDto = z.infer<typeof ChatWidgetLeadSchema>;
 export const ChatWidgetLeadResponseSchema = z.object({
   success: z.literal(true),
 });
+
+// ==================== Leads: the contact forms visitors sent (§ 9) ====================
+
+export const ChatLeadStatusSchema = z.enum(ChatLeadStatusValues);
+export type ChatLeadStatus = z.infer<typeof ChatLeadStatusSchema>;
+
+/** GET /chat/leads: newest first, optionally one status */
+export const ChatLeadQuerySchema = PageQuerySchema.extend({
+  status: ChatLeadStatusSchema.optional(),
+});
+export type ChatLeadQuery = z.infer<typeof ChatLeadQuerySchema>;
+
+/** PUT /chat/leads/:id: contacted, closed (also for spam) or back to new */
+export const UpdateChatLeadSchema = z.strictObject({
+  status: ChatLeadStatusSchema,
+});
+export type UpdateChatLeadDto = z.infer<typeof UpdateChatLeadSchema>;
+
+export const ChatLeadListItemSchema = ChatLeadRecordSchema.omit({
+  tenantId: true,
+  conversationId: true,
+  statusChangedBy: true,
+});
+export type ChatLeadListItem = z.infer<typeof ChatLeadListItemSchema>;
+export const ChatLeadPageSchema = paginatedResponse(ChatLeadListItemSchema);
+
+/** One lead with the conversation it came from, oldest message first */
+export const ChatLeadResponseSchema = ChatLeadListItemSchema.extend({
+  // The team member who last set the status; null before a change or once removed
+  statusChangedByName: z.string().nullable(),
+  messages: z.array(
+    ChatMessageRecordSchema.pick({
+      id: true,
+      role: true,
+      text: true,
+      notAnswered: true,
+      createdAt: true,
+    }),
+  ),
+});
+export type ChatLeadResponse = z.infer<typeof ChatLeadResponseSchema>;

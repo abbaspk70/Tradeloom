@@ -8,10 +8,10 @@ import { ChatSettingsService } from './chat-settings.service';
 import { ChatIndexService } from './knowledge/chat-index.service';
 import { ChatIndexWorker } from './knowledge/chat-index.worker';
 import { ChatReplyService } from './answers/chat-reply.service';
-import { ChatLeadService } from './widget/chat-lead.service';
+import { ChatLeadService } from './leads/chat-lead.service';
 import { WidgetAccessService } from './widget/widget-access.service';
 
-// The shop's chat settings, keys and knowledge copy (admins with feature `chat`, at the gateway)
+// The shop's chat settings, keys, knowledge copy and leads (feature `chat`, roles at the gateway)
 @Controller()
 export class ChatController {
   constructor(
@@ -71,6 +71,31 @@ export class ChatController {
     data: MessagePayload<typeof MESSAGE_PATTERNS.CHAT_QUESTION_DELETE>,
   ) {
     return this.questions.delete(data.tenantId, data.id);
+  }
+
+  // The shop's leads (Staff and Admins, at the gateway)
+  @MessagePattern(MESSAGE_PATTERNS.CHAT_LEAD_LIST)
+  listLeads(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.CHAT_LEAD_LIST>,
+  ) {
+    return this.leads.list(data.tenantId, data.query);
+  }
+
+  @MessagePattern(MESSAGE_PATTERNS.CHAT_LEAD_GET)
+  getLead(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.CHAT_LEAD_GET>,
+  ) {
+    return this.leads.findOne(data.tenantId, data.id);
+  }
+
+  @MessagePattern(MESSAGE_PATTERNS.CHAT_LEAD_UPDATE)
+  updateLead(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.CHAT_LEAD_UPDATE>,
+  ) {
+    return this.leads.update(data.tenantId, data.id, data.userId, data.dto);
   }
 
   @MessagePattern(MESSAGE_PATTERNS.CHAT_KEY_LIST)

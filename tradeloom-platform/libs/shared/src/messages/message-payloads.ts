@@ -29,6 +29,8 @@ import type {
   SaveChatSettingsDto,
   ChatWidgetLeadDto,
   SaveChatQuestionDto,
+  ChatLeadQuery,
+  UpdateChatLeadDto,
   RegisterOAuthClientDto,
   OAuthAuthorizeDto,
   OAuthTokenDto,
@@ -1183,6 +1185,15 @@ export interface MessagePayloads {
     dto: SaveChatQuestionDto;
   };
   [MESSAGE_PATTERNS.CHAT_QUESTION_DELETE]: { tenantId: string; id: string };
+  [MESSAGE_PATTERNS.CHAT_LEAD_LIST]: { tenantId: string; query: ChatLeadQuery };
+  [MESSAGE_PATTERNS.CHAT_LEAD_GET]: { tenantId: string; id: string };
+  // userId: the team member setting the status (shown with the lead)
+  [MESSAGE_PATTERNS.CHAT_LEAD_UPDATE]: {
+    tenantId: string;
+    id: string;
+    userId: string;
+    dto: UpdateChatLeadDto;
+  };
   [MESSAGE_PATTERNS.CHAT_KNOWLEDGE_SUMMARY]: { tenantId: string };
   [MESSAGE_PATTERNS.CHAT_KNOWLEDGE_REBUILD]: { tenantId: string };
   // A visitor's message; the gateway decides the shop (JWT for Try it, the key for the widget)

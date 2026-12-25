@@ -54,6 +54,7 @@ src/
       service-templates/page.tsx   # "Service Types" on screen (the route and API keep "templates"); the SEO and description placeholders include the shop's attributes ({attribute.<key>}), unknown placeholders warned
       custom-fields/page.tsx    # Custom field definitions (repair types and repairs)
       chat/page.tsx             # Chat (admins, feature chat; docs/design/chatbot.md): Settings (ChatSettingsTab, usage this month on top; the service page link with placeholders), On your website (ChatWebsiteTab: the line to paste from chatSnippet, keys), Knowledge (ChatKnowledgeTab: facts per kind, Rebuild; ChatQuestionsCard: the shop's own questions and answers, add / edit / remove), Try it (ChatTryTab)
+      chat/leads/page.tsx       # Leads (Staff and Admins, feature chat; chatbot.md § 9): LeadsList (status filter, New first; paginated) and LeadModal (contact links, the conversation, status buttons); a change sends LEADS_CHANGED_EVENT so the sidebar's count updates at once. Staff see the Chat section with Leads only (NavPage.adminOnly); the dashboard shows New chat leads
       trade-in/page.tsx         # Trade-in: Requests (the store's sale baskets), Questions (with the rounding step), Base prices (per device, CSV export/import), Pages (templates, shared FAQ, a device's own texts), Preview (a device's offer)
       settings/page.tsx         # The shop's tabs first: Business (BusinessProfileTab, opens here), Locations (LocationsTab), Emails (EmailTemplatesTab; admins edit), Content guidelines (ContentGuidelinesTab; admins edit), Image storage, Team (TeamTab, admins only); then "Your account": Profile, Security, API tokens (admins: the shop's tokens, ApiTokensTab) or Connected apps (Staff: their own tokens and Claude connections, `ApiTokensTab mine`)
       content-drafts/page.tsx   # "Drafts": change sets the content agent drafted, Pages | Services (?kind=services) | Entities (?kind=entities) | Trade-in (?kind=trade-in), by status (pending first), paginated
@@ -119,7 +120,7 @@ src/
                                 # RequestEmails: the request's emails from notification-service, "Send again" for a failed one, looks again every 4 s while one waits);
                                 # trade-in-request.ts: labels and the form → update (tested);
                                 # PagesTab: page templates + shared FAQ (FaqEditor from ui/, also on service types), a device's own texts and its page as the store gets it
-    chat/                       # The Chat screen's tabs; lib/chat-snippet.ts builds the line a shop pastes (data-api only when the API is not at the site's /api; tested). The widget itself is public/chat-widget.js (plain script, no build)
+    chat/                       # The Chat screen's tabs; lib/chat-snippet.ts builds the line a shop pastes (data-api only when the API is not at the site's /api; tested). chat-lead.ts: lead status and reason labels, contact links (tested). The widget itself is public/chat-widget.js (plain script, no build)
     custom-fields/              # CustomFieldInputs (one input per field; a service shows its template's value as placeholder),
                                 # custom-field-values.ts (form changes, CSV cells: lists joined with |), labels
     services/                   # Service feature components
@@ -227,7 +228,7 @@ locations.ts         locationApi (getAll, create, update, reorder, delete)
 api-tokens.ts        apiTokenApi (getAll, create: returns the token once, revoke)
 team.ts              teamApi (get, invite, resend, cancel, changeRole, remove; public: lookup, accept)
 content.ts           contentDraftApi (page sets: getPage, getOne, approve with excluded draft ids, reject), serviceDraftApi (service sets, the same), entityDraftApi (entity sets, the same, no edit), contentGuidelinesApi (get, save)
-chat.ts              chatApi (settings, keys, knowledge summary and rebuild, questions, usage, tryMessage)
+chat.ts              chatApi (settings, keys, knowledge summary and rebuild, questions, usage, tryMessage, leads: getLeads / getLead / updateLead)
 emails.ts            emailApi (getFor: a record's emails, retry: "Send again"), emailTemplateApi (getAll, save, reset, preview: Settings → Emails)
 images.ts            imageApi (signUpload; upload: a file straight to Cloudinary with image-service's signature, returns its address)
 ```

@@ -336,3 +336,7 @@ export type ChatKnowledgeSummary = Contracts.ChatKnowledgeSummaryResponse;
 export type ChatUsage = Contracts.ChatUsageResponse;
 export type ChatReply = Contracts.ChatReplyResponse;
 export type ChatTryMessageData = z.input<typeof Contracts.ChatTryMessageSchema>;
+export type ChatLeadStatus = Contracts.ChatLeadStatus;
+export type ChatLeadListItem = Contracts.ChatLeadListItem;
+export type ChatLead = Contracts.ChatLeadResponse;
+export type UpdateChatLeadData = z.input<typeof Contracts.UpdateChatLeadSchema>;

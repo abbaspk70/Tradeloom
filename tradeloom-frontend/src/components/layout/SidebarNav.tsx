@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
-import { contentDraftApi, entityDraftApi, serviceDraftApi, tradeInDraftApi } from '@/lib/api';
+import { chatApi, contentDraftApi, entityDraftApi, serviceDraftApi, tradeInDraftApi } from '@/lib/api';
+import { LEADS_CHANGED_EVENT } from '@/components/chat/chat-lead';
 import { planAllows } from '@/lib/plan-features';
 
 const DashboardIcon = () => (
@@ -65,9 +66,13 @@ const SignupsIcon = () => (
 interface NavPage {
   name: string;
   href: string;
-  // A count shown next to the name (e.g. drafts waiting for approval)
-  badge?: 'pendingDrafts';
+  // A count shown next to the name (drafts waiting for approval, new chat leads)
+  badge?: Badge;
+  // Shown to admins only, within a section Staff also see
+  adminOnly?: boolean;
 }
+
+type Badge = 'pendingDrafts' | 'newLeads';
 
 interface NavSection {
   name: string;
@@ -116,8 +121,16 @@ const SECTIONS: NavSection[] = [
       { name: 'Custom fields', href: '/custom-fields' },
     ],
   },
-  // The shop's chatbot (docs/design/chatbot.md); its settings are admin-only at the gateway
-  { name: 'Chat', icon: ChatIcon, pages: [{ name: 'Chat', href: '/chat' }], adminOnly: true },
+  // The shop's chatbot (docs/design/chatbot.md): its settings are admin-only at the gateway,
+  // its leads are everyday work for Staff too
+  {
+    name: 'Chat',
+    icon: ChatIcon,
+    pages: [
+      { name: 'Chatbot', href: '/chat', adminOnly: true },
+      { name: 'Leads', href: '/chat/leads', badge: 'newLeads' },
+    ],
+  },
   {
     name: 'Integrations',
     icon: IntegrationsIcon,
@@ -134,6 +147,43 @@ const SECTIONS: NavSection[] = [
 ];
 
 const isOn = (pathname: string, href: string) => pathname === href || pathname.startsWith(href + '/');
+
+// The section's page the address is on: the longest match, so /chat/leads is not also /chat
+const currentPage = (pathname: string, pages: NavPage[]) =>
+  pages
+    .filter((page) => isOn(pathname, page.href))
+    .sort((a, b) => b.href.length - a.href.length)[0];
+
+/**
+ * The chat's leads nobody has answered yet, looked up again on every navigation and when
+ * the Leads screen changes a status.
+ */
+function useNewLeads(pathname: string, hasChat: boolean): number {
+  const { getToken } = useAuth();
+  const [count, setCount] = useState(0);
+  const [changed, setChanged] = useState(0);
+  useEffect(() => {
+    const onChange = () => setChanged((n) => n + 1);
+    window.addEventListener(LEADS_CHANGED_EVENT, onChange);
+    return () => window.removeEventListener(LEADS_CHANGED_EVENT, onChange);
+  }, []);
+  useEffect(() => {
+    const token = getToken();
+    if (!token || !hasChat) return;
+    let cancelled = false;
+    chatApi
+      .getLeads(token, { status: 'new', limit: 1 })
+      .then((page) => {
+        if (!cancelled) setCount(page.meta.total);
+      })
+      // The badge is a hint: without it the Leads page still lists them
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [getToken, pathname, hasChat, changed]);
+  return hasChat ? count : 0;
+}
 
 /**
  * Change sets (pages, services, entities and trade-in prices) waiting for an admin's
@@ -170,20 +220,27 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
   const { user } = useAuth();
   const features = user?.features ?? [];
   const pendingDrafts = usePendingDrafts(pathname, features.includes('catalog'), features.includes('trade_in'));
+  const newLeads = useNewLeads(pathname, features.includes('chat'));
+  const badges: Record<Badge, number> = { pendingDrafts, newLeads };
   const isAdmin = user?.role === 'TENANT_ADMIN' || user?.role === 'SUPER_ADMIN';
   const isPlatformOwner = user?.role === 'SUPER_ADMIN';
-  // A section shows when the role may see it and the shop's plan has its screens
+  // A section shows when the role may see it and the shop's plan has its screens; within
+  // it, only the pages the role may see
   const sections = SECTIONS.filter(
     (section) =>
       (isAdmin || !section.adminOnly) &&
       (isPlatformOwner || !section.platformOnly) &&
       planAllows(features, section.pages[0].href),
-  );
+  )
+    .map((section) => ({ ...section, pages: section.pages.filter((page) => isAdmin || !page.adminOnly) }))
+    .filter((section) => section.pages.length > 0);
 
   return (
     <nav className="flex-1 mt-4 px-2 space-y-1">
       {sections.map((section) => {
         const open = section.pages.some((page) => isOn(pathname, page.href));
+        const current = currentPage(pathname, section.pages);
+        const waiting = section.pages.some((page) => page.badge && badges[page.badge] > 0);
         const hasPages = section.pages.length > 1;
         return (
           <div key={section.name}>
@@ -200,8 +257,14 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
             >
               <section.icon />
               <span className="ml-3 flex-1">{section.name}</span>
-              {!open && section.pages.some((page) => page.badge) && pendingDrafts > 0 && (
-                <span className="ml-2 h-2 w-2 rounded-full bg-amber-400" aria-label="Drafts waiting" />
+              {hasPages && !open && waiting && (
+                <span className="ml-2 h-2 w-2 rounded-full bg-amber-400" aria-label="Waiting for you" />
+              )}
+              {/* A section of one page (Staff's Chat: Leads only) shows the page's count itself */}
+              {!hasPages && section.pages[0].badge && badges[section.pages[0].badge] > 0 && (
+                <span className="ml-2 rounded-full bg-amber-400 px-2 text-xs font-semibold text-gray-900">
+                  {badges[section.pages[0].badge]}
+                </span>
               )}
             </Link>
             {hasPages && open && (
@@ -212,15 +275,15 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
                     href={page.href}
                     onClick={onNavigate}
                     className={`flex items-center pl-12 pr-4 py-2 text-sm rounded-lg transition-colors ${
-                      isOn(pathname, page.href)
+                      page === current
                         ? 'bg-gray-800 text-white font-medium'
                         : 'text-gray-400 hover:bg-gray-800 hover:text-white'
                     }`}
                   >
                     <span className="flex-1">{page.name}</span>
-                    {page.badge === 'pendingDrafts' && pendingDrafts > 0 && (
+                    {page.badge && badges[page.badge] > 0 && (
                       <span className="ml-2 rounded-full bg-amber-400 px-2 text-xs font-semibold text-gray-900">
-                        {pendingDrafts}
+                        {badges[page.badge]}
                       </span>
                     )}
                   </Link>

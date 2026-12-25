@@ -1,8 +1,14 @@
 import * as Contracts from '@tradeloom/contracts';
-import { fetchParsed } from './client';
-import type { ChatTryMessageData, SaveChatQuestionData, SaveChatSettingsData } from '@/types';
+import { fetchParsed, toQueryString } from './client';
+import type {
+  ChatLeadStatus,
+  ChatTryMessageData,
+  SaveChatQuestionData,
+  SaveChatSettingsData,
+  UpdateChatLeadData,
+} from '@/types';
 
-// The shop's chatbot (chat-service, docs/design/chatbot.md): admins, feature `chat`
+// The shop's chatbot (chat-service, docs/design/chatbot.md): feature `chat`; admins, except leads
 export const chatApi = {
   getSettings: (token: string) => fetchParsed(Contracts.ChatSettingsResponseSchema, '/chat/settings', { token }),
 
@@ -51,6 +57,19 @@ export const chatApi = {
   tryMessage: (token: string, data: ChatTryMessageData) =>
     fetchParsed(Contracts.ChatReplyResponseSchema, '/chat/try', {
       method: 'POST',
+      token,
+      body: JSON.stringify(data),
+    }),
+
+  // Leads: the contact forms visitors sent (Staff and Admins)
+  getLeads: (token: string, query: { page?: number; limit?: number; status?: ChatLeadStatus } = {}) =>
+    fetchParsed(Contracts.ChatLeadPageSchema, `/chat/leads${toQueryString(query)}`, { token }),
+
+  getLead: (token: string, id: string) => fetchParsed(Contracts.ChatLeadResponseSchema, `/chat/leads/${id}`, { token }),
+
+  updateLead: (token: string, id: string, data: UpdateChatLeadData) =>
+    fetchParsed(Contracts.ChatLeadResponseSchema, `/chat/leads/${id}`, {
+      method: 'PUT',
       token,
       body: JSON.stringify(data),
     }),

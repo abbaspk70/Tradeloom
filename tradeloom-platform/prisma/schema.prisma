@@ -89,6 +89,7 @@ model Tenant {
   chatKeys              ChatKey[]
   chatQuestions         ChatQuestion[]
   chatSimpleServices    ChatSimpleService[]
+  chatWebPages          ChatWebPage[]
   chatKnowledge         ChatKnowledge[]
   chatConversations     ChatConversation[]
   chatUsage             ChatUsage[]
@@ -1694,6 +1695,7 @@ enum ChatKnowledgeSource {
   trade_in
   faq
   chat_service
+  web_page
 }
 
 /// A chat-only shop's own list of services with prices (docs/design/chatbot.md § 2, § 10): written on
@@ -1717,6 +1719,39 @@ model ChatSimpleService {
   updatedAt   DateTime @updatedAt
 
   @@index([tenantId, createdAt])
+}
+
+// Whether a web page's text is in the bot's knowledge yet
+enum ChatWebPageStatus {
+  waiting
+  read
+  failed
+}
+
+/// A page of the shop's own website the bot reads (docs/design/chatbot.md § 2, § 10): added by
+/// address or from the sitemap, read by chat-service at once and again weekly. Its text is kept
+/// so a rebuild writes its facts (sourceType web_page) without reading the page again
+model ChatWebPage {
+  id        String            @id @default(uuid())
+  tenantId  String
+  tenant    Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  // https, on one of the shop's website addresses (ChatSettings.allowedOrigins)
+  url       String
+  // Unticked: kept in the list, out of the bot's knowledge
+  included  Boolean           @default(true)
+  status    ChatWebPageStatus @default(waiting)
+  title     String?
+  // The page's text as the bot reads it (navigation, scripts and markup left out)
+  text      String?
+  // Why the last read failed, in words for the shop
+  error     String?
+  // The last read, successful or not; the weekly read goes by it
+  readAt    DateTime?
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+
+  @@unique([tenantId, url])
+  @@index([readAt])
 }
 
 /// The shop's own questions and answers for its chatbot (docs/design/chatbot.md § 10): written

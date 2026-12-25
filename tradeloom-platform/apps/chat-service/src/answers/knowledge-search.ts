@@ -72,6 +72,14 @@ export class KnowledgeSearch {
       ORDER BY score DESC, title
       LIMIT ${SEARCH_RESULTS}`;
   }
+
+  /** Whether the shop's knowledge has text from its web pages (the instructions mention them then) */
+  async hasPages(tenantId: string): Promise<boolean> {
+    const count = await this.prisma.chatKnowledge.count({
+      where: { tenantId, sourceType: 'web_page' },
+    });
+    return count > 0;
+  }
 }
 
 /**

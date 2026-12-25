@@ -5,6 +5,10 @@
  *
  *   node run-eval.cjs --tenant <id> --variant baseline --model claude-haiku-5-5 [--reps 2]
  *                     [--only id,id] [--cases cases.json] [--out out] [--concurrency 4]
+ *                     [--pages web-pages.json]
+ *
+ * --pages: sample web pages (step 4b) added to every search as web_page facts, and the
+ * instructions written for a shop with pages; the cases tagged `pages` run only with it.
  *
  * Writes <out>/<variant>/results.jsonl (one row per case and rep, as each finishes),
  * traces/<id>_rep<k>.json and errors.jsonl (attempts that produced nothing to grade).
@@ -29,8 +33,15 @@ import { ChatAnswerService } from '../src/answers/chat-answer.service';
 import type { Answer } from '../src/answers/chat-answer.service';
 import { historyMessages } from '../src/answers/chat-reply.service';
 import { ClaudeClient } from '../src/answers/claude-client';
-import { KnowledgeSearch } from '../src/answers/knowledge-search';
+import {
+  KnowledgeSearch,
+  SEARCH_RESULTS,
+  searchWords,
+} from '../src/answers/knowledge-search';
+import type { FoundFact } from '../src/answers/knowledge-search';
+import type { ChatKnowledgeSource } from '@prisma/client';
 import { systemPrompt } from '../src/answers/chat-prompt';
+import { webPageFacts } from '../src/knowledge/facts';
 
 interface Case {
   id: string;
@@ -68,9 +79,59 @@ const reps = Number(arg('reps', '1'));
 const concurrency = Number(arg('concurrency', '4'));
 const only = args.get('only')?.split(',');
 const out = join(arg('out', 'out'), variant);
+const pagesFile = args.get('pages');
 const cases = (
   JSON.parse(readFileSync(arg('cases', 'cases.json'), 'utf8')) as Case[]
-).filter((item) => !only || only.includes(item.id));
+)
+  .filter((item) => !only || only.includes(item.id))
+  .filter((item) => pagesFile || !item.tags.includes('pages'));
+
+// The sample pages as the bot's facts would be (the live shop has none)
+const pageFacts: FoundFact[] = pagesFile
+  ? (
+      JSON.parse(readFileSync(pagesFile, 'utf8')) as {
+        url: string;
+        title: string;
+        text: string;
+      }[]
+    ).flatMap((page, index) =>
+      webPageFacts({ id: `sample-${index}`, included: true, ...page }),
+    )
+  : [];
+
+/** The live search, with the sample pages scored as the SQL scores (title 3, body 1) */
+class SearchWithPages extends KnowledgeSearch {
+  // From the sample pages only: the live shop has none, and the live database may not
+  // know the kind yet (the answer test runs before a deploy)
+  hasPages(): Promise<boolean> {
+    return Promise.resolve(pageFacts.length > 0);
+  }
+
+  async search(
+    tenant: string,
+    query: string,
+    kind?: ChatKnowledgeSource,
+  ): Promise<FoundFact[]> {
+    const found =
+      kind === 'web_page' ? [] : await super.search(tenant, query, kind);
+    if (pageFacts.length === 0 || (kind && kind !== 'web_page')) return found;
+    const words = searchWords(query);
+    const score = (fact: FoundFact) =>
+      words.reduce(
+        (total, word) =>
+          total +
+          (fact.title.toLowerCase().includes(word) ? 3 : 0) +
+          (fact.body.toLowerCase().includes(word) ? 1 : 0),
+        0,
+      );
+    const pages = words.length
+      ? pageFacts.filter((fact) => score(fact) > 0)
+      : pageFacts;
+    return [...found, ...pages]
+      .sort((a, b) => score(b) - score(a) || a.title.localeCompare(b.title))
+      .slice(0, SEARCH_RESULTS);
+  }
+}
 
 mkdirSync(join(out, 'traces'), { recursive: true });
 const resultsFile = join(out, 'results.jsonl');
@@ -99,7 +160,7 @@ const answers = new ChatAnswerService(
   new ChatSettingsService(prisma, {
     requestRebuild: () => Promise.resolve(),
   } as never),
-  new KnowledgeSearch(prisma),
+  new SearchWithPages(prisma),
   new ClaudeClient(env),
 );
 const judgeClient = new Anthropic({
@@ -368,7 +429,7 @@ async function main() {
     )
     .filter(({ item, rep }) => !done.has(`${item.id}#${rep}`));
   console.log(
-    `${queue.length} runs on ${model} (${variant}), ${done.size} already done`,
+    `${queue.length} runs on ${model} (${variant}), ${done.size} already done${pageFacts.length ? `, with ${pageFacts.length} sample page facts` : ''}`,
   );
   const worker = async () => {
     for (let next = queue.shift(); next; next = queue.shift()) {

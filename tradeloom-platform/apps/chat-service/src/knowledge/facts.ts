@@ -10,6 +10,7 @@ import {
 } from '@app/shared';
 import type { Locale, RepairDetailsSource } from '@app/shared';
 import type { ChatKnowledgeSource } from '@prisma/client';
+import { textParts } from './page-text';
 
 // The chat's facts (docs/design/chatbot.md § 3): what the bot may say about a record,
 // as text. Labels are English (the bot answers in the visitor's language); values are
@@ -308,4 +309,31 @@ export function simpleServiceFact(
       ['Booking', shop.bookingUrl?.includes('{') ? null : shop.bookingUrl],
     ]),
   };
+}
+
+/**
+ * A read web page's facts, one per part of its text (sourceId `<page>:<n>`, groupId the
+ * page): the title says it is the shop's page, the body gives its address. None while it is
+ * unticked or has no text.
+ */
+export function webPageFacts(page: {
+  id: string;
+  url: string;
+  title: string | null;
+  text: string | null;
+  included: boolean;
+}): KnowledgeFact[] {
+  if (!page.included || !page.text) return [];
+  const parts = textParts(page.text);
+  const name = page.title || page.url;
+  return parts.map((part, index) => ({
+    sourceType: 'web_page',
+    sourceId: `${page.id}:${index + 1}`,
+    groupId: page.id,
+    title:
+      parts.length > 1
+        ? `Web page: ${name} (part ${index + 1} of ${parts.length})`
+        : `Web page: ${name}`,
+    body: `Page: ${page.url}\n${part}`,
+  }));
 }

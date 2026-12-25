@@ -5,6 +5,7 @@ import type { ChatWidgetConfigResponse, MessagePayload } from '@app/shared';
 import { ChatKeyService } from './chat-key.service';
 import { ChatQuestionService } from './knowledge/chat-question.service';
 import { ChatSimpleServices } from './knowledge/chat-simple-services';
+import { ChatWebPages } from './knowledge/chat-web-pages';
 import { ChatSettingsService } from './chat-settings.service';
 import { ChatIndexService } from './knowledge/chat-index.service';
 import { ChatIndexWorker } from './knowledge/chat-index.worker';
@@ -27,6 +28,7 @@ export class ChatController {
     private readonly leads: ChatLeadService,
     private readonly questions: ChatQuestionService,
     private readonly simpleServices: ChatSimpleServices,
+    private readonly webPages: ChatWebPages,
     private readonly conversations: ChatConversationService,
     private readonly statistics: ChatStatisticsService,
   ) {}
@@ -150,6 +152,55 @@ export class ChatController {
     data: MessagePayload<typeof MESSAGE_PATTERNS.CHAT_SIMPLE_SERVICE_DELETE>,
   ) {
     return this.simpleServices.delete(data.tenantId, data.id);
+  }
+
+  // Pages of the shop's own website
+  @MessagePattern(MESSAGE_PATTERNS.CHAT_WEB_PAGE_LIST)
+  listWebPages(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.CHAT_WEB_PAGE_LIST>,
+  ) {
+    return this.webPages.list(data.tenantId);
+  }
+
+  @MessagePattern(MESSAGE_PATTERNS.CHAT_WEB_PAGE_ADD)
+  addWebPages(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.CHAT_WEB_PAGE_ADD>,
+  ) {
+    return this.webPages.add(data.tenantId, data.dto.urls);
+  }
+
+  @MessagePattern(MESSAGE_PATTERNS.CHAT_WEB_PAGE_ADD_SITEMAP)
+  addSitemap(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.CHAT_WEB_PAGE_ADD_SITEMAP>,
+  ) {
+    return this.webPages.addSitemap(data.tenantId, data.dto.url);
+  }
+
+  @MessagePattern(MESSAGE_PATTERNS.CHAT_WEB_PAGE_UPDATE)
+  updateWebPage(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.CHAT_WEB_PAGE_UPDATE>,
+  ) {
+    return this.webPages.update(data.tenantId, data.id, data.dto.included);
+  }
+
+  @MessagePattern(MESSAGE_PATTERNS.CHAT_WEB_PAGE_READ)
+  readWebPage(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.CHAT_WEB_PAGE_READ>,
+  ) {
+    return this.webPages.readAgain(data.tenantId, data.id);
+  }
+
+  @MessagePattern(MESSAGE_PATTERNS.CHAT_WEB_PAGE_DELETE)
+  deleteWebPage(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.CHAT_WEB_PAGE_DELETE>,
+  ) {
+    return this.webPages.delete(data.tenantId, data.id);
   }
 
   // The shop's leads (Staff and Admins, at the gateway)

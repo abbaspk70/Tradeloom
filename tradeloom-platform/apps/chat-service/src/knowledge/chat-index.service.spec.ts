@@ -42,6 +42,7 @@ describe('ChatIndexService', () => {
     shopLocation: { findMany: jest.fn() },
     chatQuestion: { findMany: jest.fn() },
     chatSimpleService: { findMany: jest.fn() },
+    chatWebPage: { findMany: jest.fn().mockResolvedValue([]) },
     chatKnowledge: {
       deleteMany: jest.fn((args: unknown) => ({ op: 'deleteMany', args })),
       createMany: jest.fn((args: unknown) => ({ op: 'createMany', args })),
@@ -213,6 +214,36 @@ describe('ChatIndexService', () => {
     prisma.chatQuestion.findMany.mockResolvedValue([]);
     await service.index({ tenantId: 't1', target: 'all' });
     expect(prisma.chatSimpleService.findMany).not.toHaveBeenCalled();
+  });
+
+  it('writes the ticked pages’ kept text again, without reading them', async () => {
+    shop(['chat']);
+    prisma.chatQuestion.findMany.mockResolvedValue([]);
+    prisma.chatSimpleService.findMany.mockResolvedValue([]);
+    prisma.chatWebPage.findMany.mockResolvedValue([
+      {
+        id: 'p1',
+        url: 'https://a.se/frakt',
+        title: 'Frakt',
+        text: 'Fri frakt över 499 kr',
+        included: true,
+      },
+    ]);
+    await service.index({ tenantId: 't1', target: 'all' });
+    expect(prisma.chatWebPage.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { tenantId: 't1', included: true, text: { not: null } },
+      }),
+    );
+    expect(replaced().data).toEqual([
+      expect.objectContaining({
+        sourceType: 'web_page',
+        sourceId: 'p1:1',
+        groupId: 'p1',
+        title: 'Web page: Frakt',
+        body: 'Page: https://a.se/frakt\nFri frakt över 499 kr',
+      }),
+    ]);
   });
 
   it('ignores a job without the record it names', async () => {

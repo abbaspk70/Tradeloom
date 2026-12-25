@@ -51,6 +51,7 @@ const KINDS = new Set<string>([
   'business',
   'trade_in',
   'faq',
+  'web_page',
 ]);
 
 /**
@@ -84,13 +85,17 @@ export class ChatAnswerService {
     if (!tenant.features.includes('chat')) {
       throw new ForbiddenException("The shop's plan does not include chat");
     }
-    const settings = await this.settings.get(tenantId);
+    const [settings, hasPages] = await Promise.all([
+      this.settings.get(tenantId),
+      this.search.hasPages(tenantId),
+    ]);
     const prompt: PromptShop = {
       shopName: tenant.businessProfile?.name ?? tenant.name,
       website: tenant.businessProfile?.website ?? null,
       botName: settings.botName,
       tone: settings.tone,
       hasTradeIn: tenant.features.includes('trade_in'),
+      hasPages,
     };
     return { features: tenant.features, prompt };
   }
@@ -107,7 +112,7 @@ export class ChatAnswerService {
     model: string = CHAT_MODEL,
   ): Promise<Answer> {
     const system = systemPrompt(shop, new Date().toISOString().slice(0, 10));
-    const tools = chatTools(shop.hasTradeIn);
+    const tools = chatTools(shop.hasTradeIn, shop.hasPages);
     const usage: Usage = {
       inputTokens: 0,
       cacheReadTokens: 0,

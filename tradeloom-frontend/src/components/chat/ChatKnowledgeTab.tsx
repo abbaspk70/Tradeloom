@@ -9,6 +9,7 @@ import type { ChatKnowledgeSummary } from '@/types';
 import { Button, Card, CardHeader } from '@/components/ui';
 import { ChatQuestionsCard } from './ChatQuestionsCard';
 import { ChatSimpleServicesCard } from './ChatSimpleServicesCard';
+import { ChatWebPagesCard } from './ChatWebPagesCard';
 
 // Each kind with the plan that gives it: a shop without `catalog` writes its own services below
 const SOURCES: {
@@ -24,6 +25,7 @@ const SOURCES: {
   { source: 'business', label: 'Business', from: 'Your business profile: contacts and currency', href: '/settings', shown: () => true },
   { source: 'trade_in', label: 'Trade-in prices', from: 'What you pay for a device, as “up to”', href: '/trade-in', shown: (f) => f.includes('trade_in') },
   { source: 'faq', label: 'Your questions and answers', from: 'Written below', href: '/chat', shown: () => true },
+  { source: 'web_page', label: 'Your web pages', from: 'Read from your website (below)', href: '/chat', shown: () => true },
 ];
 
 /**
@@ -74,7 +76,7 @@ export function ChatKnowledgeTab({ getToken, onError }: { getToken: () => string
           description={
             hasCatalog
               ? 'The bot answers only from these facts, copied from your data in Tradeloom. A change to a service, location or price reaches the bot within seconds.'
-              : 'The bot answers only from these facts: your services and questions below, and your business profile and locations under Settings. A change reaches the bot within seconds.'
+              : 'The bot answers only from these facts: your services, questions and web pages below, and your business profile and locations under Settings. A change reaches the bot within seconds.'
           }
           actions={
             <div className="flex items-center gap-2">
@@ -133,6 +135,7 @@ export function ChatKnowledgeTab({ getToken, onError }: { getToken: () => string
       </Card>
       {!hasCatalog && <ChatSimpleServicesCard getToken={getToken} onError={onError} onChanged={() => setReload((n) => n + 1)} />}
       <ChatQuestionsCard getToken={getToken} onError={onError} onChanged={() => setReload((n) => n + 1)} />
+      <ChatWebPagesCard getToken={getToken} onError={onError} onChanged={() => setReload((n) => n + 1)} />
     </div>
   );
 }

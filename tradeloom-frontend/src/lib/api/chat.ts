@@ -74,6 +74,37 @@ export const chatApi = {
   deleteSimpleService: (token: string, id: string) =>
     fetchParsed(Contracts.SuccessResponseSchema, `/chat/services/${id}`, { method: 'DELETE', token }),
 
+  // Pages of the shop's own website the bot reads
+  getWebPages: (token: string) => fetchParsed(Contracts.ChatWebPageListResponseSchema, '/chat/pages', { token }),
+
+  addWebPages: (token: string, urls: string[]) =>
+    fetchParsed(Contracts.ChatWebPagesAddedResponseSchema, '/chat/pages', {
+      method: 'POST',
+      token,
+      body: JSON.stringify({ urls }),
+    }),
+
+  /** Reads the sitemap while waiting (a few seconds) and adds its pages */
+  addSitemap: (token: string, url: string) =>
+    fetchParsed(Contracts.ChatWebPagesAddedResponseSchema, '/chat/pages/sitemap', {
+      method: 'POST',
+      token,
+      body: JSON.stringify({ url }),
+    }),
+
+  setWebPageIncluded: (token: string, id: string, included: boolean) =>
+    fetchParsed(Contracts.ChatWebPageResponseSchema, `/chat/pages/${id}`, {
+      method: 'PUT',
+      token,
+      body: JSON.stringify({ included }),
+    }),
+
+  readWebPage: (token: string, id: string) =>
+    fetchParsed(Contracts.ChatKnowledgeRebuildResponseSchema, `/chat/pages/${id}/read`, { method: 'POST', token }),
+
+  deleteWebPage: (token: string, id: string) =>
+    fetchParsed(Contracts.SuccessResponseSchema, `/chat/pages/${id}`, { method: 'DELETE', token }),
+
   getUsage: (token: string) => fetchParsed(Contracts.ChatUsageResponseSchema, '/chat/usage', { token }),
 
   /** Try it: one message, answered like on the website (counted in the month's usage) */

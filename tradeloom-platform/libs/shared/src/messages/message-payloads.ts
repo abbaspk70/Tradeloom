@@ -30,6 +30,9 @@ import type {
   ChatWidgetLeadDto,
   SaveChatQuestionDto,
   SaveChatSimpleServiceDto,
+  AddChatWebPagesDto,
+  AddChatSitemapDto,
+  UpdateChatWebPageDto,
   ChatLeadQuery,
   ChatConversationQuery,
   UpdateChatLeadDto,
@@ -1201,6 +1204,22 @@ export interface MessagePayloads {
     tenantId: string;
     id: string;
   };
+  [MESSAGE_PATTERNS.CHAT_WEB_PAGE_LIST]: { tenantId: string };
+  [MESSAGE_PATTERNS.CHAT_WEB_PAGE_ADD]: {
+    tenantId: string;
+    dto: AddChatWebPagesDto;
+  };
+  [MESSAGE_PATTERNS.CHAT_WEB_PAGE_ADD_SITEMAP]: {
+    tenantId: string;
+    dto: AddChatSitemapDto;
+  };
+  [MESSAGE_PATTERNS.CHAT_WEB_PAGE_UPDATE]: {
+    tenantId: string;
+    id: string;
+    dto: UpdateChatWebPageDto;
+  };
+  [MESSAGE_PATTERNS.CHAT_WEB_PAGE_READ]: { tenantId: string; id: string };
+  [MESSAGE_PATTERNS.CHAT_WEB_PAGE_DELETE]: { tenantId: string; id: string };
   [MESSAGE_PATTERNS.CHAT_LEAD_LIST]: { tenantId: string; query: ChatLeadQuery };
   [MESSAGE_PATTERNS.CHAT_LEAD_GET]: { tenantId: string; id: string };
   // userId: the team member setting the status (shown with the lead)

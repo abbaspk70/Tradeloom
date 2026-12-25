@@ -1,0 +1,205 @@
+// A web page as text for the bot (docs/design/chatbot.md § 2): what a visitor reads on it,
+// without navigation, scripts or markup. Pure helpers; the reading is in page-fetch.ts.
+
+/** At most this many characters in one fact: a short passage the search can rank */
+export const PART_LENGTH = 1200;
+/** At most this many facts per page; the rest of a very long page is left out */
+export const MAX_PARTS = 20;
+/** Child sitemaps read from a sitemap index */
+export const MAX_CHILD_SITEMAPS = 5;
+
+// Elements whose content is never text a visitor reads as the page's content
+const HIDDEN = [
+  'script',
+  'style',
+  'noscript',
+  'template',
+  'svg',
+  'iframe',
+  'object',
+  'canvas',
+  'select',
+];
+// The site's frame, repeated on every page: left out so each page's facts are its own
+const FRAME = ['nav', 'header', 'footer', 'aside', 'form', 'dialog'];
+// Elements that end a line of text
+const BLOCK =
+  /<\/?(?:p|div|section|article|main|li|ul|ol|dl|dt|dd|h[1-6]|br|hr|tr|table|blockquote|pre|figcaption|details|summary)\b[^>]*>/gi;
+
+const NAMED: Record<string, string> = {
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+  nbsp: ' ',
+  shy: '',
+  ndash: '–',
+  mdash: '—',
+  hellip: '…',
+  laquo: '«',
+  raquo: '»',
+  lsquo: '‘',
+  rsquo: '’',
+  ldquo: '“',
+  rdquo: '”',
+  bull: '•',
+  middot: '·',
+  times: '×',
+  euro: '€',
+  copy: '©',
+  reg: '®',
+  trade: '™',
+  deg: '°',
+  aring: 'å',
+  Aring: 'Å',
+  auml: 'ä',
+  Auml: 'Ä',
+  ouml: 'ö',
+  Ouml: 'Ö',
+  eacute: 'é',
+  Eacute: 'É',
+  uuml: 'ü',
+  Uuml: 'Ü',
+  oslash: 'ø',
+  Oslash: 'Ø',
+  aelig: 'æ',
+  AElig: 'Æ',
+};
+
+/** HTML character references as text; unknown named ones are kept as written */
+export function decodeEntities(text: string): string {
+  return text.replace(
+    /&(#x[0-9a-f]+|#\d+|[a-z][a-z0-9]*);/gi,
+    (whole, ref: string) => {
+      if (ref[0] === '#') {
+        const code =
+          ref[1] === 'x' || ref[1] === 'X'
+            ? parseInt(ref.slice(2), 16)
+            : parseInt(ref.slice(1), 10);
+        return code > 0 &&
+          code <= 0x10ffff &&
+          !(code >= 0xd800 && code <= 0xdfff)
+          ? String.fromCodePoint(code)
+          : '';
+      }
+      return NAMED[ref] ?? whole;
+    },
+  );
+}
+
+const removeElements = (html: string, tags: string[]) =>
+  tags.reduce(
+    (rest, tag) =>
+      rest.replace(
+        new RegExp(`<${tag}\\b[^>]*>[\\s\\S]*?<\\/${tag}\\s*>`, 'gi'),
+        ' ',
+      ),
+    html,
+  );
+
+// The content of the first element of this tag, or null
+const firstElement = (html: string, tag: string) =>
+  new RegExp(`<${tag}\\b[^>]*>([\\s\\S]*)<\\/${tag}\\s*>`, 'i').exec(
+    html,
+  )?.[1] ?? null;
+
+const cleanLine = (line: string) =>
+  line.replace(/[ \t\f\v\u00a0]+/g, ' ').trim();
+
+/** Markup as lines of text: tags out, references decoded, empty lines dropped */
+function toText(html: string): string {
+  return decodeEntities(html.replace(BLOCK, '\n').replace(/<[^>]*>/g, ' '))
+    .split(/\r?\n/)
+    .map(cleanLine)
+    .filter(Boolean)
+    .join('\n');
+}
+
+/**
+ * A page's title and the text a visitor reads on it: its <main> (or <article>) when it has
+ * one, otherwise its body without the site's header, navigation and footer.
+ */
+export function pageText(html: string): { title: string | null; text: string } {
+  const withoutHidden = removeElements(
+    html.replace(/<!--[\s\S]*?-->/g, ' '),
+    HIDDEN,
+  );
+  const rawTitle =
+    firstElement(withoutHidden, 'title') ??
+    /<meta\s[^>]*property=["']og:title["'][^>]*content=["']([^"']*)["']/i.exec(
+      withoutHidden,
+    )?.[1] ??
+    firstElement(withoutHidden, 'h1');
+  const title = rawTitle ? toText(rawTitle).replace(/\n/g, ' ') : '';
+  const content =
+    firstElement(withoutHidden, 'main') ??
+    firstElement(withoutHidden, 'article') ??
+    firstElement(withoutHidden, 'body') ??
+    withoutHidden;
+  return {
+    title: title ? title.slice(0, 200) : null,
+    text: toText(removeElements(content, FRAME)),
+  };
+}
+
+/**
+ * A page's text in parts of at most PART_LENGTH characters, split between lines (a longer
+ * line between words), at most MAX_PARTS
+ */
+export function textParts(text: string): string[] {
+  const parts: string[] = [];
+  let current = '';
+  const push = () => {
+    if (current) parts.push(current);
+    current = '';
+  };
+  const pieces = text
+    .split('\n')
+    .flatMap((line) =>
+      line.length <= PART_LENGTH ? [line] : splitWords(line),
+    );
+  for (const piece of pieces) {
+    if (parts.length >= MAX_PARTS) break;
+    if (current && current.length + 1 + piece.length > PART_LENGTH) push();
+    current = current ? `${current}\n${piece}` : piece;
+  }
+  if (parts.length < MAX_PARTS) push();
+  return parts;
+}
+
+function splitWords(line: string): string[] {
+  const pieces: string[] = [];
+  let current = '';
+  for (const word of line.split(' ')) {
+    const fitted = word.slice(0, PART_LENGTH);
+    if (current && current.length + 1 + fitted.length > PART_LENGTH) {
+      pieces.push(current);
+      current = '';
+    }
+    current = current ? `${current} ${fitted}` : fitted;
+  }
+  if (current) pieces.push(current);
+  return pieces;
+}
+
+/** A sitemap's addresses: pages from a <urlset>, child sitemaps from a <sitemapindex> */
+export function sitemapUrls(xml: string): {
+  pages: string[];
+  sitemaps: string[];
+} {
+  const locs = [...xml.matchAll(/<loc>\s*([\s\S]*?)\s*<\/loc>/gi)].map(
+    (match) =>
+      decodeEntities(match[1].replace(/^<!\[CDATA\[|\]\]>$/g, '')).trim(),
+  );
+  return /<sitemapindex\b/i.test(xml)
+    ? { pages: [], sitemaps: locs }
+    : { pages: locs, sitemaps: [] };
+}
+
+/** An address as kept: without its #fragment */
+export function pageAddress(url: string): string {
+  const parsed = new URL(url);
+  parsed.hash = '';
+  return parsed.toString();
+}

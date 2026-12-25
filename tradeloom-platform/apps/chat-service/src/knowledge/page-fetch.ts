@@ -1,0 +1,275 @@
+import { request } from 'node:https';
+import type { IncomingMessage } from 'node:http';
+import { lookup as dnsLookup } from 'node:dns';
+import { BlockList, isIP } from 'node:net';
+import type { LookupFunction } from 'node:net';
+
+// chat-service reads pages of the shop's own website (docs/design/chatbot.md § 2). The
+// addresses come from the shop, so every read is limited: https only, on one of the
+// shop's website addresses, never a private or local network address (checked on the
+// address actually connected to, after DNS), few redirects, a time and size limit.
+
+export const READ_TIMEOUT_MS = 10_000;
+export const MAX_PAGE_BYTES = 2 * 1024 * 1024;
+export const MAX_REDIRECTS = 3;
+const USER_AGENT =
+  "TradeloomChat/1.0 (reads the shop's own pages for its website chat)";
+
+/**
+ * A read that failed for a reason the shop can act on; the message is shown to it. `passing`:
+ * likely to work next time (a timeout, the server down), so the page's last text is kept.
+ */
+export class PageReadError extends Error {
+  constructor(
+    message: string,
+    readonly passing = false,
+  ) {
+    super(message);
+  }
+}
+
+// Separate lists: one list checks an IPv4 address against IPv6 rules too (as mapped)
+const blockedV4 = new BlockList();
+const blockedV6 = new BlockList();
+for (const [network, prefix] of [
+  ['0.0.0.0', 8],
+  ['10.0.0.0', 8],
+  ['100.64.0.0', 10],
+  ['127.0.0.0', 8],
+  ['169.254.0.0', 16],
+  ['172.16.0.0', 12],
+  ['192.0.0.0', 24],
+  ['192.0.2.0', 24],
+  ['192.168.0.0', 16],
+  ['198.18.0.0', 15],
+  ['198.51.100.0', 24],
+  ['203.0.113.0', 24],
+  ['224.0.0.0', 4],
+  ['240.0.0.0', 4],
+] as const) {
+  blockedV4.addSubnet(network, prefix, 'ipv4');
+}
+for (const [network, prefix] of [
+  ['::', 96], // unspecified, loopback, IPv4-compatible
+  ['::ffff:0:0', 96], // IPv4-mapped in hex; the dotted form is checked as IPv4
+  ['64:ff9b::', 96], // NAT64
+  ['100::', 64],
+  ['2001::', 32], // Teredo
+  ['2001:db8::', 32],
+  ['2002::', 16], // 6to4
+  ['fc00::', 7],
+  ['fe80::', 10],
+  ['ff00::', 8],
+] as const) {
+  blockedV6.addSubnet(network, prefix, 'ipv6');
+}
+
+/** Whether an IP address is on the public internet (not private, local or reserved) */
+export function isPublicAddress(address: string): boolean {
+  const mapped = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/i.exec(address)?.[1];
+  if (mapped) return isPublicAddress(mapped);
+  const family = isIP(address);
+  if (family === 4) return !blockedV4.check(address, 'ipv4');
+  if (family === 6) return !blockedV6.check(address, 'ipv6');
+  return false;
+}
+
+/** DNS for the connection: refuses a name that resolves to any non-public address */
+export const publicLookup: LookupFunction = (hostname, options, callback) => {
+  dnsLookup(hostname, { ...options, all: true }, (error, addresses) => {
+    if (error) return callback(error, '', 0);
+    const list = addresses;
+    if (
+      list.length === 0 ||
+      list.some((entry) => !isPublicAddress(entry.address))
+    ) {
+      const refused: NodeJS.ErrnoException = new Error(
+        `${hostname} is not a public address`,
+      );
+      refused.code = 'ENOTPUBLIC';
+      return callback(refused, '', 0);
+    }
+    if (options.all) return callback(null, list);
+    callback(null, list[0].address, list[0].family);
+  });
+};
+
+export type FetchedPage = { url: string; contentType: string; body: string };
+
+/**
+ * Reads an address: `allowed` says whether an origin is one of the shop's website
+ * addresses, checked for the address and every redirect
+ */
+export async function fetchPage(
+  url: string,
+  allowed: (origin: string) => boolean,
+  accept: 'html' | 'xml',
+): Promise<FetchedPage> {
+  let current = new URL(url);
+  for (let hop = 0; ; hop++) {
+    checkAddress(current, allowed);
+    const response = await get(current, accept);
+    const status = response.statusCode ?? 0;
+    if (status >= 300 && status < 400 && response.headers.location) {
+      response.resume();
+      if (hop >= MAX_REDIRECTS) {
+        throw new PageReadError('The page redirects too many times');
+      }
+      current = new URL(response.headers.location, current);
+      continue;
+    }
+    if (status !== 200) {
+      response.resume();
+      throw new PageReadError(
+        `The website answered ${status}`,
+        status >= 500 || status === 429,
+      );
+    }
+    const contentType = String(response.headers['content-type'] ?? '');
+    const kind = contentType.split(';')[0].trim().toLowerCase();
+    const fits =
+      accept === 'html'
+        ? kind === 'text/html' || kind === 'application/xhtml+xml'
+        : kind.endsWith('/xml') || kind === 'text/plain' || kind === '';
+    if (!fits) {
+      response.resume();
+      throw new PageReadError(
+        accept === 'html'
+          ? `Not a web page (${kind || 'no content type'})`
+          : `Not a sitemap (${kind})`,
+      );
+    }
+    const body = await readBody(response, contentType);
+    return { url: current.toString(), contentType: kind, body };
+  }
+}
+
+function checkAddress(url: URL, allowed: (origin: string) => boolean) {
+  if (url.protocol !== 'https:') {
+    throw new PageReadError('Only https addresses are read');
+  }
+  if (url.username || url.password) {
+    throw new PageReadError('Addresses with a user name are not read');
+  }
+  if (!allowed(url.origin)) {
+    throw new PageReadError(
+      `${url.origin} is not one of your website addresses (Chat → Settings)`,
+    );
+  }
+  const host = url.hostname.replace(/^\[|\]$/g, '');
+  // An IP address is connected to without DNS, so it is checked here
+  if (isIP(host) && !isPublicAddress(host)) {
+    throw new PageReadError(`${host} is not a public address`);
+  }
+}
+
+function get(url: URL, accept: 'html' | 'xml'): Promise<IncomingMessage> {
+  return new Promise((resolve, reject) => {
+    const req = request(url, {
+      method: 'GET',
+      lookup: publicLookup,
+      timeout: READ_TIMEOUT_MS,
+      headers: {
+        'user-agent': USER_AGENT,
+        accept:
+          accept === 'html'
+            ? 'text/html,application/xhtml+xml'
+            : 'application/xml,text/xml',
+        'accept-encoding': 'identity',
+      },
+    });
+    req.on('response', resolve);
+    req.on('timeout', () =>
+      req.destroy(
+        new PageReadError('The website did not answer in time', true),
+      ),
+    );
+    req.on('error', (error: NodeJS.ErrnoException) =>
+      reject(
+        error instanceof PageReadError
+          ? error
+          : new PageReadError(
+              readFailure(error),
+              PASSING_CODES.has(error.code ?? ''),
+            ),
+      ),
+    );
+    req.end();
+  });
+}
+
+function readBody(
+  response: IncomingMessage,
+  contentType: string,
+): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const chunks: Buffer[] = [];
+    let size = 0;
+    const timer = setTimeout(
+      () =>
+        response.destroy(
+          new PageReadError('The page took too long to read', true),
+        ),
+      READ_TIMEOUT_MS,
+    );
+    response.on('data', (chunk: Buffer) => {
+      size += chunk.length;
+      if (size > MAX_PAGE_BYTES) {
+        response.destroy(new PageReadError('The page is larger than 2 MB'));
+        return;
+      }
+      chunks.push(chunk);
+    });
+    response.on('error', (error) => {
+      clearTimeout(timer);
+      reject(
+        error instanceof PageReadError
+          ? error
+          : new PageReadError('The page could not be read to the end', true),
+      );
+    });
+    response.on('end', () => {
+      clearTimeout(timer);
+      resolve(decode(Buffer.concat(chunks), contentType));
+    });
+  });
+}
+
+// The body in its declared character set (UTF-8 when none or unknown)
+export function decode(bytes: Buffer, contentType: string): string {
+  const charset = /charset=["']?([\w-]+)/i.exec(contentType)?.[1];
+  try {
+    return new TextDecoder(charset ?? 'utf-8').decode(bytes);
+  } catch {
+    return new TextDecoder('utf-8').decode(bytes);
+  }
+}
+
+// Network failures that usually pass
+const PASSING_CODES = new Set([
+  'EAI_AGAIN',
+  'ECONNREFUSED',
+  'ECONNRESET',
+  'EHOSTUNREACH',
+  'ENETUNREACH',
+  'ETIMEDOUT',
+]);
+
+function readFailure(error: NodeJS.ErrnoException): string {
+  switch (error.code) {
+    case 'ENOTPUBLIC':
+      return error.message;
+    case 'ENOTFOUND':
+    case 'EAI_AGAIN':
+      return 'The website’s name was not found';
+    case 'ECONNREFUSED':
+    case 'ECONNRESET':
+    case 'EHOSTUNREACH':
+    case 'ENETUNREACH':
+      return 'The website could not be reached';
+    default:
+      return error.code?.startsWith('ERR_TLS') || error.code?.includes('CERT')
+        ? 'The website’s certificate is not valid'
+        : 'The website could not be reached';
+  }
+}

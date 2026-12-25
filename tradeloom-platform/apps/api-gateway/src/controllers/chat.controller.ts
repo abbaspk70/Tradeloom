@@ -19,6 +19,9 @@ import {
   SaveChatQuestionSchema,
   SaveChatSimpleServiceSchema,
   SaveChatSettingsSchema,
+  AddChatWebPagesSchema,
+  AddChatSitemapSchema,
+  UpdateChatWebPageSchema,
   sendMessage,
 } from '@app/shared';
 import type {
@@ -28,6 +31,9 @@ import type {
   SaveChatQuestionDto,
   SaveChatSimpleServiceDto,
   SaveChatSettingsDto,
+  AddChatWebPagesDto,
+  AddChatSitemapDto,
+  UpdateChatWebPageDto,
 } from '@app/shared';
 import { CurrentUser } from '../decorators/current-user.decorator';
 import { ADMIN_ROLES, Roles } from '../decorators/roles.decorator';
@@ -168,6 +174,74 @@ export class ChatController {
       MESSAGE_PATTERNS.CHAT_SIMPLE_SERVICE_DELETE,
       { tenantId: user.tenantId, id },
     );
+  }
+
+  // Pages of the shop's own website the bot reads (on its website addresses only)
+  @Get('pages')
+  async listWebPages(@CurrentUser() user: AuthenticatedUser) {
+    return sendMessage(this.chatClient, MESSAGE_PATTERNS.CHAT_WEB_PAGE_LIST, {
+      tenantId: user.tenantId,
+    });
+  }
+
+  @Post('pages')
+  async addWebPages(
+    @CurrentUser() user: AuthenticatedUser,
+    @ZodBody(AddChatWebPagesSchema) dto: AddChatWebPagesDto,
+  ) {
+    return sendMessage(this.chatClient, MESSAGE_PATTERNS.CHAT_WEB_PAGE_ADD, {
+      tenantId: user.tenantId,
+      dto,
+    });
+  }
+
+  // Reads the sitemap while the request waits (a few seconds), then adds its pages
+  @Post('pages/sitemap')
+  async addSitemap(
+    @CurrentUser() user: AuthenticatedUser,
+    @ZodBody(AddChatSitemapSchema) dto: AddChatSitemapDto,
+  ) {
+    return sendMessage(
+      this.chatClient,
+      MESSAGE_PATTERNS.CHAT_WEB_PAGE_ADD_SITEMAP,
+      { tenantId: user.tenantId, dto },
+    );
+  }
+
+  @Put('pages/:id')
+  async updateWebPage(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @ZodBody(UpdateChatWebPageSchema) dto: UpdateChatWebPageDto,
+  ) {
+    return sendMessage(this.chatClient, MESSAGE_PATTERNS.CHAT_WEB_PAGE_UPDATE, {
+      tenantId: user.tenantId,
+      id,
+      dto,
+    });
+  }
+
+  @Post('pages/:id/read')
+  @HttpCode(HttpStatus.ACCEPTED)
+  async readWebPage(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return sendMessage(this.chatClient, MESSAGE_PATTERNS.CHAT_WEB_PAGE_READ, {
+      tenantId: user.tenantId,
+      id,
+    });
+  }
+
+  @Delete('pages/:id')
+  async deleteWebPage(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return sendMessage(this.chatClient, MESSAGE_PATTERNS.CHAT_WEB_PAGE_DELETE, {
+      tenantId: user.tenantId,
+      id,
+    });
   }
 
   @Delete('questions/:id')

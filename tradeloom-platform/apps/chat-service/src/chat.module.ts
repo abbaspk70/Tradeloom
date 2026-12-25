@@ -5,6 +5,9 @@ import { ChatController } from './chat.controller';
 import { ChatKeyService } from './chat-key.service';
 import { ChatQuestionService } from './knowledge/chat-question.service';
 import { ChatSimpleServices } from './knowledge/chat-simple-services';
+import { ChatWebPages } from './knowledge/chat-web-pages';
+import { ChatPageQueue } from './knowledge/chat-page-queue';
+import { ChatPagesWorker } from './knowledge/chat-pages.worker';
 import { ChatSettingsService } from './chat-settings.service';
 import { ChatIndexService } from './knowledge/chat-index.service';
 import { ChatIndexWorker } from './knowledge/chat-index.worker';
@@ -43,6 +46,9 @@ import { WidgetAccessService } from './widget/widget-access.service';
     ChatLeadService,
     ChatQuestionService,
     ChatSimpleServices,
+    ChatWebPages,
+    ChatPageQueue,
+    ChatPagesWorker,
     ChatConversationService,
     ChatStatisticsService,
     ChatUsageAlerts,

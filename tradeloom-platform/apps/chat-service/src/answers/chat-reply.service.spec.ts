@@ -41,7 +41,10 @@ describe('ChatReplyService', () => {
   };
   const settings = { get: jest.fn() };
   const alerts = { check: jest.fn() };
-  const search = { search: jest.fn() };
+  const search = {
+    search: jest.fn(),
+    hasPages: jest.fn().mockResolvedValue(false),
+  };
   const claude = {
     create: jest.fn<
       Promise<Anthropic.Message>,

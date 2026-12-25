@@ -15,6 +15,7 @@ import {
   shopContext,
   simpleServiceFact,
   tradeInFact,
+  webPageFacts,
 } from './facts';
 import { hasSimpleServices } from './chat-simple-services';
 import type { KnowledgeFact, ShopContext } from './facts';
@@ -79,6 +80,7 @@ const SOURCES: ChatKnowledgeSource[] = [
   'trade_in',
   'faq',
   'chat_service',
+  'web_page',
 ];
 
 /**
@@ -194,7 +196,7 @@ export class ChatIndexService {
 
   private async rebuild(context: IndexContext): Promise<void> {
     const tenantId = context.shop.tenantId;
-    const [services, tradeIns, locations, questions, simpleServices] =
+    const [services, tradeIns, locations, questions, simpleServices, pages] =
       await Promise.all([
         this.services(context, {}),
         this.tradeIns(context, {}),
@@ -210,6 +212,11 @@ export class ChatIndexService {
               orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
             })
           : Promise.resolve<ChatSimpleService[]>([]),
+        // The text kept from the last read: a rebuild never reads the pages again
+        this.prisma.chatWebPage.findMany({
+          where: { tenantId, included: true, text: { not: null } },
+          orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+        }),
       ]);
     const business = businessFact(context.shop);
     const facts = [
@@ -219,6 +226,7 @@ export class ChatIndexService {
       ...tradeIns.facts,
       ...questions.map(questionFact),
       ...simpleServices.map((row) => simpleServiceFact(row, context.shop)),
+      ...pages.flatMap(webPageFacts),
     ];
     await this.replace(tenantId, {}, facts);
     this.logger.log({

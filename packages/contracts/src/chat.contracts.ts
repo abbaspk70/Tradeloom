@@ -14,6 +14,7 @@ import {
   ChatMessageRecordSchema,
   ChatQuestionRecordSchema,
   ChatSimpleServiceRecordSchema,
+  ChatWebPageRecordSchema,
   ChatSettingsRecordSchema,
 } from './records.generated';
 
@@ -228,6 +229,53 @@ export type ChatSimpleServiceResponse = z.infer<
 export const ChatSimpleServiceListResponseSchema = z.array(
   ChatSimpleServiceResponseSchema,
 );
+
+/**
+ * Pages of the shop's own website the bot reads (docs/design/chatbot.md § 2): each on one of
+ * the shop's website addresses (Settings → allowedOrigins), read at once and again weekly
+ */
+export const MAX_CHAT_WEB_PAGES = 50;
+const WebPageUrlSchema = z
+  .url({ protocol: /^https$/ })
+  .max(500);
+
+/** POST /chat/pages: addresses to add (one already in the list is skipped) */
+export const AddChatWebPagesSchema = z.strictObject({
+  urls: z.array(WebPageUrlSchema).min(1).max(MAX_CHAT_WEB_PAGES),
+});
+export type AddChatWebPagesDto = z.infer<typeof AddChatWebPagesSchema>;
+
+/** POST /chat/pages/sitemap: the pages a sitemap lists, up to the limit */
+export const AddChatSitemapSchema = z.strictObject({ url: WebPageUrlSchema });
+export type AddChatSitemapDto = z.infer<typeof AddChatSitemapSchema>;
+
+/** PUT /chat/pages/:id: tick or untick a page */
+export const UpdateChatWebPageSchema = z.strictObject({
+  included: z.boolean(),
+});
+export type UpdateChatWebPageDto = z.infer<typeof UpdateChatWebPageSchema>;
+
+/** GET /chat/pages: oldest first; the page's text stays in chat-service */
+export const ChatWebPageResponseSchema = ChatWebPageRecordSchema.omit({
+  tenantId: true,
+  text: true,
+}).extend({
+  // How many facts the page's text makes (0 until read)
+  parts: z.number().int(),
+});
+export type ChatWebPageResponse = z.infer<typeof ChatWebPageResponseSchema>;
+export const ChatWebPageListResponseSchema = z.array(ChatWebPageResponseSchema);
+
+/** POST /chat/pages and /chat/pages/sitemap: what was added, and why the rest was not */
+export const ChatWebPagesAddedResponseSchema = z.object({
+  added: z.number().int(),
+  // The first skipped addresses with the reason; moreSkipped counts the rest
+  skipped: z.array(z.object({ url: z.string(), reason: z.string() })),
+  moreSkipped: z.number().int(),
+});
+export type ChatWebPagesAddedResponse = z.infer<
+  typeof ChatWebPagesAddedResponseSchema
+>;
 
 /** POST /chat/try: a message in Try it (the shop's admins test the bot in Tradeloom) */
 export const ChatTryMessageSchema = z.strictObject({

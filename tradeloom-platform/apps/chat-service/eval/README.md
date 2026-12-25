@@ -14,7 +14,10 @@ the person paying has agreed to the run. Tests in `npm run test` never call the 
 |---|---|
 | `cases.py` | The questions, their correct answers and the fixed checks, written as data. Builds `cases.json` and `cases.md` (for review) from the shop's knowledge copy, so every expected price is taken from the live data by fact title. |
 | `run-eval.ts` | The runner: each case through `ChatAnswerService` (nothing is stored: no conversation, no usage), then fixed checks (prices, times, patterns, contact form) and a judge (Claude Opus 5.5: correct, grounded, language, clear). |
+| `web-pages.json` | Sample pages of a made-up shop (example.se) for `--pages`: delivery, returns, an old price list that disagrees with the real prices, a page with an instruction hidden in it. Committed: no live data. |
 | `build.mjs` | Bundles the runner into `dist/run-eval.cjs` for the chat-service container (npm packages stay external). |
+
+With `--pages web-pages.json` (copy it with the other files) the runner adds the sample pages to every search and writes the instructions for a shop with web pages; the cases tagged `pages` run only then.
 
 ## Running it (phoneneed.se)
 

@@ -216,6 +216,31 @@ export const ChatUsageResponseSchema = z.object({
 });
 export type ChatUsageResponse = z.infer<typeof ChatUsageResponseSchema>;
 
+/** The months the Usage tab shows, this one first */
+export const CHAT_STATISTICS_MONTHS = 12;
+
+/** One month of the chat: answered messages (Try it included, as in the allowance) and the website's numbers */
+export const ChatMonthStatisticsSchema = z.object({
+  month: z.string(),
+  answered: z.number().int(),
+  conversations: z.number().int(),
+  notAnswered: z.number().int(),
+  handedOff: z.number().int(),
+  overAllowance: z.number().int(),
+  leads: z.number().int(),
+  leadsContacted: z.number().int(),
+});
+export type ChatMonthStatistics = z.infer<typeof ChatMonthStatisticsSchema>;
+
+export const ChatStatisticsResponseSchema = z.object({
+  allowance: z.number().int(),
+  // CHAT_STATISTICS_MONTHS months, this one first; a month without use has zeros
+  months: z.array(ChatMonthStatisticsSchema),
+});
+export type ChatStatisticsResponse = z.infer<
+  typeof ChatStatisticsResponseSchema
+>;
+
 // The widget's public routes (docs/design/chatbot.md § 5): no login, the key names the
 // shop and the request's Origin must be one of its allowed websites.
 
@@ -293,6 +318,7 @@ export const ChatLeadListItemSchema = ChatLeadRecordSchema.omit({
   tenantId: true,
   conversationId: true,
   statusChangedBy: true,
+  contactedAt: true,
 });
 export type ChatLeadListItem = z.infer<typeof ChatLeadListItemSchema>;
 export const ChatLeadPageSchema = paginatedResponse(ChatLeadListItemSchema);

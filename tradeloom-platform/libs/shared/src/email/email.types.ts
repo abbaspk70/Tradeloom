@@ -67,6 +67,15 @@ export interface EmailData {
   };
   /** To the person who signed up, once the shop is approved */
   signup_approved: { shopName: string; firstName: string };
+  /** To each admin of a shop: its chat used 80 or 100 % of the month's messages (docs/design/chatbot.md § 6) */
+  chat_usage_alert: {
+    shopName: string;
+    percent: 80 | 100;
+    messages: number;
+    allowance: number;
+    // "2026-12" (UTC)
+    month: string;
+  };
 }
 
 /** Who an email goes to: the address in the job, or the shop's own (business profile e-mail) */
@@ -85,6 +94,8 @@ export const EMAIL_RECIPIENT: Record<SentEmailKind, 'job' | 'shop'> = {
   team_invite: 'job',
   signup_review_alert: 'job',
   signup_approved: 'job',
+  // Each of the shop's admins (chat-service decides)
+  chat_usage_alert: 'job',
 };
 
 /** The record an email is about (shown with that record, e.g. a request's emails) */

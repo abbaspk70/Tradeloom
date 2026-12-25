@@ -10,6 +10,7 @@ import { ChatIndexWorker } from './knowledge/chat-index.worker';
 import { ChatReplyService } from './answers/chat-reply.service';
 import { ChatLeadService } from './leads/chat-lead.service';
 import { ChatConversationService } from './conversations/chat-conversation.service';
+import { ChatStatisticsService } from './usage/chat-statistics.service';
 import { WidgetAccessService } from './widget/widget-access.service';
 
 // The shop's chat settings, keys, knowledge copy, leads and conversations (feature `chat`, roles at the gateway)
@@ -25,7 +26,16 @@ export class ChatController {
     private readonly leads: ChatLeadService,
     private readonly questions: ChatQuestionService,
     private readonly conversations: ChatConversationService,
+    private readonly statistics: ChatStatisticsService,
   ) {}
+
+  @MessagePattern(MESSAGE_PATTERNS.CHAT_STATISTICS)
+  getStatistics(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.CHAT_STATISTICS>,
+  ) {
+    return this.statistics.statistics(data.tenantId);
+  }
 
   @MessagePattern(MESSAGE_PATTERNS.CHAT_CONVERSATION_LIST)
   listConversations(

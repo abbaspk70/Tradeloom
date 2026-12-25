@@ -6,6 +6,7 @@ describe('ChatLeadService', () => {
   const tx = {
     chatLead: { create: jest.fn() },
     chatConversation: { updateMany: jest.fn() },
+    chatMonth: { upsert: jest.fn() },
   };
   const prisma = {
     chatConversation: { findFirst: jest.fn() },
@@ -49,8 +50,14 @@ describe('ChatLeadService', () => {
     await expect(service.create(shop, dto)).resolves.toEqual({ success: true });
     expect(prisma.chatConversation.findFirst).toHaveBeenCalledWith({
       where: { id: 'c1', tenantId: 't1', channel: 'widget' },
-      select: { id: true, handOffReason: true },
+      select: { id: true, handedOff: true, handOffReason: true },
     });
+    // Counted: a lead, and a hand-off the bot had not made (the visitor opened the form)
+    expect(tx.chatMonth.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        create: expect.objectContaining({ leads: 1, handedOff: 1 }) as unknown,
+      }),
+    );
     expect(tx.chatLead.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
@@ -117,7 +124,7 @@ describe('ChatLeadService', () => {
 });
 
 describe('ChatLeadService: the shop’s side', () => {
-  const prisma = {
+  const mocks = {
     chatLead: {
       findMany: jest.fn(),
       count: jest.fn(),
@@ -126,8 +133,17 @@ describe('ChatLeadService: the shop’s side', () => {
     },
     chatMessage: { findMany: jest.fn() },
     user: { findFirst: jest.fn() },
-    $transaction: jest.fn((queries: Promise<unknown>[]) =>
-      Promise.all(queries),
+    chatMonth: { upsert: jest.fn() },
+  };
+  const prisma = {
+    ...mocks,
+    // A list's queries, or a status change's callback (run on the same mocks)
+    $transaction: jest.fn(
+      (
+        queries:
+          Promise<unknown>[] | ((client: typeof mocks) => Promise<unknown>),
+      ) =>
+        typeof queries === 'function' ? queries(mocks) : Promise.all(queries),
     ),
   };
   const service = new ChatLeadService(
@@ -263,6 +279,32 @@ describe('ChatLeadService: the shop’s side', () => {
         statusChangedBy: 'u1',
       },
     });
+  });
+
+  it('counts a lead once in the month’s statistics, the first time it is contacted', async () => {
+    await service.update('t1', 'l1', 'u1', { status: 'contacted' });
+    expect(prisma.chatLead.updateMany).toHaveBeenLastCalledWith({
+      where: { id: 'l1', tenantId: 't1', contactedAt: null },
+      data: { contactedAt: expect.any(Date) as unknown },
+    });
+    expect(prisma.chatMonth.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        create: expect.objectContaining({ leadsContacted: 1 }) as unknown,
+      }),
+    );
+
+    // Contacted before: the status changes, the count does not
+    prisma.chatMonth.upsert.mockClear();
+    prisma.chatLead.updateMany
+      .mockResolvedValueOnce({ count: 1 })
+      .mockResolvedValueOnce({ count: 0 });
+    await service.update('t1', 'l1', 'u1', { status: 'contacted' });
+    expect(prisma.chatMonth.upsert).not.toHaveBeenCalled();
+
+    // Closed is not contacted
+    prisma.chatLead.updateMany.mockClear();
+    await service.update('t1', 'l1', 'u1', { status: 'closed' });
+    expect(prisma.chatLead.updateMany).toHaveBeenCalledTimes(1);
   });
 
   it('changes nothing of another shop’s lead (404)', async () => {

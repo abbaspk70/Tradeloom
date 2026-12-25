@@ -24,7 +24,7 @@ const USAGE_MONTHS = 12;
 /**
  * Deletes, once a day, every shop's conversations older than its conversationDays (after
  * the last message, or a later status change of its lead; the lead goes with it) and
- * usage counts older than a year. Each row is judged by its own
+ * usage counts and statistics older than a year. Each row is judged by its own
  * shop's setting; a scheduler in Redis runs it once however many instances start.
  */
 @Injectable()
@@ -66,13 +66,16 @@ export class ChatRetentionWorker implements OnModuleInit, OnModuleDestroy {
         ${DEFAULT_DAYS}))`;
     const oldest = new Date(at);
     oldest.setUTCMonth(oldest.getUTCMonth() - USAGE_MONTHS);
-    const usage = await this.prisma.chatUsage.deleteMany({
-      where: { month: { lt: oldest.toISOString().slice(0, 7) } },
-    });
+    const beforeMonth = { month: { lt: oldest.toISOString().slice(0, 7) } };
+    const [usage, statistics] = await Promise.all([
+      this.prisma.chatUsage.deleteMany({ where: beforeMonth }),
+      this.prisma.chatMonth.deleteMany({ where: beforeMonth }),
+    ]);
     this.logger.log({
       event: 'chat_retention_done',
       conversations,
       usageRows: usage.count,
+      statisticsRows: statistics.count,
     });
   }
 }

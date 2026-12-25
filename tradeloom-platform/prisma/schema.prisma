@@ -91,6 +91,7 @@ model Tenant {
   chatKnowledge         ChatKnowledge[]
   chatConversations     ChatConversation[]
   chatUsage             ChatUsage[]
+  chatMonths            ChatMonth[]
   chatLeads             ChatLead[]
 
   // Integration service relations
@@ -1799,6 +1800,31 @@ enum ChatLeadStatus {
 
 // A visitor who sent the chat's contact form (docs/design/chatbot.md § 9): personal data,
 // deleted with its conversation; never sent to the model, never logged
+// The website chat's statistics per month, plain numbers without text (kept a year,
+// docs/design/chatbot.md § 7); answered messages are in ChatUsage
+model ChatMonth {
+  tenantId       String
+  tenant         Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  // "2026-12" (UTC)
+  month          String
+  // Website conversations started
+  conversations  Int    @default(0)
+  // Answers where the bot had nothing to answer with
+  notAnswered    Int    @default(0)
+  // Conversations where the bot showed the contact form
+  handedOff      Int    @default(0)
+  // Visitor messages left unanswered because the month's allowance was used up
+  overAllowance  Int    @default(0)
+  leads          Int    @default(0)
+  // Leads first marked contacted in this month
+  leadsContacted Int    @default(0)
+  // The highest allowance email sent to the shop's admins this month (0, 80 or 100)
+  alertedPercent Int    @default(0)
+
+  @@id([tenantId, month])
+  @@index([month])
+}
+
 model ChatLead {
   id              String           @id @default(uuid())
   tenantId        String
@@ -1815,6 +1841,8 @@ model ChatLead {
   statusChangedAt DateTime?
   // The user who last changed the status (no relation: a removed member keeps the history)
   statusChangedBy String?
+  // The first time it was marked contacted (counted once in ChatMonth.leadsContacted)
+  contactedAt     DateTime?
   createdAt       DateTime         @default(now())
 
   @@index([tenantId, status, createdAt])

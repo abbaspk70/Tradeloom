@@ -119,8 +119,8 @@ Built 2026-12-24 (2d): `GET /api/chat/widget/config?key=`, `POST /api/chat/widge
 Every visitor message costs money and the routes are public:
 
 - per visitor (conversation and IP): a message limit per minute and per conversation (built 2d: 6 visitor messages a minute per conversation in chat-service, 429; per IP at the gateway 20 messages, 5 contact forms and 60 configs a minute), a maximum message length, a maximum number of turns kept in the conversation sent to the model;
-- per shop: a monthly message allowance by plan (§ 1); when it runs out the chat shows the contact form instead of answering, and the shop's admins get an email at 80 % and 100 %;
-- the shop sees its usage per month on the chat settings;
+- per shop: a monthly message allowance by plan (§ 1); when it runs out the chat shows the contact form instead of answering, and the shop's admins get an email at 80 % and 100 % (built 2026-12-25: `chat_usage_alert`, one of Tradeloom's own English emails, to every active admin, each level once a month: `ChatMonth.alertedPercent` is claimed with a conditional update after the answer commits; checked after every answer and on a used-up month's message, so a plan made smaller is noticed too);
+- the shop sees its usage per month on the chat settings and, since 2026-12-25, on Chat → **Usage** (`GET /chat/statistics`: this month against the allowance, and twelve months of answered messages and the website's numbers; `/chat?tab=usage` opens it, the email links there);
 - the model, and the effort it runs at, is one setting for all shops (§ 4), recorded in the usage so cost per shop can be followed;
 - plan prices are set from the measured cost per message (§ 4), so that the model's cost for a shop on its full allowance stays under about 20 % of its plan price (the rest pays for the server, email and support). A shop that runs out sees the contact form, can buy more, or upgrades.
 
@@ -128,7 +128,7 @@ Every visitor message costs money and the routes are public:
 
 Tradeloom stores the conversations on the shop's behalf, so it is the shop's data processor (GDPR):
 
-- conversations are deleted after 90 days by default, by a daily job; each shop can choose 30, 90 or 180 days (decided 2026-12-24). Unanswered questions are kept like conversations: visitors type names and phone numbers into questions, so their text is personal data. Statistics (message counts, not answered, handed off) are kept for a year as plain numbers, without text. Hand-off emails follow the email log's retention;
+- conversations are deleted after 90 days by default, by a daily job; each shop can choose 30, 90 or 180 days (decided 2026-12-24). Unanswered questions are kept like conversations: visitors type names and phone numbers into questions, so their text is personal data. Statistics (message counts, not answered, handed off) are kept for a year as plain numbers, without text (built 2026-12-25: `ChatMonth` per shop and month, counted in the same transaction as the event: website conversations started, not-answered answers, conversations handed off (the bot's hand-off or the visitor opening the form, once each), messages over the allowance, leads, leads first marked contacted (`ChatLead.contactedAt`); answered messages come from `ChatUsage`, Try it included as in the allowance. The daily job deletes both after a year. A migration filled the months from what was still kept; over-allowance messages start at zero). Hand-off emails follow the email log's retention;
 - the widget says it is an automated assistant and links to the shop's privacy page (a chat setting);
 - no personal data is asked for except in the hand-off form, which says what it is for;
 - a data processing agreement for chat customers is needed before the first shop other than phoneneed.se.
@@ -149,7 +149,7 @@ A hand-off is the moment a visitor becomes a possible customer, and for most sho
 - Not a CRM: no assignment, notes thread, reminders or pipeline. If shops ask for those, export (CSV) or a webhook to their own tools comes first.
 - Later (step 5): a trade-in or booking request started from the chat creates Tradeloom's own record (a trade-in request already is one) instead of a lead.
 
-Built 2026-12-25 (3a): `GET /api/chat/leads` (`?status=&page=&limit=`, newest first), `GET /api/chat/leads/:id` (with the conversation, oldest message first, and the name of who last set the status) and `PUT /api/chat/leads/:id` (`{ status }`), gateway `ChatLeadController` (feature `chat`, Staff and Admins, never API tokens). The screen is **Chat → Leads** (`/chat/leads`, the address the lead email already links to): New first, filters Contacted, Closed and All; a lead opens in a window with mailto and tel links, the question, why the form was shown, the conversation, and buttons forward (contacted, close) and back (to new, for a mistake). The sidebar counts the new ones next to Leads and the dashboard shows New chat leads; Staff see the Chat section with Leads only. Retention: the daily job keeps a conversation until the shop's days have passed after its last message **or its lead's last status change**, whichever is later, and the lead goes with it. Leads per month in the statistics come with usage (step 3).
+Built 2026-12-25 (3a): `GET /api/chat/leads` (`?status=&page=&limit=`, newest first), `GET /api/chat/leads/:id` (with the conversation, oldest message first, and the name of who last set the status) and `PUT /api/chat/leads/:id` (`{ status }`), gateway `ChatLeadController` (feature `chat`, Staff and Admins, never API tokens). The screen is **Chat → Leads** (`/chat/leads`, the address the lead email already links to): New first, filters Contacted, Closed and All; a lead opens in a window with mailto and tel links, the question, why the form was shown, the conversation, and buttons forward (contacted, close) and back (to new, for a mistake). The sidebar counts the new ones next to Leads and the dashboard shows New chat leads; Staff see the Chat section with Leads only. Retention: the daily job keeps a conversation until the shop's days have passed after its last message **or its lead's last status change**, whichever is later, and the lead goes with it. Leads per month and leads contacted are in the statistics since 2026-12-25 (Chat → Usage).
 
 ### 10. Knowledge sources (decided 2026-12-24)
 
@@ -200,7 +200,8 @@ A **Chat** section in the sidebar (feature `chat`):
 3. **The shop's side**, in parts:
    - **3a** (built 2026-12-25): leads (list, status, the count in the sidebar and on the dashboard, Staff too; § 9);
    - **3b** (built 2026-12-25): conversations and unanswered questions (admins; the shop's screens above);
-   - still to come: usage (with the 80 % and 100 % emails), privacy deletion, the visitor's copy of the contact form (§ 8).
+   - **3c** (built 2026-12-25): usage: the monthly statistics, the Usage tab and the 80 % and 100 % emails (§ 6, § 7);
+   - still to come: privacy deletion, the visitor's copy of the contact form (§ 8).
 4. **Chat-only shops**: questions and answers, simple services and the shop's web pages (each a knowledge source, § 10), the widget's own address, signup for the Chat plan, the processing agreement.
 5. **Extras**: documents (PDFs) as knowledge; starting a trade-in or booking request from the chat; a store platform's cart (Shopify) for shops on that platform; a Shopify theme app extension.
 6. **Billing**: plans with prices, payment (e.g. Stripe), allowances from the plan.

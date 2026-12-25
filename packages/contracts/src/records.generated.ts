@@ -919,6 +919,19 @@ export const ChatUsageRecordSchema = z.object({
 });
 export type ChatUsageRecord = z.infer<typeof ChatUsageRecordSchema>;
 
+export const ChatMonthRecordSchema = z.object({
+  tenantId: z.string(),
+  month: z.string(),
+  conversations: z.number().int(),
+  notAnswered: z.number().int(),
+  handedOff: z.number().int(),
+  overAllowance: z.number().int(),
+  leads: z.number().int(),
+  leadsContacted: z.number().int(),
+  alertedPercent: z.number().int(),
+});
+export type ChatMonthRecord = z.infer<typeof ChatMonthRecordSchema>;
+
 export const ChatLeadRecordSchema = z.object({
   id: z.string(),
   tenantId: z.string(),
@@ -931,6 +944,7 @@ export const ChatLeadRecordSchema = z.object({
   status: z.enum(ChatLeadStatusValues),
   statusChangedAt: z.iso.datetime().nullable(),
   statusChangedBy: z.string().nullable(),
+  contactedAt: z.iso.datetime().nullable(),
   createdAt: z.iso.datetime(),
 });
 export type ChatLeadRecord = z.infer<typeof ChatLeadRecordSchema>;

@@ -185,6 +185,14 @@ export class ChatController {
     });
   }
 
+  // The Usage tab: the last months' answered messages and the website's numbers
+  @Get('statistics')
+  async statistics(@CurrentUser() user: AuthenticatedUser) {
+    return sendMessage(this.chatClient, MESSAGE_PATTERNS.CHAT_STATISTICS, {
+      tenantId: user.tenantId,
+    });
+  }
+
   @Get('usage')
   async usage(@CurrentUser() user: AuthenticatedUser) {
     return sendMessage(this.chatClient, MESSAGE_PATTERNS.CHAT_USAGE, {

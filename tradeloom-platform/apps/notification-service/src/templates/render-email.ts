@@ -24,6 +24,7 @@ import { CHAT_LEAD_ALERT_TEXT, chatLeadValues } from './chat-lead';
 import {
   passwordResetValues,
   signupApprovedValues,
+  chatUsageAlertValues,
   signupReviewAlertValues,
   teamInviteValues,
 } from './tradeloom';
@@ -136,6 +137,8 @@ const placeholderValues = (
       return signupReviewAlertValues(content.data, appUrl);
     case 'signup_approved':
       return signupApprovedValues(content.data, appUrl);
+    case 'chat_usage_alert':
+      return chatUsageAlertValues(content.data, appUrl);
     default:
       // Emails 3–6
       return statusValues(shop, content.data);

@@ -24,6 +24,7 @@ export const MESSAGE_PATTERNS = {
   CHAT_KNOWLEDGE_REBUILD: 'chat.knowledge_rebuild',
   CHAT_REPLY: 'chat.reply',
   CHAT_USAGE: 'chat.usage',
+  CHAT_STATISTICS: 'chat.statistics',
   CHAT_QUESTION_LIST: 'chat.question_list',
   CHAT_QUESTION_CREATE: 'chat.question_create',
   CHAT_QUESTION_UPDATE: 'chat.question_update',

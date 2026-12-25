@@ -21,6 +21,8 @@ import type {
 import { HISTORY_MESSAGES } from './chat-prompt';
 import { ChatAnswerService } from './chat-answer.service';
 import type { Answer } from './chat-answer.service';
+import { ChatUsageAlerts } from '../usage/chat-usage-alerts.service';
+import { countMonth, monthMessages, usageMonth } from '../usage/chat-month';
 
 type HistoryMessage = { role: 'user' | 'assistant'; text: string };
 
@@ -28,15 +30,12 @@ type Conversation = {
   id: string;
   channel: ChatChannel;
   messageCount: number;
+  handedOff: boolean;
   isNew: boolean;
 };
 
 // A visitor typing fast is fine; a script is not (the gateway limits per IP as well)
 export const WIDGET_MESSAGES_PER_MINUTE = 6;
-
-// "2026-12" in UTC, the month usage is counted in
-export const usageMonth = (at: Date = new Date()) =>
-  at.toISOString().slice(0, 7);
 
 /**
  * Earlier messages as the model gets them: plain text only (no thinking blocks, so
@@ -68,6 +67,7 @@ export class ChatReplyService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly answers: ChatAnswerService,
+    private readonly alerts: ChatUsageAlerts,
   ) {}
 
   async reply(
@@ -96,10 +96,13 @@ export class ChatReplyService {
     if (input.channel === 'widget' && !conversation.isNew) {
       await this.refuseTooFast(tenantId, conversation.id);
     }
-    if ((await this.monthMessages(tenantId)) >= chatAllowance(shop.features)) {
+    const allowance = chatAllowance(shop.features);
+    if ((await monthMessages(this.prisma, tenantId)) >= allowance) {
       // Kept, so the shop sees what was asked while its month was used up
       await this.save(tenantId, conversation, input.message, null);
       this.logger.log({ event: 'chat_allowance_used', tenantId });
+      // Also when the plan shrank below what the month already used
+      await this.alerts.check(tenantId, shop.prompt.shopName, allowance);
       return limited('allowance');
     }
     const history = conversation.isNew
@@ -115,6 +118,7 @@ export class ChatReplyService {
       { role: 'user', content: input.message },
     ]);
     await this.save(tenantId, conversation, input.message, answer);
+    await this.alerts.check(tenantId, shop.prompt.shopName, allowance);
     this.logger.log({
       event: 'chat_answered',
       tenantId,
@@ -137,7 +141,7 @@ export class ChatReplyService {
     const shop = await this.answers.shop(tenantId);
     return {
       month: usageMonth(),
-      messages: await this.monthMessages(tenantId),
+      messages: await monthMessages(this.prisma, tenantId),
       allowance: chatAllowance(shop.features),
     };
   }
@@ -149,11 +153,17 @@ export class ChatReplyService {
   ): Promise<Conversation> {
     // A new one is written with its first messages, so a failed answer leaves nothing
     if (!conversationId) {
-      return { id: randomUUID(), channel, messageCount: 0, isNew: true };
+      return {
+        id: randomUUID(),
+        channel,
+        messageCount: 0,
+        handedOff: false,
+        isNew: true,
+      };
     }
     const existing = await this.prisma.chatConversation.findFirst({
       where: { id: conversationId, tenantId, channel },
-      select: { id: true, messageCount: true },
+      select: { id: true, messageCount: true, handedOff: true },
     });
     if (!existing) throw new NotFoundException('Conversation not found');
     return { ...existing, channel, isNew: false };
@@ -178,14 +188,6 @@ export class ChatReplyService {
         HttpStatus.TOO_MANY_REQUESTS,
       );
     }
-  }
-
-  private async monthMessages(tenantId: string): Promise<number> {
-    const total = await this.prisma.chatUsage.aggregate({
-      where: { tenantId, month: usageMonth() },
-      _sum: { messages: true },
-    });
-    return total._sum.messages ?? 0;
   }
 
   /** The visitor's message and the answer, the conversation's counts and the month's usage */
@@ -242,6 +244,20 @@ export class ChatReplyService {
           }),
         },
       });
+      // The website's statistics (Try it is the admins' own testing)
+      if (conversation.channel === 'widget') {
+        await countMonth(
+          tx,
+          tenantId,
+          {
+            conversations: conversation.isNew ? 1 : 0,
+            notAnswered: answer?.notAnswered ? 1 : 0,
+            handedOff: answer?.handOff && !conversation.handedOff ? 1 : 0,
+            overAllowance: answer ? 0 : 1,
+          },
+          now,
+        );
+      }
       if (answer) {
         const counts = {
           messages: 1,

@@ -330,6 +330,43 @@ describe('the signup approval emails (Tradeloom’s own)', () => {
   });
 });
 
+describe('the chat usage email (Tradeloom’s own)', () => {
+  const usage = (percent: 80 | 100) =>
+    renderEmail(
+      {
+        kind: 'chat_usage_alert',
+        data: {
+          shopName: 'Fix Shop',
+          percent,
+          messages: percent === 80 ? 4000 : 5000,
+          allowance: 5000,
+          month: '2026-12',
+        },
+      },
+      TRADELOOM_TEXTS.chat_usage_alert,
+      TRADELOOM_SENDER,
+      'https://app.example',
+    );
+
+  it('tells the admins how much of the month is used and links to the Usage tab', () => {
+    const email = usage(80);
+    expect(email.subject).toBe(
+      "Fix Shop: the chat has used 80 % of December 2026's messages",
+    );
+    expect(email.text).toContain(
+      'has answered 4,000 of the 5,000 messages your plan includes for December 2026',
+    );
+    expect(email.text).toContain('When all are used');
+    expect(email.text).toContain('https://app.example/chat?tab=usage');
+  });
+
+  it('says what visitors see once the month is used up', () => {
+    expect(usage(100).text).toContain(
+      'Until the month ends, the chat shows visitors the contact form',
+    );
+  });
+});
+
 describe('the chat lead email', () => {
   it('gives the shop the visitor’s contact, question, the conversation and a link', () => {
     const email = renderEmail(

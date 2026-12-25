@@ -83,4 +83,7 @@ export const chatApi = {
     fetchParsed(Contracts.ChatConversationResponseSchema, `/chat/conversations/${id}`, { token }),
 
   getUnanswered: (token: string) => fetchParsed(Contracts.ChatUnansweredResponseSchema, '/chat/unanswered', { token }),
+
+  // The Usage tab: twelve months, this one first
+  getStatistics: (token: string) => fetchParsed(Contracts.ChatStatisticsResponseSchema, '/chat/statistics', { token }),
 };

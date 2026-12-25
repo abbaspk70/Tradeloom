@@ -6,6 +6,7 @@ import { ChatAnswerService } from './chat-answer.service';
 import { ChatReplyService } from './chat-reply.service';
 import type { ClaudeClient } from './claude-client';
 import type { KnowledgeSearch } from './knowledge-search';
+import type { ChatUsageAlerts } from '../usage/chat-usage-alerts.service';
 
 const usage = {
   input_tokens: 100,
@@ -27,6 +28,7 @@ describe('ChatReplyService', () => {
     chatMessage: { create: jest.fn() },
     chatConversation: { create: jest.fn(), updateMany: jest.fn() },
     chatUsage: { upsert: jest.fn() },
+    chatMonth: { upsert: jest.fn() },
   };
   const prisma = {
     tenant: { findUnique: jest.fn() },
@@ -38,6 +40,7 @@ describe('ChatReplyService', () => {
     ),
   };
   const settings = { get: jest.fn() };
+  const alerts = { check: jest.fn() };
   const search = { search: jest.fn() };
   const claude = {
     create: jest.fn<
@@ -53,6 +56,7 @@ describe('ChatReplyService', () => {
       search as unknown as KnowledgeSearch,
       claude as unknown as ClaudeClient,
     ),
+    alerts as unknown as ChatUsageAlerts,
   );
 
   beforeEach(() => {
@@ -277,7 +281,7 @@ describe('ChatReplyService', () => {
     await expect(ask('hej', 'other')).rejects.toMatchObject({ status: 404 });
     expect(prisma.chatConversation.findFirst).toHaveBeenCalledWith({
       where: { id: 'other', tenantId: 't1', channel: 'try' },
-      select: { id: true, messageCount: true },
+      select: { id: true, messageCount: true, handedOff: true },
     });
   });
 
@@ -298,6 +302,92 @@ describe('ChatReplyService', () => {
     expect(claude.create).not.toHaveBeenCalled();
     expect(tx.chatMessage.create).toHaveBeenCalledTimes(1);
     expect(tx.chatUsage.upsert).not.toHaveBeenCalled();
+    // The admins hear of it even when the plan shrank below the month's use
+    expect(alerts.check).toHaveBeenCalledWith('t1', 'Shop A', 3000);
+  });
+
+  it('checks the month against the allowance after every answer', async () => {
+    claude.create.mockResolvedValueOnce(
+      message([{ type: 'text', text: 'ok' }], 'end_turn'),
+    );
+    await ask('hej');
+    expect(alerts.check).toHaveBeenCalledWith('t1', 'Shop A', 3000);
+  });
+
+  it('counts the website’s statistics with the messages, never Try it', async () => {
+    const handOff = () =>
+      claude.create
+        .mockResolvedValueOnce(
+          message(
+            [
+              {
+                type: 'tool_use',
+                id: 'u1',
+                name: 'hand_off',
+                input: { reason: 'not_in_facts' },
+              },
+            ],
+            'tool_use',
+          ),
+        )
+        .mockResolvedValueOnce(
+          message([{ type: 'text', text: 'Fråga butiken.' }], 'end_turn'),
+        );
+    handOff();
+    await service.reply('t1', { channel: 'widget', message: 'Tvättmaskin?' });
+    expect(tx.chatMonth.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          tenantId_month: {
+            tenantId: 't1',
+            month: expect.any(String) as unknown,
+          },
+        },
+        create: expect.objectContaining({
+          conversations: 1,
+          notAnswered: 1,
+          handedOff: 1,
+        }) as unknown,
+      }),
+    );
+
+    // A conversation already handed off is not counted again; a used-up month is
+    tx.chatMonth.upsert.mockClear();
+    prisma.chatConversation.findFirst.mockResolvedValue({
+      id: 'c5',
+      messageCount: 2,
+      handedOff: true,
+    });
+    prisma.chatMessage.count.mockResolvedValue(0);
+    handOff();
+    await service.reply('t1', {
+      channel: 'widget',
+      conversationId: 'c5',
+      message: 'Och torktumlare?',
+    });
+    expect(tx.chatMonth.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        update: { notAnswered: { increment: 1 } },
+      }),
+    );
+    tx.chatMonth.upsert.mockClear();
+    prisma.chatUsage.aggregate.mockResolvedValue({ _sum: { messages: 3000 } });
+    await service.reply('t1', {
+      channel: 'widget',
+      conversationId: 'c5',
+      message: 'Hallå?',
+    });
+    expect(tx.chatMonth.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        update: { overAllowance: { increment: 1 } },
+      }),
+    );
+
+    tx.chatMonth.upsert.mockClear();
+    handOff();
+    prisma.chatUsage.aggregate.mockResolvedValue({ _sum: { messages: 10 } });
+    await ask('Tvättmaskin?');
+    expect(tx.chatMonth.upsert).not.toHaveBeenCalled();
   });
 
   it('sends earlier messages as plain text before the new one', async () => {

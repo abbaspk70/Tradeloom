@@ -14,6 +14,8 @@ import { ClaudeClient } from './answers/claude-client';
 import { KnowledgeSearch } from './answers/knowledge-search';
 import { ChatLeadService } from './leads/chat-lead.service';
 import { ChatConversationService } from './conversations/chat-conversation.service';
+import { ChatStatisticsService } from './usage/chat-statistics.service';
+import { ChatUsageAlerts } from './usage/chat-usage-alerts.service';
 import { WidgetAccessService } from './widget/widget-access.service';
 
 @Module({
@@ -40,6 +42,8 @@ import { WidgetAccessService } from './widget/widget-access.service';
     ChatLeadService,
     ChatQuestionService,
     ChatConversationService,
+    ChatStatisticsService,
+    ChatUsageAlerts,
   ],
 })
 export class ChatModule {}

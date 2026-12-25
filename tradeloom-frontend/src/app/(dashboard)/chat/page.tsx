@@ -1,25 +1,40 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { Suspense, useCallback, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { PageHeader } from '@/components/ui';
 import { ChatSettingsTab } from '@/components/chat/ChatSettingsTab';
 import { ChatWebsiteTab } from '@/components/chat/ChatWebsiteTab';
 import { ChatKnowledgeTab } from '@/components/chat/ChatKnowledgeTab';
 import { ChatTryTab } from '@/components/chat/ChatTryTab';
+import { ChatUsageTab } from '@/components/chat/ChatUsageTab';
 
 const TABS = [
   { id: 'settings', name: 'Settings' },
   { id: 'website', name: 'On your website' },
   { id: 'knowledge', name: 'Knowledge' },
   { id: 'try', name: 'Try it' },
+  { id: 'usage', name: 'Usage' },
 ] as const;
 type TabId = (typeof TABS)[number]['id'];
 
+// ?tab=usage opens a tab (the usage email links there); anything else opens Settings
+const tabOf = (value: string | null): TabId => TABS.find((t) => t.id === value)?.id ?? 'settings';
+
 // The shop's chatbot on its own website (docs/design/chatbot.md): admins, feature `chat`
 export default function ChatPage() {
+  return (
+    <Suspense fallback={<p className="text-sm text-gray-500">Loading…</p>}>
+      <ChatTabs />
+    </Suspense>
+  );
+}
+
+function ChatTabs() {
   const { getToken } = useAuth();
-  const [tab, setTab] = useState<TabId>('settings');
+  const requested = tabOf(useSearchParams().get('tab'));
+  const [tab, setTab] = useState<TabId>(requested);
   const [error, setError] = useState<string | null>(null);
   const onError = useCallback((message: string) => setError(message), []);
 
@@ -53,6 +68,7 @@ export default function ChatPage() {
       {tab === 'website' && <ChatWebsiteTab getToken={getToken} onError={onError} />}
       {tab === 'knowledge' && <ChatKnowledgeTab getToken={getToken} onError={onError} />}
       {tab === 'try' && <ChatTryTab getToken={getToken} />}
+      {tab === 'usage' && <ChatUsageTab getToken={getToken} onError={onError} />}
     </div>
   );
 }

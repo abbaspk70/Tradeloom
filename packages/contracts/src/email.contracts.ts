@@ -49,6 +49,7 @@ export const TRADELOOM_EMAIL_KINDS = [
   'team_invite',
   'signup_review_alert',
   'signup_approved',
+  'chat_usage_alert',
 ] as const;
 export type TradeloomEmailKind = (typeof TRADELOOM_EMAIL_KINDS)[number];
 /** Every email notification-service sends */

@@ -9,6 +9,7 @@ import type {
 } from '@app/shared';
 import type { WidgetShop } from '../widget/widget-access.service';
 import { conversationMessages } from '../conversations/conversation-messages';
+import { countMonth } from '../usage/chat-month';
 
 // The conversation in the shop's email: the latest messages (notification-service cuts to 20)
 const EMAIL_MESSAGES = 20;
@@ -47,7 +48,7 @@ export class ChatLeadService {
   ): Promise<{ success: true }> {
     const conversation = await this.prisma.chatConversation.findFirst({
       where: { id: dto.conversationId, tenantId, channel: 'widget' },
-      select: { id: true, handOffReason: true },
+      select: { id: true, handedOff: true, handOffReason: true },
     });
     if (!conversation) throw new NotFoundException('Conversation not found');
 
@@ -70,6 +71,12 @@ export class ChatLeadService {
         where: { id: conversation.id, tenantId },
         data: { handedOff: true, lastMessageAt: now },
       });
+      await countMonth(
+        tx,
+        tenantId,
+        { leads: 1, handedOff: conversation.handedOff ? 0 : 1 },
+        now,
+      );
       return created;
     });
     this.logger.log({ event: 'chat_lead_created', tenantId, leadId: lead.id });
@@ -161,20 +168,33 @@ export class ChatLeadService {
     };
   }
 
-  /** Sets the status; the change's time also keeps the lead from the daily deletion */
+  /** Sets the status; the change's time also keeps the lead from the daily deletion. The first
+   * "contacted" is counted in the month's statistics */
   async update(
     tenantId: string,
     id: string,
     userId: string,
     dto: UpdateChatLeadDto,
   ): Promise<ChatLeadResponse> {
-    const { count } = await this.prisma.chatLead.updateMany({
-      where: { id, tenantId },
-      data: {
-        status: dto.status,
-        statusChangedAt: new Date(),
-        statusChangedBy: userId,
-      },
+    const now = new Date();
+    const count = await this.prisma.$transaction(async (tx) => {
+      const updated = await tx.chatLead.updateMany({
+        where: { id, tenantId },
+        data: {
+          status: dto.status,
+          statusChangedAt: now,
+          statusChangedBy: userId,
+        },
+      });
+      if (updated.count === 1 && dto.status === 'contacted') {
+        // Counted once per lead, also when it goes back to new and is contacted again
+        const first = await tx.chatLead.updateMany({
+          where: { id, tenantId, contactedAt: null },
+          data: { contactedAt: now },
+        });
+        await countMonth(tx, tenantId, { leadsContacted: first.count }, now);
+      }
+      return updated.count;
     });
     if (count === 0) throw new NotFoundException('Lead not found');
     this.logger.log({

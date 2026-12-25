@@ -52,6 +52,14 @@ Nobody of the shop can sign in until you approve it: {signups_link}`,
 
 {shop_name} is approved on Tradeloom. Sign in here: {login_link}`,
   },
+  chat_usage_alert: {
+    subject: "{shop_name}: the chat has used {percent} % of {month}'s messages",
+    body: `The chat on {shop_name}'s website has answered {messages} of the {allowance} messages your plan includes for {month}.
+
+{what_now}
+
+See the chat's usage: {usage_link}`,
+  },
 };
 
 /** The accept page with the token (docs/design/team-members.md) */
@@ -83,6 +91,34 @@ export const signupReviewAlertValues = (
   owner_name: data.ownerName,
   owner_email: data.ownerEmail,
   signups_link: `${appUrl}/signups`,
+});
+
+// What happens at each step, in the shop admin's words
+const USAGE_ALERT_NEXT: Record<80 | 100, string> = {
+  80: 'When all are used, the chat shows visitors the contact form instead of answering until the month ends. Visitors can still reach you that way.',
+  100: 'Until the month ends, the chat shows visitors the contact form instead of answering. Their messages and contact forms are kept.',
+};
+
+/** "2026-12" → "December 2026" (Tradeloom's emails are in English) */
+const monthName = (month: string) =>
+  new Date(`${month}-01T00:00:00Z`).toLocaleDateString('en-GB', {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+
+/** The Usage tab of the shop's Chat screen */
+export const chatUsageAlertValues = (
+  data: EmailData['chat_usage_alert'],
+  appUrl: string,
+): EmailValues => ({
+  shop_name: data.shopName,
+  percent: String(data.percent),
+  messages: data.messages.toLocaleString('en-GB'),
+  allowance: data.allowance.toLocaleString('en-GB'),
+  month: monthName(data.month),
+  what_now: USAGE_ALERT_NEXT[data.percent],
+  usage_link: `${appUrl}/chat?tab=usage`,
 });
 
 export const signupApprovedValues = (

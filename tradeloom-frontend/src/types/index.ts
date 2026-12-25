@@ -346,3 +346,5 @@ export type ChatConversationListItem = Contracts.ChatConversationListItem;
 export type ChatConversation = Contracts.ChatConversationResponse;
 export type ChatUnansweredGroup = Contracts.ChatUnansweredGroup;
 export type ChatUnanswered = Contracts.ChatUnansweredResponse;
+export type ChatMonthStatistics = Contracts.ChatMonthStatistics;
+export type ChatStatistics = Contracts.ChatStatisticsResponse;

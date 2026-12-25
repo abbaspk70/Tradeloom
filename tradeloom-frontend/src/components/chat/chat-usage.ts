@@ -1,0 +1,15 @@
+/** "2026-12" → "December 2026" (the screens are in English; months are UTC) */
+export function monthLabel(month: string): string {
+  return new Date(`${month}-01T00:00:00Z`).toLocaleDateString('en-GB', {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+}
+
+/** The share of the allowance used, whole percent, at most 100 (the bar), and its colour */
+export function usageShare(answered: number, allowance: number): { percent: number; color: string } {
+  const percent = allowance > 0 ? Math.min(100, Math.floor((answered * 100) / allowance)) : 100;
+  const color = percent >= 100 ? 'bg-red-500' : percent >= 80 ? 'bg-amber-500' : 'bg-indigo-500';
+  return { percent, color };
+}

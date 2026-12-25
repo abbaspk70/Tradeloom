@@ -2,7 +2,7 @@
 
 ## Overview
 
-The shop's chatbot on its own website (docs/design/chatbot.md). Being built in parts; built so far (2026-12-24): the shop's chat settings, its public chat keys, the copy of its knowledge, answers on the Claude API (Try it), the widget on the shop's website (public routes, limits, the contact form as a lead) and, since 2026-12-25 (step 3), the shop's Leads, conversations and unanswered questions. Still to come (design note, step 3): usage emails, privacy deletion.
+The shop's chatbot on its own website (docs/design/chatbot.md). Being built in parts; built so far (2026-12-24): the shop's chat settings, its public chat keys, the copy of its knowledge, answers on the Claude API (Try it), the widget on the shop's website (public routes, limits, the contact form as a lead) and, since 2026-12-25 (step 3), the shop's Leads, conversations and unanswered questions, and usage (monthly statistics, the 80 % and 100 % emails). Still to come (design note, step 3): privacy deletion, the visitor's copy of the contact form.
 
 ## Port
 
@@ -14,11 +14,11 @@ The shop's chatbot on its own website (docs/design/chatbot.md). Being built in p
 
 | | |
 |---|---|
-| **Owns** | `ChatSettings` (one row per shop; defaults until the first save), `ChatKey` (public keys `tl_chat_…`), `ChatKnowledge` (the copy of what the bot may say: one fact per record), `ChatConversation` / `ChatMessage` (visitors' conversations: personal data, deleted after the shop's `conversationDays`), `ChatUsage` (answered messages and tokens per month and model, no text, a year), `ChatLead` (a visitor's contact form: personal data, removed with its conversation), `ChatQuestion` (the shop's own questions and answers; each one a `faq` fact, replaced with every edit) |
+| **Owns** | `ChatSettings` (one row per shop; defaults until the first save), `ChatKey` (public keys `tl_chat_…`), `ChatKnowledge` (the copy of what the bot may say: one fact per record), `ChatConversation` / `ChatMessage` (visitors' conversations: personal data, deleted after the shop's `conversationDays`), `ChatUsage` (answered messages and tokens per month and model, no text, a year), `ChatMonth` (the website's statistics per month: conversations, not answered, handed off, over the allowance, leads, contacted; and which allowance email was sent; no text, a year), `ChatLead` (a visitor's contact form: personal data, removed with its conversation), `ChatQuestion` (the shop's own questions and answers; each one a `faq` fact, replaced with every edit) |
 | **Takes in** | The shop's settings, key and knowledge requests from the gateway (`/chat/*`: admins, feature `chat`); its leads (`/chat/leads`: Staff and Admins, feature `chat`); the widget's requests (`/chat/widget/*`, public: a key and the browser's `Origin`, never a tenant id); notes on the `chat-index` queue (`ChatIndexJob`, queued by `EventBusService.noteForChat` after commit) |
-| **Reads, never writes** | When a note runs: the tenant's plan (`features`) and business profile, its services (with entity, type, option, variant), shop locations, and entities' trade-in base prices; always by the job's `tenantId`. With a lead: the name of the team member who last set its status (`User`, by id and the payload's tenant) |
-| **Answers** | Settings, keys, the knowledge summary; queues a rebuild; a visitor's message (`CHAT_REPLY`: Try it; `CHAT_WIDGET_MESSAGE`); the widget's config (`CHAT_WIDGET_CONFIG`) and contact form (`CHAT_WIDGET_LEAD`); this month's usage; the shop's leads (`CHAT_LEAD_LIST` / `_GET` / `_UPDATE`: status `new` → `contacted` → `closed`, with who and when); the website's conversations (`CHAT_CONVERSATION_LIST` / `_GET`) and the questions not answered, grouped (`CHAT_UNANSWERED`) |
-| **Calls** | The Claude API (Messages), with the shop's facts only; `ANTHROPIC_API_KEY` required. Queues the `chat_lead_alert` email (`EmailOutbox`, after the lead commits) |
+| **Reads, never writes** | When a note runs: the tenant's plan (`features`) and business profile, its services (with entity, type, option, variant), shop locations, and entities' trade-in base prices; always by the job's `tenantId`. With a lead: the name of the team member who last set its status (`User`, by id and the payload's tenant). For the usage email: the shop's active admins (`User`, `TENANT_ADMIN`, by tenant) |
+| **Answers** | Settings, keys, the knowledge summary; queues a rebuild; a visitor's message (`CHAT_REPLY`: Try it; `CHAT_WIDGET_MESSAGE`); the widget's config (`CHAT_WIDGET_CONFIG`) and contact form (`CHAT_WIDGET_LEAD`); this month's usage; the shop's leads (`CHAT_LEAD_LIST` / `_GET` / `_UPDATE`: status `new` → `contacted` → `closed`, with who and when); the website's conversations (`CHAT_CONVERSATION_LIST` / `_GET`) and the questions not answered, grouped (`CHAT_UNANSWERED`); twelve months of usage and statistics (`CHAT_STATISTICS`) |
+| **Calls** | The Claude API (Messages), with the shop's facts only; `ANTHROPIC_API_KEY` required. Queues the `chat_lead_alert` email (`EmailOutbox`, after the lead commits) and the `chat_usage_alert` email to each admin at 80 % and 100 % of the month (after the answer commits, once per level and month) |
 | **Never** | Writes another service's tables; calls another service over TCP; answers for a shop other than the payload's `tenantId` |
 
 ## Source Structure
@@ -41,7 +41,7 @@ src/
     knowledge-search.ts    # searchWords; KnowledgeSearch: word parts in title (3) and body (1), tenant-scoped SQL
     claude-client.ts       # The Anthropic SDK client (timeout 30 s, 2 retries); ANTHROPIC_BASE_URL for the test stub
     chat-reply.service.ts  # A visitor's message: conversation, limits, ChatAnswerService, save (messages, counts, usage) in one transaction
-    chat-retention.worker.ts # Daily (BullMQ job scheduler): conversations past conversationDays (after the last message or a later status change of its lead; the lead goes with it), usage older than a year
+    chat-retention.worker.ts # Daily (BullMQ job scheduler): conversations past conversationDays (after the last message or a later status change of its lead; the lead goes with it), usage and statistics older than a year
   widget/
     widget-access.service.ts # A key + Origin → the shop (working key, approved active shop with chat, chat on, allowed website) or 404 / 403
   leads/
@@ -50,6 +50,10 @@ src/
     conversation-messages.ts # A conversation's messages for the screens (oldest first, bounded); also the lead's window
     chat-conversation.service.ts # The website's conversations (paginated, latest message first; not answered, handed off), one with its lead; unanswered: each not-answered answer's question (SQL, newest MAX_LIST_RESULTS)
     unanswered-groups.ts   # Pure: questions sharing at least half their words are one group, most asked first
+  usage/
+    chat-month.ts          # usageMonth, countMonth (adds to ChatMonth inside the event's transaction), monthMessages (ChatUsage sum)
+    chat-usage-alerts.service.ts # alertLevel (80, 100); after an answer: claim the month's level (conditional update), email the admins; never fails the answer
+    chat-statistics.service.ts # Twelve months (lastMonths), this one first, zeros where nothing happened: ChatUsage answered + ChatMonth
 ```
 
 ## Rules
@@ -62,6 +66,7 @@ src/
 - **Tests never call the real API**: specs mock `ClaudeClient`; the throwaway stack runs chat-service with `ANTHROPIC_BASE_URL` pointing at a stub (any `ANTHROPIC_API_KEY`). The one exception is the answer test (`eval/`, README there): it runs on the server with the real key, costs money, and is run only when the person paying agrees.
 - **The widget's requests name a shop only by its key.** Every widget handler starts with `WidgetAccessService.resolve(key, origin)` and uses the tenant it returns; a conversation or lead id from the visitor is looked up with that tenant and channel `widget`. Every reason a key does not work is the same 404, so a visitor learns nothing about the shop. Widget conversations are limited to `WIDGET_MESSAGES_PER_MINUTE` (6) visitor messages a minute (429); the gateway limits per IP.
 - Leads' details (name, email, phone, question) are never logged: `{ event, tenantId, leadId }` only (a status change adds `status`). Leads are the one part of the chat Staff may use (`ChatLeadController`, `ALL_ROLES`); everything else is admins', conversations and unanswered questions included (`ChatController`). The screens list the website's conversations only (channel `widget`).
+- **Statistics are counted with their event**, in its transaction (`countMonth`), website conversations only (Try it is the admins' testing). A new event worth counting gets a `ChatMonth` column, a `countMonth` call where it happens, and a column on the Usage tab.
 - One job at a time (worker concurrency 1): a rebuild and a record's update replace overlapping rows.
 - Contracts: `packages/contracts/src/chat.contracts.ts` (`SaveChatSettingsSchema`: origins only, https or http on localhost, lower case without a trailing slash, as browsers send them in `Origin`; `ChatKnowledgeSummaryResponseSchema`, `ChatTryMessageSchema`, `ChatReplyResponseSchema`, `ChatUsageResponseSchema`, `CHAT_CONVERSATION_DAYS`, `chatAllowance`). Switching the chat on in its settings queues a rebuild, and so does a change of its service page link (`serviceLink`, in every service fact as `Page:`; `ChatServiceLinkSchema`), also while it is off.
 

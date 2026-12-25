@@ -44,6 +44,7 @@ describe('ChatReplyService', () => {
   const search = {
     search: jest.fn(),
     hasPages: jest.fn().mockResolvedValue(false),
+    basics: jest.fn().mockResolvedValue([]),
     tradeIn: jest.fn(),
   };
   const claude = {
@@ -184,7 +185,11 @@ describe('ChatReplyService', () => {
               type: 'tool_use',
               id: 'u1',
               name: 'search_knowledge',
-              input: { query: 'skärmbyte', kind: 'service' },
+              input: {
+                query: 'skärmbyte',
+                kind: 'service',
+                language: 'Swedish',
+              },
             },
           ],
           'tool_use',
@@ -211,7 +216,7 @@ describe('ChatReplyService', () => {
         {
           type: 'tool_result',
           tool_use_id: 'u1',
-          content: '## Screen\nPrice: 1 000 kr',
+          content: '## Screen\nPrice: 1 000 kr\n\nReply in Swedish.',
         },
       ],
     });

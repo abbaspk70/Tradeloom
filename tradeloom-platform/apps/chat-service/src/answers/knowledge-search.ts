@@ -6,6 +6,9 @@ import { PrismaService } from '@app/shared';
 /** At most this many facts per search: enough for a device's services, small for the model */
 export const SEARCH_RESULTS = 12;
 const MAX_WORDS = 8;
+// The basic facts in the instructions: a few kB, about 1 kB for phoneneed.se
+export const BASICS_MAX_CHARS = 8000;
+const BASIC_FACTS = 100;
 
 export type FoundFact = {
   sourceType: ChatKnowledgeSource;
@@ -92,6 +95,25 @@ export class KnowledgeSearch {
       },
       select: { title: true, data: true },
     });
+  }
+
+  /**
+   * The shop's business, locations and own questions and answers for the instructions,
+   * up to BASICS_MAX_CHARS (more stay searchable only); a fixed order, as the prompt
+   * cache needs
+   */
+  async basics(tenantId: string): Promise<FoundFact[]> {
+    const facts = await this.prisma.chatKnowledge.findMany({
+      where: { tenantId, sourceType: { in: ['business', 'location', 'faq'] } },
+      orderBy: [{ sourceType: 'asc' }, { title: 'asc' }, { id: 'asc' }],
+      select: { sourceType: true, title: true, body: true },
+      take: BASIC_FACTS,
+    });
+    let size = 0;
+    return facts.filter(
+      (fact) =>
+        (size += fact.title.length + fact.body.length) <= BASICS_MAX_CHARS,
+    );
   }
 
   /** Whether the shop's knowledge has text from its web pages (the instructions mention them then) */

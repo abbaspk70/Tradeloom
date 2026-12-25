@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { LocaleSchema, formatMoney, tradeInOffer } from '@app/shared';
 import type { TradeInEstimateData } from '../knowledge/facts';
+import { replyIn } from './chat-prompt';
 
 // The trade-in estimate tool (docs/design/chatbot.md step 5a): the visitor's size and
 // answers against a device's trade-in fact, computed as the store's picker computes it
@@ -115,7 +116,7 @@ export function tradeInEstimate(
     percents.push(picked.reduce((sum, a) => sum + a.percent, 0));
   }
 
-  const replyIn = `Reply in ${input.language ?? "the visitor's language"}.`;
+  const reply = replyIn(input.language);
   if (!price || toAsk.length > 0) {
     return [
       "No estimate yet. Ask the visitor these (one or two at a time, with the choices), translated into the visitor's language; then call trade_in_estimate again with every answer in the words below:",
@@ -123,7 +124,7 @@ export function tradeInEstimate(
       ...(unclear.length > 0
         ? [`Not one of the choices: ${unclear.join('; ')}.`]
         : []),
-      replyIn,
+      reply,
     ].join('\n');
   }
 
@@ -135,6 +136,6 @@ export function tradeInEstimate(
   return [
     `Estimate for ${what}: ${format(offer)} (up to ${format(price.price)} for one without faults; the answers take off ${deducted} %).`,
     'This is a preliminary offer: the final price is set when the shop has checked the device. Give the trade-in page if the fact has one; the sale is made there, never in this chat.',
-    replyIn,
+    reply,
   ].join('\n');
 }

@@ -16,7 +16,9 @@ import {
   MAX_TOOL_ROUNDS,
   chatTools,
   factsText,
+  replyIn,
   systemPrompt,
+  visitorLanguage,
 } from './chat-prompt';
 import type { PromptShop } from './chat-prompt';
 import { ClaudeClient } from './claude-client';
@@ -89,9 +91,10 @@ export class ChatAnswerService {
     if (!tenant.features.includes('chat')) {
       throw new ForbiddenException("The shop's plan does not include chat");
     }
-    const [settings, hasPages] = await Promise.all([
+    const [settings, hasPages, basics] = await Promise.all([
       this.settings.get(tenantId),
       this.search.hasPages(tenantId),
+      this.search.basics(tenantId),
     ]);
     const prompt: PromptShop = {
       shopName: tenant.businessProfile?.name ?? tenant.name,
@@ -100,6 +103,8 @@ export class ChatAnswerService {
       tone: settings.tone,
       hasTradeIn: tenant.features.includes('trade_in'),
       hasPages,
+      language: languageName(settings.language),
+      basics,
     };
     return { features: tenant.features, prompt };
   }
@@ -178,7 +183,7 @@ export class ChatAnswerService {
       for (const call of calls) {
         if (call.name === 'hand_off') {
           handOff = true;
-          const reason = readInput(call.input).reason;
+          const { reason, language } = readInput(call.input);
           handOffReason ??= HAND_OFF_REASONS.has(reason ?? '')
             ? reason!
             : 'other';
@@ -187,7 +192,8 @@ export class ChatAnswerService {
             type: 'tool_result',
             tool_use_id: call.id,
             content:
-              'The contact form is shown below your reply. In the reply, first give what the facts you found say about the question (that the shop offers it, a price, opening hours, that a price is set after a check), then say briefly that the visitor can use the form for the rest.',
+              'The contact form is shown below your reply. In the reply, first give what the facts you found say about the question (that the shop offers it, a price, opening hours, that a price is set after a check), then say briefly that the visitor can use the form for the rest. ' +
+              replyIn(language),
           });
         } else if (call.name === 'trade_in_estimate' && shop.hasTradeIn) {
           results.push({
@@ -208,7 +214,7 @@ export class ChatAnswerService {
           results.push({
             type: 'tool_result',
             tool_use_id: call.id,
-            content: factsText(facts),
+            content: `${factsText(facts)}\n\n${replyIn(input.language)}`,
           });
         } else {
           results.push({
@@ -263,8 +269,9 @@ function readInput(input: unknown): {
   query?: string;
   kind?: string;
   reason?: string;
+  language: string | null;
 } {
-  if (!input || typeof input !== 'object') return {};
+  if (!input || typeof input !== 'object') return { language: null };
   const record = input as Record<string, unknown>;
   const text = (value: unknown) =>
     typeof value === 'string' ? value : undefined;
@@ -272,6 +279,7 @@ function readInput(input: unknown): {
     query: text(record.query),
     kind: text(record.kind),
     reason: text(record.reason),
+    language: visitorLanguage(record.language),
   };
 }
 
@@ -292,9 +300,7 @@ function readEstimateInput(input: unknown): {
   return {
     device: text(record.device),
     // A language name, never more: it goes back into the reply's instruction
-    language: /^[\p{L} ()-]{2,40}$/u.test(text(record.language))
-      ? text(record.language)
-      : null,
+    language: visitorLanguage(record.language),
     storage: text(record.storage) || null,
     answers: answers.slice(0, 50).flatMap((item: unknown) => {
       if (!item || typeof item !== 'object') return [];
@@ -311,4 +317,9 @@ function apiStatus(error: unknown): number | undefined {
   if (!(error instanceof Anthropic.APIError)) return undefined;
   const status: unknown = (error as { status?: unknown }).status;
   return typeof status === 'number' ? status : undefined;
+}
+
+// The shop's language as the instructions name it ("sv" → "Swedish")
+function languageName(code: string): string {
+  return new Intl.DisplayNames(['en'], { type: 'language' }).of(code) ?? code;
 }

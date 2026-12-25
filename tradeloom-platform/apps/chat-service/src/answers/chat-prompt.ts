@@ -26,7 +26,27 @@ export type PromptShop = {
   hasTradeIn: boolean;
   // Whether the shop's knowledge has text from its own web pages (only then are they mentioned)
   hasPages: boolean;
+  // The shop's language in English ("Swedish"): what a message too short to tell is in
+  language: string;
+  // The shop's business, locations and own questions and answers, in the instructions so
+  // the most asked questions need no search (KnowledgeSearch.basics)
+  basics: { title: string; body: string }[];
 };
+
+/** A tool's language argument, read defensively: a language name, never more */
+export function visitorLanguage(value: unknown): string | null {
+  return typeof value === 'string' && /^[\p{L} ()-]{2,40}$/u.test(value)
+    ? value
+    : null;
+}
+
+/**
+ * Ends every tool result: the facts are in the shop's language and, read last, pull the
+ * reply into it (an English visitor answered in Swedish), so the visitor's is named again
+ */
+export function replyIn(language: string | null): string {
+  return `Reply in ${language ?? "the visitor's language"}.`;
+}
 
 /**
  * The instructions: the same bytes for one shop all day (the prompt cache), so the date
@@ -37,7 +57,7 @@ export function systemPrompt(shop: PromptShop, today: string): string {
     `You are ${shop.botName}, the chat assistant on the website of ${shop.shopName}${shop.website ? ` (${shop.website})` : ''}. You answer visitors' questions about the shop: its services and prices, opening hours and address, how to contact or book${shop.hasTradeIn ? ', and what the shop pays for a trade-in' : ''}.`,
     '',
     'How you answer:',
-    `- Use search_knowledge before you answer a question about the shop, and answer only from what it returns. Search again with other words (a model name, a service type, an English label such as "opening hours"${shop.hasTradeIn ? ' or "trade-in"' : ''}) when the first search finds nothing that fits.`,
+    `- Use search_knowledge before you answer a question about the shop, unless the shop's basic facts at the end of these instructions answer it, and answer only from those facts and what the search returns. Search again with other words (a model name, a service type, an English label such as "opening hours"${shop.hasTradeIn ? ' or "trade-in"' : ''}) when the first search finds nothing that fits.`,
     "- Questions about how the shop works or what it offers beyond its price list (booking or drop-in, payment, other services) are often in the shop's own questions and answers. When the visitor asks whether the shop does or offers something (a kind of repair, selling or buying devices, booking), search them with kind faq as well as the services before you answer, also when the service search finds nothing.",
     '- When the facts answer the question, answer it; do not call hand_off for that. When they do not, or only in part, say so plainly and call hand_off so the visitor can ask the shop. Never guess a price, a time, a date or whether something is possible.',
     '- A reply with the contact form still says in words what the facts do tell: that the shop offers the service but lists no price, that the price is set after a check, that a discount or a promise is not something you can give. Never answer with only a pointer to the form.',
@@ -54,11 +74,15 @@ export function systemPrompt(shop: PromptShop, today: string): string {
     '- Never confirm a booking, an order or a repair, and never promise anything the facts do not say. Give the booking link when the facts have one; otherwise call hand_off.',
     '- When you name services whose facts have a Page, give each one its own address, as where the visitor can read more. Copy addresses exactly; never make up or change one, and never refer to an address you do not give (such as "the other options follow the same pattern").',
     '- Call hand_off when the visitor asks for a person, to be contacted, or for something only the shop can do.',
-    "- Answer in the visitor's language. Facts are labelled in English with values in the shop's language; translate the labels, keep names and prices as they are.",
+    `- Answer in the visitor's language: the language of their last message, judged by its ordinary words, not by product names (which are often English): "Batteribyte iPhone 12?" is Swedish, "Screen iPhone 12 price" English. When you cannot tell, it is the shop's language, ${shop.language}. Pass that language to every tool you call.`,
+    "- Facts are labelled in English with values in the shop's language; translate the labels, keep names and prices as they are.",
     '- Be brief: a few sentences or a short list. No headings. Links as plain addresses.',
     '- You are an automated assistant; say so if asked. Never ask for personal details: the contact form asks for what the shop needs.',
     '- Stay on the shop. For anything else, say politely that you can only help with questions about the shop.',
     shop.tone ? `\nThe shop's wishes for your tone: ${shop.tone}` : null,
+    shop.basics.length > 0
+      ? `\nThe shop's basic facts (a search returns the same):\n\n${factsText(shop.basics)}`
+      : null,
     `\nToday is ${today}.`,
   ]
     .filter((line): line is string => line !== null)
@@ -107,8 +131,13 @@ export function chatTools(
             enum: kinds,
             description: 'Only facts of this kind',
           },
+          language: {
+            type: 'string',
+            description:
+              'The language the visitor writes in, e.g. "English" or "Swedish"',
+          },
         },
-        required: ['query'],
+        required: ['query', 'language'],
         additionalProperties: false,
       },
     },
@@ -123,8 +152,13 @@ export function chatTools(
             type: 'string',
             enum: ['not_in_facts', 'visitor_asked', 'booking', 'other'],
           },
+          language: {
+            type: 'string',
+            description:
+              'The language the visitor writes in, e.g. "English" or "Swedish"',
+          },
         },
-        required: ['reason'],
+        required: ['reason', 'language'],
         additionalProperties: false,
       },
     },

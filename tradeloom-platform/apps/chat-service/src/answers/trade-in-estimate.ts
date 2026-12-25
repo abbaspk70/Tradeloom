@@ -114,7 +114,7 @@ export function tradeInEstimate(
 
   if (!price || toAsk.length > 0) {
     return [
-      'No estimate yet. Ask the visitor (one or two at a time, in their language, with these choices), then call trade_in_estimate again with every answer:',
+      "No estimate yet. Ask the visitor these (one or two at a time, with the choices), translated into the visitor's language; then call trade_in_estimate again with every answer in the words below:",
       ...toAsk,
       ...(unclear.length > 0
         ? [`Not one of the choices: ${unclear.join('; ')}.`]
@@ -129,6 +129,6 @@ export function tradeInEstimate(
     .join(' ');
   return [
     `Estimate for ${what}: ${format(offer)} (up to ${format(price.price)} for one without faults; the answers take off ${deducted} %).`,
-    'This is a preliminary offer: the final price is set when the shop has checked the device. Give the trade-in page if the fact has one; the sale is made there, never in this chat.',
+    "This is a preliminary offer: the final price is set when the shop has checked the device. Give the trade-in page if the fact has one; the sale is made there, never in this chat. Reply in the language of the visitor's last message.",
   ].join('\n');
 }

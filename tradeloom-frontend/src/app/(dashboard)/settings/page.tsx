@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { Suspense, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { authApi, ApiError } from '@/lib/api';
 import type { User } from '@/types';
@@ -45,8 +46,17 @@ const BellIcon = () => (
 );
 
 export default function SettingsPage() {
+  return (
+    <Suspense fallback={<p className="text-sm text-gray-500">Loading…</p>}>
+      <SettingsTabs />
+    </Suspense>
+  );
+}
+
+function SettingsTabs() {
   const { user, getToken } = useAuth();
-  const [activeTab, setActiveTab] = useState('business');
+  // ?tab=emails opens a tab (Chat → Settings links there); an unknown one opens Business
+  const [chosenTab, setActiveTab] = useState(useSearchParams().get('tab') ?? 'business');
 
   // The team, tokens, content guidelines and email texts are managed by admins only (the gateway refuses everyone else)
   const isAdmin = user?.role === 'TENANT_ADMIN' || user?.role === 'SUPER_ADMIN';
@@ -62,6 +72,7 @@ export default function SettingsPage() {
     { id: 'security', name: 'Security', icon: SecurityIcon, account: true },
     { id: 'api-tokens', name: isAdmin ? 'API tokens' : 'Connected apps', icon: SecurityIcon, account: true },
   ];
+  const activeTab = tabs.some((tab) => tab.id === chosenTab) ? chosenTab : 'business';
 
   return (
     <div className="space-y-6">

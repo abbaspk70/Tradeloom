@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { EmailOutbox, PrismaService, pageArgs, toPage } from '@app/shared';
@@ -81,17 +82,34 @@ export class ChatLeadService {
     });
     this.logger.log({ event: 'chat_lead_created', tenantId, leadId: lead.id });
 
-    const to = settings.handOffEmail ?? (await this.businessEmail(tenantId));
-    if (!to) {
-      this.logger.warn({
-        event: 'chat_lead_no_address',
+    await this.emailShop(tenantId, settings.handOffEmail, lead.id, dto);
+    if (settings.visitorCopy && dto.email) {
+      await this.outbox.queue({
         tenantId,
-        leadId: lead.id,
+        kind: 'chat_lead_received',
+        to: dto.email,
+        data: {},
+        ref: { resourceType: 'chat_lead', resourceId: lead.id },
+        onceKey: visitorCopyKey(tenantId, dto.email, now),
       });
-      return { success: true };
+    }
+    return { success: true };
+  }
+
+  /** The shop's email with the contact details and the conversation */
+  private async emailShop(
+    tenantId: string,
+    handOffEmail: string | null,
+    leadId: string,
+    dto: ChatWidgetLeadDto,
+  ): Promise<void> {
+    const to = handOffEmail ?? (await this.businessEmail(tenantId));
+    if (!to) {
+      this.logger.warn({ event: 'chat_lead_no_address', tenantId, leadId });
+      return;
     }
     const messages = await this.prisma.chatMessage.findMany({
-      where: { tenantId, conversationId: conversation.id },
+      where: { tenantId, conversationId: dto.conversationId },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: EMAIL_MESSAGES,
       select: { role: true, text: true },
@@ -107,9 +125,8 @@ export class ChatLeadService {
         question: dto.question,
         conversation: messages.reverse(),
       },
-      ref: { resourceType: 'chat_lead', resourceId: lead.id },
+      ref: { resourceType: 'chat_lead', resourceId: leadId },
     });
-    return { success: true };
   }
 
   /** The shop's leads, newest first, optionally one status */
@@ -213,4 +230,20 @@ export class ChatLeadService {
     });
     return profile?.email ?? null;
   }
+}
+
+/**
+ * The visitor's copy goes to one address at most once a day per shop: anyone can type someone
+ * else's address into the form. The key holds a hash, never the address (the email log keeps it)
+ */
+export function visitorCopyKey(
+  tenantId: string,
+  email: string,
+  now: Date,
+): string {
+  const address = createHash('sha256')
+    .update(`${tenantId}:${email.trim().toLowerCase()}`)
+    .digest('hex')
+    .slice(0, 32);
+  return `chat_lead_received:${address}:${now.toISOString().slice(0, 10)}`;
 }

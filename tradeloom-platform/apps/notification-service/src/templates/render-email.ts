@@ -20,7 +20,12 @@ import {
   RETURNED_POST_TEXT,
   statusValues,
 } from './trade-in-status';
-import { CHAT_LEAD_ALERT_TEXT, chatLeadValues } from './chat-lead';
+import {
+  CHAT_LEAD_ALERT_TEXT,
+  CHAT_LEAD_RECEIVED_TEXT,
+  chatLeadReceivedValues,
+  chatLeadValues,
+} from './chat-lead';
 import {
   passwordResetValues,
   signupApprovedValues,
@@ -51,6 +56,7 @@ export const DEFAULT_TEXTS: Record<EmailKind, EmailText> = {
   trade_in_returned_post: RETURNED_POST_TEXT,
   trade_in_returned_pickup: RETURNED_PICKUP_TEXT,
   chat_lead_alert: CHAT_LEAD_ALERT_TEXT,
+  chat_lead_received: CHAT_LEAD_RECEIVED_TEXT,
 };
 
 /** Example data for previews (Settings → Emails) */
@@ -114,6 +120,7 @@ export const PREVIEW_CONTENT: Record<EmailKind, EmailContent> = (() => {
         ],
       },
     },
+    chat_lead_received: { kind: 'chat_lead_received', data: {} },
   };
 })();
 
@@ -129,6 +136,8 @@ const placeholderValues = (
       return alertValues(shop, content.data, appUrl);
     case 'chat_lead_alert':
       return chatLeadValues(shop, content.data, appUrl);
+    case 'chat_lead_received':
+      return chatLeadReceivedValues(shop);
     case 'password_reset':
       return passwordResetValues(content.data, appUrl);
     case 'team_invite':

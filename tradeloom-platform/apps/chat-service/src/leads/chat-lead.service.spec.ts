@@ -1,6 +1,6 @@
 import type { EmailOutbox, PrismaService } from '@app/shared';
 import { DEFAULT_CHAT_SETTINGS } from '../chat-settings.service';
-import { ChatLeadService } from './chat-lead.service';
+import { ChatLeadService, visitorCopyKey } from './chat-lead.service';
 
 describe('ChatLeadService', () => {
   const tx = {
@@ -112,6 +112,68 @@ describe('ChatLeadService', () => {
     await expect(service.create(shop, dto)).resolves.toEqual({ success: true });
     expect(tx.chatLead.create).toHaveBeenCalled();
     expect(outbox.queue).not.toHaveBeenCalled();
+  });
+
+  it('sends no visitor’s copy unless the shop switched it on', async () => {
+    await service.create(shop, dto);
+    expect(outbox.queue).toHaveBeenCalledTimes(1);
+    expect(outbox.queue).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: 'chat_lead_alert' }),
+    );
+  });
+
+  it('switched on: the visitor gets a copy with nothing they typed, once a day per address', async () => {
+    const on = {
+      ...shop,
+      settings: { ...DEFAULT_CHAT_SETTINGS, visitorCopy: true },
+    };
+    await service.create(on, dto);
+    expect(outbox.queue).toHaveBeenLastCalledWith({
+      tenantId: 't1',
+      kind: 'chat_lead_received',
+      to: 'ada@example.test',
+      data: {},
+      ref: { resourceType: 'chat_lead', resourceId: 'l1' },
+      onceKey: visitorCopyKey('t1', 'ada@example.test', new Date()),
+    });
+  });
+
+  it('switched on: also when the shop has no address; never to a phone-only visitor', async () => {
+    const on = {
+      ...shop,
+      settings: { ...DEFAULT_CHAT_SETTINGS, visitorCopy: true },
+    };
+    prisma.businessProfile.findUnique.mockResolvedValue(null);
+    await service.create(on, dto);
+    expect(outbox.queue).toHaveBeenCalledTimes(1);
+    expect(outbox.queue).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: 'chat_lead_received' }),
+    );
+    outbox.queue.mockClear();
+    await service.create(on, { ...dto, email: null, phone: '070 111 22 33' });
+    expect(outbox.queue).toHaveBeenCalledTimes(0);
+  });
+
+  it('keys the copy by shop, address (any case) and day, without the address itself', () => {
+    const day = new Date('2026-12-25T08:00:00Z');
+    const key = visitorCopyKey('t1', 'Ada@Example.test ', day);
+    expect(key).toBe(
+      visitorCopyKey(
+        't1',
+        'ada@example.test',
+        new Date('2026-12-25T22:00:00Z'),
+      ),
+    );
+    expect(key).not.toContain('ada');
+    expect(key).toMatch(/^chat_lead_received:[0-9a-f]{32}:2026-12-25$/);
+    expect(visitorCopyKey('t2', 'ada@example.test', day)).not.toBe(key);
+    expect(
+      visitorCopyKey(
+        't1',
+        'ada@example.test',
+        new Date('2026-12-26T08:00:00Z'),
+      ),
+    ).not.toBe(key);
   });
 
   it('refuses another shop’s or a Try it conversation (404) and stores nothing', async () => {

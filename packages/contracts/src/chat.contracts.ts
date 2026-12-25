@@ -119,6 +119,8 @@ export const SaveChatSettingsSchema = z.strictObject({
       message: 'Each website once',
     }),
   handOffEmail: z.email().max(200).nullish(),
+  // Email the visitor a confirmation when they send the contact form with an address; absent keeps it
+  visitorCopy: z.boolean().optional(),
   privacyUrl: z
     .url({ protocol: /^https$/ })
     .max(500)

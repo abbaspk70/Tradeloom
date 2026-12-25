@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { CHAT_CONVERSATION_DAYS, SaveChatSettingsSchema, type ChatConversationDays } from '@tradeloom/contracts';
 import { chatApi } from '@/lib/api';
@@ -15,6 +16,7 @@ interface Form {
   language: 'en' | 'sv';
   origins: string;
   handOffEmail: string;
+  visitorCopy: boolean;
   privacyUrl: string;
   serviceLink: string;
   color: string;
@@ -29,6 +31,7 @@ const toForm = (settings: ChatSettings): Form => ({
   language: settings.language,
   origins: settings.allowedOrigins.join('\n'),
   handOffEmail: settings.handOffEmail ?? '',
+  visitorCopy: settings.visitorCopy,
   privacyUrl: settings.privacyUrl ?? '',
   serviceLink: settings.serviceLink ?? '',
   color: settings.color,
@@ -97,6 +100,7 @@ export function ChatSettingsTab({ getToken, onError }: { getToken: () => string 
       language: form.language,
       allowedOrigins: originsFromText(form.origins),
       handOffEmail: form.handOffEmail.trim() || null,
+      visitorCopy: form.visitorCopy,
       privacyUrl: form.privacyUrl.trim() || null,
       serviceLink: form.serviceLink.trim() || null,
       color: form.color,
@@ -225,6 +229,25 @@ export function ChatSettingsTab({ getToken, onError }: { getToken: () => string 
           >
             <input type="email" className={inputClass} value={form.handOffEmail} onChange={(e) => set('handOffEmail', e.target.value)} />
           </Field>
+          <label className="flex items-start gap-3 md:col-span-2">
+            <input
+              type="checkbox"
+              checked={form.visitorCopy}
+              onChange={(e) => set('visitorCopy', e.target.checked)}
+              className="mt-0.5 h-4 w-4 rounded border-gray-300 text-indigo-600"
+            />
+            <span>
+              <span className="block text-sm font-medium text-gray-700">Email the visitor a confirmation</span>
+              <span className="block text-xs text-gray-500">
+                When a visitor sends the contact form with an email address, they get a short thank-you from your shop
+                (at most one a day per address). It never repeats what they wrote. Change its text under{' '}
+                <Link href="/settings?tab=emails" className="text-indigo-700 hover:underline">
+                  Settings → Emails
+                </Link>
+                .
+              </span>
+            </span>
+          </label>
           <Field label="Privacy page" hint="Linked under the bot's note that it is automated (https)." error={errors.privacyUrl}>
             <input type="url" className={inputClass} value={form.privacyUrl} onChange={(e) => set('privacyUrl', e.target.value)} />
           </Field>

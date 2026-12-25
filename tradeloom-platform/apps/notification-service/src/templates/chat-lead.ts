@@ -21,6 +21,25 @@ Frågan: {question}
 Se förfrågan i Tradeloom: {lead_link}`,
 };
 
+// The visitor's copy (docs/design/chatbot.md § 8), when the shop switched it on. It repeats
+// nothing the visitor typed (anyone can enter someone else's address) and says what to do
+// if they never wrote. The shop's details are in the footer.
+export const CHAT_LEAD_RECEIVED_TEXT: EmailText = {
+  subject: 'Vi har tagit emot ditt meddelande – {shop_name}',
+  body: `Hej!
+
+Tack för att du kontaktade oss via chatten på vår webbplats. Vi har tagit emot ditt meddelande och hör av oss så snart vi kan.
+
+Har du inte skrivit till oss kan du bortse från det här mejlet.
+
+Hälsningar
+{shop_name}`,
+};
+
+export const chatLeadReceivedValues = (shop: Shop): EmailValues => ({
+  shop_name: shop.name,
+});
+
 // The visitor's and the bot's lines, as the shop reads them
 const SPEAKERS = { user: 'Besökare', assistant: 'Chatten' } as const;
 // A long conversation is cut at the start: the latest messages explain the question

@@ -38,7 +38,7 @@ src/
     render-email.ts        # DEFAULT_TEXTS, PREVIEW_CONTENT, kind → its placeholder values
     trade-in-request.ts    # Default texts and placeholder values of emails 1 (customer) and 2 (shop), Swedish
     trade-in-status.ts     # Default texts and values of the status emails 3–6 (arrived, final price as offered / lower, paid, returned by post / pickup)
-    chat-lead.ts           # The chat's lead email to the shop (chat_lead_alert): the contact details, the question, the conversation's last 20 lines, Swedish
+    chat-lead.ts           # The chat's lead email to the shop (chat_lead_alert): the contact details, the question, the conversation's last 20 lines; the visitor's copy (chat_lead_received): a thank-you with nothing the visitor typed; Swedish
     tradeloom.ts           # Tradeloom's own emails (TRADELOOM_EMAIL_KINDS: the password reset, the team invitation, the signup emails, the chat usage email at 80 % and 100 %): fixed English text, sent as "Tradeloom" with no shop details
 ```
 

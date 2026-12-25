@@ -396,3 +396,19 @@ describe('the chat lead email', () => {
     expect(email.text).toContain('https://app.example/chat/leads');
   });
 });
+
+describe('the visitor’s copy of the chat’s contact form', () => {
+  it('thanks the visitor in the shop’s name, with the shop’s footer and nothing the visitor typed', () => {
+    const email = renderEmail(
+      PREVIEW_CONTENT.chat_lead_received,
+      DEFAULT_TEXTS.chat_lead_received,
+      shop,
+      'https://app.example',
+    );
+    expect(email.subject).toBe('Vi har tagit emot ditt meddelande – PhoneNeed');
+    expect(email.text).toContain('hör av oss så snart vi kan');
+    expect(email.text).toContain('Har du inte skrivit till oss');
+    expect(email.text).toContain('support@example.com');
+    expect(email.text).not.toContain('app.example');
+  });
+});

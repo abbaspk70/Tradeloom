@@ -18,6 +18,7 @@ export const DEFAULT_CHAT_SETTINGS: ChatSettingsResponse = {
   language: 'en',
   allowedOrigins: [],
   handOffEmail: null,
+  visitorCopy: false,
   privacyUrl: null,
   color: '#2563eb',
   conversationDays: 90,
@@ -80,6 +81,7 @@ function toResponse(row: ChatSettings): ChatSettingsResponse {
     language: row.language as ChatLanguage,
     allowedOrigins: row.allowedOrigins,
     handOffEmail: row.handOffEmail,
+    visitorCopy: row.visitorCopy,
     privacyUrl: row.privacyUrl,
     color: row.color,
     // Only CHAT_CONVERSATION_DAYS are ever written

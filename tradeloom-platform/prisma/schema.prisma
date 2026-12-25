@@ -1657,6 +1657,8 @@ model ChatSettings {
   allowedOrigins   String[] @default([])
   // Where hand-offs go; empty: the business profile's email
   handOffEmail     String?
+  // Email the visitor a confirmation of the contact form (chat_lead_received); off until the shop turns it on
+  visitorCopy      Boolean  @default(false)
   // The shop's privacy page, linked from the widget
   privacyUrl       String?
   // Where a visitor reads about a service on the shop's website, with placeholders

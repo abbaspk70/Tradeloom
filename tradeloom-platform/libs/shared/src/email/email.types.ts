@@ -50,6 +50,11 @@ export interface EmailData {
     question: string;
     conversation: { role: 'user' | 'assistant'; text: string }[];
   };
+  /**
+   * To the visitor who sent the contact form with an email address, when the shop switched it on.
+   * It carries nothing the visitor typed: anyone can enter someone else's address
+   */
+  chat_lead_received: Record<string, never>;
   /** The token goes into the reset link notification-service builds (APP_URL) */
   password_reset: { email: string; token: string };
   /** An invitation to join a shop; the token goes into the accept link */
@@ -90,6 +95,8 @@ export const EMAIL_RECIPIENT: Record<SentEmailKind, 'job' | 'shop'> = {
   trade_in_returned_pickup: 'job',
   // The chat's hand-off address, else the business profile's (chat-service decides)
   chat_lead_alert: 'job',
+  // The address the visitor gave
+  chat_lead_received: 'job',
   password_reset: 'job',
   team_invite: 'job',
   signup_review_alert: 'job',

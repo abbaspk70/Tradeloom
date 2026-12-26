@@ -241,7 +241,9 @@ export function ChatLookTab({ getToken, onError }: { getToken: () => string | nu
           key={device}
           ref={frame}
           title="Chat preview"
-          sandbox="allow-scripts"
+          // allow-forms: the widget's message and contact forms send through their submit
+          // event, which a sandbox without it never fires; still no allow-same-origin
+          sandbox="allow-scripts allow-forms"
           srcDoc={PREVIEW_DOCUMENT}
           width={shown.width}
           height={shown.height}

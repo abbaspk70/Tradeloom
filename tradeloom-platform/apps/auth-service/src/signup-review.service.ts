@@ -6,18 +6,15 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import {
+  BillingEvents,
   EmailOutbox,
   PrismaService,
   getErrorMessage,
   getErrorStack,
-  TENANT_PLANS,
   pageArgs,
-  planOf,
   toPage,
 } from '@app/shared';
 import type {
-  SetTenantFeaturesDto,
-  TenantFeature,
   SignupReview,
   SignupReviewPage,
   SignupReviewQuery,
@@ -26,8 +23,9 @@ import { Prisma, UserRole } from '@prisma/client';
 
 // Signups waiting for Tradeloom's operator (docs/design/signup-approval.md). Platform
 // level, not one shop's: only super admins reach it, and it reads and writes every
-// tenant's approval. Owns Tenant.approval and Tenant.features (the shop's plan,
-// docs/design/chatbot.md § 1); whether a shop's people may sign in is tenant-access.ts.
+// tenant's approval. Owns Tenant.approval; whether a shop's people may sign in is
+// tenant-access.ts. The shop's plan is billing-service's (docs/design/billing.md § 4): its
+// Subscription is read here for the list, and approval is passed on as `tenant_approved`.
 
 const signupReviewSelect = {
   id: true,
@@ -41,6 +39,9 @@ const signupReviewSelect = {
   users: {
     where: { isOwner: true },
     select: { firstName: true, lastName: true, email: true },
+  },
+  subscription: {
+    select: { planKey: true, state: true, plan: { select: { name: true } } },
   },
 } satisfies Prisma.TenantSelect;
 type SignupReviewRow = Prisma.TenantGetPayload<{
@@ -59,6 +60,7 @@ export class SignupReviewService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly emails: EmailOutbox,
+    private readonly billing: BillingEvents,
   ) {}
 
   /**
@@ -67,7 +69,8 @@ export class SignupReviewService {
    * same email), so each failure is logged and the shop waits on the Signups screen.
    */
   async alertReviewers(
-    tenant: { id: string; name: string; features: TenantFeature[] },
+    tenant: { id: string; name: string },
+    planName: string,
     owner: { firstName: string; lastName: string; email: string },
   ): Promise<void> {
     const reviewers = await this.prisma.user.findMany({
@@ -92,7 +95,7 @@ export class SignupReviewService {
               shopName: tenant.name,
               ownerName: `${owner.firstName} ${owner.lastName}`,
               ownerEmail: owner.email,
-              plan: planLabel(tenant.features),
+              plan: planName,
             },
             ref: { resourceType: 'tenant', resourceId: tenant.id },
           })
@@ -131,6 +134,9 @@ export class SignupReviewService {
       where: { id: tenantId, approval: { not: 'approved' } },
       data: { approval: 'approved', reviewedAt: new Date() },
     });
+    // billing-service starts the shop's plan; on every approve, so a retry after a failed
+    // queue still reaches it (the handler does nothing for a started subscription)
+    await this.billing.publish({ kind: 'tenant_approved', tenantId });
     const approved = await this.findReviewable(tenantId, reviewer);
     // Approving twice sends one email
     if (count === 1) {
@@ -176,30 +182,6 @@ export class SignupReviewService {
     return rejected;
   }
 
-  /**
-   * The shop's plan: its whole list of features. Works in every approval state, so the
-   * plan can be set before approving. Takes effect on the shop's next request.
-   */
-  async setFeatures(
-    tenantId: string,
-    reviewer: Reviewer,
-    dto: SetTenantFeaturesDto,
-  ): Promise<SignupReview> {
-    const before = await this.findReviewable(tenantId, reviewer);
-    await this.prisma.tenant.updateMany({
-      where: { id: tenantId },
-      data: { features: dto.features },
-    });
-    this.logger.log({
-      event: 'tenant_features_set',
-      tenantId,
-      reviewerId: reviewer.reviewerId,
-      before: before.features,
-      features: dto.features,
-    });
-    return this.findReviewable(tenantId, reviewer);
-  }
-
   private async findReviewable(
     tenantId: string,
     reviewer: Reviewer,
@@ -217,17 +199,22 @@ export class SignupReviewService {
   }
 }
 
-function toSignupReview({ users, ...tenant }: SignupReviewRow): SignupReview {
+function toSignupReview({
+  users,
+  subscription,
+  ...tenant
+}: SignupReviewRow): SignupReview {
   return {
     ...tenant,
     reviewedAt: tenant.reviewedAt?.toISOString() ?? null,
     createdAt: tenant.createdAt.toISOString(),
     owner: users[0] ?? null,
+    plan: subscription
+      ? {
+          key: subscription.planKey,
+          name: subscription.plan.name,
+          state: subscription.state,
+        }
+      : null,
   };
-}
-
-/** The plan's name, or the features for a set no plan has */
-function planLabel(features: TenantFeature[]): string {
-  const plan = planOf(features);
-  return plan ? TENANT_PLANS[plan].label : features.join(', ') || 'no features';
 }

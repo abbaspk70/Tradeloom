@@ -1,34 +1,144 @@
-import { Controller, Get, Inject } from '@nestjs/common';
+import {
+  Controller,
+  Delete,
+  Get,
+  Inject,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Put,
+} from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
 import {
+  CreatePlanSchema,
   MESSAGE_PATTERNS,
   OwnerShopsQuerySchema,
+  PlanKeySchema,
+  ReorderPlansSchema,
   SERVICES,
+  SaveBillingSettingsSchema,
+  SavePlanSchema,
+  SetPlanPricesSchema,
+  SetShopPlanSchema,
   UserRole,
   sendMessage,
 } from '@app/shared';
-import type { OwnerShopsQuery } from '@app/shared';
+import type {
+  AuthenticatedUser,
+  CreatePlanDto,
+  OwnerShopsQuery,
+  ReorderPlansDto,
+  SaveBillingSettingsDto,
+  SavePlanDto,
+  SetPlanPricesDto,
+  SetShopPlanDto,
+} from '@app/shared';
+import { CurrentUser } from '../decorators/current-user.decorator';
 import { Roles } from '../decorators/roles.decorator';
-import { ZodQuery } from '../decorators/zod.decorator';
+import { ZodBody, ZodParam, ZodQuery } from '../decorators/zod.decorator';
 
 /**
  * Tradeloom's owner area (docs/design/billing.md § 1): what the operator (super admin)
- * manages across every shop. The only routes that read across shops; no route accepts
- * API tokens. Signups stay on /signups (SignupReviewController).
+ * manages across every shop: shops and their plans, the plans and prices, the billing
+ * settings. The only routes that read or write across shops; no route accepts API tokens.
+ * Signups stay on /signups (SignupReviewController).
  */
 @Controller('owner')
 @Roles(UserRole.SUPER_ADMIN)
 export class OwnerController {
   constructor(
-    @Inject(SERVICES.AUTH) private readonly authClient: ClientProxy,
+    @Inject(SERVICES.BILLING) private readonly billingClient: ClientProxy,
   ) {}
 
   @Get('shops')
   async shops(@ZodQuery(OwnerShopsQuerySchema) query: OwnerShopsQuery) {
     return sendMessage(
-      this.authClient,
+      this.billingClient,
       MESSAGE_PATTERNS.OWNER_SHOP_LIST,
       query,
+    );
+  }
+
+  @Put('shops/:tenantId/plan')
+  async setShopPlan(
+    @Param('tenantId', ParseUUIDPipe) tenantId: string,
+    @ZodBody(SetShopPlanSchema) dto: SetShopPlanDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    return sendMessage(
+      this.billingClient,
+      MESSAGE_PATTERNS.OWNER_SHOP_SET_PLAN,
+      {
+        tenantId,
+        reviewerId: user.userId,
+        reviewerTenantId: user.tenantId,
+        dto,
+      },
+    );
+  }
+
+  @Get('plans')
+  async plans() {
+    return sendMessage(this.billingClient, MESSAGE_PATTERNS.PLAN_LIST, {});
+  }
+
+  @Post('plans')
+  async createPlan(@ZodBody(CreatePlanSchema) dto: CreatePlanDto) {
+    return sendMessage(this.billingClient, MESSAGE_PATTERNS.PLAN_CREATE, dto);
+  }
+
+  // Before :key, so "order" is not taken for a plan's key
+  @Put('plans/order')
+  async reorderPlans(@ZodBody(ReorderPlansSchema) dto: ReorderPlansDto) {
+    return sendMessage(this.billingClient, MESSAGE_PATTERNS.PLAN_REORDER, dto);
+  }
+
+  @Put('plans/:key')
+  async updatePlan(
+    @ZodParam('key', PlanKeySchema) key: string,
+    @ZodBody(SavePlanSchema) dto: SavePlanDto,
+  ) {
+    return sendMessage(this.billingClient, MESSAGE_PATTERNS.PLAN_UPDATE, {
+      key,
+      dto,
+    });
+  }
+
+  @Put('plans/:key/prices')
+  async setPrices(
+    @ZodParam('key', PlanKeySchema) key: string,
+    @ZodBody(SetPlanPricesSchema) dto: SetPlanPricesDto,
+  ) {
+    return sendMessage(this.billingClient, MESSAGE_PATTERNS.PLAN_SET_PRICES, {
+      key,
+      dto,
+    });
+  }
+
+  @Delete('plans/:key')
+  async deletePlan(@ZodParam('key', PlanKeySchema) key: string) {
+    return sendMessage(this.billingClient, MESSAGE_PATTERNS.PLAN_DELETE, {
+      key,
+    });
+  }
+
+  @Get('billing-settings')
+  async billingSettings() {
+    return sendMessage(
+      this.billingClient,
+      MESSAGE_PATTERNS.BILLING_SETTINGS_GET,
+      {},
+    );
+  }
+
+  @Put('billing-settings')
+  async saveBillingSettings(
+    @ZodBody(SaveBillingSettingsSchema) dto: SaveBillingSettingsDto,
+  ) {
+    return sendMessage(
+      this.billingClient,
+      MESSAGE_PATTERNS.BILLING_SETTINGS_SAVE,
+      dto,
     );
   }
 }

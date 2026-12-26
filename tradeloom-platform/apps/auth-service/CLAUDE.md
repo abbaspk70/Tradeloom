@@ -34,8 +34,7 @@ src/
   api-token.controller.ts / api-token.service.ts  # Personal access tokens (spec: api-token.service.spec.ts)
   team.controller.ts / team.service.ts  # Members and invitations (spec: team.service.spec.ts)
   oauth.controller.ts / oauth.service.ts  # Claude's hosted connector: clients, codes, tokens (spec: oauth.service.spec.ts)
-  signup-review.controller.ts / signup-review.service.ts  # Signups waiting for approval, the review emails (spec: signup-review.service.spec.ts)
-  owner-shops.controller.ts / owner-shops.service.ts  # The owner area's Shops list: every shop with plan, owner, people, last sign-in and this month's chat messages (chat-service's ChatUsage, read only) (spec: owner-shops.service.spec.ts)
+  signup-review.controller.ts / signup-review.service.ts  # Signups waiting for approval, the review emails; approve queues `tenant_approved` on `billing-events` (spec: signup-review.service.spec.ts). Signup reads the chosen `Plan` (offered only), creates the tenant with its features and messages and queues `tenant_signed_up`; plans, subscriptions and the Shops list are billing-service's
   tenant-access.ts     # Whether a shop's people may sign in: approved and active (spec: tenant-access.spec.ts)
   main.ts              # Bootstrap — listens on TCP port 4002
 ```

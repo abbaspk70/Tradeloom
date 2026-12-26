@@ -69,6 +69,8 @@ describe('ChatReplyService', () => {
     prisma.tenant.findUnique.mockResolvedValue({
       name: 'Shop A',
       features: ['chat', 'catalog'],
+      // The allowance billing-service wrote (Chat Pro)
+      chatMessages: 3000,
       businessProfile: null,
     });
     settings.get.mockResolvedValue(DEFAULT_CHAT_SETTINGS);
@@ -90,6 +92,7 @@ describe('ChatReplyService', () => {
     prisma.tenant.findUnique.mockResolvedValue({
       name: 'Shop A',
       features: ['chat', 'trade_in'],
+      chatMessages: 5000,
       businessProfile: null,
     });
     search.tradeIn.mockResolvedValue({

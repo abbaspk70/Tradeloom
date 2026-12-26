@@ -148,6 +148,7 @@ const SECTIONS: NavSection[] = [
     pages: [
       { name: 'Signups', href: '/owner/signups' },
       { name: 'Shops', href: '/owner/shops' },
+      { name: 'Plans', href: '/owner/plans' },
     ],
     platformOnly: true,
   },

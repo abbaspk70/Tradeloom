@@ -252,6 +252,18 @@ export type SignupReviewPageQuery = Partial<Contracts.SignupReviewQuery>;
 // The owner area's Shops screen (super admins)
 export type OwnerShop = Contracts.OwnerShop;
 export type OwnerShopsPageQuery = Partial<Contracts.OwnerShopsQuery>;
+export type ShopPlan = Contracts.ShopPlan;
+
+// Plans and billing settings (owner area, docs/design/billing.md § 2)
+export type OfferedPlan = Contracts.OfferedPlan;
+export type OwnerPlan = Contracts.OwnerPlan;
+export type PlanPrice = Contracts.PlanPrice;
+export type PlanPriceInput = z.input<typeof Contracts.PlanPriceInputSchema>;
+export type SavePlanData = z.input<typeof Contracts.SavePlanSchema>;
+export type CreatePlanData = z.input<typeof Contracts.CreatePlanSchema>;
+export type BillingSettings = Contracts.BillingSettings;
+export type BillingCurrency = Contracts.BillingCurrency;
+export type BillingInterval = Contracts.BillingInterval;
 
 export type CreateSyncResourceData = z.input<typeof Contracts.CreateSyncResourceSchema>;
 

@@ -47,7 +47,7 @@ describe('ChatStatisticsService', () => {
 
   it('gives twelve months of the shop, this one first, zeros where nothing happened', async () => {
     const [thisMonth, lastMonth] = lastMonths(2);
-    prisma.tenant.findUniqueOrThrow.mockResolvedValue({ features: ['chat'] });
+    prisma.tenant.findUniqueOrThrow.mockResolvedValue({ chatMessages: 1000 });
     prisma.chatUsage.groupBy.mockResolvedValue([
       { month: thisMonth, _sum: { messages: 42 } },
     ]);

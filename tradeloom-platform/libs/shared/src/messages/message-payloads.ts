@@ -26,7 +26,12 @@ import type {
   ChangeMemberRoleDto,
   SignupReviewQuery,
   OwnerShopsQuery,
-  SetTenantFeaturesDto,
+  CreatePlanDto,
+  SavePlanDto,
+  SetPlanPricesDto,
+  ReorderPlansDto,
+  SaveBillingSettingsDto,
+  SetShopPlanDto,
   SaveChatSettingsDto,
   ChatLookDto,
   ChatWidgetLeadDto,
@@ -1115,8 +1120,6 @@ export interface MessagePayloads {
     id: string;
   };
   [MESSAGE_PATTERNS.SIGNUP_REVIEW_LIST]: SignupReviewQuery;
-  /** Every shop, for the operator; no tenantId: the one cross-shop read (super admins, at the gateway) */
-  [MESSAGE_PATTERNS.OWNER_SHOP_LIST]: OwnerShopsQuery;
   /** tenantId: the shop reviewed; the reviewer is a super admin of another shop */
   [MESSAGE_PATTERNS.SIGNUP_REVIEW_APPROVE]: {
     tenantId: string;
@@ -1128,11 +1131,24 @@ export interface MessagePayloads {
     reviewerId: string;
     reviewerTenantId: string;
   };
-  [MESSAGE_PATTERNS.SIGNUP_REVIEW_SET_FEATURES]: {
+  // Billing (billing-service). No tenantId: platform data, or the owner area's cross-shop
+  // reads and writes (super admins, at the gateway)
+  [MESSAGE_PATTERNS.PLAN_LIST_OFFERED]: Record<string, never>;
+  [MESSAGE_PATTERNS.PLAN_LIST]: Record<string, never>;
+  [MESSAGE_PATTERNS.PLAN_CREATE]: CreatePlanDto;
+  [MESSAGE_PATTERNS.PLAN_UPDATE]: { key: string; dto: SavePlanDto };
+  [MESSAGE_PATTERNS.PLAN_DELETE]: { key: string };
+  [MESSAGE_PATTERNS.PLAN_SET_PRICES]: { key: string; dto: SetPlanPricesDto };
+  [MESSAGE_PATTERNS.PLAN_REORDER]: ReorderPlansDto;
+  [MESSAGE_PATTERNS.BILLING_SETTINGS_GET]: Record<string, never>;
+  [MESSAGE_PATTERNS.BILLING_SETTINGS_SAVE]: SaveBillingSettingsDto;
+  [MESSAGE_PATTERNS.OWNER_SHOP_LIST]: OwnerShopsQuery;
+  /** tenantId: the shop changed; never the operator's own (reviewerTenantId) */
+  [MESSAGE_PATTERNS.OWNER_SHOP_SET_PLAN]: {
     tenantId: string;
     reviewerId: string;
     reviewerTenantId: string;
-    dto: SetTenantFeaturesDto;
+    dto: SetShopPlanDto;
   };
   [MESSAGE_PATTERNS.TEAM_LIST]: { tenantId: string };
   [MESSAGE_PATTERNS.TEAM_INVITE]: {

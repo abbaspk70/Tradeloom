@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { PageQuerySchema, paginatedResponse } from './common.contracts';
 import { TenantApprovalValues, TenantRecordSchema } from './records.generated';
 import { TokenResponseSchema } from './auth.responses';
+import { ShopPlanSchema } from './plans.contracts';
 
 // Signups wait for Tradeloom's operator (docs/design/signup-approval.md): a new shop is
 // pending until a super admin approves it on the Signups screen.
@@ -41,6 +42,8 @@ export const SignupReviewSchema = TenantRecordSchema.pick({
   owner: z
     .object({ firstName: z.string(), lastName: z.string(), email: z.string() })
     .nullable(),
+  /** The plan asked for (billing-service's Subscription); null only before it is made */
+  plan: ShopPlanSchema.nullable(),
 });
 export type SignupReview = z.infer<typeof SignupReviewSchema>;
 

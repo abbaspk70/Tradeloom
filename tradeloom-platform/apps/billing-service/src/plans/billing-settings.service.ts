@@ -1,0 +1,40 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { PrismaService } from '@app/shared';
+import type { BillingSettings, SaveBillingSettingsDto } from '@app/shared';
+import type { Prisma } from '@prisma/client';
+
+// The one row of billing settings (docs/design/billing.md § 2): trial, grace and the
+// extra-messages pack. Seeded by the migration; used by trials and packs (B4, B5).
+const SETTINGS_ID = 1;
+
+const settingsSelect = {
+  trialDays: true,
+  trialMessages: true,
+  graceDays: true,
+  packMessages: true,
+  packPriceSek: true,
+  packPriceEur: true,
+} satisfies Prisma.BillingSettingsSelect;
+
+@Injectable()
+export class BillingSettingsService {
+  private readonly logger = new Logger(BillingSettingsService.name);
+
+  constructor(private readonly prisma: PrismaService) {}
+
+  get(): Promise<BillingSettings> {
+    return this.prisma.billingSettings.findUniqueOrThrow({
+      where: { id: SETTINGS_ID },
+      select: settingsSelect,
+    });
+  }
+
+  async save(dto: SaveBillingSettingsDto): Promise<BillingSettings> {
+    await this.prisma.billingSettings.update({
+      where: { id: SETTINGS_ID },
+      data: dto,
+    });
+    this.logger.log({ event: 'billing_settings_saved' });
+    return this.get();
+  }
+}

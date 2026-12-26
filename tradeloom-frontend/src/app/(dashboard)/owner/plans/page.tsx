@@ -1,0 +1,514 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import { TENANT_FEATURE_LABELS, TenantFeatureValues } from '@tradeloom/contracts';
+import { useAuth } from '@/contexts/AuthContext';
+import { ownerApi } from '@/lib/api';
+import { amountInput, formatAmount, parseAmount, priceText } from '@/lib/plan-prices';
+import type { BillingSettings, OwnerPlan, TenantFeature } from '@/types';
+import { Card, EmptyState, Modal, PageHeader } from '@/components/ui';
+import {
+  PRICE_SLOTS,
+  changesShops,
+  movedKeys,
+  planFormFrom,
+  planRequests,
+  type PlanForm,
+} from '@/components/owner/plan-form';
+
+/**
+ * Plans and their prices (docs/design/billing.md § 2), Tradeloom's operator only. A plan's
+ * features and chat messages reach every shop on it at once; a new price is a new row and
+ * shops paying the old one keep it. The order is the signup page's.
+ */
+export default function PlansPage() {
+  const { getToken, user } = useAuth();
+  const [plans, setPlans] = useState<OwnerPlan[] | null>(null);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [editing, setEditing] = useState<OwnerPlan | 'new' | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const fetchPlans = useCallback(
+    (token: string) =>
+      ownerApi
+        .getPlans(token)
+        .then((all) => {
+          setPlans(all);
+          setError('');
+        })
+        .catch((err: unknown) => setError(err instanceof Error ? err.message : 'The plans could not be loaded')),
+    [],
+  );
+
+  useEffect(() => {
+    const token = getToken();
+    if (token) void fetchPlans(token);
+  }, [getToken, fetchPlans]);
+
+  if (user && user.role !== 'SUPER_ADMIN') {
+    return <EmptyState title="Not available" description="Plans are for Tradeloom's operator." />;
+  }
+
+  const run = async (action: (token: string) => Promise<unknown>, done: string) => {
+    const token = getToken();
+    if (!token) return;
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      await action(token);
+      setNotice(done);
+      await fetchPlans(token);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'That did not work');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const move = (index: number, step: -1 | 1) => {
+    if (!plans) return;
+    const keys = movedKeys(
+      plans.map((plan) => plan.key),
+      index,
+      step,
+    );
+    void run((token) => ownerApi.reorderPlans(token, keys), 'Order saved');
+  };
+
+  const remove = (plan: OwnerPlan) => {
+    if (!window.confirm(`Delete the plan ${plan.name}? No shop has it.`)) return;
+    void run((token) => ownerApi.deletePlan(token, plan.key), `${plan.name} deleted`);
+  };
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Plans"
+        description="What shops can choose at signup, in this order, and what each plan gives. Prices are excl. VAT."
+        actions={
+          <button
+            type="button"
+            onClick={() => setEditing('new')}
+            className="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-sm hover:bg-blue-700"
+          >
+            New plan
+          </button>
+        }
+      />
+
+      {error && <div className="px-4 py-3 rounded-lg text-sm bg-red-50 text-red-700 border border-red-200">{error}</div>}
+      {notice && (
+        <div className="px-4 py-3 rounded-lg text-sm bg-green-50 text-green-700 border border-green-200">{notice}</div>
+      )}
+
+      <Card>
+        {!plans ? (
+          <p className="text-sm text-gray-500">Loading…</p>
+        ) : plans.length === 0 ? (
+          <EmptyState title="No plans" description="Make the first one with New plan." />
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="min-w-full text-sm">
+              <thead>
+                <tr className="text-left text-gray-500 border-b border-gray-200">
+                  <th className="py-2 pr-2 font-medium sr-only">Order</th>
+                  <th className="py-2 pr-4 font-medium">Plan</th>
+                  <th className="py-2 pr-4 font-medium">Gives</th>
+                  <th className="py-2 pr-4 font-medium">Prices</th>
+                  <th className="py-2 pr-4 font-medium text-right">Shops</th>
+                  <th className="py-2 font-medium" />
+                </tr>
+              </thead>
+              <tbody>
+                {plans.map((plan, index) => (
+                  <tr key={plan.key} className="border-b border-gray-100 align-top">
+                    <td className="py-2 pr-2 whitespace-nowrap">
+                      <button
+                        type="button"
+                        aria-label={`Move ${plan.name} up`}
+                        disabled={busy || index === 0}
+                        onClick={() => move(index, -1)}
+                        className="px-1 text-gray-500 hover:text-gray-900 disabled:opacity-30"
+                      >
+                        ▲
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Move ${plan.name} down`}
+                        disabled={busy || index === plans.length - 1}
+                        onClick={() => move(index, 1)}
+                        className="px-1 text-gray-500 hover:text-gray-900 disabled:opacity-30"
+                      >
+                        ▼
+                      </button>
+                    </td>
+                    <td className="py-2 pr-4">
+                      <p className="font-medium text-gray-900">{plan.name}</p>
+                      <p className="text-xs text-gray-500">{plan.key}</p>
+                      {!plan.offered && (
+                        <span className="mt-1 inline-block rounded bg-gray-200 px-1.5 py-0.5 text-xs text-gray-700">
+                          Not offered at signup
+                        </span>
+                      )}
+                    </td>
+                    <td className="py-2 pr-4 text-gray-700">
+                      <p>{plan.features.map((feature) => TENANT_FEATURE_LABELS[feature]).join(', ') || 'Settings only'}</p>
+                      {plan.features.includes('chat') && (
+                        <p className="text-xs text-gray-500">
+                          {plan.monthlyMessages.toLocaleString('en-GB')} chat messages a month
+                        </p>
+                      )}
+                    </td>
+                    <td className="py-2 pr-4 text-gray-700 whitespace-nowrap">
+                      {PRICE_SLOTS.map(({ slot, currency, interval }) => {
+                        const text = priceText(plan.prices, currency, interval);
+                        return text ? <p key={slot}>{text}</p> : null;
+                      })}
+                    </td>
+                    <td className="py-2 pr-4 text-right text-gray-700">{plan.shops}</td>
+                    <td className="py-2 text-right whitespace-nowrap space-x-2">
+                      <button
+                        type="button"
+                        onClick={() => setEditing(plan)}
+                        className="px-3 py-1.5 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50"
+                      >
+                        Edit
+                      </button>
+                      {plan.shops === 0 && (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => remove(plan)}
+                          className="px-3 py-1.5 rounded-lg border border-red-300 text-red-700 hover:bg-red-50 disabled:opacity-50"
+                        >
+                          Delete
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="mt-3 text-xs text-gray-500">
+              A plan a shop has cannot be deleted; untick Offered at signup instead.
+            </p>
+          </div>
+        )}
+      </Card>
+
+      <BillingSettingsCard />
+
+      {editing && (
+        <PlanModal
+          plan={editing === 'new' ? null : editing}
+          onClose={() => setEditing(null)}
+          onSaved={(message) => {
+            setEditing(null);
+            setNotice(message);
+            const token = getToken();
+            if (token) void fetchPlans(token);
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+const inputClass = 'mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm';
+
+/** A plan's fields and prices; a new plan also gets its key */
+function PlanModal({
+  plan,
+  onClose,
+  onSaved,
+}: {
+  plan: OwnerPlan | null;
+  onClose: () => void;
+  onSaved: (message: string) => void;
+}) {
+  const { getToken } = useAuth();
+  const [form, setForm] = useState<PlanForm>(() => planFormFrom(plan));
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  const set = <K extends keyof PlanForm>(field: K, value: PlanForm[K]) =>
+    setForm((current) => ({ ...current, [field]: value }));
+
+  const toggle = (feature: TenantFeature) =>
+    set(
+      'features',
+      form.features.includes(feature)
+        ? form.features.filter((value) => value !== feature)
+        : TenantFeatureValues.filter((value) => value === feature || form.features.includes(value)),
+    );
+
+  const save = async () => {
+    const token = getToken();
+    if (!token) return;
+    const requests = planRequests(form, plan);
+    if (!requests.ok) {
+      setError(requests.error);
+      return;
+    }
+    if (
+      plan &&
+      plan.shops > 0 &&
+      changesShops(plan, requests.plan) &&
+      !window.confirm(
+        `${plan.shops} ${plan.shops === 1 ? 'shop has' : 'shops have'} ${plan.name}. They get the new features and chat messages at once. Save?`,
+      )
+    ) {
+      return;
+    }
+    setSaving(true);
+    setError('');
+    try {
+      if (plan) {
+        await ownerApi.updatePlan(token, plan.key, requests.plan);
+        await ownerApi.setPlanPrices(token, plan.key, requests.prices);
+        onSaved(`${requests.plan.name} saved`);
+      } else {
+        await ownerApi.createPlan(token, { ...requests.plan, key: form.key.trim(), prices: requests.prices });
+        onSaved(`${requests.plan.name} created`);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'The plan could not be saved');
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Modal isOpen onClose={onClose} title={plan ? `Edit ${plan.name}` : 'New plan'} size="lg">
+      <div className="space-y-5 text-sm">
+        <div className="grid grid-cols-2 gap-4">
+          <label className="block">
+            <span className="font-medium text-gray-700">Name</span>
+            <input className={inputClass} value={form.name} maxLength={60} onChange={(e) => set('name', e.target.value)} />
+          </label>
+          <label className="block">
+            <span className="font-medium text-gray-700">Key</span>
+            <input
+              className={`${inputClass} disabled:bg-gray-100`}
+              value={form.key}
+              disabled={plan !== null}
+              maxLength={40}
+              placeholder="e.g. chat_plus"
+              onChange={(e) => set('key', e.target.value)}
+            />
+            <span className="text-xs text-gray-500">
+              {plan ? 'Fixed: links use it (/signup?plan=…)' : 'Lowercase letters, digits and _; links use it'}
+            </span>
+          </label>
+        </div>
+
+        <fieldset className="space-y-2">
+          <legend className="font-medium text-gray-700 mb-1">Gives</legend>
+          {TenantFeatureValues.map((feature) => (
+            <label key={feature} className="flex items-center gap-2">
+              <input type="checkbox" checked={form.features.includes(feature)} onChange={() => toggle(feature)} />
+              <span>{TENANT_FEATURE_LABELS[feature]}</span>
+            </label>
+          ))}
+          <p className="text-xs text-gray-500">Settings, team and the dashboard are in every plan.</p>
+        </fieldset>
+
+        <label className="block w-60">
+          <span className="font-medium text-gray-700">Chat messages a month</span>
+          <input
+            className={inputClass}
+            inputMode="numeric"
+            value={form.monthlyMessages}
+            onChange={(e) => set('monthlyMessages', e.target.value)}
+          />
+        </label>
+
+        <fieldset>
+          <legend className="font-medium text-gray-700 mb-1">Prices (excl. VAT)</legend>
+          <div className="grid grid-cols-2 gap-3">
+            {PRICE_SLOTS.map(({ slot, currency, interval }) => (
+              <label key={slot} className="block">
+                <span className="text-gray-600">
+                  {currency === 'SEK' ? 'kr' : '€'} a {interval}
+                </span>
+                <input
+                  className={inputClass}
+                  inputMode="decimal"
+                  aria-label={`${currency} a ${interval}`}
+                  value={form.prices[slot]}
+                  onChange={(e) => set('prices', { ...form.prices, [slot]: e.target.value })}
+                />
+              </label>
+            ))}
+          </div>
+          <p className="mt-1 text-xs text-gray-500">
+            A changed price is for new subscriptions; shops paying the old one keep it.
+          </p>
+        </fieldset>
+
+        <label className="flex items-center gap-2">
+          <input type="checkbox" checked={form.offered} onChange={(e) => set('offered', e.target.checked)} />
+          <span>Offered at signup</span>
+        </label>
+
+        {error && <p className="text-red-700">{error}</p>}
+
+        <div className="flex justify-end gap-2">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-3 py-1.5 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={save}
+            disabled={saving}
+            className="px-3 py-1.5 rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50"
+          >
+            {plan ? 'Save plan' : 'Create plan'}
+          </button>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
+const SETTINGS_NUMBERS: { field: 'trialDays' | 'trialMessages' | 'graceDays' | 'packMessages'; label: string }[] = [
+  { field: 'trialDays', label: 'Trial days' },
+  { field: 'trialMessages', label: 'Chat messages in the trial' },
+  { field: 'graceDays', label: 'Days after a failed payment' },
+  { field: 'packMessages', label: 'Messages in an extra pack' },
+];
+
+/** The settings every plan shares: trial, grace period, the extra message pack */
+function BillingSettingsCard() {
+  const { getToken } = useAuth();
+  const [form, setForm] = useState<Record<string, string> | null>(null);
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    const token = getToken();
+    if (!token) return;
+    let cancelled = false;
+    ownerApi
+      .getBillingSettings(token)
+      .then((settings) => {
+        if (!cancelled) setForm(settingsForm(settings));
+      })
+      .catch((err: unknown) => {
+        if (!cancelled)
+          setMessage({ ok: false, text: err instanceof Error ? err.message : 'The settings could not be loaded' });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [getToken]);
+
+  const save = async () => {
+    const token = getToken();
+    if (!token || !form) return;
+    const numbers = SETTINGS_NUMBERS.map(({ field }) => [field, form[field].trim()] as const);
+    const sek = parseAmount(form.packPriceSek);
+    const eur = parseAmount(form.packPriceEur);
+    if (numbers.some(([, value]) => !/^\d+$/.test(value)) || sek === null || eur === null) {
+      setMessage({ ok: false, text: 'Every setting is a whole number; the pack prices are amounts' });
+      return;
+    }
+    setSaving(true);
+    setMessage(null);
+    try {
+      const saved = await ownerApi.saveBillingSettings(token, {
+        ...(Object.fromEntries(numbers.map(([field, value]) => [field, Number(value)])) as Pick<
+          BillingSettings,
+          (typeof SETTINGS_NUMBERS)[number]['field']
+        >),
+        packPriceSek: sek,
+        packPriceEur: eur,
+      });
+      setForm(settingsForm(saved));
+      setMessage({ ok: true, text: 'Billing settings saved' });
+    } catch (err) {
+      setMessage({ ok: false, text: err instanceof Error ? err.message : 'The settings could not be saved' });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Card>
+      <h2 className="text-base font-semibold text-gray-900">Billing settings</h2>
+      <p className="mt-1 text-sm text-gray-500">
+        For every plan. Trials, payments and extra packs use them once card payments are on.
+      </p>
+      {!form ? (
+        message ? (
+          <p className="mt-3 text-sm text-red-700">{message.text}</p>
+        ) : (
+          <p className="mt-3 text-sm text-gray-500">Loading…</p>
+        )
+      ) : (
+        <div className="mt-4 space-y-4 text-sm">
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
+            {SETTINGS_NUMBERS.map(({ field, label }) => (
+              <label key={field} className="block">
+                <span className="text-gray-700">{label}</span>
+                <input
+                  className={inputClass}
+                  inputMode="numeric"
+                  value={form[field]}
+                  onChange={(e) => setForm({ ...form, [field]: e.target.value })}
+                />
+              </label>
+            ))}
+            <label className="block">
+              <span className="text-gray-700">Extra pack, kr</span>
+              <input
+                className={inputClass}
+                inputMode="decimal"
+                value={form.packPriceSek}
+                onChange={(e) => setForm({ ...form, packPriceSek: e.target.value })}
+              />
+            </label>
+            <label className="block">
+              <span className="text-gray-700">Extra pack, €</span>
+              <input
+                className={inputClass}
+                inputMode="decimal"
+                value={form.packPriceEur}
+                onChange={(e) => setForm({ ...form, packPriceEur: e.target.value })}
+              />
+            </label>
+          </div>
+          <p className="text-xs text-gray-500">
+            Extra pack now: {formatAmount(parseAmount(form.packPriceSek) ?? 0, 'SEK')} /{' '}
+            {formatAmount(parseAmount(form.packPriceEur) ?? 0, 'EUR')} excl. VAT
+          </p>
+          {message && <p className={message.ok ? 'text-green-700' : 'text-red-700'}>{message.text}</p>}
+          <button
+            type="button"
+            onClick={save}
+            disabled={saving}
+            className="px-3 py-1.5 rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50"
+          >
+            Save settings
+          </button>
+        </div>
+      )}
+    </Card>
+  );
+}
+
+function settingsForm(settings: BillingSettings): Record<string, string> {
+  return {
+    trialDays: String(settings.trialDays),
+    trialMessages: String(settings.trialMessages),
+    graceDays: String(settings.graceDays),
+    packMessages: String(settings.packMessages),
+    packPriceSek: amountInput(settings.packPriceSek),
+    packPriceEur: amountInput(settings.packPriceEur),
+  };
+}

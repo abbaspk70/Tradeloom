@@ -30,6 +30,7 @@ tradeloom-platform/           # Backend monorepo
     service-service/     # Port 4006 — service templates and instances
     integration-service/ # Port 4007 — external platform sync, collection rules (feature folders)
     notification-service/ # Port 4008 — sends the emails other services queue (email queue, EmailMessage log, SMTP)
+    billing-service/     # Port 4012 — plans, prices, each shop's subscription and the features and chat allowance its plan gives (docs/design/billing.md; B2: no payments yet)
     chat-service/        # Port 4009 — the shop's chatbot on its own website (docs/design/chatbot.md; being built: settings, chat keys, the knowledge copy, answers, the widget, the Chat screens, Leads, conversations (search, delete on a visitor's request), unanswered questions, usage (statistics, the 80 % and 100 % emails) and the visitor's copy of the contact form (step 3 complete); step 4 (chat-only shops) being built: a chat-only shop's own services (4a), the shop's web pages (4b: the only outside reads, limited to its Allowed websites and public addresses), signup with a plan and the dashboard's chat checklist (4c); step 5a: the trade-in estimate in the chat (the sale stays on the store's trade-in page); 5b: booking requests as leads with a time that suits the visitor (never a booking); the widget script is `tradeloom-frontend/public/chat-widget.js`)
   libs/shared/           # @app/shared: interfaces, constants, events, Prisma, utils; re-exports @tradeloom/contracts
   prisma/                # Schema and migrations
@@ -59,7 +60,7 @@ This project runs alongside `pim-project` on the same machine. Its ports are del
 
 ```bash
 npm install                    # Installs every workspace (never run npm install inside a workspace folder)
-npm run dev                    # Dev Postgres/Redis containers + all 10 services + frontend (`notification-service` needs the mail catcher: `docker compose -f tradeloom-platform/docker-compose.dev.yml up -d mailpit`)
+npm run dev                    # Dev Postgres/Redis containers + all 11 services + frontend (`notification-service` needs the mail catcher: `docker compose -f tradeloom-platform/docker-compose.dev.yml up -d mailpit`)
 npm run dev:api | dev:web      # Backend only / frontend only
 npm run infra:up | infra:down  # Dev containers only
 npm run test | build | lint    # Across workspaces (test: backend Jest, frontend Vitest, connector Vitest)
@@ -81,7 +82,7 @@ npm run prisma:migrate         # Run database migrations
 npm run db:push                # Push schema without a migration — throwaway DBs only (causes drift)
 npm run prisma:studio          # Open Prisma Studio GUI
 npm run docker:dev             # Dev compose (DB + Redis)
-npm run docker:up              # Full stack: DB, Redis, migrations, all 10 services (gateway on 4000; needs JWT_SECRET and the SMTP_* values)
+npm run docker:up              # Full stack: DB, Redis, migrations, all 11 services (gateway on 4000; needs JWT_SECRET and the SMTP_* values)
 docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
                                # Server: + frontend, connector and Caddy (deploy/Caddyfile: HTTPS for APP_DOMAIN, /api/* → gateway,
                                # /mcp and the OAuth paths → mcp-server, the rest → frontend, one origin); no published DB/Redis ports; every password required
@@ -121,6 +122,8 @@ Browser (tradeloom-frontend :4010)
    entity (trade-in), auth ── BullMQ `email` queue (EmailOutbox) ──►  notification :4008 ──► SMTP (Brevo)
 
    gateway /chat/* ──► chat :4009 (the shop's chatbot; docs/design/chatbot.md)
+   gateway /plans, /owner/* ──► billing :4012 (plans, subscriptions)
+   auth ── BullMQ `billing-events` (signed up, approved) ──► billing :4012
 ```
 
 **Communication rules:**
@@ -150,8 +153,8 @@ These are hard rules. Code that breaks one is a bug, even if it works.
    - Path parameters with a fixed set of values use `@ZodParam('provider', ProviderSchema)`.
    - Never type a body or query inline (`@Body() body: { ... }`) or as a bare `@Query('x') x: string` — neither is validated.
    - Services do not re-validate gateway-validated payloads.
-5. **Roles** use the shared `UserRole` enum values (`super_admin`, `tenant_admin`, `user`) via `@Roles(...)` (`ADMIN_ROLES`, `ALL_ROLES` in the gateway's `roles.decorator.ts`); the screens call `tenant_admin` Admin and `user` Staff (docs/design/team-members.md). `super_admin` is Tradeloom's operator: given only by `scripts/data-fixes/make-platform-owner.sql`, it approves signups (Signups screen; a new shop's people cannot sign in until then, docs/design/signup-approval.md). Its screens are the owner area (sidebar **Tradeloom**, `/owner/*`: Signups, Shops; docs/design/billing.md § 1), the only screens and routes (`/owner/*`, `/signups`) that read across shops. Integrations (`/integrations/*`) are admin-only except the reads the content agent uses; a new admin-only area gets `@Roles(...ADMIN_ROLES)` and is hidden from Staff in the sidebar. A missing role is a 403. Endpoints taking a tenant id in the path must also check ownership (`assertCanAccessTenant` in `tenant.controller.ts`).
-   **Plans**: a shop's `Tenant.features` (`chat`, `catalog`, `store_sync`, `trade_in`; plans Chat, Chat Pro, Tradeloom in `TENANT_PLANS`, docs/design/chatbot.md § 1) decide which parts of Tradeloom it has. Gateway controllers carry `@RequiresFeature(...)` (403 without it) or are listed as part of every plan in `feature-coverage.spec.ts`, which fails until a new controller chooses; the frontend hides those screens (`src/lib/plan-features.ts`). The operator sets a shop's plan on the Signups screen; existing shops and new signups get every feature.
+5. **Roles** use the shared `UserRole` enum values (`super_admin`, `tenant_admin`, `user`) via `@Roles(...)` (`ADMIN_ROLES`, `ALL_ROLES` in the gateway's `roles.decorator.ts`); the screens call `tenant_admin` Admin and `user` Staff (docs/design/team-members.md). `super_admin` is Tradeloom's operator: given only by `scripts/data-fixes/make-platform-owner.sql`, it approves signups (Signups screen; a new shop's people cannot sign in until then, docs/design/signup-approval.md). Its screens are the owner area (sidebar **Tradeloom**, `/owner/*`: Signups, Shops, Plans; docs/design/billing.md § 1), the only screens and routes (`/owner/*`, `/signups`) that read across shops. Integrations (`/integrations/*`) are admin-only except the reads the content agent uses; a new admin-only area gets `@Roles(...ADMIN_ROLES)` and is hidden from Staff in the sidebar. A missing role is a 403. Endpoints taking a tenant id in the path must also check ownership (`assertCanAccessTenant` in `tenant.controller.ts`).
+   **Plans**: a shop's `Tenant.features` (`chat`, `catalog`, `store_sync`, `trade_in`; with `Tenant.chatMessages`, its monthly chat allowance) decide which parts of Tradeloom it has. They come from its plan: plans and prices are data (`Plan`, `PlanPrice`, edited on the owner area's Plans screen, never in code), each shop's `Subscription` names its plan, and billing-service writes the plan's features and messages to the shop (approval, Change plan, a plan's edit; docs/design/billing.md). Gateway controllers carry `@RequiresFeature(...)` (403 without it) or are listed as part of every plan in `feature-coverage.spec.ts`, which fails until a new controller chooses; the frontend hides those screens (`src/lib/plan-features.ts`). The operator sets a shop's plan on the Signups or Shops screen (`PUT /owner/shops/:tenantId/plan`); signup offers the plans marked offered (`GET /plans`).
    **Personal access tokens** (`Bearer tl_pat_…`, Settings → API tokens) act as their user, but only on routes marked `@ApiTokenScopes(...)` with a scope the token holds; every other route refuses them (403). Mark a route only for the content agent's needs, never a destructive or admin route — see `api-gateway/CLAUDE.md` → Personal access tokens.
 6. **Multi-table writes run in `this.prisma.$transaction(async (tx) => ...)`.** Events (`EventBusService`) and queue jobs are published **after** the transaction commits, never inside it.
 7. **Prisma includes are defined once.** When the same `include` is used more than once, extract a `const xInclude = { ... } satisfies Prisma.XInclude` and derive the type with `Prisma.XGetPayload<{ include: typeof xInclude }>` (see `serviceListInclude`, `relatedServiceSelect`).

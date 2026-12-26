@@ -4,7 +4,7 @@ version: '3.8'
 # The throwaway test stack overrides it with -p, so it gets its own volumes.
 name: tradeloom
 
-# Full stack: Postgres, Redis, migrations and all nine services.
+# Full stack: Postgres, Redis, migrations and all eleven services.
 # On a server, add docker-compose.prod.yml (no published database ports, required
 # passwords, the frontend, gateway and frontend on 127.0.0.1 for the reverse proxy).
 # Only the API gateway is published to the host; services talk over tradeloom-network.
@@ -269,6 +269,20 @@ services:
       ANTHROPIC_BASE_URL: ${ANTHROPIC_BASE_URL:-https://api.anthropic.com}
     depends_on: *needs-db-redis
 
+  # Billing Service: plans, prices and what each shop has (docs/design/billing.md)
+  billing-service:
+    <<: *service-defaults
+    build:
+      <<: *service-build
+      args:
+        APP: billing-service
+    container_name: tradeloom-billing-service
+    environment:
+      <<: [*log-env, *db-env, *redis-env]
+      BILLING_SERVICE_HOST: 0.0.0.0
+      BILLING_SERVICE_PORT: '4012'
+    depends_on: *needs-db-redis
+
   # API Gateway
   api-gateway:
     <<: *service-defaults
@@ -300,6 +314,8 @@ services:
       NOTIFICATION_SERVICE_PORT: '4008'
       CHAT_SERVICE_HOST: chat-service
       CHAT_SERVICE_PORT: '4009'
+      BILLING_SERVICE_HOST: billing-service
+      BILLING_SERVICE_PORT: '4012'
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in the shell or .env}
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:4010,http://127.0.0.1:4010,http://localhost:4000,http://localhost:4200}
     ports:
@@ -321,6 +337,7 @@ services:
       - integration-service
       - notification-service
       - chat-service
+      - billing-service
 
 volumes:
   postgres_data:

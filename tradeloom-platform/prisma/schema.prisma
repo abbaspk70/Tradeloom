@@ -35,9 +35,12 @@ model Tenant {
   // pending or rejected shop can sign in or use a token
   approval   TenantApproval  @default(pending)
   reviewedAt DateTime?
-  // What the shop's plan gives (docs/design/chatbot.md § 1); set by the operator on the
-  // Signups screen. The gateway refuses routes of features the shop lacks.
+  // What the shop's plan gives (docs/design/chatbot.md § 1, billing.md § 4): set from its
+  // Subscription's plan by billing-service (signup sets the first value). The gateway
+  // refuses routes of features the shop lacks.
   features   TenantFeature[] @default([chat, catalog, store_sync, trade_in])
+  // The chat's monthly allowance (messages answered), from its plan; billing-service's
+  chatMessages Int           @default(0)
   settings   Json?
   createdAt  DateTime        @default(now())
   updatedAt  DateTime        @updatedAt
@@ -86,6 +89,7 @@ model Tenant {
   emailTemplates        EmailTemplate[]
   tradeInPageTexts      TradeInPageText[]
   chatSettings          ChatSettings?
+  subscription          Subscription?
   chatKeys              ChatKey[]
   chatQuestions         ChatQuestion[]
   chatSimpleServices    ChatSimpleService[]
@@ -1944,4 +1948,89 @@ model ChatLead {
 
   @@index([tenantId, status, createdAt])
   @@index([conversationId])
+}
+
+// --- Billing (docs/design/billing.md; billing-service owns these) ---
+
+enum BillingCurrency {
+  SEK
+  EUR
+}
+
+enum BillingInterval {
+  month
+  year
+}
+
+// billing.md § 5. B2: approval makes a shop `free` on its plan; trials and payments come later
+enum SubscriptionState {
+  pending
+  trialing
+  active
+  past_due
+  ended
+  free
+}
+
+// A plan a shop can have: a named set of features and a monthly chat allowance. Changed on
+// the owner's Plans screen; a plan in use is never deleted, only no longer offered.
+model Plan {
+  // chat, chat_pro, tradeloom; never changed
+  key             String          @id
+  name            String
+  features        TenantFeature[]
+  monthlyMessages Int
+  // New shops can choose it (the signup page)
+  offered         Boolean         @default(true)
+  position        Int             @default(0)
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  prices        PlanPrice[]
+  subscriptions Subscription[]
+}
+
+// A plan's price; a new amount is a new row (Stripe never changes a price) and the old one
+// stays for the shops paying it. One `current` per plan, currency and interval (a partial
+// unique index in the migration).
+model PlanPrice {
+  id            String          @id @default(uuid())
+  planKey       String
+  plan          Plan            @relation(fields: [planKey], references: [key], onDelete: Cascade)
+  currency      BillingCurrency
+  interval      BillingInterval
+  // Minor units (öre, cents), excl. VAT
+  amount        Int
+  stripePriceId String?         @unique
+  current       Boolean         @default(true)
+  createdAt     DateTime        @default(now())
+
+  @@unique([planKey, currency, interval], map: "PlanPrice_current_key", where: raw("\"current\""))
+  @@index([planKey, currency, interval])
+}
+
+// The one row of billing settings (id 1): trial, grace and the extra-messages pack
+model BillingSettings {
+  id            Int      @id @default(1)
+  trialDays     Int
+  trialMessages Int
+  graceDays     Int
+  packMessages  Int
+  // Minor units, excl. VAT
+  packPriceSek  Int
+  packPriceEur  Int
+  updatedAt     DateTime @updatedAt
+}
+
+// What a shop has: one per shop, created at signup (pending) by billing-service
+model Subscription {
+  tenantId  String            @id
+  tenant    Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  planKey   String
+  plan      Plan              @relation(fields: [planKey], references: [key], onDelete: Restrict)
+  state     SubscriptionState @default(pending)
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+
+  @@index([planKey])
 }

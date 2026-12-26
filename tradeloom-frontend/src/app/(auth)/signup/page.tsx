@@ -1,12 +1,13 @@
 'use client';
 
-import { Suspense, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import type { TenantPlan } from '@tradeloom/contracts';
-import { SIGNUP_PLANS, planFromParam } from '@/components/auth/signup-plan';
+import { planFromParam, planIncludes } from '@/components/auth/signup-plan';
 import { useAuth } from '@/contexts/AuthContext';
-import { ApiError } from '@/lib/api';
+import { ApiError, plansApi } from '@/lib/api';
+import { priceText } from '@/lib/plan-prices';
+import type { OfferedPlan } from '@/types';
 import { slugifyWithLocale } from 'simply-slugy';
 
 // useSearchParams needs a Suspense boundary for the static build
@@ -20,8 +21,28 @@ export default function SignupPage() {
 
 function SignupForm() {
   const { signup } = useAuth();
-  // A link can choose the plan (/signup?plan=chat); the operator can change it on approval
-  const [plan, setPlan] = useState<TenantPlan>(planFromParam(useSearchParams().get('plan')));
+  // The plans the owner offers (Plans screen); a link can choose one (/signup?plan=chat),
+  // and the operator can change it on approval
+  const planParam = useSearchParams().get('plan');
+  const [plans, setPlans] = useState<OfferedPlan[] | null>(null);
+  const [chosenPlan, setPlan] = useState<string | null>(null);
+  const [plansError, setPlansError] = useState('');
+  const plan = chosenPlan ?? (plans ? planFromParam(planParam, plans) : null);
+
+  useEffect(() => {
+    let cancelled = false;
+    plansApi
+      .getOffered()
+      .then((offered) => {
+        if (!cancelled) setPlans(offered);
+      })
+      .catch(() => {
+        if (!cancelled) setPlansError('The plans could not be loaded. Reload the page to try again.');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   const [formData, setFormData] = useState({
     email: '',
     password: '',
@@ -70,7 +91,7 @@ function SignupForm() {
         lastName: formData.lastName,
         companyName: formData.companyName,
         companySlug: formData.companySlug,
-        plan,
+        plan: plan ?? undefined,
       });
       if (result === 'pending') setWaiting(true);
     } catch (err) {
@@ -93,7 +114,7 @@ function SignupForm() {
         <div className="max-w-md w-full space-y-6 text-center">
           <h2 className="text-3xl font-extrabold text-gray-900">Thanks for signing up</h2>
           <p className="text-gray-700">
-            {formData.companyName} ({SIGNUP_PLANS.find((option) => option.plan === plan)?.label}) is waiting for approval. We email you at{' '}
+            {formData.companyName} ({plans?.find((option) => option.key === plan)?.name}) is waiting for approval. We email you at{' '}
             <span className="font-medium">{formData.email}</span> once it is approved; then you can sign in.
           </p>
           <Link href="/login" className="font-medium text-blue-600 hover:text-blue-500">
@@ -129,28 +150,40 @@ function SignupForm() {
           <fieldset>
             <legend className="block text-sm font-medium text-gray-700">Plan</legend>
             <div className="mt-2 space-y-2">
-              {SIGNUP_PLANS.map((option) => (
-                <label
-                  key={option.plan}
-                  className={`flex cursor-pointer gap-3 rounded-md border p-3 ${plan === option.plan ? 'border-blue-600 bg-blue-50' : 'border-gray-300 bg-white'}`}
-                >
-                  <input
-                    type="radio"
-                    name="plan"
-                    value={option.plan}
-                    checked={plan === option.plan}
-                    onChange={() => setPlan(option.plan)}
-                    className="mt-1 h-4 w-4 text-blue-600"
-                  />
-                  <span>
-                    <span className="block text-sm font-medium text-gray-900">{option.label}</span>
-                    <span className="block text-xs text-gray-600">{option.description}</span>
-                    <span className="block text-xs text-gray-500">
-                      Chat: {option.messages.toLocaleString('en-GB')} answered messages a month
+              {plansError && <p className="text-sm text-red-700">{plansError}</p>}
+              {!plans && !plansError && <p className="text-sm text-gray-500">Loading plans…</p>}
+              {plans?.map((option) => {
+                const monthly = priceText(option.prices, 'SEK', 'month');
+                const yearly = priceText(option.prices, 'SEK', 'year');
+                return (
+                  <label
+                    key={option.key}
+                    className={`flex cursor-pointer gap-3 rounded-md border p-3 ${plan === option.key ? 'border-blue-600 bg-blue-50' : 'border-gray-300 bg-white'}`}
+                  >
+                    <input
+                      type="radio"
+                      name="plan"
+                      value={option.key}
+                      checked={plan === option.key}
+                      onChange={() => setPlan(option.key)}
+                      className="mt-1 h-4 w-4 text-blue-600"
+                    />
+                    <span className="flex-1">
+                      <span className="flex items-baseline justify-between gap-2">
+                        <span className="text-sm font-medium text-gray-900">{option.name}</span>
+                        {monthly && <span className="text-sm text-gray-900">{monthly}</span>}
+                      </span>
+                      <span className="block text-xs text-gray-600">{planIncludes(option)}</span>
+                      {option.features.includes('chat') && (
+                        <span className="block text-xs text-gray-500">
+                          Chat: {option.monthlyMessages.toLocaleString('en-GB')} answered messages a month
+                        </span>
+                      )}
+                      {yearly && <span className="block text-xs text-gray-500">or {yearly}; prices excl. VAT</span>}
                     </span>
-                  </span>
-                </label>
-              ))}
+                  </label>
+                );
+              })}
             </div>
           </fieldset>
 
@@ -207,7 +240,7 @@ function SignupForm() {
             </div>
           </div>
 
-          <button type="submit" disabled={isLoading}
+          <button type="submit" disabled={isLoading || !plan}
             className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed">
             {isLoading ? 'Creating account...' : 'Create account'}
           </button>

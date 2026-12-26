@@ -34,7 +34,7 @@ src/
     globals.css                 # Global Tailwind styles
     (auth)/                     # Public routes — no auth required
       login/page.tsx            # ?next= (a path on this site only, safeNextPath in src/lib/next-path.ts) is where a successful login goes
-      signup/page.tsx           # The plan first (Chat, Chat Pro, Tradeloom; components/auth/signup-plan.ts, tested; ?plan= chooses one, anything else Tradeloom), then the person and the shop
+      signup/page.tsx           # The plan first (the offered plans from GET /plans, plansApi, with their prices in kr; components/auth/signup-plan.ts, tested; ?plan= chooses one, anything else Tradeloom), then the person and the shop
       forgot-password/page.tsx
       reset-password/page.tsx   # The reset email's link (?token=): token read once and dropped from the address bar, new password twice
       connect-claude/page.tsx   # The hosted connector's consent page (OAuth, from /authorize): not signed in → /login?next=…; app name, scopes (each draft scope optional; prices unticked by default and only with services, `toggleScope` from contracts), Allow/Deny → POST /oauth/authorize → back to Claude
@@ -75,8 +75,9 @@ src/
                                 # (/nodes is "Pages", /service-templates "Service types"); Drafts shows how many change sets (pages, services and entities) wait for approval.
                                 # Sections with adminOnly (Chat, Integrations) are hidden from Staff (role USER); the gateway refuses them anyway.
                                 # Sections with platformOnly (Tradeloom, the owner area, docs/design/billing.md § 1) only for SUPER_ADMIN: Signups (/owner/signups: approve new shops,
-                                # docs/design/signup-approval.md; set each shop's plan, "Change plan"; /signups redirects there) and Shops (/owner/shops: every shop, read-only;
-                                # components/owner/owner-labels.ts, tested).
+                                # docs/design/signup-approval.md; "Change plan"; /signups redirects there), Shops (/owner/shops: every shop, its plan and state, Change plan;
+                                # components/owner/owner-labels.ts, tested; ShopPlanModal shared by both) and Plans (/owner/plans: plans in order ▲▼, edit or new plan with prices in kr and €,
+                                # delete an unused one, Billing settings; components/owner/plan-form.ts and lib/plan-prices.ts, tested; docs/design/billing.md).
                                 # Sections whose screens the shop's plan lacks are hidden (`planAllows`, src/lib/plan-features.ts: screen → feature, tested);
                                 # the dashboard layout shows "Not in your plan" on such a screen, and the dashboard and Drafts leave out what the plan lacks.
                                 # A new screen of a feature goes into SCREEN_FEATURES.
@@ -234,6 +235,8 @@ team.ts              teamApi (get, invite, resend, cancel, changeRole, remove; p
 content.ts           contentDraftApi (page sets: getPage, getOne, approve with excluded draft ids, reject), serviceDraftApi (service sets, the same), entityDraftApi (entity sets, the same, no edit), contentGuidelinesApi (get, save)
 chat.ts              chatApi (settings, keys, knowledge summary and rebuild, questions, usage, tryMessage, leads: getLeads / getLead / updateLead; getConversations / getConversation / deleteConversation / getUnanswered; getSimpleServices / createSimpleService / updateSimpleService / deleteSimpleService; getWebPages / addWebPages / addSitemap / setWebPageIncluded / readWebPage / deleteWebPage; getStatistics)
 emails.ts            emailApi (getFor: a record's emails, retry: "Send again"), emailTemplateApi (getAll, save, reset, preview: Settings → Emails)
+signups.ts           signupReviewApi (getPage, approve, reject: the owner area's Signups)
+owner.ts             ownerApi (getShops, setShopPlan, getPlans, createPlan, updatePlan, setPlanPrices, reorderPlans, deletePlan, getBillingSettings, saveBillingSettings), plansApi (getOffered: public, the signup page)
 images.ts            imageApi (signUpload; upload: a file straight to Cloudinary with image-service's signature, returns its address)
 ```
 

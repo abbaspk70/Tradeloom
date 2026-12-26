@@ -1,4 +1,4 @@
-import type { EmailOutbox, PrismaService } from '@app/shared';
+import type { BillingEvents, EmailOutbox, PrismaService } from '@app/shared';
 import { SignupReviewService } from './signup-review.service';
 
 const reviewer = { reviewerId: 'admin1', reviewerTenantId: 'own' };
@@ -13,6 +13,7 @@ const shop = (approval: string, features = ['catalog', 'chat']) => ({
   features,
   createdAt: new Date('2026-12-23T10:00:00Z'),
   users: [{ firstName: 'Sara', lastName: 'Berg', email: 'sara@example.test' }],
+  subscription: { planKey: 'chat', state: 'pending', plan: { name: 'Chat' } },
 });
 
 describe('SignupReviewService', () => {
@@ -29,14 +30,17 @@ describe('SignupReviewService', () => {
     ),
   };
   const emails = { queue: jest.fn() };
+  const billing = { publish: jest.fn() };
   const service = new SignupReviewService(
     prisma as unknown as PrismaService,
     emails as unknown as EmailOutbox,
+    billing as unknown as BillingEvents,
   );
 
   beforeEach(() => {
     jest.clearAllMocks();
     emails.queue.mockResolvedValue(undefined);
+    billing.publish.mockResolvedValue(undefined);
   });
 
   describe('alertReviewers', () => {
@@ -52,7 +56,8 @@ describe('SignupReviewService', () => {
         { email: 'b@example.test' },
       ]);
       await service.alertReviewers(
-        { id: 't2', name: 'Fix Shop', features: ['chat'] },
+        { id: 't2', name: 'Fix Shop' },
+        'Chat',
         owner,
       );
       expect(prisma.user.findMany).toHaveBeenCalledWith({
@@ -75,27 +80,11 @@ describe('SignupReviewService', () => {
       );
     });
 
-    it('names a set no plan has by its features', async () => {
-      prisma.user.findMany.mockResolvedValue([{ email: 'a@example.test' }]);
-      await service.alertReviewers(
-        { id: 't2', name: 'Fix Shop', features: ['chat', 'trade_in'] },
-        owner,
-      );
-      expect(emails.queue).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({ plan: 'chat, trade_in' }) as unknown,
-        }),
-      );
-    });
-
     it('does not fail the signup when an email cannot be queued', async () => {
       prisma.user.findMany.mockResolvedValue([{ email: 'a@example.test' }]);
       emails.queue.mockRejectedValue(new Error('redis down'));
       await expect(
-        service.alertReviewers(
-          { id: 't2', name: 'Fix Shop', features: ['chat'] },
-          owner,
-        ),
+        service.alertReviewers({ id: 't2', name: 'Fix Shop' }, 'Chat', owner),
       ).resolves.toBeUndefined();
     });
   });
@@ -121,7 +110,10 @@ describe('SignupReviewService', () => {
       id: 't2',
       createdAt: '2026-12-23T10:00:00.000Z',
       owner: { email: 'sara@example.test' },
+      // The plan asked for, from billing-service's subscription
+      plan: { key: 'chat', name: 'Chat', state: 'pending' },
     });
+    expect(page.data[0]).not.toHaveProperty('subscription');
   });
 
   describe('approve', () => {
@@ -136,6 +128,11 @@ describe('SignupReviewService', () => {
         data: { approval: 'approved', reviewedAt: expect.any(Date) as unknown },
       });
       expect(approved.approval).toBe('approved');
+      // billing-service starts the shop's plan
+      expect(billing.publish).toHaveBeenCalledWith({
+        kind: 'tenant_approved',
+        tenantId: 't2',
+      });
       expect(emails.queue).toHaveBeenCalledWith(
         expect.objectContaining({
           kind: 'signup_approved',
@@ -185,34 +182,6 @@ describe('SignupReviewService', () => {
       await expect(service.reject('t2', reviewer)).rejects.toMatchObject({
         status: 409,
       });
-    });
-  });
-
-  describe('setFeatures', () => {
-    it('stores the shop’s whole new list, in any approval state', async () => {
-      prisma.tenant.findUnique
-        .mockResolvedValueOnce(shop('pending'))
-        .mockResolvedValueOnce(shop('pending', ['chat']));
-      prisma.tenant.updateMany.mockResolvedValue({ count: 1 });
-      const updated = await service.setFeatures('t2', reviewer, {
-        features: ['chat'],
-      });
-      expect(prisma.tenant.updateMany).toHaveBeenCalledWith({
-        where: { id: 't2' },
-        data: { features: ['chat'] },
-      });
-      expect(updated.features).toEqual(['chat']);
-    });
-
-    it('refuses the reviewer’s own shop (400) and an unknown one (404)', async () => {
-      await expect(
-        service.setFeatures('own', reviewer, { features: [] }),
-      ).rejects.toMatchObject({ status: 400 });
-      prisma.tenant.findUnique.mockResolvedValue(null);
-      await expect(
-        service.setFeatures('t9', reviewer, { features: [] }),
-      ).rejects.toMatchObject({ status: 404 });
-      expect(prisma.tenant.updateMany).not.toHaveBeenCalled();
     });
   });
 });

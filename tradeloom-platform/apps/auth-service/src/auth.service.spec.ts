@@ -3,6 +3,7 @@ import type { ConfigService } from '@nestjs/config';
 import { RpcException } from '@nestjs/microservices';
 import * as bcrypt from 'bcryptjs';
 import type {
+  BillingEvents,
   EmailJob,
   EmailOutbox,
   JwtPayload,
@@ -57,6 +58,7 @@ describe('AuthService', () => {
       update: jest.fn(),
     },
     tenant: { findUnique: jest.fn(), create: jest.fn() },
+    plan: { findFirst: jest.fn() },
     refreshToken: {
       findUnique: jest.fn(),
       create: jest.fn(),
@@ -77,12 +79,14 @@ describe('AuthService', () => {
   const emails = { queue: jest.fn() };
   const config = { get: jest.fn() };
   const signupReview = { alertReviewers: jest.fn() };
+  const billing = { publish: jest.fn() };
   const service = new AuthService(
     prisma as unknown as PrismaService,
     jwt,
     config as unknown as ConfigService,
     emails as unknown as EmailOutbox,
     signupReview as unknown as SignupReviewService,
+    billing as unknown as BillingEvents,
   );
 
   beforeEach(() => {
@@ -462,6 +466,27 @@ describe('AuthService', () => {
       companyName: 'Shop',
       companySlug: 'shop',
     };
+    const tradeloom = {
+      key: 'tradeloom',
+      name: 'Tradeloom',
+      features: ['chat', 'catalog', 'store_sync', 'trade_in'],
+      monthlyMessages: 5000,
+    };
+    const chat = {
+      key: 'chat',
+      name: 'Chat',
+      features: ['chat'],
+      monthlyMessages: 1000,
+    };
+    beforeEach(() => {
+      prisma.plan.findFirst.mockImplementation(
+        ({ where }: { where: { key: string } }) =>
+          Promise.resolve(
+            [tradeloom, chat].find((plan) => plan.key === where.key) ?? null,
+          ),
+      );
+      billing.publish.mockResolvedValue(undefined);
+    });
 
     it('refuses a taken e-mail or company slug', async () => {
       prisma.user.findFirst.mockResolvedValueOnce(user);
@@ -487,13 +512,45 @@ describe('AuthService', () => {
           reviewedAt: null,
           // No plan asked for: Tradeloom, every feature (as before plans were asked)
           features: ['chat', 'catalog', 'store_sync', 'trade_in'],
+          chatMessages: 5000,
         }) as unknown,
       });
+      expect(prisma.plan.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { key: 'tradeloom', offered: true } }),
+      );
       expect(prisma.refreshToken.create).not.toHaveBeenCalled();
       expect(signupReview.alertReviewers).toHaveBeenCalledWith(
         { id: 't2', name: 'Shop' },
+        'Tradeloom',
         expect.objectContaining({ id: 'u2', email: dto.email }),
       );
+      // billing-service makes its subscription; approval comes later
+      expect(billing.publish).toHaveBeenCalledTimes(1);
+      expect(billing.publish).toHaveBeenCalledWith({
+        kind: 'tenant_signed_up',
+        tenantId: 't2',
+        plan: 'tradeloom',
+      });
+    });
+
+    it('refuses a plan the Plans screen does not offer (400)', async () => {
+      prisma.user.findFirst.mockResolvedValue(null);
+      prisma.tenant.findUnique.mockResolvedValueOnce(null);
+      expect(
+        (await refusal(service.signup({ ...dto, plan: 'old_plan' }))).status,
+      ).toBe(400);
+      expect(prisma.tenant.create).not.toHaveBeenCalled();
+    });
+
+    it('does not fail the signup when billing-service cannot be told', async () => {
+      prisma.user.findFirst.mockResolvedValue(null);
+      prisma.tenant.findUnique.mockResolvedValueOnce(null);
+      prisma.tenant.create.mockResolvedValue({ id: 't4', name: 'Shop' });
+      prisma.user.create.mockImplementation(({ data }: { data: object }) =>
+        Promise.resolve({ ...user, ...data, id: 'u4' }),
+      );
+      billing.publish.mockRejectedValue(new Error('redis down'));
+      await expect(service.signup(dto)).resolves.toEqual({ status: 'pending' });
     });
 
     it('starts the shop with the features of the plan asked for', async () => {
@@ -505,7 +562,10 @@ describe('AuthService', () => {
       );
       await service.signup({ ...dto, plan: 'chat' });
       expect(prisma.tenant.create).toHaveBeenCalledWith({
-        data: expect.objectContaining({ features: ['chat'] }) as unknown,
+        data: expect.objectContaining({
+          features: ['chat'],
+          chatMessages: 1000,
+        }) as unknown,
       });
     });
 
@@ -537,6 +597,11 @@ describe('AuthService', () => {
       if (tokens.status !== 'approved') throw new Error('expected a session');
       expect(jwt.verify<JwtPayload>(tokens.accessToken).tenantId).toBe('t2');
       expect(signupReview.alertReviewers).not.toHaveBeenCalled();
+      // Approved at once: billing-service is told both
+      expect(billing.publish).toHaveBeenCalledWith({
+        kind: 'tenant_approved',
+        tenantId: 't2',
+      });
     });
   });
 });

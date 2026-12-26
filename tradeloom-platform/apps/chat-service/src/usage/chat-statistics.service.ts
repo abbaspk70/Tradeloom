@@ -1,9 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import {
-  CHAT_STATISTICS_MONTHS,
-  PrismaService,
-  chatAllowance,
-} from '@app/shared';
+import { CHAT_STATISTICS_MONTHS, PrismaService } from '@app/shared';
 import type { ChatStatisticsResponse } from '@app/shared';
 import { usageMonth } from './chat-month';
 
@@ -30,7 +26,7 @@ export class ChatStatisticsService {
     const [tenant, usage, stats] = await Promise.all([
       this.prisma.tenant.findUniqueOrThrow({
         where: { id: tenantId },
-        select: { features: true },
+        select: { chatMessages: true },
       }),
       this.prisma.chatUsage.groupBy({
         by: ['month'],
@@ -44,7 +40,7 @@ export class ChatStatisticsService {
     );
     const byMonth = new Map(stats.map((row) => [row.month, row]));
     return {
-      allowance: chatAllowance(tenant.features),
+      allowance: tenant.chatMessages,
       months: months.map((month) => {
         const row = byMonth.get(month);
         return {

@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { chatMessagesText, lastActiveText, planLabel } from './owner-labels';
+import { chatMessagesText, lastActiveText, shopPlanText } from './owner-labels';
 
-describe('planLabel', () => {
-  it('names a plan, a custom set and an empty one', () => {
-    expect(planLabel(['chat'])).toBe('Chat');
-    expect(planLabel(['catalog'])).toBe('Custom: catalog');
-    expect(planLabel([])).toBe('Settings only');
+describe('shopPlanText', () => {
+  it('names the plan and its state, and a shop without one', () => {
+    expect(shopPlanText({ key: 'chat_pro', name: 'Chat Pro', state: 'free' })).toEqual({ name: 'Chat Pro', state: 'Free' });
+    expect(shopPlanText({ key: 'chat', name: 'Chat', state: 'pending' })).toEqual({
+      name: 'Chat',
+      state: 'Waiting for approval',
+    });
+    expect(shopPlanText(null)).toEqual({ name: 'No plan yet', state: '' });
   });
 });
 

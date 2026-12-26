@@ -67,8 +67,9 @@ src/
     shopify.controller.ts
     email.controller.ts        # GET /emails?resourceType=&resourceId= (a record's emails), POST /emails/:id/retry ("Send again"); notification-service, tenant-scoped there
     email-template.controller.ts # GET /email-templates, PUT|DELETE /email-templates/:kind (admins; DELETE = reset to default), POST /email-templates/:kind/preview; notification-service
-    signup-review.controller.ts  # /signups: super admin only — list, approve, reject, PUT /:tenantId/features (the shop's plan, SetTenantFeaturesSchema); the screen is /owner/signups
-    owner.controller.ts        # /owner/*: Tradeloom's owner area (docs/design/billing.md § 1), super admin only, the only routes reading across shops: GET /owner/shops (auth-service)
+    signup-review.controller.ts  # /signups: super admin only — list, approve, reject; the screen is /owner/signups (the plan is set through /owner/shops/:tenantId/plan)
+    owner.controller.ts        # /owner/*: Tradeloom's owner area (docs/design/billing.md § 1), super admin only, the only routes reading across shops: GET /owner/shops, PUT /owner/shops/:tenantId/plan, /owner/plans (GET, POST, PUT order, PUT|DELETE /:key, PUT /:key/prices), GET|PUT /owner/billing-settings (billing-service)
+    plan.controller.ts         # GET /plans: @Public, the plans offered at signup with their prices (billing-service)
     chat-widget.controller.ts  # /chat/widget/config|messages|leads: @Public, the chat widget on shops' websites; passes the key and the Origin header to chat-service, which names the shop
     trade-in-proxy.controller.ts # GET/POST /trade-in/proxy: @Public, the store's app proxy (phoneneed.se/apps/trade-in); integration-service checks Shopify's signature and names the tenant, then POST stores the sale basket (entity-service)
   guards/

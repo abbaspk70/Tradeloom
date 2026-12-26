@@ -8,11 +8,7 @@ import {
 } from '@nestjs/common';
 import type Anthropic from '@anthropic-ai/sdk';
 import type { ChatChannel } from '@prisma/client';
-import {
-  CHAT_CONVERSATION_MAX_MESSAGES,
-  PrismaService,
-  chatAllowance,
-} from '@app/shared';
+import { CHAT_CONVERSATION_MAX_MESSAGES, PrismaService } from '@app/shared';
 import type {
   ChatLimit,
   ChatReplyResponse,
@@ -98,7 +94,7 @@ export class ChatReplyService {
     if (input.channel === 'widget' && !conversation.isNew) {
       await this.refuseTooFast(tenantId, conversation.id);
     }
-    const allowance = chatAllowance(shop.features);
+    const allowance = shop.allowance;
     if ((await monthMessages(this.prisma, tenantId)) >= allowance) {
       // Kept, so the shop sees what was asked while its month was used up
       await this.save(tenantId, conversation, input.message, null);
@@ -151,7 +147,7 @@ export class ChatReplyService {
     return {
       month: usageMonth(),
       messages: await monthMessages(this.prisma, tenantId),
-      allowance: chatAllowance(shop.features),
+      allowance: shop.allowance,
     };
   }
 

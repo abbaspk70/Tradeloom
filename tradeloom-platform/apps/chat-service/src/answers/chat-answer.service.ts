@@ -77,13 +77,14 @@ export class ChatAnswerService {
     private readonly claude: ClaudeClient,
   ) {}
 
-  /** The shop's plan and what its instructions need; 403 without `chat` */
+  /** The shop's plan (features, monthly allowance) and what its instructions need; 403 without `chat` */
   async shop(tenantId: string) {
     const tenant = await this.prisma.tenant.findUnique({
       where: { id: tenantId },
       select: {
         name: true,
         features: true,
+        chatMessages: true,
         businessProfile: { select: { name: true, website: true } },
       },
     });
@@ -106,7 +107,12 @@ export class ChatAnswerService {
       language: languageName(settings.language),
       basics,
     };
-    return { features: tenant.features, prompt };
+    // The allowance its plan gives (billing-service writes it, docs/design/billing.md § 4)
+    return {
+      features: tenant.features,
+      allowance: tenant.chatMessages,
+      prompt,
+    };
   }
 
   /**

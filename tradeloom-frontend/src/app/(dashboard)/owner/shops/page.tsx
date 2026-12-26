@@ -6,13 +6,14 @@ import { useAuth } from '@/contexts/AuthContext';
 import { ownerApi } from '@/lib/api';
 import type { OwnerShop, PageMeta, TenantApproval } from '@/types';
 import { Card, EmptyState, PageHeader, Pagination } from '@/components/ui';
-import { chatMessagesText, lastActiveText, planLabel } from '@/components/owner/owner-labels';
+import { chatMessagesText, lastActiveText, shopPlanText } from '@/components/owner/owner-labels';
+import { ShopPlanModal } from '@/components/owner/ShopPlanModal';
 import { usageShare } from '@/components/chat/chat-usage';
 
 /**
  * Every shop on Tradeloom (docs/design/billing.md § 1): plan, people, this month's chat
  * messages against the allowance, when it signed up and when someone last signed in
- * Read-only; plans are changed on Signups. Tradeloom's operator (super admin) only.
+ * and Change plan (not of the operator's own shop). Tradeloom's operator (super admin) only.
  */
 export default function ShopsPage() {
   const { getToken, user } = useAuth();
@@ -22,7 +23,9 @@ export default function ShopsPage() {
   const [page, setPage] = useState(1);
   const [result, setResult] = useState<{ data: OwnerShop[]; meta: PageMeta } | null>(null);
   const [error, setError] = useState('');
-  const requestKey = `${approval}|${search}|${page}`;
+  const [reload, setReload] = useState(0);
+  const [planFor, setPlanFor] = useState<OwnerShop | null>(null);
+  const requestKey = `${approval}|${search}|${page}|${reload}`;
   const [loadedKey, setLoadedKey] = useState('');
   const isLoading = loadedKey !== requestKey;
 
@@ -70,7 +73,7 @@ export default function ShopsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Shops"
-        description="Every shop on Tradeloom: its plan, its people and how much of the chat it used this month (UTC). Change a shop's plan on Signups."
+        description="Every shop on Tradeloom: its plan, its people and how much of the chat it used this month (UTC)."
       />
 
       <Card>
@@ -127,7 +130,11 @@ export default function ShopsPage() {
               </thead>
               <tbody>
                 {result.data.map((shop) => (
-                  <ShopRow key={shop.id} shop={shop} />
+                  <ShopRow
+                    key={shop.id}
+                    shop={shop}
+                    onChangePlan={shop.id === user?.tenantId ? null : () => setPlanFor(shop)}
+                  />
                 ))}
               </tbody>
             </table>
@@ -135,11 +142,23 @@ export default function ShopsPage() {
           </div>
         )}
       </Card>
+
+      {planFor && (
+        <ShopPlanModal
+          shop={planFor}
+          onClose={() => setPlanFor(null)}
+          onSaved={() => {
+            setPlanFor(null);
+            setReload((value) => value + 1);
+          }}
+        />
+      )}
     </div>
   );
 }
 
-function ShopRow({ shop }: { shop: OwnerShop }) {
+function ShopRow({ shop, onChangePlan }: { shop: OwnerShop; onChangePlan: (() => void) | null }) {
+  const plan = shopPlanText(shop.plan);
   const share = shop.chatAllowance === null ? null : usageShare(shop.chatMessages, shop.chatAllowance);
   return (
     <tr className="border-b border-gray-100 align-top">
@@ -167,7 +186,15 @@ function ShopRow({ shop }: { shop: OwnerShop }) {
           <span className="text-gray-400">No owner</span>
         )}
       </td>
-      <td className="py-2 pr-4 text-gray-700">{planLabel(shop.features)}</td>
+      <td className="py-2 pr-4 text-gray-700">
+        <p>{plan.name}</p>
+        {plan.state && <p className="text-xs text-gray-500">{plan.state}</p>}
+        {onChangePlan && (
+          <button type="button" onClick={onChangePlan} className="text-blue-600 hover:text-blue-500">
+            Change plan
+          </button>
+        )}
+      </td>
       <td className="py-2 pr-4 text-gray-700 min-w-40">
         <p>{chatMessagesText(shop.chatMessages, shop.chatAllowance)}</p>
         {share && (

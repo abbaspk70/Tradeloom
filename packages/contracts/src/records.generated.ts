@@ -68,6 +68,12 @@ export const ChatFeedbackValues = ['up', 'down'] as const;
 
 export const ChatLeadStatusValues = ['new', 'contacted', 'closed'] as const;
 
+export const BillingCurrencyValues = ['SEK', 'EUR'] as const;
+
+export const BillingIntervalValues = ['month', 'year'] as const;
+
+export const SubscriptionStateValues = ['pending', 'trialing', 'active', 'past_due', 'ended', 'free'] as const;
+
 export const TenantRecordSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -77,6 +83,7 @@ export const TenantRecordSchema = z.object({
   approval: z.enum(TenantApprovalValues),
   reviewedAt: z.iso.datetime().nullable(),
   features: z.array(z.enum(TenantFeatureValues)),
+  chatMessages: z.number().int(),
   settings: z.json().nullable(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
@@ -996,3 +1003,48 @@ export const ChatLeadRecordSchema = z.object({
   createdAt: z.iso.datetime(),
 });
 export type ChatLeadRecord = z.infer<typeof ChatLeadRecordSchema>;
+
+export const PlanRecordSchema = z.object({
+  key: z.string(),
+  name: z.string(),
+  features: z.array(z.enum(TenantFeatureValues)),
+  monthlyMessages: z.number().int(),
+  offered: z.boolean(),
+  position: z.number().int(),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+});
+export type PlanRecord = z.infer<typeof PlanRecordSchema>;
+
+export const PlanPriceRecordSchema = z.object({
+  id: z.string(),
+  planKey: z.string(),
+  currency: z.enum(BillingCurrencyValues),
+  interval: z.enum(BillingIntervalValues),
+  amount: z.number().int(),
+  stripePriceId: z.string().nullable(),
+  current: z.boolean(),
+  createdAt: z.iso.datetime(),
+});
+export type PlanPriceRecord = z.infer<typeof PlanPriceRecordSchema>;
+
+export const BillingSettingsRecordSchema = z.object({
+  id: z.number().int(),
+  trialDays: z.number().int(),
+  trialMessages: z.number().int(),
+  graceDays: z.number().int(),
+  packMessages: z.number().int(),
+  packPriceSek: z.number().int(),
+  packPriceEur: z.number().int(),
+  updatedAt: z.iso.datetime(),
+});
+export type BillingSettingsRecord = z.infer<typeof BillingSettingsRecordSchema>;
+
+export const SubscriptionRecordSchema = z.object({
+  tenantId: z.string(),
+  planKey: z.string(),
+  state: z.enum(SubscriptionStateValues),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+});
+export type SubscriptionRecord = z.infer<typeof SubscriptionRecordSchema>;

@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import type { TenantFeature } from './plans.contracts';
 import {
   PageQuerySchema,
   optionalNotNull,
@@ -60,27 +59,6 @@ export const CHAT_MESSAGE_MAX_LENGTH = 1000;
 
 /** A conversation ends (contact form) after this many visitor messages */
 export const CHAT_CONVERSATION_MAX_MESSAGES = 30;
-
-/** Messages a month the plan answers (docs/design/chatbot.md, decided question 2) */
-export const CHAT_MONTHLY_MESSAGES = {
-  chat: 1000,
-  chat_pro: 3000,
-  tradeloom: 5000,
-} as const;
-
-/** The shop's monthly allowance: its plan's, or for a custom set the largest it includes */
-export function chatAllowance(features: readonly TenantFeature[]): number {
-  if (
-    features.some(
-      (feature) => feature === 'store_sync' || feature === 'trade_in',
-    )
-  ) {
-    return CHAT_MONTHLY_MESSAGES.tradeloom;
-  }
-  return features.includes('catalog')
-    ? CHAT_MONTHLY_MESSAGES.chat_pro
-    : CHAT_MONTHLY_MESSAGES.chat;
-}
 
 /** PUT /chat/settings: the whole settings */
 /** The placeholders a service page link may use, filled per service (as the booking link's) */

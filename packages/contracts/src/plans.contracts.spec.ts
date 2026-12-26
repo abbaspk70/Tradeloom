@@ -1,36 +1,83 @@
 import {
-  SetTenantFeaturesSchema,
-  TENANT_PLANS,
-  planOf,
+  CreatePlanSchema,
+  PlanKeySchema,
+  SaveBillingSettingsSchema,
+  SavePlanSchema,
+  SetPlanPricesSchema,
 } from './plans.contracts';
 
-describe('plans', () => {
-  it('names the plan whose features are exactly the given ones, in any order', () => {
-    expect(planOf(['chat'])).toBe('chat');
-    expect(planOf(['catalog', 'chat'])).toBe('chat_pro');
-    expect(planOf(['trade_in', 'store_sync', 'catalog', 'chat'])).toBe(
-      'tradeloom',
-    );
-    expect(planOf(TENANT_PLANS.tradeloom.features)).toBe('tradeloom');
-  });
+const plan = {
+  name: 'Chat',
+  features: ['chat'],
+  monthlyMessages: 1000,
+  offered: true,
+};
+const prices = [
+  { currency: 'SEK', interval: 'month', amount: 49500 },
+  { currency: 'EUR', interval: 'month', amount: 4500 },
+];
 
-  it('calls any other set custom', () => {
-    expect(planOf(['catalog'])).toBeNull();
-    expect(planOf([])).toBeNull();
-  });
-
-  it('takes each known feature once', () => {
-    expect(SetTenantFeaturesSchema.safeParse({ features: [] }).success).toBe(
+describe('plans as data', () => {
+  it('takes a plan with each known feature once', () => {
+    expect(SavePlanSchema.safeParse(plan).success).toBe(true);
+    expect(SavePlanSchema.safeParse({ ...plan, features: [] }).success).toBe(
       true,
     );
+    for (const bad of [
+      { features: ['chat', 'chat'] },
+      { features: ['billing'] },
+      { monthlyMessages: -1 },
+      { monthlyMessages: 1.5 },
+      { name: ' ' },
+      { key: 'chat' },
+    ]) {
+      expect(SavePlanSchema.safeParse({ ...plan, ...bad }).success).toBe(false);
+    }
+  });
+
+  it('makes a new plan with a key of lower-case letters, digits and _', () => {
     expect(
-      SetTenantFeaturesSchema.safeParse({ features: ['chat', 'chat'] }).success,
+      CreatePlanSchema.safeParse({ ...plan, key: 'chat_2027', prices }).success,
+    ).toBe(true);
+    for (const key of ['Chat', '2chat', 'c', 'chat-pro', 'a'.repeat(41)]) {
+      expect(PlanKeySchema.safeParse(key).success).toBe(false);
+    }
+  });
+
+  it('takes prices in minor units, one per currency and interval', () => {
+    expect(SetPlanPricesSchema.safeParse({ prices }).success).toBe(true);
+    expect(SetPlanPricesSchema.safeParse({ prices: [] }).success).toBe(false);
+    expect(
+      SetPlanPricesSchema.safeParse({ prices: [prices[0], prices[0]] }).success,
     ).toBe(false);
     expect(
-      SetTenantFeaturesSchema.safeParse({ features: ['billing'] }).success,
+      SetPlanPricesSchema.safeParse({
+        prices: [{ ...prices[0], amount: 495.5 }],
+      }).success,
     ).toBe(false);
     expect(
-      SetTenantFeaturesSchema.safeParse({ features: ['chat'], plan: 'x' })
+      SetPlanPricesSchema.safeParse({
+        prices: [{ ...prices[0], currency: 'USD' }],
+      }).success,
+    ).toBe(false);
+  });
+
+  it('keeps the billing settings within sensible limits', () => {
+    const settings = {
+      trialDays: 14,
+      trialMessages: 200,
+      graceDays: 7,
+      packMessages: 1000,
+      packPriceSek: 14900,
+      packPriceEur: 1400,
+    };
+    expect(SaveBillingSettingsSchema.safeParse(settings).success).toBe(true);
+    expect(
+      SaveBillingSettingsSchema.safeParse({ ...settings, trialDays: 91 })
+        .success,
+    ).toBe(false);
+    expect(
+      SaveBillingSettingsSchema.safeParse({ ...settings, packMessages: 0 })
         .success,
     ).toBe(false);
   });

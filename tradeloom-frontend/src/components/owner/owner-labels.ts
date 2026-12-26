@@ -1,11 +1,10 @@
-import { TENANT_PLANS, planOf } from '@tradeloom/contracts';
-import type { TenantFeature } from '@/types';
+import { SUBSCRIPTION_STATE_LABELS } from '@tradeloom/contracts';
+import type { ShopPlan } from '@/types';
 
-/** "Chat Pro", or the features of a custom set */
-export function planLabel(features: readonly TenantFeature[]): string {
-  const plan = planOf(features);
-  if (plan) return TENANT_PLANS[plan].label;
-  return features.length === 0 ? 'Settings only' : `Custom: ${features.join(', ')}`;
+/** "Chat Pro" and its state ("Free"); "No plan yet" before billing-service made one */
+export function shopPlanText(plan: ShopPlan | null): { name: string; state: string } {
+  if (!plan) return { name: 'No plan yet', state: '' };
+  return { name: plan.name, state: SUBSCRIPTION_STATE_LABELS[plan.state] };
 }
 
 /** "412 of 5,000", or "No chat" for a shop without it */

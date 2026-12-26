@@ -192,7 +192,7 @@ A **Chat** section in the sidebar (feature `chat`):
 
 ## Build order
 
-1. **Plans** (built 2026-12-24): `Tenant.features` (default every feature, also for new signups), `@RequiresFeature` on the gateway controllers (`feature-coverage.spec.ts` keeps every controller decided), `planAllows` in the frontend (sidebar, "Not in your plan", dashboard, Drafts), Change plan on the Signups screen (`PUT /signups/:tenantId/features`). Existing shops get everything. Useful on its own: a shop can be given part of Tradeloom. The `chat` feature opens nothing yet.
+1. **Plans** (built 2026-12-24): `Tenant.features` (default every feature, also for new signups), `@RequiresFeature` on the gateway controllers (`feature-coverage.spec.ts` keeps every controller decided), `planAllows` in the frontend (sidebar, "Not in your plan", dashboard, Drafts), Change plan on the Signups screen (`PUT /signups/:tenantId/features`; since 2026-12-26 plans are data and the plan is set through billing-service, docs/design/billing.md B2). Existing shops get everything. Useful on its own: a shop can be given part of Tradeloom. The `chat` feature opens nothing yet.
 2. **chat-service with answers only**, in parts:
    - **2a** (built 2026-12-24): chat-service (port 4009), `ChatSettings` and `ChatKey`, gateway `/chat/settings` and `/chat/keys` (admins, feature `chat`);
    - **2b** (built 2026-12-24): the `chat-index` queue and the copy of the knowledge (services, locations and opening hours, business profile, trade-in prices), rebuild; `GET /chat/knowledge` (counts per kind) and `POST /chat/knowledge/rebuild`; search (full-text) comes with 2c;

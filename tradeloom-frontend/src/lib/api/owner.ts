@@ -1,9 +1,63 @@
 import * as Contracts from '@tradeloom/contracts';
 import { fetchParsed, toQueryString } from './client';
-import type { OwnerShopsPageQuery } from '@/types';
+import type {
+  BillingSettings,
+  CreatePlanData,
+  OwnerShopsPageQuery,
+  PlanPriceInput,
+  SavePlanData,
+} from '@/types';
+
+const json = (body: unknown) => JSON.stringify(body);
 
 // Tradeloom's owner area (docs/design/billing.md § 1): super admins only
 export const ownerApi = {
   getShops: (token: string, query: OwnerShopsPageQuery = {}) =>
     fetchParsed(Contracts.OwnerShopPageSchema, `/owner/shops${toQueryString(query)}`, { token }),
+
+  /** The shop's plan; its features and allowance follow on its next request */
+  setShopPlan: (token: string, tenantId: string, plan: string) =>
+    fetchParsed(Contracts.ShopPlanSchema, `/owner/shops/${tenantId}/plan`, {
+      method: 'PUT',
+      token,
+      body: json({ plan }),
+    }),
+
+  getPlans: (token: string) => fetchParsed(Contracts.OwnerPlanListSchema, '/owner/plans', { token }),
+
+  createPlan: (token: string, data: CreatePlanData) =>
+    fetchParsed(Contracts.OwnerPlanSchema, '/owner/plans', { method: 'POST', token, body: json(data) }),
+
+  /** Name, offered, and the features and messages every shop on it gets at once */
+  updatePlan: (token: string, key: string, data: SavePlanData) =>
+    fetchParsed(Contracts.OwnerPlanSchema, `/owner/plans/${key}`, { method: 'PUT', token, body: json(data) }),
+
+  /** Changed amounts become new prices; shops paying the old one keep it */
+  setPlanPrices: (token: string, key: string, prices: PlanPriceInput[]) =>
+    fetchParsed(Contracts.OwnerPlanSchema, `/owner/plans/${key}/prices`, {
+      method: 'PUT',
+      token,
+      body: json({ prices }),
+    }),
+
+  reorderPlans: (token: string, keys: string[]) =>
+    fetchParsed(Contracts.OwnerPlanListSchema, '/owner/plans/order', { method: 'PUT', token, body: json({ keys }) }),
+
+  deletePlan: (token: string, key: string) =>
+    fetchParsed(Contracts.SuccessResponseSchema, `/owner/plans/${key}`, { method: 'DELETE', token }),
+
+  getBillingSettings: (token: string) =>
+    fetchParsed(Contracts.BillingSettingsSchema, '/owner/billing-settings', { token }),
+
+  saveBillingSettings: (token: string, data: BillingSettings) =>
+    fetchParsed(Contracts.BillingSettingsSchema, '/owner/billing-settings', {
+      method: 'PUT',
+      token,
+      body: json(data),
+    }),
+};
+
+// The plans new shops can choose (public: the signup page)
+export const plansApi = {
+  getOffered: () => fetchParsed(Contracts.OfferedPlanListSchema, '/plans'),
 };

@@ -1,0 +1,57 @@
+import {
+  Injectable,
+  Logger,
+  OnModuleDestroy,
+  OnModuleInit,
+} from '@nestjs/common';
+import { Worker, type Job } from 'bullmq';
+import {
+  BILLING_EVENTS_QUEUE,
+  REDIS_CONFIG,
+  runInJobContext,
+} from '@app/shared';
+import type { BillingEvent } from '@app/shared';
+import { SubscriptionService } from './subscription.service';
+
+/**
+ * auth-service's billing events (docs/design/billing.md § 4), one at a time so a shop's
+ * signup is handled before its approval. A failed job is retried (DEFAULT_JOB_OPTIONS).
+ */
+@Injectable()
+export class BillingEventsWorker implements OnModuleInit, OnModuleDestroy {
+  private readonly logger = new Logger(BillingEventsWorker.name);
+  private worker?: Worker<BillingEvent>;
+
+  constructor(private readonly subscriptions: SubscriptionService) {}
+
+  onModuleInit() {
+    this.worker = new Worker<BillingEvent>(
+      BILLING_EVENTS_QUEUE,
+      (job) => runInJobContext(job.data, () => this.process(job)),
+      {
+        connection: {
+          host: REDIS_CONFIG.host,
+          port: REDIS_CONFIG.port,
+          password: REDIS_CONFIG.password,
+        },
+        concurrency: 1,
+      },
+    );
+  }
+
+  async onModuleDestroy() {
+    await this.worker?.close();
+  }
+
+  async process(job: Job<BillingEvent>): Promise<void> {
+    const event = job.data;
+    switch (event.kind) {
+      case 'tenant_signed_up':
+        return this.subscriptions.signedUp(event.tenantId, event.plan);
+      case 'tenant_approved':
+        return this.subscriptions.approved(event.tenantId);
+      default:
+        this.logger.warn({ event: 'billing_event_unknown', name: job.name });
+    }
+  }
+}

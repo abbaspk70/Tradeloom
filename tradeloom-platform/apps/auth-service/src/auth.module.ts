@@ -1,7 +1,12 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
-import { EmailOutboxModule, PrismaModule, HealthController } from '@app/shared';
+import {
+  BillingEventsModule,
+  EmailOutboxModule,
+  PrismaModule,
+  HealthController,
+} from '@app/shared';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { ApiTokenController } from './api-token.controller';
@@ -12,8 +17,6 @@ import { OAuthService } from './oauth.service';
 import { TeamService } from './team.service';
 import { SignupReviewController } from './signup-review.controller';
 import { SignupReviewService } from './signup-review.service';
-import { OwnerShopsController } from './owner-shops.controller';
-import { OwnerShopsService } from './owner-shops.service';
 
 @Module({
   imports: [
@@ -23,6 +26,7 @@ import { OwnerShopsService } from './owner-shops.service';
     }),
     PrismaModule,
     EmailOutboxModule,
+    BillingEventsModule,
     JwtModule.registerAsync({
       imports: [ConfigModule],
       useFactory: (configService: ConfigService) => ({
@@ -42,7 +46,6 @@ import { OwnerShopsService } from './owner-shops.service';
     TeamController,
     OAuthController,
     SignupReviewController,
-    OwnerShopsController,
   ],
   providers: [
     AuthService,
@@ -50,7 +53,6 @@ import { OwnerShopsService } from './owner-shops.service';
     TeamService,
     OAuthService,
     SignupReviewService,
-    OwnerShopsService,
   ],
 })
 export class AuthModule {}

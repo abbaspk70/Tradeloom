@@ -1,18 +1,12 @@
 import { Injectable } from '@nestjs/common';
-import {
-  PrismaService,
-  chatAllowance,
-  pageArgs,
-  planOf,
-  toPage,
-} from '@app/shared';
+import { PrismaService, pageArgs, toPage } from '@app/shared';
 import type { OwnerShop, OwnerShopPage, OwnerShopsQuery } from '@app/shared';
 import { Prisma } from '@prisma/client';
 
 // The owner area's Shops screen (docs/design/billing.md § 1): every shop, for Tradeloom's
-// operator only (super admin, checked at the gateway). Read-only. Shops and their people
-// are this service's; the chat's monthly usage is chat-service's table, read here as a
-// report and never written.
+// operator only (super admin, checked at the gateway). Read-only. Subscriptions and the
+// allowance are this service's; shops and their people (auth-service) and the chat's
+// monthly usage (chat-service) are read here as a report and never written.
 
 const ownerShopSelect = {
   id: true,
@@ -22,7 +16,11 @@ const ownerShopSelect = {
   isActive: true,
   approval: true,
   features: true,
+  chatMessages: true,
   createdAt: true,
+  subscription: {
+    select: { planKey: true, state: true, plan: { select: { name: true } } },
+  },
   users: {
     where: { isOwner: true },
     select: { firstName: true, lastName: true, email: true },
@@ -133,13 +131,17 @@ function toOwnerShop(
     approval: row.approval,
     features: row.features,
     createdAt: row.createdAt.toISOString(),
-    plan: planOf(row.features),
+    plan: row.subscription
+      ? {
+          key: row.subscription.planKey,
+          name: row.subscription.plan.name,
+          state: row.subscription.state,
+        }
+      : null,
     owner,
     people: row._count.users,
     lastActiveAt: lastActiveAt?.toISOString() ?? null,
     chatMessages,
-    chatAllowance: row.features.includes('chat')
-      ? chatAllowance(row.features)
-      : null,
+    chatAllowance: row.features.includes('chat') ? row.chatMessages : null,
   };
 }

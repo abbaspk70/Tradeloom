@@ -66,6 +66,9 @@ services:
   chat-service:
     <<: *logging
 
+  billing-service:
+    <<: *logging
+
   api-gateway:
     <<: *logging
     ports: !override

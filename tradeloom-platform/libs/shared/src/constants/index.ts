@@ -8,6 +8,7 @@ export const SERVICES = {
   INTEGRATION: 'INTEGRATION_SERVICE',
   NOTIFICATION: 'NOTIFICATION_SERVICE',
   CHAT: 'CHAT_SERVICE',
+  BILLING: 'BILLING_SERVICE',
 } as const;
 
 export const MESSAGE_PATTERNS = {
@@ -88,9 +89,19 @@ export const MESSAGE_PATTERNS = {
   SIGNUP_REVIEW_LIST: 'auth.signup_review.list',
   SIGNUP_REVIEW_APPROVE: 'auth.signup_review.approve',
   SIGNUP_REVIEW_REJECT: 'auth.signup_review.reject',
-  SIGNUP_REVIEW_SET_FEATURES: 'auth.signup_review.set_features',
-  // The owner area (docs/design/billing.md § 1): super admins only, across every shop
-  OWNER_SHOP_LIST: 'auth.owner.shop_list',
+  // Billing (billing-service, docs/design/billing.md). The public plan list; the rest is
+  // the owner area (§ 1): super admins only, across every shop
+  PLAN_LIST_OFFERED: 'billing.plan.list_offered',
+  PLAN_LIST: 'billing.plan.list',
+  PLAN_CREATE: 'billing.plan.create',
+  PLAN_UPDATE: 'billing.plan.update',
+  PLAN_DELETE: 'billing.plan.delete',
+  PLAN_SET_PRICES: 'billing.plan.set_prices',
+  PLAN_REORDER: 'billing.plan.reorder',
+  BILLING_SETTINGS_GET: 'billing.settings.get',
+  BILLING_SETTINGS_SAVE: 'billing.settings.save',
+  OWNER_SHOP_LIST: 'billing.owner.shop_list',
+  OWNER_SHOP_SET_PLAN: 'billing.owner.shop_set_plan',
   OAUTH_CLIENT_REGISTER: 'auth.oauth.client_register',
   OAUTH_CLIENT_GET: 'auth.oauth.client_get',
   OAUTH_AUTHORIZE: 'auth.oauth.authorize',

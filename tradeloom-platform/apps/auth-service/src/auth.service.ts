@@ -8,11 +8,13 @@ import { hashToken } from './token-hash';
 import { SignupReviewService } from './signup-review.service';
 import { tenantAccessRefusal, tenantAccessSelect } from './tenant-access';
 import {
+  BillingEvents,
+  DEFAULT_PLAN_KEY,
   EmailOutbox,
   PrismaService,
-  TENANT_PLANS,
   UserRole as SharedUserRole,
   getErrorMessage,
+  getErrorStack,
 } from '@app/shared';
 import type {
   ChangePasswordDto,
@@ -68,6 +70,7 @@ export class AuthService {
     private readonly configService: ConfigService,
     private readonly emails: EmailOutbox,
     private readonly signupReview: SignupReviewService,
+    private readonly billing: BillingEvents,
   ) {}
 
   /**
@@ -97,6 +100,17 @@ export class AuthService {
       throwConflict(`Company slug '${signupDto.companySlug}' already taken`);
     }
 
+    // A plan the Plans screen offers (billing.md § 2): its features are the shop's first;
+    // billing-service owns them from here
+    const planKey = signupDto.plan ?? DEFAULT_PLAN_KEY;
+    const plan = await this.prisma.plan.findFirst({
+      where: { key: planKey, offered: true },
+      select: { key: true, name: true, features: true, monthlyMessages: true },
+    });
+    if (!plan) {
+      return throwBadRequest(`The plan '${planKey}' cannot be chosen`);
+    }
+
     const hashedPassword = await bcrypt.hash(signupDto.password, 10);
 
     // Create tenant and user in a transaction
@@ -109,7 +123,8 @@ export class AuthService {
           settings: (signupDto.settings as Prisma.InputJsonValue) || {},
           approval: autoApprove ? 'approved' : 'pending',
           reviewedAt: autoApprove ? new Date() : null,
-          features: [...TENANT_PLANS[signupDto.plan ?? 'tradeloom'].features],
+          features: plan.features,
+          chatMessages: plan.monthlyMessages,
         },
       });
 
@@ -130,16 +145,49 @@ export class AuthService {
       return { tenant, user };
     });
 
+    await this.tellBilling(result.tenant.id, plan.key, autoApprove);
     if (autoApprove) {
       return { status: 'approved', ...(await this.signIn(result.user)) };
     }
     this.logger.log({
       event: 'signup_pending',
       tenantId: result.tenant.id,
-      plan: signupDto.plan ?? 'tradeloom',
+      plan: plan.key,
     });
-    await this.signupReview.alertReviewers(result.tenant, result.user);
+    await this.signupReview.alertReviewers(
+      result.tenant,
+      plan.name,
+      result.user,
+    );
     return { status: 'pending' };
+  }
+
+  /**
+   * billing-service makes the shop's subscription (and starts it when approved at once).
+   * After the signup committed: a lost event must not fail the signup (the person could
+   * not sign up again with the same email); billing-service makes a missing subscription
+   * from the shop's features when the shop is approved or its plan is changed.
+   */
+  private async tellBilling(
+    tenantId: string,
+    plan: string,
+    approved: boolean,
+  ): Promise<void> {
+    try {
+      await this.billing.publish({ kind: 'tenant_signed_up', tenantId, plan });
+      if (approved) {
+        await this.billing.publish({ kind: 'tenant_approved', tenantId });
+      }
+    } catch (error) {
+      this.logger.error(
+        {
+          event: 'billing_signup_event_failed',
+          tenantId,
+          error: getErrorMessage(error),
+        },
+        getErrorStack(error),
+      );
+    }
   }
 
   async login(loginDto: LoginDto): Promise<TokenResponseDto> {

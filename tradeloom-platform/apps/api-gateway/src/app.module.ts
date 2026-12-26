@@ -12,6 +12,7 @@ import { ApiTokenController } from './controllers/api-token.controller';
 import { TeamController } from './controllers/team.controller';
 import { SignupReviewController } from './controllers/signup-review.controller';
 import { OwnerController } from './controllers/owner.controller';
+import { PlanController } from './controllers/plan.controller';
 import { OAuthController } from './controllers/oauth.controller';
 import { ContentDraftController } from './controllers/content-draft.controller';
 import { ServiceDraftController } from './controllers/service-draft.controller';
@@ -99,6 +100,7 @@ const tcpClient = (
       tcpClient(SERVICES.INTEGRATION, 'INTEGRATION', 4007),
       tcpClient(SERVICES.NOTIFICATION, 'NOTIFICATION', 4008),
       tcpClient(SERVICES.CHAT, 'CHAT', 4009),
+      tcpClient(SERVICES.BILLING, 'BILLING', 4012),
     ]),
   ],
   controllers: [
@@ -108,6 +110,7 @@ const tcpClient = (
     TeamController,
     SignupReviewController,
     OwnerController,
+    PlanController,
     ChatController,
     ChatWidgetController,
     ChatLeadController,

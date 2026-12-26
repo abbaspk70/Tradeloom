@@ -3,7 +3,17 @@ import { OwnerShopsService } from './owner-shops.service';
 
 const NOW = new Date('2026-12-26T12:00:00Z');
 
-const shop = (id: string, features: string[], users = 2) => ({
+const PLAN_NAMES: Record<string, string> = {
+  chat: 'Chat',
+  tradeloom: 'Tradeloom',
+};
+const shop = (
+  id: string,
+  features: string[],
+  users = 2,
+  planKey: string | null = null,
+  chatMessages = 1000,
+) => ({
   id,
   name: `Shop ${id}`,
   slug: `shop-${id}`,
@@ -11,7 +21,11 @@ const shop = (id: string, features: string[], users = 2) => ({
   isActive: true,
   approval: 'approved',
   features,
+  chatMessages,
   createdAt: new Date('2026-12-01T10:00:00Z'),
+  subscription: planKey
+    ? { planKey, state: 'free', plan: { name: PLAN_NAMES[planKey] } }
+    : null,
   users: [{ firstName: 'Sara', lastName: 'Berg', email: `${id}@example.test` }],
   _count: { users },
 });
@@ -31,8 +45,14 @@ describe('OwnerShopsService', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     prisma.tenant.findMany.mockResolvedValue([
-      shop('t1', ['chat', 'catalog', 'store_sync', 'trade_in']),
-      shop('t2', ['chat']),
+      shop(
+        't1',
+        ['chat', 'catalog', 'store_sync', 'trade_in'],
+        2,
+        'tradeloom',
+        5000,
+      ),
+      shop('t2', ['chat'], 2, 'chat', 1000),
       shop('t3', ['catalog'], 1),
     ]);
     prisma.tenant.count.mockResolvedValue(3);
@@ -49,7 +69,7 @@ describe('OwnerShopsService', () => {
     ]);
   });
 
-  it('lists every shop with its plan, people, last sign-in and chat messages this month', async () => {
+  it('lists every shop with its plan, state, people, last sign-in and chat messages against its allowance', async () => {
     const page = await service.list(query, NOW);
     expect(page.meta.total).toBe(3);
     expect(page.data[0]).toEqual({
@@ -61,7 +81,7 @@ describe('OwnerShopsService', () => {
       approval: 'approved',
       features: ['chat', 'catalog', 'store_sync', 'trade_in'],
       createdAt: '2026-12-01T10:00:00.000Z',
-      plan: 'tradeloom',
+      plan: { key: 'tradeloom', name: 'Tradeloom', state: 'free' },
       owner: { firstName: 'Sara', lastName: 'Berg', email: 't1@example.test' },
       people: 2,
       lastActiveAt: '2026-12-25T08:00:00.000Z',
@@ -69,11 +89,12 @@ describe('OwnerShopsService', () => {
       chatAllowance: 5000,
     });
     expect(page.data[1]).toMatchObject({
-      plan: 'chat',
+      plan: { key: 'chat', name: 'Chat', state: 'free' },
+      chatAllowance: 1000,
       lastActiveAt: null,
       chatMessages: 0,
     });
-    // Without the chat there is no allowance; a set no plan has has no plan
+    // Without the chat there is no allowance; before its subscription is made, no plan
     expect(page.data[2]).toMatchObject({
       plan: null,
       chatMessages: 0,

@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { PageQuerySchema, paginatedResponse } from './common.contracts';
 import { TenantRecordSchema } from './records.generated';
 import { TenantApprovalSchema } from './signup-review.contracts';
-import { TenantPlanSchema } from './plans.contracts';
+import { ShopPlanSchema } from './plans.contracts';
 
 // Tradeloom's owner area (docs/design/billing.md § 1): what the operator (super admin)
 // sees across every shop. Only the /owner/* routes read across shops.
@@ -25,8 +25,8 @@ export const OwnerShopSchema = TenantRecordSchema.pick({
   features: true,
   createdAt: true,
 }).extend({
-  /** The plan its features make, null for a set of features no plan has */
-  plan: TenantPlanSchema.nullable(),
+  /** Its plan and subscription state; null only before billing-service made it */
+  plan: ShopPlanSchema.nullable(),
   owner: z
     .object({ firstName: z.string(), lastName: z.string(), email: z.string() })
     .nullable(),
@@ -36,7 +36,7 @@ export const OwnerShopSchema = TenantRecordSchema.pick({
   lastActiveAt: z.iso.datetime().nullable(),
   /** Messages the chat answered this month (UTC), Try it included, as its allowance counts them */
   chatMessages: z.number().int(),
-  /** The monthly allowance of its plan; null without the chat */
+  /** Its monthly allowance (Tenant.chatMessages); null without the chat */
   chatAllowance: z.number().int().nullable(),
 });
 export type OwnerShop = z.infer<typeof OwnerShopSchema>;

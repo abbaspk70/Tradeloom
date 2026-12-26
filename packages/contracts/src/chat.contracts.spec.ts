@@ -4,7 +4,6 @@ import {
   ChatLookSchema,
   ChatWidgetFeedbackSchema,
   ChatConversationQuerySchema,
-  chatAllowance,
 } from './chat.contracts';
 
 const valid = {
@@ -255,7 +254,7 @@ describe('the trade-in page link', () => {
   });
 });
 
-describe('conversation days, allowance and Try it', () => {
+describe('conversation days and Try it', () => {
   it('keeps conversations 30, 90 or 180 days only', () => {
     expect(
       SaveChatSettingsSchema.safeParse({ ...valid, conversationDays: 180 })
@@ -265,15 +264,6 @@ describe('conversation days, allowance and Try it', () => {
       SaveChatSettingsSchema.safeParse({ ...valid, conversationDays: 365 })
         .success,
     ).toBe(false);
-  });
-
-  it('gives each plan its allowance, a custom set the largest it includes', () => {
-    expect(chatAllowance(['chat'])).toBe(1000);
-    expect(chatAllowance(['chat', 'catalog'])).toBe(3000);
-    expect(chatAllowance(['chat', 'catalog', 'store_sync', 'trade_in'])).toBe(
-      5000,
-    );
-    expect(chatAllowance(['chat', 'trade_in'])).toBe(5000);
   });
 
   it('takes a message up to 1000 characters', () => {

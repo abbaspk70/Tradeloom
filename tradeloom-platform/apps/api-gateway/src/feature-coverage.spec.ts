@@ -18,6 +18,8 @@ const EVERY_PLAN = new Set([
   'SignupReviewController',
   // The owner area: super admins only (docs/design/billing.md § 1)
   'OwnerController',
+  // Public, the signup page's plans
+  'PlanController',
   'TeamController',
   'TenantController',
   // Public, the chat widget on shops' websites; chat-service checks the plan (`chat`)

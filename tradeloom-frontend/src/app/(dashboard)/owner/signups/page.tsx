@@ -13,17 +13,12 @@ import { useAuth } from '@/contexts/AuthContext';
 import { signupReviewApi } from '@/lib/api';
 import type { PageMeta, SignupReview, TenantApproval, TenantFeature } from '@/types';
 import { Card, EmptyState, Modal, PageHeader, Pagination } from '@/components/ui';
-
-/** "Chat Pro", or the features of a custom set */
-function planLabel(features: readonly TenantFeature[]): string {
-  const plan = planOf(features);
-  if (plan) return TENANT_PLANS[plan].label;
-  return features.length === 0 ? 'Settings only' : `Custom: ${features.join(', ')}`;
-}
+import { planLabel } from '@/components/owner/owner-labels';
 
 /**
  * Shops that signed up, waiting first (docs/design/signup-approval.md). Nobody of a
- * waiting or rejected shop can sign in. Tradeloom's operator (super admin) only.
+ * waiting or rejected shop can sign in. Tradeloom's operator (super admin) only; in the
+ * owner area (/owner/signups, docs/design/billing.md § 1), /signups redirects here.
  */
 export default function SignupsPage() {
   const { getToken, user } = useAuth();

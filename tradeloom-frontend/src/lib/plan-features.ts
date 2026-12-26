@@ -2,7 +2,7 @@ import type { TenantFeature } from '@tradeloom/contracts';
 
 // Which feature of a shop's plan each screen belongs to (docs/design/chatbot.md § 1).
 // The gateway refuses the routes anyway; this keeps the sidebar and the pages from
-// offering what the plan lacks. Screens not listed (Dashboard, Settings, Signups) are
+// offering what the plan lacks. Screens not listed (Dashboard, Settings, the owner area) are
 // in every plan. Longest prefix first: a trade-in draft is trade-in, other drafts catalog.
 const SCREEN_FEATURES: [prefix: string, feature: TenantFeature][] = [
   ['/content-drafts/trade-in', 'trade_in'],

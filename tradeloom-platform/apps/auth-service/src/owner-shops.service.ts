@@ -1,0 +1,145 @@
+import { Injectable } from '@nestjs/common';
+import {
+  PrismaService,
+  chatAllowance,
+  pageArgs,
+  planOf,
+  toPage,
+} from '@app/shared';
+import type { OwnerShop, OwnerShopPage, OwnerShopsQuery } from '@app/shared';
+import { Prisma } from '@prisma/client';
+
+// The owner area's Shops screen (docs/design/billing.md § 1): every shop, for Tradeloom's
+// operator only (super admin, checked at the gateway). Read-only. Shops and their people
+// are this service's; the chat's monthly usage is chat-service's table, read here as a
+// report and never written.
+
+const ownerShopSelect = {
+  id: true,
+  name: true,
+  slug: true,
+  domain: true,
+  isActive: true,
+  approval: true,
+  features: true,
+  createdAt: true,
+  users: {
+    where: { isOwner: true },
+    select: { firstName: true, lastName: true, email: true },
+  },
+  _count: { select: { users: true } },
+} satisfies Prisma.TenantSelect;
+type OwnerShopRow = Prisma.TenantGetPayload<{ select: typeof ownerShopSelect }>;
+
+// "2026-12" in UTC, the month chat usage is counted in (chat-service's usageMonth)
+const usageMonth = (at: Date) => at.toISOString().slice(0, 7);
+
+@Injectable()
+export class OwnerShopsService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async list(
+    query: OwnerShopsQuery,
+    now: Date = new Date(),
+  ): Promise<OwnerShopPage> {
+    const where = shopsWhere(query);
+    const [rows, total] = await this.prisma.$transaction([
+      this.prisma.tenant.findMany({
+        where,
+        select: ownerShopSelect,
+        orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+        ...pageArgs(query),
+      }),
+      this.prisma.tenant.count({ where }),
+    ]);
+    const tenantIds = rows.map((row) => row.id);
+    const [lastSignIns, usage] = await Promise.all([
+      this.lastSignIns(tenantIds),
+      this.monthMessages(tenantIds, usageMonth(now)),
+    ]);
+    return toPage(
+      rows.map((row) =>
+        toOwnerShop(
+          row,
+          lastSignIns.get(row.id) ?? null,
+          usage.get(row.id) ?? 0,
+        ),
+      ),
+      total,
+      query,
+    );
+  }
+
+  private async lastSignIns(tenantIds: string[]): Promise<Map<string, Date>> {
+    if (tenantIds.length === 0) return new Map();
+    const groups = await this.prisma.user.groupBy({
+      by: ['tenantId'],
+      where: { tenantId: { in: tenantIds } },
+      _max: { lastLoginAt: true },
+    });
+    return new Map(
+      groups.flatMap((group) =>
+        group._max.lastLoginAt
+          ? [[group.tenantId, group._max.lastLoginAt]]
+          : [],
+      ),
+    );
+  }
+
+  /** Messages answered this month, every model, as the allowance counts them */
+  private async monthMessages(
+    tenantIds: string[],
+    month: string,
+  ): Promise<Map<string, number>> {
+    if (tenantIds.length === 0) return new Map();
+    const groups = await this.prisma.chatUsage.groupBy({
+      by: ['tenantId'],
+      where: { tenantId: { in: tenantIds }, month },
+      _sum: { messages: true },
+    });
+    return new Map(
+      groups.map((group) => [group.tenantId, group._sum.messages ?? 0]),
+    );
+  }
+}
+
+function shopsWhere(query: OwnerShopsQuery): Prisma.TenantWhereInput {
+  const where: Prisma.TenantWhereInput = {};
+  if (query.approval) where.approval = query.approval;
+  if (query.search) {
+    const contains = { contains: query.search, mode: 'insensitive' as const };
+    where.OR = [
+      { name: contains },
+      { slug: contains },
+      { domain: contains },
+      { users: { some: { email: contains } } },
+    ];
+  }
+  return where;
+}
+
+function toOwnerShop(
+  row: OwnerShopRow,
+  lastActiveAt: Date | null,
+  chatMessages: number,
+): OwnerShop {
+  const owner = row.users[0] ?? null;
+  return {
+    id: row.id,
+    name: row.name,
+    slug: row.slug,
+    domain: row.domain,
+    isActive: row.isActive,
+    approval: row.approval,
+    features: row.features,
+    createdAt: row.createdAt.toISOString(),
+    plan: planOf(row.features),
+    owner,
+    people: row._count.users,
+    lastActiveAt: lastActiveAt?.toISOString() ?? null,
+    chatMessages,
+    chatAllowance: row.features.includes('chat')
+      ? chatAllowance(row.features)
+      : null,
+  };
+}

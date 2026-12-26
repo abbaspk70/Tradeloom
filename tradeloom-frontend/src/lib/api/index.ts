@@ -16,6 +16,7 @@ export * from './images';
 export * from './api-tokens';
 export * from './team';
 export * from './signups';
+export * from './owner';
 export * from './oauth';
 export * from './content';
 export * from './emails';

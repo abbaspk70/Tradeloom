@@ -1,6 +1,6 @@
 # Billing, plans and the owner admin area
 
-**Status:** proposed 2026-12-26 · decided 2026-12-26: the proposed prices (below), prices in SEK and EUR, Stripe, a company of Tradeloom's own (not phoneneed.se's), plans and prices changed on screens in an owner admin area, never in code. Not built.
+**Status:** proposed 2026-12-26 · decided 2026-12-26: the proposed prices (below), prices in SEK and EUR, Stripe, a company of Tradeloom's own (not phoneneed.se's), plans and prices changed on screens in an owner admin area, never in code. Being built: B1 built 2026-12-26.
 
 ## Problem
 
@@ -97,7 +97,7 @@ Everything below can be built and tested before then with Stripe's test mode, wh
 
 ## Build order
 
-1. **B1 The owner area**: the Tradeloom sidebar section, Signups moved to `/owner/signups`, the Shops list (read-only: plan, features, approval, this month's messages).
+1. **B1 The owner area**: the Tradeloom sidebar section, Signups moved to `/owner/signups`, the Shops list (read-only: plan, features, approval, this month's messages). **Built 2026-12-26**: `GET /owner/shops` (`OwnerController`, super admin; `?search=` in name, address, domain and people's emails, `?approval=`, paginated) → auth-service `OWNER_SHOP_LIST` (`OwnerShopsService`: shops and people are auth-service's; this month's `ChatUsage` is read as a report, never written); each shop with its plan, owner, people, last sign-in, chat messages this month against the allowance. The Signups API stays at `/signups`; the screen's old address and the review email link go to `/owner/signups`. A shop's own deal, billing state and Open one come with B2–B6.
 2. **B2 Plans as data**: billing-service (port 4012, boundary as § 4), `Plan` / `PlanPrice` / `BillingSettings` / `Subscription` seeded from the constants (every existing shop `free` on its current plan, so nothing changes for anyone), `Tenant.chatMessages`, the Plans screen without Stripe, the signup page and chat-service reading the tables, `TenantApproved` from auth-service; the constants removed.
 3. **B3 Stripe in test mode**: Stripe prices made from the Plans screen, Checkout, webhooks, Settings → Billing, the customer portal, plan changes with proration.
 4. **B4 Trial and failed payments**: `trialing`, `past_due`, `ended`, the grace days, the billing emails, the banner.

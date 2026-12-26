@@ -11,6 +11,7 @@ import { AuthController } from './controllers/auth.controller';
 import { ApiTokenController } from './controllers/api-token.controller';
 import { TeamController } from './controllers/team.controller';
 import { SignupReviewController } from './controllers/signup-review.controller';
+import { OwnerController } from './controllers/owner.controller';
 import { OAuthController } from './controllers/oauth.controller';
 import { ContentDraftController } from './controllers/content-draft.controller';
 import { ServiceDraftController } from './controllers/service-draft.controller';
@@ -106,6 +107,7 @@ const tcpClient = (
     ApiTokenController,
     TeamController,
     SignupReviewController,
+    OwnerController,
     ChatController,
     ChatWidgetController,
     ChatLeadController,

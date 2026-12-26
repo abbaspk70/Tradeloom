@@ -1,0 +1,191 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { TENANT_APPROVAL_LABELS, TenantApprovalValues } from '@tradeloom/contracts';
+import { useAuth } from '@/contexts/AuthContext';
+import { ownerApi } from '@/lib/api';
+import type { OwnerShop, PageMeta, TenantApproval } from '@/types';
+import { Card, EmptyState, PageHeader, Pagination } from '@/components/ui';
+import { chatMessagesText, lastActiveText, planLabel } from '@/components/owner/owner-labels';
+import { usageShare } from '@/components/chat/chat-usage';
+
+/**
+ * Every shop on Tradeloom (docs/design/billing.md § 1): plan, people, this month's chat
+ * messages against the allowance, when it signed up and when someone last signed in
+ * Read-only; plans are changed on Signups. Tradeloom's operator (super admin) only.
+ */
+export default function ShopsPage() {
+  const { getToken, user } = useAuth();
+  const [approval, setApproval] = useState<TenantApproval | ''>('');
+  const [searchInput, setSearchInput] = useState('');
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [result, setResult] = useState<{ data: OwnerShop[]; meta: PageMeta } | null>(null);
+  const [error, setError] = useState('');
+  const requestKey = `${approval}|${search}|${page}`;
+  const [loadedKey, setLoadedKey] = useState('');
+  const isLoading = loadedKey !== requestKey;
+
+  // The search runs a moment after typing stops
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setSearch(searchInput.trim());
+      setPage(1);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
+
+  useEffect(() => {
+    const token = getToken();
+    if (!token) return;
+    let cancelled = false;
+    ownerApi
+      .getShops(token, { approval: approval || undefined, search: search || undefined, page, limit: 50 })
+      .then((data) => {
+        if (cancelled) return;
+        setResult(data);
+        setError('');
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) setError(err instanceof Error ? err.message : 'The shops could not be loaded');
+      })
+      .finally(() => {
+        if (!cancelled) setLoadedKey(requestKey);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [getToken, approval, search, page, requestKey]);
+
+  if (user && user.role !== 'SUPER_ADMIN') {
+    return <EmptyState title="Not available" description="Shops are for Tradeloom's operator." />;
+  }
+
+  const filters: { value: TenantApproval | ''; label: string }[] = [
+    { value: '', label: 'All' },
+    ...TenantApprovalValues.map((value) => ({ value, label: TENANT_APPROVAL_LABELS[value] })),
+  ];
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Shops"
+        description="Every shop on Tradeloom: its plan, its people and how much of the chat it used this month (UTC). Change a shop's plan on Signups."
+      />
+
+      <Card>
+        <div className="mb-4 flex flex-wrap items-center gap-3">
+          <div className="flex rounded-lg border border-gray-300 overflow-hidden text-sm w-fit" role="tablist">
+            {filters.map((option) => (
+              <button
+                key={option.value || 'all'}
+                type="button"
+                role="tab"
+                aria-selected={approval === option.value}
+                onClick={() => {
+                  setApproval(option.value);
+                  setPage(1);
+                }}
+                className={`px-3 py-1.5 ${approval === option.value ? 'bg-blue-600 text-white' : 'bg-white text-gray-700 hover:bg-gray-50'}`}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+          <input
+            type="search"
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+            placeholder="Search name, address or email"
+            aria-label="Search shops"
+            maxLength={100}
+            className="w-72 rounded-lg border border-gray-300 px-3 py-1.5 text-sm"
+          />
+        </div>
+
+        {error && (
+          <div className="mb-4 px-4 py-3 rounded-lg text-sm bg-red-50 text-red-700 border border-red-200">{error}</div>
+        )}
+
+        {isLoading && !result ? (
+          <p className="text-sm text-gray-500">Loading…</p>
+        ) : !result || result.data.length === 0 ? (
+          <EmptyState title="No shops" description={search ? `No shop matches “${search}”.` : 'No shop in this group.'} />
+        ) : (
+          <div className={`overflow-x-auto ${isLoading ? 'opacity-60' : ''}`}>
+            <table className="min-w-full text-sm">
+              <thead>
+                <tr className="text-left text-gray-500 border-b border-gray-200">
+                  <th className="py-2 pr-4 font-medium">Shop</th>
+                  <th className="py-2 pr-4 font-medium">Owner</th>
+                  <th className="py-2 pr-4 font-medium">Plan</th>
+                  <th className="py-2 pr-4 font-medium">Chat this month</th>
+                  <th className="py-2 pr-4 font-medium text-right">People</th>
+                  <th className="py-2 pr-4 font-medium">Signed up</th>
+                  <th className="py-2 font-medium">Last sign-in</th>
+                </tr>
+              </thead>
+              <tbody>
+                {result.data.map((shop) => (
+                  <ShopRow key={shop.id} shop={shop} />
+                ))}
+              </tbody>
+            </table>
+            <Pagination meta={result.meta} onPageChange={setPage} disabled={isLoading} />
+          </div>
+        )}
+      </Card>
+    </div>
+  );
+}
+
+function ShopRow({ shop }: { shop: OwnerShop }) {
+  const share = shop.chatAllowance === null ? null : usageShare(shop.chatMessages, shop.chatAllowance);
+  return (
+    <tr className="border-b border-gray-100 align-top">
+      <td className="py-2 pr-4">
+        <p className="font-medium text-gray-900">{shop.name}</p>
+        <p className="text-gray-500">{shop.domain ?? shop.slug}</p>
+        <div className="mt-1 flex gap-1">
+          {shop.approval !== 'approved' && (
+            <span className="rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-800">
+              {TENANT_APPROVAL_LABELS[shop.approval]}
+            </span>
+          )}
+          {!shop.isActive && <span className="rounded bg-gray-200 px-1.5 py-0.5 text-xs text-gray-700">Deactivated</span>}
+        </div>
+      </td>
+      <td className="py-2 pr-4 text-gray-700">
+        {shop.owner ? (
+          <>
+            <p>
+              {shop.owner.firstName} {shop.owner.lastName}
+            </p>
+            <p className="text-gray-500">{shop.owner.email}</p>
+          </>
+        ) : (
+          <span className="text-gray-400">No owner</span>
+        )}
+      </td>
+      <td className="py-2 pr-4 text-gray-700">{planLabel(shop.features)}</td>
+      <td className="py-2 pr-4 text-gray-700 min-w-40">
+        <p>{chatMessagesText(shop.chatMessages, shop.chatAllowance)}</p>
+        {share && (
+          <div
+            className="mt-1 h-1.5 w-32 rounded bg-gray-200"
+            role="meter"
+            aria-label={`${shop.name}: chat used this month`}
+            aria-valuenow={share.percent}
+            aria-valuemin={0}
+            aria-valuemax={100}
+          >
+            <div className={`h-1.5 rounded ${share.color}`} style={{ width: `${share.percent}%` }} />
+          </div>
+        )}
+      </td>
+      <td className="py-2 pr-4 text-gray-700 text-right">{shop.people}</td>
+      <td className="py-2 pr-4 text-gray-600 whitespace-nowrap">{new Date(shop.createdAt).toLocaleDateString('en-GB')}</td>
+      <td className="py-2 text-gray-600 whitespace-nowrap">{lastActiveText(shop.lastActiveAt)}</td>
+    </tr>
+  );
+}

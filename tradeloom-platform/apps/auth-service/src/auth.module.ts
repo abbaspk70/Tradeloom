@@ -12,6 +12,8 @@ import { OAuthService } from './oauth.service';
 import { TeamService } from './team.service';
 import { SignupReviewController } from './signup-review.controller';
 import { SignupReviewService } from './signup-review.service';
+import { OwnerShopsController } from './owner-shops.controller';
+import { OwnerShopsService } from './owner-shops.service';
 
 @Module({
   imports: [
@@ -40,6 +42,7 @@ import { SignupReviewService } from './signup-review.service';
     TeamController,
     OAuthController,
     SignupReviewController,
+    OwnerShopsController,
   ],
   providers: [
     AuthService,
@@ -47,6 +50,7 @@ import { SignupReviewService } from './signup-review.service';
     TeamService,
     OAuthService,
     SignupReviewService,
+    OwnerShopsService,
   ],
 })
 export class AuthModule {}

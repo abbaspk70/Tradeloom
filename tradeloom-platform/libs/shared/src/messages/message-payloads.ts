@@ -25,6 +25,7 @@ import type {
   AcceptInviteDto,
   ChangeMemberRoleDto,
   SignupReviewQuery,
+  OwnerShopsQuery,
   SetTenantFeaturesDto,
   SaveChatSettingsDto,
   ChatLookDto,
@@ -1114,6 +1115,8 @@ export interface MessagePayloads {
     id: string;
   };
   [MESSAGE_PATTERNS.SIGNUP_REVIEW_LIST]: SignupReviewQuery;
+  /** Every shop, for the operator; no tenantId: the one cross-shop read (super admins, at the gateway) */
+  [MESSAGE_PATTERNS.OWNER_SHOP_LIST]: OwnerShopsQuery;
   /** tenantId: the shop reviewed; the reviewer is a super admin of another shop */
   [MESSAGE_PATTERNS.SIGNUP_REVIEW_APPROVE]: {
     tenantId: string;

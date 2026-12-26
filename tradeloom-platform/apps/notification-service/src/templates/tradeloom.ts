@@ -91,7 +91,7 @@ export const signupReviewAlertValues = (
   owner_name: data.ownerName,
   owner_email: data.ownerEmail,
   plan: data.plan ?? 'Tradeloom',
-  signups_link: `${appUrl}/signups`,
+  signups_link: `${appUrl}/owner/signups`,
 });
 
 // What happens at each step, in the shop admin's words

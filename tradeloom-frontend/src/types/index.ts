@@ -249,6 +249,10 @@ export type TenantApproval = Contracts.TenantApproval;
 export type TenantFeature = Contracts.TenantFeature;
 export type SignupReviewPageQuery = Partial<Contracts.SignupReviewQuery>;
 
+// The owner area's Shops screen (super admins)
+export type OwnerShop = Contracts.OwnerShop;
+export type OwnerShopsPageQuery = Partial<Contracts.OwnerShopsQuery>;
+
 export type CreateSyncResourceData = z.input<typeof Contracts.CreateSyncResourceSchema>;
 
 export type UpdateSyncResourceData = z.input<typeof Contracts.UpdateSyncResourceSchema>;

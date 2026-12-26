@@ -20,7 +20,7 @@ Anyone could sign up on the live server and get a working shop at once. Tradeloo
   - A super admin cannot review their own shop (400).
   - Rejected shops stay as rows (nothing in them: they never signed in), so a mistake can be undone by approving.
 - **Emails** (Tradeloom's own, in English, `notification-service/src/templates/tradeloom.ts`):
-  - `signup_review_alert` to every active super admin: who signed up, with a link to `/signups`. Queued after the signup commits; a failed queue is logged (`signup_alert_failed`) and never fails the signup.
+  - `signup_review_alert` to every active super admin: who signed up, with a link to `/owner/signups` (the screen moved into the owner area 2026-12-26, billing.md § 1; `/signups` redirects). Queued after the signup commits; a failed queue is logged (`signup_alert_failed`) and never fails the signup.
   - `signup_approved` to the owner once approved: a link to sign in. Rejecting sends nothing.
 - **Who is the operator.** No screen gives `SUPER_ADMIN`, on purpose. `scripts/data-fixes/make-platform-owner.sql` sets it for one email, given as a psql variable (the repository is public, so the email is never in a file). The person signs in again afterwards.
 - **Shops that existed** (phoneneed.se) are approved by the migration (`20261223120000_tenant_approval`: existing rows `approved`, the default then `pending`).

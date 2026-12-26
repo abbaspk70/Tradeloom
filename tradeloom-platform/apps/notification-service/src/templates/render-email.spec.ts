@@ -313,7 +313,7 @@ describe('the signup approval emails (Tradeloom’s own)', () => {
     expect(email.text).toContain(
       'Sara Berg (sara@example.test) signed up Fix <Shop> on Tradeloom, plan Chat.',
     );
-    expect(email.text).toContain('https://app.example/signups');
+    expect(email.text).toContain('https://app.example/owner/signups');
     expect(email.html).toContain('Fix &lt;Shop&gt;');
   });
 

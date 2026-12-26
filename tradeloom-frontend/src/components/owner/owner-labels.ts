@@ -1,0 +1,28 @@
+import { TENANT_PLANS, planOf } from '@tradeloom/contracts';
+import type { TenantFeature } from '@/types';
+
+/** "Chat Pro", or the features of a custom set */
+export function planLabel(features: readonly TenantFeature[]): string {
+  const plan = planOf(features);
+  if (plan) return TENANT_PLANS[plan].label;
+  return features.length === 0 ? 'Settings only' : `Custom: ${features.join(', ')}`;
+}
+
+/** "412 of 5,000", or "No chat" for a shop without it */
+export function chatMessagesText(messages: number, allowance: number | null): string {
+  if (allowance === null) return messages > 0 ? `${messages.toLocaleString('en-GB')} (no chat now)` : 'No chat';
+  return `${messages.toLocaleString('en-GB')} of ${allowance.toLocaleString('en-GB')}`;
+}
+
+/** "Today", "Yesterday", "5 days ago", then the date; "Never" without a sign-in */
+export function lastActiveText(iso: string | null, now: Date = new Date()): string {
+  if (!iso) return 'Never';
+  const at = new Date(iso);
+  const days = Math.floor((startOfDay(now) - startOfDay(at)) / 86_400_000);
+  if (days <= 0) return 'Today';
+  if (days === 1) return 'Yesterday';
+  if (days < 30) return `${days} days ago`;
+  return at.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+const startOfDay = (at: Date) => new Date(at.getFullYear(), at.getMonth(), at.getDate()).getTime();

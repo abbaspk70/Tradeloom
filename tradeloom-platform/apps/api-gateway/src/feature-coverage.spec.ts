@@ -16,6 +16,8 @@ const EVERY_PLAN = new Set([
   'OAuthController',
   'ShopLocationController',
   'SignupReviewController',
+  // The owner area: super admins only (docs/design/billing.md § 1)
+  'OwnerController',
   'TeamController',
   'TenantController',
   // Public, the chat widget on shops' websites; chat-service checks the plan (`chat`)

@@ -89,6 +89,8 @@ export const MESSAGE_PATTERNS = {
   SIGNUP_REVIEW_APPROVE: 'auth.signup_review.approve',
   SIGNUP_REVIEW_REJECT: 'auth.signup_review.reject',
   SIGNUP_REVIEW_SET_FEATURES: 'auth.signup_review.set_features',
+  // The owner area (docs/design/billing.md § 1): super admins only, across every shop
+  OWNER_SHOP_LIST: 'auth.owner.shop_list',
   OAUTH_CLIENT_REGISTER: 'auth.oauth.client_register',
   OAUTH_CLIENT_GET: 'auth.oauth.client_get',
   OAUTH_AUTHORIZE: 'auth.oauth.authorize',

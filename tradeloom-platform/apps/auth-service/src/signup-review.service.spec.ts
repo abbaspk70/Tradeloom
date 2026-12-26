@@ -13,7 +13,14 @@ const shop = (approval: string, features = ['catalog', 'chat']) => ({
   features,
   createdAt: new Date('2026-12-23T10:00:00Z'),
   users: [{ firstName: 'Sara', lastName: 'Berg', email: 'sara@example.test' }],
-  subscription: { planKey: 'chat', state: 'pending', plan: { name: 'Chat' } },
+  subscription: {
+    planKey: 'chat',
+    state: 'pending',
+    plan: { name: 'Chat' },
+    dealMessages: null,
+    dealFeatures: [],
+    dealNote: null,
+  },
 });
 
 describe('SignupReviewService', () => {

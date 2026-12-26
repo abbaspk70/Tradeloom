@@ -1069,6 +1069,9 @@ export const SubscriptionRecordSchema = z.object({
   trialEndsAt: z.iso.datetime().nullable(),
   trialReminderSentAt: z.iso.datetime().nullable(),
   pastDueSince: z.iso.datetime().nullable(),
+  dealMessages: z.number().int().nullable(),
+  dealFeatures: z.array(z.enum(TenantFeatureValues)),
+  dealNote: z.string().nullable(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });

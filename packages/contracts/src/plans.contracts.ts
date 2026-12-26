@@ -122,8 +122,24 @@ export const SaveBillingSettingsSchema = z.strictObject({
 });
 export type SaveBillingSettingsDto = z.infer<typeof SaveBillingSettingsSchema>;
 
+/** A shop's own deal (billing.md § 5): its own monthly chat messages and features, and why */
+export const ShopDealSchema = z.strictObject({
+  /** null: the plan's monthly messages */
+  messages: z.number().int().min(0).max(1_000_000).nullable(),
+  /** Empty: the plan's features */
+  features: z.array(TenantFeatureSchema).max(TenantFeatureValues.length),
+  note: z.string().trim().max(500).nullable(),
+});
+export type ShopDeal = z.infer<typeof ShopDealSchema>;
+
 /** PUT /owner/shops/:tenantId/plan */
-export const SetShopPlanSchema = z.strictObject({ plan: PlanKeySchema });
+export const SetShopPlanSchema = z.strictObject({
+  plan: PlanKeySchema,
+  /** Make the shop free on the plan, given by Tradeloom (from a trial, ended, or not paying) */
+  free: z.boolean().optional(),
+  /** Its own deal; absent keeps it, null removes it */
+  deal: ShopDealSchema.nullish(),
+});
 export type SetShopPlanDto = z.infer<typeof SetShopPlanSchema>;
 
 // Responses
@@ -179,6 +195,7 @@ export const ShopPlanSchema = z.object({
   key: z.string(),
   name: z.string(),
   state: SubscriptionStateSchema,
+  deal: ShopDealSchema.nullable(),
 });
 export type ShopPlan = z.infer<typeof ShopPlanSchema>;
 

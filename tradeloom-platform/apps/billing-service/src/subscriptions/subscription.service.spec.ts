@@ -19,6 +19,8 @@ const plans = {
   },
 };
 const reviewer = { reviewerId: 'op', reviewerTenantId: 'own' };
+// A subscription without its own deal
+const noDeal = { dealMessages: null, dealFeatures: [], dealNote: null };
 
 describe('SubscriptionService', () => {
   const tx = {
@@ -72,10 +74,18 @@ describe('SubscriptionService', () => {
     prisma.plan.findUniqueOrThrow.mockImplementation(byKey);
     prisma.plan.findMany.mockResolvedValue(Object.values(plans));
     prisma.subscription.upsert.mockImplementation(
-      ({ create }: { create: object }) => Promise.resolve(create),
+      ({ create }: { create: object }) =>
+        Promise.resolve({ ...noDeal, ...create }),
     );
     tx.subscription.update.mockImplementation(({ data }: { data: object }) =>
-      Promise.resolve({ tenantId: 't1', state: 'free', ...data }),
+      Promise.resolve({
+        tenantId: 't1',
+        planKey: 'chat',
+        state: 'free',
+        plan: { name: 'Chat' },
+        ...noDeal,
+        ...data,
+      }),
     );
     tx.stripeEvent.createMany.mockResolvedValue({ count: 1 });
   });
@@ -107,7 +117,12 @@ describe('SubscriptionService', () => {
   });
 
   describe('approved', () => {
-    const pending = { tenantId: 't1', planKey: 'chat', state: 'pending' };
+    const pending = {
+      tenantId: 't1',
+      planKey: 'chat',
+      state: 'pending',
+      ...noDeal,
+    };
 
     it("starts a pending shop's trial: the plan's features, the trial's messages", async () => {
       prisma.subscription.findUnique.mockResolvedValue(pending);
@@ -191,20 +206,104 @@ describe('SubscriptionService', () => {
         tenantId: 't1',
         planKey: 'tradeloom',
         state: 'free',
+        stripeSubscriptionId: null,
+        ...noDeal,
       });
     });
 
     it('moves the shop to the plan and gives it the plan’s features and allowance', async () => {
       const plan = await service.setPlan('t1', reviewer, { plan: 'chat' });
-      expect(tx.subscription.update).toHaveBeenCalledWith({
-        where: { tenantId: 't1' },
-        data: { planKey: 'chat' },
-      });
+      expect(tx.subscription.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { tenantId: 't1' },
+          data: { planKey: 'chat' },
+        }),
+      );
       expect(tx.tenant.update).toHaveBeenCalledWith({
         where: { id: 't1' },
         data: { features: ['chat'], chatMessages: 1000 },
       });
-      expect(plan).toEqual({ key: 'chat', name: 'Chat', state: 'free' });
+      expect(plan).toEqual({
+        key: 'chat',
+        name: 'Chat',
+        state: 'free',
+        deal: null,
+      });
+    });
+
+    it('makes a shop in a trial free on the plan', async () => {
+      prisma.subscription.findUnique.mockResolvedValue({
+        tenantId: 't1',
+        planKey: 'chat',
+        state: 'trialing',
+        stripeSubscriptionId: null,
+        ...noDeal,
+      });
+      await service.setPlan('t1', reviewer, { plan: 'chat', free: true });
+      expect(tx.subscription.update).toHaveBeenCalledWith(
+        expect.objectContaining({ data: { planKey: 'chat', state: 'free' } }),
+      );
+      expect(tx.tenant.update).toHaveBeenCalledWith({
+        where: { id: 't1' },
+        data: { features: ['chat'], chatMessages: 1000 },
+      });
+    });
+
+    it("gives the shop its own deal: messages and features over the plan's", async () => {
+      const plan = await service.setPlan('t1', reviewer, {
+        plan: 'chat',
+        deal: {
+          messages: 9000,
+          features: ['chat', 'catalog'],
+          note: ' Pilot ',
+        },
+      });
+      expect(tx.subscription.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: {
+            planKey: 'chat',
+            dealMessages: 9000,
+            dealFeatures: ['chat', 'catalog'],
+            dealNote: ' Pilot ',
+          },
+        }),
+      );
+      expect(tx.tenant.update).toHaveBeenCalledWith({
+        where: { id: 't1' },
+        data: { features: ['chat', 'catalog'], chatMessages: 9000 },
+      });
+      expect(plan.deal).toEqual({
+        messages: 9000,
+        features: ['chat', 'catalog'],
+        note: ' Pilot ',
+      });
+    });
+
+    it('removes the deal with null', async () => {
+      await service.setPlan('t1', reviewer, { plan: 'chat', deal: null });
+      expect(tx.subscription.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: {
+            planKey: 'chat',
+            dealMessages: null,
+            dealFeatures: [],
+            dealNote: null,
+          },
+        }),
+      );
+    });
+
+    it('refuses free for a shop waiting for approval (400)', async () => {
+      prisma.subscription.findUnique.mockResolvedValue({
+        tenantId: 't1',
+        planKey: 'chat',
+        state: 'pending',
+        stripeSubscriptionId: null,
+        ...noDeal,
+      });
+      await expect(
+        service.setPlan('t1', reviewer, { plan: 'chat', free: true }),
+      ).rejects.toMatchObject({ status: 400 });
     });
 
     it('keeps the trial’s messages for a shop in a trial', async () => {
@@ -212,6 +311,8 @@ describe('SubscriptionService', () => {
         tenantId: 't1',
         planKey: 'chat',
         state: 'trialing',
+        plan: { name: 'Chat' },
+        ...noDeal,
       });
       await service.setPlan('t1', reviewer, { plan: 'chat' });
       expect(tx.tenant.update).toHaveBeenCalledWith({
@@ -225,6 +326,8 @@ describe('SubscriptionService', () => {
         tenantId: 't1',
         planKey: 'chat',
         state: 'ended',
+        plan: { name: 'Chat' },
+        ...noDeal,
       });
       await service.setPlan('t1', reviewer, { plan: 'chat' });
       expect(tx.tenant.update).not.toHaveBeenCalled();
@@ -244,17 +347,29 @@ describe('SubscriptionService', () => {
       expect(prisma.$transaction).not.toHaveBeenCalled();
     });
 
-    it('refuses a shop paying through Stripe (its admin changes the plan there)', async () => {
+    it('refuses a plan change or free for a shop paying through Stripe, but sets its deal', async () => {
       prisma.subscription.findUnique.mockResolvedValue({
         tenantId: 't1',
         planKey: 'chat',
         state: 'active',
         stripeSubscriptionId: 'sub_1',
+        ...noDeal,
       });
       await expect(
         service.setPlan('t1', reviewer, { plan: 'tradeloom' }),
       ).rejects.toMatchObject({ status: 409 });
+      await expect(
+        service.setPlan('t1', reviewer, { plan: 'chat', free: true }),
+      ).rejects.toMatchObject({ status: 409 });
       expect(prisma.$transaction).not.toHaveBeenCalled();
+      await service.setPlan('t1', reviewer, {
+        plan: 'chat',
+        deal: { messages: 2000, features: [], note: null },
+      });
+      expect(tx.tenant.update).toHaveBeenCalledWith({
+        where: { id: 't1' },
+        data: { features: ['chat'], chatMessages: 2000 },
+      });
     });
   });
 
@@ -265,6 +380,7 @@ describe('SubscriptionService', () => {
       state: 'free',
       stripeCustomerId: 'cus_1',
       stripeSubscriptionId: null,
+      ...noDeal,
     };
     const stripeSub = (overrides: object = {}) =>
       ({

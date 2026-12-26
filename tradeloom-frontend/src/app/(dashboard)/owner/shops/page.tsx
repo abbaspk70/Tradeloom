@@ -189,6 +189,7 @@ function ShopRow({ shop, onChangePlan }: { shop: OwnerShop; onChangePlan: (() =>
       <td className="py-2 pr-4 text-gray-700">
         <p>{plan.name}</p>
         {plan.state && <p className="text-xs text-gray-500">{plan.state}</p>}
+        {plan.deal && <p className="text-xs text-gray-500 max-w-56">{plan.deal}</p>}
         {onChangePlan && (
           <button type="button" onClick={onChangePlan} className="text-blue-600 hover:text-blue-500">
             Change plan

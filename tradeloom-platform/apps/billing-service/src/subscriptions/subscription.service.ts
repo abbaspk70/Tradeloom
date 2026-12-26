@@ -5,7 +5,12 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { DEFAULT_PLAN_KEY, PrismaService } from '@app/shared';
+import {
+  DEFAULT_PLAN_KEY,
+  PrismaService,
+  shopPlanSelect,
+  toShopPlan,
+} from '@app/shared';
 import type {
   SetShopPlanDto,
   ShopPlan,
@@ -14,7 +19,7 @@ import type {
 } from '@app/shared';
 import { Prisma } from '@prisma/client';
 import type Stripe from 'stripe';
-import { grantsFor } from './plan-grants';
+import { grantsFor, type GrantSubject } from './plan-grants';
 import { BillingEmailsService } from './billing-emails.service';
 import { StripeAccount } from '../stripe/stripe-account';
 import { decideSync, itemOf, stateFromStripe } from '../stripe/stripe-sync';
@@ -90,7 +95,13 @@ export class SubscriptionService {
         where: { tenantId },
         data: { state, trialEndsAt },
       });
-      await applyGrants(tx, tenantId, state, plan, settings.trialMessages);
+      await applyGrants(
+        tx,
+        tenantId,
+        { ...subscription, state },
+        plan,
+        settings.trialMessages,
+      );
     });
     this.logger.log({
       event: 'subscription_started',
@@ -161,7 +172,12 @@ export class SubscriptionService {
     return true;
   }
 
-  /** The operator's Change plan (Signups, Shops): takes effect on the shop's next request */
+  /**
+   * The operator's Change plan (Signups, Shops): the plan, optionally free (given by
+   * Tradeloom, also from a trial or after the end) and the shop's own deal. Takes effect
+   * on the shop's next request. A shop paying through Stripe keeps its plan and state
+   * (its admin changes them in Settings → Billing); its own deal can still be set.
+   */
   async setPlan(
     tenantId: string,
     reviewer: Reviewer,
@@ -180,31 +196,51 @@ export class SubscriptionService {
     });
     if (!plan) throw new BadRequestException(`Unknown plan '${dto.plan}'`);
     const current = await this.ensure(tenantId);
-    if (paysThroughStripe(current)) {
+    if (
+      paysThroughStripe(current) &&
+      (plan.key !== current.planKey || dto.free)
+    ) {
       // Stripe would keep charging the old plan: the shop's admin changes it (Settings → Billing)
       throw new ConflictException(
         "This shop pays through Stripe: its plan is changed in the shop's Settings → Billing",
       );
     }
+    if (dto.free && current.state === 'pending') {
+      throw new BadRequestException(
+        'A shop waiting for approval is made free by approving it',
+      );
+    }
     const { trialMessages } = await this.settings();
-    const subscription = await this.prisma.$transaction(async (tx) => {
-      const updated = await tx.subscription.update({
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const row = await tx.subscription.update({
         where: { tenantId },
-        data: { planKey: plan.key },
+        data: {
+          planKey: plan.key,
+          ...(dto.free && { state: 'free' as const }),
+          ...(dto.deal !== undefined && {
+            dealMessages: dto.deal?.messages ?? null,
+            dealFeatures: dto.deal?.features ?? [],
+            dealNote: dto.deal?.note || null,
+          }),
+        },
+        select: shopPlanSelect,
       });
       // An ended shop keeps holding nothing; it gets the plan when it pays
-      if (updated.state !== 'ended') {
-        await applyGrants(tx, tenantId, updated.state, plan, trialMessages);
+      if (row.state !== 'ended') {
+        await applyGrants(tx, tenantId, row, plan, trialMessages);
       }
-      return updated;
+      return row;
     });
     this.logger.log({
       event: 'subscription_plan_set',
       tenantId,
       planKey: plan.key,
+      state: updated.state,
+      free: dto.free ?? false,
+      deal: dto.deal === undefined ? 'kept' : dto.deal ? 'set' : 'removed',
       reviewerId: reviewer.reviewerId,
     });
-    return { key: plan.key, name: plan.name, state: subscription.state };
+    return toShopPlan(updated);
   }
 
   /**
@@ -284,7 +320,13 @@ export class SubscriptionService {
           ...(item && { currentPeriodEnd: item.currentPeriodEnd }),
         },
       });
-      await applyGrants(tx, row.tenantId, state, plan, trialMessages);
+      await applyGrants(
+        tx,
+        row.tenantId,
+        { ...row, state },
+        plan,
+        trialMessages,
+      );
       return false;
     });
     if (duplicate) return;
@@ -412,12 +454,12 @@ export async function claimEvent(
 async function applyGrants(
   tx: Prisma.TransactionClient,
   tenantId: string,
-  state: SubscriptionState,
+  subject: GrantSubject,
   plan: { features: TenantFeature[]; monthlyMessages: number },
   trialMessages: number,
 ): Promise<void> {
   await tx.tenant.update({
     where: { id: tenantId },
-    data: grantsFor(state, plan, trialMessages),
+    data: grantsFor(subject, plan, trialMessages),
   });
 }

@@ -24,7 +24,14 @@ const shop = (
   chatMessages,
   createdAt: new Date('2026-12-01T10:00:00Z'),
   subscription: planKey
-    ? { planKey, state: 'free', plan: { name: PLAN_NAMES[planKey] } }
+    ? {
+        planKey,
+        state: 'free',
+        plan: { name: PLAN_NAMES[planKey] },
+        dealMessages: null,
+        dealFeatures: [],
+        dealNote: null,
+      }
     : null,
   users: [{ firstName: 'Sara', lastName: 'Berg', email: `${id}@example.test` }],
   _count: { users },
@@ -86,7 +93,7 @@ describe('OwnerShopsService', () => {
       approval: 'approved',
       features: ['chat', 'catalog', 'store_sync', 'trade_in'],
       createdAt: '2026-12-01T10:00:00.000Z',
-      plan: { key: 'tradeloom', name: 'Tradeloom', state: 'free' },
+      plan: { key: 'tradeloom', name: 'Tradeloom', state: 'free', deal: null },
       owner: { firstName: 'Sara', lastName: 'Berg', email: 't1@example.test' },
       people: 2,
       lastActiveAt: '2026-12-25T08:00:00.000Z',

@@ -75,8 +75,8 @@ src/
                                 # (/nodes is "Pages", /service-templates "Service types"); Drafts shows how many change sets (pages, services and entities) wait for approval.
                                 # Sections with adminOnly (Chat, Integrations) are hidden from Staff (role USER); the gateway refuses them anyway.
                                 # Sections with platformOnly (Tradeloom, the owner area, docs/design/billing.md § 1) only for SUPER_ADMIN: Signups (/owner/signups: approve new shops,
-                                # docs/design/signup-approval.md; "Change plan"; /signups redirects there), Shops (/owner/shops: every shop, its plan and state, Change plan;
-                                # components/owner/owner-labels.ts, tested; ShopPlanModal shared by both) and Plans (/owner/plans: plans in order ▲▼, edit or new plan with prices in kr and €,
+                                # docs/design/signup-approval.md; "Change plan"; /signups redirects there), Shops (/owner/shops: every shop, its plan, state and own deal, Change plan;
+                                # components/owner/owner-labels.ts, tested; ShopPlanModal shared by both: the plan, Free given by Tradeloom, the own deal: messages, features, note) and Plans (/owner/plans: plans in order ▲▼, edit or new plan with prices in kr and €,
                                 # delete an unused one, Billing settings; components/owner/plan-form.ts and lib/plan-prices.ts, tested; docs/design/billing.md).
                                 # Sections whose screens the shop's plan lacks are hidden (`planAllows`, src/lib/plan-features.ts: screen → feature, tested);
                                 # the dashboard layout shows "Not in your plan" on such a screen, and the dashboard and Drafts leave out what the plan lacks.

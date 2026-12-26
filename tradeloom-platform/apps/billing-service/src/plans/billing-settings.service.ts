@@ -35,7 +35,7 @@ export class BillingSettingsService {
     return { ...settings, payments: this.account.mode };
   }
 
-  /** Saves them; the trial's messages reach every shop in a trial at once */
+  /** Saves them; the trial's messages reach every shop in a trial without its own deal's */
   async save(dto: SaveBillingSettingsDto): Promise<BillingSettings> {
     const trials = await this.prisma.$transaction(async (tx) => {
       await tx.billingSettings.update({
@@ -43,7 +43,7 @@ export class BillingSettingsService {
         data: dto,
       });
       const { count } = await tx.tenant.updateMany({
-        where: { subscription: { state: 'trialing' } },
+        where: { subscription: { state: 'trialing', dealMessages: null } },
         data: { chatMessages: dto.trialMessages },
       });
       return count;

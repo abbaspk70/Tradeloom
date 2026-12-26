@@ -1,5 +1,11 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaService, pageArgs, toPage } from '@app/shared';
+import {
+  PrismaService,
+  pageArgs,
+  shopPlanSelect,
+  toPage,
+  toShopPlan,
+} from '@app/shared';
 import type { OwnerShop, OwnerShopPage, OwnerShopsQuery } from '@app/shared';
 import { Prisma } from '@prisma/client';
 import { chatMonth } from '../packs/message-pack.service';
@@ -19,9 +25,7 @@ const ownerShopSelect = {
   features: true,
   chatMessages: true,
   createdAt: true,
-  subscription: {
-    select: { planKey: true, state: true, plan: { select: { name: true } } },
-  },
+  subscription: { select: shopPlanSelect },
   users: {
     where: { isOwner: true },
     select: { firstName: true, lastName: true, email: true },
@@ -149,13 +153,7 @@ function toOwnerShop(
     approval: row.approval,
     features: row.features,
     createdAt: row.createdAt.toISOString(),
-    plan: row.subscription
-      ? {
-          key: row.subscription.planKey,
-          name: row.subscription.plan.name,
-          state: row.subscription.state,
-        }
-      : null,
+    plan: row.subscription ? toShopPlan(row.subscription) : null,
     owner,
     people: row._count.users,
     lastActiveAt: lastActiveAt?.toISOString() ?? null,

@@ -12,7 +12,9 @@ import {
   getErrorMessage,
   getErrorStack,
   pageArgs,
+  shopPlanSelect,
   toPage,
+  toShopPlan,
 } from '@app/shared';
 import type {
   SignupReview,
@@ -40,9 +42,7 @@ const signupReviewSelect = {
     where: { isOwner: true },
     select: { firstName: true, lastName: true, email: true },
   },
-  subscription: {
-    select: { planKey: true, state: true, plan: { select: { name: true } } },
-  },
+  subscription: { select: shopPlanSelect },
 } satisfies Prisma.TenantSelect;
 type SignupReviewRow = Prisma.TenantGetPayload<{
   select: typeof signupReviewSelect;
@@ -209,12 +209,6 @@ function toSignupReview({
     reviewedAt: tenant.reviewedAt?.toISOString() ?? null,
     createdAt: tenant.createdAt.toISOString(),
     owner: users[0] ?? null,
-    plan: subscription
-      ? {
-          key: subscription.planKey,
-          name: subscription.plan.name,
-          state: subscription.state,
-        }
-      : null,
+    plan: subscription ? toShopPlan(subscription) : null,
   };
 }

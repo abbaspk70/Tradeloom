@@ -21,7 +21,9 @@ const planRow = (key: string, shops = 0) => ({
 describe('PlanService', () => {
   const tx = {
     plan: { update: jest.fn() },
-    tenant: { updateMany: jest.fn() },
+    tenant: { updateMany: jest.fn(), update: jest.fn() },
+    subscription: { findMany: jest.fn() },
+    billingSettings: { findUniqueOrThrow: jest.fn() },
     planPrice: { updateMany: jest.fn(), create: jest.fn() },
   };
   const prisma = {
@@ -50,6 +52,10 @@ describe('PlanService', () => {
     jest.clearAllMocks();
     prisma.plan.findUnique.mockResolvedValue(planRow('chat', 2));
     tx.tenant.updateMany.mockResolvedValue({ count: 2 });
+    tx.billingSettings.findUniqueOrThrow.mockResolvedValue({
+      trialMessages: 200,
+    });
+    tx.subscription.findMany.mockResolvedValue([]);
   });
 
   it('offers only offered plans to the signup page, with current prices, highest position first', async () => {
@@ -79,25 +85,44 @@ describe('PlanService', () => {
       monthlyMessages: 1500,
       offered: true,
     };
+    const noDeal = { dealMessages: null, dealFeatures: [] };
+    tx.subscription.findMany.mockResolvedValue([
+      { tenantId: 't1', state: 'free', ...noDeal },
+      { tenantId: 't2', state: 'trialing', ...noDeal },
+      { tenantId: 't3', state: 'active', dealMessages: 9000, dealFeatures: [] },
+      {
+        tenantId: 't4',
+        state: 'free',
+        dealMessages: null,
+        dealFeatures: ['chat'],
+      },
+    ]);
     await service.update('chat', dto);
     expect(tx.plan.update).toHaveBeenCalledWith({
       where: { key: 'chat' },
       data: dto,
     });
-    expect(tx.tenant.updateMany).toHaveBeenCalledWith({
-      where: {
-        subscription: {
+    expect(tx.subscription.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
           planKey: 'chat',
-          state: { in: ['pending', 'active', 'past_due', 'free'] },
+          state: { in: ['pending', 'trialing', 'active', 'past_due', 'free'] },
         },
-      },
-      data: { features: ['chat', 'catalog'], chatMessages: 1500 },
-    });
-    // A shop in a trial gets the features and keeps the trial's messages
-    expect(tx.tenant.updateMany).toHaveBeenCalledWith({
-      where: { subscription: { planKey: 'chat', state: 'trialing' } },
-      data: { features: ['chat', 'catalog'] },
-    });
+      }),
+    );
+    const written = tx.tenant.update.mock.calls.map(
+      ([arg]: [{ where: { id: string }; data: object }]) => [
+        arg.where.id,
+        arg.data,
+      ],
+    );
+    expect(written).toEqual([
+      ['t1', { features: ['chat', 'catalog'], chatMessages: 1500 }],
+      // A trial keeps the trial's messages, a deal its own
+      ['t2', { features: ['chat', 'catalog'], chatMessages: 200 }],
+      ['t3', { features: ['chat', 'catalog'], chatMessages: 9000 }],
+      ['t4', { features: ['chat'], chatMessages: 1500 }],
+    ]);
   });
 
   it('is a 404 for an unknown plan', async () => {

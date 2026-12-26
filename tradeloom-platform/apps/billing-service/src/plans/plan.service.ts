@@ -10,7 +10,7 @@ import type {
   SetPlanPricesDto,
 } from '@app/shared';
 import { Prisma } from '@prisma/client';
-import { PLAN_MESSAGE_STATES } from '../subscriptions/plan-grants';
+import { HOLDING_STATES, grantsFor } from '../subscriptions/plan-grants';
 import { StripeCatalogService } from '../stripe/stripe-catalog.service';
 
 // Plans and their prices as data (docs/design/billing.md § 2): the owner's Plans screen
@@ -94,27 +94,36 @@ export class PlanService {
 
   /**
    * Saves the plan; its features and messages reach every shop on it at once (its
-   * Tenant.features and chatMessages, in the same transaction). Shops in a trial get the
-   * features and keep the trial's messages.
+   * Tenant.features and chatMessages, in the same transaction), each by its state and
+   * own deal (`grantsFor`): a trial keeps the trial's messages, a deal its own.
    */
   async update(key: string, dto: SavePlanDto): Promise<OwnerPlan> {
     const before = await this.findOne(key);
     const shops = await this.prisma.$transaction(async (tx) => {
       await tx.plan.update({ where: { key }, data: dto });
-      const paying = await tx.tenant.updateMany({
-        where: {
-          subscription: {
-            planKey: key,
-            state: { in: [...PLAN_MESSAGE_STATES] },
+      const [holders, settings] = await Promise.all([
+        tx.subscription.findMany({
+          where: { planKey: key, state: { in: [...HOLDING_STATES] } },
+          select: {
+            tenantId: true,
+            state: true,
+            dealMessages: true,
+            dealFeatures: true,
           },
-        },
-        data: { features: dto.features, chatMessages: dto.monthlyMessages },
-      });
-      const trials = await tx.tenant.updateMany({
-        where: { subscription: { planKey: key, state: 'trialing' } },
-        data: { features: dto.features },
-      });
-      return paying.count + trials.count;
+        }),
+        tx.billingSettings.findUniqueOrThrow({
+          where: { id: 1 },
+          select: { trialMessages: true },
+        }),
+      ]);
+      // One shop at a time inside the transaction (every shop on the plan, never capped)
+      for (const holder of holders) {
+        await tx.tenant.update({
+          where: { id: holder.tenantId },
+          data: grantsFor(holder, dto, settings.trialMessages),
+        });
+      }
+      return holders.length;
     });
     this.logger.log({ event: 'plan_updated', plan: key, shops });
     if (before.name !== dto.name) await this.catalog.renameProduct(key);

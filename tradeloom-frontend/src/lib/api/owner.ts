@@ -6,6 +6,7 @@ import type {
   PlanPriceInput,
   SaveBillingSettingsData,
   SavePlanData,
+  SetShopPlanData,
 } from '@/types';
 
 const json = (body: unknown) => JSON.stringify(body);
@@ -16,11 +17,12 @@ export const ownerApi = {
     fetchParsed(Contracts.OwnerShopPageSchema, `/owner/shops${toQueryString(query)}`, { token }),
 
   /** The shop's plan; its features and allowance follow on its next request */
-  setShopPlan: (token: string, tenantId: string, plan: string) =>
+  /** The plan; free: given by Tradeloom; deal: its own messages, features and note (null removes it) */
+  setShopPlan: (token: string, tenantId: string, data: SetShopPlanData) =>
     fetchParsed(Contracts.ShopPlanSchema, `/owner/shops/${tenantId}/plan`, {
       method: 'PUT',
       token,
-      body: json({ plan }),
+      body: json(data),
     }),
 
   getPlans: (token: string) => fetchParsed(Contracts.OwnerPlanListSchema, '/owner/plans', { token }),

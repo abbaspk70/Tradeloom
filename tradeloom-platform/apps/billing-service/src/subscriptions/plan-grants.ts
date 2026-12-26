@@ -3,7 +3,9 @@ import type { SubscriptionState, TenantFeature } from '@app/shared';
 // What a shop's state gives it (docs/design/billing.md § 5). Every state but `ended` holds
 // the plan's features. A pending shop holds them too (nobody can sign in yet), so approval
 // needs no second write and the Signups screen shows what it will get. A trial gets the
-// trial's messages (BillingSettings.trialMessages) instead of the plan's.
+// trial's messages (BillingSettings.trialMessages) instead of the plan's. A shop's own
+// deal (B6a) replaces the plan's messages (also in a trial) and, when it names any, its
+// features.
 export const HOLDING_STATES = [
   'pending',
   'trialing',
@@ -15,25 +17,30 @@ export const HOLDING_STATES = [
 export const holdsPlan = (state: SubscriptionState) =>
   (HOLDING_STATES as readonly SubscriptionState[]).includes(state);
 
-/** Holding states whose allowance is the plan's monthly messages */
-export const PLAN_MESSAGE_STATES = HOLDING_STATES.filter(
-  (state) => state !== 'trialing',
-);
-
 export interface Grants {
   features: TenantFeature[];
   chatMessages: number;
 }
 
-/** The shop's features and monthly allowance in this state */
+/** The subscription's state and own deal, as grants need them */
+export interface GrantSubject {
+  state: SubscriptionState;
+  dealMessages: number | null;
+  dealFeatures: TenantFeature[];
+}
+
+/** The shop's features and monthly allowance in its state, with its own deal */
 export function grantsFor(
-  state: SubscriptionState,
+  subject: GrantSubject,
   plan: { features: TenantFeature[]; monthlyMessages: number },
   trialMessages: number,
 ): Grants {
-  if (!holdsPlan(state)) return { features: [], chatMessages: 0 };
+  if (!holdsPlan(subject.state)) return { features: [], chatMessages: 0 };
+  const planMessages =
+    subject.state === 'trialing' ? trialMessages : plan.monthlyMessages;
   return {
-    features: plan.features,
-    chatMessages: state === 'trialing' ? trialMessages : plan.monthlyMessages,
+    features:
+      subject.dealFeatures.length > 0 ? subject.dealFeatures : plan.features,
+    chatMessages: subject.dealMessages ?? planMessages,
   };
 }

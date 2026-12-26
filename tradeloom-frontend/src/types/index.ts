@@ -253,6 +253,7 @@ export type SignupReviewPageQuery = Partial<Contracts.SignupReviewQuery>;
 export type OwnerShop = Contracts.OwnerShop;
 export type OwnerShopsPageQuery = Partial<Contracts.OwnerShopsQuery>;
 export type ShopPlan = Contracts.ShopPlan;
+export type ShopDeal = Contracts.ShopDeal;
 
 // Plans and billing settings (owner area, docs/design/billing.md § 2)
 export type OfferedPlan = Contracts.OfferedPlan;
@@ -260,6 +261,7 @@ export type OwnerPlan = Contracts.OwnerPlan;
 export type PlanPrice = Contracts.PlanPrice;
 export type PlanPriceInput = z.input<typeof Contracts.PlanPriceInputSchema>;
 export type SavePlanData = z.input<typeof Contracts.SavePlanSchema>;
+export type SetShopPlanData = z.input<typeof Contracts.SetShopPlanSchema>;
 export type CreatePlanData = z.input<typeof Contracts.CreatePlanSchema>;
 export type BillingSettings = Contracts.BillingSettings;
 export type SaveBillingSettingsData = z.input<typeof Contracts.SaveBillingSettingsSchema>;

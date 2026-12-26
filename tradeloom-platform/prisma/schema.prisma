@@ -2071,6 +2071,11 @@ model Subscription {
   trialReminderSentAt  DateTime?
   // When the shop's payment first failed; graceDays after it the subscription ends
   pastDueSince         DateTime?
+  // Its own deal (billing.md § 5, B6a), set by the operator: its own monthly chat
+  // messages (null: the plan's), its own features (empty: the plan's), and why
+  dealMessages         Int?
+  dealFeatures         TenantFeature[]   @default([])
+  dealNote             String?
   createdAt            DateTime          @default(now())
   updatedAt            DateTime          @updatedAt
 

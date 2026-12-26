@@ -2,7 +2,7 @@
 
 ## Overview
 
-Plans, prices, what each shop has and what it pays. Design: `docs/design/billing.md` (built: B2, plans as data; B3, Stripe in test mode: Checkout, the portal, plan changes, webhooks; B4, trials, the grace days after a failed payment, the billing emails; B5, extra chat messages; own deals come with B6).
+Plans, prices, what each shop has and what it pays. Design: `docs/design/billing.md` (built: B2, plans as data; B3, Stripe in test mode: Checkout, the portal, plan changes, webhooks; B4, trials, the grace days after a failed payment, the billing emails; B5, extra chat messages; B6a, a shop's own deal and Free; own prices and the owner's Billing screen come with B6b–c).
 
 ## Port
 
@@ -14,11 +14,11 @@ Plans, prices, what each shop has and what it pays. Design: `docs/design/billing
 
 | | |
 |---|---|
-| **Owns** | `Plan` (key, name, features, monthly chat messages, offered at signup, position, its Stripe product), `PlanPrice` (minor units excl. VAT per currency and interval, its Stripe price; a changed amount is a new current row, the old one stays for those paying it, partial unique index `PlanPrice_current_key`), `BillingSettings` (one row: trial, grace, extra pack, the Stripe portal's configuration), `Subscription` (one per shop: plan, state; what it pays: price, currency, interval, Stripe customer and subscription, period end, cancel at period end), `StripeEvent` (webhook events handled), `MessagePack` (extra chat messages bought for a month), the subscription's trial end, reminder sent and first failed payment (`trialEndsAt`, `trialReminderSentAt`, `pastDueSince`), and **`Tenant.features` and `Tenant.chatMessages`** once the shop exists (approval, Change plan, a plan's edit, Stripe) |
+| **Owns** | `Plan` (key, name, features, monthly chat messages, offered at signup, position, its Stripe product), `PlanPrice` (minor units excl. VAT per currency and interval, its Stripe price; a changed amount is a new current row, the old one stays for those paying it, partial unique index `PlanPrice_current_key`), `BillingSettings` (one row: trial, grace, extra pack, the Stripe portal's configuration), `Subscription` (one per shop: plan, state; what it pays: price, currency, interval, Stripe customer and subscription, period end, cancel at period end), `StripeEvent` (webhook events handled), `MessagePack` (extra chat messages bought for a month), the subscription's trial end, reminder sent and first failed payment (`trialEndsAt`, `trialReminderSentAt`, `pastDueSince`), the shop's own deal (`dealMessages`, `dealFeatures`, `dealNote`), and **`Tenant.features` and `Tenant.chatMessages`** once the shop exists (approval, Change plan, a plan's edit, Stripe) |
 | **Takes in** | Owner requests from the gateway (`/owner/plans`, `/owner/billing-settings`, `/owner/shops`, `PUT /owner/shops/:tenantId/plan`), the public plan list (`GET /plans`, the signup page), and `BillingEvent` jobs on the `billing-events` queue (`BillingEvents.publish`, `@app/shared` `billing/`): `tenant_signed_up` (after the signup commits) and `tenant_approved` (after an approval commits) from auth-service; the shop's billing requests (`/billing`, `/billing/checkout`, `/billing/portal`, `/billing/pack`, `PUT /billing/plan`: its admins, by the payload's `tenantId`); Stripe's webhooks (`POST /api/billing/stripe/webhook`: the raw body and `Stripe-Signature`, checked here) |
 | **Reads, never writes** | `Tenant` (name, approval, features for a subscription made late), `User` (owner, people, last sign-in, for the Shops list; the paying admin's email for the Stripe customer, by id and tenant), `BusinessProfile.currency` (SEK pays in SEK, everyone else in EUR), the shop's active admins (`User`, `TENANT_ADMIN`, for the billing emails), this month's `ChatUsage` (chat-service's, for the Shops list; its allowance adds this month's packs) |
 | **Calls** | Stripe's API (`StripeAccount`): products and prices, customers, Checkout, the portal, subscriptions. Never on the request path of anything but Settings → Billing and the webhook (and the hourly clock, which cancels subscriptions past their grace days). Queues the billing emails (`EmailOutbox`, after the change commits): `billing_trial_ending`, `billing_payment_failed`, `billing_access_ended`, `billing_pack_bought` |
-| **Answers (TCP)** | `PLAN_LIST_OFFERED`, `PLAN_LIST`, `PLAN_CREATE`, `PLAN_UPDATE`, `PLAN_DELETE` (409 while a shop has it), `PLAN_SET_PRICES`, `PLAN_REORDER`, `BILLING_SETTINGS_GET` / `_SAVE`, `OWNER_SHOP_LIST`, `OWNER_SHOP_SET_PLAN` (400 for the operator's own shop or an unknown plan, 404 for an unknown shop, 409 for a shop paying through Stripe), `BILLING_SHOP_GET`, `BILLING_CHECKOUT_START`, `BILLING_PORTAL_OPEN`, `BILLING_PACK_BUY` (409 without a running plan with the chat), `BILLING_PLAN_CHANGE`, `BILLING_STRIPE_WEBHOOK` |
+| **Answers (TCP)** | `PLAN_LIST_OFFERED`, `PLAN_LIST`, `PLAN_CREATE`, `PLAN_UPDATE`, `PLAN_DELETE` (409 while a shop has it), `PLAN_SET_PRICES`, `PLAN_REORDER`, `BILLING_SETTINGS_GET` / `_SAVE`, `OWNER_SHOP_LIST`, `OWNER_SHOP_SET_PLAN` (plan, `free`, own deal; 400 for the operator's own shop, an unknown plan or Free for a pending shop, 404 for an unknown shop, 409 for a plan change or Free of a shop paying through Stripe), `BILLING_SHOP_GET`, `BILLING_CHECKOUT_START`, `BILLING_PORTAL_OPEN`, `BILLING_PACK_BUY` (409 without a running plan with the chat), `BILLING_PLAN_CHANGE`, `BILLING_STRIPE_WEBHOOK` |
 | **Never** | Decides approval (auth-service); counts chat messages (chat-service); writes any other table; is called by another service over TCP (auth-service only queues) |
 
 Signup itself (auth-service) still creates the tenant with the chosen plan's features and messages, read from `Plan` in the same transaction, so a shop has them before its event is handled.
@@ -33,7 +33,7 @@ Signup itself (auth-service) still creates the tenant with the chosen plan's fea
 
 ## States (B2–B4)
 
-`pending` until approval, then `trialing` while payments are on (else `free` on the plan, as every shop was before billing); `active`, `past_due` and `ended` from Stripe, `ended` also when an unpaid trial ends. Every state but `ended` holds the plan's features; the messages are the plan's, except `trialMessages` in a trial (`grantsFor`, `subscriptions/plan-grants.ts`). Every write of a state writes the grants in the same transaction (`applyGrants`). A subscription missing when an event or Change plan arrives (a lost event) is made from the plan asked, else the plan with exactly the shop's features, else `tradeloom` (`DEFAULT_PLAN_KEY`).
+`pending` until approval, then `trialing` while payments are on (else `free` on the plan, as every shop was before billing); `active`, `past_due` and `ended` from Stripe, `ended` also when an unpaid trial ends. Every state but `ended` holds the plan's features (or the deal's own features); the messages are the deal's own, else the plan's, except `trialMessages` in a trial (`grantsFor`, `subscriptions/plan-grants.ts`). `shopPlanSelect` / `toShopPlan` (`@app/shared` `billing/`) are the one shape of a shop's plan in the Signups and Shops lists. Every write of a state writes the grants in the same transaction (`applyGrants`). A subscription missing when an event or Change plan arrives (a lost event) is made from the plan asked, else the plan with exactly the shop's features, else `tradeloom` (`DEFAULT_PLAN_KEY`).
 
 ## Trials and grace (B4)
 
@@ -47,6 +47,11 @@ Signup itself (auth-service) still creates the tenant with the chosen plan's fea
 - **Buy** (`ShopBillingService.buyPack`): a one-time Checkout for one pack in the shop's currency (`price_data` from `BillingSettings`, excl. VAT, `invoice_creation` on, metadata `kind: 'message_pack'`, `messages`, `tenantId`). Open in `trialing`, `active`, `past_due` and `free` with the `chat` feature (`canBuyPack`).
 - **Paid** (`MessagePackService.record`, from the webhook before the subscription path: `isPack`): only a paid session of the shop's own Stripe customer; the pack (month of the event, UTC; messages from the metadata; amount and currency as paid) and the event in one transaction, unique per Checkout session; then `billing_pack_bought` to the admins. Anything else is logged (`message_pack_customer_mismatch`, `_not_paid`, `_no_messages`) and the event recorded.
 - **Counted by chat-service** (`monthAllowance`: `Tenant.chatMessages` + the month's packs). Billing never writes the chat's tables; chat-service never writes `MessagePack`.
+
+## Own deals (B6a)
+
+- **The operator's plan dialog** sets `dealMessages` (null: the plan's), `dealFeatures` (empty: the plan's) and `dealNote` (`setPlan`; `deal` absent keeps it, `null` removes it). The deal is the shop's, not the plan's: it stays through plan changes, Stripe and a plan's edit, and only `ended` overrides it.
+- **Free** (`free: true`) makes a shop `free` on the plan from a trial or `ended`; never while it pays through Stripe (409) or is pending (400).
 
 ## Source Structure
 
@@ -68,11 +73,11 @@ src/
     plan.service.ts            # Plans and prices; update writes every holding shop's features and messages in the same transaction (trials keep the trial's messages) (spec)
     billing-settings.service.ts # The one row; a new trialMessages reaches every trialing shop
   subscriptions/
-    subscription.service.ts    # signedUp, approved (trial or free), endTrial, remindTrialEnding, setPlan, syncFromStripe (+ its emails), linkCustomer, find (spec)
+    subscription.service.ts    # signedUp, approved (trial or free), endTrial, remindTrialEnding, setPlan (plan, Free, own deal), syncFromStripe (+ its emails), linkCustomer, find (spec)
     billing-emails.service.ts  # toAdmins: one billing email per active admin, on the email queue
     billing-clock.worker.ts    # Hourly: trial reminders, trial ends, grace ends (spec)
     billing-events.worker.ts   # The billing-events queue (concurrency 1, runInJobContext)
-    plan-grants.ts             # HOLDING_STATES, holdsPlan, grantsFor (spec)
+    plan-grants.ts             # HOLDING_STATES, holdsPlan, grantsFor (the deal over the plan) (spec)
   owner/
     owner-shops.service.ts     # The owner area's Shops list (spec); moved from auth-service in B2
 ```

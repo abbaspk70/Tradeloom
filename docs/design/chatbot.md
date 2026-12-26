@@ -237,6 +237,7 @@ A **Chat** section in the sidebar (feature `chat`):
 - Plan prices: after the answer test has measured the cost per message (optionally with a look at what other chat products charge).
 - Tradeloom's own domain (needed for the widget's address and, later, the app).
 - The processing agreement's text and its legal review (4e, left for later 2026-12-25).
+- The emails' sender for a second shop (noted 2026-12-26): today every shop's email comes from phoneneed.se's address and Brevo account; see [emails.md](emails.md) → the sender for a second shop. Waits for Tradeloom's own domain.
 
 ## Verification (when built)
 

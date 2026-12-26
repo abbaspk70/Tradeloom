@@ -1,6 +1,6 @@
 # Observability on the live server: alerts, uptime, log search
 
-**Status:** O1 done 2026-12-23; O2–O6 open (noted 2026-12-23) · **Effort:** M (O1 S, O2–O4 S each, O5 M)
+**Status:** O1 done 2026-12-23; O2–O6 open (noted 2026-12-23); left for later on purpose 2026-12-26 (the user's decision; for O2 the open choice is Sentry or Tradeloom's own alert emails, and O3 needs an outside account the user creates) · **Effort:** M (O1 S, O2–O4 S each, O5 M)
 
 ## Today (what already works)
 

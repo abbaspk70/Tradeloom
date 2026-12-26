@@ -20,7 +20,7 @@ copying a newer dump to the Mac.
 | Database dumps | `/var/backups/tradeloom` (nightly, 14 days) |
 | Backup log | `/var/log/tradeloom-backup.log` |
 | Firewall | ufw: SSH, 80, 443 only |
-| Access | SSH as `root` with the key `~/.ssh/tradeloom_vps` on the Mac (`ssh tradeloom-vps`, alias in `~/.ssh/config`); Hostinger's hPanel browser terminal as a fallback. Open (2026-12-23): password login is still on (`50-cloud-init.conf` sets `PasswordAuthentication yes`, read before the `no` in `60-cloudimg-settings.conf`) and there is no fail2ban; see Known Debt → Server SSH in `CLAUDE.md` |
+| Access | SSH as `root` with the key `~/.ssh/tradeloom_vps` on the Mac (`ssh tradeloom-vps`, alias in `~/.ssh/config`), key only since 2026-12-26: `/etc/ssh/sshd_config.d/00-tradeloom-hardening.conf` sets `PasswordAuthentication no`, `KbdInteractiveAuthentication no` and `PermitRootLogin prohibit-password` (read before `50-cloud-init.conf`, whose `yes` would otherwise win: sshd keeps the first value). Hostinger's hPanel browser terminal is the fallback: it logs in with a temporary RSA key it adds to `authorized_keys` and removes again (the blank lines there), so it works without passwords. Lost the Mac key: hPanel's browser terminal, or its recovery mode. No fail2ban (with passwords off, guessing gets nowhere) |
 
 `.env` is never committed. Its `DATA_ENCRYPTION_KEYS` must stay the keys the database's
 connection secrets were sealed with: losing them makes stored store credentials unreadable.

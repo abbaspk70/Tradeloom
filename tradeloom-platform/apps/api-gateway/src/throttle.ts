@@ -21,6 +21,10 @@ export const WIDGET_MESSAGE_THROTTLE = {
   default: { ttl: MINUTE_MS, limit: 20 },
 };
 export const WIDGET_LEAD_THROTTLE = { default: { ttl: MINUTE_MS, limit: 5 } };
+/** Thumbs on answers: a visitor changing their mind, never a script */
+export const WIDGET_FEEDBACK_THROTTLE = {
+  default: { ttl: MINUTE_MS, limit: 30 },
+};
 export const WIDGET_CONFIG_THROTTLE = {
   default: { ttl: MINUTE_MS, limit: 60 },
 };

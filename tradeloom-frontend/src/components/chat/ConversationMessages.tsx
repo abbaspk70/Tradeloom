@@ -4,7 +4,7 @@ import { BotReply } from './BotReply';
 export const formatChatTime = (iso: string) =>
   new Date(iso).toLocaleString('sv-SE', { dateStyle: 'short', timeStyle: 'short' });
 
-/** A conversation as the shop reads it: the visitor on the right, the bot on the left, its replies formatted as the widget shows them. Never HTML. */
+/** A conversation as the shop reads it: the visitor on the right, the bot on the left, its replies formatted as the widget shows them, with the visitor's thumbs. Never HTML. */
 export function ConversationMessages({ messages, empty }: { messages: ChatConversationMessage[]; empty: string }) {
   if (messages.length === 0) return <p className="text-sm text-gray-500">{empty}</p>;
   return (
@@ -24,6 +24,8 @@ export function ConversationMessages({ messages, empty }: { messages: ChatConver
             <div className={`mt-1 text-xs ${m.role === 'user' ? 'text-indigo-200' : 'text-gray-400'}`}>
               {m.role === 'user' ? 'Visitor' : 'Bot'} · {formatChatTime(m.createdAt)}
               {m.notAnswered && ' · not answered'}
+              {m.feedback === 'up' && <span className="text-green-700"> · 👍 the visitor found it helpful</span>}
+              {m.feedback === 'down' && <span className="font-medium text-red-700"> · 👎 the visitor found it not helpful</span>}
             </div>
           </div>
         </li>

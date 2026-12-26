@@ -14,6 +14,7 @@ import { ChatLeadService } from './leads/chat-lead.service';
 import { ChatConversationService } from './conversations/chat-conversation.service';
 import { ChatStatisticsService } from './usage/chat-statistics.service';
 import { WidgetAccessService } from './widget/widget-access.service';
+import { ChatFeedbackService } from './widget/chat-feedback.service';
 import { widgetConfig } from './widget/widget-config';
 
 // The shop's chat settings, keys, knowledge copy, leads and conversations (feature `chat`, roles at the gateway)
@@ -32,6 +33,7 @@ export class ChatController {
     private readonly webPages: ChatWebPages,
     private readonly conversations: ChatConversationService,
     private readonly statistics: ChatStatisticsService,
+    private readonly feedback: ChatFeedbackService,
   ) {}
 
   @MessagePattern(MESSAGE_PATTERNS.CHAT_STATISTICS)
@@ -323,5 +325,14 @@ export class ChatController {
   ) {
     const shop = await this.widgetAccess.resolve(data.key, data.origin);
     return this.leads.create(shop, data.dto);
+  }
+
+  @MessagePattern(MESSAGE_PATTERNS.CHAT_WIDGET_FEEDBACK)
+  async widgetFeedback(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.CHAT_WIDGET_FEEDBACK>,
+  ) {
+    const { tenantId } = await this.widgetAccess.resolve(data.key, data.origin);
+    return this.feedback.give(tenantId, data.dto);
   }
 }

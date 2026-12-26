@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { ChatLookSchema, MAX_CHAT_SUGGESTIONS, type ChatWidgetPosition } from '@tradeloom/contracts';
+import { ChatLookSchema, MAX_CHAT_HIDDEN_PATHS, MAX_CHAT_SUGGESTIONS, type ChatWidgetPosition } from '@tradeloom/contracts';
 import { chatApi } from '@/lib/api';
 import type { ChatSettings } from '@/types';
 import { Button, Card, CardHeader, ImageInput } from '@/components/ui';
@@ -19,6 +19,8 @@ const toForm = (settings: ChatSettings): LookForm => ({
   launcherLabel: settings.launcherLabel,
   greeting: settings.greeting,
   suggestions: Array.from({ length: MAX_CHAT_SUGGESTIONS }, (_, index) => settings.suggestions[index] ?? ''),
+  teaserDelay: String(settings.teaserDelay),
+  hiddenPaths: settings.hiddenPaths.join('\n'),
 });
 
 // The real widget script in a sandboxed frame: its preview mode asks nothing of the API
@@ -37,7 +39,7 @@ type Device = keyof typeof DEVICES;
 /**
  * How the chat looks and greets on the shop's website (docs/design/chatbot.md § 5):
  * name, the line under it, logo, colour, corner and distances, the button's text, the
- * greeting and suggested questions, with the real widget as a live preview. Its own save
+ * greeting and suggested questions, the greeting bubble and the pages without the chat, with the real widget as a live preview. Its own save
  * (PUT /chat/settings/look), so the Settings tab's fields are never overwritten.
  */
 export function ChatLookTab({ getToken, onError }: { getToken: () => string | null; onError: (message: string) => void }) {
@@ -210,6 +212,26 @@ export function ChatLookTab({ getToken, onError }: { getToken: () => string | nu
             </div>
             {errors.suggestions && <span className="mt-1 block text-xs text-red-600">{errors.suggestions}</span>}
           </div>
+          <Field
+            label="Greeting bubble after (seconds)"
+            hint="0: off. Otherwise 3–60: the greeting appears beside the closed button once per visit, until the visitor writes. In the preview, close the window to see it."
+            error={errors.teaserDelay}
+          >
+            <input type="number" min={0} max={60} className={inputClass} value={form.teaserDelay} onChange={(e) => set('teaserDelay', e.target.value)} />
+          </Field>
+          <Field
+            label="Pages without the chat"
+            hint={`Optional, one per line, up to ${MAX_CHAT_HIDDEN_PATHS}: a path such as /checkout, or /account* for every page starting so.`}
+            error={errors.hiddenPaths}
+          >
+            <textarea
+              rows={3}
+              className={`${inputClass} font-mono`}
+              value={form.hiddenPaths}
+              placeholder={'/checkout\n/account*'}
+              onChange={(e) => set('hiddenPaths', e.target.value)}
+            />
+          </Field>
         </div>
         <div className="mt-6 flex items-center gap-3">
           <Button onClick={save} disabled={isSaving}>

@@ -10,10 +10,15 @@
  * per key, so it follows the visitor from page to page of the shop's site; it ends with
  * the browser tab, nothing else is stored.
  *
+ * The shop's Look settings also choose the pages it stays off (hiddenPaths: a path, or a
+ * path ending in * for everything under it), a greeting bubble beside the closed button
+ * after teaserDelay seconds (once per tab, only before the visitor has written), and the
+ * visitor can give each answer a thumbs up or down (POST feedback; pressed again, taken back).
+ *
  * data-preview: the dashboard's Look tab (Chat → Look) shows the widget in a sandboxed
  * frame. It then asks nothing of the API: the look comes from the parent window by
  * postMessage ({ type: "tradeloom-chat-preview", config }), every message is answered
- * with an example, and nothing is stored.
+ * with an example, and nothing is stored or sent.
  */
 (function () {
   "use strict";
@@ -64,6 +69,9 @@
       limitAllowance:
         "The chat cannot answer right now. Leave your details and the shop will help you.",
       failed: "Something went wrong. Try again.",
+      helpful: "Helpful",
+      notHelpful: "Not helpful",
+      closeTeaser: "Close the message",
       previewAnswer:
         "This is an example of an answer. Prices are shown in **bold**, and lists like this:\n\n- 12 months' warranty\n- Ready the same day",
     },
@@ -96,6 +104,9 @@
       limitAllowance:
         "Chatten kan inte svara just nu. Lämna dina uppgifter så hjälper butiken dig.",
       failed: "Något gick fel. Försök igen.",
+      helpful: "Bra svar",
+      notHelpful: "Inte bra svar",
+      closeTeaser: "Stäng meddelandet",
       previewAnswer:
         "Det här är ett exempel på ett svar. Priser visas i **fetstil**, och listor så här:\n\n- 12 månaders garanti\n- Klart samma dag",
     },
@@ -266,6 +277,39 @@
       sessionStorage.setItem(logKey, JSON.stringify(kept));
     } catch {}
   }
+  // The greeting bubble is shown once per tab
+  var teaserKey = storageKey + ":teaser";
+  function teaserShownBefore() {
+    try {
+      return sessionStorage.getItem(teaserKey) === "1";
+    } catch {
+      return false;
+    }
+  }
+  function noteTeaserShown() {
+    if (preview) return;
+    try {
+      sessionStorage.setItem(teaserKey, "1");
+    } catch {}
+  }
+
+  // The shop's pages without the chat: "/checkout" that page (a trailing slash and case
+  // aside), "/checkout*" everything starting so
+  function hiddenOn(rules, pathname) {
+    var path = pathname;
+    try {
+      path = decodeURI(pathname);
+    } catch {}
+    path = path.toLowerCase();
+    var here = path.replace(/\/+$/, "") || "/";
+    return (Array.isArray(rules) ? rules : []).some(function (rule) {
+      if (typeof rule !== "string" || rule.charAt(0) !== "/") return false;
+      rule = rule.toLowerCase();
+      if (rule.charAt(rule.length - 1) === "*") return path.indexOf(rule.slice(0, -1)) === 0;
+      return (rule.replace(/\/+$/, "") || "/") === here;
+    });
+  }
+
   function forgetConversation() {
     try {
       sessionStorage.removeItem(storageKey);
@@ -309,6 +353,7 @@
       function (result) {
         // A key that does not work, a switched-off chat or another website: no widget
         if (result.status !== 200 || !result.data) return;
+        if (hiddenOn(result.data.hiddenPaths, window.location.pathname)) return;
         start(result.data);
       },
       function () {},
@@ -375,6 +420,15 @@
           ".chip{border:1px solid " + accent + ";color:" + accent + ";background:#fff;border-radius:16px;padding:5px 11px;font-size:13px;cursor:pointer;text-align:left;line-height:1.3}" +
           ".chip:hover{background:#f6f7f8}" +
           ".info{align-self:center;font-size:12px;color:#555;text-align:center}" +
+          ".rate{display:flex;gap:2px;margin-top:4px}" +
+          ".rate button{background:none;border:0;padding:3px;border-radius:6px;color:#8a8f98;cursor:pointer;line-height:0}" +
+          ".rate button:hover{background:#e4e7eb;color:#444}" +
+          ".rate button[aria-pressed=true]{color:" + accent + "}" +
+          ".rate svg{width:15px;height:15px;fill:currentColor}" +
+          ".rate .down svg{transform:rotate(180deg)}" +
+          ".teaser{position:fixed;" + side + ":" + sideGap + "px;bottom:" + (bottomGap + 68) + "px;max-width:min(270px,calc(100vw - 24px));background:#fff;color:#111;border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.2);z-index:2147483646;display:flex;align-items:flex-start;gap:4px;padding:4px 4px 4px 0;font-size:14px;line-height:1.4}" +
+          ".teaser .open{background:none;border:0;text-align:left;color:#111;cursor:pointer;padding:8px 4px 8px 12px;font-size:14px;line-height:1.4}" +
+          ".teaser .shut{background:none;border:0;color:#777;cursor:pointer;font-size:18px;line-height:1;padding:4px 6px}" +
           ".typing{color:#777;font-style:italic}" +
           "form.send{display:flex;gap:6px;padding:10px;border-top:1px solid #eee}" +
           "textarea,input{flex:1;border:1px solid #ccc;border-radius:8px;padding:8px;font-size:14px;resize:none;color:#111;background:#fff}" +
@@ -472,18 +526,72 @@
       if (conversationId) writeLog(kept);
     }
 
-    // keep: shown again on the shop's next page (the visitor's and the bot's messages)
-    function add(kind, text, keep) {
+    // keep: shown again on the shop's next page (the visitor's and the bot's messages).
+    // answer: { id, feedback } of a stored answer of the bot, which gets the thumbs
+    function add(kind, text, keep, answer) {
       var node = el("div", { class: kind === "info" ? "info" : "msg " + kind });
       if (kind === "bot") formatted(node, text);
       else node.textContent = text;
+      var entry = { kind: kind, text: text };
+      if (answer && answer.id) {
+        entry.id = answer.id;
+        entry.feedback = answer.feedback === "up" || answer.feedback === "down" ? answer.feedback : null;
+        node.appendChild(thumbs(entry));
+      }
       log.appendChild(node);
       log.scrollTop = log.scrollHeight;
       if (keep) {
-        kept.entries.push({ kind: kind, text: text });
+        kept.entries.push(entry);
         save();
       }
       return node;
+    }
+
+    var THUMB =
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/></svg>';
+
+    // Thumbs up and down under an answer; pressing the pressed one takes it back
+    function thumbs(entry) {
+      var row = el("div", { class: "rate" });
+      var buttons = {};
+      function show() {
+        ["up", "down"].forEach(function (value) {
+          buttons[value].setAttribute("aria-pressed", entry.feedback === value ? "true" : "false");
+        });
+      }
+      ["up", "down"].forEach(function (value) {
+        var thumb = el("button", { type: "button", class: value, "aria-label": value === "up" ? t.helpful : t.notHelpful });
+        thumb.innerHTML = THUMB;
+        thumb.addEventListener("click", function () {
+          var before = entry.feedback;
+          entry.feedback = before === value ? null : value;
+          show();
+          save();
+          if (preview || !conversationId) return;
+          request("POST", "feedback", {
+            key: key,
+            conversationId: conversationId,
+            messageId: entry.id,
+            feedback: entry.feedback,
+          }).then(
+            function (result) {
+              if (result.status === 200) return;
+              entry.feedback = before;
+              show();
+              save();
+            },
+            function () {
+              entry.feedback = before;
+              show();
+              save();
+            },
+          );
+        });
+        buttons[value] = thumb;
+        row.appendChild(thumb);
+      });
+      show();
+      return row;
     }
     add("bot", config.greeting);
 
@@ -606,7 +714,7 @@
       }
       if (preview) {
         add("user", text);
-        add("bot", t.previewAnswer);
+        add("bot", t.previewAnswer, false, { id: "preview" });
         return;
       }
       busy = true;
@@ -642,7 +750,7 @@
                 kept.entries.push({ kind: "user", text: text });
                 save();
               }
-              if (reply.reply) add("bot", reply.reply, true);
+              if (reply.reply) add("bot", reply.reply, true, { id: reply.messageId, feedback: null });
               if (reply.limit === "conversation") add("info", t.limitConversation);
               if (reply.limit === "allowance") add("info", t.limitAllowance);
               if (reply.handOff) showContact(reply.booking === true);
@@ -695,6 +803,7 @@
 
     // restoring: opened again on a new page, without taking the page's focus
     function setOpen(open, restoring) {
+      if (open) hideTeaser();
       panel.classList.toggle("open", open);
       button.setAttribute("aria-expanded", open ? "true" : "false");
       button.setAttribute("aria-label", open ? t.close : t.open);
@@ -722,7 +831,7 @@
     // The conversation so far, from the shop's previous page in this tab
     kept.entries.forEach(function (entry) {
       if (entry && (entry.kind === "user" || entry.kind === "bot") && typeof entry.text === "string") {
-        add(entry.kind, entry.text);
+        add(entry.kind, entry.text, false, entry.kind === "bot" && typeof entry.id === "string" ? entry : null);
         if (entry.kind === "user") lastQuestion = entry.text;
       }
     });
@@ -735,6 +844,43 @@
     // Open again where it was open, except on a phone, where it would cover the new page;
     // the preview opens at once
     if (preview || (kept.open && !phone.matches)) setOpen(true, true);
+
+    // The greeting beside the closed button, after the shop's delay, until the visitor
+    // opens the chat or closes the bubble; in the preview at once while the window is closed
+    var teaser = null;
+    var teaserDelay = Math.round(Number(config.teaserDelay));
+    function hideTeaser() {
+      if (teaser) teaser.remove();
+      teaser = null;
+    }
+    function showTeaser() {
+      if (teaser || panel.classList.contains("open")) return;
+      var greeting = String(config.greeting || "").replace(/\*\*/g, "").trim();
+      if (!greeting) return;
+      if (greeting.length > 140) greeting = greeting.slice(0, 139).trim() + "…";
+      var openIt = el("button", { class: "open", type: "button", text: greeting });
+      openIt.addEventListener("click", function () {
+        setOpen(true);
+      });
+      var shut = el("button", { class: "shut", type: "button", "aria-label": t.closeTeaser, text: "×" });
+      shut.addEventListener("click", function () {
+        hideTeaser();
+        button.focus();
+      });
+      teaser = el("div", { class: "teaser", role: "status" }, [openIt, shut]);
+      root.appendChild(teaser);
+      noteTeaserShown();
+    }
+    if (isFinite(teaserDelay) && teaserDelay > 0) {
+      if (preview) {
+        button.addEventListener("click", function () {
+          if (!panel.classList.contains("open")) showTeaser();
+        });
+        closeButton.addEventListener("click", showTeaser);
+      } else if (kept.entries.length === 0 && !teaserShownBefore()) {
+        setTimeout(showTeaser, Math.min(60, teaserDelay) * 1000);
+      }
+    }
     return host;
   }
 })();

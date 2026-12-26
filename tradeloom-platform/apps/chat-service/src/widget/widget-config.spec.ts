@@ -12,6 +12,8 @@ describe('widgetConfig', () => {
       sideMargin: 32,
       launcherLabel: 'Chatta',
       suggestions: ['Öppettider?'],
+      teaserDelay: 8,
+      hiddenPaths: ['/checkout'],
       allowedOrigins: ['https://shop.se'],
       handOffEmail: 'shop@example.test',
       serviceLink: 'https://shop.se/{service_slug}',
@@ -28,6 +30,8 @@ describe('widgetConfig', () => {
       bottomMargin: 20,
       launcherLabel: 'Chatta',
       suggestions: ['Öppettider?'],
+      teaserDelay: 8,
+      hiddenPaths: ['/checkout'],
       language: 'en',
       privacyUrl: null,
     });

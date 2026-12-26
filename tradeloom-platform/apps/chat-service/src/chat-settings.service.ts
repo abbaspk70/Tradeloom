@@ -30,6 +30,8 @@ export const DEFAULT_CHAT_SETTINGS: ChatSettingsResponse = {
   bottomMargin: 20,
   launcherLabel: '',
   suggestions: [],
+  teaserDelay: 0,
+  hiddenPaths: [],
   conversationDays: 90,
   serviceLink: null,
   tradeInLink: null,
@@ -120,6 +122,8 @@ function toResponse(row: ChatSettings): ChatSettingsResponse {
     bottomMargin: row.bottomMargin,
     launcherLabel: row.launcherLabel,
     suggestions: row.suggestions,
+    teaserDelay: row.teaserDelay,
+    hiddenPaths: row.hiddenPaths,
     // Only CHAT_CONVERSATION_DAYS are ever written
     conversationDays: row.conversationDays as ChatConversationDays,
     serviceLink: row.serviceLink,

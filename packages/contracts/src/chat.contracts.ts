@@ -16,6 +16,7 @@ import {
   ChatSimpleServiceRecordSchema,
   ChatWebPageRecordSchema,
   ChatSettingsRecordSchema,
+  ChatFeedbackValues,
 } from './records.generated';
 
 // The shop's chatbot on its own website (docs/design/chatbot.md). Settings and keys are
@@ -137,6 +138,26 @@ export type ChatWidgetPosition = z.infer<typeof ChatWidgetPositionSchema>;
 
 /** At most this many suggested questions under the greeting */
 export const MAX_CHAT_SUGGESTIONS = 4;
+/** At most this many paths where the widget is hidden */
+export const MAX_CHAT_HIDDEN_PATHS = 20;
+
+/** A path of the shop's site: "/checkout", or "/cart*" for everything starting so */
+export const ChatPathSchema = z
+  .string()
+  .trim()
+  .max(200)
+  .regex(
+    /^\/[^\s*?#]*\*?$/,
+    'A path starting with /, e.g. /checkout, or /cart* for every path starting so',
+  );
+
+/** 0: no greeting bubble; else the seconds before it appears beside the button */
+export const ChatTeaserDelaySchema = z
+  .number()
+  .int()
+  .refine((seconds) => seconds === 0 || (seconds >= 3 && seconds <= 60), {
+    message: '0 (never) or 3 to 60 seconds',
+  });
 
 const ChatColorSchema = z
   .string()
@@ -167,6 +188,13 @@ export const ChatLookSchema = z.strictObject({
     .max(MAX_CHAT_SUGGESTIONS)
     .refine((items) => new Set(items).size === items.length, {
       message: 'Each question once',
+    }),
+  teaserDelay: ChatTeaserDelaySchema,
+  hiddenPaths: z
+    .array(ChatPathSchema)
+    .max(MAX_CHAT_HIDDEN_PATHS)
+    .refine((paths) => new Set(paths).size === paths.length, {
+      message: 'Each path once',
     }),
 });
 export type ChatLookDto = z.infer<typeof ChatLookSchema>;
@@ -354,6 +382,8 @@ export type ChatLimit = z.infer<typeof ChatLimitSchema>;
 export const ChatReplyResponseSchema = z.object({
   conversationId: z.uuid(),
   reply: z.string().nullable(),
+  // The answer's id, for the visitor's thumbs (POST /chat/widget/feedback); null without one
+  messageId: z.uuid().nullable(),
   handOff: z.boolean(),
   booking: z.boolean(),
   limit: ChatLimitSchema.nullable(),
@@ -417,6 +447,8 @@ export const ChatWidgetConfigResponseSchema = z.object({
   bottomMargin: z.number().int(),
   launcherLabel: z.string(),
   suggestions: z.array(z.string()),
+  teaserDelay: z.number().int(),
+  hiddenPaths: z.array(z.string()),
   language: ChatLanguageSchema,
   privacyUrl: z.string().nullable(),
 });
@@ -431,6 +463,18 @@ export const ChatWidgetMessageSchema = z.strictObject({
   message: z.string().trim().min(1).max(CHAT_MESSAGE_MAX_LENGTH),
 });
 export type ChatWidgetMessageDto = z.infer<typeof ChatWidgetMessageSchema>;
+
+export const ChatFeedbackSchema = z.enum(ChatFeedbackValues);
+export type ChatFeedback = z.infer<typeof ChatFeedbackSchema>;
+
+/** POST /chat/widget/feedback: the visitor's thumbs on an answer; null takes them back */
+export const ChatWidgetFeedbackSchema = z.strictObject({
+  key: ChatKeySchema,
+  conversationId: z.uuid(),
+  messageId: z.uuid(),
+  feedback: ChatFeedbackSchema.nullable(),
+});
+export type ChatWidgetFeedbackDto = z.infer<typeof ChatWidgetFeedbackSchema>;
 
 /** POST /chat/widget/leads: the contact form; an email or a phone number is required */
 export const ChatWidgetLeadSchema = z
@@ -490,6 +534,7 @@ export const ChatConversationMessageSchema = ChatMessageRecordSchema.pick({
   role: true,
   text: true,
   notAnswered: true,
+  feedback: true,
   createdAt: true,
 });
 export type ChatConversationMessage = z.infer<
@@ -510,6 +555,8 @@ export type ChatLeadResponse = z.infer<typeof ChatLeadResponseSchema>;
 export const CHAT_CONVERSATION_FILTERS = [
   'not_answered',
   'handed_off',
+  // A visitor gave an answer a thumbs down
+  'disliked',
 ] as const;
 export const ChatConversationFilterSchema = z.enum(CHAT_CONVERSATION_FILTERS);
 export type ChatConversationFilter = z.infer<

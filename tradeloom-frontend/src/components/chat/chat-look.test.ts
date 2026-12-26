@@ -14,6 +14,8 @@ const form: LookForm = {
   launcherLabel: 'Chatta med oss',
   greeting: 'Hej!',
   suggestions: [' Öppettider ', '', 'Vad kostar skärmbyte?', ''],
+  teaserDelay: '8',
+  hiddenPaths: ' /checkout \n\n/cart*\r\n',
 };
 
 const saved = {
@@ -34,8 +36,17 @@ describe('lookFromForm', () => {
       sideMargin: 24,
       bottomMargin: 90,
       suggestions: ['Öppettider', 'Vad kostar skärmbyte?'],
+      teaserDelay: 8,
+      hiddenPaths: ['/checkout', '/cart*'],
     });
     expect(ChatLookSchema.safeParse(look).success).toBe(true);
+  });
+
+  it('refuses a greeting bubble delay under 3 seconds (0 is off) and a path without its /', () => {
+    expect(ChatLookSchema.safeParse(lookFromForm({ ...form, teaserDelay: '0' })).success).toBe(true);
+    expect(ChatLookSchema.safeParse(lookFromForm({ ...form, teaserDelay: '2' })).success).toBe(false);
+    expect(ChatLookSchema.safeParse(lookFromForm({ ...form, teaserDelay: '' })).success).toBe(false);
+    expect(ChatLookSchema.safeParse(lookFromForm({ ...form, hiddenPaths: 'checkout' })).success).toBe(false);
   });
 
   it('turns an empty distance into an error, not 0', () => {
@@ -56,6 +67,8 @@ describe('lookPreviewConfig', () => {
       bottomMargin: 90,
       launcherLabel: 'Chatta med oss',
       suggestions: ['Öppettider', 'Vad kostar skärmbyte?'],
+      teaserDelay: 8,
+      hiddenPaths: [],
       language: 'sv',
       privacyUrl: 'https://shop.se/privacy',
     });
@@ -74,5 +87,11 @@ describe('lookPreviewConfig', () => {
       bottomMargin: 200,
       logoUrl: null,
     });
+  });
+
+  it('shows the greeting bubble while its delay is on, also half typed', () => {
+    expect(lookPreviewConfig({ ...form, teaserDelay: '0' }, saved).teaserDelay).toBe(0);
+    expect(lookPreviewConfig({ ...form, teaserDelay: '' }, saved).teaserDelay).toBe(0);
+    expect(lookPreviewConfig({ ...form, teaserDelay: '1' }, saved).teaserDelay).toBe(3);
   });
 });

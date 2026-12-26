@@ -87,6 +87,7 @@ export class ChatReplyService {
     const limited = (limit: ChatLimit): ChatReplyResponse => ({
       conversationId: conversation.id,
       reply: null,
+      messageId: null,
       handOff: true,
       booking: false,
       limit,
@@ -118,7 +119,12 @@ export class ChatReplyService {
       ...historyMessages(history.reverse()),
       { role: 'user', content: input.message },
     ]);
-    await this.save(tenantId, conversation, input.message, answer);
+    const messageId = await this.save(
+      tenantId,
+      conversation,
+      input.message,
+      answer,
+    );
     await this.alerts.check(tenantId, shop.prompt.shopName, allowance);
     this.logger.log({
       event: 'chat_answered',
@@ -132,6 +138,7 @@ export class ChatReplyService {
     return {
       conversationId: conversation.id,
       reply: answer.text,
+      messageId,
       handOff: answer.handOff,
       booking: answer.handOffReason === 'booking',
       limit: null,
@@ -192,15 +199,19 @@ export class ChatReplyService {
     }
   }
 
-  /** The visitor's message and the answer, the conversation's counts and the month's usage */
+  /**
+   * The visitor's message and the answer, the conversation's counts and the month's
+   * usage; returns the answer's id (for the visitor's thumbs), null without one
+   */
   private async save(
     tenantId: string,
     conversation: Conversation,
     message: string,
     answer: Answer | null,
-  ): Promise<void> {
+  ): Promise<string | null> {
     const now = new Date();
     const conversationId = conversation.id;
+    const answerId = answer?.text ? randomUUID() : null;
     await this.prisma.$transaction(async (tx) => {
       if (conversation.isNew) {
         await tx.chatConversation.create({
@@ -222,9 +233,10 @@ export class ChatReplyService {
           createdAt: now,
         },
       });
-      if (answer?.text) {
+      if (answer?.text && answerId) {
         await tx.chatMessage.create({
           data: {
+            id: answerId,
             tenantId,
             conversationId,
             role: 'assistant',
@@ -292,5 +304,6 @@ export class ChatReplyService {
         });
       }
     });
+    return answerId;
   }
 }

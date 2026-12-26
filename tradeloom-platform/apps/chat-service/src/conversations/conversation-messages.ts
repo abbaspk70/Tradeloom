@@ -19,6 +19,7 @@ export async function conversationMessages(
       role: true,
       text: true,
       notAnswered: true,
+      feedback: true,
       createdAt: true,
     },
   });

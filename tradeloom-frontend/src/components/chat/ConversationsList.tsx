@@ -18,11 +18,13 @@ const FILTERS: { value: ChatConversationFilter | ''; label: string }[] = [
   { value: '', label: 'All' },
   { value: 'not_answered', label: 'Not answered' },
   { value: 'handed_off', label: 'Handed off' },
+  { value: 'disliked', label: 'Thumbs down' },
 ];
 const EMPTY: Record<ChatConversationFilter | '', string> = {
   '': 'No conversations on your website yet.',
   not_answered: 'Every question was answered.',
   handed_off: 'The bot has not shown the contact form.',
+  disliked: 'No visitor has given an answer a thumbs down.',
 };
 
 /** The website's conversations, latest message first; one opens in a window. */

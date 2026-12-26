@@ -50,6 +50,7 @@ export const MESSAGE_PATTERNS = {
   CHAT_WIDGET_CONFIG: 'chat.widget_config',
   CHAT_WIDGET_MESSAGE: 'chat.widget_message',
   CHAT_WIDGET_LEAD: 'chat.widget_lead',
+  CHAT_WIDGET_FEEDBACK: 'chat.widget_feedback',
 
   // Email patterns (notification-service)
   EMAIL_LIST_FOR: 'email.list_for',

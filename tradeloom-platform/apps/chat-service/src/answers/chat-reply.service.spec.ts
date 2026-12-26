@@ -204,6 +204,7 @@ describe('ChatReplyService', () => {
     expect(reply).toEqual({
       conversationId: expect.any(String) as unknown,
       reply: 'Det kostar 1 000 kr.',
+      messageId: expect.any(String) as unknown,
       handOff: false,
       booking: false,
       limit: null,
@@ -229,6 +230,13 @@ describe('ChatReplyService', () => {
       }) as unknown,
     });
     expect(tx.chatMessage.create).toHaveBeenCalledTimes(2);
+    // The answer is stored with the id the widget gets for the visitor's thumbs
+    expect(tx.chatMessage.create).toHaveBeenLastCalledWith({
+      data: expect.objectContaining({
+        id: reply.messageId,
+        role: 'assistant',
+      }) as unknown,
+    });
     expect(tx.chatUsage.upsert).toHaveBeenCalledWith(
       expect.objectContaining({
         create: expect.objectContaining({
@@ -418,6 +426,7 @@ describe('ChatReplyService', () => {
     expect(await ask('hej', 'c2')).toEqual({
       conversationId: 'c2',
       reply: null,
+      messageId: null,
       handOff: true,
       booking: false,
       limit: 'conversation',

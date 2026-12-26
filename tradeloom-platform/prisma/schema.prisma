@@ -1682,6 +1682,12 @@ model ChatSettings {
   bottomMargin     Int      @default(20)
   launcherLabel    String   @default("")
   suggestions      String[] @default([])
+  // Seconds until the greeting appears as a bubble beside the closed button, once per
+  // browser tab (0: never)
+  teaserDelay      Int      @default(0)
+  // Paths of the shop's site where the widget is not shown ("/checkout", "/cart*": a
+  // trailing * matches what follows)
+  hiddenPaths      String[] @default([])
   // Days a conversation is kept after its last message (CHAT_CONVERSATION_DAYS)
   conversationDays Int      @default(90)
   createdAt        DateTime @default(now())
@@ -1817,6 +1823,12 @@ enum ChatMessageRole {
   assistant
 }
 
+// A visitor's thumbs up or down on one of the bot's answers
+enum ChatFeedback {
+  up
+  down
+}
+
 // A visitor's conversation with the shop's bot (docs/design/chatbot.md § 4, § 7): personal
 // data on the shop's behalf, deleted conversationDays after its last message
 model ChatConversation {
@@ -1847,6 +1859,9 @@ model ChatMessage {
   text           String
   // An answer where the bot had nothing to answer with and offered the contact form
   notAnswered    Boolean          @default(false)
+  // The visitor's thumbs on an answer in the widget (null: none, or taken back)
+  feedback       ChatFeedback?
+  feedbackAt     DateTime?
   createdAt      DateTime         @default(now())
 
   @@index([conversationId, createdAt])

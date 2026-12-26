@@ -2,6 +2,8 @@ import {
   ChatTryMessageSchema,
   SaveChatSettingsSchema,
   ChatLookSchema,
+  ChatWidgetFeedbackSchema,
+  ChatConversationQuerySchema,
   chatAllowance,
 } from './chat.contracts';
 
@@ -26,6 +28,8 @@ const look = {
   launcherLabel: 'Chatta med oss',
   greeting: 'Hej! Vad kan jag hjälpa dig med?',
   suggestions: ['Vad kostar skärmbyte?', 'Öppettider'],
+  teaserDelay: 0,
+  hiddenPaths: ['/checkout', '/cart*'],
 };
 
 describe('ChatLookSchema', () => {
@@ -75,6 +79,76 @@ describe('ChatLookSchema', () => {
     expect(
       ChatLookSchema.safeParse({ ...look, suggestions: [' '] }).success,
     ).toBe(false);
+  });
+});
+
+describe('the greeting bubble and hidden pages', () => {
+  it('shows the bubble after 3 to 60 seconds, or never (0)', () => {
+    for (const teaserDelay of [0, 3, 60]) {
+      expect(ChatLookSchema.safeParse({ ...look, teaserDelay }).success).toBe(
+        true,
+      );
+    }
+    for (const teaserDelay of [2, 61, -1, 4.5]) {
+      expect(ChatLookSchema.safeParse({ ...look, teaserDelay }).success).toBe(
+        false,
+      );
+    }
+  });
+
+  it('takes paths from the site root, a * only at the end, each once', () => {
+    expect(
+      ChatLookSchema.parse({ ...look, hiddenPaths: [' /checkout '] })
+        .hiddenPaths,
+    ).toEqual(['/checkout']);
+    for (const bad of [
+      ['checkout'],
+      ['https://shop.se/checkout'],
+      ['/a*b'],
+      ['/a b'],
+      ['/a?x=1'],
+      ['/a', '/a'],
+    ]) {
+      expect(
+        ChatLookSchema.safeParse({ ...look, hiddenPaths: bad }).success,
+      ).toBe(false);
+    }
+    expect(
+      ChatLookSchema.safeParse({
+        ...look,
+        hiddenPaths: Array.from({ length: 21 }, (_, i) => `/p${i}`),
+      }).success,
+    ).toBe(false);
+  });
+});
+
+describe("the visitor's thumbs", () => {
+  const feedback = {
+    key: 'tl_chat_aaaaaaaaaaaaaaaaaaaaaaaa',
+    conversationId: '22222222-2222-4222-8222-222222222222',
+    messageId: '33333333-3333-4333-8333-333333333333',
+    feedback: 'up',
+  };
+  it('takes up, down or null (taken back), nothing else', () => {
+    for (const value of ['up', 'down', null]) {
+      expect(
+        ChatWidgetFeedbackSchema.safeParse({ ...feedback, feedback: value })
+          .success,
+      ).toBe(true);
+    }
+    expect(
+      ChatWidgetFeedbackSchema.safeParse({ ...feedback, feedback: 'meh' })
+        .success,
+    ).toBe(false);
+    expect(
+      ChatWidgetFeedbackSchema.safeParse({ ...feedback, extra: 1 }).success,
+    ).toBe(false);
+  });
+
+  it('lets the Conversations screen filter on thumbs down', () => {
+    expect(
+      ChatConversationQuerySchema.parse({ filter: 'disliked' }).filter,
+    ).toBe('disliked');
   });
 });
 

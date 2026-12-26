@@ -11,6 +11,7 @@ import { ClientProxy } from '@nestjs/microservices';
 import { Throttle } from '@nestjs/throttler';
 import {
   ChatWidgetConfigQuerySchema,
+  ChatWidgetFeedbackSchema,
   ChatWidgetLeadSchema,
   ChatWidgetMessageSchema,
   MESSAGE_PATTERNS,
@@ -19,6 +20,7 @@ import {
 } from '@app/shared';
 import type {
   ChatWidgetConfigQuery,
+  ChatWidgetFeedbackDto,
   ChatWidgetLeadDto,
   ChatWidgetMessageDto,
 } from '@app/shared';
@@ -26,6 +28,7 @@ import { Public } from '../decorators/public.decorator';
 import { ZodBody, ZodQuery } from '../decorators/zod.decorator';
 import {
   WIDGET_CONFIG_THROTTLE,
+  WIDGET_FEEDBACK_THROTTLE,
   WIDGET_LEAD_THROTTLE,
   WIDGET_MESSAGE_THROTTLE,
 } from '../throttle';
@@ -77,6 +80,20 @@ export class ChatWidgetController {
     @Headers('origin') origin?: string,
   ) {
     return sendMessage(this.chatClient, MESSAGE_PATTERNS.CHAT_WIDGET_LEAD, {
+      key: dto.key,
+      origin: origin ?? null,
+      dto,
+    });
+  }
+
+  @Post('feedback')
+  @HttpCode(HttpStatus.OK)
+  @Throttle(WIDGET_FEEDBACK_THROTTLE)
+  async feedback(
+    @ZodBody(ChatWidgetFeedbackSchema) dto: ChatWidgetFeedbackDto,
+    @Headers('origin') origin?: string,
+  ) {
+    return sendMessage(this.chatClient, MESSAGE_PATTERNS.CHAT_WIDGET_FEEDBACK, {
       key: dto.key,
       origin: origin ?? null,
       dto,

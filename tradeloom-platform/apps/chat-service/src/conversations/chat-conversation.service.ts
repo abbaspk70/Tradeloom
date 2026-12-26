@@ -63,6 +63,9 @@ export class ChatConversationService {
       ...(query.filter === 'not_answered' && {
         messages: { some: { notAnswered: true } },
       }),
+      ...(query.filter === 'disliked' && {
+        messages: { some: { feedback: 'down' } },
+      }),
       ...(query.search && { OR: searchMatches(query.search) }),
     };
     const [rows, total] = await this.prisma.$transaction([

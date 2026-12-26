@@ -21,6 +21,8 @@ export function widgetConfig(
     bottomMargin: settings.bottomMargin,
     launcherLabel: settings.launcherLabel,
     suggestions: settings.suggestions,
+    teaserDelay: settings.teaserDelay,
+    hiddenPaths: settings.hiddenPaths,
     language: settings.language,
     privacyUrl: settings.privacyUrl,
   };

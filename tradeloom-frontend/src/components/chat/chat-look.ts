@@ -1,7 +1,7 @@
 import type { ChatWidgetConfigResponse, ChatWidgetPosition } from '@tradeloom/contracts';
 import type { ChatLookData, ChatSettings } from '@/types';
 
-/** The Look tab's form: numbers as typed, every suggestion box (empty ones too) */
+/** The Look tab's form: numbers as typed, every suggestion box (empty ones too), hidden pages one per line */
 export interface LookForm {
   botName: string;
   subtitle: string;
@@ -13,7 +13,16 @@ export interface LookForm {
   launcherLabel: string;
   greeting: string;
   suggestions: string[];
+  teaserDelay: string;
+  hiddenPaths: string;
 }
+
+/** The hidden pages box, one path per line, empty lines left out */
+export const pathLines = (text: string) =>
+  text
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
 
 const typedNumber = (value: string) => (value.trim() === '' ? Number.NaN : Number(value));
 
@@ -30,12 +39,20 @@ export function lookFromForm(form: LookForm): ChatLookData {
     launcherLabel: form.launcherLabel,
     greeting: form.greeting,
     suggestions: form.suggestions.map((item) => item.trim()).filter(Boolean),
+    teaserDelay: typedNumber(form.teaserDelay),
+    hiddenPaths: pathLines(form.hiddenPaths),
   };
 }
 
 const inRange = (value: string, fallback: number) => {
   const number = Math.round(typedNumber(value));
   return Number.isFinite(number) ? Math.min(200, Math.max(0, number)) : fallback;
+};
+
+// The preview only needs to know whether the bubble is on; it shows it at once
+const previewDelay = (value: string) => {
+  const number = Math.round(typedNumber(value));
+  return Number.isFinite(number) && number > 0 ? Math.min(60, Math.max(3, number)) : 0;
 };
 
 /**
@@ -55,6 +72,9 @@ export function lookPreviewConfig(form: LookForm, saved: ChatSettings): ChatWidg
     bottomMargin: inRange(form.bottomMargin, saved.bottomMargin),
     launcherLabel: form.launcherLabel.trim(),
     suggestions: look.suggestions ?? [],
+    teaserDelay: previewDelay(form.teaserDelay),
+    // The preview is no page of the shop's site: it always shows
+    hiddenPaths: [],
     language: saved.language,
     privacyUrl: saved.privacyUrl,
   };

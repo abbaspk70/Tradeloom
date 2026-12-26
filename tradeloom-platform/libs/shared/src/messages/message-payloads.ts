@@ -29,6 +29,7 @@ import type {
   SaveChatSettingsDto,
   ChatLookDto,
   ChatWidgetLeadDto,
+  ChatWidgetFeedbackDto,
   SaveChatQuestionDto,
   SaveChatSimpleServiceDto,
   AddChatWebPagesDto,
@@ -1269,6 +1270,11 @@ export interface MessagePayloads {
     key: string;
     origin: string | null;
     dto: ChatWidgetLeadDto;
+  };
+  [MESSAGE_PATTERNS.CHAT_WIDGET_FEEDBACK]: {
+    key: string;
+    origin: string | null;
+    dto: ChatWidgetFeedbackDto;
   };
   [MESSAGE_PATTERNS.EMAIL_TEMPLATE_LIST]: { tenantId: string };
   [MESSAGE_PATTERNS.EMAIL_TEMPLATE_SAVE]: {

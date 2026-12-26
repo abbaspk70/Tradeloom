@@ -1,10 +1,11 @@
 import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { json, urlencoded } from 'express';
+import { json, raw, urlencoded } from 'express';
 import helmet from 'helmet';
 import { CorrelationLogger } from '@app/shared';
 import { AppModule } from './app.module';
+import { STRIPE_WEBHOOK_ROUTE } from './controllers/stripe-webhook.controller';
 import { corsOptions } from './cors-origins';
 import { correlationIdMiddleware } from './middleware/correlation-id.middleware';
 
@@ -40,6 +41,8 @@ async function bootstrap() {
   for (const route of LARGE_BODY_ROUTES) {
     app.use(`/api${route}`, json({ limit: IMPORT_BODY_LIMIT }));
   }
+  // Stripe signs the exact bytes it sends: its webhook keeps the body raw (a Buffer)
+  app.use(STRIPE_WEBHOOK_ROUTE, raw({ type: '*/*', limit: BODY_LIMIT }));
   app.use(json({ limit: BODY_LIMIT }));
   app.use(urlencoded({ extended: true, limit: BODY_LIMIT }));
 

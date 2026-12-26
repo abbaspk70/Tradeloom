@@ -1,5 +1,6 @@
 import type { PrismaService } from '@app/shared';
 import { PlanService } from './plan.service';
+import type { StripeCatalogService } from '../stripe/stripe-catalog.service';
 
 const planRow = (key: string, shops = 0) => ({
   key,
@@ -39,7 +40,11 @@ describe('PlanService', () => {
         : Promise.all(arg as Promise<unknown>[]),
     ),
   };
-  const service = new PlanService(prisma as unknown as PrismaService);
+  const catalog = { renameProduct: jest.fn() };
+  const service = new PlanService(
+    prisma as unknown as PrismaService,
+    catalog as unknown as StripeCatalogService,
+  );
 
   beforeEach(() => {
     jest.clearAllMocks();

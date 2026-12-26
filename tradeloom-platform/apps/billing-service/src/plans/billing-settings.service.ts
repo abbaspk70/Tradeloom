@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '@app/shared';
 import type { BillingSettings, SaveBillingSettingsDto } from '@app/shared';
 import type { Prisma } from '@prisma/client';
+import { StripeAccount } from '../stripe/stripe-account';
 
 // The one row of billing settings (docs/design/billing.md § 2): trial, grace and the
 // extra-messages pack. Seeded by the migration; used by trials and packs (B4, B5).
@@ -20,13 +21,18 @@ const settingsSelect = {
 export class BillingSettingsService {
   private readonly logger = new Logger(BillingSettingsService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly account: StripeAccount,
+  ) {}
 
-  get(): Promise<BillingSettings> {
-    return this.prisma.billingSettings.findUniqueOrThrow({
+  /** The settings, and whether shops can pay yet (Stripe's keys on this server) */
+  async get(): Promise<BillingSettings> {
+    const settings = await this.prisma.billingSettings.findUniqueOrThrow({
       where: { id: SETTINGS_ID },
       select: settingsSelect,
     });
+    return { ...settings, payments: this.account.mode };
   }
 
   async save(dto: SaveBillingSettingsDto): Promise<BillingSettings> {

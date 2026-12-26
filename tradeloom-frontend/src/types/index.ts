@@ -262,6 +262,12 @@ export type PlanPriceInput = z.input<typeof Contracts.PlanPriceInputSchema>;
 export type SavePlanData = z.input<typeof Contracts.SavePlanSchema>;
 export type CreatePlanData = z.input<typeof Contracts.CreatePlanSchema>;
 export type BillingSettings = Contracts.BillingSettings;
+export type SaveBillingSettingsData = z.input<typeof Contracts.SaveBillingSettingsSchema>;
+export type PaymentsMode = Contracts.PaymentsMode;
+// Settings → Billing (docs/design/billing.md § 7)
+export type ShopBilling = Contracts.ShopBilling;
+export type StartCheckoutData = z.input<typeof Contracts.StartCheckoutSchema>;
+export type ChangePaidPlanData = z.input<typeof Contracts.ChangePaidPlanSchema>;
 export type BillingCurrency = Contracts.BillingCurrency;
 export type BillingInterval = Contracts.BillingInterval;
 

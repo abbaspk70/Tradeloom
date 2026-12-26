@@ -160,10 +160,18 @@ export const OwnerPlanSchema = PlanRecordSchema.pick({
 export type OwnerPlan = z.infer<typeof OwnerPlanSchema>;
 export const OwnerPlanListSchema = z.array(OwnerPlanSchema);
 
+/**
+ * Whether shops can pay: `off` until billing-service has Stripe keys (STRIPE_SECRET_KEY),
+ * `test` with test-mode keys, `live` with live ones (docs/design/billing.md § 6)
+ */
+export const PaymentsModeSchema = z.enum(['off', 'test', 'live']);
+export type PaymentsMode = z.infer<typeof PaymentsModeSchema>;
+
 export const BillingSettingsSchema = BillingSettingsRecordSchema.omit({
   id: true,
   updatedAt: true,
-});
+  stripePortalConfigId: true,
+}).extend({ payments: PaymentsModeSchema });
 export type BillingSettings = z.infer<typeof BillingSettingsSchema>;
 
 /** A shop's plan as the owner's screens show it */
@@ -173,3 +181,45 @@ export const ShopPlanSchema = z.object({
   state: SubscriptionStateSchema,
 });
 export type ShopPlan = z.infer<typeof ShopPlanSchema>;
+
+// A shop paying for its plan (docs/design/billing.md § 6, § 7): Settings → Billing, admins
+
+/** POST /billing/checkout: Stripe Checkout for a plan (the shop's currency) */
+export const StartCheckoutSchema = z.strictObject({
+  plan: PlanKeySchema,
+  interval: BillingIntervalSchema,
+});
+export type StartCheckoutDto = z.infer<typeof StartCheckoutSchema>;
+
+/** PUT /billing/plan: another plan or interval for a paying shop, prorated by Stripe */
+export const ChangePaidPlanSchema = z.strictObject({
+  plan: PlanKeySchema,
+  interval: BillingIntervalSchema,
+});
+export type ChangePaidPlanDto = z.infer<typeof ChangePaidPlanSchema>;
+
+/** POST /billing/checkout, POST /billing/portal: where Stripe takes the admin */
+export const BillingRedirectSchema = z.object({ url: z.string().url() });
+export type BillingRedirect = z.infer<typeof BillingRedirectSchema>;
+
+/** GET /billing: the shop's plan, what it pays and what its admin can do */
+export const ShopBillingSchema = z.object({
+  payments: PaymentsModeSchema,
+  plan: z.object({ key: z.string(), name: z.string() }),
+  state: SubscriptionStateSchema,
+  /** What it pays (excl. VAT, minor units); null until it pays */
+  price: PlanPriceSchema.nullable(),
+  currentPeriodEnd: z.string().nullable(),
+  cancelAtPeriodEnd: z.boolean(),
+  /** The currency its payments are in: the one it pays in, else from its business profile */
+  currency: BillingCurrencySchema,
+  /** Choose a plan (Checkout): payments on, not paying yet, not free or pending */
+  canCheckout: z.boolean(),
+  /** Change plan: paying through Stripe */
+  canChangePlan: z.boolean(),
+  /** Manage billing (Stripe's portal: card, invoices, cancel): has paid before */
+  canManage: z.boolean(),
+  /** The plans it can choose, with their current prices */
+  plans: z.array(OfferedPlanSchema),
+});
+export type ShopBilling = z.infer<typeof ShopBillingSchema>;

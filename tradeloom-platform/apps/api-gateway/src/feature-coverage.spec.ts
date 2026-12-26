@@ -20,6 +20,10 @@ const EVERY_PLAN = new Set([
   'OwnerController',
   // Public, the signup page's plans
   'PlanController',
+  // Settings → Billing: a shop whose subscription ended must still be able to pay
+  'BillingController',
+  // Public, Stripe's webhooks (signature checked by billing-service)
+  'StripeWebhookController',
   'TeamController',
   'TenantController',
   // Public, the chat widget on shops' websites; chat-service checks the plan (`chat`)

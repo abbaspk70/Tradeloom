@@ -1,4 +1,5 @@
 import type { PrismaService } from '@app/shared';
+import type Stripe from 'stripe';
 import { SubscriptionService } from './subscription.service';
 
 const plans = {
@@ -21,6 +22,7 @@ describe('SubscriptionService', () => {
   const tx = {
     subscription: { update: jest.fn() },
     tenant: { update: jest.fn() },
+    stripeEvent: { createMany: jest.fn() },
   };
   const prisma = {
     plan: {
@@ -29,6 +31,7 @@ describe('SubscriptionService', () => {
       findMany: jest.fn(),
     },
     subscription: { findUnique: jest.fn(), upsert: jest.fn() },
+    planPrice: { findUnique: jest.fn() },
     tenant: { findUnique: jest.fn(), findUniqueOrThrow: jest.fn() },
     $transaction: jest.fn((fn: (client: typeof tx) => Promise<unknown>) =>
       fn(tx),
@@ -49,6 +52,7 @@ describe('SubscriptionService', () => {
     tx.subscription.update.mockImplementation(({ data }: { data: object }) =>
       Promise.resolve({ tenantId: 't1', state: 'free', ...data }),
     );
+    tx.stripeEvent.createMany.mockResolvedValue({ count: 1 });
   });
 
   describe('signedUp', () => {
@@ -165,6 +169,125 @@ describe('SubscriptionService', () => {
         service.setPlan('t9', reviewer, { plan: 'chat' }),
       ).rejects.toMatchObject({ status: 404 });
       expect(prisma.$transaction).not.toHaveBeenCalled();
+    });
+
+    it('refuses a shop paying through Stripe (its admin changes the plan there)', async () => {
+      prisma.subscription.findUnique.mockResolvedValue({
+        tenantId: 't1',
+        planKey: 'chat',
+        state: 'active',
+        stripeSubscriptionId: 'sub_1',
+      });
+      await expect(
+        service.setPlan('t1', reviewer, { plan: 'tradeloom' }),
+      ).rejects.toMatchObject({ status: 409 });
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('syncFromStripe', () => {
+    const row = {
+      tenantId: 't1',
+      planKey: 'chat',
+      state: 'free',
+      stripeCustomerId: 'cus_1',
+      stripeSubscriptionId: null,
+    };
+    const stripeSub = (overrides: object = {}) =>
+      ({
+        id: 'sub_1',
+        customer: 'cus_1',
+        status: 'active',
+        cancel_at_period_end: false,
+        metadata: { tenantId: 't1' },
+        items: {
+          data: [
+            {
+              id: 'si_1',
+              price: { id: 'price_tl' },
+              current_period_end: 1_800_000_000,
+            },
+          ],
+        },
+        ...overrides,
+      }) as unknown as Stripe.Subscription;
+    const event = { id: 'evt_1', type: 'customer.subscription.updated' };
+
+    beforeEach(() => {
+      prisma.subscription.findUnique.mockResolvedValue(row);
+      prisma.planPrice.findUnique.mockResolvedValue({
+        id: 'pp_tl',
+        currency: 'SEK',
+        interval: 'month',
+        plan: plans.tradeloom,
+      });
+    });
+
+    it("writes the paid plan, state, price and period, and the plan's features, with the event", async () => {
+      await service.syncFromStripe(stripeSub(), event);
+      expect(tx.stripeEvent.createMany).toHaveBeenCalledWith({
+        data: [event],
+        skipDuplicates: true,
+      });
+      expect(tx.subscription.update).toHaveBeenCalledWith({
+        where: { tenantId: 't1' },
+        data: {
+          planKey: 'tradeloom',
+          state: 'active',
+          stripeSubscriptionId: 'sub_1',
+          cancelAtPeriodEnd: false,
+          planPriceId: 'pp_tl',
+          currency: 'SEK',
+          interval: 'month',
+          currentPeriodEnd: new Date(1_800_000_000_000),
+        },
+      });
+      expect(tx.tenant.update).toHaveBeenCalledWith({
+        where: { id: 't1' },
+        data: {
+          features: ['chat', 'catalog', 'store_sync', 'trade_in'],
+          chatMessages: 5000,
+        },
+      });
+    });
+
+    it('takes the features away when the subscription ended', async () => {
+      await service.syncFromStripe(stripeSub({ status: 'canceled' }), event);
+      expect(tx.subscription.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ state: 'ended' }) as object,
+        }),
+      );
+      expect(tx.tenant.update).toHaveBeenCalledWith({
+        where: { id: 't1' },
+        data: { features: [], chatMessages: 0 },
+      });
+    });
+
+    it('writes nothing for an event handled at the same time elsewhere', async () => {
+      tx.stripeEvent.createMany.mockResolvedValue({ count: 0 });
+      await service.syncFromStripe(stripeSub(), event);
+      expect(tx.subscription.update).not.toHaveBeenCalled();
+    });
+
+    it("never writes another customer's subscription, but records the event", async () => {
+      await service.syncFromStripe(stripeSub({ customer: 'cus_x' }), event);
+      expect(tx.subscription.update).not.toHaveBeenCalled();
+      expect(tx.stripeEvent.createMany).toHaveBeenCalled();
+    });
+
+    it("keeps the shop's plan for a price made outside Tradeloom, the state still follows", async () => {
+      prisma.planPrice.findUnique.mockResolvedValue(null);
+      await service.syncFromStripe(stripeSub({ status: 'past_due' }));
+      expect(tx.subscription.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            planKey: 'chat',
+            state: 'past_due',
+          }) as object,
+        }),
+      );
+      expect(tx.stripeEvent.createMany).not.toHaveBeenCalled();
     });
   });
 });

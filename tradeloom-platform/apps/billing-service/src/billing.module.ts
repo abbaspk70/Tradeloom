@@ -7,6 +7,10 @@ import { BillingSettingsService } from './plans/billing-settings.service';
 import { OwnerShopsService } from './owner/owner-shops.service';
 import { PlanService } from './plans/plan.service';
 import { SubscriptionService } from './subscriptions/subscription.service';
+import { ShopBillingService } from './shop-billing/shop-billing.service';
+import { StripeAccount } from './stripe/stripe-account';
+import { StripeCatalogService } from './stripe/stripe-catalog.service';
+import { StripeWebhookService } from './stripe/stripe-webhook.service';
 
 @Module({
   imports: [
@@ -23,6 +27,10 @@ import { SubscriptionService } from './subscriptions/subscription.service';
     SubscriptionService,
     OwnerShopsService,
     BillingEventsWorker,
+    StripeAccount,
+    StripeCatalogService,
+    ShopBillingService,
+    StripeWebhookService,
   ],
 })
 export class BillingModule {}

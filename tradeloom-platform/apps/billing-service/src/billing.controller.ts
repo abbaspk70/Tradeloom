@@ -5,10 +5,13 @@ import type { MessagePayload } from '@app/shared';
 import { BillingSettingsService } from './plans/billing-settings.service';
 import { OwnerShopsService } from './owner/owner-shops.service';
 import { PlanService } from './plans/plan.service';
+import { ShopBillingService } from './shop-billing/shop-billing.service';
+import { StripeWebhookService } from './stripe/stripe-webhook.service';
 import { SubscriptionService } from './subscriptions/subscription.service';
 
-// billing-service's TCP handlers (docs/design/billing.md). Everything but the public plan
-// list is the owner area: super admins only, checked at the gateway.
+// billing-service's TCP handlers (docs/design/billing.md): the public plan list, the owner
+// area (super admins, checked at the gateway), the shop's own billing (its admins, by the
+// payload's tenantId) and Stripe's webhooks (signature checked here).
 @Controller()
 export class BillingController {
   constructor(
@@ -16,6 +19,8 @@ export class BillingController {
     private readonly settings: BillingSettingsService,
     private readonly subscriptions: SubscriptionService,
     private readonly shops: OwnerShopsService,
+    private readonly shopBilling: ShopBillingService,
+    private readonly stripeWebhooks: StripeWebhookService,
   ) {}
 
   @MessagePattern(MESSAGE_PATTERNS.PLAN_LIST_OFFERED)
@@ -89,5 +94,44 @@ export class BillingController {
     data: MessagePayload<typeof MESSAGE_PATTERNS.OWNER_SHOP_SET_PLAN>,
   ) {
     return this.subscriptions.setPlan(data.tenantId, data, data.dto);
+  }
+
+  @MessagePattern(MESSAGE_PATTERNS.BILLING_SHOP_GET)
+  shopBillingGet(
+    @Payload() data: MessagePayload<typeof MESSAGE_PATTERNS.BILLING_SHOP_GET>,
+  ) {
+    return this.shopBilling.get(data.tenantId);
+  }
+
+  @MessagePattern(MESSAGE_PATTERNS.BILLING_CHECKOUT_START)
+  startCheckout(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.BILLING_CHECKOUT_START>,
+  ) {
+    return this.shopBilling.startCheckout(data.tenantId, data.userId, data.dto);
+  }
+
+  @MessagePattern(MESSAGE_PATTERNS.BILLING_PORTAL_OPEN)
+  openPortal(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.BILLING_PORTAL_OPEN>,
+  ) {
+    return this.shopBilling.openPortal(data.tenantId);
+  }
+
+  @MessagePattern(MESSAGE_PATTERNS.BILLING_PLAN_CHANGE)
+  changePaidPlan(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.BILLING_PLAN_CHANGE>,
+  ) {
+    return this.shopBilling.changePlan(data.tenantId, data.userId, data.dto);
+  }
+
+  @MessagePattern(MESSAGE_PATTERNS.BILLING_STRIPE_WEBHOOK)
+  stripeWebhook(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.BILLING_STRIPE_WEBHOOK>,
+  ) {
+    return this.stripeWebhooks.handle(data.payload, data.signature);
   }
 }

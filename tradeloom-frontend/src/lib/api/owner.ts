@@ -1,10 +1,10 @@
 import * as Contracts from '@tradeloom/contracts';
 import { fetchParsed, toQueryString } from './client';
 import type {
-  BillingSettings,
   CreatePlanData,
   OwnerShopsPageQuery,
   PlanPriceInput,
+  SaveBillingSettingsData,
   SavePlanData,
 } from '@/types';
 
@@ -49,7 +49,7 @@ export const ownerApi = {
   getBillingSettings: (token: string) =>
     fetchParsed(Contracts.BillingSettingsSchema, '/owner/billing-settings', { token }),
 
-  saveBillingSettings: (token: string, data: BillingSettings) =>
+  saveBillingSettings: (token: string, data: SaveBillingSettingsData) =>
     fetchParsed(Contracts.BillingSettingsSchema, '/owner/billing-settings', {
       method: 'PUT',
       token,

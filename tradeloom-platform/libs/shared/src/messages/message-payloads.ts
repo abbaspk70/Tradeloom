@@ -31,6 +31,8 @@ import type {
   SetPlanPricesDto,
   ReorderPlansDto,
   SaveBillingSettingsDto,
+  StartCheckoutDto,
+  ChangePaidPlanDto,
   SetShopPlanDto,
   SaveChatSettingsDto,
   ChatLookDto,
@@ -1149,6 +1151,24 @@ export interface MessagePayloads {
     reviewerId: string;
     reviewerTenantId: string;
     dto: SetShopPlanDto;
+  };
+  // The shop's own billing (Settings → Billing, admins at the gateway)
+  [MESSAGE_PATTERNS.BILLING_SHOP_GET]: { tenantId: string };
+  [MESSAGE_PATTERNS.BILLING_CHECKOUT_START]: {
+    tenantId: string;
+    userId: string;
+    dto: StartCheckoutDto;
+  };
+  [MESSAGE_PATTERNS.BILLING_PORTAL_OPEN]: { tenantId: string };
+  [MESSAGE_PATTERNS.BILLING_PLAN_CHANGE]: {
+    tenantId: string;
+    userId: string;
+    dto: ChangePaidPlanDto;
+  };
+  /** Stripe's webhook as received: the raw body (its signature covers the exact bytes) and its Stripe-Signature header */
+  [MESSAGE_PATTERNS.BILLING_STRIPE_WEBHOOK]: {
+    payload: string;
+    signature: string;
   };
   [MESSAGE_PATTERNS.TEAM_LIST]: { tenantId: string };
   [MESSAGE_PATTERNS.TEAM_INVITE]: {

@@ -94,6 +94,7 @@
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",
     "simply-slugy": "^1.1.0",
+    "stripe": "23.3.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {

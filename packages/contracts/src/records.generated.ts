@@ -1011,6 +1011,7 @@ export const PlanRecordSchema = z.object({
   monthlyMessages: z.number().int(),
   offered: z.boolean(),
   position: z.number().int(),
+  stripeProductId: z.string().nullable(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });
@@ -1036,6 +1037,7 @@ export const BillingSettingsRecordSchema = z.object({
   packMessages: z.number().int(),
   packPriceSek: z.number().int(),
   packPriceEur: z.number().int(),
+  stripePortalConfigId: z.string().nullable(),
   updatedAt: z.iso.datetime(),
 });
 export type BillingSettingsRecord = z.infer<typeof BillingSettingsRecordSchema>;
@@ -1044,7 +1046,21 @@ export const SubscriptionRecordSchema = z.object({
   tenantId: z.string(),
   planKey: z.string(),
   state: z.enum(SubscriptionStateValues),
+  planPriceId: z.string().nullable(),
+  currency: z.enum(BillingCurrencyValues).nullable(),
+  interval: z.enum(BillingIntervalValues).nullable(),
+  stripeCustomerId: z.string().nullable(),
+  stripeSubscriptionId: z.string().nullable(),
+  currentPeriodEnd: z.iso.datetime().nullable(),
+  cancelAtPeriodEnd: z.boolean(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });
 export type SubscriptionRecord = z.infer<typeof SubscriptionRecordSchema>;
+
+export const StripeEventRecordSchema = z.object({
+  id: z.string(),
+  type: z.string(),
+  createdAt: z.iso.datetime(),
+});
+export type StripeEventRecord = z.infer<typeof StripeEventRecordSchema>;

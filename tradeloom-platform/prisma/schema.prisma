@@ -26,24 +26,24 @@ enum TenantFeature {
 
 // Tenant model - represents each organization/company (1 tenant = 1 user)
 model Tenant {
-  id         String          @id @default(uuid())
-  name       String
-  slug       String          @unique
-  domain     String?
-  isActive   Boolean         @default(true)
+  id           String          @id @default(uuid())
+  name         String
+  slug         String          @unique
+  domain       String?
+  isActive     Boolean         @default(true)
   // A signup waits for Tradeloom's operator (docs/design/signup-approval.md): nobody of a
   // pending or rejected shop can sign in or use a token
-  approval   TenantApproval  @default(pending)
-  reviewedAt DateTime?
+  approval     TenantApproval  @default(pending)
+  reviewedAt   DateTime?
   // What the shop's plan gives (docs/design/chatbot.md § 1, billing.md § 4): set from its
   // Subscription's plan by billing-service (signup sets the first value). The gateway
   // refuses routes of features the shop lacks.
-  features   TenantFeature[] @default([chat, catalog, store_sync, trade_in])
+  features     TenantFeature[] @default([chat, catalog, store_sync, trade_in])
   // The chat's monthly allowance (messages answered), from its plan; billing-service's
-  chatMessages Int           @default(0)
-  settings   Json?
-  createdAt  DateTime        @default(now())
-  updatedAt  DateTime        @updatedAt
+  chatMessages Int             @default(0)
+  settings     Json?
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
 
   // The shop's people (docs/design/team-members.md); one of them is the owner
   users            User[]
@@ -1983,6 +1983,8 @@ model Plan {
   // New shops can choose it (the signup page)
   offered         Boolean         @default(true)
   position        Int             @default(0)
+  // Its Stripe product, made when a shop first pays for it (billing.md § 6)
+  stripeProductId String?         @unique
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
 
@@ -2001,9 +2003,12 @@ model PlanPrice {
   interval      BillingInterval
   // Minor units (öre, cents), excl. VAT
   amount        Int
+  // Its Stripe price, made when a shop first pays it
   stripePriceId String?         @unique
   current       Boolean         @default(true)
   createdAt     DateTime        @default(now())
+
+  subscriptions Subscription[]
 
   @@unique([planKey, currency, interval], map: "PlanPrice_current_key", where: raw("\"current\""))
   @@index([planKey, currency, interval])
@@ -2011,26 +2016,45 @@ model PlanPrice {
 
 // The one row of billing settings (id 1): trial, grace and the extra-messages pack
 model BillingSettings {
-  id            Int      @id @default(1)
-  trialDays     Int
-  trialMessages Int
-  graceDays     Int
-  packMessages  Int
+  id                   Int      @id @default(1)
+  trialDays            Int
+  trialMessages        Int
+  graceDays            Int
+  packMessages         Int
   // Minor units, excl. VAT
-  packPriceSek  Int
-  packPriceEur  Int
-  updatedAt     DateTime @updatedAt
+  packPriceSek         Int
+  packPriceEur         Int
+  // The Stripe customer portal's settings Tradeloom made (card, invoices, cancel)
+  stripePortalConfigId String?
+  updatedAt            DateTime @updatedAt
 }
 
 // What a shop has: one per shop, created at signup (pending) by billing-service
 model Subscription {
-  tenantId  String            @id
-  tenant    Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  planKey   String
-  plan      Plan              @relation(fields: [planKey], references: [key], onDelete: Restrict)
-  state     SubscriptionState @default(pending)
-  createdAt DateTime          @default(now())
-  updatedAt DateTime          @updatedAt
+  tenantId             String            @id
+  tenant               Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  planKey              String
+  plan                 Plan              @relation(fields: [planKey], references: [key], onDelete: Restrict)
+  state                SubscriptionState @default(pending)
+  // What the shop pays, from Stripe (billing.md § 6); empty until it first pays
+  planPriceId          String?
+  planPrice            PlanPrice?        @relation(fields: [planPriceId], references: [id], onDelete: Restrict)
+  currency             BillingCurrency?
+  interval             BillingInterval?
+  stripeCustomerId     String?           @unique
+  stripeSubscriptionId String?           @unique
+  currentPeriodEnd     DateTime?
+  cancelAtPeriodEnd    Boolean           @default(false)
+  createdAt            DateTime          @default(now())
+  updatedAt            DateTime          @updatedAt
 
   @@index([planKey])
+  @@index([planPriceId])
+}
+
+// A Stripe webhook event already handled: the same event again changes nothing
+model StripeEvent {
+  id        String   @id
+  type      String
+  createdAt DateTime @default(now())
 }

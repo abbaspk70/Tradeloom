@@ -1,13 +1,22 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { DEFAULT_PLAN_KEY, PrismaService } from '@app/shared';
 import type { SetShopPlanDto, ShopPlan, TenantFeature } from '@app/shared';
-import type { Prisma } from '@prisma/client';
+import { Prisma } from '@prisma/client';
+import type Stripe from 'stripe';
 import { holdsPlan } from './plan-grants';
+import { decideSync, itemOf, stateFromStripe } from '../stripe/stripe-sync';
+
+/** A webhook event being handled: recorded with the write, so it is applied once */
+export interface HandledEvent {
+  id: string;
+  type: string;
+}
 
 interface Reviewer {
   reviewerId: string;
@@ -17,7 +26,8 @@ interface Reviewer {
 // What a shop has (docs/design/billing.md § 4, § 5): its Subscription, and the features
 // and allowance its plan gives (Tenant.features, Tenant.chatMessages), written together.
 // B2: approval makes a shop `free` on its plan, as every shop was before billing; trials
-// and payments (B3, B4) change that.
+// come with B4. B3: what a shop pays comes from Stripe (syncFromStripe), never from the
+// browser's return from Checkout.
 
 @Injectable()
 export class SubscriptionService {
@@ -80,7 +90,13 @@ export class SubscriptionService {
       where: { key: dto.plan },
     });
     if (!plan) throw new BadRequestException(`Unknown plan '${dto.plan}'`);
-    await this.ensure(tenantId);
+    const current = await this.ensure(tenantId);
+    if (paysThroughStripe(current)) {
+      // Stripe would keep charging the old plan: the shop's admin changes it (Settings → Billing)
+      throw new ConflictException(
+        "This shop pays through Stripe: its plan is changed in the shop's Settings → Billing",
+      );
+    }
     const subscription = await this.prisma.$transaction(async (tx) => {
       const updated = await tx.subscription.update({
         where: { tenantId },
@@ -96,6 +112,120 @@ export class SubscriptionService {
       reviewerId: reviewer.reviewerId,
     });
     return { key: plan.key, name: plan.name, state: subscription.state };
+  }
+
+  /**
+   * A Stripe subscription as Stripe has it now (a webhook re-reads it, so late or repeated
+   * events cannot undo a newer state): its plan, state, price and period on the shop it
+   * names, and the shop's features and allowance. With `event`, the event is recorded in
+   * the same transaction; a second delivery of it is a no-op. Never applied to another
+   * shop's Stripe customer or as a second running subscription (logged for a refund).
+   */
+  async syncFromStripe(
+    subscription: Stripe.Subscription,
+    event?: HandledEvent,
+  ): Promise<void> {
+    const tenantId = subscription.metadata.tenantId;
+    const row = tenantId
+      ? await this.prisma.subscription.findUnique({ where: { tenantId } })
+      : await this.prisma.subscription.findUnique({
+          where: { stripeSubscriptionId: subscription.id },
+        });
+    const context = {
+      tenantId: row?.tenantId ?? tenantId ?? null,
+      stripeSubscriptionId: subscription.id,
+      status: subscription.status,
+    };
+    const decision = row ? decideSync(row, subscription) : 'customer_mismatch';
+    if (decision !== 'apply' || !row) {
+      const log = { event: `stripe_subscription_${decision}`, ...context };
+      if (decision === 'ignore_old') this.logger.debug(log);
+      else this.logger.error(log);
+      await this.recordEvent(event);
+      return;
+    }
+    const item = itemOf(subscription);
+    const price = item
+      ? await this.prisma.planPrice.findUnique({
+          where: { stripePriceId: item.priceId },
+          include: { plan: true },
+        })
+      : null;
+    if (!price) {
+      // A price made outside Tradeloom (Stripe's dashboard): the state still follows
+      this.logger.error({
+        event: 'stripe_price_unknown',
+        ...context,
+        stripePriceId: item?.priceId ?? null,
+      });
+    }
+    const state = stateFromStripe(subscription.status) ?? row.state;
+    const plan =
+      price?.plan ??
+      (await this.prisma.plan.findUniqueOrThrow({
+        where: { key: row.planKey },
+      }));
+    const duplicate = await this.prisma.$transaction(async (tx) => {
+      if (event && !(await claimEvent(tx, event))) return true;
+      await tx.subscription.update({
+        where: { tenantId: row.tenantId },
+        data: {
+          planKey: plan.key,
+          state,
+          stripeSubscriptionId: subscription.id,
+          cancelAtPeriodEnd: subscription.cancel_at_period_end,
+          ...(price && {
+            planPriceId: price.id,
+            currency: price.currency,
+            interval: price.interval,
+          }),
+          ...(item && { currentPeriodEnd: item.currentPeriodEnd }),
+        },
+      });
+      await applyPlan(
+        tx,
+        row.tenantId,
+        holdsPlan(state) ? plan : { features: [], monthlyMessages: 0 },
+      );
+      return false;
+    });
+    if (duplicate) return;
+    this.logger.log({
+      event: 'stripe_subscription_synced',
+      ...context,
+      tenantId: row.tenantId,
+      planKey: plan.key,
+      state,
+      stripeEvent: event?.type ?? 'api',
+    });
+  }
+
+  /** A webhook event that changes nothing here, recorded as handled */
+  async recordEvent(event?: HandledEvent): Promise<void> {
+    if (!event) return;
+    await this.prisma.$transaction((tx) => claimEvent(tx, event));
+  }
+
+  /** The shop's Stripe customer, saved once (a second one made at the same time loses) */
+  async linkCustomer(tenantId: string, customerId: string): Promise<string> {
+    await this.prisma.subscription.updateMany({
+      where: { tenantId, stripeCustomerId: null },
+      data: { stripeCustomerId: customerId },
+    });
+    const saved = await this.prisma.subscription.findUniqueOrThrow({
+      where: { tenantId },
+      select: { stripeCustomerId: true },
+    });
+    return saved.stripeCustomerId ?? customerId;
+  }
+
+  /** The shop's subscription with its plan and what it pays (made when missing) */
+  async find(tenantId: string) {
+    await this.ensure(tenantId);
+    return this.prisma.subscription.findUniqueOrThrow({
+      where: { tenantId },
+      include: { plan: true, planPrice: true },
+    });
   }
 
   /**
@@ -136,6 +266,26 @@ export class SubscriptionService {
     );
     return same?.key ?? DEFAULT_PLAN_KEY;
   }
+}
+
+/** A running Stripe subscription: plan changes go through Stripe */
+export const paysThroughStripe = (row: {
+  state: string;
+  stripeSubscriptionId: string | null;
+}) =>
+  row.stripeSubscriptionId !== null &&
+  (row.state === 'active' || row.state === 'past_due');
+
+/** Records the event; false when it was already handled (a concurrent delivery) */
+async function claimEvent(
+  tx: Prisma.TransactionClient,
+  event: HandledEvent,
+): Promise<boolean> {
+  const { count } = await tx.stripeEvent.createMany({
+    data: [{ id: event.id, type: event.type }],
+    skipDuplicates: true,
+  });
+  return count === 1;
 }
 
 /** The shop's features and allowance from its plan */

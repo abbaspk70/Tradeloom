@@ -281,6 +281,14 @@ services:
       <<: [*log-env, *db-env, *redis-env]
       BILLING_SERVICE_HOST: 0.0.0.0
       BILLING_SERVICE_PORT: '4012'
+      # Stripe (docs/design/billing.md § 6): payments are off while the key is empty; with a
+      # key the webhook secret is required. Test-mode keys except on the live server.
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      # Tests only: a stub of Stripe's API
+      STRIPE_API_URL: ${STRIPE_API_URL:-}
+      # Where Checkout and the portal send the shop's admin back
+      APP_URL: ${APP_URL:-http://localhost:4010}
     depends_on: *needs-db-redis
 
   # API Gateway

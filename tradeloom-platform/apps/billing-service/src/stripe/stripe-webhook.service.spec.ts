@@ -1,0 +1,94 @@
+import Stripe from 'stripe';
+import type { PrismaService } from '@app/shared';
+import type { SubscriptionService } from '../subscriptions/subscription.service';
+import type { StripeAccount } from './stripe-account';
+import { StripeWebhookService } from './stripe-webhook.service';
+
+const SECRET = 'whsec_test_only';
+
+describe('StripeWebhookService', () => {
+  // The real SDK checks signatures (no network); only the API calls are stubbed
+  const real = new Stripe('sk_test_not_real');
+  const retrieve = jest.fn();
+  const account = {
+    webhookSecret: SECRET,
+    api: { webhooks: real.webhooks, subscriptions: { retrieve } },
+  };
+  const prisma = { stripeEvent: { findUnique: jest.fn() } };
+  const subscriptions = { syncFromStripe: jest.fn(), recordEvent: jest.fn() };
+  const service = new StripeWebhookService(
+    prisma as unknown as PrismaService,
+    account as unknown as StripeAccount,
+    subscriptions as unknown as SubscriptionService,
+  );
+  const signed = (event: object) => {
+    const payload = JSON.stringify(event);
+    const signature = real.webhooks.generateTestHeaderString({
+      payload,
+      secret: SECRET,
+    });
+    return [payload, signature] as const;
+  };
+  const subscriptionEvent = {
+    id: 'evt_1',
+    object: 'event',
+    type: 'customer.subscription.updated',
+    data: { object: { id: 'sub_1', object: 'subscription' } },
+  };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    prisma.stripeEvent.findUnique.mockResolvedValue(null);
+    retrieve.mockResolvedValue({ id: 'sub_1', status: 'active' });
+  });
+
+  it('re-reads the subscription from Stripe and syncs it with the event', async () => {
+    await service.handle(...signed(subscriptionEvent));
+    expect(retrieve).toHaveBeenCalledWith('sub_1');
+    expect(subscriptions.syncFromStripe).toHaveBeenCalledWith(
+      { id: 'sub_1', status: 'active' },
+      { id: 'evt_1', type: 'customer.subscription.updated' },
+    );
+  });
+
+  it('refuses a wrong signature (400) and changes nothing', async () => {
+    const [payload] = signed(subscriptionEvent);
+    const forged = real.webhooks.generateTestHeaderString({
+      payload,
+      secret: 'whsec_someone_else',
+    });
+    await expect(service.handle(payload, forged)).rejects.toMatchObject({
+      status: 400,
+    });
+    await expect(
+      service.handle(
+        payload.replace('sub_1', 'sub_2'),
+        signed(subscriptionEvent)[1],
+      ),
+    ).rejects.toMatchObject({ status: 400 });
+    expect(subscriptions.syncFromStripe).not.toHaveBeenCalled();
+  });
+
+  it('skips an event already handled', async () => {
+    prisma.stripeEvent.findUnique.mockResolvedValue({ id: 'evt_1' });
+    await service.handle(...signed(subscriptionEvent));
+    expect(retrieve).not.toHaveBeenCalled();
+    expect(subscriptions.syncFromStripe).not.toHaveBeenCalled();
+  });
+
+  it('records other events as handled without calling Stripe', async () => {
+    await service.handle(
+      ...signed({
+        id: 'evt_2',
+        object: 'event',
+        type: 'invoice.paid',
+        data: { object: { id: 'in_1' } },
+      }),
+    );
+    expect(retrieve).not.toHaveBeenCalled();
+    expect(subscriptions.recordEvent).toHaveBeenCalledWith({
+      id: 'evt_2',
+      type: 'invoice.paid',
+    });
+  });
+});

@@ -11,6 +11,7 @@ import type {
 } from '@app/shared';
 import { Prisma } from '@prisma/client';
 import { HOLDING_STATES } from '../subscriptions/plan-grants';
+import { StripeCatalogService } from '../stripe/stripe-catalog.service';
 
 // Plans and their prices as data (docs/design/billing.md § 2): the owner's Plans screen
 // and the signup page. A plan's features and messages apply to every shop on it at once;
@@ -36,7 +37,10 @@ const planOrder = [
 export class PlanService {
   private readonly logger = new Logger(PlanService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly catalog: StripeCatalogService,
+  ) {}
 
   /** The signup page: plans new shops can choose, with their current prices */
   async listOffered(): Promise<OfferedPlan[]> {
@@ -93,7 +97,7 @@ export class PlanService {
    * Tenant.features and chatMessages, in the same transaction).
    */
   async update(key: string, dto: SavePlanDto): Promise<OwnerPlan> {
-    await this.findOne(key);
+    const before = await this.findOne(key);
     const shops = await this.prisma.$transaction(async (tx) => {
       await tx.plan.update({ where: { key }, data: dto });
       const { count } = await tx.tenant.updateMany({
@@ -105,6 +109,7 @@ export class PlanService {
       return count;
     });
     this.logger.log({ event: 'plan_updated', plan: key, shops });
+    if (before.name !== dto.name) await this.catalog.renameProduct(key);
     return this.findOne(key);
   }
 

@@ -5,7 +5,7 @@ import { TENANT_FEATURE_LABELS, TenantFeatureValues } from '@tradeloom/contracts
 import { useAuth } from '@/contexts/AuthContext';
 import { ownerApi } from '@/lib/api';
 import { amountInput, formatAmount, parseAmount, priceText } from '@/lib/plan-prices';
-import type { BillingSettings, OwnerPlan, TenantFeature } from '@/types';
+import type { BillingSettings, OwnerPlan, PaymentsMode, TenantFeature } from '@/types';
 import { Card, EmptyState, Modal, PageHeader } from '@/components/ui';
 import {
   PRICE_SLOTS,
@@ -387,6 +387,7 @@ const SETTINGS_NUMBERS: { field: 'trialDays' | 'trialMessages' | 'graceDays' | '
 function BillingSettingsCard() {
   const { getToken } = useAuth();
   const [form, setForm] = useState<Record<string, string> | null>(null);
+  const [payments, setPayments] = useState<PaymentsMode | null>(null);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -397,7 +398,9 @@ function BillingSettingsCard() {
     ownerApi
       .getBillingSettings(token)
       .then((settings) => {
-        if (!cancelled) setForm(settingsForm(settings));
+        if (cancelled) return;
+        setForm(settingsForm(settings));
+        setPayments(settings.payments);
       })
       .catch((err: unknown) => {
         if (!cancelled)
@@ -444,6 +447,7 @@ function BillingSettingsCard() {
       <p className="mt-1 text-sm text-gray-500">
         For every plan. Trials, payments and extra packs use them once card payments are on.
       </p>
+      {payments && <p className="mt-1 text-sm text-gray-700">Card payments: {PAYMENTS_LABELS[payments]}</p>}
       {!form ? (
         message ? (
           <p className="mt-3 text-sm text-red-700">{message.text}</p>
@@ -501,6 +505,12 @@ function BillingSettingsCard() {
     </Card>
   );
 }
+
+const PAYMENTS_LABELS: Record<PaymentsMode, string> = {
+  off: 'off (no Stripe keys on this server)',
+  test: 'Stripe test mode (no real money)',
+  live: 'on (Stripe live)',
+};
 
 function settingsForm(settings: BillingSettings): Record<string, string> {
   return {

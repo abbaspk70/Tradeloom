@@ -13,6 +13,7 @@ import { ApiTokensTab } from '@/components/settings/ApiTokensTab';
 import { ContentGuidelinesTab } from '@/components/settings/ContentGuidelinesTab';
 import { EmailTemplatesTab } from '@/components/settings/EmailTemplatesTab';
 import { TeamTab } from '@/components/settings/TeamTab';
+import { BillingTab } from '@/components/settings/BillingTab';
 
 // Icons
 const ProfileIcon = () => (
@@ -55,8 +56,11 @@ export default function SettingsPage() {
 
 function SettingsTabs() {
   const { user, getToken } = useAuth();
-  // ?tab=emails opens a tab (Chat → Settings links there); an unknown one opens Business
-  const [chosenTab, setActiveTab] = useState(useSearchParams().get('tab') ?? 'business');
+  // ?tab=emails opens a tab (Chat → Settings links there); an unknown one opens Business.
+  // Stripe sends the admin back to ?tab=billing (&checkout=done after paying)
+  const searchParams = useSearchParams();
+  const [chosenTab, setActiveTab] = useState(searchParams.get('tab') ?? 'business');
+  const afterCheckout = searchParams.get('checkout') === 'done';
 
   // The team, tokens, content guidelines and email texts are managed by admins only (the gateway refuses everyone else)
   const isAdmin = user?.role === 'TENANT_ADMIN' || user?.role === 'SUPER_ADMIN';
@@ -67,7 +71,12 @@ function SettingsTabs() {
     { id: 'emails', name: 'Emails', icon: BellIcon },
     { id: 'content-guidelines', name: 'Content guidelines', icon: BusinessIcon },
     { id: 'images', name: 'Image storage', icon: ImageIcon },
-    ...(isAdmin ? [{ id: 'team', name: 'Team', icon: ProfileIcon }] : []),
+    ...(isAdmin
+      ? [
+          { id: 'team', name: 'Team', icon: ProfileIcon },
+          { id: 'billing', name: 'Billing', icon: BusinessIcon },
+        ]
+      : []),
     { id: 'profile', name: 'Profile', icon: ProfileIcon, account: true },
     { id: 'security', name: 'Security', icon: SecurityIcon, account: true },
     { id: 'api-tokens', name: isAdmin ? 'API tokens' : 'Connected apps', icon: SecurityIcon, account: true },
@@ -117,6 +126,7 @@ function SettingsTabs() {
           {activeTab === 'security' && <SecurityTab getToken={getToken} />}
           {activeTab === 'api-tokens' && <ApiTokensTab getToken={getToken} mine={!isAdmin} />}
           {activeTab === 'team' && isAdmin && user && <TeamTab getToken={getToken} currentUserId={user.id} />}
+          {activeTab === 'billing' && isAdmin && <BillingTab getToken={getToken} afterCheckout={afterCheckout} />}
         </div>
       </div>
     </div>

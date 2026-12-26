@@ -1,0 +1,42 @@
+import type { BillingInterval, ShopBilling } from '@/types';
+import { formatAmount } from '@/lib/plan-prices';
+
+// Settings → Billing's words (docs/design/billing.md § 5, § 7); pure, tested
+
+/** 2027-01-27T… → "27 Jan 2027" (the date Stripe gave, in UTC so it never shifts a day) */
+export function billingDate(iso: string): string {
+  return new Date(iso).toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+}
+
+/** One line under the plan's name: what the shop pays and what happens next */
+export function billingStatus(billing: ShopBilling): string {
+  const until = billing.currentPeriodEnd ? billingDate(billing.currentPeriodEnd) : null;
+  const paying = billing.price
+    ? `${formatAmount(billing.price.amount, billing.price.currency)} a ${billing.price.interval} excl. VAT`
+    : 'Paying';
+  switch (billing.state) {
+    case 'pending':
+      return 'Waiting for approval';
+    case 'free':
+      return 'Free, given by Tradeloom';
+    case 'trialing':
+      return until ? `Trial until ${until}` : 'Trial';
+    case 'active':
+      if (!until) return paying;
+      return billing.cancelAtPeriodEnd ? `${paying} · ends on ${until}` : `${paying} · renews on ${until}`;
+    case 'past_due':
+      return 'The last payment failed: update your card under Manage billing';
+    case 'ended':
+      return 'Ended: choose a plan to use Tradeloom again';
+  }
+}
+
+/** The plan and interval the shop pays now, which Change plan does not offer again */
+export function isCurrentChoice(billing: ShopBilling, planKey: string, interval: BillingInterval): boolean {
+  return billing.canChangePlan && billing.plan.key === planKey && billing.price?.interval === interval;
+}

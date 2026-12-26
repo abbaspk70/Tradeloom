@@ -196,6 +196,8 @@ export class TeamService {
             firstName: invite.firstName,
             lastName: invite.lastName,
             role: invite.role,
+            // Accepting signs the person in
+            lastLoginAt: new Date(),
           },
         });
       } catch (error) {

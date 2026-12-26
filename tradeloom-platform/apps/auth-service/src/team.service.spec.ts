@@ -209,6 +209,8 @@ describe('TeamService', () => {
         tenantId: 't1',
         role: 'USER',
         email: 'sara@example.test',
+        // Accepting signs in: the Team tab and the owner's Shops list show it
+        lastLoginAt: expect.any(Date) as unknown,
       });
       expect(data).not.toHaveProperty('isOwner');
       expect(bcrypt.compareSync('secret123', data.password)).toBe(true);

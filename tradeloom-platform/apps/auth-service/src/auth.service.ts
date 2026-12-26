@@ -122,6 +122,8 @@ export class AuthService {
           tenantId: tenant.id,
           role: UserRole.TENANT_ADMIN, // The owner is always an admin
           isOwner: true,
+          // Approved at once (test stacks), the signup is the first sign-in
+          lastLoginAt: autoApprove ? new Date() : null,
         },
       });
 

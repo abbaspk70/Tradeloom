@@ -19,6 +19,7 @@ import {
   SaveChatQuestionSchema,
   SaveChatSimpleServiceSchema,
   SaveChatSettingsSchema,
+  ChatLookSchema,
   AddChatWebPagesSchema,
   AddChatSitemapSchema,
   UpdateChatWebPageSchema,
@@ -31,6 +32,7 @@ import type {
   SaveChatQuestionDto,
   SaveChatSimpleServiceDto,
   SaveChatSettingsDto,
+  ChatLookDto,
   AddChatWebPagesDto,
   AddChatSitemapDto,
   UpdateChatWebPageDto,
@@ -66,6 +68,18 @@ export class ChatController {
     @ZodBody(SaveChatSettingsSchema) dto: SaveChatSettingsDto,
   ) {
     return sendMessage(this.chatClient, MESSAGE_PATTERNS.CHAT_SETTINGS_SAVE, {
+      tenantId: user.tenantId,
+      dto,
+    });
+  }
+
+  // The widget's look (Chat → Look): its own save, so the two tabs never overwrite each other
+  @Put('settings/look')
+  async saveLook(
+    @CurrentUser() user: AuthenticatedUser,
+    @ZodBody(ChatLookSchema) dto: ChatLookDto,
+  ) {
+    return sendMessage(this.chatClient, MESSAGE_PATTERNS.CHAT_LOOK_SAVE, {
       tenantId: user.tenantId,
       dto,
     });

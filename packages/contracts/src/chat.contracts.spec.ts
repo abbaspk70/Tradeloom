@@ -1,21 +1,82 @@
 import {
   ChatTryMessageSchema,
   SaveChatSettingsSchema,
+  ChatLookSchema,
   chatAllowance,
 } from './chat.contracts';
 
 const valid = {
   enabled: true,
-  botName: 'PhoneNeed',
-  greeting: 'Hej! Vad kan jag hjälpa dig med?',
   tone: 'friendly and short',
   language: 'sv',
   allowedOrigins: ['https://phoneneed.se', 'https://www.phoneneed.se/'],
   handOffEmail: 'support@example.test',
   privacyUrl: 'https://phoneneed.se/policies/privacy-policy',
-  color: '#0f766e',
   conversationDays: 90,
 };
+
+const look = {
+  botName: 'PhoneNeed',
+  subtitle: 'Svarar direkt',
+  logoUrl: 'https://res.cloudinary.com/x/logo.png',
+  color: '#0f766e',
+  position: 'left',
+  sideMargin: 24,
+  bottomMargin: 90,
+  launcherLabel: 'Chatta med oss',
+  greeting: 'Hej! Vad kan jag hjälpa dig med?',
+  suggestions: ['Vad kostar skärmbyte?', 'Öppettider'],
+};
+
+describe('ChatLookSchema', () => {
+  it('takes a valid look, trimmed; an empty line and button text mean none', () => {
+    expect(ChatLookSchema.parse({ ...look, botName: ' Fixy ' }).botName).toBe(
+      'Fixy',
+    );
+    expect(
+      ChatLookSchema.safeParse({
+        ...look,
+        subtitle: '',
+        launcherLabel: '',
+        logoUrl: null,
+        suggestions: [],
+      }).success,
+    ).toBe(true);
+  });
+
+  it('refuses a bad colour, corner, distance, an http logo and the look fields of Settings', () => {
+    for (const bad of [
+      { color: 'blue' },
+      { position: 'top' },
+      { sideMargin: 201 },
+      { bottomMargin: -1 },
+      { sideMargin: 1.5 },
+      { logoUrl: 'http://example.com/logo.png' },
+      { tone: 'short' },
+    ]) {
+      expect(ChatLookSchema.safeParse({ ...look, ...bad }).success).toBe(false);
+    }
+  });
+
+  it('takes at most four different suggested questions of up to 80 characters', () => {
+    expect(
+      ChatLookSchema.safeParse({
+        ...look,
+        suggestions: ['a', 'b', 'c', 'd', 'e'],
+      }).success,
+    ).toBe(false);
+    expect(
+      ChatLookSchema.safeParse({ ...look, suggestions: ['a', 'a'] }).success,
+    ).toBe(false);
+    expect(
+      ChatLookSchema.safeParse({ ...look, suggestions: ['x'.repeat(81)] })
+        .success,
+    ).toBe(false);
+    expect(
+      ChatLookSchema.safeParse({ ...look, suggestions: [' '] }).success,
+    ).toBe(false);
+  });
+});
 
 describe('SaveChatSettingsSchema', () => {
   it('takes valid settings; origins without the trailing slash, lower case', () => {
@@ -48,7 +109,7 @@ describe('SaveChatSettingsSchema', () => {
     ).toBe(true);
   });
 
-  it('refuses unknown keys, an unknown language, a bad colour and an http privacy page', () => {
+  it('refuses unknown keys (also the look, saved on its own), an unknown language and an http privacy page', () => {
     expect(SaveChatSettingsSchema.safeParse({ ...valid, x: 1 }).success).toBe(
       false,
     );
@@ -56,7 +117,7 @@ describe('SaveChatSettingsSchema', () => {
       SaveChatSettingsSchema.safeParse({ ...valid, language: 'de' }).success,
     ).toBe(false);
     expect(
-      SaveChatSettingsSchema.safeParse({ ...valid, color: 'blue' }).success,
+      SaveChatSettingsSchema.safeParse({ ...valid, color: '#0f766e' }).success,
     ).toBe(false);
     expect(
       SaveChatSettingsSchema.safeParse({

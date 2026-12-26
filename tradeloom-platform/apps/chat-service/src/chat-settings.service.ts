@@ -3,7 +3,9 @@ import { PrismaService } from '@app/shared';
 import type {
   ChatConversationDays,
   ChatLanguage,
+  ChatLookDto,
   ChatSettingsResponse,
+  ChatWidgetPosition,
   SaveChatSettingsDto,
 } from '@app/shared';
 import type { ChatSettings } from '@prisma/client';
@@ -21,6 +23,13 @@ export const DEFAULT_CHAT_SETTINGS: ChatSettingsResponse = {
   visitorCopy: false,
   privacyUrl: null,
   color: '#2563eb',
+  subtitle: '',
+  logoUrl: null,
+  position: 'right',
+  sideMargin: 20,
+  bottomMargin: 20,
+  launcherLabel: '',
+  suggestions: [],
   conversationDays: 90,
   serviceLink: null,
   tradeInLink: null,
@@ -74,6 +83,20 @@ export class ChatSettingsService {
     }
     return toResponse(row);
   }
+
+  /** The widget's look (Chat → Look): only these columns, so the Settings tab's stay */
+  async saveLook(
+    tenantId: string,
+    dto: ChatLookDto,
+  ): Promise<ChatSettingsResponse> {
+    const data = { ...dto, logoUrl: dto.logoUrl ?? null };
+    const row = await this.prisma.chatSettings.upsert({
+      where: { tenantId },
+      create: { tenantId, ...data },
+      update: data,
+    });
+    return toResponse(row);
+  }
 }
 
 function toResponse(row: ChatSettings): ChatSettingsResponse {
@@ -89,6 +112,14 @@ function toResponse(row: ChatSettings): ChatSettingsResponse {
     visitorCopy: row.visitorCopy,
     privacyUrl: row.privacyUrl,
     color: row.color,
+    subtitle: row.subtitle,
+    logoUrl: row.logoUrl,
+    // Only CHAT_WIDGET_POSITIONS are ever written
+    position: row.position as ChatWidgetPosition,
+    sideMargin: row.sideMargin,
+    bottomMargin: row.bottomMargin,
+    launcherLabel: row.launcherLabel,
+    suggestions: row.suggestions,
     // Only CHAT_CONVERSATION_DAYS are ever written
     conversationDays: row.conversationDays as ChatConversationDays,
     serviceLink: row.serviceLink,

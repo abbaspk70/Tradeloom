@@ -50,6 +50,7 @@ const setup = ({ connection = true } = {}) => {
           { iconUrl: null },
         ]),
     },
+    chatSettings: { findUnique: jest.fn().mockResolvedValue(null) },
   };
   const deleteFiles = jest.fn((_credentials: unknown, ids: string[]) =>
     Promise.resolve(

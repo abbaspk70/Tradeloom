@@ -9,6 +9,11 @@
  * shown, whether the window is open, the contact form's state) is kept in sessionStorage
  * per key, so it follows the visitor from page to page of the shop's site; it ends with
  * the browser tab, nothing else is stored.
+ *
+ * data-preview: the dashboard's Look tab (Chat → Look) shows the widget in a sandboxed
+ * frame. It then asks nothing of the API: the look comes from the parent window by
+ * postMessage ({ type: "tradeloom-chat-preview", config }), every message is answered
+ * with an example, and nothing is stored.
  */
 (function () {
   "use strict";
@@ -20,6 +25,7 @@
   window.__tradeloomChat = true;
 
   var key = script.getAttribute("data-key") || "";
+  var preview = script.hasAttribute("data-preview");
   var api = (
     script.getAttribute("data-api") || new URL(script.src).origin + "/api"
   ).replace(/\/$/, "");
@@ -58,6 +64,8 @@
       limitAllowance:
         "The chat cannot answer right now. Leave your details and the shop will help you.",
       failed: "Something went wrong. Try again.",
+      previewAnswer:
+        "This is an example of an answer. Prices are shown in **bold**, and lists like this:\n\n- 12 months' warranty\n- Ready the same day",
     },
     sv: {
       open: "Öppna chatten",
@@ -88,6 +96,8 @@
       limitAllowance:
         "Chatten kan inte svara just nu. Lämna dina uppgifter så hjälper butiken dig.",
       failed: "Något gick fel. Försök igen.",
+      previewAnswer:
+        "Det här är ett exempel på ett svar. Priser visas i **fetstil**, och listor så här:\n\n- 12 månaders garanti\n- Klart samma dag",
     },
   };
 
@@ -226,6 +236,7 @@
   }
 
   function readConversation() {
+    if (preview) return null;
     try {
       return sessionStorage.getItem(storageKey);
     } catch {
@@ -233,6 +244,7 @@
     }
   }
   function keepConversation(id) {
+    if (preview) return;
     try {
       sessionStorage.setItem(storageKey, id);
     } catch {
@@ -249,6 +261,7 @@
     }
   }
   function writeLog(kept) {
+    if (preview) return;
     try {
       sessionStorage.setItem(logKey, JSON.stringify(kept));
     } catch {}
@@ -260,18 +273,64 @@
     } catch {}
   }
 
-  request("GET", "config?key=" + encodeURIComponent(key)).then(
-    function (result) {
-      // A key that does not work, a switched-off chat or another website: no widget
-      if (result.status !== 200 || !result.data) return;
-      start(result.data);
-    },
-    function () {},
-  );
+  // The shop's colour against white text and against near-black (WCAG contrast)
+  function luminance(hex) {
+    return [1, 3, 5]
+      .map(function (at) {
+        var c = parseInt(hex.slice(at, at + 2), 16) / 255;
+        return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+      })
+      .reduce(function (sum, c, index) {
+        return sum + c * [0.2126, 0.7152, 0.0722][index];
+      }, 0);
+  }
+  function contrast(a, b) {
+    return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  }
+  var DARK = "#111111";
+
+  function margin(value) {
+    var px = Math.round(Number(value));
+    return isFinite(px) ? Math.min(200, Math.max(0, px)) : 20;
+  }
+
+  if (preview) {
+    // The Look tab sends the look on every change; the widget is drawn again each time
+    var shown = null;
+    window.addEventListener("message", function (event) {
+      if (event.source !== window.parent || !event.data) return;
+      if (event.data.type !== "tradeloom-chat-preview" || !event.data.config) return;
+      if (shown) shown.remove();
+      shown = start(event.data.config);
+    });
+    window.parent.postMessage({ type: "tradeloom-chat-preview-ready" }, "*");
+  } else {
+    request("GET", "config?key=" + encodeURIComponent(key)).then(
+      function (result) {
+        // A key that does not work, a switched-off chat or another website: no widget
+        if (result.status !== 200 || !result.data) return;
+        start(result.data);
+      },
+      function () {},
+    );
+  }
 
   function start(config) {
     var t = TEXTS[config.language] || TEXTS.en;
     var color = /^#[0-9a-fA-F]{6}$/.test(config.color) ? config.color : "#2563eb";
+    // Text on the colour: white or near-black, whichever reads better; on white the
+    // colour itself only when it is dark enough, else near-black
+    var shade = luminance(color);
+    var ink = contrast(shade, 1) >= contrast(shade, luminance(DARK)) ? "#fff" : DARK;
+    var accent = contrast(shade, 1) >= 3 ? color : DARK;
+    var side = config.position === "left" ? "left" : "right";
+    var sideGap = margin(config.sideMargin);
+    var bottomGap = margin(config.bottomMargin);
+    var suggestions = Array.isArray(config.suggestions)
+      ? config.suggestions.filter(function (item) {
+          return typeof item === "string" && item.trim();
+        }).slice(0, 4)
+      : [];
     var conversationId = readConversation();
     var kept = (conversationId && readLog()) || { entries: [], open: false, contact: null };
     var busy = false;
@@ -288,12 +347,18 @@
         text:
           ":host{all:initial}" +
           "*{box-sizing:border-box;font-family:system-ui,-apple-system,'Segoe UI',sans-serif}" +
-          ".button{position:fixed;right:20px;bottom:20px;width:56px;height:56px;border-radius:50%;border:0;background:" + color + ";color:#fff;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.25);z-index:2147483646;display:flex;align-items:center;justify-content:center}" +
-          ".button svg{width:26px;height:26px;fill:currentColor}" +
-          ".panel{position:fixed;right:20px;bottom:88px;width:360px;max-width:calc(100vw - 24px);height:520px;max-height:calc(100vh - 110px);background:#fff;color:#111;border-radius:14px;box-shadow:0 10px 40px rgba(0,0,0,.25);display:none;flex-direction:column;overflow:hidden;z-index:2147483647;font-size:14px;line-height:1.45}" +
+          ".button{position:fixed;" + side + ":" + sideGap + "px;bottom:" + bottomGap + "px;width:56px;height:56px;border-radius:50%;border:0;background:" + color + ";color:" + ink + ";cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.25);z-index:2147483646;display:flex;align-items:center;justify-content:center;gap:8px}" +
+          ".button svg{width:26px;height:26px;fill:currentColor;flex:none}" +
+          ".button.labelled{width:auto;padding:0 20px 0 16px;border-radius:28px;font-size:15px;font-weight:600;white-space:nowrap}" +
+          ".button.labelled svg{width:22px;height:22px}" +
+          ".panel{position:fixed;" + side + ":" + sideGap + "px;bottom:" + (bottomGap + 68) + "px;width:360px;max-width:calc(100vw - 24px);height:520px;max-height:calc(100vh - " + (bottomGap + 90) + "px);background:#fff;color:#111;border-radius:14px;box-shadow:0 10px 40px rgba(0,0,0,.25);display:none;flex-direction:column;overflow:hidden;z-index:2147483647;font-size:14px;line-height:1.45}" +
           ".panel.open{display:flex}" +
-          ".head{background:" + color + ";color:#fff;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;font-weight:600}" +
-          ".head button{background:none;border:0;color:#fff;font-size:22px;line-height:1;cursor:pointer}" +
+          ".head{background:" + color + ";color:" + ink + ";padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px}" +
+          ".head .who{display:flex;align-items:center;gap:10px;min-width:0}" +
+          ".head img{width:34px;height:34px;border-radius:50%;object-fit:cover;background:#fff;flex:none}" +
+          ".head .name{font-weight:600;display:block}" +
+          ".head .sub{font-size:12px;opacity:.85;display:block}" +
+          ".head button{background:none;border:0;color:" + ink + ";font-size:22px;line-height:1;cursor:pointer;flex:none}" +
           ".note{font-size:11px;color:#555;padding:6px 14px;border-bottom:1px solid #eee}" +
           ".note a{color:#555}" +
           ".log{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px}" +
@@ -305,14 +370,17 @@
           ".msg li+li{margin-top:2px}" +
           ".msg strong{font-weight:600}" +
           ".bot{background:#f1f3f5;align-self:flex-start}" +
-          ".user{background:" + color + ";color:#fff;align-self:flex-end;white-space:pre-wrap}" +
+          ".user{background:" + color + ";color:" + ink + ";align-self:flex-end;white-space:pre-wrap}" +
+          ".chips{display:flex;flex-wrap:wrap;gap:6px}" +
+          ".chip{border:1px solid " + accent + ";color:" + accent + ";background:#fff;border-radius:16px;padding:5px 11px;font-size:13px;cursor:pointer;text-align:left;line-height:1.3}" +
+          ".chip:hover{background:#f6f7f8}" +
           ".info{align-self:center;font-size:12px;color:#555;text-align:center}" +
           ".typing{color:#777;font-style:italic}" +
           "form.send{display:flex;gap:6px;padding:10px;border-top:1px solid #eee}" +
           "textarea,input{flex:1;border:1px solid #ccc;border-radius:8px;padding:8px;font-size:14px;resize:none;color:#111;background:#fff}" +
-          "button.primary{background:" + color + ";color:#fff;border:0;border-radius:8px;padding:8px 12px;cursor:pointer;font-size:14px}" +
+          "button.primary{background:" + color + ";color:" + ink + ";border:0;border-radius:8px;padding:8px 12px;cursor:pointer;font-size:14px}" +
           "button.primary:disabled{opacity:.6;cursor:default}" +
-          "button.link{background:none;border:0;color:" + color + ";cursor:pointer;text-decoration:underline;font-size:13px;align-self:center}" +
+          "button.link{background:none;border:0;color:" + accent + ";cursor:pointer;text-decoration:underline;font-size:13px;align-self:center}" +
           ".contact{display:flex;flex-direction:column;gap:6px;background:#f8f9fa;border-radius:10px;padding:10px}" +
           ".contact strong{font-size:13px}" +
           ".contact .error{color:#b42318;font-size:12px}" +
@@ -335,6 +403,11 @@
     });
     button.innerHTML =
       '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H8l-4 4V6a2 2 0 0 1 2-2z"/></svg>';
+    var launcherLabel = typeof config.launcherLabel === "string" ? config.launcherLabel.trim() : "";
+    if (launcherLabel) {
+      button.classList.add("labelled");
+      button.appendChild(el("span", { text: launcherLabel.slice(0, 30) }));
+    }
 
     var closeButton = el("button", {
       type: "button",
@@ -353,6 +426,21 @@
       );
     }
     var log = el("div", { class: "log", "aria-live": "polite" });
+
+    // The header's left side: the shop's logo (if any), the bot's name and the line under it
+    function who() {
+      var names = el("span", {}, [el("span", { class: "name", text: config.botName })]);
+      if (config.subtitle) names.appendChild(el("span", { class: "sub", text: config.subtitle }));
+      var parts = [names];
+      if (typeof config.logoUrl === "string" && /^https:\/\//.test(config.logoUrl)) {
+        var logo = el("img", { src: config.logoUrl, alt: "" });
+        logo.addEventListener("error", function () {
+          logo.remove();
+        });
+        parts.unshift(logo);
+      }
+      return el("div", { class: "who" }, parts);
+    }
     var input = el("textarea", {
       rows: "1",
       maxlength: "1000",
@@ -369,10 +457,7 @@
       "div",
       { class: "panel", role: "dialog", "aria-label": config.botName },
       [
-        el("div", { class: "head" }, [
-          el("span", { text: config.botName }),
-          closeButton,
-        ]),
+        el("div", { class: "head" }, [who(), closeButton]),
         note,
         log,
         sendForm,
@@ -401,6 +486,23 @@
       return node;
     }
     add("bot", config.greeting);
+
+    // Questions offered under the greeting until the visitor writes
+    var chips = null;
+    if (suggestions.length && kept.entries.length === 0) {
+      chips = el(
+        "div",
+        { class: "chips" },
+        suggestions.map(function (text) {
+          var chip = el("button", { class: "chip", type: "button", text: text });
+          chip.addEventListener("click", function () {
+            if (!busy) send(text.slice(0, 1000));
+          });
+          return chip;
+        }),
+      );
+      log.appendChild(chips);
+    }
 
     var lastQuestion = "";
     var contactShown = false;
@@ -498,6 +600,15 @@
     }
 
     function send(text) {
+      if (chips) {
+        chips.remove();
+        chips = null;
+      }
+      if (preview) {
+        add("user", text);
+        add("bot", t.previewAnswer);
+        return;
+      }
       busy = true;
       sendButton.disabled = true;
       lastQuestion = text;
@@ -621,7 +732,9 @@
     } else if (kept.contact === "form" || kept.contact === "booking") {
       offerContact(kept.contact === "booking");
     }
-    // Open again where it was open, except on a phone, where it would cover the new page
-    if (kept.open && !phone.matches) setOpen(true, true);
+    // Open again where it was open, except on a phone, where it would cover the new page;
+    // the preview opens at once
+    if (preview || (kept.open && !phone.matches)) setOpen(true, true);
+    return host;
   }
 })();

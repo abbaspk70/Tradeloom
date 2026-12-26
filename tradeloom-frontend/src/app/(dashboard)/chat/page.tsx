@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { PageHeader } from '@/components/ui';
 import { ChatSettingsTab } from '@/components/chat/ChatSettingsTab';
+import { ChatLookTab } from '@/components/chat/ChatLookTab';
 import { ChatWebsiteTab } from '@/components/chat/ChatWebsiteTab';
 import { ChatKnowledgeTab } from '@/components/chat/ChatKnowledgeTab';
 import { ChatTryTab } from '@/components/chat/ChatTryTab';
@@ -12,6 +13,7 @@ import { ChatUsageTab } from '@/components/chat/ChatUsageTab';
 
 const TABS = [
   { id: 'settings', name: 'Settings' },
+  { id: 'look', name: 'Look' },
   { id: 'website', name: 'On your website' },
   { id: 'knowledge', name: 'Knowledge' },
   { id: 'try', name: 'Try it' },
@@ -65,6 +67,7 @@ function ChatTabs() {
       </div>
 
       {tab === 'settings' && <ChatSettingsTab getToken={getToken} onError={onError} />}
+      {tab === 'look' && <ChatLookTab getToken={getToken} onError={onError} />}
       {tab === 'website' && <ChatWebsiteTab getToken={getToken} onError={onError} />}
       {tab === 'knowledge' && <ChatKnowledgeTab getToken={getToken} onError={onError} />}
       {tab === 'try' && <ChatTryTab getToken={getToken} />}

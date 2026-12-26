@@ -22,6 +22,7 @@ const setup = (failDelete = false) => {
         stored('entities/iphone', '2026-10-01T00:00:00Z'),
         stored('entities/old-iphone', '2026-09-01T00:00:00Z'),
         stored('nodes/cancelled', '2026-11-01T00:00:00Z'),
+        stored('chat/logo', '2026-10-15T00:00:00Z'),
         // Uploaded an hour ago: a form may still be open
         stored('entities/new-upload', '2026-11-20T11:00:00Z'),
       ]);
@@ -40,6 +41,10 @@ const setup = (failDelete = false) => {
     node: { findMany: jest.fn().mockResolvedValue([]) },
     nodeGroup: { findMany: jest.fn().mockResolvedValue([]) },
     serviceTemplate: { findMany: jest.fn().mockResolvedValue([]) },
+    // The chat widget's logo is in use like a record's image
+    chatSettings: {
+      findUnique: jest.fn().mockResolvedValue({ logoUrl: url('chat/logo') }),
+    },
   };
   const service = new UnusedImagesService(
     prisma as unknown as PrismaService,
@@ -57,7 +62,7 @@ describe('UnusedImagesService', () => {
       `${TENANT}/entities/old-iphone`,
       `${TENANT}/nodes/cancelled`,
     ]);
-    expect(report.inUse).toBe(1);
+    expect(report.inUse).toBe(2);
     expect(report.recent).toBe(1);
   });
 

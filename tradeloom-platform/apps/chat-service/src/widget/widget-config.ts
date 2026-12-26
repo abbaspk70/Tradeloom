@@ -1,0 +1,27 @@
+import type {
+  ChatSettingsResponse,
+  ChatWidgetConfigResponse,
+} from '@app/shared';
+
+/**
+ * What the widget gets before the first message (GET /chat/widget/config): the shop's
+ * look and words, nothing else. Never the keys, allowed websites, emails or links.
+ */
+export function widgetConfig(
+  settings: ChatSettingsResponse,
+): ChatWidgetConfigResponse {
+  return {
+    botName: settings.botName,
+    subtitle: settings.subtitle,
+    logoUrl: settings.logoUrl,
+    greeting: settings.greeting,
+    color: settings.color,
+    position: settings.position,
+    sideMargin: settings.sideMargin,
+    bottomMargin: settings.bottomMargin,
+    launcherLabel: settings.launcherLabel,
+    suggestions: settings.suggestions,
+    language: settings.language,
+    privacyUrl: settings.privacyUrl,
+  };
+}

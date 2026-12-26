@@ -15,7 +15,8 @@ export type BulkUploadFromUrlsBody = z.infer<typeof BulkUploadFromUrlsSchema>;
 
 // Uploads from a form go straight from the browser to Cloudinary, signed by
 // image-service for the tenant's folder (docs/design/images.md, step 2)
-export const IMAGE_FOLDERS = ['entities', 'nodes'] as const;
+// chat: the chat widget's logo (Chat → Look)
+export const IMAGE_FOLDERS = ['entities', 'nodes', 'chat'] as const;
 export type ImageFolder = (typeof IMAGE_FOLDERS)[number];
 // The formats Cloudinary accepts for a signed upload, and the size the form allows
 // (Cloudinary's free plan refuses images over 10 MB)

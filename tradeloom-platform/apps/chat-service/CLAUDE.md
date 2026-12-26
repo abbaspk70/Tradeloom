@@ -28,7 +28,7 @@ src/
   main.ts                  # TCP on CHAT_SERVICE_PORT (4009), CorrelationLogger, RpcExceptionsFilter, CorrelationInterceptor
   chat.module.ts           # Config, Prisma; HealthController
   chat.controller.ts       # @MessagePattern handlers: CHAT_SETTINGS_GET / _SAVE, CHAT_KEY_LIST / _CREATE / _REVOKE, CHAT_KNOWLEDGE_SUMMARY / _REBUILD, CHAT_REPLY, CHAT_USAGE, leads, conversations
-  chat-settings.service.ts # get (DEFAULT_CHAT_SETTINGS without a row), save (upsert; the whole settings)
+  chat-settings.service.ts # get (DEFAULT_CHAT_SETTINGS without a row), save (upsert; everything but the look), saveLook (CHAT_LOOK_SAVE: only the look's columns)
   chat-key.service.ts      # list, create (at most MAX_ACTIVE_CHAT_KEYS working, 409), revoke (updateMany by id + tenantId; 404)
   knowledge/
     facts.ts               # Pure: a service, location, business profile or entity's trade-in prices → a fact (title, body); null when the store does not show it
@@ -49,6 +49,7 @@ src/
     chat-reply.service.ts  # A visitor's message: conversation, limits, ChatAnswerService, save (messages, counts, usage) in one transaction
     chat-retention.worker.ts # Daily (BullMQ job scheduler): conversations past conversationDays (after the last message or a later status change of its lead; the lead goes with it), usage and statistics older than a year
   widget/
+    widget-config.ts       # widgetConfig: the look and words the widget gets (never keys, websites, emails, links or tone)
     widget-access.service.ts # A key + Origin → the shop (working key, approved active shop with chat, chat on, allowed website) or 404 / 403
   leads/
     chat-lead.service.ts   # The contact form: a ChatLead on its widget conversation (handed off), then the chat_lead_alert email and, if switched on, the visitor's copy (visitorCopyKey); the shop's list (paginated, by status), one lead with its conversation, the status (updateMany by id + tenantId; 404)

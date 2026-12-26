@@ -27,6 +27,7 @@ import type {
   SignupReviewQuery,
   SetTenantFeaturesDto,
   SaveChatSettingsDto,
+  ChatLookDto,
   ChatWidgetLeadDto,
   SaveChatQuestionDto,
   SaveChatSimpleServiceDto,
@@ -1175,6 +1176,10 @@ export interface MessagePayloads {
   [MESSAGE_PATTERNS.CHAT_SETTINGS_SAVE]: {
     tenantId: string;
     dto: SaveChatSettingsDto;
+  };
+  [MESSAGE_PATTERNS.CHAT_LOOK_SAVE]: {
+    tenantId: string;
+    dto: ChatLookDto;
   };
   [MESSAGE_PATTERNS.CHAT_KEY_LIST]: { tenantId: string };
   [MESSAGE_PATTERNS.CHAT_KEY_CREATE]: { tenantId: string };

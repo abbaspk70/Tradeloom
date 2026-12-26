@@ -1671,6 +1671,17 @@ model ChatSettings {
   tradeInLink      String?
   // The widget's colour (#rrggbb)
   color            String   @default("#2563eb")
+  // The widget's look (Chat → Look): a line under the bot's name, the shop's logo in the
+  // header (https), the corner it sits in (CHAT_WIDGET_POSITIONS) and its distance from the
+  // side and the bottom in px, the round button's text (empty: an icon only), and up to 4
+  // questions offered under the greeting
+  subtitle         String   @default("")
+  logoUrl          String?
+  position         String   @default("right")
+  sideMargin       Int      @default(20)
+  bottomMargin     Int      @default(20)
+  launcherLabel    String   @default("")
+  suggestions      String[] @default([])
   // Days a conversation is kept after its last message (CHAT_CONVERSATION_DAYS)
   conversationDays Int      @default(90)
   createdAt        DateTime @default(now())

@@ -8,11 +8,10 @@ import { chatApi } from '@/lib/api';
 import { originsFromText } from '@/lib/chat-snippet';
 import type { ChatSettings, ChatUsage } from '@/types';
 import { Button, Card, CardHeader } from '@/components/ui';
+import { ChatField as Field, chatInputClass as inputClass, fieldErrors } from './ChatField';
 
 interface Form {
   enabled: boolean;
-  botName: string;
-  greeting: string;
   tone: string;
   language: 'en' | 'sv';
   origins: string;
@@ -21,14 +20,11 @@ interface Form {
   privacyUrl: string;
   serviceLink: string;
   tradeInLink: string;
-  color: string;
   conversationDays: ChatConversationDays;
 }
 
 const toForm = (settings: ChatSettings): Form => ({
   enabled: settings.enabled,
-  botName: settings.botName,
-  greeting: settings.greeting,
   tone: settings.tone,
   language: settings.language,
   origins: settings.allowedOrigins.join('\n'),
@@ -37,28 +33,14 @@ const toForm = (settings: ChatSettings): Form => ({
   privacyUrl: settings.privacyUrl ?? '',
   serviceLink: settings.serviceLink ?? '',
   tradeInLink: settings.tradeInLink ?? '',
-  color: settings.color,
   conversationDays: settings.conversationDays,
 });
 
-const inputClass =
-  'mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500';
-
-function Field({ label, hint, error, children }: { label: string; hint?: string; error?: string; children: React.ReactNode }) {
-  return (
-    <label className="block">
-      <span className="text-sm font-medium text-gray-700">{label}</span>
-      {children}
-      {hint && !error && <span className="mt-1 block text-xs text-gray-500">{hint}</span>}
-      {error && <span className="mt-1 block text-xs text-red-600">{error}</span>}
-    </label>
-  );
-}
-
 /**
- * The chat's settings (docs/design/chatbot.md § 5): what visitors see, where the widget
- * may run, where contact forms go and how long conversations are kept; this month's
- * usage on top. Loaded once; the form owns its values until saved.
+ * The chat's settings (docs/design/chatbot.md § 5): on or off, its language and tone,
+ * where the widget may run, where contact forms go and how long conversations are kept;
+ * this month's usage on top. How it looks and greets is the Look tab's (ChatLookTab).
+ * Loaded once; the form owns its values until saved.
  */
 export function ChatSettingsTab({ getToken, onError }: { getToken: () => string | null; onError: (message: string) => void }) {
   const hasTradeIn = (useAuth().user?.features ?? []).includes('trade_in');
@@ -98,8 +80,6 @@ export function ChatSettingsTab({ getToken, onError }: { getToken: () => string 
     if (!token) return;
     const parsed = SaveChatSettingsSchema.safeParse({
       enabled: form.enabled,
-      botName: form.botName,
-      greeting: form.greeting,
       tone: form.tone,
       language: form.language,
       allowedOrigins: originsFromText(form.origins),
@@ -108,16 +88,10 @@ export function ChatSettingsTab({ getToken, onError }: { getToken: () => string 
       privacyUrl: form.privacyUrl.trim() || null,
       serviceLink: form.serviceLink.trim() || null,
       tradeInLink: form.tradeInLink.trim() || null,
-      color: form.color,
       conversationDays: form.conversationDays,
     });
     if (!parsed.success) {
-      const found: Record<string, string> = {};
-      for (const issue of parsed.error.issues) {
-        const field = String(issue.path[0] ?? 'form');
-        found[field] ??= issue.message;
-      }
-      setErrors(found);
+      setErrors(fieldErrors(parsed.error.issues));
       return;
     }
     setErrors({});
@@ -160,7 +134,7 @@ export function ChatSettingsTab({ getToken, onError }: { getToken: () => string 
       <Card>
         <CardHeader
           title="The chat on your website"
-          description="Visitors see the bot only while it is switched on, and only on the websites listed below."
+          description="Visitors see the bot only while it is switched on, and only on the websites listed below. Its name, greeting, colour and place on the page are on the Look tab."
         />
         <div className="mt-6 grid gap-5 md:grid-cols-2">
           <label className="flex items-center gap-3 md:col-span-2">
@@ -174,9 +148,6 @@ export function ChatSettingsTab({ getToken, onError }: { getToken: () => string 
             <span className="text-xs text-gray-500">Switching on also reloads what the bot knows.</span>
           </label>
 
-          <Field label="Bot name" error={errors.botName}>
-            <input className={inputClass} value={form.botName} maxLength={40} onChange={(e) => set('botName', e.target.value)} />
-          </Field>
           <Field label="Language of the buttons and notes" hint="The bot answers in the visitor's language." error={errors.language}>
             <select className={inputClass} value={form.language} onChange={(e) => set('language', e.target.value as Form['language'])}>
               <option value="sv">Swedish</option>
@@ -184,27 +155,10 @@ export function ChatSettingsTab({ getToken, onError }: { getToken: () => string 
             </select>
           </Field>
           <div className="md:col-span-2">
-            <Field label="Greeting" hint="The first message visitors see." error={errors.greeting}>
-              <input className={inputClass} value={form.greeting} maxLength={300} onChange={(e) => set('greeting', e.target.value)} />
-            </Field>
-          </div>
-          <div className="md:col-span-2">
             <Field label="Tone" hint="Optional, e.g. “friendly and short, use du”." error={errors.tone}>
               <input className={inputClass} value={form.tone} maxLength={300} onChange={(e) => set('tone', e.target.value)} />
             </Field>
           </div>
-          <Field label="Colour" error={errors.color}>
-            <div className="mt-1 flex items-center gap-2">
-              <input
-                type="color"
-                aria-label="Pick a colour"
-                value={/^#[0-9a-fA-F]{6}$/.test(form.color) ? form.color : '#2563eb'}
-                onChange={(e) => set('color', e.target.value)}
-                className="h-9 w-12 rounded border border-gray-300"
-              />
-              <input className={`${inputClass} mt-0`} value={form.color} maxLength={7} onChange={(e) => set('color', e.target.value)} />
-            </div>
-          </Field>
           <Field label="Keep conversations for" hint="Then they are deleted, with their contact forms." error={errors.conversationDays}>
             <select
               className={inputClass}

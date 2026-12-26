@@ -14,6 +14,9 @@ interface ImageInputProps {
   folder: ImageFolder;
   // What an empty field means, e.g. that a page then shows its entity's image
   emptyHint?: string;
+  // False where the server keeps a pasted address as it is (the chat logo): the hint then
+  // does not promise a copy
+  copiesPasted?: boolean;
 }
 
 /**
@@ -21,7 +24,7 @@ interface ImageInputProps {
  * paste an address, which the server copies to Cloudinary when the record is saved.
  * Empty removes the image.
  */
-export function ImageInput({ label, value, onChange, folder, emptyHint }: ImageInputProps) {
+export function ImageInput({ label, value, onChange, folder, emptyHint, copiesPasted = true }: ImageInputProps) {
   const { getToken } = useAuth();
   const fileInput = useRef<HTMLInputElement>(null);
   const [isUploading, setIsUploading] = useState(false);
@@ -121,7 +124,7 @@ export function ImageInput({ label, value, onChange, folder, emptyHint }: ImageI
           </div>
           {error && <p className="text-xs text-red-600">{error}</p>}
           <p className="text-xs text-gray-500">
-            JPG, PNG, WebP, GIF or AVIF up to 10 MB. A pasted address is copied to your image storage when you save.
+            JPG, PNG, WebP, GIF or AVIF up to 10 MB.{copiesPasted && ' A pasted address is copied to your image storage when you save.'}
             {emptyHint && ` ${emptyHint}`}
           </p>
         </div>

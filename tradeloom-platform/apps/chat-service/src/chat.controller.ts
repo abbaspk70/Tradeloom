@@ -14,6 +14,7 @@ import { ChatLeadService } from './leads/chat-lead.service';
 import { ChatConversationService } from './conversations/chat-conversation.service';
 import { ChatStatisticsService } from './usage/chat-statistics.service';
 import { WidgetAccessService } from './widget/widget-access.service';
+import { widgetConfig } from './widget/widget-config';
 
 // The shop's chat settings, keys, knowledge copy, leads and conversations (feature `chat`, roles at the gateway)
 @Controller()
@@ -87,6 +88,14 @@ export class ChatController {
     data: MessagePayload<typeof MESSAGE_PATTERNS.CHAT_SETTINGS_SAVE>,
   ) {
     return this.settings.save(data.tenantId, data.dto);
+  }
+
+  @MessagePattern(MESSAGE_PATTERNS.CHAT_LOOK_SAVE)
+  saveLook(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.CHAT_LOOK_SAVE>,
+  ) {
+    return this.settings.saveLook(data.tenantId, data.dto);
   }
 
   @MessagePattern(MESSAGE_PATTERNS.CHAT_QUESTION_LIST)
@@ -291,13 +300,7 @@ export class ChatController {
     data: MessagePayload<typeof MESSAGE_PATTERNS.CHAT_WIDGET_CONFIG>,
   ): Promise<ChatWidgetConfigResponse> {
     const { settings } = await this.widgetAccess.resolve(data.key, data.origin);
-    return {
-      botName: settings.botName,
-      greeting: settings.greeting,
-      color: settings.color,
-      language: settings.language,
-      privacyUrl: settings.privacyUrl,
-    };
+    return widgetConfig(settings);
   }
 
   @MessagePattern(MESSAGE_PATTERNS.CHAT_WIDGET_MESSAGE)

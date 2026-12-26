@@ -130,10 +130,50 @@ export const ChatTradeInLinkSchema = chatLinkSchema(
   CHAT_TRADE_IN_LINK_PLACEHOLDERS,
 );
 
+/** The corners the widget can sit in */
+export const CHAT_WIDGET_POSITIONS = ['right', 'left'] as const;
+export const ChatWidgetPositionSchema = z.enum(CHAT_WIDGET_POSITIONS);
+export type ChatWidgetPosition = z.infer<typeof ChatWidgetPositionSchema>;
+
+/** At most this many suggested questions under the greeting */
+export const MAX_CHAT_SUGGESTIONS = 4;
+
+const ChatColorSchema = z
+  .string()
+  .regex(/^#[0-9a-fA-F]{6}$/, 'A colour like #2563eb');
+const ChatMarginSchema = z.number().int().min(0).max(200);
+
+/**
+ * PUT /chat/settings/look: how the widget looks and greets (Chat → Look). Its own save,
+ * so the Settings tab and the Look tab never overwrite each other's fields.
+ */
+export const ChatLookSchema = z.strictObject({
+  botName: z.string().trim().min(1).max(40),
+  // A line under the bot's name, e.g. "Answers at once, day and night"; empty: none
+  subtitle: z.string().trim().max(60),
+  logoUrl: z
+    .url({ protocol: /^https$/ })
+    .max(500)
+    .nullish(),
+  color: ChatColorSchema,
+  position: ChatWidgetPositionSchema,
+  sideMargin: ChatMarginSchema,
+  bottomMargin: ChatMarginSchema,
+  // The round button's text; empty: an icon only
+  launcherLabel: z.string().trim().max(30),
+  greeting: z.string().trim().min(1).max(300),
+  suggestions: z
+    .array(z.string().trim().min(1).max(80))
+    .max(MAX_CHAT_SUGGESTIONS)
+    .refine((items) => new Set(items).size === items.length, {
+      message: 'Each question once',
+    }),
+});
+export type ChatLookDto = z.infer<typeof ChatLookSchema>;
+
+/** PUT /chat/settings: everything but the look (ChatLookSchema) */
 export const SaveChatSettingsSchema = z.strictObject({
   enabled: z.boolean(),
-  botName: z.string().trim().min(1).max(40),
-  greeting: z.string().trim().min(1).max(300),
   tone: z.string().trim().max(300),
   language: ChatLanguageSchema,
   allowedOrigins: z
@@ -149,7 +189,6 @@ export const SaveChatSettingsSchema = z.strictObject({
     .url({ protocol: /^https$/ })
     .max(500)
     .nullish(),
-  color: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'A colour like #2563eb'),
   conversationDays: ChatConversationDaysSchema,
   serviceLink: ChatServiceLinkSchema.nullish(),
   // Absent keeps it (older clients); null clears it
@@ -165,6 +204,7 @@ export const ChatSettingsResponseSchema = ChatSettingsRecordSchema.omit({
 }).extend({
   language: ChatLanguageSchema,
   conversationDays: ChatConversationDaysSchema,
+  position: ChatWidgetPositionSchema,
 });
 export type ChatSettingsResponse = z.infer<typeof ChatSettingsResponseSchema>;
 
@@ -255,9 +295,7 @@ export const ChatSimpleServiceListResponseSchema = z.array(
  * the shop's website addresses (Settings → allowedOrigins), read at once and again weekly
  */
 export const MAX_CHAT_WEB_PAGES = 50;
-const WebPageUrlSchema = z
-  .url({ protocol: /^https$/ })
-  .max(500);
+const WebPageUrlSchema = z.url({ protocol: /^https$/ }).max(500);
 
 /** POST /chat/pages: addresses to add (one already in the list is skipped) */
 export const AddChatWebPagesSchema = z.strictObject({
@@ -370,8 +408,15 @@ export type ChatWidgetConfigQuery = z.infer<typeof ChatWidgetConfigQuerySchema>;
 /** What the widget shows before the first message: the shop's look and words, nothing else */
 export const ChatWidgetConfigResponseSchema = z.object({
   botName: z.string(),
+  subtitle: z.string(),
+  logoUrl: z.string().nullable(),
   greeting: z.string(),
   color: z.string(),
+  position: ChatWidgetPositionSchema,
+  sideMargin: z.number().int(),
+  bottomMargin: z.number().int(),
+  launcherLabel: z.string(),
+  suggestions: z.array(z.string()),
   language: ChatLanguageSchema,
   privacyUrl: z.string().nullable(),
 });

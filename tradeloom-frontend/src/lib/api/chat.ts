@@ -8,6 +8,7 @@ import type {
   SaveChatSimpleServiceData,
   SaveChatSettingsData,
   UpdateChatLeadData,
+  ChatLookData,
 } from '@/types';
 
 // The shop's chatbot (chat-service, docs/design/chatbot.md): feature `chat`; admins, except leads
@@ -16,6 +17,14 @@ export const chatApi = {
 
   saveSettings: (token: string, data: SaveChatSettingsData) =>
     fetchParsed(Contracts.ChatSettingsResponseSchema, '/chat/settings', {
+      method: 'PUT',
+      token,
+      body: JSON.stringify(data),
+    }),
+
+  // The widget's look (Chat → Look): its own save, the Settings tab's fields stay
+  saveLook: (token: string, data: ChatLookData) =>
+    fetchParsed(Contracts.ChatSettingsResponseSchema, '/chat/settings/look', {
       method: 'PUT',
       token,
       body: JSON.stringify(data),

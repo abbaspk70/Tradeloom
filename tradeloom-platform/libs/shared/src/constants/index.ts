@@ -17,6 +17,7 @@ export const MESSAGE_PATTERNS = {
   // Chat patterns (chat-service, docs/design/chatbot.md)
   CHAT_SETTINGS_GET: 'chat.settings_get',
   CHAT_SETTINGS_SAVE: 'chat.settings_save',
+  CHAT_LOOK_SAVE: 'chat.look_save',
   CHAT_KEY_LIST: 'chat.key_list',
   CHAT_KEY_CREATE: 'chat.key_create',
   CHAT_KEY_REVOKE: 'chat.key_revoke',

@@ -5,8 +5,10 @@
  *
  * Plain script, no build step and no dependencies; everything lives in a shadow root so
  * the shop's styles and ours never meet. It talks only to <script origin>/api/chat/widget/*
- * (data-api overrides that, for tests). The visitor's conversation id is kept in
- * sessionStorage per key: it ends with the browser tab, nothing else is stored.
+ * (data-api overrides that, for tests). The visitor's conversation (its id, the messages
+ * shown, whether the window is open, the contact form's state) is kept in sessionStorage
+ * per key, so it follows the visitor from page to page of the shop's site; it ends with
+ * the browser tab, nothing else is stored.
  */
 (function () {
   "use strict";
@@ -22,6 +24,9 @@
     script.getAttribute("data-api") || new URL(script.src).origin + "/api"
   ).replace(/\/$/, "");
   var storageKey = "tradeloom-chat:" + key;
+  var logKey = storageKey + ":log";
+  // Entries kept for the next page (a conversation has at most 30 visitor messages)
+  var KEPT_ENTRIES = 80;
 
   var TEXTS = {
     en: {
@@ -116,17 +121,108 @@
     return node;
   }
 
-  // The bot writes plain text; web addresses become links, nothing else is markup
-  function messageText(node, text) {
-    text.split(/(https?:\/\/[^\s<>"')]+)/).forEach(function (part, index) {
-      if (index % 2 === 1) {
-        node.appendChild(
-          el("a", { href: part, target: "_blank", rel: "noopener", text: part }),
-        );
-      } else if (part) {
-        node.appendChild(document.createTextNode(part));
+  // A web address as a visitor reads it: host and path, the middle left out when long
+  function shortAddress(href) {
+    var url;
+    try {
+      url = new URL(href);
+    } catch {
+      return href;
+    }
+    var host = url.host.replace(/^www\./, "");
+    var path = url.pathname.replace(/\/$/, "");
+    var whole = host + path;
+    if (whole.length <= 40) return whole;
+    var last = path.split("/").pop() || "";
+    if (last.length > 24) last = last.slice(0, 23) + "…";
+    return host + "/…/" + last;
+  }
+
+  function link(href, label) {
+    var attrs = { href: href, title: href, text: label || shortAddress(href) };
+    // The shop's own pages open in the same tab, where the chat carries on; others in a new one
+    var sameSite = false;
+    try {
+      sameSite = new URL(href).origin === window.location.origin;
+    } catch {}
+    if (!sameSite) {
+      attrs.target = "_blank";
+      attrs.rel = "noopener";
+    }
+    return el("a", attrs);
+  }
+
+  // **bold**, [text](address) and bare web addresses; everything else stays text
+  var INLINE =
+    /\[([^\]\n]{1,200})\]\((https?:\/\/[^\s)]+)\)|\*\*([^*\n]+?)\*\*|(https?:\/\/[^\s<>"'()\]]+)/g;
+  function inline(node, text) {
+    var at = 0;
+    var match;
+    INLINE.lastIndex = 0;
+    while ((match = INLINE.exec(text))) {
+      var before = text.slice(at, match.index);
+      var tail = "";
+      if (match[4]) {
+        // A sentence's full stop or comma after an address is not part of it
+        var address = match[4].replace(/[.,;:!?]+$/, "");
+        tail = match[4].slice(address.length);
+        match[4] = address;
       }
-    });
+      if (before) node.appendChild(document.createTextNode(before));
+      if (match[1]) node.appendChild(link(match[2], match[1]));
+      else if (match[3]) {
+        var strong = el("strong");
+        inline(strong, match[3]);
+        node.appendChild(strong);
+        INLINE.lastIndex = match.index + match[0].length;
+      } else node.appendChild(link(match[4]));
+      if (tail) node.appendChild(document.createTextNode(tail));
+      at = match.index + match[0].length;
+      INLINE.lastIndex = at;
+    }
+    if (at < text.length) node.appendChild(document.createTextNode(text.slice(at)));
+  }
+
+  // The bot's reply: paragraphs (blank lines), lists ("- " or "1. " lines), headings shown
+  // bold. Built from elements and text nodes only: nothing the bot writes becomes HTML.
+  function formatted(node, text) {
+    var block = null;
+    function close() {
+      block = null;
+    }
+    String(text)
+      .replace(/\r\n?/g, "\n")
+      .split("\n")
+      .forEach(function (line) {
+        var bullet = line.match(/^\s*[-*•]\s+(.*)$/);
+        var numbered = line.match(/^\s*\d+[.)]\s+(.*)$/);
+        var heading = line.match(/^\s*#{1,6}\s+(.*)$/);
+        if (!line.trim()) return close();
+        if (bullet || numbered) {
+          var kind = bullet ? "ul" : "ol";
+          if (!block || block.kind !== kind) {
+            block = { kind: kind, node: el(kind) };
+            node.appendChild(block.node);
+          }
+          var item = el("li");
+          inline(item, (bullet || numbered)[1]);
+          block.node.appendChild(item);
+          return;
+        }
+        if (!block || block.kind !== "p") {
+          block = { kind: "p", node: el("p") };
+          node.appendChild(block.node);
+        } else {
+          block.node.appendChild(el("br"));
+        }
+        if (heading) {
+          var strong = el("strong");
+          inline(strong, heading[1]);
+          block.node.appendChild(strong);
+        } else {
+          inline(block.node, line);
+        }
+      });
   }
 
   function readConversation() {
@@ -143,6 +239,26 @@
       /* private mode: the conversation lasts as long as the page */
     }
   }
+  // What the next page shows again: { entries: [{ kind, text }], open, contact }
+  function readLog() {
+    try {
+      var kept = JSON.parse(sessionStorage.getItem(logKey) || "null");
+      return kept && Array.isArray(kept.entries) ? kept : null;
+    } catch {
+      return null;
+    }
+  }
+  function writeLog(kept) {
+    try {
+      sessionStorage.setItem(logKey, JSON.stringify(kept));
+    } catch {}
+  }
+  function forgetConversation() {
+    try {
+      sessionStorage.removeItem(storageKey);
+      sessionStorage.removeItem(logKey);
+    } catch {}
+  }
 
   request("GET", "config?key=" + encodeURIComponent(key)).then(
     function (result) {
@@ -157,6 +273,7 @@
     var t = TEXTS[config.language] || TEXTS.en;
     var color = /^#[0-9a-fA-F]{6}$/.test(config.color) ? config.color : "#2563eb";
     var conversationId = readConversation();
+    var kept = (conversationId && readLog()) || { entries: [], open: false, contact: null };
     var busy = false;
 
     // The page sees an empty element (everything is in the shadow root), and themes hide
@@ -180,10 +297,15 @@
           ".note{font-size:11px;color:#555;padding:6px 14px;border-bottom:1px solid #eee}" +
           ".note a{color:#555}" +
           ".log{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px}" +
-          ".msg{max-width:85%;padding:8px 11px;border-radius:12px;white-space:pre-wrap;word-wrap:break-word}" +
-          ".msg a{color:inherit}" +
+          ".msg{max-width:85%;padding:8px 11px;border-radius:12px;overflow-wrap:anywhere}" +
+          ".msg a{color:inherit;text-decoration:underline}" +
+          ".msg p{margin:0}" +
+          ".msg p+p,.msg p+ul,.msg p+ol,.msg ul+p,.msg ol+p{margin-top:6px}" +
+          ".msg ul,.msg ol{margin:4px 0 0;padding-left:20px}" +
+          ".msg li+li{margin-top:2px}" +
+          ".msg strong{font-weight:600}" +
           ".bot{background:#f1f3f5;align-self:flex-start}" +
-          ".user{background:" + color + ";color:#fff;align-self:flex-end}" +
+          ".user{background:" + color + ";color:#fff;align-self:flex-end;white-space:pre-wrap}" +
           ".info{align-self:center;font-size:12px;color:#555;text-align:center}" +
           ".typing{color:#777;font-style:italic}" +
           "form.send{display:flex;gap:6px;padding:10px;border-top:1px solid #eee}" +
@@ -260,11 +382,22 @@
     root.appendChild(panel);
     document.body.appendChild(host);
 
-    function add(kind, text) {
+    function save() {
+      kept.entries = kept.entries.slice(-KEPT_ENTRIES);
+      if (conversationId) writeLog(kept);
+    }
+
+    // keep: shown again on the shop's next page (the visitor's and the bot's messages)
+    function add(kind, text, keep) {
       var node = el("div", { class: kind === "info" ? "info" : "msg " + kind });
-      messageText(node, text);
+      if (kind === "bot") formatted(node, text);
+      else node.textContent = text;
       log.appendChild(node);
       log.scrollTop = log.scrollHeight;
+      if (keep) {
+        kept.entries.push({ kind: kind, text: text });
+        save();
+      }
       return node;
     }
     add("bot", config.greeting);
@@ -273,7 +406,7 @@
     var contactShown = false;
     var contactLink = null;
 
-    function offerContact() {
+    function offerContact(booking) {
       if (contactShown || !conversationId) return;
       if (contactLink) return;
       contactLink = el("button", {
@@ -281,7 +414,9 @@
         type: "button",
         text: t.contactOpen,
       });
-      contactLink.addEventListener("click", showContact);
+      contactLink.addEventListener("click", function () {
+        showContact(booking === true);
+      });
       log.appendChild(contactLink);
       log.scrollTop = log.scrollHeight;
     }
@@ -293,6 +428,9 @@
       booking = booking === true;
       contactShown = true;
       if (contactLink) contactLink.remove();
+      // On another page the form is offered again, not reopened half filled in
+      kept.contact = booking ? "booking" : "form";
+      save();
       var name = el("input", { "aria-label": t.name, placeholder: t.name, maxlength: "100", autocomplete: "name" });
       var email = el("input", { type: "email", "aria-label": t.email, placeholder: t.email, maxlength: "200", autocomplete: "email" });
       var phone = el("input", { type: "tel", "aria-label": t.phone, placeholder: t.phone, maxlength: "30", autocomplete: "tel" });
@@ -336,6 +474,8 @@
           function (result) {
             if (result.status === 200 || result.status === 201) {
               form.replaceWith(el("div", { class: "info", text: booking ? t.bookingDone : t.contactDone }));
+              kept.contact = booking ? "booking-sent" : "sent";
+              save();
               return;
             }
             submit.disabled = false;
@@ -361,7 +501,7 @@
       busy = true;
       sendButton.disabled = true;
       lastQuestion = text;
-      add("user", text);
+      add("user", text, conversationId !== null);
       var typing = add("bot", t.typing);
       typing.classList.add("typing");
       var body = { key: key, message: text };
@@ -374,9 +514,8 @@
             if (result.status === 404 && conversationId) {
               // Deleted after the shop's retention days: start a new conversation
               conversationId = null;
-              try {
-                sessionStorage.removeItem(storageKey);
-              } catch {}
+              forgetConversation();
+              kept = { entries: [], open: kept.open, contact: null };
               add("info", t.failed);
             } else if (result.status === 429) {
               add("info", t.tooFast);
@@ -384,9 +523,15 @@
               add("info", t.unavailable);
               offerContact();
             } else {
+              var first = conversationId === null;
               conversationId = reply.conversationId;
               keepConversation(conversationId);
-              if (reply.reply) add("bot", reply.reply);
+              // The first question is kept once the conversation has an id
+              if (first) {
+                kept.entries.push({ kind: "user", text: text });
+                save();
+              }
+              if (reply.reply) add("bot", reply.reply, true);
               if (reply.limit === "conversation") add("info", t.limitConversation);
               if (reply.limit === "allowance") add("info", t.limitAllowance);
               if (reply.handOff) showContact(reply.booking === true);
@@ -437,13 +582,17 @@
       screenArea.addEventListener("scroll", fitToScreen);
     }
 
-    function setOpen(open) {
+    // restoring: opened again on a new page, without taking the page's focus
+    function setOpen(open, restoring) {
       panel.classList.toggle("open", open);
       button.setAttribute("aria-expanded", open ? "true" : "false");
       button.setAttribute("aria-label", open ? t.close : t.open);
       fitToScreen();
+      if (open) log.scrollTop = log.scrollHeight;
+      kept.open = open;
+      save();
       // On a phone the keyboard would cover the greeting: the visitor taps the field
-      if (open && !phone.matches) input.focus();
+      if (open && !phone.matches && !restoring) input.focus();
     }
     button.addEventListener("click", function () {
       setOpen(!panel.classList.contains("open"));
@@ -458,5 +607,21 @@
         button.focus();
       }
     });
+
+    // The conversation so far, from the shop's previous page in this tab
+    kept.entries.forEach(function (entry) {
+      if (entry && (entry.kind === "user" || entry.kind === "bot") && typeof entry.text === "string") {
+        add(entry.kind, entry.text);
+        if (entry.kind === "user") lastQuestion = entry.text;
+      }
+    });
+    if (kept.contact === "sent" || kept.contact === "booking-sent") {
+      contactShown = true;
+      add("info", kept.contact === "booking-sent" ? t.bookingDone : t.contactDone);
+    } else if (kept.contact === "form" || kept.contact === "booking") {
+      offerContact(kept.contact === "booking");
+    }
+    // Open again where it was open, except on a phone, where it would cover the new page
+    if (kept.open && !phone.matches) setOpen(true, true);
   }
 })();

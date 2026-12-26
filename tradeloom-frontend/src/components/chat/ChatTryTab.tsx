@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { CHAT_MESSAGE_MAX_LENGTH } from '@tradeloom/contracts';
 import { chatApi } from '@/lib/api';
 import { Button, Card, CardHeader } from '@/components/ui';
+import { BotReply } from './BotReply';
 
 interface Line {
   kind: 'visitor' | 'bot' | 'note' | 'error';
@@ -79,13 +80,13 @@ export function ChatTryTab({ getToken }: { getToken: () => string | null }) {
               line.kind === 'visitor'
                 ? 'ml-auto max-w-[80%] whitespace-pre-wrap rounded-lg bg-indigo-600 px-3 py-2 text-sm text-white'
                 : line.kind === 'bot'
-                  ? 'max-w-[80%] whitespace-pre-wrap rounded-lg bg-white px-3 py-2 text-sm text-gray-900 shadow-sm'
+                  ? 'max-w-[80%] rounded-lg bg-white px-3 py-2 text-sm text-gray-900 shadow-sm'
                   : line.kind === 'note'
                     ? 'text-center text-xs text-gray-500'
                     : 'text-center text-xs text-red-600'
             }
           >
-            {line.text}
+            {line.kind === 'bot' ? <BotReply text={line.text} /> : line.text}
           </div>
         ))}
         {busy && <p className="text-sm italic text-gray-500">Writing…</p>}

@@ -122,7 +122,7 @@ src/
                                 # RequestEmails: the request's emails from notification-service, "Send again" for a failed one, looks again every 4 s while one waits);
                                 # trade-in-request.ts: labels and the form → update (tested);
                                 # PagesTab: page templates + shared FAQ (FaqEditor from ui/, also on service types), a device's own texts and its page as the store gets it
-    chat/                       # The Chat screen's tabs; lib/chat-snippet.ts builds the line a shop pastes (data-api only when the API is not at the site's /api; tested). chat-lead.ts: lead status and reason labels, contact links (tested). The widget itself is public/chat-widget.js (plain script, no build)
+    chat/                       # The Chat screen's tabs; lib/chat-snippet.ts builds the line a shop pastes (data-api only when the API is not at the site's /api; tested). chat-lead.ts: lead status and reason labels, contact links (tested). BotReply shows a bot reply as the widget does (chat-reply-format.ts: paragraphs, lists, bold, links with short labels; tested), on Try it and in conversations. The widget itself is public/chat-widget.js (plain script, no build; its formatter follows the same rules, so a change to one is made in both)
     custom-fields/              # CustomFieldInputs (one input per field; a service shows its template's value as placeholder),
                                 # custom-field-values.ts (form changes, CSV cells: lists joined with |), labels
     services/                   # Service feature components

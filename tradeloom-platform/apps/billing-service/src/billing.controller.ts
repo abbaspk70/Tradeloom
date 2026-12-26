@@ -119,6 +119,14 @@ export class BillingController {
     return this.shopBilling.openPortal(data.tenantId);
   }
 
+  @MessagePattern(MESSAGE_PATTERNS.BILLING_PACK_BUY)
+  buyPack(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.BILLING_PACK_BUY>,
+  ) {
+    return this.shopBilling.buyPack(data.tenantId, data.userId);
+  }
+
   @MessagePattern(MESSAGE_PATTERNS.BILLING_PLAN_CHANGE)
   changePaidPlan(
     @Payload()

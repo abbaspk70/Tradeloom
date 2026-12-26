@@ -46,7 +46,10 @@ export class ChatUsageAlerts {
       const month = usageMonth();
       const messages = await monthMessages(this.prisma, tenantId, month);
       const level = alertLevel(messages, allowance);
-      if (level === null || !(await this.claim(tenantId, month, level))) {
+      if (
+        level === null ||
+        !(await this.claim(tenantId, month, level, allowance))
+      ) {
         return;
       }
       await this.emailAdmins(tenantId, {
@@ -68,11 +71,15 @@ export class ChatUsageAlerts {
     }
   }
 
-  /** True for the one caller that raised the month's level to `level` */
+  /**
+   * True for the one caller that raised the month's level to `level`. Extra messages
+   * bought later raise the allowance, which re-arms the emails for the new one.
+   */
   private async claim(
     tenantId: string,
     month: string,
     level: AlertLevel,
+    allowance: number,
   ): Promise<boolean> {
     await this.prisma.chatMonth.upsert({
       where: { tenantId_month: { tenantId, month } },
@@ -80,8 +87,15 @@ export class ChatUsageAlerts {
       update: {},
     });
     const { count } = await this.prisma.chatMonth.updateMany({
-      where: { tenantId, month, alertedPercent: { lt: level } },
-      data: { alertedPercent: level },
+      where: {
+        tenantId,
+        month,
+        OR: [
+          { alertedPercent: { lt: level } },
+          { alertedAllowance: { lt: allowance } },
+        ],
+      },
+      data: { alertedPercent: level, alertedAllowance: allowance },
     });
     return count === 1;
   }

@@ -23,6 +23,7 @@ import {
 import type { PromptShop } from './chat-prompt';
 import { ClaudeClient } from './claude-client';
 import { KnowledgeSearch } from './knowledge-search';
+import { monthAllowance } from '../usage/chat-month';
 import {
   TradeInEstimateDataSchema,
   tradeInEstimate,
@@ -107,10 +108,14 @@ export class ChatAnswerService {
       language: languageName(settings.language),
       basics,
     };
-    // The allowance its plan gives (billing-service writes it, docs/design/billing.md § 4)
+    // The allowance its plan gives and the extra messages bought this month (billing-service writes both, docs/design/billing.md § 4, § 6)
     return {
       features: tenant.features,
-      allowance: tenant.chatMessages,
+      allowance: await monthAllowance(
+        this.prisma,
+        tenantId,
+        tenant.chatMessages,
+      ),
       prompt,
     };
   }

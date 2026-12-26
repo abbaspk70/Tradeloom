@@ -16,6 +16,9 @@ const trial: ShopBilling = {
   canChangePlan: false,
   canManage: false,
   plans: [],
+  pack: { messages: 1000, amount: 14900 },
+  canBuyPack: true,
+  packMessagesThisMonth: 0,
 };
 
 describe('billingBanner', () => {

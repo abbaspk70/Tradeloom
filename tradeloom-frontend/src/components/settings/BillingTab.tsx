@@ -6,7 +6,7 @@ import { billingApi } from '@/lib/api';
 import { priceText } from '@/lib/plan-prices';
 import type { BillingInterval, OfferedPlan, ShopBilling } from '@/types';
 import { Button, Card, CardHeader, Modal } from '@/components/ui';
-import { billingStatus, isCurrentChoice } from './billing-text';
+import { billingStatus, isCurrentChoice, packOffer, packsBought } from './billing-text';
 
 /** After Checkout, Stripe's webhook confirms the payment a few seconds later */
 const CONFIRM_POLL_MS = 2_000;
@@ -18,11 +18,19 @@ const CONFIRM_POLLS = 10;
  * (Stripe's portal: card, invoices, cancel). What was paid arrives from Stripe, so after
  * Checkout the tab checks again until the payment is confirmed.
  */
-export function BillingTab({ getToken, afterCheckout }: { getToken: () => string | null; afterCheckout: boolean }) {
+export function BillingTab({
+  getToken,
+  afterCheckout,
+  afterPack,
+}: {
+  getToken: () => string | null;
+  afterCheckout: boolean;
+  afterPack: boolean;
+}) {
   const [billing, setBilling] = useState<ShopBilling | null>(null);
   const [error, setError] = useState('');
   const [reload, setReload] = useState(0);
-  const [polls, setPolls] = useState(afterCheckout ? CONFIRM_POLLS : 0);
+  const [polls, setPolls] = useState(afterCheckout || afterPack ? CONFIRM_POLLS : 0);
   const [interval, setBillingInterval] = useState<BillingInterval>('month');
   const [busy, setBusy] = useState('');
   const [changeTo, setChangeTo] = useState<OfferedPlan | null>(null);
@@ -48,7 +56,9 @@ export function BillingTab({ getToken, afterCheckout }: { getToken: () => string
   }, [getToken, reload]);
 
   // Waiting for Stripe's confirmation after Checkout: check again a few times
-  const confirming = polls > 0 && billing !== null && !billing.canChangePlan;
+  // (a pack: until this month has extra messages)
+  const confirming =
+    polls > 0 && billing !== null && (afterPack ? billing.packMessagesThisMonth === 0 : !billing.canChangePlan);
   useEffect(() => {
     if (!confirming) return;
     const timer = setTimeout(() => {
@@ -131,10 +141,10 @@ export function BillingTab({ getToken, afterCheckout }: { getToken: () => string
             Thank you. Stripe is confirming your payment…
           </p>
         )}
-        {afterCheckout && billing.canChangePlan && (
+        {afterCheckout && !afterPack && billing.canChangePlan && (
           <p className="mt-3 rounded-lg bg-green-50 px-3 py-2 text-sm text-green-800">Your payment is confirmed.</p>
         )}
-        {afterCheckout && polls === 0 && !billing.canChangePlan && (
+        {afterCheckout && !afterPack && polls === 0 && !billing.canChangePlan && (
           <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
             Stripe has not confirmed the payment yet. Open this tab again in a minute.
           </p>
@@ -202,6 +212,41 @@ export function BillingTab({ getToken, afterCheckout }: { getToken: () => string
               );
             })}
           </div>
+        </Card>
+      )}
+
+      {(billing.canBuyPack || billing.packMessagesThisMonth > 0) && (
+        <Card>
+          <CardHeader
+            title="Extra chat messages"
+            description="When the chat has used this month's messages, a pack lets it answer again at once. It is for this month only."
+          />
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="text-sm text-gray-700">
+              <p>{packOffer(billing)}</p>
+              {packsBought(billing) && <p className="mt-1 text-gray-500">{packsBought(billing)}</p>}
+            </div>
+            {billing.canBuyPack && (
+              <Button
+                variant="secondary"
+                disabled={busy !== ''}
+                isLoading={busy === 'pack'}
+                onClick={() => goTo('pack', billingApi.buyPack)}
+              >
+                Buy {billing.pack.messages.toLocaleString('en-GB')} messages
+              </Button>
+            )}
+          </div>
+          {afterPack && billing.packMessagesThisMonth > 0 && (
+            <p className="mt-3 rounded-lg bg-green-50 px-3 py-2 text-sm text-green-800">
+              Thank you. The extra messages are added: the chat answers again.
+            </p>
+          )}
+          {afterPack && polls === 0 && billing.packMessagesThisMonth === 0 && (
+            <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
+              Stripe has not confirmed the payment yet. Open this tab again in a minute.
+            </p>
+          )}
         </Card>
       )}
 

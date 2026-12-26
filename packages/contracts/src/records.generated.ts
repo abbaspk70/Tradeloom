@@ -983,6 +983,7 @@ export const ChatMonthRecordSchema = z.object({
   leads: z.number().int(),
   leadsContacted: z.number().int(),
   alertedPercent: z.number().int(),
+  alertedAllowance: z.number().int().nullable(),
 });
 export type ChatMonthRecord = z.infer<typeof ChatMonthRecordSchema>;
 
@@ -1041,6 +1042,18 @@ export const BillingSettingsRecordSchema = z.object({
   updatedAt: z.iso.datetime(),
 });
 export type BillingSettingsRecord = z.infer<typeof BillingSettingsRecordSchema>;
+
+export const MessagePackRecordSchema = z.object({
+  id: z.string(),
+  tenantId: z.string(),
+  month: z.string(),
+  messages: z.number().int(),
+  amount: z.number().int(),
+  currency: z.string(),
+  stripeCheckoutSessionId: z.string(),
+  createdAt: z.iso.datetime(),
+});
+export type MessagePackRecord = z.infer<typeof MessagePackRecordSchema>;
 
 export const SubscriptionRecordSchema = z.object({
   tenantId: z.string(),

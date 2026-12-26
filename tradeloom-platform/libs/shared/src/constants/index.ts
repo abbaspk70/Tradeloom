@@ -106,6 +106,7 @@ export const MESSAGE_PATTERNS = {
   BILLING_CHECKOUT_START: 'billing.shop.checkout_start',
   BILLING_PORTAL_OPEN: 'billing.shop.portal_open',
   BILLING_PLAN_CHANGE: 'billing.shop.plan_change',
+  BILLING_PACK_BUY: 'billing.shop.pack_buy',
   BILLING_STRIPE_WEBHOOK: 'billing.stripe.webhook',
   OAUTH_CLIENT_REGISTER: 'auth.oauth.client_register',
   OAUTH_CLIENT_GET: 'auth.oauth.client_get',

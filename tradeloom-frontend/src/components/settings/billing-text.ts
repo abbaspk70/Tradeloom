@@ -39,6 +39,18 @@ export function billingStatus(billing: ShopBilling): string {
   }
 }
 
+/** The pack on offer: "1,000 extra chat messages for 149 kr excl. VAT" */
+export function packOffer(billing: ShopBilling): string {
+  const { messages, amount } = billing.pack;
+  return `${messages.toLocaleString('en-GB')} extra chat messages for ${formatAmount(amount, billing.currency)} excl. VAT`;
+}
+
+/** This month's extra messages, or null before any are bought */
+export function packsBought(billing: ShopBilling): string | null {
+  const bought = billing.packMessagesThisMonth;
+  return bought > 0 ? `${bought.toLocaleString('en-GB')} extra messages bought this month` : null;
+}
+
 /** The plan and interval the shop pays now, which Change plan does not offer again */
 export function isCurrentChoice(billing: ShopBilling, planKey: string, interval: BillingInterval): boolean {
   return billing.canChangePlan && billing.plan.key === planKey && billing.price?.interval === interval;

@@ -12,7 +12,9 @@ import type {
   ShopBilling,
   StartCheckoutDto,
   SubscriptionState,
+  TenantFeature,
 } from '@app/shared';
+import { MessagePackService, PACK_KIND } from '../packs/message-pack.service';
 import { PlanService } from '../plans/plan.service';
 import { StripeAccount } from '../stripe/stripe-account';
 import { StripeCatalogService } from '../stripe/stripe-catalog.service';
@@ -59,12 +61,19 @@ export class ShopBillingService {
     private readonly catalog: StripeCatalogService,
     private readonly plans: PlanService,
     private readonly subscriptions: SubscriptionService,
+    private readonly packs: MessagePackService,
   ) {}
 
   async get(tenantId: string): Promise<ShopBilling> {
     const subscription = await this.subscriptions.find(tenantId);
     const paysNow = paysThroughStripe(subscription);
     const open = this.account.mode !== 'off';
+    const currency = await this.currencyOf(tenantId, subscription);
+    const [settings, packMessagesThisMonth, features] = await Promise.all([
+      this.packSettings(),
+      this.packs.thisMonth(tenantId),
+      this.featuresOf(tenantId),
+    ]);
     return {
       payments: this.account.mode,
       plan: { key: subscription.plan.key, name: subscription.plan.name },
@@ -79,12 +88,72 @@ export class ShopBillingService {
       currentPeriodEnd: subscription.currentPeriodEnd?.toISOString() ?? null,
       cancelAtPeriodEnd: subscription.cancelAtPeriodEnd,
       trialEndsAt: subscription.trialEndsAt?.toISOString() ?? null,
-      currency: await this.currencyOf(tenantId, subscription),
+      currency,
       canCheckout: open && canCheckout(subscription),
       canChangePlan: open && paysNow,
       canManage: open && subscription.stripeCustomerId !== null,
       plans: await this.plans.listOffered(),
+      pack: {
+        messages: settings.packMessages,
+        amount: packPrice(settings, currency),
+      },
+      canBuyPack: open && canBuyPack(subscription, features),
+      packMessagesThisMonth,
     };
+  }
+
+  /**
+   * Stripe Checkout for one pack of extra chat messages (a one-time payment in the shop's
+   * currency, excl. VAT, with an invoice). The pack is written when Stripe's webhook says
+   * it was paid, for the month it was paid in.
+   */
+  async buyPack(tenantId: string, userId: string): Promise<BillingRedirect> {
+    const subscription = await this.subscriptions.find(tenantId);
+    if (!canBuyPack(subscription, await this.featuresOf(tenantId))) {
+      throw new ConflictException(
+        'Extra messages need a running plan that includes the chat',
+      );
+    }
+    const settings = await this.packSettings();
+    const currency = await this.currencyOf(tenantId, subscription);
+    const amount = packPrice(settings, currency);
+    const customer = await this.customerFor(tenantId, userId, subscription);
+    const messages = settings.packMessages;
+    const session = await this.account.api.checkout.sessions.create({
+      mode: 'payment',
+      customer,
+      client_reference_id: tenantId,
+      line_items: [
+        {
+          quantity: 1,
+          price_data: {
+            currency: currency.toLowerCase(),
+            unit_amount: amount,
+            tax_behavior: 'exclusive',
+            product_data: {
+              name: `${messages.toLocaleString('en-GB')} extra chat messages`,
+            },
+          },
+        },
+      ],
+      metadata: { tenantId, kind: PACK_KIND, messages: String(messages) },
+      payment_intent_data: { metadata: { tenantId, kind: PACK_KIND } },
+      invoice_creation: { enabled: true },
+      billing_address_collection: 'required',
+      tax_id_collection: { enabled: true },
+      customer_update: { name: 'auto', address: 'auto' },
+      success_url: this.account.appLink(`${BILLING_TAB}&pack=done`),
+      cancel_url: this.account.appLink(BILLING_TAB),
+    });
+    if (!session.url) throw new Error('Stripe Checkout returned no address');
+    this.logger.log({
+      event: 'pack_checkout_started',
+      tenantId,
+      userId,
+      messages,
+      currency,
+    });
+    return { url: session.url };
   }
 
   /** Stripe Checkout for an offered plan, in the shop's currency */
@@ -251,6 +320,21 @@ export class ShopBillingService {
     return saved;
   }
 
+  private packSettings() {
+    return this.prisma.billingSettings.findUniqueOrThrow({
+      where: { id: 1 },
+      select: { packMessages: true, packPriceSek: true, packPriceEur: true },
+    });
+  }
+
+  private async featuresOf(tenantId: string): Promise<TenantFeature[]> {
+    const tenant = await this.prisma.tenant.findUniqueOrThrow({
+      where: { id: tenantId },
+      select: { features: true },
+    });
+    return tenant.features;
+  }
+
   private async assertOffered(planKey: string): Promise<void> {
     const offered = await this.prisma.plan.count({
       where: { key: planKey, offered: true },
@@ -274,6 +358,24 @@ function remainingTrialEnd(
     ? Math.floor(end / 1000)
     : null;
 }
+
+/** States whose plan is running: a trial, paying (also a failed payment) or free */
+const PACK_STATES: readonly SubscriptionState[] = [
+  'trialing',
+  'active',
+  'past_due',
+  'free',
+];
+
+const canBuyPack = (
+  subscription: ShopSubscription,
+  features: TenantFeature[],
+) => PACK_STATES.includes(subscription.state) && features.includes('chat');
+
+const packPrice = (
+  settings: { packPriceSek: number; packPriceEur: number },
+  currency: BillingCurrency,
+) => (currency === 'SEK' ? settings.packPriceSek : settings.packPriceEur);
 
 const canCheckout = (subscription: ShopSubscription) =>
   CHECKOUT_STATES.includes(subscription.state) &&

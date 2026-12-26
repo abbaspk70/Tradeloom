@@ -90,6 +90,7 @@ model Tenant {
   tradeInPageTexts      TradeInPageText[]
   chatSettings          ChatSettings?
   subscription          Subscription?
+  messagePacks          MessagePack[]
   chatKeys              ChatKey[]
   chatQuestions         ChatQuestion[]
   chatSimpleServices    ChatSimpleService[]
@@ -1901,23 +1902,25 @@ enum ChatLeadStatus {
 // The website chat's statistics per month, plain numbers without text (kept a year,
 // docs/design/chatbot.md § 7); answered messages are in ChatUsage
 model ChatMonth {
-  tenantId       String
-  tenant         Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  tenantId         String
+  tenant           Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   // "2026-12" (UTC)
-  month          String
+  month            String
   // Website conversations started
-  conversations  Int    @default(0)
+  conversations    Int    @default(0)
   // Answers where the bot had nothing to answer with
-  notAnswered    Int    @default(0)
+  notAnswered      Int    @default(0)
   // Conversations where the bot showed the contact form
-  handedOff      Int    @default(0)
+  handedOff        Int    @default(0)
   // Visitor messages left unanswered because the month's allowance was used up
-  overAllowance  Int    @default(0)
-  leads          Int    @default(0)
+  overAllowance    Int    @default(0)
+  leads            Int    @default(0)
   // Leads first marked contacted in this month
-  leadsContacted Int    @default(0)
+  leadsContacted   Int    @default(0)
   // The highest allowance email sent to the shop's admins this month (0, 80 or 100)
-  alertedPercent Int    @default(0)
+  alertedPercent   Int    @default(0)
+  // The allowance that email was about: extra messages bought later re-arm the emails
+  alertedAllowance Int?
 
   @@id([tenantId, month])
   @@index([month])
@@ -2027,6 +2030,24 @@ model BillingSettings {
   // The Stripe customer portal's settings Tradeloom made (card, invoices, cancel)
   stripePortalConfigId String?
   updatedAt            DateTime @updatedAt
+}
+
+// Extra chat messages a shop bought for one month (docs/design/billing.md § 6), by
+// billing-service from Stripe's paid Checkout; chat-service adds the month's to its allowance
+model MessagePack {
+  id                      String   @id @default(uuid())
+  tenantId                String
+  tenant                  Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  // "2026-12" (UTC): the month its messages are for, the month it was paid
+  month                   String
+  messages                Int
+  // Minor units excl. VAT, as paid
+  amount                  Int
+  currency                String
+  stripeCheckoutSessionId String   @unique
+  createdAt               DateTime @default(now())
+
+  @@index([tenantId, month])
 }
 
 // What a shop has: one per shop, created at signup (pending) by billing-service

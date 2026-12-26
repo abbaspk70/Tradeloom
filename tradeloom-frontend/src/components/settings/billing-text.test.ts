@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ShopBilling } from '@/types';
-import { billingDate, billingStatus, isCurrentChoice } from './billing-text';
+import { billingDate, billingStatus, isCurrentChoice, packOffer, packsBought } from './billing-text';
 
 const base: ShopBilling = {
   payments: 'test',
@@ -15,6 +15,9 @@ const base: ShopBilling = {
   canChangePlan: false,
   canManage: false,
   plans: [],
+  pack: { messages: 1000, amount: 14900 },
+  canBuyPack: true,
+  packMessagesThisMonth: 0,
 };
 const paying: ShopBilling = {
   ...base,
@@ -62,5 +65,19 @@ describe('isCurrentChoice', () => {
     expect(isCurrentChoice(paying, 'chat', 'year')).toBe(false);
     expect(isCurrentChoice(paying, 'tradeloom', 'month')).toBe(false);
     expect(isCurrentChoice(base, 'chat', 'month')).toBe(false);
+  });
+});
+
+describe('packs', () => {
+  it('offers the pack in the shop’s currency', () => {
+    expect(packOffer(base)).toBe('1,000 extra chat messages for 149 kr excl. VAT');
+    expect(packOffer({ ...base, currency: 'EUR', pack: { messages: 1000, amount: 1400 } })).toBe(
+      '1,000 extra chat messages for €14 excl. VAT',
+    );
+  });
+
+  it('says how many extra messages this month has', () => {
+    expect(packsBought(base)).toBeNull();
+    expect(packsBought({ ...base, packMessagesThisMonth: 2000 })).toBe('2,000 extra messages bought this month');
   });
 });

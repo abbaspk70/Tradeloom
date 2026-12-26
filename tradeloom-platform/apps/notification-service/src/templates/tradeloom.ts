@@ -82,6 +82,12 @@ Your plan keeps working for {grace_days} days. If the payment still fails then, 
 
 Tradeloom keeps your shop's data. Choose a plan to start again: {billing_link}`,
   },
+  billing_pack_bought: {
+    subject: '{shop_name}: {messages} extra chat messages for {month}',
+    body: `{messages} extra chat messages are added to {shop_name}'s chat for {month}. The chat answers again at once if it had used all its messages.
+
+Stripe sends the receipt and invoice separately. See your billing: {billing_link}`,
+  },
 };
 
 /** The accept page with the token (docs/design/team-members.md) */
@@ -140,7 +146,7 @@ export const chatUsageAlertValues = (
   messages: data.messages.toLocaleString('en-GB'),
   allowance: data.allowance.toLocaleString('en-GB'),
   month: monthName(data.month),
-  what_now: USAGE_ALERT_NEXT[data.percent],
+  what_now: `${USAGE_ALERT_NEXT[data.percent]}\n\nTo answer more this month, buy extra messages under Settings → Billing: ${billingLink(appUrl)}`,
   usage_link: `${appUrl}/chat?tab=usage`,
 });
 
@@ -194,6 +200,16 @@ export const billingAccessEndedValues = (
 ): EmailValues => ({
   shop_name: data.shopName,
   why: ENDED_WHY[data.reason](data.planName, data.shopName),
+  billing_link: billingLink(appUrl),
+});
+
+export const billingPackBoughtValues = (
+  data: EmailData['billing_pack_bought'],
+  appUrl: string,
+): EmailValues => ({
+  shop_name: data.shopName,
+  messages: data.messages.toLocaleString('en-GB'),
+  month: monthName(data.month),
   billing_link: billingLink(appUrl),
 });
 

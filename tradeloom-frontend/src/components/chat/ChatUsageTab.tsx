@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { chatApi } from '@/lib/api';
 import { Card, CardHeader } from '@/components/ui';
 import { monthLabel, usageShare } from './chat-usage';
@@ -63,6 +64,12 @@ export function ChatUsageTab({ getToken, onError }: ChatUsageTabProps) {
           </div>
           <p className="text-xs text-gray-500">
             Your admins get an email at 80 % and at 100 %. When all are used, the chat shows visitors the contact form instead of answering until the month ends (UTC).
+          </p>
+          <p className="text-xs text-gray-500">
+            The allowance includes extra messages bought this month.{' '}
+            <Link href="/settings?tab=billing" className="text-blue-600 hover:underline">
+              Buy extra messages
+            </Link>
           </p>
         </div>
       </Card>

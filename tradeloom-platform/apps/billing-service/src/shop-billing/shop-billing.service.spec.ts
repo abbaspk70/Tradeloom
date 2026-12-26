@@ -1,4 +1,5 @@
 import type { PrismaService } from '@app/shared';
+import type { MessagePackService } from '../packs/message-pack.service';
 import type { PlanService } from '../plans/plan.service';
 import type { StripeAccount } from '../stripe/stripe-account';
 import type { StripeCatalogService } from '../stripe/stripe-catalog.service';
@@ -46,6 +47,7 @@ describe('ShopBillingService', () => {
   const prisma = {
     businessProfile: { findUnique: jest.fn() },
     tenant: { findUniqueOrThrow: jest.fn() },
+    billingSettings: { findUniqueOrThrow: jest.fn() },
     user: { findFirst: jest.fn() },
     plan: { count: jest.fn() },
   };
@@ -59,12 +61,14 @@ describe('ShopBillingService', () => {
     linkCustomer: jest.fn(),
     syncFromStripe: jest.fn(),
   };
+  const packs = { thisMonth: jest.fn() };
   const service = new ShopBillingService(
     prisma as unknown as PrismaService,
     account as unknown as StripeAccount,
     catalog as unknown as StripeCatalogService,
     plans as unknown as PlanService,
     subscriptions as unknown as SubscriptionService,
+    packs as unknown as MessagePackService,
   );
 
   beforeEach(() => {
@@ -72,7 +76,16 @@ describe('ShopBillingService', () => {
     account.mode = 'test';
     subscriptions.find.mockResolvedValue(freeRow);
     prisma.businessProfile.findUnique.mockResolvedValue({ currency: 'SEK' });
-    prisma.tenant.findUniqueOrThrow.mockResolvedValue({ name: 'Shop' });
+    prisma.tenant.findUniqueOrThrow.mockResolvedValue({
+      name: 'Shop',
+      features: ['chat'],
+    });
+    prisma.billingSettings.findUniqueOrThrow.mockResolvedValue({
+      packMessages: 1000,
+      packPriceSek: 14900,
+      packPriceEur: 1400,
+    });
+    packs.thisMonth.mockResolvedValue(0);
     prisma.user.findFirst.mockResolvedValue({ email: 'admin@example.test' });
     prisma.plan.count.mockResolvedValue(1);
     plans.listOffered.mockResolvedValue([]);
@@ -124,7 +137,66 @@ describe('ShopBillingService', () => {
         canCheckout: false,
         canChangePlan: false,
         canManage: false,
+        canBuyPack: false,
       });
+    });
+
+    it("offers the pack in the shop's currency with this month's extra messages", async () => {
+      packs.thisMonth.mockResolvedValue(1000);
+      expect(await service.get('t1')).toMatchObject({
+        pack: { messages: 1000, amount: 14900 },
+        canBuyPack: true,
+        packMessagesThisMonth: 1000,
+      });
+      subscriptions.find.mockResolvedValue(payingRow);
+      expect((await service.get('t1')).pack.amount).toBe(1400);
+    });
+
+    it('offers no pack without the chat, while pending or after the end', async () => {
+      prisma.tenant.findUniqueOrThrow.mockResolvedValue({
+        features: ['catalog'],
+      });
+      expect((await service.get('t1')).canBuyPack).toBe(false);
+      prisma.tenant.findUniqueOrThrow.mockResolvedValue({ features: ['chat'] });
+      for (const state of ['pending', 'ended']) {
+        subscriptions.find.mockResolvedValue({ ...freeRow, state });
+        expect((await service.get('t1')).canBuyPack).toBe(false);
+      }
+    });
+  });
+
+  describe('buyPack', () => {
+    it('opens a one-time Checkout for the pack, excl. VAT, with an invoice', async () => {
+      const redirect = await service.buyPack('t1', 'u1');
+      expect(stripe.checkout.sessions.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          mode: 'payment',
+          customer: 'cus_new',
+          line_items: [
+            {
+              quantity: 1,
+              price_data: {
+                currency: 'sek',
+                unit_amount: 14900,
+                tax_behavior: 'exclusive',
+                product_data: { name: '1,000 extra chat messages' },
+              },
+            },
+          ],
+          metadata: { tenantId: 't1', kind: 'message_pack', messages: '1000' },
+          invoice_creation: { enabled: true },
+          success_url: 'https://app.test/settings?tab=billing&pack=done',
+        }),
+      );
+      expect(redirect).toEqual({ url: 'https://checkout.stripe.test/s' });
+    });
+
+    it('refuses a shop without the chat or a running plan (409)', async () => {
+      subscriptions.find.mockResolvedValue({ ...freeRow, state: 'ended' });
+      await expect(service.buyPack('t1', 'u1')).rejects.toMatchObject({
+        status: 409,
+      });
+      expect(stripe.checkout.sessions.create).not.toHaveBeenCalled();
     });
   });
 

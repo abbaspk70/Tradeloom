@@ -369,6 +369,12 @@ describe('the chat usage email (Tradeloom’s own)', () => {
       'Until the month ends, the chat shows visitors the contact form',
     );
   });
+
+  it('offers extra messages on Billing', () => {
+    expect(usage(100).text).toContain(
+      'buy extra messages under Settings → Billing: https://app.example/settings?tab=billing',
+    );
+  });
 });
 
 describe('the chat lead email', () => {
@@ -445,7 +451,8 @@ describe('the billing emails (Tradeloom’s own)', () => {
     K extends
       | 'billing_trial_ending'
       | 'billing_payment_failed'
-      | 'billing_access_ended',
+      | 'billing_access_ended'
+      | 'billing_pack_bought',
   >(
     kind: K,
     data: EmailData[K],
@@ -499,5 +506,19 @@ describe('the billing emails (Tradeloom’s own)', () => {
       expect(email.text).toContain(why);
       expect(email.text).toContain("Tradeloom keeps your shop's data.");
     }
+  });
+
+  it('confirms the extra messages for the month', () => {
+    const email = render('billing_pack_bought', {
+      shopName: 'Fix Shop',
+      messages: 1000,
+      month: '2027-01',
+    });
+    expect(email.subject).toBe(
+      'Fix Shop: 1,000 extra chat messages for January 2027',
+    );
+    expect(email.text).toContain(
+      "1,000 extra chat messages are added to Fix Shop's chat for January 2027.",
+    );
   });
 });

@@ -49,3 +49,20 @@ export async function monthMessages(
   });
   return total._sum.messages ?? 0;
 }
+
+/**
+ * The month's allowance: the plan's monthly messages (Tenant.chatMessages) and the extra
+ * messages bought for that month (billing-service's MessagePack; read, never written)
+ */
+export async function monthAllowance(
+  prisma: PrismaService,
+  tenantId: string,
+  chatMessages: number,
+  month: string = usageMonth(),
+): Promise<number> {
+  const packs = await prisma.messagePack.aggregate({
+    where: { tenantId, month },
+    _sum: { messages: true },
+  });
+  return chatMessages + (packs._sum.messages ?? 0);
+}

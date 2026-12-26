@@ -2,7 +2,7 @@
 
 ## Overview
 
-Plans, prices, what each shop has and what it pays. Design: `docs/design/billing.md` (built: B2, plans as data; B3, Stripe in test mode: Checkout, the portal, plan changes, webhooks; B4, trials, the grace days after a failed payment, the billing emails; packs and own deals come with B5–B6).
+Plans, prices, what each shop has and what it pays. Design: `docs/design/billing.md` (built: B2, plans as data; B3, Stripe in test mode: Checkout, the portal, plan changes, webhooks; B4, trials, the grace days after a failed payment, the billing emails; B5, extra chat messages; own deals come with B6).
 
 ## Port
 
@@ -14,11 +14,11 @@ Plans, prices, what each shop has and what it pays. Design: `docs/design/billing
 
 | | |
 |---|---|
-| **Owns** | `Plan` (key, name, features, monthly chat messages, offered at signup, position, its Stripe product), `PlanPrice` (minor units excl. VAT per currency and interval, its Stripe price; a changed amount is a new current row, the old one stays for those paying it, partial unique index `PlanPrice_current_key`), `BillingSettings` (one row: trial, grace, extra pack, the Stripe portal's configuration), `Subscription` (one per shop: plan, state; what it pays: price, currency, interval, Stripe customer and subscription, period end, cancel at period end), `StripeEvent` (webhook events handled), the subscription's trial end, reminder sent and first failed payment (`trialEndsAt`, `trialReminderSentAt`, `pastDueSince`), and **`Tenant.features` and `Tenant.chatMessages`** once the shop exists (approval, Change plan, a plan's edit, Stripe) |
-| **Takes in** | Owner requests from the gateway (`/owner/plans`, `/owner/billing-settings`, `/owner/shops`, `PUT /owner/shops/:tenantId/plan`), the public plan list (`GET /plans`, the signup page), and `BillingEvent` jobs on the `billing-events` queue (`BillingEvents.publish`, `@app/shared` `billing/`): `tenant_signed_up` (after the signup commits) and `tenant_approved` (after an approval commits) from auth-service; the shop's billing requests (`/billing`, `/billing/checkout`, `/billing/portal`, `PUT /billing/plan`: its admins, by the payload's `tenantId`); Stripe's webhooks (`POST /api/billing/stripe/webhook`: the raw body and `Stripe-Signature`, checked here) |
-| **Reads, never writes** | `Tenant` (name, approval, features for a subscription made late), `User` (owner, people, last sign-in, for the Shops list; the paying admin's email for the Stripe customer, by id and tenant), `BusinessProfile.currency` (SEK pays in SEK, everyone else in EUR), the shop's active admins (`User`, `TENANT_ADMIN`, for the billing emails), this month's `ChatUsage` (chat-service's, for the Shops list) |
-| **Calls** | Stripe's API (`StripeAccount`): products and prices, customers, Checkout, the portal, subscriptions. Never on the request path of anything but Settings → Billing and the webhook (and the hourly clock, which cancels subscriptions past their grace days). Queues the billing emails (`EmailOutbox`, after the change commits): `billing_trial_ending`, `billing_payment_failed`, `billing_access_ended` |
-| **Answers (TCP)** | `PLAN_LIST_OFFERED`, `PLAN_LIST`, `PLAN_CREATE`, `PLAN_UPDATE`, `PLAN_DELETE` (409 while a shop has it), `PLAN_SET_PRICES`, `PLAN_REORDER`, `BILLING_SETTINGS_GET` / `_SAVE`, `OWNER_SHOP_LIST`, `OWNER_SHOP_SET_PLAN` (400 for the operator's own shop or an unknown plan, 404 for an unknown shop, 409 for a shop paying through Stripe), `BILLING_SHOP_GET`, `BILLING_CHECKOUT_START`, `BILLING_PORTAL_OPEN`, `BILLING_PLAN_CHANGE`, `BILLING_STRIPE_WEBHOOK` |
+| **Owns** | `Plan` (key, name, features, monthly chat messages, offered at signup, position, its Stripe product), `PlanPrice` (minor units excl. VAT per currency and interval, its Stripe price; a changed amount is a new current row, the old one stays for those paying it, partial unique index `PlanPrice_current_key`), `BillingSettings` (one row: trial, grace, extra pack, the Stripe portal's configuration), `Subscription` (one per shop: plan, state; what it pays: price, currency, interval, Stripe customer and subscription, period end, cancel at period end), `StripeEvent` (webhook events handled), `MessagePack` (extra chat messages bought for a month), the subscription's trial end, reminder sent and first failed payment (`trialEndsAt`, `trialReminderSentAt`, `pastDueSince`), and **`Tenant.features` and `Tenant.chatMessages`** once the shop exists (approval, Change plan, a plan's edit, Stripe) |
+| **Takes in** | Owner requests from the gateway (`/owner/plans`, `/owner/billing-settings`, `/owner/shops`, `PUT /owner/shops/:tenantId/plan`), the public plan list (`GET /plans`, the signup page), and `BillingEvent` jobs on the `billing-events` queue (`BillingEvents.publish`, `@app/shared` `billing/`): `tenant_signed_up` (after the signup commits) and `tenant_approved` (after an approval commits) from auth-service; the shop's billing requests (`/billing`, `/billing/checkout`, `/billing/portal`, `/billing/pack`, `PUT /billing/plan`: its admins, by the payload's `tenantId`); Stripe's webhooks (`POST /api/billing/stripe/webhook`: the raw body and `Stripe-Signature`, checked here) |
+| **Reads, never writes** | `Tenant` (name, approval, features for a subscription made late), `User` (owner, people, last sign-in, for the Shops list; the paying admin's email for the Stripe customer, by id and tenant), `BusinessProfile.currency` (SEK pays in SEK, everyone else in EUR), the shop's active admins (`User`, `TENANT_ADMIN`, for the billing emails), this month's `ChatUsage` (chat-service's, for the Shops list; its allowance adds this month's packs) |
+| **Calls** | Stripe's API (`StripeAccount`): products and prices, customers, Checkout, the portal, subscriptions. Never on the request path of anything but Settings → Billing and the webhook (and the hourly clock, which cancels subscriptions past their grace days). Queues the billing emails (`EmailOutbox`, after the change commits): `billing_trial_ending`, `billing_payment_failed`, `billing_access_ended`, `billing_pack_bought` |
+| **Answers (TCP)** | `PLAN_LIST_OFFERED`, `PLAN_LIST`, `PLAN_CREATE`, `PLAN_UPDATE`, `PLAN_DELETE` (409 while a shop has it), `PLAN_SET_PRICES`, `PLAN_REORDER`, `BILLING_SETTINGS_GET` / `_SAVE`, `OWNER_SHOP_LIST`, `OWNER_SHOP_SET_PLAN` (400 for the operator's own shop or an unknown plan, 404 for an unknown shop, 409 for a shop paying through Stripe), `BILLING_SHOP_GET`, `BILLING_CHECKOUT_START`, `BILLING_PORTAL_OPEN`, `BILLING_PACK_BUY` (409 without a running plan with the chat), `BILLING_PLAN_CHANGE`, `BILLING_STRIPE_WEBHOOK` |
 | **Never** | Decides approval (auth-service); counts chat messages (chat-service); writes any other table; is called by another service over TCP (auth-service only queues) |
 
 Signup itself (auth-service) still creates the tenant with the chosen plan's features and messages, read from `Plan` in the same transaction, so a shop has them before its event is handled.
@@ -42,6 +42,12 @@ Signup itself (auth-service) still creates the tenant with the chosen plan's fea
 - **The emails follow state changes in `syncFromStripe`** (after commit, not for a repeated event): into `past_due` → `billing_payment_failed`; into `ended` → `billing_access_ended` (reason `payment` after `past_due`, else `cancelled`). `BillingEmailsService.toAdmins` queues one per active admin. A trial with a card is Stripe's `trialing` (its `trial_end` written as `trialEndsAt`); it is paid at the end, so the clock leaves it alone.
 - **Checkout during a trial** passes the trial's end (`trial_end`) when at least 48 hours are left (Stripe's minimum), so paying early does not cost the remaining days.
 
+## Extra messages (B5)
+
+- **Buy** (`ShopBillingService.buyPack`): a one-time Checkout for one pack in the shop's currency (`price_data` from `BillingSettings`, excl. VAT, `invoice_creation` on, metadata `kind: 'message_pack'`, `messages`, `tenantId`). Open in `trialing`, `active`, `past_due` and `free` with the `chat` feature (`canBuyPack`).
+- **Paid** (`MessagePackService.record`, from the webhook before the subscription path: `isPack`): only a paid session of the shop's own Stripe customer; the pack (month of the event, UTC; messages from the metadata; amount and currency as paid) and the event in one transaction, unique per Checkout session; then `billing_pack_bought` to the admins. Anything else is logged (`message_pack_customer_mismatch`, `_not_paid`, `_no_messages`) and the event recorded.
+- **Counted by chat-service** (`monthAllowance`: `Tenant.chatMessages` + the month's packs). Billing never writes the chat's tables; chat-service never writes `MessagePack`.
+
 ## Source Structure
 
 ```
@@ -56,6 +62,8 @@ src/
     stripe-catalog.service.ts  # Stripe products and prices made when first paid; product rename; the portal's configuration
     stripe-webhook.service.ts  # Signature, StripeEvent dedupe, re-read the subscription, syncFromStripe (spec)
     stripe-sync.ts             # Pure: stateFromStripe, subscriptionIdOf, itemOf, decideSync (spec)
+  packs/
+    message-pack.service.ts    # isPack, record (the paid pack with its event; the email), thisMonth; chatMonth (UTC month) (spec)
   plans/
     plan.service.ts            # Plans and prices; update writes every holding shop's features and messages in the same transaction (trials keep the trial's messages) (spec)
     billing-settings.service.ts # The one row; a new trialMessages reaches every trialing shop

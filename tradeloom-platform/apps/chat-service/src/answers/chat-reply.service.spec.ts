@@ -35,6 +35,10 @@ describe('ChatReplyService', () => {
     chatConversation: { create: jest.fn(), findFirst: jest.fn() },
     chatMessage: { findMany: jest.fn(), count: jest.fn() },
     chatUsage: { aggregate: jest.fn() },
+    // No extra messages bought unless a test says so
+    messagePack: {
+      aggregate: jest.fn().mockResolvedValue({ _sum: { messages: null } }),
+    },
     $transaction: jest.fn((fn: (client: typeof tx) => Promise<unknown>) =>
       fn(tx),
     ),
@@ -442,6 +446,25 @@ describe('ChatReplyService', () => {
     expect(tx.chatUsage.upsert).not.toHaveBeenCalled();
     // The admins hear of it even when the plan shrank below the month's use
     expect(alerts.check).toHaveBeenCalledWith('t1', 'Shop A', 3000);
+  });
+
+  it('answers again once extra messages are bought for the month', async () => {
+    prisma.chatUsage.aggregate.mockResolvedValue({ _sum: { messages: 3000 } });
+    prisma.messagePack.aggregate.mockResolvedValueOnce({
+      _sum: { messages: 1000 },
+    });
+    claude.create.mockResolvedValueOnce(
+      message([{ type: 'text', text: 'ok' }], 'end_turn'),
+    );
+    expect(await ask('hej')).toMatchObject({ reply: 'ok', limit: null });
+    expect(prisma.messagePack.aggregate).toHaveBeenCalledWith({
+      where: {
+        tenantId: 't1',
+        month: expect.stringMatching(/^\d{4}-\d{2}$/) as unknown,
+      },
+      _sum: { messages: true },
+    });
+    expect(alerts.check).toHaveBeenCalledWith('t1', 'Shop A', 4000);
   });
 
   it('checks the month against the allowance after every answer', async () => {

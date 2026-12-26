@@ -61,6 +61,8 @@ function SettingsTabs() {
   const searchParams = useSearchParams();
   const [chosenTab, setActiveTab] = useState(searchParams.get('tab') ?? 'business');
   const afterCheckout = searchParams.get('checkout') === 'done';
+  // &pack=done after buying extra chat messages
+  const afterPack = searchParams.get('pack') === 'done';
 
   // The team, tokens, content guidelines and email texts are managed by admins only (the gateway refuses everyone else)
   const isAdmin = user?.role === 'TENANT_ADMIN' || user?.role === 'SUPER_ADMIN';
@@ -126,7 +128,7 @@ function SettingsTabs() {
           {activeTab === 'security' && <SecurityTab getToken={getToken} />}
           {activeTab === 'api-tokens' && <ApiTokensTab getToken={getToken} mine={!isAdmin} />}
           {activeTab === 'team' && isAdmin && user && <TeamTab getToken={getToken} currentUserId={user.id} />}
-          {activeTab === 'billing' && isAdmin && <BillingTab getToken={getToken} afterCheckout={afterCheckout} />}
+          {activeTab === 'billing' && isAdmin && <BillingTab getToken={getToken} afterCheckout={afterCheckout} afterPack={afterPack} />}
         </div>
       </div>
     </div>

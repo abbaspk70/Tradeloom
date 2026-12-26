@@ -56,6 +56,15 @@ export class BillingController {
     );
   }
 
+  /** Checkout for one pack of extra chat messages this month */
+  @Post('pack')
+  async buyPack(@CurrentUser() user: AuthenticatedUser) {
+    return sendMessage(this.billingClient, MESSAGE_PATTERNS.BILLING_PACK_BUY, {
+      tenantId: user.tenantId,
+      userId: user.userId,
+    });
+  }
+
   @Put('plan')
   async changePlan(
     @CurrentUser() user: AuthenticatedUser,

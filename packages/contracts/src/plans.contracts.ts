@@ -223,5 +223,11 @@ export const ShopBillingSchema = z.object({
   canManage: z.boolean(),
   /** The plans it can choose, with their current prices */
   plans: z.array(OfferedPlanSchema),
+  /** One pack of extra chat messages in its currency (excl. VAT, minor units) */
+  pack: z.object({ messages: z.number().int(), amount: z.number().int() }),
+  /** Buy extra messages: payments on, the plan has chat, the shop has a plan running */
+  canBuyPack: z.boolean(),
+  /** Extra messages bought for this month (UTC), on top of the plan's */
+  packMessagesThisMonth: z.number().int(),
 });
 export type ShopBilling = z.infer<typeof ShopBillingSchema>;

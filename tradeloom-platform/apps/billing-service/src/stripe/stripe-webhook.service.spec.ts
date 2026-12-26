@@ -1,5 +1,6 @@
 import Stripe from 'stripe';
 import type { PrismaService } from '@app/shared';
+import type { MessagePackService } from '../packs/message-pack.service';
 import type { SubscriptionService } from '../subscriptions/subscription.service';
 import type { StripeAccount } from './stripe-account';
 import { StripeWebhookService } from './stripe-webhook.service';
@@ -16,10 +17,12 @@ describe('StripeWebhookService', () => {
   };
   const prisma = { stripeEvent: { findUnique: jest.fn() } };
   const subscriptions = { syncFromStripe: jest.fn(), recordEvent: jest.fn() };
+  const packs = { record: jest.fn() };
   const service = new StripeWebhookService(
     prisma as unknown as PrismaService,
     account as unknown as StripeAccount,
     subscriptions as unknown as SubscriptionService,
+    packs as unknown as MessagePackService,
   );
   const signed = (event: object) => {
     const payload = JSON.stringify(event);
@@ -74,6 +77,29 @@ describe('StripeWebhookService', () => {
     await service.handle(...signed(subscriptionEvent));
     expect(retrieve).not.toHaveBeenCalled();
     expect(subscriptions.syncFromStripe).not.toHaveBeenCalled();
+  });
+
+  it("hands a pack's paid Checkout to the packs, not to the subscriptions", async () => {
+    const event = {
+      id: 'evt_3',
+      object: 'event',
+      type: 'checkout.session.completed',
+      data: {
+        object: {
+          id: 'cs_1',
+          object: 'checkout.session',
+          mode: 'payment',
+          subscription: null,
+          metadata: { tenantId: 't1', kind: 'message_pack', messages: '1000' },
+        },
+      },
+    };
+    await service.handle(...signed(event));
+    expect(packs.record).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'evt_3' }),
+    );
+    expect(retrieve).not.toHaveBeenCalled();
+    expect(subscriptions.recordEvent).not.toHaveBeenCalled();
   });
 
   it('records other events as handled without calling Stripe', async () => {

@@ -18,6 +18,10 @@ export const billingApi = {
   openPortal: (token: string) =>
     fetchParsed(Contracts.BillingRedirectSchema, '/billing/portal', { method: 'POST', token }),
 
+  /** Stripe Checkout for one pack of extra chat messages this month */
+  buyPack: (token: string) =>
+    fetchParsed(Contracts.BillingRedirectSchema, '/billing/pack', { method: 'POST', token }),
+
   /** Another plan or interval for a paying shop, prorated by Stripe */
   changePlan: (token: string, data: ChangePaidPlanData) =>
     fetchParsed(Contracts.ShopBillingSchema, '/billing/plan', {

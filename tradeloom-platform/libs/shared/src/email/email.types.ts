@@ -99,6 +99,13 @@ export interface EmailData {
     planName: string;
     reason: 'trial' | 'payment' | 'cancelled';
   };
+  /** To each admin: extra chat messages bought for a month */
+  billing_pack_bought: {
+    shopName: string;
+    messages: number;
+    // "2026-12" (UTC)
+    month: string;
+  };
 }
 
 /** Who an email goes to: the address in the job, or the shop's own (business profile e-mail) */
@@ -125,6 +132,7 @@ export const EMAIL_RECIPIENT: Record<SentEmailKind, 'job' | 'shop'> = {
   billing_trial_ending: 'job',
   billing_payment_failed: 'job',
   billing_access_ended: 'job',
+  billing_pack_bought: 'job',
 };
 
 /** The record an email is about (shown with that record, e.g. a request's emails) */

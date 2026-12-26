@@ -54,6 +54,7 @@ export const TRADELOOM_EMAIL_KINDS = [
   'billing_trial_ending',
   'billing_payment_failed',
   'billing_access_ended',
+  'billing_pack_bought',
 ] as const;
 export type TradeloomEmailKind = (typeof TRADELOOM_EMAIL_KINDS)[number];
 /** Every email notification-service sends */

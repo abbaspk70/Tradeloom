@@ -397,7 +397,7 @@ export const paysThroughStripe = (row: {
     row.state === 'trialing');
 
 /** Records the event; false when it was already handled (a concurrent delivery) */
-async function claimEvent(
+export async function claimEvent(
   tx: Prisma.TransactionClient,
   event: HandledEvent,
 ): Promise<boolean> {

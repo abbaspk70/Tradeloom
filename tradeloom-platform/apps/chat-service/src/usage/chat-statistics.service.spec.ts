@@ -42,6 +42,9 @@ describe('ChatStatisticsService', () => {
     tenant: { findUniqueOrThrow: jest.fn() },
     chatUsage: { groupBy: jest.fn() },
     chatMonth: { findMany: jest.fn() },
+    messagePack: {
+      aggregate: jest.fn().mockResolvedValue({ _sum: { messages: 500 } }),
+    },
   };
   const service = new ChatStatisticsService(prisma as unknown as PrismaService);
 
@@ -72,7 +75,8 @@ describe('ChatStatisticsService', () => {
         where: { tenantId: 't1', month: { in: lastMonths(12) } },
       }),
     );
-    expect(result.allowance).toBe(1000);
+    // The plan's 1,000 and 500 extra messages bought this month
+    expect(result.allowance).toBe(1500);
     expect(result.months).toHaveLength(12);
     expect(result.months[0]).toEqual({
       month: thisMonth,

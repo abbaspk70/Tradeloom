@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { CHAT_STATISTICS_MONTHS, PrismaService } from '@app/shared';
 import type { ChatStatisticsResponse } from '@app/shared';
-import { usageMonth } from './chat-month';
+import { monthAllowance, usageMonth } from './chat-month';
 
 /** The last `count` months, this one first ("2026-12", "2026-11", …) */
 export function lastMonths(count: number, now: Date = new Date()): string[] {
@@ -40,7 +40,11 @@ export class ChatStatisticsService {
     );
     const byMonth = new Map(stats.map((row) => [row.month, row]));
     return {
-      allowance: tenant.chatMessages,
+      allowance: await monthAllowance(
+        this.prisma,
+        tenantId,
+        tenant.chatMessages,
+      ),
       months: months.map((month) => {
         const row = byMonth.get(month);
         return {

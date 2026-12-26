@@ -1160,6 +1160,8 @@ export interface MessagePayloads {
     dto: StartCheckoutDto;
   };
   [MESSAGE_PATTERNS.BILLING_PORTAL_OPEN]: { tenantId: string };
+  /** Checkout for one pack of extra chat messages, this month */
+  [MESSAGE_PATTERNS.BILLING_PACK_BUY]: { tenantId: string; userId: string };
   [MESSAGE_PATTERNS.BILLING_PLAN_CHANGE]: {
     tenantId: string;
     userId: string;

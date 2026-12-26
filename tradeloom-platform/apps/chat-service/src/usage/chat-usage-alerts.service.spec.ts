@@ -48,9 +48,12 @@ describe('ChatUsageAlerts', () => {
       where: {
         tenantId: 't1',
         month: expect.stringMatching(/^\d{4}-\d{2}$/) as unknown,
-        alertedPercent: { lt: 80 },
+        OR: [
+          { alertedPercent: { lt: 80 } },
+          { alertedAllowance: { lt: 1000 } },
+        ],
       },
-      data: { alertedPercent: 80 },
+      data: { alertedPercent: 80, alertedAllowance: 1000 },
     });
     expect(prisma.user.findMany).toHaveBeenCalledWith({
       where: { tenantId: 't1', role: 'TENANT_ADMIN', isActive: true },
@@ -77,7 +80,9 @@ describe('ChatUsageAlerts', () => {
     prisma.chatMonth.updateMany.mockResolvedValue({ count: 0 });
     await alerts.check('t1', 'Fix Shop', 1000);
     expect(prisma.chatMonth.updateMany).toHaveBeenCalledWith(
-      expect.objectContaining({ data: { alertedPercent: 100 } }),
+      expect.objectContaining({
+        data: { alertedPercent: 100, alertedAllowance: 1000 },
+      }),
     );
     expect(outbox.queue).not.toHaveBeenCalled();
   });

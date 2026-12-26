@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService, pageArgs, toPage } from '@app/shared';
 import type { OwnerShop, OwnerShopPage, OwnerShopsQuery } from '@app/shared';
 import { Prisma } from '@prisma/client';
+import { chatMonth } from '../packs/message-pack.service';
 
 // The owner area's Shops screen (docs/design/billing.md § 1): every shop, for Tradeloom's
 // operator only (super admin, checked at the gateway). Read-only. Subscriptions and the
@@ -29,9 +30,6 @@ const ownerShopSelect = {
 } satisfies Prisma.TenantSelect;
 type OwnerShopRow = Prisma.TenantGetPayload<{ select: typeof ownerShopSelect }>;
 
-// "2026-12" in UTC, the month chat usage is counted in (chat-service's usageMonth)
-const usageMonth = (at: Date) => at.toISOString().slice(0, 7);
-
 @Injectable()
 export class OwnerShopsService {
   constructor(private readonly prisma: PrismaService) {}
@@ -51,9 +49,11 @@ export class OwnerShopsService {
       this.prisma.tenant.count({ where }),
     ]);
     const tenantIds = rows.map((row) => row.id);
-    const [lastSignIns, usage] = await Promise.all([
+    const month = chatMonth(now);
+    const [lastSignIns, usage, packs] = await Promise.all([
       this.lastSignIns(tenantIds),
-      this.monthMessages(tenantIds, usageMonth(now)),
+      this.monthMessages(tenantIds, month),
+      this.monthPacks(tenantIds, month),
     ]);
     return toPage(
       rows.map((row) =>
@@ -61,6 +61,7 @@ export class OwnerShopsService {
           row,
           lastSignIns.get(row.id) ?? null,
           usage.get(row.id) ?? 0,
+          packs.get(row.id) ?? 0,
         ),
       ),
       total,
@@ -99,6 +100,22 @@ export class OwnerShopsService {
       groups.map((group) => [group.tenantId, group._sum.messages ?? 0]),
     );
   }
+
+  /** Extra messages bought for this month (MessagePack) */
+  private async monthPacks(
+    tenantIds: string[],
+    month: string,
+  ): Promise<Map<string, number>> {
+    if (tenantIds.length === 0) return new Map();
+    const groups = await this.prisma.messagePack.groupBy({
+      by: ['tenantId'],
+      where: { tenantId: { in: tenantIds }, month },
+      _sum: { messages: true },
+    });
+    return new Map(
+      groups.map((group) => [group.tenantId, group._sum.messages ?? 0]),
+    );
+  }
 }
 
 function shopsWhere(query: OwnerShopsQuery): Prisma.TenantWhereInput {
@@ -120,6 +137,7 @@ function toOwnerShop(
   row: OwnerShopRow,
   lastActiveAt: Date | null,
   chatMessages: number,
+  packMessages: number,
 ): OwnerShop {
   const owner = row.users[0] ?? null;
   return {
@@ -142,6 +160,9 @@ function toOwnerShop(
     people: row._count.users,
     lastActiveAt: lastActiveAt?.toISOString() ?? null,
     chatMessages,
-    chatAllowance: row.features.includes('chat') ? row.chatMessages : null,
+    // The plan's and this month's extra messages, as the chat counts them
+    chatAllowance: row.features.includes('chat')
+      ? row.chatMessages + packMessages
+      : null,
   };
 }

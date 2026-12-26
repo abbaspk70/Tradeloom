@@ -35,6 +35,7 @@ describe('OwnerShopsService', () => {
     tenant: { findMany: jest.fn(), count: jest.fn() },
     user: { groupBy: jest.fn() },
     chatUsage: { groupBy: jest.fn() },
+    messagePack: { groupBy: jest.fn() },
     $transaction: jest.fn((queries: Promise<unknown>[]) =>
       Promise.all(queries),
     ),
@@ -67,6 +68,10 @@ describe('OwnerShopsService', () => {
       { tenantId: 't1', _sum: { messages: 412 } },
       { tenantId: 't2', _sum: { messages: null } },
     ]);
+    // t2 bought a pack this month
+    prisma.messagePack.groupBy.mockResolvedValue([
+      { tenantId: 't2', _sum: { messages: 1000 } },
+    ]);
   });
 
   it('lists every shop with its plan, state, people, last sign-in and chat messages against its allowance', async () => {
@@ -90,7 +95,7 @@ describe('OwnerShopsService', () => {
     });
     expect(page.data[1]).toMatchObject({
       plan: { key: 'chat', name: 'Chat', state: 'free' },
-      chatAllowance: 1000,
+      chatAllowance: 2000,
       lastActiveAt: null,
       chatMessages: 0,
     });

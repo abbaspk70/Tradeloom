@@ -1,0 +1,120 @@
+# Billing, plans and the owner admin area
+
+**Status:** proposed 2026-12-26 · decided 2026-12-26: the proposed prices (below), prices in SEK and EUR, Stripe, a company of Tradeloom's own (not phoneneed.se's), plans and prices changed on screens in an owner admin area, never in code. Not built.
+
+## Problem
+
+Shops can sign up for a plan (docs/design/chatbot.md § 1, step 4c), but nothing has a price and nobody pays. The plans themselves are constants in code (`TENANT_PLANS` in `plans.contracts.ts`, `CHAT_MONTHLY_MESSAGES` in `chat.contracts.ts`), so a new price, allowance or plan needs a deploy. The operator's only screen is Signups.
+
+## Decisions
+
+### 1. The owner admin area
+
+Everything Tradeloom's operator (`super_admin`, docs/design/signup-approval.md) manages is on screens in one area of its own, never in code or a one-off screen. A sidebar section **Tradeloom** (shown only to `super_admin`), routes under `/owner/*`:
+
+| Screen | What the operator does there |
+|---|---|
+| **Signups** | As today (approve, reject, choose the plan); moves from `/signups` to `/owner/signups` (the old address redirects) |
+| **Shops** | Every shop: plan, its own deal (if any), billing state (trial, paying, payment failed, cancelled, free), this month's chat messages against its allowance, signed up, last active. Open one: change its plan, give it its own deal, cancel |
+| **Plans** | Each plan's name, features, monthly messages, whether new shops can choose it, and its prices (SEK and EUR, monthly and yearly). The billing settings: trial length and messages, grace days after a failed payment, the extra-messages pack |
+| **Billing** | Who pays what, failed payments, income per month and currency (from what Stripe reported) |
+
+Later operator work (alerts, observability.md) is added here too. Every owner route is `@Roles(UserRole.SUPER_ADMIN)`; it is the one place that reads across shops, and only these routes may.
+
+### 2. Plans and prices are data
+
+| Model | Columns |
+|---|---|
+| `Plan` | `key` (`chat`, `chat_pro`, `tradeloom`; unique, never changed), `name`, `features` (`TenantFeature[]`), `monthlyMessages`, `offered` (new shops can choose it), `position` |
+| `PlanPrice` | plan, `currency` (`SEK`, `EUR`), `interval` (`month`, `year`), `amount` (minor units, integer, excl. VAT), `stripePriceId`, `current` (the one new shops get; one per plan, currency and interval) |
+| `BillingSettings` | one row: `trialDays`, `trialMessages`, `graceDays`, extra pack size and its price per currency (with their Stripe ids) |
+
+The migration seeds them from today's constants and the prices below; the constants are removed and the signup page, the Signups screen and `chatAllowance` read the tables. A plan in use is never deleted (`refuseDeleteInUse`): it is no longer offered.
+
+**Changing a price.** Stripe never changes a price, it only makes new ones. Saving a new amount creates a new Stripe price, marks it `current` and keeps the old row: new shops pay the new price at once, shops already paying keep theirs. **Move shops to the current price** (per plan) moves them at their next renewal, after an email to each shop's admins at least 30 days before (the notice period goes in the terms). Changing a plan's features or messages applies to every shop on it at once (with a confirmation naming how many shops); if a plan should change only for new shops, make a new plan.
+
+### 3. The proposed prices (decided 2026-12-26 as the starting point; changed on the Plans screen)
+
+| Plan | SEK excl. VAT | EUR excl. VAT | Messages a month |
+|---|---|---|---|
+| Chat | 495 kr / month | €45 / month | 1,000 |
+| Chat Pro | 995 kr / month | €89 / month | 3,000 |
+| Tradeloom | from 1,995 kr / month | from €179 / month | 5,000 |
+| Extra messages | 149 kr per 1,000 | €14 per 1,000 | this month only |
+
+Yearly: two months free (10 × the monthly price). Why these: Swedish small-business website chatbots cost about 400–2,000 kr a month (entry plans about 400–700 kr with about 1,000 replies); Tidio and Intercom charge $0.70–0.99 per conversation. The model costs about 6–15 kr a month for a Chat shop at its full allowance (Haiku 5.5, about $0.0006–0.0015 an answer, chatbot.md § 4), so prices follow the market, not the cost. "From" on Tradeloom: a larger shop gets its own price (§ 5).
+
+### 4. A shop's plan: who owns it
+
+A new **billing-service** (port 4012; 4011 is the hosted connector) owns what a shop has:
+
+| | |
+|---|---|
+| **Owns** | `Plan`, `PlanPrice`, `BillingSettings`, `Subscription` (one per shop: plan, state, currency, interval, Stripe customer and subscription ids, period end, its own deal), `MessagePack` (extra messages bought, per month), `StripeEvent` (ids of Stripe events handled), and **`Tenant.features` and `Tenant.chatMessages`** (the shop's allowance), moved from auth-service's signup review |
+| **Takes in** | Owner requests from the gateway (`/owner/*`); the shop's billing requests (`/billing/*`, admins); Stripe's webhooks (gateway `POST /api/billing/stripe/webhook`, public, raw body); `TenantApproved` jobs on a `tenant-approved` queue (auth-service, after the approval commits) |
+| **Reads, never writes** | `Tenant` (name, approval), the shop's admins (`User`, for billing emails), this month's chat count (`ChatMonth`/`ChatUsage`, for the Shops screen) |
+| **Calls** | Stripe's API; queues billing emails through `EmailOutbox` after its writes commit |
+| **Never** | Decides approval (auth-service); counts chat messages (chat-service); writes any other table |
+
+The gateway keeps checking `Tenant.features` (`@RequiresFeature`), so nothing on the request path calls Stripe. chat-service reads `Tenant.chatMessages` plus this month's `MessagePack`s instead of `chatAllowance(features)`. Signup keeps asking the plan (`Subscription` waits with state `pending`); approval queues `TenantApproved`, and billing-service starts the trial. Alternative considered: billing inside auth-service, which already writes `features`; not chosen, because auth-service already holds sign-in, team, invitations and approval, and Stripe is a concern of its own (memory: clear service boundaries).
+
+### 5. States of a shop's subscription
+
+| State | Features and allowance | How it gets there |
+|---|---|---|
+| `pending` | none (nobody can sign in anyway) | Signup, waiting for approval |
+| `trialing` | the plan's features, `trialMessages` | Approval: `trialDays` (proposed 14) without a card |
+| `active` | the plan's | Paid through Stripe Checkout, or renewed |
+| `past_due` | the plan's, for `graceDays` (proposed 7) | A renewal payment failed; the admins get an email and a banner with **Update payment** |
+| `ended` | none: screens show "Not in your plan" with **Choose a plan**; the chat shows only the contact form; data kept | Trial over without paying, grace over, or cancelled (at the period's end) |
+| `free` | the plan's or its own deal's | Set by the operator (phoneneed.se: Tradeloom, free) |
+
+**Its own deal** (Shops screen): a shop may get its own monthly messages, its own features or its own price (a Stripe price made for that shop only, `PlanPrice` not `current`), with a note why. phoneneed.se becomes `free` on Tradeloom when this is built.
+
+### 6. Paying: Stripe
+
+- **Checkout** (subscription mode) when the shop's admin chooses **Choose a plan** in Settings → Billing: plan, monthly or yearly, currency. The currency is offered by the shop's country (Sweden: SEK, elsewhere: EUR); Stripe fixes a customer's currency after its first payment, so changing it later means a new customer.
+- **The customer portal** (Settings → Billing → **Manage billing**): card, invoices, receipts, cancel. Plan changes are made in Tradeloom (Settings → Billing), which updates the Stripe subscription with proration, so features and messages change in one place.
+- **Webhooks** (`checkout.session.completed`, `customer.subscription.created` / `updated` / `deleted`, `invoice.paid`, `invoice.payment_failed`): the gateway passes the raw body and the `Stripe-Signature` header to billing-service, which checks the signature (`STRIPE_WEBHOOK_SECRET`), skips an event id already in `StripeEvent`, then writes the subscription and the tenant's features and allowance in one transaction. Stripe is the truth for what was paid; the webhook, never the browser's return from Checkout, changes the state.
+- **Extra messages**: Settings → Billing or the 100 % email → a one-time Checkout payment for one pack; on `checkout.session.completed` a `MessagePack` for the current month. The chat answers again at once (the allowance check reads the packs).
+- **VAT**: prices are excl. VAT. Swedish shops pay 25 % moms; EU businesses with a valid VAT number pay none (reverse charge); outside the EU none. Checkout asks for the company name and VAT number. Proposed: Stripe Tax computes it (about 0.5 % a payment) rather than tax rates kept by hand; to be checked with the company's accountant.
+- **Invoices** come from Stripe in the new company's name, with its organisation and VAT numbers.
+- **Secrets**: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` in `.env`, required by billing-service, never a code default (root rule 10). Test-mode keys on the throwaway stack and locally; live keys only on the server.
+- **Emails** (Tradeloom's own, English like the usage alert): trial ends in 3 days, payment failed, access ended, price change notice (30 days), receipt of extra messages. Stripe's own receipts and invoice emails stay on.
+
+### 7. What a shop sees
+
+Settings → **Billing** (admins): plan, state, next payment or trial end, messages this month (also on Chat → Usage), **Choose a plan** / **Change plan** / **Buy 1,000 messages** / **Manage billing**. Staff see nothing of billing. The signup page shows the offered plans with their prices in SEK and EUR (from `Plan` and `PlanPrice`).
+
+## Before shops can pay (not code)
+
+- **Tradeloom's own company** (decided 2026-12-26: not phoneneed.se's): the Stripe account, invoices, terms and the processing agreement are in its name. phoneneed.se becomes its customer on a `free` plan.
+- Terms of service and a privacy policy on Tradeloom's website; the processing agreement (chatbot.md 4e, legal review).
+- Tradeloom's own domain (the widget's address, the website Stripe asks for) and email sender (emails.md → the sender for a second shop).
+- The Stripe account verified with the company, its bank account and Stripe Tax registered for Sweden.
+
+Everything below can be built and tested before then with Stripe's test mode, which needs no company.
+
+## Build order
+
+1. **B1 The owner area**: the Tradeloom sidebar section, Signups moved to `/owner/signups`, the Shops list (read-only: plan, features, approval, this month's messages).
+2. **B2 Plans as data**: billing-service (port 4012, boundary as § 4), `Plan` / `PlanPrice` / `BillingSettings` / `Subscription` seeded from the constants (every existing shop `free` on its current plan, so nothing changes for anyone), `Tenant.chatMessages`, the Plans screen without Stripe, the signup page and chat-service reading the tables, `TenantApproved` from auth-service; the constants removed.
+3. **B3 Stripe in test mode**: Stripe prices made from the Plans screen, Checkout, webhooks, Settings → Billing, the customer portal, plan changes with proration.
+4. **B4 Trial and failed payments**: `trialing`, `past_due`, `ended`, the grace days, the billing emails, the banner.
+5. **B5 Extra messages**: the pack, `MessagePack`, the allowance with packs.
+6. **B6 The Billing screen** (owner) and a shop's own deal and price.
+7. **B7 Live**: after "Before shops can pay": live keys on the server, one real payment by the operator's own test shop, refunded.
+
+## Still open
+
+- After `ended`: how long a shop's data is kept before it is deleted (proposed: 12 months, with an email a month before), and whether the chat's contact form keeps working (proposed: yes, so its customers still reach it).
+- Pay before or after approval: proposed after (approval starts the trial, no card needed). Revisit if signups turn into spam once approval is dropped.
+- Stripe Tax or tax rates by hand (§ 6), with the accountant.
+- The notice period for a price change (proposed 30 days) and the cancellation terms, in the terms of service.
+- Whether the Tradeloom plan is sold by self-signup at its "from" price or only by agreement (its own price, § 5).
+
+## Verification
+
+- Unit: the state machine (§ 5) for every webhook in every state; the same event twice changes nothing; a webhook with a wrong signature is refused; features and allowance follow the plan, its own deal and the packs; a price change makes a new price and leaves paying shops alone.
+- Throwaway stack with Stripe test mode (test keys, `stripe listen` forwarding webhooks): sign up, approve, trial, pay with a test card, renewal, a failing card (`past_due`, then `ended` after grace), cancel, buy extra messages, change plan; the gateway refuses the ended shop's routes with 403 and the chat shows the contact form.
+- Owner routes: 403 for `tenant_admin` and `user`; a shop's admin never sees another shop's billing.

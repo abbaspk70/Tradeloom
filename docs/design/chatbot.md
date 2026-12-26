@@ -221,7 +221,7 @@ A **Chat** section in the sidebar (feature `chat`):
      - leads (read only, if at all: personal data, a decision of its own).
      Open before designing: whether chat content uses the existing draft model (change sets and drafts) or chat-service's own; the API-token scopes (never destructive or admin routes, root rule 5), and which roles (the chat's screens are admins' except Leads); how Try it's cost is limited when Claude calls it; and whether a weekly "fill the gaps" routine is a prompt in the connector or something Tradeloom runs;
    - later: documents (PDFs) as knowledge; a store platform's cart (Shopify) for shops on that platform; a Shopify theme app extension.
-6. **Billing**: plans with prices, payment (e.g. Stripe), allowances from the plan.
+6. **Billing**: plans with prices, payment, allowances from the plan: designed in [billing.md](billing.md) (proposed 2026-12-26: Stripe, SEK and EUR, plans and prices on the operator's screens in an owner admin area, a billing-service).
 
 ## Decided questions (2026-12-24)
 
@@ -234,7 +234,7 @@ A **Chat** section in the sidebar (feature `chat`):
 
 ## Still open
 
-- Plan prices: after the answer test has measured the cost per message (optionally with a look at what other chat products charge).
+- Plan prices: proposed 2026-12-26 in [billing.md](billing.md) § 3 (Chat 495 kr / €45, Chat Pro 995 kr / €89, Tradeloom from 1,995 kr / €179 a month), changed on the Plans screen once built.
 - Tradeloom's own domain (needed for the widget's address and, later, the app).
 - The processing agreement's text and its legal review (4e, left for later 2026-12-25).
 - The emails' sender for a second shop (noted 2026-12-26): today every shop's email comes from phoneneed.se's address and Brevo account; see [emails.md](emails.md) → the sender for a second shop. Waits for Tradeloom's own domain.

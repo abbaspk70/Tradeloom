@@ -1,7 +1,9 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
-import { HealthController, PrismaModule } from '@app/shared';
+import { EmailOutboxModule, HealthController, PrismaModule } from '@app/shared';
 import { BillingController } from './billing.controller';
+import { BillingClockWorker } from './subscriptions/billing-clock.worker';
+import { BillingEmailsService } from './subscriptions/billing-emails.service';
 import { BillingEventsWorker } from './subscriptions/billing-events.worker';
 import { BillingSettingsService } from './plans/billing-settings.service';
 import { OwnerShopsService } from './owner/owner-shops.service';
@@ -19,6 +21,7 @@ import { StripeWebhookService } from './stripe/stripe-webhook.service';
       envFilePath: ['.env', '.env.local'],
     }),
     PrismaModule,
+    EmailOutboxModule,
   ],
   controllers: [HealthController, BillingController],
   providers: [
@@ -27,6 +30,8 @@ import { StripeWebhookService } from './stripe/stripe-webhook.service';
     SubscriptionService,
     OwnerShopsService,
     BillingEventsWorker,
+    BillingEmailsService,
+    BillingClockWorker,
     StripeAccount,
     StripeCatalogService,
     ShopBillingService,

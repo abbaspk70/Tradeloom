@@ -27,6 +27,9 @@ import {
   chatLeadValues,
 } from './chat-lead';
 import {
+  billingAccessEndedValues,
+  billingPaymentFailedValues,
+  billingTrialEndingValues,
   passwordResetValues,
   signupApprovedValues,
   chatUsageAlertValues,
@@ -148,6 +151,12 @@ const placeholderValues = (
       return signupApprovedValues(content.data, appUrl);
     case 'chat_usage_alert':
       return chatUsageAlertValues(content.data, appUrl);
+    case 'billing_trial_ending':
+      return billingTrialEndingValues(content.data, appUrl);
+    case 'billing_payment_failed':
+      return billingPaymentFailedValues(content.data, appUrl);
+    case 'billing_access_ended':
+      return billingAccessEndedValues(content.data, appUrl);
     default:
       // Emails 3–6
       return statusValues(shop, content.data);

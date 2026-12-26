@@ -35,12 +35,20 @@ export class BillingSettingsService {
     return { ...settings, payments: this.account.mode };
   }
 
+  /** Saves them; the trial's messages reach every shop in a trial at once */
   async save(dto: SaveBillingSettingsDto): Promise<BillingSettings> {
-    await this.prisma.billingSettings.update({
-      where: { id: SETTINGS_ID },
-      data: dto,
+    const trials = await this.prisma.$transaction(async (tx) => {
+      await tx.billingSettings.update({
+        where: { id: SETTINGS_ID },
+        data: dto,
+      });
+      const { count } = await tx.tenant.updateMany({
+        where: { subscription: { state: 'trialing' } },
+        data: { chatMessages: dto.trialMessages },
+      });
+      return count;
     });
-    this.logger.log({ event: 'billing_settings_saved' });
+    this.logger.log({ event: 'billing_settings_saved', trials });
     return this.get();
   }
 }

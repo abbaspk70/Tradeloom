@@ -1,5 +1,7 @@
 import type { PrismaService } from '@app/shared';
 import type Stripe from 'stripe';
+import type { BillingEmailsService } from './billing-emails.service';
+import type { StripeAccount } from '../stripe/stripe-account';
 import { SubscriptionService } from './subscription.service';
 
 const plans = {
@@ -20,7 +22,11 @@ const reviewer = { reviewerId: 'op', reviewerTenantId: 'own' };
 
 describe('SubscriptionService', () => {
   const tx = {
-    subscription: { update: jest.fn() },
+    subscription: {
+      update: jest.fn(),
+      updateMany: jest.fn(),
+      findUniqueOrThrow: jest.fn(),
+    },
     tenant: { update: jest.fn() },
     stripeEvent: { createMany: jest.fn() },
   };
@@ -30,19 +36,38 @@ describe('SubscriptionService', () => {
       findUniqueOrThrow: jest.fn(),
       findMany: jest.fn(),
     },
-    subscription: { findUnique: jest.fn(), upsert: jest.fn() },
+    subscription: {
+      findUnique: jest.fn(),
+      findUniqueOrThrow: jest.fn(),
+      upsert: jest.fn(),
+      updateMany: jest.fn(),
+    },
+    billingSettings: { findUniqueOrThrow: jest.fn() },
     planPrice: { findUnique: jest.fn() },
     tenant: { findUnique: jest.fn(), findUniqueOrThrow: jest.fn() },
     $transaction: jest.fn((fn: (client: typeof tx) => Promise<unknown>) =>
       fn(tx),
     ),
   };
-  const service = new SubscriptionService(prisma as unknown as PrismaService);
+  const account = { mode: 'test' as 'off' | 'test' | 'live' };
+  const emails = { toAdmins: jest.fn() };
+  const service = new SubscriptionService(
+    prisma as unknown as PrismaService,
+    account as unknown as StripeAccount,
+    emails as unknown as BillingEmailsService,
+  );
+  const now = new Date('2027-01-10T12:00:00Z');
   const byKey = ({ where }: { where: { key: string } }) =>
     Promise.resolve(plans[where.key as keyof typeof plans] ?? null);
 
   beforeEach(() => {
     jest.clearAllMocks();
+    account.mode = 'test';
+    prisma.billingSettings.findUniqueOrThrow.mockResolvedValue({
+      trialDays: 14,
+      trialMessages: 200,
+      graceDays: 7,
+    });
     prisma.plan.findUnique.mockImplementation(byKey);
     prisma.plan.findUniqueOrThrow.mockImplementation(byKey);
     prisma.plan.findMany.mockResolvedValue(Object.values(plans));
@@ -82,21 +107,51 @@ describe('SubscriptionService', () => {
   });
 
   describe('approved', () => {
-    it('makes a pending shop free on its plan, with its features and allowance', async () => {
-      prisma.subscription.findUnique.mockResolvedValue({
-        tenantId: 't1',
-        planKey: 'chat',
-        state: 'pending',
-      });
-      await service.approved('t1');
+    const pending = { tenantId: 't1', planKey: 'chat', state: 'pending' };
+
+    it("starts a pending shop's trial: the plan's features, the trial's messages", async () => {
+      prisma.subscription.findUnique.mockResolvedValue(pending);
+      await service.approved('t1', now);
       expect(tx.subscription.update).toHaveBeenCalledWith({
         where: { tenantId: 't1' },
-        data: { state: 'free' },
+        data: {
+          state: 'trialing',
+          trialEndsAt: new Date('2027-01-24T12:00:00Z'),
+        },
+      });
+      expect(tx.tenant.update).toHaveBeenCalledWith({
+        where: { id: 't1' },
+        data: { features: ['chat'], chatMessages: 200 },
+      });
+    });
+
+    it('makes the shop free on its plan while payments are off (a trial could not be paid)', async () => {
+      account.mode = 'off';
+      prisma.subscription.findUnique.mockResolvedValue(pending);
+      await service.approved('t1', now);
+      expect(tx.subscription.update).toHaveBeenCalledWith({
+        where: { tenantId: 't1' },
+        data: { state: 'free', trialEndsAt: null },
       });
       expect(tx.tenant.update).toHaveBeenCalledWith({
         where: { id: 't1' },
         data: { features: ['chat'], chatMessages: 1000 },
       });
+    });
+
+    it('makes the shop free when trials are 0 days', async () => {
+      prisma.billingSettings.findUniqueOrThrow.mockResolvedValue({
+        trialDays: 0,
+        trialMessages: 200,
+        graceDays: 7,
+      });
+      prisma.subscription.findUnique.mockResolvedValue(pending);
+      await service.approved('t1', now);
+      expect(tx.subscription.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: { state: 'free', trialEndsAt: null },
+        }),
+      );
     });
 
     it('does nothing for a subscription already started (approved twice)', async () => {
@@ -109,16 +164,21 @@ describe('SubscriptionService', () => {
       expect(prisma.$transaction).not.toHaveBeenCalled();
     });
 
-    it('makes a lost signup’s subscription from the plan the shop’s features are', async () => {
+    it('makes a lost signup’s subscription from the plan the shop’s features are, and still starts its trial', async () => {
       prisma.subscription.findUnique.mockResolvedValue(null);
       prisma.tenant.findUniqueOrThrow.mockResolvedValue({
         approval: 'approved',
         features: ['chat'],
       });
-      await service.approved('t1');
+      await service.approved('t1', now);
       expect(prisma.subscription.upsert).toHaveBeenCalledWith(
         expect.objectContaining({
-          create: { tenantId: 't1', planKey: 'chat', state: 'free' },
+          create: { tenantId: 't1', planKey: 'chat', state: 'pending' },
+        }),
+      );
+      expect(tx.subscription.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ state: 'trialing' }) as object,
         }),
       );
     });
@@ -145,6 +205,19 @@ describe('SubscriptionService', () => {
         data: { features: ['chat'], chatMessages: 1000 },
       });
       expect(plan).toEqual({ key: 'chat', name: 'Chat', state: 'free' });
+    });
+
+    it('keeps the trial’s messages for a shop in a trial', async () => {
+      tx.subscription.update.mockResolvedValue({
+        tenantId: 't1',
+        planKey: 'chat',
+        state: 'trialing',
+      });
+      await service.setPlan('t1', reviewer, { plan: 'chat' });
+      expect(tx.tenant.update).toHaveBeenCalledWith({
+        where: { id: 't1' },
+        data: { features: ['chat'], chatMessages: 200 },
+      });
     });
 
     it('changes only the plan of an ended shop (it holds no features)', async () => {
@@ -236,6 +309,7 @@ describe('SubscriptionService', () => {
           state: 'active',
           stripeSubscriptionId: 'sub_1',
           cancelAtPeriodEnd: false,
+          pastDueSince: null,
           planPriceId: 'pp_tl',
           currency: 'SEK',
           interval: 'month',
@@ -288,6 +362,166 @@ describe('SubscriptionService', () => {
         }),
       );
       expect(tx.stripeEvent.createMany).not.toHaveBeenCalled();
+    });
+
+    it('tells the admins once when a payment fails, counting grace from the first failure', async () => {
+      await service.syncFromStripe(stripeSub({ status: 'past_due' }), event);
+      expect(tx.subscription.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            state: 'past_due',
+            pastDueSince: expect.any(Date) as Date,
+          }) as object,
+        }),
+      );
+      expect(emails.toAdmins).toHaveBeenCalledWith(
+        't1',
+        'billing_payment_failed',
+        { planName: 'Tradeloom', graceDays: 7 },
+      );
+
+      jest.clearAllMocks();
+      const since = new Date('2027-01-01T00:00:00Z');
+      prisma.subscription.findUnique.mockResolvedValue({
+        ...row,
+        state: 'past_due',
+        stripeSubscriptionId: 'sub_1',
+        pastDueSince: since,
+      });
+      tx.stripeEvent.createMany.mockResolvedValue({ count: 1 });
+      await service.syncFromStripe(stripeSub({ status: 'past_due' }), {
+        id: 'evt_2',
+        type: 'invoice.payment_failed',
+      });
+      expect(tx.subscription.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ pastDueSince: since }) as object,
+        }),
+      );
+      expect(emails.toAdmins).not.toHaveBeenCalled();
+    });
+
+    it('says why access ended: unpaid after a failed payment, else cancelled', async () => {
+      prisma.subscription.findUnique.mockResolvedValue({
+        ...row,
+        state: 'past_due',
+        stripeSubscriptionId: 'sub_1',
+      });
+      await service.syncFromStripe(stripeSub({ status: 'canceled' }), event);
+      expect(emails.toAdmins).toHaveBeenCalledWith(
+        't1',
+        'billing_access_ended',
+        { planName: 'Tradeloom', reason: 'payment' },
+      );
+
+      emails.toAdmins.mockClear();
+      prisma.subscription.findUnique.mockResolvedValue({
+        ...row,
+        state: 'active',
+        stripeSubscriptionId: 'sub_1',
+      });
+      await service.syncFromStripe(stripeSub({ status: 'canceled' }), event);
+      expect(emails.toAdmins).toHaveBeenCalledWith(
+        't1',
+        'billing_access_ended',
+        { planName: 'Tradeloom', reason: 'cancelled' },
+      );
+    });
+
+    it('sends nothing for a repeated event', async () => {
+      tx.stripeEvent.createMany.mockResolvedValue({ count: 0 });
+      await service.syncFromStripe(stripeSub({ status: 'past_due' }), event);
+      expect(emails.toAdmins).not.toHaveBeenCalled();
+    });
+
+    it("takes the trial's end from Stripe for a trial with a card", async () => {
+      await service.syncFromStripe(
+        stripeSub({ status: 'trialing', trial_end: 1_800_000_000 }),
+        event,
+      );
+      expect(tx.subscription.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            state: 'trialing',
+            trialEndsAt: new Date(1_800_000_000_000),
+          }) as object,
+        }),
+      );
+      expect(tx.tenant.update).toHaveBeenCalledWith({
+        where: { id: 't1' },
+        data: {
+          features: ['chat', 'catalog', 'store_sync', 'trade_in'],
+          chatMessages: 200,
+        },
+      });
+    });
+  });
+
+  describe('endTrial', () => {
+    it('ends a trial past its end, takes the features away and tells the admins', async () => {
+      tx.subscription.updateMany.mockResolvedValue({ count: 1 });
+      tx.subscription.findUniqueOrThrow.mockResolvedValue({
+        tenantId: 't1',
+        planKey: 'chat',
+        plan: plans.chat,
+      });
+      await expect(service.endTrial('t1', now)).resolves.toBe(true);
+      expect(tx.subscription.updateMany).toHaveBeenCalledWith({
+        where: {
+          tenantId: 't1',
+          state: 'trialing',
+          stripeSubscriptionId: null,
+          trialEndsAt: { lte: now },
+        },
+        data: { state: 'ended' },
+      });
+      expect(tx.tenant.update).toHaveBeenCalledWith({
+        where: { id: 't1' },
+        data: { features: [], chatMessages: 0 },
+      });
+      expect(emails.toAdmins).toHaveBeenCalledWith(
+        't1',
+        'billing_access_ended',
+        { planName: 'Chat', reason: 'trial' },
+      );
+    });
+
+    it('does nothing when the shop paid meanwhile', async () => {
+      tx.subscription.updateMany.mockResolvedValue({ count: 0 });
+      await expect(service.endTrial('t1', now)).resolves.toBe(false);
+      expect(tx.tenant.update).not.toHaveBeenCalled();
+      expect(emails.toAdmins).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('remindTrialEnding', () => {
+    it('sends the reminder once, claimed before it is queued', async () => {
+      prisma.subscription.updateMany.mockResolvedValue({ count: 1 });
+      prisma.subscription.findUniqueOrThrow.mockResolvedValue({
+        tenantId: 't1',
+        trialEndsAt: new Date('2027-01-13T12:00:00Z'),
+        plan: plans.chat,
+      });
+      await expect(service.remindTrialEnding('t1', now)).resolves.toBe(true);
+      expect(prisma.subscription.updateMany).toHaveBeenCalledWith({
+        where: {
+          tenantId: 't1',
+          state: 'trialing',
+          stripeSubscriptionId: null,
+          trialReminderSentAt: null,
+        },
+        data: { trialReminderSentAt: now },
+      });
+      expect(emails.toAdmins).toHaveBeenCalledWith(
+        't1',
+        'billing_trial_ending',
+        { planName: 'Chat', endsAt: '2027-01-13T12:00:00.000Z' },
+      );
+
+      emails.toAdmins.mockClear();
+      prisma.subscription.updateMany.mockResolvedValue({ count: 0 });
+      await expect(service.remindTrialEnding('t1', now)).resolves.toBe(false);
+      expect(emails.toAdmins).not.toHaveBeenCalled();
     });
   });
 });

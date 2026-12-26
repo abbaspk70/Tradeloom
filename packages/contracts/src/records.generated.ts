@@ -1053,6 +1053,9 @@ export const SubscriptionRecordSchema = z.object({
   stripeSubscriptionId: z.string().nullable(),
   currentPeriodEnd: z.iso.datetime().nullable(),
   cancelAtPeriodEnd: z.boolean(),
+  trialEndsAt: z.iso.datetime().nullable(),
+  trialReminderSentAt: z.iso.datetime().nullable(),
+  pastDueSince: z.iso.datetime().nullable(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });

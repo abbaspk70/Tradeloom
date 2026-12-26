@@ -40,7 +40,7 @@ src/
       connect-claude/page.tsx   # The hosted connector's consent page (OAuth, from /authorize): not signed in → /login?next=…; app name, scopes (each draft scope optional; prices unticked by default and only with services, `toggleScope` from contracts), Allow/Deny → POST /oauth/authorize → back to Claude
       accept-invite/page.tsx    # A team invitation's link (?token=): shop and name shown (lookup), password twice, then signed in (AuthContext.acceptInvite)
     (dashboard)/                # Protected routes — requires auth
-      layout.tsx                # Dashboard shell: sidebar (SidebarNav), mobile header
+      layout.tsx                # Dashboard shell: sidebar (SidebarNav), mobile header; for admins the billing banner (components/layout/BillingBanner: a trial's days left, a failed payment, an ended plan → Settings → Billing; lib/billing-banner.ts, tested)
       dashboard/page.tsx        # Home/stats page
       entities/page.tsx         # Entity tree management
       entity-types/page.tsx

@@ -6,11 +6,20 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { DEFAULT_PLAN_KEY, PrismaService } from '@app/shared';
-import type { SetShopPlanDto, ShopPlan, TenantFeature } from '@app/shared';
+import type {
+  SetShopPlanDto,
+  ShopPlan,
+  SubscriptionState,
+  TenantFeature,
+} from '@app/shared';
 import { Prisma } from '@prisma/client';
 import type Stripe from 'stripe';
-import { holdsPlan } from './plan-grants';
+import { grantsFor } from './plan-grants';
+import { BillingEmailsService } from './billing-emails.service';
+import { StripeAccount } from '../stripe/stripe-account';
 import { decideSync, itemOf, stateFromStripe } from '../stripe/stripe-sync';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** A webhook event being handled: recorded with the write, so it is applied once */
 export interface HandledEvent {
@@ -25,15 +34,20 @@ interface Reviewer {
 
 // What a shop has (docs/design/billing.md § 4, § 5): its Subscription, and the features
 // and allowance its plan gives (Tenant.features, Tenant.chatMessages), written together.
-// B2: approval makes a shop `free` on its plan, as every shop was before billing; trials
-// come with B4. B3: what a shop pays comes from Stripe (syncFromStripe), never from the
-// browser's return from Checkout.
+// Approval starts a trial (B4) while payments are on, else the shop is `free` on its plan
+// as every shop was before billing. What a shop pays comes from Stripe (syncFromStripe),
+// never from the browser's return from Checkout. The emails a change decides go out after
+// it commits.
 
 @Injectable()
 export class SubscriptionService {
   private readonly logger = new Logger(SubscriptionService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly account: StripeAccount,
+    private readonly emails: BillingEmailsService,
+  ) {}
 
   /** auth-service's `tenant_signed_up`: the pending subscription on the plan asked for */
   async signedUp(tenantId: string, planKey: string): Promise<void> {
@@ -42,7 +56,8 @@ export class SubscriptionService {
       // Signup checked it; it was deleted in between. The operator chooses on Signups
       this.logger.warn({ event: 'signup_plan_missing', tenantId, planKey });
     }
-    const created = await this.ensure(tenantId, plan?.key);
+    // Pending even when the shop is approved already: its approval follows and starts it
+    const created = await this.ensure(tenantId, plan?.key, 'pending');
     this.logger.log({
       event: 'subscription_created',
       tenantId,
@@ -50,26 +65,100 @@ export class SubscriptionService {
     });
   }
 
-  /** auth-service's `tenant_approved`: a pending shop becomes free on its plan (B2) */
-  async approved(tenantId: string): Promise<void> {
-    const subscription = await this.ensure(tenantId);
+  /**
+   * auth-service's `tenant_approved`: a pending shop starts its trial (trialDays, the
+   * trial's messages, no card). While payments are off (no Stripe keys) or trials are 0
+   * days, it is free on its plan instead: a trial must never end without a way to pay.
+   */
+  async approved(tenantId: string, now = new Date()): Promise<void> {
+    // A signup whose event was lost: made pending here, so approval still starts it
+    const subscription = await this.ensure(tenantId, undefined, 'pending');
     if (subscription.state !== 'pending') return;
-    const plan = await this.prisma.plan.findUniqueOrThrow({
-      where: { key: subscription.planKey },
-    });
+    const [plan, settings] = await Promise.all([
+      this.prisma.plan.findUniqueOrThrow({
+        where: { key: subscription.planKey },
+      }),
+      this.settings(),
+    ]);
+    const trial = this.account.mode !== 'off' && settings.trialDays > 0;
+    const state: SubscriptionState = trial ? 'trialing' : 'free';
+    const trialEndsAt = trial
+      ? new Date(now.getTime() + settings.trialDays * DAY_MS)
+      : null;
     await this.prisma.$transaction(async (tx) => {
       await tx.subscription.update({
         where: { tenantId },
-        data: { state: 'free' },
+        data: { state, trialEndsAt },
       });
-      await applyPlan(tx, tenantId, plan);
+      await applyGrants(tx, tenantId, state, plan, settings.trialMessages);
     });
     this.logger.log({
       event: 'subscription_started',
       tenantId,
       planKey: plan.key,
-      state: 'free',
+      state,
+      trialEndsAt: trialEndsAt?.toISOString() ?? null,
     });
+  }
+
+  /**
+   * A trial without a Stripe subscription whose end has passed: ended, features and
+   * allowance off, and the admins told. Conditional, so a payment at the same moment wins.
+   */
+  async endTrial(tenantId: string, now = new Date()): Promise<boolean> {
+    const ended = await this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.subscription.updateMany({
+        where: {
+          tenantId,
+          state: 'trialing',
+          stripeSubscriptionId: null,
+          trialEndsAt: { lte: now },
+        },
+        data: { state: 'ended' },
+      });
+      if (count === 0) return null;
+      await tx.tenant.update({
+        where: { id: tenantId },
+        data: { features: [], chatMessages: 0 },
+      });
+      return tx.subscription.findUniqueOrThrow({
+        where: { tenantId },
+        include: { plan: true },
+      });
+    });
+    if (!ended) return false;
+    this.logger.log({ event: 'trial_ended', tenantId, planKey: ended.planKey });
+    await this.emails.toAdmins(tenantId, 'billing_access_ended', {
+      planName: ended.plan.name,
+      reason: 'trial',
+    });
+    return true;
+  }
+
+  /** "Your trial ends in 3 days", once per trial (claimed before it is queued) */
+  async remindTrialEnding(
+    tenantId: string,
+    now = new Date(),
+  ): Promise<boolean> {
+    const { count } = await this.prisma.subscription.updateMany({
+      where: {
+        tenantId,
+        state: 'trialing',
+        stripeSubscriptionId: null,
+        trialReminderSentAt: null,
+      },
+      data: { trialReminderSentAt: now },
+    });
+    if (count === 0) return false;
+    const subscription = await this.prisma.subscription.findUniqueOrThrow({
+      where: { tenantId },
+      include: { plan: true },
+    });
+    await this.emails.toAdmins(tenantId, 'billing_trial_ending', {
+      planName: subscription.plan.name,
+      endsAt: (subscription.trialEndsAt ?? now).toISOString(),
+    });
+    return true;
   }
 
   /** The operator's Change plan (Signups, Shops): takes effect on the shop's next request */
@@ -97,12 +186,16 @@ export class SubscriptionService {
         "This shop pays through Stripe: its plan is changed in the shop's Settings → Billing",
       );
     }
+    const { trialMessages } = await this.settings();
     const subscription = await this.prisma.$transaction(async (tx) => {
       const updated = await tx.subscription.update({
         where: { tenantId },
         data: { planKey: plan.key },
       });
-      if (holdsPlan(updated.state)) await applyPlan(tx, tenantId, plan);
+      // An ended shop keeps holding nothing; it gets the plan when it pays
+      if (updated.state !== 'ended') {
+        await applyGrants(tx, tenantId, updated.state, plan, trialMessages);
+      }
       return updated;
     });
     this.logger.log({
@@ -165,6 +258,9 @@ export class SubscriptionService {
       (await this.prisma.plan.findUniqueOrThrow({
         where: { key: row.planKey },
       }));
+    const { trialMessages, graceDays } = await this.settings();
+    const failedNow = state === 'past_due' && row.state !== 'past_due';
+    const endedNow = state === 'ended' && row.state !== 'ended';
     const duplicate = await this.prisma.$transaction(async (tx) => {
       if (event && !(await claimEvent(tx, event))) return true;
       await tx.subscription.update({
@@ -174,6 +270,12 @@ export class SubscriptionService {
           state,
           stripeSubscriptionId: subscription.id,
           cancelAtPeriodEnd: subscription.cancel_at_period_end,
+          // The grace days count from the first failure, not from each retry
+          pastDueSince:
+            state === 'past_due' ? (row.pastDueSince ?? new Date()) : null,
+          ...(subscription.trial_end && {
+            trialEndsAt: new Date(subscription.trial_end * 1000),
+          }),
           ...(price && {
             planPriceId: price.id,
             currency: price.currency,
@@ -182,14 +284,22 @@ export class SubscriptionService {
           ...(item && { currentPeriodEnd: item.currentPeriodEnd }),
         },
       });
-      await applyPlan(
-        tx,
-        row.tenantId,
-        holdsPlan(state) ? plan : { features: [], monthlyMessages: 0 },
-      );
+      await applyGrants(tx, row.tenantId, state, plan, trialMessages);
       return false;
     });
     if (duplicate) return;
+    if (failedNow) {
+      await this.emails.toAdmins(row.tenantId, 'billing_payment_failed', {
+        planName: plan.name,
+        graceDays,
+      });
+    }
+    if (endedNow) {
+      await this.emails.toAdmins(row.tenantId, 'billing_access_ended', {
+        planName: plan.name,
+        reason: row.state === 'past_due' ? 'payment' : 'cancelled',
+      });
+    }
     this.logger.log({
       event: 'stripe_subscription_synced',
       ...context,
@@ -231,9 +341,10 @@ export class SubscriptionService {
   /**
    * The shop's subscription, made when missing (a signup whose event was lost): on the
    * plan asked for, else the plan whose features the shop has, else the default plan.
-   * Pending until approval, free when the shop is already approved.
+   * Pending until approval, free when the shop is already approved; `state` for the
+   * signup and approval events, which start every subscription pending.
    */
-  private async ensure(tenantId: string, planKey?: string) {
+  private async ensure(tenantId: string, planKey?: string, state?: 'pending') {
     const existing = await this.prisma.subscription.findUnique({
       where: { tenantId },
     });
@@ -248,9 +359,16 @@ export class SubscriptionService {
       create: {
         tenantId,
         planKey: key,
-        state: tenant.approval === 'approved' ? 'free' : 'pending',
+        state: state ?? (tenant.approval === 'approved' ? 'free' : 'pending'),
       },
       update: {},
+    });
+  }
+
+  private settings() {
+    return this.prisma.billingSettings.findUniqueOrThrow({
+      where: { id: 1 },
+      select: { trialDays: true, trialMessages: true, graceDays: true },
     });
   }
 
@@ -268,13 +386,15 @@ export class SubscriptionService {
   }
 }
 
-/** A running Stripe subscription: plan changes go through Stripe */
+/** A running Stripe subscription (paying, a failed payment, or a trial with a card): plan changes go through Stripe */
 export const paysThroughStripe = (row: {
   state: string;
   stripeSubscriptionId: string | null;
 }) =>
   row.stripeSubscriptionId !== null &&
-  (row.state === 'active' || row.state === 'past_due');
+  (row.state === 'active' ||
+    row.state === 'past_due' ||
+    row.state === 'trialing');
 
 /** Records the event; false when it was already handled (a concurrent delivery) */
 async function claimEvent(
@@ -288,14 +408,16 @@ async function claimEvent(
   return count === 1;
 }
 
-/** The shop's features and allowance from its plan */
-async function applyPlan(
+/** The shop's features and allowance in its state (none when ended, the trial's messages in a trial) */
+async function applyGrants(
   tx: Prisma.TransactionClient,
   tenantId: string,
+  state: SubscriptionState,
   plan: { features: TenantFeature[]; monthlyMessages: number },
+  trialMessages: number,
 ): Promise<void> {
   await tx.tenant.update({
     where: { id: tenantId },
-    data: { features: plan.features, chatMessages: plan.monthlyMessages },
+    data: grantsFor(state, plan, trialMessages),
   });
 }

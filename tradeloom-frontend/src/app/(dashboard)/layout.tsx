@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
+import { BillingBanner } from '@/components/layout/BillingBanner';
 import { SidebarNav } from '@/components/layout/SidebarNav';
 import { EmptyState } from '@/components/ui';
 import { planAllows } from '@/lib/plan-features';
@@ -29,7 +30,7 @@ const CloseIcon = () => (
 );
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const { user, isLoading, isAuthenticated, logout } = useAuth();
+  const { user, isLoading, isAuthenticated, logout, getToken } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -129,6 +130,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
         {/* Page content */}
         <main className="py-6 px-4 sm:px-6 lg:px-8">
+          {/* A trial's days left, a failed payment or an ended plan (admins: billing is theirs) */}
+          {user?.role === 'TENANT_ADMIN' && <BillingBanner getToken={getToken} />}
           {/* A screen of a feature the shop's plan lacks (docs/design/chatbot.md § 1) */}
           {user && !planAllows(user.features, pathname) ? (
             <EmptyState

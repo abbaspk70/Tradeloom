@@ -2045,11 +2045,17 @@ model Subscription {
   stripeSubscriptionId String?           @unique
   currentPeriodEnd     DateTime?
   cancelAtPeriodEnd    Boolean           @default(false)
+  // The trial (billing.md § 5, B4): when it ends, and when its "ends in 3 days" email went
+  trialEndsAt          DateTime?
+  trialReminderSentAt  DateTime?
+  // When the shop's payment first failed; graceDays after it the subscription ends
+  pastDueSince         DateTime?
   createdAt            DateTime          @default(now())
   updatedAt            DateTime          @updatedAt
 
   @@index([planKey])
   @@index([planPriceId])
+  @@index([state])
 }
 
 // A Stripe webhook event already handled: the same event again changes nothing

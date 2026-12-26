@@ -38,6 +38,12 @@ const CHECKOUT_STATES: readonly SubscriptionState[] = [
   'ended',
 ];
 
+/**
+ * A trial keeps its remaining days when the shop pays during it: Stripe starts charging at
+ * the trial's end. Stripe needs that end at least 48 hours ahead; closer, it charges now.
+ */
+const MIN_STRIPE_TRIAL_MS = 48 * 60 * 60 * 1000;
+
 /** Settings → Billing, where Stripe sends the admin back */
 const BILLING_TAB = '/settings?tab=billing';
 
@@ -72,6 +78,7 @@ export class ShopBillingService {
         : null,
       currentPeriodEnd: subscription.currentPeriodEnd?.toISOString() ?? null,
       cancelAtPeriodEnd: subscription.cancelAtPeriodEnd,
+      trialEndsAt: subscription.trialEndsAt?.toISOString() ?? null,
       currency: await this.currencyOf(tenantId, subscription),
       canCheckout: open && canCheckout(subscription),
       canChangePlan: open && paysNow,
@@ -85,6 +92,7 @@ export class ShopBillingService {
     tenantId: string,
     userId: string,
     dto: StartCheckoutDto,
+    now = new Date(),
   ): Promise<BillingRedirect> {
     const subscription = await this.subscriptions.find(tenantId);
     if (!canCheckout(subscription)) {
@@ -102,12 +110,16 @@ export class ShopBillingService {
       dto.interval,
     );
     const customer = await this.customerFor(tenantId, userId, subscription);
+    const trialEnd = remainingTrialEnd(subscription, now);
     const session = await this.account.api.checkout.sessions.create({
       mode: 'subscription',
       customer,
       client_reference_id: tenantId,
       line_items: [{ price: price.stripePriceId, quantity: 1 }],
-      subscription_data: { metadata: { tenantId } },
+      subscription_data: {
+        metadata: { tenantId },
+        ...(trialEnd && { trial_end: trialEnd }),
+      },
       metadata: { tenantId },
       billing_address_collection: 'required',
       tax_id_collection: { enabled: true },
@@ -123,6 +135,7 @@ export class ShopBillingService {
       planKey: dto.plan,
       currency,
       interval: dto.interval,
+      trialEnd,
     });
     return { url: session.url };
   }
@@ -246,6 +259,20 @@ export class ShopBillingService {
       throw new BadRequestException(`Plan '${planKey}' cannot be chosen`);
     }
   }
+}
+
+/** The trial's end in Stripe's seconds, when the shop pays during a trial far enough from it */
+function remainingTrialEnd(
+  subscription: ShopSubscription,
+  now: Date,
+): number | null {
+  if (subscription.state !== 'trialing' || !subscription.trialEndsAt) {
+    return null;
+  }
+  const end = subscription.trialEndsAt.getTime();
+  return end - now.getTime() >= MIN_STRIPE_TRIAL_MS
+    ? Math.floor(end / 1000)
+    : null;
 }
 
 const canCheckout = (subscription: ShopSubscription) =>

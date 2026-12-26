@@ -85,6 +85,20 @@ export interface EmailData {
     // "2026-12" (UTC)
     month: string;
   };
+  /** To each admin, 3 days before a trial without a plan ends (docs/design/billing.md § 5) */
+  billing_trial_ending: { shopName: string; planName: string; endsAt: string };
+  /** To each admin: a payment failed; the plan stays for `graceDays` */
+  billing_payment_failed: {
+    shopName: string;
+    planName: string;
+    graceDays: number;
+  };
+  /** To each admin: the shop's plan ended (data kept) */
+  billing_access_ended: {
+    shopName: string;
+    planName: string;
+    reason: 'trial' | 'payment' | 'cancelled';
+  };
 }
 
 /** Who an email goes to: the address in the job, or the shop's own (business profile e-mail) */
@@ -107,6 +121,10 @@ export const EMAIL_RECIPIENT: Record<SentEmailKind, 'job' | 'shop'> = {
   signup_approved: 'job',
   // Each of the shop's admins (chat-service decides)
   chat_usage_alert: 'job',
+  // Each of the shop's admins (billing-service decides)
+  billing_trial_ending: 'job',
+  billing_payment_failed: 'job',
+  billing_access_ended: 'job',
 };
 
 /** The record an email is about (shown with that record, e.g. a request's emails) */

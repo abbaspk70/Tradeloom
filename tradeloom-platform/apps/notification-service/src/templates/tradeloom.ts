@@ -60,6 +60,28 @@ Nobody of the shop can sign in until you approve it: {signups_link}`,
 
 See the chat's usage: {usage_link}`,
   },
+  billing_trial_ending: {
+    subject: '{shop_name}: your Tradeloom trial ends on {ends_on}',
+    body: `Your trial of {plan_name} for {shop_name} ends on {ends_on}.
+
+Choose a plan to keep everything working: {billing_link}
+
+Without a plan, Tradeloom keeps your shop's data, but its screens and the chat on your website stop until you choose one.`,
+  },
+  billing_payment_failed: {
+    subject: "{shop_name}: we couldn't take your Tradeloom payment",
+    body: `The payment for {plan_name} for {shop_name} failed.
+
+Update your card under Manage billing: {billing_link}
+
+Your plan keeps working for {grace_days} days. If the payment still fails then, the plan ends; your shop's data is kept.`,
+  },
+  billing_access_ended: {
+    subject: '{shop_name}: your Tradeloom plan has ended',
+    body: `{why}
+
+Tradeloom keeps your shop's data. Choose a plan to start again: {billing_link}`,
+  },
 };
 
 /** The accept page with the token (docs/design/team-members.md) */
@@ -120,6 +142,59 @@ export const chatUsageAlertValues = (
   month: monthName(data.month),
   what_now: USAGE_ALERT_NEXT[data.percent],
   usage_link: `${appUrl}/chat?tab=usage`,
+});
+
+/** Settings → Billing, where an admin chooses a plan or updates the card */
+const billingLink = (appUrl: string) => `${appUrl}/settings?tab=billing`;
+
+/** "2027-01-10T…" → "10 January 2027" (UTC, the day the trial ends) */
+const dayName = (iso: string) =>
+  new Date(iso).toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+
+export const billingTrialEndingValues = (
+  data: EmailData['billing_trial_ending'],
+  appUrl: string,
+): EmailValues => ({
+  shop_name: data.shopName,
+  plan_name: data.planName,
+  ends_on: dayName(data.endsAt),
+  billing_link: billingLink(appUrl),
+});
+
+export const billingPaymentFailedValues = (
+  data: EmailData['billing_payment_failed'],
+  appUrl: string,
+): EmailValues => ({
+  shop_name: data.shopName,
+  plan_name: data.planName,
+  grace_days: String(data.graceDays),
+  billing_link: billingLink(appUrl),
+});
+
+const ENDED_WHY: Record<
+  EmailData['billing_access_ended']['reason'],
+  (plan: string, shop: string) => string
+> = {
+  trial: (plan, shop) =>
+    `The trial of ${plan} for ${shop} has ended without a plan being chosen.`,
+  payment: (plan, shop) =>
+    `The payment for ${plan} for ${shop} failed again after the grace days, so the plan has ended.`,
+  cancelled: (plan, shop) =>
+    `The ${plan} plan for ${shop} was cancelled and has now ended.`,
+};
+
+export const billingAccessEndedValues = (
+  data: EmailData['billing_access_ended'],
+  appUrl: string,
+): EmailValues => ({
+  shop_name: data.shopName,
+  why: ENDED_WHY[data.reason](data.planName, data.shopName),
+  billing_link: billingLink(appUrl),
 });
 
 export const signupApprovedValues = (

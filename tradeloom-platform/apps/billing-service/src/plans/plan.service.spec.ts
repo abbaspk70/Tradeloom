@@ -88,10 +88,15 @@ describe('PlanService', () => {
       where: {
         subscription: {
           planKey: 'chat',
-          state: { in: ['pending', 'trialing', 'active', 'past_due', 'free'] },
+          state: { in: ['pending', 'active', 'past_due', 'free'] },
         },
       },
       data: { features: ['chat', 'catalog'], chatMessages: 1500 },
+    });
+    // A shop in a trial gets the features and keeps the trial's messages
+    expect(tx.tenant.updateMany).toHaveBeenCalledWith({
+      where: { subscription: { planKey: 'chat', state: 'trialing' } },
+      data: { features: ['chat', 'catalog'] },
     });
   });
 

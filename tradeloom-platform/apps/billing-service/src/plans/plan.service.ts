@@ -10,7 +10,7 @@ import type {
   SetPlanPricesDto,
 } from '@app/shared';
 import { Prisma } from '@prisma/client';
-import { HOLDING_STATES } from '../subscriptions/plan-grants';
+import { PLAN_MESSAGE_STATES } from '../subscriptions/plan-grants';
 import { StripeCatalogService } from '../stripe/stripe-catalog.service';
 
 // Plans and their prices as data (docs/design/billing.md § 2): the owner's Plans screen
@@ -94,19 +94,27 @@ export class PlanService {
 
   /**
    * Saves the plan; its features and messages reach every shop on it at once (its
-   * Tenant.features and chatMessages, in the same transaction).
+   * Tenant.features and chatMessages, in the same transaction). Shops in a trial get the
+   * features and keep the trial's messages.
    */
   async update(key: string, dto: SavePlanDto): Promise<OwnerPlan> {
     const before = await this.findOne(key);
     const shops = await this.prisma.$transaction(async (tx) => {
       await tx.plan.update({ where: { key }, data: dto });
-      const { count } = await tx.tenant.updateMany({
+      const paying = await tx.tenant.updateMany({
         where: {
-          subscription: { planKey: key, state: { in: [...HOLDING_STATES] } },
+          subscription: {
+            planKey: key,
+            state: { in: [...PLAN_MESSAGE_STATES] },
+          },
         },
         data: { features: dto.features, chatMessages: dto.monthlyMessages },
       });
-      return count;
+      const trials = await tx.tenant.updateMany({
+        where: { subscription: { planKey: key, state: 'trialing' } },
+        data: { features: dto.features },
+      });
+      return paying.count + trials.count;
     });
     this.logger.log({ event: 'plan_updated', plan: key, shops });
     if (before.name !== dto.name) await this.catalog.renameProduct(key);

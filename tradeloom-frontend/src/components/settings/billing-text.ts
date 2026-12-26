@@ -16,6 +16,7 @@ export function billingDate(iso: string): string {
 /** One line under the plan's name: what the shop pays and what happens next */
 export function billingStatus(billing: ShopBilling): string {
   const until = billing.currentPeriodEnd ? billingDate(billing.currentPeriodEnd) : null;
+  const trialEnd = billing.trialEndsAt ? billingDate(billing.trialEndsAt) : null;
   const paying = billing.price
     ? `${formatAmount(billing.price.amount, billing.price.currency)} a ${billing.price.interval} excl. VAT`
     : 'Paying';
@@ -25,7 +26,9 @@ export function billingStatus(billing: ShopBilling): string {
     case 'free':
       return 'Free, given by Tradeloom';
     case 'trialing':
-      return until ? `Trial until ${until}` : 'Trial';
+      // With a card the trial turns paid at its end; without one it ends
+      if (billing.canChangePlan) return trialEnd ? `Trial until ${trialEnd}, then ${paying}` : 'Trial';
+      return trialEnd ? `Free trial until ${trialEnd}: choose a plan to keep it` : 'Free trial';
     case 'active':
       if (!until) return paying;
       return billing.cancelAtPeriodEnd ? `${paying} · ends on ${until}` : `${paying} · renews on ${until}`;

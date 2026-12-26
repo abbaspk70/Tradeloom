@@ -18,6 +18,7 @@ const freeRow = {
   stripeSubscriptionId: null,
   currentPeriodEnd: null,
   cancelAtPeriodEnd: false,
+  trialEndsAt: null as Date | null,
 };
 const payingRow = {
   ...freeRow,
@@ -169,6 +170,48 @@ describe('ShopBillingService', () => {
         service.startCheckout('t1', 'u1', dto),
       ).rejects.toMatchObject({ status: 400 });
       expect(stripe.checkout.sessions.create).not.toHaveBeenCalled();
+    });
+
+    it("keeps a trial's remaining days: Stripe charges at the trial's end", async () => {
+      const trialEndsAt = new Date('2027-01-20T12:00:00Z');
+      subscriptions.find.mockResolvedValue({
+        ...freeRow,
+        state: 'trialing',
+        trialEndsAt,
+      });
+      await service.startCheckout(
+        't1',
+        'u1',
+        dto,
+        new Date('2027-01-10T12:00:00Z'),
+      );
+      expect(stripe.checkout.sessions.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          subscription_data: {
+            metadata: { tenantId: 't1' },
+            trial_end: trialEndsAt.getTime() / 1000,
+          },
+        }),
+      );
+    });
+
+    it('charges at once when the trial ends within 48 hours (Stripe’s minimum)', async () => {
+      subscriptions.find.mockResolvedValue({
+        ...freeRow,
+        state: 'trialing',
+        trialEndsAt: new Date('2027-01-11T12:00:00Z'),
+      });
+      await service.startCheckout(
+        't1',
+        'u1',
+        dto,
+        new Date('2027-01-10T12:00:00Z'),
+      );
+      expect(stripe.checkout.sessions.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          subscription_data: { metadata: { tenantId: 't1' } },
+        }),
+      );
     });
 
     it('refuses a pending shop', async () => {

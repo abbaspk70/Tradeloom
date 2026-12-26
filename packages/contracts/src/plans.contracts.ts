@@ -211,6 +211,8 @@ export const ShopBillingSchema = z.object({
   price: PlanPriceSchema.nullable(),
   currentPeriodEnd: z.string().nullable(),
   cancelAtPeriodEnd: z.boolean(),
+  /** When its trial ends (a trial, or the end of one already past); null without a trial */
+  trialEndsAt: z.string().nullable(),
   /** The currency its payments are in: the one it pays in, else from its business profile */
   currency: BillingCurrencySchema,
   /** Choose a plan (Checkout): payments on, not paying yet, not free or pending */

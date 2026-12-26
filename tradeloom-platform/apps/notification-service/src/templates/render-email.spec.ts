@@ -1,7 +1,8 @@
 import { EMAIL_KINDS, unknownPlaceholders } from '@app/shared';
-import type { EmailJob, EmailKind } from '@app/shared';
+import type { EmailData, EmailJob, EmailKind } from '@app/shared';
 import type { Shop } from '../shop.service';
 import { DEFAULT_TEXTS, PREVIEW_CONTENT, renderEmail } from './render-email';
+import type { EmailContent } from './render-email';
 import { footerLine, parseBody, renderText } from './text-format';
 import { firstName } from './trade-in-request';
 import { TRADELOOM_SENDER, TRADELOOM_TEXTS } from './tradeloom';
@@ -436,5 +437,67 @@ describe('the visitor’s copy of the chat’s contact form', () => {
     expect(email.text).toContain('Har du inte skrivit till oss');
     expect(email.text).toContain('support@example.com');
     expect(email.text).not.toContain('app.example');
+  });
+});
+
+describe('the billing emails (Tradeloom’s own)', () => {
+  const render = <
+    K extends
+      | 'billing_trial_ending'
+      | 'billing_payment_failed'
+      | 'billing_access_ended',
+  >(
+    kind: K,
+    data: EmailData[K],
+  ) =>
+    renderEmail(
+      { kind, data } as EmailContent,
+      TRADELOOM_TEXTS[kind],
+      TRADELOOM_SENDER,
+      'https://app.example',
+    );
+
+  it('tells the admins when the trial ends and links to Billing', () => {
+    const email = render('billing_trial_ending', {
+      shopName: 'Fix Shop',
+      planName: 'Chat',
+      endsAt: '2027-01-10T23:30:00.000Z',
+    });
+    expect(email.subject).toBe(
+      'Fix Shop: your Tradeloom trial ends on 10 January 2027',
+    );
+    expect(email.text).toContain(
+      'Your trial of Chat for Fix Shop ends on 10 January 2027.',
+    );
+    expect(email.text).toContain('https://app.example/settings?tab=billing');
+  });
+
+  it('names the grace days after a failed payment', () => {
+    const email = render('billing_payment_failed', {
+      shopName: 'Fix Shop',
+      planName: 'Chat Pro',
+      graceDays: 7,
+    });
+    expect(email.subject).toBe(
+      "Fix Shop: we couldn't take your Tradeloom payment",
+    );
+    expect(email.text).toContain('Your plan keeps working for 7 days.');
+  });
+
+  it('says why the plan ended, and that the data is kept', () => {
+    for (const [reason, why] of [
+      ['trial', 'The trial of Chat for Fix Shop has ended'],
+      ['payment', 'failed again after the grace days'],
+      ['cancelled', 'was cancelled and has now ended'],
+    ] as const) {
+      const email = render('billing_access_ended', {
+        shopName: 'Fix Shop',
+        planName: 'Chat',
+        reason,
+      });
+      expect(email.subject).toBe('Fix Shop: your Tradeloom plan has ended');
+      expect(email.text).toContain(why);
+      expect(email.text).toContain("Tradeloom keeps your shop's data.");
+    }
   });
 });

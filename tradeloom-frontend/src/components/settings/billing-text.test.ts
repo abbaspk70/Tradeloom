@@ -9,6 +9,7 @@ const base: ShopBilling = {
   price: null,
   currentPeriodEnd: null,
   cancelAtPeriodEnd: false,
+  trialEndsAt: null,
   currency: 'SEK',
   canCheckout: true,
   canChangePlan: false,
@@ -38,8 +39,13 @@ describe('billingStatus', () => {
     expect(billingStatus({ ...base, state: 'pending' })).toBe('Waiting for approval');
     expect(billingStatus({ ...base, state: 'past_due' })).toMatch(/update your card/);
     expect(billingStatus({ ...base, state: 'ended' })).toMatch(/^Ended/);
-    expect(billingStatus({ ...base, state: 'trialing', currentPeriodEnd: '2027-01-10T00:00:00.000Z' })).toBe(
-      'Trial until 10 Jan 2027',
+  });
+
+  it('says whether a trial ends or turns paid', () => {
+    const trial = { ...base, state: 'trialing' as const, trialEndsAt: '2027-01-10T00:00:00.000Z' };
+    expect(billingStatus(trial)).toBe('Free trial until 10 Jan 2027: choose a plan to keep it');
+    expect(billingStatus({ ...paying, state: 'trialing', trialEndsAt: trial.trialEndsAt })).toBe(
+      'Trial until 10 Jan 2027, then 495 kr a month excl. VAT',
     );
   });
 });

@@ -38,11 +38,11 @@ export const imageApi = {
 
   // Images in the tenant's Cloudinary folder that no record uses (older than a day)
   unusedStored: (token: string) =>
-    fetchParsed(Contracts.UnusedStoredImagesSchema, '/entities/unused-images', { token }),
+    fetchParsed(Contracts.UnusedStoredImagesSchema, '/images/unused', { token }),
 
   // Deletes the chosen ones that are still unused (up to 100 per call)
   deleteUnusedStored: (token: string, publicIds: string[]) =>
-    fetchParsed(Contracts.DeleteUnusedStoredImagesResultSchema, '/entities/unused-images/delete', {
+    fetchParsed(Contracts.DeleteUnusedStoredImagesResultSchema, '/images/unused/delete', {
       method: 'POST',
       token,
       body: JSON.stringify({ publicIds }),

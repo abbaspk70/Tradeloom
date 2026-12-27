@@ -58,7 +58,7 @@ src/
     node.controller.ts
     node-group.controller.ts
     node-type.controller.ts
-    image.controller.ts
+    image.controller.ts         # /images: uploads, copy failures; /images/unused (Settings → Image storage, every plan: the report from entity-service)
     service-template.controller.ts
     service.controller.ts
     external-connection.controller.ts

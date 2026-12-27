@@ -80,7 +80,7 @@ export const StoredImageSchema = z.object({
 });
 export type StoredImage = z.infer<typeof StoredImageSchema>;
 
-// GET /entities/unused-images: images in the tenant's Cloudinary folder that no
+// GET /images/unused: images in the tenant's Cloudinary folder that no
 // entity, page, node group or service type uses (an upload in a form that was
 // cancelled, files left from before releaseImages); the last day's are left out,
 // a form may still be open with them
@@ -92,7 +92,7 @@ export const UnusedStoredImagesSchema = z.object({
 });
 export type UnusedStoredImages = z.infer<typeof UnusedStoredImagesSchema>;
 
-// POST /entities/unused-images/delete
+// POST /images/unused/delete
 export const DeleteUnusedStoredImagesSchema = z.strictObject({
   publicIds: z.array(z.string().min(1).max(300)).min(1).max(100),
 });

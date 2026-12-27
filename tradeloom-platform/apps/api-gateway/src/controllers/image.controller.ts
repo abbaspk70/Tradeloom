@@ -11,15 +11,18 @@ import { ClientProxy } from '@nestjs/microservices';
 
 import {
   BulkUploadFromUrlsSchema,
+  DeleteUnusedStoredImagesSchema,
   ImageCopyFailureQuerySchema,
   MESSAGE_PATTERNS,
   SERVICES,
   SignImageUploadSchema,
   UploadFromUrlSchema,
+  UserRole,
   sendMessage,
 } from '@app/shared';
 import type {
   BulkUploadFromUrlsBody,
+  DeleteUnusedStoredImagesBody,
   ImageCopyFailureQuery,
   SignImageUploadBody,
   UploadFromUrlBody,
@@ -27,12 +30,14 @@ import type {
 import { TenantGuard } from '../guards';
 import { TenantId } from '../decorators/tenant.decorator';
 import { ZodBody, ZodQuery } from '../decorators/zod.decorator';
+import { Roles } from '../decorators/roles.decorator';
 
 @Controller('images')
 @UseGuards(TenantGuard)
 export class ImageController {
   constructor(
     @Inject(SERVICES.IMAGE) private readonly imageClient: ClientProxy,
+    @Inject(SERVICES.ENTITY) private readonly entityClient: ClientProxy,
   ) {}
 
   @Post('upload-from-url')
@@ -101,6 +106,31 @@ export class ImageController {
       this.imageClient,
       MESSAGE_PATTERNS.IMAGE_COPY_FAILURE_DISMISS,
       { tenantId, id },
+    );
+  }
+
+  // Settings → Image storage, on every plan (a chat-only shop has its chat logo there).
+  // entity-service builds the report: it knows every record that uses an image
+  // (docs/design/images.md). Before ':publicId', which would take 'unused' as an id.
+  @Get('unused')
+  async unusedImages(@TenantId() tenantId: string) {
+    return sendMessage(
+      this.entityClient,
+      MESSAGE_PATTERNS.ENTITY_UNUSED_IMAGES,
+      { tenantId },
+    );
+  }
+
+  @Post('unused/delete')
+  @Roles(UserRole.SUPER_ADMIN, UserRole.TENANT_ADMIN)
+  async deleteUnusedImages(
+    @TenantId() tenantId: string,
+    @ZodBody(DeleteUnusedStoredImagesSchema) body: DeleteUnusedStoredImagesBody,
+  ) {
+    return sendMessage(
+      this.entityClient,
+      MESSAGE_PATTERNS.ENTITY_DELETE_UNUSED_IMAGES,
+      { tenantId, publicIds: body.publicIds },
     );
   }
 

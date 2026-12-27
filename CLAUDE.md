@@ -263,7 +263,7 @@ Before a change is complete:
 2. ESLint reports no **new** problems in touched files (`npx eslint <files>`; do not run `npm run lint`, which auto-fixes the whole tree).
 3. `npm run test` passes; new logic in a pure helper or adapter has a spec.
 4. `npm run build:all` succeeds if service wiring, modules or shared types changed.
-5. Tenant scoping reviewed for every new query and every client-supplied id.
+5. Tenant scoping reviewed for every new query and every client-supplied id (the `tenant-scope-reviewer` agent, `.claude/agents/`, checks a diff against rules 1–5 and reports).
 6. The relevant `CLAUDE.md` (root or per-service) is updated when structure, contracts or rules change.
 
 ## Database

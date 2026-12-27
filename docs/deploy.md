@@ -49,6 +49,8 @@ ssh tradeloom-vps /opt/tradeloom/tradeloom-platform/deploy/update.sh
 
 A docs-only change needs only `git pull` in `/opt/tradeloom`, no rebuild.
 
+After an update, the `deploy-checker` agent (`.claude/agents/deploy-checker.md`) runs the read-only checks (the log's result, health, pages, new routes 401 without a sign-in, the widget script, migrations, container restarts, errors and warnings per service) and reports.
+
 **Before the first update that includes notification-service (built 2026-12-08):** the
 server's `.env` needs `SMTP_HOST=smtp-relay.brevo.com`, `SMTP_PORT=587`, `SMTP_USER` (the
 Brevo SMTP login), `SMTP_PASSWORD` (the Brevo SMTP key, entered on the server by the shop,

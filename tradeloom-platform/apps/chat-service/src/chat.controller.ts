@@ -247,6 +247,14 @@ export class ChatController {
     return this.leads.update(data.tenantId, data.id, data.userId, data.dto);
   }
 
+  @MessagePattern(MESSAGE_PATTERNS.CHAT_LEAD_BOOK)
+  bookLead(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.CHAT_LEAD_BOOK>,
+  ) {
+    return this.leads.book(data.tenantId, data.id, data.userId, data.dto);
+  }
+
   @MessagePattern(MESSAGE_PATTERNS.CHAT_KEY_LIST)
   listKeys(
     @Payload()

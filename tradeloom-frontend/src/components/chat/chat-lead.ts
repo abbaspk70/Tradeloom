@@ -3,12 +3,14 @@ import type { ChatLeadListItem, ChatLeadStatus } from '@/types';
 export const LEAD_STATUS_LABELS: Record<ChatLeadStatus, string> = {
   new: 'New',
   contacted: 'Contacted',
+  booked: 'Booked',
   closed: 'Closed',
 };
 
 export const LEAD_STATUS_COLORS: Record<ChatLeadStatus, string> = {
   new: 'bg-amber-100 text-amber-800',
   contacted: 'bg-blue-100 text-blue-800',
+  booked: 'bg-green-100 text-green-800',
   closed: 'bg-gray-100 text-gray-600',
 };
 

@@ -16,6 +16,7 @@ const message = (err: unknown, fallback: string) => (err instanceof Error ? err.
 const FILTERS: { value: ChatLeadStatus | ''; label: string }[] = [
   { value: 'new', label: 'New' },
   { value: 'contacted', label: 'Contacted' },
+  { value: 'booked', label: 'Booked' },
   { value: 'closed', label: 'Closed' },
   { value: '', label: 'All' },
 ];
@@ -109,7 +110,11 @@ export function LeadsList({ getToken, onError }: LeadsListProps) {
                     </td>
                     <td className="px-4 py-2 max-w-md truncate" title={row.question}>
                       {row.question}
-                      {row.preferredTime && <div className="text-xs text-gray-500 truncate">Suits: {row.preferredTime}</div>}
+                      {row.bookedTime ? (
+                        <div className="text-xs text-green-700 truncate">Booked: {row.bookedTime}</div>
+                      ) : (
+                        row.preferredTime && <div className="text-xs text-gray-500 truncate">Suits: {row.preferredTime}</div>
+                      )}
                     </td>
                     <td className="px-4 py-2 text-gray-600">{leadReason(row.reason)}</td>
                     <td className="px-4 py-2">

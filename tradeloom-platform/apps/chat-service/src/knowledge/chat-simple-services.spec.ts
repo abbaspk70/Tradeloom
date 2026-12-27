@@ -15,6 +15,7 @@ describe('ChatSimpleServices', () => {
     duration: null,
     description: null,
     link: null,
+    bookingLink: null,
     createdAt: at,
     updatedAt: at,
   };
@@ -73,6 +74,7 @@ describe('ChatSimpleServices', () => {
         duration: null,
         description: null,
         link: null,
+        bookingLink: null,
       },
     });
     expect(tx.chatKnowledge.create).toHaveBeenCalledWith({
@@ -114,6 +116,7 @@ describe('ChatSimpleServices', () => {
         duration: null,
         description: null,
         link: null,
+        bookingLink: null,
       },
     });
     expect(tx.chatKnowledge.deleteMany).toHaveBeenCalledWith({
@@ -157,6 +160,7 @@ describe('ChatSimpleServices', () => {
       duration: null,
       description: null,
       link: null,
+      bookingLink: null,
     };
     beforeEach(() => {
       prisma.chatSimpleService.findMany.mockResolvedValue([
@@ -210,6 +214,7 @@ describe('ChatSimpleServices', () => {
           duration: null,
           description: null,
           link: null,
+          bookingLink: null,
         },
       });
       expect(tx.chatKnowledge.create).toHaveBeenCalledTimes(1);

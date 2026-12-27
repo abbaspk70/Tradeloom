@@ -103,7 +103,7 @@ export function ChatSimpleServicesImportModal({
     <Modal isOpen={isOpen} onClose={close} title="Import services from a CSV file" size="2xl">
       <div className="space-y-4 text-sm">
         <p className="text-gray-700">
-          One service per row, with the columns <span className="font-medium">Service, Category, Price, Price to, From price, Time, Description, Link</span>{' '}
+          One service per row, with the columns <span className="font-medium">Service, Category, Price, Price to, From price, Time, Description, Link, Booking link</span>{' '}
           (only Service is needed; Export CSV gives you a file to start from). A service with the same name is updated and the rest
           are added. Each row is the whole service: an empty cell clears that field.
         </p>

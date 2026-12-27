@@ -9,6 +9,7 @@ import type {
   ImportChatSimpleServicesData,
   SaveChatSettingsData,
   UpdateChatLeadData,
+  ConfirmChatBookingData,
   ChatLookData,
 } from '@/types';
 
@@ -142,6 +143,14 @@ export const chatApi = {
   updateLead: (token: string, id: string, data: UpdateChatLeadData) =>
     fetchParsed(Contracts.ChatLeadResponseSchema, `/chat/leads/${id}`, {
       method: 'PUT',
+      token,
+      body: JSON.stringify(data),
+    }),
+
+  // Confirm booking: the agreed time on the lead, optionally emailed to the visitor
+  bookLead: (token: string, id: string, data: ConfirmChatBookingData) =>
+    fetchParsed(Contracts.ChatLeadResponseSchema, `/chat/leads/${id}/booking`, {
+      method: 'POST',
       token,
       body: JSON.stringify(data),
     }),

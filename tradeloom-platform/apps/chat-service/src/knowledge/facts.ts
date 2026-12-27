@@ -341,6 +341,7 @@ export interface SimpleServiceFactSource {
   duration: string | null;
   description: string | null;
   link: string | null;
+  bookingLink: string | null;
 }
 
 /** "from 499 kr", "500–900 kr", "499 kr", or after a look at the job */
@@ -372,8 +373,13 @@ export function simpleServiceFact(
       ['Time', service.duration],
       ['About', service.description?.replace(/\s+/g, ' ')],
       ['Page', service.link],
-      // A booking link with placeholders is filled per catalog service; these have no entity or slug
-      ['Booking', shop.bookingUrl?.includes('{') ? null : shop.bookingUrl],
+      // The service's own booking link, else the shop's; one with placeholders is filled per
+      // catalog service, and these have no entity or slug
+      [
+        'Booking',
+        service.bookingLink ??
+          (shop.bookingUrl?.includes('{') ? null : shop.bookingUrl),
+      ],
     ]),
   };
 }

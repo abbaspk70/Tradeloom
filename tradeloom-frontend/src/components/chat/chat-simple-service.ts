@@ -10,6 +10,7 @@ export interface SimpleServiceForm {
   duration: string;
   description: string;
   link: string;
+  bookingLink: string;
 }
 
 export const EMPTY_SIMPLE_SERVICE: SimpleServiceForm = {
@@ -21,6 +22,7 @@ export const EMPTY_SIMPLE_SERVICE: SimpleServiceForm = {
   duration: '',
   description: '',
   link: '',
+  bookingLink: '',
 };
 
 export const toSimpleServiceForm = (service: ChatSimpleService): SimpleServiceForm => ({
@@ -32,6 +34,7 @@ export const toSimpleServiceForm = (service: ChatSimpleService): SimpleServiceFo
   duration: service.duration ?? '',
   description: service.description ?? '',
   link: service.link ?? '',
+  bookingLink: service.bookingLink ?? '',
 });
 
 /**
@@ -63,6 +66,7 @@ export function simpleServiceData(form: SimpleServiceForm): { data: SaveChatSimp
       duration: form.duration.trim() || null,
       description: form.description.trim() || null,
       link: form.link.trim() || null,
+      bookingLink: form.bookingLink.trim() || null,
     },
   };
 }

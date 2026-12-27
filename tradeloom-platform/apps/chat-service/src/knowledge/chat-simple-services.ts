@@ -272,6 +272,7 @@ const columns = (dto: SaveChatSimpleServiceDto) => ({
   duration: dto.duration || null,
   description: dto.description || null,
   link: dto.link ?? null,
+  bookingLink: dto.bookingLink ?? null,
 });
 
 /** Names match whatever their case and spacing */
@@ -296,7 +297,8 @@ function sameService(
     (row.priceTo == null ? null : Number(row.priceTo)) === data.priceTo &&
     row.duration === data.duration &&
     row.description === data.description &&
-    row.link === data.link
+    row.link === data.link &&
+    row.bookingLink === data.bookingLink
   );
 }
 
@@ -311,6 +313,7 @@ function toResponse(row: ChatSimpleService): ChatSimpleServiceResponse {
     duration: row.duration,
     description: row.description,
     link: row.link,
+    bookingLink: row.bookingLink,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };

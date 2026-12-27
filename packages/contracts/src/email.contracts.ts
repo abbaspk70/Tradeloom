@@ -39,6 +39,7 @@ export const EMAIL_KINDS = [
   'trade_in_returned_pickup',
   'chat_lead_alert',
   'chat_lead_received',
+  'chat_booking_confirmed',
 ] as const;
 export const EmailKindSchema = z.enum(EMAIL_KINDS);
 /** The shop's emails: sent for the shop, their texts editable in Settings → Emails */
@@ -76,6 +77,7 @@ export const EMAIL_KIND_LABELS: Record<EmailKind, string> = {
   trade_in_returned_pickup: 'Ready to collect in the shop',
   chat_lead_alert: 'Chat: a visitor asked to be contacted',
   chat_lead_received: 'Chat: confirmation to the visitor',
+  chat_booking_confirmed: 'Chat: booking confirmed',
 };
 
 const TRADE_IN_REQUEST_PLACEHOLDERS = {
@@ -136,6 +138,14 @@ export const EMAIL_PLACEHOLDERS: Record<EmailKind, Record<string, string>> = {
   },
   // Nothing the visitor typed: anyone can enter someone else's address in the form
   chat_lead_received: {
+    shop_name: "The shop's name (business profile)",
+  },
+  // The shop's words only, as above: the visitor's name or question are not in it
+  chat_booking_confirmed: {
+    booked_time: 'The time you agreed, as you wrote it in Confirm booking',
+    shop_note: 'Your note to the visitor; nothing when it is empty',
+    shop_address:
+      "The shop's first active location: name, street, postal code and city",
     shop_name: "The shop's name (business profile)",
   },
 };

@@ -45,6 +45,7 @@ export const MESSAGE_PATTERNS = {
   CHAT_LEAD_LIST: 'chat.lead_list',
   CHAT_LEAD_GET: 'chat.lead_get',
   CHAT_LEAD_UPDATE: 'chat.lead_update',
+  CHAT_LEAD_BOOK: 'chat.lead_book',
   CHAT_CONVERSATION_LIST: 'chat.conversation_list',
   CHAT_CONVERSATION_GET: 'chat.conversation_get',
   CHAT_CONVERSATION_DELETE: 'chat.conversation_delete',

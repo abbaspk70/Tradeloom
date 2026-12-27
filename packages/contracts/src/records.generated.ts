@@ -66,7 +66,7 @@ export const ChatMessageRoleValues = ['user', 'assistant'] as const;
 
 export const ChatFeedbackValues = ['up', 'down'] as const;
 
-export const ChatLeadStatusValues = ['new', 'contacted', 'closed'] as const;
+export const ChatLeadStatusValues = ['new', 'contacted', 'booked', 'closed'] as const;
 
 export const BillingCurrencyValues = ['SEK', 'EUR'] as const;
 
@@ -907,6 +907,7 @@ export const ChatSimpleServiceRecordSchema = z.object({
   duration: z.string().nullable(),
   description: z.string().nullable(),
   link: z.string().nullable(),
+  bookingLink: z.string().nullable(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });
@@ -1011,6 +1012,8 @@ export const ChatLeadRecordSchema = z.object({
   phone: z.string().nullable(),
   question: z.string(),
   preferredTime: z.string().nullable(),
+  bookedTime: z.string().nullable(),
+  bookedAt: z.iso.datetime().nullable(),
   reason: z.string().nullable(),
   status: z.enum(ChatLeadStatusValues),
   statusChangedAt: z.iso.datetime().nullable(),

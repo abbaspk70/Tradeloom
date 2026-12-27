@@ -1,11 +1,18 @@
 import { createHash } from 'node:crypto';
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { EmailOutbox, PrismaService, pageArgs, toPage } from '@app/shared';
 import type {
   ChatLeadQuery,
+  ChatLeadStatus,
   ChatLeadResponse,
   ChatWidgetLeadDto,
+  ConfirmChatBookingDto,
   UpdateChatLeadDto,
 } from '@app/shared';
 import type { WidgetShop } from '../widget/widget-access.service';
@@ -23,6 +30,8 @@ const leadListSelect = {
   phone: true,
   question: true,
   preferredTime: true,
+  bookedTime: true,
+  bookedAt: true,
   reason: true,
   status: true,
   statusChangedAt: true,
@@ -178,6 +187,8 @@ export class ChatLeadService {
       phone: lead.phone,
       question: lead.question,
       preferredTime: lead.preferredTime,
+      bookedTime: lead.bookedTime,
+      bookedAt: lead.bookedAt?.toISOString() ?? null,
       reason: lead.reason,
       status: lead.status,
       statusChangedAt: lead.statusChangedAt?.toISOString() ?? null,
@@ -197,17 +208,82 @@ export class ChatLeadService {
     userId: string,
     dto: UpdateChatLeadDto,
   ): Promise<ChatLeadResponse> {
+    await this.changeStatus(tenantId, id, userId, { status: dto.status });
+    this.logger.log({
+      event: 'chat_lead_status',
+      tenantId,
+      leadId: id,
+      status: dto.status,
+    });
+    return this.findOne(tenantId, id);
+  }
+
+  /**
+   * Confirm booking (docs/design/chatbot.md step 5c): the agreed time on the lead, status
+   * booked (a booking is also a contact, counted like one), then, when asked, the visitor's
+   * confirmation email after the write commits. Again with another time: the new one is
+   * kept and sent. Neither the time nor the note is logged
+   */
+  async book(
+    tenantId: string,
+    id: string,
+    userId: string,
+    dto: ConfirmChatBookingDto,
+  ): Promise<ChatLeadResponse> {
+    const lead = await this.prisma.chatLead.findFirst({
+      where: { id, tenantId },
+      select: { id: true, email: true },
+    });
+    if (!lead) throw new NotFoundException('Lead not found');
+    if (dto.emailVisitor && !lead.email) {
+      throw new BadRequestException(
+        'This lead has no email address: tell the visitor by phone',
+      );
+    }
+    const now = new Date();
+    await this.changeStatus(tenantId, id, userId, {
+      status: 'booked',
+      bookedTime: dto.time,
+      bookedAt: now,
+    });
+    if (dto.emailVisitor && lead.email) {
+      await this.outbox.queue({
+        tenantId,
+        kind: 'chat_booking_confirmed',
+        to: lead.email,
+        data: { bookedTime: dto.time, note: dto.note || null },
+        ref: { resourceType: 'chat_lead', resourceId: lead.id },
+      });
+    }
+    this.logger.log({
+      event: 'chat_lead_booked',
+      tenantId,
+      leadId: id,
+      emailed: dto.emailVisitor,
+    });
+    return this.findOne(tenantId, id);
+  }
+
+  /** The status write, scoped to the shop; the first contact (or booking) counted once */
+  private async changeStatus(
+    tenantId: string,
+    id: string,
+    userId: string,
+    data: Pick<
+      Prisma.ChatLeadUpdateManyMutationInput,
+      'status' | 'bookedTime' | 'bookedAt'
+    > & { status: ChatLeadStatus },
+  ): Promise<void> {
     const now = new Date();
     const count = await this.prisma.$transaction(async (tx) => {
       const updated = await tx.chatLead.updateMany({
         where: { id, tenantId },
-        data: {
-          status: dto.status,
-          statusChangedAt: now,
-          statusChangedBy: userId,
-        },
+        data: { ...data, statusChangedAt: now, statusChangedBy: userId },
       });
-      if (updated.count === 1 && dto.status === 'contacted') {
+      if (
+        updated.count === 1 &&
+        (data.status === 'contacted' || data.status === 'booked')
+      ) {
         // Counted once per lead, also when it goes back to new and is contacted again
         const first = await tx.chatLead.updateMany({
           where: { id, tenantId, contactedAt: null },
@@ -218,13 +294,6 @@ export class ChatLeadService {
       return updated.count;
     });
     if (count === 0) throw new NotFoundException('Lead not found');
-    this.logger.log({
-      event: 'chat_lead_status',
-      tenantId,
-      leadId: id,
-      status: dto.status,
-    });
-    return this.findOne(tenantId, id);
   }
 
   private async businessEmail(tenantId: string): Promise<string | null> {

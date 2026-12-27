@@ -330,6 +330,21 @@ export function ChatSimpleServicesCard({
               />
               <span className="mt-1 block text-xs text-gray-500">Optional (https). The bot gives it with its answer.</span>
             </label>
+            <label className="block">
+              <span className="text-sm font-medium text-gray-700">Booking link</span>
+              <input
+                type="url"
+                className={inputClass}
+                value={editing.form.bookingLink}
+                maxLength={500}
+                placeholder="https://boka.example.se/dackbyte"
+                onChange={(e) => set('bookingLink', e.target.value)}
+              />
+              <span className="mt-1 block text-xs text-gray-500">
+                Optional (https): where to book this service, e.g. its page in your booking system. Without one the bot gives the booking link
+                on your business profile, or takes a booking request.
+              </span>
+            </label>
             <div className="flex justify-end gap-2">
               <Button type="button" variant="secondary" onClick={() => setEditing(null)}>
                 Cancel

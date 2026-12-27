@@ -40,6 +40,37 @@ export const chatLeadReceivedValues = (shop: Shop): EmailValues => ({
   shop_name: shop.name,
 });
 
+// The booking confirmation (docs/design/chatbot.md step 5c): sent when the shop confirms a
+// booking request on the Leads screen and ticks the email. The shop's words only (the time,
+// its note): the address was typed by a visitor, so nothing they wrote goes in it.
+export const CHAT_BOOKING_CONFIRMED_TEXT: EmailText = {
+  subject: 'Din bokning är bekräftad – {shop_name}',
+  body: `Hej!
+
+Tack för att du hörde av dig via chatten. Vi har bokat in dig:
+
+**{booked_time}**
+
+{shop_note}
+
+{shop_address}
+
+Passar tiden inte längre? Svara på det här mejlet så hittar vi en ny. Har du inte bett om en tid kan du bortse från mejlet.
+
+Hälsningar
+{shop_name}`,
+};
+
+export const chatBookingConfirmedValues = (
+  shop: Shop,
+  booking: EmailData['chat_booking_confirmed'],
+): EmailValues => ({
+  booked_time: booking.bookedTime.trim(),
+  shop_note: booking.note?.trim() ?? '',
+  shop_address: shop.address ?? '',
+  shop_name: shop.name,
+});
+
 // The visitor's and the bot's lines, as the shop reads them
 const SPEAKERS = { user: 'Besökare', assistant: 'Chatten' } as const;
 // A long conversation is cut at the start: the latest messages explain the question

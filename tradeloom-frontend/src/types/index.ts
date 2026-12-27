@@ -376,6 +376,7 @@ export type ChatLeadStatus = Contracts.ChatLeadStatus;
 export type ChatLeadListItem = Contracts.ChatLeadListItem;
 export type ChatLead = Contracts.ChatLeadResponse;
 export type UpdateChatLeadData = z.input<typeof Contracts.UpdateChatLeadSchema>;
+export type ConfirmChatBookingData = z.input<typeof Contracts.ConfirmChatBookingSchema>;
 export type ChatConversationMessage = Contracts.ChatConversationMessage;
 export type ChatConversationFilter = Contracts.ChatConversationFilter;
 export type ChatConversationListItem = Contracts.ChatConversationListItem;

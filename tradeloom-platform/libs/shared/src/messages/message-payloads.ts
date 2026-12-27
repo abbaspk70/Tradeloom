@@ -48,6 +48,7 @@ import type {
   ChatLeadQuery,
   ChatConversationQuery,
   UpdateChatLeadDto,
+  ConfirmChatBookingDto,
   RegisterOAuthClientDto,
   OAuthAuthorizeDto,
   OAuthTokenDto,
@@ -1289,6 +1290,12 @@ export interface MessagePayloads {
     id: string;
     userId: string;
     dto: UpdateChatLeadDto;
+  };
+  [MESSAGE_PATTERNS.CHAT_LEAD_BOOK]: {
+    tenantId: string;
+    id: string;
+    userId: string;
+    dto: ConfirmChatBookingDto;
   };
   [MESSAGE_PATTERNS.CHAT_CONVERSATION_LIST]: {
     tenantId: string;

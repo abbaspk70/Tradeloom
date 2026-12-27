@@ -17,6 +17,7 @@ export const SIMPLE_SERVICE_COLUMNS = [
   { key: 'duration', label: 'Time' },
   { key: 'description', label: 'Description' },
   { key: 'link', label: 'Link' },
+  { key: 'bookingLink', label: 'Booking link' },
 ] as const;
 type ColumnKey = (typeof SIMPLE_SERVICE_COLUMNS)[number]['key'];
 
@@ -35,6 +36,8 @@ const ALIASES: Record<string, ColumnKey> = {
   beskrivning: 'description',
   länk: 'link',
   url: 'link',
+  bokningslänk: 'bookingLink',
+  bookinglink: 'bookingLink',
 };
 const columnOf = (header: string): ColumnKey | undefined => {
   const normalized = normalizeHeader(header);
@@ -58,6 +61,7 @@ export function simpleServiceCsv(services: ChatSimpleService[], decimalComma: bo
       service.duration ?? '',
       service.description ?? '',
       service.link ?? '',
+      service.bookingLink ?? '',
     ]),
   };
 }
@@ -105,12 +109,13 @@ export function readSimpleServiceCsv(table: string[][]): SimpleServiceCsvResult 
       duration: cell('duration') || null,
       description: cell('description') || null,
       link: cell('link') || null,
+      bookingLink: cell('bookingLink') || null,
     };
     const checked = SaveChatSimpleServiceSchema.safeParse(data);
     if (!checked.success) {
       const issue = checked.error.issues[0];
       const field = SIMPLE_SERVICE_COLUMNS.find((column) => column.key === issue.path[0])?.label ?? 'A value';
-      const why = issue.path[0] === 'link' ? 'must be a full https:// address' : issue.code === 'too_small' ? 'is empty' : issue.message;
+      const why = issue.path[0] === 'link' || issue.path[0] === 'bookingLink' ? 'must be a full https:// address' : issue.code === 'too_small' ? 'is empty' : issue.message;
       errors.push(`Row ${rowNumber}: ${field} ${why}`);
       return;
     }

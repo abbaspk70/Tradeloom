@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { chatApi } from '@/lib/api';
 import { Button, Modal } from '@/components/ui';
 import { ConversationMessages, formatChatTime as formatTime } from './ConversationMessages';
+import { LeadBookingForm } from './LeadBookingForm';
 import { LEAD_STATUS_COLORS, LEAD_STATUS_LABELS, leadContactLinks, leadReason } from './chat-lead';
 import type { ChatLead, ChatLeadStatus } from '@/types';
 
@@ -17,13 +18,16 @@ interface LeadModalProps {
 }
 
 const message = (err: unknown, fallback: string) => (err instanceof Error ? err.message : fallback);
-// The buttons each status offers: forward, and back for a mistake
-const NEXT_STATUSES: Record<ChatLeadStatus, ChatLeadStatus[]> = {
+// The buttons each status offers: forward, and back for a mistake. Booked is set only by
+// Confirm booking, which asks for the time
+type SettableStatus = Exclude<ChatLeadStatus, 'booked'>;
+const NEXT_STATUSES: Record<ChatLeadStatus, SettableStatus[]> = {
   new: ['contacted', 'closed'],
   contacted: ['closed', 'new'],
+  booked: ['closed', 'new'],
   closed: ['new'],
 };
-const ACTION_LABELS: Record<ChatLeadStatus, string> = {
+const ACTION_LABELS: Record<SettableStatus, string> = {
   new: 'Mark as new',
   contacted: 'Mark as contacted',
   closed: 'Mark as closed',
@@ -33,6 +37,8 @@ const ACTION_LABELS: Record<ChatLeadStatus, string> = {
 export function LeadModal({ id, getToken, onError, onClose, onChanged }: LeadModalProps) {
   const [lead, setLead] = useState<ChatLead | null>(null);
   const [saving, setSaving] = useState<ChatLeadStatus | null>(null);
+  const [booking, setBooking] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     const token = getToken();
@@ -53,9 +59,10 @@ export function LeadModal({ id, getToken, onError, onClose, onChanged }: LeadMod
     };
   }, [getToken, id, onClose, onError]);
 
-  const setStatus = async (status: ChatLeadStatus) => {
+  const setStatus = async (status: SettableStatus) => {
     const token = getToken();
     if (!token) return;
+    setNotice(null);
     setSaving(status);
     try {
       setLead(await chatApi.updateLead(token, id, { status }));
@@ -100,7 +107,19 @@ export function LeadModal({ id, getToken, onError, onClose, onChanged }: LeadMod
             {lead.preferredTime && (
               <>
                 <dt className="text-gray-500">Time that suits</dt>
-                <dd className="whitespace-pre-wrap">{lead.preferredTime} (asked for, not booked)</dd>
+                <dd className="whitespace-pre-wrap">
+                  {lead.preferredTime}
+                  {!lead.bookedTime && ' (asked for, not booked)'}
+                </dd>
+              </>
+            )}
+            {lead.bookedTime && (
+              <>
+                <dt className="text-gray-500">Booked time</dt>
+                <dd className="whitespace-pre-wrap font-medium text-green-800">
+                  {lead.bookedTime}
+                  {lead.bookedAt && <span className="font-normal text-gray-500"> (confirmed {formatTime(lead.bookedAt)})</span>}
+                </dd>
               </>
             )}
             <dt className="text-gray-500">Why the form</dt>
@@ -112,7 +131,27 @@ export function LeadModal({ id, getToken, onError, onClose, onChanged }: LeadMod
             <ConversationMessages messages={lead.messages} empty="No messages before the form." />
           </div>
 
+          {notice && <p className="rounded-md bg-green-50 px-3 py-2 text-sm text-green-800">{notice}</p>}
+          {booking && (
+            <LeadBookingForm
+              lead={lead}
+              getToken={getToken}
+              onError={onError}
+              onCancel={() => setBooking(false)}
+              onBooked={(booked, emailed) => {
+                setLead(booked);
+                setBooking(false);
+                setNotice(emailed ? 'Booked. The confirmation email is on its way to the visitor.' : 'Booked.');
+                onChanged();
+              }}
+            />
+          )}
           <div className="flex flex-wrap justify-end gap-2 border-t border-gray-100 pt-4">
+            {lead.status !== 'closed' && !booking && (
+              <Button variant="secondary" disabled={saving !== null} onClick={() => { setNotice(null); setBooking(true); }}>
+                {lead.status === 'booked' ? 'Change booking' : 'Confirm booking'}
+              </Button>
+            )}
             {NEXT_STATUSES[lead.status].map((status) => (
               <Button
                 key={status}

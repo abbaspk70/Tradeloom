@@ -286,6 +286,11 @@ export const SaveChatSimpleServiceSchema = z
       .url({ protocol: /^https$/ })
       .max(500)
       .nullish(),
+    // Where to book this service; else the shop's booking link (business profile)
+    bookingLink: z
+      .url({ protocol: /^https$/ })
+      .max(500)
+      .nullish(),
   })
   .superRefine((service, ctx) => {
     if (service.priceTo == null) return;
@@ -558,11 +563,27 @@ export const ChatLeadQuerySchema = PageQuerySchema.extend({
 });
 export type ChatLeadQuery = z.infer<typeof ChatLeadQuerySchema>;
 
-/** PUT /chat/leads/:id: contacted, closed (also for spam) or back to new */
+/**
+ * PUT /chat/leads/:id: contacted, closed (also for spam) or back to new. Booked is set only
+ * by Confirm booking, which needs the agreed time
+ */
 export const UpdateChatLeadSchema = z.strictObject({
-  status: ChatLeadStatusSchema,
+  status: ChatLeadStatusSchema.exclude(['booked']),
 });
 export type UpdateChatLeadDto = z.infer<typeof UpdateChatLeadSchema>;
+
+/**
+ * POST /chat/leads/:id/booking (docs/design/chatbot.md step 5c): the time the shop agreed
+ * with the visitor, in its own words; `emailVisitor` sends the visitor the confirmation
+ * (only when the lead has an email address), with the shop's optional note. Again later: a
+ * changed time
+ */
+export const ConfirmChatBookingSchema = z.strictObject({
+  time: z.string().trim().min(1).max(200),
+  note: z.string().trim().max(1000).nullish(),
+  emailVisitor: z.boolean(),
+});
+export type ConfirmChatBookingDto = z.infer<typeof ConfirmChatBookingSchema>;
 
 export const ChatLeadListItemSchema = ChatLeadRecordSchema.omit({
   tenantId: true,

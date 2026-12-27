@@ -57,6 +57,11 @@ export interface EmailData {
    * It carries nothing the visitor typed: anyone can enter someone else's address
    */
   chat_lead_received: Record<string, never>;
+  /**
+   * To the visitor's address, when the shop confirms a booking request (docs/design/chatbot.md
+   * step 5c): the shop's words only, as above
+   */
+  chat_booking_confirmed: { bookedTime: string; note: string | null };
   /** The token goes into the reset link notification-service builds (APP_URL) */
   password_reset: { email: string; token: string };
   /** An invitation to join a shop; the token goes into the accept link */
@@ -138,6 +143,7 @@ export const EMAIL_RECIPIENT: Record<SentEmailKind, 'job' | 'shop'> = {
   chat_lead_alert: 'job',
   // The address the visitor gave
   chat_lead_received: 'job',
+  chat_booking_confirmed: 'job',
   password_reset: 'job',
   team_invite: 'job',
   signup_review_alert: 'job',

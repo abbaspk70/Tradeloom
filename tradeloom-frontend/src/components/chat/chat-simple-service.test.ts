@@ -28,6 +28,7 @@ describe('simpleServiceData', () => {
         duration: null,
         description: null,
         link: null,
+        bookingLink: null,
       },
     });
   });

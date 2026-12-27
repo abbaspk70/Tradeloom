@@ -23,6 +23,8 @@ import {
 import {
   CHAT_LEAD_ALERT_TEXT,
   CHAT_LEAD_RECEIVED_TEXT,
+  CHAT_BOOKING_CONFIRMED_TEXT,
+  chatBookingConfirmedValues,
   chatLeadReceivedValues,
   chatLeadValues,
 } from './chat-lead';
@@ -64,6 +66,7 @@ export const DEFAULT_TEXTS: Record<EmailKind, EmailText> = {
   trade_in_returned_pickup: RETURNED_PICKUP_TEXT,
   chat_lead_alert: CHAT_LEAD_ALERT_TEXT,
   chat_lead_received: CHAT_LEAD_RECEIVED_TEXT,
+  chat_booking_confirmed: CHAT_BOOKING_CONFIRMED_TEXT,
 };
 
 /** Example data for previews (Settings → Emails) */
@@ -128,6 +131,13 @@ export const PREVIEW_CONTENT: Record<EmailKind, EmailContent> = (() => {
       },
     },
     chat_lead_received: { kind: 'chat_lead_received', data: {} },
+    chat_booking_confirmed: {
+      kind: 'chat_booking_confirmed',
+      data: {
+        bookedTime: 'Torsdag 14 januari kl. 10.00',
+        note: 'Ta med laddsladden och ha koden till telefonen till hands.',
+      },
+    },
   };
 })();
 
@@ -145,6 +155,8 @@ const placeholderValues = (
       return chatLeadValues(shop, content.data, appUrl);
     case 'chat_lead_received':
       return chatLeadReceivedValues(shop);
+    case 'chat_booking_confirmed':
+      return chatBookingConfirmedValues(shop, content.data);
     case 'password_reset':
       return passwordResetValues(content.data, appUrl);
     case 'team_invite':

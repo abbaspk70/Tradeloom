@@ -327,6 +327,7 @@ describe('simpleServiceFact', () => {
     duration: '30–45 min',
     description: 'Byte av\n fyra däck.',
     link: 'https://shop-a.example/dackbyte',
+    bookingLink: null,
   };
 
   it('writes a chat-only shop’s service like a service: price, time, about, page', () => {
@@ -347,6 +348,20 @@ describe('simpleServiceFact', () => {
     expect(fact.body).toContain('About: Byte av fyra däck.');
     expect(fact.body).toContain('Page: https://shop-a.example/dackbyte');
     expect(fact.body).toContain('Booking: https://shop-a.example/boka');
+  });
+
+  it('gives the service’s own booking link before the shop’s', () => {
+    const plain = shopContext(
+      't1',
+      { ...profile, bookingUrl: 'https://shop-a.example/boka' },
+      NO_LINKS,
+    );
+    const fact = simpleServiceFact(
+      { ...row, bookingLink: 'https://boka.example/dackbyte' },
+      plain,
+    );
+    expect(fact.body).toContain('Booking: https://boka.example/dackbyte');
+    expect(fact.body).not.toContain('shop-a.example/boka');
   });
 
   it('names the category and gives a range as one', () => {

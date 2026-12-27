@@ -1,9 +1,11 @@
 import {
   Controller,
   Get,
+  HttpCode,
   Inject,
   Param,
   ParseUUIDPipe,
+  Post,
   Put,
 } from '@nestjs/common';
 import { ClientProxy } from '@nestjs/microservices';
@@ -11,12 +13,14 @@ import {
   MESSAGE_PATTERNS,
   SERVICES,
   ChatLeadQuerySchema,
+  ConfirmChatBookingSchema,
   UpdateChatLeadSchema,
   sendMessage,
 } from '@app/shared';
 import type {
   AuthenticatedUser,
   ChatLeadQuery,
+  ConfirmChatBookingDto,
   UpdateChatLeadDto,
 } from '@app/shared';
 import { CurrentUser } from '../decorators/current-user.decorator';
@@ -65,6 +69,22 @@ export class ChatLeadController {
     @ZodBody(UpdateChatLeadSchema) dto: UpdateChatLeadDto,
   ) {
     return sendMessage(this.chatClient, MESSAGE_PATTERNS.CHAT_LEAD_UPDATE, {
+      tenantId: user.tenantId,
+      id,
+      userId: user.userId,
+      dto,
+    });
+  }
+
+  /** Confirm booking: the agreed time, optionally emailed to the visitor (step 5c) */
+  @Post(':id/booking')
+  @HttpCode(200)
+  async book(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @ZodBody(ConfirmChatBookingSchema) dto: ConfirmChatBookingDto,
+  ) {
+    return sendMessage(this.chatClient, MESSAGE_PATTERNS.CHAT_LEAD_BOOK, {
       tenantId: user.tenantId,
       id,
       userId: user.userId,

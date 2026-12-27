@@ -475,6 +475,37 @@ describe('the visitor’s copy of the chat’s contact form', () => {
   });
 });
 
+describe('the booking confirmation to the visitor', () => {
+  it('gives the agreed time, the note and the address in the shop’s name', () => {
+    const email = renderEmail(
+      PREVIEW_CONTENT.chat_booking_confirmed,
+      DEFAULT_TEXTS.chat_booking_confirmed,
+      shop,
+      'https://app.example',
+    );
+    expect(email.subject).toBe('Din bokning är bekräftad – PhoneNeed');
+    expect(email.text).toContain('Torsdag 14 januari kl. 10.00');
+    expect(email.text).toContain('Ta med laddsladden');
+    expect(email.text).toContain('support@example.com');
+    expect(email.text).not.toContain('app.example');
+  });
+
+  it('leaves out an empty note', () => {
+    const email = renderEmail(
+      {
+        kind: 'chat_booking_confirmed',
+        data: { bookedTime: 'I morgon kl. 9', note: null },
+      },
+      DEFAULT_TEXTS.chat_booking_confirmed,
+      shop,
+      'https://app.example',
+    );
+    expect(email.text).toContain('I morgon kl. 9');
+    expect(email.text).not.toContain('{shop_note}');
+    expect(email.text).not.toMatch(/\n\n\n\n/);
+  });
+});
+
 describe('the billing emails (Tradeloom’s own)', () => {
   const render = <
     K extends

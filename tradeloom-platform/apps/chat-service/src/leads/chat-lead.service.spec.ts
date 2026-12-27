@@ -248,6 +248,9 @@ describe('ChatLeadService: the shop’s side', () => {
     email: 'ada@example.test',
     phone: null,
     question: 'Lagar ni tvättmaskiner?',
+    preferredTime: null,
+    bookedTime: null,
+    bookedAt: null,
     reason: 'not_in_facts',
     status: 'new',
     statusChangedAt: null,
@@ -317,6 +320,9 @@ describe('ChatLeadService: the shop’s side', () => {
       email: 'ada@example.test',
       phone: null,
       question: 'Lagar ni tvättmaskiner?',
+      preferredTime: null,
+      bookedTime: null,
+      bookedAt: null,
       reason: 'not_in_facts',
       status: 'new',
       statusChangedAt: null,
@@ -403,5 +409,76 @@ describe('ChatLeadService: the shop’s side', () => {
       service.update('t2', 'l1', 'u1', { status: 'closed' }),
     ).rejects.toMatchObject({ status: 404 });
     expect(prisma.chatLead.findFirst).not.toHaveBeenCalled();
+  });
+
+  describe('Confirm booking', () => {
+    const outbox = { queue: jest.fn() };
+    const booking = new ChatLeadService(
+      prisma as unknown as PrismaService,
+      outbox as unknown as EmailOutbox,
+    );
+    const dto = {
+      time: 'Torsdag kl. 10',
+      note: 'Ta med laddaren',
+      emailVisitor: true,
+    };
+
+    it('keeps the agreed time, marks it booked, then emails the visitor the shop’s words', async () => {
+      await booking.book('t1', 'l1', 'u1', dto);
+      expect(prisma.chatLead.findFirst).toHaveBeenNthCalledWith(1, {
+        where: { id: 'l1', tenantId: 't1' },
+        select: { id: true, email: true },
+      });
+      expect(prisma.chatLead.updateMany).toHaveBeenNthCalledWith(1, {
+        where: { id: 'l1', tenantId: 't1' },
+        data: {
+          status: 'booked',
+          bookedTime: 'Torsdag kl. 10',
+          bookedAt: expect.any(Date) as unknown,
+          statusChangedAt: expect.any(Date) as unknown,
+          statusChangedBy: 'u1',
+        },
+      });
+      // A booking is a contact too, counted once
+      expect(prisma.chatMonth.upsert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          create: expect.objectContaining({ leadsContacted: 1 }) as unknown,
+        }),
+      );
+      expect(outbox.queue).toHaveBeenCalledWith({
+        tenantId: 't1',
+        kind: 'chat_booking_confirmed',
+        to: 'ada@example.test',
+        data: { bookedTime: 'Torsdag kl. 10', note: 'Ta med laddaren' },
+        ref: { resourceType: 'chat_lead', resourceId: 'l1' },
+      });
+    });
+
+    it('sends nothing when not asked', async () => {
+      await booking.book('t1', 'l1', 'u1', { ...dto, emailVisitor: false });
+      expect(prisma.chatLead.updateMany).toHaveBeenCalled();
+      expect(outbox.queue).not.toHaveBeenCalled();
+    });
+
+    it('refuses the email for a lead without an address (400), and books nothing', async () => {
+      prisma.chatLead.findFirst.mockResolvedValueOnce({
+        id: 'l1',
+        email: null,
+      });
+      await expect(booking.book('t1', 'l1', 'u1', dto)).rejects.toMatchObject({
+        status: 400,
+      });
+      expect(prisma.chatLead.updateMany).not.toHaveBeenCalled();
+      expect(outbox.queue).not.toHaveBeenCalled();
+    });
+
+    it('refuses another shop’s lead (404) and sends nothing', async () => {
+      prisma.chatLead.findFirst.mockResolvedValueOnce(null);
+      await expect(booking.book('t2', 'l1', 'u1', dto)).rejects.toMatchObject({
+        status: 404,
+      });
+      expect(prisma.chatLead.updateMany).not.toHaveBeenCalled();
+      expect(outbox.queue).not.toHaveBeenCalled();
+    });
   });
 });

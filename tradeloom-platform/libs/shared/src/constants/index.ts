@@ -35,6 +35,7 @@ export const MESSAGE_PATTERNS = {
   CHAT_SIMPLE_SERVICE_CREATE: 'chat.simple_service_create',
   CHAT_SIMPLE_SERVICE_UPDATE: 'chat.simple_service_update',
   CHAT_SIMPLE_SERVICE_DELETE: 'chat.simple_service_delete',
+  CHAT_SIMPLE_SERVICE_IMPORT: 'chat.simple_service_import',
   CHAT_WEB_PAGE_LIST: 'chat.web_page_list',
   CHAT_WEB_PAGE_ADD: 'chat.web_page_add',
   CHAT_WEB_PAGE_ADD_SITEMAP: 'chat.web_page_add_sitemap',

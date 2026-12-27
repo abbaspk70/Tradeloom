@@ -18,6 +18,7 @@ import {
   ChatTryMessageSchema,
   SaveChatQuestionSchema,
   SaveChatSimpleServiceSchema,
+  ImportChatSimpleServicesSchema,
   SaveChatSettingsSchema,
   ChatLookSchema,
   AddChatWebPagesSchema,
@@ -31,6 +32,7 @@ import type {
   ChatTryMessageDto,
   SaveChatQuestionDto,
   SaveChatSimpleServiceDto,
+  ImportChatSimpleServicesDto,
   SaveChatSettingsDto,
   ChatLookDto,
   AddChatWebPagesDto,
@@ -161,6 +163,20 @@ export class ChatController {
     return sendMessage(
       this.chatClient,
       MESSAGE_PATTERNS.CHAT_SIMPLE_SERVICE_CREATE,
+      { tenantId: user.tenantId, dto },
+    );
+  }
+
+  // A CSV file's services (onboarding.md OB3): by name, added or updated, never removed; dryRun first
+  @Post('services/import')
+  @HttpCode(HttpStatus.OK)
+  async importSimpleServices(
+    @CurrentUser() user: AuthenticatedUser,
+    @ZodBody(ImportChatSimpleServicesSchema) dto: ImportChatSimpleServicesDto,
+  ) {
+    return sendMessage(
+      this.chatClient,
+      MESSAGE_PATTERNS.CHAT_SIMPLE_SERVICE_IMPORT,
       { tenantId: user.tenantId, dto },
     );
   }

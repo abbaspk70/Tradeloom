@@ -41,6 +41,7 @@ import type {
   ChatWidgetFeedbackDto,
   SaveChatQuestionDto,
   SaveChatSimpleServiceDto,
+  ImportChatSimpleServicesDto,
   AddChatWebPagesDto,
   AddChatSitemapDto,
   UpdateChatWebPageDto,
@@ -1255,6 +1256,10 @@ export interface MessagePayloads {
     tenantId: string;
     id: string;
     dto: SaveChatSimpleServiceDto;
+  };
+  [MESSAGE_PATTERNS.CHAT_SIMPLE_SERVICE_IMPORT]: {
+    tenantId: string;
+    dto: ImportChatSimpleServicesDto;
   };
   [MESSAGE_PATTERNS.CHAT_SIMPLE_SERVICE_DELETE]: {
     tenantId: string;

@@ -1,0 +1,109 @@
+import { SaveChatSimpleServiceSchema } from '@tradeloom/contracts';
+import { normalizeHeader } from '@/lib/csv';
+import type { ChatSimpleService, SaveChatSimpleServiceData } from '@/types';
+import { parsePrice } from './chat-simple-service';
+
+/**
+ * The CSV file of a chat-only shop's services (docs/design/onboarding.md OB3): the export's
+ * columns are the import's, so a shop can export, edit in a spreadsheet and import again.
+ * Each row is the whole service: an empty cell clears its field.
+ */
+export const SIMPLE_SERVICE_COLUMNS = [
+  { key: 'name', label: 'Service' },
+  { key: 'price', label: 'Price' },
+  { key: 'priceIsFrom', label: 'From price' },
+  { key: 'duration', label: 'Time' },
+  { key: 'description', label: 'Description' },
+  { key: 'link', label: 'Link' },
+] as const;
+type ColumnKey = (typeof SIMPLE_SERVICE_COLUMNS)[number]['key'];
+
+// Headers the import also reads: the keys, and the Swedish a shop may type
+const ALIASES: Record<string, ColumnKey> = {
+  name: 'name',
+  tjänst: 'name',
+  pris: 'price',
+  priceisfrom: 'priceIsFrom',
+  frånpris: 'priceIsFrom',
+  duration: 'duration',
+  tid: 'duration',
+  beskrivning: 'description',
+  länk: 'link',
+  url: 'link',
+};
+const columnOf = (header: string): ColumnKey | undefined => {
+  const normalized = normalizeHeader(header);
+  return SIMPLE_SERVICE_COLUMNS.find((column) => normalizeHeader(column.label) === normalized)?.key ?? ALIASES[normalized];
+};
+
+const YES = ['yes', 'ja', 'true', '1', 'x'];
+const NO = ['no', 'nej', 'false', '0', ''];
+
+/** The export: header labels and one row per service, prices with a decimal comma for a Swedish file */
+export function simpleServiceCsv(services: ChatSimpleService[], decimalComma: boolean): { headers: string[]; rows: string[][] } {
+  const price = (value: number | null) => (value == null ? '' : decimalComma ? String(value).replace('.', ',') : String(value));
+  return {
+    headers: SIMPLE_SERVICE_COLUMNS.map((column) => column.label),
+    rows: services.map((service) => [
+      service.name,
+      price(service.price),
+      service.priceIsFrom ? 'yes' : 'no',
+      service.duration ?? '',
+      service.description ?? '',
+      service.link ?? '',
+    ]),
+  };
+}
+
+export type SimpleServiceCsvResult = { rows: SaveChatSimpleServiceData[]; errors: string[] };
+
+/**
+ * A parsed CSV table (parseCSV: header first) as the import's rows, each checked with the
+ * API's own schema; errors name the spreadsheet row (the header is row 1). Empty lines are skipped.
+ */
+export function readSimpleServiceCsv(table: string[][]): SimpleServiceCsvResult {
+  const [header = [], ...lines] = table;
+  const columns = header.map(columnOf);
+  if (!columns.includes('name')) {
+    return { rows: [], errors: ['The file needs a Service column (the first line names the columns)'] };
+  }
+  const rows: SaveChatSimpleServiceData[] = [];
+  const errors: string[] = [];
+  lines.forEach((cells, index) => {
+    const rowNumber = index + 2;
+    if (cells.every((cell) => cell.trim() === '')) return;
+    const cell = (key: ColumnKey) => {
+      const at = columns.indexOf(key);
+      return at === -1 ? '' : (cells[at] ?? '').trim();
+    };
+    const price = parsePrice(cell('price'));
+    if (price === undefined) {
+      errors.push(`Row ${rowNumber}: the price “${cell('price')}” is not a number like 499 or 499,50`);
+      return;
+    }
+    const from = cell('priceIsFrom').toLowerCase();
+    if (!YES.includes(from) && !NO.includes(from)) {
+      errors.push(`Row ${rowNumber}: From price “${cell('priceIsFrom')}” is not yes or no`);
+      return;
+    }
+    const data: SaveChatSimpleServiceData = {
+      name: cell('name'),
+      price,
+      priceIsFrom: price != null && YES.includes(from),
+      duration: cell('duration') || null,
+      description: cell('description') || null,
+      link: cell('link') || null,
+    };
+    const checked = SaveChatSimpleServiceSchema.safeParse(data);
+    if (!checked.success) {
+      const issue = checked.error.issues[0];
+      const field = SIMPLE_SERVICE_COLUMNS.find((column) => column.key === issue.path[0])?.label ?? 'A value';
+      const why = issue.path[0] === 'link' ? 'must be a full https:// address' : issue.code === 'too_small' ? 'is empty' : issue.message;
+      errors.push(`Row ${rowNumber}: ${field} ${why}`);
+      return;
+    }
+    rows.push(data);
+  });
+  if (rows.length === 0 && errors.length === 0) errors.push('The file has no services');
+  return { rows, errors };
+}

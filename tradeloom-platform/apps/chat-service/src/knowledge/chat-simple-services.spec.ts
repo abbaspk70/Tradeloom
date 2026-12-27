@@ -140,6 +140,105 @@ describe('ChatSimpleServices', () => {
     });
   });
 
+  describe('import', () => {
+    const existing = { ...row, price: { toString: () => '499' } };
+    const same = {
+      name: 'Däckbyte',
+      price: 499,
+      priceIsFrom: false,
+      duration: null,
+      description: null,
+      link: null,
+    };
+    beforeEach(() => {
+      prisma.chatSimpleService.findMany.mockResolvedValue([
+        { ...existing, price: 499 },
+      ]);
+    });
+
+    it('a dry run says what would be added, updated and left, writing nothing', async () => {
+      const result = await service.import('t1', {
+        dryRun: true,
+        rows: [
+          { ...same, name: 'DÄCKBYTE' },
+          { name: 'Hjulinställning', price: 900, priceIsFrom: undefined },
+        ],
+      });
+      // The name in another case matches; it is renamed, so updated
+      expect(result).toEqual({
+        dryRun: true,
+        created: 1,
+        updated: 1,
+        unchanged: 0,
+        rows: [
+          { name: 'DÄCKBYTE', action: 'update' },
+          { name: 'Hjulinställning', action: 'create' },
+        ],
+      });
+      expect(prisma.chatSimpleService.findMany).toHaveBeenCalledWith({
+        where: { tenantId: 't1' },
+      });
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+    });
+
+    it('leaves an identical row alone and writes the rest with their facts, scoped to the shop', async () => {
+      const result = await service.import('t1', {
+        dryRun: false,
+        rows: [same, { name: 'Balansering', price: 200, priceIsFrom: true }],
+      });
+      expect(result).toMatchObject({ created: 1, updated: 0, unchanged: 1 });
+      expect(tx.chatSimpleService.updateMany).not.toHaveBeenCalled();
+      expect(tx.chatSimpleService.create).toHaveBeenCalledWith({
+        data: {
+          tenantId: 't1',
+          name: 'Balansering',
+          price: 200,
+          priceIsFrom: true,
+          duration: null,
+          description: null,
+          link: null,
+        },
+      });
+      expect(tx.chatKnowledge.create).toHaveBeenCalledTimes(1);
+    });
+
+    it('updates a match by id and tenant; an empty cell clears its field', async () => {
+      await service.import('t1', {
+        dryRun: false,
+        rows: [{ ...same, price: null }],
+      });
+      expect(tx.chatSimpleService.updateMany).toHaveBeenCalledWith({
+        where: { id: 'cs1', tenantId: 't1' },
+        data: { ...same, price: null },
+      });
+    });
+
+    it('refuses a name twice in the file (400) and a list over the limit (409)', async () => {
+      await expect(
+        service.import('t1', {
+          dryRun: true,
+          rows: [
+            { name: 'A', priceIsFrom: undefined },
+            { name: ' a ', priceIsFrom: undefined },
+          ],
+        }),
+      ).rejects.toMatchObject({ status: 400 });
+      prisma.chatSimpleService.findMany.mockResolvedValue(
+        Array.from({ length: MAX_CHAT_SIMPLE_SERVICES }, (_, i) => ({
+          ...row,
+          id: `cs${i}`,
+          name: `S${i}`,
+        })),
+      );
+      await expect(
+        service.import('t1', {
+          dryRun: true,
+          rows: [{ name: 'New', priceIsFrom: undefined }],
+        }),
+      ).rejects.toMatchObject({ status: 409 });
+    });
+  });
+
   it('answers from the own list only with `chat` and without `catalog`', () => {
     expect(hasSimpleServices(['chat'])).toBe(true);
     expect(hasSimpleServices(['chat', 'catalog'])).toBe(false);

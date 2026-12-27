@@ -284,6 +284,44 @@ export type SaveChatSimpleServiceDto = z.infer<
   typeof SaveChatSimpleServiceSchema
 >;
 
+/**
+ * POST /chat/services/import (docs/design/onboarding.md OB3): a CSV file's rows, each the
+ * whole service, matched to the list by name (case and spaces ignored): a match is updated,
+ * the rest added; nothing is removed. `dryRun` answers what would happen and writes nothing.
+ */
+export const ImportChatSimpleServicesSchema = z.strictObject({
+  rows: z
+    .array(SaveChatSimpleServiceSchema)
+    .min(1)
+    .max(MAX_CHAT_SIMPLE_SERVICES),
+  dryRun: z.boolean(),
+});
+export type ImportChatSimpleServicesDto = z.infer<
+  typeof ImportChatSimpleServicesSchema
+>;
+
+export const CHAT_SIMPLE_SERVICE_IMPORT_ACTIONS = [
+  'create',
+  'update',
+  'unchanged',
+] as const;
+export const ChatSimpleServiceImportResultSchema = z.object({
+  dryRun: z.boolean(),
+  created: z.number().int(),
+  updated: z.number().int(),
+  unchanged: z.number().int(),
+  // In the file's order
+  rows: z.array(
+    z.object({
+      name: z.string(),
+      action: z.enum(CHAT_SIMPLE_SERVICE_IMPORT_ACTIONS),
+    }),
+  ),
+});
+export type ChatSimpleServiceImportResult = z.infer<
+  typeof ChatSimpleServiceImportResultSchema
+>;
+
 /** GET /chat/services: oldest first, as the shop wrote them */
 export const ChatSimpleServiceResponseSchema =
   ChatSimpleServiceRecordSchema.omit({ tenantId: true }).extend({

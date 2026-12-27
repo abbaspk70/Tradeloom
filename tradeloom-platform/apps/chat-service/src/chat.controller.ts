@@ -157,6 +157,14 @@ export class ChatController {
     return this.simpleServices.update(data.tenantId, data.id, data.dto);
   }
 
+  @MessagePattern(MESSAGE_PATTERNS.CHAT_SIMPLE_SERVICE_IMPORT)
+  importSimpleServices(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.CHAT_SIMPLE_SERVICE_IMPORT>,
+  ) {
+    return this.simpleServices.import(data.tenantId, data.dto);
+  }
+
   @MessagePattern(MESSAGE_PATTERNS.CHAT_SIMPLE_SERVICE_DELETE)
   deleteSimpleService(
     @Payload()

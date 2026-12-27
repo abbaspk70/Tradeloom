@@ -6,6 +6,7 @@ import type {
   ChatTryMessageData,
   SaveChatQuestionData,
   SaveChatSimpleServiceData,
+  ImportChatSimpleServicesData,
   SaveChatSettingsData,
   UpdateChatLeadData,
   ChatLookData,
@@ -76,6 +77,14 @@ export const chatApi = {
   updateSimpleService: (token: string, id: string, data: SaveChatSimpleServiceData) =>
     fetchParsed(Contracts.ChatSimpleServiceResponseSchema, `/chat/services/${id}`, {
       method: 'PUT',
+      token,
+      body: JSON.stringify(data),
+    }),
+
+  // A CSV file's services: dryRun answers what would change and writes nothing
+  importSimpleServices: (token: string, data: ImportChatSimpleServicesData) =>
+    fetchParsed(Contracts.ChatSimpleServiceImportResultSchema, '/chat/services/import', {
+      method: 'POST',
       token,
       body: JSON.stringify(data),
     }),

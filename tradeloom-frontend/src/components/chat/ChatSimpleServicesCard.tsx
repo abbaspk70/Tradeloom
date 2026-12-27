@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import { MAX_CHAT_SIMPLE_SERVICES } from '@tradeloom/contracts';
-import { chatApi } from '@/lib/api';
+import { businessProfileApi, chatApi } from '@/lib/api';
+import { downloadCSV, generateCSV } from '@/lib/csv';
 import type { ChatSimpleService } from '@/types';
 import { Button, Card, CardHeader, Modal } from '@/components/ui';
 import {
@@ -11,6 +12,8 @@ import {
   toSimpleServiceForm,
   type SimpleServiceForm,
 } from './chat-simple-service';
+import { simpleServiceCsv } from './simple-service-csv';
+import { ChatSimpleServicesImportModal } from './ChatSimpleServicesImportModal';
 
 const inputClass =
   'mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500';
@@ -39,6 +42,8 @@ export function ChatSimpleServicesCard({
   const [editing, setEditing] = useState<{ id: string | null; form: SimpleServiceForm } | null>(null);
   const [priceError, setPriceError] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     const token = getToken();
@@ -71,6 +76,19 @@ export function ChatSimpleServicesCard({
       .finally(() => setBusy(false));
   };
 
+  // The file the import reads; prices with a decimal comma where the separator is ';' (Swedish Excel)
+  const exportCsv = () => {
+    const token = getToken();
+    if (!token || !services) return;
+    businessProfileApi
+      .csvSeparator(token)
+      .then((separator) => {
+        const { headers, rows } = simpleServiceCsv(services, separator === ';');
+        downloadCSV(generateCSV(headers, rows, separator), 'services.csv');
+      })
+      .catch((err: unknown) => onError(err instanceof Error ? err.message : 'The file could not be made'));
+  };
+
   const open = (id: string | null, form: SimpleServiceForm) => {
     setPriceError(false);
     setEditing({ id, form });
@@ -98,12 +116,43 @@ export function ChatSimpleServicesCard({
         title="Your services and prices"
         description="What you offer and what it costs: the bot quotes these prices exactly. Leave the price empty when you set it after a look at the job."
         actions={
-          services && services.length < MAX_CHAT_SIMPLE_SERVICES ? (
-            <Button size="sm" onClick={() => open(null, EMPTY_SIMPLE_SERVICE)}>
-              Add
-            </Button>
+          services ? (
+            <div className="flex gap-2">
+              {services.length > 0 && (
+                <Button size="sm" variant="secondary" onClick={exportCsv}>
+                  Export CSV
+                </Button>
+              )}
+              <Button size="sm" variant="secondary" onClick={() => setImporting(true)}>
+                Import CSV
+              </Button>
+              {services.length < MAX_CHAT_SIMPLE_SERVICES && (
+                <Button size="sm" onClick={() => open(null, EMPTY_SIMPLE_SERVICE)}>
+                  Add
+                </Button>
+              )}
+            </div>
           ) : undefined
         }
+      />
+      {notice && (
+        <p className="mt-3 rounded-md border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800">
+          {notice}
+          <button onClick={() => setNotice(null)} className="ml-2 text-green-700 hover:text-green-900" aria-label="Close">
+            ×
+          </button>
+        </p>
+      )}
+      <ChatSimpleServicesImportModal
+        isOpen={importing}
+        onClose={() => setImporting(false)}
+        getToken={getToken}
+        onImported={(result) => {
+          setImporting(false);
+          setNotice(`Imported: ${result.created} new, ${result.updated} changed. The bot quotes them at once.`);
+          setReload((n) => n + 1);
+          onChanged();
+        }}
       />
       {!services ? (
         <p className="mt-4 text-sm text-gray-500">Loading…</p>

@@ -1,6 +1,6 @@
 # Onboarding: from signup to a working shop
 
-**Status:** Decided 2026-12-27 (steps below) · OB1 and OB2 built 2026-12-27
+**Status:** Decided 2026-12-27 (steps below) · OB1, OB2 and OB3 built 2026-12-27
 
 ## Problem
 
@@ -18,11 +18,21 @@ A new shop's way in has gaps (noted 2026-12-27):
 |---|---|---|
 | **OB1** | Signup received email and email verification | Built 2026-12-27 |
 | **OB2** | Setup checklists for the catalog, the store connection and trade-in, next to the chat's | Built 2026-12-27 |
-| OB3 | CSV import for a chat-only shop's services (docs/design/chatbot.md step 4a) | Not started |
+| **OB3** | CSV import for a chat-only shop's services (docs/design/chatbot.md step 4a) | Built 2026-12-27 |
 | OB4 | Reminder emails while a trial's setup has stalled (one at day 3, one at day 10; never after the checklist is done) | Not started; needs payments on (B7) to matter |
 | OB5 | Help in the app and a support contact | Not started; waits for the website and brand (B7) |
 
 The signup rate limit per IP and automatic approval stay in B7 (signup-approval.md § Manual approval until payments are live). Signup already shares the password routes' limit (10 a minute per IP, `PASSWORD_THROTTLE`); B7 adds an hourly one.
+
+## OB3: a chat-only shop's services from a CSV file
+
+### Decisions
+
+- **Export CSV and Import CSV** on Chat → Knowledge → Your services and prices. The export's columns are the import's (Service, Price, From price, Time, Description, Link; Swedish headers such as Tjänst, Pris, Frånpris, Tid also read), so a shop exports, edits in a spreadsheet and imports again. A Swedish shop's file uses `;` and a decimal comma, like every CSV in Tradeloom.
+- **Matched by name** (case and spacing ignored): a match is updated, the rest added, **nothing removed** (Remove stays one by one). Each row is the whole service: an empty cell clears that field, an empty From price is no.
+- **Checked twice**: the screen reads the file with the API's own schema and lists errors by spreadsheet row before anything is sent; the server's **dry run** (`dryRun: true`) then shows each row as New, Changed or No change, and only **Import** writes.
+- **All or nothing**: every row and its bot fact in one transaction (`chat_service` facts as for a single edit). A name twice in the file is a 400; more than `MAX_CHAT_SIMPLE_SERVICES` (200) in all is a 409.
+- Route: `POST /api/chat/services/import` (admins, feature `chat`), `ImportChatSimpleServicesSchema`, `ChatSimpleServiceImportResultSchema`.
 
 ## OB2: a checklist for the rest of the plan
 
@@ -58,5 +68,6 @@ auth-service owns users, so it owns the confirmation (`EmailVerificationService`
 ### Verification
 
 - Unit: `email-verification.service.spec.ts` (create, confirm, expired, used, resend throttle, same answer), the email values in `render-email.spec.ts`, the signup, invitation and reset paths in their specs.
+- OB3: the import cases in `chat-simple-services.spec.ts`, `simple-service-csv.test.ts`; throwaway stack: dry run writes nothing, import adds with facts, a name in another case updates, an empty cell clears, 400 for a name twice / an http link / an unknown column / no rows, 409 over 200, 197 rows with facts in 290 ms, another shop untouched, Staff and a plan without chat 403; screens: errors by row, the dry run, Import, the notice and list, Export's columns.
 - OB2: `setup-steps.test.ts`; throwaway stack: the Tradeloom plan shows both cards (11 steps in three groups), a step is ticked by its data, a step's link opens its tab, a Chat plan shows no shop card, a catalog-only plan asks for business details first.
 - Throwaway stack: a signup that waits gets `signup_received` with a working link; the link confirms once, then 400; Send again within the minute sends nothing; the Signups screen shows confirmed; a profile email change makes it unconfirmed and sends `email_confirm`.

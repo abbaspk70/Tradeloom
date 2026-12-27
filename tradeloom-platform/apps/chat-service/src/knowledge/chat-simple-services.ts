@@ -1,15 +1,23 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import type { ChatSimpleService, Prisma } from '@prisma/client';
 import { MAX_CHAT_SIMPLE_SERVICES, PrismaService } from '@app/shared';
 import type {
+  ChatSimpleServiceImportResult,
   ChatSimpleServiceResponse,
+  ImportChatSimpleServicesDto,
   SaveChatSimpleServiceDto,
 } from '@app/shared';
 import { NO_LINKS, shopContext, simpleServiceFact } from './facts';
+
+type ShopContext = ReturnType<typeof shopContext>;
+// A whole list (200 services, each with its fact) in one transaction
+const IMPORT_TIMEOUT_MS = 60_000;
 
 /**
  * A chat-only shop's own services with prices (docs/design/chatbot.md § 2, § 10). chat-service
@@ -19,6 +27,8 @@ import { NO_LINKS, shopContext, simpleServiceFact } from './facts';
  */
 @Injectable()
 export class ChatSimpleServices {
+  private readonly logger = new Logger(ChatSimpleServices.name);
+
   constructor(private readonly prisma: PrismaService) {}
 
   async list(tenantId: string): Promise<ChatSimpleServiceResponse[]> {
@@ -71,6 +81,77 @@ export class ChatSimpleServices {
     return toResponse(row);
   }
 
+  /**
+   * A CSV file's services (docs/design/onboarding.md OB3): each row is the whole service,
+   * matched by name; a match is updated, the rest added, nothing removed. All rows or none,
+   * with their facts, in one transaction; a dry run writes nothing.
+   */
+  async import(
+    tenantId: string,
+    dto: ImportChatSimpleServicesDto,
+  ): Promise<ChatSimpleServiceImportResult> {
+    const twice = dto.rows
+      .map((row) => nameKey(row.name))
+      .filter((key, index, keys) => keys.indexOf(key) !== index);
+    if (twice.length > 0) {
+      const name = dto.rows.find((row) => nameKey(row.name) === twice[0])?.name;
+      throw new BadRequestException(`“${name}” is in the file more than once`);
+    }
+    const existing = await this.prisma.chatSimpleService.findMany({
+      where: { tenantId },
+    });
+    const byName = new Map(existing.map((row) => [nameKey(row.name), row]));
+    const plan = dto.rows.map((row) => {
+      const data = importColumns(row);
+      const match = byName.get(nameKey(row.name));
+      const action = !match
+        ? ('create' as const)
+        : sameService(match, data)
+          ? ('unchanged' as const)
+          : ('update' as const);
+      return { data, match, action };
+    });
+    const count = (action: string) =>
+      plan.filter((item) => item.action === action).length;
+    if (existing.length + count('create') > MAX_CHAT_SIMPLE_SERVICES) {
+      throw new ConflictException(
+        `At most ${MAX_CHAT_SIMPLE_SERVICES} services: you have ${existing.length} and the file adds ${count('create')}`,
+      );
+    }
+    const result: ChatSimpleServiceImportResult = {
+      dryRun: dto.dryRun,
+      created: count('create'),
+      updated: count('update'),
+      unchanged: count('unchanged'),
+      rows: plan.map((item) => ({ name: item.data.name, action: item.action })),
+    };
+    if (dto.dryRun) return result;
+
+    await this.prisma.$transaction(
+      async (tx) => {
+        const shop = await this.factShop(tx, tenantId);
+        for (const { data, match, action } of plan) {
+          if (action === 'unchanged') continue;
+          const saved = match
+            ? await this.updateImported(tx, tenantId, match.id, data)
+            : await tx.chatSimpleService.create({
+                data: { tenantId, ...data },
+              });
+          await this.replaceFact(tx, saved, shop);
+        }
+      },
+      { timeout: IMPORT_TIMEOUT_MS },
+    );
+    this.logger.log({
+      event: 'chat_services_imported',
+      tenantId,
+      created: result.created,
+      updated: result.updated,
+      unchanged: result.unchanged,
+    });
+    return result;
+  }
+
   async delete(tenantId: string, id: string): Promise<{ success: true }> {
     await this.prisma.$transaction(async (tx) => {
       const { count } = await tx.chatSimpleService.deleteMany({
@@ -84,15 +165,49 @@ export class ChatSimpleServices {
     return { success: true };
   }
 
+  /** An imported row over a service of this shop's own list (its id read above, scoped) */
+  private async updateImported(
+    tx: Prisma.TransactionClient,
+    tenantId: string,
+    id: string,
+    data: ReturnType<typeof importColumns>,
+  ): Promise<ChatSimpleService> {
+    await tx.chatSimpleService.updateMany({ where: { id, tenantId }, data });
+    return tx.chatSimpleService.findFirstOrThrow({ where: { id, tenantId } });
+  }
+
   /** Replaces the service's fact; none for a shop with `catalog` or without `chat` */
   private async writeFact(
     tx: Prisma.TransactionClient,
     service: ChatSimpleService,
   ): Promise<void> {
+    await this.replaceFact(
+      tx,
+      service,
+      await this.factShop(tx, service.tenantId),
+    );
+  }
+
+  private async replaceFact(
+    tx: Prisma.TransactionClient,
+    service: ChatSimpleService,
+    shop: ShopContext | null,
+  ): Promise<void> {
     const { tenantId } = service;
     await tx.chatKnowledge.deleteMany({
       where: { tenantId, sourceType: 'chat_service', sourceId: service.id },
     });
+    if (!shop) return;
+    await tx.chatKnowledge.create({
+      data: { ...simpleServiceFact(service, shop), tenantId },
+    });
+  }
+
+  /** The shop as its facts name it; null when its services get no facts */
+  private async factShop(
+    tx: Prisma.TransactionClient,
+    tenantId: string,
+  ): Promise<ShopContext | null> {
     const tenant = await tx.tenant.findUnique({
       where: { id: tenantId },
       select: {
@@ -110,15 +225,8 @@ export class ChatSimpleServices {
         },
       },
     });
-    if (!hasSimpleServices(tenant?.features ?? [])) return;
-    const shop = shopContext(
-      tenantId,
-      tenant?.businessProfile ?? null,
-      NO_LINKS,
-    );
-    await tx.chatKnowledge.create({
-      data: { ...simpleServiceFact(service, shop), tenantId },
-    });
+    if (!hasSimpleServices(tenant?.features ?? [])) return null;
+    return shopContext(tenantId, tenant?.businessProfile ?? null, NO_LINKS);
   }
 }
 
@@ -135,6 +243,30 @@ const columns = (dto: SaveChatSimpleServiceDto) => ({
   description: dto.description || null,
   link: dto.link ?? null,
 });
+
+/** Names match whatever their case and spacing */
+const nameKey = (name: string) =>
+  name.trim().replace(/\s+/g, ' ').toLowerCase();
+
+// An imported row is the whole service: an empty cell clears its field
+const importColumns = (dto: SaveChatSimpleServiceDto) => ({
+  ...columns(dto),
+  priceIsFrom: dto.priceIsFrom ?? false,
+});
+
+function sameService(
+  row: ChatSimpleService,
+  data: ReturnType<typeof importColumns>,
+): boolean {
+  return (
+    row.name === data.name &&
+    (row.price == null ? null : Number(row.price)) === data.price &&
+    row.priceIsFrom === data.priceIsFrom &&
+    row.duration === data.duration &&
+    row.description === data.description &&
+    row.link === data.link
+  );
+}
 
 function toResponse(row: ChatSimpleService): ChatSimpleServiceResponse {
   return {

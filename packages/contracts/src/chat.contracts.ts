@@ -287,13 +287,16 @@ export type SaveChatSimpleServiceDto = z.infer<
 /**
  * POST /chat/services/import (docs/design/onboarding.md OB3): a CSV file's rows, each the
  * whole service, matched to the list by name (case and spaces ignored): a match is updated,
- * the rest added; nothing is removed. `dryRun` answers what would happen and writes nothing.
+ * the rest added. `removeMissing` also removes the services the file does not name (the file
+ * becomes the list); without it nothing is removed. `dryRun` answers what would happen and
+ * writes nothing.
  */
 export const ImportChatSimpleServicesSchema = z.strictObject({
   rows: z
     .array(SaveChatSimpleServiceSchema)
     .min(1)
     .max(MAX_CHAT_SIMPLE_SERVICES),
+  removeMissing: optionalNotNull(z.boolean()),
   dryRun: z.boolean(),
 });
 export type ImportChatSimpleServicesDto = z.infer<
@@ -304,13 +307,15 @@ export const CHAT_SIMPLE_SERVICE_IMPORT_ACTIONS = [
   'create',
   'update',
   'unchanged',
+  'remove',
 ] as const;
 export const ChatSimpleServiceImportResultSchema = z.object({
   dryRun: z.boolean(),
   created: z.number().int(),
   updated: z.number().int(),
   unchanged: z.number().int(),
-  // In the file's order
+  removed: z.number().int(),
+  // In the file's order, then the services removed
   rows: z.array(
     z.object({
       name: z.string(),

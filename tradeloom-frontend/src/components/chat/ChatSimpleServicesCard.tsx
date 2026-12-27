@@ -149,7 +149,9 @@ export function ChatSimpleServicesCard({
         getToken={getToken}
         onImported={(result) => {
           setImporting(false);
-          setNotice(`Imported: ${result.created} new, ${result.updated} changed. The bot quotes them at once.`);
+          setNotice(
+            `Imported: ${result.created} new, ${result.updated} changed${result.removed > 0 ? `, ${result.removed} removed` : ''}. The bot quotes them at once.`,
+          );
           setReload((n) => n + 1);
           onChanged();
         }}

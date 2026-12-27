@@ -159,6 +159,7 @@ describe('ChatSimpleServices', () => {
     it('a dry run says what would be added, updated and left, writing nothing', async () => {
       const result = await service.import('t1', {
         dryRun: true,
+        removeMissing: false,
         rows: [
           { ...same, name: 'DÄCKBYTE' },
           { name: 'Hjulinställning', price: 900, priceIsFrom: undefined },
@@ -170,6 +171,7 @@ describe('ChatSimpleServices', () => {
         created: 1,
         updated: 1,
         unchanged: 0,
+        removed: 0,
         rows: [
           { name: 'DÄCKBYTE', action: 'update' },
           { name: 'Hjulinställning', action: 'create' },
@@ -184,6 +186,7 @@ describe('ChatSimpleServices', () => {
     it('leaves an identical row alone and writes the rest with their facts, scoped to the shop', async () => {
       const result = await service.import('t1', {
         dryRun: false,
+        removeMissing: false,
         rows: [same, { name: 'Balansering', price: 200, priceIsFrom: true }],
       });
       expect(result).toMatchObject({ created: 1, updated: 0, unchanged: 1 });
@@ -205,6 +208,7 @@ describe('ChatSimpleServices', () => {
     it('updates a match by id and tenant; an empty cell clears its field', async () => {
       await service.import('t1', {
         dryRun: false,
+        removeMissing: false,
         rows: [{ ...same, price: null }],
       });
       expect(tx.chatSimpleService.updateMany).toHaveBeenCalledWith({
@@ -213,10 +217,60 @@ describe('ChatSimpleServices', () => {
       });
     });
 
+    it('removes the services the file does not name only when asked, with their facts', async () => {
+      prisma.chatSimpleService.findMany.mockResolvedValue([
+        { ...existing, price: 499 },
+        { ...row, id: 'cs2', name: 'Gammal' },
+      ]);
+      const kept = await service.import('t1', {
+        dryRun: true,
+        removeMissing: false,
+        rows: [same],
+      });
+      expect(kept.removed).toBe(0);
+      const result = await service.import('t1', {
+        dryRun: false,
+        removeMissing: true,
+        rows: [same],
+      });
+      expect(result).toMatchObject({ unchanged: 1, removed: 1 });
+      expect(result.rows).toContainEqual({ name: 'Gammal', action: 'remove' });
+      expect(tx.chatSimpleService.deleteMany).toHaveBeenCalledWith({
+        where: { id: { in: ['cs2'] }, tenantId: 't1' },
+      });
+      expect(tx.chatKnowledge.deleteMany).toHaveBeenCalledWith({
+        where: {
+          tenantId: 't1',
+          sourceType: 'chat_service',
+          sourceId: { in: ['cs2'] },
+        },
+      });
+    });
+
+    it('counts the removed ones against the limit', async () => {
+      prisma.chatSimpleService.findMany.mockResolvedValue(
+        Array.from({ length: MAX_CHAT_SIMPLE_SERVICES }, (_, i) => ({
+          ...row,
+          id: `cs${i}`,
+          name: `S${i}`,
+        })),
+      );
+      const result = await service.import('t1', {
+        dryRun: true,
+        removeMissing: true,
+        rows: [{ name: 'New', priceIsFrom: undefined }],
+      });
+      expect(result).toMatchObject({
+        created: 1,
+        removed: MAX_CHAT_SIMPLE_SERVICES,
+      });
+    });
+
     it('refuses a name twice in the file (400) and a list over the limit (409)', async () => {
       await expect(
         service.import('t1', {
           dryRun: true,
+          removeMissing: false,
           rows: [
             { name: 'A', priceIsFrom: undefined },
             { name: ' a ', priceIsFrom: undefined },
@@ -233,6 +287,7 @@ describe('ChatSimpleServices', () => {
       await expect(
         service.import('t1', {
           dryRun: true,
+          removeMissing: false,
           rows: [{ name: 'New', priceIsFrom: undefined }],
         }),
       ).rejects.toMatchObject({ status: 409 });

@@ -113,7 +113,13 @@ export class ChatSimpleServices {
     });
     const count = (action: string) =>
       plan.filter((item) => item.action === action).length;
-    if (existing.length + count('create') > MAX_CHAT_SIMPLE_SERVICES) {
+    // The file becomes the list: the services it does not name go (only when asked)
+    const named = new Set(dto.rows.map((row) => nameKey(row.name)));
+    const removed = dto.removeMissing
+      ? existing.filter((row) => !named.has(nameKey(row.name)))
+      : [];
+    const total = existing.length - removed.length + count('create');
+    if (total > MAX_CHAT_SIMPLE_SERVICES) {
       throw new ConflictException(
         `At most ${MAX_CHAT_SIMPLE_SERVICES} services: you have ${existing.length} and the file adds ${count('create')}`,
       );
@@ -123,12 +129,33 @@ export class ChatSimpleServices {
       created: count('create'),
       updated: count('update'),
       unchanged: count('unchanged'),
-      rows: plan.map((item) => ({ name: item.data.name, action: item.action })),
+      removed: removed.length,
+      rows: [
+        ...plan.map((item) => ({ name: item.data.name, action: item.action })),
+        ...removed.map((row) => ({
+          name: row.name,
+          action: 'remove' as const,
+        })),
+      ],
     };
     if (dto.dryRun) return result;
+    const removedIds = removed.map((row) => row.id);
 
     await this.prisma.$transaction(
       async (tx) => {
+        if (removedIds.length > 0) {
+          // Ids from this shop's own list, read above; their facts go with them
+          await tx.chatSimpleService.deleteMany({
+            where: { id: { in: removedIds }, tenantId },
+          });
+          await tx.chatKnowledge.deleteMany({
+            where: {
+              tenantId,
+              sourceType: 'chat_service',
+              sourceId: { in: removedIds },
+            },
+          });
+        }
         const shop = await this.factShop(tx, tenantId);
         for (const { data, match, action } of plan) {
           if (action === 'unchanged') continue;
@@ -148,6 +175,7 @@ export class ChatSimpleServices {
       created: result.created,
       updated: result.updated,
       unchanged: result.unchanged,
+      removed: result.removed,
     });
     return result;
   }

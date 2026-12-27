@@ -34,7 +34,7 @@ Noted 2026-12-27, after OB1–OB3 went live:
 4. **An hourly signup limit per IP** (B7): today signup shares the password routes' 10 a minute.
 5. **The Shops screen does not show whether the owner confirmed the email** (only Signups does). Add it if the operator needs it there.
 6. **The checklists cannot be hidden by the shop**; a fresh shop on the full Tradeloom plan sees 17 steps on two cards. Revisit (merge the cards, or a Hide button) if shops find it long.
-7. **The services import never removes**: a shop clears its list one service at a time. A "replace the whole list" option only if a shop asks.
+7. ~~**The services import never removes**~~: done 2026-12-27, see OB3 → Remove the services not in the file.
 8. **A chat-only shop that moves up to the catalog** keeps its simple list unused; the one-time move into the catalog is not built (docs/design/chatbot.md step 4a).
 
 ## OB3: a chat-only shop's services from a CSV file
@@ -42,9 +42,10 @@ Noted 2026-12-27, after OB1–OB3 went live:
 ### Decisions
 
 - **Export CSV and Import CSV** on Chat → Knowledge → Your services and prices. The export's columns are the import's (Service, Price, From price, Time, Description, Link; Swedish headers such as Tjänst, Pris, Frånpris, Tid also read), so a shop exports, edits in a spreadsheet and imports again. A Swedish shop's file uses `;` and a decimal comma, like every CSV in Tradeloom.
-- **Matched by name** (case and spacing ignored): a match is updated, the rest added, **nothing removed** (Remove stays one by one). Each row is the whole service: an empty cell clears that field, an empty From price is no.
+- **Matched by name** (case and spacing ignored): a match is updated, the rest added. Nothing is removed unless asked (next point).
+- **Remove the services not in the file** (added 2026-12-27): a checkbox in the import window, off by default (`removeMissing`); ticked, the file becomes the whole list. The dry run lists each service that would go as Removed (in red), the button says **Import and remove**, and the browser asks once more before anything is removed. The removed services and their bot facts go in the same transaction as the rest; they count against the 200-service limit before the new ones are added. Each row is the whole service: an empty cell clears that field, an empty From price is no.
 - **Checked twice**: the screen reads the file with the API's own schema and lists errors by spreadsheet row before anything is sent; the server's **dry run** (`dryRun: true`) then shows each row as New, Changed or No change, and only **Import** writes.
-- **All or nothing**: every row and its bot fact in one transaction (`chat_service` facts as for a single edit). A name twice in the file is a 400; more than `MAX_CHAT_SIMPLE_SERVICES` (200) in all is a 409.
+- **All or nothing**: every row and its bot fact in one transaction (`chat_service` facts as for a single edit). A name twice in the file is a 400; more than `MAX_CHAT_SIMPLE_SERVICES` (200) after the import is a 409.
 - Route: `POST /api/chat/services/import` (admins, feature `chat`), `ImportChatSimpleServicesSchema`, `ChatSimpleServiceImportResultSchema`.
 
 ## OB2: a checklist for the rest of the plan
@@ -81,6 +82,7 @@ auth-service owns users, so it owns the confirmation (`EmailVerificationService`
 ### Verification
 
 - Unit: `email-verification.service.spec.ts` (create, confirm, expired, used, resend throttle, same answer), the email values in `render-email.spec.ts`, the signup, invitation and reset paths in their specs.
+- OB3 removal: spec cases (only when asked, with facts, against the limit); throwaway stack: without the option nothing goes, the dry run lists the removals and writes nothing, the import makes the list the file with its facts, another shop's same-named service stays, a non-boolean option 400; the window: off by default, ticked shows Removed and Import and remove, asks first, then the notice.
 - OB3: the import cases in `chat-simple-services.spec.ts`, `simple-service-csv.test.ts`; throwaway stack: dry run writes nothing, import adds with facts, a name in another case updates, an empty cell clears, 400 for a name twice / an http link / an unknown column / no rows, 409 over 200, 197 rows with facts in 290 ms, another shop untouched, Staff and a plan without chat 403; screens: errors by row, the dry run, Import, the notice and list, Export's columns.
 - OB2: `setup-steps.test.ts`; throwaway stack: the Tradeloom plan shows both cards (11 steps in three groups), a step is ticked by its data, a step's link opens its tab, a Chat plan shows no shop card, a catalog-only plan asks for business details first.
 - Throwaway stack: a signup that waits gets `signup_received` with a working link; the link confirms once, then 400; Send again within the minute sends nothing; the Signups screen shows confirmed; a profile email change makes it unconfirmed and sends `email_confirm`.

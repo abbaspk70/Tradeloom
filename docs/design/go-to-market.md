@@ -66,9 +66,26 @@ answer test on their data (paid, with the user's agreement).
   Tradeloom creates a **demo shop** (marked as a demo: never billed, never in the Shops
   screen's numbers or the statistics, deleted after a set time unless turned into a real shop),
   reads the site's pages into its knowledge, and opens its Try it chat. Today the same takes a
-  hand-made signup and setup. Open before designing: how a demo becomes the shop's own account
-  (hand over by an invitation to the owner's email, or start fresh), and a limit on the Claude
-  usage of demos.
+  hand-made signup and setup. Proposed design (2026-12-27):
+  - **A demo is a real shop, marked**: a new column `Tenant.demoUntil` (both "a demo" and its
+    expiry date), with no people in it. The operator opens its Try it chat from the owner area
+    (which may read across shops), never by signing in as the shop.
+  - **Hand-over, not a fresh signup**: when the owner says yes, **Hand over** takes their email
+    and sends the existing team invitation (`team_invite`); they set a password and become the
+    shop's Admin. Then `demoUntil` is cleared and the plan starts (trial included) through
+    billing-service as for any shop; nothing is billed while it is a demo. The owner keeps
+    everything they saw (services, read pages, the operator's tweaks): the bot they liked is
+    the bot they get. A fresh signup with the demo's data copied across shops was rejected:
+    complicated, and it loses the tested bot.
+  - **Claude usage capped by what exists**: a **Demo** plan (data on the Plans screen, never
+    offered at signup) with `chat` and a small allowance (about 50 answers), so the existing
+    allowance stops answers at 100 % and shows the contact form. A demo gets no chat key and its
+    chat stays switched off, so only Try it reaches it.
+  - **Bounded**: a demo is deleted after 30 days unless handed over (a daily job; the operator is
+    warned a few days before), at most about 20 active demos at once, and demos are left out of
+    the Shops screen's numbers and the statistics.
+  - To check after the first pilots: the demos' Claude cost in their usage statistics, and
+    whether 50 answers are enough for a sales conversation.
 
 ### Soon after
 

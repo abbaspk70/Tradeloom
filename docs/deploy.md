@@ -76,13 +76,15 @@ Return to `main` (`git checkout main`) once the fix is pushed.
 
 ## The test shop
 
-A shop on the live server for checking signed-in screens after a deploy (created 2026-12-27):
+A shop on the live server for Tradeloom's own testing: checking signed-in screens after a
+deploy (created 2026-12-27). It is a test account, not a demo shown to shops (those are the
+demo shops of go-to-market.md M3, made per prospect):
 **Tradeloom test shop** (`tradeloom-test-shop`). Its admin's sign-in is the platform owner's
 second email address; the password is only in the Mac's Keychain (service
 `tradeloom-live-test-shop`), never in the repository, a chat or a note.
 
 - It is a real shop in the live database, so it counts in the owner area's Shops and Billing
-  numbers until demos are marked (go-to-market.md M3).
+  numbers (on Free given by Tradeloom it adds no income).
 - It never gets a store connection and its chat stays switched off with no chat key: no sync to
   a live store, and no Claude usage. Try it is used only with the user's agreement (real cost).
 - Checks sign in through the login page in a browser, like a person; never by minting a token.

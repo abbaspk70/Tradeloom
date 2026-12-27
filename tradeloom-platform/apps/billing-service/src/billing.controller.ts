@@ -3,6 +3,7 @@ import { MessagePattern, Payload } from '@nestjs/microservices';
 import { MESSAGE_PATTERNS } from '@app/shared';
 import type { MessagePayload } from '@app/shared';
 import { BillingSettingsService } from './plans/billing-settings.service';
+import { OwnerBillingService } from './owner/owner-billing.service';
 import { OwnerShopsService } from './owner/owner-shops.service';
 import { PlanService } from './plans/plan.service';
 import { ShopBillingService } from './shop-billing/shop-billing.service';
@@ -19,6 +20,7 @@ export class BillingController {
     private readonly settings: BillingSettingsService,
     private readonly subscriptions: SubscriptionService,
     private readonly shops: OwnerShopsService,
+    private readonly ownerBilling: OwnerBillingService,
     private readonly shopBilling: ShopBillingService,
     private readonly stripeWebhooks: StripeWebhookService,
   ) {}
@@ -86,6 +88,19 @@ export class BillingController {
     @Payload() query: MessagePayload<typeof MESSAGE_PATTERNS.OWNER_SHOP_LIST>,
   ) {
     return this.shops.list(query);
+  }
+
+  @MessagePattern(MESSAGE_PATTERNS.OWNER_BILLING_GET)
+  getOwnerBilling() {
+    return this.ownerBilling.overview();
+  }
+
+  @MessagePattern(MESSAGE_PATTERNS.OWNER_BILLING_PAYING)
+  listPaying(
+    @Payload()
+    query: MessagePayload<typeof MESSAGE_PATTERNS.OWNER_BILLING_PAYING>,
+  ) {
+    return this.ownerBilling.paying(query);
   }
 
   @MessagePattern(MESSAGE_PATTERNS.OWNER_SHOP_SET_PLAN)

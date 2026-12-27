@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { PrismaService, getErrorMessage } from '@app/shared';
 import type Stripe from 'stripe';
 import { MessagePackService } from '../packs/message-pack.service';
+import { PaymentService } from '../payments/payment.service';
 import { SubscriptionService } from '../subscriptions/subscription.service';
 import { StripeAccount } from './stripe-account';
 import { subscriptionIdOf } from './stripe-sync';
@@ -21,6 +22,7 @@ export class StripeWebhookService {
     private readonly account: StripeAccount,
     private readonly subscriptions: SubscriptionService,
     private readonly packs: MessagePackService,
+    private readonly payments: PaymentService,
   ) {}
 
   async handle(
@@ -34,6 +36,11 @@ export class StripeWebhookService {
     });
     if (handled) {
       this.logger.debug({ event: 'stripe_event_repeated', id: event.id });
+      return { received: true };
+    }
+    // A paid invoice (a plan's or a pack's): the owner's income
+    if (PaymentService.isPayment(event)) {
+      await this.payments.record(event);
       return { received: true };
     }
     // A pack of extra messages: a one-time payment, no subscription

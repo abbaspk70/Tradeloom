@@ -91,6 +91,7 @@ model Tenant {
   chatSettings          ChatSettings?
   subscription          Subscription?
   ownPlanPrices         PlanPrice[]
+  payments              Payment[]
   messagePacks          MessagePack[]
   chatKeys              ChatKey[]
   chatQuestions         ChatQuestion[]
@@ -1961,6 +1962,12 @@ enum BillingCurrency {
   EUR
 }
 
+// What a payment was for: the plan's subscription, or a pack of extra chat messages
+enum PaymentKind {
+  plan
+  pack
+}
+
 enum BillingInterval {
   month
   year
@@ -2036,6 +2043,25 @@ model BillingSettings {
   // The Stripe customer portal's settings Tradeloom made (card, invoices, cancel)
   stripePortalConfigId String?
   updatedAt            DateTime @updatedAt
+}
+
+// A paid Stripe invoice (docs/design/billing.md § 1, B6c), from Stripe's invoice.paid
+// webhook: the owner's income per month and currency. Kept when the shop is deleted
+model Payment {
+  // Stripe's invoice id
+  id         String          @id
+  tenantId   String?
+  tenant     Tenant?         @relation(fields: [tenantId], references: [id], onDelete: SetNull)
+  kind       PaymentKind
+  currency   BillingCurrency
+  // Minor units as paid, VAT included, and the VAT in it
+  amountPaid Int
+  tax        Int
+  paidAt     DateTime
+  createdAt  DateTime        @default(now())
+
+  @@index([paidAt])
+  @@index([tenantId])
 }
 
 // Extra chat messages a shop bought for one month (docs/design/billing.md § 6), by

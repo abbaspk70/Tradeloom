@@ -102,6 +102,8 @@ export const MESSAGE_PATTERNS = {
   BILLING_SETTINGS_SAVE: 'billing.settings.save',
   OWNER_SHOP_LIST: 'billing.owner.shop_list',
   OWNER_SHOP_SET_PLAN: 'billing.owner.shop_set_plan',
+  OWNER_BILLING_GET: 'billing.owner.billing_get',
+  OWNER_BILLING_PAYING: 'billing.owner.billing_paying',
   BILLING_SHOP_GET: 'billing.shop.get',
   BILLING_CHECKOUT_START: 'billing.shop.checkout_start',
   BILLING_PORTAL_OPEN: 'billing.shop.portal_open',

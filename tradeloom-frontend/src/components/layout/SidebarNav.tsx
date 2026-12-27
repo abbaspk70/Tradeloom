@@ -149,6 +149,7 @@ const SECTIONS: NavSection[] = [
       { name: 'Signups', href: '/owner/signups' },
       { name: 'Shops', href: '/owner/shops' },
       { name: 'Plans', href: '/owner/plans' },
+      { name: 'Billing', href: '/owner/billing' },
     ],
     platformOnly: true,
   },

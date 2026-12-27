@@ -25,6 +25,7 @@ import type {
   AcceptInviteDto,
   ChangeMemberRoleDto,
   SignupReviewQuery,
+  OwnerPayingQuery,
   OwnerShopsQuery,
   CreatePlanDto,
   SavePlanDto,
@@ -1145,6 +1146,8 @@ export interface MessagePayloads {
   [MESSAGE_PATTERNS.BILLING_SETTINGS_GET]: Record<string, never>;
   [MESSAGE_PATTERNS.BILLING_SETTINGS_SAVE]: SaveBillingSettingsDto;
   [MESSAGE_PATTERNS.OWNER_SHOP_LIST]: OwnerShopsQuery;
+  [MESSAGE_PATTERNS.OWNER_BILLING_GET]: Record<string, never>;
+  [MESSAGE_PATTERNS.OWNER_BILLING_PAYING]: OwnerPayingQuery;
   /** tenantId: the shop changed; never the operator's own (reviewerTenantId) */
   [MESSAGE_PATTERNS.OWNER_SHOP_SET_PLAN]: {
     tenantId: string;

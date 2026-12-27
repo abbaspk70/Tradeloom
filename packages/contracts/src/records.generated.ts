@@ -70,6 +70,8 @@ export const ChatLeadStatusValues = ['new', 'contacted', 'closed'] as const;
 
 export const BillingCurrencyValues = ['SEK', 'EUR'] as const;
 
+export const PaymentKindValues = ['plan', 'pack'] as const;
+
 export const BillingIntervalValues = ['month', 'year'] as const;
 
 export const SubscriptionStateValues = ['pending', 'trialing', 'active', 'past_due', 'ended', 'free'] as const;
@@ -1043,6 +1045,18 @@ export const BillingSettingsRecordSchema = z.object({
   updatedAt: z.iso.datetime(),
 });
 export type BillingSettingsRecord = z.infer<typeof BillingSettingsRecordSchema>;
+
+export const PaymentRecordSchema = z.object({
+  id: z.string(),
+  tenantId: z.string().nullable(),
+  kind: z.enum(PaymentKindValues),
+  currency: z.enum(BillingCurrencyValues),
+  amountPaid: z.number().int(),
+  tax: z.number().int(),
+  paidAt: z.iso.datetime(),
+  createdAt: z.iso.datetime(),
+});
+export type PaymentRecord = z.infer<typeof PaymentRecordSchema>;
 
 export const MessagePackRecordSchema = z.object({
   id: z.string(),

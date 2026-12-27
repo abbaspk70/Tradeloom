@@ -1,6 +1,7 @@
 import Stripe from 'stripe';
 import type { PrismaService } from '@app/shared';
 import type { MessagePackService } from '../packs/message-pack.service';
+import type { PaymentService } from '../payments/payment.service';
 import type { SubscriptionService } from '../subscriptions/subscription.service';
 import type { StripeAccount } from './stripe-account';
 import { StripeWebhookService } from './stripe-webhook.service';
@@ -18,11 +19,13 @@ describe('StripeWebhookService', () => {
   const prisma = { stripeEvent: { findUnique: jest.fn() } };
   const subscriptions = { syncFromStripe: jest.fn(), recordEvent: jest.fn() };
   const packs = { record: jest.fn() };
+  const payments = { record: jest.fn() };
   const service = new StripeWebhookService(
     prisma as unknown as PrismaService,
     account as unknown as StripeAccount,
     subscriptions as unknown as SubscriptionService,
     packs as unknown as MessagePackService,
+    payments as unknown as PaymentService,
   );
   const signed = (event: object) => {
     const payload = JSON.stringify(event);
@@ -72,6 +75,21 @@ describe('StripeWebhookService', () => {
     expect(subscriptions.syncFromStripe).not.toHaveBeenCalled();
   });
 
+  it('records a paid invoice as income, without touching the subscription', async () => {
+    const invoiceEvent = {
+      id: 'evt_inv',
+      object: 'event',
+      type: 'invoice.paid',
+      data: { object: { id: 'in_1', object: 'invoice' } },
+    };
+    await service.handle(...signed(invoiceEvent));
+    expect(payments.record).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'evt_inv', type: 'invoice.paid' }),
+    );
+    expect(retrieve).not.toHaveBeenCalled();
+    expect(subscriptions.recordEvent).not.toHaveBeenCalled();
+  });
+
   it('skips an event already handled', async () => {
     prisma.stripeEvent.findUnique.mockResolvedValue({ id: 'evt_1' });
     await service.handle(...signed(subscriptionEvent));
@@ -107,14 +125,14 @@ describe('StripeWebhookService', () => {
       ...signed({
         id: 'evt_2',
         object: 'event',
-        type: 'invoice.paid',
+        type: 'invoice.finalized',
         data: { object: { id: 'in_1' } },
       }),
     );
     expect(retrieve).not.toHaveBeenCalled();
     expect(subscriptions.recordEvent).toHaveBeenCalledWith({
       id: 'evt_2',
-      type: 'invoice.paid',
+      type: 'invoice.finalized',
     });
   });
 });

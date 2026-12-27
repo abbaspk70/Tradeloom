@@ -12,6 +12,7 @@ import { ClientProxy } from '@nestjs/microservices';
 import {
   CreatePlanSchema,
   MESSAGE_PATTERNS,
+  OwnerPayingQuerySchema,
   OwnerShopsQuerySchema,
   PlanKeySchema,
   ReorderPlansSchema,
@@ -26,6 +27,7 @@ import {
 import type {
   AuthenticatedUser,
   CreatePlanDto,
+  OwnerPayingQuery,
   OwnerShopsQuery,
   ReorderPlansDto,
   SaveBillingSettingsDto,
@@ -55,6 +57,26 @@ export class OwnerController {
     return sendMessage(
       this.billingClient,
       MESSAGE_PATTERNS.OWNER_SHOP_LIST,
+      query,
+    );
+  }
+
+  /** Income, what paying shops bring, failed payments and cancellations (B6c) */
+  @Get('billing')
+  async billing() {
+    return sendMessage(
+      this.billingClient,
+      MESSAGE_PATTERNS.OWNER_BILLING_GET,
+      {},
+    );
+  }
+
+  /** Who pays what: shops with a running Stripe subscription */
+  @Get('billing/paying')
+  async paying(@ZodQuery(OwnerPayingQuerySchema) query: OwnerPayingQuery) {
+    return sendMessage(
+      this.billingClient,
+      MESSAGE_PATTERNS.OWNER_BILLING_PAYING,
       query,
     );
   }

@@ -2,6 +2,7 @@ import * as Contracts from '@tradeloom/contracts';
 import { fetchParsed, toQueryString } from './client';
 import type {
   CreatePlanData,
+  OwnerPayingPageQuery,
   OwnerShopsPageQuery,
   PlanPriceInput,
   SaveBillingSettingsData,
@@ -16,7 +17,13 @@ export const ownerApi = {
   getShops: (token: string, query: OwnerShopsPageQuery = {}) =>
     fetchParsed(Contracts.OwnerShopPageSchema, `/owner/shops${toQueryString(query)}`, { token }),
 
-  /** The shop's plan; its features and allowance follow on its next request */
+  /** The Billing screen: income per month, recurring income, states, failed payments, cancellations */
+  getBilling: (token: string) => fetchParsed(Contracts.OwnerBillingSchema, '/owner/billing', { token }),
+
+  /** Who pays what: shops with a running Stripe subscription, by name */
+  getPaying: (token: string, query: OwnerPayingPageQuery = {}) =>
+    fetchParsed(Contracts.OwnerPayingPageSchema, `/owner/billing/paying${toQueryString(query)}`, { token }),
+
   /** The plan; free: given by Tradeloom; deal: its own messages, features and note (null removes it) */
   setShopPlan: (token: string, tenantId: string, data: SetShopPlanData) =>
     fetchParsed(Contracts.ShopPlanSchema, `/owner/shops/${tenantId}/plan`, {

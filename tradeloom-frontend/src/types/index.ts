@@ -252,6 +252,9 @@ export type SignupReviewPageQuery = Partial<Contracts.SignupReviewQuery>;
 // The owner area's Shops screen (super admins)
 export type OwnerShop = Contracts.OwnerShop;
 export type OwnerShopsPageQuery = Partial<Contracts.OwnerShopsQuery>;
+export type OwnerBilling = Contracts.OwnerBilling;
+export type OwnerPayingShop = Contracts.OwnerPayingShop;
+export type OwnerPayingPageQuery = Partial<Contracts.OwnerPayingQuery>;
 export type ShopPlan = Contracts.ShopPlan;
 export type ShopDeal = Contracts.ShopDeal;
 

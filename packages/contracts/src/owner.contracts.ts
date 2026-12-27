@@ -1,8 +1,14 @@
 import { z } from 'zod';
 import { PageQuerySchema, paginatedResponse } from './common.contracts';
-import { TenantRecordSchema } from './records.generated';
+import { PaymentKindValues, TenantRecordSchema } from './records.generated';
 import { TenantApprovalSchema } from './signup-review.contracts';
-import { ShopPlanSchema } from './plans.contracts';
+import {
+  BillingCurrencySchema,
+  PaymentsModeSchema,
+  PlanPriceSchema,
+  ShopPlanSchema,
+  SubscriptionStateSchema,
+} from './plans.contracts';
 
 // Tradeloom's owner area (docs/design/billing.md § 1): what the operator (super admin)
 // sees across every shop. Only the /owner/* routes read across shops.
@@ -43,3 +49,76 @@ export type OwnerShop = z.infer<typeof OwnerShopSchema>;
 
 export const OwnerShopPageSchema = paginatedResponse(OwnerShopSchema);
 export type OwnerShopPage = z.infer<typeof OwnerShopPageSchema>;
+
+// The owner's Billing screen (docs/design/billing.md § 1, B6c): income from what Stripe
+// reported paid, what paying shops bring each month, failed payments and cancellations
+
+export const PaymentKindSchema = z.enum(PaymentKindValues);
+export type PaymentKind = z.infer<typeof PaymentKindSchema>;
+
+/** A shop on the Billing screen's lists: its name, plan and what it pays (null until it pays) */
+const BillingShopSchema = z.object({
+  tenantId: z.string(),
+  name: z.string(),
+  plan: z.string(),
+  price: PlanPriceSchema.nullable(),
+});
+
+/** GET /owner/billing */
+export const OwnerBillingSchema = z.object({
+  payments: PaymentsModeSchema,
+  /** Paid per month (UTC) and currency, the last 12 months, newest first; minor units, VAT included */
+  income: z.array(
+    z.object({
+      month: z.string(),
+      currency: BillingCurrencySchema,
+      plans: z.number().int(),
+      packs: z.number().int(),
+      tax: z.number().int(),
+      payments: z.number().int(),
+    }),
+  ),
+  /** What subscriptions paying now (active, payment failed) bring a month, excl. VAT (a yearly price / 12) */
+  recurring: z.array(
+    z.object({
+      currency: BillingCurrencySchema,
+      monthly: z.number().int(),
+      subscriptions: z.number().int(),
+    }),
+  ),
+  /** Shops per subscription state */
+  states: z.array(
+    z.object({ state: SubscriptionStateSchema, shops: z.number().int() }),
+  ),
+  /** Payment failed: since when, and when the grace days end it */
+  failing: z.array(
+    BillingShopSchema.extend({
+      since: z.iso.datetime().nullable(),
+      graceEndsAt: z.iso.datetime().nullable(),
+    }),
+  ),
+  /** Cancelled in Stripe's portal: running until the period's end */
+  cancelling: z.array(
+    BillingShopSchema.extend({ periodEnd: z.iso.datetime().nullable() }),
+  ),
+});
+export type OwnerBilling = z.infer<typeof OwnerBillingSchema>;
+
+/** GET /owner/billing/paying: shops with a Stripe subscription, by name; `search` in the name */
+export const OwnerPayingQuerySchema = PageQuerySchema.extend({
+  search: z.string().trim().min(1).max(100).optional(),
+});
+export type OwnerPayingQuery = z.infer<typeof OwnerPayingQuerySchema>;
+
+export const OwnerPayingShopSchema = BillingShopSchema.extend({
+  state: SubscriptionStateSchema,
+  /** Paying its own price (B6b), not the plan's */
+  ownPrice: z.boolean(),
+  currentPeriodEnd: z.iso.datetime().nullable(),
+  cancelAtPeriodEnd: z.boolean(),
+  trialEndsAt: z.iso.datetime().nullable(),
+});
+export type OwnerPayingShop = z.infer<typeof OwnerPayingShopSchema>;
+
+export const OwnerPayingPageSchema = paginatedResponse(OwnerPayingShopSchema);
+export type OwnerPayingPage = z.infer<typeof OwnerPayingPageSchema>;

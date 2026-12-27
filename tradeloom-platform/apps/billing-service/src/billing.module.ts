@@ -6,7 +6,9 @@ import { BillingClockWorker } from './subscriptions/billing-clock.worker';
 import { BillingEmailsService } from './subscriptions/billing-emails.service';
 import { BillingEventsWorker } from './subscriptions/billing-events.worker';
 import { BillingSettingsService } from './plans/billing-settings.service';
+import { OwnerBillingService } from './owner/owner-billing.service';
 import { OwnerShopsService } from './owner/owner-shops.service';
+import { PaymentService } from './payments/payment.service';
 import { MessagePackService } from './packs/message-pack.service';
 import { PlanService } from './plans/plan.service';
 import { SubscriptionService } from './subscriptions/subscription.service';
@@ -30,6 +32,8 @@ import { StripeWebhookService } from './stripe/stripe-webhook.service';
     BillingSettingsService,
     SubscriptionService,
     OwnerShopsService,
+    OwnerBillingService,
+    PaymentService,
     BillingEventsWorker,
     BillingEmailsService,
     BillingClockWorker,

@@ -242,6 +242,7 @@ A **Chat** section in the sidebar (feature `chat`):
 - Tradeloom's own domain (needed for the widget's address and, later, the app).
 - The processing agreement's text and its legal review (4e, left for later 2026-12-25).
 - The emails' sender for a second shop (noted 2026-12-26): today every shop's email comes from phoneneed.se's address and Brevo account; see [emails.md](emails.md) → the sender for a second shop. Waits for Tradeloom's own domain.
+- **Quote estimates** (proposed 2026-12-27, **later**: when the chatbot's capabilities are expanded, e.g. for cleaning companies, painters, gardeners or movers that price by size or quantity). Today a service has a fixed, "from" or range price or none, and the bot never works out a figure, so a visitor asking "flyttstädning 75 kvm?" gets the range and the contact form. Proposed, on the trade-in estimate's pattern: price rules per chat-only service (a start price, a price per unit such as m², hour, room or window, a minimum), extras with their own prices, a RUT setting (shown before or after RUT, the labour share), a quote-estimate tool that asks for what is missing and calculates (never the model), the figure given as preliminary, and the estimate's details on the lead (Leads and the lead email) for the shop to confirm or adjust like Confirm booking. About 2–3 days. A formal quote the customer accepts online only when a customer needs it.
 
 ## Verification (when built)
 

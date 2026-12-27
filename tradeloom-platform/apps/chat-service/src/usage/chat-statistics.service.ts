@@ -1,15 +1,12 @@
 import { Injectable } from '@nestjs/common';
-import { CHAT_STATISTICS_MONTHS, PrismaService } from '@app/shared';
+import { addMonths, CHAT_STATISTICS_MONTHS, PrismaService } from '@app/shared';
 import type { ChatStatisticsResponse } from '@app/shared';
 import { monthAllowance, usageMonth } from './chat-month';
 
 /** The last `count` months, this one first ("2026-12", "2026-11", …) */
 export function lastMonths(count: number, now: Date = new Date()): string[] {
-  return Array.from({ length: count }, (_, back) =>
-    usageMonth(
-      new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - back, 1)),
-    ),
-  );
+  const current = usageMonth(now);
+  return Array.from({ length: count }, (_, back) => addMonths(current, -back));
 }
 
 /**

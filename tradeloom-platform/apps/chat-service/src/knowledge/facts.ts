@@ -7,6 +7,7 @@ import {
   profileLocale,
   repairDetails,
   toOpeningHours,
+  shopDate,
 } from '@app/shared';
 import type { Locale, RepairDetailsSource, TradeInDevice } from '@app/shared';
 import type { ChatKnowledgeSource } from '@prisma/client';
@@ -78,7 +79,8 @@ export function shopContext(
 const money = (price: Price, shop: ShopContext) =>
   formatMoney(Number(price), shop.locale, shop.currency);
 
-const day = (date: Date) => date.toISOString().slice(0, 10);
+// The shop's date: a campaign from midnight on the 24th starts on the 24th
+const day = (date: Date) => shopDate(date);
 
 // "Label: value" lines, leaving out the empty ones
 const lines = (entries: [string, string | null | undefined][]) =>

@@ -6,25 +6,40 @@ import {
 } from './chat-weekly-summary.worker';
 
 describe('summaryWeek', () => {
-  it('is the Monday-to-Sunday week before the run (UTC)', () => {
-    // Monday 28 December, 06:00 UTC (07:00 in Sweden)
+  it('is the Monday-to-Sunday week before the run, on the shop’s clock', () => {
+    // Monday 28 December, 06:00 UTC (07:00 in Sweden); the week starts at Swedish midnight
     expect(summaryWeek(new Date('2026-12-28T06:00:00Z'))).toEqual({
-      start: new Date('2026-12-21T00:00:00Z'),
-      end: new Date('2026-12-28T00:00:00Z'),
+      start: new Date('2026-12-20T23:00:00Z'),
+      end: new Date('2026-12-27T23:00:00Z'),
       from: '2026-12-21',
       to: '2026-12-27',
     });
   });
 
   it('gives the last whole week on any other day too', () => {
-    expect(summaryWeek(new Date('2027-01-03T23:59:00Z'))).toMatchObject({
+    // Sunday 3 January 22:59 UTC is still Sunday in Sweden; 23:30 UTC is Monday 00:30
+    expect(summaryWeek(new Date('2027-01-03T22:59:00Z'))).toMatchObject({
       from: '2026-12-21',
       to: '2026-12-27',
+    });
+    expect(summaryWeek(new Date('2027-01-03T23:30:00Z'))).toMatchObject({
+      from: '2026-12-28',
+      to: '2027-01-03',
     });
     expect(summaryWeek(new Date('2027-01-06T12:00:00Z'))).toMatchObject({
       from: '2026-12-28',
       to: '2027-01-03',
     });
+  });
+});
+
+describe('summaryWeek across a clock change', () => {
+  it('runs from Swedish midnight to Swedish midnight (167 hours in March)', () => {
+    // Summer time starts Sunday 28 March 2027; the run is Monday 29 March 07:00 (05:00 UTC)
+    const week = summaryWeek(new Date('2027-03-29T05:00:00Z'));
+    expect(week).toMatchObject({ from: '2027-03-22', to: '2027-03-28' });
+    expect(week.start.toISOString()).toBe('2027-03-21T23:00:00.000Z');
+    expect(week.end.toISOString()).toBe('2027-03-28T22:00:00.000Z');
   });
 });
 
@@ -101,8 +116,8 @@ describe('ChatWeeklySummary.sendAll', () => {
   it('counts the website’s week, never Try it, within the shop', async () => {
     await summary.sendAll(monday);
     const week = {
-      gte: new Date('2026-12-21T00:00:00Z'),
-      lt: new Date('2026-12-28T00:00:00Z'),
+      gte: new Date('2026-12-20T23:00:00Z'),
+      lt: new Date('2026-12-27T23:00:00Z'),
     };
     expect(prisma.chatConversation.count).toHaveBeenCalledWith({
       where: { tenantId: 't1', channel: 'widget', createdAt: week },

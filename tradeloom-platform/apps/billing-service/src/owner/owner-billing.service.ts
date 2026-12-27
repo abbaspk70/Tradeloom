@@ -2,9 +2,13 @@ import { Injectable } from '@nestjs/common';
 import {
   MAX_LIST_RESULTS,
   PrismaService,
+  SHOP_TIME_ZONE,
   SubscriptionStateValues,
+  addMonths,
   capped,
   pageArgs,
+  shopMonth,
+  shopMonthStart,
   toPage,
 } from '@app/shared';
 import type {
@@ -149,10 +153,10 @@ export class OwnerBillingService {
     );
   }
 
-  /** Paid per month (UTC), currency and kind since `since`; refunds and their VAT taken off */
+  /** Paid per month (the shop's clock, SHOP_TIME_ZONE), currency and kind since `since`; refunds and their VAT taken off */
   private incomeRows(since: Date): Promise<IncomeRow[]> {
     return this.prisma.$queryRaw<IncomeRow[]>`
-      SELECT to_char(date_trunc('month', "paidAt"), 'YYYY-MM') AS "month",
+      SELECT to_char(("paidAt" AT TIME ZONE 'UTC') AT TIME ZONE ${SHOP_TIME_ZONE}, 'YYYY-MM') AS "month",
              "currency", "kind",
              sum("amountPaid") AS "amountPaid", sum("refunded") AS "refunded",
              sum("tax" - "refundedTax") AS "tax",
@@ -179,11 +183,9 @@ export class OwnerBillingService {
   }
 }
 
-/** The first day (UTC) of the oldest month shown */
+/** The moment the oldest month shown starts, on the shop's clock */
 export function firstIncomeMonth(now: Date): Date {
-  return new Date(
-    Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (INCOME_MONTHS - 1), 1),
-  );
+  return shopMonthStart(addMonths(shopMonth(now), -(INCOME_MONTHS - 1)));
 }
 
 /** One line per month and currency, plans and packs side by side */

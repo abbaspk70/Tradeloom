@@ -59,9 +59,9 @@ src/
     chat-conversation.service.ts # The website's conversations (paginated, latest message first; not answered, handed off), one with its lead; search; delete (a privacy request: messages and lead by cascade, statistics kept); unanswered: each not-answered answer's question (SQL, newest MAX_LIST_RESULTS)
     unanswered-groups.ts   # Pure: questions sharing at least half their words are one group, most asked first
   usage/
-    chat-month.ts          # usageMonth, countMonth (adds to ChatMonth inside the event's transaction), monthMessages (ChatUsage sum), monthAllowance (the plan's messages + the month's packs)
+    chat-month.ts          # usageMonth (the shop's month, `shopMonth`: Stockholm, so 00:30 on the 1st is the new month), countMonth (adds to ChatMonth inside the event's transaction), monthMessages (ChatUsage sum), monthAllowance (the plan's messages + the month's packs)
     chat-usage-alerts.service.ts # alertLevel (80, 100); after an answer: claim the month's level (conditional update; a larger allowance, after extra messages, re-arms it), email the admins; never fails the answer
-    chat-weekly-summary.worker.ts # Mondays 07:00 Stockholm (BullMQ job scheduler): summaryWeek (the Monday–Sunday week before, UTC); each shop with chat answering and ChatSettings.weeklySummary whose website had a conversation or lead that week: chat_weekly_summary to each active admin (counts only, Try it not counted; onceKey per week and user id); a failing shop is logged and skipped
+    chat-weekly-summary.worker.ts # Mondays 07:00 Stockholm (BullMQ job scheduler): summaryWeek (the Monday–Sunday week before, from Swedish midnight to Swedish midnight, `shopMidnight`); each shop with chat answering and ChatSettings.weeklySummary whose website had a conversation or lead that week: chat_weekly_summary to each active admin (counts only, Try it not counted; onceKey per week and user id); a failing shop is logged and skipped
     chat-statistics.service.ts # Twelve months (lastMonths), this one first, zeros where nothing happened: ChatUsage answered + ChatMonth
 ```
 

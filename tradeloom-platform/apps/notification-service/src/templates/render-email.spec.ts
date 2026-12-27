@@ -571,10 +571,11 @@ describe('the billing emails (Tradeloom’s own)', () => {
       endsAt: '2027-01-10T23:30:00.000Z',
     });
     expect(email.subject).toBe(
-      'Fix Shop: your Tradeloom trial ends on 10 January 2027',
+      // 23:30 UTC on the 10th is the 11th in Sweden
+      'Fix Shop: your Tradeloom trial ends on 11 January 2027',
     );
     expect(email.text).toContain(
-      'Your trial of Chat for Fix Shop ends on 10 January 2027.',
+      'Your trial of Chat for Fix Shop ends on 11 January 2027.',
     );
     expect(email.text).toContain('https://app.example/settings?tab=billing');
   });

@@ -12,7 +12,7 @@ checking the code against each one, in order, so it is not lost between sessions
 | 2 | Security headers on every page | **Done** 2026-12-27, live (`next.config.ts`, `deploy/Caddyfile`) | Inline scripts still allowed (Known Debt → Page security headers) |
 | 3 | Outbound calls have a timeout and a size limit | **Partly checked**: Shopify, Stripe, Claude, page reads (`page-fetch.ts`) and image downloads (`safe-download.ts`) | A1 |
 | 4 | Queue jobs are idempotent | **Partly checked**: emails have a `onceKey` | A2 |
-| 5 | Time in UTC, calendar periods in the shop's zone | **Broken**: chat statistics months, the weekly summary's week and the owner area's income months start at midnight UTC (Known Debt → Calendar periods in UTC) | A3 |
+| 5 | Time in UTC, calendar periods in the shop's zone | **Done** 2026-12-28 (A3): `shop-time.ts`, every day, week and month cut found moved to it | Shops' own time zones (later) |
 | 6 | Money: `Decimal`, numbers in sync data, minor units at Stripe, no float sums | **Columns match** (prices `Decimal(10,2)`, billing amounts `Int` öre/cents) | A4 |
 | 7 | Public contracts change only by adding | A rule for future changes; nothing to fix | — |
 | 8 | Dependencies: exact pins, ≥ 2 weeks old, `npm audit` | **Written down** in the repository | A6 (Known Debt → Dependency audit) |
@@ -25,7 +25,7 @@ checking the code against each one, in order, so it is not lost between sessions
 Each step: read the code for the rule, fix what is small (its own commit; a bug or security
 fix separately), record what is large (Known Debt or here), then update the table above.
 
-- **A3 Time** (a known bug, first). One helper for a period's start in the shop's time zone
+- **A3 Time** — **done 2026-12-28.** Found and moved to `shop-time.ts`: the allowance month (chat-service `usageMonth`, billing-service `chatMonth`), the statistics months, the weekly summary's week, the retention cutoff, the bot's today (`systemPrompt`, also in `eval/`), the campaign dates in its facts (a campaign from midnight on the 24th said "from the 23rd"), the lead email's daily `onceKey`, the owner area's income months (SQL `AT TIME ZONE`), the trial-end date in emails. Left as they are: retention durations (trade-in 3 months, log cleanup: lengths, not calendar days) and the frontend (the browser's own zone). Specs: month and week edges at 00:30, both clock changes. Was: One helper for a period's start in the shop's time zone
   (`Europe/Stockholm` until shops have their own), used by the chat statistics, the weekly
   summary, the owner area's income months, and the chat allowance's month (check whether it is
   counted the same way). Check every other `getUTC*` / `Date.UTC` / `setHours` cut of days,

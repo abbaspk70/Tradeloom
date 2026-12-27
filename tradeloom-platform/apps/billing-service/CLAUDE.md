@@ -45,7 +45,7 @@ Signup itself (auth-service) still creates the tenant with the chosen plan's fea
 ## Extra messages (B5)
 
 - **Buy** (`ShopBillingService.buyPack`): a one-time Checkout for one pack in the shop's currency (`price_data` from `BillingSettings`, excl. VAT, `invoice_creation` on, metadata `kind: 'message_pack'`, `messages`, `tenantId`). Open in `trialing`, `active`, `past_due` and `free` with the `chat` feature (`canBuyPack`).
-- **Paid** (`MessagePackService.record`, from the webhook before the subscription path: `isPack`): only a paid session of the shop's own Stripe customer; the pack (month of the event, UTC; messages from the metadata; amount and currency as paid) and the event in one transaction, unique per Checkout session; then `billing_pack_bought` to the admins. Anything else is logged (`message_pack_customer_mismatch`, `_not_paid`, `_no_messages`) and the event recorded.
+- **Paid** (`MessagePackService.record`, from the webhook before the subscription path: `isPack`): only a paid session of the shop's own Stripe customer; the pack (month of the event on the shop's clock, `shopMonth`; messages from the metadata; amount and currency as paid) and the event in one transaction, unique per Checkout session; then `billing_pack_bought` to the admins. Anything else is logged (`message_pack_customer_mismatch`, `_not_paid`, `_no_messages`) and the event recorded.
 - **Counted by chat-service** (`monthAllowance`: `Tenant.chatMessages` + the month's packs). Billing never writes the chat's tables; chat-service never writes `MessagePack`.
 
 ## Own deals (B6a)
@@ -57,7 +57,7 @@ Signup itself (auth-service) still creates the tenant with the chosen plan's fea
 ## Payments and the owner's Billing screen (B6c)
 
 - **`invoice.paid`** (`PaymentService`, routed first by the webhook): a paid invoice becomes a `Payment` with its event in one transaction (`paidInvoiceOf`: a subscription's invoice is `plan`, any other `pack`; VAT from `total_taxes`; nothing for a 0 invoice or a currency other than SEK and EUR). The shop is the one whose Stripe customer paid; an unknown customer's payment is kept without a shop (`payment_customer_unknown`). A deleted shop's payments stay (`tenantId` set null): they are income.
-- **`OwnerBillingService`**: `overview` (income per UTC month, currency and kind for 12 months by one grouped query; what `active` and `past_due` subscriptions bring a month; shops per state; `past_due` with the grace end; cancelling) and `paying` (shops with a Stripe subscription in `trialing`, `active` or `past_due`, by name, paginated). Read-only.
+- **`OwnerBillingService`**: `overview` (income per month on the shop's clock (`SHOP_TIME_ZONE`), currency and kind for 12 months by one grouped query; what `active` and `past_due` subscriptions bring a month; shops per state; `past_due` with the grace end; cancelling) and `paying` (shops with a Stripe subscription in `trialing`, `active` or `past_due`, by name, paginated). Read-only.
 - **Refunds** (B6e, `charge.refunded`, `PaymentService.refund`): the charge's payment intent → Stripe's invoice payments → the invoice's `Payment`; `refundOf` writes the running refunded total (at most what was paid) and its VAT share with the event, only upwards. The overview subtracts both.
 
 ## A new price for those paying an earlier one (B6d)
@@ -84,7 +84,7 @@ src/
   payments/
     payment.service.ts         # paidInvoiceOf, isPayment, record (a paid invoice with its event) (spec)
   packs/
-    message-pack.service.ts    # isPack, record (the paid pack with its event; the email), thisMonth; chatMonth (UTC month) (spec)
+    message-pack.service.ts    # isPack, record (the paid pack with its event; the email), thisMonth; chatMonth (the shop's month, as chat-service's usageMonth) (spec)
   plans/
     plan.service.ts            # Plans and prices; update writes every holding shop's features and messages in the same transaction (trials keep the trial's messages) (spec)
     billing-settings.service.ts # The one row; a new trialMessages reaches every trialing shop

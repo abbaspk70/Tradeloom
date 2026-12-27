@@ -1,9 +1,10 @@
 import type { Prisma } from '@prisma/client';
+import { shopMonth } from '@app/shared';
 import type { PrismaService } from '@app/shared';
 
-// "2026-12" in UTC, the month usage and statistics are counted in
-export const usageMonth = (at: Date = new Date()) =>
-  at.toISOString().slice(0, 7);
+// "2026-12" on the shop's clock (Stockholm), the month usage, the allowance, extra
+// messages and statistics are counted in; billing-service's packs use the same (shopMonth)
+export const usageMonth = (at: Date = new Date()) => shopMonth(at);
 
 /** The statistics a website event adds to (ChatMonth, plain numbers) */
 export type MonthCounts = Partial<

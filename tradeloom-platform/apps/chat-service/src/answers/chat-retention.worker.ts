@@ -5,7 +5,8 @@ import {
   OnModuleInit,
 } from '@nestjs/common';
 import { Queue, Worker } from 'bullmq';
-import { PrismaService, REDIS_CONFIG } from '@app/shared';
+import { addMonths, PrismaService, REDIS_CONFIG } from '@app/shared';
+import { usageMonth } from '../usage/chat-month';
 
 const connection = () => ({
   host: REDIS_CONFIG.host,
@@ -64,9 +65,9 @@ export class ChatRetentionWorker implements OnModuleInit, OnModuleDestroy {
       )) < ${at}::timestamp - make_interval(days => COALESCE(
         (SELECT s."conversationDays" FROM "ChatSettings" s WHERE s."tenantId" = c."tenantId"),
         ${DEFAULT_DAYS}))`;
-    const oldest = new Date(at);
-    oldest.setUTCMonth(oldest.getUTCMonth() - USAGE_MONTHS);
-    const beforeMonth = { month: { lt: oldest.toISOString().slice(0, 7) } };
+    const beforeMonth = {
+      month: { lt: addMonths(usageMonth(at), -USAGE_MONTHS) },
+    };
     const [usage, statistics] = await Promise.all([
       this.prisma.chatUsage.deleteMany({ where: beforeMonth }),
       this.prisma.chatMonth.deleteMany({ where: beforeMonth }),

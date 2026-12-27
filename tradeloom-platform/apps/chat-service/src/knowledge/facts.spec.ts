@@ -117,6 +117,17 @@ describe('serviceFact', () => {
     expect(plain(coming.body)).toContain(
       'Campaign price: 990 kr from 2027-01-01 until 2027-01-31',
     );
+    // Midnight on the 24th in Sweden is 23:00 UTC on the 23rd: the shop's dates
+    const christmas = serviceFact(
+      service({
+        campaignPrice: 990,
+        campaignStartsAt: new Date('2027-12-23T23:00:00Z'),
+        campaignEndsAt: new Date('2027-12-26T22:59:00Z'),
+      }),
+      shop,
+      at,
+    )!;
+    expect(plain(christmas.body)).toContain('from 2027-12-24 until 2027-12-26');
     const open = serviceFact(service({ campaignPrice: 990 }), shop, at)!;
     expect(plain(open.body)).toContain(
       'Campaign price: 990 kr until further notice',

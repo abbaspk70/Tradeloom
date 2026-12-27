@@ -31,7 +31,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { z } from 'zod/v4';
 import type { ConfigService } from '@nestjs/config';
-import { PrismaService } from '@app/shared';
+import { PrismaService, shopDate } from '@app/shared';
 import { ChatSettingsService } from '../src/chat-settings.service';
 import { ChatAnswerService } from '../src/answers/chat-answer.service';
 import type { Answer } from '../src/answers/chat-answer.service';
@@ -331,7 +331,7 @@ async function runCase(item: Case, rep: number): Promise<void> {
   let trace: Turn[] = [
     {
       role: 'system',
-      content: systemPrompt(shop.prompt, new Date().toISOString().slice(0, 10)),
+      content: systemPrompt(shop.prompt, shopDate()),
     },
   ];
   let answer: Answer | null = null;

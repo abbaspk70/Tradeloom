@@ -6,7 +6,13 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
-import { EmailOutbox, PrismaService, pageArgs, toPage } from '@app/shared';
+import {
+  EmailOutbox,
+  PrismaService,
+  pageArgs,
+  shopDate,
+  toPage,
+} from '@app/shared';
 import type {
   ChatLeadQuery,
   ChatLeadStatus,
@@ -390,5 +396,5 @@ export function visitorCopyKey(
     .update(`${tenantId}:${email.trim().toLowerCase()}`)
     .digest('hex')
     .slice(0, 32);
-  return `chat_lead_received:${address}:${now.toISOString().slice(0, 10)}`;
+  return `chat_lead_received:${address}:${shopDate(now)}`;
 }

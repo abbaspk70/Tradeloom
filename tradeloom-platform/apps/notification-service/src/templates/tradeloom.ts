@@ -1,3 +1,4 @@
+import { SHOP_TIME_ZONE } from '@app/shared';
 import type { EmailData, TradeloomEmailKind } from '@app/shared';
 import type { Shop } from '../shop.service';
 import type { EmailText, EmailValues } from './text-format';
@@ -242,13 +243,13 @@ export const chatWeeklySummaryValues = (
 /** Settings → Billing, where an admin chooses a plan or updates the card */
 const billingLink = (appUrl: string) => `${appUrl}/settings?tab=billing`;
 
-/** "2027-01-10T…" → "10 January 2027" (UTC, the day the trial ends) */
+/** "2027-01-10T…" → "10 January 2027" (the day the trial ends, on the shop's clock) */
 const dayName = (iso: string) =>
   new Date(iso).toLocaleDateString('en-GB', {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
-    timeZone: 'UTC',
+    timeZone: SHOP_TIME_ZONE,
   });
 
 export const billingTrialEndingValues = (

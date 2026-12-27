@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import Anthropic from '@anthropic-ai/sdk';
 import type { ChatKnowledgeSource } from '@prisma/client';
-import { PrismaService, getErrorMessage } from '@app/shared';
+import { PrismaService, getErrorMessage, shopDate } from '@app/shared';
 import { ChatSettingsService } from '../chat-settings.service';
 import {
   CHAT_EFFORT,
@@ -131,7 +131,7 @@ export class ChatAnswerService {
     messages: Anthropic.MessageParam[],
     model: string = CHAT_MODEL,
   ): Promise<Answer> {
-    const system = systemPrompt(shop, new Date().toISOString().slice(0, 10));
+    const system = systemPrompt(shop, shopDate());
     const tools = chatTools(shop.hasTradeIn, shop.hasPages);
     const usage: Usage = {
       inputTokens: 0,

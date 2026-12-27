@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { PrismaService } from '@app/shared';
+import { PrismaService, shopMonth } from '@app/shared';
 import type Stripe from 'stripe';
 import { BillingEmailsService } from '../subscriptions/billing-emails.service';
 import {
@@ -10,8 +10,8 @@ import {
 /** Checkout sessions for a pack carry this in their metadata */
 export const PACK_KIND = 'message_pack';
 
-/** "2026-12" (UTC), the month chat-service counts messages and packs in (its usageMonth) */
-export const chatMonth = (at: Date) => at.toISOString().slice(0, 7);
+/** "2026-12" on the shop's clock, the month chat-service counts messages and packs in (its usageMonth) */
+export const chatMonth = (at: Date) => shopMonth(at);
 
 /**
  * Extra chat messages (docs/design/billing.md § 6): a paid one-time Checkout becomes a

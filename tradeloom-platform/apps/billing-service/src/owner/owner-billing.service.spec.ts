@@ -94,13 +94,15 @@ describe('foldIncome', () => {
 });
 
 describe('firstIncomeMonth', () => {
-  it('is the first day of the month eleven months back (UTC)', () => {
+  it('is the start of the month eleven months back, on the shop’s clock', () => {
+    // Midnight on 1 January 2026 in Sweden (UTC+1)
     expect(
       firstIncomeMonth(new Date('2026-12-27T23:30:00Z')).toISOString(),
-    ).toBe('2026-01-01T00:00:00.000Z');
+    ).toBe('2025-12-31T23:00:00.000Z');
+    // 28 February 23:30 UTC is already 1 March in Sweden: back to April (summer time, UTC+2)
     expect(
-      firstIncomeMonth(new Date('2027-03-01T00:00:00Z')).toISOString(),
-    ).toBe('2026-04-01T00:00:00.000Z');
+      firstIncomeMonth(new Date('2027-02-28T23:30:00Z')).toISOString(),
+    ).toBe('2026-03-31T22:00:00.000Z');
   });
 });
 

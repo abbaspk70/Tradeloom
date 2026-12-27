@@ -10,8 +10,13 @@ import {
   EmailOutbox,
   PrismaService,
   REDIS_CONFIG,
+  SHOP_TIME_ZONE,
+  addDays,
   getErrorMessage,
   getErrorStack,
+  shopDate,
+  shopMidnight,
+  shopWeekday,
   type EmailData,
 } from '@app/shared';
 import { monthAllowance, monthMessages, usageMonth } from './chat-month';
@@ -24,32 +29,26 @@ const connection = () => ({
 
 // chat-service's own queue for the Monday job; nothing else queues on it
 const SUMMARY_QUEUE = 'chat-weekly-summary';
-// Monday morning in Sweden, after the week has ended everywhere it is counted (UTC)
-const SUMMARY_SCHEDULE = { pattern: '0 7 * * 1', tz: 'Europe/Stockholm' };
-const DAY_MS = 24 * 60 * 60 * 1000;
+// Monday morning on the shop's clock, after the week it counts has ended
+const SUMMARY_SCHEDULE = { pattern: '0 7 * * 1', tz: SHOP_TIME_ZONE };
 
-/** The week before `at`: Monday 00:00 to Monday 00:00 (UTC), and its first and last day */
+/**
+ * The week before `at` on the shop's clock: Monday 00:00 to Monday 00:00 (a week with a
+ * clock change is 167 or 169 hours), and its first and last day
+ */
 export function summaryWeek(at: Date): {
   start: Date;
   end: Date;
   from: string;
   to: string;
 } {
-  const midnight = Date.UTC(
-    at.getUTCFullYear(),
-    at.getUTCMonth(),
-    at.getUTCDate(),
-  );
-  // getUTCDay: Sunday 0 … Saturday 6; days since this week's Monday
-  const sinceMonday = (at.getUTCDay() + 6) % 7;
-  const end = new Date(midnight - sinceMonday * DAY_MS);
-  const start = new Date(end.getTime() - 7 * DAY_MS);
-  const day = (date: Date) => date.toISOString().slice(0, 10);
+  const thisMonday = addDays(shopDate(at), -shopWeekday(at));
+  const lastMonday = addDays(thisMonday, -7);
   return {
-    start,
-    end,
-    from: day(start),
-    to: day(new Date(end.getTime() - DAY_MS)),
+    start: shopMidnight(lastMonday),
+    end: shopMidnight(thisMonday),
+    from: lastMonday,
+    to: addDays(thisMonday, -1),
   };
 }
 

@@ -20,7 +20,7 @@ describe('MessagePackService', () => {
     prisma as unknown as PrismaService,
     emails as unknown as BillingEmailsService,
   );
-  // 2027-01-31T23:30:00Z: paid in January (UTC)
+  // 2027-01-31T23:30:00Z: 00:30 on 1 February in Sweden, so February's pack
   const event = (session: object = {}) =>
     ({
       id: 'evt_1',
@@ -68,7 +68,7 @@ describe('MessagePackService', () => {
       data: [
         {
           tenantId: 't1',
-          month: '2027-01',
+          month: '2027-02',
           messages: 1000,
           amount: 14900,
           currency: 'SEK',
@@ -79,7 +79,7 @@ describe('MessagePackService', () => {
     });
     expect(emails.toAdmins).toHaveBeenCalledWith('t1', 'billing_pack_bought', {
       messages: 1000,
-      month: '2027-01',
+      month: '2027-02',
     });
   });
 

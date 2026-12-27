@@ -12,6 +12,17 @@ No business logic lives here — it is purely a routing and security layer.
 4000 (HTTP REST)
 ```
 
+## Boundary
+
+| | |
+|---|---|
+| **Owns** | The only HTTP surface: routes, validation (`@ZodBody`, `@ZodQuery`, `@ZodParam`), the guards (rate limits, JWT and API tokens, tenant, roles, plan features, token scopes), correlation ids, mapping service errors to HTTP. No database, no business rules |
+| **Takes in** | HTTP from the frontend, the content agent's connector (API tokens, OAuth), the chat widget (public routes, the shop from its key and Origin), Stripe's webhook (raw body, signed) and Shopify's app proxy (signed) |
+| **Reads, never writes** | Nothing directly: every read and write is a TCP message to the service that owns it |
+| **Answers** | HTTP only; services never call the gateway |
+| **Calls** | Every service over TCP with `sendMessage` / `message$` (`MESSAGE_PATTERNS`), the tenant always from the JWT (`user.tenantId`) |
+| **Never** | Reads the tenant from a header or body; holds business logic or Prisma queries; lets a route through without validation, a role and a feature decision (`feature-coverage.spec.ts`) |
+
 ## Responsibilities
 
 - Expose all REST endpoints under `/api/...`

@@ -10,6 +10,17 @@ Handles all authentication concerns: user registration, login, JWT issuance, tok
 4002 (TCP — internal only)
 ```
 
+## Boundary
+
+| | |
+|---|---|
+| **Owns** | The shop's people and sign-in: `User`, `RefreshToken`, `PasswordResetToken`, `EmailVerificationToken`, `ApiToken`, `TeamInvite`, `OAuthClient`, `OAuthAuthorizationCode`; issuing and validating JWTs. Signup creates the `Tenant` row (with the chosen plan's features and messages) in the same transaction as its first user, and the operator's approval or rejection sets its approval state |
+| **Takes in** | TCP from the gateway only |
+| **Reads, never writes** | `Plan` (billing-service's: the offered plans at signup); the shop's `Tenant` row for access (approved, active, `features`) on every sign-in and token check |
+| **Answers (TCP)** | `AUTH_*` (signup, login, refresh, `AUTH_VALIDATE_TOKEN` for every gateway request, `AUTH_VALIDATE_API_TOKEN`, passwords, email confirmation, profile), `AUTH_API_TOKEN_*`, `TEAM_*`, `SIGNUP_REVIEW_*`, `OAUTH_*` |
+| **Calls** | After the write commits: emails through `EmailOutbox` (`password_reset`, `team_invite`, the signup emails, `email_confirm`, `signup_review_alert`) and `tenant_signed_up` / `tenant_approved` on the `billing-events` queue. No TCP calls |
+| **Never** | Changes a shop's plan, features or allowance after signup (billing-service); edits the shop's profile, locations or settings (tenant-service); stores a token unhashed; logs an address, a password or a token |
+
 ## Responsibilities
 
 - User registration (creates User + Tenant atomically); the shop waits for a super admin's approval (`SignupReviewService`, docs/design/signup-approval.md)

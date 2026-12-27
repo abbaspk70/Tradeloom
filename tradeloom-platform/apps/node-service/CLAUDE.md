@@ -10,6 +10,17 @@ Manages content nodes — the CMS/catalogue layer of the platform. Nodes represe
 4004 (TCP — internal only)
 ```
 
+## Boundary
+
+| | |
+|---|---|
+| **Owns** | Content: `NodeType`, `NodeGroup`, `Node` (pages), content change sets and drafts |
+| **Takes in** | TCP from the gateway; `NODE_UPDATE_IMAGE` from image-service (a copied image's address) |
+| **Reads, never writes** | `Entity` (a page's linked entity), `ContentGuidelines` (tenant-service's: the drafts' length warnings) |
+| **Answers (TCP)** | `NODE_*`, `NODE_TYPE_*`, `NODE_GROUP_*`, `CONTENT_*` (drafts and change sets) |
+| **Calls** | image-service over TCP. After the write commits: `publishNodeEvent` (`sync-node`), `publishLookupChange`, `announceCascade`, and `requestCollectionRule` on the `content-collection-rule` queue for an approved draft's collection rule |
+| **Never** | Writes entities or services; calls integration-service; adds pages to the chat's knowledge (nodes are not in it) |
+
 ## Responsibilities
 
 - CRUD for `Node`, `NodeType`, `NodeGroup`

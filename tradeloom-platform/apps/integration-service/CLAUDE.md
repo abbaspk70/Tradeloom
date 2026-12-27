@@ -13,6 +13,17 @@ The integration service (`apps/integration-service/`) is responsible for all ext
 
 ---
 
+## Boundary
+
+| | |
+|---|---|
+| **Owns** | Everything about the store connections: `ExternalConnection` (credentials only through `ConnectionCredentialsService`), `MappingSet`, `FieldMapping`, `SyncTargetConfig`, `SyncResource`, `SyncJob`, `BulkSyncOperation`, `IntegrationLog`, `CollectionRuleSetTemplate`, `CollectionRuleOverride`; and what is written to Shopify and WooCommerce |
+| **Takes in** | TCP from the gateway (also the Shopify app proxy's storefront requests and the queue monitor); jobs on `sync-entity`, `sync-service`, `sync-node`, `sync-location`, `sync-trade-in`, `sync-lookup`, `content-collection-rule`, and its own `sync-stage2` and `sync-dead-letter` |
+| **Reads, never writes** | Every domain's source data (entities, types, attributes, nodes, node types, services, service types, custom fields, locations, the business profile, trade-in base prices), through `SourceDataService` and the dependent-sync rules, always by the job's `tenantId` |
+| **Answers (TCP)** | The `/integrations/*` patterns: connections, mappings, sync resources and jobs, logs, manual and bulk sync, collection rules, menus, unused store files, the app proxy, the queue monitor |
+| **Calls** | Shopify's Admin GraphQL API and WooCommerce's REST API, only for active connections (`ConnectionCredentialsService.forStore`). No TCP calls to other services |
+| **Never** | Writes another domain's tables; is called by a domain service (changes arrive as events); reads or writes `ExternalConnection.credentials` directly; deletes in a store what the user did not ask for |
+
 ## Source Layout & Modules
 
 One NestJS module per feature folder; `integration.module.ts` only imports them (plus global `PrismaModule`, `EventBusModule`, `ConfigModule`) and registers `HealthController`.

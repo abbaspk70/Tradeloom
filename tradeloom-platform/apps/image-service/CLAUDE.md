@@ -10,6 +10,17 @@ Stateless image management service backed by **Cloudinary**. Handles image uploa
 4005 (TCP — internal only)
 ```
 
+## Boundary
+
+| | |
+|---|---|
+| **Owns** | The shop's image files at Cloudinary (`<tenantId>/entities`, `<tenantId>/nodes`) and the `image-upload` queue (imports' background copies, their failures). No database |
+| **Takes in** | TCP from the gateway, entity-service and node-service; jobs on its own `image-upload` queue |
+| **Reads, never writes** | Cloudinary's listing of the tenant's folder; its queue's failed jobs (only the tenant's own are listed or dismissed) |
+| **Answers (TCP)** | `IMAGE_*` (upload from an address, sign a browser upload, queue uploads, info, delete, the tenant's files, copy failures) |
+| **Calls** | The Cloudinary API (`CLOUDINARY_*`; without key and secret the routes needing them are a 503). Writes a copied image's address back over TCP with `ENTITY_UPDATE_IMAGE` / `NODE_UPDATE_IMAGE` and `expectedImage` (the allowed exception to the no-TCP rule), applied only while the record still has that image |
+| **Never** | Stores which record uses an image (entity- and node-service keep the address); touches a file outside the job's tenant folder; deletes a file except on request (`IMAGE_DELETE`, from Settings → Image storage's selection); a record's new image replaces its old one in place (same public id, `overwrite`) |
+
 ## Responsibilities
 
 - Upload images to Cloudinary (with folder organisation by tenant)

@@ -10,6 +10,17 @@ Manages tenant (organisation) profiles. Each tenant is created automatically dur
 4001 (TCP — internal only)
 ```
 
+## Boundary
+
+| | |
+|---|---|
+| **Owns** | The shop's own details: `Tenant`'s name, slug and settings (`TENANT_*`), `BusinessProfile`, `ShopLocation`, `ContentGuidelines` |
+| **Takes in** | TCP from the gateway only |
+| **Reads, never writes** | Nothing outside its own tables |
+| **Answers (TCP)** | `TENANT_*` (the gateway checks tenant-id paths with `assertCanAccessTenant`), `SHOP_LOCATION_*`, `BUSINESS_PROFILE_*`, `CONTENT_GUIDELINES_*` |
+| **Calls** | After the write commits: `EventBusService.publishLocationEvent` (`sync-location`, and a note on `chat-index`) for location changes, `publishLookupChange` (`businessProfile`) when the profile is saved. No TCP calls |
+| **Never** | Creates a shop or its people (auth-service, at signup); sets a shop's approval (auth-service) or its features, plan and chat allowance (billing-service); calls another service. Others read its tables read-only: notification-service (profile, first location), chat-service (profile, locations), integration-service (source data), node- and service-service (content guidelines) |
+
 ## Responsibilities
 
 - CRUD operations on the `Tenant` model

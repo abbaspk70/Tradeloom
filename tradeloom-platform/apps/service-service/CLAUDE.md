@@ -10,6 +10,17 @@ Manages service types (`ServiceTemplate`; the screens say "Service Types"), thei
 4006 (TCP — internal only)
 ```
 
+## Boundary
+
+| | |
+|---|---|
+| **Owns** | `ServiceTemplate` (service types), `ServiceOption`, `Service`, `CustomField`, service change sets and drafts |
+| **Takes in** | TCP from the gateway only |
+| **Reads, never writes** | Entities, entity types, attributes, entity variants and their links (`ServiceIntegrity` on every write, generation, renames); nodes and node types (the coverage report, `ServiceCoverageService`); `ContentGuidelines` (drafts) |
+| **Answers (TCP)** | `SERVICE_*`, `SERVICE_TEMPLATE_*`, `CUSTOM_FIELD_*` |
+| **Calls** | After the write commits: `publishServiceEvent` (`sync-service`, and `chat-index`), `publishLookupChange`, `announceCascade`. No TCP calls |
+| **Never** | Writes entities, variants or nodes; calls integration-service |
+
 ## Responsibilities
 
 - CRUD for `ServiceTemplate` (with its `ServiceOption`s) and `Service`

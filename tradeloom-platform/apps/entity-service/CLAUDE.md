@@ -10,6 +10,17 @@ Manages the product/item catalogue. Entities are hierarchical (parent → childr
 4003 (TCP — internal only)
 ```
 
+## Boundary
+
+| | |
+|---|---|
+| **Owns** | The catalogue: `EntityType`, `Entity`, `EntityAttribute`, `AttributeValue`, `EntityAttributeValue`, `EntityVariant` and its links, entity change sets and drafts; and trade-in: `TradeInSettings`, questions, answers, deductions, base prices, page texts, requests with their devices, trade-in change sets and drafts |
+| **Takes in** | TCP from the gateway; `ENTITY_UPDATE_IMAGE` from image-service (a copied image's address) |
+| **Reads, never writes** | `Node` and `Service` rows its deletes take with them (the database's cascade), to describe them (`deleteImpact`) and announce them after the delete |
+| **Answers (TCP)** | `ENTITY_*`, `ENTITY_TYPE_*`, `ENTITY_ATTRIBUTE_*`, `ATTRIBUTE_VALUE_*`, `ENTITY_VARIANT_*`, `ENTITY_CHANGE_SET_*`, `TRADE_IN_*` |
+| **Calls** | image-service over TCP (copy or upload an image before saving). After the write commits: `publishEntityEvent` (`sync-entity`, and `chat-index`), `publishLookupChange`, `announceCascade`, `resyncTradeIns`; the trade-in emails through `EmailOutbox` |
+| **Never** | Writes nodes or services; calls integration-service (domain changes go out as events); builds sync data (integration-service's `SourceDataService`) |
+
 ## Responsibilities
 
 - CRUD for `Entity`, `EntityType`, `EntityAttribute`, `AttributeValue`, `EntityAttributeValue`, `EntityVariant`

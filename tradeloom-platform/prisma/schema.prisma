@@ -2023,6 +2023,7 @@ model PlanPrice {
   createdAt     DateTime        @default(now())
 
   subscriptions Subscription[]
+  priceMoves    Subscription[] @relation("PriceMove")
 
   @@unique([planKey, currency, interval], map: "PlanPrice_current_key", where: raw("\"current\" AND \"tenantId\" IS NULL"))
   @@unique([tenantId, planKey, currency, interval], map: "PlanPrice_own_current_key", where: raw("\"current\" AND \"tenantId\" IS NOT NULL"))
@@ -2110,12 +2111,18 @@ model Subscription {
   dealMessages         Int?
   dealFeatures         TenantFeature[]   @default([])
   dealNote             String?
+  // A move to the plan's current price (billing.md § 2, B6d): the price, and when Stripe's
+  // subscription goes on it (30 days after the email; charged from the next renewal)
+  priceMoveToId        String?
+  priceMoveTo          PlanPrice?        @relation("PriceMove", fields: [priceMoveToId], references: [id], onDelete: SetNull)
+  priceMoveAt          DateTime?
   createdAt            DateTime          @default(now())
   updatedAt            DateTime          @updatedAt
 
   @@index([planKey])
   @@index([planPriceId])
   @@index([state])
+  @@index([priceMoveAt])
 }
 
 // A Stripe webhook event already handled: the same event again changes nothing

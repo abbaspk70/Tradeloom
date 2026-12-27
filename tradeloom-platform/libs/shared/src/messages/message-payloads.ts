@@ -1143,6 +1143,8 @@ export interface MessagePayloads {
   [MESSAGE_PATTERNS.PLAN_DELETE]: { key: string };
   [MESSAGE_PATTERNS.PLAN_SET_PRICES]: { key: string; dto: SetPlanPricesDto };
   [MESSAGE_PATTERNS.PLAN_REORDER]: ReorderPlansDto;
+  [MESSAGE_PATTERNS.PLAN_PRICE_MOVES_GET]: { key: string };
+  [MESSAGE_PATTERNS.PLAN_PRICE_MOVES_START]: { key: string };
   [MESSAGE_PATTERNS.BILLING_SETTINGS_GET]: Record<string, never>;
   [MESSAGE_PATTERNS.BILLING_SETTINGS_SAVE]: SaveBillingSettingsDto;
   [MESSAGE_PATTERNS.OWNER_SHOP_LIST]: OwnerShopsQuery;

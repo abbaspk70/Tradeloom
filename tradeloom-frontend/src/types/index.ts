@@ -253,6 +253,7 @@ export type SignupReviewPageQuery = Partial<Contracts.SignupReviewQuery>;
 export type OwnerShop = Contracts.OwnerShop;
 export type OwnerShopsPageQuery = Partial<Contracts.OwnerShopsQuery>;
 export type OwnerBilling = Contracts.OwnerBilling;
+export type PriceMoves = Contracts.PriceMoves;
 export type OwnerPayingShop = Contracts.OwnerPayingShop;
 export type OwnerPayingPageQuery = Partial<Contracts.OwnerPayingQuery>;
 export type ShopPlan = Contracts.ShopPlan;

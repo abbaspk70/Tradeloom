@@ -98,6 +98,8 @@ export const MESSAGE_PATTERNS = {
   PLAN_DELETE: 'billing.plan.delete',
   PLAN_SET_PRICES: 'billing.plan.set_prices',
   PLAN_REORDER: 'billing.plan.reorder',
+  PLAN_PRICE_MOVES_GET: 'billing.plan.price_moves_get',
+  PLAN_PRICE_MOVES_START: 'billing.plan.price_moves_start',
   BILLING_SETTINGS_GET: 'billing.settings.get',
   BILLING_SETTINGS_SAVE: 'billing.settings.save',
   OWNER_SHOP_LIST: 'billing.owner.shop_list',

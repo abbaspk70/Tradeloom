@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { PrismaService, getErrorMessage } from '@app/shared';
 import type { BillingCurrency, BillingInterval } from '@app/shared';
+import type { PlanPrice } from '@prisma/client';
 import { StripeAccount } from './stripe-account';
 
 /** A plan's current price with its Stripe price */
@@ -50,6 +51,12 @@ export class StripeCatalogService {
         `The plan has no ${interval}ly price in ${currency}`,
       );
     }
+    return this.payable(price);
+  }
+
+  /** This price row with its Stripe price, made in Stripe if new */
+  async payable(price: PlanPrice): Promise<PayablePrice> {
+    const { planKey, currency, interval } = price;
     if (price.stripePriceId) {
       return { ...price, stripePriceId: price.stripePriceId };
     }

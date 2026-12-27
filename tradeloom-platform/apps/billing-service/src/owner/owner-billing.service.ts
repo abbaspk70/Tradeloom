@@ -13,10 +13,10 @@ import type {
   OwnerPayingPage,
   OwnerPayingQuery,
   PaymentKind,
-  SubscriptionState,
 } from '@app/shared';
 import { Prisma } from '@prisma/client';
 import { StripeAccount } from '../stripe/stripe-account';
+import { PAYING_STATES } from '../subscriptions/plan-grants';
 
 // The owner's Billing screen (docs/design/billing.md § 1, B6c), for Tradeloom's operator
 // only (super admin, checked at the gateway). Read-only: income from the paid invoices
@@ -24,9 +24,6 @@ import { StripeAccount } from '../stripe/stripe-account';
 
 /** Months of income shown, this one included */
 export const INCOME_MONTHS = 12;
-
-/** States with a Stripe subscription running: the shops that pay, or will at a trial's end */
-const PAYING_STATES: SubscriptionState[] = ['trialing', 'active', 'past_due'];
 
 const billingShopSelect = {
   tenantId: true,

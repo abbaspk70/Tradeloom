@@ -52,6 +52,14 @@ export const ownerApi = {
   reorderPlans: (token: string, keys: string[]) =>
     fetchParsed(Contracts.OwnerPlanListSchema, '/owner/plans/order', { method: 'PUT', token, body: json({ keys }) }),
 
+  /** Paying shops on an earlier price of the plan (B6d) */
+  getPriceMoves: (token: string, key: string) =>
+    fetchParsed(Contracts.PriceMovesSchema, `/owner/plans/${key}/price-moves`, { token }),
+
+  /** Email them now; Stripe moves them to the current price after the notice */
+  startPriceMoves: (token: string, key: string) =>
+    fetchParsed(Contracts.PriceMoveStartedSchema, `/owner/plans/${key}/price-moves`, { method: 'POST', token }),
+
   deletePlan: (token: string, key: string) =>
     fetchParsed(Contracts.SuccessResponseSchema, `/owner/plans/${key}`, { method: 'DELETE', token }),
 

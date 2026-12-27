@@ -327,6 +327,13 @@ export class SubscriptionService {
             interval: price.interval,
           }),
           ...(item && { currentPeriodEnd: item.currentPeriodEnd }),
+          // A move to a new price (B6d) is done once the shop pays another price (moved,
+          // or a plan changed), and void once it ended
+          ...(((price && price.id !== row.planPriceId) ||
+            state === 'ended') && {
+            priceMoveToId: null,
+            priceMoveAt: null,
+          }),
         },
       });
       await applyGrants(

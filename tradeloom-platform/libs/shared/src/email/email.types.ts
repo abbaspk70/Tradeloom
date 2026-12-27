@@ -106,6 +106,18 @@ export interface EmailData {
     // "2026-12" (UTC)
     month: string;
   };
+  /** To each admin, 30 days ahead: the shop moves from an earlier price to the plan's current one */
+  billing_price_change: {
+    shopName: string;
+    planName: string;
+    currency: 'SEK' | 'EUR';
+    interval: 'month' | 'year';
+    // Minor units excl. VAT
+    from: number;
+    to: number;
+    // From this day the new price is charged, at the next renewal
+    movesAt: string;
+  };
 }
 
 /** Who an email goes to: the address in the job, or the shop's own (business profile e-mail) */
@@ -133,6 +145,7 @@ export const EMAIL_RECIPIENT: Record<SentEmailKind, 'job' | 'shop'> = {
   billing_payment_failed: 'job',
   billing_access_ended: 'job',
   billing_pack_bought: 'job',
+  billing_price_change: 'job',
 };
 
 /** The record an email is about (shown with that record, e.g. a request's emails) */

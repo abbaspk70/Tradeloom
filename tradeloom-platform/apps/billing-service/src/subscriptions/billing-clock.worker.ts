@@ -11,6 +11,7 @@ import {
   PrismaService,
   REDIS_CONFIG,
 } from '@app/shared';
+import { PriceMoveService } from '../price-moves/price-move.service';
 import { StripeAccount } from '../stripe/stripe-account';
 import { SubscriptionService } from './subscription.service';
 
@@ -31,6 +32,7 @@ export interface ClockResult {
   reminded: number;
   trialsEnded: number;
   graceEnded: number;
+  pricesMoved: number;
   failed: number;
 }
 
@@ -38,7 +40,8 @@ export interface ClockResult {
  * What happens to a shop with time (docs/design/billing.md § 5), once an hour: a trial's
  * reminder 3 days before its end, the end of a trial nobody paid for, and the end of the
  * grace days after a failed payment (the Stripe subscription is cancelled, and Stripe's
- * answer ends the shop's access). A scheduler in Redis runs it once however many
+ * answer ends the shop's access), and a move to a new price whose 30 days' notice is over
+ * (B6d). A scheduler in Redis runs it once however many
  * instances start. Nothing happens while payments are off: a trial must never end
  * without a way to pay. A shop that fails is logged and tried again the next hour.
  */
@@ -52,6 +55,7 @@ export class BillingClockWorker implements OnModuleInit, OnModuleDestroy {
     private readonly prisma: PrismaService,
     private readonly account: StripeAccount,
     private readonly subscriptions: SubscriptionService,
+    private readonly priceMoves: PriceMoveService,
   ) {}
 
   async onModuleInit() {
@@ -78,6 +82,7 @@ export class BillingClockWorker implements OnModuleInit, OnModuleDestroy {
       reminded: 0,
       trialsEnded: 0,
       graceEnded: 0,
+      pricesMoved: 0,
       failed: 0,
     };
     if (this.account.mode === 'off') {
@@ -149,6 +154,15 @@ export class BillingClockWorker implements OnModuleInit, OnModuleDestroy {
         )
       ) {
         result.graceEnded++;
+      }
+    }
+    for (const tenantId of await this.priceMoves.due(now)) {
+      if (
+        await this.each(result, 'price_move', tenantId, () =>
+          this.priceMoves.move(tenantId),
+        )
+      ) {
+        result.pricesMoved++;
       }
     }
     this.logger.log({ event: 'billing_clock_done', ...result });

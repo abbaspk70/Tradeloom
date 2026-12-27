@@ -1,4 +1,5 @@
 import type { PrismaService } from '@app/shared';
+import type { PriceMoveService } from '../price-moves/price-move.service';
 import type { StripeAccount } from '../stripe/stripe-account';
 import { BillingClockWorker } from './billing-clock.worker';
 import type { SubscriptionService } from './subscription.service';
@@ -16,10 +17,12 @@ describe('BillingClockWorker', () => {
     endTrial: jest.fn(),
     syncFromStripe: jest.fn(),
   };
+  const priceMoves = { due: jest.fn(), move: jest.fn() };
   const clock = new BillingClockWorker(
     prisma as unknown as PrismaService,
     account as unknown as StripeAccount,
     subscriptions as unknown as SubscriptionService,
+    priceMoves as unknown as PriceMoveService,
   );
   type Where = { where: Record<string, unknown> };
   // The three queries, told apart by what they ask
@@ -45,6 +48,7 @@ describe('BillingClockWorker', () => {
     subscriptions.remindTrialEnding.mockResolvedValue(true);
     subscriptions.endTrial.mockResolvedValue(true);
     rows([], [], []);
+    priceMoves.due.mockResolvedValue([]);
   });
 
   it('asks for trials ending within 3 days, trials past their end and grace past 7 days', async () => {
@@ -88,6 +92,7 @@ describe('BillingClockWorker', () => {
       reminded: 1,
       trialsEnded: 1,
       graceEnded: 1,
+      pricesMoved: 0,
       failed: 0,
     });
     expect(subscriptions.remindTrialEnding).toHaveBeenCalledWith('t1', now);
@@ -120,11 +125,24 @@ describe('BillingClockWorker', () => {
     expect(subscriptions.endTrial).toHaveBeenCalledTimes(2);
   });
 
+  it('moves the shops whose price notice is over', async () => {
+    priceMoves.due.mockResolvedValue(['t4', 't5']);
+    priceMoves.move.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+    await expect(clock.tick(now)).resolves.toMatchObject({
+      pricesMoved: 1,
+      failed: 0,
+    });
+    expect(priceMoves.due).toHaveBeenCalledWith(now);
+    expect(priceMoves.move).toHaveBeenCalledWith('t4');
+    expect(priceMoves.move).toHaveBeenCalledWith('t5');
+  });
+
   it('does nothing while payments are off', async () => {
     account.mode = 'off';
     rows([{ tenantId: 't1' }], [{ tenantId: 't2' }], []);
     await clock.tick(now);
     expect(prisma.subscription.findMany).not.toHaveBeenCalled();
     expect(subscriptions.endTrial).not.toHaveBeenCalled();
+    expect(priceMoves.due).not.toHaveBeenCalled();
   });
 });

@@ -11,6 +11,7 @@ import { OwnerShopsService } from './owner/owner-shops.service';
 import { PaymentService } from './payments/payment.service';
 import { MessagePackService } from './packs/message-pack.service';
 import { PlanService } from './plans/plan.service';
+import { PriceMoveService } from './price-moves/price-move.service';
 import { SubscriptionService } from './subscriptions/subscription.service';
 import { ShopBillingService } from './shop-billing/shop-billing.service';
 import { StripeAccount } from './stripe/stripe-account';
@@ -34,6 +35,7 @@ import { StripeWebhookService } from './stripe/stripe-webhook.service';
     OwnerShopsService,
     OwnerBillingService,
     PaymentService,
+    PriceMoveService,
     BillingEventsWorker,
     BillingEmailsService,
     BillingClockWorker,

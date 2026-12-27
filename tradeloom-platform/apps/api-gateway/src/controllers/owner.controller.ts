@@ -137,6 +137,26 @@ export class OwnerController {
     });
   }
 
+  /** Paying shops on an earlier price of the plan (B6d) */
+  @Get('plans/:key/price-moves')
+  async priceMoves(@ZodParam('key', PlanKeySchema) key: string) {
+    return sendMessage(
+      this.billingClient,
+      MESSAGE_PATTERNS.PLAN_PRICE_MOVES_GET,
+      { key },
+    );
+  }
+
+  /** Email them now; their Stripe subscriptions move to the current price in 30 days */
+  @Post('plans/:key/price-moves')
+  async startPriceMoves(@ZodParam('key', PlanKeySchema) key: string) {
+    return sendMessage(
+      this.billingClient,
+      MESSAGE_PATTERNS.PLAN_PRICE_MOVES_START,
+      { key },
+    );
+  }
+
   @Delete('plans/:key')
   async deletePlan(@ZodParam('key', PlanKeySchema) key: string) {
     return sendMessage(this.billingClient, MESSAGE_PATTERNS.PLAN_DELETE, {

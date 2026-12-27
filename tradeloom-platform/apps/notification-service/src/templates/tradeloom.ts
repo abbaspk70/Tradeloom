@@ -88,6 +88,14 @@ Tradeloom keeps your shop's data. Choose a plan to start again: {billing_link}`,
 
 Stripe sends the receipt and invoice separately. See your billing: {billing_link}`,
   },
+  billing_price_change: {
+    subject: '{shop_name}: the price of {plan_name} changes on {moves_on}',
+    body: `From {moves_on}, {plan_name} for {shop_name} costs {new_price} a {interval} excl. VAT, instead of {old_price}.
+
+The new price is charged from your first payment after that day. Nothing else about your plan changes.
+
+To change plan or cancel before then, go to Billing: {billing_link}`,
+  },
 };
 
 /** The accept page with the token (docs/design/team-members.md) */
@@ -210,6 +218,28 @@ export const billingPackBoughtValues = (
   shop_name: data.shopName,
   messages: data.messages.toLocaleString('en-GB'),
   month: monthName(data.month),
+  billing_link: billingLink(appUrl),
+});
+
+/** Minor units as on the screens: "495 kr", "€49.50" */
+const priceText = (amount: number, currency: 'SEK' | 'EUR') => {
+  const units = (amount / 100).toLocaleString('en-GB', {
+    maximumFractionDigits: 2,
+    minimumFractionDigits: amount % 100 === 0 ? 0 : 2,
+  });
+  return currency === 'SEK' ? `${units} kr` : `€${units}`;
+};
+
+export const billingPriceChangeValues = (
+  data: EmailData['billing_price_change'],
+  appUrl: string,
+): EmailValues => ({
+  shop_name: data.shopName,
+  plan_name: data.planName,
+  old_price: priceText(data.from, data.currency),
+  new_price: priceText(data.to, data.currency),
+  interval: data.interval,
+  moves_on: dayName(data.movesAt),
   billing_link: billingLink(appUrl),
 });
 

@@ -29,6 +29,7 @@ import {
 import {
   billingAccessEndedValues,
   billingPackBoughtValues,
+  billingPriceChangeValues,
   billingPaymentFailedValues,
   billingTrialEndingValues,
   passwordResetValues,
@@ -160,6 +161,8 @@ const placeholderValues = (
       return billingAccessEndedValues(content.data, appUrl);
     case 'billing_pack_bought':
       return billingPackBoughtValues(content.data, appUrl);
+    case 'billing_price_change':
+      return billingPriceChangeValues(content.data, appUrl);
     default:
       // Emails 3–6
       return statusValues(shop, content.data);

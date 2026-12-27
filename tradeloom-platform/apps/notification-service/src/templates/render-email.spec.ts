@@ -452,7 +452,8 @@ describe('the billing emails (Tradeloom’s own)', () => {
       | 'billing_trial_ending'
       | 'billing_payment_failed'
       | 'billing_access_ended'
-      | 'billing_pack_bought',
+      | 'billing_pack_bought'
+      | 'billing_price_change',
   >(
     kind: K,
     data: EmailData[K],
@@ -519,6 +520,37 @@ describe('the billing emails (Tradeloom’s own)', () => {
     );
     expect(email.text).toContain(
       "1,000 extra chat messages are added to Fix Shop's chat for January 2027.",
+    );
+  });
+
+  it('gives 30 days notice of a new price, both amounts and the day', () => {
+    const email = render('billing_price_change', {
+      shopName: 'Fix Shop',
+      planName: 'Chat',
+      currency: 'SEK',
+      interval: 'month',
+      from: 49500,
+      to: 59550,
+      movesAt: '2027-02-01T10:00:00.000Z',
+    });
+    expect(email.subject).toBe(
+      'Fix Shop: the price of Chat changes on 1 February 2027',
+    );
+    expect(email.text).toContain(
+      'From 1 February 2027, Chat for Fix Shop costs 595.50 kr a month excl. VAT, instead of 495 kr.',
+    );
+    expect(email.text).toContain('https://app.example/settings?tab=billing');
+    const euro = render('billing_price_change', {
+      shopName: 'Fix Shop',
+      planName: 'Chat',
+      currency: 'EUR',
+      interval: 'year',
+      from: 49000,
+      to: 59000,
+      movesAt: '2027-02-01T10:00:00.000Z',
+    });
+    expect(euro.text).toContain(
+      'costs €590 a year excl. VAT, instead of €490.',
     );
   });
 });

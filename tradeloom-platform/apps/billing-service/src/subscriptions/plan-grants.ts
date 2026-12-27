@@ -14,6 +14,13 @@ export const HOLDING_STATES = [
   'free',
 ] as const satisfies readonly SubscriptionState[];
 
+/** States with a Stripe subscription running: the shops that pay, or will at a trial's end */
+export const PAYING_STATES: SubscriptionState[] = [
+  'trialing',
+  'active',
+  'past_due',
+];
+
 export const holdsPlan = (state: SubscriptionState) =>
   (HOLDING_STATES as readonly SubscriptionState[]).includes(state);
 

@@ -485,6 +485,9 @@ describe('SubscriptionService', () => {
           currency: 'SEK',
           interval: 'month',
           currentPeriodEnd: new Date(1_800_000_000_000),
+          // A new price: any move to a new price is done
+          priceMoveToId: null,
+          priceMoveAt: null,
         },
       });
       expect(tx.tenant.update).toHaveBeenCalledWith({
@@ -494,6 +497,21 @@ describe('SubscriptionService', () => {
           chatMessages: 5000,
         },
       });
+    });
+
+    it('keeps a coming price move while the shop pays the same price', async () => {
+      prisma.subscription.findUnique.mockResolvedValue({
+        ...row,
+        stripeSubscriptionId: 'sub_1',
+        state: 'active',
+        planPriceId: 'pp_tl',
+        priceMoveToId: 'pp_new',
+      });
+      await service.syncFromStripe(stripeSub(), event);
+      const [[{ data }]] = tx.subscription.update.mock.calls as [
+        [{ data: object }],
+      ];
+      expect(data).not.toHaveProperty('priceMoveToId');
     });
 
     it('takes the features away when the subscription ended', async () => {

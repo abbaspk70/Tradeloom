@@ -7,7 +7,8 @@ type BillingEmailKind =
   | 'billing_trial_ending'
   | 'billing_payment_failed'
   | 'billing_access_ended'
-  | 'billing_pack_bought';
+  | 'billing_pack_bought'
+  | 'billing_price_change';
 
 /**
  * Tradeloom's billing emails to a shop's admins (docs/design/billing.md § 6): queued on

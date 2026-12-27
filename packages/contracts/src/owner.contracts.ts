@@ -122,3 +122,34 @@ export type OwnerPayingShop = z.infer<typeof OwnerPayingShopSchema>;
 
 export const OwnerPayingPageSchema = paginatedResponse(OwnerPayingShopSchema);
 export type OwnerPayingPage = z.infer<typeof OwnerPayingPageSchema>;
+
+// A new price for those paying an earlier one (docs/design/billing.md § 2, B6d)
+
+/** One shop paying an earlier price of the plan, and the price it moves to */
+export const PriceMoveShopSchema = z.object({
+  tenantId: z.string(),
+  name: z.string(),
+  from: PlanPriceSchema,
+  /** Its current price in the same currency and interval (its own first); null when the plan has none */
+  to: PlanPriceSchema.nullable(),
+  /** `to` is the shop's own price (B6b) */
+  ownPrice: z.boolean(),
+  /** Told already: the day Stripe's subscription goes on `to`; null until the move is started */
+  movesAt: z.iso.datetime().nullable(),
+});
+export type PriceMoveShop = z.infer<typeof PriceMoveShopSchema>;
+
+/** GET /owner/plans/:key/price-moves */
+export const PriceMovesSchema = z.object({
+  /** Days between the email and the move */
+  noticeDays: z.number().int(),
+  shops: z.array(PriceMoveShopSchema),
+});
+export type PriceMoves = z.infer<typeof PriceMovesSchema>;
+
+/** POST /owner/plans/:key/price-moves: the shops told now, and the day they move */
+export const PriceMoveStartedSchema = z.object({
+  started: z.number().int(),
+  movesAt: z.iso.datetime(),
+});
+export type PriceMoveStarted = z.infer<typeof PriceMoveStartedSchema>;

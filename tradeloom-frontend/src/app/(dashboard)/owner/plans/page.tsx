@@ -5,7 +5,7 @@ import { TENANT_FEATURE_LABELS, TenantFeatureValues } from '@tradeloom/contracts
 import { useAuth } from '@/contexts/AuthContext';
 import { ownerApi } from '@/lib/api';
 import { amountInput, formatAmount, parseAmount, priceText } from '@/lib/plan-prices';
-import type { BillingSettings, OwnerPlan, PaymentsMode, TenantFeature } from '@/types';
+import type { BillingSettings, OwnerPlan, PaymentsMode, PriceMoves, TenantFeature } from '@/types';
 import { Card, EmptyState, Modal, PageHeader } from '@/components/ui';
 import {
   PRICE_SLOTS,
@@ -15,6 +15,8 @@ import {
   planRequests,
   type PlanForm,
 } from '@/components/owner/plan-form';
+import { dateText } from '@/components/owner/billing-overview';
+import { moveStateText, moveText, toStart } from '@/components/owner/price-moves';
 
 /**
  * Plans and their prices (docs/design/billing.md § 2), Tradeloom's operator only. A plan's
@@ -27,6 +29,7 @@ export default function PlansPage() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [editing, setEditing] = useState<OwnerPlan | 'new' | null>(null);
+  const [moving, setMoving] = useState<OwnerPlan | null>(null);
   const [busy, setBusy] = useState(false);
 
   const fetchPlans = useCallback(
@@ -176,6 +179,15 @@ export default function PlansPage() {
                       >
                         Edit
                       </button>
+                      {plan.shops > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setMoving(plan)}
+                          className="px-3 py-1.5 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-50"
+                        >
+                          Earlier prices
+                        </button>
+                      )}
                       {plan.shops === 0 && (
                         <button
                           type="button"
@@ -192,13 +204,25 @@ export default function PlansPage() {
               </tbody>
             </table>
             <p className="mt-3 text-xs text-gray-500">
-              A plan a shop has cannot be deleted; untick Offered at signup instead.
+              A plan a shop has cannot be deleted; untick Offered at signup instead. A new price is for new
+              shops; Earlier prices moves those paying an old one, with notice.
             </p>
           </div>
         )}
       </Card>
 
       <BillingSettingsCard />
+
+      {moving && (
+        <PriceMovesModal
+          plan={moving}
+          onClose={() => setMoving(null)}
+          onStarted={(message) => {
+            setMoving(null);
+            setNotice(message);
+          }}
+        />
+      )}
 
       {editing && (
         <PlanModal
@@ -213,6 +237,126 @@ export default function PlansPage() {
         />
       )}
     </div>
+  );
+}
+
+/**
+ * The plan's paying shops on an earlier price (B6d): who pays what, who was told, and
+ * the move. Starting emails each shop not told yet; Stripe moves it after the notice.
+ */
+function PriceMovesModal({
+  plan,
+  onClose,
+  onStarted,
+}: {
+  plan: OwnerPlan;
+  onClose: () => void;
+  onStarted: (message: string) => void;
+}) {
+  const { getToken } = useAuth();
+  const [moves, setMoves] = useState<PriceMoves | null>(null);
+  const [error, setError] = useState('');
+  const [starting, setStarting] = useState(false);
+
+  useEffect(() => {
+    const token = getToken();
+    if (!token) return;
+    let cancelled = false;
+    ownerApi
+      .getPriceMoves(token, plan.key)
+      .then((loaded) => {
+        if (!cancelled) setMoves(loaded);
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) setError(err instanceof Error ? err.message : 'The prices could not be loaded');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [getToken, plan.key]);
+
+  const startable = moves ? toStart(moves.shops) : [];
+
+  const start = async () => {
+    const token = getToken();
+    if (!token || !moves) return;
+    const count = startable.length;
+    if (
+      !window.confirm(
+        `Email ${count === 1 ? 'one shop' : `${count} shops`} now that ${plan.name}'s price changes in ${moves.noticeDays} days? Each is then charged its new price from its first payment after that day.`,
+      )
+    ) {
+      return;
+    }
+    setStarting(true);
+    setError('');
+    try {
+      const result = await ownerApi.startPriceMoves(token, plan.key);
+      onStarted(
+        `${result.started === 1 ? 'One shop' : `${result.started} shops`} told; ${plan.name}'s new price from ${dateText(result.movesAt)}`,
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'That did not work');
+      setStarting(false);
+    }
+  };
+
+  return (
+    <Modal isOpen onClose={onClose} title={`${plan.name}: shops on an earlier price`} size="3xl">
+      <div className="space-y-4">
+        {error && <div className="px-4 py-3 rounded-lg text-sm bg-red-50 text-red-700 border border-red-200">{error}</div>}
+        {!moves ? (
+          !error && <p className="text-sm text-gray-500">Loading…</p>
+        ) : moves.shops.length === 0 ? (
+          <p className="text-sm text-gray-700">Every shop paying {plan.name} pays its current price.</p>
+        ) : (
+          <>
+            <p className="text-sm text-gray-700">
+              These shops pay through Stripe at a price that is no longer {plan.name}&apos;s current one. Moving them
+              emails their admins now; {moves.noticeDays} days later their subscription goes on the current price
+              (their own, if they have one), charged from their next payment. Amounts are excl. VAT.
+            </p>
+            <table className="min-w-full text-sm">
+              <thead>
+                <tr className="text-left text-gray-500 border-b border-gray-200">
+                  <th className="py-2 pr-4 font-medium">Shop</th>
+                  <th className="py-2 pr-4 font-medium">Pays now → moves to</th>
+                  <th className="py-2 font-medium">State</th>
+                </tr>
+              </thead>
+              <tbody>
+                {moves.shops.map((shop) => (
+                  <tr key={shop.tenantId} className="border-b border-gray-100">
+                    <td className="py-2 pr-4 text-gray-900">{shop.name}</td>
+                    <td className="py-2 pr-4 text-gray-700 whitespace-nowrap">{moveText(shop)}</td>
+                    <td className="py-2 text-gray-700">{moveStateText(shop)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </>
+        )}
+        <div className="flex justify-end gap-2">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-3 py-1.5 rounded-lg border border-gray-300 text-sm text-gray-700 hover:bg-gray-50"
+          >
+            Close
+          </button>
+          {startable.length > 0 && (
+            <button
+              type="button"
+              disabled={starting}
+              onClick={() => void start()}
+              className="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-sm hover:bg-blue-700 disabled:opacity-50"
+            >
+              {starting ? 'Telling shops…' : `Move ${startable.length === 1 ? 'one shop' : `${startable.length} shops`} to the current price`}
+            </button>
+          )}
+        </div>
+      </div>
+    </Modal>
   );
 }
 

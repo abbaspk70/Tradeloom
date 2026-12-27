@@ -6,6 +6,7 @@ import { BillingSettingsService } from './plans/billing-settings.service';
 import { OwnerBillingService } from './owner/owner-billing.service';
 import { OwnerShopsService } from './owner/owner-shops.service';
 import { PlanService } from './plans/plan.service';
+import { PriceMoveService } from './price-moves/price-move.service';
 import { ShopBillingService } from './shop-billing/shop-billing.service';
 import { StripeWebhookService } from './stripe/stripe-webhook.service';
 import { SubscriptionService } from './subscriptions/subscription.service';
@@ -23,6 +24,7 @@ export class BillingController {
     private readonly ownerBilling: OwnerBillingService,
     private readonly shopBilling: ShopBillingService,
     private readonly stripeWebhooks: StripeWebhookService,
+    private readonly priceMoves: PriceMoveService,
   ) {}
 
   @MessagePattern(MESSAGE_PATTERNS.PLAN_LIST_OFFERED)
@@ -88,6 +90,22 @@ export class BillingController {
     @Payload() query: MessagePayload<typeof MESSAGE_PATTERNS.OWNER_SHOP_LIST>,
   ) {
     return this.shops.list(query);
+  }
+
+  @MessagePattern(MESSAGE_PATTERNS.PLAN_PRICE_MOVES_GET)
+  listPriceMoves(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.PLAN_PRICE_MOVES_GET>,
+  ) {
+    return this.priceMoves.list(data.key);
+  }
+
+  @MessagePattern(MESSAGE_PATTERNS.PLAN_PRICE_MOVES_START)
+  startPriceMoves(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.PLAN_PRICE_MOVES_START>,
+  ) {
+    return this.priceMoves.start(data.key);
   }
 
   @MessagePattern(MESSAGE_PATTERNS.OWNER_BILLING_GET)

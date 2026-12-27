@@ -1087,6 +1087,8 @@ export const SubscriptionRecordSchema = z.object({
   dealMessages: z.number().int().nullable(),
   dealFeatures: z.array(z.enum(TenantFeatureValues)),
   dealNote: z.string().nullable(),
+  priceMoveToId: z.string().nullable(),
+  priceMoveAt: z.iso.datetime().nullable(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });

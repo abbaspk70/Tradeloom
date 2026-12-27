@@ -82,6 +82,22 @@ If you did not ask for this, ignore this email.`,
 
 See the chat's usage: {usage_link}`,
   },
+  chat_weekly_summary: {
+    subject: '{shop_name}: your chat last week ({week})',
+    body: `Here is what the chat on {shop_name}'s website did from {week}.
+
+**{answers}**
+
+{leads}
+
+{not_answered}
+
+{month_usage}
+
+See the leads: {leads_link}
+
+You get this email every Monday when your chat had visitors. To stop it, turn off Weekly summary under Chat → Settings: {settings_link}`,
+  },
   billing_trial_ending: {
     subject: '{shop_name}: your Tradeloom trial ends on {ends_on}',
     body: `Your trial of {plan_name} for {shop_name} ends on {ends_on}.
@@ -180,6 +196,47 @@ export const chatUsageAlertValues = (
   month: monthName(data.month),
   what_now: `${USAGE_ALERT_NEXT[data.percent]}\n\nTo answer more this month, buy extra messages under Settings → Billing: ${billingLink(appUrl)}`,
   usage_link: `${appUrl}/chat?tab=usage`,
+});
+
+/** "1 lead", "3 leads" */
+const counted = (count: number, one: string, many: string) =>
+  `${count.toLocaleString('en-GB')} ${count === 1 ? one : many}`;
+
+/** "21–27 December 2026", "28 December 2026 – 3 January 2027" (the week's first and last day, UTC) */
+export function weekName(from: string, to: string): string {
+  const [first, last] = [from, to].map((day) => new Date(`${day}T00:00:00Z`));
+  const day = (date: Date, parts: Intl.DateTimeFormatOptions) =>
+    date.toLocaleDateString('en-GB', { ...parts, timeZone: 'UTC' });
+  const full = { day: 'numeric', month: 'long', year: 'numeric' } as const;
+  if (first.getUTCFullYear() !== last.getUTCFullYear()) {
+    return `${day(first, full)} – ${day(last, full)}`;
+  }
+  if (first.getUTCMonth() !== last.getUTCMonth()) {
+    return `${day(first, { day: 'numeric', month: 'long' })} – ${day(last, full)}`;
+  }
+  return `${first.getUTCDate()}–${day(last, full)}`;
+}
+
+/** Last week's chat: counts only, links to the screens that act on them */
+export const chatWeeklySummaryValues = (
+  data: EmailData['chat_weekly_summary'],
+  appUrl: string,
+): EmailValues => ({
+  shop_name: data.shopName,
+  week: weekName(data.from, data.to),
+  answers: `${counted(data.conversations, 'conversation', 'conversations')}, ${counted(data.answered, 'answer', 'answers')}`,
+  leads:
+    data.leads === 0
+      ? 'No contact requests.'
+      : `${counted(data.leads, 'contact request', 'contact requests')} came in${data.booked > 0 ? `, ${counted(data.booked, 'booking', 'bookings')} confirmed` : ''}.`,
+  // Nothing when every question had an answer: the line is dropped
+  not_answered:
+    data.notAnswered === 0
+      ? ''
+      : `${counted(data.notAnswered, 'question', 'questions')} had no answer in your information. Add the answers so the chat knows next time: ${appUrl}/chat/unanswered`,
+  month_usage: `${monthName(data.month)} so far: ${data.messages.toLocaleString('en-GB')} of ${data.allowance.toLocaleString('en-GB')} messages.`,
+  leads_link: `${appUrl}/chat/leads`,
+  settings_link: `${appUrl}/chat?tab=settings`,
 });
 
 /** Settings → Billing, where an admin chooses a plan or updates the card */

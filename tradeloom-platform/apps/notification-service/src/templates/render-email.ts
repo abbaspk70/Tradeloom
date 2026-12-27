@@ -39,6 +39,7 @@ import {
   signupReceivedValues,
   emailConfirmValues,
   chatUsageAlertValues,
+  chatWeeklySummaryValues,
   signupReviewAlertValues,
   teamInviteValues,
 } from './tradeloom';
@@ -172,6 +173,8 @@ const placeholderValues = (
       return emailConfirmValues(content.data, appUrl);
     case 'chat_usage_alert':
       return chatUsageAlertValues(content.data, appUrl);
+    case 'chat_weekly_summary':
+      return chatWeeklySummaryValues(content.data, appUrl);
     case 'billing_trial_ending':
       return billingTrialEndingValues(content.data, appUrl);
     case 'billing_payment_failed':

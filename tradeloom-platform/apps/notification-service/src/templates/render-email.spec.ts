@@ -5,7 +5,7 @@ import { DEFAULT_TEXTS, PREVIEW_CONTENT, renderEmail } from './render-email';
 import type { EmailContent } from './render-email';
 import { footerLine, parseBody, renderText } from './text-format';
 import { firstName } from './trade-in-request';
-import { TRADELOOM_SENDER, TRADELOOM_TEXTS } from './tradeloom';
+import { TRADELOOM_SENDER, TRADELOOM_TEXTS, weekName } from './tradeloom';
 
 const shop: Shop = {
   name: 'PhoneNeed',
@@ -650,6 +650,75 @@ describe('the billing emails (Tradeloom’s own)', () => {
     });
     expect(euro.text).toContain(
       'costs €590 a year excl. VAT, instead of €490.',
+    );
+  });
+});
+
+describe('the chat’s weekly summary (Tradeloom’s own)', () => {
+  const week = (counts: Partial<EmailData['chat_weekly_summary']> = {}) =>
+    renderEmail(
+      {
+        kind: 'chat_weekly_summary',
+        data: {
+          shopName: 'Fix Shop',
+          from: '2026-12-21',
+          to: '2026-12-27',
+          conversations: 12,
+          answered: 30,
+          notAnswered: 2,
+          leads: 3,
+          booked: 1,
+          month: '2026-12',
+          messages: 1240,
+          allowance: 5000,
+          ...counts,
+        },
+      },
+      TRADELOOM_TEXTS.chat_weekly_summary,
+      TRADELOOM_SENDER,
+      'https://app.example',
+    );
+
+  it('gives the week’s counts and links to the leads and the unanswered questions', () => {
+    const email = week();
+    expect(email.subject).toBe(
+      'Fix Shop: your chat last week (21–27 December 2026)',
+    );
+    expect(email.text).toContain('12 conversations, 30 answers');
+    expect(email.text).toContain(
+      '3 contact requests came in, 1 booking confirmed.',
+    );
+    expect(email.text).toContain(
+      '2 questions had no answer in your information',
+    );
+    expect(email.text).toContain('https://app.example/chat/unanswered');
+    expect(email.text).toContain(
+      'December 2026 so far: 1,240 of 5,000 messages.',
+    );
+    expect(email.text).toContain('https://app.example/chat/leads');
+    expect(email.text).toContain('https://app.example/chat?tab=settings');
+  });
+
+  it('says one, leaves out what did not happen', () => {
+    const email = week({
+      conversations: 1,
+      answered: 1,
+      notAnswered: 0,
+      leads: 0,
+      booked: 0,
+    });
+    expect(email.text).toContain('1 conversation, 1 answer');
+    expect(email.text).toContain('No contact requests.');
+    expect(email.text).not.toContain('had no answer');
+    expect(email.text).not.toMatch(/\n\n\n\n/);
+  });
+
+  it('names a week across months and years in full', () => {
+    expect(weekName('2026-11-30', '2026-12-06')).toBe(
+      '30 November – 6 December 2026',
+    );
+    expect(weekName('2026-12-28', '2027-01-03')).toBe(
+      '28 December 2026 – 3 January 2027',
     );
   });
 });

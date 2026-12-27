@@ -868,6 +868,7 @@ export const ChatSettingsRecordSchema = z.object({
   allowedOrigins: z.array(z.string()),
   handOffEmail: z.string().nullable(),
   visitorCopy: z.boolean(),
+  weeklySummary: z.boolean(),
   privacyUrl: z.string().nullable(),
   serviceLink: z.string().nullable(),
   tradeInLink: z.string().nullable(),

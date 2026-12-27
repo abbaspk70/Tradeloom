@@ -191,6 +191,8 @@ export const SaveChatSettingsSchema = z.strictObject({
   handOffEmail: z.email().max(200).nullish(),
   // Email the visitor a confirmation when they send the contact form with an address; absent keeps it
   visitorCopy: z.boolean().optional(),
+  // Email the shop's admins last week's summary every Monday; absent keeps it
+  weeklySummary: z.boolean().optional(),
   privacyUrl: z
     .url({ protocol: /^https$/ })
     .max(500)

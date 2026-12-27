@@ -54,6 +54,7 @@ export const TRADELOOM_EMAIL_KINDS = [
   'signup_received',
   'email_confirm',
   'chat_usage_alert',
+  'chat_weekly_summary',
   'billing_trial_ending',
   'billing_payment_failed',
   'billing_access_ended',

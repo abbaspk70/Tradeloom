@@ -102,6 +102,25 @@ export interface EmailData {
     // "2026-12" (UTC)
     month: string;
   };
+  /**
+   * To each admin every Monday: last week's chat on the website (docs/design/chatbot.md L1),
+   * counts only, nothing a visitor wrote
+   */
+  chat_weekly_summary: {
+    shopName: string;
+    // The week, first and last day ("2026-12-21", "2026-12-27", UTC)
+    from: string;
+    to: string;
+    conversations: number;
+    answered: number;
+    notAnswered: number;
+    leads: number;
+    booked: number;
+    // The month so far, as the Usage tab shows it
+    month: string;
+    messages: number;
+    allowance: number;
+  };
   /** To each admin, 3 days before a trial without a plan ends (docs/design/billing.md § 5) */
   billing_trial_ending: { shopName: string; planName: string; endsAt: string };
   /** To each admin: a payment failed; the plan stays for `graceDays` */
@@ -160,6 +179,7 @@ export const EMAIL_RECIPIENT: Record<SentEmailKind, 'job' | 'shop'> = {
   email_confirm: 'job',
   // Each of the shop's admins (chat-service decides)
   chat_usage_alert: 'job',
+  chat_weekly_summary: 'job',
   // Each of the shop's admins (billing-service decides)
   billing_trial_ending: 'job',
   billing_payment_failed: 'job',

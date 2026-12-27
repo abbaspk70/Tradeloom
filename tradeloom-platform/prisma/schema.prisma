@@ -1692,6 +1692,8 @@ model ChatSettings {
   handOffEmail     String?
   // Email the visitor a confirmation of the contact form (chat_lead_received); off until the shop turns it on
   visitorCopy      Boolean  @default(false)
+  // Email the shop's admins a summary of last week every Monday (chat_weekly_summary)
+  weeklySummary    Boolean  @default(true)
   // The shop's privacy page, linked from the widget
   privacyUrl       String?
   // Where a visitor reads about a service on the shop's website, with placeholders

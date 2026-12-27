@@ -17,6 +17,7 @@ interface Form {
   origins: string;
   handOffEmail: string;
   visitorCopy: boolean;
+  weeklySummary: boolean;
   privacyUrl: string;
   serviceLink: string;
   tradeInLink: string;
@@ -30,6 +31,7 @@ const toForm = (settings: ChatSettings): Form => ({
   origins: settings.allowedOrigins.join('\n'),
   handOffEmail: settings.handOffEmail ?? '',
   visitorCopy: settings.visitorCopy,
+  weeklySummary: settings.weeklySummary,
   privacyUrl: settings.privacyUrl ?? '',
   serviceLink: settings.serviceLink ?? '',
   tradeInLink: settings.tradeInLink ?? '',
@@ -85,6 +87,7 @@ export function ChatSettingsTab({ getToken, onError }: { getToken: () => string 
       allowedOrigins: originsFromText(form.origins),
       handOffEmail: form.handOffEmail.trim() || null,
       visitorCopy: form.visitorCopy,
+      weeklySummary: form.weeklySummary,
       privacyUrl: form.privacyUrl.trim() || null,
       serviceLink: form.serviceLink.trim() || null,
       tradeInLink: form.tradeInLink.trim() || null,
@@ -204,6 +207,21 @@ export function ChatSettingsTab({ getToken, onError }: { getToken: () => string 
                   Settings → Emails
                 </Link>
                 .
+              </span>
+            </span>
+          </label>
+          <label className="flex items-start gap-3 md:col-span-2">
+            <input
+              type="checkbox"
+              checked={form.weeklySummary}
+              onChange={(e) => set('weeklySummary', e.target.checked)}
+              className="mt-0.5 h-4 w-4 rounded border-gray-300 text-indigo-600"
+            />
+            <span>
+              <span className="block text-sm font-medium text-gray-700">Weekly summary</span>
+              <span className="block text-xs text-gray-500">
+                Every Monday, the shop&apos;s admins get last week&apos;s numbers by email: conversations, answers, contact
+                requests and the questions the chat could not answer. Only for a week with visitors.
               </span>
             </span>
           </label>

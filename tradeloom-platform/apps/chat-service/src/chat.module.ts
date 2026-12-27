@@ -21,6 +21,7 @@ import { ChatLeadService } from './leads/chat-lead.service';
 import { ChatConversationService } from './conversations/chat-conversation.service';
 import { ChatStatisticsService } from './usage/chat-statistics.service';
 import { ChatUsageAlerts } from './usage/chat-usage-alerts.service';
+import { ChatWeeklySummary } from './usage/chat-weekly-summary.worker';
 import { WidgetAccessService } from './widget/widget-access.service';
 
 @Module({
@@ -54,6 +55,7 @@ import { WidgetAccessService } from './widget/widget-access.service';
     ChatConversationService,
     ChatStatisticsService,
     ChatUsageAlerts,
+    ChatWeeklySummary,
   ],
 })
 export class ChatModule {}

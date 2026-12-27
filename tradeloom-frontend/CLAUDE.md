@@ -30,6 +30,10 @@ Helpers that need a browser (DOM) put `// @vitest-environment jsdom` at the top 
 
 HTML that comes from data (a page's `descriptionHtml`, a service type's template, anything imported, synced or written by the content agent) is rendered only through `safeHtml(html)` (`src/lib/safe-html.ts`, DOMPurify): `dangerouslySetInnerHTML={{ __html: safeHtml(x) }}`, never the raw value. It keeps formatting, links and images and removes scripts, event handlers, `javascript:` links, frames, forms and styles. The data itself is stored as it came (the store gets what the shop wrote).
 
+### Security headers
+
+`next.config.ts` sends a Content-Security-Policy and the other security headers on every page (root CLAUDE.md → Standard Practice). A page that loads from a new host (a script, an API, an upload address, a frame) needs it added there, or the browser refuses it; images may come from any `https:` address. The development server also allows `'unsafe-eval'` and websockets (hot reload). The dashboard cannot be framed (`frame-ancestors 'none'`); the chat preview's sandboxed frame inherits the policy and loads `/chat-widget.js` from the site.
+
 ## Source Structure
 
 ```

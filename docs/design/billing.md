@@ -118,6 +118,18 @@ Everything below can be built and tested before then with Stripe's test mode, wh
 - The notice period for a price change (proposed 30 days) and the cancellation terms, in the terms of service.
 - Whether the Tradeloom plan is sold by self-signup at its "from" price or only by agreement (its own price, § 5).
 
+### Gaps in what is built (noted 2026-12-27, after B6d)
+
+Each is a later step, not a bug in what B2–B6 promise:
+
+1. **Refunds** (`charge.refunded`) are not subtracted from the owner's Billing screen (B6c): its income is what was paid.
+2. **An `ended` shop's chat is off entirely** (the widget answers 404, as without the `chat` feature), not "only the contact form" (§ 5): chat-service would need to know the state, not only the features (B4).
+3. **Settings → Billing's "Yearly (two months free)"** is fixed text (`BillingTab.tsx`): wrong for a shop with its own prices or a plan whose yearly price is not 10 × the monthly one; it should come from the prices shown (B6b).
+4. **The Shops screen has no state filter** (trialing, paying, failed, ended, free); ended shops are found there, not on Billing (B6c).
+5. **No run against a real Stripe test account yet**: everything is tested against a stub of Stripe's API. Waits for the user's test key (`STRIPE_SECRET_KEY=sk_test_…` in `tradeloom-platform/.env`, set by the user, never pasted in chat): Checkout with a test card, the portal, a renewal, a failing card, `stripe listen` forwarding the webhooks.
+6. **The price notice is a constant** (`PRICE_NOTICE_DAYS` = 30, B6d), not a setting, until the terms of service fix it.
+7. **Before live payments (B7, not code)**: the company, the brand and domain, terms and privacy policy, Stripe Tax or rates by hand (with the accountant); then live keys on the server and the live webhook endpoint, which must send `invoice.paid` (else no payments are recorded) besides `checkout.session.completed` and `customer.subscription.*`.
+
 ## Verification
 
 - Unit: the state machine (§ 5) for every webhook in every state; the same event twice changes nothing; a webhook with a wrong signature is refused; features and allowance follow the plan, its own deal and the packs; a price change makes a new price and leaves paying shops alone.

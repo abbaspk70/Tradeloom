@@ -10,6 +10,7 @@ const empty: ChatSetupState = {
   knowledge: knowledge({}),
   settings: { enabled: false, allowedOrigins: [] } as unknown as ChatSettings,
   hasConversation: false,
+  hasAnswered: false,
 };
 const done = (state: ChatSetupState) =>
   chatSetupSteps(state)
@@ -18,7 +19,7 @@ const done = (state: ChatSetupState) =>
 
 describe('chatSetupSteps', () => {
   it('lists every step, none done for a new shop', () => {
-    expect(chatSetupSteps(empty).map((step) => step.key)).toEqual(['business', 'hours', 'services', 'answers', 'switch-on', 'paste']);
+    expect(chatSetupSteps(empty).map((step) => step.key)).toEqual(['business', 'hours', 'services', 'answers', 'try', 'switch-on', 'paste']);
     expect(done(empty)).toEqual([]);
   });
 
@@ -30,8 +31,14 @@ describe('chatSetupSteps', () => {
         knowledge: knowledge({ chat_service: 2, web_page: 1 }),
         settings: { enabled: true, allowedOrigins: ['https://fix.se'] } as unknown as ChatSettings,
         hasConversation: true,
+        hasAnswered: true,
       }),
-    ).toEqual(['business', 'hours', 'services', 'answers', 'switch-on', 'paste']);
+    ).toEqual(['business', 'hours', 'services', 'answers', 'try', 'switch-on', 'paste']);
+  });
+
+  it('marks Try it done after the bot’s first answer, or once the website has a conversation', () => {
+    expect(done({ ...empty, hasAnswered: true })).toEqual(['try']);
+    expect(done({ ...empty, hasConversation: true })).toEqual(['try', 'paste']);
   });
 
   it('needs a way to reach the shop, a website and the chat on', () => {

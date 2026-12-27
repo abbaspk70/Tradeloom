@@ -22,10 +22,20 @@ export function ChatSetupCard({ getToken }: { getToken: () => string | null }) {
       chatApi.getKnowledge(token),
       chatApi.getSettings(token),
       chatApi.getConversations(token, { limit: 1 }),
+      chatApi.getStatistics(token),
     ])
-      .then(([profile, locations, knowledge, settings, conversations]) => {
+      .then(([profile, locations, knowledge, settings, conversations, statistics]) => {
         if (!cancelled) {
-          setSteps(chatSetupSteps({ profile, locations, knowledge, settings, hasConversation: conversations.meta.total > 0 }));
+          setSteps(
+            chatSetupSteps({
+              profile,
+              locations,
+              knowledge,
+              settings,
+              hasConversation: conversations.meta.total > 0,
+              hasAnswered: statistics.months.some((month) => month.answered > 0),
+            }),
+          );
         }
       })
       .catch((err: unknown) => console.error('Failed to read the chat setup:', err));

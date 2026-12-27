@@ -9,6 +9,8 @@ export type ChatSetupState = {
   settings: ChatSettings;
   // Whether a visitor has written on the website (the line is pasted and works)
   hasConversation: boolean;
+  // Whether the bot has answered anything yet (Try it or the website; the usage statistics)
+  hasAnswered: boolean;
 };
 
 export type ChatSetupStep = SetupStep;
@@ -50,6 +52,14 @@ export function chatSetupSteps(state: ChatSetupState): ChatSetupStep[] {
       hint: 'How you work: booking, payment, delivery, returns.',
       href: '/chat?tab=knowledge',
       done: count(knowledge, 'faq', 'web_page') > 0,
+    },
+    {
+      key: 'try',
+      label: 'Ask your bot a few questions',
+      hint: 'Try it answers exactly as your website will: check the prices and opening hours it gives.',
+      href: '/chat?tab=try',
+      // Answers on the website count too: a shop that went live without trying is not held back
+      done: state.hasAnswered || state.hasConversation,
     },
     {
       key: 'switch-on',

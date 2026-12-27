@@ -4,8 +4,10 @@ import { readSimpleServiceCsv, simpleServiceCsv } from './simple-service-csv';
 const service = {
   id: 's1',
   name: 'Däckbyte',
+  category: 'Däck',
   price: 499.5,
   priceIsFrom: true,
+  priceTo: null,
   duration: '30 min',
   description: null,
   link: 'https://shop.example/dack',
@@ -16,15 +18,30 @@ const service = {
 describe('simpleServiceCsv', () => {
   it('writes every column, a decimal comma for a Swedish file', () => {
     const { headers, rows } = simpleServiceCsv([service], true);
-    expect(headers).toEqual(['Service', 'Price', 'From price', 'Time', 'Description', 'Link']);
-    expect(rows).toEqual([['Däckbyte', '499,5', 'yes', '30 min', '', 'https://shop.example/dack']]);
-    expect(simpleServiceCsv([{ ...service, price: null, priceIsFrom: false }], false).rows[0].slice(1, 3)).toEqual(['', 'no']);
+    expect(headers).toEqual(['Service', 'Category', 'Price', 'Price to', 'From price', 'Time', 'Description', 'Link']);
+    expect(rows).toEqual([['Däckbyte', 'Däck', '499,5', '', 'yes', '30 min', '', 'https://shop.example/dack']]);
+    expect(simpleServiceCsv([{ ...service, price: 500.5, priceTo: 900, priceIsFrom: false }], false).rows[0].slice(2, 5)).toEqual([
+      '500.5',
+      '900',
+      'no',
+    ]);
   });
 
   it('reads back what it wrote', () => {
     const { headers, rows } = simpleServiceCsv([service], true);
     expect(readSimpleServiceCsv([headers, ...rows])).toEqual({
-      rows: [{ name: 'Däckbyte', price: 499.5, priceIsFrom: true, duration: '30 min', description: null, link: 'https://shop.example/dack' }],
+      rows: [
+        {
+          name: 'Däckbyte',
+          category: 'Däck',
+          price: 499.5,
+          priceIsFrom: true,
+          priceTo: null,
+          duration: '30 min',
+          description: null,
+          link: 'https://shop.example/dack',
+        },
+      ],
       errors: [],
     });
   });
@@ -40,10 +57,22 @@ describe('readSimpleServiceCsv', () => {
     ]);
     expect(result.errors).toEqual([]);
     expect(result.rows).toEqual([
-      { name: 'Skärmbyte', price: 1990, priceIsFrom: true, duration: null, description: null, link: null },
+      { name: 'Skärmbyte', category: null, price: 1990, priceIsFrom: true, priceTo: null, duration: null, description: null, link: null },
       // No price: given after a look, so never "from"
-      { name: 'Felsökning', price: null, priceIsFrom: false, duration: null, description: null, link: null },
+      { name: 'Felsökning', category: null, price: null, priceIsFrom: false, priceTo: null, duration: null, description: null, link: null },
     ]);
+  });
+
+  it('reads a category and a range in Swedish, a range never “from”', () => {
+    const result = readSimpleServiceCsv([
+      ['Tjänst', 'Kategori', 'Pris', 'Pris till', 'Frånpris'],
+      ['Skärmbyte', 'Skärm', '500', '900', 'ja'],
+      ['Batteribyte', 'Batteri', '900', '500', ''],
+    ]);
+    expect(result.rows).toEqual([
+      { name: 'Skärmbyte', category: 'Skärm', price: 500, priceIsFrom: false, priceTo: 900, duration: null, description: null, link: null },
+    ]);
+    expect(result.errors).toEqual(['Row 3: Price to must be above the price']);
   });
 
   it('names the spreadsheet row of each error', () => {

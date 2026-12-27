@@ -265,8 +265,10 @@ export const hasSimpleServices = (features: readonly string[]) =>
 // null clears a nullable column; an absent priceIsFrom keeps it
 const columns = (dto: SaveChatSimpleServiceDto) => ({
   name: dto.name,
+  category: dto.category || null,
   price: dto.price ?? null,
   ...(dto.priceIsFrom !== undefined && { priceIsFrom: dto.priceIsFrom }),
+  priceTo: dto.priceTo ?? null,
   duration: dto.duration || null,
   description: dto.description || null,
   link: dto.link ?? null,
@@ -288,8 +290,10 @@ function sameService(
 ): boolean {
   return (
     row.name === data.name &&
+    row.category === data.category &&
     (row.price == null ? null : Number(row.price)) === data.price &&
     row.priceIsFrom === data.priceIsFrom &&
+    (row.priceTo == null ? null : Number(row.priceTo)) === data.priceTo &&
     row.duration === data.duration &&
     row.description === data.description &&
     row.link === data.link
@@ -300,8 +304,10 @@ function toResponse(row: ChatSimpleService): ChatSimpleServiceResponse {
   return {
     id: row.id,
     name: row.name,
+    category: row.category,
     price: row.price == null ? null : Number(row.price),
     priceIsFrom: row.priceIsFrom,
+    priceTo: row.priceTo == null ? null : Number(row.priceTo),
     duration: row.duration,
     description: row.description,
     link: row.link,

@@ -320,8 +320,10 @@ describe('simpleServiceFact', () => {
   const row = {
     id: 'cs1',
     name: 'Däckbyte',
+    category: null,
     price: 499,
     priceIsFrom: true,
+    priceTo: null,
     duration: '30–45 min',
     description: 'Byte av\n fyra däck.',
     link: 'https://shop-a.example/dackbyte',
@@ -345,6 +347,22 @@ describe('simpleServiceFact', () => {
     expect(fact.body).toContain('About: Byte av fyra däck.');
     expect(fact.body).toContain('Page: https://shop-a.example/dackbyte');
     expect(fact.body).toContain('Booking: https://shop-a.example/boka');
+  });
+
+  it('names the category and gives a range as one', () => {
+    const fact = simpleServiceFact(
+      {
+        ...row,
+        category: 'Däck',
+        priceIsFrom: false,
+        price: 500,
+        priceTo: 900,
+      },
+      shop,
+    );
+    expect(fact.body).toContain('Category: Däck');
+    expect(fact.body).toMatch(/Price: 500\s*kr to 900\s*kr/);
+    expect(fact.body).not.toContain('from');
   });
 
   it('says when the price comes later, and leaves out a booking link made for catalog services', () => {

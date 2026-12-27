@@ -267,19 +267,42 @@ export const ChatQuestionListResponseSchema = z.array(
  */
 export const MAX_CHAT_SIMPLE_SERVICES = 200;
 
+const SimplePriceSchema = z.number().min(0).max(1_000_000).multipleOf(0.01);
+
 /** POST /chat/services, PUT /chat/services/:id */
-export const SaveChatSimpleServiceSchema = z.strictObject({
-  name: z.string().trim().min(1).max(100),
-  // Empty: the price is given after a look at the job
-  price: z.number().min(0).max(1_000_000).multipleOf(0.01).nullish(),
-  priceIsFrom: optionalNotNull(z.boolean()),
-  duration: z.string().trim().max(60).nullish(),
-  description: z.string().trim().max(1000).nullish(),
-  link: z
-    .url({ protocol: /^https$/ })
-    .max(500)
-    .nullish(),
-});
+export const SaveChatSimpleServiceSchema = z
+  .strictObject({
+    name: z.string().trim().min(1).max(100),
+    // The shop's own grouping ("Skärm", "Batteri")
+    category: z.string().trim().max(60).nullish(),
+    // Empty: the price is given after a look at the job
+    price: SimplePriceSchema.nullish(),
+    priceIsFrom: optionalNotNull(z.boolean()),
+    // A range: price to priceTo ("500–900 kr")
+    priceTo: SimplePriceSchema.nullish(),
+    duration: z.string().trim().max(60).nullish(),
+    description: z.string().trim().max(1000).nullish(),
+    link: z
+      .url({ protocol: /^https$/ })
+      .max(500)
+      .nullish(),
+  })
+  .superRefine((service, ctx) => {
+    if (service.priceTo == null) return;
+    if (service.price == null || service.priceTo <= service.price) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['priceTo'],
+        message: 'must be above the price',
+      });
+    } else if (service.priceIsFrom) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['priceTo'],
+        message: 'cannot go with a from price',
+      });
+    }
+  });
 export type SaveChatSimpleServiceDto = z.infer<
   typeof SaveChatSimpleServiceSchema
 >;
@@ -331,6 +354,7 @@ export type ChatSimpleServiceImportResult = z.infer<
 export const ChatSimpleServiceResponseSchema =
   ChatSimpleServiceRecordSchema.omit({ tenantId: true }).extend({
     price: z.number().nullable(),
+    priceTo: z.number().nullable(),
   });
 export type ChatSimpleServiceResponse = z.infer<
   typeof ChatSimpleServiceResponseSchema

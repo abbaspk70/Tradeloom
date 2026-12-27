@@ -10,7 +10,9 @@ import { parsePrice } from './chat-simple-service';
  */
 export const SIMPLE_SERVICE_COLUMNS = [
   { key: 'name', label: 'Service' },
+  { key: 'category', label: 'Category' },
   { key: 'price', label: 'Price' },
+  { key: 'priceTo', label: 'Price to' },
   { key: 'priceIsFrom', label: 'From price' },
   { key: 'duration', label: 'Time' },
   { key: 'description', label: 'Description' },
@@ -22,7 +24,10 @@ type ColumnKey = (typeof SIMPLE_SERVICE_COLUMNS)[number]['key'];
 const ALIASES: Record<string, ColumnKey> = {
   name: 'name',
   tjänst: 'name',
+  kategori: 'category',
   pris: 'price',
+  pristill: 'priceTo',
+  priceto: 'priceTo',
   priceisfrom: 'priceIsFrom',
   frånpris: 'priceIsFrom',
   duration: 'duration',
@@ -46,7 +51,9 @@ export function simpleServiceCsv(services: ChatSimpleService[], decimalComma: bo
     headers: SIMPLE_SERVICE_COLUMNS.map((column) => column.label),
     rows: services.map((service) => [
       service.name,
+      service.category ?? '',
       price(service.price),
+      price(service.priceTo),
       service.priceIsFrom ? 'yes' : 'no',
       service.duration ?? '',
       service.description ?? '',
@@ -77,8 +84,10 @@ export function readSimpleServiceCsv(table: string[][]): SimpleServiceCsvResult 
       return at === -1 ? '' : (cells[at] ?? '').trim();
     };
     const price = parsePrice(cell('price'));
-    if (price === undefined) {
-      errors.push(`Row ${rowNumber}: the price “${cell('price')}” is not a number like 499 or 499,50`);
+    const priceTo = parsePrice(cell('priceTo'));
+    if (price === undefined || priceTo === undefined) {
+      const typed = price === undefined ? cell('price') : cell('priceTo');
+      errors.push(`Row ${rowNumber}: the price “${typed}” is not a number like 499 or 499,50`);
       return;
     }
     const from = cell('priceIsFrom').toLowerCase();
@@ -88,8 +97,11 @@ export function readSimpleServiceCsv(table: string[][]): SimpleServiceCsvResult 
     }
     const data: SaveChatSimpleServiceData = {
       name: cell('name'),
+      category: cell('category') || null,
       price,
-      priceIsFrom: price != null && YES.includes(from),
+      // A range is never "from"
+      priceIsFrom: price != null && priceTo == null && YES.includes(from),
+      priceTo,
       duration: cell('duration') || null,
       description: cell('description') || null,
       link: cell('link') || null,

@@ -334,11 +334,26 @@ export function questionFact(row: {
 export interface SimpleServiceFactSource {
   id: string;
   name: string;
+  category: string | null;
   price: Price;
   priceIsFrom: boolean;
+  priceTo: Price | null;
   duration: string | null;
   description: string | null;
   link: string | null;
+}
+
+/** "from 499 kr", "500–900 kr", "499 kr", or after a look at the job */
+function simplePriceText(
+  service: SimpleServiceFactSource,
+  shop: ShopContext,
+): string {
+  if (service.price == null)
+    return 'given after the shop has looked at the job';
+  if (service.priceTo != null) {
+    return `${money(service.price, shop)} to ${money(service.priceTo, shop)}`;
+  }
+  return `${service.priceIsFrom ? 'from ' : ''}${money(service.price, shop)}`;
 }
 
 /** A chat-only shop's own service (ChatSimpleService): what the bot says about it, like a service */
@@ -352,12 +367,8 @@ export function simpleServiceFact(
     groupId: null,
     title: service.name,
     body: lines([
-      [
-        'Price',
-        service.price == null
-          ? 'given after the shop has looked at the job'
-          : `${service.priceIsFrom ? 'from ' : ''}${money(service.price, shop)}`,
-      ],
+      ['Category', service.category],
+      ['Price', simplePriceText(service, shop)],
       ['Time', service.duration],
       ['About', service.description?.replace(/\s+/g, ' ')],
       ['Page', service.link],

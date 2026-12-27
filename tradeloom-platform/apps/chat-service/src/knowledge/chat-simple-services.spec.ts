@@ -8,8 +8,10 @@ describe('ChatSimpleServices', () => {
     id: 'cs1',
     tenantId: 't1',
     name: 'Däckbyte',
+    category: null,
     price: { toString: () => '499.00' },
     priceIsFrom: false,
+    priceTo: null,
     duration: null,
     description: null,
     link: null,
@@ -65,7 +67,9 @@ describe('ChatSimpleServices', () => {
       data: {
         tenantId: 't1',
         name: 'Däckbyte',
+        category: null,
         price: 499,
+        priceTo: null,
         duration: null,
         description: null,
         link: null,
@@ -104,7 +108,9 @@ describe('ChatSimpleServices', () => {
       where: { id: 'cs1', tenantId: 't1' },
       data: {
         name: 'Däckbyte',
+        category: null,
         price: null,
+        priceTo: null,
         duration: null,
         description: null,
         link: null,
@@ -144,8 +150,10 @@ describe('ChatSimpleServices', () => {
     const existing = { ...row, price: { toString: () => '499' } };
     const same = {
       name: 'Däckbyte',
+      category: null,
       price: 499,
       priceIsFrom: false,
+      priceTo: null,
       duration: null,
       description: null,
       link: null,
@@ -195,8 +203,10 @@ describe('ChatSimpleServices', () => {
         data: {
           tenantId: 't1',
           name: 'Balansering',
+          category: null,
           price: 200,
           priceIsFrom: true,
+          priceTo: null,
           duration: null,
           description: null,
           link: null,

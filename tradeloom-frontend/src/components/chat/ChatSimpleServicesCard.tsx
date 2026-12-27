@@ -8,6 +8,8 @@ import type { ChatSimpleService } from '@/types';
 import { Button, Card, CardHeader, Modal } from '@/components/ui';
 import {
   EMPTY_SIMPLE_SERVICE,
+  byCategory,
+  simplePriceText,
   simpleServiceData,
   toSimpleServiceForm,
   type SimpleServiceForm,
@@ -17,11 +19,6 @@ import { ChatSimpleServicesImportModal } from './ChatSimpleServicesImportModal';
 
 const inputClass =
   'mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500';
-
-const priceText = (service: ChatSimpleService) =>
-  service.price == null
-    ? 'After a look'
-    : `${service.priceIsFrom ? 'from ' : ''}${service.price.toLocaleString('sv-SE')}`;
 
 /**
  * A chat-only shop's own services with prices (docs/design/chatbot.md § 2): what the bot
@@ -40,7 +37,7 @@ export function ChatSimpleServicesCard({
   const [services, setServices] = useState<ChatSimpleService[] | null>(null);
   const [reload, setReload] = useState(0);
   const [editing, setEditing] = useState<{ id: string | null; form: SimpleServiceForm } | null>(null);
-  const [priceError, setPriceError] = useState(false);
+  const [priceError, setPriceError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [importing, setImporting] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -90,7 +87,7 @@ export function ChatSimpleServicesCard({
   };
 
   const open = (id: string | null, form: SimpleServiceForm) => {
-    setPriceError(false);
+    setPriceError(null);
     setEditing({ id, form });
   };
   const set = <K extends keyof SimpleServiceForm>(key: K, value: SimpleServiceForm[K]) =>
@@ -98,11 +95,12 @@ export function ChatSimpleServicesCard({
 
   const save = () => {
     if (!editing) return;
-    const data = simpleServiceData(editing.form);
-    if (!data) {
-      setPriceError(true);
+    const checked = simpleServiceData(editing.form);
+    if ('error' in checked) {
+      setPriceError(checked.error);
       return;
     }
+    const { data } = checked;
     run(
       (token) => (editing.id ? chatApi.updateSimpleService(token, editing.id, data) : chatApi.createSimpleService(token, data)),
       'The service could not be saved',
@@ -117,7 +115,7 @@ export function ChatSimpleServicesCard({
         description="What you offer and what it costs: the bot quotes these prices exactly. Leave the price empty when you set it after a look at the job."
         actions={
           services ? (
-            <div className="flex gap-2">
+            <div className="flex gap-2 whitespace-nowrap">
               {services.length > 0 && (
                 <Button size="sm" variant="secondary" onClick={exportCsv}>
                   Export CSV
@@ -170,8 +168,16 @@ export function ChatSimpleServicesCard({
               <th className="py-2" />
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-100">
-            {services.map((service) => (
+          {byCategory(services).map((group) => (
+          <tbody key={group.category ?? ''} className="divide-y divide-gray-100">
+            {services.some((service) => service.category) && (
+              <tr>
+                <th colSpan={4} className="bg-gray-50 px-2 py-1.5 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
+                  {group.category ?? 'Other'}
+                </th>
+              </tr>
+            )}
+            {group.services.map((service) => (
               <tr key={service.id}>
                 <td className="py-2 pr-4">
                   <p className="font-medium text-gray-900">{service.name}</p>
@@ -182,7 +188,7 @@ export function ChatSimpleServicesCard({
                     </a>
                   )}
                 </td>
-                <td className="py-2 pr-4 text-right tabular-nums whitespace-nowrap">{priceText(service)}</td>
+                <td className="py-2 pr-4 text-right tabular-nums whitespace-nowrap">{simplePriceText(service)}</td>
                 <td className="py-2 pr-4 text-gray-600">{service.duration ?? '—'}</td>
                 <td className="py-2">
                   <div className="flex justify-end gap-2">
@@ -206,6 +212,7 @@ export function ChatSimpleServicesCard({
               </tr>
             ))}
           </tbody>
+          ))}
         </table>
       )}
 
@@ -228,7 +235,26 @@ export function ChatSimpleServicesCard({
                 onChange={(e) => set('name', e.target.value)}
               />
             </label>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <label className="block">
+              <span className="text-sm font-medium text-gray-700">Category</span>
+              <input
+                className={inputClass}
+                value={editing.form.category}
+                maxLength={60}
+                list="chat-service-categories"
+                placeholder="Däck"
+                onChange={(e) => set('category', e.target.value)}
+              />
+              <datalist id="chat-service-categories">
+                {[...new Set((services ?? []).map((service) => service.category).filter((category): category is string => !!category))].map(
+                  (category) => (
+                    <option key={category} value={category} />
+                  ),
+                )}
+              </datalist>
+              <span className="mt-1 block text-xs text-gray-500">Optional. Groups your list, and the bot can name what you do for each.</span>
+            </label>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <label className="block">
                 <span className="text-sm font-medium text-gray-700">Price</span>
                 <input
@@ -237,13 +263,27 @@ export function ChatSimpleServicesCard({
                   inputMode="decimal"
                   placeholder="499"
                   onChange={(e) => {
-                    setPriceError(false);
+                    setPriceError(null);
                     set('price', e.target.value);
                   }}
                 />
                 <span className={`mt-1 block text-xs ${priceError ? 'text-red-600' : 'text-gray-500'}`}>
-                  {priceError ? 'A price like 499 or 499,50' : 'In your shop’s currency. Empty: after a look at the job.'}
+                  {priceError ?? 'In your shop’s currency. Empty: after a look at the job.'}
                 </span>
+              </label>
+              <label className="block">
+                <span className="text-sm font-medium text-gray-700">To (a range)</span>
+                <input
+                  className={inputClass}
+                  value={editing.form.priceTo}
+                  inputMode="decimal"
+                  placeholder="900"
+                  onChange={(e) => {
+                    setPriceError(null);
+                    set('priceTo', e.target.value);
+                  }}
+                />
+                <span className="mt-1 block text-xs text-gray-500">Optional: 500 to 900 is shown as 500–900.</span>
               </label>
               <label className="block">
                 <span className="text-sm font-medium text-gray-700">Time</span>
@@ -259,7 +299,9 @@ export function ChatSimpleServicesCard({
             <label className="flex items-center gap-2">
               <input
                 type="checkbox"
-                checked={editing.form.priceIsFrom}
+                // A range already says where the price starts
+                checked={editing.form.priceIsFrom && !editing.form.priceTo.trim()}
+                disabled={!!editing.form.priceTo.trim()}
                 onChange={(e) => set('priceIsFrom', e.target.checked)}
                 className="h-4 w-4 rounded border-gray-300 text-indigo-600"
               />

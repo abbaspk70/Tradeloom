@@ -3,8 +3,10 @@ import type { ChatSimpleService, SaveChatSimpleServiceData } from '@/types';
 /** The service form's fields, as typed */
 export interface SimpleServiceForm {
   name: string;
+  category: string;
   price: string;
   priceIsFrom: boolean;
+  priceTo: string;
   duration: string;
   description: string;
   link: string;
@@ -12,8 +14,10 @@ export interface SimpleServiceForm {
 
 export const EMPTY_SIMPLE_SERVICE: SimpleServiceForm = {
   name: '',
+  category: '',
   price: '',
   priceIsFrom: false,
+  priceTo: '',
   duration: '',
   description: '',
   link: '',
@@ -21,8 +25,10 @@ export const EMPTY_SIMPLE_SERVICE: SimpleServiceForm = {
 
 export const toSimpleServiceForm = (service: ChatSimpleService): SimpleServiceForm => ({
   name: service.name,
+  category: service.category ?? '',
   price: service.price == null ? '' : String(service.price),
   priceIsFrom: service.priceIsFrom,
+  priceTo: service.priceTo == null ? '' : String(service.priceTo),
   duration: service.duration ?? '',
   description: service.description ?? '',
   link: service.link ?? '',
@@ -40,16 +46,43 @@ export function parsePrice(text: string): number | null | undefined {
   return Number(cleaned);
 }
 
-/** The form as the API takes it; null for an unreadable price */
-export function simpleServiceData(form: SimpleServiceForm): SaveChatSimpleServiceData | null {
+/** The form as the API takes it, or what is wrong with its prices */
+export function simpleServiceData(form: SimpleServiceForm): { data: SaveChatSimpleServiceData } | { error: string } {
   const price = parsePrice(form.price);
-  if (price === undefined) return null;
+  const priceTo = parsePrice(form.priceTo);
+  if (price === undefined || priceTo === undefined) return { error: 'A price like 499 or 499,50' };
+  if (priceTo != null && (price == null || priceTo <= price)) return { error: 'The range needs a price, and “to” above it' };
   return {
-    name: form.name.trim(),
-    price,
-    priceIsFrom: price != null && form.priceIsFrom,
-    duration: form.duration.trim() || null,
-    description: form.description.trim() || null,
-    link: form.link.trim() || null,
+    data: {
+      name: form.name.trim(),
+      category: form.category.trim() || null,
+      price,
+      // A range is never "from"
+      priceIsFrom: price != null && priceTo == null && form.priceIsFrom,
+      priceTo,
+      duration: form.duration.trim() || null,
+      description: form.description.trim() || null,
+      link: form.link.trim() || null,
+    },
   };
+}
+
+/** How the list shows a price: "from 499", "500–900", "499" or after a look */
+export function simplePriceText(service: Pick<ChatSimpleService, 'price' | 'priceIsFrom' | 'priceTo'>): string {
+  if (service.price == null) return 'After a look';
+  const amount = (value: number) => value.toLocaleString('sv-SE');
+  if (service.priceTo != null) return `${amount(service.price)}–${amount(service.priceTo)}`;
+  return `${service.priceIsFrom ? 'from ' : ''}${amount(service.price)}`;
+}
+
+/** The list by category, in the shop's order of first use; services without one last */
+export function byCategory<T extends { category: string | null }>(services: T[]): { category: string | null; services: T[] }[] {
+  const groups = new Map<string | null, T[]>();
+  for (const service of services) {
+    const key = service.category?.trim() || null;
+    groups.set(key, [...(groups.get(key) ?? []), service]);
+  }
+  return [...groups.entries()]
+    .sort(([a], [b]) => (a === null ? 1 : b === null ? -1 : 0))
+    .map(([category, list]) => ({ category, services: list }));
 }

@@ -74,6 +74,20 @@ step 3 by hand (`cd tradeloom-platform && docker compose -f docker-compose.yml -
 docker-compose.prod.yml up -d --build`); for data, restore the dump step 1 made (below).
 Return to `main` (`git checkout main`) once the fix is pushed.
 
+## The test shop
+
+A shop on the live server for checking signed-in screens after a deploy (created 2026-12-27):
+**Tradeloom test shop** (`tradeloom-test-shop`). Its admin's sign-in is the platform owner's
+second email address; the password is only in the Mac's Keychain (service
+`tradeloom-live-test-shop`), never in the repository, a chat or a note.
+
+- It is a real shop in the live database, so it counts in the owner area's Shops and Billing
+  numbers until demos are marked (go-to-market.md M3).
+- It never gets a store connection and its chat stays switched off with no chat key: no sync to
+  a live store, and no Claude usage. Try it is used only with the user's agreement (real cost).
+- Checks sign in through the login page in a browser, like a person; never by minting a token.
+  They change only the test shop's own records and leave them as they found them.
+
 ## Debugging the live server
 
 Logs, correlation ids, health and read-only queries replace the local terminal and debugger;

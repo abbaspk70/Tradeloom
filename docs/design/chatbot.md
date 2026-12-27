@@ -236,6 +236,17 @@ A **Chat** section in the sidebar (feature `chat`):
 5. **Conversations**: 90 days by default, 30 or 180 by the shop's choice; statistics a year without text (§ 7).
 6. **Widget address**: its own subdomain on Tradeloom's own domain, chosen before another shop pastes the line (§ 5).
 
+## Before launch (proposed 2026-12-27)
+
+Positioning (2026-12-27): sold as "answers your customers' price and opening-hour questions at night and while you are busy, and hands you the ones that want to buy", not as a general AI assistant. First market: Swedish repair businesses (phones and electronics with phoneneed.se as the reference, then bikes, tyres and small car workshops, watches, jewellery, shoes and keys, appliances; driving schools also fit). Weak fit, not targeted: hair salons, clinics and gyms (their value is in booking systems they already have), medical, legal and financial advice, and order-status support for web shops (no order lookup). Quote-priced trades (cleaning, moving, painting) once quote estimates are built (Still open).
+
+Must-haves recorded elsewhere: billing for real (B7, [billing.md](billing.md)), the processing agreement (4e), Tradeloom's own domain and the widget's address (4d), the email sender per shop ([emails.md](emails.md)), automatic signup approval with a rate limit (B7), and minimal monitoring ([observability.md](../tech-debt/observability.md) O2/O3). The product steps, in order:
+
+- **L1 Weekly summary email** to the shop's admins: last week's questions answered, leads (new, booked), questions the bot could not answer (with a link to Unanswered questions) and the month's usage. Small businesses cancel what they do not see working; this shows it every week. Proposed: one of Tradeloom's own email kinds like `chat_usage_alert` (to each active admin, once per shop and week via `onceKey`, from `ChatMonth` and the statistics chat-service already keeps; nothing a visitor typed in it), sent by an hourly or weekly job, skipped for a week without conversations, with a switch to turn it off in Chat → Settings. About a day.
+- **L2 Try it in the checklist**: the dashboard already has **Try it** (Chat → Try it, answered exactly as on the website, counted in the usage), but the chat checklist (`chat-setup.ts`) goes from "Add your website and switch the chat on" to "Put the chat on your website" without it. A step "Ask your bot a few questions" before pasting the line (done after the first Try it answer), so an owner sees it answer correctly before going live. Small.
+- **L3 A pilot with a repair shop that is not phoneneed.se**: a stranger sets it up from signup with the checklist alone (note where they get stuck), and the answer test (`apps/chat-service/eval/`, paid, with the user's agreement) runs on that shop's data. Before sales open.
+- **L4 Easier installation**: step-by-step guides for WordPress, Wix, Squarespace and Shopify on the Install step, later a WordPress plugin if pilots need it.
+
 ## Still open
 
 - Plan prices: proposed 2026-12-26 in [billing.md](billing.md) § 3 (Chat 495 kr / €45, Chat Pro 995 kr / €89, Tradeloom from 1,995 kr / €179 a month), changed on the Plans screen once built.

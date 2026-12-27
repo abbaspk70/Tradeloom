@@ -19,7 +19,7 @@ You verify a deploy of Tradeloom on its live server. The server runs the shop's 
 1. **Update log** (when you are given its path): the `UPDATED to <new> (was <old>)` line and `healthy`; any `UPDATE FAILED` line with its step.
 2. **Health**: `curl -s -o /dev/null -w '%{http_code}' <site>/api/health` must be 200; on 503 show the body (per-service detail).
 3. **Pages**: `/`, `/login`, `/dashboard`, `/chat`, `/chat/leads`, `/settings` return 200.
-4. **New routes**: each new API route you were given answers 401 without a sign-in (never call it signed in).
+4. **New routes**: each new API route you were given answers 401 without a sign-in (never call it signed in), and the gateway's startup log maps it (`docker logs tradeloom-api-gateway 2>&1 | grep 'Mapped {/api/…'`). A removed route is checked in that log only: without a sign-in it may still answer 401 through a route with a path parameter (`/entities/:id`).
 5. **Widget**: `<site>/chat-widget.js` returns 200 and is JavaScript; when the deploy changed the widget, grep it for a string the change added.
 6. **Migrations**: for each new migration folder in the deployed commits (`git diff --name-only <old> <new> -- tradeloom-platform/prisma/migrations` on the Mac), `_prisma_migrations` has it with `finished_at` set; check a new column or enum value exists in `information_schema` when you were told of one.
 7. **Containers**: `docker ps --format '{{.Names}}\t{{.Status}}'`: every app container up; `docker inspect -f '{{.Name}} {{.RestartCount}}'` shows 0 restarts for the app containers (a restart loop is a failure).

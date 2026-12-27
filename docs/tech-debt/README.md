@@ -20,6 +20,7 @@ debt lives in the Known Debt table in the root `CLAUDE.md`.
 | [Gateway hardening and test gaps](gateway-hardening-and-tests.md): no rate limit on login, CORS `*` fallback, no security headers, 50 MB body on every route, a high `npm audit` finding; auth-service, sync relationship code and the frontend untested | Done 2026-11-19 (H1–H7, T1–T4), H9 `next` 2026-11-20; open: unreachable `npm audit` findings waiting on releases (H8 `effect` via Prisma, H10 `glob`/`minimatch` in Jest, Nest CLI and typescript-eslint) and the service-types screen split | M |
 | [Observability on the live server](observability.md): no error alerts, no uptime check, healthchecks only on the gateway, logs only in rotated container files | O1 (restart policy for Postgres and Redis) done 2026-12-23; open in order O3 → O2 → O6 → O4 → O5 | M |
 | [Deploy prebuilt images](prebuilt-images.md): every deploy builds all images on the live server (10–20 min of load), restarts every container and needs a rebuild to go back; build and test in GitHub Actions, pull tagged images instead | Noted 2026-12-27, not started | S |
+| [Standard Practice audit](standard-practice-audit.md): the code checked against the 11 Standard Practice rules in the root CLAUDE.md (time, idempotent jobs, outbound limits, money, indexes, dependencies, accessibility, personal data) | Noted 2026-12-28; rules 1–2 done, A3 (time) first | M |
 
 Effort: S ≈ under a day, M ≈ 1–3 days, L ≈ a week or more.
 

@@ -31,6 +31,7 @@ const shop = (
         dealMessages: null,
         dealFeatures: [],
         dealNote: null,
+        tenant: { ownPlanPrices: [] },
       }
     : null,
   users: [{ firstName: 'Sara', lastName: 'Berg', email: `${id}@example.test` }],

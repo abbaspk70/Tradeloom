@@ -27,15 +27,24 @@ export class StripeCatalogService {
     private readonly account: StripeAccount,
   ) {}
 
-  /** The plan's current price in this currency and interval, made in Stripe if new */
+  /**
+   * What this shop pays for the plan in this currency and interval: its own current price
+   * (B6b), else the plan's; made in Stripe if new
+   */
   async currentPrice(
+    tenantId: string,
     planKey: string,
     currency: BillingCurrency,
     interval: BillingInterval,
   ): Promise<PayablePrice> {
-    const price = await this.prisma.planPrice.findFirst({
-      where: { planKey, currency, interval, current: true },
-    });
+    const slot = { planKey, currency, interval, current: true };
+    const price =
+      (await this.prisma.planPrice.findFirst({
+        where: { ...slot, tenantId },
+      })) ??
+      (await this.prisma.planPrice.findFirst({
+        where: { ...slot, tenantId: null },
+      }));
     if (!price) {
       throw new BadRequestException(
         `The plan has no ${interval}ly price in ${currency}`,
@@ -52,7 +61,11 @@ export class StripeCatalogService {
         unit_amount: price.amount,
         recurring: { interval },
         tax_behavior: 'exclusive',
-        metadata: { planPriceId: price.id, planKey },
+        metadata: {
+          planPriceId: price.id,
+          planKey,
+          ...(price.tenantId && { ownPriceOf: price.tenantId }),
+        },
       },
       { idempotencyKey: `plan-price-${price.id}` },
     );
@@ -65,6 +78,7 @@ export class StripeCatalogService {
       planKey,
       planPriceId: price.id,
       stripePriceId: created.id,
+      own: price.tenantId !== null,
     });
     const saved = await this.prisma.planPrice.findUniqueOrThrow({
       where: { id: price.id },

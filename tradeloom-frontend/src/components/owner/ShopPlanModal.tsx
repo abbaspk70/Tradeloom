@@ -6,7 +6,8 @@ import { useAuth } from '@/contexts/AuthContext';
 import { ownerApi } from '@/lib/api';
 import type { OwnerPlan, ShopDeal, ShopPlan } from '@/types';
 import { Modal } from '@/components/ui';
-import { dealFromForm } from './owner-labels';
+import { formatAmount } from '@/lib/plan-prices';
+import { PRICE_SLOTS, dealFromForm, ownPricesFromInputs, priceInputs, slotKey } from './owner-labels';
 
 /**
  * A shop's plan (Signups, Shops; docs/design/billing.md § 2): one of the owner's plans,
@@ -31,8 +32,11 @@ export function ShopPlanModal({
   const [ownFeatures, setOwnFeatures] = useState((deal?.features.length ?? 0) > 0);
   const [features, setFeatures] = useState<ShopDeal['features']>(deal?.features ?? []);
   const [note, setNote] = useState(deal?.note ?? '');
+  const [priceTexts, setPriceTexts] = useState<Record<string, string>>(priceInputs(deal?.prices ?? []));
   const [saving, setSaving] = useState(false);
-  const formDeal = dealFromForm({ messages, ownFeatures, features, note });
+  const ownPrices = ownPricesFromInputs(priceTexts);
+  const formDeal = dealFromForm({ messages, ownFeatures, features, note, prices: ownPrices ?? [] });
+  const chosenPlan = plans?.find((plan) => plan.key === chosen);
   const dealChanged = JSON.stringify(formDeal) !== JSON.stringify(deal);
   const messagesValid = messages.trim() === '' || /^\d{1,7}$/.test(messages.trim());
   // Free is a choice for a shop in a trial, ended, or paying; a pending shop is approved first
@@ -148,6 +152,36 @@ export function ShopPlanModal({
               ))}
             </div>
           )}
+          <div>
+            <span className="text-gray-700">Own price on this plan (excl. VAT)</span>
+            <div className="mt-1 grid grid-cols-2 gap-2">
+              {PRICE_SLOTS.map((slot) => {
+                const planPrice = chosenPlan?.prices.find(
+                  (price) => price.currency === slot.currency && price.interval === slot.interval,
+                );
+                return (
+                  <label key={slotKey(slot)} className="block text-xs text-gray-500">
+                    {slot.currency === 'SEK' ? 'kr' : '€'} a {slot.interval}
+                    <input
+                      type="text"
+                      inputMode="decimal"
+                      value={priceTexts[slotKey(slot)] ?? ''}
+                      onChange={(event) =>
+                        setPriceTexts((current) => ({ ...current, [slotKey(slot)]: event.target.value }))
+                      }
+                      placeholder={planPrice ? formatAmount(planPrice.amount, planPrice.currency) : 'None'}
+                      aria-label={`Own price, ${slot.currency} a ${slot.interval}`}
+                      className="mt-0.5 block w-full rounded-lg border border-gray-300 px-2 py-1 text-sm text-gray-900"
+                    />
+                  </label>
+                );
+              })}
+            </div>
+            {ownPrices === null && <span className="block text-xs text-red-700">An amount above 0, or blank for the plan&apos;s</span>}
+            <span className="block text-xs text-gray-500">
+              Used when the shop next pays or changes plan; a shop already paying keeps its price.
+            </span>
+          </div>
           <label className="block">
             <span className="text-gray-700">Note</span>
             <input
@@ -159,7 +193,7 @@ export function ShopPlanModal({
               className="mt-1 block w-full rounded-lg border border-gray-300 px-2 py-1"
             />
           </label>
-          <p className="text-gray-500">Blank fields are the plan&apos;s. A deal stays when the plan changes.</p>
+          <p className="text-gray-500">Blank fields are the plan&apos;s. Messages, features and the note stay when the plan changes; own prices belong to this plan.</p>
         </fieldset>
 
         {error && <p className="text-red-700">{error}</p>}
@@ -179,6 +213,7 @@ export function ShopPlanModal({
               saving ||
               !chosen ||
               !messagesValid ||
+              ownPrices === null ||
               (ownFeatures && features.length === 0) ||
               (chosen === shop.plan?.key && !free && !dealChanged)
             }

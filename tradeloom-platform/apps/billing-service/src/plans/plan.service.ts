@@ -19,7 +19,8 @@ import { StripeCatalogService } from '../stripe/stripe-catalog.service';
 
 const planInclude = {
   prices: {
-    where: { current: true },
+    // The plan's own prices; a shop's own (tenantId set) are listed with that shop
+    where: { current: true, tenantId: null },
     select: { currency: true, interval: true, amount: true },
     orderBy: [{ currency: 'asc' }, { interval: 'asc' }],
   },
@@ -49,13 +50,68 @@ export class PlanService {
       include: planInclude,
       orderBy: planOrder,
     });
-    return plans.map(({ key, name, features, monthlyMessages, prices }) => ({
-      key,
-      name,
-      features,
-      monthlyMessages,
-      prices,
-    }));
+    return plans.map(toOfferedPlan);
+  }
+
+  /**
+   * The plans a shop can pay for (Settings → Billing): the offered ones and any plan it has
+   * its own prices on (B6b, also an unoffered one), each with its own amounts in place of
+   * the plan's
+   */
+  async listForShop(tenantId: string): Promise<OfferedPlan[]> {
+    const own = await this.prisma.planPrice.findMany({
+      where: { tenantId, current: true },
+      select: { planKey: true, currency: true, interval: true, amount: true },
+    });
+    const plans = await this.prisma.plan.findMany({
+      where: {
+        OR: [
+          { offered: true },
+          { key: { in: [...new Set(own.map((p) => p.planKey))] } },
+        ],
+      },
+      include: planInclude,
+      orderBy: planOrder,
+    });
+    return plans.map((row) => {
+      const plan = toOfferedPlan(row);
+      const mine = own.filter((price) => price.planKey === plan.key);
+      const prices = plan.prices.map(
+        (price) =>
+          mine.find(
+            (o) =>
+              o.currency === price.currency && o.interval === price.interval,
+          ) ?? price,
+      );
+      const extra = mine.filter(
+        (o) =>
+          !prices.some(
+            (p) => p.currency === o.currency && p.interval === o.interval,
+          ),
+      );
+      return {
+        ...plan,
+        prices: [...prices, ...extra].map(({ currency, interval, amount }) => ({
+          currency,
+          interval,
+          amount,
+        })),
+      };
+    });
+  }
+
+  /** Whether the shop can pay for the plan: offered, or one it has its own prices on */
+  async canPayFor(tenantId: string, planKey: string): Promise<boolean> {
+    const count = await this.prisma.plan.count({
+      where: {
+        key: planKey,
+        OR: [
+          { offered: true },
+          { prices: { some: { tenantId, current: true } } },
+        ],
+      },
+    });
+    return count > 0;
   }
 
   async list(): Promise<OwnerPlan[]> {
@@ -154,6 +210,7 @@ export class PlanService {
               currency: price.currency,
               interval: price.interval,
               current: true,
+              tenantId: null,
             },
             data: { current: false },
           });
@@ -211,3 +268,11 @@ function toOwnerPlan(plan: PlanRow): OwnerPlan {
     shops: plan._count.subscriptions,
   };
 }
+
+const toOfferedPlan = ({
+  key,
+  name,
+  features,
+  monthlyMessages,
+  prices,
+}: PlanRow): OfferedPlan => ({ key, name, features, monthlyMessages, prices });

@@ -1026,6 +1026,7 @@ export const PlanPriceRecordSchema = z.object({
   amount: z.number().int(),
   stripePriceId: z.string().nullable(),
   current: z.boolean(),
+  tenantId: z.string().nullable(),
   createdAt: z.iso.datetime(),
 });
 export type PlanPriceRecord = z.infer<typeof PlanPriceRecordSchema>;

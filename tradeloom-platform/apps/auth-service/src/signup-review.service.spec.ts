@@ -20,6 +20,7 @@ const shop = (approval: string, features = ['catalog', 'chat']) => ({
     dealMessages: null,
     dealFeatures: [],
     dealNote: null,
+    tenant: { ownPlanPrices: [] },
   },
 });
 

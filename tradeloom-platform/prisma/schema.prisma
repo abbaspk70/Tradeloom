@@ -90,6 +90,7 @@ model Tenant {
   tradeInPageTexts      TradeInPageText[]
   chatSettings          ChatSettings?
   subscription          Subscription?
+  ownPlanPrices         PlanPrice[]
   messagePacks          MessagePack[]
   chatKeys              ChatKey[]
   chatQuestions         ChatQuestion[]
@@ -2009,12 +2010,17 @@ model PlanPrice {
   // Its Stripe price, made when a shop first pays it
   stripePriceId String?         @unique
   current       Boolean         @default(true)
+  // A shop's own price (billing.md § 5, B6b): only that shop pays it; null for the plan's
+  tenantId      String?
+  tenant        Tenant?         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   createdAt     DateTime        @default(now())
 
   subscriptions Subscription[]
 
-  @@unique([planKey, currency, interval], map: "PlanPrice_current_key", where: raw("\"current\""))
+  @@unique([planKey, currency, interval], map: "PlanPrice_current_key", where: raw("\"current\" AND \"tenantId\" IS NULL"))
+  @@unique([tenantId, planKey, currency, interval], map: "PlanPrice_own_current_key", where: raw("\"current\" AND \"tenantId\" IS NOT NULL"))
   @@index([planKey, currency, interval])
+  @@index([tenantId])
 }
 
 // The one row of billing settings (id 1): trial, grace and the extra-messages pack
@@ -2059,7 +2065,9 @@ model Subscription {
   state                SubscriptionState @default(pending)
   // What the shop pays, from Stripe (billing.md § 6); empty until it first pays
   planPriceId          String?
-  planPrice            PlanPrice?        @relation(fields: [planPriceId], references: [id], onDelete: Restrict)
+  // NoAction, checked at the statement's end: a deleted shop takes its own prices and its
+  // subscription in one statement; a price still paid cannot be deleted on its own
+  planPrice            PlanPrice?        @relation(fields: [planPriceId], references: [id], onDelete: NoAction)
   currency             BillingCurrency?
   interval             BillingInterval?
   stripeCustomerId     String?           @unique

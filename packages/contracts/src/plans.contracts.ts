@@ -68,16 +68,26 @@ export const PlanPriceInputSchema = z.strictObject({
 });
 export type PlanPriceInput = z.infer<typeof PlanPriceInputSchema>;
 
+const onePerCurrencyAndInterval = (prices: PlanPriceInput[]) =>
+  new Set(prices.map((price) => `${price.currency}|${price.interval}`)).size ===
+  prices.length;
+const MAX_PRICES = BillingCurrencyValues.length * BillingIntervalValues.length;
+
 const PriceListSchema = z
   .array(PlanPriceInputSchema)
   .min(1)
-  .max(BillingCurrencyValues.length * BillingIntervalValues.length)
-  .refine(
-    (prices) =>
-      new Set(prices.map((price) => `${price.currency}|${price.interval}`))
-        .size === prices.length,
-    { message: 'One price per currency and interval' },
-  );
+  .max(MAX_PRICES)
+  .refine(onePerCurrencyAndInterval, {
+    message: 'One price per currency and interval',
+  });
+
+/** A shop's own prices: any of the plan's, or none */
+const OwnPriceListSchema = z
+  .array(PlanPriceInputSchema)
+  .max(MAX_PRICES)
+  .refine(onePerCurrencyAndInterval, {
+    message: 'One price per currency and interval',
+  });
 
 /** PUT /owner/plans/:key: what changes for every shop on it at once (features, messages) and its name */
 export const SavePlanSchema = z.strictObject({
@@ -129,6 +139,8 @@ export const ShopDealSchema = z.strictObject({
   /** Empty: the plan's features */
   features: z.array(TenantFeatureSchema).max(TenantFeatureValues.length),
   note: z.string().trim().max(500).nullable(),
+  /** Its own prices on the plan (B6b), per currency and interval; missing ones are the plan's */
+  prices: OwnPriceListSchema,
 });
 export type ShopDeal = z.infer<typeof ShopDealSchema>;
 

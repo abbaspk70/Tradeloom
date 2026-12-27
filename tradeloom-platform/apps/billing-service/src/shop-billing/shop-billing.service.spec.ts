@@ -49,13 +49,12 @@ describe('ShopBillingService', () => {
     tenant: { findUniqueOrThrow: jest.fn() },
     billingSettings: { findUniqueOrThrow: jest.fn() },
     user: { findFirst: jest.fn() },
-    plan: { count: jest.fn() },
   };
   const catalog = {
     currentPrice: jest.fn(),
     portalConfiguration: jest.fn(),
   };
-  const plans = { listOffered: jest.fn() };
+  const plans = { listForShop: jest.fn(), canPayFor: jest.fn() };
   const subscriptions = {
     find: jest.fn(),
     linkCustomer: jest.fn(),
@@ -87,8 +86,8 @@ describe('ShopBillingService', () => {
     });
     packs.thisMonth.mockResolvedValue(0);
     prisma.user.findFirst.mockResolvedValue({ email: 'admin@example.test' });
-    prisma.plan.count.mockResolvedValue(1);
-    plans.listOffered.mockResolvedValue([]);
+    plans.canPayFor.mockResolvedValue(true);
+    plans.listForShop.mockResolvedValue([]);
     catalog.currentPrice.mockResolvedValue({ stripePriceId: 'price_1' });
     stripe.customers.create.mockResolvedValue({ id: 'cus_new' });
     subscriptions.linkCustomer.mockResolvedValue('cus_new');
@@ -205,7 +204,12 @@ describe('ShopBillingService', () => {
 
     it("opens Checkout on the plan's current price for the shop's new Stripe customer", async () => {
       const redirect = await service.startCheckout('t1', 'u1', dto);
-      expect(catalog.currentPrice).toHaveBeenCalledWith('chat', 'SEK', 'month');
+      expect(catalog.currentPrice).toHaveBeenCalledWith(
+        't1',
+        'chat',
+        'SEK',
+        'month',
+      );
       expect(stripe.customers.create).toHaveBeenCalledWith(
         {
           name: 'Shop',
@@ -237,7 +241,7 @@ describe('ShopBillingService', () => {
         service.startCheckout('t1', 'u1', dto),
       ).rejects.toMatchObject({ status: 409 });
       subscriptions.find.mockResolvedValue(freeRow);
-      prisma.plan.count.mockResolvedValue(0);
+      plans.canPayFor.mockResolvedValue(false);
       await expect(
         service.startCheckout('t1', 'u1', dto),
       ).rejects.toMatchObject({ status: 400 });
@@ -312,6 +316,7 @@ describe('ShopBillingService', () => {
         interval: 'year',
       });
       expect(catalog.currentPrice).toHaveBeenCalledWith(
+        't1',
         'tradeloom',
         'EUR',
         'year',

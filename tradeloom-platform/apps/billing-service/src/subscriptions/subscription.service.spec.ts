@@ -31,6 +31,11 @@ describe('SubscriptionService', () => {
     },
     tenant: { update: jest.fn() },
     stripeEvent: { createMany: jest.fn() },
+    planPrice: {
+      updateMany: jest.fn(),
+      findMany: jest.fn(),
+      createMany: jest.fn(),
+    },
   };
   const prisma = {
     plan: {
@@ -59,6 +64,13 @@ describe('SubscriptionService', () => {
     emails as unknown as BillingEmailsService,
   );
   const now = new Date('2027-01-10T12:00:00Z');
+  // The shop's current own prices, as the subscription's select reads them
+  let ownPlanPrices: {
+    planKey: string;
+    currency: 'SEK' | 'EUR';
+    interval: 'month' | 'year';
+    amount: number;
+  }[] = [];
   const byKey = ({ where }: { where: { key: string } }) =>
     Promise.resolve(plans[where.key as keyof typeof plans] ?? null);
 
@@ -83,10 +95,14 @@ describe('SubscriptionService', () => {
         planKey: 'chat',
         state: 'free',
         plan: { name: 'Chat' },
+        tenant: { ownPlanPrices },
         ...noDeal,
         ...data,
       }),
     );
+    ownPlanPrices = [];
+    tx.planPrice.updateMany.mockResolvedValue({ count: 0 });
+    tx.planPrice.findMany.mockResolvedValue([]);
     tx.stripeEvent.createMany.mockResolvedValue({ count: 1 });
   });
 
@@ -256,6 +272,7 @@ describe('SubscriptionService', () => {
           messages: 9000,
           features: ['chat', 'catalog'],
           note: ' Pilot ',
+          prices: [],
         },
       });
       expect(tx.subscription.update).toHaveBeenCalledWith(
@@ -276,6 +293,42 @@ describe('SubscriptionService', () => {
         messages: 9000,
         features: ['chat', 'catalog'],
         note: ' Pilot ',
+        prices: [],
+      });
+    });
+
+    it('gives the shop its own price on the plan, in the same transaction', async () => {
+      ownPlanPrices = [
+        { planKey: 'chat', currency: 'SEK', interval: 'month', amount: 9900 },
+        { planKey: 'chat_pro', currency: 'SEK', interval: 'month', amount: 1 },
+      ];
+      const plan = await service.setPlan('t1', reviewer, {
+        plan: 'chat',
+        deal: {
+          messages: null,
+          features: [],
+          note: null,
+          prices: [{ currency: 'SEK', interval: 'month', amount: 9900 }],
+        },
+      });
+      expect(tx.planPrice.createMany).toHaveBeenCalledWith({
+        data: [
+          {
+            currency: 'SEK',
+            interval: 'month',
+            amount: 9900,
+            planKey: 'chat',
+            tenantId: 't1',
+            current: true,
+          },
+        ],
+      });
+      // Only the plan's own prices are the deal's: another plan's are not shown
+      expect(plan.deal).toEqual({
+        messages: null,
+        features: [],
+        note: null,
+        prices: [{ currency: 'SEK', interval: 'month', amount: 9900 }],
       });
     });
 
@@ -312,6 +365,7 @@ describe('SubscriptionService', () => {
         planKey: 'chat',
         state: 'trialing',
         plan: { name: 'Chat' },
+        tenant: { ownPlanPrices: [] },
         ...noDeal,
       });
       await service.setPlan('t1', reviewer, { plan: 'chat' });
@@ -327,6 +381,7 @@ describe('SubscriptionService', () => {
         planKey: 'chat',
         state: 'ended',
         plan: { name: 'Chat' },
+        tenant: { ownPlanPrices: [] },
         ...noDeal,
       });
       await service.setPlan('t1', reviewer, { plan: 'chat' });
@@ -364,7 +419,7 @@ describe('SubscriptionService', () => {
       expect(prisma.$transaction).not.toHaveBeenCalled();
       await service.setPlan('t1', reviewer, {
         plan: 'chat',
-        deal: { messages: 2000, features: [], note: null },
+        deal: { messages: 2000, features: [], note: null, prices: [] },
       });
       expect(tx.tenant.update).toHaveBeenCalledWith({
         where: { id: 't1' },

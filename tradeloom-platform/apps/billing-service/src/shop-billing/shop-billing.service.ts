@@ -92,7 +92,7 @@ export class ShopBillingService {
       canCheckout: open && canCheckout(subscription),
       canChangePlan: open && paysNow,
       canManage: open && subscription.stripeCustomerId !== null,
-      plans: await this.plans.listOffered(),
+      plans: await this.plans.listForShop(tenantId),
       pack: {
         messages: settings.packMessages,
         amount: packPrice(settings, currency),
@@ -171,9 +171,10 @@ export class ShopBillingService {
           : 'The shop already pays: use Change plan',
       );
     }
-    await this.assertOffered(dto.plan);
+    await this.assertCanPayFor(tenantId, dto.plan);
     const currency = await this.currencyOf(tenantId, subscription);
     const price = await this.catalog.currentPrice(
+      tenantId,
       dto.plan,
       currency,
       dto.interval,
@@ -243,9 +244,10 @@ export class ShopBillingService {
     ) {
       throw new BadRequestException('The shop already has this plan');
     }
-    await this.assertOffered(dto.plan);
+    await this.assertCanPayFor(tenantId, dto.plan);
     const currency = await this.currencyOf(tenantId, subscription);
     const price = await this.catalog.currentPrice(
+      tenantId,
       dto.plan,
       currency,
       dto.interval,
@@ -335,11 +337,11 @@ export class ShopBillingService {
     return tenant.features;
   }
 
-  private async assertOffered(planKey: string): Promise<void> {
-    const offered = await this.prisma.plan.count({
-      where: { key: planKey, offered: true },
-    });
-    if (offered === 0) {
+  private async assertCanPayFor(
+    tenantId: string,
+    planKey: string,
+  ): Promise<void> {
+    if (!(await this.plans.canPayFor(tenantId, planKey))) {
       throw new BadRequestException(`Plan '${planKey}' cannot be chosen`);
     }
   }

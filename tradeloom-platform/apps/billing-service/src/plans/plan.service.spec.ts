@@ -36,6 +36,7 @@ describe('PlanService', () => {
       count: jest.fn(),
       aggregate: jest.fn(),
     },
+    planPrice: { findMany: jest.fn() },
     $transaction: jest.fn((arg: unknown) =>
       typeof arg === 'function'
         ? (arg as (client: typeof tx) => Promise<unknown>)(tx)
@@ -56,6 +57,54 @@ describe('PlanService', () => {
       trialMessages: 200,
     });
     tx.subscription.findMany.mockResolvedValue([]);
+  });
+
+  it("lists a shop's plans with its own prices in place of the plan's, and the plans it has them on", async () => {
+    prisma.planPrice.findMany.mockResolvedValue([
+      { planKey: 'chat', currency: 'SEK', interval: 'month', amount: 9900 },
+      { planKey: 'chat', currency: 'EUR', interval: 'month', amount: 900 },
+      { planKey: 'tradeloom', currency: 'SEK', interval: 'year', amount: 1 },
+    ]);
+    prisma.plan.findMany.mockResolvedValue([
+      planRow('chat'),
+      planRow('tradeloom'),
+    ]);
+    const plans = await service.listForShop('t1');
+    expect(prisma.planPrice.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { tenantId: 't1', current: true } }),
+    );
+    expect(prisma.plan.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          OR: [{ offered: true }, { key: { in: ['chat', 'tradeloom'] } }],
+        },
+      }),
+    );
+    expect(plans[0].prices).toEqual([
+      { currency: 'SEK', interval: 'month', amount: 9900 },
+      { currency: 'SEK', interval: 'year', amount: 495000 },
+      { currency: 'EUR', interval: 'month', amount: 900 },
+    ]);
+    expect(plans[1].prices).toEqual([
+      { currency: 'SEK', interval: 'month', amount: 49500 },
+      { currency: 'SEK', interval: 'year', amount: 1 },
+    ]);
+  });
+
+  it('lets a shop pay for an offered plan or one it has its own prices on', async () => {
+    prisma.plan.count.mockResolvedValue(1);
+    await expect(service.canPayFor('t1', 'enterprise')).resolves.toBe(true);
+    expect(prisma.plan.count).toHaveBeenCalledWith({
+      where: {
+        key: 'enterprise',
+        OR: [
+          { offered: true },
+          { prices: { some: { tenantId: 't1', current: true } } },
+        ],
+      },
+    });
+    prisma.plan.count.mockResolvedValue(0);
+    await expect(service.canPayFor('t1', 'enterprise')).resolves.toBe(false);
   });
 
   it('offers only offered plans to the signup page, with current prices, highest position first', async () => {
@@ -153,6 +202,7 @@ describe('PlanService', () => {
         currency: 'SEK',
         interval: 'month',
         current: true,
+        tenantId: null,
       },
       data: { current: false },
     });

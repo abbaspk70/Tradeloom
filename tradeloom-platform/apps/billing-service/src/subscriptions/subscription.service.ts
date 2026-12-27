@@ -21,6 +21,7 @@ import { Prisma } from '@prisma/client';
 import type Stripe from 'stripe';
 import { grantsFor, type GrantSubject } from './plan-grants';
 import { BillingEmailsService } from './billing-emails.service';
+import { writeOwnPrices } from './own-prices';
 import { StripeAccount } from '../stripe/stripe-account';
 import { decideSync, itemOf, stateFromStripe } from '../stripe/stripe-sync';
 
@@ -211,7 +212,13 @@ export class SubscriptionService {
       );
     }
     const { trialMessages } = await this.settings();
-    const updated = await this.prisma.$transaction(async (tx) => {
+    const { updated, prices } = await this.prisma.$transaction(async (tx) => {
+      const prices = await writeOwnPrices(
+        tx,
+        tenantId,
+        plan.key,
+        dto.deal === undefined ? undefined : (dto.deal?.prices ?? []),
+      );
       const row = await tx.subscription.update({
         where: { tenantId },
         data: {
@@ -229,7 +236,7 @@ export class SubscriptionService {
       if (row.state !== 'ended') {
         await applyGrants(tx, tenantId, row, plan, trialMessages);
       }
-      return row;
+      return { updated: row, prices };
     });
     this.logger.log({
       event: 'subscription_plan_set',
@@ -238,6 +245,8 @@ export class SubscriptionService {
       state: updated.state,
       free: dto.free ?? false,
       deal: dto.deal === undefined ? 'kept' : dto.deal ? 'set' : 'removed',
+      ownPricesAdded: prices.added,
+      ownPricesStopped: prices.stopped,
       reviewerId: reviewer.reviewerId,
     });
     return toShopPlan(updated);

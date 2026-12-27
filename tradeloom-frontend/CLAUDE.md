@@ -36,6 +36,7 @@ src/
       login/page.tsx            # ?next= (a path on this site only, safeNextPath in src/lib/next-path.ts) is where a successful login goes
       signup/page.tsx           # The plan first (the offered plans from GET /plans, plansApi, with their prices in kr; components/auth/signup-plan.ts, tested; ?plan= chooses one, anything else Tradeloom), then the person and the shop
       forgot-password/page.tsx
+      verify-email/page.tsx     # The confirm email's link (?token=, docs/design/onboarding.md OB1): confirms at once, token dropped from the address bar; a failed link offers Send again (components/auth/ResendConfirmation)
       reset-password/page.tsx   # The reset email's link (?token=): token read once and dropped from the address bar, new password twice
       connect-claude/page.tsx   # The hosted connector's consent page (OAuth, from /authorize): not signed in → /login?next=…; app name, scopes (each draft scope optional; prices unticked by default and only with services, `toggleScope` from contracts), Allow/Deny → POST /oauth/authorize → back to Claude
       accept-invite/page.tsx    # A team invitation's link (?token=): shop and name shown (lookup), password twice, then signed in (AuthContext.acceptInvite)
@@ -82,7 +83,8 @@ src/
                                 # Sections whose screens the shop's plan lacks are hidden (`planAllows`, src/lib/plan-features.ts: screen → feature, tested);
                                 # the dashboard layout shows "Not in your plan" on such a screen, and the dashboard and Drafts leave out what the plan lacks.
                                 # A new screen of a feature goes into SCREEN_FEATURES.
-                                # The signup page shows "waiting for approval" when /auth/signup answers { status: 'pending' } (no session).
+                                # The signup page shows "waiting for approval" when /auth/signup answers { status: 'pending' } (no session), with Send again for the confirm link.
+                                # The dashboard shows EmailConfirmBanner (components/auth) while the person's emailVerifiedAt is null; the Signups screen shows whether the owner confirmed.
                                 # A new screen goes into a section's pages, not a new top item
     ui/                         # Reusable design system components
       Button.tsx
@@ -218,7 +220,7 @@ One module per feature, all re-exported from `src/lib/api/index.ts`, so always i
 
 ```
 client.ts            fetchApi (auth header, x-tenant-id, token refresh), fetchParsed (+ response check), ApiError, ResponseContractError
-auth.ts              authApi
+auth.ts              authApi (… verifyEmail, resendVerification: the confirm link)
 entities.ts          entityApi, entityTypeApi, entityVariantApi, entityAttributeApi, entityAttributeValueApi (getForEntities: many entities' values, 100 ids per request)
 nodes.ts             nodeApi, nodeTypeApi, nodeGroupApi
 services.ts          serviceApi, serviceTemplateApi

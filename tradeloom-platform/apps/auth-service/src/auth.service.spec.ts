@@ -11,6 +11,7 @@ import type {
 } from '@app/shared';
 import { AuthService } from './auth.service';
 import type { SignupReviewService } from './signup-review.service';
+import type { EmailVerificationService } from './email-verification.service';
 import { hashToken } from './token-hash';
 
 const SECRET = 'spec-secret-at-least-32-characters-long';
@@ -80,6 +81,7 @@ describe('AuthService', () => {
   const config = { get: jest.fn() };
   const signupReview = { alertReviewers: jest.fn() };
   const billing = { publish: jest.fn() };
+  const verification = { sendLink: jest.fn() };
   const service = new AuthService(
     prisma as unknown as PrismaService,
     jwt,
@@ -87,6 +89,7 @@ describe('AuthService', () => {
     emails as unknown as EmailOutbox,
     signupReview as unknown as SignupReviewService,
     billing as unknown as BillingEvents,
+    verification as unknown as EmailVerificationService,
   );
 
   beforeEach(() => {
@@ -398,6 +401,14 @@ describe('AuthService', () => {
         { data: { password: string } },
       ];
       expect(bcrypt.compareSync(dto.newPassword, data.password)).toBe(true);
+      // The link came by email: the address counts as confirmed
+      expect(prisma.user.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            emailVerifiedAt: expect.any(Date) as unknown,
+          }) as unknown,
+        }),
+      );
       expect(prisma.refreshToken.deleteMany).toHaveBeenCalledWith({
         where: { userId: 'u1' },
       });
@@ -454,6 +465,47 @@ describe('AuthService', () => {
       expect(prisma.refreshToken.deleteMany).toHaveBeenCalledWith({
         where: { userId: 'u1' },
       });
+    });
+  });
+
+  describe('updateProfile', () => {
+    it('makes a changed email unconfirmed and sends its confirm link', async () => {
+      prisma.user.findUnique
+        .mockResolvedValueOnce(user)
+        .mockResolvedValueOnce(null);
+      prisma.user.update.mockImplementation(({ data }: { data: object }) =>
+        Promise.resolve({ ...user, ...data }),
+      );
+      await service.updateProfile('u1', {
+        firstName: undefined,
+        lastName: undefined,
+        email: 'new@example.test',
+      });
+      expect(prisma.user.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: { email: 'new@example.test', emailVerifiedAt: null },
+        }),
+      );
+      expect(verification.sendLink).toHaveBeenCalledWith(
+        expect.objectContaining({ email: 'new@example.test' }),
+        { kind: 'email_confirm' },
+      );
+    });
+
+    it('keeps the confirmation when the email stays', async () => {
+      prisma.user.findUnique.mockResolvedValueOnce(user);
+      prisma.user.update.mockResolvedValue(user);
+      await service.updateProfile('u1', {
+        firstName: 'Ada',
+        lastName: undefined,
+        email: user.email,
+      });
+      expect(prisma.user.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: { firstName: 'Ada', email: user.email },
+        }),
+      );
+      expect(verification.sendLink).not.toHaveBeenCalled();
     });
   });
 
@@ -523,6 +575,11 @@ describe('AuthService', () => {
         { id: 't2', name: 'Shop' },
         'Tradeloom',
         expect.objectContaining({ id: 'u2', email: dto.email }),
+      );
+      // The owner hears the signup arrived, with the confirm link (onboarding.md OB1)
+      expect(verification.sendLink).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 'u2', email: dto.email }),
+        { kind: 'signup_received', shopName: 'Shop' },
       );
       // billing-service makes its subscription; approval comes later
       expect(billing.publish).toHaveBeenCalledTimes(1);
@@ -597,6 +654,10 @@ describe('AuthService', () => {
       if (tokens.status !== 'approved') throw new Error('expected a session');
       expect(jwt.verify<JwtPayload>(tokens.accessToken).tenantId).toBe('t2');
       expect(signupReview.alertReviewers).not.toHaveBeenCalled();
+      expect(verification.sendLink).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 'u2' }),
+        { kind: 'email_confirm' },
+      );
       // Approved at once: billing-service is told both
       expect(billing.publish).toHaveBeenCalledWith({
         kind: 'tenant_approved',

@@ -6,6 +6,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { chatApi, entityApi } from '@/lib/api';
 import { PageHeader, Card, CardHeader } from '@/components/ui';
 import { ChatSetupCard } from '@/components/chat/ChatSetupCard';
+import { EmailConfirmBanner } from '@/components/auth/EmailConfirmBanner';
 
 export default function DashboardPage() {
   const { user, getToken } = useAuth();
@@ -56,6 +57,8 @@ export default function DashboardPage() {
         title="Dashboard"
         description={`Welcome back, ${user?.firstName}!`}
       />
+
+      <EmailConfirmBanner />
 
       {hasChat && isAdmin && <ChatSetupCard getToken={getToken} />}
 

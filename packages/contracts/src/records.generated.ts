@@ -150,6 +150,7 @@ export const UserRecordSchema = z.object({
   isOwner: z.boolean(),
   isActive: z.boolean(),
   lastLoginAt: z.iso.datetime().nullable(),
+  emailVerifiedAt: z.iso.datetime().nullable(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
   tenantId: z.string(),
@@ -329,6 +330,15 @@ export const TradeInDraftRecordSchema = z.object({
   tenantId: z.string(),
 });
 export type TradeInDraftRecord = z.infer<typeof TradeInDraftRecordSchema>;
+
+export const EmailVerificationTokenRecordSchema = z.object({
+  id: z.string(),
+  token: z.string(),
+  expiresAt: z.iso.datetime(),
+  createdAt: z.iso.datetime(),
+  userId: z.string(),
+});
+export type EmailVerificationTokenRecord = z.infer<typeof EmailVerificationTokenRecordSchema>;
 
 export const EntityTypeRecordSchema = z.object({
   id: z.string(),

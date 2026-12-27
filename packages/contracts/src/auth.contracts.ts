@@ -74,6 +74,18 @@ export const ResetPasswordSchema = z.strictObject({
 });
 export type ResetPasswordDto = z.infer<typeof ResetPasswordSchema>;
 
+// The confirm link's token (docs/design/onboarding.md OB1)
+export const VerifyEmailSchema = z.strictObject({
+  token: z.string().min(1),
+});
+export type VerifyEmailDto = z.infer<typeof VerifyEmailSchema>;
+
+// Send again: by address, as a waiting owner cannot sign in
+export const ResendVerificationSchema = z.strictObject({
+  email: EmailSchema,
+});
+export type ResendVerificationDto = z.infer<typeof ResendVerificationSchema>;
+
 export const UpdateProfileSchema = z.strictObject({
   firstName: optionalNotNull(z.string()),
   lastName: optionalNotNull(z.string()),

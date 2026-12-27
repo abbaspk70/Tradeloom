@@ -198,6 +198,8 @@ export class TeamService {
             role: invite.role,
             // Accepting signs the person in
             lastLoginAt: new Date(),
+            // The invitation came by email (docs/design/onboarding.md OB1)
+            emailVerifiedAt: new Date(),
           },
         });
       } catch (error) {

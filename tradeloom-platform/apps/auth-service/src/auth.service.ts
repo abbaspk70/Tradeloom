@@ -6,6 +6,7 @@ import * as bcrypt from 'bcryptjs';
 import { randomUUID } from 'crypto';
 import { hashToken } from './token-hash';
 import { SignupReviewService } from './signup-review.service';
+import { EmailVerificationService } from './email-verification.service';
 import { tenantAccessRefusal, tenantAccessSelect } from './tenant-access';
 import {
   BillingEvents,
@@ -71,6 +72,7 @@ export class AuthService {
     private readonly emails: EmailOutbox,
     private readonly signupReview: SignupReviewService,
     private readonly billing: BillingEvents,
+    private readonly verification: EmailVerificationService,
   ) {}
 
   /**
@@ -146,6 +148,13 @@ export class AuthService {
     });
 
     await this.tellBilling(result.tenant.id, plan.key, autoApprove);
+    // The confirm link (docs/design/onboarding.md OB1); a waiting owner also hears the signup arrived
+    await this.verification.sendLink(
+      result.user,
+      autoApprove
+        ? { kind: 'email_confirm' }
+        : { kind: 'signup_received', shopName: result.tenant.name },
+    );
     if (autoApprove) {
       return { status: 'approved', ...(await this.signIn(result.user)) };
     }
@@ -410,7 +419,11 @@ export class AuthService {
       }
       await tx.user.update({
         where: { id: resetToken.userId },
-        data: { password: hashedPassword },
+        // The link came by email, so the address is the person's
+        data: {
+          password: hashedPassword,
+          emailVerifiedAt: resetToken.user.emailVerifiedAt ?? new Date(),
+        },
       });
       // Sessions opened with the old password end
       await tx.refreshToken.deleteMany({
@@ -435,7 +448,8 @@ export class AuthService {
     }
 
     // If email is being changed, check for conflicts
-    if (dto.email && dto.email !== user.email) {
+    const emailChanged = !!dto.email && dto.email !== user.email;
+    if (emailChanged) {
       const existingUser = await this.prisma.user.findUnique({
         where: { email: dto.email },
       });
@@ -451,9 +465,14 @@ export class AuthService {
         ...(dto.firstName && { firstName: dto.firstName }),
         ...(dto.lastName && { lastName: dto.lastName }),
         ...(dto.email && { email: dto.email }),
+        // A new address is unconfirmed until its link is opened
+        ...(emailChanged && { emailVerifiedAt: null }),
       },
       omit: { password: true },
     });
+    if (emailChanged) {
+      await this.verification.sendLink(updatedUser, { kind: 'email_confirm' });
+    }
 
     return updatedUser;
   }

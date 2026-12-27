@@ -40,7 +40,13 @@ export const SignupReviewSchema = TenantRecordSchema.pick({
   createdAt: true,
 }).extend({
   owner: z
-    .object({ firstName: z.string(), lastName: z.string(), email: z.string() })
+    .object({
+      firstName: z.string(),
+      lastName: z.string(),
+      email: z.string(),
+      // Whether the owner opened the confirm link (docs/design/onboarding.md OB1)
+      emailConfirmed: z.boolean(),
+    })
     .nullable(),
   /** The plan asked for (billing-service's Subscription); null only before it is made */
   plan: ShopPlanSchema.nullable(),

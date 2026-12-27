@@ -136,6 +136,11 @@ export default function SignupsPage() {
                             {signup.owner.firstName} {signup.owner.lastName}
                           </p>
                           <p className="text-gray-500">{signup.owner.email}</p>
+                          {signup.owner.emailConfirmed ? (
+                            <p className="text-xs text-green-700">Email confirmed</p>
+                          ) : (
+                            <p className="text-xs text-amber-700">Email not confirmed yet</p>
+                          )}
                         </>
                       ) : (
                         <span className="text-gray-400">No owner</span>

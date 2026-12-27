@@ -34,6 +34,8 @@ import {
   billingTrialEndingValues,
   passwordResetValues,
   signupApprovedValues,
+  signupReceivedValues,
+  emailConfirmValues,
   chatUsageAlertValues,
   signupReviewAlertValues,
   teamInviteValues,
@@ -151,6 +153,10 @@ const placeholderValues = (
       return signupReviewAlertValues(content.data, appUrl);
     case 'signup_approved':
       return signupApprovedValues(content.data, appUrl);
+    case 'signup_received':
+      return signupReceivedValues(content.data, appUrl);
+    case 'email_confirm':
+      return emailConfirmValues(content.data, appUrl);
     case 'chat_usage_alert':
       return chatUsageAlertValues(content.data, appUrl);
     case 'billing_trial_ending':

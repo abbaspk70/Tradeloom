@@ -52,6 +52,28 @@ Nobody of the shop can sign in until you approve it: {signups_link}`,
 
 {shop_name} is approved on Tradeloom. Sign in here: {login_link}`,
   },
+  signup_received: {
+    subject: 'We got your Tradeloom signup for {shop_name}',
+    body: `Hi {first_name},
+
+Thank you for signing up {shop_name} on Tradeloom. We look at every new shop before it opens, and email you as soon as yours is approved.
+
+Meanwhile, please confirm your email address here: {confirm_link}
+
+The link works once, for 7 days.
+
+If you did not sign up, ignore this email.`,
+  },
+  email_confirm: {
+    subject: 'Confirm your email for Tradeloom',
+    body: `Hi {first_name},
+
+Please confirm the email address of your Tradeloom account here: {confirm_link}
+
+The link works once, for 7 days.
+
+If you did not ask for this, ignore this email.`,
+  },
   chat_usage_alert: {
     subject: "{shop_name}: the chat has used {percent} % of {month}'s messages",
     body: `The chat on {shop_name}'s website has answered {messages} of the {allowance} messages your plan includes for {month}.
@@ -252,4 +274,25 @@ export const signupApprovedValues = (
   shop_name: data.shopName,
   first_name: data.firstName,
   login_link: `${appUrl}/login`,
+});
+
+/** The confirm page with the token (docs/design/onboarding.md OB1) */
+const confirmLink = (token: string, appUrl: string): string =>
+  `${appUrl}/verify-email?token=${encodeURIComponent(token)}`;
+
+export const signupReceivedValues = (
+  data: EmailData['signup_received'],
+  appUrl: string,
+): EmailValues => ({
+  shop_name: data.shopName,
+  first_name: data.firstName,
+  confirm_link: confirmLink(data.token, appUrl),
+});
+
+export const emailConfirmValues = (
+  data: EmailData['email_confirm'],
+  appUrl: string,
+): EmailValues => ({
+  first_name: data.firstName,
+  confirm_link: confirmLink(data.token, appUrl),
 });

@@ -9,6 +9,7 @@ const user = {
   isOwner: true,
   isActive: true,
   lastLoginAt: null,
+  emailVerifiedAt: null,
   createdAt: '2026-10-01T10:00:00.000Z',
   updatedAt: '2026-10-01T10:00:00.000Z',
   tenantId: 't1',

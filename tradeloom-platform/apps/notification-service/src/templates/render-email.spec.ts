@@ -332,6 +332,35 @@ describe('the signup approval emails (Tradeloom’s own)', () => {
     expect(email.text).toContain('Hi Sara,');
     expect(email.text).toContain('Sign in here: https://app.example/login');
   });
+
+  it('tells a waiting owner the signup arrived, with the confirm link', () => {
+    const email = renderEmail(
+      {
+        kind: 'signup_received',
+        data: { shopName: 'Fix Shop', firstName: 'Sara', token: 'a b' },
+      },
+      TRADELOOM_TEXTS.signup_received,
+      TRADELOOM_SENDER,
+      'https://app.example',
+    );
+    expect(email.subject).toBe('We got your Tradeloom signup for Fix Shop');
+    expect(email.text).toContain('Hi Sara,');
+    expect(email.text).toContain('as soon as yours is approved');
+    expect(email.text).toContain(
+      'https://app.example/verify-email?token=a%20b',
+    );
+  });
+
+  it('sends the confirm link alone', () => {
+    const email = renderEmail(
+      { kind: 'email_confirm', data: { firstName: 'Sara', token: 'tok' } },
+      TRADELOOM_TEXTS.email_confirm,
+      TRADELOOM_SENDER,
+      'https://app.example',
+    );
+    expect(email.subject).toBe('Confirm your email for Tradeloom');
+    expect(email.text).toContain('https://app.example/verify-email?token=tok');
+  });
 });
 
 describe('the chat usage email (Tradeloom’s own)', () => {

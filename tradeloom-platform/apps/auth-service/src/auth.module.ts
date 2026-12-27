@@ -17,6 +17,7 @@ import { OAuthService } from './oauth.service';
 import { TeamService } from './team.service';
 import { SignupReviewController } from './signup-review.controller';
 import { SignupReviewService } from './signup-review.service';
+import { EmailVerificationService } from './email-verification.service';
 
 @Module({
   imports: [
@@ -48,6 +49,7 @@ import { SignupReviewService } from './signup-review.service';
     SignupReviewController,
   ],
   providers: [
+    EmailVerificationService,
     AuthService,
     ApiTokenService,
     TeamService,

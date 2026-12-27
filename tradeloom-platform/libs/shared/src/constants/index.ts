@@ -69,6 +69,8 @@ export const MESSAGE_PATTERNS = {
   AUTH_GET_USER: 'auth.get_user',
   AUTH_FORGOT_PASSWORD: 'auth.forgot_password',
   AUTH_RESET_PASSWORD: 'auth.reset_password',
+  AUTH_VERIFY_EMAIL: 'auth.verify_email',
+  AUTH_RESEND_VERIFICATION: 'auth.resend_verification',
   AUTH_UPDATE_PROFILE: 'auth.update_profile',
   AUTH_CHANGE_PASSWORD: 'auth.change_password',
   AUTH_VALIDATE_API_TOKEN: 'auth.validate_api_token',

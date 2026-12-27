@@ -9,6 +9,7 @@ import { ApiError, plansApi } from '@/lib/api';
 import { priceText } from '@/lib/plan-prices';
 import type { OfferedPlan } from '@/types';
 import { slugifyWithLocale } from 'simply-slugy';
+import { ResendConfirmation } from '@/components/auth/ResendConfirmation';
 
 // useSearchParams needs a Suspense boundary for the static build
 export default function SignupPage() {
@@ -117,6 +118,10 @@ function SignupForm() {
             {formData.companyName} ({plans?.find((option) => option.key === plan)?.name}) is waiting for approval. We email you at{' '}
             <span className="font-medium">{formData.email}</span> once it is approved; then you can sign in.
           </p>
+          <p className="text-gray-700">
+            Meanwhile, please confirm your email address with the link we just sent you.
+          </p>
+          <ResendConfirmation email={formData.email} />
           <Link href="/login" className="font-medium text-blue-600 hover:text-blue-500">
             Back to sign in
           </Link>

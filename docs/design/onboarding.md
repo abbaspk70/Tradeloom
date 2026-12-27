@@ -1,0 +1,48 @@
+# Onboarding: from signup to a working shop
+
+**Status:** Decided 2026-12-27 (steps below) · OB1 built 2026-12-27
+
+## Problem
+
+A new shop's way in has gaps (noted 2026-12-27):
+
+- After signing up, the owner hears nothing until the operator approves: no "we got your signup" email, and nobody checks that the email is real (only approval checks a signup; signup-approval.md).
+- Only the Chat plans have a setup checklist on the dashboard (step 4c, `ChatSetupCard`); a shop with the catalog, a store connection or trade-in starts on an empty dashboard.
+- A chat-only shop types its services one by one: no import.
+- A shop that stops halfway through setup during its trial hears nothing.
+- No help in the app and no public website, terms or privacy page (the last are B7's, billing.md).
+
+## Steps
+
+| Step | What | State |
+|---|---|---|
+| **OB1** | Signup received email and email verification | Built 2026-12-27 |
+| OB2 | Setup checklists for the catalog, the store connection and trade-in, next to the chat's | Not started |
+| OB3 | CSV import for a chat-only shop's services (docs/design/chatbot.md step 4a) | Not started |
+| OB4 | Reminder emails while a trial's setup has stalled (one at day 3, one at day 10; never after the checklist is done) | Not started; needs payments on (B7) to matter |
+| OB5 | Help in the app and a support contact | Not started; waits for the website and brand (B7) |
+
+The signup rate limit per IP and automatic approval stay in B7 (signup-approval.md § Manual approval until payments are live). Signup already shares the password routes' limit (10 a minute per IP, `PASSWORD_THROTTLE`); B7 adds an hourly one.
+
+## OB1: signup received, email confirmed
+
+### Decisions
+
+- **`User.emailVerifiedAt`** (nullable): when the person proved the address. Set by the confirm link, by accepting an invitation (the invitation link came by email) and by a password reset (same). Existing users of approved shops are set to their `createdAt` by the migration; users of waiting or rejected shops stay unconfirmed.
+- **The confirm link**: a single-use token, only its SHA-256 stored (`EmailVerificationToken`, one per user: a new one replaces the old), valid 7 days (a signup can wait that long for approval). `/verify-email?token=` (frontend) → `POST /auth/verify-email` (public, `PASSWORD_THROTTLE`): sets `emailVerifiedAt` and deletes the token in one transaction. A used, unknown or expired token is a 400.
+- **Emails** (Tradeloom's own, English):
+  - `signup_received` to the owner right after a signup that waits: the shop is waiting for approval, an email follows, and the confirm link.
+  - `email_confirm`: the confirm link only. Sent after a signup approved at once (test stacks; B7), when the address is changed in the profile (it is unconfirmed again) and by **Send again**.
+  - Both are queued after the signup committed; a failed queue is logged (`email_confirm_not_queued`) and never fails the signup.
+- **Send again**: `POST /auth/verify-email/resend { email }`, public (a waiting owner cannot sign in), `PASSWORD_THROTTLE`, at most one email a minute per account, and the same answer whether or not the account exists or is already confirmed. Offered on the signup page's waiting message and on the dashboard's banner.
+- **The operator sees it**: the Signups screen shows whether the owner's email is confirmed. Approval does not require it yet; at B7 the trial will (billing.md B7).
+- **Signed-in people** with an unconfirmed address see a banner on the dashboard with Send again. Nothing is locked: approval by hand already checks every shop until B7.
+
+### Ownership
+
+auth-service owns users, so it owns the confirmation (`EmailVerificationService`). notification-service only delivers.
+
+### Verification
+
+- Unit: `email-verification.service.spec.ts` (create, confirm, expired, used, resend throttle, same answer), the email values in `render-email.spec.ts`, the signup, invitation and reset paths in their specs.
+- Throwaway stack: a signup that waits gets `signup_received` with a working link; the link confirms once, then 400; Send again within the minute sends nothing; the Signups screen shows confirmed; a profile email change makes it unconfirmed and sends `email_confirm`.

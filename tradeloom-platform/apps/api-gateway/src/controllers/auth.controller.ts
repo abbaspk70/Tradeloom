@@ -15,10 +15,12 @@ import {
   LoginSchema,
   MESSAGE_PATTERNS,
   RefreshTokenSchema,
+  ResendVerificationSchema,
   ResetPasswordSchema,
   SERVICES,
   SignupSchema,
   UpdateProfileSchema,
+  VerifyEmailSchema,
   sendMessage,
 } from '@app/shared';
 import type {
@@ -27,9 +29,11 @@ import type {
   ForgotPasswordDto,
   LoginDto,
   RefreshTokenDto,
+  ResendVerificationDto,
   ResetPasswordDto,
   SignupDto,
   UpdateProfileDto,
+  VerifyEmailDto,
 } from '@app/shared';
 import { Public } from '../decorators/public.decorator';
 import { CurrentUser } from '../decorators/current-user.decorator';
@@ -106,6 +110,33 @@ export class AuthController {
     return sendMessage(
       this.authClient,
       MESSAGE_PATTERNS.AUTH_RESET_PASSWORD,
+      dto,
+    );
+  }
+
+  // Email confirmation (docs/design/onboarding.md OB1): public, a waiting owner cannot sign in
+  @Public()
+  @Throttle(PASSWORD_THROTTLE)
+  @Post('verify-email')
+  @HttpCode(HttpStatus.OK)
+  async verifyEmail(@ZodBody(VerifyEmailSchema) dto: VerifyEmailDto) {
+    return sendMessage(
+      this.authClient,
+      MESSAGE_PATTERNS.AUTH_VERIFY_EMAIL,
+      dto,
+    );
+  }
+
+  @Public()
+  @Throttle(PASSWORD_THROTTLE)
+  @Post('verify-email/resend')
+  @HttpCode(HttpStatus.OK)
+  async resendVerification(
+    @ZodBody(ResendVerificationSchema) dto: ResendVerificationDto,
+  ) {
+    return sendMessage(
+      this.authClient,
+      MESSAGE_PATTERNS.AUTH_RESEND_VERIFICATION,
       dto,
     );
   }

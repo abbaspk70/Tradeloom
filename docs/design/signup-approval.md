@@ -22,6 +22,7 @@ Anyone could sign up on the live server and get a working shop at once. Tradeloo
 - **Emails** (Tradeloom's own, in English, `notification-service/src/templates/tradeloom.ts`):
   - `signup_review_alert` to every active super admin: who signed up, with a link to `/owner/signups` (the screen moved into the owner area 2026-12-26, billing.md § 1; `/signups` redirects). Queued after the signup commits; a failed queue is logged (`signup_alert_failed`) and never fails the signup.
   - `signup_approved` to the owner once approved: a link to sign in. Rejecting sends nothing.
+  - `signup_received` to the owner right after signing up: the shop waits, and the link to confirm the email (docs/design/onboarding.md OB1).
 - **Who is the operator.** No screen gives `SUPER_ADMIN`, on purpose. `scripts/data-fixes/make-platform-owner.sql` sets it for one email, given as a psql variable (the repository is public, so the email is never in a file). The person signs in again afterwards.
 - **Shops that existed** (phoneneed.se) are approved by the migration (`20261223120000_tenant_approval`: existing rows `approved`, the default then `pending`).
 - **Test stacks:** `SIGNUP_AUTO_APPROVE=true` approves a signup at once and signs in, as before (`{ status: 'approved', ...tokens }`). `docker-compose.prod.yml` pins it to `false` on the server, whatever `.env` says.
@@ -33,7 +34,7 @@ Approval by hand stays **until B7** (docs/design/billing.md), then signups are a
 - **Why keep it now:** card payments are off on the server, so an approved shop is `free` with no end: automatic approval would give Tradeloom away to anyone. Every shop also costs money (each chat answer is a paid Claude API call, web pages are read for it) and Tradeloom's emails (lead alerts, visitor copies) go from one shared sender whose reputation spam signups would harm. With few shops, approving each one also lets the operator see who signs up and offer an own deal.
 - **Why switch at B7:** with payments on, the trial bounds the risk (14 days, 200 messages, then pay or `ended`), and waiting for a person loses signups made outside the operator's hours; manual approval does not scale.
 - **Built before the switch, as part of B7:**
-  1. **Email verification**: the signup's email is confirmed by a link before the trial starts (today only approval checks a signup).
+  1. **Email verification**: the signup's email is confirmed by a link before the trial starts. The link, `User.emailVerifiedAt` and the Signups screen's "Email confirmed" are built (2026-12-27, docs/design/onboarding.md OB1); B7 adds only that the trial waits for it.
   2. **A signup rate limit** per IP, like the password reset's.
   3. **Approve signups by hand: on / off** in the owner area's Billing settings: off at B7; switched on, signups wait as they do today, at once. The approval code and the Signups screen stay.
   4. The `signup_review_alert` email stays, as information, without an action.

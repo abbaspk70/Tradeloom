@@ -76,6 +76,10 @@ export interface EmailData {
   };
   /** To the person who signed up, once the shop is approved */
   signup_approved: { shopName: string; firstName: string };
+  /** To the person who signed up, while the shop waits: the confirm link (docs/design/onboarding.md OB1) */
+  signup_received: { shopName: string; firstName: string; token: string };
+  /** The confirm link alone: a signup approved at once, a changed address, Send again */
+  email_confirm: { firstName: string; token: string };
   /** To each admin of a shop: its chat used 80 or 100 % of the month's messages (docs/design/chatbot.md § 6) */
   chat_usage_alert: {
     shopName: string;
@@ -138,6 +142,8 @@ export const EMAIL_RECIPIENT: Record<SentEmailKind, 'job' | 'shop'> = {
   team_invite: 'job',
   signup_review_alert: 'job',
   signup_approved: 'job',
+  signup_received: 'job',
+  email_confirm: 'job',
   // Each of the shop's admins (chat-service decides)
   chat_usage_alert: 'job',
   // Each of the shop's admins (billing-service decides)

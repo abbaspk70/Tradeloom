@@ -40,7 +40,12 @@ const signupReviewSelect = {
   createdAt: true,
   users: {
     where: { isOwner: true },
-    select: { firstName: true, lastName: true, email: true },
+    select: {
+      firstName: true,
+      lastName: true,
+      email: true,
+      emailVerifiedAt: true,
+    },
   },
   subscription: { select: shopPlanSelect },
 } satisfies Prisma.TenantSelect;
@@ -208,7 +213,14 @@ function toSignupReview({
     ...tenant,
     reviewedAt: tenant.reviewedAt?.toISOString() ?? null,
     createdAt: tenant.createdAt.toISOString(),
-    owner: users[0] ?? null,
+    owner: users[0] ? toOwner(users[0]) : null,
     plan: subscription ? toShopPlan(subscription) : null,
   };
+}
+
+function toOwner({
+  emailVerifiedAt,
+  ...owner
+}: SignupReviewRow['users'][number]): NonNullable<SignupReview['owner']> {
+  return { ...owner, emailConfirmed: emailVerifiedAt !== null };
 }

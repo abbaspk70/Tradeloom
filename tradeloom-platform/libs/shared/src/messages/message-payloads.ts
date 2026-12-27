@@ -106,6 +106,8 @@ import type {
   ReorderNodesDto,
   ReorderServiceTemplatesDto,
   ResetPasswordDto,
+  ResendVerificationDto,
+  VerifyEmailDto,
   SignupDto,
   UpdateAttributeValueDto,
   UpdateCollectionRuleOverrideBody,
@@ -1097,6 +1099,8 @@ export interface MessagePayloads {
   [MESSAGE_PATTERNS.AUTH_GET_USER]: { userId: string; tenantId: string };
   [MESSAGE_PATTERNS.AUTH_FORGOT_PASSWORD]: ForgotPasswordDto;
   [MESSAGE_PATTERNS.AUTH_RESET_PASSWORD]: ResetPasswordDto;
+  [MESSAGE_PATTERNS.AUTH_VERIFY_EMAIL]: VerifyEmailDto;
+  [MESSAGE_PATTERNS.AUTH_RESEND_VERIFICATION]: ResendVerificationDto;
   [MESSAGE_PATTERNS.AUTH_UPDATE_PROFILE]: {
     userId: string;
     dto: UpdateProfileDto;

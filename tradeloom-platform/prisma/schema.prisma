@@ -194,21 +194,26 @@ model ShopLocation {
 // A person of one shop (docs/design/team-members.md): the owner who signed up, or a
 // member invited by an admin
 model User {
-  id          String    @id @default(uuid())
-  email       String    @unique // One email, one shop: login needs no shop picker
-  password    String
-  firstName   String
-  lastName    String
-  role        UserRole  @default(USER)
+  id              String    @id @default(uuid())
+  email           String    @unique // One email, one shop: login needs no shop picker
+  password        String
+  firstName       String
+  lastName        String
+  role            UserRole  @default(USER)
   // The person who signed up: always an admin, never removed or demoted
-  isOwner     Boolean   @default(false)
-  isActive    Boolean   @default(true)
-  lastLoginAt DateTime?
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  isOwner         Boolean   @default(false)
+  isActive        Boolean   @default(true)
+  lastLoginAt     DateTime?
+  // When the person proved the address: the confirm link, an invitation or a password
+  // reset (docs/design/onboarding.md OB1); null until then
+  emailVerifiedAt DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
 
   tenantId String
   tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  emailVerificationToken EmailVerificationToken?
 
   // Refresh tokens
   refreshTokens RefreshToken[]
@@ -589,6 +594,18 @@ model PasswordResetToken {
 
   // User relation
   userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// The confirm link of a user's email (docs/design/onboarding.md OB1): one per user, a new
+// one replaces it, deleted when used
+model EmailVerificationToken {
+  id        String   @id @default(uuid())
+  token     String   @unique // SHA-256 hex of the token in the link
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  userId String @unique
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 

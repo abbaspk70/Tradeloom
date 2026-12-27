@@ -18,6 +18,7 @@ Handles all authentication concerns: user registration, login, JWT issuance, tok
 - Login — validates credentials, returns `accessToken` + `refreshToken`
 - Token refresh — accepts a valid refresh token, issues new token pair
 - Password reset — generates reset token, queues the email (Redis: the `email` queue), validates it, updates password
+- Email confirmation (`EmailVerificationService`, docs/design/onboarding.md OB1): the confirm link after signup (`signup_received` while the shop waits, `email_confirm` when approved at once) and after an email change; `User.emailVerifiedAt` is also set by accepting an invitation and by a password reset
 - Personal access tokens — create, list, revoke, and resolve a `tl_pat_…` token to its user and scopes (`ApiTokenService`, docs/design/content-agent.md)
 - OAuth for Claude's hosted connector (`OAuthService`, docs/design/content-agent.md 4a): client registration, consent (authorization codes), code and refresh token exchange, revoke, token info
 - Team — list, invite (email `team_invite`), send again, cancel, accept (creates the user, signs in), change role, remove (`TeamService`)
@@ -34,6 +35,7 @@ src/
   api-token.controller.ts / api-token.service.ts  # Personal access tokens (spec: api-token.service.spec.ts)
   team.controller.ts / team.service.ts  # Members and invitations (spec: team.service.spec.ts)
   oauth.controller.ts / oauth.service.ts  # Claude's hosted connector: clients, codes, tokens (spec: oauth.service.spec.ts)
+  email-verification.service.ts  # The confirm link: send (one per user, replaced), verify, Send again (spec: email-verification.service.spec.ts)
   signup-review.controller.ts / signup-review.service.ts  # Signups waiting for approval, the review emails; approve queues `tenant_approved` on `billing-events` (spec: signup-review.service.spec.ts). Signup reads the chosen `Plan` (offered only), creates the tenant with its features and messages and queues `tenant_signed_up`; plans, subscriptions and the Shops list are billing-service's
   tenant-access.ts     # Whether a shop's people may sign in: approved and active (spec: tenant-access.spec.ts)
   main.ts              # Bootstrap — listens on TCP port 4002
@@ -44,6 +46,7 @@ src/
 - **User** — `id`, `email` (globally unique: one email, one shop), `password` (bcrypt, cost 10), `firstName`, `lastName`, `role` (`TENANT_ADMIN` Admin, `USER` Staff), `isOwner` (the person who signed up; one per tenant, partial unique index `User_owner_key`; always an admin, never removed or demoted), `lastLoginAt`, `tenantId`
 - **TeamInvite** — `email` (one open invitation per tenant and email), names, `role`, `tokenHash` (SHA-256 of 32 random bytes), `expiresAt` (7 days, `TEAM_INVITE_DAYS`), `sentAt` (Send again at most once a minute; it renews token and expiry), `invitedByUserId`; deleted when accepted or cancelled
 - **RefreshToken** — `token` (SHA-256 of a random UUID), `expiresAt` (7 days), `userId`
+- **EmailVerificationToken** — `token` (SHA-256 of 32 random bytes), `expiresAt` (7 days, `EMAIL_CONFIRM_DAYS`), `createdAt` (Send again at most once a minute), `userId` (unique: a new link replaces the old); deleted when used. `User.emailVerifiedAt` says when the address was proved
 - **PasswordResetToken** — `token` (SHA-256), `expiresAt` (1 hour), `used`, `userId`
 - **Tenant** — created here during signup, in one transaction with its admin user; `approval` (`pending` / `approved` / `rejected`), `reviewedAt` and `features` (the plan; every feature by default) are owned here
 - **ApiToken** — `tokenHash` (SHA-256 of `tl_pat_` + 32 random bytes), `prefix` (first characters, for the list), `scopes`, `expiresAt` (≤ 90 days), `lastUsedAt`, `revokedAt`, `tenantId`, `userId`; a Claude connection also has `oauthClientId`, `refreshTokenHash` and `refreshExpiresAt`
@@ -64,7 +67,9 @@ src/
 | `AUTH_REFRESH_TOKEN` | Exchange a refresh token for a new pair (rotation) |
 | `AUTH_GET_USER` | The caller's user, without the password, with the shop's `features` (`CurrentUserResponseSchema`) |
 | `AUTH_FORGOT_PASSWORD` | Create a reset token and queue the reset email (`password_reset`, `EmailOutbox`; the link opens the frontend's `/reset-password`). At most one email a minute per account: a second request within that minute sends nothing and answers the same |
-| `AUTH_RESET_PASSWORD` | Use a reset token, set the password |
+| `AUTH_RESET_PASSWORD` | Use a reset token, set the password (and count the email as confirmed) |
+| `AUTH_VERIFY_EMAIL` | Public: use a confirm link (400 when used, unknown or expired); sets `emailVerifiedAt` |
+| `AUTH_RESEND_VERIFICATION` | Public, by address: a new confirm link, at most one a minute, nothing for an unknown or confirmed address; the answer is always the same |
 | `AUTH_UPDATE_PROFILE` / `AUTH_CHANGE_PASSWORD` | The caller's own profile and password |
 | `AUTH_VALIDATE_API_TOKEN` | Resolve a personal access token to user, tenant, role and scopes, or null (the gateway's `JwtAuthGuard`) |
 | `AUTH_API_TOKEN_CREATE` / `_FIND_ALL` / `_REVOKE` | The tenant's tokens; create returns the token once |

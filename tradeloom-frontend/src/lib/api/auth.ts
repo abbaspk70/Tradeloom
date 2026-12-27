@@ -38,6 +38,20 @@ export const authApi = {
       body: JSON.stringify({ token, newPassword }),
     }),
 
+  // The confirm link's page (docs/design/onboarding.md OB1)
+  verifyEmail: (token: string) =>
+    fetchParsed(Contracts.MessageResponseSchema, '/auth/verify-email', {
+      method: 'POST',
+      body: JSON.stringify({ token }),
+    }),
+
+  // Send again: by address, answers the same whether or not one was sent
+  resendVerification: (email: string) =>
+    fetchParsed(Contracts.MessageResponseSchema, '/auth/verify-email/resend', {
+      method: 'POST',
+      body: JSON.stringify({ email }),
+    }),
+
   updateProfile: (token: string, data: UpdateProfileData) =>
     fetchParsed(Contracts.UserResponseSchema, '/auth/profile', {
       method: 'PUT',

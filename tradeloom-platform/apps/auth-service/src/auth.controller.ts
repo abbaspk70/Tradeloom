@@ -1,12 +1,31 @@
 import { Controller } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
 import { AuthService } from './auth.service';
+import { EmailVerificationService } from './email-verification.service';
 import { MESSAGE_PATTERNS } from '@app/shared';
 import type { MessagePayload } from '@app/shared';
 
 @Controller()
 export class AuthController {
-  constructor(private readonly authService: AuthService) {}
+  constructor(
+    private readonly authService: AuthService,
+    private readonly verification: EmailVerificationService,
+  ) {}
+
+  @MessagePattern(MESSAGE_PATTERNS.AUTH_VERIFY_EMAIL)
+  verifyEmail(
+    @Payload() dto: MessagePayload<typeof MESSAGE_PATTERNS.AUTH_VERIFY_EMAIL>,
+  ) {
+    return this.verification.verify(dto);
+  }
+
+  @MessagePattern(MESSAGE_PATTERNS.AUTH_RESEND_VERIFICATION)
+  resendVerification(
+    @Payload()
+    dto: MessagePayload<typeof MESSAGE_PATTERNS.AUTH_RESEND_VERIFICATION>,
+  ) {
+    return this.verification.resend(dto);
+  }
 
   @MessagePattern(MESSAGE_PATTERNS.AUTH_LOGIN)
   login(

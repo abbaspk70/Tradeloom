@@ -133,3 +133,24 @@ Each is a later step, not a bug in what B2–B6 promise:
 - Unit: the state machine (§ 5) for every webhook in every state; the same event twice changes nothing; a webhook with a wrong signature is refused; features and allowance follow the plan, its own deal and the packs; a price change makes a new price and leaves paying shops alone.
 - Throwaway stack with Stripe test mode (test keys, `stripe listen` forwarding webhooks): sign up, approve, trial, pay with a test card, renewal, a failing card (`past_due`, then `ended` after grace), cancel, buy extra messages, change plan; the gateway refuses the ended shop's routes with 403 and the chat shows the contact form.
 - Owner routes: 403 for `tenant_admin` and `user`; a shop's admin never sees another shop's billing.
+
+### The real Stripe test-mode run (gap 5; before B7)
+
+Everything so far is tested against a stub of Stripe's API. This run uses a real Stripe account in **test mode** (no company needed, no real money) on the Mac.
+
+**The user does (never pasted in chat):**
+1. In Stripe's dashboard, test mode: Developers → API keys → the secret key (`sk_test_…`).
+2. Put it in `tradeloom-platform/.env` as `STRIPE_SECRET_KEY=sk_test_…`.
+3. Install the Stripe CLI (`brew install stripe/stripe-cli/stripe`) and run `stripe login` once (it opens the browser).
+
+**Then the run** (throwaway stack, `STRIPE_API_URL` unset so the real API is used; `stripe listen --forward-to http://127.0.0.1:4900/api/billing/stripe/webhook --events checkout.session.completed,customer.subscription.created,customer.subscription.updated,customer.subscription.deleted,invoice.paid,charge.refunded` gives the webhook secret for `STRIPE_WEBHOOK_SECRET`):
+- Checkout with test card `4242 4242 4242 4242`, the subscription active, a `Payment` recorded with Stripe's VAT fields as they really come.
+- Checkout during a trial (`trial_end` kept); a card needing 3-D Secure (`4000 0025 0000 3155`).
+- Change plan (proration on the next invoice), the portal (card, invoices, cancel at period end).
+- A renewal and a failing card with Stripe's test clocks (`past_due`, the email, then the grace end cancelling it).
+- Buy 1,000 messages (one-time Checkout, the pack and its invoice).
+- A refund from Stripe's dashboard (`charge.refunded` → the payment's `refunded`).
+- A price move (B6d): the item on the new price without proration, seen on the upcoming invoice.
+
+Whatever differs from the stub is fixed in code and in the stub, so later tests keep matching Stripe.
+

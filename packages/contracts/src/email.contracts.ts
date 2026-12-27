@@ -131,7 +131,8 @@ export const EMAIL_PLACEHOLDERS: Record<EmailKind, Record<string, string>> = {
   chat_lead_alert: {
     lead_name: "The visitor's name",
     lead_contact: 'The email address and/or phone number they gave',
-    question: 'What they want help with',
+    question:
+      'What they want help with, with the time that suits them and the location they chose',
     conversation: 'The conversation with the chat so far, one line per message',
     lead_link: 'The link to the chat leads in Tradeloom',
     shop_name: "The shop's name (business profile)",
@@ -145,7 +146,7 @@ export const EMAIL_PLACEHOLDERS: Record<EmailKind, Record<string, string>> = {
     booked_time: 'The time you agreed, as you wrote it in Confirm booking',
     shop_note: 'Your note to the visitor; nothing when it is empty',
     shop_address:
-      "The shop's first active location: name, street, postal code and city",
+      "The booking's location (else the shop's first active one): name, street, postal code and city",
     shop_name: "The shop's name (business profile)",
   },
 };

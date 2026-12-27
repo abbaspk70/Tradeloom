@@ -1,11 +1,11 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { chatApi } from '@/lib/api';
+import { chatApi, locationApi } from '@/lib/api';
 import { Card, Pagination } from '@/components/ui';
 import { LeadModal } from './LeadModal';
-import { LEADS_CHANGED_EVENT, LEAD_STATUS_COLORS, LEAD_STATUS_LABELS, leadReason } from './chat-lead';
-import type { ChatLeadListItem, ChatLeadStatus, PageMeta } from '@/types';
+import { LEADS_CHANGED_EVENT, LEAD_STATUS_COLORS, LEAD_STATUS_LABELS, leadReason, locationName } from './chat-lead';
+import type { ChatLeadListItem, ChatLeadStatus, PageMeta, ShopLocation } from '@/types';
 
 interface LeadsListProps {
   getToken: () => string | null;
@@ -24,6 +24,9 @@ const FILTERS: { value: ChatLeadStatus | ''; label: string }[] = [
 /** The contact forms visitors sent from the chat, newest first; one opens in a window. */
 export function LeadsList({ getToken, onError }: LeadsListProps) {
   const [status, setStatus] = useState<ChatLeadStatus | ''>('new');
+  // A shop with several locations filters by one and sees each lead's
+  const [locations, setLocations] = useState<ShopLocation[]>([]);
+  const [locationId, setLocationId] = useState('');
   const [page, setPage] = useState(1);
   const [reload, setReload] = useState(0);
   const [result, setResult] = useState<{ rows: ChatLeadListItem[]; meta: PageMeta } | null>(null);
@@ -36,7 +39,25 @@ export function LeadsList({ getToken, onError }: LeadsListProps) {
     window.dispatchEvent(new Event(LEADS_CHANGED_EVENT));
   }, []);
 
-  const requestKey = JSON.stringify({ status, page, reload });
+  const requestKey = JSON.stringify({ status, locationId, page, reload });
+  const several = locations.length > 1;
+
+  useEffect(() => {
+    const token = getToken();
+    if (!token) return;
+    let cancelled = false;
+    locationApi
+      .getAll(token)
+      .then((loaded) => {
+        if (!cancelled) setLocations(loaded);
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) onError(message(err, 'Failed to load the locations'));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [getToken, onError]);
   const isLoading = loadedKey !== requestKey;
 
   useEffect(() => {
@@ -44,7 +65,7 @@ export function LeadsList({ getToken, onError }: LeadsListProps) {
     if (!token) return;
     let cancelled = false;
     chatApi
-      .getLeads(token, { page, limit: 50, status: status || undefined })
+      .getLeads(token, { page, limit: 50, status: status || undefined, locationId: locationId || undefined })
       .then((answer) => {
         if (!cancelled) setResult({ rows: answer.data, meta: answer.meta });
       })
@@ -57,7 +78,7 @@ export function LeadsList({ getToken, onError }: LeadsListProps) {
     return () => {
       cancelled = true;
     };
-  }, [getToken, onError, page, requestKey, status]);
+  }, [getToken, locationId, onError, page, requestKey, status]);
 
   return (
     <div className="space-y-4">
@@ -78,13 +99,37 @@ export function LeadsList({ getToken, onError }: LeadsListProps) {
             {filter.label}
           </button>
         ))}
+        {several && (
+          <select
+            aria-label="Location"
+            value={locationId}
+            onChange={(e) => {
+              setLocationId(e.target.value);
+              setPage(1);
+            }}
+            className="rounded-md border border-gray-300 px-2 py-1.5 text-sm text-gray-700"
+          >
+            <option value="">All locations</option>
+            {locations.map((location) => (
+              <option key={location.id} value={location.id}>
+                {location.name}
+              </option>
+            ))}
+          </select>
+        )}
         {isLoading && <span className="text-sm text-gray-500">Loading…</span>}
       </div>
 
       <Card>
         {result && result.rows.length === 0 ? (
           <p className="p-6 text-sm text-gray-500 text-center">
-            {status === 'new' ? 'No new leads.' : status ? 'No leads with this status.' : 'No leads yet.'}
+            {locationId
+              ? 'No leads here for this location.'
+              : status === 'new'
+                ? 'No new leads.'
+                : status
+                  ? 'No leads with this status.'
+                  : 'No leads yet.'}
           </p>
         ) : (
           <div className="overflow-x-auto">
@@ -94,6 +139,7 @@ export function LeadsList({ getToken, onError }: LeadsListProps) {
                   <th className="px-4 py-2 font-medium">Sent</th>
                   <th className="px-4 py-2 font-medium">Visitor</th>
                   <th className="px-4 py-2 font-medium">Question</th>
+                  {several && <th className="px-4 py-2 font-medium">Location</th>}
                   <th className="px-4 py-2 font-medium">Why the form</th>
                   <th className="px-4 py-2 font-medium">Status</th>
                 </tr>
@@ -116,6 +162,9 @@ export function LeadsList({ getToken, onError }: LeadsListProps) {
                         row.preferredTime && <div className="text-xs text-gray-500 truncate">Suits: {row.preferredTime}</div>
                       )}
                     </td>
+                    {several && (
+                      <td className="px-4 py-2 text-gray-600">{locationName(locations, row.locationId) ?? '–'}</td>
+                    )}
                     <td className="px-4 py-2 text-gray-600">{leadReason(row.reason)}</td>
                     <td className="px-4 py-2">
                       <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${LEAD_STATUS_COLORS[row.status]}`}>
@@ -139,6 +188,7 @@ export function LeadsList({ getToken, onError }: LeadsListProps) {
         <LeadModal
           key={openId}
           id={openId}
+          locations={locations}
           getToken={getToken}
           onError={onError}
           onClose={closeLead}

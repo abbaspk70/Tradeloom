@@ -71,6 +71,7 @@ describe('lookPreviewConfig', () => {
       hiddenPaths: [],
       language: 'sv',
       privacyUrl: 'https://shop.se/privacy',
+      locations: [],
     });
   });
 

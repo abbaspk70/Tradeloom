@@ -1,4 +1,4 @@
-import type { ChatLeadListItem, ChatLeadStatus } from '@/types';
+import type { ChatLeadListItem, ChatLeadStatus, ShopLocation } from '@/types';
 
 export const LEAD_STATUS_LABELS: Record<ChatLeadStatus, string> = {
   new: 'New',
@@ -34,6 +34,12 @@ export function leadContactLinks(lead: Pick<ChatLeadListItem, 'email' | 'phone'>
   if (lead.email) links.push({ label: lead.email, href: `mailto:${lead.email}` });
   if (lead.phone) links.push({ label: lead.phone, href: `tel:${lead.phone.replace(/[^+0-9]/g, '')}` });
   return links;
+}
+
+/** A lead's location by name; null without one, or when it is no longer among the shop's */
+export function locationName(locations: Pick<ShopLocation, 'id' | 'name'>[], id: string | null): string | null {
+  if (id === null) return null;
+  return locations.find((location) => location.id === id)?.name ?? null;
 }
 
 // Sent when a lead's status changes, so the sidebar counts the new ones again at once

@@ -50,6 +50,8 @@ export interface EmailData {
     question: string;
     // A booking request's time that suits the visitor; absent in jobs queued before step 5b
     preferredTime?: string | null;
+    // The location the visitor chose (its name); absent in jobs queued before locations
+    location?: string | null;
     conversation: { role: 'user' | 'assistant'; text: string }[];
   };
   /**
@@ -61,7 +63,13 @@ export interface EmailData {
    * To the visitor's address, when the shop confirms a booking request (docs/design/chatbot.md
    * step 5c): the shop's words only, as above
    */
-  chat_booking_confirmed: { bookedTime: string; note: string | null };
+  chat_booking_confirmed: {
+    bookedTime: string;
+    note: string | null;
+    // The booking's location, one line each (name, street, postal code and city); null or
+    // absent: the shop's first active location
+    address?: string | null;
+  };
   /** The token goes into the reset link notification-service builds (APP_URL) */
   password_reset: { email: string; token: string };
   /** An invitation to join a shop; the token goes into the accept link */

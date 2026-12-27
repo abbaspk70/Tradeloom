@@ -457,6 +457,26 @@ describe('the chat lead email', () => {
       'Boka skärmbyte iPhone 13\nTid som passar besökaren: tisdag eftermiddag',
     );
   });
+
+  it('adds the location the visitor chose to the question', () => {
+    const email = renderEmail(
+      {
+        kind: 'chat_lead_alert',
+        data: {
+          name: 'Anna',
+          email: null,
+          phone: '070-123 45 67',
+          question: 'Boka skärmbyte',
+          location: 'Södermalm',
+          conversation: [],
+        },
+      },
+      { subject: 'Ny', body: '{question}' },
+      shop,
+      'https://app.example',
+    );
+    expect(email.text).toContain('Boka skärmbyte\nButik: Södermalm');
+  });
 });
 
 describe('the visitor’s copy of the chat’s contact form', () => {
@@ -488,6 +508,25 @@ describe('the booking confirmation to the visitor', () => {
     expect(email.text).toContain('Ta med laddsladden');
     expect(email.text).toContain('support@example.com');
     expect(email.text).not.toContain('app.example');
+  });
+
+  it('gives the booking’s location, else the shop’s first one', () => {
+    const render = (address?: string | null) =>
+      renderEmail(
+        {
+          kind: 'chat_booking_confirmed',
+          data: { bookedTime: 'I morgon kl. 9', note: null, address },
+        },
+        DEFAULT_TEXTS.chat_booking_confirmed,
+        { ...shop, address: 'PhoneNeed Vasastan\nOdengatan 1' },
+        'https://app.example',
+      ).text;
+    expect(render('PhoneNeed Södermalm\nGötgatan 5')).toContain('Götgatan 5');
+    expect(render('PhoneNeed Södermalm\nGötgatan 5')).not.toContain(
+      'Odengatan',
+    );
+    expect(render(null)).toContain('Odengatan 1');
+    expect(render(undefined)).toContain('Odengatan 1');
   });
 
   it('leaves out an empty note', () => {

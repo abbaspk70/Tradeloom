@@ -5,11 +5,13 @@ import { chatApi } from '@/lib/api';
 import { Button, Modal } from '@/components/ui';
 import { ConversationMessages, formatChatTime as formatTime } from './ConversationMessages';
 import { LeadBookingForm } from './LeadBookingForm';
-import { LEAD_STATUS_COLORS, LEAD_STATUS_LABELS, leadContactLinks, leadReason } from './chat-lead';
-import type { ChatLead, ChatLeadStatus } from '@/types';
+import { LEAD_STATUS_COLORS, LEAD_STATUS_LABELS, leadContactLinks, leadReason, locationName } from './chat-lead';
+import type { ChatLead, ChatLeadStatus, ShopLocation } from '@/types';
 
 interface LeadModalProps {
   id: string;
+  // The shop's locations: the lead's is shown, and Confirm booking asks which when there are several
+  locations: ShopLocation[];
   getToken: () => string | null;
   onError: (message: string) => void;
   onClose: () => void;
@@ -34,7 +36,7 @@ const ACTION_LABELS: Record<SettableStatus, string> = {
 };
 
 /** One lead: who to answer and how, what they asked, the conversation it came from, its status. */
-export function LeadModal({ id, getToken, onError, onClose, onChanged }: LeadModalProps) {
+export function LeadModal({ id, locations, getToken, onError, onClose, onChanged }: LeadModalProps) {
   const [lead, setLead] = useState<ChatLead | null>(null);
   const [saving, setSaving] = useState<ChatLeadStatus | null>(null);
   const [booking, setBooking] = useState(false);
@@ -122,6 +124,12 @@ export function LeadModal({ id, getToken, onError, onClose, onChanged }: LeadMod
                 </dd>
               </>
             )}
+            {locations.length > 1 && (
+              <>
+                <dt className="text-gray-500">Location</dt>
+                <dd>{locationName(locations, lead.locationId) ?? 'Not chosen'}</dd>
+              </>
+            )}
             <dt className="text-gray-500">Why the form</dt>
             <dd>{leadReason(lead.reason)}</dd>
           </dl>
@@ -135,6 +143,7 @@ export function LeadModal({ id, getToken, onError, onClose, onChanged }: LeadMod
           {booking && (
             <LeadBookingForm
               lead={lead}
+              locations={locations}
               getToken={getToken}
               onError={onError}
               onCancel={() => setBooking(false)}

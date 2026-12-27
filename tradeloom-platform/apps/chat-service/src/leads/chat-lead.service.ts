@@ -12,6 +12,7 @@ import type {
   ChatLeadStatus,
   ChatLeadResponse,
   ChatWidgetLeadDto,
+  ChatWidgetLocation,
   ConfirmChatBookingDto,
   UpdateChatLeadDto,
 } from '@app/shared';
@@ -32,6 +33,7 @@ const leadListSelect = {
   preferredTime: true,
   bookedTime: true,
   bookedAt: true,
+  locationId: true,
   reason: true,
   status: true,
   statusChangedAt: true,
@@ -62,6 +64,9 @@ export class ChatLeadService {
       select: { id: true, handedOff: true, handOffReason: true },
     });
     if (!conversation) throw new NotFoundException('Conversation not found');
+    const location = dto.locationId
+      ? await this.location(tenantId, dto.locationId, 'visitor')
+      : null;
 
     const now = new Date();
     const lead = await this.prisma.$transaction(async (tx) => {
@@ -74,6 +79,7 @@ export class ChatLeadService {
           phone: dto.phone ?? null,
           question: dto.question,
           preferredTime: dto.preferredTime || null,
+          locationId: location?.id ?? null,
           reason: conversation.handOffReason,
         },
         select: { id: true },
@@ -93,7 +99,10 @@ export class ChatLeadService {
     });
     this.logger.log({ event: 'chat_lead_created', tenantId, leadId: lead.id });
 
-    await this.emailShop(tenantId, settings.handOffEmail, lead.id, dto);
+    await this.emailShop(tenantId, settings.handOffEmail, lead.id, {
+      ...dto,
+      location: location?.name ?? null,
+    });
     if (settings.visitorCopy && dto.email) {
       await this.outbox.queue({
         tenantId,
@@ -112,7 +121,7 @@ export class ChatLeadService {
     tenantId: string,
     handOffEmail: string | null,
     leadId: string,
-    dto: ChatWidgetLeadDto,
+    dto: ChatWidgetLeadDto & { location: string | null },
   ): Promise<void> {
     const to = handOffEmail ?? (await this.businessEmail(tenantId));
     if (!to) {
@@ -135,17 +144,19 @@ export class ChatLeadService {
         phone: dto.phone ?? null,
         question: dto.question,
         preferredTime: dto.preferredTime || null,
+        location: dto.location,
         conversation: messages.reverse(),
       },
       ref: { resourceType: 'chat_lead', resourceId: leadId },
     });
   }
 
-  /** The shop's leads, newest first, optionally one status */
+  /** The shop's leads, newest first, optionally one status and one location */
   async list(tenantId: string, query: ChatLeadQuery) {
     const where: Prisma.ChatLeadWhereInput = {
       tenantId,
       ...(query.status && { status: query.status }),
+      ...(query.locationId && { locationId: query.locationId }),
     };
     const [rows, total] = await this.prisma.$transaction([
       this.prisma.chatLead.findMany({
@@ -189,6 +200,7 @@ export class ChatLeadService {
       preferredTime: lead.preferredTime,
       bookedTime: lead.bookedTime,
       bookedAt: lead.bookedAt?.toISOString() ?? null,
+      locationId: lead.locationId,
       reason: lead.reason,
       status: lead.status,
       statusChangedAt: lead.statusChangedAt?.toISOString() ?? null,
@@ -232,7 +244,7 @@ export class ChatLeadService {
   ): Promise<ChatLeadResponse> {
     const lead = await this.prisma.chatLead.findFirst({
       where: { id, tenantId },
-      select: { id: true, email: true },
+      select: { id: true, email: true, locationId: true },
     });
     if (!lead) throw new NotFoundException('Lead not found');
     if (dto.emailVisitor && !lead.email) {
@@ -240,18 +252,29 @@ export class ChatLeadService {
         'This lead has no email address: tell the visitor by phone',
       );
     }
+    // Left out: the lead's own location; null: none
+    const locationId =
+      dto.locationId === undefined ? lead.locationId : dto.locationId;
+    const location = locationId
+      ? await this.location(tenantId, locationId, 'shop')
+      : null;
     const now = new Date();
     await this.changeStatus(tenantId, id, userId, {
       status: 'booked',
       bookedTime: dto.time,
       bookedAt: now,
+      locationId: location?.id ?? null,
     });
     if (dto.emailVisitor && lead.email) {
       await this.outbox.queue({
         tenantId,
         kind: 'chat_booking_confirmed',
         to: lead.email,
-        data: { bookedTime: dto.time, note: dto.note || null },
+        data: {
+          bookedTime: dto.time,
+          note: dto.note || null,
+          address: location && locationAddress(location),
+        },
         ref: { resourceType: 'chat_lead', resourceId: lead.id },
       });
     }
@@ -270,8 +293,8 @@ export class ChatLeadService {
     id: string,
     userId: string,
     data: Pick<
-      Prisma.ChatLeadUpdateManyMutationInput,
-      'status' | 'bookedTime' | 'bookedAt'
+      Prisma.ChatLeadUncheckedUpdateManyInput,
+      'status' | 'bookedTime' | 'bookedAt' | 'locationId'
     > & { status: ChatLeadStatus },
   ): Promise<void> {
     const now = new Date();
@@ -296,6 +319,36 @@ export class ChatLeadService {
     if (count === 0) throw new NotFoundException('Lead not found');
   }
 
+  /** The contact form's choice: the shop's active locations, in its list's order */
+  formLocations(tenantId: string): Promise<ChatWidgetLocation[]> {
+    return this.prisma.shopLocation.findMany({
+      where: { tenantId, isActive: true },
+      orderBy: [{ position: 'desc' }, { id: 'asc' }],
+      select: { id: true, name: true },
+    });
+  }
+
+  /**
+   * One of the shop's locations (400 otherwise). A visitor chooses only an active one; the
+   * shop may book at any of its own, also one not shown on the website
+   */
+  private async location(
+    tenantId: string,
+    id: string,
+    chosenBy: 'visitor' | 'shop',
+  ) {
+    const location = await this.prisma.shopLocation.findFirst({
+      where: {
+        id,
+        tenantId,
+        ...(chosenBy === 'visitor' && { isActive: true }),
+      },
+      select: locationSelect,
+    });
+    if (!location) throw new BadRequestException('Unknown location');
+    return location;
+  }
+
   private async businessEmail(tenantId: string): Promise<string | null> {
     const profile = await this.prisma.businessProfile.findUnique({
       where: { tenantId },
@@ -303,6 +356,25 @@ export class ChatLeadService {
     });
     return profile?.email ?? null;
   }
+}
+
+const locationSelect = {
+  id: true,
+  name: true,
+  street: true,
+  postalCode: true,
+  city: true,
+} satisfies Prisma.ShopLocationSelect;
+
+/** A location in an email, one line each, as notification-service writes the shop's first */
+export function locationAddress(
+  location: Prisma.ShopLocationGetPayload<{ select: typeof locationSelect }>,
+): string {
+  return [
+    location.name,
+    location.street,
+    `${location.postalCode} ${location.city}`,
+  ].join('\n');
 }
 
 /**

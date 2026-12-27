@@ -77,5 +77,7 @@ export function lookPreviewConfig(form: LookForm, saved: ChatSettings): ChatWidg
     hiddenPaths: [],
     language: saved.language,
     privacyUrl: saved.privacyUrl,
+    // The preview never sends the contact form
+    locations: [],
   };
 }

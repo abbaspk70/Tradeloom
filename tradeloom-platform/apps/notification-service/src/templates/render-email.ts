@@ -120,6 +120,7 @@ export const PREVIEW_CONTENT: Record<EmailKind, EmailContent> = (() => {
         email: 'anna@example.com',
         phone: '070-123 45 67',
         question: 'Kan ni byta skärm på min iPhone 13 i dag?',
+        location: 'Butiken på Odengatan',
         conversation: [
           { role: 'user', text: 'Vad kostar skärmbyte på iPhone 13?' },
           {

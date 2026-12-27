@@ -485,7 +485,20 @@ export const ChatKeySchema = z
 export const ChatWidgetConfigQuerySchema = z.object({ key: ChatKeySchema });
 export type ChatWidgetConfigQuery = z.infer<typeof ChatWidgetConfigQuerySchema>;
 
-/** What the widget shows before the first message: the shop's look and words, nothing else */
+/**
+ * A location the contact form offers (a shop with several; docs/design/chatbot.md step 5c):
+ * its public name only
+ */
+export const ChatWidgetLocationSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+});
+export type ChatWidgetLocation = z.infer<typeof ChatWidgetLocationSchema>;
+
+/**
+ * What the widget shows before the first message: the shop's look and words, and the names of
+ * its active locations for the contact form, nothing else
+ */
 export const ChatWidgetConfigResponseSchema = z.object({
   botName: z.string(),
   subtitle: z.string(),
@@ -501,6 +514,8 @@ export const ChatWidgetConfigResponseSchema = z.object({
   hiddenPaths: z.array(z.string()),
   language: ChatLanguageSchema,
   privacyUrl: z.string().nullable(),
+  // The form asks which one only when there are two or more
+  locations: z.array(ChatWidgetLocationSchema),
 });
 export type ChatWidgetConfigResponse = z.infer<
   typeof ChatWidgetConfigResponseSchema
@@ -541,6 +556,8 @@ export const ChatWidgetLeadSchema = z
     question: z.string().trim().min(1).max(CHAT_MESSAGE_MAX_LENGTH),
     // A booking request's time that suits the visitor, in their words ("tisdag em")
     preferredTime: z.string().trim().max(200).nullish(),
+    // One of the shop's active locations (config.locations), when it has several
+    locationId: z.uuid().nullish(),
   })
   .refine((lead) => !!lead.email || !!lead.phone, {
     message: 'An email address or a phone number',
@@ -557,9 +574,10 @@ export const ChatWidgetLeadResponseSchema = z.object({
 export const ChatLeadStatusSchema = z.enum(ChatLeadStatusValues);
 export type ChatLeadStatus = z.infer<typeof ChatLeadStatusSchema>;
 
-/** GET /chat/leads: newest first, optionally one status */
+/** GET /chat/leads: newest first, optionally one status and one location */
 export const ChatLeadQuerySchema = PageQuerySchema.extend({
   status: ChatLeadStatusSchema.optional(),
+  locationId: z.uuid().optional(),
 });
 export type ChatLeadQuery = z.infer<typeof ChatLeadQuerySchema>;
 
@@ -582,6 +600,9 @@ export const ConfirmChatBookingSchema = z.strictObject({
   time: z.string().trim().min(1).max(200),
   note: z.string().trim().max(1000).nullish(),
   emailVisitor: z.boolean(),
+  // Where the visitor comes (a location of the shop); kept on the lead, its address goes into
+  // the email. Left out: the lead's own; null: none
+  locationId: z.uuid().nullish(),
 });
 export type ConfirmChatBookingDto = z.infer<typeof ConfirmChatBookingSchema>;
 

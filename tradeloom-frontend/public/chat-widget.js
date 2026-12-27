@@ -59,6 +59,7 @@
       bookingTitle:
         "Leave your details and a time that suits you; the shop will contact you to agree on the booking",
       preferredTime: "A time that suits you, e.g. Tuesday afternoon",
+      location: "Which location?",
       bookingDone:
         "Thank you! The shop will contact you to agree on a time. Nothing is booked yet.",
       contactOpen: "Contact the shop",
@@ -94,6 +95,7 @@
       bookingTitle:
         "Lämna dina uppgifter och en tid som passar, så kontaktar butiken dig för att bestämma bokningen",
       preferredTime: "En tid som passar, t.ex. tisdag eftermiddag",
+      location: "Vilken butik?",
       bookingDone:
         "Tack! Butiken kontaktar dig för att bestämma en tid. Inget är bokat ännu.",
       contactOpen: "Kontakta butiken",
@@ -431,7 +433,7 @@
           ".teaser .shut{background:none;border:0;color:#777;cursor:pointer;font-size:18px;line-height:1;padding:4px 6px}" +
           ".typing{color:#777;font-style:italic}" +
           "form.send{display:flex;gap:6px;padding:10px;border-top:1px solid #eee}" +
-          "textarea,input{flex:1;border:1px solid #ccc;border-radius:8px;padding:8px;font-size:14px;resize:none;color:#111;background:#fff}" +
+          "textarea,input,select{flex:1;border:1px solid #ccc;border-radius:8px;padding:8px;font-size:14px;resize:none;color:#111;background:#fff}" +
           "button.primary{background:" + color + ";color:" + ink + ";border:0;border-radius:8px;padding:8px 12px;cursor:pointer;font-size:14px}" +
           "button.primary:disabled{opacity:.6;cursor:default}" +
           "button.link{background:none;border:0;color:" + accent + ";cursor:pointer;text-decoration:underline;font-size:13px;align-self:center}" +
@@ -443,7 +445,7 @@
           // ones), the round button hidden while open (the header's × closes)
           "@media (max-width:600px){" +
           ".panel{top:0;left:0;right:0;bottom:auto;width:100%;max-width:none;height:100%;max-height:none;border-radius:0}" +
-          "textarea,input{font-size:16px}" +
+          "textarea,input,select{font-size:16px}" +
           ".button[aria-expanded=true]{display:none}" +
           "}",
       }),
@@ -647,6 +649,24 @@
       var question = el("textarea", { rows: "2", "aria-label": t.question, placeholder: t.question, maxlength: "1000" });
       question.value = lastQuestion;
       var preferredTime = el("input", { "aria-label": t.preferredTime, placeholder: t.preferredTime, maxlength: "200" });
+      // A shop with several locations: which one the visitor means (required)
+      var places = Array.isArray(config.locations)
+        ? config.locations.filter(function (place) {
+            return place && typeof place.id === "string" && typeof place.name === "string";
+          })
+        : [];
+      var location =
+        places.length > 1
+          ? el(
+              "select",
+              { "aria-label": t.location, required: "" },
+              [el("option", { value: "", text: t.location })].concat(
+                places.map(function (place) {
+                  return el("option", { value: place.id, text: place.name });
+                })
+              )
+            )
+          : null;
       var error = el("div", { class: "error", role: "alert" });
       var submit = el("button", { class: "primary", type: "submit", text: t.contactSend });
       var form = el("form", { class: "contact" }, [
@@ -655,7 +675,7 @@
         email,
         phone,
         question,
-      ].concat(booking ? [preferredTime] : [], [
+      ].concat(booking ? [preferredTime] : [], location ? [location] : [], [
         error,
         submit,
       ]));
@@ -671,6 +691,7 @@
           question: question.value.trim(),
         };
         if (booking && preferredTime.value.trim()) lead.preferredTime = preferredTime.value.trim();
+        if (location && location.value) lead.locationId = location.value;
         if (!lead.email && !lead.phone) {
           error.textContent = t.contactNeed;
           return;

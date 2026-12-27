@@ -318,7 +318,8 @@ export class ChatController {
     data: MessagePayload<typeof MESSAGE_PATTERNS.CHAT_WIDGET_CONFIG>,
   ): Promise<ChatWidgetConfigResponse> {
     const shop = await this.widgetAccess.resolve(data.key, data.origin);
-    return widgetConfig(shop.settings, shop.contactOnly);
+    const locations = await this.leads.formLocations(shop.tenantId);
+    return widgetConfig(shop.settings, shop.contactOnly, locations);
   }
 
   @MessagePattern(MESSAGE_PATTERNS.CHAT_WIDGET_MESSAGE)

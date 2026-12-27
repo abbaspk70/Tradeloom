@@ -187,6 +187,9 @@ model ShopLocation {
   tenantId String
   tenant   Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
+  // The chat leads at this location (chat-service's); a removed location leaves them without one
+  chatLeads ChatLead[]
+
   @@unique([tenantId, slug])
   @@index([tenantId])
 }
@@ -1974,6 +1977,10 @@ model ChatLead {
   // docs/design/chatbot.md step 5c); kept when the status moves on
   bookedTime      String?
   bookedAt        DateTime?
+  // The location the visitor chose on the contact form, or the shop in Confirm booking (a shop
+  // with several; docs/design/chatbot.md step 5c); null when none was chosen or it was removed
+  locationId      String?
+  location        ShopLocation?    @relation(fields: [locationId], references: [id], onDelete: SetNull)
   // Why the bot handed off (not_in_facts, visitor_asked, booking, other); null when the visitor opened the form
   reason          String?
   status          ChatLeadStatus   @default(new)
@@ -1986,6 +1993,7 @@ model ChatLead {
 
   @@index([tenantId, status, createdAt])
   @@index([conversationId])
+  @@index([locationId])
 }
 
 // --- Billing (docs/design/billing.md; billing-service owns these) ---

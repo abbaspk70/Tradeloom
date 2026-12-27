@@ -67,7 +67,7 @@ export const chatBookingConfirmedValues = (
 ): EmailValues => ({
   booked_time: booking.bookedTime.trim(),
   shop_note: booking.note?.trim() ?? '',
-  shop_address: shop.address ?? '',
+  shop_address: booking.address ?? shop.address ?? '',
   shop_name: shop.name,
 });
 
@@ -89,6 +89,7 @@ export const chatLeadValues = (
     lead.preferredTime?.trim()
       ? `Tid som passar besökaren: ${lead.preferredTime.trim()}`
       : null,
+    lead.location?.trim() ? `Butik: ${lead.location.trim()}` : null,
   ]
     .filter(Boolean)
     .join('\n'),

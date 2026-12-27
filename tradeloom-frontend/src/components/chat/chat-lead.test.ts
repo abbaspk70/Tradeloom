@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { leadContactLinks, leadReason } from './chat-lead';
+import { leadContactLinks, leadReason, locationName } from './chat-lead';
 
 describe('leadReason', () => {
   it('names the known reasons and the form opened without one', () => {
@@ -23,5 +23,17 @@ describe('leadContactLinks', () => {
 
   it('gives only what the visitor left', () => {
     expect(leadContactLinks({ email: null, phone: '070 123' })).toEqual([{ label: '070 123', href: 'tel:070123' }]);
+  });
+});
+
+describe('locationName', () => {
+  const locations = [
+    { id: 'a', name: 'Vasastan' },
+    { id: 'b', name: 'Södermalm' },
+  ];
+  it('names the lead’s location, nothing without one or once it is gone', () => {
+    expect(locationName(locations, 'b')).toBe('Södermalm');
+    expect(locationName(locations, null)).toBeNull();
+    expect(locationName(locations, 'removed')).toBeNull();
   });
 });

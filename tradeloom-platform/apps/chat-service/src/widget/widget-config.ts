@@ -1,15 +1,18 @@
 import type {
   ChatSettingsResponse,
   ChatWidgetConfigResponse,
+  ChatWidgetLocation,
 } from '@app/shared';
 
 /**
  * What the widget gets before the first message (GET /chat/widget/config): the shop's
- * look and words, nothing else. Never the keys, allowed websites, emails or links.
+ * look and words, and its active locations' names for the contact form, nothing else.
+ * Never the keys, allowed websites, emails or links.
  */
 export function widgetConfig(
   settings: ChatSettingsResponse,
-  contactOnly = false,
+  contactOnly: boolean,
+  locations: ChatWidgetLocation[],
 ): ChatWidgetConfigResponse {
   return {
     botName: settings.botName,
@@ -27,5 +30,6 @@ export function widgetConfig(
     hiddenPaths: settings.hiddenPaths,
     language: settings.language,
     privacyUrl: settings.privacyUrl,
+    locations,
   };
 }

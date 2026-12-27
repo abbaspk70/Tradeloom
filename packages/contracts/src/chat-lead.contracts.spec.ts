@@ -1,4 +1,5 @@
 import {
+  ChatLeadQuerySchema,
   ConfirmChatBookingSchema,
   SaveChatSimpleServiceSchema,
   UpdateChatLeadSchema,
@@ -37,5 +38,34 @@ describe('booking requests (docs/design/chatbot.md step 5c)', () => {
         bookingLink: 'https://boka.example/a',
       }).success,
     ).toBe(true);
+  });
+
+  it('takes a location id on the contact form, the booking and the list, never another value', () => {
+    const id = '7f0c6a39-5b2a-4d8e-9c1f-2b3a4c5d6e7f';
+    expect(
+      ConfirmChatBookingSchema.safeParse({
+        time: 'x',
+        emailVisitor: false,
+        locationId: id,
+      }).success,
+    ).toBe(true);
+    expect(
+      ConfirmChatBookingSchema.safeParse({
+        time: 'x',
+        emailVisitor: false,
+        locationId: null,
+      }).success,
+    ).toBe(true);
+    expect(
+      ConfirmChatBookingSchema.safeParse({
+        time: 'x',
+        emailVisitor: false,
+        locationId: 'Vasastan',
+      }).success,
+    ).toBe(false);
+    expect(ChatLeadQuerySchema.safeParse({ locationId: 'x' }).success).toBe(
+      false,
+    );
+    expect(ChatLeadQuerySchema.parse({ locationId: id }).locationId).toBe(id);
   });
 });

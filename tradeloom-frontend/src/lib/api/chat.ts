@@ -135,7 +135,7 @@ export const chatApi = {
     }),
 
   // Leads: the contact forms visitors sent (Staff and Admins)
-  getLeads: (token: string, query: { page?: number; limit?: number; status?: ChatLeadStatus } = {}) =>
+  getLeads: (token: string, query: { page?: number; limit?: number; status?: ChatLeadStatus; locationId?: string } = {}) =>
     fetchParsed(Contracts.ChatLeadPageSchema, `/chat/leads${toQueryString(query)}`, { token }),
 
   getLead: (token: string, id: string) => fetchParsed(Contracts.ChatLeadResponseSchema, `/chat/leads/${id}`, { token }),

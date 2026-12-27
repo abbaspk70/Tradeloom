@@ -1,0 +1,53 @@
+// Live, without a sign-in: health, the pages, security headers, the widget script on another
+// site, framing refused. Optional: node public.mjs /api/new/route … (each must answer 401).
+import http from 'node:http';
+import { SITE, ok, done, launch, watch } from './lib.mjs';
+
+const status = async (path, method = 'GET') => (await fetch(SITE + path, { method, redirect: 'manual' })).status;
+
+ok('/api/health: 200', (await status('/api/health')) === 200);
+const pages = ['/', '/login', '/signup', '/dashboard', '/chat', '/chat/leads', '/settings'];
+const pageStatus = await Promise.all(pages.map((path) => status(path)));
+ok('pages: 200', pageStatus.every((s) => s === 200), pages.map((p, i) => `${p} ${pageStatus[i]}`).join(', '));
+for (const route of process.argv.slice(2)) {
+  const [get, post] = [await status(route), await status(route, 'POST')];
+  ok(`${route}: 401 without a sign-in`, get === 401 || post === 401, `GET ${get}, POST ${post}`);
+}
+
+// Headers (root CLAUDE.md → Standard Practice)
+const login = await fetch(`${SITE}/login`);
+const header = (name) => login.headers.get(name);
+const csp = header('content-security-policy') ?? '';
+ok('pages: CSP, production (no unsafe-eval), framing refused', csp.includes("default-src 'self'") && csp.includes("frame-ancestors 'none'") && !csp.includes('unsafe-eval'), csp.slice(0, 120));
+ok('pages: HSTS, nosniff, X-Frame-Options, referrer policy', /max-age=\d+/.test(header('strict-transport-security') ?? '') && header('x-content-type-options') === 'nosniff' && header('x-frame-options') === 'DENY' && header('referrer-policy') === 'strict-origin-when-cross-origin');
+const widget = await fetch(`${SITE}/chat-widget.js`);
+ok('widget script: 200, JavaScript, no Cross-Origin-Resource-Policy', widget.status === 200 && /javascript/.test(widget.headers.get('content-type') ?? '') && !widget.headers.get('cross-origin-resource-policy'));
+
+// Another website: loads the widget script; tries to frame the dashboard
+const other = http
+  .createServer((req, res) => {
+    res.setHeader('content-type', 'text/html');
+    if (req.url === '/frame') return res.end(`<iframe src="${SITE}/login" width="600" height="400"></iframe>`);
+    res.end(`<!doctype html><body><script src="${SITE}/chat-widget.js" data-key="tl_chat_not_a_key"></script></body>`);
+  })
+  .listen(0, '127.0.0.1');
+await new Promise((resolve) => other.once('listening', resolve));
+const otherSite = `http://127.0.0.1:${other.address().port}`;
+const browser = await launch();
+try {
+  const page = await browser.newPage();
+  const seen = watch(page);
+  for (const path of ['/login', '/signup', '/forgot-password']) await page.goto(SITE + path, { waitUntil: 'networkidle0', timeout: 60000 });
+  ok('login, signup, forgot-password: nothing blocked', seen.blocked.length === 0, seen.blocked.join(' / '));
+  const shop = await browser.newPage();
+  await shop.goto(`${otherSite}/`, { waitUntil: 'networkidle0', timeout: 60000 });
+  ok('another site loads and runs the widget script', await shop.evaluate(() => window.__tradeloomChat === true));
+  await shop.goto(`${otherSite}/frame`, { waitUntil: 'networkidle0', timeout: 60000 });
+  const framed = shop.frames().find((f) => f.url().startsWith(SITE));
+  const framedText = framed ? await framed.evaluate(() => document.body?.innerText ?? '').catch(() => '') : '';
+  ok('another site cannot frame the dashboard', framedText.trim().length === 0, framedText.slice(0, 80));
+} finally {
+  await browser.close().catch(() => {});
+  other.close();
+}
+done();

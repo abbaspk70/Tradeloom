@@ -19,7 +19,8 @@
     "contracts:generate": "npm run generate:records -w @tradeloom/contracts"
   },
   "devDependencies": {
-    "concurrently": "^9.2.1"
+    "concurrently": "^9.2.1",
+    "puppeteer-core": "24.43.1"
   },
   "workspaces": [
     "packages/*",

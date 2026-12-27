@@ -6,7 +6,14 @@ import { billingApi } from '@/lib/api';
 import { priceText } from '@/lib/plan-prices';
 import type { BillingInterval, OfferedPlan, ShopBilling } from '@/types';
 import { Button, Card, CardHeader, Modal } from '@/components/ui';
-import { billingStatus, isCurrentChoice, packOffer, packsBought } from './billing-text';
+import {
+  billingStatus,
+  isCurrentChoice,
+  packOffer,
+  packsBought,
+  yearlyLabel,
+  yearlySavingText,
+} from './billing-text';
 
 /** After Checkout, Stripe's webhook confirms the payment a few seconds later */
 const CONFIRM_POLL_MS = 2_000;
@@ -170,7 +177,7 @@ export function BillingTab({
                 onClick={() => setBillingInterval(option)}
                 className={`rounded-md px-3 py-1 ${interval === option ? 'bg-blue-600 text-white' : 'text-gray-600 hover:bg-gray-50'}`}
               >
-                {option === 'month' ? 'Monthly' : 'Yearly (two months free)'}
+                {option === 'month' ? 'Monthly' : yearlyLabel(billing.plans, billing.currency)}
               </button>
             ))}
           </div>
@@ -182,6 +189,9 @@ export function BillingTab({
                 <div key={plan.key} className="flex flex-col rounded-lg border border-gray-200 p-4">
                   <p className="font-semibold text-gray-900">{plan.name}</p>
                   <p className="text-sm text-gray-700">{price ?? 'No price in your currency'}</p>
+                  {interval === 'year' && yearlySavingText(plan.prices, billing.currency) && (
+                    <p className="text-xs text-green-700">{yearlySavingText(plan.prices, billing.currency)}</p>
+                  )}
                   <ul className="mt-2 flex-1 space-y-0.5 text-xs text-gray-600">
                     {plan.features.map((feature) => (
                       <li key={feature}>{TENANT_FEATURE_LABELS[feature]}</li>

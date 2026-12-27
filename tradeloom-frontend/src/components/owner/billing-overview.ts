@@ -19,14 +19,19 @@ export function paysText(price: PlanPrice | null): string {
   return `${formatAmount(price.amount, price.currency)} a ${price.interval}`;
 }
 
-/** Each currency's income summed over the months shown, VAT included and excluded */
+type IncomeLine = { currency: BillingCurrency; plans: number; packs: number; refunded: number; tax: number };
+
+/** A month's income kept, excl. VAT: what was paid, less refunds, less the VAT left in it (tax is net of refunds) */
+export const keptExcludingVat = (line: IncomeLine) => line.plans + line.packs - line.refunded - line.tax;
+
+/** Each currency's income summed over the months shown, refunds taken off, VAT included and excluded */
 export function incomeTotals(
-  income: readonly { currency: BillingCurrency; plans: number; packs: number; tax: number }[],
+  income: readonly IncomeLine[],
 ): { currency: BillingCurrency; paid: number; excludingVat: number }[] {
   const totals = new Map<BillingCurrency, { paid: number; tax: number }>();
   for (const line of income) {
     const total = totals.get(line.currency) ?? { paid: 0, tax: 0 };
-    total.paid += line.plans + line.packs;
+    total.paid += line.plans + line.packs - line.refunded;
     total.tax += line.tax;
     totals.set(line.currency, total);
   }

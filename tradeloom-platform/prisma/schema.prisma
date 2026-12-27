@@ -26,24 +26,28 @@ enum TenantFeature {
 
 // Tenant model - represents each organization/company (1 tenant = 1 user)
 model Tenant {
-  id           String          @id @default(uuid())
-  name         String
-  slug         String          @unique
-  domain       String?
-  isActive     Boolean         @default(true)
+  id              String          @id @default(uuid())
+  name            String
+  slug            String          @unique
+  domain          String?
+  isActive        Boolean         @default(true)
   // A signup waits for Tradeloom's operator (docs/design/signup-approval.md): nobody of a
   // pending or rejected shop can sign in or use a token
-  approval     TenantApproval  @default(pending)
-  reviewedAt   DateTime?
+  approval        TenantApproval  @default(pending)
+  reviewedAt      DateTime?
   // What the shop's plan gives (docs/design/chatbot.md § 1, billing.md § 4): set from its
   // Subscription's plan by billing-service (signup sets the first value). The gateway
   // refuses routes of features the shop lacks.
-  features     TenantFeature[] @default([chat, catalog, store_sync, trade_in])
+  features        TenantFeature[] @default([chat, catalog, store_sync, trade_in])
   // The chat's monthly allowance (messages answered), from its plan; billing-service's
-  chatMessages Int             @default(0)
-  settings     Json?
-  createdAt    DateTime        @default(now())
-  updatedAt    DateTime        @updatedAt
+  chatMessages    Int             @default(0)
+  // The plan ended (billing.md § 5): the chat on its website takes contact requests only,
+  // without answers, so its customers still reach it. Written by billing-service with the
+  // features; true only when the plan or the shop's own deal had the chat
+  chatContactOnly Boolean         @default(false)
+  settings        Json?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
 
   // The shop's people (docs/design/team-members.md); one of them is the owner
   users            User[]
@@ -2050,16 +2054,20 @@ model BillingSettings {
 // webhook: the owner's income per month and currency. Kept when the shop is deleted
 model Payment {
   // Stripe's invoice id
-  id         String          @id
-  tenantId   String?
-  tenant     Tenant?         @relation(fields: [tenantId], references: [id], onDelete: SetNull)
-  kind       PaymentKind
-  currency   BillingCurrency
+  id          String          @id
+  tenantId    String?
+  tenant      Tenant?         @relation(fields: [tenantId], references: [id], onDelete: SetNull)
+  kind        PaymentKind
+  currency    BillingCurrency
   // Minor units as paid, VAT included, and the VAT in it
-  amountPaid Int
-  tax        Int
-  paidAt     DateTime
-  createdAt  DateTime        @default(now())
+  amountPaid  Int
+  tax         Int
+  paidAt      DateTime
+  // Refunded so far (Stripe's charge.refunded, its running total), VAT included, and the
+  // VAT in it (the invoice's share); income is amountPaid less refunded
+  refunded    Int             @default(0)
+  refundedTax Int             @default(0)
+  createdAt   DateTime        @default(now())
 
   @@index([paidAt])
   @@index([tenantId])

@@ -13,10 +13,11 @@ import {
 // Tradeloom's owner area (docs/design/billing.md § 1): what the operator (super admin)
 // sees across every shop. Only the /owner/* routes read across shops.
 
-/** GET /owner/shops: every shop, newest first; `search` in its name, address, domain or its people's emails */
+/** GET /owner/shops: every shop, newest first; `search` in its name, address, domain or its people's emails; `state` its subscription's */
 export const OwnerShopsQuerySchema = PageQuerySchema.extend({
   search: z.string().trim().min(1).max(100).optional(),
   approval: TenantApprovalSchema.optional(),
+  state: SubscriptionStateSchema.optional(),
 });
 export type OwnerShopsQuery = z.infer<typeof OwnerShopsQuerySchema>;
 
@@ -67,13 +68,14 @@ const BillingShopSchema = z.object({
 /** GET /owner/billing */
 export const OwnerBillingSchema = z.object({
   payments: PaymentsModeSchema,
-  /** Paid per month (UTC) and currency, the last 12 months, newest first; minor units, VAT included */
+  /** Paid per month (UTC) and currency, the last 12 months, newest first; minor units, VAT included; `refunded` (VAT included) is taken off, `tax` is net of refunds */
   income: z.array(
     z.object({
       month: z.string(),
       currency: BillingCurrencySchema,
       plans: z.number().int(),
       packs: z.number().int(),
+      refunded: z.number().int(),
       tax: z.number().int(),
       payments: z.number().int(),
     }),

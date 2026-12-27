@@ -10,6 +10,7 @@ import { formatAmount } from '@/lib/plan-prices';
 import {
   dateText,
   incomeTotals,
+  keptExcludingVat,
   monthLabel,
   payingStateText,
   paysText,
@@ -105,7 +106,7 @@ function Summary({ billing }: { billing: OwnerBilling }) {
           totals.map((total) => (
             <p key={total.currency} className="mt-1 text-gray-900">
               <span className="text-xl font-semibold">{formatAmount(total.excludingVat, total.currency)}</span>
-              <span className="text-sm text-gray-500"> excl. VAT ({formatAmount(total.paid, total.currency)} paid)</span>
+              <span className="text-sm text-gray-500"> excl. VAT ({formatAmount(total.paid, total.currency)} paid, refunds taken off)</span>
             </p>
           ))
         )}
@@ -131,7 +132,7 @@ function Income({ billing }: { billing: OwnerBilling }) {
   return (
     <Card>
       <h2 className="text-lg font-semibold text-gray-900">Income per month</h2>
-      <p className="mb-3 text-sm text-gray-500">Paid invoices Stripe reported, VAT included; the last 12 months.</p>
+      <p className="mb-3 text-sm text-gray-500">Paid invoices Stripe reported, VAT included; refunds are taken off with their VAT. The last 12 months.</p>
       {billing.income.length === 0 ? (
         <p className="text-sm text-gray-500">No payments yet.</p>
       ) : (
@@ -142,6 +143,7 @@ function Income({ billing }: { billing: OwnerBilling }) {
                 <th className="py-2 pr-4 font-medium">Month</th>
                 <th className="py-2 pr-4 font-medium text-right">Plans</th>
                 <th className="py-2 pr-4 font-medium text-right">Extra messages</th>
+                <th className="py-2 pr-4 font-medium text-right">Refunded</th>
                 <th className="py-2 pr-4 font-medium text-right">VAT in it</th>
                 <th className="py-2 pr-4 font-medium text-right">Excl. VAT</th>
                 <th className="py-2 font-medium text-right">Payments</th>
@@ -155,9 +157,12 @@ function Income({ billing }: { billing: OwnerBilling }) {
                   </td>
                   <td className="py-2 pr-4 text-right">{formatAmount(line.plans, line.currency)}</td>
                   <td className="py-2 pr-4 text-right">{formatAmount(line.packs, line.currency)}</td>
+                  <td className="py-2 pr-4 text-right text-red-700">
+                    {line.refunded > 0 ? `−${formatAmount(line.refunded, line.currency)}` : '—'}
+                  </td>
                   <td className="py-2 pr-4 text-right text-gray-500">{formatAmount(line.tax, line.currency)}</td>
                   <td className="py-2 pr-4 text-right text-gray-900">
-                    {formatAmount(line.plans + line.packs - line.tax, line.currency)}
+                    {formatAmount(keptExcludingVat(line), line.currency)}
                   </td>
                   <td className="py-2 text-right">{line.payments}</td>
                 </tr>

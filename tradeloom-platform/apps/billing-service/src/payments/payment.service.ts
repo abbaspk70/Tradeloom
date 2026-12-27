@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { BillingCurrencyValues, PrismaService } from '@app/shared';
 import type { BillingCurrency, PaymentKind } from '@app/shared';
 import type Stripe from 'stripe';
+import { StripeAccount } from '../stripe/stripe-account';
 import { idOf } from '../stripe/stripe-sync';
 import {
   claimEvent,
@@ -42,6 +43,21 @@ export function paidInvoiceOf(
   };
 }
 
+/** What a refund takes off a payment: the running total (never above what was paid) and its share of the VAT */
+export function refundOf(
+  payment: { amountPaid: number; tax: number },
+  amountRefunded: number,
+): { refunded: number; refundedTax: number } {
+  const refunded = Math.min(Math.max(amountRefunded, 0), payment.amountPaid);
+  return {
+    refunded,
+    refundedTax:
+      payment.amountPaid > 0
+        ? Math.round((payment.tax * refunded) / payment.amountPaid)
+        : 0,
+  };
+}
+
 const isBillingCurrency = (value: string): value is BillingCurrency =>
   (BillingCurrencyValues as readonly string[]).includes(value);
 
@@ -49,16 +65,70 @@ const isBillingCurrency = (value: string): value is BillingCurrency =>
  * The owner's income (docs/design/billing.md § 1, B6c): each paid Stripe invoice becomes a
  * Payment with its webhook event in one transaction, so an invoice is counted once. The
  * shop is the one whose Stripe customer paid; a payment from a customer Tradeloom does not
- * know is still income, kept without a shop and logged.
+ * know is still income, kept without a shop and logged. A refund (charge.refunded, B6e)
+ * writes the charge's refunded total on its invoice's payment, so repeated or late events
+ * never count it twice.
  */
 @Injectable()
 export class PaymentService {
   private readonly logger = new Logger(PaymentService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly account: StripeAccount,
+  ) {}
 
   static isPayment(event: Stripe.Event): event is Stripe.InvoicePaidEvent {
     return event.type === 'invoice.paid';
+  }
+
+  static isRefund(event: Stripe.Event): event is Stripe.ChargeRefundedEvent {
+    return event.type === 'charge.refunded';
+  }
+
+  /** A refunded charge: its invoice found through Stripe's invoice payments, then its payment */
+  async refund(event: Stripe.ChargeRefundedEvent): Promise<void> {
+    const handled: HandledEvent = { id: event.id, type: event.type };
+    const charge = event.data.object;
+    const paymentIntent = idOf(charge.payment_intent);
+    const invoicePayments = paymentIntent
+      ? await this.account.api.invoicePayments.list({
+          payment: { type: 'payment_intent', payment_intent: paymentIntent },
+          limit: 1,
+        })
+      : null;
+    const invoiceId = idOf(invoicePayments?.data[0]?.invoice ?? null);
+    const payment = invoiceId
+      ? await this.prisma.payment.findUnique({
+          where: { id: invoiceId },
+          select: { id: true, amountPaid: true, tax: true },
+        })
+      : null;
+    const refund = payment ? refundOf(payment, charge.amount_refunded) : null;
+    const written = await this.prisma.$transaction(async (tx) => {
+      if (!(await claimEvent(tx, handled)) || !payment || !refund) return false;
+      const { count } = await tx.payment.updateMany({
+        // Only upwards: an older event arriving late never lowers the total
+        where: { id: payment.id, refunded: { lt: refund.refunded } },
+        data: refund,
+      });
+      return count === 1;
+    });
+    if (!payment) {
+      this.logger.error({
+        event: 'payment_refund_unknown',
+        chargeId: charge.id,
+        invoiceId,
+      });
+      return;
+    }
+    if (written) {
+      this.logger.log({
+        event: 'payment_refunded',
+        invoiceId: payment.id,
+        refunded: refund?.refunded,
+      });
+    }
   }
 
   async record(event: Stripe.InvoicePaidEvent): Promise<void> {

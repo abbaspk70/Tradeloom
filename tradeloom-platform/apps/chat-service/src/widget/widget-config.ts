@@ -9,6 +9,7 @@ import type {
  */
 export function widgetConfig(
   settings: ChatSettingsResponse,
+  contactOnly = false,
 ): ChatWidgetConfigResponse {
   return {
     botName: settings.botName,
@@ -20,7 +21,8 @@ export function widgetConfig(
     sideMargin: settings.sideMargin,
     bottomMargin: settings.bottomMargin,
     launcherLabel: settings.launcherLabel,
-    suggestions: settings.suggestions,
+    // Questions the chat cannot answer while it takes contact requests only
+    suggestions: contactOnly ? [] : settings.suggestions,
     teaserDelay: settings.teaserDelay,
     hiddenPaths: settings.hiddenPaths,
     language: settings.language,

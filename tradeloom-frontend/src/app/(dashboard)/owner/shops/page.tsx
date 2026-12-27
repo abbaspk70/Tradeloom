@@ -1,10 +1,15 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { TENANT_APPROVAL_LABELS, TenantApprovalValues } from '@tradeloom/contracts';
+import {
+  SUBSCRIPTION_STATE_LABELS,
+  SubscriptionStateValues,
+  TENANT_APPROVAL_LABELS,
+  TenantApprovalValues,
+} from '@tradeloom/contracts';
 import { useAuth } from '@/contexts/AuthContext';
 import { ownerApi } from '@/lib/api';
-import type { OwnerShop, PageMeta, TenantApproval } from '@/types';
+import type { OwnerShop, PageMeta, SubscriptionState, TenantApproval } from '@/types';
 import { Card, EmptyState, PageHeader, Pagination } from '@/components/ui';
 import { chatMessagesText, lastActiveText, shopPlanText } from '@/components/owner/owner-labels';
 import { ShopPlanModal } from '@/components/owner/ShopPlanModal';
@@ -18,6 +23,7 @@ import { usageShare } from '@/components/chat/chat-usage';
 export default function ShopsPage() {
   const { getToken, user } = useAuth();
   const [approval, setApproval] = useState<TenantApproval | ''>('');
+  const [state, setState] = useState<SubscriptionState | ''>('');
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
@@ -25,7 +31,7 @@ export default function ShopsPage() {
   const [error, setError] = useState('');
   const [reload, setReload] = useState(0);
   const [planFor, setPlanFor] = useState<OwnerShop | null>(null);
-  const requestKey = `${approval}|${search}|${page}|${reload}`;
+  const requestKey = `${approval}|${state}|${search}|${page}|${reload}`;
   const [loadedKey, setLoadedKey] = useState('');
   const isLoading = loadedKey !== requestKey;
 
@@ -43,7 +49,13 @@ export default function ShopsPage() {
     if (!token) return;
     let cancelled = false;
     ownerApi
-      .getShops(token, { approval: approval || undefined, search: search || undefined, page, limit: 50 })
+      .getShops(token, {
+        approval: approval || undefined,
+        state: state || undefined,
+        search: search || undefined,
+        page,
+        limit: 50,
+      })
       .then((data) => {
         if (cancelled) return;
         setResult(data);
@@ -58,7 +70,7 @@ export default function ShopsPage() {
     return () => {
       cancelled = true;
     };
-  }, [getToken, approval, search, page, requestKey]);
+  }, [getToken, approval, state, search, page, requestKey]);
 
   if (user && user.role !== 'SUPER_ADMIN') {
     return <EmptyState title="Not available" description="Shops are for Tradeloom's operator." />;
@@ -95,6 +107,22 @@ export default function ShopsPage() {
               </button>
             ))}
           </div>
+          <select
+            value={state}
+            onChange={(e) => {
+              setState(e.target.value as SubscriptionState | '');
+              setPage(1);
+            }}
+            aria-label="Billing state"
+            className="rounded-lg border border-gray-300 px-3 py-1.5 text-sm"
+          >
+            <option value="">Every billing state</option>
+            {SubscriptionStateValues.map((value) => (
+              <option key={value} value={value}>
+                {SUBSCRIPTION_STATE_LABELS[value]}
+              </option>
+            ))}
+          </select>
           <input
             type="search"
             value={searchInput}

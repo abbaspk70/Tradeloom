@@ -129,6 +129,13 @@ describe('OwnerShopsService', () => {
     );
   });
 
+  it('filters by the subscription state', async () => {
+    await service.list({ ...query, state: 'ended' }, NOW);
+    expect(prisma.tenant.count).toHaveBeenCalledWith({
+      where: { subscription: { state: 'ended' } },
+    });
+  });
+
   it('searches name, address, domain and people’s emails, and filters by approval', async () => {
     await service.list({ ...query, search: 'fix', approval: 'pending' }, NOW);
     const contains = { contains: 'fix', mode: 'insensitive' };

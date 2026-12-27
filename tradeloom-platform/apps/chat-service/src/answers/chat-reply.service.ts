@@ -141,6 +141,38 @@ export class ChatReplyService {
     };
   }
 
+  /**
+   * The shop's plan ended (billing.md § 5): the message is kept and the visitor offered the
+   * contact form, as when the month's messages are used up. Never the Claude API, never
+   * counted against an allowance.
+   */
+  async takeOnly(
+    tenantId: string,
+    input: { conversationId?: string | null; message: string },
+  ): Promise<ChatReplyResponse> {
+    const conversation = await this.conversation(
+      tenantId,
+      'widget',
+      input.conversationId,
+    );
+    const reply = (limit: ChatLimit): ChatReplyResponse => ({
+      conversationId: conversation.id,
+      reply: null,
+      messageId: null,
+      handOff: true,
+      booking: false,
+      limit,
+    });
+    if (conversation.messageCount >= CHAT_CONVERSATION_MAX_MESSAGES) {
+      return reply('conversation');
+    }
+    if (!conversation.isNew)
+      await this.refuseTooFast(tenantId, conversation.id);
+    await this.save(tenantId, conversation, input.message, null);
+    this.logger.log({ event: 'chat_contact_only', tenantId });
+    return reply('allowance');
+  }
+
   /** This month's answered messages against the plan's allowance */
   async usage(tenantId: string): Promise<ChatUsageResponse> {
     const shop = await this.answers.shop(tenantId);

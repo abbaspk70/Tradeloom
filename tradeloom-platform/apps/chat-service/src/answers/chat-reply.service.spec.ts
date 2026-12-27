@@ -448,6 +448,24 @@ describe('ChatReplyService', () => {
     expect(alerts.check).toHaveBeenCalledWith('t1', 'Shop A', 3000);
   });
 
+  it('takes a message without answering once the plan ended: the contact form, no API, no allowance', async () => {
+    prisma.chatConversation.findFirst.mockResolvedValue(null);
+    const reply = await service.takeOnly('t1', {
+      message: 'Is my phone ready?',
+    });
+    expect(reply).toMatchObject({
+      reply: null,
+      messageId: null,
+      handOff: true,
+      limit: 'allowance',
+    });
+    expect(claude.create).not.toHaveBeenCalled();
+    expect(prisma.tenant.findUnique).not.toHaveBeenCalled();
+    expect(tx.chatMessage.create).toHaveBeenCalledTimes(1);
+    expect(tx.chatUsage.upsert).not.toHaveBeenCalled();
+    expect(alerts.check).not.toHaveBeenCalled();
+  });
+
   it('answers again once extra messages are bought for the month', async () => {
     prisma.chatUsage.aggregate.mockResolvedValue({ _sum: { messages: 3000 } });
     prisma.messagePack.aggregate.mockResolvedValueOnce({

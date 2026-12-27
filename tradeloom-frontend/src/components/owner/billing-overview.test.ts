@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { incomeTotals, monthLabel, payingStateText, paysText } from './billing-overview';
+import { incomeTotals, keptExcludingVat, monthLabel, payingStateText, paysText } from './billing-overview';
 
 describe('monthLabel', () => {
   it('names the month', () => {
@@ -20,14 +20,20 @@ describe('incomeTotals', () => {
   it('sums each currency over the months, with and without VAT', () => {
     expect(
       incomeTotals([
-        { currency: 'SEK', plans: 61875, packs: 18625, tax: 16100 },
-        { currency: 'EUR', plans: 5625, packs: 0, tax: 1125 },
-        { currency: 'SEK', plans: 61875, packs: 0, tax: 12375 },
+        { currency: 'SEK', plans: 61875, packs: 18625, refunded: 0, tax: 16100 },
+        { currency: 'EUR', plans: 5625, packs: 0, refunded: 0, tax: 1125 },
+        { currency: 'SEK', plans: 61875, packs: 0, refunded: 0, tax: 12375 },
       ]),
     ).toEqual([
       { currency: 'SEK', paid: 142375, excludingVat: 113900 },
       { currency: 'EUR', paid: 5625, excludingVat: 4500 },
     ]);
+  });
+
+  it('takes refunds off, with their VAT (tax arrives net of refunds)', () => {
+    const line = { currency: 'SEK' as const, plans: 123750, packs: 0, refunded: 61875, tax: 12375 };
+    expect(incomeTotals([line])).toEqual([{ currency: 'SEK', paid: 61875, excludingVat: 49500 }]);
+    expect(keptExcludingVat(line)).toBe(49500);
   });
 });
 

@@ -15,7 +15,12 @@ describe('WidgetAccessService', () => {
     enabled: true,
     allowedOrigins: ['https://shop.example'],
   };
-  const tenant = { isActive: true, approval: 'approved', features: ['chat'] };
+  const tenant = {
+    isActive: true,
+    approval: 'approved',
+    features: ['chat'],
+    chatContactOnly: false,
+  };
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -26,7 +31,11 @@ describe('WidgetAccessService', () => {
   it('names the key’s shop for one of its websites', async () => {
     await expect(
       service.resolve('tl_chat_key', 'https://SHOP.example'),
-    ).resolves.toEqual({ tenantId: 't1', settings: shopSettings });
+    ).resolves.toEqual({
+      tenantId: 't1',
+      settings: shopSettings,
+      contactOnly: false,
+    });
     expect(prisma.chatKey.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { key: 'tl_chat_key', revokedAt: null },
@@ -61,6 +70,16 @@ describe('WidgetAccessService', () => {
       });
     },
   );
+
+  it('keeps the contact form of a shop whose plan ended with the chat', async () => {
+    prisma.chatKey.findFirst.mockResolvedValue({
+      tenantId: 't1',
+      tenant: { ...tenant, features: [], chatContactOnly: true },
+    });
+    await expect(
+      service.resolve('tl_chat_key', 'https://shop.example'),
+    ).resolves.toMatchObject({ tenantId: 't1', contactOnly: true });
+  });
 
   it('answers 404 while the shop’s chat is switched off', async () => {
     settings.get.mockResolvedValue({ ...shopSettings, enabled: false });

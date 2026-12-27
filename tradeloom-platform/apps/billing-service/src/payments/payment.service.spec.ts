@@ -1,6 +1,7 @@
 import type Stripe from 'stripe';
 import type { PrismaService } from '@app/shared';
-import { PaymentService, paidInvoiceOf } from './payment.service';
+import type { StripeAccount } from '../stripe/stripe-account';
+import { PaymentService, paidInvoiceOf, refundOf } from './payment.service';
 
 const invoice = (over: Record<string, unknown> = {}) =>
   ({
@@ -55,15 +56,20 @@ describe('paidInvoiceOf', () => {
 describe('PaymentService', () => {
   const tx = {
     stripeEvent: { createMany: jest.fn() },
-    payment: { createMany: jest.fn() },
+    payment: { createMany: jest.fn(), updateMany: jest.fn() },
   };
   const prisma = {
     subscription: { findUnique: jest.fn() },
+    payment: { findUnique: jest.fn() },
     $transaction: jest.fn((fn: (client: typeof tx) => Promise<unknown>) =>
       fn(tx),
     ),
   };
-  const service = new PaymentService(prisma as unknown as PrismaService);
+  const stripe = { invoicePayments: { list: jest.fn() } };
+  const service = new PaymentService(
+    prisma as unknown as PrismaService,
+    { api: stripe } as unknown as StripeAccount,
+  );
   const event = (object: Stripe.Invoice) =>
     ({
       id: 'evt_1',
@@ -123,5 +129,71 @@ describe('PaymentService', () => {
     await service.record(event(invoice({ amount_paid: 0 })));
     expect(tx.stripeEvent.createMany).toHaveBeenCalledTimes(2);
     expect(tx.payment.createMany).not.toHaveBeenCalled();
+  });
+
+  describe('refund', () => {
+    const refunded = (
+      amount_refunded: number,
+      payment_intent: string | null = 'pi_1',
+    ) =>
+      ({
+        id: 'evt_r',
+        type: 'charge.refunded',
+        created: 2,
+        data: { object: { id: 'ch_1', payment_intent, amount_refunded } },
+      }) as unknown as Stripe.ChargeRefundedEvent;
+
+    beforeEach(() => {
+      stripe.invoicePayments.list.mockResolvedValue({
+        data: [{ invoice: 'in_1' }],
+      });
+      prisma.payment.findUnique.mockResolvedValue({
+        id: 'in_1',
+        amountPaid: 61875,
+        tax: 12375,
+      });
+      tx.payment.updateMany.mockResolvedValue({ count: 1 });
+    });
+
+    it("writes the charge's refunded total and its VAT share on the invoice's payment, only upwards", async () => {
+      await service.refund(refunded(30000));
+      expect(stripe.invoicePayments.list).toHaveBeenCalledWith({
+        payment: { type: 'payment_intent', payment_intent: 'pi_1' },
+        limit: 1,
+      });
+      expect(tx.stripeEvent.createMany).toHaveBeenCalledWith({
+        data: [{ id: 'evt_r', type: 'charge.refunded' }],
+        skipDuplicates: true,
+      });
+      expect(tx.payment.updateMany).toHaveBeenCalledWith({
+        where: { id: 'in_1', refunded: { lt: 30000 } },
+        data: { refunded: 30000, refundedTax: 6000 },
+      });
+    });
+
+    it('records the event and writes nothing for a charge without a known invoice', async () => {
+      await service.refund(refunded(100, null));
+      stripe.invoicePayments.list.mockResolvedValue({ data: [] });
+      await service.refund(refunded(100));
+      expect(tx.stripeEvent.createMany).toHaveBeenCalledTimes(2);
+      expect(tx.payment.updateMany).not.toHaveBeenCalled();
+    });
+  });
+});
+
+describe('refundOf', () => {
+  it('never takes off more than was paid, VAT in proportion', () => {
+    expect(refundOf({ amountPaid: 61875, tax: 12375 }, 61875)).toEqual({
+      refunded: 61875,
+      refundedTax: 12375,
+    });
+    expect(refundOf({ amountPaid: 61875, tax: 12375 }, 99999)).toEqual({
+      refunded: 61875,
+      refundedTax: 12375,
+    });
+    expect(refundOf({ amountPaid: 18625, tax: 3725 }, 10000)).toEqual({
+      refunded: 10000,
+      refundedTax: 2000,
+    });
   });
 });

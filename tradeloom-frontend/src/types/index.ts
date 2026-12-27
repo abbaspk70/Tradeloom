@@ -275,6 +275,7 @@ export type ShopBilling = Contracts.ShopBilling;
 export type StartCheckoutData = z.input<typeof Contracts.StartCheckoutSchema>;
 export type ChangePaidPlanData = z.input<typeof Contracts.ChangePaidPlanSchema>;
 export type BillingCurrency = Contracts.BillingCurrency;
+export type SubscriptionState = Contracts.SubscriptionState;
 export type BillingInterval = Contracts.BillingInterval;
 
 export type CreateSyncResourceData = z.input<typeof Contracts.CreateSyncResourceSchema>;

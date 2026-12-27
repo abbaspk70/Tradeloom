@@ -1,4 +1,4 @@
-import type { BillingInterval, ShopBilling } from '@/types';
+import type { BillingCurrency, BillingInterval, PlanPrice, ShopBilling } from '@/types';
 import { formatAmount } from '@/lib/plan-prices';
 
 // Settings → Billing's words (docs/design/billing.md § 5, § 7); pure, tested
@@ -54,4 +54,31 @@ export function packsBought(billing: ShopBilling): string | null {
 /** The plan and interval the shop pays now, which Change plan does not offer again */
 export function isCurrentChoice(billing: ShopBilling, planKey: string, interval: BillingInterval): boolean {
   return billing.canChangePlan && billing.plan.key === planKey && billing.price?.interval === interval;
+}
+
+const MONTH_WORDS = ['', 'one month', 'two months', 'three months', 'four months', 'five months', 'six months'];
+
+/** What a year saves against 12 monthly payments in the currency; null without both prices or no saving */
+export function yearlySaving(
+  prices: readonly PlanPrice[],
+  currency: BillingCurrency,
+): { amount: number; months: number | null } | null {
+  const month = prices.find((p) => p.currency === currency && p.interval === 'month')?.amount;
+  const year = prices.find((p) => p.currency === currency && p.interval === 'year')?.amount;
+  if (!month || !year || year >= month * 12) return null;
+  const free = (month * 12 - year) / month;
+  return { amount: month * 12 - year, months: Number.isInteger(free) ? free : null };
+}
+
+/** The toggle: "Yearly (two months free)" only when every plan shown saves the same whole months */
+export function yearlyLabel(plans: readonly { prices: readonly PlanPrice[] }[], currency: BillingCurrency): string {
+  const months = new Set(plans.map((plan) => yearlySaving(plan.prices, currency)?.months ?? null));
+  const [only] = [...months];
+  return months.size === 1 && only !== null && only < MONTH_WORDS.length ? `Yearly (${MONTH_WORDS[only]} free)` : 'Yearly';
+}
+
+/** Under a plan's yearly price: "Save 990 kr a year", null without a saving */
+export function yearlySavingText(prices: readonly PlanPrice[], currency: BillingCurrency): string | null {
+  const saving = yearlySaving(prices, currency);
+  return saving ? `Save ${formatAmount(saving.amount, currency)} a year` : null;
 }

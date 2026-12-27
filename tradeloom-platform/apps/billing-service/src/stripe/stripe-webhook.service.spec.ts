@@ -19,7 +19,7 @@ describe('StripeWebhookService', () => {
   const prisma = { stripeEvent: { findUnique: jest.fn() } };
   const subscriptions = { syncFromStripe: jest.fn(), recordEvent: jest.fn() };
   const packs = { record: jest.fn() };
-  const payments = { record: jest.fn() };
+  const payments = { record: jest.fn(), refund: jest.fn() };
   const service = new StripeWebhookService(
     prisma as unknown as PrismaService,
     account as unknown as StripeAccount,
@@ -88,6 +88,21 @@ describe('StripeWebhookService', () => {
     );
     expect(retrieve).not.toHaveBeenCalled();
     expect(subscriptions.recordEvent).not.toHaveBeenCalled();
+  });
+
+  it('takes a refund off the income, without touching the subscription', async () => {
+    await service.handle(
+      ...signed({
+        id: 'evt_ref',
+        object: 'event',
+        type: 'charge.refunded',
+        data: { object: { id: 'ch_1', object: 'charge' } },
+      }),
+    );
+    expect(payments.refund).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'evt_ref', type: 'charge.refunded' }),
+    );
+    expect(retrieve).not.toHaveBeenCalled();
   });
 
   it('skips an event already handled', async () => {

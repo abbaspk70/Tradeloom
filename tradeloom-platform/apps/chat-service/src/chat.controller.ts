@@ -301,8 +301,8 @@ export class ChatController {
     @Payload()
     data: MessagePayload<typeof MESSAGE_PATTERNS.CHAT_WIDGET_CONFIG>,
   ): Promise<ChatWidgetConfigResponse> {
-    const { settings } = await this.widgetAccess.resolve(data.key, data.origin);
-    return widgetConfig(settings);
+    const shop = await this.widgetAccess.resolve(data.key, data.origin);
+    return widgetConfig(shop.settings, shop.contactOnly);
   }
 
   @MessagePattern(MESSAGE_PATTERNS.CHAT_WIDGET_MESSAGE)
@@ -310,7 +310,16 @@ export class ChatController {
     @Payload()
     data: MessagePayload<typeof MESSAGE_PATTERNS.CHAT_WIDGET_MESSAGE>,
   ) {
-    const { tenantId } = await this.widgetAccess.resolve(data.key, data.origin);
+    const { tenantId, contactOnly } = await this.widgetAccess.resolve(
+      data.key,
+      data.origin,
+    );
+    if (contactOnly) {
+      return this.replies.takeOnly(tenantId, {
+        conversationId: data.conversationId,
+        message: data.message,
+      });
+    }
     return this.replies.reply(tenantId, {
       channel: 'widget',
       conversationId: data.conversationId,

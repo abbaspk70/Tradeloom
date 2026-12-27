@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import type { ShopBilling } from '@/types';
-import { billingDate, billingStatus, isCurrentChoice, packOffer, packsBought } from './billing-text';
+import {
+  billingDate,
+  billingStatus,
+  isCurrentChoice,
+  packOffer,
+  packsBought,
+  yearlyLabel,
+  yearlySaving,
+  yearlySavingText,
+} from './billing-text';
 
 const base: ShopBilling = {
   payments: 'test',
@@ -79,5 +88,27 @@ describe('packs', () => {
   it('says how many extra messages this month has', () => {
     expect(packsBought(base)).toBeNull();
     expect(packsBought({ ...base, packMessagesThisMonth: 2000 })).toBe('2,000 extra messages bought this month');
+  });
+});
+
+describe('the yearly price', () => {
+  const prices = (month: number, year: number) => [
+    { currency: 'SEK' as const, interval: 'month' as const, amount: month },
+    { currency: 'SEK' as const, interval: 'year' as const, amount: year },
+  ];
+  it('names the months free only when every plan saves the same whole months', () => {
+    expect(yearlyLabel([{ prices: prices(49500, 495000) }, { prices: prices(99500, 995000) }], 'SEK')).toBe(
+      'Yearly (two months free)',
+    );
+    expect(yearlyLabel([{ prices: prices(49500, 495000) }, { prices: prices(29500, 324500) }], 'SEK')).toBe('Yearly');
+    expect(yearlyLabel([{ prices: prices(49500, 500000) }], 'SEK')).toBe('Yearly');
+    expect(yearlyLabel([{ prices: prices(49500, 594000) }], 'SEK')).toBe('Yearly');
+    expect(yearlyLabel([{ prices: prices(49500, 495000) }], 'EUR')).toBe('Yearly');
+  });
+  it('says what a year saves, nothing when it saves nothing', () => {
+    expect(yearlySaving(prices(49500, 495000), 'SEK')).toEqual({ amount: 99000, months: 2 });
+    expect(yearlySaving(prices(49500, 500000), 'SEK')).toEqual({ amount: 94000, months: null });
+    expect(yearlySavingText(prices(49500, 495000), 'SEK')).toBe('Save 990 kr a year');
+    expect(yearlySavingText(prices(49500, 594000), 'SEK')).toBeNull();
   });
 });

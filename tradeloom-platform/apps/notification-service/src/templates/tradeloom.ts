@@ -66,7 +66,7 @@ See the chat's usage: {usage_link}`,
 
 Choose a plan to keep everything working: {billing_link}
 
-Without a plan, Tradeloom keeps your shop's data, but its screens and the chat on your website stop until you choose one.`,
+Without a plan, Tradeloom keeps your shop's data, but its screens stop and the chat on your website only takes contact requests (sent to you by email) until you choose one.`,
   },
   billing_payment_failed: {
     subject: "{shop_name}: we couldn't take your Tradeloom payment",
@@ -80,7 +80,9 @@ Your plan keeps working for {grace_days} days. If the payment still fails then, 
     subject: '{shop_name}: your Tradeloom plan has ended',
     body: `{why}
 
-Tradeloom keeps your shop's data. Choose a plan to start again: {billing_link}`,
+Tradeloom keeps your shop's data. If your plan had the chat, the chat on your website now only takes contact requests, sent to you by email, without answering questions.
+
+Choose a plan to start again: {billing_link}`,
   },
   billing_pack_bought: {
     subject: '{shop_name}: {messages} extra chat messages for {month}',

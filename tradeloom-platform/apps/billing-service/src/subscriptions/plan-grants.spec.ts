@@ -9,6 +9,7 @@ describe('plan grants', () => {
       expect(grantsFor({ state, ...noDeal }, plan, 200)).toEqual({
         features: ['chat'],
         chatMessages: 1000,
+        chatContactOnly: false,
       });
     }
   });
@@ -17,6 +18,7 @@ describe('plan grants', () => {
     expect(grantsFor({ state: 'trialing', ...noDeal }, plan, 200)).toEqual({
       features: ['chat'],
       chatMessages: 200,
+      chatContactOnly: false,
     });
   });
 
@@ -28,6 +30,7 @@ describe('plan grants', () => {
     expect(grantsFor({ state: 'free', ...deal }, plan, 200)).toEqual({
       features: ['chat', 'catalog'],
       chatMessages: 9000,
+      chatContactOnly: false,
     });
     expect(
       grantsFor(
@@ -35,10 +38,14 @@ describe('plan grants', () => {
         plan,
         200,
       ),
-    ).toEqual({ features: ['chat'], chatMessages: 500 });
+    ).toEqual({
+      features: ['chat'],
+      chatMessages: 500,
+      chatContactOnly: false,
+    });
   });
 
-  it('gives an ended shop nothing, deal or not', () => {
+  it("gives an ended shop nothing but its chat's contact form, when its plan or deal had the chat", () => {
     expect(holdsPlan('ended')).toBe(false);
     expect(
       grantsFor(
@@ -46,6 +53,20 @@ describe('plan grants', () => {
         plan,
         200,
       ),
-    ).toEqual({ features: [], chatMessages: 0 });
+    ).toEqual({ features: [], chatMessages: 0, chatContactOnly: true });
+    expect(
+      grantsFor(
+        { state: 'ended', ...noDeal },
+        { features: ['catalog'], monthlyMessages: 0 },
+        200,
+      ),
+    ).toEqual({ features: [], chatMessages: 0, chatContactOnly: false });
+    expect(
+      grantsFor(
+        { state: 'ended', dealMessages: null, dealFeatures: ['catalog'] },
+        plan,
+        200,
+      ),
+    ).toEqual({ features: [], chatMessages: 0, chatContactOnly: false });
   });
 });

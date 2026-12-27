@@ -125,6 +125,7 @@ export class OwnerShopsService {
 function shopsWhere(query: OwnerShopsQuery): Prisma.TenantWhereInput {
   const where: Prisma.TenantWhereInput = {};
   if (query.approval) where.approval = query.approval;
+  if (query.state) where.subscription = { state: query.state };
   if (query.search) {
     const contains = { contains: query.search, mode: 'insensitive' as const };
     where.OR = [

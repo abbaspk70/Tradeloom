@@ -5,7 +5,7 @@ import type { SubscriptionState, TenantFeature } from '@app/shared';
 // needs no second write and the Signups screen shows what it will get. A trial gets the
 // trial's messages (BillingSettings.trialMessages) instead of the plan's. A shop's own
 // deal (B6a) replaces the plan's messages (also in a trial) and, when it names any, its
-// features.
+// features. An ended shop keeps only its chat's contact form, when its plan had the chat.
 export const HOLDING_STATES = [
   'pending',
   'trialing',
@@ -27,6 +27,8 @@ export const holdsPlan = (state: SubscriptionState) =>
 export interface Grants {
   features: TenantFeature[];
   chatMessages: number;
+  /** Ended with the chat in its plan: the website's chat takes contact requests only */
+  chatContactOnly: boolean;
 }
 
 /** The subscription's state and own deal, as grants need them */
@@ -42,12 +44,20 @@ export function grantsFor(
   plan: { features: TenantFeature[]; monthlyMessages: number },
   trialMessages: number,
 ): Grants {
-  if (!holdsPlan(subject.state)) return { features: [], chatMessages: 0 };
+  const features =
+    subject.dealFeatures.length > 0 ? subject.dealFeatures : plan.features;
+  if (!holdsPlan(subject.state)) {
+    return {
+      features: [],
+      chatMessages: 0,
+      chatContactOnly: features.includes('chat'),
+    };
+  }
   const planMessages =
     subject.state === 'trialing' ? trialMessages : plan.monthlyMessages;
   return {
-    features:
-      subject.dealFeatures.length > 0 ? subject.dealFeatures : plan.features,
+    features,
     chatMessages: subject.dealMessages ?? planMessages,
+    chatContactOnly: false,
   };
 }

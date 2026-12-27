@@ -152,7 +152,7 @@ describe('SubscriptionService', () => {
       });
       expect(tx.tenant.update).toHaveBeenCalledWith({
         where: { id: 't1' },
-        data: { features: ['chat'], chatMessages: 200 },
+        data: { features: ['chat'], chatMessages: 200, chatContactOnly: false },
       });
     });
 
@@ -166,7 +166,11 @@ describe('SubscriptionService', () => {
       });
       expect(tx.tenant.update).toHaveBeenCalledWith({
         where: { id: 't1' },
-        data: { features: ['chat'], chatMessages: 1000 },
+        data: {
+          features: ['chat'],
+          chatMessages: 1000,
+          chatContactOnly: false,
+        },
       });
     });
 
@@ -237,7 +241,11 @@ describe('SubscriptionService', () => {
       );
       expect(tx.tenant.update).toHaveBeenCalledWith({
         where: { id: 't1' },
-        data: { features: ['chat'], chatMessages: 1000 },
+        data: {
+          features: ['chat'],
+          chatMessages: 1000,
+          chatContactOnly: false,
+        },
       });
       expect(plan).toEqual({
         key: 'chat',
@@ -261,7 +269,11 @@ describe('SubscriptionService', () => {
       );
       expect(tx.tenant.update).toHaveBeenCalledWith({
         where: { id: 't1' },
-        data: { features: ['chat'], chatMessages: 1000 },
+        data: {
+          features: ['chat'],
+          chatMessages: 1000,
+          chatContactOnly: false,
+        },
       });
     });
 
@@ -287,7 +299,11 @@ describe('SubscriptionService', () => {
       );
       expect(tx.tenant.update).toHaveBeenCalledWith({
         where: { id: 't1' },
-        data: { features: ['chat', 'catalog'], chatMessages: 9000 },
+        data: {
+          features: ['chat', 'catalog'],
+          chatMessages: 9000,
+          chatContactOnly: false,
+        },
       });
       expect(plan.deal).toEqual({
         messages: 9000,
@@ -371,7 +387,7 @@ describe('SubscriptionService', () => {
       await service.setPlan('t1', reviewer, { plan: 'chat' });
       expect(tx.tenant.update).toHaveBeenCalledWith({
         where: { id: 't1' },
-        data: { features: ['chat'], chatMessages: 200 },
+        data: { features: ['chat'], chatMessages: 200, chatContactOnly: false },
       });
     });
 
@@ -423,7 +439,11 @@ describe('SubscriptionService', () => {
       });
       expect(tx.tenant.update).toHaveBeenCalledWith({
         where: { id: 't1' },
-        data: { features: ['chat'], chatMessages: 2000 },
+        data: {
+          features: ['chat'],
+          chatMessages: 2000,
+          chatContactOnly: false,
+        },
       });
     });
   });
@@ -495,6 +515,7 @@ describe('SubscriptionService', () => {
         data: {
           features: ['chat', 'catalog', 'store_sync', 'trade_in'],
           chatMessages: 5000,
+          chatContactOnly: false,
         },
       });
     });
@@ -523,7 +544,7 @@ describe('SubscriptionService', () => {
       );
       expect(tx.tenant.update).toHaveBeenCalledWith({
         where: { id: 't1' },
-        data: { features: [], chatMessages: 0 },
+        data: { features: [], chatMessages: 0, chatContactOnly: true },
       });
     });
 
@@ -641,6 +662,7 @@ describe('SubscriptionService', () => {
         data: {
           features: ['chat', 'catalog', 'store_sync', 'trade_in'],
           chatMessages: 200,
+          chatContactOnly: false,
         },
       });
     });
@@ -652,6 +674,9 @@ describe('SubscriptionService', () => {
       tx.subscription.findUniqueOrThrow.mockResolvedValue({
         tenantId: 't1',
         planKey: 'chat',
+        state: 'ended',
+        dealMessages: null,
+        dealFeatures: [],
         plan: plans.chat,
       });
       await expect(service.endTrial('t1', now)).resolves.toBe(true);
@@ -666,7 +691,7 @@ describe('SubscriptionService', () => {
       });
       expect(tx.tenant.update).toHaveBeenCalledWith({
         where: { id: 't1' },
-        data: { features: [], chatMessages: 0 },
+        data: { features: [], chatMessages: 0, chatContactOnly: true },
       });
       expect(emails.toAdmins).toHaveBeenCalledWith(
         't1',

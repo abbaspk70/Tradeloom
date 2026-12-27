@@ -21,7 +21,11 @@ describe('ChatLeadService', () => {
     prisma as unknown as PrismaService,
     outbox as unknown as EmailOutbox,
   );
-  const shop = { tenantId: 't1', settings: DEFAULT_CHAT_SETTINGS };
+  const shop = {
+    tenantId: 't1',
+    settings: DEFAULT_CHAT_SETTINGS,
+    contactOnly: false,
+  };
   const dto = {
     key: 'tl_chat_key',
     conversationId: 'c1',

@@ -129,14 +129,13 @@ export class SubscriptionService {
         data: { state: 'ended' },
       });
       if (count === 0) return null;
-      await tx.tenant.update({
-        where: { id: tenantId },
-        data: { features: [], chatMessages: 0 },
-      });
-      return tx.subscription.findUniqueOrThrow({
+      const row = await tx.subscription.findUniqueOrThrow({
         where: { tenantId },
         include: { plan: true },
       });
+      // The trial's messages do not matter once ended
+      await applyGrants(tx, tenantId, row, row.plan, 0);
+      return row;
     });
     if (!ended) return false;
     this.logger.log({ event: 'trial_ended', tenantId, planKey: ended.planKey });

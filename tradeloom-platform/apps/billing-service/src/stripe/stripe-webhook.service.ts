@@ -43,6 +43,11 @@ export class StripeWebhookService {
       await this.payments.record(event);
       return { received: true };
     }
+    // A refund: taken off the owner's income
+    if (PaymentService.isRefund(event)) {
+      await this.payments.refund(event);
+      return { received: true };
+    }
     // A pack of extra messages: a one-time payment, no subscription
     if (MessagePackService.isPack(event)) {
       await this.packs.record(event);

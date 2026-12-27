@@ -86,6 +86,7 @@ export const TenantRecordSchema = z.object({
   reviewedAt: z.iso.datetime().nullable(),
   features: z.array(z.enum(TenantFeatureValues)),
   chatMessages: z.number().int(),
+  chatContactOnly: z.boolean(),
   settings: z.json().nullable(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
@@ -1054,6 +1055,8 @@ export const PaymentRecordSchema = z.object({
   amountPaid: z.number().int(),
   tax: z.number().int(),
   paidAt: z.iso.datetime(),
+  refunded: z.number().int(),
+  refundedTax: z.number().int(),
   createdAt: z.iso.datetime(),
 });
 export type PaymentRecord = z.infer<typeof PaymentRecordSchema>;

@@ -166,11 +166,35 @@ describe('PlanService', () => {
       ],
     );
     expect(written).toEqual([
-      ['t1', { features: ['chat', 'catalog'], chatMessages: 1500 }],
+      [
+        't1',
+        {
+          features: ['chat', 'catalog'],
+          chatMessages: 1500,
+          chatContactOnly: false,
+        },
+      ],
       // A trial keeps the trial's messages, a deal its own
-      ['t2', { features: ['chat', 'catalog'], chatMessages: 200 }],
-      ['t3', { features: ['chat', 'catalog'], chatMessages: 9000 }],
-      ['t4', { features: ['chat'], chatMessages: 1500 }],
+      [
+        't2',
+        {
+          features: ['chat', 'catalog'],
+          chatMessages: 200,
+          chatContactOnly: false,
+        },
+      ],
+      [
+        't3',
+        {
+          features: ['chat', 'catalog'],
+          chatMessages: 9000,
+          chatContactOnly: false,
+        },
+      ],
+      [
+        't4',
+        { features: ['chat'], chatMessages: 1500, chatContactOnly: false },
+      ],
     ]);
   });
 

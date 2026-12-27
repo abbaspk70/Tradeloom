@@ -42,6 +42,7 @@ interface IncomeRow {
   currency: BillingCurrency;
   kind: PaymentKind;
   amountPaid: bigint;
+  refunded: bigint;
   tax: bigint;
   payments: bigint;
 }
@@ -148,12 +149,13 @@ export class OwnerBillingService {
     );
   }
 
-  /** Paid per month (UTC), currency and kind since `since` */
+  /** Paid per month (UTC), currency and kind since `since`; refunds and their VAT taken off */
   private incomeRows(since: Date): Promise<IncomeRow[]> {
     return this.prisma.$queryRaw<IncomeRow[]>`
       SELECT to_char(date_trunc('month', "paidAt"), 'YYYY-MM') AS "month",
              "currency", "kind",
-             sum("amountPaid") AS "amountPaid", sum("tax") AS "tax",
+             sum("amountPaid") AS "amountPaid", sum("refunded") AS "refunded",
+             sum("tax" - "refundedTax") AS "tax",
              count(*) AS "payments"
       FROM "Payment"
       WHERE "paidAt" >= ${since}
@@ -194,12 +196,14 @@ export function foldIncome(rows: IncomeRow[]): OwnerBilling['income'] {
       currency: row.currency,
       plans: 0,
       packs: 0,
+      refunded: 0,
       tax: 0,
       payments: 0,
     };
     const paid = Number(row.amountPaid);
     if (row.kind === 'plan') line.plans += paid;
     else line.packs += paid;
+    line.refunded += Number(row.refunded);
     line.tax += Number(row.tax);
     line.payments += Number(row.payments);
     lines.set(key, line);

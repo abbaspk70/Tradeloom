@@ -3,6 +3,7 @@
 import React from 'react';
 import type { Node, Entity, NodeGroup } from '@/types';
 import { Button, Thumbnail } from '@/components/ui';
+import { safeHtml } from '@/lib/safe-html';
 
 interface NodeDetailsProps {
   node: Node;
@@ -103,7 +104,7 @@ export function NodeDetails({ node, childCount, entity, nodeGroup, onEdit, onDel
           <h3 className="text-sm font-medium text-gray-900 mb-2">Description</h3>
           <div 
             className="prose prose-sm max-w-none bg-gray-50 rounded-lg p-4"
-            dangerouslySetInnerHTML={{ __html: node.descriptionHtml }}
+            dangerouslySetInnerHTML={{ __html: safeHtml(node.descriptionHtml) }}
           />
         </div>
       )}

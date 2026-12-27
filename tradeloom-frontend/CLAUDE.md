@@ -24,6 +24,12 @@ npm run test      # Vitest: unit tests of pure helpers
 
 Vitest (`vitest.config.mts`) tests pure helpers only, no components: `*.test.ts` next to the helper, `@/` resolves to `src/`. A new or changed helper that parses or formats data (CSV, custom field cells, trees) gets a test. CSV files are written with `generateCSV(headers, rows, await businessProfileApi.csvSeparator(token))` (`;` for a Swedish shop, which Swedish Excel splits on) and `downloadCSV` (UTF-8 byte order mark, so Excel keeps å, ä and ö) and read with `parseCSV` (`src/lib/csv.ts`: quoted line breaks, byte order mark, CRLF, semicolon files from Swedish Excel), never by splitting on `\n` or `,`.
 
+Helpers that need a browser (DOM) put `// @vitest-environment jsdom` at the top of their test (`safe-html.test.ts`).
+
+### Stored HTML
+
+HTML that comes from data (a page's `descriptionHtml`, a service type's template, anything imported, synced or written by the content agent) is rendered only through `safeHtml(html)` (`src/lib/safe-html.ts`, DOMPurify): `dangerouslySetInnerHTML={{ __html: safeHtml(x) }}`, never the raw value. It keeps formatting, links and images and removes scripts, event handlers, `javascript:` links, frames, forms and styles. The data itself is stored as it came (the store gets what the shop wrote).
+
 ## Source Structure
 
 ```

@@ -32,6 +32,7 @@ import { RenameServicesModal } from '@/components/services/RenameServicesModal';
 import { parseServiceTemplateCSV, serviceTemplatesCSV } from '@/components/services/service-template-csv';
 import { spreadsheetRows } from '@/components/import-export/parse-csv-file';
 import { downloadCSV } from '@/lib/csv';
+import { safeHtml } from '@/lib/safe-html';
 
 // Number fields are kept as typed text and converted on save ('' = not set)
 const numberText = (value: number | null | undefined): string => (value == null ? '' : String(value));
@@ -571,7 +572,7 @@ export default function ServiceTemplatesPage() {
                         <div>
                           <label className="block text-xs font-medium text-gray-600 mb-1">Preview</label>
                           <div className="p-3 bg-white border border-gray-200 rounded-lg text-sm prose prose-sm max-w-none"
-                            dangerouslySetInnerHTML={{ __html: description.html_template.replace(/\{([^}]+)\}/g, '<code class="bg-yellow-100 px-1 rounded text-yellow-800">$1</code>') }}
+                            dangerouslySetInnerHTML={{ __html: safeHtml(description.html_template.replace(/\{([^}]+)\}/g, '<code class="bg-yellow-100 px-1 rounded text-yellow-800">$1</code>')) }}
                           />
                         </div>
                       )}

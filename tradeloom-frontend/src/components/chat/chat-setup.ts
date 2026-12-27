@@ -1,4 +1,5 @@
 import type { BusinessProfile, ChatKnowledgeSummary, ChatSettings, ShopLocation } from '@/types';
+import { businessDetailsDone, type SetupStep } from '@/components/dashboard/setup-steps';
 
 /** What the checklist reads, each from its own screen's API */
 export type ChatSetupState = {
@@ -10,7 +11,7 @@ export type ChatSetupState = {
   hasConversation: boolean;
 };
 
-export type ChatSetupStep = { key: string; label: string; hint: string; href: string; done: boolean };
+export type ChatSetupStep = SetupStep;
 
 const count = (knowledge: ChatKnowledgeSummary, ...sources: (keyof ChatKnowledgeSummary['bySource'])[]) =>
   sources.reduce((sum, source) => sum + (knowledge.bySource[source] ?? 0), 0);
@@ -27,7 +28,7 @@ export function chatSetupSteps(state: ChatSetupState): ChatSetupStep[] {
       label: 'Add your business details',
       hint: 'Your name and how customers reach you: the bot gives them.',
       href: '/settings',
-      done: Boolean(profile?.name && (profile.email || profile.phone)),
+      done: businessDetailsDone(profile),
     },
     {
       key: 'hours',

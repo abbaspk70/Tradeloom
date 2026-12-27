@@ -1,6 +1,6 @@
 # Onboarding: from signup to a working shop
 
-**Status:** Decided 2026-12-27 (steps below) · OB1 built 2026-12-27
+**Status:** Decided 2026-12-27 (steps below) · OB1 and OB2 built 2026-12-27
 
 ## Problem
 
@@ -17,12 +17,25 @@ A new shop's way in has gaps (noted 2026-12-27):
 | Step | What | State |
 |---|---|---|
 | **OB1** | Signup received email and email verification | Built 2026-12-27 |
-| OB2 | Setup checklists for the catalog, the store connection and trade-in, next to the chat's | Not started |
+| **OB2** | Setup checklists for the catalog, the store connection and trade-in, next to the chat's | Built 2026-12-27 |
 | OB3 | CSV import for a chat-only shop's services (docs/design/chatbot.md step 4a) | Not started |
 | OB4 | Reminder emails while a trial's setup has stalled (one at day 3, one at day 10; never after the checklist is done) | Not started; needs payments on (B7) to matter |
 | OB5 | Help in the app and a support contact | Not started; waits for the website and brand (B7) |
 
 The signup rate limit per IP and automatic approval stay in B7 (signup-approval.md § Manual approval until payments are live). Signup already shares the password routes' limit (10 a minute per IP, `PASSWORD_THROTTLE`); B7 adds an hourly one.
+
+## OB2: a checklist for the rest of the plan
+
+### Decisions
+
+- **One more card on the dashboard, "Set up your shop"**, next to the chat's ("Get your chat working", step 4c). Admins only, hidden once every step is done (PhoneNeed: every step done, checked 2026-12-27), never shown for a chat-only plan.
+- **Steps only for the plan's features**, under a heading each, numbered on across them; each step links to the screen where it is done and is ticked when its data is there (counts from the screens' own APIs; lists read with one row, the page total is the count):
+  - (without the chat) **Business details**: the chat's checklist has this step otherwise.
+  - **Catalog**: entity types, entities, service types, services, pages.
+  - **Your store**: a store connection switched on; a mapping set; one record synced (the last two link to the connection's page).
+  - **Trade-in**: questions, base prices (Trade-in opens a tab with `?tab=`), the first request from the store.
+- Nothing is stored: a step is done by its data, so deleting the data shows it again. A shop cannot hide the card; it goes when the steps are done.
+- **Frontend only**: `components/dashboard/` — `setup-steps.ts` (the steps, tested), `SetupChecklist` (shared with the chat's card), `ShopSetupCard` (reads the counts).
 
 ## OB1: signup received, email confirmed
 
@@ -45,4 +58,5 @@ auth-service owns users, so it owns the confirmation (`EmailVerificationService`
 ### Verification
 
 - Unit: `email-verification.service.spec.ts` (create, confirm, expired, used, resend throttle, same answer), the email values in `render-email.spec.ts`, the signup, invitation and reset paths in their specs.
+- OB2: `setup-steps.test.ts`; throwaway stack: the Tradeloom plan shows both cards (11 steps in three groups), a step is ticked by its data, a step's link opens its tab, a Chat plan shows no shop card, a catalog-only plan asks for business details first.
 - Throwaway stack: a signup that waits gets `signup_received` with a working link; the link confirms once, then 400; Send again within the minute sends nothing; the Signups screen shows confirmed; a profile email change makes it unconfirmed and sends `email_confirm`.

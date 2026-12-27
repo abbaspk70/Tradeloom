@@ -7,6 +7,7 @@ import { chatApi, entityApi } from '@/lib/api';
 import { PageHeader, Card, CardHeader } from '@/components/ui';
 import { ChatSetupCard } from '@/components/chat/ChatSetupCard';
 import { EmailConfirmBanner } from '@/components/auth/EmailConfirmBanner';
+import { ShopSetupCard } from '@/components/dashboard/ShopSetupCard';
 
 export default function DashboardPage() {
   const { user, getToken } = useAuth();
@@ -61,6 +62,11 @@ export default function DashboardPage() {
       <EmailConfirmBanner />
 
       {hasChat && isAdmin && <ChatSetupCard getToken={getToken} />}
+
+      {/* The catalog, the store and trade-in (onboarding.md OB2); nothing for a chat-only plan */}
+      {isAdmin && user && user.features.some((feature) => feature !== 'chat') && (
+        <ShopSetupCard getToken={getToken} features={user.features} />
+      )}
 
       {/* Stats Grid */}
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">

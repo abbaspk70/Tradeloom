@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { Suspense, useCallback, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { PageHeader } from '@/components/ui';
 import { QuestionsTab } from '@/components/trade-in/QuestionsTab';
@@ -18,10 +19,25 @@ const TABS = [
 ] as const;
 type TabId = (typeof TABS)[number]['id'];
 
+const isTab = (id: string | null): id is TabId => TABS.some((t) => t.id === id);
+
 // Trade-in: what the shop pays for a device (docs/design/trade-in.md)
 export default function TradeInPage() {
+  return (
+    <Suspense fallback={<p className="text-sm text-gray-500">Loading…</p>}>
+      <TradeInTabs />
+    </Suspense>
+  );
+}
+
+function TradeInTabs() {
   const { getToken } = useAuth();
-  const [tab, setTab] = useState<TabId>('requests');
+  // ?tab=questions opens a tab (the dashboard's setup checklist links there); otherwise Requests
+  const searchParams = useSearchParams();
+  const [tab, setTab] = useState<TabId>(() => {
+    const asked = searchParams.get('tab');
+    return isTab(asked) ? asked : 'requests';
+  });
   const [error, setError] = useState<string | null>(null);
   const onError = useCallback((message: string) => setError(message), []);
 

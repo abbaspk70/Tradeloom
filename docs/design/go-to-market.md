@@ -60,6 +60,35 @@ answer test on their data (paid, with the user's agreement).
   chatbot.md 4d): what it does in one sentence, a live demo, prices (from the offered plans,
   `GET /plans`), signup, Swedish first. **Our own bot on it**, answering questions about
   Tradeloom (a chat-only shop of our own): the best demo, and it tests the product daily.
+  **M1 design (2026-12-28, for review)**:
+  - *Message*: one promise for Swedish repair shops ("answers your customers' price and
+    opening-hour questions at night and while you are busy, and hands you the ones who want to
+    buy"); sells the outcome (fewer calls, leads at night, correct prices), never "AI"; every
+    claim backed by something visible (our bot on the page; phoneneed.se's numbers only with the
+    shop's agreement).
+  - *Plans on the site*: Chat and Chat Pro, from `GET /plans` (the offered plans without
+    `store_sync`), never typed into the site; monthly / yearly (the yearly saving computed from
+    the prices), excl. VAT, the trial and the extra pack. Chat: the shop's website pages and own
+    services list, 1,000 answers. Chat Pro: also the full catalogue (devices, repairs, pages),
+    3,000 answers. The full plan (store sync, trade-in) is not sold on the site: "Have a web shop?
+    Talk to us".
+  - *Pages* (Swedish first, English later at `/en`): home (promise, "Try it free", our own bot
+    open beside it, how it works in three steps, real questions it answers, proof, prices, FAQ),
+    pricing (`/priser`: the comparison, trial, pack, billing FAQ), a page for repair shops, then
+    the legal pages (M2) and contact. Signup stays the app's (`/signup?plan=…`).
+  - *Technically*: its own Next.js workspace `tradeloom-website/` (not the dashboard: its pages
+    are built per request for the CSP nonce, the site should be static and indexed), pages built
+    ahead and refreshed hourly (prices follow the Plans screen); on the server behind Caddy: the
+    brand domain → the website, `app.<domain>` → the dashboard, the widget script and API on the
+    app domain. No cookies, so no banner; statistics later with a cookieless tool (M5). The brand
+    name is one setting (`NEXT_PUBLIC_BRAND_NAME`), the placeholder until the name is decided.
+  - *Draft built 2026-12-28*: home and pricing in `tradeloom-website/` (dev on port 4013), prices
+    from the live `GET /plans`; our own bot when `NEXT_PUBLIC_CHAT_KEY` is set, else an example
+    conversation. Still open before it goes live: the brand and domain, the texts' proof
+    (phoneneed.se's numbers, with its agreement), our own chat-only shop and its key, the legal
+    pages (M2), the repair-shop page, the site's security headers (static pages need script
+    hashes or `'unsafe-inline'`: decide with the deploy), its Docker image, compose service and
+    Caddy route, English.
 - **M2 Legal pages**: terms, privacy policy and the processing agreement (chatbot.md 4e, B7),
   linked from the website and signup.
 - **M3 Demo-prep tool** in the owner area: the operator enters a prospect's website address,

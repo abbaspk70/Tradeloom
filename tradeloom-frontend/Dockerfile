@@ -13,6 +13,7 @@ COPY package.json package-lock.json ./
 COPY packages/contracts/package.json packages/contracts/
 COPY tradeloom-platform/package.json tradeloom-platform/
 COPY tradeloom-frontend/package.json tradeloom-frontend/
+COPY tradeloom-website/package.json tradeloom-website/
 
 RUN npm ci -w tradeloom-frontend
 

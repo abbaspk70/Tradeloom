@@ -1,0 +1,31 @@
+import type { Metadata } from 'next';
+import Script from 'next/script';
+import './globals.css';
+import { SiteFooter } from '@/components/SiteFooter';
+import { SiteHeader } from '@/components/SiteHeader';
+import { APP_URL, BRAND, CHAT_KEY } from '@/lib/site';
+
+export const metadata: Metadata = {
+  title: `${BRAND}: chatten som svarar på dina kunders frågor`,
+  description:
+    'En chatt på din hemsida som svarar på pris- och öppettidsfrågor dygnet runt, med dina egna priser, och skickar dig kunderna som vill boka.',
+};
+
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  return (
+    <html lang="sv">
+      <body className="flex min-h-screen flex-col bg-stone-50 text-stone-900 antialiased">
+        <a href="#innehall" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:rounded focus:bg-white focus:px-3 focus:py-2">
+          Till innehållet
+        </a>
+        <SiteHeader />
+        <main id="innehall" className="flex-1">
+          {children}
+        </main>
+        <SiteFooter />
+        {/* Our own chat (a chat-only shop of ours) answers questions about the product */}
+        {CHAT_KEY && <Script src={`${APP_URL}/chat-widget.js`} data-key={CHAT_KEY} strategy="afterInteractive" />}
+      </body>
+    </html>
+  );
+}

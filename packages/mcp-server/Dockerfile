@@ -13,6 +13,7 @@ COPY packages/contracts/package.json packages/contracts/
 COPY packages/mcp-server/package.json packages/mcp-server/
 COPY tradeloom-platform/package.json tradeloom-platform/
 COPY tradeloom-frontend/package.json tradeloom-frontend/
+COPY tradeloom-website/package.json tradeloom-website/
 
 # contracts is bundled from source: its workspace link is needed too
 RUN npm ci -w @tradeloom/mcp-server -w @tradeloom/contracts

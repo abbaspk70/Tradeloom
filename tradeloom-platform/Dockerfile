@@ -14,6 +14,7 @@ COPY package.json package-lock.json ./
 COPY packages/contracts/package.json packages/contracts/
 COPY tradeloom-platform/package.json tradeloom-platform/
 COPY tradeloom-frontend/package.json tradeloom-frontend/
+COPY tradeloom-website/package.json tradeloom-website/
 
 # Build stage: install backend deps, generate Prisma client, compile all apps
 FROM manifests AS builder

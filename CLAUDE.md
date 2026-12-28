@@ -9,7 +9,7 @@
 - **Backend**: NestJS 12 (`@nestjs/*` pinned to exact versions; `@nestjs/core` is ESM-only and the CommonJS bundles load it through Node's `require(esm)`, so Node ≥ 22.12; the webpack helpers `webpack-node-externals`, `tsconfig-paths-webpack-plugin` and `fork-ts-checker-webpack-plugin` are our own dev dependencies since CLI 12; `@nestjs/schematics` stays on 11, as 12 needs TypeScript 6), TypeScript 5.7, Prisma 7 (PostgreSQL), BullMQ (Redis), Cloudinary
 - **Frontend**: Next.js 16, React 19, Tailwind CSS 4, TypeScript 5
 - **Infrastructure**: Docker Compose, one shared multi-stage Dockerfile for the backend (`--build-arg APP=<service>`) and `tradeloom-frontend/Dockerfile` (Next.js standalone), build context = repo root; on a server `docker-compose.prod.yml` is added on top (see Common Commands) and runs the images GitHub Actions builds (`.github/workflows/images.yml`, `docker-bake.hcl`, `ghcr.io/abbaspk70/tradeloom`)
-- **Monorepo**: npm workspaces (`packages/*`, `tradeloom-platform`, `tradeloom-frontend`); `packages/mcp-server` is bundled with esbuild (`@modelcontextprotocol/sdk` 1.32); the backend webpack config (`tradeloom-platform/webpack.config.js`) keeps hoisted packages external and bundles `@tradeloom/*` from source
+- **Monorepo**: npm workspaces (`packages/*`, `tradeloom-platform`, `tradeloom-frontend`, `tradeloom-website`); `packages/mcp-server` is bundled with esbuild (`@modelcontextprotocol/sdk` 1.32); the backend webpack config (`tradeloom-platform/webpack.config.js`) keeps hoisted packages external and bundles `@tradeloom/*` from source
 
 ## Repository Structure
 
@@ -35,6 +35,8 @@ tradeloom-platform/           # Backend monorepo
   libs/shared/           # @app/shared: interfaces, constants, events, Prisma, utils; re-exports @tradeloom/contracts
   prisma/                # Schema and migrations
   scripts/data-fixes/    # One-off SQL data fixes
+
+tradeloom-website/            # The public website (draft, not deployed): home and /priser in Swedish, prices from GET /plans (hourly), signup links into the app; dev port 4013 (docs/design/go-to-market.md → M1)
 
 tradeloom-frontend/           # Next.js frontend — port 4010
   src/app/               # App Router — (auth) and (dashboard) route groups
@@ -62,6 +64,7 @@ This project runs alongside `pim-project` on the same machine. Its ports are del
 npm install                    # Installs every workspace (never run npm install inside a workspace folder)
 npm run dev                    # Dev Postgres/Redis containers + all 11 services + frontend (`notification-service` needs the mail catcher: `docker compose -f tradeloom-platform/docker-compose.dev.yml up -d mailpit`)
 npm run dev:api | dev:web      # Backend only / frontend only
+npm run dev:site               # The public website draft on 127.0.0.1:4013 (prices from the live GET /plans)
 npm run infra:up | infra:down  # Dev containers only
 npm run test | build | lint    # Across workspaces (test: backend Jest, frontend Vitest, connector Vitest)
 npm run contracts:generate     # Regenerate packages/contracts/src/records.generated.ts after schema.prisma changes

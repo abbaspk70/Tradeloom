@@ -11,12 +11,13 @@
     "infra:down": "docker compose -f tradeloom-platform/docker-compose.dev.yml down",
     "infra:logs": "docker compose -f tradeloom-platform/docker-compose.dev.yml logs -f",
     "build": "npm run build:all -w tradeloom-platform && npm run build -w tradeloom-frontend && npm run build -w @tradeloom/mcp-server",
-    "lint": "npm run lint -w tradeloom-platform && npm run lint -w tradeloom-frontend",
+    "lint": "npm run lint -w tradeloom-platform && npm run lint -w tradeloom-frontend && npm run lint -w tradeloom-website",
     "db:migrate": "npm run prisma:migrate -w tradeloom-platform",
     "db:deploy": "npm run prisma:migrate:prod -w tradeloom-platform",
     "db:studio": "npm run prisma:studio -w tradeloom-platform",
-    "test": "npm run test -w tradeloom-platform && npm run test -w tradeloom-frontend && npm run test -w @tradeloom/mcp-server",
-    "contracts:generate": "npm run generate:records -w @tradeloom/contracts"
+    "test": "npm run test -w tradeloom-platform && npm run test -w tradeloom-frontend && npm run test -w @tradeloom/mcp-server && npm run test -w tradeloom-website",
+    "contracts:generate": "npm run generate:records -w @tradeloom/contracts",
+    "dev:site": "npm run dev -w tradeloom-website"
   },
   "devDependencies": {
     "concurrently": "9.2.5",
@@ -25,6 +26,7 @@
   "workspaces": [
     "packages/*",
     "tradeloom-platform",
-    "tradeloom-frontend"
+    "tradeloom-frontend",
+    "tradeloom-website"
   ]
 }

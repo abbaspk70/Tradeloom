@@ -1,0 +1,80 @@
+# Personal data register
+
+Where Tradeloom keeps personal data, why, who sees it, how long and how it goes
+(Standard Practice → Personal data; standard-practice-audit.md A8, 2026-12-28). Input for the
+privacy policy and the processing agreement (billing.md B7, go-to-market.md M2). A change that
+adds a column, log or outside service holding personal data updates this note in the same change.
+
+Two roles:
+
+- **Tradeloom decides (controller)** for the people who use Tradeloom: a shop's team members,
+  people signing up, and what billing needs about the shop.
+- **The shop decides, Tradeloom processes for it (processor)** for the shop's own customers:
+  trade-in customers, chat visitors and their contact forms. The processing agreement covers these.
+
+## In the database
+
+| Data | Holds | Why | Who sees it | Kept | Goes by |
+|---|---|---|---|---|---|
+| `User` | email, first and last name, password hash, role, when the email was confirmed | Sign-in, team, emails to the shop | The shop's admins (Team), the operator (Signups, Shops) | While the person is on the team | An admin removes the member (the row is deleted); the shop deleted |
+| `TeamInvite` | email, first and last name of the invited person | The invitation email and its link | The shop's admins | Until accepted or cancelled | Accepting or cancelling deletes it. **Expired ones stay** (gap 3) |
+| `RefreshToken`, `PasswordResetToken`, `EmailVerificationToken`, `ApiToken`, `OAuthAuthorizationCode` | a hash of the token, the user it belongs to | Sign-in, reset and confirm links, the content agent's access | Nobody (hashes); a person's own API tokens and connections in Settings | 7 days, 1 hour, 7 days, as chosen, minutes | Used, revoked or expired; the rows go with their user (reset links are marked used, refresh tokens deleted on sign-out) |
+| `Tenant`, `BusinessProfile`, `ShopLocation` | the shop's name; its business email and phone, each location's email and phone (may be a person's) | The shop's records, the chat's facts, emails | The shop; the chat's visitors (what the shop publishes) | While the shop exists | The shop edits them; the shop deleted |
+| `TradeInRequest` | customer name, email, phone, street, postal code, city, the store's customer id, payout details (Swish number or bank account, encrypted with `FieldCipher`), a note to the customer | Buying the devices and paying for them | The shop's team | Until **3 months after the request is closed** (paid or returned; `TRADE_IN_REQUEST_RETENTION_MONTHS`) | Erased every 6 hours (`TradeInRequestRetention`: the fields set to null, `erasedAt` set); the shop can delete a request. **The shop's own `note` is not erased, and an open request is never erased** (gap 2) |
+| `TradeInRequestDevice` | the devices, their condition answers and prices | The offer | The shop's team | With its request | Deleted with the request; nothing personal stays after erasing |
+| `ChatConversation`, `ChatMessage` | what the visitor wrote and the bot's answers, thumbs, times | Answering, the shop reading its conversations, unanswered questions | The shop's admins (Conversations, Unanswered) | **The shop's choice of 30, 90 (default) or 180 days** after the last message, or after its lead's last status change | Deleted daily (`ChatRetentionWorker`); the shop deletes one on a visitor's request (Conversations → Delete) |
+| `ChatLead` | the visitor's name, email, phone, question, the time that suits them, the agreed time, the location | The shop contacting the visitor, bookings | The shop's team (Leads) | With its conversation | Deleted with its conversation |
+| `ChatUsage`, `ChatMonth` | counts only | The allowance, statistics | The shop's admins, the operator | A year | Deleted daily after 12 months |
+| `EmailMessage` | the kind of email, the record it is about, status; **no recipient, no text** | Send again, the record's email list | The shop's team | While the shop exists | Nothing personal to erase |
+| `Subscription` | the Stripe customer and subscription ids | Billing | The shop's admins, the operator | While the shop exists | The shop deleted |
+| `Payment`, `MessagePack` | amounts, dates, Stripe ids; no names | The operator's income, bookkeeping | The operator | `Payment` is kept when the shop is deleted (bookkeeping) | Nothing personal |
+| `IntegrationLog`, sync tables | the catalogue's sync results | Debugging the store sync | The shop's admins | Until an admin clears old logs | Not personal data |
+
+The local development database is a copy of the live data and may hold all of the above; it
+is used for building and testing only (root CLAUDE.md → Live data vs the local copy).
+
+## Outside the database
+
+| Where | Holds | Kept |
+|---|---|---|
+| Redis: `email` queue jobs | the recipient's address and name, the email's text | Deleted once sent; a failed one after 7 days (`EMAIL_JOB_OPTIONS`) |
+| Redis: other queues | record ids, catalogue data; no personal data | Completed jobs a day, failed sync jobs until cleared |
+| Service logs (Docker) | no personal data (rule 8: error messages through `getErrorMessage`, events as ids and counts) | Rotated, 3 × 10 MB per container |
+| Caddy | no access log is written | — |
+| The gateway's rate limits (the hosted connector passes its caller's address on) | the caller's IP address, in memory | One minute |
+| Database dumps on the server | everything in the database | 14 days (`/var/backups/tradeloom`): erased or deleted data stays in them that long |
+| Hostinger's backups of the server | the whole server | The two latest weekly copies: up to about three weeks |
+| The visitor's browser (the widget) | the conversation id and the conversation so far, in `sessionStorage`; no cookies | Until the tab closes or the visitor starts a new conversation |
+| The team member's browser (the dashboard) | sign-in tokens and the shop id in `localStorage`; no cookies | Until signing out |
+
+## Outside services (processors)
+
+| Service | Gets | Why |
+|---|---|---|
+| Hostinger | everything (the server and its backups) | Hosting |
+| Anthropic (Claude API) | the chat visitor's messages and the conversation so far, with the shop's facts; never the contact form's fields | The chat's answers |
+| Brevo (SMTP) | each email's recipient, name and text | Sending the emails |
+| Stripe | the shop's name and the paying admin's email; card and invoice details entered at Stripe | Payments |
+| Shopify (the shop's own store) | nothing personal from Tradeloom; the store sends a trade-in customer's details and, when signed in, their customer id | The trade-in page on the store |
+| Cloudinary | product and page images; no personal data | Images |
+
+Each service's own retention and location go into the processing agreement from its current
+terms (to check when B7 is written).
+
+## Gaps
+
+Recorded in root CLAUDE.md → Known Debt → Personal data register.
+
+1. **Ended shops and rejected signups are kept with no end.** A rejected signup's user (email, name)
+   and an ended shop's records, trade-in requests included, stay until the operator deletes the shop
+   (`DELETE /tenants/:id`, super admin, no screen). Needed: a period after which they are deleted
+   (for example 30 days after a rejection, 12 months after a shop ends; to decide), and a delete on
+   the Shops screen.
+2. **Trade-in: the shop's `note` is not erased, and open requests are never erased.** A request left
+   open (never paid or returned) keeps its customer's details. Needed: erase `note` with the others,
+   and a limit for requests not closed (for example 12 months after the last change; to decide).
+3. **Expired team invitations** (email, first and last name) are never deleted. Needed: delete them
+   some days after they expire.
+4. **No way for a person to get or delete their own data in the app.** A team member's data is
+   deleted when an admin removes them; a shop owner's only with the shop; a visitor's conversation
+   by the shop on request. A request is handled by hand until then (the operator, the shop).

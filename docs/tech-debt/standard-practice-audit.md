@@ -18,7 +18,7 @@ checking the code against each one, in order, so it is not lost between sessions
 | 8 | Dependencies: exact pins, ≥ 2 weeks old, `npm audit` | **Done** 2026-12-28 (A6): production findings 14 → 9, the rest not reachable | `@nestjs/config` 12.1.2 from 2027-01-05; 62 `^` ranges to pin (Known Debt → Dependency audit) |
 | 9 | Indexes for new filter and sort columns | **Done** 2026-12-28 (A5): five indexes added (`20261228170000_list_and_lookup_indexes`) | — |
 | 10 | Accessibility basics | **Done** 2026-12-28 (A7): every screen labelled, keyboard-reachable and named; axe 2 serious findings left of about 200, both fixed | Six checkbox labels and one `autoFocus` accepted (A7 below) |
-| 11 | Personal data register | **To do** (Known Debt → Personal data register) | A8 |
+| 11 | Personal data register | **Done** 2026-12-28 (A8): [personal-data.md](../design/personal-data.md) | Four gaps (personal-data.md § Gaps; Known Debt → Personal data register) |
 
 ## Steps, in this order
 
@@ -89,7 +89,8 @@ fix separately), record what is large (Known Debt or here), then update the tabl
   Was: A browser pass over every screen (as on the throwaway stack): inputs
   without a label, icon-only buttons without `aria-label`, things only reachable by mouse,
   state shown only by colour; the widget on a shop's site too. Fix in batches per screen folder.
-- **A8 Personal data register.** One document: each table or log with personal data, what it
+- **A8 Personal data register** — **done 2026-12-28.** [personal-data.md](../design/personal-data.md): the database tables, the queues, logs, backups and browser storage, and the outside services, each with what it holds, why, who sees it, how long and how it goes; Tradeloom as controller for the shops' people and processor for the shops' customers. Found and recorded, not fixed (periods are the user's decision): ended shops and rejected signups kept with no end, a trade-in request's own note and open requests never erased, expired invitations never deleted, no in-app access or delete for a person's own data.
+  Was: One document: each table or log with personal data, what it
   holds, why, who sees it, how long it is kept and how it is erased (users, invitations, chat
   conversations and leads, trade-in requests, the email log, Stripe customers, backups). Input
   for the privacy policy and the processing agreement (billing.md B7, go-to-market.md M2).

@@ -62,6 +62,9 @@ describe('percentOff', () => {
   it('rounds to whole units', () => {
     expect(percentOff(1299, 10)).toBe(1169);
     expect(percentOff(499, 15)).toBe(424);
+    // a price with öre: 649.95 − 10 % = 584.955 → 585; 19.90 − 50 % = 9.95 → 10
+    expect(percentOff(649.95, 10)).toBe(585);
+    expect(percentOff(19.9, 50)).toBe(10);
   });
 });
 

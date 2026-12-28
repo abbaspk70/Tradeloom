@@ -22,3 +22,4 @@ export * from './images';
 export * from './trade-in';
 export * from './apply-drafts';
 export * from './shop-time';
+export * from './money';

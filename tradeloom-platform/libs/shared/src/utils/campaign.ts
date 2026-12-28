@@ -54,9 +54,12 @@ export function currentPrice(
   };
 }
 
-/** A percentage off a price, rounded to whole units (1 299 − 10 % = 1 169). */
+/**
+ * A whole percentage off a price, rounded to whole units (1 299 − 10 % = 1 169). Counted
+ * in öre so a price with öre is not moved by float error (649.95 − 10 % = 584.955 → 585).
+ */
 export function percentOff(price: number, percent: number): number {
-  return Math.round((price * (100 - percent)) / 100);
+  return Math.round((Math.round(price * 100) * (100 - percent)) / 10_000);
 }
 
 /** The campaign's start and end still to come, when its price switches. */

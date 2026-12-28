@@ -16,6 +16,7 @@ import {
   TRADE_IN_REQUEST_RETENTION_MONTHS,
   loadTradeInDevice,
   pageArgs,
+  sumMoney,
   toPage,
 } from '@app/shared';
 import type {
@@ -63,7 +64,7 @@ function finalTotal(devices: { finalPrice: Prisma.Decimal | null }[]) {
   if (devices.length === 0 || devices.some((d) => d.finalPrice === null)) {
     return null;
   }
-  return devices.reduce((sum, d) => sum + Number(d.finalPrice), 0);
+  return sumMoney(devices.map((d) => Number(d.finalPrice)));
 }
 
 /** When a request closed at `closedAt` has its personal data erased. */
@@ -93,7 +94,7 @@ export class TradeInRequestService {
     dto: CreateTradeInRequestDto,
   ): Promise<TradeInRequestReceipt> {
     const priced = await this.priceBasket(tenantId, dto);
-    const offerTotal = priced.reduce((sum, d) => sum + d.offer, 0);
+    const offerTotal = sumMoney(priced.map((d) => d.offer));
     const data = {
       tenantId,
       customerName: dto.customer.name,

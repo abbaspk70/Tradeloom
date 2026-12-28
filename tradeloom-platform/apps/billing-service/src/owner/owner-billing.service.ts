@@ -53,7 +53,7 @@ interface IncomeRow {
 
 interface RecurringRow {
   currency: BillingCurrency;
-  monthly: number;
+  monthly: bigint;
   subscriptions: bigint;
 }
 
@@ -93,7 +93,7 @@ export class OwnerBillingService {
       income: foldIncome(incomeRows),
       recurring: recurringRows.map((row) => ({
         currency: row.currency,
-        monthly: Math.round(row.monthly),
+        monthly: Number(row.monthly),
         subscriptions: Number(row.subscriptions),
       })),
       states: SubscriptionStateValues.map((state) => ({
@@ -167,12 +167,12 @@ export class OwnerBillingService {
       ORDER BY 1 DESC, 2`;
   }
 
-  /** What paying subscriptions bring a month per currency, excl. VAT */
+  /** What paying subscriptions bring a month per currency, excl. VAT: summed exactly (numeric), rounded once to minor units */
   private recurringRows(): Promise<RecurringRow[]> {
     return this.prisma.$queryRaw<RecurringRow[]>`
       SELECT p."currency",
-             sum(CASE WHEN p."interval" = 'year' THEN p."amount" / 12.0
-                      ELSE p."amount" END)::float8 AS "monthly",
+             round(sum(CASE WHEN p."interval" = 'year' THEN p."amount" / 12.0
+                            ELSE p."amount" END))::bigint AS "monthly",
              count(*) AS "subscriptions"
       FROM "Subscription" s
       JOIN "PlanPrice" p ON p."id" = s."planPriceId"

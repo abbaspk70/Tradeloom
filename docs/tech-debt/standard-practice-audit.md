@@ -13,7 +13,7 @@ checking the code against each one, in order, so it is not lost between sessions
 | 3 | Outbound calls have a timeout and a size limit | **Done** 2026-12-28 (A1): every outside call bounded; SMTP's limits tightened | — |
 | 4 | Queue jobs are idempotent | **Done** 2026-12-28 (A2): all 14 workers checked, nothing to fix | Two narrow repeats, accepted (A2 below) |
 | 5 | Time in UTC, calendar periods in the shop's zone | **Done** 2026-12-28 (A3): `shop-time.ts`, every day, week and month cut found moved to it | Shops' own time zones (later) |
-| 6 | Money: `Decimal`, numbers in sync data, minor units at Stripe, no float sums | **Columns match** (prices `Decimal(10,2)`, billing amounts `Int` öre/cents) | A4 |
+| 6 | Money: `Decimal`, numbers in sync data, minor units at Stripe, no float sums | **Done** 2026-12-28 (A4): columns match; the float sums and percentages made exact | — |
 | 7 | Public contracts change only by adding | A rule for future changes; nothing to fix | — |
 | 8 | Dependencies: exact pins, ≥ 2 weeks old, `npm audit` | **Written down** in the repository | A6 (Known Debt → Dependency audit) |
 | 9 | Indexes for new filter and sort columns | **Not checked** | A5 |
@@ -57,7 +57,10 @@ fix separately), record what is large (Known Debt or here), then update the tabl
   (image-service), SMTP (notification-service, connection and send timeouts), the Shopify file
   and bulk-operation downloads, the connector's calls to the API. Each has a timeout; anything
   read into memory has a size limit.
-- **A4 Money.** Search for arithmetic on prices and amounts (`price *`, `+ price`, `reduce` over
+- **A4 Money** — **done 2026-12-28.** Every sum and percentage of money found, backend, contracts and frontend:
+  - *Made exact* (results unchanged: the old and new offer agree on 796 040 cases, `percentOff` on every price to 2 000 kr): `tradeInOffer` (contracts; store, chat estimate, Preview tab) counted in öre and hundredths of a percent instead of floats with a `1e-9` nudge; the trade-in request's `offerTotal` and `finalTotal` added with `sumMoney` (`@app/shared` `money.ts`, in öre) instead of float sums of `Decimal(10,2)`; `percentOff` (campaigns) in öre; the owner area's monthly recurring income rounded once in SQL (`round(sum(numeric))::bigint`) instead of a `float8` cast.
+  - *Already right:* Stripe amounts and VAT are integers (öre, cents) and summed as such (`payment.service.ts`, the income query's `sum`); the owner's typed prices become minor units once (`parseAmount`, frontend); display divides by 100 only to format. Sync data sends prices as numbers (`toNumber`). The content agent's price-change warning computes a percentage only to warn.
+  Was: Search for arithmetic on prices and amounts (`price *`, `+ price`, `reduce` over
   amounts, percentages in trade-in offers, VAT shares, refunds): whole minor units or `Decimal`,
   rounding stated once.
 - **A5 Indexes.** Every `findMany` / `count` `where` and `orderBy` on a large table against the

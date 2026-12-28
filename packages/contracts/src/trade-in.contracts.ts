@@ -288,18 +288,25 @@ export const TradeInDeviceSchema = z.object({
 });
 export type TradeInDevice = z.infer<typeof TradeInDeviceSchema>;
 
+// Prices and percentages have two decimals (Decimal(10,2), Decimal(5,2)): counted in
+// hundredths they are whole numbers, and öre × hundredths of a percent stays far below 2^53
+const hundredths = (value: number) => Math.round(value * 100);
+
 /**
  * The offer for a base price and the chosen answers' percentages: rounded down to the
- * step, never below 0 (answers adding up to 100 % or more give 0).
+ * step, never below 0 (answers adding up to 100 % or more give 0). Exact: counted in
+ * öre and hundredths of a percent, so no float error moves it a step.
  */
 export function tradeInOffer(
   basePrice: number,
   percents: number[],
   roundingStep: number,
 ): number {
-  const deducted = percents.reduce((sum, percent) => sum + percent, 0);
-  const offer = Math.max(0, basePrice * (1 - deducted / 100));
-  const step = roundingStep > 0 ? roundingStep : 1;
-  // A tiny epsilon keeps 4800.0000001 from rounding to 4790 because of floats
-  return Math.floor(offer / step + 1e-9) * step;
+  const kept =
+    10_000 - percents.reduce((sum, percent) => sum + hundredths(percent), 0);
+  if (kept <= 0) return 0;
+  const step = Math.max(1, hundredths(roundingStep > 0 ? roundingStep : 1));
+  // The offer in öre is base × kept / 10 000; whole steps of it
+  const steps = Math.floor((hundredths(basePrice) * kept) / (10_000 * step));
+  return (steps * step) / 100;
 }

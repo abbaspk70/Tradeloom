@@ -144,7 +144,7 @@ describe('OwnerBillingService', () => {
         },
       ])
       .mockResolvedValueOnce([
-        { currency: 'SEK', monthly: 4949.5, subscriptions: 2n },
+        { currency: 'SEK', monthly: 4950n, subscriptions: 2n },
       ]);
     prisma.subscription.groupBy.mockResolvedValue([
       { state: 'active', _count: 2 },

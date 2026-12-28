@@ -23,6 +23,19 @@ describe('tradeInOffer', () => {
   it('is not pushed a step down by float error', () => {
     // 0.1 + 0.2 style error: 1000 × 0.7 = 699.9999…
     expect(tradeInOffer(1000, [30], 10)).toBe(700);
+    expect(tradeInOffer(1000, [7], 10)).toBe(930);
+    expect(tradeInOffer(4800, [33.33], 1)).toBe(3200);
+  });
+
+  it('counts percentages and prices with two decimals exactly', () => {
+    // 1999 − 7.5 % = 1849.075 → 1849
+    expect(tradeInOffer(1999, [7.5], 1)).toBe(1849);
+    // 1999.90 − 10 % = 1799.91 with a 0.5 kr step → 1799.5
+    expect(tradeInOffer(1999.9, [10], 0.5)).toBe(1799.5);
+    // 0.1 + 0.2 % off 10 000 = 9970 exactly
+    expect(tradeInOffer(10_000, [0.1, 0.2], 1)).toBe(9970);
+    expect(tradeInOffer(4800, [99.99], 1)).toBe(0);
+    expect(tradeInOffer(4800, [99.99], 0.01)).toBe(0.48);
   });
 });
 

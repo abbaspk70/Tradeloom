@@ -27,6 +27,13 @@ export const launch = () => puppeteer.launch({ executablePath: CHROME, headless:
 export function watch(page) {
   const seen = { blocked: [], failedRequests: [] };
   const where = () => page.url().replace(SITE, '');
+  // A violation the browser reports without a console message (a caught eval, for one) is
+  // written to the console, so the filter below sees it too
+  page.evaluateOnNewDocument(() => {
+    document.addEventListener('securitypolicyviolation', (e) =>
+      console.error(`Content Security Policy violation: ${e.effectiveDirective} ${e.blockedURI || 'inline'}`),
+    );
+  });
   page.on('console', (m) => {
     if (/Content Security Policy|Refused to/i.test(m.text())) seen.blocked.push(`${where()}: ${m.text().slice(0, 180)}`);
   });

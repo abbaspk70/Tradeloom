@@ -310,7 +310,7 @@ describe('ShopBillingService', () => {
       stripe.subscriptions.update.mockResolvedValue({ id: 'sub_1' });
     });
 
-    it("moves the Stripe subscription's item to the new price, prorated, and writes what Stripe answers", async () => {
+    it("moves the Stripe subscription's item to the new price, invoicing the difference now, and writes what Stripe answers", async () => {
       await service.changePlan('t1', 'u1', {
         plan: 'tradeloom',
         interval: 'year',
@@ -323,12 +323,24 @@ describe('ShopBillingService', () => {
       );
       expect(stripe.subscriptions.update).toHaveBeenCalledWith('sub_1', {
         items: [{ id: 'si_1', price: 'price_1' }],
-        proration_behavior: 'create_prorations',
-        metadata: { tenantId: 't1' },
+        proration_behavior: 'always_invoice',
+        payment_behavior: 'pending_if_incomplete',
       });
       expect(subscriptions.syncFromStripe).toHaveBeenCalledWith({
         id: 'sub_1',
       });
+    });
+
+    it('a declined card leaves the plan unchanged: 409, Stripe’s unchanged subscription written', async () => {
+      const pending = {
+        id: 'sub_1',
+        pending_update: { expires_at: 1 },
+      };
+      stripe.subscriptions.update.mockResolvedValue(pending);
+      await expect(
+        service.changePlan('t1', 'u1', { plan: 'tradeloom', interval: 'year' }),
+      ).rejects.toMatchObject({ status: 409 });
+      expect(subscriptions.syncFromStripe).toHaveBeenCalledWith(pending);
     });
 
     it('refuses the plan it has (400) and a shop not paying (409)', async () => {

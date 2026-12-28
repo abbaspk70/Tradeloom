@@ -22,7 +22,7 @@ export const billingApi = {
   buyPack: (token: string) =>
     fetchParsed(Contracts.BillingRedirectSchema, '/billing/pack', { method: 'POST', token }),
 
-  /** Another plan or interval for a paying shop, prorated by Stripe */
+  /** Another plan or interval for a paying shop; Stripe invoices the prorated difference at once */
   changePlan: (token: string, data: ChangePaidPlanData) =>
     fetchParsed(Contracts.ShopBillingSchema, '/billing/plan', {
       method: 'PUT',

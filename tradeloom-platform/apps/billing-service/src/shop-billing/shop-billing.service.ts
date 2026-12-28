@@ -26,7 +26,8 @@ import {
 
 // A shop paying for its plan (docs/design/billing.md § 6, § 7): Settings → Billing, the
 // shop's admins. Choose a plan opens Stripe Checkout; Manage billing opens Stripe's portal
-// (card, invoices, cancel); Change plan updates the Stripe subscription with proration.
+// (card, invoices, cancel); Change plan updates the Stripe subscription and invoices the
+// prorated difference at once.
 // What was paid reaches the shop through Stripe (webhooks, or the API's answer to a plan
 // change), never through the browser coming back from Checkout.
 
@@ -225,7 +226,12 @@ export class ShopBillingService {
     return { url: session.url };
   }
 
-  /** Another plan or interval for a paying shop: Stripe prorates it on the next invoice */
+  /**
+   * Another plan or interval for a paying shop. The prorated difference is invoiced at once:
+   * on the next invoice, a yearly plan, or a move to yearly (Stripe starts a new period
+   * without an invoice), would run unpaid for up to a year. A card that is declined leaves
+   * the plan as it was (Stripe keeps the change pending and drops it).
+   */
   async changePlan(
     tenantId: string,
     userId: string,
@@ -257,12 +263,25 @@ export class ShopBillingService {
     );
     const item = itemOf(current);
     if (!item) throw new Error('The Stripe subscription has no item');
+    // metadata.tenantId is set at Checkout; a pending update takes no metadata
     const updated = await this.account.api.subscriptions.update(current.id, {
       items: [{ id: item.itemId, price: price.stripePriceId }],
-      proration_behavior: 'create_prorations',
-      metadata: { tenantId },
+      proration_behavior: 'always_invoice',
+      payment_behavior: 'pending_if_incomplete',
     });
     await this.subscriptions.syncFromStripe(updated);
+    if (updated.pending_update) {
+      this.logger.warn({
+        event: 'paid_plan_change_unpaid',
+        tenantId,
+        userId,
+        planKey: dto.plan,
+        interval: dto.interval,
+      });
+      throw new ConflictException(
+        'The card was declined, so the plan was not changed. Update the card in Manage billing and try again',
+      );
+    }
     this.logger.log({
       event: 'paid_plan_changed',
       tenantId,

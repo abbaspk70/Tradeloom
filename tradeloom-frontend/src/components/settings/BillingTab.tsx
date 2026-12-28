@@ -21,7 +21,7 @@ const CONFIRM_POLLS = 10;
 
 /**
  * Settings → Billing (docs/design/billing.md § 7), admins: the shop's plan and what it
- * pays; Choose a plan (Stripe Checkout), Change plan (prorated) and Manage billing
+ * pays; Choose a plan (Stripe Checkout), Change plan (the difference invoiced at once) and Manage billing
  * (Stripe's portal: card, invoices, cancel). What was paid arrives from Stripe, so after
  * Checkout the tab checks again until the payment is confirmed.
  */
@@ -165,7 +165,7 @@ export function BillingTab({
             title={billing.canChangePlan ? 'Change plan' : 'Choose a plan'}
             description={
               billing.canChangePlan
-                ? 'Stripe charges or credits the difference on your next invoice.'
+                ? 'Stripe charges the difference at once with your card, or credits it to your next invoices.'
                 : 'You pay by card through Stripe and can cancel at any time.'
             }
           />
@@ -268,8 +268,9 @@ export function BillingTab({
               {priceText(changeTo.prices, billing.currency, interval)} excl. VAT)?
             </p>
             <p>
-              It applies at once. Stripe charges or credits the difference for the rest of this period on your next
-              invoice.
+              It applies at once. Stripe charges the difference for the rest of this period now with your card, or credits
+              it to your next invoices. Changing between monthly and yearly starts a new period today. If the card is
+              declined, your plan stays as it is.
             </p>
             <div className="flex justify-end gap-2">
               <Button variant="secondary" onClick={() => setChangeTo(null)}>

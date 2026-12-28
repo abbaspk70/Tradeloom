@@ -1212,6 +1212,8 @@ model SyncResource {
   @@index([tenantId, provider])
   @@index([syncStatus])
   @@index([tenantId, syncStage])
+  @@index([tenantId, resourceType, resourceId])
+  @@index([tenantId, createdAt])
 }
 
 // SyncJob model - queued sync jobs for processing
@@ -1233,6 +1235,7 @@ model SyncJob {
   @@index([tenantId])
   @@index([tenantId, provider])
   @@index([status])
+  @@index([tenantId, createdAt])
 }
 
 // BulkSyncOperation model - tracks bulk sync operations across both stages
@@ -1332,6 +1335,7 @@ model IntegrationLog {
   @@index([tenantId, provider])
   @@index([level])
   @@index([createdAt])
+  @@index([tenantId, createdAt])
 }
 
 // SyncTargetConfig model - maps resource type + key to a target type/subtype
@@ -1597,6 +1601,7 @@ model TradeInRequest {
   @@unique([tenantId, number])
   @@index([tenantId, status])
   @@index([closedAt])
+  @@index([tenantId, createdAt])
 }
 
 // One device of a request, as the customer described it then (names copied: the

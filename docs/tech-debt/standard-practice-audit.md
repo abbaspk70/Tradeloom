@@ -16,7 +16,7 @@ checking the code against each one, in order, so it is not lost between sessions
 | 6 | Money: `Decimal`, numbers in sync data, minor units at Stripe, no float sums | **Done** 2026-12-28 (A4): columns match; the float sums and percentages made exact | — |
 | 7 | Public contracts change only by adding | A rule for future changes; nothing to fix | — |
 | 8 | Dependencies: exact pins, ≥ 2 weeks old, `npm audit` | **Written down** in the repository | A6 (Known Debt → Dependency audit) |
-| 9 | Indexes for new filter and sort columns | **Not checked** | A5 |
+| 9 | Indexes for new filter and sort columns | **Done** 2026-12-28 (A5): five indexes added (`20261228170000_list_and_lookup_indexes`) | — |
 | 10 | Accessibility basics | **Not checked** (newer screens follow it) | A7 |
 | 11 | Personal data register | **To do** (Known Debt → Personal data register) | A8 |
 
@@ -63,7 +63,12 @@ fix separately), record what is large (Known Debt or here), then update the tabl
   Was: Search for arithmetic on prices and amounts (`price *`, `+ price`, `reduce` over
   amounts, percentages in trade-in offers, VAT shares, refunds): whole minor units or `Decimal`,
   rounding stated once.
-- **A5 Indexes.** Every `findMany` / `count` `where` and `orderBy` on a large table against the
+- **A5 Indexes** — **done 2026-12-28.** Measured on the live server first (read-only `pg_stat_user_tables` and `EXPLAIN`): only `IntegrationLog` (97 000 rows) and `SyncResource` (6 600) are large; everything else is under 2 500 rows, and the chat tables are still empty there.
+  - `SyncResource`: the per-job lookup by tenant, resource type and id without a provider (sync follow-up, retries, deletes, collection rule requests) could not use the unique index past `tenantId` and read the whole table, about 9 200 times since the server started (60 million rows read). New `[tenantId, resourceType, resourceId]` (cost 381 → 8 on the dev copy). Its paginated list sorts by `createdAt`: new `[tenantId, createdAt]`.
+  - Tenant lists sorted by `createdAt` without a matching index: `IntegrationLog`, `SyncJob`, `TradeInRequest` get `[tenantId, createdAt]` (with one large tenant the planner walks `createdAt` and filters, which slows as shops are added).
+  - Already right: the chat tables (conversations, messages, leads, questions by tenant and time), the email log (record and once-key), payments, drafts (change set and position), the log cleanup (`createdAt`).
+  - Left: the `[tenantId]`-only indexes made redundant by these (`SyncResource`, `IntegrationLog`) stay until a cleanup migration; harmless.
+  Was: Every `findMany` / `count` `where` and `orderBy` on a large table against the
   schema's `@@index` lines; missing ones in one migration. Check the biggest tables first
   (sync resources, logs, chat messages, conversations, email messages).
 - **A6 Dependencies.** The 14 production `npm audit` findings: upgrade where a fixed release is

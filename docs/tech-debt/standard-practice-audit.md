@@ -9,7 +9,7 @@ checking the code against each one, in order, so it is not lost between sessions
 | # | Rule | State | Open |
 |---|---|---|---|
 | 1 | Untrusted HTML through `safeHtml`; the widget uses `textContent` | **Done** 2026-12-27 (both screens fixed, browser-tested; the widget's `innerHTML` is its own constant markup) | — |
-| 2 | Security headers on every page | **Done** 2026-12-27, live (`next.config.ts`, `deploy/Caddyfile`) | Inline scripts still allowed (Known Debt → Page security headers) |
+| 2 | Security headers on every page | **Done** 2026-12-27, live (`next.config.ts`, `deploy/Caddyfile`); scripts by nonce only since 2026-12-28 (`src/proxy.ts`) | Inline styles still allowed (Known Debt → Page security headers) |
 | 3 | Outbound calls have a timeout and a size limit | **Done** 2026-12-28 (A1): every outside call bounded; SMTP's limits tightened | — |
 | 4 | Queue jobs are idempotent | **Done** 2026-12-28 (A2): all 14 workers checked, nothing to fix | Two narrow repeats, accepted (A2 below) |
 | 5 | Time in UTC, calendar periods in the shop's zone | **Done** 2026-12-28 (A3): `shop-time.ts`, every day, week and month cut found moved to it | Shops' own time zones (later) |

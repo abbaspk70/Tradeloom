@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChatLookSchema, MAX_CHAT_HIDDEN_PATHS, MAX_CHAT_SUGGESTIONS, type ChatWidgetPosition } from '@tradeloom/contracts';
 import { chatApi } from '@/lib/api';
+import { useNonce } from '@/contexts/NonceContext';
 import type { ChatSettings } from '@/types';
 import { Button, Card, CardHeader, ImageInput } from '@/components/ui';
 import { ChatField as Field, chatInputClass as inputClass, fieldErrors } from './ChatField';
@@ -24,11 +25,16 @@ const toForm = (settings: ChatSettings): LookForm => ({
 });
 
 // The real widget script in a sandboxed frame: its preview mode asks nothing of the API
-// and takes the look from this window (public/chat-widget.js, data-preview)
-const PREVIEW_DOCUMENT =
-  '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>' +
-  '<body style="margin:0;background:repeating-linear-gradient(45deg,#f8fafc,#f8fafc 12px,#f1f5f9 12px,#f1f5f9 24px);min-height:100vh">' +
-  '<script src="/chat-widget.js" data-preview></script></body></html>';
+// and takes the look from this window (public/chat-widget.js, data-preview). The srcdoc frame
+// inherits this page's Content-Security-Policy, so the script carries the page's nonce
+function previewDocument(nonce: string | undefined): string {
+  const nonceAttribute = nonce ? ` nonce="${nonce}"` : '';
+  return (
+    '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>' +
+    '<body style="margin:0;background:repeating-linear-gradient(45deg,#f8fafc,#f8fafc 12px,#f1f5f9 12px,#f1f5f9 24px);min-height:100vh">' +
+    `<script src="/chat-widget.js" data-preview${nonceAttribute}></script></body></html>`
+  );
+}
 
 const DEVICES = {
   computer: { label: 'Computer', width: 440, height: 680 },
@@ -50,6 +56,7 @@ export function ChatLookTab({ getToken, onError }: { getToken: () => string | nu
   const [savedAt, setSavedAt] = useState<number | null>(null);
   const [device, setDevice] = useState<Device>('computer');
   const [previewReady, setPreviewReady] = useState(0);
+  const nonce = useNonce();
   const frame = useRef<HTMLIFrameElement>(null);
 
   useEffect(() => {
@@ -266,7 +273,7 @@ export function ChatLookTab({ getToken, onError }: { getToken: () => string | nu
           // allow-forms: the widget's message and contact forms send through their submit
           // event, which a sandbox without it never fires; still no allow-same-origin
           sandbox="allow-scripts allow-forms"
-          srcDoc={PREVIEW_DOCUMENT}
+          srcDoc={previewDocument(nonce)}
           width={shown.width}
           height={shown.height}
           className="rounded-lg border border-gray-300 bg-white"

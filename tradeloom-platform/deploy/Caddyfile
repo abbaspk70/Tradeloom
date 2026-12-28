@@ -6,7 +6,7 @@
 	encode zstd gzip
 
 	# Security headers (root CLAUDE.md → Standard Practice). HTTPS only from now on, for a
-	# year; the pages' own policy (CSP) comes from tradeloom-frontend/next.config.ts and the
+	# year; the pages' own policy (CSP, a nonce per request) comes from tradeloom-frontend/src/proxy.ts and the
 	# API's from helmet. `?` sets a header only where the service sent none (the connector's
 	# sign-in pages), so a service's own value wins.
 	header {

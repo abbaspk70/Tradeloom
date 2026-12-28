@@ -302,6 +302,8 @@ services:
       API_GATEWAY_PORT: '4000'
       # Proxies in front of the gateway (rate limit by client IP); 0 when it is reached directly
       TRUST_PROXY: ${TRUST_PROXY:-0}
+      # New shops per IP an hour; empty: 5. Raised on test stacks that sign up many shops
+      SIGNUP_LIMIT_PER_HOUR: ${SIGNUP_LIMIT_PER_HOUR:-}
       TENANT_SERVICE_HOST: tenant-service
       TENANT_SERVICE_PORT: '4001'
       AUTH_SERVICE_HOST: auth-service

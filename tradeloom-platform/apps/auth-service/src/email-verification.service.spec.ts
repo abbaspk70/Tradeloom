@@ -1,6 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import type { EmailOutbox, PrismaService } from '@app/shared';
 import { EmailVerificationService } from './email-verification.service';
+import type { SignupReviewService } from './signup-review.service';
 import { hashToken } from './token-hash';
 
 describe('EmailVerificationService', () => {
@@ -14,9 +15,11 @@ describe('EmailVerificationService', () => {
     $transaction: jest.fn(),
   };
   const emails = { queue: jest.fn() };
+  const signupReview = { approveOnConfirmedEmail: jest.fn() };
   const service = new EmailVerificationService(
     prisma as unknown as PrismaService,
     emails as unknown as EmailOutbox,
+    signupReview as unknown as SignupReviewService,
   );
   const person = {
     id: 'u1',
@@ -37,6 +40,7 @@ describe('EmailVerificationService', () => {
       await service.sendLink(person, {
         kind: 'signup_received',
         shopName: 'Fix',
+        opensOnConfirm: false,
       });
       const [{ where, create }] = prisma.emailVerificationToken.upsert.mock
         .calls[0] as [
@@ -55,6 +59,19 @@ describe('EmailVerificationService', () => {
       expect(Math.round(days)).toBe(7);
     });
 
+    it('tells the owner when confirming opens the shop', async () => {
+      await service.sendLink(person, {
+        kind: 'signup_received',
+        shopName: 'Fix',
+        opensOnConfirm: true,
+      });
+      expect(emails.queue).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ opensOnConfirm: true }) as unknown,
+        }),
+      );
+    });
+
     it('never fails the caller when the email cannot be queued', async () => {
       emails.queue.mockRejectedValue(new Error('redis down'));
       await expect(
@@ -64,10 +81,11 @@ describe('EmailVerificationService', () => {
   });
 
   describe('verify', () => {
-    const link = (expiresIn: number) => ({
+    const link = (expiresIn: number, isOwner = false) => ({
       id: 'v1',
       userId: 'u1',
       expiresAt: new Date(Date.now() + expiresIn),
+      user: { tenantId: 't1', isOwner },
     });
 
     it('confirms the email and deletes the link, found by its hash', async () => {
@@ -81,6 +99,29 @@ describe('EmailVerificationService', () => {
         where: { id: 'u1' },
         data: { emailVerifiedAt: expect.any(Date) as unknown },
       });
+    });
+
+    it("an owner's confirmation may open the waiting shop; another person's never asks", async () => {
+      prisma.emailVerificationToken.deleteMany.mockResolvedValue({ count: 1 });
+      prisma.emailVerificationToken.findUnique.mockResolvedValue(
+        link(60_000, true),
+      );
+      signupReview.approveOnConfirmedEmail.mockResolvedValue(true);
+      expect(await service.verify({ token: 'plain' })).toEqual({
+        message: 'Your email is confirmed and your shop is open',
+        shopOpened: true,
+      });
+      expect(signupReview.approveOnConfirmedEmail).toHaveBeenCalledWith('t1');
+
+      signupReview.approveOnConfirmedEmail.mockResolvedValue(false);
+      expect(await service.verify({ token: 'plain' })).toEqual({
+        message: 'Your email is confirmed',
+      });
+
+      signupReview.approveOnConfirmedEmail.mockClear();
+      prisma.emailVerificationToken.findUnique.mockResolvedValue(link(60_000));
+      await service.verify({ token: 'plain' });
+      expect(signupReview.approveOnConfirmedEmail).not.toHaveBeenCalled();
     });
 
     it('refuses an unknown or expired link (400)', async () => {

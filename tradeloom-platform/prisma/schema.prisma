@@ -2108,6 +2108,9 @@ model BillingSettings {
   packPriceEur         Int
   // The Stripe customer portal's settings Tradeloom made (card, invoices, cancel)
   stripePortalConfigId String?
+  // Signups wait for the operator (true), or open once the owner confirms the email
+  // (docs/design/signup-approval.md); only while payments are on, so a trial can be paid
+  approveSignupsByHand Boolean  @default(true)
   updatedAt            DateTime @updatedAt
 }
 

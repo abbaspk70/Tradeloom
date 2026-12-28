@@ -314,7 +314,9 @@ describe('the signup approval emails (Tradeloom’s own)', () => {
     expect(email.text).toContain(
       'Sara Berg (sara@example.test) signed up Fix <Shop> on Tradeloom, plan Chat.',
     );
-    expect(email.text).toContain('https://app.example/owner/signups');
+    expect(email.text).toContain(
+      'Nobody of the shop can sign in until you approve it: https://app.example/owner/signups',
+    );
     expect(email.html).toContain('Fix &lt;Shop&gt;');
   });
 
@@ -349,6 +351,44 @@ describe('the signup approval emails (Tradeloom’s own)', () => {
     expect(email.text).toContain(
       'https://app.example/verify-email?token=a%20b',
     );
+  });
+
+  it('says the shop opens on confirming when signups are not approved by hand', () => {
+    const owner = renderEmail(
+      {
+        kind: 'signup_received',
+        data: {
+          shopName: 'Fix Shop',
+          firstName: 'Sara',
+          token: 'tok',
+          opensOnConfirm: true,
+        },
+      },
+      TRADELOOM_TEXTS.signup_received,
+      TRADELOOM_SENDER,
+      'https://app.example',
+    );
+    expect(owner.text).toContain(
+      'Your shop opens, with its free trial, as soon as you confirm your email address here: https://app.example/verify-email?token=tok',
+    );
+    expect(owner.text).not.toContain('approved');
+    const operator = renderEmail(
+      {
+        kind: 'signup_review_alert',
+        data: {
+          shopName: 'Fix Shop',
+          ownerName: 'Sara Berg',
+          ownerEmail: 'sara@example.test',
+          opensOnConfirm: true,
+        },
+      },
+      TRADELOOM_TEXTS.signup_review_alert,
+      TRADELOOM_SENDER,
+      'https://app.example',
+    );
+    expect(operator.text).toContain('No action needed');
+    expect(operator.text).toContain('https://app.example/owner/signups');
+    expect(operator.text).not.toContain('until you approve it');
   });
 
   it('sends the confirm link alone', () => {

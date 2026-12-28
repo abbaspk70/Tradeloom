@@ -15,6 +15,10 @@ export const tenantAccessSelect = {
 export const SIGNUP_PENDING_MESSAGE =
   'Your account is waiting for approval. You get an email once it is approved.';
 
+/** A waiting shop that opens once its owner confirms the email (signups not approved by hand) */
+export const CONFIRM_EMAIL_FIRST_MESSAGE =
+  'Confirm your email first: your shop opens with the link we emailed you.';
+
 /** Why the shop's people may not sign in, or null when they may */
 export function tenantAccessRefusal(
   tenant: Pick<Tenant, 'isActive' | 'approval'>,

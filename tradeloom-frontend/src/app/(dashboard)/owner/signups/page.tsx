@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { TENANT_APPROVAL_LABELS, TenantApprovalValues } from '@tradeloom/contracts';
 import { useAuth } from '@/contexts/AuthContext';
-import { signupReviewApi } from '@/lib/api';
+import { ownerApi, signupReviewApi } from '@/lib/api';
 import type { PageMeta, SignupReview, TenantApproval } from '@/types';
 import { Card, EmptyState, PageHeader, Pagination } from '@/components/ui';
 import { shopPlanText } from '@/components/owner/owner-labels';
@@ -26,6 +26,24 @@ export default function SignupsPage() {
   const requestKey = `${approval}|${page}|${reload}`;
   const [loadedKey, setLoadedKey] = useState('');
   const isLoading = loadedKey !== requestKey;
+  // Owner → Plans → Billing settings: off, a shop opens when its owner confirms the email
+  const [byHand, setByHand] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    const token = getToken();
+    if (!token) return;
+    let cancelled = false;
+    ownerApi
+      .getBillingSettings(token)
+      .then((settings) => {
+        if (!cancelled) setByHand(settings.approveSignupsByHand);
+      })
+      // Only a note: the list works without it
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [getToken]);
 
   useEffect(() => {
     const token = getToken();
@@ -78,6 +96,13 @@ export default function SignupsPage() {
         title="Signups"
         description="Shops that signed up on Tradeloom. Nobody of a waiting or rejected shop can sign in; approving lets the owner in and emails them."
       />
+
+      {byHand === false && (
+        <p className="rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800">
+          Signups are not approved by hand: a waiting shop opens on its own when its owner confirms the email. You can
+          still approve or reject one here. Change it under Plans → Billing settings.
+        </p>
+      )}
 
       <Card>
         <div className="flex rounded-lg border border-gray-300 overflow-hidden text-sm w-fit mb-4" role="tablist">

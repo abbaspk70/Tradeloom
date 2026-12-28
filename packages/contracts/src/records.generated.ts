@@ -1070,6 +1070,7 @@ export const BillingSettingsRecordSchema = z.object({
   packPriceSek: z.number().int(),
   packPriceEur: z.number().int(),
   stripePortalConfigId: z.string().nullable(),
+  approveSignupsByHand: z.boolean(),
   updatedAt: z.iso.datetime(),
 });
 export type BillingSettingsRecord = z.infer<typeof BillingSettingsRecordSchema>;

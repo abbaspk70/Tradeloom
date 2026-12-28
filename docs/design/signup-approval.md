@@ -1,6 +1,6 @@
 # Signups wait for approval
 
-**Status:** Built 2026-12-23 · decided 2026-12-23 (wait for approval; approved on a screen in Tradeloom) · decided 2026-12-27: approval by hand until B7, then automatic (§ Manual approval until payments are live)
+**Status:** Built 2026-12-23 · decided 2026-12-23 (wait for approval; approved on a screen in Tradeloom) · decided 2026-12-27: approval by hand until B7, then automatic (§ Manual approval until payments are live) · the switch to automatic built 2026-12-28 (§ Approval on a confirmed email), left on by hand until B7
 
 ## Problem
 
@@ -38,6 +38,20 @@ Approval by hand stays **until B7** (docs/design/billing.md), then signups are a
   2. **A signup rate limit** per IP, like the password reset's.
   3. **Approve signups by hand: on / off** in the owner area's Billing settings: off at B7; switched on, signups wait as they do today, at once. The approval code and the Signups screen stay.
   4. The `signup_review_alert` email stays, as information, without an action.
+
+## Approval on a confirmed email (built 2026-12-28)
+
+The three additions above, built ahead of B7. Nothing changes on the server until the operator switches approval by hand off there.
+
+- **The switch**: `BillingSettings.approveSignupsByHand` (default on; migration `20261228200000_signups_by_hand`), **Approve signups by hand** in Owner → Plans → Billing settings. billing-service owns it and refuses off (400) while payments are off: an approved shop would be free with no end. A billing-service started without Stripe keys switches it back on (`signups_by_hand_restored`). auth-service only reads it.
+- **Off, a signup still waits, for its owner instead of the operator.** The shop is created `pending` as before, so the one access check (`tenant-access.ts`) still keeps everybody out. The answer is `{ status: 'pending', waitsFor: 'email' }` (`'approval'` when by hand); the signup page says the shop opens once the email is confirmed.
+- **Confirming opens it.** `POST /auth/verify-email` with the owner's link approves the shop when it is still `pending` and approval is not by hand (`SignupReviewService.approveOnConfirmedEmail`: `updateMany … approval: 'pending', isActive: true`, so a rejected, approved or switched-off shop is left alone), then publishes `tenant_approved`, which starts the trial (billing-service). It answers `shopOpened: true`; the page says so, and no `signup_approved` email is sent. A lost billing event is logged (`billing_approval_event_failed`) and does not fail the confirmation: the link is used up; the operator's Approve sends the event again.
+- **Sign-in before confirming** says "Confirm your email first: your shop opens with the link we emailed you." (`CONFIRM_EMAIL_FIRST_MESSAGE`), and the login page offers Send again.
+- **The emails say which way**: `signup_received` and `signup_review_alert` carry `opensOnConfirm` (absent: the by-hand text). The operator's says "No action needed" and links to the Signups screen, which notes that signups open on their own.
+- **Switching it back on** takes effect at once: a waiting shop confirmed later waits for the operator. Switching it off does not open shops already waiting; the operator approves those by hand (their owners may have confirmed already).
+- **The rate limit**: `POST /auth/signup` takes 5 signups an hour per client IP (`SIGNUP_THROTTLE`, api-gateway `throttle.ts`: the password routes' 10 a minute plus a named `hour` throttler, generous on every other route), whether or not approval is by hand. Test stacks that sign up many shops set `SIGNUP_LIMIT_PER_HOUR`; `docker-compose.prod.yml` pins it empty on the server.
+- **Verification**: unit (`billing-settings.service.spec.ts`, the signup, sign-in and verify cases in `auth.service.spec.ts`, `email-verification.service.spec.ts`, `signup-review.service.spec.ts`, the email variants in `render-email.spec.ts`, `throttle.spec.ts`); throwaway stack with payments in test mode, 27 checks (by hand as before; off: the emails, the sign-in refusal, confirming opens the shop and starts its trial, the link once; a rejected shop stays rejected; back on, a later confirmation waits; 400 for a non-boolean, 403 for a shop admin; the 9th signup in an hour a 429, login not limited) and 11 in a browser (the setting and its help, the Signups note, the signup page, the login refusal with Send again, the confirm page, then the dashboard; axe clean, no CSP violation).
+- **At B7**: switch it off on the Billing settings once live payments work.
 
 ## Ownership
 

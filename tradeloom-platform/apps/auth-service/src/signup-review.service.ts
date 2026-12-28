@@ -25,7 +25,8 @@ import { Prisma, UserRole } from '@prisma/client';
 
 // Signups waiting for Tradeloom's operator (docs/design/signup-approval.md). Platform
 // level, not one shop's: only super admins reach it, and it reads and writes every
-// tenant's approval. Owns Tenant.approval; whether a shop's people may sign in is
+// tenant's approval. While billing-service's setting says signups are not approved by
+// hand, a waiting shop opens when its owner confirms the email instead. Owns Tenant.approval; whether a shop's people may sign in is
 // tenant-access.ts. The shop's plan is billing-service's (docs/design/billing.md § 4): its
 // Subscription is read here for the list, and approval is passed on as `tenant_approved`.
 
@@ -53,6 +54,9 @@ type SignupReviewRow = Prisma.TenantGetPayload<{
   select: typeof signupReviewSelect;
 }>;
 
+// billing-service's one settings row
+const BILLING_SETTINGS_ID = 1;
+
 interface Reviewer {
   reviewerId: string;
   reviewerTenantId: string;
@@ -68,15 +72,58 @@ export class SignupReviewService {
     private readonly billing: BillingEvents,
   ) {}
 
+  /** Whether signups wait for the operator: billing-service's setting (no row: yes) */
+  async approvesByHand(): Promise<boolean> {
+    const settings = await this.prisma.billingSettings.findUnique({
+      where: { id: BILLING_SETTINGS_ID },
+      select: { approveSignupsByHand: true },
+    });
+    return settings?.approveSignupsByHand ?? true;
+  }
+
   /**
-   * Tells every super admin about a new shop. Called after the signup committed: a
-   * failed email must not fail the signup (the person could not sign up again with the
-   * same email), so each failure is logged and the shop waits on the Signups screen.
+   * A waiting shop whose owner just confirmed the email opens, when signups are not
+   * approved by hand: approval starts its trial (billing-service). A rejected shop, or one
+   * waiting while approval is by hand, stays as it is. True when it opened.
+   */
+  async approveOnConfirmedEmail(tenantId: string): Promise<boolean> {
+    if (await this.approvesByHand()) return false;
+    const { count } = await this.prisma.tenant.updateMany({
+      // A shop the operator switched off stays waiting
+      where: { id: tenantId, approval: 'pending', isActive: true },
+      data: { approval: 'approved', reviewedAt: new Date() },
+    });
+    if (count === 0) return false;
+    this.logger.log({ event: 'signup_approved_on_email', tenantId });
+    try {
+      await this.billing.publish({ kind: 'tenant_approved', tenantId });
+    } catch (error) {
+      // The link is used: failing here would leave the owner with no way to retry. A lost
+      // event leaves the subscription pending; the operator's Approve sends it again.
+      this.logger.error(
+        {
+          event: 'billing_approval_event_failed',
+          tenantId,
+          error: getErrorMessage(error),
+        },
+        getErrorStack(error),
+      );
+    }
+    return true;
+  }
+
+  /**
+   * Tells every super admin about a new shop: to approve, or, when signups are not
+   * approved by hand (`opensOnConfirm`), as information. Called after the signup
+   * committed: a failed email must not fail the signup (the person could not sign up
+   * again with the same email), so each failure is logged and the shop waits on the
+   * Signups screen.
    */
   async alertReviewers(
     tenant: { id: string; name: string },
     planName: string,
     owner: { firstName: string; lastName: string; email: string },
+    opensOnConfirm: boolean,
   ): Promise<void> {
     const reviewers = await this.prisma.user.findMany({
       where: { role: UserRole.SUPER_ADMIN, isActive: true },
@@ -101,6 +148,7 @@ export class SignupReviewService {
               ownerName: `${owner.firstName} ${owner.lastName}`,
               ownerEmail: owner.email,
               plan: planName,
+              ...(opensOnConfirm && { opensOnConfirm }),
             },
             ref: { resourceType: 'tenant', resourceId: tenant.id },
           })

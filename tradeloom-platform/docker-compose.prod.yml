@@ -103,6 +103,8 @@ services:
     environment:
       # One reverse proxy in front: client IPs from X-Forwarded-For (rate limits)
       TRUST_PROXY: ${TRUST_PROXY:-1}
+      # Always the code's limit on the server, whatever .env says
+      SIGNUP_LIMIT_PER_HOUR: ''
       CORS_ORIGINS: ${CORS_ORIGINS:-https://${APP_DOMAIN:?Set APP_DOMAIN in .env}}
 
   # Next.js frontend (tradeloom-frontend/Dockerfile, built with NEXT_PUBLIC_API_URL=/api)

@@ -8,7 +8,8 @@ import { ResendConfirmation } from '@/components/auth/ResendConfirmation';
 
 /**
  * Where the confirm email's link leads (`/verify-email?token=…`, docs/design/onboarding.md
- * OB1): confirms the address at once. The link works once, for 7 days.
+ * OB1): confirms the address at once. The link works once, for 7 days. When signups are not
+ * approved by hand, the owner's confirmation opens the shop (`shopOpened`).
  */
 export default function VerifyEmailPage() {
   return (
@@ -18,7 +19,7 @@ export default function VerifyEmailPage() {
   );
 }
 
-type State = { kind: 'checking' } | { kind: 'done' } | { kind: 'failed'; message: string };
+type State = { kind: 'checking' } | { kind: 'done'; shopOpened: boolean } | { kind: 'failed'; message: string };
 
 function VerifyEmail() {
   const searchParams = useSearchParams();
@@ -36,7 +37,7 @@ function VerifyEmail() {
     window.history.replaceState(null, '', '/verify-email');
     authApi
       .verifyEmail(token)
-      .then(() => setState({ kind: 'done' }))
+      .then((result) => setState({ kind: 'done', shopOpened: result.shopOpened === true }))
       .catch((err: unknown) =>
         setState({ kind: 'failed', message: err instanceof ApiError ? err.message : 'An unexpected error occurred' }),
       );
@@ -51,7 +52,9 @@ function VerifyEmail() {
             <div className="bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded">
               <h1 className="text-lg font-medium">Your email is confirmed</h1>
               <p className="mt-2 text-sm">
-                Thank you. If your shop is still waiting for approval, we email you as soon as it is approved.
+                {state.shopOpened
+                  ? 'Thank you. Your shop is open: sign in to start your free trial.'
+                  : 'Thank you. If your shop is still waiting for approval, we email you as soon as it is approved.'}
               </p>
             </div>
             <Link href="/login" className="font-medium text-blue-600 hover:text-blue-500">

@@ -79,7 +79,7 @@ describe('AuthService', () => {
   });
   const emails = { queue: jest.fn() };
   const config = { get: jest.fn() };
-  const signupReview = { alertReviewers: jest.fn() };
+  const signupReview = { alertReviewers: jest.fn(), approvesByHand: jest.fn() };
   const billing = { publish: jest.fn() };
   const verification = { sendLink: jest.fn() };
   const service = new AuthService(
@@ -103,6 +103,7 @@ describe('AuthService', () => {
     prisma.refreshToken.create.mockResolvedValue({});
     // signIn reads whether the shop may sign in
     prisma.tenant.findUnique.mockResolvedValue(approvedShop);
+    signupReview.approvesByHand.mockResolvedValue(true);
   });
 
   describe('login', () => {
@@ -181,6 +182,34 @@ describe('AuthService', () => {
         expect(refused.status).toBe(403);
       }
       expect(prisma.refreshToken.create).not.toHaveBeenCalled();
+    });
+
+    it('tells a waiting owner to confirm the email when that opens the shop', async () => {
+      const owner = { ...user, isOwner: true, emailVerifiedAt: null };
+      prisma.user.findFirst.mockResolvedValue(owner);
+      prisma.tenant.findUnique.mockResolvedValue({
+        isActive: true,
+        approval: 'pending',
+      });
+      const login = () =>
+        refusal(service.login({ email: user.email, password: PASSWORD }));
+      expect(await login()).toEqual({
+        status: 403,
+        message:
+          'Your account is waiting for approval. You get an email once it is approved.',
+      });
+      signupReview.approvesByHand.mockResolvedValue(false);
+      expect(await login()).toEqual({
+        status: 403,
+        message:
+          'Confirm your email first: your shop opens with the link we emailed you.',
+      });
+      // Confirmed already (before approval by hand was switched off): the operator decides
+      prisma.user.findFirst.mockResolvedValue({
+        ...owner,
+        emailVerifiedAt: new Date(),
+      });
+      expect((await login()).message).toMatch(/waiting for approval/);
     });
 
     it('loses its access tokens at once', async () => {
@@ -557,7 +586,7 @@ describe('AuthService', () => {
         Promise.resolve({ ...user, ...data, id: 'u2' }),
       );
       const result = await service.signup(dto);
-      expect(result).toEqual({ status: 'pending' });
+      expect(result).toEqual({ status: 'pending', waitsFor: 'approval' });
       expect(prisma.tenant.create).toHaveBeenCalledWith({
         data: expect.objectContaining({
           approval: 'pending',
@@ -575,11 +604,12 @@ describe('AuthService', () => {
         { id: 't2', name: 'Shop' },
         'Tradeloom',
         expect.objectContaining({ id: 'u2', email: dto.email }),
+        false,
       );
       // The owner hears the signup arrived, with the confirm link (onboarding.md OB1)
       expect(verification.sendLink).toHaveBeenCalledWith(
         expect.objectContaining({ id: 'u2', email: dto.email }),
-        { kind: 'signup_received', shopName: 'Shop' },
+        { kind: 'signup_received', shopName: 'Shop', opensOnConfirm: false },
       );
       // billing-service makes its subscription; approval comes later
       expect(billing.publish).toHaveBeenCalledTimes(1);
@@ -588,6 +618,35 @@ describe('AuthService', () => {
         tenantId: 't2',
         plan: 'tradeloom',
       });
+    });
+
+    it('waits for the confirmed email instead when signups are not approved by hand', async () => {
+      signupReview.approvesByHand.mockResolvedValue(false);
+      prisma.user.findFirst.mockResolvedValue(null);
+      prisma.tenant.findUnique.mockResolvedValueOnce(null);
+      prisma.tenant.create.mockResolvedValue({ id: 't5', name: 'Shop' });
+      prisma.user.create.mockImplementation(({ data }: { data: object }) =>
+        Promise.resolve({ ...user, ...data, id: 'u5' }),
+      );
+      expect(await service.signup(dto)).toEqual({
+        status: 'pending',
+        waitsFor: 'email',
+      });
+      // Still waiting: confirming the email opens it (signup-approval.md)
+      expect(prisma.tenant.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ approval: 'pending' }) as unknown,
+      });
+      expect(prisma.refreshToken.create).not.toHaveBeenCalled();
+      expect(verification.sendLink).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 'u5' }),
+        { kind: 'signup_received', shopName: 'Shop', opensOnConfirm: true },
+      );
+      expect(signupReview.alertReviewers).toHaveBeenCalledWith(
+        { id: 't5', name: 'Shop' },
+        'Tradeloom',
+        expect.objectContaining({ id: 'u5' }),
+        true,
+      );
     });
 
     it('refuses a plan the Plans screen does not offer (400)', async () => {
@@ -607,7 +666,10 @@ describe('AuthService', () => {
         Promise.resolve({ ...user, ...data, id: 'u4' }),
       );
       billing.publish.mockRejectedValue(new Error('redis down'));
-      await expect(service.signup(dto)).resolves.toEqual({ status: 'pending' });
+      await expect(service.signup(dto)).resolves.toEqual({
+        status: 'pending',
+        waitsFor: 'approval',
+      });
     });
 
     it('starts the shop with the features of the plan asked for', async () => {

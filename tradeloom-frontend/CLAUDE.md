@@ -93,7 +93,9 @@ src/
                                 # Sections whose screens the shop's plan lacks are hidden (`planAllows`, src/lib/plan-features.ts: screen → feature, tested);
                                 # the dashboard layout shows "Not in your plan" on such a screen, and the dashboard and Drafts leave out what the plan lacks.
                                 # A new screen of a feature goes into SCREEN_FEATURES.
-                                # The signup page shows "waiting for approval" when /auth/signup answers { status: 'pending' } (no session), with Send again for the confirm link.
+                                # The signup page shows "waiting for approval" when /auth/signup answers { status: 'pending' } (no session), or "opens as soon as you confirm your email" with waitsFor 'email', with Send again for the confirm link;
+                                # the login page offers Send again when sign-in answers "Confirm your email first", and the confirm page says the shop is open (shopOpened).
+                                # Plans → Billing settings has Approve signups by hand (off only with card payments on); the Signups screen notes when it is off.
                                 # The dashboard shows EmailConfirmBanner (components/auth) while the person's emailVerifiedAt is null; the Signups screen shows whether the owner confirmed.
                                 # A new screen goes into a section's pages, not a new top item
     ui/                         # Reusable design system components

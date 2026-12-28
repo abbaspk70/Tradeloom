@@ -24,6 +24,12 @@ export const CurrentUserResponseSchema = UserResponseSchema.extend({
 export type CurrentUserResponse = z.infer<typeof CurrentUserResponseSchema>;
 
 export const MessageResponseSchema = z.object({ message: z.string() });
+
+/** POST /auth/verify-email: `shopOpened` when confirming opened a waiting shop (signups not approved by hand) */
+export const VerifyEmailResultSchema = MessageResponseSchema.extend({
+  shopOpened: z.boolean().optional(),
+});
+export type VerifyEmailResult = z.infer<typeof VerifyEmailResultSchema>;
 export type MessageResponse = z.infer<typeof MessageResponseSchema>;
 
 // GET /auth/me/data: what Tradeloom keeps about the signed-in person (docs/design/personal-data.md →

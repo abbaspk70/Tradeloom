@@ -4,6 +4,11 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/contexts/AuthContext';
 import { ApiError } from '@/lib/api';
+import { ResendConfirmation } from '@/components/auth/ResendConfirmation';
+
+// The refusal for a shop that opens once its owner confirms the email (auth-service's
+// CONFIRM_EMAIL_FIRST_MESSAGE): offer the link again
+const CONFIRM_FIRST = 'Confirm your email first';
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -101,6 +106,11 @@ export default function LoginPage() {
             {isLoading ? 'Signing in...' : 'Sign in'}
           </button>
         </form>
+        {error.startsWith(CONFIRM_FIRST) && (
+          <div className="text-center">
+            <ResendConfirmation email={email} />
+          </div>
+        )}
       </div>
     </div>
   );

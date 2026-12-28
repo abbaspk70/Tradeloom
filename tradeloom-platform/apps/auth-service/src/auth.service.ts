@@ -7,7 +7,12 @@ import { randomUUID } from 'crypto';
 import { hashToken } from './token-hash';
 import { SignupReviewService } from './signup-review.service';
 import { EmailVerificationService } from './email-verification.service';
-import { tenantAccessRefusal, tenantAccessSelect } from './tenant-access';
+import {
+  CONFIRM_EMAIL_FIRST_MESSAGE,
+  SIGNUP_PENDING_MESSAGE,
+  tenantAccessRefusal,
+  tenantAccessSelect,
+} from './tenant-access';
 import {
   BillingEvents,
   DEFAULT_PLAN_KEY,
@@ -77,9 +82,10 @@ export class AuthService {
 
   /**
    * Combined signup: creates tenant + owner user in one transaction. The shop waits
-   * for a super admin's approval (docs/design/signup-approval.md), so no session is
-   * returned; SIGNUP_AUTO_APPROVE=true (test stacks only, never on the server)
-   * approves it at once and signs in.
+   * (docs/design/signup-approval.md), so no session is returned: for a super admin's
+   * approval, or, when signups are not approved by hand, for the owner to confirm the
+   * email. SIGNUP_AUTO_APPROVE=true (test stacks only, never on the server) approves it
+   * at once and signs in.
    */
   async signup(signupDto: SignupDto): Promise<SignupResult> {
     const autoApprove =
@@ -148,27 +154,33 @@ export class AuthService {
     });
 
     await this.tellBilling(result.tenant.id, plan.key, autoApprove);
-    // The confirm link (docs/design/onboarding.md OB1); a waiting owner also hears the signup arrived
-    await this.verification.sendLink(
-      result.user,
-      autoApprove
-        ? { kind: 'email_confirm' }
-        : { kind: 'signup_received', shopName: result.tenant.name },
-    );
     if (autoApprove) {
+      await this.verification.sendLink(result.user, { kind: 'email_confirm' });
       return { status: 'approved', ...(await this.signIn(result.user)) };
     }
+    const opensOnConfirm = !(await this.signupReview.approvesByHand());
+    // The confirm link (docs/design/onboarding.md OB1), with the news that the signup arrived
+    await this.verification.sendLink(result.user, {
+      kind: 'signup_received',
+      shopName: result.tenant.name,
+      opensOnConfirm,
+    });
     this.logger.log({
       event: 'signup_pending',
       tenantId: result.tenant.id,
       plan: plan.key,
+      waitsFor: opensOnConfirm ? 'email' : 'approval',
     });
     await this.signupReview.alertReviewers(
       result.tenant,
       plan.name,
       result.user,
+      opensOnConfirm,
     );
-    return { status: 'pending' };
+    return {
+      status: 'pending',
+      waitsFor: opensOnConfirm ? 'email' : 'approval',
+    };
   }
 
   /**
@@ -518,6 +530,19 @@ export class AuthService {
    * refresh, accepting an invitation) comes here, so a shop waiting for approval,
    * rejected or deactivated gets none (403: signed in, not allowed).
    */
+  /** A waiting shop that opens with its owner's confirmed email says so instead */
+  private async waitingRefusal(user: User, refusal: string): Promise<string> {
+    if (
+      refusal === SIGNUP_PENDING_MESSAGE &&
+      user.isOwner &&
+      !user.emailVerifiedAt &&
+      !(await this.signupReview.approvesByHand())
+    ) {
+      return CONFIRM_EMAIL_FIRST_MESSAGE;
+    }
+    return refusal;
+  }
+
   async signIn(user: User): Promise<TokenResponseDto> {
     const tenant = await this.prisma.tenant.findUnique({
       where: { id: user.tenantId },
@@ -527,7 +552,7 @@ export class AuthService {
       ? tenantAccessRefusal(tenant)
       : 'This shop no longer exists.';
     if (refusal) {
-      return throwForbidden(refusal);
+      return throwForbidden(await this.waitingRefusal(user, refusal));
     }
     const payload: JwtPayload = {
       sub: user.id,

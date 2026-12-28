@@ -22,7 +22,7 @@ A new shop's way in has gaps (noted 2026-12-27):
 | OB4 | Reminder emails while a trial's setup has stalled (one at day 3, one at day 10; never after the checklist is done) | Not started; needs payments on (B7) to matter |
 | OB5 | Help in the app and a support contact | Not started; waits for the website and brand (B7) |
 
-The signup rate limit per IP and automatic approval stay in B7 (signup-approval.md § Manual approval until payments are live). Signup already shares the password routes' limit (10 a minute per IP, `PASSWORD_THROTTLE`); B7 adds an hourly one.
+The signup rate limit per IP and approval on a confirmed email are built (2026-12-28, signup-approval.md § Approval on a confirmed email); approval stays by hand until B7 switches it off.
 
 ## Still open
 
@@ -30,8 +30,8 @@ Noted 2026-12-27, after OB1–OB3 went live:
 
 1. **OB4, reminder emails for a stalled setup** (after B7): Tradeloom's own emails to the shop's admins at trial day 3 and day 10 while the dashboard's checklists are not done, naming the next step; none once they are done or the shop pays. Needs the checklist's "done" on the server: today the steps are computed in the frontend only (`setup-steps.ts`, `chat-setup.ts`), so OB4 moves that check to a backend that may read the counts (billing-service's clock sends it, the counts come from the services that own them; no new TCP dependency: decide the route when built).
 2. **OB5, help in the app and a support contact** (after the website and brand, B7): a help link per screen and a way to reach Tradeloom from the app; the operator's support address is not decided.
-3. **The trial waits for a confirmed email** (B7, billing.md): built is only the confirmation itself; until then an unconfirmed person is shown the banner and nothing is locked.
-4. **An hourly signup limit per IP** (B7): today signup shares the password routes' 10 a minute.
+3. ~~**The trial waits for a confirmed email**~~: built 2026-12-28 (with approval by hand off, the shop opens and its trial starts when the owner confirms; signup-approval.md § Approval on a confirmed email).
+4. ~~**An hourly signup limit per IP**~~: built 2026-12-28 (5 an hour, `SIGNUP_THROTTLE`).
 5. **The Shops screen does not show whether the owner confirmed the email** (only Signups does). Add it if the operator needs it there.
 6. **The checklists cannot be hidden by the shop**; a fresh shop on the full Tradeloom plan sees 17 steps on two cards. Revisit (merge the cards, or a Hide button) if shops find it long.
 7. ~~**The services import never removes**~~: done 2026-12-27, see OB3 → Remove the services not in the file.

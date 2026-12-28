@@ -1,11 +1,18 @@
-import { Injectable, Logger } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  Logger,
+  OnModuleInit,
+} from '@nestjs/common';
 import { PrismaService } from '@app/shared';
 import type { BillingSettings, SaveBillingSettingsDto } from '@app/shared';
 import type { Prisma } from '@prisma/client';
 import { StripeAccount } from '../stripe/stripe-account';
 
-// The one row of billing settings (docs/design/billing.md § 2): trial, grace and the
-// extra-messages pack. Seeded by the migration; used by trials and packs (B4, B5).
+// The one row of billing settings (docs/design/billing.md § 2): trial, grace, the
+// extra-messages pack, and whether signups wait for the operator (signup-approval.md;
+// auth-service reads it at signup and when an email is confirmed). Seeded by the
+// migration; used by trials and packs (B4, B5).
 const SETTINGS_ID = 1;
 
 const settingsSelect = {
@@ -15,16 +22,33 @@ const settingsSelect = {
   packMessages: true,
   packPriceSek: true,
   packPriceEur: true,
+  approveSignupsByHand: true,
 } satisfies Prisma.BillingSettingsSelect;
 
 @Injectable()
-export class BillingSettingsService {
+export class BillingSettingsService implements OnModuleInit {
   private readonly logger = new Logger(BillingSettingsService.name);
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly account: StripeAccount,
   ) {}
+
+  /**
+   * Signups open without the operator only while payments are on: otherwise an approved
+   * shop is free with no end. A server started without Stripe's keys switches approval
+   * by hand back on.
+   */
+  async onModuleInit() {
+    if (this.account.mode !== 'off') return;
+    const { count } = await this.prisma.billingSettings.updateMany({
+      where: { id: SETTINGS_ID, approveSignupsByHand: false },
+      data: { approveSignupsByHand: true },
+    });
+    if (count > 0) {
+      this.logger.warn({ event: 'signups_by_hand_restored' });
+    }
+  }
 
   /** The settings, and whether shops can pay yet (Stripe's keys on this server) */
   async get(): Promise<BillingSettings> {
@@ -37,6 +61,11 @@ export class BillingSettingsService {
 
   /** Saves them; the trial's messages reach every shop in a trial without its own deal's */
   async save(dto: SaveBillingSettingsDto): Promise<BillingSettings> {
+    if (!dto.approveSignupsByHand && this.account.mode === 'off') {
+      throw new BadRequestException(
+        'Signups can open without your approval only while payments are on: a trial must end with a way to pay',
+      );
+    }
     const trials = await this.prisma.$transaction(async (tx) => {
       await tx.billingSettings.update({
         where: { id: SETTINGS_ID },

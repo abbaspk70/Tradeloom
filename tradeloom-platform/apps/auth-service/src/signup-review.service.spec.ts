@@ -27,6 +27,7 @@ const shop = (approval: string, features = ['catalog', 'chat']) => ({
 describe('SignupReviewService', () => {
   const prisma = {
     user: { findMany: jest.fn() },
+    billingSettings: { findUnique: jest.fn() },
     tenant: {
       findMany: jest.fn(),
       findUnique: jest.fn(),
@@ -67,6 +68,7 @@ describe('SignupReviewService', () => {
         { id: 't2', name: 'Fix Shop' },
         'Chat',
         owner,
+        false,
       );
       expect(prisma.user.findMany).toHaveBeenCalledWith({
         where: { role: 'SUPER_ADMIN', isActive: true },
@@ -88,12 +90,80 @@ describe('SignupReviewService', () => {
       );
     });
 
+    it('says so when the shop opens on its own (signups not approved by hand)', async () => {
+      prisma.user.findMany.mockResolvedValue([{ email: 'a@example.test' }]);
+      await service.alertReviewers(
+        { id: 't2', name: 'Fix Shop' },
+        'Chat',
+        owner,
+        true,
+      );
+      expect(emails.queue).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ opensOnConfirm: true }) as unknown,
+        }),
+      );
+    });
+
     it('does not fail the signup when an email cannot be queued', async () => {
       prisma.user.findMany.mockResolvedValue([{ email: 'a@example.test' }]);
       emails.queue.mockRejectedValue(new Error('redis down'));
       await expect(
-        service.alertReviewers({ id: 't2', name: 'Fix Shop' }, 'Chat', owner),
+        service.alertReviewers(
+          { id: 't2', name: 'Fix Shop' },
+          'Chat',
+          owner,
+          false,
+        ),
       ).resolves.toBeUndefined();
+    });
+  });
+
+  describe('approval on a confirmed email', () => {
+    it('reads billing-service’s setting; by hand without a row', async () => {
+      prisma.billingSettings.findUnique.mockResolvedValueOnce(null);
+      expect(await service.approvesByHand()).toBe(true);
+      prisma.billingSettings.findUnique.mockResolvedValueOnce({
+        approveSignupsByHand: false,
+      });
+      expect(await service.approvesByHand()).toBe(false);
+    });
+
+    it('opens only a waiting shop, and only when signups are not approved by hand', async () => {
+      prisma.billingSettings.findUnique.mockResolvedValue({
+        approveSignupsByHand: true,
+      });
+      expect(await service.approveOnConfirmedEmail('t2')).toBe(false);
+      expect(prisma.tenant.updateMany).not.toHaveBeenCalled();
+
+      prisma.billingSettings.findUnique.mockResolvedValue({
+        approveSignupsByHand: false,
+      });
+      prisma.tenant.updateMany.mockResolvedValue({ count: 1 });
+      expect(await service.approveOnConfirmedEmail('t2')).toBe(true);
+      expect(prisma.tenant.updateMany).toHaveBeenCalledWith({
+        where: { id: 't2', approval: 'pending', isActive: true },
+        data: { approval: 'approved', reviewedAt: expect.any(Date) as unknown },
+      });
+      expect(billing.publish).toHaveBeenCalledWith({
+        kind: 'tenant_approved',
+        tenantId: 't2',
+      });
+      // Approved (no email: the confirm page says it), so no review email either
+      expect(emails.queue).not.toHaveBeenCalled();
+    });
+
+    it('leaves an approved or rejected shop, and survives a lost billing event', async () => {
+      prisma.billingSettings.findUnique.mockResolvedValue({
+        approveSignupsByHand: false,
+      });
+      prisma.tenant.updateMany.mockResolvedValue({ count: 0 });
+      expect(await service.approveOnConfirmedEmail('t2')).toBe(false);
+      expect(billing.publish).not.toHaveBeenCalled();
+
+      prisma.tenant.updateMany.mockResolvedValue({ count: 1 });
+      billing.publish.mockRejectedValue(new Error('redis down'));
+      expect(await service.approveOnConfirmedEmail('t2')).toBe(true);
     });
   });
 

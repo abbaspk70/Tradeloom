@@ -532,6 +532,7 @@ function BillingSettingsCard() {
   const { getToken } = useAuth();
   const [form, setForm] = useState<Record<string, string> | null>(null);
   const [payments, setPayments] = useState<PaymentsMode | null>(null);
+  const [byHand, setByHand] = useState(true);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -545,6 +546,7 @@ function BillingSettingsCard() {
         if (cancelled) return;
         setForm(settingsForm(settings));
         setPayments(settings.payments);
+        setByHand(settings.approveSignupsByHand);
       })
       .catch((err: unknown) => {
         if (!cancelled)
@@ -575,8 +577,10 @@ function BillingSettingsCard() {
         >),
         packPriceSek: sek,
         packPriceEur: eur,
+        approveSignupsByHand: byHand,
       });
       setForm(settingsForm(saved));
+      setByHand(saved.approveSignupsByHand);
       setMessage({ ok: true, text: 'Billing settings saved' });
     } catch (err) {
       setMessage({ ok: false, text: err instanceof Error ? err.message : 'The settings could not be saved' });
@@ -635,6 +639,26 @@ function BillingSettingsCard() {
             Extra pack now: {formatAmount(parseAmount(form.packPriceSek) ?? 0, 'SEK')} /{' '}
             {formatAmount(parseAmount(form.packPriceEur) ?? 0, 'EUR')} excl. VAT
           </p>
+          <div>
+            <label className="flex items-start gap-2">
+              <input
+                type="checkbox"
+                className="mt-0.5 h-4 w-4"
+                checked={byHand}
+                // Off only with card payments on: a trial must end with a way to pay
+                disabled={payments === 'off' && byHand}
+                onChange={(e) => setByHand(e.target.checked)}
+                aria-describedby="signups-by-hand-help"
+              />
+              <span className="text-gray-700">Approve signups by hand</span>
+            </label>
+            <p id="signups-by-hand-help" className="mt-1 ml-6 text-xs text-gray-500">
+              {byHand
+                ? 'A new shop waits on the Signups screen until you approve it.'
+                : 'A new shop opens, with its trial, once its owner confirms the email. You still get an email for each signup.'}
+              {payments === 'off' && byHand && ' Can be switched off once card payments are on.'}
+            </p>
+          </div>
           {message && <p className={message.ok ? 'text-green-700' : 'text-red-700'}>{message.text}</p>}
           <button
             type="button"

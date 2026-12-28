@@ -70,6 +70,7 @@ describe('plans as data', () => {
       packMessages: 1000,
       packPriceSek: 14900,
       packPriceEur: 1400,
+      approveSignupsByHand: true,
     };
     expect(SaveBillingSettingsSchema.safeParse(settings).success).toBe(true);
     expect(

@@ -16,10 +16,19 @@ export const TENANT_APPROVAL_LABELS: Record<TenantApproval, string> = {
   rejected: 'Rejected',
 };
 
-/** POST /auth/signup: a session only when the shop is approved at once (test stacks) */
+/**
+ * POST /auth/signup: a session only when the shop is approved at once (test stacks).
+ * A waiting shop waits for the operator (`approval`; absent in older answers) or, when
+ * signups are not approved by hand, for its owner to confirm the email (`email`).
+ */
+export const SignupWaitSchema = z.enum(['approval', 'email']);
+export type SignupWait = z.infer<typeof SignupWaitSchema>;
 export const SignupResultSchema = z.discriminatedUnion('status', [
   TokenResponseSchema.extend({ status: z.literal('approved') }),
-  z.object({ status: z.literal('pending') }),
+  z.object({
+    status: z.literal('pending'),
+    waitsFor: SignupWaitSchema.optional(),
+  }),
 ]);
 export type SignupResult = z.infer<typeof SignupResultSchema>;
 

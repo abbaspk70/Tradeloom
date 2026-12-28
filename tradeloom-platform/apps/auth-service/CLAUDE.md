@@ -16,14 +16,14 @@ Handles all authentication concerns: user registration, login, JWT issuance, tok
 |---|---|
 | **Owns** | The shop's people and sign-in: `User`, `RefreshToken`, `PasswordResetToken`, `EmailVerificationToken`, `ApiToken`, `TeamInvite`, `OAuthClient`, `OAuthAuthorizationCode`; issuing and validating JWTs. Signup creates the `Tenant` row (with the chosen plan's features and messages) in the same transaction as its first user, and the operator's approval or rejection sets its approval state |
 | **Takes in** | TCP from the gateway only |
-| **Reads, never writes** | `Plan` (billing-service's: the offered plans at signup); the shop's `Tenant` row for access (approved, active, `features`) on every sign-in and token check |
+| **Reads, never writes** | `Plan` (billing-service's: the offered plans at signup); `BillingSettings.approveSignupsByHand` (billing-service's: whether a signup waits for the operator or for its owner's confirmed email, at signup, sign-in and confirmation); the shop's `Tenant` row for access (approved, active, `features`) on every sign-in and token check |
 | **Answers (TCP)** | `AUTH_*` (signup, login, refresh, `AUTH_VALIDATE_TOKEN` for every gateway request, `AUTH_VALIDATE_API_TOKEN`, passwords, email confirmation, profile, the person's own data), `AUTH_API_TOKEN_*`, `TEAM_*`, `SIGNUP_REVIEW_*`, `OAUTH_*` |
 | **Calls** | After the write commits: emails through `EmailOutbox` (`password_reset`, `team_invite`, the signup emails, `email_confirm`, `signup_review_alert`) and `tenant_signed_up` / `tenant_approved` on the `billing-events` queue. No TCP calls |
 | **Never** | Changes a shop's plan, features or allowance after signup (billing-service); edits the shop's profile, locations or settings (tenant-service); stores a token unhashed; logs an address, a password or a token |
 
 ## Responsibilities
 
-- User registration (creates User + Tenant atomically); the shop waits for a super admin's approval (`SignupReviewService`, docs/design/signup-approval.md)
+- User registration (creates User + Tenant atomically); the shop waits for a super admin's approval (`SignupReviewService`, docs/design/signup-approval.md), or, with approval by hand off, for its owner to confirm the email: the confirmation approves it (`approveOnConfirmedEmail`) and `tenant_approved` starts the trial
 - Shop access (`tenant-access.ts`): a shop waiting for approval, rejected or deactivated gets no session (`signIn`, 403) and its tokens stop working (`validateToken`, API tokens, OAuth)
 - Shop plans: `Tenant.features` is passed on with every validated token and API token (the gateway's `@RequiresFeature` check) and with `/auth/me`; the operator sets it (`SignupReviewService.setFeatures`, docs/design/chatbot.md § 1)
 - Login — validates credentials, returns `accessToken` + `refreshToken`
@@ -72,7 +72,7 @@ src/
 
 | Pattern | Description |
 |---|---|
-| `AUTH_SIGNUP` | Create tenant (pending, with the features of the plan asked for: `plan`, absent = every feature) + admin user, email every super admin (`signup_review_alert`, naming the plan), answer `{ status: 'pending' }`; with `SIGNUP_AUTO_APPROVE=true` (test stacks; pinned false on the server) approved at once with tokens |
+| `AUTH_SIGNUP` | Create tenant (pending, with the features of the plan asked for: `plan`, absent = every feature) + admin user, email every super admin (`signup_review_alert`, naming the plan), answer `{ status: 'pending', waitsFor: 'approval' | 'email' }`; with `SIGNUP_AUTO_APPROVE=true` (test stacks; pinned false on the server) approved at once with tokens |
 | `SIGNUP_REVIEW_LIST` / `_APPROVE` / `_REJECT` / `_SET_FEATURES` | Super admins (at the gateway): signups by approval with their plan, paginated; approve (waiting or rejected; emails the owner `signup_approved` once) or reject (waiting only, 409 otherwise); set the shop's whole list of features (any state); never the reviewer's own shop (400) |
 | `OWNER_SHOP_LIST` | Super admins (at the gateway): every shop, newest first, paginated, `search` and `approval`; read-only, the one list across shops (docs/design/billing.md § 1) |
 | `AUTH_LOGIN` | Check credentials, return tokens |
@@ -81,7 +81,7 @@ src/
 | `AUTH_GET_USER` | The caller's user, without the password, with the shop's `features` (`CurrentUserResponseSchema`) |
 | `AUTH_FORGOT_PASSWORD` | Create a reset token and queue the reset email (`password_reset`, `EmailOutbox`; the link opens the frontend's `/reset-password`). At most one email a minute per account: a second request within that minute sends nothing and answers the same |
 | `AUTH_RESET_PASSWORD` | Use a reset token, set the password (and count the email as confirmed) |
-| `AUTH_VERIFY_EMAIL` | Public: use a confirm link (400 when used, unknown or expired); sets `emailVerifiedAt` |
+| `AUTH_VERIFY_EMAIL` | Public: use a confirm link (400 when used, unknown or expired); sets `emailVerifiedAt`; an owner's link opens the waiting, active shop when approval by hand is off (`shopOpened: true`, `tenant_approved`) |
 | `AUTH_RESEND_VERIFICATION` | Public, by address: a new confirm link, at most one a minute, nothing for an unknown or confirmed address; the answer is always the same |
 | `AUTH_UPDATE_PROFILE` / `AUTH_CHANGE_PASSWORD` | The caller's own profile and password |
 | `AUTH_MY_DATA` / `AUTH_DELETE_ACCOUNT` | The caller's own data as one export (no hashes), and deleting the caller's own account with their password (400 for a wrong one, the owner and the platform owner); `MyAccountService`, docs/design/personal-data.md → A person's own data |

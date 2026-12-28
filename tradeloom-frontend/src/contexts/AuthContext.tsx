@@ -12,7 +12,8 @@ interface AuthContextType {
   isAuthenticated: boolean;
   /** Signs in, then goes to `next` (a path on this site) or the dashboard */
   login: (email: string, password: string, next?: string | null) => Promise<void>;
-  signup: (data: SignupData) => Promise<'pending' | 'signed-in'>;
+  /** Waiting for the operator, waiting for the owner's confirmed email, or signed in */
+  signup: (data: SignupData) => Promise<'waiting-approval' | 'waiting-email' | 'signed-in'>;
   /** Accepts a team invitation (its link's token) and signs the new member in */
   acceptInvite: (token: string, password: string) => Promise<void>;
   logout: () => void;
@@ -111,8 +112,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signup = async (data: SignupData) => {
     const result = await authApi.signup(data);
-    // The shop waits for Tradeloom's approval (docs/design/signup-approval.md): no session yet
-    if (result.status === 'pending') return 'pending';
+    // The shop waits (docs/design/signup-approval.md): no session yet
+    if (result.status === 'pending') return result.waitsFor === 'email' ? 'waiting-email' : 'waiting-approval';
     const tokens = { accessToken: result.accessToken, refreshToken: result.refreshToken, expiresIn: result.expiresIn };
     storeTokens(tokens);
     await fetchUser(tokens.accessToken);

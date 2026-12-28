@@ -40,7 +40,11 @@ import type {
 import { Public } from '../decorators/public.decorator';
 import { CurrentUser } from '../decorators/current-user.decorator';
 import { ZodBody } from '../decorators/zod.decorator';
-import { PASSWORD_THROTTLE, REFRESH_THROTTLE } from '../throttle';
+import {
+  PASSWORD_THROTTLE,
+  REFRESH_THROTTLE,
+  SIGNUP_THROTTLE,
+} from '../throttle';
 
 @Controller('auth')
 export class AuthController {
@@ -49,7 +53,7 @@ export class AuthController {
   ) {}
 
   @Public()
-  @Throttle(PASSWORD_THROTTLE)
+  @Throttle(SIGNUP_THROTTLE)
   @Post('signup')
   async signup(@ZodBody(SignupSchema) signupDto: SignupDto) {
     // Creates both tenant and owner user in one call

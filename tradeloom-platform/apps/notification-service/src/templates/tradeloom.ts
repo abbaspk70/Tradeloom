@@ -45,7 +45,7 @@ If you did not expect this, ignore this email.`,
     subject: 'New Tradeloom signup: {shop_name}',
     body: `{owner_name} ({owner_email}) signed up {shop_name} on Tradeloom, plan {plan}.
 
-Nobody of the shop can sign in until you approve it: {signups_link}`,
+{what_now} {signups_link}`,
   },
   signup_approved: {
     subject: 'Your Tradeloom account is approved',
@@ -57,9 +57,7 @@ Nobody of the shop can sign in until you approve it: {signups_link}`,
     subject: 'We got your Tradeloom signup for {shop_name}',
     body: `Hi {first_name},
 
-Thank you for signing up {shop_name} on Tradeloom. We look at every new shop before it opens, and email you as soon as yours is approved.
-
-Meanwhile, please confirm your email address here: {confirm_link}
+Thank you for signing up {shop_name} on Tradeloom. {next_step}
 
 The link works once, for 7 days.
 
@@ -168,6 +166,9 @@ export const signupReviewAlertValues = (
   owner_name: data.ownerName,
   owner_email: data.ownerEmail,
   plan: data.plan ?? 'Tradeloom',
+  what_now: data.opensOnConfirm
+    ? 'No action needed: signups are not approved by hand, so the shop opens when its owner confirms the email. It is on the Signups screen:'
+    : 'Nobody of the shop can sign in until you approve it:',
   signups_link: `${appUrl}/owner/signups`,
 });
 
@@ -344,11 +345,17 @@ const confirmLink = (token: string, appUrl: string): string =>
 export const signupReceivedValues = (
   data: EmailData['signup_received'],
   appUrl: string,
-): EmailValues => ({
-  shop_name: data.shopName,
-  first_name: data.firstName,
-  confirm_link: confirmLink(data.token, appUrl),
-});
+): EmailValues => {
+  const link = confirmLink(data.token, appUrl);
+  return {
+    shop_name: data.shopName,
+    first_name: data.firstName,
+    // One value with the link in it: the two cases differ in more than a sentence
+    next_step: data.opensOnConfirm
+      ? `Your shop opens, with its free trial, as soon as you confirm your email address here: ${link}`
+      : `We look at every new shop before it opens, and email you as soon as yours is approved.\n\nMeanwhile, please confirm your email address here: ${link}`,
+  };
+};
 
 export const emailConfirmValues = (
   data: EmailData['email_confirm'],

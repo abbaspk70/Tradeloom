@@ -55,7 +55,8 @@ function SignupForm() {
   });
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [waiting, setWaiting] = useState(false);
+  // What a waiting signup waits for: the operator, or the owner's confirmed email
+  const [waiting, setWaiting] = useState<'waiting-approval' | 'waiting-email' | null>(null);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
@@ -94,7 +95,7 @@ function SignupForm() {
         companySlug: formData.companySlug,
         plan: plan ?? undefined,
       });
-      if (result === 'pending') setWaiting(true);
+      if (result !== 'signed-in') setWaiting(result);
     } catch (err) {
       console.error('Signup error:', err);
       if (err instanceof ApiError) {
@@ -115,12 +116,22 @@ function SignupForm() {
         <div className="max-w-md w-full space-y-6 text-center">
           <h1 className="text-3xl font-extrabold text-gray-900">Thanks for signing up</h1>
           <p className="text-gray-700">
-            {formData.companyName} ({plans?.find((option) => option.key === plan)?.name}) is waiting for approval. We email you at{' '}
-            <span className="font-medium">{formData.email}</span> once it is approved; then you can sign in.
+            {formData.companyName} ({plans?.find((option) => option.key === plan)?.name}){' '}
+            {waiting === 'waiting-email' ? (
+              <>
+                opens as soon as you confirm your email address: open the link we just sent to{' '}
+                <span className="font-medium">{formData.email}</span>, then sign in.
+              </>
+            ) : (
+              <>
+                is waiting for approval. We email you at <span className="font-medium">{formData.email}</span> once it is
+                approved; then you can sign in.
+              </>
+            )}
           </p>
-          <p className="text-gray-700">
-            Meanwhile, please confirm your email address with the link we just sent you.
-          </p>
+          {waiting === 'waiting-approval' && (
+            <p className="text-gray-700">Meanwhile, please confirm your email address with the link we just sent you.</p>
+          )}
           <ResendConfirmation email={formData.email} />
           <Link href="/login" className="font-medium text-blue-600 hover:text-blue-500">
             Back to sign in

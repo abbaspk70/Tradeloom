@@ -1,7 +1,12 @@
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { randomBytes } from 'crypto';
 import { EmailOutbox, PrismaService, getErrorMessage } from '@app/shared';
-import type { ResendVerificationDto, VerifyEmailDto } from '@app/shared';
+import type {
+  ResendVerificationDto,
+  VerifyEmailDto,
+  VerifyEmailResult,
+} from '@app/shared';
+import { SignupReviewService } from './signup-review.service';
 import { hashToken } from './token-hash';
 
 /** A signup may wait this long for approval, so the link lasts as long */
@@ -16,7 +21,8 @@ const RESEND_ANSWER = {
 
 /** Which confirm email to send: while the shop waits, or the link alone */
 export type ConfirmEmail =
-  { kind: 'signup_received'; shopName: string } | { kind: 'email_confirm' };
+  | { kind: 'signup_received'; shopName: string; opensOnConfirm: boolean }
+  | { kind: 'email_confirm' };
 
 interface ConfirmUser {
   id: string;
@@ -27,7 +33,8 @@ interface ConfirmUser {
 
 /**
  * Whether a person's email is theirs (docs/design/onboarding.md OB1): a single-use link,
- * only its hash stored, one per user. Approval does not require it yet.
+ * only its hash stored, one per user. While signups are not approved by hand, the owner's
+ * confirmation opens the waiting shop (docs/design/signup-approval.md).
  */
 @Injectable()
 export class EmailVerificationService {
@@ -36,6 +43,7 @@ export class EmailVerificationService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly emails: EmailOutbox,
+    private readonly signupReview: SignupReviewService,
   ) {}
 
   /**
@@ -67,6 +75,7 @@ export class EmailVerificationService {
                 shopName: email.shopName,
                 firstName: user.firstName,
                 token,
+                ...(email.opensOnConfirm && { opensOnConfirm: true }),
               },
             }
           : {
@@ -84,11 +93,16 @@ export class EmailVerificationService {
     }
   }
 
-  /** The confirm link: works once, while it lasts */
-  async verify(dto: VerifyEmailDto): Promise<{ message: string }> {
+  /** The confirm link: works once, while it lasts; an owner's may open the waiting shop */
+  async verify(dto: VerifyEmailDto): Promise<VerifyEmailResult> {
     const link = await this.prisma.emailVerificationToken.findUnique({
       where: { token: hashToken(dto.token) },
-      select: { id: true, userId: true, expiresAt: true },
+      select: {
+        id: true,
+        userId: true,
+        expiresAt: true,
+        user: { select: { tenantId: true, isOwner: true } },
+      },
     });
     if (!link || link.expiresAt < new Date()) {
       throw new BadRequestException('This link is used or expired.');
@@ -107,6 +121,15 @@ export class EmailVerificationService {
       });
     });
     this.logger.log({ event: 'email_confirmed', userId: link.userId });
+    if (
+      link.user.isOwner &&
+      (await this.signupReview.approveOnConfirmedEmail(link.user.tenantId))
+    ) {
+      return {
+        message: 'Your email is confirmed and your shop is open',
+        shopOpened: true,
+      };
+    }
     return { message: 'Your email is confirmed' };
   }
 

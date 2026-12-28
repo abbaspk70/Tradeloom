@@ -129,6 +129,8 @@ export const SaveBillingSettingsSchema = z.strictObject({
   packMessages: z.number().int().min(1).max(100_000),
   packPriceSek: AmountSchema,
   packPriceEur: AmountSchema,
+  /** Off: a signup opens once its owner confirms the email (only while payments are on) */
+  approveSignupsByHand: z.boolean(),
 });
 export type SaveBillingSettingsDto = z.infer<typeof SaveBillingSettingsSchema>;
 

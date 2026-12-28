@@ -40,7 +40,7 @@ export const authApi = {
 
   // The confirm link's page (docs/design/onboarding.md OB1)
   verifyEmail: (token: string) =>
-    fetchParsed(Contracts.MessageResponseSchema, '/auth/verify-email', {
+    fetchParsed(Contracts.VerifyEmailResultSchema, '/auth/verify-email', {
       method: 'POST',
       body: JSON.stringify({ token }),
     }),

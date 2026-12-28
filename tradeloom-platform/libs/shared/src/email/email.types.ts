@@ -86,11 +86,19 @@ export interface EmailData {
     ownerEmail: string;
     // The plan asked for (absent in alerts queued before plans were asked at signup)
     plan?: string;
+    // Signups not approved by hand: the shop opens when its owner confirms the email
+    opensOnConfirm?: boolean;
   };
   /** To the person who signed up, once the shop is approved */
   signup_approved: { shopName: string; firstName: string };
   /** To the person who signed up, while the shop waits: the confirm link (docs/design/onboarding.md OB1) */
-  signup_received: { shopName: string; firstName: string; token: string };
+  signup_received: {
+    shopName: string;
+    firstName: string;
+    token: string;
+    // Signups not approved by hand: confirming opens the shop (absent: it waits for approval)
+    opensOnConfirm?: boolean;
+  };
   /** The confirm link alone: a signup approved at once, a changed address, Send again */
   email_confirm: { firstName: string; token: string };
   /** To each admin of a shop: its chat used 80 or 100 % of the month's messages (docs/design/chatbot.md § 6) */

@@ -389,8 +389,11 @@
     var host = el("tradeloom-chat", { id: "tradeloom-chat" });
     host.style.setProperty("display", "block", "important");
     var root = host.attachShadow({ mode: "open" });
+    // The nonce of this script tag, for a page whose Content-Security-Policy lets style
+    // elements in only with one (the dashboard's preview, a shop's own policy)
+    var styleAttrs = script.nonce ? { nonce: script.nonce } : {};
     root.appendChild(
-      el("style", {
+      el("style", Object.assign(styleAttrs, {
         text:
           ":host{all:initial}" +
           "*{box-sizing:border-box;font-family:system-ui,-apple-system,'Segoe UI',sans-serif}" +
@@ -448,7 +451,7 @@
           "textarea,input,select{font-size:16px}" +
           ".button[aria-expanded=true]{display:none}" +
           "}",
-      }),
+      })),
     );
 
     var button = el("button", {

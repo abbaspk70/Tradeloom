@@ -6,6 +6,8 @@ describe('contentSecurityPolicy', () => {
     const policy = contentSecurityPolicy({ nonce: 'abc123', isDev: false, api: null });
     const scripts = policy.split('; ').find((directive) => directive.startsWith('script-src'));
     expect(scripts).toBe("script-src 'self' 'nonce-abc123' 'strict-dynamic'");
+    expect(policy).toContain("style-src 'self' 'nonce-abc123'; style-src-attr 'unsafe-inline';");
+    expect(policy).not.toContain("style-src 'self' 'unsafe-inline'");
     expect(policy).toContain("frame-ancestors 'none'");
     expect(policy).toContain("connect-src 'self' https://api.cloudinary.com;");
   });
@@ -13,6 +15,7 @@ describe('contentSecurityPolicy', () => {
   it('lets the development server evaluate code and reach the API on its own port', () => {
     const policy = contentSecurityPolicy({ nonce: 'n', isDev: true, api: 'http://127.0.0.1:4900' });
     expect(policy).toContain("'strict-dynamic' 'unsafe-eval'");
+    expect(policy).toContain("style-src 'self' 'unsafe-inline';");
     expect(policy).toContain("connect-src 'self' https://api.cloudinary.com http://127.0.0.1:4900 ws:");
   });
 });

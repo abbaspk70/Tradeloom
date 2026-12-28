@@ -26,8 +26,12 @@ export function contentSecurityPolicy({ nonce, isDev, api }: { nonce: string; is
     // Only scripts carrying this response's nonce (Next.js adds it to its own) and what they
     // load ('strict-dynamic'); no inline script from data. The development server also evaluates code.
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ''}`,
-    // Style attributes (React's style={…}, the widget's) cannot carry a nonce
-    "style-src 'self' 'unsafe-inline'",
+    // Style elements only with the nonce (the editor's, the preview widget's), so HTML from data
+    // cannot bring a stylesheet; style attributes (React's style={…}) cannot carry one and stay
+    // allowed. The development server injects its style elements without the nonce.
+    ...(isDev
+      ? ["style-src 'self' 'unsafe-inline'"]
+      : [`style-src 'self' 'nonce-${nonce}'`, "style-src-attr 'unsafe-inline'"]),
     // Images come from the shop's data: Cloudinary, the store's CDN, any address in a page
     "img-src 'self' data: blob: https:",
     "font-src 'self' data:",

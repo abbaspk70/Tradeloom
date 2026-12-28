@@ -3,6 +3,7 @@
 import React, { useEffect } from 'react';
 import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
+import { useNonce } from '@/contexts/NonceContext';
 
 /** Strip trailing empty block elements and whitespace from HTML content. */
 export function stripTrailingEmptyBlocks(html: string): string {
@@ -65,8 +66,11 @@ export function RichTextEditor({
   className = '',
   labelledBy,
 }: RichTextEditorProps) {
+  const nonce = useNonce();
   const editor = useEditor({
     immediatelyRender: false,
+    // The editor's own style element needs the page's nonce (src/lib/content-security-policy.ts)
+    injectNonce: nonce,
     // StarterKit 3 includes Underline; adding it again registers it twice
     extensions: [StarterKit],
     content: value || '',

@@ -11,7 +11,7 @@ checking the code against each one, in order, so it is not lost between sessions
 | 1 | Untrusted HTML through `safeHtml`; the widget uses `textContent` | **Done** 2026-12-27 (both screens fixed, browser-tested; the widget's `innerHTML` is its own constant markup) | — |
 | 2 | Security headers on every page | **Done** 2026-12-27, live (`next.config.ts`, `deploy/Caddyfile`) | Inline scripts still allowed (Known Debt → Page security headers) |
 | 3 | Outbound calls have a timeout and a size limit | **Partly checked**: Shopify, Stripe, Claude, page reads (`page-fetch.ts`) and image downloads (`safe-download.ts`) | A1 |
-| 4 | Queue jobs are idempotent | **Partly checked**: emails have a `onceKey` | A2 |
+| 4 | Queue jobs are idempotent | **Done** 2026-12-28 (A2): all 14 workers checked, nothing to fix | Two narrow repeats, accepted (A2 below) |
 | 5 | Time in UTC, calendar periods in the shop's zone | **Done** 2026-12-28 (A3): `shop-time.ts`, every day, week and month cut found moved to it | Shops' own time zones (later) |
 | 6 | Money: `Decimal`, numbers in sync data, minor units at Stripe, no float sums | **Columns match** (prices `Decimal(10,2)`, billing amounts `Int` öre/cents) | A4 |
 | 7 | Public contracts change only by adding | A rule for future changes; nothing to fix | — |
@@ -31,7 +31,17 @@ fix separately), record what is large (Known Debt or here), then update the tabl
   counted the same way). Check every other `getUTC*` / `Date.UTC` / `setHours` cut of days,
   weeks or months, also in the frontend. Specs at the month and week edges (00:30 on the 1st,
   summer and winter time).
-- **A2 Idempotent jobs.** Every BullMQ worker (sync processor, chat index, image upload, email,
+- **A2 Idempotent jobs** — **done 2026-12-28**, no code change needed. What a second run does, per worker:
+  - *Sync processor, retries, Stage 2:* saves update the stored id, else upsert or look up by handle (metaobjects, collections, redirects, menus); the client never re-sends a mutation that may have run; Stage 2 resumes from `syncStage: 'created'`.
+  - *Billing events:* `ensure` upserts the subscription; approval acts only on `pending`, so a second approval starts no second trial (concurrency 1).
+  - *Billing clock (hourly):* each step claims its state with a conditional `updateMany` (trial reminder `trialReminderSentAt`, trial end `state: 'trialing'`), grace end reads Stripe first, a price move checks it still fits and that Stripe is not on the price already; webhooks are deduplicated by `claimEvent`.
+  - *Emails:* a retry of the same job reuses its log row; a `onceKey` sends once per tenant (trade-in, lead copy, weekly summary per week and admin). Billing and usage emails have no key: their producer claims first, so a rerun sends nothing (a failure mid-way loses an email rather than doubling it).
+  - *Usage alerts:* each level claimed once a month per allowance.
+  - *Chat index:* delete and create in one transaction; rebuilds deduplicated per second. *Chat pages:* a reread overwrites the page's text. *Retention, lookup changes, dead letters:* deletes and debounced re-syncs.
+  - *Image copies (Cloudinary):* fixed `public_id` with `overwrite`, the write-back checks `expectedImage`.
+  - *Collection rule requests:* update the existing override, else create.
+  - Accepted, not fixed: (1) an image upload to Shopify Files that times out after Shopify made the file is retried and makes a second, unused file (listed in the connection's Unused Files tab); (2) an email SMTP accepted whose `sent` log write then fails is sent again on retry (inherent to SMTP).
+  Was: Every BullMQ worker (sync processor, chat index, image upload, email,
   billing events, schedulers): what a second run of the same job does. Syncs must not create a
   second store resource (already guarded by "never re-send a create", check it holds), billing
   events must not start two trials, the weekly summary and usage alerts must not send twice.

@@ -212,7 +212,7 @@ export default function ContentChangeSetPage() {
               aria-expanded={!closed}
               className="w-full flex items-baseline gap-2 px-4 py-3 text-left border-b border-gray-100"
             >
-              <span className="text-gray-400 text-xs">{closed ? '▸' : '▾'}</span>
+              <span className="text-gray-500 text-xs">{closed ? '▸' : '▾'}</span>
               <span className="font-semibold text-gray-900">{ACTION_GROUP_LABEL[action]}</span>
               <span className="text-sm text-gray-500">
                 {placed.length}

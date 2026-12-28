@@ -89,7 +89,7 @@ export function EntityForm({ entity, parentId, entityTypes = [], entityVariants 
 
       <div>
         <label htmlFor="entity-form-slug-optional" className="block text-sm font-medium text-gray-700 mb-1">
-          Slug <span className="text-gray-400">(optional)</span>
+          Slug <span className="text-gray-500">(optional)</span>
         </label>
         <input id="entity-form-slug-optional"
           type="text"
@@ -108,7 +108,7 @@ export function EntityForm({ entity, parentId, entityTypes = [], entityVariants 
       />
       <div>
         <label htmlFor="entity-form-image-alt-text-optional" className="block text-sm font-medium text-gray-700 mb-1">
-          Image Alt Text <span className="text-gray-400">(optional)</span>
+          Image Alt Text <span className="text-gray-500">(optional)</span>
         </label>
         <input id="entity-form-image-alt-text-optional"
           type="text"
@@ -122,7 +122,7 @@ export function EntityForm({ entity, parentId, entityTypes = [], entityVariants 
       {entityTypes.length > 0 && (
         <div>
           <label htmlFor="entity-form-entity-type-optional" className="block text-sm font-medium text-gray-700 mb-1">
-            Entity Type <span className="text-gray-400">(optional)</span>
+            Entity Type <span className="text-gray-500">(optional)</span>
           </label>
           <select id="entity-form-entity-type-optional"
             value={formData.entityTypeId}
@@ -142,7 +142,7 @@ export function EntityForm({ entity, parentId, entityTypes = [], entityVariants 
       {entityVariants.length > 0 && (
         <div>
           <span id="entity-form-variants" className="block text-sm font-medium text-gray-700 mb-2">
-            Variants <span className="text-gray-400">(optional)</span>
+            Variants <span className="text-gray-500">(optional)</span>
           </span>
           <div role="group" aria-labelledby="entity-form-variants" className="border border-gray-300 rounded-lg p-3 max-h-48 overflow-y-auto space-y-2">
             {entityVariants.map((variant) => (

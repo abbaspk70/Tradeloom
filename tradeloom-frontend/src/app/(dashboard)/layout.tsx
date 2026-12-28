@@ -66,8 +66,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         />
       )}
 
-      {/* Mobile sidebar */}
-      <div
+      {/* Mobile sidebar: slid out of view when closed, and out of reach (inert) too */}
+      <aside
+        aria-label="Menu"
+        inert={!sidebarOpen}
         className={`fixed inset-y-0 left-0 z-50 w-64 bg-gray-900 transform transition-transform duration-300 ease-in-out lg:hidden ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
@@ -79,10 +81,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           </button>
         </div>
         <SidebarNav onNavigate={() => setSidebarOpen(false)} />
-      </div>
+      </aside>
 
       {/* Desktop sidebar */}
-      <div className="hidden lg:fixed lg:inset-y-0 lg:flex lg:w-64 lg:flex-col">
+      <aside aria-label="Sidebar" className="hidden lg:fixed lg:inset-y-0 lg:flex lg:w-64 lg:flex-col">
         <div className="flex flex-col flex-grow bg-gray-900 overflow-y-auto">
           {/* Logo */}
           <div className="flex items-center h-16 px-4 bg-gray-800">
@@ -108,6 +110,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               </div>
             </div>
             <button
+              type="button"
               onClick={logout}
               className="mt-3 w-full flex items-center px-4 py-2 text-sm font-medium text-gray-300 rounded-lg hover:bg-gray-800 hover:text-white transition-colors"
             >
@@ -116,12 +119,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             </button>
           </div>
         </div>
-      </div>
+      </aside>
 
       {/* Main content area */}
       <div className="lg:pl-64">
         {/* Mobile header */}
-        <div className="sticky top-0 z-30 flex items-center h-16 bg-white border-b border-gray-200 lg:hidden">
+        <header className="sticky top-0 z-30 flex items-center h-16 bg-white border-b border-gray-200 lg:hidden">
           <button
             type="button"
             aria-label="Open menu"
@@ -131,7 +134,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             <MenuIcon />
           </button>
           <span className="text-lg font-semibold text-gray-900">Tradeloom</span>
-        </div>
+        </header>
 
         {/* Page content */}
         <main className="py-6 px-4 sm:px-6 lg:px-8">

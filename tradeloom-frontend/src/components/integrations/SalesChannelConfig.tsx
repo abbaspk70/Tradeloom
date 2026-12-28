@@ -122,7 +122,7 @@ export function SalesChannelConfig({ connectionId }: SalesChannelConfigProps) {
       <Card>
         <div className="space-y-4">
           <div>
-            <h3 className="text-lg font-medium text-gray-900">Sales Channels</h3>
+            <h2 className="text-lg font-medium text-gray-900">Sales Channels</h2>
             <p className="text-sm text-gray-500 mt-1">
               Select which sales channels synced collections should be published to.
             </p>
@@ -168,7 +168,7 @@ export function SalesChannelConfig({ connectionId }: SalesChannelConfigProps) {
                       </div>
                     </div>
                     {channel.supportsFuturePublishing && (
-                      <span className="text-xs text-gray-400">Supports scheduling</span>
+                      <span className="text-xs text-gray-500">Supports scheduling</span>
                     )}
                   </label>
                 ))}
@@ -181,7 +181,7 @@ export function SalesChannelConfig({ connectionId }: SalesChannelConfigProps) {
       <Card>
         <div className="space-y-4">
           <div>
-            <h3 className="text-lg font-medium text-gray-900">Auto-Publish Settings</h3>
+            <h2 className="text-lg font-medium text-gray-900">Auto-Publish Settings</h2>
             <p className="text-sm text-gray-500 mt-1">
               Configure automatic publishing behavior for collections.
             </p>

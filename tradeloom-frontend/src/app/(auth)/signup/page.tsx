@@ -113,7 +113,7 @@ function SignupForm() {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
         <div className="max-w-md w-full space-y-6 text-center">
-          <h2 className="text-3xl font-extrabold text-gray-900">Thanks for signing up</h2>
+          <h1 className="text-3xl font-extrabold text-gray-900">Thanks for signing up</h1>
           <p className="text-gray-700">
             {formData.companyName} ({plans?.find((option) => option.key === plan)?.name}) is waiting for approval. We email you at{' '}
             <span className="font-medium">{formData.email}</span> once it is approved; then you can sign in.
@@ -134,9 +134,9 @@ function SignupForm() {
     <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-md w-full space-y-8">
         <div>
-          <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900">
+          <h1 className="mt-6 text-center text-3xl font-extrabold text-gray-900">
             Create your account
-          </h2>
+          </h1>
           <p className="mt-2 text-center text-sm text-gray-600">
             Already have an account?{' '}
             <Link href="/login" className="font-medium text-blue-600 hover:text-blue-500">
@@ -180,11 +180,11 @@ function SignupForm() {
                       </span>
                       <span className="block text-xs text-gray-600">{planIncludes(option)}</span>
                       {option.features.includes('chat') && (
-                        <span className="block text-xs text-gray-500">
+                        <span className="block text-xs text-gray-600">
                           Chat: {option.monthlyMessages.toLocaleString('en-GB')} answered messages a month
                         </span>
                       )}
-                      {yearly && <span className="block text-xs text-gray-500">or {yearly}; prices excl. VAT</span>}
+                      {yearly && <span className="block text-xs text-gray-600">or {yearly}; prices excl. VAT</span>}
                     </span>
                   </label>
                 );

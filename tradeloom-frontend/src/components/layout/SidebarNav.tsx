@@ -245,7 +245,7 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
     .filter((section) => section.pages.length > 0);
 
   return (
-    <nav className="flex-1 mt-4 px-2 space-y-1">
+    <nav aria-label="Main" className="flex-1 mt-4 px-2 space-y-1">
       {sections.map((section) => {
         const open = section.pages.some((page) => isOn(pathname, page.href));
         const current = currentPage(pathname, section.pages);

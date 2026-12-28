@@ -91,7 +91,7 @@ export function RenameServicesModal({ template, onClose, onRenamed }: RenameServ
                     <tr key={change.id} className="border-t border-gray-100 align-top">
                       <td className="px-3 py-2">
                         {change.name}
-                        {change.newSlug !== change.slug && <div className="text-xs text-gray-400 font-mono">{change.slug}</div>}
+                        {change.newSlug !== change.slug && <div className="text-xs text-gray-500 font-mono">{change.slug}</div>}
                       </td>
                       <td className="px-3 py-2">
                         {change.newName}

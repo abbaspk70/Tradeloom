@@ -151,7 +151,7 @@ export function ChatSimpleServicesImportModal({
                     <tr key={`${row.action}:${row.name}`}>
                       <td className="px-3 py-1.5 text-gray-900">{row.name}</td>
                       <td
-                        className={`px-3 py-1.5 text-right ${row.action === 'unchanged' ? 'text-gray-400' : row.action === 'remove' ? 'text-red-700' : 'text-gray-700'}`}
+                        className={`px-3 py-1.5 text-right ${row.action === 'unchanged' ? 'text-gray-500' : row.action === 'remove' ? 'text-red-700' : 'text-gray-700'}`}
                       >
                         {ACTION_LABELS[row.action]}
                       </td>

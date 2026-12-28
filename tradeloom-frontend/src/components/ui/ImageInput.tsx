@@ -80,7 +80,7 @@ export function ImageInput({ label, value, onChange, folder, emptyHint, copiesPa
           {showPreview ? (
             <img src={value} alt="" className="h-full w-full object-cover" onError={() => setBrokenPreview(value)} />
           ) : (
-            <span className="text-xs text-gray-400">{value.trim() ? 'No preview' : 'No image'}</span>
+            <span className="text-xs text-gray-600">{value.trim() ? 'No preview' : 'No image'}</span>
           )}
         </div>
         <div className="flex-1 min-w-0 space-y-2">

@@ -121,7 +121,7 @@ export default function PlansPage() {
                   <th className="py-2 pr-4 font-medium">Gives</th>
                   <th className="py-2 pr-4 font-medium">Prices</th>
                   <th className="py-2 pr-4 font-medium text-right">Shops</th>
-                  <th className="py-2 font-medium" />
+                  <th className="py-2 font-medium"><span className="sr-only">Actions</span></th>
                 </tr>
               </thead>
               <tbody>

@@ -106,11 +106,11 @@ export function SyncJobList({ onError }: SyncJobListProps) {
         {filters}
         <Card className="text-center py-12">
         <div className="text-gray-500">
-          <svg className="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <svg className="mx-auto h-12 w-12 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
           </svg>
           <p className="mt-4 text-sm font-medium">No sync jobs</p>
-          <p className="mt-1 text-sm text-gray-400">
+          <p className="mt-1 text-sm text-gray-500">
             {status ? `No ${status} sync jobs` : 'Sync jobs will appear here when you start syncing data'}
           </p>
         </div>
@@ -144,7 +144,7 @@ export function SyncJobList({ onError }: SyncJobListProps) {
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
                   <span className="capitalize">{job.resourceType}</span>{' '}
-                  <span className="font-mono text-xs text-gray-400" title={job.resourceId}>
+                  <span className="font-mono text-xs text-gray-500" title={job.resourceId}>
                     {job.resourceId.slice(0, 8)}
                   </span>
                 </td>

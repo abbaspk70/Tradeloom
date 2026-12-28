@@ -59,15 +59,15 @@ export function ChatUsageTab({ getToken, onError }: ChatUsageTabProps) {
           <p className="text-sm text-gray-700">
             {number(current.answered)} of {number(statistics.allowance)} messages answered ({share.percent} %).
           </p>
-          <div className="h-2 rounded-full bg-gray-100 overflow-hidden" role="progressbar" aria-valuenow={share.percent} aria-valuemin={0} aria-valuemax={100}>
+          <div className="h-2 rounded-full bg-gray-100 overflow-hidden" role="progressbar" aria-label="Messages answered this month" aria-valuenow={share.percent} aria-valuemin={0} aria-valuemax={100}>
             <div className={`h-full ${share.color}`} style={{ width: `${share.percent}%` }} />
           </div>
           <p className="text-xs text-gray-500">
-            Your admins get an email at 80 % and at 100 %. When all are used, the chat shows visitors the contact form instead of answering until the month ends (UTC).
+            Your admins get an email at 80 % and at 100 %. When all are used, the chat shows visitors the contact form instead of answering until the month ends.
           </p>
           <p className="text-xs text-gray-500">
             The allowance includes extra messages bought this month.{' '}
-            <Link href="/settings?tab=billing" className="text-blue-600 hover:underline">
+            <Link href="/settings?tab=billing" className="text-blue-600 underline">
               Buy extra messages
             </Link>
           </p>
@@ -93,7 +93,7 @@ export function ChatUsageTab({ getToken, onError }: ChatUsageTabProps) {
                 <tr key={month.month}>
                   <td className="px-3 py-2 whitespace-nowrap">{monthLabel(month.month)}</td>
                   {COLUMNS.map((column) => (
-                    <td key={column.key} className={`px-3 py-2 text-right ${month[column.key] ? 'text-gray-900' : 'text-gray-400'}`}>
+                    <td key={column.key} className={`px-3 py-2 text-right ${month[column.key] ? 'text-gray-900' : 'text-gray-500'}`}>
                       {number(month[column.key])}
                     </td>
                   ))}

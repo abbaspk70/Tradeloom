@@ -44,7 +44,7 @@ export function TemplateCheck({ connectionId }: { connectionId: string }) {
     <div className="bg-white shadow rounded-lg p-6 space-y-4">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h3 className="text-lg font-medium text-gray-900">Templates in the store</h3>
+          <h2 className="text-lg font-medium text-gray-900">Templates in the store</h2>
           <p className="text-sm text-gray-500 mt-1">
             Compares the template every synced entry has in Shopify with the one its type names above. Reads the
             store only; nothing is changed. Takes a minute or two for a few thousand entries.

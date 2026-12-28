@@ -1,4 +1,4 @@
-/** "2026-12" → "December 2026" (the screens are in English; months are UTC) */
+/** "2026-12" → "December 2026" (the screens are in English; the label is formatted in UTC so it never shifts a month) */
 export function monthLabel(month: string): string {
   return new Date(`${month}-01T00:00:00Z`).toLocaleDateString('en-GB', {
     month: 'long',

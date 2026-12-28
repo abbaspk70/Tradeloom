@@ -51,7 +51,7 @@ export default function OwnerBillingPage() {
     <div className="space-y-6">
       <PageHeader
         title="Billing"
-        description="What shops paid, as Stripe reported it, and who pays what. Amounts per currency; months in UTC."
+        description="What shops paid, as Stripe reported it, and who pays what. Amounts per currency; months on Swedish time."
       />
       {error && (
         <div className="px-4 py-3 rounded-lg text-sm bg-red-50 text-red-700 border border-red-200">{error}</div>

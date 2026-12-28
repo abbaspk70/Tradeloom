@@ -355,7 +355,7 @@ export default function ServiceTemplatesPage() {
         <table className="min-w-full divide-y divide-gray-200">
           <thead className="bg-gray-50">
             <tr>
-              <th className="w-10 px-2 py-3"></th>
+              <th className="w-10 px-2 py-3"><span className="sr-only">Order</span></th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Name</th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Key</th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Slug</th>
@@ -378,7 +378,7 @@ export default function ServiceTemplatesPage() {
                 } ${dragOverId === t.id ? 'bg-indigo-50 border-t-2 border-indigo-400' : ''}`}
               >
                 <td className="w-10 px-2 py-4 cursor-grab active:cursor-grabbing">
-                  <svg className="w-5 h-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <svg className="w-5 h-5 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 8h16M4 16h16" />
                   </svg>
                 </td>
@@ -458,7 +458,7 @@ export default function ServiceTemplatesPage() {
                     <div><label htmlFor="service-templates-duration" className="block text-sm font-medium text-gray-700 mb-1">Usual repair time (minutes)</label>
                       <div className="flex items-center gap-2">
                         <input id="service-templates-duration" type="number" min={1} max={43200} value={formData.durationMinutes} onChange={e => setFormData({ ...formData, durationMinutes: e.target.value })} className="w-full min-w-0 px-3 py-2 border border-gray-300 rounded-lg" placeholder="30" aria-label="Usual repair time (minutes)" />
-                        <span className="text-gray-400">to</span>
+                        <span className="text-gray-500">to</span>
                         <input type="number" min={toOptionalInt(formData.durationMinutes) ?? 1} max={43200} value={formData.durationMaxMinutes} onChange={e => setFormData({ ...formData, durationMaxMinutes: e.target.value })} className="w-full min-w-0 px-3 py-2 border border-gray-300 rounded-lg" placeholder="60" aria-label="Usual repair time up to (minutes)" />
                       </div>
                       <p className="mt-1 text-xs text-gray-500">Fill in both for a range (&quot;30–60 min&quot;). A part type or a single repair can override it</p></div>
@@ -468,13 +468,13 @@ export default function ServiceTemplatesPage() {
                     <p className="text-xs text-gray-500">
                       Used by every repair of this type that has no SEO text of its own. Placeholders:{' '}
                       {Object.keys(REPAIR_PLACEHOLDERS).map((name) => (
-                        <code key={name} title={REPAIR_PLACEHOLDERS[name as keyof typeof REPAIR_PLACEHOLDERS]} className="mx-0.5 px-1 bg-gray-100 rounded">{`{${name}}`}</code>
+                        <code key={name} title={REPAIR_PLACEHOLDERS[name as keyof typeof REPAIR_PLACEHOLDERS]} className="mx-0.5 px-1 bg-gray-100 text-gray-700 rounded">{`{${name}}`}</code>
                       ))}
                       {attributes.length > 0 && (
                         <>
                           {' '}· the device&apos;s attributes (empty when it has none):{' '}
                           {attributes.map((attribute) => (
-                            <code key={attribute.key} title={`${attribute.name}: the device's values, comma-separated`} className="mx-0.5 px-1 bg-gray-100 rounded">{`{${attributePlaceholder(attribute.key)}}`}</code>
+                            <code key={attribute.key} title={`${attribute.name}: the device's values, comma-separated`} className="mx-0.5 px-1 bg-gray-100 text-gray-700 rounded">{`{${attributePlaceholder(attribute.key)}}`}</code>
                           ))}
                         </>
                       )}
@@ -512,7 +512,7 @@ export default function ServiceTemplatesPage() {
                       <div>
                         <label className="block text-xs font-medium text-gray-600 mb-1">
                           Description Template
-                          <span className="text-gray-400 font-normal ml-2">Use {'{placeholder_name}'} for dynamic values</span>
+                          <span className="text-gray-500 font-normal ml-2">Use {'{placeholder_name}'} for dynamic values</span>
                         </label>
                         <RichTextEditor
                           value={description.html_template}
@@ -529,32 +529,32 @@ export default function ServiceTemplatesPage() {
                         <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
                           <div className="flex items-baseline gap-1.5">
                             <code className="text-indigo-600 font-mono whitespace-nowrap">{'{variant_name}'}</code>
-                            <span className="text-gray-400">— Variant option label</span>
+                            <span className="text-gray-500">— Variant option label</span>
                           </div>
                           <div className="flex items-baseline gap-1.5">
                             <code className="text-indigo-600 font-mono whitespace-nowrap">{'{entity_name}'}</code>
-                            <span className="text-gray-400">— Entity name</span>
+                            <span className="text-gray-500">— Entity name</span>
                           </div>
                           <div className="flex items-baseline gap-1.5">
                             <code className="text-indigo-600 font-mono whitespace-nowrap">{'{entity_variant_name}'}</code>
-                            <span className="text-gray-400">— Entity variant name</span>
+                            <span className="text-gray-500">— Entity variant name</span>
                           </div>
                           <div className="flex items-baseline gap-1.5">
                             <code className="text-indigo-600 font-mono whitespace-nowrap">{'{service_name}'}</code>
-                            <span className="text-gray-400">— Service name</span>
+                            <span className="text-gray-500">— Service name</span>
                           </div>
                           <div className="flex items-baseline gap-1.5">
                             <code className="text-indigo-600 font-mono whitespace-nowrap">{'{template_name}'}</code>
-                            <span className="text-gray-400">— Template name</span>
+                            <span className="text-gray-500">— Template name</span>
                           </div>
                           {attributes.map((attribute) => (
                             <div key={attribute.key} className="flex items-baseline gap-1.5">
                               <code className="text-indigo-600 font-mono whitespace-nowrap">{`{${attributePlaceholder(attribute.key)}}`}</code>
-                              <span className="text-gray-400">— {attribute.name} (empty when the device has none)</span>
+                              <span className="text-gray-500">— {attribute.name} (empty when the device has none)</span>
                             </div>
                           ))}
                         </div>
-                        <p className="text-xs text-gray-400 mt-2 italic">Custom dot-notation paths are also supported (e.g. {'{entity.parent.name}'}).</p>
+                        <p className="text-xs text-gray-500 mt-2 italic">Custom dot-notation paths are also supported (e.g. {'{entity.parent.name}'}).</p>
                       </div>
                       <div>
                         <p className="block text-xs font-medium text-gray-600 mb-1">Detected Placeholders</p>
@@ -566,7 +566,7 @@ export default function ServiceTemplatesPage() {
                               </span>
                             ))
                           ) : (
-                            <span className="text-xs text-gray-400 italic">No placeholders detected. Add {'{placeholder_name}'} in your template.</span>
+                            <span className="text-xs text-gray-500 italic">No placeholders detected. Add {'{placeholder_name}'} in your template.</span>
                           )}
                         </div>
                       </div>

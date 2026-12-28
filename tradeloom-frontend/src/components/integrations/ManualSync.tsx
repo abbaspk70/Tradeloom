@@ -84,7 +84,7 @@ export function ManualSync({ onError, onSuccess }: ManualSyncProps) {
       <Card>
         <div className="space-y-6">
           <div>
-            <h3 className="text-lg font-medium text-gray-900 mb-2">Manual Sync</h3>
+            <h2 className="text-lg font-medium text-gray-900 mb-2">Manual Sync</h2>
             <p className="text-sm text-gray-500">
               Trigger manual synchronization of resources to external platforms. 
               This will publish sync events for all resources of the selected type.

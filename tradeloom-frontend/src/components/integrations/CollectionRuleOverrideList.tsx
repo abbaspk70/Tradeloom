@@ -124,7 +124,7 @@ export function CollectionRuleOverrideList({ provider = 'shopify' }: CollectionR
   return (
     <div className="space-y-4">
       <div className="flex justify-between items-center">
-        <h3 className="text-lg font-medium text-gray-900">Collection Rule Overrides</h3>
+        <h2 className="text-lg font-medium text-gray-900">Collection Rule Overrides</h2>
         <Button onClick={handleCreate} size="sm">
           <PlusIcon /> Add Override
         </Button>
@@ -153,7 +153,7 @@ export function CollectionRuleOverrideList({ provider = 'shopify' }: CollectionR
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-medium text-gray-900">{resourceLabel}</span>
                       {handle && (
-                        <span className="text-xs text-gray-400 font-mono">{handle}</span>
+                        <span className="text-xs text-gray-500 font-mono">{handle}</span>
                       )}
                       <span className={`px-2 py-0.5 text-xs rounded-full ${
                         override.isActive
@@ -177,14 +177,14 @@ export function CollectionRuleOverrideList({ provider = 'shopify' }: CollectionR
                   <div className="flex gap-2 ml-4">
                     <button
                       onClick={() => handleEdit(override)}
-                      className="p-1 text-gray-400 hover:text-blue-600"
+                      className="p-1 text-gray-500 hover:text-blue-600"
                       title="Edit"
                     >
                       <EditIcon />
                     </button>
                     <button
                       onClick={() => handleDelete(override.id)}
-                      className="p-1 text-gray-400 hover:text-red-600"
+                      className="p-1 text-gray-500 hover:text-red-600"
                       title="Delete"
                     >
                       <TrashIcon />

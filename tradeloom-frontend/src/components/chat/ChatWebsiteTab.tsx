@@ -109,7 +109,7 @@ export function ChatWebsiteTab({ getToken, onError }: { getToken: () => string |
                 <th className="py-2 pr-4">Key</th>
                 <th className="py-2 pr-4">Made</th>
                 <th className="py-2 pr-4">State</th>
-                <th className="py-2" />
+                <th className="py-2"><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">

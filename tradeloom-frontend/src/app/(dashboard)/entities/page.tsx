@@ -444,7 +444,7 @@ export default function EntitiesPage() {
           {/* Tree View Panel */}
           <Card padding="sm" className="lg:col-span-1 max-h-[calc(100vh-200px)] overflow-y-auto">
             <div className="p-3 border-b border-gray-200 mb-2 flex items-center justify-between">
-              <h3 className="text-sm font-medium text-gray-900">Entity Tree</h3>
+              <h2 className="text-sm font-medium text-gray-900">Entity Tree</h2>
               <div className="flex items-center gap-2">
                 {isExportSelecting && selectedForExport.size > 0 && (
                   <button

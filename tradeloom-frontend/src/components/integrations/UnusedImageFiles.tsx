@@ -87,7 +87,7 @@ export function UnusedImageFiles({ connectionId }: { connectionId: string }) {
     <div className="bg-white shadow rounded-lg p-6 space-y-4">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h3 className="text-lg font-medium text-gray-900">Unused image files</h3>
+          <h2 className="text-lg font-medium text-gray-900">Unused image files</h2>
           <p className="text-sm text-gray-500 mt-1">
             Images Tradeloom uploaded to Shopify Files that no entity, page, node group or service type uses any more
             (replaced or removed images, deleted records). Files you uploaded in Shopify yourself are never listed.

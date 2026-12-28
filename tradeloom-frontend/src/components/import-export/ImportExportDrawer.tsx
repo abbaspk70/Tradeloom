@@ -86,7 +86,7 @@ export function ImportExportDrawer({
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="rounded-md p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100"
+            className="rounded-md p-1.5 text-gray-500 hover:text-gray-600 hover:bg-gray-100"
           >
             <svg aria-hidden="true" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />

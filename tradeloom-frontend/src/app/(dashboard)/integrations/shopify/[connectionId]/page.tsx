@@ -232,7 +232,7 @@ export default function ShopifyConnectionPage() {
               S
             </span>
             <div>
-              <h3 className="text-lg font-medium text-gray-900">{connection.name || 'Shopify'}</h3>
+              <h2 className="text-lg font-medium text-gray-900">{connection.name || 'Shopify'}</h2>
               <p className="text-sm text-gray-500">{shopDomain}</p>
             </div>
           </div>

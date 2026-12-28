@@ -37,11 +37,11 @@ export function ConnectionList({ connections, isLoading, onEdit, onDelete }: Con
     return (
       <Card className="text-center py-12">
         <div className="text-gray-500">
-          <svg className="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <svg className="mx-auto h-12 w-12 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
           </svg>
           <p className="mt-4 text-sm font-medium">No connections yet</p>
-          <p className="mt-1 text-sm text-gray-400">Add your first integration connection to get started</p>
+          <p className="mt-1 text-sm text-gray-500">Add your first integration connection to get started</p>
         </div>
       </Card>
     );

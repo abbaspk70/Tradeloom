@@ -106,7 +106,7 @@ function ConnectClaude() {
       <div className="max-w-md w-full space-y-6">
         {error ? (
           <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded">
-            <h2 className="text-lg font-medium">Claude cannot be connected</h2>
+            <h1 className="text-lg font-medium">Claude cannot be connected</h1>
             <p className="mt-2 text-sm">{error}</p>
           </div>
         ) : !client || !user ? (
@@ -114,7 +114,7 @@ function ConnectClaude() {
         ) : (
           <div className="bg-white shadow rounded-lg p-6 space-y-5">
             <div>
-              <h2 className="text-2xl font-extrabold text-gray-900">Connect {client.clientName}</h2>
+              <h1 className="text-2xl font-extrabold text-gray-900">Connect {client.clientName}</h1>
               <p className="mt-2 text-sm text-gray-600">
                 {client.clientName} asks to work in Tradeloom as you ({user.email}). It may:
               </p>

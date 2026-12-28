@@ -21,7 +21,7 @@ export function ConversationMessages({ messages, empty }: { messages: ChatConver
             }`}
           >
             {m.role === 'user' ? <div className="whitespace-pre-wrap">{m.text}</div> : <BotReply text={m.text} />}
-            <div className={`mt-1 text-xs ${m.role === 'user' ? 'text-indigo-200' : 'text-gray-400'}`}>
+            <div className={`mt-1 text-xs ${m.role === 'user' ? 'text-indigo-200' : 'text-gray-500'}`}>
               {m.role === 'user' ? 'Visitor' : 'Bot'} · {formatChatTime(m.createdAt)}
               {m.notAnswered && ' · not answered'}
               {m.feedback === 'up' && <span className="text-green-700"> · 👍 the visitor found it helpful</span>}

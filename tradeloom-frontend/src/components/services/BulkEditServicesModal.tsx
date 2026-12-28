@@ -143,7 +143,7 @@ export function BulkEditServicesModal({ count, scopeLabel, onClose, onApply }: B
                   placeholder="30"
                   aria-label="Minutes"
                 />
-                <span className="text-gray-400">–</span>
+                <span className="text-gray-500">–</span>
                 <input
                   type="number"
                   min={toOptionalInt(durationMinutes) ?? 1}

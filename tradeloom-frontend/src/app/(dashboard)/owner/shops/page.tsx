@@ -85,7 +85,7 @@ export default function ShopsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Shops"
-        description="Every shop on Tradeloom: its plan, its people and how much of the chat it used this month (UTC)."
+        description="Every shop on Tradeloom: its plan, its people and how much of the chat it used this month."
       />
 
       <Card>
@@ -211,7 +211,7 @@ function ShopRow({ shop, onChangePlan }: { shop: OwnerShop; onChangePlan: (() =>
             <p className="text-gray-500">{shop.owner.email}</p>
           </>
         ) : (
-          <span className="text-gray-400">No owner</span>
+          <span className="text-gray-500">No owner</span>
         )}
       </td>
       <td className="py-2 pr-4 text-gray-700">

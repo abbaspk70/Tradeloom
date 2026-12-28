@@ -119,7 +119,7 @@ export default function SignupsPage() {
                   <th className="py-2 pr-4 font-medium">Plan</th>
                   <th className="py-2 pr-4 font-medium">Signed up</th>
                   {approval !== 'pending' && <th className="py-2 pr-4 font-medium">Decided</th>}
-                  <th className="py-2 font-medium" />
+                  <th className="py-2 font-medium"><span className="sr-only">Actions</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -143,7 +143,7 @@ export default function SignupsPage() {
                           )}
                         </>
                       ) : (
-                        <span className="text-gray-400">No owner</span>
+                        <span className="text-gray-500">No owner</span>
                       )}
                     </td>
                     <td className="py-2 pr-4 text-gray-700">
@@ -170,7 +170,7 @@ export default function SignupsPage() {
                           type="button"
                           disabled={busyId === signup.id}
                           onClick={() => decide(signup, 'approve')}
-                          className="px-3 py-1.5 rounded-lg bg-green-600 text-white hover:bg-green-700 disabled:opacity-50"
+                          className="px-3 py-1.5 rounded-lg bg-green-700 text-white hover:bg-green-800 disabled:opacity-50"
                         >
                           Approve
                         </button>

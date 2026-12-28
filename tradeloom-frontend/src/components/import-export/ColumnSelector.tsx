@@ -58,7 +58,7 @@ export function ColumnSelector({ columns, selected, onChange }: ColumnSelectorPr
       {Array.from(groups.entries()).map(([groupName, cols]) => (
         <div key={groupName}>
           {groups.size > 1 && (
-            <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1.5">
+            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">
               {groupName}
             </p>
           )}
@@ -79,10 +79,10 @@ export function ColumnSelector({ columns, selected, onChange }: ColumnSelectorPr
                   onChange={() => toggle(col.key, col.required)}
                   className="rounded border-gray-300 text-blue-600 focus:ring-blue-500 disabled:opacity-50"
                 />
-                <span className={col.required ? 'text-gray-400' : 'text-gray-700'}>
+                <span className={col.required ? 'text-gray-500' : 'text-gray-700'}>
                   {col.label}
                   {col.required && (
-                    <span className="ml-1 text-xs text-gray-400">(required)</span>
+                    <span className="ml-1 text-xs text-gray-500">(required)</span>
                   )}
                 </span>
               </label>

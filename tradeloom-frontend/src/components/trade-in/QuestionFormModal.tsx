@@ -108,7 +108,7 @@ function AnswerEditor({
 
       <div>
         <p className="text-xs font-medium text-gray-600 mb-1">
-          Other percentages <span className="font-normal text-gray-400">(the nearest entity wins: device, then series, then brand)</span>
+          Other percentages <span className="font-normal text-gray-500">(the nearest entity wins: device, then series, then brand)</span>
         </p>
         <div className="space-y-2">
           {answer.deductions.map((deduction, i) => (

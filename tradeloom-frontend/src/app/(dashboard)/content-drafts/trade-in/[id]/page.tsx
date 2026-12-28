@@ -284,7 +284,7 @@ function PriceRows({ draft }: { draft: TradeInDraft }) {
               <tr key={row.size ?? 'one'}>
                 <td className="pr-4 text-gray-500">{row.size ?? 'One price'}</td>
                 <td className="pr-2 text-right text-gray-500">{priceText(row.before)}</td>
-                <td className="pr-2 text-gray-400">→</td>
+                <td className="pr-2 text-gray-500">→</td>
                 <td className={`text-right ${changed ? 'font-medium text-gray-900' : 'text-gray-500'}`}>
                   {priceText(row.after)}
                 </td>

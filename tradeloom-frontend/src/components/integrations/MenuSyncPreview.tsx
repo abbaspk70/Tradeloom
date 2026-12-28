@@ -21,7 +21,7 @@ function ChangeList({ title, lines, tone }: { title: string; lines: string[]; to
             {line}
           </li>
         ))}
-        {lines.length > SHOWN && <li className="text-gray-400">… and {lines.length - SHOWN} more</li>}
+        {lines.length > SHOWN && <li className="text-gray-500">… and {lines.length - SHOWN} more</li>}
       </ul>
     </div>
   );

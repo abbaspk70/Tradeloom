@@ -203,7 +203,7 @@ export function ChatSettingsTab({ getToken, onError }: { getToken: () => string 
               <span className="block text-xs text-gray-500">
                 When a visitor sends the contact form with an email address, they get a short thank-you from your shop
                 (at most one a day per address). It never repeats what they wrote. Change its text under{' '}
-                <Link href="/settings?tab=emails" className="text-indigo-700 hover:underline">
+                <Link href="/settings?tab=emails" className="text-indigo-700 underline">
                   Settings → Emails
                 </Link>
                 .

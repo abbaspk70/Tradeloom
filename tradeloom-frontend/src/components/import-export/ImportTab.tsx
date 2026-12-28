@@ -181,7 +181,7 @@ export function ImportTab({
             onClick={(e) => e.stopPropagation()}
             className="sr-only"
           />
-          <svg aria-hidden="true" className="mx-auto h-9 w-9 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <svg aria-hidden="true" className="mx-auto h-9 w-9 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
           </svg>
           <p className="mt-2 text-sm text-gray-600">
@@ -191,7 +191,7 @@ export function ImportTab({
               <><span className="font-medium text-blue-600">Click to upload</span> or drag and drop</>
             )}
           </p>
-          <p className="text-xs text-gray-400 mt-1">CSV files only</p>
+          <p className="text-xs text-gray-500 mt-1">CSV files only</p>
         </div>
       </div>
 
@@ -221,7 +221,7 @@ export function ImportTab({
                     </th>
                   ))}
                   {previewKeys.length > 6 && (
-                    <th className="px-3 py-2 text-left text-xs font-medium text-gray-400">
+                    <th className="px-3 py-2 text-left text-xs font-medium text-gray-500">
                       +{previewKeys.length - 6} more
                     </th>
                   )}
@@ -230,7 +230,7 @@ export function ImportTab({
               <tbody className="bg-white divide-y divide-gray-200">
                 {parsedRows.slice(0, 10).map((row, i) => (
                   <tr key={i}>
-                    <td className="px-3 py-2 text-sm text-gray-400">{i + 1}</td>
+                    <td className="px-3 py-2 text-sm text-gray-500">{i + 1}</td>
                     {previewKeys.slice(0, 6).map(key => (
                       <td key={key} className={`px-3 py-2 text-sm ${key.startsWith('attr:') ? 'text-blue-700' : 'text-gray-700'}`}>
                         {row[key] || <span className="text-gray-300">—</span>}
@@ -242,7 +242,7 @@ export function ImportTab({
               </tbody>
             </table>
             {parsedRows.length > 10 && (
-              <p className="px-3 py-2 text-sm text-gray-400 text-center bg-gray-50">
+              <p className="px-3 py-2 text-sm text-gray-500 text-center bg-gray-50">
                 ... and {parsedRows.length - 10} more
               </p>
             )}

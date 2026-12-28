@@ -122,7 +122,7 @@ export function TeamTab({ getToken, currentUserId }: { getToken: () => string | 
                   <th className="py-2 pr-4 font-medium">Email</th>
                   <th className="py-2 pr-4 font-medium">Role</th>
                   <th className="py-2 pr-4 font-medium">Last sign-in</th>
-                  <th className="py-2" />
+                  <th className="py-2"><span className="sr-only">Actions</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -179,7 +179,7 @@ export function TeamTab({ getToken, currentUserId }: { getToken: () => string | 
                     <th className="py-2 pr-4 font-medium">Email</th>
                     <th className="py-2 pr-4 font-medium">Role</th>
                     <th className="py-2 pr-4 font-medium">Link works until</th>
-                    <th className="py-2" />
+                    <th className="py-2"><span className="sr-only">Actions</span></th>
                   </tr>
                 </thead>
                 <tbody>

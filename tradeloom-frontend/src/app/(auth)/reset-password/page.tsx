@@ -59,12 +59,12 @@ function ResetPasswordForm() {
         <div className="max-w-md w-full space-y-8 text-center">
           {done ? (
             <div className="bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded">
-              <h2 className="text-lg font-medium">Password changed</h2>
+              <h1 className="text-lg font-medium">Password changed</h1>
               <p className="mt-2 text-sm">Sign in with your new password. You were signed out everywhere else.</p>
             </div>
           ) : (
             <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded">
-              <h2 className="text-lg font-medium">This link is incomplete</h2>
+              <h1 className="text-lg font-medium">This link is incomplete</h1>
               <p className="mt-2 text-sm">Open the link in the email again, or ask for a new one.</p>
             </div>
           )}
@@ -80,7 +80,7 @@ function ResetPasswordForm() {
     <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-md w-full space-y-8">
         <div>
-          <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900">Choose a new password</h2>
+          <h1 className="mt-6 text-center text-3xl font-extrabold text-gray-900">Choose a new password</h1>
           <p className="mt-2 text-center text-sm text-gray-600">At least {PASSWORD_MIN_LENGTH} characters.</p>
         </div>
 

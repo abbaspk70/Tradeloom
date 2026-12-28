@@ -222,7 +222,7 @@ export function CollectionRuleOverrideForm({
         {/* Match policy */}
         <div>
           <span id="override-match-policy" className="block text-sm font-medium text-gray-700 mb-1">
-            Match Policy <span className="font-normal text-gray-400">(optional — overrides template default)</span>
+            Match Policy <span className="font-normal text-gray-500">(optional — overrides template default)</span>
           </span>
           <div role="group" aria-labelledby="override-match-policy" className="flex gap-3">
             {(['', 'all', 'any'] as const).map((policy) => (
@@ -247,7 +247,7 @@ export function CollectionRuleOverrideForm({
         <div className="space-y-3">
           <div className="flex justify-between items-center">
             <label className="text-sm font-medium text-gray-700">
-              Rules <span className="text-gray-400 font-normal">({rules.length})</span>
+              Rules <span className="text-gray-500 font-normal">({rules.length})</span>
             </label>
             <button
               type="button"

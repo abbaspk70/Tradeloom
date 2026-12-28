@@ -125,7 +125,7 @@ export function PreviewTab({ getToken, onError }: PreviewTabProps) {
                         checked={isChosen}
                         onChange={() => toggle(question.key, answer.key, question.multiple)}
                       />
-                      {answer.label} <span className="text-gray-400">−{answer.percent} %</span>
+                      {answer.label} <span className="text-gray-500">−{answer.percent} %</span>
                     </label>
                   );
                 })}
@@ -151,7 +151,7 @@ export function PreviewTab({ getToken, onError }: PreviewTabProps) {
             )}
           </>
         ) : (
-          <p className="text-sm text-gray-400 mt-1">Choose a device with a base price</p>
+          <p className="text-sm text-gray-500 mt-1">Choose a device with a base price</p>
         )}
       </Card>
     </div>

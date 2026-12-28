@@ -99,7 +99,7 @@ function SettingsTabs() {
             {tabs.map((tab, index) => (
               <React.Fragment key={tab.id}>
                 {tab.account && !tabs[index - 1]?.account && (
-                  <p className="px-3 pt-4 pb-1 text-xs font-semibold uppercase tracking-wide text-gray-400">Your account</p>
+                  <p className="px-3 pt-4 pb-1 text-xs font-semibold uppercase tracking-wide text-gray-500">Your account</p>
                 )}
                 <button
                   onClick={() => setActiveTab(tab.id)}

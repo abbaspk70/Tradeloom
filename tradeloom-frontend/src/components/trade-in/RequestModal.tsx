@@ -114,7 +114,7 @@ export function RequestModal({ id, getToken, onError, onClose, onChanged }: Requ
             <section className="space-y-1">
               <h3 className="font-medium text-gray-900">Customer</h3>
               {request.erasedAt ? (
-                <p className="text-gray-400 italic">Erased</p>
+                <p className="text-gray-500 italic">Erased</p>
               ) : (
                 <>
                   <p>{request.customerName}</p>
@@ -145,7 +145,7 @@ export function RequestModal({ id, getToken, onError, onClose, onChanged }: Requ
                 <p className="text-gray-600">Issue a gift card in Shopify when the request is paid.</p>
               )}
               {request.erasedAt && request.payoutMethod !== 'store_credit' && (
-                <p className="text-gray-400 italic">Erased</p>
+                <p className="text-gray-500 italic">Erased</p>
               )}
             </section>
           </div>

@@ -40,7 +40,7 @@ export function UnmappedTargetFields({
         <span className="text-xs font-semibold uppercase tracking-wide text-gray-600">
           Not mapped yet ({unmapped.length})
         </span>
-        <span className="text-xs text-gray-400">{isOpen ? 'Hide' : 'Show'}</span>
+        <span className="text-xs text-gray-500">{isOpen ? 'Hide' : 'Show'}</span>
       </button>
       {isOpen && (
         <ul className="divide-y divide-gray-100 border-t border-gray-200">
@@ -57,17 +57,17 @@ export function UnmappedTargetFields({
                     <span className="ml-2 rounded bg-red-50 px-1.5 py-0.5 text-xs font-medium text-red-700">required</span>
                   )}
                   {target.providerType && (
-                    <span className="ml-2 text-xs text-gray-400">{target.providerType}</span>
+                    <span className="ml-2 text-xs text-gray-500">{target.providerType}</span>
                   )}
                 </div>
                 <div className="col-span-5 min-w-0 truncate text-gray-600">
                   {source ? (
                     <>
-                      <span className="text-gray-400">← </span>
+                      <span className="text-gray-500">← </span>
                       {source.label}
                     </>
                   ) : (
-                    <span className="text-gray-400">no match by name, pick a source</span>
+                    <span className="text-gray-500">no match by name, pick a source</span>
                   )}
                 </div>
                 <div className="col-span-2 text-right">

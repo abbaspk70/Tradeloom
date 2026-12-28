@@ -159,7 +159,7 @@ export function MappingPreview({
                     <tr key={`${field.externalField}-${index}`} className="align-top">
                       <td className="py-1.5 pr-3">
                         <div className="text-gray-900">{label(field.externalField)}</div>
-                        <div className="truncate text-xs text-gray-400">← {field.internalField}</div>
+                        <div className="truncate text-xs text-gray-500">← {field.internalField}</div>
                       </td>
                       <td className="min-w-0 py-1.5">
                         <pre className="max-h-32 overflow-auto whitespace-pre-wrap break-words font-sans text-gray-700">

@@ -165,7 +165,7 @@ export function ChatSimpleServicesCard({
               <th className="py-2 pr-4">Service</th>
               <th className="py-2 pr-4 text-right">Price</th>
               <th className="py-2 pr-4">Time</th>
-              <th className="py-2" />
+              <th className="py-2"><span className="sr-only">Actions</span></th>
             </tr>
           </thead>
           {byCategory(services).map((group) => (

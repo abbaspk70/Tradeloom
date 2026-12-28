@@ -191,7 +191,7 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
             type="button"
             aria-label="Close"
             onClick={onClose}
-            className="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-200 rounded-lg transition-colors"
+            className="p-2 text-gray-500 hover:text-gray-600 hover:bg-gray-200 rounded-lg transition-colors"
           >
             <CloseIcon />
           </button>
@@ -333,7 +333,7 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
 
                 {/* Pricing */}
                 <div className="p-4 bg-gray-50 rounded-lg border border-gray-200">
-                  <h4 className="text-sm font-medium text-gray-700 mb-3">Pricing</h4>
+                  <h3 className="text-sm font-medium text-gray-700 mb-3">Pricing</h3>
                   <div className="grid grid-cols-2 gap-4">
                     <div>
                       <label htmlFor="service-form-sku" className="block text-xs font-medium text-gray-600 mb-1">SKU</label>
@@ -370,7 +370,7 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
 
                 {/* Repair details */}
                 <div className="p-4 bg-gray-50 rounded-lg border border-gray-200">
-                  <h4 className="text-sm font-medium text-gray-700 mb-3">Repair details</h4>
+                  <h3 className="text-sm font-medium text-gray-700 mb-3">Repair details</h3>
                   <div className="grid grid-cols-3 gap-4">
                     <div>
                       <label htmlFor="service-form-availability" className="block text-xs font-medium text-gray-600 mb-1">Availability</label>
@@ -411,7 +411,7 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
                           placeholder="From template"
                           aria-label="Repair time (minutes)"
                         />
-                        <span className="text-gray-400">–</span>
+                        <span className="text-gray-500">–</span>
                         <input
                           type="number"
                           min={toOptionalInt(formData.durationMinutes) ?? 1}
@@ -431,14 +431,14 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
                 </div>
 
                 <div className="p-4 bg-gray-50 rounded-lg border border-gray-200">
-                  <h4 className="text-sm font-medium text-gray-700 mb-3">
+                  <h3 className="text-sm font-medium text-gray-700 mb-3">
                     Campaign
                     {service && campaignStatus(service) && (
                       <span className="ml-2 text-xs font-normal text-gray-500">
                         ({{ running: 'running now', scheduled: 'not started yet', ended: 'ended' }[campaignStatus(service)!]})
                       </span>
                     )}
-                  </h4>
+                  </h3>
                   <div className="grid grid-cols-3 gap-4">
                     <div>
                       <label htmlFor="service-form-campaign-price" className="block text-xs font-medium text-gray-600 mb-1">Campaign price</label>
@@ -478,7 +478,7 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
 
                 {customFields.length > 0 && (
                   <div className="p-4 bg-gray-50 rounded-lg border border-gray-200">
-                    <h4 className="text-sm font-medium text-gray-700 mb-1">Custom fields</h4>
+                    <h3 className="text-sm font-medium text-gray-700 mb-1">Custom fields</h3>
                     <p className="text-xs text-gray-500 mb-3">Empty fields use the template&apos;s value</p>
                     <CustomFieldInputs
                       fields={customFields}
@@ -515,7 +515,7 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
             {activeTab === 'description' && (
               <div className="space-y-4">
                 <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
-                  <h4 className="text-sm font-medium text-blue-800 mb-1">The service’s own description</h4>
+                  <h3 className="text-sm font-medium text-blue-800 mb-1">The service’s own description</h3>
                   <p className="text-xs text-blue-700">
                     Shown on its page instead of the service type’s description. Leave it empty to use the type’s.
                     Placeholders such as {'{entity_name}'} and {'{price}'} are filled when it is sent to the store.
@@ -544,7 +544,7 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
             {activeTab === 'seo' && (
               <div className="space-y-5">
                 <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
-                  <h4 className="text-sm font-medium text-blue-800 mb-1">Search Engine Optimization</h4>
+                  <h3 className="text-sm font-medium text-blue-800 mb-1">Search Engine Optimization</h3>
                   <p className="text-xs text-blue-700">Customize how this service appears in search engine results.</p>
                 </div>
 
@@ -579,7 +579,7 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
 
                 {/* SEO Preview */}
                 <div className="p-4 bg-gray-50 rounded-lg border border-gray-200">
-                  <h4 className="text-xs font-medium text-gray-500 uppercase mb-2">Search Preview</h4>
+                  <h3 className="text-xs font-medium text-gray-500 uppercase mb-2">Search Preview</h3>
                   <div className="space-y-1">
                     <p className="text-blue-700 text-lg font-medium truncate">
                       {formData.seoTitle || generatedSeoTitle || formData.name || 'Service Title'}

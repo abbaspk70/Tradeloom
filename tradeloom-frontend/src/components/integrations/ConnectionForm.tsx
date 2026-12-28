@@ -205,11 +205,12 @@ export function ConnectionForm({ connection, isOpen, onClose, onSubmit }: Connec
         ) : (
           credentialFields.map((field) => (
             <div key={field.key}>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label htmlFor={`connection-credential-${field.key}`} className="block text-sm font-medium text-gray-700 mb-1">
                 {field.label}
                 {field.required && !connection && <span className="text-red-500 ml-1">*</span>}
               </label>
               <input
+                id={`connection-credential-${field.key}`}
                 type={getInputType(field.type)}
                 value={formData.credentials[field.key] || ''}
                 onChange={(e) => handleCredentialChange(field.key, e.target.value)}

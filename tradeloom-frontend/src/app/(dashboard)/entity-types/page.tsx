@@ -183,9 +183,9 @@ export default function EntityTypesPage() {
             {types.map((type) => (
               <div key={type.id} draggable onDragStart={(e) => handleDragStart(e, type.id)} onDragOver={handleDragOver} onDrop={(e) => handleDrop(e, type.id)} className={`p-4 flex items-center justify-between hover:bg-gray-50 ${draggedId === type.id ? 'opacity-50' : ''}`}>
                 <div className="flex items-center gap-4">
-                  <svg className="w-5 h-5 text-gray-400 cursor-grab" fill="currentColor" viewBox="0 0 20 20"><path d="M7 2a2 2 0 1 0 .001 4.001A2 2 0 0 0 7 2zm0 6a2 2 0 1 0 .001 4.001A2 2 0 0 0 7 8zm0 6a2 2 0 1 0 .001 4.001A2 2 0 0 0 7 14zm6-8a2 2 0 1 0-.001-4.001A2 2 0 0 0 13 6zm0 2a2 2 0 1 0 .001 4.001A2 2 0 0 0 13 8zm0 6a2 2 0 1 0 .001 4.001A2 2 0 0 0 13 14z" /></svg>
+                  <svg className="w-5 h-5 text-gray-500 cursor-grab" fill="currentColor" viewBox="0 0 20 20"><path d="M7 2a2 2 0 1 0 .001 4.001A2 2 0 0 0 7 2zm0 6a2 2 0 1 0 .001 4.001A2 2 0 0 0 7 8zm0 6a2 2 0 1 0 .001 4.001A2 2 0 0 0 7 14zm6-8a2 2 0 1 0-.001-4.001A2 2 0 0 0 13 6zm0 2a2 2 0 1 0 .001 4.001A2 2 0 0 0 13 8zm0 6a2 2 0 1 0 .001 4.001A2 2 0 0 0 13 14z" /></svg>
                   <div>
-                    <h3 className="font-medium text-gray-900">{type.label}</h3>
+                    <h2 className="font-medium text-gray-900">{type.label}</h2>
                     <p className="text-sm text-gray-500">Key: {type.key}{type.description ? ` • ${type.description}` : ''}</p>
                   </div>
                 </div>

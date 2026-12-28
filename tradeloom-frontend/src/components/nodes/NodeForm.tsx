@@ -99,7 +99,7 @@ export function NodeForm({ node, parentId, nodeGroups = [], nodeTypes = [], onSu
               <input id="node-form-name" type="text" required value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} className={inputClass} placeholder="Page name" />
             </div>
             <div>
-              <label htmlFor="node-form-slug-optional" className={labelClass}>Slug <span className="text-gray-400">(optional)</span></label>
+              <label htmlFor="node-form-slug-optional" className={labelClass}>Slug <span className="text-gray-500">(optional)</span></label>
               <input id="node-form-slug-optional" type="text" value={formData.slug} onChange={(e) => setFormData({ ...formData, slug: e.target.value })} className={inputClass} placeholder="auto-generated" />
             </div>
           </div>

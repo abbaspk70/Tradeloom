@@ -87,12 +87,12 @@ export function ExportTab({ domainLabel, exportColumns, onExport, getToken, preS
             </label>
           )}
           {!hasSelection && !preSelectedLabel && (
-            <p className="text-xs text-gray-400 pl-5">
+            <p className="text-xs text-gray-500 pl-5">
               To export specific items, close this drawer, use the <strong>Select</strong> button in the tree panel to check items, then click <strong>Export</strong>.
             </p>
           )}
           {!hasSelection && preSelectedLabel && (
-            <p className="text-xs text-gray-400 pl-5">
+            <p className="text-xs text-gray-500 pl-5">
               Apply filters to export a subset of {pluralLabel(domainLabel.toLowerCase())}.
             </p>
           )}

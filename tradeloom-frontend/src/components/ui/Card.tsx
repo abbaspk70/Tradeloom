@@ -31,7 +31,7 @@ export function CardHeader({ title, description, actions }: CardHeaderProps) {
   return (
     <div className="flex items-center justify-between mb-4">
       <div>
-        <h3 className="text-lg font-medium text-gray-900">{title}</h3>
+        <h2 className="text-lg font-medium text-gray-900">{title}</h2>
         {description && (
           <p className="mt-1 text-sm text-gray-500">{description}</p>
         )}

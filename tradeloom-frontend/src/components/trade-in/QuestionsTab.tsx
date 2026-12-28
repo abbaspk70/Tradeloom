@@ -168,7 +168,7 @@ export function QuestionsTab({ getToken, onError }: QuestionsTabProps) {
             {questions.map((question, index) => (
               <div key={question.id} className="p-4 flex items-start justify-between gap-4">
                 <div className="flex gap-3">
-                  <div className="flex flex-col text-gray-400">
+                  <div className="flex flex-col text-gray-500">
                     <button disabled={index === 0} onClick={() => move(index, index - 1)} className="disabled:opacity-30" aria-label="Move up">▲</button>
                     <button disabled={index === questions.length - 1} onClick={() => move(index, index + 1)} className="disabled:opacity-30" aria-label="Move down">▼</button>
                   </div>
@@ -183,10 +183,10 @@ export function QuestionsTab({ getToken, onError }: QuestionsTabProps) {
                         <li key={answer.id}>
                           {answer.label} <span className="text-gray-500">−{answer.deductionPercent} %</span>
                           {!answer.appliesToAll && (
-                            <span className="text-gray-400"> · {whereLabel(false, answer.entities)}</span>
+                            <span className="text-gray-500"> · {whereLabel(false, answer.entities)}</span>
                           )}
                           {answer.deductions.length > 0 && (
-                            <span className="text-gray-400">
+                            <span className="text-gray-500">
                               {' '}· {answer.deductions.map((d) => `${d.entity.name} −${d.deductionPercent} %`).join(', ')}
                             </span>
                           )}

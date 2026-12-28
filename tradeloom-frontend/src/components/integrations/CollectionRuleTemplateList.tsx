@@ -123,7 +123,7 @@ export function CollectionRuleTemplateList({ provider = 'shopify' }: CollectionR
   return (
     <div className="space-y-4">
       <div className="flex justify-between items-center">
-        <h3 className="text-lg font-medium text-gray-900">Collection Rule Templates</h3>
+        <h2 className="text-lg font-medium text-gray-900">Collection Rule Templates</h2>
         <Button onClick={handleCreate} size="sm">
           <PlusIcon /> Add Template
         </Button>
@@ -169,14 +169,14 @@ export function CollectionRuleTemplateList({ provider = 'shopify' }: CollectionR
                 <div className="flex gap-2 ml-4">
                   <button
                     onClick={() => handleEdit(template)}
-                    className="p-1 text-gray-400 hover:text-blue-600"
+                    className="p-1 text-gray-500 hover:text-blue-600"
                     title="Edit"
                   >
                     <EditIcon />
                   </button>
                   <button
                     onClick={() => handleDelete(template.id)}
-                    className="p-1 text-gray-400 hover:text-red-600"
+                    className="p-1 text-gray-500 hover:text-red-600"
                     title="Delete"
                   >
                     <TrashIcon />

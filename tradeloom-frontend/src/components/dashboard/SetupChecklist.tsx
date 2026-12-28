@@ -29,7 +29,7 @@ export function SetupChecklist({ title, description, steps }: { title: string; d
                 >
                   <span
                     aria-label={step.done ? 'Done' : 'To do'}
-                    className={`mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full text-xs ${step.done ? 'bg-green-600 text-white' : 'border border-gray-300 text-gray-500'}`}
+                    className={`mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full text-xs ${step.done ? 'bg-green-700 text-white' : 'border border-gray-300 text-gray-500'}`}
                   >
                     {step.done ? '✓' : number}
                   </span>

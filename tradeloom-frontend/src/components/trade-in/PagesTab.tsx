@@ -27,7 +27,7 @@ function PlaceholderHint() {
     <p className="text-xs text-gray-500">
       Placeholders:{' '}
       {Object.entries(TRADE_IN_PLACEHOLDERS).map(([name, description]) => (
-        <code key={name} title={description} className="mx-0.5 px-1 bg-gray-100 rounded">{`{${name}}`}</code>
+        <code key={name} title={description} className="mx-0.5 px-1 bg-gray-100 text-gray-700 rounded">{`{${name}}`}</code>
       ))}
     </p>
   );

@@ -374,7 +374,7 @@ export function SyncTargetConfigList({ provider: filterProvider, connectionId, o
       {configs.length === 0 ? (
         <Card className="text-center py-12">
           <p className="text-gray-500">No sync target configs yet</p>
-          <p className="text-sm text-gray-400 mt-1">Add a config to map resource types to target types</p>
+          <p className="text-sm text-gray-500 mt-1">Add a config to map resource types to target types</p>
         </Card>
       ) : (
         <Card>

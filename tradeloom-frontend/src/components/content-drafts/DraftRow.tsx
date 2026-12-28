@@ -125,7 +125,7 @@ function DraftBody({ draft }: { draft: ContentDraft }) {
       return (
         <div className="space-y-2">
           <p className="text-sm text-gray-600">
-            {view.pageName} <span className="text-gray-400">({path})</span>
+            {view.pageName} <span className="text-gray-500">({path})</span>
           </p>
           <FieldRows
             rows={Object.entries(payload.changes)
@@ -246,8 +246,8 @@ export function DraftRow({
         )}
         <button type="button" onClick={onOpenChange} className="flex-1 min-w-0 text-left" aria-expanded={open}>
           <span className="flex items-baseline gap-2">
-            <span className="text-xs text-gray-400 w-6 shrink-0 text-right">{index + 1}</span>
-            <span className="text-gray-400 text-xs">{open ? '▾' : '▸'}</span>
+            <span className="text-xs text-gray-500 w-6 shrink-0 text-right">{index + 1}</span>
+            <span className="text-gray-500 text-xs">{open ? '▾' : '▸'}</span>
             <span className="font-medium text-gray-900">{name}</span>
             <span className="text-sm text-gray-500 break-words min-w-0">{detail}</span>
           </span>
@@ -269,7 +269,7 @@ export function DraftRow({
       </div>
       {open && (
         <div className="px-4 pb-4 pl-16 space-y-3">
-          {draft.key && <p className="text-xs text-gray-400 font-mono">draft:{draft.key}</p>}
+          {draft.key && <p className="text-xs text-gray-500 font-mono">draft:{draft.key}</p>}
           {edit?.editing && draft.payload.action === 'updateNode' ? (
             <DraftChangesEditor
               changes={draft.payload.changes}

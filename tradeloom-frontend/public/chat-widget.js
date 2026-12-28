@@ -430,8 +430,8 @@
           ".rate .down svg{transform:rotate(180deg)}" +
           ".teaser{position:fixed;" + side + ":" + sideGap + "px;bottom:" + (bottomGap + 68) + "px;max-width:min(270px,calc(100vw - 24px));background:#fff;color:#111;border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.2);z-index:2147483646;display:flex;align-items:flex-start;gap:4px;padding:4px 4px 4px 0;font-size:14px;line-height:1.4}" +
           ".teaser .open{background:none;border:0;text-align:left;color:#111;cursor:pointer;padding:8px 4px 8px 12px;font-size:14px;line-height:1.4}" +
-          ".teaser .shut{background:none;border:0;color:#777;cursor:pointer;font-size:18px;line-height:1;padding:4px 6px}" +
-          ".typing{color:#777;font-style:italic}" +
+          ".teaser .shut{background:none;border:0;color:#666;cursor:pointer;font-size:18px;line-height:1;padding:4px 6px}" +
+          ".typing{color:#666;font-style:italic}" +
           "form.send{display:flex;gap:6px;padding:10px;border-top:1px solid #eee}" +
           "textarea,input,select{flex:1;border:1px solid #ccc;border-radius:8px;padding:8px;font-size:14px;resize:none;color:#111;background:#fff}" +
           "button.primary{background:" + color + ";color:" + ink + ";border:0;border-radius:8px;padding:8px 12px;cursor:pointer;font-size:14px}" +

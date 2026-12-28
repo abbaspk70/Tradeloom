@@ -102,7 +102,7 @@ export function LocationsTab({ getToken }: { getToken: () => string | null }) {
           {locations.map((location, index) => (
             <li key={location.id} className="py-3 flex items-start gap-3">
               <div className="flex flex-col">
-                <button type="button" aria-label={`Move ${location.name} up`} disabled={index === 0} onClick={() => move(index, -1)} className="px-1 text-gray-400 hover:text-gray-700 disabled:opacity-30">
+                <button type="button" aria-label={`Move ${location.name} up`} disabled={index === 0} onClick={() => move(index, -1)} className="px-1 text-gray-500 hover:text-gray-700 disabled:opacity-30">
                   ▲
                 </button>
                 <button
@@ -110,7 +110,7 @@ export function LocationsTab({ getToken }: { getToken: () => string | null }) {
                   aria-label={`Move ${location.name} down`}
                   disabled={index === locations.length - 1}
                   onClick={() => move(index, 1)}
-                  className="px-1 text-gray-400 hover:text-gray-700 disabled:opacity-30"
+                  className="px-1 text-gray-500 hover:text-gray-700 disabled:opacity-30"
                 >
                   ▼
                 </button>

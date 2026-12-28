@@ -310,7 +310,7 @@ function EntityChangeRow(props: { draft: EntityDraft; canDecide: boolean; includ
         {changesImage && (
           <div className="mt-2 flex items-center gap-2">
             <Picture src={now?.image} alt={now?.imageAltText || draft.view.name} />
-            <span className="text-gray-400" aria-hidden>
+            <span className="text-gray-500" aria-hidden>
               →
             </span>
             <Picture src={image} alt={altText || draft.view.name} />
@@ -337,7 +337,7 @@ function EntityChangeRow(props: { draft: EntityDraft; canDecide: boolean; includ
                   <dt className="text-gray-500">{attribute.name}</dt>
                   <dd className="text-gray-900">
                     <span className="text-gray-500">{labelsNow.join(', ') || '(none)'}</span>
-                    <span className="mx-1 text-gray-400" aria-hidden>
+                    <span className="mx-1 text-gray-500" aria-hidden>
                       →
                     </span>
                     <AttributeValues values={attribute.values} />

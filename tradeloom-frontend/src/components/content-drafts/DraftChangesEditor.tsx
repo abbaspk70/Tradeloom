@@ -103,7 +103,7 @@ export function DraftChangesEditor({
               />
             )}
             {(item.kind === 'text' || item.kind === 'longText') && (
-              <p className="text-right text-xs text-gray-400">{item.text.length} characters</p>
+              <p className="text-right text-xs text-gray-500">{item.text.length} characters</p>
             )}
           </div>
         );

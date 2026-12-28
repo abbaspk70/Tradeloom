@@ -139,7 +139,7 @@ export function ServiceOptionsEditor({ options, optionsLabel, onChange }: Servic
                 aria-label="Option name"
                 required={options.length > 1}
               />
-              {row.key && <p className="mt-0.5 text-[11px] text-gray-400 font-mono">{row.key}</p>}
+              {row.key && <p className="mt-0.5 text-[11px] text-gray-500 font-mono">{row.key}</p>}
             </div>
             <input
               type="number"
@@ -162,7 +162,7 @@ export function ServiceOptionsEditor({ options, optionsLabel, onChange }: Servic
                 placeholder="—"
                 aria-label="Time (min)"
               />
-              <span className="text-gray-400">–</span>
+              <span className="text-gray-500">–</span>
               <input
                 type="number"
                 min={toOptionalInt(row.durationMinutes) ?? 1}

@@ -15,7 +15,7 @@ export function NodeTypeFilterPicker({ nodeTypes, value, onChange }: NodeTypeFil
     <div className="col-span-3">
       <span id="node-type-filter" className={labelClass}>
         Include Services for Node Types
-        <span className="text-gray-400 font-normal ml-1">(optional)</span>
+        <span className="text-gray-500 font-normal ml-1">(optional)</span>
       </span>
       <p className="text-xs text-gray-500 mb-2">
         Only include entity services in sync payload when the node is one of these types. Leave empty to include services for all node types.

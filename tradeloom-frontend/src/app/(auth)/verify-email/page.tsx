@@ -49,7 +49,7 @@ function VerifyEmail() {
         {state.kind === 'done' && (
           <>
             <div className="bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded">
-              <h2 className="text-lg font-medium">Your email is confirmed</h2>
+              <h1 className="text-lg font-medium">Your email is confirmed</h1>
               <p className="mt-2 text-sm">
                 Thank you. If your shop is still waiting for approval, we email you as soon as it is approved.
               </p>
@@ -62,7 +62,7 @@ function VerifyEmail() {
         {state.kind === 'failed' && (
           <>
             <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded">
-              <h2 className="text-lg font-medium">The email could not be confirmed</h2>
+              <h1 className="text-lg font-medium">The email could not be confirmed</h1>
               <p className="mt-2 text-sm">{state.message}</p>
             </div>
             <ResendConfirmation />

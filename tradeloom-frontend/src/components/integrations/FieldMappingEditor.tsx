@@ -132,7 +132,7 @@ export function FieldMappingEditor({
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
           </svg>
           <p className="text-sm text-gray-500">No field mappings yet</p>
-          <p className="text-xs text-gray-400 mt-1">Click &quot;+ Add Field&quot; to map source fields to target fields</p>
+          <p className="text-xs text-gray-500 mt-1">Click &quot;+ Add Field&quot; to map source fields to target fields</p>
         </div>
       ) : (
         <div className="space-y-2 relative">

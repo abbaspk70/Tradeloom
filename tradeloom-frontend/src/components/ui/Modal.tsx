@@ -58,12 +58,12 @@ export function Modal({ isOpen, onClose, title, children, size = 'md' }: ModalPr
         >
           {/* Header */}
           <div className="flex items-center justify-between p-4 border-b border-gray-200">
-            <h3 id={titleId} className="text-lg font-semibold text-gray-900">{title}</h3>
+            <h2 id={titleId} className="text-lg font-semibold text-gray-900">{title}</h2>
             <button
               type="button"
               onClick={onClose}
               aria-label="Close"
-              className="text-gray-400 hover:text-gray-500"
+              className="text-gray-500 hover:text-gray-500"
             >
               <svg aria-hidden="true" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />

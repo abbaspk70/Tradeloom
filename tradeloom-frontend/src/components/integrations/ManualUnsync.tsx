@@ -269,7 +269,7 @@ export function ManualUnsync({ onError, onSuccess }: ManualUnsyncProps) {
       <Card>
         <div className="space-y-6">
           <div>
-            <h3 className="text-lg font-medium text-gray-900 mb-2">Manual Unsync</h3>
+            <h2 className="text-lg font-medium text-gray-900 mb-2">Manual Unsync</h2>
             <p className="text-sm text-gray-500">
               Remove resources from external platforms (e.g., Shopify) without deleting them from your system.
               This clears the sync record and optionally deletes the resource from the external platform.
@@ -354,7 +354,7 @@ export function ManualUnsync({ onError, onSuccess }: ManualUnsyncProps) {
               <button onClick={selectNone} className="text-blue-600 hover:underline">
                 Select None
               </button>
-              <span className="text-gray-400">|</span>
+              <span className="text-gray-500">|</span>
               <span>{selectedIds.size} selected</span>
             </div>
           )}
@@ -448,7 +448,7 @@ export function ManualUnsync({ onError, onSuccess }: ManualUnsyncProps) {
       <Card>
         <div className="space-y-4">
           <div>
-            <h3 className="text-lg font-medium text-gray-900 mb-2">Clear All Sync Records</h3>
+            <h2 className="text-lg font-medium text-gray-900 mb-2">Clear All Sync Records</h2>
             <p className="text-sm text-gray-500">
               Remove all sync records for a resource type <strong>without</strong> deleting data from external platforms.
               Use this to reset sync state before re-syncing, or when external data was manually deleted.

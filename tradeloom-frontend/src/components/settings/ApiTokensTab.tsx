@@ -127,7 +127,7 @@ export function ApiTokensTab({ getToken, mine = false }: { getToken: () => strin
                 <th className="py-2 pr-4 font-medium">Expires</th>
                 <th className="py-2 pr-4 font-medium">Last used</th>
                 <th className="py-2 pr-4 font-medium">State</th>
-                <th className="py-2" />
+                <th className="py-2"><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody>

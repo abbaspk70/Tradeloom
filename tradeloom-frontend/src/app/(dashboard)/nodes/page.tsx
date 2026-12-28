@@ -424,7 +424,7 @@ export default function NodesPage() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <Card padding="sm" className="lg:col-span-1 max-h-[calc(100vh-200px)] overflow-y-auto">
             <div className="p-3 border-b border-gray-200 mb-2 flex items-center justify-between">
-              <h3 className="text-sm font-medium text-gray-900">Page Tree</h3>
+              <h2 className="text-sm font-medium text-gray-900">Page Tree</h2>
               <div className="flex items-center gap-2">
                 {isExportSelecting && selectedForExport.size > 0 && (
                   <button

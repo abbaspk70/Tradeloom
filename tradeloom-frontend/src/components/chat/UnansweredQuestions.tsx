@@ -53,7 +53,7 @@ export function UnansweredQuestions({ getToken, onError }: UnansweredQuestionsPr
           ? 'The bot has answered every question on your website.'
           : `${result.questions.toLocaleString('sv-SE')} ${result.questions === 1 ? 'question' : 'questions'} in ${result.groups.length} ${result.groups.length === 1 ? 'group' : 'groups'}.`}{' '}
         Add what is missing under{' '}
-        <Link href="/chat" className="text-indigo-700 hover:underline">
+        <Link href="/chat" className="text-indigo-700 underline">
           Chatbot → Knowledge
         </Link>{' '}
         (your own questions and answers), or to the records the bot reads.

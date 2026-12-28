@@ -181,12 +181,12 @@ export function ChatWebPagesCard({
               <th className="py-2 pr-2">Read</th>
               <th className="py-2 pr-4">Page</th>
               <th className="py-2 pr-4">State</th>
-              <th className="py-2" />
+              <th className="py-2"><span className="sr-only">Actions</span></th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-100">
             {pages.map((page) => (
-              <tr key={page.id} className={page.included ? '' : 'text-gray-400'}>
+              <tr key={page.id} className={page.included ? '' : 'text-gray-500'}>
                 <td className="py-2 pr-2 align-top">
                   <input
                     type="checkbox"

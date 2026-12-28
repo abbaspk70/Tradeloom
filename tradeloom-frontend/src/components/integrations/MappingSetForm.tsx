@@ -465,7 +465,7 @@ export function MappingSetForm({
                 <label className={labelClass}>
                   Connection
                   {hasMetafields && !isDynamicTargetType && (
-                    <span className="text-gray-400 font-normal ml-1">(for metafields)</span>
+                    <span className="text-gray-500 font-normal ml-1">(for metafields)</span>
                   )}
                 </label>
                 {hasMetafields && !isDynamicTargetType && (

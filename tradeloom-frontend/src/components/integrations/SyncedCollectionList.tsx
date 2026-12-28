@@ -197,7 +197,7 @@ export function SyncedCollectionList({ connectionId }: SyncedCollectionListProps
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="text-lg font-medium text-gray-900">Synced Collections</h3>
+              <h2 className="text-lg font-medium text-gray-900">Synced Collections</h2>
               <p className="text-sm text-gray-500 mt-1">
                 {(pageMeta?.total ?? 0).toLocaleString()} collection{pageMeta?.total !== 1 ? 's' : ''} synced to Shopify
               </p>
@@ -248,7 +248,7 @@ export function SyncedCollectionList({ connectionId }: SyncedCollectionListProps
 
                   <div className="col-span-3">
                     {collection.isLoadingStatus ? (
-                      <span className="text-sm text-gray-400">Loading...</span>
+                      <span className="text-sm text-gray-500">Loading...</span>
                     ) : collection.publicationStatus ? (
                       <div className="space-y-1">
                         {collection.publicationStatus.publishedToChannels.length > 0 ? (
@@ -263,7 +263,7 @@ export function SyncedCollectionList({ connectionId }: SyncedCollectionListProps
                             ))}
                           </div>
                         ) : (
-                          <span className="text-sm text-gray-400">Not published</span>
+                          <span className="text-sm text-gray-500">Not published</span>
                         )}
                       </div>
                     ) : (

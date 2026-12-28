@@ -51,7 +51,7 @@ export function CoverageEntityTable({ entities, serviceTemplates, rootLabel, isL
                         ) : (
                           <span
                             key={template.id}
-                            className="rounded border border-dashed border-gray-300 px-1.5 py-0.5 text-xs text-gray-400"
+                            className="rounded border border-dashed border-gray-300 px-1.5 py-0.5 text-xs text-gray-500"
                             title="Not offered"
                           >
                             {template.name}
@@ -63,13 +63,13 @@ export function CoverageEntityTable({ entities, serviceTemplates, rootLabel, isL
                 </td>
                 <td className="py-2">
                   {entity.pages.length === 0 ? (
-                    <span className="text-xs text-gray-400">—</span>
+                    <span className="text-xs text-gray-500">—</span>
                   ) : (
                     <ul className="space-y-0.5">
                       {entity.pages.map((page) => (
-                        <li key={page.id} className={`text-xs ${page.isActive ? 'text-gray-700' : 'text-gray-400 line-through'}`}>
+                        <li key={page.id} className={`text-xs ${page.isActive ? 'text-gray-700' : 'text-gray-500 line-through'}`}>
                           {page.name}
-                          {page.nodeType && <span className="ml-1 text-gray-400">({page.nodeType})</span>}
+                          {page.nodeType && <span className="ml-1 text-gray-500">({page.nodeType})</span>}
                         </li>
                       ))}
                     </ul>

@@ -17,7 +17,7 @@ checking the code against each one, in order, so it is not lost between sessions
 | 7 | Public contracts change only by adding | A rule for future changes; nothing to fix | — |
 | 8 | Dependencies: exact pins, ≥ 2 weeks old, `npm audit` | **Done** 2026-12-28 (A6): production findings 14 → 9, the rest not reachable | `@nestjs/config` 12.1.2 from 2027-01-05; 62 `^` ranges to pin (Known Debt → Dependency audit) |
 | 9 | Indexes for new filter and sort columns | **Done** 2026-12-28 (A5): five indexes added (`20261228170000_list_and_lookup_indexes`) | — |
-| 10 | Accessibility basics | **Not checked** (newer screens follow it) | A7 |
+| 10 | Accessibility basics | **Done** 2026-12-28 (A7): every screen labelled, keyboard-reachable and named; axe 2 serious findings left of about 200, both fixed | Six checkbox labels and one `autoFocus` accepted (A7 below) |
 | 11 | Personal data register | **To do** (Known Debt → Personal data register) | A8 |
 
 ## Steps, in this order
@@ -78,7 +78,15 @@ fix separately), record what is large (Known Debt or here), then update the tabl
   Was: The 14 production `npm audit` findings: upgrade where a fixed release is
   at least two weeks old, note the rest as not reachable (see also gateway-hardening-and-tests.md
   H8, H10). Never `npm audit fix --force`.
-- **A7 Accessibility.** A browser pass over every screen (as on the throwaway stack): inputs
+- **A7 Accessibility** — **done 2026-12-28.** A static pass (`eslint-plugin-jsx-a11y`, recommended rules, from a temporary config: 151 findings → 7) and a browser pass with axe-core 4.14 (WCAG 2 A and AA, best practice) over 46 screens and the first Create / Add dialog of each, on the throwaway stack (about 200 findings → 0).
+  - *Labels:* 98 form labels tied to their fields (`htmlFor` / `id`; ids built from the row index in collection rules), the rich text editor named by its label, connection credentials, the CSV file input.
+  - *Keyboard:* `Modal` is a named dialog (`role="dialog"`, `aria-modal`, its title), takes focus on opening and gives it back; every overlay (modals, the hand-built dialogs, the import drawer, the phone menu) closes with Escape, the topmost only (`ui/use-escape-key.ts`); the closed phone menu is `inert`; tree items, queue cards, the clearable select and the editor toolbar work with the keyboard; tree actions show on focus.
+  - *Names and state:* icon-only buttons named (close, dismiss, menu, clear, tree expand), toggles say their state (`aria-pressed`, `aria-expanded`, `role="switch"`), the usage bar named.
+  - *Structure:* landmarks (the sidebars, a named main navigation, the phone header, `main` on the sign-in pages), one `h1` per page and headings in order (card and modal titles `h2`), empty table headers given a hidden name.
+  - *Contrast:* grey text `gray-400` → `gray-500` (`gray-600` on tinted backgrounds), placeholder chips darker, green buttons `green-700`, links in text underlined.
+  - *The widget* (`public/chat-widget.js`) already named its controls, is a named dialog, announces replies (`aria-live`), closes with Escape and gives focus back, and picks white or dark text on the shop's colour by contrast; its grey typing and close text darkened (4.48 → 5.7 : 1).
+  - *Accepted:* six labels that wrap their checkbox (valid HTML; the lint rule wants both nesting and `htmlFor`) and the booking form's `autoFocus` (opened on purpose to type the time).
+  Was: A browser pass over every screen (as on the throwaway stack): inputs
   without a label, icon-only buttons without `aria-label`, things only reachable by mouse,
   state shown only by colour; the widget on a shop's site too. Fix in batches per screen folder.
 - **A8 Personal data register.** One document: each table or log with personal data, what it

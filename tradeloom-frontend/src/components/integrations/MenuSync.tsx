@@ -22,7 +22,7 @@ function MenuItemTree({ items, depth = 0 }: { items: ShopifyMenuItem[]; depth?: 
       {items.map((item) => (
         <li key={item.id}>
           <div className="flex items-center gap-2 py-1 px-2 rounded text-sm hover:bg-gray-50">
-            <span className="text-gray-400">
+            <span className="text-gray-500">
               {item.items && item.items.length > 0 ? (
                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
@@ -34,7 +34,7 @@ function MenuItemTree({ items, depth = 0 }: { items: ShopifyMenuItem[]; depth?: 
               )}
             </span>
             <span className="font-medium text-gray-900">{item.title}</span>
-            <span className="text-xs text-gray-400">{item.type}</span>
+            <span className="text-xs text-gray-500">{item.type}</span>
           </div>
           {item.items && item.items.length > 0 && (
             <MenuItemTree items={item.items} depth={depth + 1} />
@@ -205,7 +205,7 @@ export function MenuSync() {
       <Card>
         <div className="space-y-6">
           <div>
-            <h3 className="text-lg font-medium text-gray-900">Shopify Menu Sync</h3>
+            <h2 className="text-lg font-medium text-gray-900">Shopify Menu Sync</h2>
             <p className="mt-1 text-sm text-gray-500">
               Create or update a Shopify navigation menu from nodes marked as menu items.
               Only nodes with <code className="text-xs bg-gray-100 px-1 py-0.5 rounded">isMenuItem: true</code> and
@@ -363,7 +363,7 @@ export function MenuSync() {
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="text-lg font-medium text-gray-900">Current Menu in Shopify</h3>
+              <h2 className="text-lg font-medium text-gray-900">Current Menu in Shopify</h2>
               <p className="mt-1 text-sm text-gray-500">
                 {currentMenu
                   ? `"${currentMenu.title}" — ${countItems(currentMenu.items)} item${countItems(currentMenu.items) !== 1 ? 's' : ''}`
@@ -388,9 +388,9 @@ export function MenuSync() {
               <MenuItemTree items={currentMenu.items} />
             </div>
           ) : currentMenu ? (
-            <p className="text-sm text-gray-400 italic">Menu exists but has no items</p>
+            <p className="text-sm text-gray-500 italic">Menu exists but has no items</p>
           ) : (
-            <p className="text-sm text-gray-400 italic">
+            <p className="text-sm text-gray-500 italic">
               Enter a menu handle and click &quot;Load&quot; to view the current menu, or &quot;Sync Menu&quot; to create one.
             </p>
           )}

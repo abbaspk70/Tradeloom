@@ -124,7 +124,7 @@ export function RequestsTab({ getToken, onError }: RequestsTabProps) {
                     <td className="px-4 py-2 text-gray-600">{new Date(row.createdAt).toLocaleString('sv-SE')}</td>
                     <td className="px-4 py-2">
                       {row.erasedAt ? (
-                        <span className="text-gray-400 italic">Erased</span>
+                        <span className="text-gray-500 italic">Erased</span>
                       ) : (
                         <>
                           <div>{row.customerName}</div>

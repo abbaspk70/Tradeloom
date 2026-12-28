@@ -1,6 +1,6 @@
 # Observability on the live server: alerts, uptime, log search
 
-**Status:** O1 done 2026-12-23; O2–O6 open (noted 2026-12-23); left for later on purpose 2026-12-26 (the user's decision; for O2 the open choice is Sentry or Tradeloom's own alert emails, and O3 needs an outside account the user creates) · **Effort:** M (O1 S, O2–O4 S each, O5 M)
+**Status:** O1 done 2026-12-23; O2–O6 open (noted 2026-12-23); left for later on purpose 2026-12-26 and again 2026-12-28 (the user's decision; the user wants suggestions before choosing: see **Suggested choices** below) · **Effort:** M (O1 S, O2–O4 S each, O5 M)
 
 ## Today (what already works)
 
@@ -63,6 +63,12 @@ Option B, no third party: a small `AlertService` in `@app/shared` that queues an
 
 - When a BullMQ job fails its last attempt (`worker.on('failed')` with `attemptsMade === attempts`), report it to O2's channel with queue, job name, tenantId, resource and correlationId. Sync failures already have a row in `IntegrationLog`; this only makes them reach someone.
 - Optional: a daily summary mail (failed syncs, failed emails, unused-file counts) instead of one alert per job.
+
+## Suggested choices (2026-12-28, for the user's decision)
+
+- **O2: Tradeloom's own alert emails (option B)** while there are few shops: no new account, nothing sent to a third party, uses the mail setup that already works (Brevo through `EmailOutbox`). One email per kind of error and hour (`onceKey` from service, error kind and the hour, so retries and repeats send nothing more), with the service, the error message (`getErrorMessage`, no request data) and the correlation id. Move to Sentry later if grouping, stack traces or browser errors are missed.
+- **O3: a scheduled GitHub Actions workflow** checking `/api/health` and `/` every 15 minutes: GitHub emails the repository owner when a run fails, no new account. Its schedule can run late (5–20 minutes), so an outage is noticed within about half an hour. UptimeRobot (every 5 minutes, certificate expiry, a phone app) if that is too slow; it needs an account the user creates.
+- Then **O6** (failed jobs through the same alert email) and **O4** (healthchecks); **O5** (log search) only when grep over SSH is no longer enough.
 
 ## Order
 

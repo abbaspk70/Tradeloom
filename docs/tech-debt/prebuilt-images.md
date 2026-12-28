@@ -97,6 +97,7 @@ Still open:
   registry cache now; and the workflow's `push: true` replaced the bake file's outputs,
   dropping `rewrite-timestamp` (layers differed only in times). Check on the next two
   runs that an unchanged image keeps its digest.
+  The first run with it (891a5d0, empty cache): checks 3½ minutes, images 7 (writing the cache).
 - Check on the next code change which containers restart (only the changed services
   should).
 

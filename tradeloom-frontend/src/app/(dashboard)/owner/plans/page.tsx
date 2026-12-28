@@ -313,7 +313,7 @@ function PriceMovesModal({
           <>
             <p className="text-sm text-gray-700">
               These shops pay through Stripe at a price that is no longer {plan.name}&apos;s current one. Moving them
-              emails their admins now; {moves.noticeDays} days later their subscription goes on the current price
+              emails their admins now; {moves.noticeDays} days later (Billing settings) their subscription goes on the current price
               (their own, if they have one), charged from their next payment. Amounts are excl. VAT.
             </p>
             <table className="min-w-full text-sm">
@@ -520,14 +520,20 @@ function PlanModal({
   );
 }
 
-const SETTINGS_NUMBERS: { field: 'trialDays' | 'trialMessages' | 'graceDays' | 'packMessages'; label: string }[] = [
+const SETTINGS_NUMBERS: {
+  field: 'trialDays' | 'trialMessages' | 'graceDays' | 'packMessages' | 'priceNoticeDays';
+  label: string;
+}[] = [
   { field: 'trialDays', label: 'Trial days' },
   { field: 'trialMessages', label: 'Chat messages in the trial' },
   { field: 'graceDays', label: 'Days after a failed payment' },
   { field: 'packMessages', label: 'Messages in an extra pack' },
+  // The terms' notice period: Move shops to the new price (this screen) emails them now and
+  // moves them this many days later; a move already started keeps its date
+  { field: 'priceNoticeDays', label: 'Days of notice before a new price' },
 ];
 
-/** The settings every plan shares: trial, grace period, the extra message pack */
+/** The settings every plan shares: trial, grace period, the extra message pack, the price notice */
 function BillingSettingsCard() {
   const { getToken } = useAuth();
   const [form, setForm] = useState<Record<string, string> | null>(null);
@@ -686,6 +692,7 @@ function settingsForm(settings: BillingSettings): Record<string, string> {
     trialMessages: String(settings.trialMessages),
     graceDays: String(settings.graceDays),
     packMessages: String(settings.packMessages),
+    priceNoticeDays: String(settings.priceNoticeDays),
     packPriceSek: amountInput(settings.packPriceSek),
     packPriceEur: amountInput(settings.packPriceEur),
   };

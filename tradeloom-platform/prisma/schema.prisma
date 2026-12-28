@@ -2111,6 +2111,9 @@ model BillingSettings {
   // Signups wait for the operator (true), or open once the owner confirms the email
   // (docs/design/signup-approval.md); only while payments are on, so a trial can be paid
   approveSignupsByHand Boolean  @default(true)
+  // Days between the email about a new price and the move to it (the terms' notice period;
+  // docs/design/billing.md § 2, B6d); a move keeps the date it was given when it started
+  priceNoticeDays      Int      @default(30)
   updatedAt            DateTime @updatedAt
 }
 

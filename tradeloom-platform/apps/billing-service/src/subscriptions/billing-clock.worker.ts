@@ -40,7 +40,7 @@ export interface ClockResult {
  * What happens to a shop with time (docs/design/billing.md § 5), once an hour: a trial's
  * reminder 3 days before its end, the end of a trial nobody paid for, and the end of the
  * grace days after a failed payment (the Stripe subscription is cancelled, and Stripe's
- * answer ends the shop's access), and a move to a new price whose 30 days' notice is over
+ * answer ends the shop's access), and a move to a new price whose notice period is over
  * (B6d). A scheduler in Redis runs it once however many
  * instances start. Nothing happens while payments are off: a trial must never end
  * without a way to pay. A shop that fails is logged and tried again the next hour.

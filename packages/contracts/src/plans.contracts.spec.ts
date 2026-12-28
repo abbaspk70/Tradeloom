@@ -71,6 +71,7 @@ describe('plans as data', () => {
       packPriceSek: 14900,
       packPriceEur: 1400,
       approveSignupsByHand: true,
+      priceNoticeDays: 30,
     };
     expect(SaveBillingSettingsSchema.safeParse(settings).success).toBe(true);
     expect(
@@ -79,6 +80,10 @@ describe('plans as data', () => {
     ).toBe(false);
     expect(
       SaveBillingSettingsSchema.safeParse({ ...settings, packMessages: 0 })
+        .success,
+    ).toBe(false);
+    expect(
+      SaveBillingSettingsSchema.safeParse({ ...settings, priceNoticeDays: 0 })
         .success,
     ).toBe(false);
   });

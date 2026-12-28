@@ -3,6 +3,7 @@ import type { PrismaService } from '@app/shared';
 import type { PlanPrice } from '@prisma/client';
 import type { StripeAccount } from '../stripe/stripe-account';
 import type { StripeCatalogService } from '../stripe/stripe-catalog.service';
+import type { BillingSettingsService } from '../plans/billing-settings.service';
 import type { BillingEmailsService } from '../subscriptions/billing-emails.service';
 import type { SubscriptionService } from '../subscriptions/subscription.service';
 import { PriceMoveService, targetPrice } from './price-move.service';
@@ -55,12 +56,14 @@ describe('PriceMoveService', () => {
   const catalog = { payable: jest.fn() };
   const subscriptions = { syncFromStripe: jest.fn() };
   const emails = { toAdmins: jest.fn() };
+  const settings = { priceNoticeDays: jest.fn().mockResolvedValue(30) };
   const service = new PriceMoveService(
     prisma as unknown as PrismaService,
     { api: stripe } as unknown as StripeAccount,
     catalog as unknown as StripeCatalogService,
     subscriptions as unknown as SubscriptionService,
     emails as unknown as BillingEmailsService,
+    settings as unknown as BillingSettingsService,
   );
   const paying = (
     tenantId: string,
@@ -156,6 +159,13 @@ describe('PriceMoveService', () => {
         'billing_price_change',
         expect.objectContaining({ from: 49500, to: 29500 }),
       );
+    });
+
+    it('moves after the notice period of Billing settings', async () => {
+      settings.priceNoticeDays.mockResolvedValueOnce(14);
+      await expect(service.start('chat', now)).resolves.toMatchObject({
+        movesAt: '2027-01-24T12:00:00.000Z',
+      });
     });
 
     it('sends nothing for a shop that changed meanwhile', async () => {

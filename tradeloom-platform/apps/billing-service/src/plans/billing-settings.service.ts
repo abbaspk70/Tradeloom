@@ -11,8 +11,8 @@ import { StripeAccount } from '../stripe/stripe-account';
 
 // The one row of billing settings (docs/design/billing.md § 2): trial, grace, the
 // extra-messages pack, and whether signups wait for the operator (signup-approval.md;
-// auth-service reads it at signup and when an email is confirmed). Seeded by the
-// migration; used by trials and packs (B4, B5).
+// auth-service reads it at signup and when an email is confirmed), and the notice before a
+// move to a new price (B6d). Seeded by the migration; used by trials and packs (B4, B5).
 const SETTINGS_ID = 1;
 
 const settingsSelect = {
@@ -23,6 +23,7 @@ const settingsSelect = {
   packPriceSek: true,
   packPriceEur: true,
   approveSignupsByHand: true,
+  priceNoticeDays: true,
 } satisfies Prisma.BillingSettingsSelect;
 
 @Injectable()
@@ -57,6 +58,16 @@ export class BillingSettingsService implements OnModuleInit {
       select: settingsSelect,
     });
     return { ...settings, payments: this.account.mode };
+  }
+
+  /** Days between the email about a new price and the move to it */
+  async priceNoticeDays(): Promise<number> {
+    const { priceNoticeDays } =
+      await this.prisma.billingSettings.findUniqueOrThrow({
+        where: { id: SETTINGS_ID },
+        select: { priceNoticeDays: true },
+      });
+    return priceNoticeDays;
   }
 
   /** Saves them; the trial's messages reach every shop in a trial without its own deal's */

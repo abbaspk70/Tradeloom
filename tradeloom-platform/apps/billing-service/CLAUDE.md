@@ -62,7 +62,7 @@ Signup itself (auth-service) still creates the tenant with the chosen plan's fea
 
 ## A new price for those paying an earlier one (B6d)
 
-- **`PriceMoveService`** (`price-moves/`): `list` (a plan's Stripe-paying shops whose price is not `targetPrice`: their own current price in the slot, else the plan's), `start` (writes `priceMoveToId` / `priceMoveAt` = now + `PRICE_NOTICE_DAYS` (30) by a conditional `updateMany`, then `billing_price_change` to the admins; a failed email undoes the move), `move` (the clock, once `priceMoveAt` passed: the Stripe item on the told price, `proration_behavior: 'none'`, then `syncFromStripe`; dropped when the shop no longer pays, pays that price, or changed plan, currency or interval).
+- **`PriceMoveService`** (`price-moves/`): `list` (a plan's Stripe-paying shops whose price is not `targetPrice`: their own current price in the slot, else the plan's), `start` (writes `priceMoveToId` / `priceMoveAt` = now + Billing settings' `priceNoticeDays` (30 by default; a started move keeps its date) by a conditional `updateMany`, then `billing_price_change` to the admins; a failed email undoes the move), `move` (the clock, once `priceMoveAt` passed: the Stripe item on the told price, `proration_behavior: 'none'`, then `syncFromStripe`; dropped when the shop no longer pays, pays that price, or changed plan, currency or interval).
 - **`syncFromStripe` clears a move** whenever the shop's price changes or it ends, so Change plan and the move itself finish it.
 
 ## Source Structure

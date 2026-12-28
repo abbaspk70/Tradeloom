@@ -7,6 +7,7 @@ import {
 } from '@app/shared';
 import type { PriceMoveStarted, PriceMoves } from '@app/shared';
 import type { PlanPrice } from '@prisma/client';
+import { BillingSettingsService } from '../plans/billing-settings.service';
 import { StripeAccount } from '../stripe/stripe-account';
 import { StripeCatalogService } from '../stripe/stripe-catalog.service';
 import { itemOf } from '../stripe/stripe-sync';
@@ -16,13 +17,12 @@ import { SubscriptionService } from '../subscriptions/subscription.service';
 
 // A new price for those paying an earlier one (docs/design/billing.md § 2, B6d). A changed
 // amount is a new current PlanPrice; shops already paying keep their Stripe price until the
-// operator moves them: each shop's admins are emailed now, and PRICE_NOTICE_DAYS later the
+// operator moves them: each shop's admins are emailed now, and the notice period later (Billing
+// settings' priceNoticeDays, the terms' notice; a started move keeps its date) the
 // hourly clock puts Stripe's subscription item on the new price without proration, so the
 // new amount is charged from the next renewal. Stripe's answer goes through syncFromStripe,
 // which also drops a move once the shop pays another price or its plan ends.
 
-/** Days between the email and the move (the notice period of the terms, billing.md) */
-export const PRICE_NOTICE_DAYS = 30;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 type Slot = Pick<PlanPrice, 'currency' | 'interval'>;
@@ -58,6 +58,7 @@ export class PriceMoveService {
     private readonly catalog: StripeCatalogService,
     private readonly subscriptions: SubscriptionService,
     private readonly emails: BillingEmailsService,
+    private readonly settings: BillingSettingsService,
   ) {}
 
   /** The plan's paying shops whose price is not the one they would get now */
@@ -75,14 +76,14 @@ export class PriceMoveService {
           : null,
     }));
     return {
-      noticeDays: PRICE_NOTICE_DAYS,
+      noticeDays: await this.settings.priceNoticeDays(),
       shops: capped(shops, 'priceMoves.list'),
     };
   }
 
   /**
    * Tell every shop on an earlier price, not told yet of its current one, and move it in
-   * PRICE_NOTICE_DAYS. The move is written first and undone if its email cannot be queued,
+   * the notice period of Billing settings. The move is written first and undone if its email cannot be queued,
    * so no shop moves without notice.
    */
   async start(
@@ -90,7 +91,8 @@ export class PriceMoveService {
     now: Date = new Date(),
   ): Promise<PriceMoveStarted> {
     const plan = await this.findPlan(planKey);
-    const movesAt = new Date(now.getTime() + PRICE_NOTICE_DAYS * DAY_MS);
+    const noticeDays = await this.settings.priceNoticeDays();
+    const movesAt = new Date(now.getTime() + noticeDays * DAY_MS);
     let started = 0;
     let failed = 0;
     for (const shop of await this.onEarlierPrices(planKey)) {

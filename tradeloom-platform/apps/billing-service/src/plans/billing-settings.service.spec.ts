@@ -11,6 +11,7 @@ const settings = {
   packPriceSek: 14900,
   packPriceEur: 1400,
   approveSignupsByHand: true,
+  priceNoticeDays: 30,
 };
 
 describe('BillingSettingsService', () => {

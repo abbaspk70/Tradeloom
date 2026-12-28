@@ -1,7 +1,8 @@
 # Deploy prebuilt images instead of building on the server
 
-Noted 2026-12-27. Built 2026-12-28 (not yet deployed; how it works now: [deploy.md](../deploy.md)
-→ Updating after a change). Waiting for the first deploy with the new script, see Status below.
+Noted 2026-12-27. Built and live 2026-12-28 (how it works now: [deploy.md](../deploy.md)
+→ Updating after a change). Still open: the old locally built images on the server, and
+checking a real code change restarts only its service (Status below).
 
 ## Problem
 
@@ -78,14 +79,21 @@ Built as planned, with these choices:
 - `migrate` is still the builder stage (the Prisma CLI is a dev dependency): about 1.7 GB,
   pulled in full only when the dependency layer changes (lockfile).
 
-**Before the first deploy with the new script** (each needs the user):
+**First deploy, 2026-12-28** (2327d29): the first Images run failed its tests (Jest on Node 22
+cannot load the ESM-only NestJS packages; the checks now run on Node 24, the images stay on
+Node 22), so no images were made, which is the gate working. The second run took 3 minutes
+of checks and 6 of images. `update.sh` took about 1½ minutes from the dump to healthy;
+every container was recreated once (from the old local images to the registry's), 0
+restarts, 0 errors, browser checks passing; `up -d --dry-run` afterwards recreates
+nothing. The package is public.
 
-1. Push; the Images run must succeed (Actions tab).
-2. Make the package public: GitHub → Packages → `tradeloom` → Package settings → Change
-   visibility → Public (the server pulls without a login).
-3. Deploy: the first run has no previous tag, so every container is recreated once (from the
-   locally built `tradeloom-*:latest` images to the registry's); afterwards remove the old
-   local images (`docker image ls 'tradeloom-*'`, only those built by the old script).
+Still open:
+
+- The old locally built images (`tradeloom-*:latest`, unused since then) are still on the
+  server: remove them with the user's OK.
+- Going back (`update.sh <sha>`) has no previous deploy until the second one.
+- Check on the next code change which containers restart (only the changed services
+  should).
 
 ## Verification
 

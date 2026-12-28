@@ -99,7 +99,12 @@ Still open:
   The first run with it (891a5d0, empty cache): checks 3½ minutes, images 7 (writing the cache).
   The next, docs-only (be7d103): checks 3 minutes, images 3, and all 14 images kept their
   digest. The server still runs 2327d29's images (built before the fix), so the next deploy
-  recreates every container once more; after that only changed services restart.
+  recreated every container once more (deploy of 244cb6f, below); after that only changed
+  services restart.
+- Deploy of 244cb6f (2026-12-28), started right after the push: checks 3½ minutes, images
+  2½, then the server pulled every image anew (all digests had changed with the fix) in about
+  2½ minutes and restarted in 15 seconds; about 9 minutes from push to healthy. 0 restarts,
+  0 errors, browser checks passing, `up -d --dry-run` afterwards recreates nothing.
 - Check on the next code change which containers restart (only the changed services
   should).
 

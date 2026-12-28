@@ -1,8 +1,8 @@
 # Deploy prebuilt images instead of building on the server
 
 Noted 2026-12-27. Built and live 2026-12-28 (how it works now: [deploy.md](../deploy.md)
-→ Updating after a change). Still open: the old locally built images on the server, and
-checking a real code change restarts only its service (Status below).
+→ Updating after a change). Still open: checking a real code change restarts only its
+service (Status below). The old locally built images were removed 2026-12-28 (2 GB freed).
 
 ## Problem
 
@@ -89,8 +89,6 @@ nothing. The package is public.
 
 Still open:
 
-- The old locally built images (`tradeloom-*:latest`, unused since then) are still on the
-  server: remove them with the user's OK.
 - Going back (`update.sh <sha>`) has no previous deploy until the second one.
 - Check on the next code change which containers restart (only the changed services
   should).

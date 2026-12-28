@@ -1,6 +1,7 @@
 import type Stripe from 'stripe';
 import {
   decideSync,
+  endsWithoutRenewal,
   itemOf,
   stateFromStripe,
   subscriptionIdOf,
@@ -72,6 +73,21 @@ describe('stripe-sync', () => {
     expect(
       itemOf({ items: { data: [] } } as unknown as Stripe.Subscription),
     ).toBeNull();
+  });
+
+  it('counts a cancel by date (the portal) as ending, like cancel at period end', () => {
+    expect(
+      endsWithoutRenewal({ cancel_at_period_end: false, cancel_at: null }),
+    ).toBe(false);
+    expect(
+      endsWithoutRenewal({ cancel_at_period_end: true, cancel_at: null }),
+    ).toBe(true);
+    expect(
+      endsWithoutRenewal({
+        cancel_at_period_end: false,
+        cancel_at: 1_830_007_220,
+      }),
+    ).toBe(true);
   });
 
   describe('decideSync', () => {

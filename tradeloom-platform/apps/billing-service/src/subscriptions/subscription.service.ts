@@ -25,7 +25,12 @@ import { grantsFor, type GrantSubject } from './plan-grants';
 import { BillingEmailsService } from './billing-emails.service';
 import { writeOwnPrices } from './own-prices';
 import { StripeAccount } from '../stripe/stripe-account';
-import { decideSync, itemOf, stateFromStripe } from '../stripe/stripe-sync';
+import {
+  decideSync,
+  endsWithoutRenewal,
+  itemOf,
+  stateFromStripe,
+} from '../stripe/stripe-sync';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -323,7 +328,7 @@ export class SubscriptionService {
                 ? (row.endedAt ?? new Date())
                 : new Date(),
           stripeSubscriptionId: subscription.id,
-          cancelAtPeriodEnd: subscription.cancel_at_period_end,
+          cancelAtPeriodEnd: endsWithoutRenewal(subscription),
           // The grace days count from the first failure, not from each retry
           pastDueSince:
             state === 'past_due' ? (row.pastDueSince ?? new Date()) : null,

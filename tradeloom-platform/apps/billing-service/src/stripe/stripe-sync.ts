@@ -68,6 +68,15 @@ export function itemOf(subscription: Stripe.Subscription) {
   };
 }
 
+/**
+ * Whether the subscription stops instead of renewing. Stripe's customer portal cancels by
+ * setting `cancel_at` (the period's end) and leaves `cancel_at_period_end` false, so both
+ * mean the same here.
+ */
+export const endsWithoutRenewal = (
+  subscription: Pick<Stripe.Subscription, 'cancel_at_period_end' | 'cancel_at'>,
+) => subscription.cancel_at_period_end || subscription.cancel_at !== null;
+
 /** What the shop's row says before a Stripe subscription is applied to it */
 export interface PaidRow {
   state: SubscriptionState;

@@ -1,64 +1,137 @@
 #!/bin/sh
-# Update the server to the latest main (docs/deploy.md → Updating after a change):
-# a database dump first, then pull, build, restart, clear the build cache, and
-# wait for /api/health. Stops at the first failing step and says which one.
+# Update the server (docs/deploy.md → Updating after a change). Nothing is built here:
+# GitHub Actions builds and tests every push to main (.github/workflows/images.yml) and
+# this script deploys that commit's images. Stops at the first failing step and says which.
 #
-#   /opt/tradeloom/tradeloom-platform/deploy/update.sh
+#   deploy/update.sh          the latest main: a database dump, wait for the commit's images,
+#                             git merge, pull the images, restart what changed, health
+#   deploy/update.sh <sha>    go back (or forward) to the images of that commit: no git
+#                             change and no migrations (the database stays as it is)
 set -eu
 
-# git pull may replace this file while it runs; sh reads scripts as it goes, so run a copy
+# git merge may replace this file while it runs; sh reads scripts as it goes, so run a copy
 if [ -z "${TRADELOOM_UPDATE_PLATFORM:-}" ]; then
   TRADELOOM_UPDATE_PLATFORM=$(cd "$(dirname "$0")/.." && pwd)
   export TRADELOOM_UPDATE_PLATFORM
   COPY=$(mktemp)
   cp "$0" "$COPY"
-  exec sh -c 'trap "rm -f \"$1\"" EXIT; sh "$1"' sh "$COPY"
+  exec sh -c 'copy=$1; shift; trap "rm -f \"$copy\"" EXIT; sh "$copy" "$@"' sh "$COPY" "$@"
 fi
 
 PLATFORM=$TRADELOOM_UPDATE_PLATFORM
 REPO=$(cd "$PLATFORM/.." && pwd)
 HEALTH_URL=${HEALTH_URL:-http://127.0.0.1:4000/api/health}
 COMPOSE="docker compose -f docker-compose.yml -f docker-compose.prod.yml"
+REGISTRY=ghcr.io/abbaspk70/tradeloom
+# The services whose images come from the registry (docker-bake.hcl); migrate runs first
+APPS="tenant-service auth-service entity-service node-service image-service service-service integration-service notification-service chat-service billing-service api-gateway frontend mcp-server"
 
 step() { echo; echo "== $*"; }
 fail() { echo; echo "UPDATE FAILED: $*" >&2; exit 1; }
 
-step "1/5 Database dump before the update"
+# The deployed commit lives in .env (TRADELOOM_TAG), so every compose command on the
+# server starts the same images
+current_tag() { sed -n 's/^TRADELOOM_TAG=//p' "$PLATFORM/.env" | tail -1; }
+save_tag() {
+  python3 - "$PLATFORM/.env" "$1" <<'EOF'
+import os, sys
+path, tag = sys.argv[1], sys.argv[2]
+lines = [line for line in open(path).read().splitlines() if not line.startswith('TRADELOOM_TAG=')]
+lines.append(f'TRADELOOM_TAG={tag}')
+temp = path + '.tmp'
+with open(temp, 'w') as file:
+    file.write('\n'.join(lines) + '\n')
+os.chmod(temp, os.stat(path).st_mode)
+os.replace(temp, path)
+EOF
+}
+
+wait_healthy() {
+  tries=0
+  until curl -fsS --max-time 5 "$HEALTH_URL" > /dev/null 2>&1; do
+    tries=$((tries + 1))
+    [ "$tries" -ge 36 ] && fail "not healthy after 3 minutes: $(curl -s --max-time 5 "$HEALTH_URL" || echo 'no answer') (logs: $COMPOSE logs --tail 50; back to the previous images: deploy/update.sh $PREVIOUS)"
+    sleep 5
+  done
+  echo "healthy"
+}
+
+# Keep the running images and the previous ones (for going back); remove older ones
+remove_old_images() {
+  docker image ls "$REGISTRY" --format '{{.Tag}}' | while read -r image_tag; do
+    case "$image_tag" in
+      *-"$TAG" | *-"$PREVIOUS") ;;
+      *) docker image rm "$REGISTRY:$image_tag" > /dev/null 2>&1 || true ;;
+    esac
+  done
+  echo "kept the images of $(echo "$TAG" | cut -c1-7) and of the previous deploy ($(echo "$PREVIOUS" | cut -c1-7))"
+}
+
+cd "$PLATFORM"
+PREVIOUS=$(current_tag)
+
+if [ $# -gt 0 ]; then
+  TAG=$1
+  echo "$TAG" | grep -Eq '^[0-9a-f]{40}$' || fail "give the full 40-character commit sha"
+
+  step "1/4 Database dump"
+  "$PLATFORM/deploy/backup.sh" || fail "the backup did not complete; nothing was changed"
+
+  step "2/4 Pull the images of $TAG"
+  # shellcheck disable=SC2086
+  TRADELOOM_TAG=$TAG $COMPOSE pull --quiet $APPS || fail "no images for $TAG (was its Images run successful?); nothing was changed"
+
+  step "3/4 Restart on them (no migrations; the code stays at $(git -C "$REPO" rev-parse --short HEAD))"
+  save_tag "$TAG"
+  # shellcheck disable=SC2086
+  $COMPOSE up -d --no-deps $APPS || fail "start; back: deploy/update.sh $PREVIOUS"
+
+  step "4/4 Health"
+  wait_healthy
+  remove_old_images
+  echo
+  echo "RUNNING the images of $TAG (were $PREVIOUS)"
+  exit 0
+fi
+
+step "1/6 Database dump before the update"
 "$PLATFORM/deploy/backup.sh" || fail "the backup did not complete; nothing was changed"
 
-step "2/5 Pull main"
+step "2/6 Fetch main"
 cd "$REPO"
 BEFORE=$(git rev-parse --short HEAD)
-git pull --ff-only || fail "git pull (local changes on the server?); nothing was changed"
-AFTER=$(git rev-parse --short HEAD)
+git fetch --quiet origin main || fail "git fetch; nothing was changed"
+TAG=$(git rev-parse origin/main)
+AFTER=$(git rev-parse --short "$TAG")
 if [ "$BEFORE" = "$AFTER" ]; then
-  echo "Already at $AFTER; rebuilding anyway"
+  echo "Already at $AFTER; starting its images anyway"
 else
   echo "$BEFORE -> $AFTER"
   git log --oneline "$BEFORE..$AFTER"
 fi
 
-step "3/5 Build and restart (the running version serves until its container is replaced)"
+step "3/6 Wait for the images of $AFTER (tests, then the build in GitHub Actions)"
+python3 "$PLATFORM/deploy/wait-for-images.py" "$TAG" || fail "no images for $AFTER; nothing was changed"
+git merge --quiet --ff-only "$TAG" || fail "git merge (local changes on the server?); nothing was changed"
+
+step "4/6 Pull the images"
 cd "$PLATFORM"
-$COMPOSE up -d --build || fail "build or start; the code is at $AFTER (go back: git checkout $BEFORE, then run this again)"
-# The Caddyfile is a bind-mounted file: a pull replaces it, and the running proxy keeps
+# shellcheck disable=SC2086
+TRADELOOM_TAG=$TAG $COMPOSE pull --quiet migrate $APPS || fail "image pull; the code is at $AFTER, the old images still run (go back: git checkout $BEFORE)"
+
+step "5/6 Migrations, then restart the services whose image changed"
+save_tag "$TAG"
+$COMPOSE up -d || fail "start; the code is at $AFTER (back to the previous images: deploy/update.sh $PREVIOUS)"
+# The Caddyfile is a bind-mounted file: a merge replaces it, and the running proxy keeps
 # the old one until its container is recreated (a second's pause for the site)
 if [ "$BEFORE" != "$AFTER" ] && git -C "$REPO" diff --name-only "$BEFORE" "$AFTER" | grep -q '^tradeloom-platform/deploy/Caddyfile$'; then
   echo "Caddyfile changed: recreating the proxy"
   $COMPOSE up -d --force-recreate --no-deps proxy || fail "proxy restart; the code is at $AFTER"
 fi
 
-step "4/5 Clear the build cache"
-docker builder prune -af > /dev/null && echo "done"
-
-step "5/5 Health"
-tries=0
-until curl -fsS --max-time 5 "$HEALTH_URL" > /dev/null 2>&1; do
-  tries=$((tries + 1))
-  [ "$tries" -ge 36 ] && fail "not healthy after 3 minutes: $(curl -s --max-time 5 "$HEALTH_URL" || echo 'no answer') (logs: $COMPOSE logs --tail 50)"
-  sleep 5
-done
-echo "healthy"
+step "6/6 Health"
+wait_healthy
+remove_old_images
 
 echo
 echo "UPDATED to $AFTER (was $BEFORE)"

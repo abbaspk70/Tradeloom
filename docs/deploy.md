@@ -28,6 +28,15 @@ Keep a copy of `.env` somewhere safe outside the server (a password manager).
 
 ## Updating after a change
 
+Nothing is built on the server (since 2026-12-28, [prebuilt-images.md](tech-debt/prebuilt-images.md)).
+Every push to `main` runs the **Images** workflow in GitHub Actions
+(`.github/workflows/images.yml`): `npm ci`, Prisma generate, `tsc` (backend, frontend,
+connector), `npm run test`, `npm run build:all`, then `docker-bake.hcl` builds every image
+and pushes it to the one public package `ghcr.io/abbaspk70/tradeloom`, tagged
+`<image>-<commit sha>` (`api-gateway-<sha>`, `frontend-<sha>`, `migrate-<sha>`, …). A failing
+check means no images, so that commit cannot be deployed. The backend images get fixed file
+times, so a service whose code did not change gets the same image and keeps running.
+
 From the Mac: commit on `main` and push. Then on the server, one command:
 
 ```bash
@@ -37,17 +46,32 @@ ssh tradeloom-vps /opt/tradeloom/tradeloom-platform/deploy/update.sh
 `deploy/update.sh` stops at the first failing step and says which:
 
 1. a database dump (`backup.sh`), so a bad migration never costs more than the update;
-2. `git pull --ff-only` on `main`, listing the new commits;
-3. `docker compose … up -d --build`: the build takes 10–20 minutes on the server's 2 cores
-   while the running version keeps serving; changed services restart (seconds to a minute);
-   migrations run on start (`migrate`, `prisma migrate deploy`), so they must be
-   backwards-compatible (see CLAUDE.md → Database);
+2. `git fetch` of `main`, listing the new commits (nothing changes on the server yet);
+3. waits for that commit's Images run (`deploy/wait-for-images.py`, the public Actions API,
+   up to 40 minutes; a failed run stops here and nothing was changed), then
+   `git merge --ff-only` (compose files, Caddyfile, scripts);
+4. `docker compose … pull` of the commit's images (Postgres, Redis and Caddy are not pulled);
+5. writes the commit to `.env` as `TRADELOOM_TAG` (the prod compose file requires it, so every
+   compose command on the server starts the deployed images), then `up -d`: migrations run
+   first (`migrate`, `prisma migrate deploy`), so they must be backwards-compatible (see
+   CLAUDE.md → Database); only the services whose image changed restart (seconds each).
    If the update changed `deploy/Caddyfile`, the proxy is recreated (`--force-recreate proxy`):
-   `git pull` replaces the bind-mounted file, so a running Caddy would keep the old one;
-4. `docker builder prune -af` (the build cache grows by gigabytes per build);
-5. waits up to 3 minutes for `/api/health`.
+   the merge replaces the bind-mounted file, so a running Caddy would keep the old one;
+6. waits up to 3 minutes for `/api/health`, then removes the images older than the previous
+   deploy's (the running and the previous ones stay, for going back).
 
-A docs-only change needs only `git pull` in `/opt/tradeloom`, no rebuild.
+**Going back**: `ssh tradeloom-vps /opt/tradeloom/tradeloom-platform/deploy/update.sh <full sha>`
+starts that commit's images (a dump first; no git change and no migrations: the database
+stays, which works because migrations are backwards-compatible). The previous deploy's sha is
+printed by the failing step; the images of any commit whose Images run succeeded can be
+pulled. For data, restore the dump step 1 made (below). Deploying `main` again
+(`update.sh` without a sha) returns to the newest images.
+
+**The registry package must stay public** (GitHub → the profile's Packages → `tradeloom` →
+Package settings → visibility): the server pulls without a login. The images hold only the
+repository's public source; every secret comes from `.env` when the containers start.
+
+A docs-only change needs only `git pull` in `/opt/tradeloom`, no restart.
 
 After an update, the `deploy-checker` agent (`.claude/agents/deploy-checker.md`) runs the read-only checks (the log's result, health, pages, new routes 401 without a sign-in, the widget script, migrations, container restarts, errors and warnings per service) and the browser checks in `tradeloom-platform/deploy/checks/` (no sign-in, the live shop's chat, and signed in as the test shop; README there), and reports.
 
@@ -55,24 +79,19 @@ After an update, the `deploy-checker` agent (`.claude/agents/deploy-checker.md`)
 server's `.env` needs `SMTP_HOST=smtp-relay.brevo.com`, `SMTP_PORT=587`, `SMTP_USER` (the
 Brevo SMTP login), `SMTP_PASSWORD` (the Brevo SMTP key, entered on the server by the shop,
 never sent by chat or email) and `SMTP_FROM_ADDRESS` (the verified sender). Compose refuses
-to start the stack without them, so `update.sh` stops at step 3 and the running version
+to start the stack without them, so `update.sh` stops at step 5 and the running version
 keeps serving.
 
-**Step 3 stops with "Conflict. The container name "/<id>_tradeloom-…" is already in use"**
+**`up -d` stops with "Conflict. The container name "/<id>_tradeloom-…" is already in use"**
 (happened 2026-12-24, about 10 minutes down, because a second deploy was started from the hosting panel after saving `.env` while `update.sh` ran: run one deploy at a time; a `.env` change is picked up by the next `update.sh`): Compose had stopped the old containers and left
 every Tradeloom container in `Created`, so the site is **down**, not on the old version. The
 data is in the named volumes and untouched. Remove the half-made container whose name starts
 with an id (`docker ps -a | grep _tradeloom-`, then `docker rm <its id>`; it never ran) and
-start the stack from the images already built:
+start the stack from the images already pulled:
 `cd /opt/tradeloom/tradeloom-platform && docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d`.
 Then check `/api/health` and the front page.
 
 **chat-service needs `ANTHROPIC_API_KEY`** in the server's `.env` (since 2026-12-24, step 2c of docs/design/chatbot.md; entered on the server by the shop, never sent by chat). Compose refuses to start the stack without it.
-
-Going back: `cd /opt/tradeloom && git checkout <previous commit>` and run `update.sh`'s
-step 3 by hand (`cd tradeloom-platform && docker compose -f docker-compose.yml -f
-docker-compose.prod.yml up -d --build`); for data, restore the dump step 1 made (below).
-Return to `main` (`git checkout main`) once the fix is pushed.
 
 ## The test shop
 

@@ -1,6 +1,7 @@
 # Deploy prebuilt images instead of building on the server
 
-Noted 2026-12-27. Not started.
+Noted 2026-12-27. Built 2026-12-28 (not yet deployed; how it works now: [deploy.md](../deploy.md)
+→ Updating after a change). Waiting for the first deploy with the new script, see Status below.
 
 ## Problem
 
@@ -51,6 +52,40 @@ Build once in GitHub Actions, deploy the same images.
 - **Actions minutes**: free for a public repository.
 - **Still about 30 s down** for each changed service; removing that needs two copies of the
   gateway behind Caddy, not worth it at this size.
+
+## Status (2026-12-28)
+
+Built as planned, with these choices:
+
+- **One package**, `ghcr.io/abbaspk70/tradeloom`, with a tag per image and commit
+  (`api-gateway-<sha>`), so one visibility setting covers every image (GitHub has no API to
+  make a package public; it is done once in the package's settings). Public: the images hold
+  only the public repository's source.
+- **`docker-bake.hcl`** (repo root) lists every image; the workflow passes `TAG` (the commit)
+  and `PUBLISH=true` (push, GitHub Actions layer cache: one writer per scope).
+- **Same image when nothing changed**: the backend and `migrate` images get fixed file times
+  (`SOURCE_DATE_EPOCH`, `rewrite-timestamp=true`) and no attestations (the server's
+  containerd image store names an image by its manifest, and an attestation carries the
+  build's time). The frontend and the connector keep real file times (Next.js makes public
+  files' ETags from size and time, so a fixed time could keep a changed `chat-widget.js`
+  cached); they are rebuilt only when their own files change, through the layer cache.
+  Checked 2026-12-28: `tenant-service` built twice, the second time with `npm ci` and
+  `build:all` run again (`--no-cache-filter builder,prod-deps`), gave the same manifest digest.
+- **`update.sh`** waits for the run before it changes anything (`git fetch`, then
+  `git merge --ff-only` once the images exist), keeps the deployed commit in `.env`
+  (`TRADELOOM_TAG`), pulls only Tradeloom's images, and keeps the running and the previous
+  deploy's images; `update.sh <sha>` goes back without migrations.
+- `migrate` is still the builder stage (the Prisma CLI is a dev dependency): about 1.7 GB,
+  pulled in full only when the dependency layer changes (lockfile).
+
+**Before the first deploy with the new script** (each needs the user):
+
+1. Push; the Images run must succeed (Actions tab).
+2. Make the package public: GitHub → Packages → `tradeloom` → Package settings → Change
+   visibility → Public (the server pulls without a login).
+3. Deploy: the first run has no previous tag, so every container is recreated once (from the
+   locally built `tradeloom-*:latest` images to the registry's); afterwards remove the old
+   local images (`docker image ls 'tradeloom-*'`, only those built by the old script).
 
 ## Verification
 

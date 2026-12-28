@@ -1,5 +1,3 @@
-version: '3.8'
-
 # Fixed project name: volumes are tradeloom_<volume>, independent of the folder name.
 # The throwaway test stack overrides it with -p, so it gets its own volumes.
 name: tradeloom

@@ -19,6 +19,7 @@ import {
   SERVICES,
   SaveBillingSettingsSchema,
   SavePlanSchema,
+  SaveRetentionSettingsSchema,
   SetPlanPricesSchema,
   SetShopPlanSchema,
   UserRole,
@@ -32,6 +33,7 @@ import type {
   ReorderPlansDto,
   SaveBillingSettingsDto,
   SavePlanDto,
+  SaveRetentionSettingsDto,
   SetPlanPricesDto,
   SetShopPlanDto,
 } from '@app/shared';
@@ -42,7 +44,7 @@ import { ZodBody, ZodParam, ZodQuery } from '../decorators/zod.decorator';
 /**
  * Tradeloom's owner area (docs/design/billing.md § 1): what the operator (super admin)
  * manages across every shop: shops and their plans, the plans and prices, the billing
- * settings. The only routes that read or write across shops; no route accepts API tokens.
+ * settings, the retention periods. The only routes that read or write across shops; no route accepts API tokens.
  * Signups stay on /signups (SignupReviewController).
  */
 @Controller('owner')
@@ -50,6 +52,7 @@ import { ZodBody, ZodParam, ZodQuery } from '../decorators/zod.decorator';
 export class OwnerController {
   constructor(
     @Inject(SERVICES.BILLING) private readonly billingClient: ClientProxy,
+    @Inject(SERVICES.TENANT) private readonly tenantClient: ClientProxy,
   ) {}
 
   @Get('shops')
@@ -180,6 +183,27 @@ export class OwnerController {
     return sendMessage(
       this.billingClient,
       MESSAGE_PATTERNS.BILLING_SETTINGS_SAVE,
+      dto,
+    );
+  }
+
+  /** How long rejected signups, ended shops and trade-in customers' data are kept */
+  @Get('retention-settings')
+  async retentionSettings() {
+    return sendMessage(
+      this.tenantClient,
+      MESSAGE_PATTERNS.RETENTION_SETTINGS_GET,
+      {},
+    );
+  }
+
+  @Put('retention-settings')
+  async saveRetentionSettings(
+    @ZodBody(SaveRetentionSettingsSchema) dto: SaveRetentionSettingsDto,
+  ) {
+    return sendMessage(
+      this.tenantClient,
+      MESSAGE_PATTERNS.RETENTION_SETTINGS_SAVE,
       dto,
     );
   }

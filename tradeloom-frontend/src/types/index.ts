@@ -269,6 +269,9 @@ export type SetShopPlanData = z.input<typeof Contracts.SetShopPlanSchema>;
 export type CreatePlanData = z.input<typeof Contracts.CreatePlanSchema>;
 export type BillingSettings = Contracts.BillingSettings;
 export type SaveBillingSettingsData = z.input<typeof Contracts.SaveBillingSettingsSchema>;
+export type RetentionSettings = Contracts.RetentionSettings;
+export type SaveRetentionSettingsData = z.input<typeof Contracts.SaveRetentionSettingsSchema>;
+export type UpcomingShopDeletion = Contracts.UpcomingShopDeletion;
 export type PaymentsMode = Contracts.PaymentsMode;
 // Settings → Billing (docs/design/billing.md § 7)
 export type ShopBilling = Contracts.ShopBilling;

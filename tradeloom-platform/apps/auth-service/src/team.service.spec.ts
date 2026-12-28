@@ -180,6 +180,18 @@ describe('TeamService', () => {
     });
   });
 
+  describe('deleteExpired', () => {
+    it('deletes every shop’s invitations a week past their expiry', async () => {
+      prisma.teamInvite.deleteMany.mockResolvedValue({ count: 2 });
+      await expect(
+        service.deleteExpired(new Date('2026-12-28T12:00:00Z')),
+      ).resolves.toBe(2);
+      expect(prisma.teamInvite.deleteMany).toHaveBeenCalledWith({
+        where: { expiresAt: { lt: new Date('2026-12-21T12:00:00Z') } },
+      });
+    });
+  });
+
   describe('accept', () => {
     it('creates the account with the invitation’s role and signs in', async () => {
       prisma.teamInvite.findUnique.mockResolvedValue(invite);

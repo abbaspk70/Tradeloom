@@ -129,11 +129,13 @@ export interface EmailData {
     planName: string;
     graceDays: number;
   };
-  /** To each admin: the shop's plan ended (data kept) */
+  /** To each admin: the shop's plan ended (its data kept, until `deletesAt` when set) */
   billing_access_ended: {
     shopName: string;
     planName: string;
     reason: 'trial' | 'payment' | 'cancelled';
+    // When the shop and its data are deleted (RetentionSettings.endedShopMonths); absent: kept
+    deletesAt?: string;
   };
   /** To each admin: extra chat messages bought for a month */
   billing_pack_bought: {

@@ -8,6 +8,9 @@ import { ContentGuidelinesService } from './content-guidelines.service';
 import { BusinessProfileService } from './business-profile.service';
 import { ShopLocationController } from './shop-location.controller';
 import { ShopLocationService } from './shop-location.service';
+import { ShopRetentionController } from './retention/shop-retention.controller';
+import { ShopRetentionService } from './retention/shop-retention.service';
+import { ShopRetentionWorker } from './retention/shop-retention.worker';
 
 @Module({
   imports: [
@@ -23,12 +26,15 @@ import { ShopLocationService } from './shop-location.service';
     TenantController,
     BusinessProfileController,
     ShopLocationController,
+    ShopRetentionController,
   ],
   providers: [
     TenantService,
     BusinessProfileService,
     ContentGuidelinesService,
     ShopLocationService,
+    ShopRetentionService,
+    ShopRetentionWorker,
   ],
 })
 export class TenantModule {}

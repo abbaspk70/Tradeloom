@@ -6,6 +6,7 @@ export * from './team.contracts';
 export * from './signup-review.contracts';
 export * from './plans.contracts';
 export * from './owner.contracts';
+export * from './retention.contracts';
 export * from './oauth.contracts';
 export * from './tenant.contracts';
 export * from './business-profile.contracts';

@@ -66,7 +66,7 @@ The gateway keeps checking `Tenant.features` (`@RequiresFeature`), so nothing on
 | `trialing` | the plan's features, `trialMessages` | Approval: `trialDays` (proposed 14) without a card |
 | `active` | the plan's | Paid through Stripe Checkout, or renewed |
 | `past_due` | the plan's, for `graceDays` (proposed 7) | A renewal payment failed; the admins get an email and a banner with **Update payment** |
-| `ended` | none: screens show "Not in your plan" with **Choose a plan**; the chat shows only the contact form; data kept | Trial over without paying, grace over, or cancelled (at the period's end) |
+| `ended` | none: screens show "Not in your plan" with **Choose a plan**; the chat shows only the contact form; data kept (until the operator's ended-shop period, when set: personal-data.md → Retention periods; the ended email names the day) | Trial over without paying, grace over, or cancelled (at the period's end) |
 | `free` | the plan's or its own deal's | Set by the operator (phoneneed.se: Tradeloom, free) |
 
 **Its own deal** (Shops screen): a shop may get its own monthly messages, its own features or its own price (a Stripe price made for that shop only, `PlanPrice` not `current`), with a note why. phoneneed.se becomes `free` on Tradeloom when this is built.

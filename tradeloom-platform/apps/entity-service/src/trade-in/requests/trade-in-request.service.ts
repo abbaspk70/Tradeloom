@@ -13,7 +13,8 @@ import {
   TRADE_IN_CLOSED_STATUSES,
   TRADE_IN_FINAL_PRICE_STATUSES,
   TRADE_IN_NOTIFY_STATUSES,
-  TRADE_IN_REQUEST_RETENTION_MONTHS,
+  afterMonths,
+  retentionTakesEffectAt,
   loadTradeInDevice,
   pageArgs,
   sumMoney,
@@ -68,11 +69,17 @@ function finalTotal(devices: { finalPrice: Prisma.Decimal | null }[]) {
 }
 
 /** When a request closed at `closedAt` has its personal data erased. */
-export function erasesAt(closedAt: Date): Date {
-  const date = new Date(closedAt);
-  date.setUTCMonth(date.getUTCMonth() + TRADE_IN_REQUEST_RETENTION_MONTHS);
-  return date;
+export function erasesAt(closedAt: Date, closedMonths: number): Date {
+  return afterMonths(closedAt, closedMonths);
 }
+
+// The operator's trade-in periods: RetentionSettings is tenant-service's, read only here
+// (docs/design/personal-data.md)
+const retentionSelect = {
+  tradeInClosedMonths: true,
+  tradeInOpenMonths: true,
+  updatedAt: true,
+} satisfies Prisma.RetentionSettingsSelect;
 
 /**
  * Trade-in requests (docs/design/trade-in.md step 4): a customer's sale basket from
@@ -168,12 +175,15 @@ export class TradeInRequestService {
   }
 
   async findOne(tenantId: string, id: string): Promise<TradeInRequestResponse> {
-    const row = await this.prisma.tradeInRequest.findFirst({
-      where: { id, tenantId },
-      include: detailInclude,
-    });
+    const [row, retention] = await Promise.all([
+      this.prisma.tradeInRequest.findFirst({
+        where: { id, tenantId },
+        include: detailInclude,
+      }),
+      this.retention(),
+    ]);
     if (!row) throw new NotFoundException('Trade-in request not found');
-    return this.toResponse(row);
+    return this.toResponse(row, retention.tradeInClosedMonths);
   }
 
   async update(
@@ -239,13 +249,29 @@ export class TradeInRequestService {
    * Erases name, contact, address and payout details of every request closed longer
    * than the retention period, in all tenants (maintenance; runs on a timer).
    */
+  /**
+   * Erases the personal data of requests closed `tradeInClosedMonths` ago, and of requests
+   * never closed and unchanged for `tradeInOpenMonths` (when set). Waits while a saved
+   * change of the periods is younger than a day, as the shop deletions do.
+   */
   async eraseExpired(now = new Date()): Promise<number> {
-    const cutoff = new Date(now);
-    cutoff.setUTCMonth(
-      cutoff.getUTCMonth() - TRADE_IN_REQUEST_RETENTION_MONTHS,
-    );
+    const retention = await this.retention();
+    if (retentionTakesEffectAt(retention.updatedAt) > now) return 0;
+    const open = retention.tradeInOpenMonths;
     const { count } = await this.prisma.tradeInRequest.updateMany({
-      where: { closedAt: { lt: cutoff }, erasedAt: null },
+      where: {
+        erasedAt: null,
+        OR: [
+          {
+            closedAt: {
+              lt: afterMonths(now, -retention.tradeInClosedMonths),
+            },
+          },
+          ...(open === null
+            ? []
+            : [{ closedAt: null, updatedAt: { lt: afterMonths(now, -open) } }]),
+        ],
+      },
       data: {
         customerName: null,
         email: null,
@@ -256,6 +282,8 @@ export class TradeInRequestService {
         shopifyCustomerId: null,
         payoutDetails: null,
         customerNote: null,
+        // The shop's own note may name the customer too
+        note: null,
         erasedAt: now,
       },
     });
@@ -263,6 +291,13 @@ export class TradeInRequestService {
       this.logger.log({ event: 'trade_in_requests_erased', count });
     }
     return count;
+  }
+
+  private retention() {
+    return this.prisma.retentionSettings.findUniqueOrThrow({
+      where: { id: 1 },
+      select: retentionSelect,
+    });
   }
 
   // Each device priced from the tenant's current data; every problem is reported at once
@@ -542,7 +577,10 @@ export class TradeInRequestService {
     };
   }
 
-  private toResponse(row: DetailRow): TradeInRequestResponse {
+  private toResponse(
+    row: DetailRow,
+    closedMonths: number,
+  ): TradeInRequestResponse {
     return {
       ...this.toListItem(row),
       phone: row.phone,
@@ -557,7 +595,7 @@ export class TradeInRequestService {
       closedAt: row.closedAt?.toISOString() ?? null,
       erasesAt:
         row.closedAt && !row.erasedAt
-          ? erasesAt(row.closedAt).toISOString()
+          ? erasesAt(row.closedAt, closedMonths).toISOString()
           : null,
       updatedAt: row.updatedAt.toISOString(),
       devices: row.devices.map((d): TradeInRequestDeviceResponse => ({

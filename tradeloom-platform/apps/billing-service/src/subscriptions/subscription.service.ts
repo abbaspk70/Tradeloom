@@ -8,6 +8,8 @@ import {
 import {
   DEFAULT_PLAN_KEY,
   PrismaService,
+  afterMonths,
+  retentionTakesEffectAt,
   shopPlanSelect,
   toShopPlan,
 } from '@app/shared';
@@ -126,7 +128,7 @@ export class SubscriptionService {
           stripeSubscriptionId: null,
           trialEndsAt: { lte: now },
         },
-        data: { state: 'ended' },
+        data: { state: 'ended', endedAt: now },
       });
       if (count === 0) return null;
       const row = await tx.subscription.findUniqueOrThrow({
@@ -142,6 +144,7 @@ export class SubscriptionService {
     await this.emails.toAdmins(tenantId, 'billing_access_ended', {
       planName: ended.plan.name,
       reason: 'trial',
+      ...(await this.dataDeletedAt(now)),
     });
     return true;
   }
@@ -222,7 +225,7 @@ export class SubscriptionService {
         where: { tenantId },
         data: {
           planKey: plan.key,
-          ...(dto.free && { state: 'free' as const }),
+          ...(dto.free && { state: 'free' as const, endedAt: null }),
           ...(dto.deal !== undefined && {
             dealMessages: dto.deal?.messages ?? null,
             dealFeatures: dto.deal?.features ?? [],
@@ -312,6 +315,13 @@ export class SubscriptionService {
         data: {
           planKey: plan.key,
           state,
+          // When it became ended; an ended shop deleted later counts from it
+          endedAt:
+            state !== 'ended'
+              ? null
+              : row.state === 'ended'
+                ? (row.endedAt ?? new Date())
+                : new Date(),
           stripeSubscriptionId: subscription.id,
           cancelAtPeriodEnd: subscription.cancel_at_period_end,
           // The grace days count from the first failure, not from each retry
@@ -355,6 +365,7 @@ export class SubscriptionService {
       await this.emails.toAdmins(row.tenantId, 'billing_access_ended', {
         planName: plan.name,
         reason: row.state === 'past_due' ? 'payment' : 'cancelled',
+        ...(await this.dataDeletedAt(new Date())),
       });
     }
     this.logger.log({
@@ -420,6 +431,24 @@ export class SubscriptionService {
       },
       update: {},
     });
+  }
+
+  /**
+   * When a shop ending now has its data deleted, for the ended email: the operator's
+   * `endedShopMonths` (RetentionSettings, tenant-service's; read only), never before a
+   * saved change counts. Nothing when ended shops are kept.
+   */
+  private async dataDeletedAt(now: Date): Promise<{ deletesAt?: string }> {
+    const retention = await this.prisma.retentionSettings.findUniqueOrThrow({
+      where: { id: 1 },
+      select: { endedShopMonths: true, updatedAt: true },
+    });
+    if (retention.endedShopMonths === null) return {};
+    const at = Math.max(
+      afterMonths(now, retention.endedShopMonths).getTime(),
+      retentionTakesEffectAt(retention.updatedAt).getTime(),
+    );
+    return { deletesAt: new Date(at).toISOString() };
   }
 
   private settings() {

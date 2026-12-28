@@ -6,6 +6,7 @@ import type {
   OwnerShopsPageQuery,
   PlanPriceInput,
   SaveBillingSettingsData,
+  SaveRetentionSettingsData,
   SavePlanData,
   SetShopPlanData,
 } from '@/types';
@@ -68,6 +69,16 @@ export const ownerApi = {
 
   saveBillingSettings: (token: string, data: SaveBillingSettingsData) =>
     fetchParsed(Contracts.BillingSettingsSchema, '/owner/billing-settings', {
+      method: 'PUT',
+      token,
+      body: json(data),
+    }),
+
+  getRetentionSettings: (token: string) =>
+    fetchParsed(Contracts.RetentionSettingsSchema, '/owner/retention-settings', { token }),
+
+  saveRetentionSettings: (token: string, data: SaveRetentionSettingsData) =>
+    fetchParsed(Contracts.RetentionSettingsSchema, '/owner/retention-settings', {
       method: 'PUT',
       token,
       body: json(data),

@@ -609,6 +609,20 @@ describe('the billing emails (Tradeloom’s own)', () => {
     }
   });
 
+  it('names the day an ended shop is deleted when the operator set a period', () => {
+    const email = render('billing_access_ended', {
+      shopName: 'Fix Shop',
+      planName: 'Chat',
+      reason: 'cancelled',
+      deletesAt: '2027-12-28T23:30:00.000Z',
+    });
+    // The shop's day (Stockholm), not UTC's
+    expect(email.text).toContain(
+      "Tradeloom keeps your shop's data until 29 December 2027; then the shop and its data are deleted.",
+    );
+    expect(email.text).not.toContain('{data_kept}');
+  });
+
   it('confirms the extra messages for the month', () => {
     const email = render('billing_pack_bought', {
       shopName: 'Fix Shop',

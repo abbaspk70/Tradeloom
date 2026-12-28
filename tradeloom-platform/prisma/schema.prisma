@@ -2079,6 +2079,23 @@ model PlanPrice {
   @@index([tenantId])
 }
 
+// The one row of the operator's retention periods (id 1; docs/design/personal-data.md),
+// edited on the owner area's Shops screen; tenant-service owns it, entity-service and
+// billing-service read it. Null: never. A change takes effect RETENTION_CHANGE_DELAY_HOURS
+// after it is saved, so the screen shows what it will delete before anything goes.
+model RetentionSettings {
+  id                  Int      @id @default(1)
+  // A rejected signup's shop and people are deleted this many days after the rejection
+  rejectedSignupDays  Int?
+  // An ended shop and all its data are deleted this many months after it ended
+  endedShopMonths     Int?
+  // A closed trade-in request's personal fields are erased this many months after closing
+  tradeInClosedMonths Int
+  // A trade-in request never closed is erased this many months after its last change
+  tradeInOpenMonths   Int?
+  updatedAt           DateTime @updatedAt
+}
+
 // The one row of billing settings (id 1): trial, grace and the extra-messages pack
 model BillingSettings {
   id                   Int      @id @default(1)
@@ -2158,6 +2175,9 @@ model Subscription {
   trialReminderSentAt  DateTime?
   // When the shop's payment first failed; graceDays after it the subscription ends
   pastDueSince         DateTime?
+  // When it last became ended (cleared when it starts again): an ended shop is deleted
+  // RetentionSettings.endedShopMonths after it (tenant-service, docs/design/personal-data.md)
+  endedAt              DateTime?
   // Its own deal (billing.md § 5, B6a), set by the operator: its own monthly chat
   // messages (null: the plan's), its own features (empty: the plan's), and why
   dealMessages         Int?

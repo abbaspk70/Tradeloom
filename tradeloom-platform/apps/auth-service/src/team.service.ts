@@ -29,6 +29,12 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 /** "Send again" queues at most one email a minute per invitation */
 const RESEND_INTERVAL_MS = 60_000;
 
+/**
+ * An expired invitation stays this long, so the admin can still Send again; then it goes
+ * with the name and email it holds (docs/design/personal-data.md)
+ */
+export const EXPIRED_INVITE_KEPT_DAYS = 7;
+
 const memberSelect = {
   id: true,
   email: true,
@@ -146,6 +152,21 @@ export class TeamService {
     this.logger.log({ event: 'team_invite_resent', tenantId, inviteId: id });
     await this.queueEmail(tenantId, actorUserId, updated, token);
     return updated;
+  }
+
+  /** Every shop's invitations expired over EXPIRED_INVITE_KEPT_DAYS ago, deleted */
+  async deleteExpired(now = new Date()): Promise<number> {
+    const { count } = await this.prisma.teamInvite.deleteMany({
+      where: {
+        expiresAt: {
+          lt: new Date(now.getTime() - EXPIRED_INVITE_KEPT_DAYS * DAY_MS),
+        },
+      },
+    });
+    if (count > 0) {
+      this.logger.log({ event: 'team_invites_expired_deleted', count });
+    }
+    return count;
   }
 
   async cancel(tenantId: string, id: string) {

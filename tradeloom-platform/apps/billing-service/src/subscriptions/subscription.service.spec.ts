@@ -50,6 +50,7 @@ describe('SubscriptionService', () => {
       updateMany: jest.fn(),
     },
     billingSettings: { findUniqueOrThrow: jest.fn() },
+    retentionSettings: { findUniqueOrThrow: jest.fn() },
     planPrice: { findUnique: jest.fn() },
     tenant: { findUnique: jest.fn(), findUniqueOrThrow: jest.fn() },
     $transaction: jest.fn((fn: (client: typeof tx) => Promise<unknown>) =>
@@ -81,6 +82,11 @@ describe('SubscriptionService', () => {
       trialDays: 14,
       trialMessages: 200,
       graceDays: 7,
+    });
+    // Ended shops kept (the operator set no period)
+    prisma.retentionSettings.findUniqueOrThrow.mockResolvedValue({
+      endedShopMonths: null,
+      updatedAt: new Date('2026-01-01T00:00:00Z'),
     });
     prisma.plan.findUnique.mockImplementation(byKey);
     prisma.plan.findUniqueOrThrow.mockImplementation(byKey);
@@ -265,7 +271,9 @@ describe('SubscriptionService', () => {
       });
       await service.setPlan('t1', reviewer, { plan: 'chat', free: true });
       expect(tx.subscription.update).toHaveBeenCalledWith(
-        expect.objectContaining({ data: { planKey: 'chat', state: 'free' } }),
+        expect.objectContaining({
+          data: { planKey: 'chat', state: 'free', endedAt: null },
+        }),
       );
       expect(tx.tenant.update).toHaveBeenCalledWith({
         where: { id: 't1' },
@@ -498,6 +506,7 @@ describe('SubscriptionService', () => {
         data: {
           planKey: 'tradeloom',
           state: 'active',
+          endedAt: null,
           stripeSubscriptionId: 'sub_1',
           cancelAtPeriodEnd: false,
           pastDueSince: null,
@@ -638,6 +647,49 @@ describe('SubscriptionService', () => {
       );
     });
 
+    it('notes when it ended, and keeps that through later events', async () => {
+      await service.syncFromStripe(stripeSub({ status: 'canceled' }), event);
+      const [[first]] = tx.subscription.update.mock.calls as [
+        [{ data: { endedAt: Date } }],
+      ];
+      expect(first.data.endedAt).toBeInstanceOf(Date);
+
+      tx.subscription.update.mockClear();
+      const endedAt = new Date('2026-06-01T00:00:00Z');
+      prisma.subscription.findUnique.mockResolvedValue({
+        ...row,
+        state: 'ended',
+        endedAt,
+        stripeSubscriptionId: 'sub_1',
+      });
+      await service.syncFromStripe(stripeSub({ status: 'canceled' }), event);
+      expect(tx.subscription.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ endedAt }) as object,
+        }),
+      );
+    });
+
+    it('names the day the data goes when the operator set a period for ended shops', async () => {
+      prisma.retentionSettings.findUniqueOrThrow.mockResolvedValue({
+        endedShopMonths: 6,
+        updatedAt: new Date('2026-01-01T00:00:00Z'),
+      });
+      prisma.subscription.findUnique.mockResolvedValue({
+        ...row,
+        state: 'active',
+        stripeSubscriptionId: 'sub_1',
+      });
+      await service.syncFromStripe(stripeSub({ status: 'canceled' }), event);
+      const [[, , data]] = emails.toAdmins.mock.calls as [
+        [string, string, { deletesAt: string }],
+      ];
+      // Six months from now (the test clock is the real one here)
+      const months =
+        (Date.parse(data.deletesAt) - Date.now()) / (30.4 * 86_400_000);
+      expect(Math.round(months)).toBe(6);
+    });
+
     it('sends nothing for a repeated event', async () => {
       tx.stripeEvent.createMany.mockResolvedValue({ count: 0 });
       await service.syncFromStripe(stripeSub({ status: 'past_due' }), event);
@@ -687,7 +739,7 @@ describe('SubscriptionService', () => {
           stripeSubscriptionId: null,
           trialEndsAt: { lte: now },
         },
-        data: { state: 'ended' },
+        data: { state: 'ended', endedAt: now },
       });
       expect(tx.tenant.update).toHaveBeenCalledWith({
         where: { id: 't1' },

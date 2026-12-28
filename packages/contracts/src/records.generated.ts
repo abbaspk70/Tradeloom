@@ -1051,6 +1051,16 @@ export const PlanPriceRecordSchema = z.object({
 });
 export type PlanPriceRecord = z.infer<typeof PlanPriceRecordSchema>;
 
+export const RetentionSettingsRecordSchema = z.object({
+  id: z.number().int(),
+  rejectedSignupDays: z.number().int().nullable(),
+  endedShopMonths: z.number().int().nullable(),
+  tradeInClosedMonths: z.number().int(),
+  tradeInOpenMonths: z.number().int().nullable(),
+  updatedAt: z.iso.datetime(),
+});
+export type RetentionSettingsRecord = z.infer<typeof RetentionSettingsRecordSchema>;
+
 export const BillingSettingsRecordSchema = z.object({
   id: z.number().int(),
   trialDays: z.number().int(),
@@ -1104,6 +1114,7 @@ export const SubscriptionRecordSchema = z.object({
   trialEndsAt: z.iso.datetime().nullable(),
   trialReminderSentAt: z.iso.datetime().nullable(),
   pastDueSince: z.iso.datetime().nullable(),
+  endedAt: z.iso.datetime().nullable(),
   dealMessages: z.number().int().nullable(),
   dealFeatures: z.array(z.enum(TenantFeatureValues)),
   dealNote: z.string().nullable(),

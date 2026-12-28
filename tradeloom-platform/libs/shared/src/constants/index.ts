@@ -130,6 +130,9 @@ export const MESSAGE_PATTERNS = {
   TENANT_FIND_BY_SLUG: 'tenant.find_by_slug',
   TENANT_UPDATE: 'tenant.update',
   TENANT_DELETE: 'tenant.delete',
+  // The operator's retention periods (owner area, docs/design/personal-data.md)
+  RETENTION_SETTINGS_GET: 'tenant.retention_settings.get',
+  RETENTION_SETTINGS_SAVE: 'tenant.retention_settings.save',
   BUSINESS_PROFILE_GET: 'business_profile.get',
   BUSINESS_PROFILE_SAVE: 'business_profile.save',
   SHOP_LOCATION_FIND_ALL: 'shop_location.find_all',

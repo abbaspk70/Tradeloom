@@ -16,7 +16,7 @@ Manages the product/item catalogue. Entities are hierarchical (parent → childr
 |---|---|
 | **Owns** | The catalogue: `EntityType`, `Entity`, `EntityAttribute`, `AttributeValue`, `EntityAttributeValue`, `EntityVariant` and its links, entity change sets and drafts; and trade-in: `TradeInSettings`, questions, answers, deductions, base prices, page texts, requests with their devices, trade-in change sets and drafts |
 | **Takes in** | TCP from the gateway; `ENTITY_UPDATE_IMAGE` from image-service (a copied image's address) |
-| **Reads, never writes** | `Node` and `Service` rows its deletes take with them (the database's cascade), to describe them (`deleteImpact`) and announce them after the delete |
+| **Reads, never writes** | `Node` and `Service` rows its deletes take with them (the database's cascade), to describe them (`deleteImpact`) and announce them after the delete; `RetentionSettings` (tenant-service's: the trade-in periods) |
 | **Answers (TCP)** | `ENTITY_*`, `ENTITY_TYPE_*`, `ENTITY_ATTRIBUTE_*`, `ATTRIBUTE_VALUE_*`, `ENTITY_VARIANT_*`, `ENTITY_CHANGE_SET_*`, `TRADE_IN_*` |
 | **Calls** | image-service over TCP (copy or upload an image before saving). After the write commits: `publishEntityEvent` (`sync-entity`, and `chat-index`), `publishLookupChange`, `announceCascade`, `resyncTradeIns`; the trade-in emails through `EmailOutbox` |
 | **Never** | Writes nodes or services; calls integration-service (domain changes go out as events); builds sync data (integration-service's `SourceDataService`) |
@@ -61,7 +61,7 @@ src/
       trade-in-page-diff.ts               # textRows (drafted texts now → as stored), pageTextWarnings, templateWarnings (every page changes, unknown placeholders, FAQ questions removed), sameOwnTexts / sameTemplates (stale checks on the drafted fields)
     requests/                             # The store's sale baskets (step 4): TradeInRequestService (create recalculates with priceDevice,
                                           # payout sealed with FieldCipher, numbered from 1001, then the customer's confirmation and the shop's alert queued with EmailOutbox; list, one, update (with "Notify the customer" a status email 3–6 queued after the save, once per status; customerNote, returnMethod), delete; eraseExpired),
-                                          # TradeInRequestRetention (erases personal data 3 months after closing, every 6 hours)
+                                          # TradeInRequestRetention (every 6 hours: erases personal data and the note after the operator's periods, RetentionSettings read only: closed requests tradeInClosedMonths after closing, open ones tradeInOpenMonths after their last change; waits a day after a change of the periods)
   unused-images.service.ts                # UnusedImagesService: images in the tenant's Cloudinary folder no record uses (report; deletes only the chosen ones)
   attribute-value-key.ts                  # attributeValueKey: a value's key from its label (import and drafted entities)
   entity-attribute-links.ts               # replaceAttributeLinks: an entity gets exactly the given values of the given attributes, others kept (CSV import, entity drafts); touchEntity: attribute value writes mark the entity edited

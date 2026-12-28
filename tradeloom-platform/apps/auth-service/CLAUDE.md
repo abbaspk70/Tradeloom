@@ -45,6 +45,7 @@ src/
   token-hash.ts        # SHA-256 of refresh, reset and API tokens; only the hash is stored
   api-token.controller.ts / api-token.service.ts  # Personal access tokens (spec: api-token.service.spec.ts)
   team.controller.ts / team.service.ts  # Members and invitations (spec: team.service.spec.ts)
+  team-invite-cleanup.ts  # Deletes invitations 7 days past their expiry, every 6 hours (TeamService.deleteExpired)
   oauth.controller.ts / oauth.service.ts  # Claude's hosted connector: clients, codes, tokens (spec: oauth.service.spec.ts)
   email-verification.service.ts  # The confirm link: send (one per user, replaced), verify, Send again (spec: email-verification.service.spec.ts)
   signup-review.controller.ts / signup-review.service.ts  # Signups waiting for approval, the review emails; approve queues `tenant_approved` on `billing-events` (spec: signup-review.service.spec.ts). Signup reads the chosen `Plan` (offered only), creates the tenant with its features and messages and queues `tenant_signed_up`; plans, subscriptions and the Shops list are billing-service's
@@ -55,7 +56,7 @@ src/
 ## Key Models (Prisma)
 
 - **User** — `id`, `email` (globally unique: one email, one shop), `password` (bcrypt, cost 10), `firstName`, `lastName`, `role` (`TENANT_ADMIN` Admin, `USER` Staff), `isOwner` (the person who signed up; one per tenant, partial unique index `User_owner_key`; always an admin, never removed or demoted), `lastLoginAt`, `tenantId`
-- **TeamInvite** — `email` (one open invitation per tenant and email), names, `role`, `tokenHash` (SHA-256 of 32 random bytes), `expiresAt` (7 days, `TEAM_INVITE_DAYS`), `sentAt` (Send again at most once a minute; it renews token and expiry), `invitedByUserId`; deleted when accepted or cancelled
+- **TeamInvite** — `email` (one open invitation per tenant and email), names, `role`, `tokenHash` (SHA-256 of 32 random bytes), `expiresAt` (7 days, `TEAM_INVITE_DAYS`), `sentAt` (Send again at most once a minute; it renews token and expiry), `invitedByUserId`; deleted when accepted or cancelled, and 7 days after it expired (`EXPIRED_INVITE_KEPT_DAYS`, `TeamInviteCleanup`: a minute after start, then every 6 hours, all shops; Send again works until then)
 - **RefreshToken** — `token` (SHA-256 of a random UUID), `expiresAt` (7 days), `userId`
 - **EmailVerificationToken** — `token` (SHA-256 of 32 random bytes), `expiresAt` (7 days, `EMAIL_CONFIRM_DAYS`), `createdAt` (Send again at most once a minute), `userId` (unique: a new link replaces the old); deleted when used. `User.emailVerifiedAt` says when the address was proved
 - **PasswordResetToken** — `token` (SHA-256), `expiresAt` (1 hour), `used`, `userId`

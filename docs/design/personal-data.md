@@ -5,6 +5,30 @@ Where Tradeloom keeps personal data, why, who sees it, how long and how it goes
 privacy policy and the processing agreement (billing.md B7, go-to-market.md M2). A change that
 adds a column, log or outside service holding personal data updates this note in the same change.
 
+## Retention periods
+
+The operator sets them on the owner area's Shops screen (Data retention; `RetentionSettings`, one
+row, tenant-service's; built 2026-12-28). Empty means kept for good. A saved change counts 24 hours
+after saving (`RETENTION_CHANGE_DELAY_HOURS`), so the screen lists the shops it will delete in the
+next 30 days before anything goes.
+
+| Period | Counted from | What goes | Run by | Set at first |
+|---|---|---|---|---|
+| Rejected signup, days | the rejection (`Tenant.reviewedAt`) | the shop and its people (the whole tenant) | tenant-service `ShopRetentionWorker`, every 6 hours | never |
+| Ended shop, months | when its plan ended (`Subscription.endedAt`) | the whole shop and all its data; its payments stay without it | the same | never |
+| Closed trade-in request, months | paid or returned (`closedAt`) | the customer's personal fields and the shop's note | entity-service `TradeInRequestRetention`, every 6 hours | 3 months |
+| Open trade-in request, months | its last change | the same | the same | never |
+
+The operator's own shop is never deleted. Each delete repeats its condition, so a shop approved
+or paying again meanwhile stays. When a shop's plan ends and a period is set, the ended email
+names the day its data goes (`billing_access_ended`). Fixed in code: invitations go 7 days after
+they expire (`EXPIRED_INVITE_KEPT_DAYS`, auth-service `TeamInviteCleanup`); the chat's periods
+are the shop's own (below).
+
+What a shop deletion leaves: the shop's Stripe customer at Stripe (its subscription already
+ended), its files in Cloudinary (images, no personal data) and whatever was synced to its own
+store; Redis jobs naming it find nothing and finish.
+
 Two roles:
 
 - **Tradeloom decides (controller)** for the people who use Tradeloom: a shop's team members,
@@ -16,11 +40,11 @@ Two roles:
 
 | Data | Holds | Why | Who sees it | Kept | Goes by |
 |---|---|---|---|---|---|
-| `User` | email, first and last name, password hash, role, when the email was confirmed | Sign-in, team, emails to the shop | The shop's admins (Team), the operator (Signups, Shops) | While the person is on the team | An admin removes the member (the row is deleted); the shop deleted |
-| `TeamInvite` | email, first and last name of the invited person | The invitation email and its link | The shop's admins | Until accepted or cancelled | Accepting or cancelling deletes it. **Expired ones stay** (gap 3) |
+| `User` | email, first and last name, password hash, role, when the email was confirmed | Sign-in, team, emails to the shop | The shop's admins (Team), the operator (Signups, Shops) | While the person is on the team and the shop is kept | An admin removes the member (the row is deleted); the shop deleted (by hand, or by the rejected-signup and ended-shop periods) |
+| `TeamInvite` | email, first and last name of the invited person | The invitation email and its link | The shop's admins | Until accepted or cancelled, or 7 days after it expired | Accepting or cancelling deletes it; `TeamInviteCleanup` deletes the expired ones |
 | `RefreshToken`, `PasswordResetToken`, `EmailVerificationToken`, `ApiToken`, `OAuthAuthorizationCode` | a hash of the token, the user it belongs to | Sign-in, reset and confirm links, the content agent's access | Nobody (hashes); a person's own API tokens and connections in Settings | 7 days, 1 hour, 7 days, as chosen, minutes | Used, revoked or expired; the rows go with their user (reset links are marked used, refresh tokens deleted on sign-out) |
-| `Tenant`, `BusinessProfile`, `ShopLocation` | the shop's name; its business email and phone, each location's email and phone (may be a person's) | The shop's records, the chat's facts, emails | The shop; the chat's visitors (what the shop publishes) | While the shop exists | The shop edits them; the shop deleted |
-| `TradeInRequest` | customer name, email, phone, street, postal code, city, the store's customer id, payout details (Swish number or bank account, encrypted with `FieldCipher`), a note to the customer | Buying the devices and paying for them | The shop's team | Until **3 months after the request is closed** (paid or returned; `TRADE_IN_REQUEST_RETENTION_MONTHS`) | Erased every 6 hours (`TradeInRequestRetention`: the fields set to null, `erasedAt` set); the shop can delete a request. **The shop's own `note` is not erased, and an open request is never erased** (gap 2) |
+| `Tenant`, `BusinessProfile`, `ShopLocation` | the shop's name; its business email and phone, each location's email and phone (may be a person's) | The shop's records, the chat's facts, emails | The shop; the chat's visitors (what the shop publishes) | While the shop exists | The shop edits them; the shop deleted (as above) |
+| `TradeInRequest` | customer name, email, phone, street, postal code, city, the store's customer id, payout details (Swish number or bank account, encrypted with `FieldCipher`), a note to the customer | Buying the devices and paying for them | The shop's team | The closed and open trade-in periods above (3 months after closing at first) | Erased every 6 hours (`TradeInRequestRetention`: the fields and the shop's note set to null, `erasedAt` set); the shop can delete a request |
 | `TradeInRequestDevice` | the devices, their condition answers and prices | The offer | The shop's team | With its request | Deleted with the request; nothing personal stays after erasing |
 | `ChatConversation`, `ChatMessage` | what the visitor wrote and the bot's answers, thumbs, times | Answering, the shop reading its conversations, unanswered questions | The shop's admins (Conversations, Unanswered) | **The shop's choice of 30, 90 (default) or 180 days** after the last message, or after its lead's last status change | Deleted daily (`ChatRetentionWorker`); the shop deletes one on a visitor's request (Conversations → Delete) |
 | `ChatLead` | the visitor's name, email, phone, question, the time that suits them, the agreed time, the location | The shop contacting the visitor, bookings | The shop's team (Leads) | With its conversation | Deleted with its conversation |
@@ -65,16 +89,12 @@ terms (to check when B7 is written).
 
 Recorded in root CLAUDE.md → Known Debt → Personal data register.
 
-1. **Ended shops and rejected signups are kept with no end.** A rejected signup's user (email, name)
-   and an ended shop's records, trade-in requests included, stay until the operator deletes the shop
-   (`DELETE /tenants/:id`, super admin, no screen). Needed: a period after which they are deleted
-   (for example 30 days after a rejection, 12 months after a shop ends; to decide), and a delete on
-   the Shops screen.
-2. **Trade-in: the shop's `note` is not erased, and open requests are never erased.** A request left
-   open (never paid or returned) keeps its customer's details. Needed: erase `note` with the others,
-   and a limit for requests not closed (for example 12 months after the last change; to decide).
-3. **Expired team invitations** (email, first and last name) are never deleted. Needed: delete them
-   some days after they expire.
-4. **No way for a person to get or delete their own data in the app.** A team member's data is
+1. **Fixed 2026-12-28:** ended shops and rejected signups, the trade-in note and open requests, and
+   expired invitations now have periods (Retention periods above). Still open: **the periods are
+   empty until the operator sets them**, and the trade-in period may change with the shop's
+   accountant (bookkeeping, trade-in.md → open question 2).
+2. **A deleted shop's Cloudinary files stay** (product and page images, no personal data): nothing
+   removes its folder yet.
+3. **No way for a person to get or delete their own data in the app.** A team member's data is
    deleted when an admin removes them; a shop owner's only with the shop; a visitor's conversation
    by the shop on request. A request is handled by hand until then (the operator, the shop).

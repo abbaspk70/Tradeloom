@@ -13,12 +13,14 @@ import type { OwnerShop, PageMeta, SubscriptionState, TenantApproval } from '@/t
 import { Card, EmptyState, PageHeader, Pagination } from '@/components/ui';
 import { chatMessagesText, lastActiveText, shopPlanText } from '@/components/owner/owner-labels';
 import { ShopPlanModal } from '@/components/owner/ShopPlanModal';
+import { RetentionSettingsCard } from '@/components/owner/RetentionSettingsCard';
 import { usageShare } from '@/components/chat/chat-usage';
 
 /**
  * Every shop on Tradeloom (docs/design/billing.md § 1): plan, people, this month's chat
  * messages against the allowance, when it signed up and when someone last signed in
- * and Change plan (not of the operator's own shop). Tradeloom's operator (super admin) only.
+ * and Change plan (not of the operator's own shop); below, the data retention periods.
+ * Tradeloom's operator (super admin) only.
  */
 export default function ShopsPage() {
   const { getToken, user } = useAuth();
@@ -170,6 +172,8 @@ export default function ShopsPage() {
           </div>
         )}
       </Card>
+
+      <RetentionSettingsCard />
 
       {planFor && (
         <ShopPlanModal

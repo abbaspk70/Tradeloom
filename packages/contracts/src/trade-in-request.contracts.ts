@@ -13,8 +13,6 @@ import {
 // through the app proxy, handled on the Trade-ins screen.
 
 export const TRADE_IN_REQUEST_DEVICES_MAX = 10;
-/** Personal data is erased this many months after a request is paid or returned. */
-export const TRADE_IN_REQUEST_RETENTION_MONTHS = 3;
 /** Statuses that close a request (and start the retention period). */
 export const TRADE_IN_CLOSED_STATUSES = ['paid', 'returned'] as const;
 /**

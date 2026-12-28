@@ -14,10 +14,10 @@ Manages tenant (organisation) profiles. Each tenant is created automatically dur
 
 | | |
 |---|---|
-| **Owns** | The shop's own details: `Tenant`'s name, slug and settings (`TENANT_*`), `BusinessProfile`, `ShopLocation`, `ContentGuidelines` |
+| **Owns** | The shop's own details: `Tenant`'s name, slug and settings (`TENANT_*`), `BusinessProfile`, `ShopLocation`, `ContentGuidelines`; the operator's `RetentionSettings` (one row) and deleting whole shops by them (docs/design/personal-data.md) |
 | **Takes in** | TCP from the gateway only |
-| **Reads, never writes** | Nothing outside its own tables |
-| **Answers (TCP)** | `TENANT_*` (the gateway checks tenant-id paths with `assertCanAccessTenant`), `SHOP_LOCATION_*`, `BUSINESS_PROFILE_*`, `CONTENT_GUIDELINES_*` |
+| **Reads, never writes** | `Tenant.approval` and `reviewedAt` (auth-service's), `Subscription.state` and `endedAt` (billing-service's), `User.role` (never the operator's own shop): which shops the retention periods delete. Deleting the tenant takes every row of the shop with it (the database's cascades) |
+| **Answers (TCP)** | `TENANT_*` (the gateway checks tenant-id paths with `assertCanAccessTenant`), `SHOP_LOCATION_*`, `BUSINESS_PROFILE_*`, `CONTENT_GUIDELINES_*`, `RETENTION_SETTINGS_GET` / `_SAVE` (the owner area) |
 | **Calls** | After the write commits: `EventBusService.publishLocationEvent` (`sync-location`, and a note on `chat-index`) for location changes, `publishLookupChange` (`businessProfile`) when the profile is saved. No TCP calls |
 | **Never** | Creates a shop or its people (auth-service, at signup); sets a shop's approval (auth-service) or its features, plan and chat allowance (billing-service); calls another service. Others read its tables read-only: notification-service (profile, first location), chat-service (profile, locations), integration-service (source data), node- and service-service (content guidelines) |
 
@@ -40,6 +40,10 @@ src/
   shop-location.controller.ts / .service.ts      # The shop's locations, in display order (position desc)
   business-profile.controller.ts / .service.ts  # The shop's profile: find, save (upsert of the whole profile, then a `businessProfile` lookup change on the sync-lookup queue: needs Redis, EventBusModule)
   content-guidelines.service.ts  # get (defaults until saved), save (upsert); handlers in business-profile.controller.ts
+  retention/             # The operator's retention periods (docs/design/personal-data.md)
+    shop-retention.service.ts    # get (the periods, when a change counts, the shops deleted in the next 30 days), save, deleteDue: rejected signups after rejectedSignupDays, ended shops after endedShopMonths, never the operator's; waits 24 h after a change; each delete repeats its condition (spec)
+    shop-retention.worker.ts     # deleteDue two minutes after start, then every 6 hours
+    shop-retention.controller.ts # RETENTION_SETTINGS_GET / _SAVE
   main.ts                # Bootstrap — listens on TCP port 4001
 ```
 

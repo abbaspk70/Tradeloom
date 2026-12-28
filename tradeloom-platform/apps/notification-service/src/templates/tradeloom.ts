@@ -119,7 +119,7 @@ Your plan keeps working for {grace_days} days. If the payment still fails then, 
     subject: '{shop_name}: your Tradeloom plan has ended',
     body: `{why}
 
-Tradeloom keeps your shop's data. If your plan had the chat, the chat on your website now only takes contact requests, sent to you by email, without answering questions.
+{data_kept} If your plan had the chat, the chat on your website now only takes contact requests, sent to you by email, without answering questions.
 
 Choose a plan to start again: {billing_link}`,
   },
@@ -290,6 +290,9 @@ export const billingAccessEndedValues = (
 ): EmailValues => ({
   shop_name: data.shopName,
   why: ENDED_WHY[data.reason](data.planName, data.shopName),
+  data_kept: data.deletesAt
+    ? `Tradeloom keeps your shop's data until ${dayName(data.deletesAt)}; then the shop and its data are deleted.`
+    : "Tradeloom keeps your shop's data.",
   billing_link: billingLink(appUrl),
 });
 

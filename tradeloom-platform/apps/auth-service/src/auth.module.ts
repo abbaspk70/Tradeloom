@@ -14,6 +14,7 @@ import { ApiTokenService } from './api-token.service';
 import { TeamController } from './team.controller';
 import { OAuthController } from './oauth.controller';
 import { OAuthService } from './oauth.service';
+import { TeamInviteCleanup } from './team-invite-cleanup';
 import { TeamService } from './team.service';
 import { SignupReviewController } from './signup-review.controller';
 import { SignupReviewService } from './signup-review.service';
@@ -53,6 +54,7 @@ import { EmailVerificationService } from './email-verification.service';
     AuthService,
     ApiTokenService,
     TeamService,
+    TeamInviteCleanup,
     OAuthService,
     SignupReviewService,
   ],

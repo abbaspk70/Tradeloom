@@ -69,6 +69,14 @@ const dto = (
   ...over,
 });
 
+// The operator's trade-in periods, saved long ago (they count)
+const retention = (over: object = {}) => ({
+  tradeInClosedMonths: 3,
+  tradeInOpenMonths: null,
+  updatedAt: new Date('2026-01-01T00:00:00Z'),
+  ...over,
+});
+
 function setUp() {
   const tradeInRequest = {
     findFirst: jest.fn(),
@@ -91,6 +99,9 @@ function setUp() {
     },
     tradeInRequest,
     tradeInRequestDevice,
+    retentionSettings: {
+      findUniqueOrThrow: jest.fn().mockResolvedValue(retention()),
+    },
     $transaction: jest.fn(),
   };
   prisma.$transaction.mockImplementation((arg: unknown) =>
@@ -568,8 +579,8 @@ describe('TradeInRequestService erasure and delete', () => {
     await service.eraseExpired(now);
     const { where, data } = argOf(tradeInRequest.updateMany);
     expect(where).toEqual({
-      closedAt: { lt: new Date('2026-09-06T12:00:00Z') },
       erasedAt: null,
+      OR: [{ closedAt: { lt: new Date('2026-09-06T12:00:00Z') } }],
     });
     expect(data).toMatchObject({
       customerName: null,
@@ -580,11 +591,41 @@ describe('TradeInRequestService erasure and delete', () => {
       city: null,
       payoutDetails: null,
       customerNote: null,
+      note: null,
       erasedAt: now,
     });
-    expect(erasesAt(new Date('2026-12-06T12:00:00Z'))).toEqual(
+    expect(erasesAt(new Date('2026-12-06T12:00:00Z'), 3)).toEqual(
       new Date('2027-03-06T12:00:00Z'),
     );
+  });
+
+  it('also erases requests never closed and unchanged for the open period', async () => {
+    const { service, prisma, tradeInRequest } = setUp();
+    prisma.retentionSettings.findUniqueOrThrow.mockResolvedValue(
+      retention({ tradeInClosedMonths: 1, tradeInOpenMonths: 12 }),
+    );
+    await service.eraseExpired(new Date('2026-12-06T12:00:00Z'));
+    expect(argOf(tradeInRequest.updateMany).where).toEqual({
+      erasedAt: null,
+      OR: [
+        { closedAt: { lt: new Date('2026-11-06T12:00:00Z') } },
+        {
+          closedAt: null,
+          updatedAt: { lt: new Date('2025-12-06T12:00:00Z') },
+        },
+      ],
+    });
+  });
+
+  it('erases nothing while a saved change of the periods is younger than a day', async () => {
+    const { service, prisma, tradeInRequest } = setUp();
+    prisma.retentionSettings.findUniqueOrThrow.mockResolvedValue(
+      retention({ updatedAt: new Date('2026-12-06T02:00:00Z') }),
+    );
+    await expect(
+      service.eraseExpired(new Date('2026-12-06T12:00:00Z')),
+    ).resolves.toBe(0);
+    expect(tradeInRequest.updateMany).not.toHaveBeenCalled();
   });
 
   it('deletes in the tenant only', async () => {

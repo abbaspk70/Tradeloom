@@ -114,6 +114,21 @@ export const CHAT_WIDGET_POSITIONS = ['right', 'left'] as const;
 export const ChatWidgetPositionSchema = z.enum(CHAT_WIDGET_POSITIONS);
 export type ChatWidgetPosition = z.infer<typeof ChatWidgetPositionSchema>;
 
+/**
+ * The chat button's icons (Chat → Look), drawn by the widget (public/chat-widget.js): a robot
+ * with a visor (the default), the chat bubble with a robot's face, a robot's head, a bubble
+ * with a sparkle, the plain chat bubble. Public: values are only ever added.
+ */
+export const CHAT_LAUNCHER_ICONS = [
+  'robot',
+  'bot_bubble',
+  'robot_head',
+  'sparkle',
+  'bubble',
+] as const;
+export const ChatLauncherIconSchema = z.enum(CHAT_LAUNCHER_ICONS);
+export type ChatLauncherIcon = z.infer<typeof ChatLauncherIconSchema>;
+
 /** At most this many suggested questions under the greeting */
 export const MAX_CHAT_SUGGESTIONS = 4;
 /** At most this many paths where the widget is hidden */
@@ -160,6 +175,8 @@ export const ChatLookSchema = z.strictObject({
   bottomMargin: ChatMarginSchema,
   // The round button's text; empty: an icon only
   launcherLabel: z.string().trim().max(30),
+  // Absent: the saved one is kept (a dashboard page loaded before the choice existed)
+  launcherIcon: optionalNotNull(ChatLauncherIconSchema),
   greeting: z.string().trim().min(1).max(300),
   suggestions: z
     .array(z.string().trim().min(1).max(80))
@@ -213,6 +230,7 @@ export const ChatSettingsResponseSchema = ChatSettingsRecordSchema.omit({
   language: ChatLanguageSchema,
   conversationDays: ChatConversationDaysSchema,
   position: ChatWidgetPositionSchema,
+  launcherIcon: ChatLauncherIconSchema,
 });
 export type ChatSettingsResponse = z.infer<typeof ChatSettingsResponseSchema>;
 
@@ -511,6 +529,7 @@ export const ChatWidgetConfigResponseSchema = z.object({
   sideMargin: z.number().int(),
   bottomMargin: z.number().int(),
   launcherLabel: z.string(),
+  launcherIcon: ChatLauncherIconSchema,
   suggestions: z.array(z.string()),
   teaserDelay: z.number().int(),
   hiddenPaths: z.array(z.string()),

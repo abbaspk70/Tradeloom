@@ -1719,6 +1719,8 @@ model ChatSettings {
   sideMargin       Int      @default(20)
   bottomMargin     Int      @default(20)
   launcherLabel    String   @default("")
+  // The button's icon (CHAT_LAUNCHER_ICONS); every shop starts with the robot
+  launcherIcon     String   @default("robot")
   suggestions      String[] @default([])
   // Seconds until the greeting appears as a bubble beside the closed button, once per
   // browser tab (0: never)

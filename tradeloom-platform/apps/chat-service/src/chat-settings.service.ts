@@ -5,6 +5,7 @@ import type {
   ChatLanguage,
   ChatLookDto,
   ChatSettingsResponse,
+  ChatLauncherIcon,
   ChatWidgetPosition,
   SaveChatSettingsDto,
 } from '@app/shared';
@@ -30,6 +31,7 @@ export const DEFAULT_CHAT_SETTINGS: ChatSettingsResponse = {
   sideMargin: 20,
   bottomMargin: 20,
   launcherLabel: '',
+  launcherIcon: 'robot',
   suggestions: [],
   teaserDelay: 0,
   hiddenPaths: [],
@@ -123,6 +125,8 @@ function toResponse(row: ChatSettings): ChatSettingsResponse {
     sideMargin: row.sideMargin,
     bottomMargin: row.bottomMargin,
     launcherLabel: row.launcherLabel,
+    // Only CHAT_LAUNCHER_ICONS are ever written
+    launcherIcon: row.launcherIcon as ChatLauncherIcon,
     suggestions: row.suggestions,
     teaserDelay: row.teaserDelay,
     hiddenPaths: row.hiddenPaths,

@@ -24,6 +24,7 @@ export function widgetConfig(
     sideMargin: settings.sideMargin,
     bottomMargin: settings.bottomMargin,
     launcherLabel: settings.launcherLabel,
+    launcherIcon: settings.launcherIcon,
     // Questions the chat cannot answer while it takes contact requests only
     suggestions: contactOnly ? [] : settings.suggestions,
     teaserDelay: settings.teaserDelay,

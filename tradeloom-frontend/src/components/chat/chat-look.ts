@@ -1,4 +1,4 @@
-import type { ChatWidgetConfigResponse, ChatWidgetPosition } from '@tradeloom/contracts';
+import type { ChatLauncherIcon, ChatWidgetConfigResponse, ChatWidgetPosition } from '@tradeloom/contracts';
 import type { ChatLookData, ChatSettings } from '@/types';
 
 /** The Look tab's form: numbers as typed, every suggestion box (empty ones too), hidden pages one per line */
@@ -11,6 +11,7 @@ export interface LookForm {
   sideMargin: string;
   bottomMargin: string;
   launcherLabel: string;
+  launcherIcon: ChatLauncherIcon;
   greeting: string;
   suggestions: string[];
   teaserDelay: string;
@@ -37,6 +38,7 @@ export function lookFromForm(form: LookForm): ChatLookData {
     sideMargin: typedNumber(form.sideMargin),
     bottomMargin: typedNumber(form.bottomMargin),
     launcherLabel: form.launcherLabel,
+    launcherIcon: form.launcherIcon,
     greeting: form.greeting,
     suggestions: form.suggestions.map((item) => item.trim()).filter(Boolean),
     teaserDelay: typedNumber(form.teaserDelay),
@@ -71,6 +73,7 @@ export function lookPreviewConfig(form: LookForm, saved: ChatSettings): ChatWidg
     sideMargin: inRange(form.sideMargin, saved.sideMargin),
     bottomMargin: inRange(form.bottomMargin, saved.bottomMargin),
     launcherLabel: form.launcherLabel.trim(),
+    launcherIcon: form.launcherIcon,
     suggestions: look.suggestions ?? [],
     teaserDelay: previewDelay(form.teaserDelay),
     // The preview is no page of the shop's site: it always shows

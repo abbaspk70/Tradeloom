@@ -1,12 +1,19 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { ChatLookSchema, MAX_CHAT_HIDDEN_PATHS, MAX_CHAT_SUGGESTIONS, type ChatWidgetPosition } from '@tradeloom/contracts';
+import {
+  CHAT_LAUNCHER_ICONS,
+  ChatLookSchema,
+  MAX_CHAT_HIDDEN_PATHS,
+  MAX_CHAT_SUGGESTIONS,
+  type ChatWidgetPosition,
+} from '@tradeloom/contracts';
 import { chatApi } from '@/lib/api';
 import { useNonce } from '@/contexts/NonceContext';
 import type { ChatSettings } from '@/types';
 import { Button, Card, CardHeader, ImageInput } from '@/components/ui';
 import { ChatField as Field, chatInputClass as inputClass, fieldErrors } from './ChatField';
+import { LAUNCHER_ICONS } from './chat-launcher-icons';
 import { lookFromForm, lookPreviewConfig, type LookForm } from './chat-look';
 
 const toForm = (settings: ChatSettings): LookForm => ({
@@ -18,6 +25,7 @@ const toForm = (settings: ChatSettings): LookForm => ({
   sideMargin: String(settings.sideMargin),
   bottomMargin: String(settings.bottomMargin),
   launcherLabel: settings.launcherLabel,
+  launcherIcon: settings.launcherIcon,
   greeting: settings.greeting,
   suggestions: Array.from({ length: MAX_CHAT_SUGGESTIONS }, (_, index) => settings.suggestions[index] ?? ''),
   teaserDelay: String(settings.teaserDelay),
@@ -172,6 +180,37 @@ export function ChatLookTab({ getToken, onError }: { getToken: () => string | nu
           <Field label="Text on the button" hint="Optional, e.g. “Chatta med oss”. Empty: a round button with an icon." error={errors.launcherLabel}>
             <input className={inputClass} value={form.launcherLabel} maxLength={30} onChange={(e) => set('launcherLabel', e.target.value)} />
           </Field>
+          <fieldset className="md:col-span-2">
+            <legend className="text-sm font-medium text-gray-700">Button icon</legend>
+            <div className="mt-1 flex flex-wrap gap-2">
+              {CHAT_LAUNCHER_ICONS.map((icon) => (
+                <label
+                  key={icon}
+                  className="flex cursor-pointer items-center gap-2 rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-700 has-checked:border-indigo-500 has-checked:bg-indigo-50 has-checked:font-medium has-focus-visible:ring-2 has-focus-visible:ring-indigo-500"
+                >
+                  <input
+                    type="radio"
+                    name="launcherIcon"
+                    value={icon}
+                    checked={form.launcherIcon === icon}
+                    onChange={() => set('launcherIcon', icon)}
+                    className="sr-only"
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="flex h-8 w-8 items-center justify-center rounded-full text-white"
+                    style={{ background: /^#[0-9a-fA-F]{6}$/.test(form.color) ? form.color : settings?.color }}
+                  >
+                    <svg viewBox="0 0 24 24" className="h-[18px] w-[18px] fill-current">
+                      <path fillRule="evenodd" d={LAUNCHER_ICONS[icon].path} />
+                    </svg>
+                  </span>
+                  {LAUNCHER_ICONS[icon].label}
+                </label>
+              ))}
+            </div>
+            <span className="mt-1 block text-xs text-gray-500">Shown on the button, also next to its text.</span>
+          </fieldset>
           <Field label="Corner" error={errors.position}>
             <select
               className={inputClass}

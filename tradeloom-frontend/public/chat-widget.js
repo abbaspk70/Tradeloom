@@ -36,6 +36,21 @@
   ).replace(/\/$/, "");
   var storageKey = "tradeloom-chat:" + key;
   var logKey = storageKey + ":log";
+  // The button's icons (Chat → Look, CHAT_LAUNCHER_ICONS in @tradeloom/contracts): one path
+  // each in a 24 × 24 box, holes by the even-odd rule; the robot when the config names none.
+  // The dashboard's Look tab keeps the same paths (chat-launcher-icons.ts, a test compares).
+  var LAUNCHER_ICONS = {
+    robot:
+      "M10.5 2.4A1.5 1.5 0 1 0 13.5 2.4A1.5 1.5 0 1 0 10.5 2.4ZM11.25 3.9H12.75V6.5H11.25ZM7.5 6.5H16.5A5 5 0 0 1 21.5 11.5V16A5 5 0 0 1 16.5 21H7.5A5 5 0 0 1 2.5 16V11.5A5 5 0 0 1 7.5 6.5ZM9.25 10H14.75A3.75 3.75 0 0 1 18.5 13.75V13.75A3.75 3.75 0 0 1 14.75 17.5H9.25A3.75 3.75 0 0 1 5.5 13.75V13.75A3.75 3.75 0 0 1 9.25 10ZM9.4 12H9.4A1.1 1.1 0 0 1 10.5 13.1V14.4A1.1 1.1 0 0 1 9.4 15.5H9.4A1.1 1.1 0 0 1 8.3 14.4V13.1A1.1 1.1 0 0 1 9.4 12ZM14.6 12H14.6A1.1 1.1 0 0 1 15.7 13.1V14.4A1.1 1.1 0 0 1 14.6 15.5H14.6A1.1 1.1 0 0 1 13.5 14.4V13.1A1.1 1.1 0 0 1 14.6 12Z",
+    bot_bubble:
+      "M10.5 1.9A1.5 1.5 0 1 0 13.5 1.9A1.5 1.5 0 1 0 10.5 1.9ZM11.25 3.4H12.75V5.2H11.25ZM6.5 5.2H17.5A4.5 4.5 0 0 1 22 9.7V15.2A4.5 4.5 0 0 1 17.5 19.7H9.5L5 23.2V19.4A4.5 4.5 0 0 1 2 15.2V9.7A4.5 4.5 0 0 1 6.5 5.2ZM8.8 10H8.8A1.2 1.2 0 0 1 10 11.2V13A1.2 1.2 0 0 1 8.8 14.2H8.8A1.2 1.2 0 0 1 7.6 13V11.2A1.2 1.2 0 0 1 8.8 10ZM15.2 10H15.2A1.2 1.2 0 0 1 16.4 11.2V13A1.2 1.2 0 0 1 15.2 14.2H15.2A1.2 1.2 0 0 1 14 13V11.2A1.2 1.2 0 0 1 15.2 10Z",
+    robot_head:
+      "M10.4 2.6A1.6 1.6 0 1 0 13.6 2.6A1.6 1.6 0 1 0 10.4 2.6ZM11.2 4.2H12.8V6.5H11.2ZM7.5 6.5H16.5A4.5 4.5 0 0 1 21 11V16A4.5 4.5 0 0 1 16.5 20.5H7.5A4.5 4.5 0 0 1 3 16V11A4.5 4.5 0 0 1 7.5 6.5ZM6.7 12.6A1.9 1.9 0 1 0 10.5 12.6A1.9 1.9 0 1 0 6.7 12.6ZM13.5 12.6A1.9 1.9 0 1 0 17.3 12.6A1.9 1.9 0 1 0 13.5 12.6ZM9.85 16.2H14.15A0.85 0.85 0 0 1 15 17.05V17.05A0.85 0.85 0 0 1 14.15 17.9H9.85A0.85 0.85 0 0 1 9 17.05V17.05A0.85 0.85 0 0 1 9.85 16.2ZM1.5 11H1.5A0.9 0.9 0 0 1 2.4 11.9V14.7A0.9 0.9 0 0 1 1.5 15.6H1.5A0.9 0.9 0 0 1 0.6 14.7V11.9A0.9 0.9 0 0 1 1.5 11ZM22.5 11H22.5A0.9 0.9 0 0 1 23.4 11.9V14.7A0.9 0.9 0 0 1 22.5 15.6H22.5A0.9 0.9 0 0 1 21.6 14.7V11.9A0.9 0.9 0 0 1 22.5 11Z",
+    sparkle:
+      "M6 3H18A4 4 0 0 1 22 7V15A4 4 0 0 1 18 19H9L4 23V19.1A4 4 0 0 1 2 15V7A4 4 0 0 1 6 3ZM12 5.6C12.5 8.6 13.4 9.5 16.4 10C13.4 10.5 12.5 11.4 12 14.4C11.5 11.4 10.6 10.5 7.6 10C10.6 9.5 11.5 8.6 12 5.6ZM17 12.6C17.2 13.8 17.6 14.2 18.8 14.4C17.6 14.6 17.2 15 17 16.2C16.8 15 16.4 14.6 15.2 14.4C16.4 14.2 16.8 13.8 17 12.6Z",
+    bubble:
+      "M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H8l-4 4V6a2 2 0 0 1 2-2z",
+  };
   // Entries kept for the next page (a conversation has at most 30 visitor messages)
   var KEPT_ENTRIES = 80;
 
@@ -460,8 +475,14 @@
       "aria-label": t.open,
       "aria-expanded": "false",
     });
+    // Only a key of the constant table reaches the markup, never the config's text
+    var iconName = Object.prototype.hasOwnProperty.call(LAUNCHER_ICONS, config.launcherIcon)
+      ? config.launcherIcon
+      : "robot";
     button.innerHTML =
-      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H8l-4 4V6a2 2 0 0 1 2-2z"/></svg>';
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="' +
+      LAUNCHER_ICONS[iconName] +
+      '"/></svg>';
     var launcherLabel = typeof config.launcherLabel === "string" ? config.launcherLabel.trim() : "";
     if (launcherLabel) {
       button.classList.add("labelled");

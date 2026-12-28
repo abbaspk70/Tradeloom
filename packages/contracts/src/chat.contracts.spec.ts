@@ -47,6 +47,17 @@ describe('ChatLookSchema', () => {
     ).toBe(true);
   });
 
+  it('takes a known button icon; without one the saved icon is kept', () => {
+    expect(
+      ChatLookSchema.parse({ ...look, launcherIcon: 'bot_bubble' })
+        .launcherIcon,
+    ).toBe('bot_bubble');
+    expect(ChatLookSchema.parse(look).launcherIcon).toBeUndefined();
+    expect(
+      ChatLookSchema.safeParse({ ...look, launcherIcon: 'unicorn' }).success,
+    ).toBe(false);
+  });
+
   it('refuses a bad colour, corner, distance, an http logo and the look fields of Settings', () => {
     for (const bad of [
       { color: 'blue' },

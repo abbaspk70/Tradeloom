@@ -879,6 +879,7 @@ export const ChatSettingsRecordSchema = z.object({
   sideMargin: z.number().int(),
   bottomMargin: z.number().int(),
   launcherLabel: z.string(),
+  launcherIcon: z.string(),
   suggestions: z.array(z.string()),
   teaserDelay: z.number().int(),
   hiddenPaths: z.array(z.string()),

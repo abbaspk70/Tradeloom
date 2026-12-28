@@ -41,6 +41,9 @@ jobs:
       - name: Types (frontend)
         working-directory: tradeloom-frontend
         run: npx tsc --noEmit
+      - name: Types (website)
+        working-directory: tradeloom-website
+        run: npx tsc --noEmit
       - name: Types (connector)
         run: npm run typecheck -w @tradeloom/mcp-server
       - name: Tests

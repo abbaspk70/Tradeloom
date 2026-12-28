@@ -9,7 +9,8 @@
 # (chat-widget.js) with an ETag made from size and time.
 #
 # The images hold only the repository's source (no secret: every secret comes from the
-# server's .env at run time; the only build value is the frontend's NEXT_PUBLIC_API_URL=/api).
+# server's .env at run time; the build values are the frontend's NEXT_PUBLIC_API_URL=/api and
+# the website's path and preview flag).
 
 variable "REGISTRY" {
   default = "ghcr.io/abbaspk70/tradeloom"
@@ -53,7 +54,7 @@ function "push" {
 }
 
 group "default" {
-  targets = ["backend", "migrate", "frontend", "mcp-server"]
+  targets = ["backend", "migrate", "frontend", "mcp-server", "website"]
 }
 
 target "_common" {
@@ -117,4 +118,16 @@ target "mcp-server" {
   output     = push(false)
   cache-from = cache_from("mcp-server")
   cache-to   = cache_to("mcp-server")
+}
+
+# The public website's review copy, served at /preview on the app's address (deploy/Caddyfile;
+# docs/design/go-to-market.md → M1); its own domain gets a build without the path later
+target "website" {
+  inherits   = ["_common"]
+  dockerfile = "tradeloom-website/Dockerfile"
+  args       = { WEBSITE_BASE_PATH = "/preview", NEXT_PUBLIC_WEBSITE_PREVIEW = "true" }
+  tags       = image("website")
+  output     = push(false)
+  cache-from = cache_from("website")
+  cache-to   = cache_to("website")
 }

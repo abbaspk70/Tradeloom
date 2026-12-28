@@ -120,6 +120,20 @@ services:
     depends_on:
       - api-gateway
 
+  # The public website's review copy (tradeloom-website/Dockerfile): /preview through Caddy,
+  # noindex; its prices refreshed hourly from the gateway inside the network
+  website:
+    <<: *logging
+    image: ghcr.io/abbaspk70/tradeloom:website-${TRADELOOM_TAG:?Set TRADELOOM_TAG - run deploy/update.sh}
+    container_name: tradeloom-website
+    restart: unless-stopped
+    environment:
+      WEBSITE_API_URL: http://api-gateway:4000/api
+    networks:
+      - tradeloom-network
+    depends_on:
+      - api-gateway
+
   # The hosted connector for Claude (packages/mcp-server/Dockerfile): reached only
   # through Caddy; calls the gateway inside the network
   mcp-server:

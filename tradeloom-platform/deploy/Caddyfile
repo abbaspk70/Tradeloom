@@ -1,7 +1,7 @@
 # Reverse proxy for docker-compose.prod.yml: HTTPS for APP_DOMAIN (certificate from
 # Let's Encrypt, renewed automatically; DNS must point the domain at the server).
-# /api/* goes to the gateway, the connector's addresses to mcp-server, everything else
-# to the frontend: one address, no CORS.
+# /api/* goes to the gateway, the connector's addresses to mcp-server, /preview to the
+# website's review copy, everything else to the frontend: one address, no CORS.
 {$APP_DOMAIN} {
 	encode zstd gzip
 
@@ -26,6 +26,14 @@
 	@connector path /mcp /authorize /token /register /revoke /.well-known/oauth-authorization-server /.well-known/oauth-authorization-server/* /.well-known/oauth-protected-resource /.well-known/oauth-protected-resource/*
 	handle @connector {
 		reverse_proxy mcp-server:4011
+	}
+
+	# The public website's review copy (tradeloom-website, built with base path /preview),
+	# kept out of search engines until it has its own domain (go-to-market.md → M1)
+	@website path /preview /preview/*
+	handle @website {
+		header X-Robots-Tag "noindex, nofollow"
+		reverse_proxy website:4013
 	}
 
 	handle {

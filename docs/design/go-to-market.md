@@ -82,6 +82,10 @@ answer test on their data (paid, with the user's agreement).
     brand domain → the website, `app.<domain>` → the dashboard, the widget script and API on the
     app domain. No cookies, so no banner; statistics later with a cookieless tool (M5). The brand
     name is one setting (`NEXT_PUBLIC_BRAND_NAME`), the placeholder until the name is decided.
+  - *Review copy (2026-12-29)*: https://tradeloom.srv1136771.hstgr.cloud/preview, built with
+    `WEBSITE_BASE_PATH=/preview` (image `website`, compose service `website`, Caddy route with
+    `X-Robots-Tag: noindex`); the pages' own policy has `'unsafe-inline'` scripts until the nonce or
+    hashes are decided.
   - *Draft built 2026-12-28*: home and pricing in `tradeloom-website/` (dev on port 4013), prices
     from the live `GET /plans`; our own bot when `NEXT_PUBLIC_CHAT_KEY` is set, else an example
     conversation. Still open before it goes live: the brand and domain, the texts' proof

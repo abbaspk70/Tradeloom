@@ -3,12 +3,13 @@ import Script from 'next/script';
 import './globals.css';
 import { SiteFooter } from '@/components/SiteFooter';
 import { SiteHeader } from '@/components/SiteHeader';
-import { APP_URL, BRAND, CHAT_KEY } from '@/lib/site';
+import { APP_URL, BRAND, CHAT_KEY, PREVIEW } from '@/lib/site';
 
 export const metadata: Metadata = {
   title: `${BRAND}: chatten som svarar på dina kunders frågor`,
   description:
     'En chatt på din hemsida som svarar på pris- och öppettidsfrågor dygnet runt, med dina egna priser, och skickar dig kunderna som vill boka.',
+  ...(PREVIEW && { robots: { index: false, follow: false } }),
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

@@ -24,7 +24,7 @@ HEALTH_URL=${HEALTH_URL:-http://127.0.0.1:4000/api/health}
 COMPOSE="docker compose -f docker-compose.yml -f docker-compose.prod.yml"
 REGISTRY=ghcr.io/abbaspk70/tradeloom
 # The services whose images come from the registry (docker-bake.hcl); migrate runs first
-APPS="tenant-service auth-service entity-service node-service image-service service-service integration-service notification-service chat-service billing-service api-gateway frontend mcp-server"
+APPS="tenant-service auth-service entity-service node-service image-service service-service integration-service notification-service chat-service billing-service api-gateway frontend mcp-server website"
 
 step() { echo; echo "== $*"; }
 fail() { echo; echo "UPDATE FAILED: $*" >&2; exit 1; }

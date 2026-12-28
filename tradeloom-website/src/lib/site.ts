@@ -13,5 +13,8 @@ export const API_URL = (process.env.WEBSITE_API_URL || `${APP_URL}/api`).replace
 /** Our own chat on the website (a chat-only shop of ours); without it the page shows an example */
 export const CHAT_KEY = process.env.NEXT_PUBLIC_CHAT_KEY || '';
 
+/** The review copy (/preview on the app's address): kept out of search engines */
+export const PREVIEW = process.env.NEXT_PUBLIC_WEBSITE_PREVIEW === 'true';
+
 export const signupUrl = (plan: string) => `${APP_URL}/signup?plan=${encodeURIComponent(plan)}`;
 export const LOGIN_URL = `${APP_URL}/login`;

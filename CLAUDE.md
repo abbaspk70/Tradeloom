@@ -36,7 +36,7 @@ tradeloom-platform/           # Backend monorepo
   prisma/                # Schema and migrations
   scripts/data-fixes/    # One-off SQL data fixes
 
-tradeloom-website/            # The public website (draft, not deployed): home and /priser in Swedish, prices from GET /plans (hourly), signup links into the app; dev port 4013 (docs/design/go-to-market.md → M1)
+tradeloom-website/            # The public website (draft; a review copy at /preview on the server, noindex, image `website`): home and /priser in Swedish, prices from GET /plans (hourly), signup links into the app; dev port 4013 (docs/design/go-to-market.md → M1)
 
 tradeloom-frontend/           # Next.js frontend — port 4010
   src/app/               # App Router — (auth) and (dashboard) route groups
@@ -88,7 +88,7 @@ npm run docker:dev             # Dev compose (DB + Redis)
 npm run docker:up              # Full stack: DB, Redis, migrations, all 11 services (gateway on 4000; needs JWT_SECRET and the SMTP_* values)
 docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
                                # Server (images from ghcr.io for TRADELOOM_TAG in .env, built by GitHub Actions; update with deploy/update.sh): + frontend, connector and Caddy (deploy/Caddyfile: HTTPS for APP_DOMAIN, /api/* → gateway,
-                               # /mcp and the OAuth paths → mcp-server, the rest → frontend, one origin); no published DB/Redis ports; every password required
+                               # /mcp and the OAuth paths → mcp-server, /preview → the website's review copy (noindex), the rest → frontend, one origin); no published DB/Redis ports; every password required
                                # from .env (template .env.production.example); only 80/443 open.
                                # The live server, updates (deploy/update.sh), backups and restores: docs/deploy.md
 ```

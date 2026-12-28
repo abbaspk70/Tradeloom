@@ -66,8 +66,9 @@ jobs:
       - uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
         env:
           TAG: ${{ github.sha }}
-          CACHE: gha
+          PUBLISH: 'true'
         with:
           source: .
+          # No push input: it would replace every target's output, and with it the backend's
+          # fixed file times (rewrite-timestamp); docker-bake.hcl pushes when PUBLISH=true
           files: docker-bake.hcl
-          push: true

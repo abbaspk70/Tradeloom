@@ -20,7 +20,8 @@ variable "TAG" {
   default = "dev"
 }
 
-# "true" in the workflow: push to the registry, layer cache in GitHub Actions
+# "true" in the workflow: push to the registry, with the layer cache there too
+# (tags cache-<scope>; mode=max keeps the builder stage's layers)
 variable "PUBLISH" {
   default = ""
 }
@@ -38,12 +39,12 @@ function "image" {
 
 function "cache_from" {
   params = [scope]
-  result = PUBLISH == "true" ? ["type=gha,scope=${scope}"] : []
+  result = PUBLISH == "true" ? ["type=registry,ref=${REGISTRY}:cache-${scope}"] : []
 }
 
 function "cache_to" {
   params = [scope]
-  result = PUBLISH == "true" ? ["type=gha,scope=${scope},mode=max"] : []
+  result = PUBLISH == "true" ? ["type=registry,ref=${REGISTRY}:cache-${scope},mode=max,image-manifest=true,oci-mediatypes=true"] : []
 }
 
 function "push" {

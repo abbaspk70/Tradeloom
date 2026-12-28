@@ -63,7 +63,8 @@ Built as planned, with these choices:
   make a package public; it is done once in the package's settings). Public: the images hold
   only the public repository's source.
 - **`docker-bake.hcl`** (repo root) lists every image; the workflow passes `TAG` (the commit)
-  and `PUBLISH=true` (push, GitHub Actions layer cache: one writer per scope).
+  and `PUBLISH=true` (push, and a layer cache in the same package, tags `cache-backend`,
+  `cache-frontend`, `cache-mcp-server`: one writer per scope).
 - **Same image when nothing changed**: the backend and `migrate` images get fixed file times
   (`SOURCE_DATE_EPOCH`, `rewrite-timestamp=true`) and no attestations (the server's
   containerd image store names an image by its manifest, and an attestation carries the
@@ -90,6 +91,12 @@ nothing. The package is public.
 Still open:
 
 - Going back (`update.sh <sha>`) has no previous deploy until the second one.
+- Fixed 2026-12-28 after two docs-only pushes gave every image a new digest and took 6
+  minutes each: the `type=gha` cache was never written (no BuildKit entry in the
+  repository's Actions caches; why is not visible without the job logs), so it is a
+  registry cache now; and the workflow's `push: true` replaced the bake file's outputs,
+  dropping `rewrite-timestamp` (layers differed only in times). Check on the next two
+  runs that an unchanged image keeps its digest.
 - Check on the next code change which containers restart (only the changed services
   should).
 

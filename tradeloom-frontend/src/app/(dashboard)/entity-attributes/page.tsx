@@ -285,8 +285,8 @@ export default function EntityAttributesPage() {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Key *</label>
-              <input type="text" value={formData.key} onChange={(e) => setFormData({ ...formData, key: e.target.value })} placeholder="e.g., device_category" pattern={ATTRIBUTE_KEY_PATTERN.source} title="Lower-case letters, digits and underscores, starting with a letter" className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" required />
+              <label htmlFor="entity-attributes-key" className="block text-sm font-medium text-gray-700 mb-1">Key *</label>
+              <input id="entity-attributes-key" type="text" value={formData.key} onChange={(e) => setFormData({ ...formData, key: e.target.value })} placeholder="e.g., device_category" pattern={ATTRIBUTE_KEY_PATTERN.source} title="Lower-case letters, digits and underscores, starting with a letter" className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" required />
               {formData.key && !ATTRIBUTE_KEY_PATTERN.test(formData.key) && (
                 <p className="text-xs text-red-600 mt-1">Lower-case letters, digits and underscores, starting with a letter (e.g. device_category)</p>
               )}
@@ -295,14 +295,14 @@ export default function EntityAttributesPage() {
               )}
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Name *</label>
-              <input type="text" value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} placeholder="e.g., Color, Storage" className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" required />
+              <label htmlFor="entity-attributes-name" className="block text-sm font-medium text-gray-700 mb-1">Name *</label>
+              <input id="entity-attributes-name" type="text" value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} placeholder="e.g., Color, Storage" className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" required />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Data Type</label>
-              <select value={formData.dataType} onChange={(e) => setFormData({ ...formData, dataType: e.target.value as AttributeDataType })} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+              <label htmlFor="entity-attributes-data-type" className="block text-sm font-medium text-gray-700 mb-1">Data Type</label>
+              <select id="entity-attributes-data-type" value={formData.dataType} onChange={(e) => setFormData({ ...formData, dataType: e.target.value as AttributeDataType })} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
                 <option value="STRING">String</option>
                 <option value="NUMBER">Number</option>
                 <option value="BOOLEAN">Boolean</option>
@@ -310,8 +310,8 @@ export default function EntityAttributesPage() {
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Unit (optional)</label>
-              <input type="text" value={formData.unit} onChange={(e) => setFormData({ ...formData, unit: e.target.value })} placeholder="e.g., GB, mm, kg" className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" />
+              <label htmlFor="entity-attributes-unit-optional" className="block text-sm font-medium text-gray-700 mb-1">Unit (optional)</label>
+              <input id="entity-attributes-unit-optional" type="text" value={formData.unit} onChange={(e) => setFormData({ ...formData, unit: e.target.value })} placeholder="e.g., GB, mm, kg" className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" />
             </div>
           </div>
           <div className="flex flex-wrap gap-x-6 gap-y-2">

@@ -403,8 +403,8 @@ export function MappingSetForm({
 
           <div className="grid grid-cols-3 gap-4">
             <div>
-              <label className={labelClass}>Provider</label>
-              <select
+              <label htmlFor="mapping-set-form-provider" className={labelClass}>Provider</label>
+              <select id="mapping-set-form-provider"
                 value={provider}
                 onChange={(e) => setProvider(e.target.value as IntegrationProvider)}
                 disabled={isEditing}
@@ -417,8 +417,8 @@ export function MappingSetForm({
             </div>
 
             <div>
-              <label className={labelClass}>Source Type</label>
-              <select
+              <label htmlFor="mapping-set-form-source-type" className={labelClass}>Source Type</label>
+              <select id="mapping-set-form-source-type"
                 value={resourceType}
                 onChange={(e) => {
                   const source = e.target.value;
@@ -439,8 +439,8 @@ export function MappingSetForm({
             </div>
 
             <div>
-              <label className={labelClass}>Target Type</label>
-              <select
+              <label htmlFor="mapping-set-form-target-type" className={labelClass}>Target Type</label>
+              <select id="mapping-set-form-target-type"
                 value={targetType}
                 onChange={(e) => {
                   setTargetType(e.target.value);

@@ -111,8 +111,8 @@ function ContentDrafts() {
               </button>
             ))}
           </div>
-          <label className="text-sm text-gray-600">Status</label>
-          <select
+          <label htmlFor="content-drafts-status" className="text-sm text-gray-600">Status</label>
+          <select id="content-drafts-status"
             value={status}
             onChange={(e) => {
               setStatus(e.target.value as StatusFilter);

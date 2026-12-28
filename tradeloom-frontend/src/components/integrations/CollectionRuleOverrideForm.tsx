@@ -277,8 +277,8 @@ export function CollectionRuleOverrideForm({
 
               <div className="grid grid-cols-3 gap-2">
                 <div>
-                  <label className="text-xs text-gray-500 mb-0.5 block">Column</label>
-                  <select
+                  <label htmlFor={`override-rule-${index}-column`} className="text-xs text-gray-500 mb-0.5 block">Column</label>
+                  <select id={`override-rule-${index}-column`}
                     value={rule.column}
                     onChange={(e) => updateRule(index, 'column', e.target.value)}
                     className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -292,8 +292,8 @@ export function CollectionRuleOverrideForm({
                 </div>
 
                 <div>
-                  <label className="text-xs text-gray-500 mb-0.5 block">Relation</label>
-                  <select
+                  <label htmlFor={`override-rule-${index}-relation`} className="text-xs text-gray-500 mb-0.5 block">Relation</label>
+                  <select id={`override-rule-${index}-relation`}
                     value={rule.relation}
                     onChange={(e) => updateRule(index, 'relation', e.target.value)}
                     className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -308,8 +308,8 @@ export function CollectionRuleOverrideForm({
                 </div>
 
                 <div>
-                  <label className="text-xs text-gray-500 mb-0.5 block">Value</label>
-                  <input
+                  <label htmlFor={`override-rule-${index}-value`} className="text-xs text-gray-500 mb-0.5 block">Value</label>
+                  <input id={`override-rule-${index}-value`}
                     type="text"
                     value={rule.condition}
                     onChange={(e) => updateRule(index, 'condition', e.target.value)}

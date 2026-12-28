@@ -68,8 +68,8 @@ function AnswerEditor({
     <div className="rounded-lg border border-gray-200 p-3 space-y-3">
       <div className="flex items-start gap-2">
         <div className="flex-1">
-          <label className="block text-xs font-medium text-gray-600 mb-1">Answer *</label>
-          <input
+          <label htmlFor="question-form-modal-answer" className="block text-xs font-medium text-gray-600 mb-1">Answer *</label>
+          <input id="question-form-modal-answer"
             type="text"
             value={answer.label}
             onChange={(e) => onChange({ ...answer, label: e.target.value })}
@@ -79,8 +79,8 @@ function AnswerEditor({
           />
         </div>
         <div className="w-32">
-          <label className="block text-xs font-medium text-gray-600 mb-1">Deduction %</label>
-          <input
+          <label htmlFor="question-form-modal-deduction" className="block text-xs font-medium text-gray-600 mb-1">Deduction %</label>
+          <input id="question-form-modal-deduction"
             type="text"
             inputMode="decimal"
             value={answer.percent}
@@ -187,8 +187,8 @@ export function QuestionFormModal({ question, isSaving, onClose, onSave, onError
       <form onSubmit={handleSubmit} className="space-y-5">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Question *</label>
-            <input
+            <label htmlFor="question-form-modal-question" className="block text-sm font-medium text-gray-700 mb-1">Question *</label>
+            <input id="question-form-modal-question"
               type="text"
               value={form.label}
               onChange={(e) =>
@@ -204,8 +204,8 @@ export function QuestionFormModal({ question, isSaving, onClose, onSave, onError
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Key *</label>
-            <input
+            <label htmlFor="question-form-modal-key" className="block text-sm font-medium text-gray-700 mb-1">Key *</label>
+            <input id="question-form-modal-key"
               type="text"
               value={form.key}
               onChange={(e) => {

@@ -217,8 +217,8 @@ function CreateApiTokenModal({
           <div className="px-4 py-3 rounded-lg text-sm bg-red-50 text-red-700 border border-red-200">{error}</div>
         )}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Name</label>
-          <input
+          <label htmlFor="api-tokens-tab-name" className="block text-sm font-medium text-gray-700 mb-1">Name</label>
+          <input id="api-tokens-tab-name"
             type="text"
             required
             maxLength={100}
@@ -247,8 +247,8 @@ function CreateApiTokenModal({
           </div>
         </fieldset>
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Expires after (days)</label>
-          <input
+          <label htmlFor="api-tokens-tab-expires-after-days" className="block text-sm font-medium text-gray-700 mb-1">Expires after (days)</label>
+          <input id="api-tokens-tab-expires-after-days"
             type="number"
             required
             min={1}

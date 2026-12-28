@@ -236,8 +236,8 @@ export function SyncTargetConfigList({ provider: filterProvider, connectionId, o
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Provider</label>
-                <select
+                <label htmlFor="sync-target-config-list-provider" className="block text-sm font-medium text-gray-700 mb-1">Provider</label>
+                <select id="sync-target-config-list-provider"
                   value={formData.provider}
                   onChange={(e) => setFormData({ ...formData, provider: e.target.value as 'shopify' })}
                   disabled={!!editingConfig}
@@ -250,8 +250,8 @@ export function SyncTargetConfigList({ provider: filterProvider, connectionId, o
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Resource Type</label>
-                <select
+                <label htmlFor="sync-target-config-list-resource-type" className="block text-sm font-medium text-gray-700 mb-1">Resource Type</label>
+                <select id="sync-target-config-list-resource-type"
                   value={formData.resourceType}
                   onChange={(e) => setFormData({ ...formData, resourceType: e.target.value, resourceTypeKey: '' })}
                   disabled={!!editingConfig}
@@ -265,8 +265,8 @@ export function SyncTargetConfigList({ provider: filterProvider, connectionId, o
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Resource Type Key</label>
-                <select
+                <label htmlFor="sync-target-config-list-resource-type-key" className="block text-sm font-medium text-gray-700 mb-1">Resource Type Key</label>
+                <select id="sync-target-config-list-resource-type-key"
                   value={formData.resourceTypeKey}
                   onChange={(e) => setFormData({ ...formData, resourceTypeKey: e.target.value })}
                   disabled={!!editingConfig || !formData.resourceType}
@@ -283,8 +283,8 @@ export function SyncTargetConfigList({ provider: filterProvider, connectionId, o
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Target Type</label>
-                <select
+                <label htmlFor="sync-target-config-list-target-type" className="block text-sm font-medium text-gray-700 mb-1">Target Type</label>
+                <select id="sync-target-config-list-target-type"
                   value={formData.targetType}
                   onChange={(e) => setFormData({ ...formData, targetType: e.target.value })}
                   className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm"

@@ -426,15 +426,15 @@ export default function ServiceTemplatesPage() {
               <div className="p-6 space-y-4 min-h-[460px]">
                 {activeTab === 'basic' && <>
                   <div className="grid grid-cols-2 gap-4">
-                    <div><label className="block text-sm font-medium text-gray-700 mb-1">Key *</label>
-                      <input type="text" value={formData.key} onChange={e => setFormData({ ...formData, key: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg" required /></div>
-                    <div><label className="block text-sm font-medium text-gray-700 mb-1">Slug</label>
-                      <input type="text" value={formData.slug} onChange={e => setFormData({ ...formData, slug: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg" placeholder="Auto-generated" /></div>
+                    <div><label htmlFor="service-templates-key" className="block text-sm font-medium text-gray-700 mb-1">Key *</label>
+                      <input id="service-templates-key" type="text" value={formData.key} onChange={e => setFormData({ ...formData, key: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg" required /></div>
+                    <div><label htmlFor="service-templates-slug" className="block text-sm font-medium text-gray-700 mb-1">Slug</label>
+                      <input id="service-templates-slug" type="text" value={formData.slug} onChange={e => setFormData({ ...formData, slug: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg" placeholder="Auto-generated" /></div>
                   </div>
-                  <div><label className="block text-sm font-medium text-gray-700 mb-1">Name *</label>
-                    <input type="text" value={formData.name} onChange={e => setFormData({ ...formData, name: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg" required /></div>
-                  <div><label className="block text-sm font-medium text-gray-700 mb-1">Service name pattern</label>
-                    <input type="text" value={formData.namePattern} onChange={e => setFormData({ ...formData, namePattern: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg font-mono text-sm" placeholder={DEFAULT_SERVICE_NAME_PATTERN} />
+                  <div><label htmlFor="service-templates-name" className="block text-sm font-medium text-gray-700 mb-1">Name *</label>
+                    <input id="service-templates-name" type="text" value={formData.name} onChange={e => setFormData({ ...formData, name: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg" required /></div>
+                  <div><label htmlFor="service-templates-service-name-pattern" className="block text-sm font-medium text-gray-700 mb-1">Service name pattern</label>
+                    <input id="service-templates-service-name-pattern" type="text" value={formData.namePattern} onChange={e => setFormData({ ...formData, namePattern: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg font-mono text-sm" placeholder={DEFAULT_SERVICE_NAME_PATTERN} />
                     <p className="mt-1 text-xs text-gray-500">
                       E.g. <span className="font-medium text-gray-700">{serviceName(formData.namePattern, { entity_name: 'iPhone 15', entity_variant_name: 'Pro', template_name: formData.name || 'Skärmbyte', variant_name: options.find((o) => o.label)?.label })}</span>
                       {' '}· {SERVICE_NAME_PLACEHOLDERS.map((name) => `{${name}}`).join(' ')} · New services get it; &quot;Rename services&quot; applies it to existing ones.
@@ -450,8 +450,8 @@ export default function ServiceTemplatesPage() {
                       )}
                     </div></div>
                   <div className="grid grid-cols-2 gap-4">
-                    <div><label className="block text-sm font-medium text-gray-700 mb-1">Warranty (months)</label>
-                      <input type="number" min={0} max={120} value={formData.warrantyMonths} onChange={e => setFormData({ ...formData, warrantyMonths: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg" placeholder="12" />
+                    <div><label htmlFor="service-templates-warranty-months" className="block text-sm font-medium text-gray-700 mb-1">Warranty (months)</label>
+                      <input id="service-templates-warranty-months" type="number" min={0} max={120} value={formData.warrantyMonths} onChange={e => setFormData({ ...formData, warrantyMonths: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg" placeholder="12" />
                       <p className="mt-1 text-xs text-gray-500">Used when the part type sets none</p></div>
                     <div><label className="block text-sm font-medium text-gray-700 mb-1">Usual repair time (minutes)</label>
                       <div className="flex items-center gap-2">
@@ -477,12 +477,12 @@ export default function ServiceTemplatesPage() {
                         </>
                       )}
                     </p>
-                    <div><label className="block text-sm font-medium text-gray-700 mb-1">SEO title</label>
-                      <input type="text" maxLength={500} value={formData.seoTitleTemplate} onChange={e => setFormData({ ...formData, seoTitleTemplate: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg" placeholder="{template_name} {entity_name} – {price} kr" />
+                    <div><label htmlFor="service-templates-seo-title" className="block text-sm font-medium text-gray-700 mb-1">SEO title</label>
+                      <input id="service-templates-seo-title" type="text" maxLength={500} value={formData.seoTitleTemplate} onChange={e => setFormData({ ...formData, seoTitleTemplate: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg" placeholder="{template_name} {entity_name} – {price} kr" />
                       {formData.seoTitleTemplate && <p className="mt-1 text-xs text-gray-500">Example: {fillPlaceholders(formData.seoTitleTemplate, exampleValues)}</p>}
                       <UnknownPlaceholders names={unknownIn(formData.seoTitleTemplate)} /></div>
-                    <div><label className="block text-sm font-medium text-gray-700 mb-1">SEO description</label>
-                      <textarea maxLength={500} value={formData.seoDescriptionTemplate} onChange={e => setFormData({ ...formData, seoDescriptionTemplate: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg" rows={2} placeholder="Laga din {entity_name}: {template_name} med {warranty}." />
+                    <div><label htmlFor="service-templates-seo-description" className="block text-sm font-medium text-gray-700 mb-1">SEO description</label>
+                      <textarea id="service-templates-seo-description" maxLength={500} value={formData.seoDescriptionTemplate} onChange={e => setFormData({ ...formData, seoDescriptionTemplate: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg" rows={2} placeholder="Laga din {entity_name}: {template_name} med {warranty}." />
                       {formData.seoDescriptionTemplate && <p className="mt-1 text-xs text-gray-500">Example: {fillPlaceholders(formData.seoDescriptionTemplate, exampleValues)}</p>}
                       <UnknownPlaceholders names={unknownIn(formData.seoDescriptionTemplate)} /></div>
                   </div>

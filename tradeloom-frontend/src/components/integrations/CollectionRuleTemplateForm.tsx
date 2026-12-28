@@ -219,10 +219,10 @@ export function CollectionRuleTemplateForm({
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label htmlFor="collection-rule-template-form-resource-type" className="block text-sm font-medium text-gray-700 mb-1">
                 Resource Type
               </label>
-              <select
+              <select id="collection-rule-template-form-resource-type"
                 value={resourceType}
                 onChange={(e) => {
                   const nextType = e.target.value;
@@ -280,10 +280,10 @@ export function CollectionRuleTemplateForm({
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
+            <label htmlFor="collection-rule-template-form-match-policy" className="block text-sm font-medium text-gray-700 mb-1">
               Match Policy
             </label>
-            <select
+            <select id="collection-rule-template-form-match-policy"
               value={matchPolicy}
               onChange={(e) => setMatchPolicy(e.target.value as 'all' | 'any')}
               className="w-full px-3 py-2 border rounded-md"
@@ -322,8 +322,8 @@ export function CollectionRuleTemplateForm({
 
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="text-xs text-gray-500">Column</label>
-                    <select
+                    <label htmlFor={`template-rule-${index}-column`} className="text-xs text-gray-500">Column</label>
+                    <select id={`template-rule-${index}-column`}
                       value={rule.column}
                       onChange={(e) => updateRule(index, { column: e.target.value })}
                       className="w-full px-2 py-1 text-sm border rounded"
@@ -336,8 +336,8 @@ export function CollectionRuleTemplateForm({
                     </select>
                   </div>
                   <div>
-                    <label className="text-xs text-gray-500">Relation</label>
-                    <select
+                    <label htmlFor={`template-rule-${index}-relation`} className="text-xs text-gray-500">Relation</label>
+                    <select id={`template-rule-${index}-relation`}
                       value={rule.relation}
                       onChange={(e) => updateRule(index, { relation: e.target.value })}
                       className="w-full px-2 py-1 text-sm border rounded"
@@ -353,8 +353,8 @@ export function CollectionRuleTemplateForm({
                 </div>
 
                 <div>
-                  <label className="text-xs text-gray-500">Source Field</label>
-                  <select
+                  <label htmlFor={`template-rule-${index}-source-field`} className="text-xs text-gray-500">Source Field</label>
+                  <select id={`template-rule-${index}-source-field`}
                     value={rule.value.field}
                     onChange={(e) => updateRuleValue(index, 'field', e.target.value)}
                     className="w-full px-2 py-1 text-sm border rounded"

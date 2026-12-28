@@ -145,8 +145,8 @@ export default function CustomFieldsPage() {
       <Modal isOpen={showForm} onClose={closeForm} title={editing ? 'Edit Custom Field' : 'Create Custom Field'}>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Label *</label>
-            <input
+            <label htmlFor="custom-fields-label" className="block text-sm font-medium text-gray-700 mb-1">Label *</label>
+            <input id="custom-fields-label"
               type="text"
               value={formData.label}
               onChange={(e) => setFormData({
@@ -160,8 +160,8 @@ export default function CustomFieldsPage() {
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Key *</label>
-            <input
+            <label htmlFor="custom-fields-key" className="block text-sm font-medium text-gray-700 mb-1">Key *</label>
+            <input id="custom-fields-key"
               type="text"
               value={formData.key}
               onChange={(e) => { setKeyEdited(true); setFormData({ ...formData, key: e.target.value }); }}
@@ -173,8 +173,8 @@ export default function CustomFieldsPage() {
             <p className="text-xs text-gray-500 mt-1">Used in mappings and CSV files; fixed once created</p>
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Type</label>
-            <select
+            <label htmlFor="custom-fields-type" className="block text-sm font-medium text-gray-700 mb-1">Type</label>
+            <select id="custom-fields-type"
               value={formData.type}
               onChange={(e) => setFormData({ ...formData, type: e.target.value as CustomFieldType })}
               className={`${inputClass} disabled:bg-gray-100`}
@@ -186,8 +186,8 @@ export default function CustomFieldsPage() {
             </select>
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Set on</label>
-            <select
+            <label htmlFor="custom-fields-set-on" className="block text-sm font-medium text-gray-700 mb-1">Set on</label>
+            <select id="custom-fields-set-on"
               value={formData.appliesTo}
               onChange={(e) => setFormData({ ...formData, appliesTo: e.target.value as CustomFieldScope })}
               className={`${inputClass} disabled:bg-gray-100`}

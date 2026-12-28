@@ -279,8 +279,8 @@ export function ManualUnsync({ onError, onSuccess }: ManualUnsyncProps) {
           {/* Filters */}
           <div className="flex flex-wrap items-center gap-4 border-t pt-4">
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">Resource Type</label>
-              <select
+              <label htmlFor="manual-unsync-resource-type" className="block text-xs font-medium text-gray-700 mb-1">Resource Type</label>
+              <select id="manual-unsync-resource-type"
                 value={filterResourceType}
                 onChange={(e) => {
                   setFilterResourceType(e.target.value);
@@ -296,8 +296,8 @@ export function ManualUnsync({ onError, onSuccess }: ManualUnsyncProps) {
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">Provider</label>
-              <select
+              <label htmlFor="manual-unsync-provider" className="block text-xs font-medium text-gray-700 mb-1">Provider</label>
+              <select id="manual-unsync-provider"
                 value={filterProvider}
                 onChange={(e) => {
                   setFilterProvider(e.target.value as IntegrationProvider | '');
@@ -313,8 +313,8 @@ export function ManualUnsync({ onError, onSuccess }: ManualUnsyncProps) {
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">Status</label>
-              <select
+              <label htmlFor="manual-unsync-status" className="block text-xs font-medium text-gray-700 mb-1">Status</label>
+              <select id="manual-unsync-status"
                 value={filterStatus}
                 onChange={(e) => {
                   setFilterStatus(e.target.value as SyncStatus | '');
@@ -457,8 +457,8 @@ export function ManualUnsync({ onError, onSuccess }: ManualUnsyncProps) {
 
           <div className="flex items-end gap-4">
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">Resource Type</label>
-              <select
+              <label htmlFor="manual-unsync-resource-type-2" className="block text-xs font-medium text-gray-700 mb-1">Resource Type</label>
+              <select id="manual-unsync-resource-type-2"
                 value={clearResourceType}
                 onChange={(e) => setClearResourceType(e.target.value as ResourceType)}
                 className="text-sm border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500"
@@ -470,8 +470,8 @@ export function ManualUnsync({ onError, onSuccess }: ManualUnsyncProps) {
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">Provider (Optional)</label>
-              <select
+              <label htmlFor="manual-unsync-provider-optional" className="block text-xs font-medium text-gray-700 mb-1">Provider (Optional)</label>
+              <select id="manual-unsync-provider-optional"
                 value={clearProvider}
                 onChange={(e) => setClearProvider(e.target.value as IntegrationProvider | '')}
                 className="text-sm border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500"

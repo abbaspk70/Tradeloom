@@ -63,8 +63,8 @@ export function SyncJobList({ onError }: SyncJobListProps) {
   const filters = (
     <div className="mb-4 flex items-center gap-4">
       <div>
-        <label className="block text-xs font-medium text-gray-700 mb-1">Status</label>
-        <select
+        <label htmlFor="sync-job-list-status" className="block text-xs font-medium text-gray-700 mb-1">Status</label>
+        <select id="sync-job-list-status"
           value={status}
           onChange={(e) => {
             setStatus(e.target.value as SyncJobStatus | '');

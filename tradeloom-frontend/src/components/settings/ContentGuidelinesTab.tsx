@@ -91,8 +91,8 @@ export function ContentGuidelinesTab({
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Guidelines</label>
-            <textarea
+            <label htmlFor="content-guidelines-tab-guidelines" className="block text-sm font-medium text-gray-700 mb-1">Guidelines</label>
+            <textarea id="content-guidelines-tab-guidelines"
               rows={18}
               maxLength={CONTENT_GUIDELINES_MAX_LENGTH}
               value={form.text}
@@ -108,8 +108,8 @@ export function ContentGuidelinesTab({
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 max-w-md">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">SEO title, max characters</label>
-              <input
+              <label htmlFor="content-guidelines-tab-seo-title-max-characters" className="block text-sm font-medium text-gray-700 mb-1">SEO title, max characters</label>
+              <input id="content-guidelines-tab-seo-title-max-characters"
                 type="number"
                 required
                 min={10}
@@ -121,8 +121,8 @@ export function ContentGuidelinesTab({
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">SEO description, max characters</label>
-              <input
+              <label htmlFor="content-guidelines-tab-seo-description-max-characters" className="block text-sm font-medium text-gray-700 mb-1">SEO description, max characters</label>
+              <input id="content-guidelines-tab-seo-description-max-characters"
                 type="number"
                 required
                 min={10}

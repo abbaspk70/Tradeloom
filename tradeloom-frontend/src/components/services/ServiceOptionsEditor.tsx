@@ -105,8 +105,8 @@ export function ServiceOptionsEditor({ options, optionsLabel, onChange }: Servic
     <div className="border border-gray-200 rounded-lg p-4 bg-gray-50">
       <h3 className="text-sm font-semibold text-gray-800 mb-4">Options</h3>
       <div className="mb-4">
-        <label className="block text-xs font-medium text-gray-600 mb-1">What the options are called</label>
-        <input
+        <label htmlFor="service-options-editor-what-the-options-are-called" className="block text-xs font-medium text-gray-600 mb-1">What the options are called</label>
+        <input id="service-options-editor-what-the-options-are-called"
           type="text"
           value={optionsLabel}
           onChange={(e) => onChange(options, e.target.value)}

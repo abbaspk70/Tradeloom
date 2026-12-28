@@ -156,17 +156,17 @@ export default function NodeTypesPage() {
       <Modal isOpen={showForm} onClose={() => { setShowForm(false); setEditingType(null); resetForm(); }} title={editingType ? 'Edit Page Type' : 'Create Page Type'}>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Key *</label>
-            <input type="text" value={formData.key} onChange={(e) => setFormData({ ...formData, key: e.target.value })} placeholder="e.g., category, collection, page" className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" required />
+            <label htmlFor="node-types-key" className="block text-sm font-medium text-gray-700 mb-1">Key *</label>
+            <input id="node-types-key" type="text" value={formData.key} onChange={(e) => setFormData({ ...formData, key: e.target.value })} placeholder="e.g., category, collection, page" className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" required />
             <p className="text-xs text-gray-500 mt-1">Unique identifier (lowercase, no spaces)</p>
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Label *</label>
-            <input type="text" value={formData.label} onChange={(e) => setFormData({ ...formData, label: e.target.value })} placeholder="e.g., Category, Collection, Page" className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" required />
+            <label htmlFor="node-types-label" className="block text-sm font-medium text-gray-700 mb-1">Label *</label>
+            <input id="node-types-label" type="text" value={formData.label} onChange={(e) => setFormData({ ...formData, label: e.target.value })} placeholder="e.g., Category, Collection, Page" className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" required />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
-            <textarea value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} placeholder="Optional description" className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" rows={2} />
+            <label htmlFor="node-types-description" className="block text-sm font-medium text-gray-700 mb-1">Description</label>
+            <textarea id="node-types-description" value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} placeholder="Optional description" className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" rows={2} />
           </div>
           <div className="flex justify-end gap-3 pt-4">
             <Button type="button" variant="secondary" onClick={() => { setShowForm(false); setEditingType(null); resetForm(); }}>Cancel</Button>

@@ -203,12 +203,12 @@ export default function EntityVariantsPage() {
       <Modal isOpen={showForm} onClose={() => { setShowForm(false); setEditingVariant(null); resetForm(); }} title={editingVariant ? 'Edit Entity Variant' : 'Create Entity Variant'}>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Name *</label>
-            <input type="text" value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} placeholder="e.g., 128GB, Black, Pro Max" className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" required />
+            <label htmlFor="entity-variants-name" className="block text-sm font-medium text-gray-700 mb-1">Name *</label>
+            <input id="entity-variants-name" type="text" value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} placeholder="e.g., 128GB, Black, Pro Max" className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" required />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Slug</label>
-            <input type="text" value={formData.slug} onChange={(e) => setFormData({ ...formData, slug: e.target.value })} placeholder="Auto-generated if empty" className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" />
+            <label htmlFor="entity-variants-slug" className="block text-sm font-medium text-gray-700 mb-1">Slug</label>
+            <input id="entity-variants-slug" type="text" value={formData.slug} onChange={(e) => setFormData({ ...formData, slug: e.target.value })} placeholder="Auto-generated if empty" className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" />
             <p className="text-xs text-gray-500 mt-1">URL-friendly identifier (auto-generated from name if empty)</p>
           </div>
           <div className="flex justify-end gap-3 pt-4">

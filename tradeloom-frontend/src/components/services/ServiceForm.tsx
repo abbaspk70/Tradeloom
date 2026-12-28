@@ -224,10 +224,10 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
                 {/* Name and Slug */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                    <label htmlFor="service-form-name" className="block text-sm font-medium text-gray-700 mb-1">
                       Name <span className="text-red-500">*</span>
                     </label>
-                    <input
+                    <input id="service-form-name"
                       type="text"
                       value={formData.name}
                       onChange={(e) => setFormData({ ...formData, name: e.target.value })}
@@ -237,8 +237,8 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Slug</label>
-                    <input
+                    <label htmlFor="service-form-slug" className="block text-sm font-medium text-gray-700 mb-1">Slug</label>
+                    <input id="service-form-slug"
                       type="text"
                       value={formData.slug}
                       onChange={(e) => setFormData({ ...formData, slug: e.target.value })}
@@ -282,8 +282,8 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
                 {/* Variant Selection */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Entity Variant</label>
-                    <select
+                    <label htmlFor="service-form-entity-variant" className="block text-sm font-medium text-gray-700 mb-1">Entity Variant</label>
+                    <select id="service-form-entity-variant"
                       value={formData.entityVariantId}
                       onChange={(e) => setFormData({ ...formData, entityVariantId: e.target.value })}
                       className="block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm"
@@ -332,8 +332,8 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
                   <h4 className="text-sm font-medium text-gray-700 mb-3">Pricing</h4>
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-medium text-gray-600 mb-1">SKU</label>
-                      <input
+                      <label htmlFor="service-form-sku" className="block text-xs font-medium text-gray-600 mb-1">SKU</label>
+                      <input id="service-form-sku"
                         type="text"
                         value={formData.sku}
                         onChange={(e) => setFormData({ ...formData, sku: e.target.value })}
@@ -342,8 +342,8 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-gray-600 mb-1">Price (the shop&apos;s currency, Settings → Business)</label>
-                      <input
+                      <label htmlFor="service-form-price-the-shop-apos-s-currency-settings-" className="block text-xs font-medium text-gray-600 mb-1">Price (the shop&apos;s currency, Settings → Business)</label>
+                      <input id="service-form-price-the-shop-apos-s-currency-settings-"
                         type="number"
                         step="0.01"
                         value={formData.price}
@@ -369,8 +369,8 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
                   <h4 className="text-sm font-medium text-gray-700 mb-3">Repair details</h4>
                   <div className="grid grid-cols-3 gap-4">
                     <div>
-                      <label className="block text-xs font-medium text-gray-600 mb-1">Availability</label>
-                      <select
+                      <label htmlFor="service-form-availability" className="block text-xs font-medium text-gray-600 mb-1">Availability</label>
+                      <select id="service-form-availability"
                         value={formData.availability}
                         onChange={(e) => setFormData({ ...formData, availability: e.target.value as PartAvailability })}
                         className="block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm"
@@ -382,8 +382,8 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
                     </div>
                     {formData.availability === 'order' && (
                       <div>
-                        <label className="block text-xs font-medium text-gray-600 mb-1">Lead time (days)</label>
-                        <input
+                        <label htmlFor="service-form-lead-time-days" className="block text-xs font-medium text-gray-600 mb-1">Lead time (days)</label>
+                        <input id="service-form-lead-time-days"
                           type="number"
                           min={0}
                           max={365}
@@ -437,8 +437,8 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
                   </h4>
                   <div className="grid grid-cols-3 gap-4">
                     <div>
-                      <label className="block text-xs font-medium text-gray-600 mb-1">Campaign price</label>
-                      <input
+                      <label htmlFor="service-form-campaign-price" className="block text-xs font-medium text-gray-600 mb-1">Campaign price</label>
+                      <input id="service-form-campaign-price"
                         type="number"
                         min={0}
                         step="0.01"
@@ -449,8 +449,8 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-gray-600 mb-1">Starts</label>
-                      <input
+                      <label htmlFor="service-form-starts" className="block text-xs font-medium text-gray-600 mb-1">Starts</label>
+                      <input id="service-form-starts"
                         type="datetime-local"
                         value={formData.campaignStartsAt}
                         onChange={(e) => setFormData({ ...formData, campaignStartsAt: e.target.value })}
@@ -458,8 +458,8 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-gray-600 mb-1">Ends</label>
-                      <input
+                      <label htmlFor="service-form-ends" className="block text-xs font-medium text-gray-600 mb-1">Ends</label>
+                      <input id="service-form-ends"
                         type="datetime-local"
                         value={formData.campaignEndsAt}
                         onChange={(e) => setFormData({ ...formData, campaignEndsAt: e.target.value })}
@@ -545,8 +545,8 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">SEO Title</label>
-                  <input
+                  <label htmlFor="service-form-seo-title" className="block text-sm font-medium text-gray-700 mb-1">SEO Title</label>
+                  <input id="service-form-seo-title"
                     type="text"
                     value={formData.seoTitle}
                     onChange={(e) => setFormData({ ...formData, seoTitle: e.target.value })}
@@ -559,8 +559,8 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
                   </p>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">SEO Description</label>
-                  <textarea
+                  <label htmlFor="service-form-seo-description" className="block text-sm font-medium text-gray-700 mb-1">SEO Description</label>
+                  <textarea id="service-form-seo-description"
                     value={formData.seoDescription}
                     onChange={(e) => setFormData({ ...formData, seoDescription: e.target.value })}
                     rows={4}

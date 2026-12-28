@@ -142,8 +142,8 @@ export function EntityAttributeManager({ entity, onBack }: EntityAttributeManage
           ) : (
             <>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Attribute</label>
-                <select
+                <label htmlFor="entity-variant-manager-attribute" className="block text-sm font-medium text-gray-700 mb-1">Attribute</label>
+                <select id="entity-variant-manager-attribute"
                   value={selectedAttributeId}
                   onChange={(e) => { setSelectedAttributeId(e.target.value); setSelectedValueId(''); }}
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
@@ -159,8 +159,8 @@ export function EntityAttributeManager({ entity, onBack }: EntityAttributeManage
               </div>
               {selectedAttribute && (
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Value</label>
-                  <select
+                  <label htmlFor="entity-variant-manager-value" className="block text-sm font-medium text-gray-700 mb-1">Value</label>
+                  <select id="entity-variant-manager-value"
                     value={selectedValueId}
                     onChange={(e) => setSelectedValueId(e.target.value)}
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"

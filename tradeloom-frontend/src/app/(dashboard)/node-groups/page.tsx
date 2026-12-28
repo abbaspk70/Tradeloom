@@ -430,8 +430,8 @@ function NodeGroupForm({
       )}
 
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">Name *</label>
-        <input
+        <label htmlFor="node-groups-name" className="block text-sm font-medium text-gray-700 mb-1">Name *</label>
+        <input id="node-groups-name"
           type="text"
           required
           value={formData.name}
@@ -442,10 +442,10 @@ function NodeGroupForm({
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">
+        <label htmlFor="node-groups-icon-url-optional" className="block text-sm font-medium text-gray-700 mb-1">
           Icon URL <span className="text-gray-400">(optional)</span>
         </label>
-        <input
+        <input id="node-groups-icon-url-optional"
           type="url"
           value={formData.iconUrl}
           onChange={(e) => setFormData({ ...formData, iconUrl: e.target.value })}

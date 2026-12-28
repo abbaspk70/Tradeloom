@@ -76,8 +76,8 @@ export function EntityForm({ entity, parentId, entityTypes = [], entityVariants 
       )}
 
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">Name</label>
-        <input
+        <label htmlFor="entity-form-name" className="block text-sm font-medium text-gray-700 mb-1">Name</label>
+        <input id="entity-form-name"
           type="text"
           required
           value={formData.name}
@@ -88,10 +88,10 @@ export function EntityForm({ entity, parentId, entityTypes = [], entityVariants 
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">
+        <label htmlFor="entity-form-slug-optional" className="block text-sm font-medium text-gray-700 mb-1">
           Slug <span className="text-gray-400">(optional)</span>
         </label>
-        <input
+        <input id="entity-form-slug-optional"
           type="text"
           value={formData.slug}
           onChange={(e) => setFormData({ ...formData, slug: e.target.value })}
@@ -107,10 +107,10 @@ export function EntityForm({ entity, parentId, entityTypes = [], entityVariants 
         onChange={(image) => setFormData({ ...formData, image })}
       />
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">
+        <label htmlFor="entity-form-image-alt-text-optional" className="block text-sm font-medium text-gray-700 mb-1">
           Image Alt Text <span className="text-gray-400">(optional)</span>
         </label>
-        <input
+        <input id="entity-form-image-alt-text-optional"
           type="text"
           value={formData.imageAltText}
           onChange={(e) => setFormData({ ...formData, imageAltText: e.target.value })}
@@ -121,10 +121,10 @@ export function EntityForm({ entity, parentId, entityTypes = [], entityVariants 
 
       {entityTypes.length > 0 && (
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
+          <label htmlFor="entity-form-entity-type-optional" className="block text-sm font-medium text-gray-700 mb-1">
             Entity Type <span className="text-gray-400">(optional)</span>
           </label>
-          <select
+          <select id="entity-form-entity-type-optional"
             value={formData.entityTypeId}
             onChange={(e) => setFormData({ ...formData, entityTypeId: e.target.value })}
             className="block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"

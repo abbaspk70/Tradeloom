@@ -171,8 +171,8 @@ export function ConnectionForm({ connection, isOpen, onClose, onSubmit }: Connec
         )}
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Provider</label>
-          <select
+          <label htmlFor="connection-form-provider" className="block text-sm font-medium text-gray-700 mb-1">Provider</label>
+          <select id="connection-form-provider"
             value={formData.provider}
             onChange={(e) => handleProviderChange(e.target.value as IntegrationProvider)}
             disabled={!!connection}
@@ -187,8 +187,8 @@ export function ConnectionForm({ connection, isOpen, onClose, onSubmit }: Connec
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Connection Name</label>
-          <input
+          <label htmlFor="connection-form-connection-name" className="block text-sm font-medium text-gray-700 mb-1">Connection Name</label>
+          <input id="connection-form-connection-name"
             type="text"
             value={formData.name}
             onChange={(e) => setFormData({ ...formData, name: e.target.value })}

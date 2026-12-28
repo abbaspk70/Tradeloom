@@ -61,8 +61,8 @@ export function IntegrationLogList({ onError }: IntegrationLogListProps) {
   const filters = (
     <div className="mb-4 flex items-center gap-4">
       <div>
-        <label className="block text-xs font-medium text-gray-700 mb-1">Level</label>
-        <select
+        <label htmlFor="integration-log-list-level" className="block text-xs font-medium text-gray-700 mb-1">Level</label>
+        <select id="integration-log-list-level"
           value={level}
           onChange={(e) => {
             setLevel(e.target.value as LogLevel | '');

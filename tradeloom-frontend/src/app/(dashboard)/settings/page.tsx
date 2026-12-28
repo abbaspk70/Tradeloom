@@ -178,8 +178,8 @@ function ProfileTab({ user, getToken }: { user: User | null; getToken: () => str
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">First Name</label>
-            <input
+            <label htmlFor="settings-first-name" className="block text-sm font-medium text-gray-700 mb-1">First Name</label>
+            <input id="settings-first-name"
               type="text"
               value={formData.firstName}
               onChange={(e) => setFormData({ ...formData, firstName: e.target.value })}
@@ -187,8 +187,8 @@ function ProfileTab({ user, getToken }: { user: User | null; getToken: () => str
             />
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Last Name</label>
-            <input
+            <label htmlFor="settings-last-name" className="block text-sm font-medium text-gray-700 mb-1">Last Name</label>
+            <input id="settings-last-name"
               type="text"
               value={formData.lastName}
               onChange={(e) => setFormData({ ...formData, lastName: e.target.value })}
@@ -197,8 +197,8 @@ function ProfileTab({ user, getToken }: { user: User | null; getToken: () => str
           </div>
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
-          <input
+          <label htmlFor="settings-email" className="block text-sm font-medium text-gray-700 mb-1">Email</label>
+          <input id="settings-email"
             type="email"
             value={formData.email}
             onChange={(e) => setFormData({ ...formData, email: e.target.value })}
@@ -262,8 +262,8 @@ function SecurityTab({ getToken }: { getToken: () => string | null }) {
 
       <form onSubmit={handleSubmit} className="space-y-4 max-w-md">
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Current Password</label>
-          <input
+          <label htmlFor="settings-current-password" className="block text-sm font-medium text-gray-700 mb-1">Current Password</label>
+          <input id="settings-current-password"
             type="password"
             required
             value={formData.currentPassword}
@@ -272,8 +272,8 @@ function SecurityTab({ getToken }: { getToken: () => string | null }) {
           />
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">New Password</label>
-          <input
+          <label htmlFor="settings-new-password" className="block text-sm font-medium text-gray-700 mb-1">New Password</label>
+          <input id="settings-new-password"
             type="password"
             required
             value={formData.newPassword}
@@ -282,8 +282,8 @@ function SecurityTab({ getToken }: { getToken: () => string | null }) {
           />
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Confirm New Password</label>
-          <input
+          <label htmlFor="settings-confirm-new-password" className="block text-sm font-medium text-gray-700 mb-1">Confirm New Password</label>
+          <input id="settings-confirm-new-password"
             type="password"
             required
             value={formData.confirmPassword}

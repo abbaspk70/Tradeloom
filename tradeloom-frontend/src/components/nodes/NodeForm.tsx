@@ -95,12 +95,12 @@ export function NodeForm({ node, parentId, nodeGroups = [], nodeTypes = [], onSu
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className={labelClass}>Name *</label>
-              <input type="text" required value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} className={inputClass} placeholder="Page name" />
+              <label htmlFor="node-form-name" className={labelClass}>Name *</label>
+              <input id="node-form-name" type="text" required value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} className={inputClass} placeholder="Page name" />
             </div>
             <div>
-              <label className={labelClass}>Slug <span className="text-gray-400">(optional)</span></label>
-              <input type="text" value={formData.slug} onChange={(e) => setFormData({ ...formData, slug: e.target.value })} className={inputClass} placeholder="auto-generated" />
+              <label htmlFor="node-form-slug-optional" className={labelClass}>Slug <span className="text-gray-400">(optional)</span></label>
+              <input id="node-form-slug-optional" type="text" value={formData.slug} onChange={(e) => setFormData({ ...formData, slug: e.target.value })} className={inputClass} placeholder="auto-generated" />
             </div>
           </div>
 
@@ -114,15 +114,15 @@ export function NodeForm({ node, parentId, nodeGroups = [], nodeTypes = [], onSu
               />
             </div>
             <div>
-              <label className={labelClass}>Page Group</label>
-              <select value={formData.nodeGroupId} onChange={(e) => setFormData({ ...formData, nodeGroupId: e.target.value })} className={inputClass}>
+              <label htmlFor="node-form-page-group" className={labelClass}>Page Group</label>
+              <select id="node-form-page-group" value={formData.nodeGroupId} onChange={(e) => setFormData({ ...formData, nodeGroupId: e.target.value })} className={inputClass}>
                 <option value="">None</option>
                 {nodeGroups.map((ng) => (<option key={ng.id} value={ng.id}>{ng.name}</option>))}
               </select>
             </div>
             <div>
-              <label className={labelClass}>Page Type</label>
-              <select value={formData.nodeTypeId} onChange={(e) => setFormData({ ...formData, nodeTypeId: e.target.value })} className={inputClass}>
+              <label htmlFor="node-form-page-type" className={labelClass}>Page Type</label>
+              <select id="node-form-page-type" value={formData.nodeTypeId} onChange={(e) => setFormData({ ...formData, nodeTypeId: e.target.value })} className={inputClass}>
                 <option value="">None</option>
                 {nodeTypes.map((nt) => (<option key={nt.id} value={nt.id}>{nt.label}</option>))}
               </select>
@@ -150,13 +150,13 @@ export function NodeForm({ node, parentId, nodeGroups = [], nodeTypes = [], onSu
       {activeTab === 'content' && (
         <div className="space-y-4">
           <div>
-            <label className={labelClass}>Title</label>
-            <input type="text" value={formData.title} onChange={(e) => setFormData({ ...formData, title: e.target.value })} className={inputClass} placeholder="Page title" />
+            <label htmlFor="node-form-title" className={labelClass}>Title</label>
+            <input id="node-form-title" type="text" value={formData.title} onChange={(e) => setFormData({ ...formData, title: e.target.value })} className={inputClass} placeholder="Page title" />
           </div>
 
           <div>
-            <label className={labelClass}>Short Description</label>
-            <textarea value={formData.shortDescription} onChange={(e) => setFormData({ ...formData, shortDescription: e.target.value })} className={inputClass} rows={2} placeholder="Brief description..." />
+            <label htmlFor="node-form-short-description" className={labelClass}>Short Description</label>
+            <textarea id="node-form-short-description" value={formData.shortDescription} onChange={(e) => setFormData({ ...formData, shortDescription: e.target.value })} className={inputClass} rows={2} placeholder="Brief description..." />
           </div>
 
           <div>
@@ -176,8 +176,8 @@ export function NodeForm({ node, parentId, nodeGroups = [], nodeTypes = [], onSu
             onChange={(image) => setFormData({ ...formData, image })}
           />
           <div>
-            <label className={labelClass}>Image Alt Text</label>
-            <input type="text" value={formData.imageAltText} onChange={(e) => setFormData({ ...formData, imageAltText: e.target.value })} className={inputClass} placeholder="Image description" />
+            <label htmlFor="node-form-image-alt-text" className={labelClass}>Image Alt Text</label>
+            <input id="node-form-image-alt-text" type="text" value={formData.imageAltText} onChange={(e) => setFormData({ ...formData, imageAltText: e.target.value })} className={inputClass} placeholder="Image description" />
           </div>
         </div>
       )}
@@ -186,13 +186,13 @@ export function NodeForm({ node, parentId, nodeGroups = [], nodeTypes = [], onSu
       {activeTab === 'seo' && (
         <div className="space-y-4">
           <div>
-            <label className={labelClass}>SEO Title</label>
-            <input type="text" value={formData.seoTitle} onChange={(e) => setFormData({ ...formData, seoTitle: e.target.value })} className={inputClass} placeholder="Search engine title" />
+            <label htmlFor="node-form-seo-title" className={labelClass}>SEO Title</label>
+            <input id="node-form-seo-title" type="text" value={formData.seoTitle} onChange={(e) => setFormData({ ...formData, seoTitle: e.target.value })} className={inputClass} placeholder="Search engine title" />
           </div>
 
           <div>
-            <label className={labelClass}>SEO Description</label>
-            <textarea value={formData.seoDescription} onChange={(e) => setFormData({ ...formData, seoDescription: e.target.value })} className={inputClass} rows={3} placeholder="Search engine description..." />
+            <label htmlFor="node-form-seo-description" className={labelClass}>SEO Description</label>
+            <textarea id="node-form-seo-description" value={formData.seoDescription} onChange={(e) => setFormData({ ...formData, seoDescription: e.target.value })} className={inputClass} rows={3} placeholder="Search engine description..." />
           </div>
         </div>
       )}

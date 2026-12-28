@@ -171,18 +171,18 @@ export function AttributeValueManager({ attribute, onBack }: AttributeValueManag
       <Modal isOpen={showForm} onClose={() => { setShowForm(false); setEditingValue(null); resetForm(); }} title={editingValue ? 'Edit Value' : 'Create Value'}>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Value *</label>
-            <input type="text" value={formData.value} onChange={(e) => setFormData({ ...formData, value: e.target.value })} placeholder="e.g., black, 128, true" className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" required />
+            <label htmlFor="attribute-value-manager-value" className="block text-sm font-medium text-gray-700 mb-1">Value *</label>
+            <input id="attribute-value-manager-value" type="text" value={formData.value} onChange={(e) => setFormData({ ...formData, value: e.target.value })} placeholder="e.g., black, 128, true" className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" required />
             <p className="text-xs text-gray-500 mt-1">The actual value stored in the database</p>
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Label *</label>
-            <input type="text" value={formData.label} onChange={(e) => setFormData({ ...formData, label: e.target.value })} placeholder="e.g., Black, 128 GB, Yes" className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" required />
+            <label htmlFor="attribute-value-manager-label" className="block text-sm font-medium text-gray-700 mb-1">Label *</label>
+            <input id="attribute-value-manager-label" type="text" value={formData.label} onChange={(e) => setFormData({ ...formData, label: e.target.value })} placeholder="e.g., Black, 128 GB, Yes" className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" required />
             <p className="text-xs text-gray-500 mt-1">The display label shown to users</p>
           </div>
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Metadata (optional JSON)</label>
-            <textarea value={formData.meta} onChange={(e) => setFormData({ ...formData, meta: e.target.value })} placeholder='{"hex": "#000000"}' rows={2} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 font-mono text-sm" />
+            <label htmlFor="attribute-value-manager-metadata-optional-json" className="block text-sm font-medium text-gray-700 mb-1">Metadata (optional JSON)</label>
+            <textarea id="attribute-value-manager-metadata-optional-json" value={formData.meta} onChange={(e) => setFormData({ ...formData, meta: e.target.value })} placeholder='{"hex": "#000000"}' rows={2} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 font-mono text-sm" />
           </div>
           <div className="flex justify-end gap-3 pt-4">
             <Button type="button" variant="secondary" onClick={() => { setShowForm(false); setEditingValue(null); resetForm(); }}>Cancel</Button>

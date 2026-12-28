@@ -14,6 +14,7 @@ import {
 } from '@/lib/api';
 import type { IntegrationProvider } from '@/types';
 import { Button } from '@/components/ui';
+import { useEscapeKey } from '@/components/ui/use-escape-key';
 
 interface TypeOption {
   key: string;
@@ -205,13 +206,15 @@ export function CollectionRuleTemplateForm({
   };
 
 
+  useEscapeKey(isOpen, onClose);
+
   if (!isOpen) return null;
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div className="bg-white rounded-lg shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+      <div role="dialog" aria-modal="true" aria-labelledby="collection-rule-template-title" className="bg-white rounded-lg shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
         <div className="p-6 border-b">
-          <h2 className="text-xl font-semibold">
+          <h2 id="collection-rule-template-title" className="text-xl font-semibold">
             {template ? 'Edit' : 'Create'} Collection Rule Template
           </h2>
         </div>

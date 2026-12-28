@@ -270,14 +270,14 @@ export default function EntityAttributesPage() {
       {notice && (
         <div className="bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg">
           {notice}
-          <button onClick={() => setNotice(null)} className="ml-2 text-green-600 hover:text-green-800">×</button>
+          <button type="button" aria-label="Dismiss" onClick={() => setNotice(null)} className="ml-2 text-green-600 hover:text-green-800">×</button>
         </div>
       )}
 
       {error && (
         <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">
           {error}
-          <button onClick={() => setError(null)} className="ml-2 text-red-500 hover:text-red-700">×</button>
+          <button type="button" aria-label="Dismiss" onClick={() => setError(null)} className="ml-2 text-red-500 hover:text-red-700">×</button>
         </div>
       )}
 

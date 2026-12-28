@@ -33,6 +33,7 @@ import { parseServiceTemplateCSV, serviceTemplatesCSV } from '@/components/servi
 import { spreadsheetRows } from '@/components/import-export/parse-csv-file';
 import { downloadCSV } from '@/lib/csv';
 import { safeHtml } from '@/lib/safe-html';
+import { useEscapeKey } from '@/components/ui/use-escape-key';
 
 // Number fields are kept as typed text and converted on save ('' = not set)
 const numberText = (value: number | null | undefined): string => (value == null ? '' : String(value));
@@ -70,6 +71,7 @@ export default function ServiceTemplatesPage() {
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showModal, setShowModal] = useState(false);
+  useEscapeKey(showModal, () => setShowModal(false));
   const [editingTemplate, setEditingTemplate] = useState<ServiceTemplate | null>(null);
   const [formData, setFormData] = useState({
     key: '', slug: '', name: '', isActive: true, iconUrl: '', namePattern: '',
@@ -348,7 +350,7 @@ export default function ServiceTemplatesPage() {
           <Button onClick={openCreate}>Add Service Type</Button>
         </div>
       } />
-      {error && <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">{error}<button onClick={() => setError(null)} className="ml-2">×</button></div>}
+      {error && <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">{error}<button type="button" aria-label="Dismiss" onClick={() => setError(null)} className="ml-2">×</button></div>}
       <div className="bg-white rounded-lg shadow overflow-hidden">
         <table className="min-w-full divide-y divide-gray-200">
           <thead className="bg-gray-50">
@@ -410,8 +412,8 @@ export default function ServiceTemplatesPage() {
 
       {showModal && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-lg shadow-xl w-full max-w-4xl max-h-[90vh] overflow-y-auto">
-            <div className="p-6 border-b"><h2 className="text-xl font-semibold">{editingTemplate ? 'Edit Service Type' : 'Create Service Type'}</h2></div>
+          <div role="dialog" aria-modal="true" aria-labelledby="service-type-dialog-title" className="bg-white rounded-lg shadow-xl w-full max-w-4xl max-h-[90vh] overflow-y-auto">
+            <div className="p-6 border-b"><h2 id="service-type-dialog-title" className="text-xl font-semibold">{editingTemplate ? 'Edit Service Type' : 'Create Service Type'}</h2></div>
             <form onSubmit={handleSubmit}>
               <div className="border-b">
                 <nav className="flex -mb-px">

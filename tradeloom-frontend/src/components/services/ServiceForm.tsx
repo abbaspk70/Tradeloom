@@ -22,6 +22,7 @@ import { customFieldChanges } from '@/components/custom-fields/custom-field-valu
 import { CloseIcon } from './icons';
 import { PART_AVAILABILITY_OPTIONS, toOptionalInt } from './part-availability';
 import { campaignStatus, fromDateTimeLocal, toDateTimeLocal } from './campaign';
+import { useEscapeKey } from '@/components/ui/use-escape-key';
 
 interface ServiceFormProps {
   /** The service to edit, or null to create one. Mount with a key per service so the form starts fresh. */
@@ -70,6 +71,7 @@ function descriptionTemplateOf(description: unknown): string {
 /** Create/edit modal for one service (basic info, description, SEO). Its pages show its entity's image. */
 export function ServiceForm({ service, templates, templateOptions, customFields, onClose, onSaved, onError }: ServiceFormProps) {
   const { getToken } = useAuth();
+  useEscapeKey(true, onClose);
   const [activeTab, setActiveTab] = useState<'basic' | 'description' | 'seo'>('basic');
   // The form's entity with its variants (looked up by id when editing)
   const [formEntity, setFormEntity] = useState<Entity | null>(null);
@@ -179,13 +181,15 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
 
   return (
     <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-hidden flex flex-col">
+      <div role="dialog" aria-modal="true" aria-labelledby="service-form-title" className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-hidden flex flex-col">
         {/* Modal Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 bg-gray-50">
-          <h2 className="text-xl font-bold text-gray-900">
+          <h2 id="service-form-title" className="text-xl font-bold text-gray-900">
             {service ? 'Edit Service' : 'Create New Service'}
           </h2>
           <button
+            type="button"
+            aria-label="Close"
             onClick={onClose}
             className="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-200 rounded-lg transition-colors"
           >

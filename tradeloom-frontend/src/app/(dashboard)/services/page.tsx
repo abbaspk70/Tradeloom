@@ -371,7 +371,7 @@ export default function ServicesPage() {
       {error && (
         <div className="mb-4 p-4 bg-red-50 border border-red-200 text-red-700 rounded-lg flex items-center justify-between">
           <span className="whitespace-pre-line">{error}</span>
-          <button onClick={() => setError(null)} className="text-red-500 hover:text-red-700">
+          <button type="button" aria-label="Dismiss" onClick={() => setError(null)} className="text-red-500 hover:text-red-700">
             <CloseIcon />
           </button>
         </div>
@@ -380,7 +380,7 @@ export default function ServicesPage() {
       {successMessage && (
         <div className="mb-4 p-4 bg-green-50 border border-green-200 text-green-700 rounded-lg flex items-center justify-between">
           <span>{successMessage}</span>
-          <button onClick={() => setSuccessMessage(null)} className="text-green-500 hover:text-green-700">
+          <button type="button" aria-label="Dismiss" onClick={() => setSuccessMessage(null)} className="text-green-500 hover:text-green-700">
             <CloseIcon />
           </button>
         </div>

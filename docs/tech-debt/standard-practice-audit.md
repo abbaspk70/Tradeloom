@@ -15,7 +15,7 @@ checking the code against each one, in order, so it is not lost between sessions
 | 5 | Time in UTC, calendar periods in the shop's zone | **Done** 2026-12-28 (A3): `shop-time.ts`, every day, week and month cut found moved to it | Shops' own time zones (later) |
 | 6 | Money: `Decimal`, numbers in sync data, minor units at Stripe, no float sums | **Done** 2026-12-28 (A4): columns match; the float sums and percentages made exact | — |
 | 7 | Public contracts change only by adding | A rule for future changes; nothing to fix | — |
-| 8 | Dependencies: exact pins, ≥ 2 weeks old, `npm audit` | **Done** 2026-12-28 (A6): production findings 14 → 9, the rest not reachable | `@nestjs/config` 12.1.2 from 2027-01-05; 62 `^` ranges to pin (Known Debt → Dependency audit) |
+| 8 | Dependencies: exact pins, ≥ 2 weeks old, `npm audit` | **Done** 2026-12-28 (A6): production findings 14 → 9, the rest not reachable | `@nestjs/config` 12.1.2 from 2027-01-05; the `^` ranges pinned 2026-12-28 |
 | 9 | Indexes for new filter and sort columns | **Done** 2026-12-28 (A5): five indexes added (`20261228170000_list_and_lookup_indexes`) | — |
 | 10 | Accessibility basics | **Done** 2026-12-28 (A7): every screen labelled, keyboard-reachable and named; axe 2 serious findings left of about 200, both fixed | Six checkbox labels and one `autoFocus` accepted (A7 below) |
 | 11 | Personal data register | **Done** 2026-12-28 (A8): [personal-data.md](../design/personal-data.md) | Four gaps (personal-data.md § Gaps; Known Debt → Personal data register) |
@@ -74,7 +74,7 @@ fix separately), record what is large (Known Debt or here), then update the tabl
 - **A6 Dependencies** — **done 2026-12-28.** `npm audit --omit=dev`: 14 findings (1 critical, 9 high) → 9 (6 high, 3 moderate), none reachable.
   - *Fixed* in the lockfile with `npm update ws cross-spawn hono parse5 --before 2026-12-14` (only releases at least two weeks old): `ws` 8.22.0 → 8.23.2 (jsdom), `cross-spawn` 7.0.6 → 7.1.2 and `hono` 4.13.19 → 4.13.26 (the MCP SDK), `parse5` 8.0.1 → 8.1.1 with `entities` 9.0.0 (jsdom, which reads page HTML in integration-service). `@types/jsdom` (types only, pulling an old `parse5`) moved to dev dependencies, pinned 27.0.0; the Docker build stage installs dev dependencies, the runtime image omits them. All tests pass.
   - *Not reachable, left:* `es-toolkit` (`@nestjs/config` imports only `compat/get`, `has`, `set`; the finding is in `template`; 12.1.2 fixes it but was released 2026-12-22, so from 2027-01-05); `effect` (Prisma CLI's config loader, reads our own `prisma.config.ts`) and `mysql2` (Prisma CLI, MySQL only; we use PostgreSQL), fixed only in Prisma 8; `cron-parser` and `semver` (BullMQ parses our constant schedules and compares the Redis version), fixed only in BullMQ 6. `cross-spawn`'s findings were Windows-only anyway.
-  - *Found:* 62 dependencies use `^` ranges, not exact pins (the lockfile keeps them exact); each is pinned when next upgraded (Known Debt → Dependency audit).
+  - *Found:* 62 dependencies use `^` ranges, not exact pins (the lockfile keeps them exact); pinned 2026-12-28: all 63 (one more than first counted, in `packages/contracts`) to the versions the lockfile already installed, so nothing installed changed.
   Was: The 14 production `npm audit` findings: upgrade where a fixed release is
   at least two weeks old, note the rest as not reachable (see also gateway-hardening-and-tests.md
   H8, H10). Never `npm audit fix --force`.

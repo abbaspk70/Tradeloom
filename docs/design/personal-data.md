@@ -36,11 +36,29 @@ Two roles:
 - **The shop decides, Tradeloom processes for it (processor)** for the shop's own customers:
   trade-in customers, chat visitors and their contact forms. The processing agreement covers these.
 
+## A person's own data
+
+For the people Tradeloom decides about (team members, the owner): Settings → Profile → **Your data**
+(built 2026-12-28; auth-service `MyAccountService`).
+
+- **Download my data** (`GET /auth/me/data`): a JSON file with the account (email, names, role,
+  owner or not, created, last sign-in, email confirmed), the shop's name, the sign-in sessions
+  (created, expires) and the person's API tokens and connected apps (name, prefix, scopes, dates).
+  Never a hash. It says what it leaves out: the shop's records, which belong to the shop and hold
+  only the person's user id where they changed or approved something, and the emails sent to them
+  (Tradeloom keeps no copy).
+- **Delete my account** (`POST /auth/me/delete`, with the password): deletes the account as an
+  admin removing the member would; sessions, tokens and links go with it, records keep only the
+  id. Refused for the owner (the account goes with the shop: end the plan, then the ended-shop
+  period above, or write to Tradeloom) and for the platform owner.
+- Signed-in people only: API tokens are refused (403); the delete is rate-limited like the other
+  password routes.
+
 ## In the database
 
 | Data | Holds | Why | Who sees it | Kept | Goes by |
 |---|---|---|---|---|---|
-| `User` | email, first and last name, password hash, role, when the email was confirmed | Sign-in, team, emails to the shop | The shop's admins (Team), the operator (Signups, Shops) | While the person is on the team and the shop is kept | An admin removes the member (the row is deleted); the shop deleted (by hand, or by the rejected-signup and ended-shop periods) |
+| `User` | email, first and last name, password hash, role, when the email was confirmed | Sign-in, team, emails to the shop | The person (Settings → Profile, Your data), the shop's admins (Team), the operator (Signups, Shops) | While the person is on the team and the shop is kept | The person deletes their account (not the owner), or an admin removes them (the row is deleted); the shop deleted (by hand, or by the rejected-signup and ended-shop periods) |
 | `TeamInvite` | email, first and last name of the invited person | The invitation email and its link | The shop's admins | Until accepted or cancelled, or 7 days after it expired | Accepting or cancelling deletes it; `TeamInviteCleanup` deletes the expired ones |
 | `RefreshToken`, `PasswordResetToken`, `EmailVerificationToken`, `ApiToken`, `OAuthAuthorizationCode` | a hash of the token, the user it belongs to | Sign-in, reset and confirm links, the content agent's access | Nobody (hashes); a person's own API tokens and connections in Settings | 7 days, 1 hour, 7 days, as chosen, minutes | Used, revoked or expired; the rows go with their user (reset links are marked used, refresh tokens deleted on sign-out) |
 | `Tenant`, `BusinessProfile`, `ShopLocation` | the shop's name; its business email and phone, each location's email and phone (may be a person's) | The shop's records, the chat's facts, emails | The shop; the chat's visitors (what the shop publishes) | While the shop exists | The shop edits them; the shop deleted (as above) |
@@ -95,6 +113,7 @@ Recorded in root CLAUDE.md → Known Debt → Personal data register.
    accountant (bookkeeping, trade-in.md → open question 2).
 2. **A deleted shop's Cloudinary files stay** (product and page images, no personal data): nothing
    removes its folder yet.
-3. **No way for a person to get or delete their own data in the app.** A team member's data is
-   deleted when an admin removes them; a shop owner's only with the shop; a visitor's conversation
-   by the shop on request. A request is handled by hand until then (the operator, the shop).
+3. **Fixed 2026-12-28:** a person gets and deletes their own data in the app (A person's own
+   data above). Still open: the owner's account goes only with the shop (ending the plan, then the
+   ended-shop period, or the operator by hand); a chat visitor or trade-in customer asks the shop,
+   which deletes a conversation or request (Tradeloom is the shop's processor there).

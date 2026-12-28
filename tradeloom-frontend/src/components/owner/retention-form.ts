@@ -1,4 +1,5 @@
 import type { RetentionSettings, SaveRetentionSettingsData, UpcomingShopDeletion } from '@/types';
+import { SHOP_TIME_ZONE } from '@/lib/shop-time';
 
 /** The four periods as the form edits them: text, empty for never */
 export type RetentionForm = Record<keyof SaveRetentionSettingsData, string>;
@@ -77,8 +78,6 @@ export function retentionFromForm(
   return { data: data as SaveRetentionSettingsData };
 }
 
-// The shop's clock, as @app/shared shop-time.ts (until shops have their own time zone)
-const SHOP_TIME_ZONE = 'Europe/Stockholm';
 
 const REASON_TEXT: Record<UpcomingShopDeletion['reason'], string> = {
   rejected_signup: 'Rejected signup',

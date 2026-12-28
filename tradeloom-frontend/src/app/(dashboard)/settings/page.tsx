@@ -14,6 +14,7 @@ import { ContentGuidelinesTab } from '@/components/settings/ContentGuidelinesTab
 import { EmailTemplatesTab } from '@/components/settings/EmailTemplatesTab';
 import { TeamTab } from '@/components/settings/TeamTab';
 import { BillingTab } from '@/components/settings/BillingTab';
+import { MyDataCard } from '@/components/settings/MyDataCard';
 
 // Icons
 const ProfileIcon = () => (
@@ -119,7 +120,12 @@ function SettingsTabs() {
 
         {/* Content Panel */}
         <div className="lg:col-span-3">
-          {activeTab === 'profile' && <ProfileTab user={user} getToken={getToken} />}
+          {activeTab === 'profile' && (
+            <div className="space-y-6">
+              <ProfileTab user={user} getToken={getToken} />
+              <MyDataCard getToken={getToken} />
+            </div>
+          )}
           {activeTab === 'business' && <BusinessProfileTab getToken={getToken} />}
           {activeTab === 'locations' && <LocationsTab getToken={getToken} />}
           {activeTab === 'images' && <ImageStorageTab getToken={getToken} />}

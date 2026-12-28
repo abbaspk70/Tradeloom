@@ -2,6 +2,7 @@ import { Controller } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
 import { AuthService } from './auth.service';
 import { EmailVerificationService } from './email-verification.service';
+import { MyAccountService } from './my-account.service';
 import { MESSAGE_PATTERNS } from '@app/shared';
 import type { MessagePayload } from '@app/shared';
 
@@ -10,6 +11,7 @@ export class AuthController {
   constructor(
     private readonly authService: AuthService,
     private readonly verification: EmailVerificationService,
+    private readonly myAccount: MyAccountService,
   ) {}
 
   @MessagePattern(MESSAGE_PATTERNS.AUTH_VERIFY_EMAIL)
@@ -92,5 +94,20 @@ export class AuthController {
     data: MessagePayload<typeof MESSAGE_PATTERNS.AUTH_CHANGE_PASSWORD>,
   ) {
     return this.authService.changePassword(data.userId, data.dto);
+  }
+
+  @MessagePattern(MESSAGE_PATTERNS.AUTH_MY_DATA)
+  myData(
+    @Payload() data: MessagePayload<typeof MESSAGE_PATTERNS.AUTH_MY_DATA>,
+  ) {
+    return this.myAccount.exportData(data.tenantId, data.userId);
+  }
+
+  @MessagePattern(MESSAGE_PATTERNS.AUTH_DELETE_ACCOUNT)
+  deleteAccount(
+    @Payload()
+    data: MessagePayload<typeof MESSAGE_PATTERNS.AUTH_DELETE_ACCOUNT>,
+  ) {
+    return this.myAccount.deleteAccount(data.tenantId, data.userId, data.dto);
   }
 }

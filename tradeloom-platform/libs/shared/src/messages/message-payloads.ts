@@ -19,6 +19,7 @@ import type {
   BulkImportServicesDto,
   BulkUpdateServicesDto,
   ChangePasswordDto,
+  DeleteAccountDto,
   CreateApiTokenDto,
   InviteMemberDto,
   InviteTokenDto,
@@ -1113,6 +1114,12 @@ export interface MessagePayloads {
   [MESSAGE_PATTERNS.AUTH_CHANGE_PASSWORD]: {
     userId: string;
     dto: ChangePasswordDto;
+  };
+  [MESSAGE_PATTERNS.AUTH_MY_DATA]: { tenantId: string; userId: string };
+  [MESSAGE_PATTERNS.AUTH_DELETE_ACCOUNT]: {
+    tenantId: string;
+    userId: string;
+    dto: DeleteAccountDto;
   };
   [MESSAGE_PATTERNS.AUTH_VALIDATE_API_TOKEN]: { token: string };
   [MESSAGE_PATTERNS.AUTH_API_TOKEN_CREATE]: {

@@ -17,7 +17,7 @@ Handles all authentication concerns: user registration, login, JWT issuance, tok
 | **Owns** | The shop's people and sign-in: `User`, `RefreshToken`, `PasswordResetToken`, `EmailVerificationToken`, `ApiToken`, `TeamInvite`, `OAuthClient`, `OAuthAuthorizationCode`; issuing and validating JWTs. Signup creates the `Tenant` row (with the chosen plan's features and messages) in the same transaction as its first user, and the operator's approval or rejection sets its approval state |
 | **Takes in** | TCP from the gateway only |
 | **Reads, never writes** | `Plan` (billing-service's: the offered plans at signup); the shop's `Tenant` row for access (approved, active, `features`) on every sign-in and token check |
-| **Answers (TCP)** | `AUTH_*` (signup, login, refresh, `AUTH_VALIDATE_TOKEN` for every gateway request, `AUTH_VALIDATE_API_TOKEN`, passwords, email confirmation, profile), `AUTH_API_TOKEN_*`, `TEAM_*`, `SIGNUP_REVIEW_*`, `OAUTH_*` |
+| **Answers (TCP)** | `AUTH_*` (signup, login, refresh, `AUTH_VALIDATE_TOKEN` for every gateway request, `AUTH_VALIDATE_API_TOKEN`, passwords, email confirmation, profile, the person's own data), `AUTH_API_TOKEN_*`, `TEAM_*`, `SIGNUP_REVIEW_*`, `OAUTH_*` |
 | **Calls** | After the write commits: emails through `EmailOutbox` (`password_reset`, `team_invite`, the signup emails, `email_confirm`, `signup_review_alert`) and `tenant_signed_up` / `tenant_approved` on the `billing-events` queue. No TCP calls |
 | **Never** | Changes a shop's plan, features or allowance after signup (billing-service); edits the shop's profile, locations or settings (tenant-service); stores a token unhashed; logs an address, a password or a token |
 
@@ -45,6 +45,7 @@ src/
   token-hash.ts        # SHA-256 of refresh, reset and API tokens; only the hash is stored
   api-token.controller.ts / api-token.service.ts  # Personal access tokens (spec: api-token.service.spec.ts)
   team.controller.ts / team.service.ts  # Members and invitations (spec: team.service.spec.ts)
+  my-account.service.ts  # A person's own data: the export and deleting one's own account (spec: my-account.service.spec.ts)
   team-invite-cleanup.ts  # Deletes invitations 7 days past their expiry, every 6 hours (TeamService.deleteExpired)
   oauth.controller.ts / oauth.service.ts  # Claude's hosted connector: clients, codes, tokens (spec: oauth.service.spec.ts)
   email-verification.service.ts  # The confirm link: send (one per user, replaced), verify, Send again (spec: email-verification.service.spec.ts)
@@ -83,6 +84,7 @@ src/
 | `AUTH_VERIFY_EMAIL` | Public: use a confirm link (400 when used, unknown or expired); sets `emailVerifiedAt` |
 | `AUTH_RESEND_VERIFICATION` | Public, by address: a new confirm link, at most one a minute, nothing for an unknown or confirmed address; the answer is always the same |
 | `AUTH_UPDATE_PROFILE` / `AUTH_CHANGE_PASSWORD` | The caller's own profile and password |
+| `AUTH_MY_DATA` / `AUTH_DELETE_ACCOUNT` | The caller's own data as one export (no hashes), and deleting the caller's own account with their password (400 for a wrong one, the owner and the platform owner); `MyAccountService`, docs/design/personal-data.md → A person's own data |
 | `AUTH_VALIDATE_API_TOKEN` | Resolve a personal access token to user, tenant, role and scopes, or null (the gateway's `JwtAuthGuard`) |
 | `AUTH_API_TOKEN_CREATE` / `_FIND_ALL` / `_REVOKE` | The tenant's tokens; create returns the token once |
 | `TEAM_LIST` / `_INVITE` / `_INVITE_RESEND` / `_INVITE_CANCEL` | The tenant's members and invitations (admins, at the gateway) |

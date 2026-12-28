@@ -98,3 +98,9 @@ export const ChangePasswordSchema = z.strictObject({
   newPassword: PasswordSchema,
 });
 export type ChangePasswordDto = z.infer<typeof ChangePasswordSchema>;
+
+// Settings → Profile → Delete my account: the person's own password again (docs/design/personal-data.md)
+export const DeleteAccountSchema = z.strictObject({
+  password: z.string().min(1).max(200),
+});
+export type DeleteAccountDto = z.infer<typeof DeleteAccountSchema>;

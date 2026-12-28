@@ -75,6 +75,8 @@ export const MESSAGE_PATTERNS = {
   AUTH_RESEND_VERIFICATION: 'auth.resend_verification',
   AUTH_UPDATE_PROFILE: 'auth.update_profile',
   AUTH_CHANGE_PASSWORD: 'auth.change_password',
+  AUTH_MY_DATA: 'auth.my_data',
+  AUTH_DELETE_ACCOUNT: 'auth.delete_account',
   AUTH_VALIDATE_API_TOKEN: 'auth.validate_api_token',
   AUTH_API_TOKEN_CREATE: 'auth.api_token.create',
   AUTH_API_TOKEN_FIND_ALL: 'auth.api_token.find_all',

@@ -59,6 +59,16 @@ export const authApi = {
       body: JSON.stringify(data),
     }),
 
+  // Settings → Profile → Your data (docs/design/personal-data.md → A person's own data)
+  myData: (token: string) => fetchParsed(Contracts.MyDataResponseSchema, '/auth/me/data', { token }),
+
+  deleteMyAccount: (token: string, password: string) =>
+    fetchParsed(Contracts.SuccessResponseSchema, '/auth/me/delete', {
+      method: 'POST',
+      token,
+      body: JSON.stringify({ password }),
+    }),
+
   changePassword: (token: string, currentPassword: string, newPassword: string) =>
     fetchParsed(Contracts.MessageResponseSchema, '/auth/password', {
       method: 'PUT',

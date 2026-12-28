@@ -11,6 +11,7 @@ import { ClientProxy } from '@nestjs/microservices';
 import { Throttle } from '@nestjs/throttler';
 import {
   ChangePasswordSchema,
+  DeleteAccountSchema,
   ForgotPasswordSchema,
   LoginSchema,
   MESSAGE_PATTERNS,
@@ -26,6 +27,7 @@ import {
 import type {
   AuthenticatedUser,
   ChangePasswordDto,
+  DeleteAccountDto,
   ForgotPasswordDto,
   LoginDto,
   RefreshTokenDto,
@@ -161,6 +163,30 @@ export class AuthController {
     @ZodBody(ChangePasswordSchema) dto: ChangePasswordDto,
   ) {
     return sendMessage(this.authClient, MESSAGE_PATTERNS.AUTH_CHANGE_PASSWORD, {
+      userId: user.userId,
+      dto,
+    });
+  }
+
+  // A person's own data (docs/design/personal-data.md → A person's own data). Not open to API
+  // tokens (no @ApiTokenScopes): only the person, signed in
+  @Get('me/data')
+  async myData(@CurrentUser() user: AuthenticatedUser) {
+    return sendMessage(this.authClient, MESSAGE_PATTERNS.AUTH_MY_DATA, {
+      tenantId: user.tenantId,
+      userId: user.userId,
+    });
+  }
+
+  @Throttle(PASSWORD_THROTTLE)
+  @Post('me/delete')
+  @HttpCode(HttpStatus.OK)
+  async deleteAccount(
+    @CurrentUser() user: AuthenticatedUser,
+    @ZodBody(DeleteAccountSchema) dto: DeleteAccountDto,
+  ) {
+    return sendMessage(this.authClient, MESSAGE_PATTERNS.AUTH_DELETE_ACCOUNT, {
+      tenantId: user.tenantId,
       userId: user.userId,
       dto,
     });

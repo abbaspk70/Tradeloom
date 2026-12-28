@@ -25,3 +25,36 @@ export type CurrentUserResponse = z.infer<typeof CurrentUserResponseSchema>;
 
 export const MessageResponseSchema = z.object({ message: z.string() });
 export type MessageResponse = z.infer<typeof MessageResponseSchema>;
+
+// GET /auth/me/data: what Tradeloom keeps about the signed-in person (docs/design/personal-data.md →
+// A person's own data). Never a hash: not the password's, not a token's.
+export const MyDataResponseSchema = z.object({
+  exportedAt: z.string(),
+  account: z.object({
+    email: z.string(),
+    firstName: z.string(),
+    lastName: z.string(),
+    role: z.string(),
+    isOwner: z.boolean(),
+    isActive: z.boolean(),
+    createdAt: z.string(),
+    lastLoginAt: z.string().nullable(),
+    emailVerifiedAt: z.string().nullable(),
+  }),
+  shop: z.object({ name: z.string(), slug: z.string() }),
+  sessions: z.array(z.object({ createdAt: z.string(), expiresAt: z.string() })),
+  apiTokens: z.array(
+    z.object({
+      name: z.string(),
+      prefix: z.string(),
+      scopes: z.array(z.string()),
+      connectedApp: z.string().nullable(),
+      createdAt: z.string(),
+      lastUsedAt: z.string().nullable(),
+      expiresAt: z.string(),
+      revokedAt: z.string().nullable(),
+    }),
+  ),
+  notes: z.array(z.string()),
+});
+export type MyDataResponse = z.infer<typeof MyDataResponseSchema>;

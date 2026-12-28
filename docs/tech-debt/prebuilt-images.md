@@ -95,9 +95,11 @@ Still open:
   minutes each: the `type=gha` cache was never written (no BuildKit entry in the
   repository's Actions caches; why is not visible without the job logs), so it is a
   registry cache now; and the workflow's `push: true` replaced the bake file's outputs,
-  dropping `rewrite-timestamp` (layers differed only in times). Check on the next two
-  runs that an unchanged image keeps its digest.
+  dropping `rewrite-timestamp` (layers differed only in times). Checked:
   The first run with it (891a5d0, empty cache): checks 3½ minutes, images 7 (writing the cache).
+  The next, docs-only (be7d103): checks 3 minutes, images 3, and all 14 images kept their
+  digest. The server still runs 2327d29's images (built before the fix), so the next deploy
+  recreates every container once more; after that only changed services restart.
 - Check on the next code change which containers restart (only the changed services
   should).
 

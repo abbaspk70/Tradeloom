@@ -10,7 +10,7 @@ checking the code against each one, in order, so it is not lost between sessions
 |---|---|---|---|
 | 1 | Untrusted HTML through `safeHtml`; the widget uses `textContent` | **Done** 2026-12-27 (both screens fixed, browser-tested; the widget's `innerHTML` is its own constant markup) | — |
 | 2 | Security headers on every page | **Done** 2026-12-27, live (`next.config.ts`, `deploy/Caddyfile`) | Inline scripts still allowed (Known Debt → Page security headers) |
-| 3 | Outbound calls have a timeout and a size limit | **Partly checked**: Shopify, Stripe, Claude, page reads (`page-fetch.ts`) and image downloads (`safe-download.ts`) | A1 |
+| 3 | Outbound calls have a timeout and a size limit | **Done** 2026-12-28 (A1): every outside call bounded; SMTP's limits tightened | — |
 | 4 | Queue jobs are idempotent | **Done** 2026-12-28 (A2): all 14 workers checked, nothing to fix | Two narrow repeats, accepted (A2 below) |
 | 5 | Time in UTC, calendar periods in the shop's zone | **Done** 2026-12-28 (A3): `shop-time.ts`, every day, week and month cut found moved to it | Shops' own time zones (later) |
 | 6 | Money: `Decimal`, numbers in sync data, minor units at Stripe, no float sums | **Columns match** (prices `Decimal(10,2)`, billing amounts `Int` öre/cents) | A4 |
@@ -45,7 +45,15 @@ fix separately), record what is large (Known Debt or here), then update the tabl
   billing events, schedulers): what a second run of the same job does. Syncs must not create a
   second store resource (already guarded by "never re-send a create", check it holds), billing
   events must not start two trials, the weekly summary and usage alerts must not send twice.
-- **A1 Outbound calls.** Every outside call not yet checked: Cloudinary SDK calls
+- **A1 Outbound calls** — **done 2026-12-28.** Every outside call, with its limit:
+  - *Shopify:* the GraphQL client, the client-credentials token and the staged file upload use `REQUEST_TIMEOUT_MS` (30 s); image downloads for upload go through `safe-download.ts` (deadline, 20 MB, public addresses only). No bulk-operation downloads exist. Shopify's own JSON answers are read without a size limit (a trusted API, paged).
+  - *Cloudinary:* the SDK (2.11.0) has a 60 s default on uploads and API calls (`uploader.js`, `execute_request.js`); `uploadFromUrl` hands the address to Cloudinary, which fetches it itself (no download on our servers).
+  - *SMTP:* **fixed**: nodemailer waited up to 2 min to connect and 10 min on a silent socket, holding one of the worker's two slots; now `SMTP_TIMEOUTS` (connect and greeting 15 s, DNS 10 s, socket 60 s), checked against a silent server (fails after 15 s).
+  - *Stripe, Claude:* the SDKs' timeouts as set in `stripe-account.ts` and `claude-client.ts` (checked earlier).
+  - *A shop's web pages:* `page-fetch.ts` (deadline, size limit, public addresses only).
+  - *The connector → the API:* `AbortSignal.timeout(60_000)` on every request (`packages/mcp-server/src/api.ts`); the API is ours.
+  - *WooCommerce:* no calls yet (the adapter only transforms); a client will need the same limits.
+  Was: Every outside call not yet checked: Cloudinary SDK calls
   (image-service), SMTP (notification-service, connection and send timeouts), the Shopify file
   and bulk-operation downloads, the connector's calls to the API. Each has a timeout; anything
   read into memory has a size limit.

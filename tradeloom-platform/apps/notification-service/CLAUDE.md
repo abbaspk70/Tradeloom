@@ -29,7 +29,7 @@ src/
   email-worker.service.ts  # The queue worker: log → shop → render → SMTP → log; retry() for "Send again"
   email-log.service.ts     # EmailMessage: start (once-only keys), sent, failed (addresses removed), list, failedJobId, requeued
   shop.service.ts          # The business profile as the emails need it
-  smtp-sender.service.ts   # nodemailer; SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM_ADDRESS required
+  smtp-sender.service.ts   # nodemailer; SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM_ADDRESS required; SMTP_TIMEOUTS (connect and greeting 15 s, DNS 10 s, a silent socket 60 s)
   email.controller.ts      # EMAIL_LIST_FOR, EMAIL_RETRY
   email-template.service.ts    # EmailTemplate: list (own or default), textFor (the worker), save, reset, preview (example data)
   email-template.controller.ts # EMAIL_TEMPLATE_LIST, _SAVE, _RESET, _PREVIEW

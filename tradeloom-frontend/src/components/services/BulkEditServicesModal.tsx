@@ -131,8 +131,8 @@ export function BulkEditServicesModal({ count, scopeLabel, onClose, onApply }: B
           </div>
           {durationMode === 'set' && (
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Minutes, from – to</label>
-              <div className="flex items-center gap-1">
+              <span id="bulk-edit-repair-time" className="block text-sm font-medium text-gray-700 mb-1">Minutes, from – to</span>
+              <div role="group" aria-labelledby="bulk-edit-repair-time" className="flex items-center gap-1">
                 <input
                   type="number"
                   min={1}

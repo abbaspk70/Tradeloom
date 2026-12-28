@@ -249,11 +249,11 @@ export function CollectionRuleTemplateForm({
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label htmlFor="template-resource-type-key" className="block text-sm font-medium text-gray-700 mb-1">
                 Resource Type Key
               </label>
               {showKeyDropdown ? (
-                <select
+                <select id="template-resource-type-key"
                   value={resourceTypeKey}
                   onChange={(e) => setResourceTypeKey(e.target.value)}
                   disabled={!!template}
@@ -266,7 +266,7 @@ export function CollectionRuleTemplateForm({
                   ))}
                 </select>
               ) : (
-                <input
+                <input id="template-resource-type-key"
                   type="text"
                   value={resourceTypeKey}
                   onChange={(e) => setResourceTypeKey(e.target.value)}
@@ -295,7 +295,7 @@ export function CollectionRuleTemplateForm({
 
           <div className="space-y-3">
             <div className="flex justify-between items-center">
-              <label className="block text-sm font-medium text-gray-700">Rules</label>
+              <p className="block text-sm font-medium text-gray-700">Rules</p>
               <button
                 type="button"
                 onClick={addRule}

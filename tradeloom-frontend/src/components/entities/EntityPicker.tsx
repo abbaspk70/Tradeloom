@@ -16,6 +16,8 @@ interface EntityPickerProps {
   placeholder?: string;
   required?: boolean;
   emptyMessage?: string;
+  /** The trigger's id, so a `<label htmlFor>` names it */
+  id?: string;
 }
 
 /**
@@ -28,6 +30,7 @@ export function EntityPicker({
   placeholder = 'Select entity...',
   required = false,
   emptyMessage = 'No entities found',
+  id,
 }: EntityPickerProps) {
   const { getToken } = useAuth();
   const [search, setSearch] = useState('');
@@ -63,6 +66,7 @@ export function EntityPicker({
 
   return (
     <SearchableSelect
+      id={id}
       options={selectOptions}
       value={value}
       onChange={(id) => onChange(options.find((e) => e.id === id) ?? null)}

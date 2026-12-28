@@ -227,6 +227,7 @@ function TreeNode({ node, level, selectedId, onSelect, onEdit, onDelete, onAddCh
 
   return (
     <div>
+      {/* The row selects on a click; the keyboard selects with the name's button */}
       <div
         draggable={isDraggable}
         onDragStart={(e) => onDragStart(e, node)}
@@ -257,8 +258,15 @@ function TreeNode({ node, level, selectedId, onSelect, onEdit, onDelete, onAddCh
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 8h16M4 16h16" /></svg>
           </div>
         )}
-        <button onClick={(e) => { e.stopPropagation(); onToggleExpanded(node.id); }} className={`p-0.5 rounded hover:bg-gray-200 ${!hasChildren ? 'invisible' : ''}`}>
-          <svg className={`w-4 h-4 text-gray-500 transition-transform ${isExpanded ? 'rotate-90' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
+        <button
+          type="button"
+          onClick={(e) => { e.stopPropagation(); onToggleExpanded(node.id); }}
+          aria-label={isExpanded ? `Collapse ${node.name}` : `Expand ${node.name}`}
+          aria-expanded={isExpanded}
+          tabIndex={hasChildren ? undefined : -1}
+          className={`p-0.5 rounded hover:bg-gray-200 ${!hasChildren ? 'invisible' : ''}`}
+        >
+          <svg aria-hidden="true" className={`w-4 h-4 text-gray-500 transition-transform ${isExpanded ? 'rotate-90' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
         </button>
         <div className="flex-shrink-0">
           {node.image ? (
@@ -269,12 +277,20 @@ function TreeNode({ node, level, selectedId, onSelect, onEdit, onDelete, onAddCh
             </div>
           )}
         </div>
-        <span className={`flex-1 text-sm truncate ${isSelected ? 'font-medium text-blue-900' : 'text-gray-700'}`}>{node.name}</span>
+        {/* Name: selects the record (the keyboard's way to the row's click) */}
+        <button
+          type="button"
+          onClick={(e) => { e.stopPropagation(); onSelect(node); }}
+          aria-current={isSelected ? 'true' : undefined}
+          className={`text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded flex-1 text-sm truncate ${isSelected ? 'font-medium text-blue-900' : 'text-gray-700'}`}
+        >
+          {node.name}
+        </button>
         {node.isMenuItem && <span className="text-xs bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded">Menu</span>}
-        <div className="hidden group-hover:flex items-center gap-1">
-          <button onClick={(e) => { e.stopPropagation(); onAddChild(node.id); }} className="p-1 rounded hover:bg-gray-200 text-gray-500 hover:text-gray-700" title="Add child"><svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg></button>
-          <button onClick={(e) => { e.stopPropagation(); onEdit(node); }} className="p-1 rounded hover:bg-gray-200 text-gray-500 hover:text-gray-700" title="Edit"><svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg></button>
-          <button onClick={(e) => { e.stopPropagation(); onDelete(node); }} className="p-1 rounded hover:bg-red-100 text-gray-500 hover:text-red-600" title="Delete"><svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg></button>
+        <div className="hidden group-hover:flex group-focus-within:flex items-center gap-1">
+          <button onClick={(e) => { e.stopPropagation(); onAddChild(node.id); }} className="p-1 rounded hover:bg-gray-200 text-gray-500 hover:text-gray-700" title="Add child" aria-label={`Add child ${node.name}`}><svg aria-hidden="true" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg></button>
+          <button onClick={(e) => { e.stopPropagation(); onEdit(node); }} className="p-1 rounded hover:bg-gray-200 text-gray-500 hover:text-gray-700" title="Edit" aria-label={`Edit ${node.name}`}><svg aria-hidden="true" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg></button>
+          <button onClick={(e) => { e.stopPropagation(); onDelete(node); }} className="p-1 rounded hover:bg-red-100 text-gray-500 hover:text-red-600" title="Delete" aria-label={`Delete ${node.name}`}><svg aria-hidden="true" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg></button>
         </div>
         {hasChildren && <span className="text-xs text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded">{node.children.length}</span>}
       </div>

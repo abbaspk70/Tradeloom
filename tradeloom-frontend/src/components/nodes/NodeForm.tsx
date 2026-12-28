@@ -106,8 +106,8 @@ export function NodeForm({ node, parentId, nodeGroups = [], nodeTypes = [], onSu
 
           <div className="grid grid-cols-3 gap-4">
             <div>
-              <label className={labelClass}>Entity</label>
-              <EntityPicker
+              <label htmlFor="node-form-entity" className={labelClass}>Entity</label>
+              <EntityPicker id="node-form-entity"
                 value={formData.entityId}
                 onChange={(entity) => setFormData({ ...formData, entityId: entity?.id ?? '' })}
                 placeholder="None"
@@ -160,8 +160,8 @@ export function NodeForm({ node, parentId, nodeGroups = [], nodeTypes = [], onSu
           </div>
 
           <div>
-            <label className={labelClass}>Description</label>
-            <RichTextEditor
+            <span id="node-form-description" className={labelClass}>Description</span>
+            <RichTextEditor labelledBy="node-form-description"
               value={formData.descriptionHtml}
               onChange={(html) => setFormData({ ...formData, descriptionHtml: html })}
               minHeight={160}

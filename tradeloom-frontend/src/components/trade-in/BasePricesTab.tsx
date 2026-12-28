@@ -187,8 +187,8 @@ export function BasePricesTab({ getToken, onError }: BasePricesTabProps) {
       <Card>
         <div className="space-y-4">
           <div className="max-w-md">
-            <label className="block text-sm font-medium text-gray-700 mb-1">Device</label>
-            <EntityPicker
+            <label htmlFor="base-prices-device" className="block text-sm font-medium text-gray-700 mb-1">Device</label>
+            <EntityPicker id="base-prices-device"
               value={entity?.id ?? ''}
               onChange={(picked) => choose(picked && { id: picked.id, name: picked.name, slug: picked.slug })}
               placeholder="Choose a device..."

@@ -13,10 +13,10 @@ const labelClass = 'block text-sm font-medium text-gray-700 mb-1';
 export function NodeTypeFilterPicker({ nodeTypes, value, onChange }: NodeTypeFilterPickerProps) {
   return (
     <div className="col-span-3">
-      <label className={labelClass}>
+      <span id="node-type-filter" className={labelClass}>
         Include Services for Node Types
         <span className="text-gray-400 font-normal ml-1">(optional)</span>
-      </label>
+      </span>
       <p className="text-xs text-gray-500 mb-2">
         Only include entity services in sync payload when the node is one of these types. Leave empty to include services for all node types.
       </p>
@@ -25,7 +25,7 @@ export function NodeTypeFilterPicker({ nodeTypes, value, onChange }: NodeTypeFil
           No node types defined. Create node types first to use this filter.
         </p>
       ) : (
-        <div className="flex flex-wrap gap-2">
+        <div role="group" aria-labelledby="node-type-filter" className="flex flex-wrap gap-2">
           {nodeTypes.map((nt) => {
             const isSelected = value.includes(nt.key);
             return (

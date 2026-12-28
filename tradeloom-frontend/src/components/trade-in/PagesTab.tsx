@@ -112,8 +112,8 @@ function TemplatesCard({ getToken, onError }: PagesTabProps) {
           <PlaceholderHint />
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
-          <RichTextEditor value={form.descriptionTemplate} onChange={(html) => setForm({ ...form, descriptionTemplate: html })} />
+          <span id="pages-template-description" className="block text-sm font-medium text-gray-700 mb-1">Description</span>
+          <RichTextEditor labelledBy="pages-template-description" value={form.descriptionTemplate} onChange={(html) => setForm({ ...form, descriptionTemplate: html })} />
         </div>
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1" htmlFor="seo-title-template">SEO title</label>
@@ -213,8 +213,8 @@ function DevicePageCard({ getToken, onError }: PagesTabProps) {
         {form && page && (
           <>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
-              <RichTextEditor value={form.description} onChange={(html) => setForm({ ...form, description: html })} />
+              <span id="pages-device-description" className="block text-sm font-medium text-gray-700 mb-1">Description</span>
+              <RichTextEditor labelledBy="pages-device-description" value={form.description} onChange={(html) => setForm({ ...form, description: html })} />
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1" htmlFor="own-seo-title">SEO title</label>

@@ -184,7 +184,7 @@ export function CollectionRuleOverrideForm({
       <form onSubmit={handleSubmit} className="space-y-5">
         {/* Collection picker */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
+          <label htmlFor="override-collection" className="block text-sm font-medium text-gray-700 mb-1">
             Collection
           </label>
           {override ? (
@@ -195,7 +195,7 @@ export function CollectionRuleOverrideForm({
             </div>
           ) : (
             <>
-              <SearchableSelect
+              <SearchableSelect id="override-collection"
                 options={syncResourceOptions}
                 value={syncResourceId}
                 onChange={(id) => {
@@ -221,10 +221,10 @@ export function CollectionRuleOverrideForm({
 
         {/* Match policy */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
+          <span id="override-match-policy" className="block text-sm font-medium text-gray-700 mb-1">
             Match Policy <span className="font-normal text-gray-400">(optional — overrides template default)</span>
-          </label>
-          <div className="flex gap-3">
+          </span>
+          <div role="group" aria-labelledby="override-match-policy" className="flex gap-3">
             {(['', 'all', 'any'] as const).map((policy) => (
               <label key={policy} className="flex items-center gap-2 cursor-pointer">
                 <input

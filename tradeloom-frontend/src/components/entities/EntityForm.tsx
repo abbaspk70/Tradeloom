@@ -141,10 +141,10 @@ export function EntityForm({ entity, parentId, entityTypes = [], entityVariants 
 
       {entityVariants.length > 0 && (
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
+          <span id="entity-form-variants" className="block text-sm font-medium text-gray-700 mb-2">
             Variants <span className="text-gray-400">(optional)</span>
-          </label>
-          <div className="border border-gray-300 rounded-lg p-3 max-h-48 overflow-y-auto space-y-2">
+          </span>
+          <div role="group" aria-labelledby="entity-form-variants" className="border border-gray-300 rounded-lg p-3 max-h-48 overflow-y-auto space-y-2">
             {entityVariants.map((variant) => (
               <label
                 key={variant.id}

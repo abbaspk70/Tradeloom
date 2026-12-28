@@ -251,10 +251,10 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
                 {/* Template and Entity */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                    <label htmlFor="service-form-service-type" className="block text-sm font-medium text-gray-700 mb-1">
                       Service Type <span className="text-red-500">*</span>
                     </label>
-                    <SearchableSelect
+                    <SearchableSelect id="service-form-service-type"
                       options={templateOptions}
                       value={formData.serviceTemplateId}
                       onChange={(value) => setFormData({ ...formData, serviceTemplateId: value, serviceOptionId: '' })}
@@ -265,10 +265,10 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                    <label htmlFor="service-form-entity" className="block text-sm font-medium text-gray-700 mb-1">
                       Entity <span className="text-red-500">*</span>
                     </label>
-                    <EntityPicker
+                    <EntityPicker id="service-form-entity"
                       value={formData.entityId}
                       onChange={(entity) => {
                         setFormData({ ...formData, entityId: entity?.id ?? '', entityVariantId: '' });
@@ -395,8 +395,8 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
                       </div>
                     )}
                     <div>
-                      <label className="block text-xs font-medium text-gray-600 mb-1">Repair time (minutes), from – to</label>
-                      <div className="flex items-center gap-1">
+                      <span id="service-form-repair-time" className="block text-xs font-medium text-gray-600 mb-1">Repair time (minutes), from – to</span>
+                      <div role="group" aria-labelledby="service-form-repair-time" className="flex items-center gap-1">
                         <input
                           type="number"
                           min={1}
@@ -488,10 +488,10 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
                 {/* Status Toggle */}
                 <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg border border-gray-200">
                   <div>
-                    <label className="text-sm font-medium text-gray-700">Active Status</label>
+                    <span id="service-form-active" className="text-sm font-medium text-gray-700">Active Status</span>
                     <p className="text-xs text-gray-500">Enable this service for use</p>
                   </div>
-                  <button
+                  <button role="switch" aria-checked={formData.isActive} aria-labelledby="service-form-active"
                     type="button"
                     onClick={() => setFormData({ ...formData, isActive: !formData.isActive })}
                     className={`relative inline-flex h-6 w-11 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${

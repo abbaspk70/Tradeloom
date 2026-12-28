@@ -6,6 +6,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { BillingBanner } from '@/components/layout/BillingBanner';
 import { SidebarNav } from '@/components/layout/SidebarNav';
 import { EmptyState } from '@/components/ui';
+import { useEscapeKey } from '@/components/ui/use-escape-key';
 import { planAllows } from '@/lib/plan-features';
 
 // Icons as simple SVG components
@@ -34,6 +35,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const router = useRouter();
   const pathname = usePathname();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  useEscapeKey(sidebarOpen, () => setSidebarOpen(false));
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
@@ -58,6 +60,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       {/* Mobile sidebar backdrop */}
       {sidebarOpen && (
         <div
+          aria-hidden="true"
           className="fixed inset-0 z-40 bg-gray-600 bg-opacity-75 lg:hidden"
           onClick={() => setSidebarOpen(false)}
         />
@@ -71,7 +74,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       >
         <div className="flex items-center justify-between h-16 px-4 bg-gray-800">
           <span className="text-xl font-bold text-white">Tradeloom</span>
-          <button onClick={() => setSidebarOpen(false)} className="text-gray-400 hover:text-white">
+          <button type="button" onClick={() => setSidebarOpen(false)} aria-label="Close menu" className="text-gray-400 hover:text-white">
             <CloseIcon />
           </button>
         </div>

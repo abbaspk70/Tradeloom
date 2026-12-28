@@ -157,8 +157,16 @@ export function QueueMonitor({ onError }: QueueMonitorProps) {
         {stats.map((queue) => (
           <div
             key={queue.name}
+            role="button"
+            tabIndex={0}
+            aria-pressed={selectedQueue === queue.name}
             onClick={() => setSelectedQueue(queue.name)}
-            className={`p-4 border rounded-lg cursor-pointer transition-colors ${
+            onKeyDown={(e) => {
+              if (e.key !== 'Enter' && e.key !== ' ') return;
+              e.preventDefault();
+              setSelectedQueue(queue.name);
+            }}
+            className={`p-4 border rounded-lg cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ${
               selectedQueue === queue.name
                 ? "border-blue-500 bg-blue-50"
                 : "hover:border-gray-400"

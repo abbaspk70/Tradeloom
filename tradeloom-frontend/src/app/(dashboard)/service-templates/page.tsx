@@ -442,9 +442,9 @@ export default function ServiceTemplatesPage() {
                   <div className="flex gap-6">
                     <label className="flex items-center gap-2"><input type="checkbox" checked={formData.isActive} onChange={e => setFormData({ ...formData, isActive: e.target.checked })} className="rounded" /> Active</label>
                   </div>
-                  <div><label className="block text-sm font-medium text-gray-700 mb-1">Icon URL</label>
+                  <div><label htmlFor="service-templates-icon-url" className="block text-sm font-medium text-gray-700 mb-1">Icon URL</label>
                     <div className="flex items-center gap-3">
-                      <input type="text" value={formData.iconUrl} onChange={e => setFormData({ ...formData, iconUrl: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" placeholder="https://cdn.../ScreenReplacementIcon.svg" />
+                      <input id="service-templates-icon-url" type="text" value={formData.iconUrl} onChange={e => setFormData({ ...formData, iconUrl: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" placeholder="https://cdn.../ScreenReplacementIcon.svg" />
                       {formData.iconUrl && (
                         <img src={formData.iconUrl} alt="Icon preview" className="w-6 h-6 object-contain" onError={e => (e.currentTarget.style.display = 'none')} />
                       )}
@@ -453,9 +453,9 @@ export default function ServiceTemplatesPage() {
                     <div><label htmlFor="service-templates-warranty-months" className="block text-sm font-medium text-gray-700 mb-1">Warranty (months)</label>
                       <input id="service-templates-warranty-months" type="number" min={0} max={120} value={formData.warrantyMonths} onChange={e => setFormData({ ...formData, warrantyMonths: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg" placeholder="12" />
                       <p className="mt-1 text-xs text-gray-500">Used when the part type sets none</p></div>
-                    <div><label className="block text-sm font-medium text-gray-700 mb-1">Usual repair time (minutes)</label>
+                    <div><label htmlFor="service-templates-duration" className="block text-sm font-medium text-gray-700 mb-1">Usual repair time (minutes)</label>
                       <div className="flex items-center gap-2">
-                        <input type="number" min={1} max={43200} value={formData.durationMinutes} onChange={e => setFormData({ ...formData, durationMinutes: e.target.value })} className="w-full min-w-0 px-3 py-2 border border-gray-300 rounded-lg" placeholder="30" aria-label="Usual repair time (minutes)" />
+                        <input id="service-templates-duration" type="number" min={1} max={43200} value={formData.durationMinutes} onChange={e => setFormData({ ...formData, durationMinutes: e.target.value })} className="w-full min-w-0 px-3 py-2 border border-gray-300 rounded-lg" placeholder="30" aria-label="Usual repair time (minutes)" />
                         <span className="text-gray-400">to</span>
                         <input type="number" min={toOptionalInt(formData.durationMinutes) ?? 1} max={43200} value={formData.durationMaxMinutes} onChange={e => setFormData({ ...formData, durationMaxMinutes: e.target.value })} className="w-full min-w-0 px-3 py-2 border border-gray-300 rounded-lg" placeholder="60" aria-label="Usual repair time up to (minutes)" />
                       </div>
@@ -523,7 +523,7 @@ export default function ServiceTemplatesPage() {
                       </div>
                       {/* Available placeholder variables */}
                       <div className="bg-white border border-gray-200 rounded-lg p-3">
-                        <label className="block text-xs font-medium text-gray-600 mb-2">Available Variables</label>
+                        <p className="block text-xs font-medium text-gray-600 mb-2">Available Variables</p>
                         <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
                           <div className="flex items-baseline gap-1.5">
                             <code className="text-indigo-600 font-mono whitespace-nowrap">{'{variant_name}'}</code>
@@ -555,7 +555,7 @@ export default function ServiceTemplatesPage() {
                         <p className="text-xs text-gray-400 mt-2 italic">Custom dot-notation paths are also supported (e.g. {'{entity.parent.name}'}).</p>
                       </div>
                       <div>
-                        <label className="block text-xs font-medium text-gray-600 mb-1">Detected Placeholders</label>
+                        <p className="block text-xs font-medium text-gray-600 mb-1">Detected Placeholders</p>
                         <div className="flex flex-wrap gap-2">
                           {description.placeholders.length > 0 ? (
                             description.placeholders.map((p, i) => (
@@ -570,7 +570,7 @@ export default function ServiceTemplatesPage() {
                       </div>
                       {description.html_template && (
                         <div>
-                          <label className="block text-xs font-medium text-gray-600 mb-1">Preview</label>
+                          <p className="block text-xs font-medium text-gray-600 mb-1">Preview</p>
                           <div className="p-3 bg-white border border-gray-200 rounded-lg text-sm prose prose-sm max-w-none"
                             dangerouslySetInnerHTML={{ __html: safeHtml(description.html_template.replace(/\{([^}]+)\}/g, '<code class="bg-yellow-100 px-1 rounded text-yellow-800">$1</code>')) }}
                           />

@@ -157,15 +157,16 @@ export function ImportTab({
 
       {/* Upload zone */}
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-2">
+        <label htmlFor="import-csv-file" className="block text-sm font-medium text-gray-700 mb-2">
           Select CSV File
         </label>
+        {/* A click or a dropped file on the zone; the keyboard reaches the file input inside it */}
         <div
           onClick={() => fileInputRef.current?.click()}
           onDragOver={e => { e.preventDefault(); setIsDragOver(true); }}
           onDragLeave={e => { e.preventDefault(); setIsDragOver(false); }}
           onDrop={handleDrop}
-          className={`border-2 border-dashed rounded-lg p-6 text-center cursor-pointer transition-colors ${
+          className={`border-2 border-dashed rounded-lg p-6 text-center cursor-pointer transition-colors focus-within:ring-2 focus-within:ring-blue-500 ${
             isDragOver
               ? 'border-blue-400 bg-blue-50'
               : 'border-gray-300 hover:border-blue-400'
@@ -174,11 +175,13 @@ export function ImportTab({
           <input
             ref={fileInputRef}
             type="file"
+            id="import-csv-file"
             accept=".csv"
             onChange={handleFileChange}
-            className="hidden"
+            onClick={(e) => e.stopPropagation()}
+            className="sr-only"
           />
-          <svg className="mx-auto h-9 w-9 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <svg aria-hidden="true" className="mx-auto h-9 w-9 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
           </svg>
           <p className="mt-2 text-sm text-gray-600">

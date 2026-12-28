@@ -26,6 +26,8 @@ interface SearchableSelectProps {
   /** Label for the selected value when it is not among the current options. */
   selectedLabel?: string;
   isLoading?: boolean;
+  /** The trigger's id, so a `<label htmlFor>` names it */
+  id?: string;
 }
 
 export function SearchableSelect({
@@ -41,6 +43,7 @@ export function SearchableSelect({
   onSearchChange,
   selectedLabel,
   isLoading = false,
+  id,
 }: SearchableSelectProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -110,11 +113,14 @@ export function SearchableSelect({
     <div ref={containerRef} className={`relative ${className}`}>
       {/* Trigger button */}
       <button
+        id={id}
         type="button"
         onClick={() => !disabled && setIsOpen(!isOpen)}
         disabled={disabled}
+        aria-haspopup="listbox"
+        aria-expanded={isOpen}
         className={`
-          w-full flex items-center justify-between px-3 py-2 text-left
+          w-full flex items-center justify-between px-3 py-2 text-left ${value && !required && !disabled ? 'pr-16' : ''}
           border border-gray-300 rounded-lg shadow-sm text-sm
           ${disabled ? 'bg-gray-100 cursor-not-allowed text-gray-500' : 'bg-white cursor-pointer hover:border-gray-400'}
           focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500
@@ -124,17 +130,8 @@ export function SearchableSelect({
           {shownLabel ?? placeholder}
         </span>
         <div className="flex items-center gap-1">
-          {value && !required && !disabled && (
-            <span
-              onClick={handleClear}
-              className="p-0.5 hover:bg-gray-200 rounded text-gray-400 hover:text-gray-600"
-            >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            </span>
-          )}
           <svg
+            aria-hidden="true"
             className={`w-5 h-5 text-gray-400 transition-transform ${isOpen ? 'rotate-180' : ''}`}
             fill="none"
             stroke="currentColor"
@@ -144,6 +141,19 @@ export function SearchableSelect({
           </svg>
         </div>
       </button>
+      {/* Clear: beside the trigger, not inside it (a button cannot hold a button) */}
+      {value && !required && !disabled && (
+        <button
+          type="button"
+          onClick={handleClear}
+          aria-label="Clear"
+          className="absolute right-9 top-1/2 -translate-y-1/2 p-0.5 hover:bg-gray-200 rounded text-gray-400 hover:text-gray-600"
+        >
+          <svg aria-hidden="true" className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      )}
 
       {/* Dropdown */}
       {isOpen && (
@@ -164,6 +174,14 @@ export function SearchableSelect({
                 type="text"
                 value={searchQuery}
                 onChange={(e) => updateSearch(e.target.value)}
+                onKeyDown={(e) => {
+                  // Escape closes the list, not the dialog around it (useEscapeKey listens on the document)
+                  if (e.key !== 'Escape') return;
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setIsOpen(false);
+                }}
+                aria-label={searchPlaceholder}
                 placeholder={searchPlaceholder}
                 className="w-full pl-9 pr-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
               />

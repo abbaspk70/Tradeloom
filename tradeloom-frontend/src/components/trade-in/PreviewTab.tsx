@@ -63,8 +63,8 @@ export function PreviewTab({ getToken, onError }: PreviewTabProps) {
       <Card className="lg:col-span-2">
         <div className="space-y-5">
           <div className="max-w-md">
-            <label className="block text-sm font-medium text-gray-700 mb-1">Device</label>
-            <EntityPicker value={entityId} onChange={(entity) => choose(entity?.id ?? '')} placeholder="Choose a device..." />
+            <label htmlFor="preview-device" className="block text-sm font-medium text-gray-700 mb-1">Device</label>
+            <EntityPicker id="preview-device" value={entityId} onChange={(entity) => choose(entity?.id ?? '')} placeholder="Choose a device..." />
           </div>
 
           {device && device.prices.length === 0 && (

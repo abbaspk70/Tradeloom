@@ -297,9 +297,9 @@ export function SyncTargetConfigList({ provider: filterProvider, connectionId, o
               </div>
 
               <div className="md:col-span-2">
-                <label className="block text-sm font-medium text-gray-700 mb-1">Template (optional)</label>
+                <label htmlFor="sync-target-template" className="block text-sm font-medium text-gray-700 mb-1">Template (optional)</label>
                 {showTemplateSelect ? (
-                  <select
+                  <select id="sync-target-template"
                     value={formData.templateSuffix ?? ''}
                     onChange={(e) => {
                       if (e.target.value === OTHER_TEMPLATE) setIsTypingSuffix(true);
@@ -318,7 +318,7 @@ export function SyncTargetConfigList({ provider: filterProvider, connectionId, o
                     <option value={OTHER_TEMPLATE}>Other (type a name)…</option>
                   </select>
                 ) : (
-                  <input
+                  <input id="sync-target-template"
                     type="text"
                     value={formData.templateSuffix || ''}
                     onChange={(e) => setFormData({ ...formData, templateSuffix: e.target.value || null })}

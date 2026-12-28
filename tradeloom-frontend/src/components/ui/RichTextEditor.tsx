@@ -24,11 +24,18 @@ function ToolbarButton({ onClick, isActive, title, children }: ToolbarButtonProp
   return (
     <button
       type="button"
+      // The mouse acts on mousedown so the editor keeps its selection; the keyboard
+      // (Enter, Space) sends only a click, whose detail is 0
       onMouseDown={(e) => {
         e.preventDefault();
         onClick();
       }}
+      onClick={(e) => {
+        if (e.detail === 0) onClick();
+      }}
       title={title}
+      aria-label={title}
+      aria-pressed={isActive ?? false}
       className={`px-2 py-1 rounded text-sm transition-colors ${
         isActive
           ? 'bg-blue-100 text-blue-700 font-medium'
@@ -46,6 +53,8 @@ interface RichTextEditorProps {
   minHeight?: number;
   disabled?: boolean;
   className?: string;
+  /** The id of the text that names the editor (a contenteditable cannot take `<label for>`) */
+  labelledBy?: string;
 }
 
 export function RichTextEditor({
@@ -54,6 +63,7 @@ export function RichTextEditor({
   minHeight = 120,
   disabled = false,
   className = '',
+  labelledBy,
 }: RichTextEditorProps) {
   const editor = useEditor({
     immediatelyRender: false,
@@ -61,6 +71,13 @@ export function RichTextEditor({
     extensions: [StarterKit],
     content: value || '',
     editable: !disabled,
+    editorProps: {
+      attributes: {
+        role: 'textbox',
+        'aria-multiline': 'true',
+        ...(labelledBy && { 'aria-labelledby': labelledBy }),
+      },
+    },
     onUpdate: ({ editor }) => {
       const html = editor.getHTML();
       onChange(html === '<p></p>' ? '' : html);

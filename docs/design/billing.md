@@ -124,9 +124,9 @@ Everything below can be built and tested before then with Stripe's test mode, wh
 Each is a later step, not a bug in what B2–B6 promise:
 
 1.–4. Refunds, an ended shop's contact form, the yearly label and the Shops state filter: **done in B6e (2026-12-27)**.
-5. **No run against a real Stripe test account yet**: everything is tested against a stub of Stripe's API. Waits for the user's test key (`STRIPE_SECRET_KEY=sk_test_…` in `tradeloom-platform/.env`, set by the user, never pasted in chat): Checkout with a test card, the portal, a renewal, a failing card, `stripe listen` forwarding the webhooks.
+5. **A run against a real Stripe test account: done 2026-12-28** (Verification → The real Stripe test-mode run): every step passed after two fixes (a cancel in the portal; Change plan charging at once).
 6. **The price notice is a constant** (`PRICE_NOTICE_DAYS` = 30, B6d), not a setting, until the terms of service fix it.
-7. **Before live payments (B7, not code)**: the company, the brand and domain, terms and privacy policy, Stripe Tax or rates by hand (with the accountant); then live keys on the server and the live webhook endpoint, which must send `invoice.paid` (else no payments are recorded) and `charge.refunded` (else refunds stay in the income) besides `checkout.session.completed` and `customer.subscription.*`.
+7. **Before live payments (B7, not code)**: the company, the brand and domain, terms and privacy policy, Stripe Tax or rates by hand (with the accountant); then live keys on the server and the live webhook endpoint, which must send `invoice.paid` (else no payments are recorded) and `charge.refunded` (else refunds stay in the income) besides `checkout.session.completed` and `customer.subscription.*`. Give the live endpoint the SDK's API version (`2026-11-18.endive`): events come in the endpoint's version, and the test account's default was newer (`2026-12-16.endive`; the run passed with it, but `invoice.paid` and `charge.refunded` are read from the event itself).
 
 ## Verification
 
@@ -146,11 +146,22 @@ Everything so far is tested against a stub of Stripe's API. This run uses a real
 **Then the run** (throwaway stack, `STRIPE_API_URL` unset so the real API is used; `stripe listen --forward-to http://127.0.0.1:4900/api/billing/stripe/webhook --events checkout.session.completed,customer.subscription.created,customer.subscription.updated,customer.subscription.deleted,invoice.paid,charge.refunded` gives the webhook secret for `STRIPE_WEBHOOK_SECRET`):
 - Checkout with test card `4242 4242 4242 4242`, the subscription active, a `Payment` recorded with Stripe's VAT fields as they really come.
 - Checkout during a trial (`trial_end` kept); a card needing 3-D Secure (`4000 0025 0000 3155`).
-- Change plan (proration on the next invoice), the portal (card, invoices, cancel at period end).
+- Change plan (the difference invoiced at once since the run), the portal (card, invoices, cancel at period end).
 - A renewal and a failing card with Stripe's test clocks (`past_due`, the email, then the grace end cancelling it).
 - Buy 1,000 messages (one-time Checkout, the pack and its invoice).
 - A refund from Stripe's dashboard (`charge.refunded` → the payment's `refunded`).
 - A price move (B6d): the item on the new price without proration, seen on the upcoming invoice.
 
 Whatever differs from the stub is fixed in code and in the stub, so later tests keep matching Stripe.
+
+**Run 2026-12-28** (the user's Stripe sandbox, the throwaway stack, `stripe listen` forwarding; scripts in the session's scratchpad, not kept). Every step passed against the real API:
+- **Checkout** (a free shop pays Chat Pro monthly with 4242): Stripe's product, price (995 kr, `tax_behavior: exclusive`) and customer (name, admin email, tenant) as made; the webhooks make it active with the plan's features; `invoice.paid` writes the payment (995 kr, VAT 0: `total_taxes` is empty while Stripe Tax is off); every event taken once.
+- **During a trial, 3-D Secure** (`4000 0025 0000 3155`, yearly): the challenge, back to Settings → Billing; Stripe's `trial_end` is the trial's own (to the second: Stripe keeps whole seconds); the card saved; the 0 kr invoice records no payment; the trial's messages kept. Checkout says "13 days free" for a trial with 13 days 23 hours left.
+- **Change plan and the portal**: down to Chat is credited at once (500 kr customer balance, nothing pending); monthly to yearly is charged at once (4,950 kr less the unused month and the credit); a declined card is a 409 and nothing changes; the portal (new layout: Overview, Wallet, History) has Cancel plan and the card, no plan change; its cancel reaches the shop as ending at the period's end; a deleted subscription ends the shop (contact-only chat, the ended email).
+- **Renewal and a failing card**, on a Stripe test clock (the shop's customer made on the clock and linked before Checkout, since Tradeloom makes customers without one): the renewal is a second payment and moves the period; a declined renewal makes the shop past due (features kept, the email, no payment); paying the open invoice with a working card makes it active and clears the grace; declined again and the grace days over, the clock cancels it in Stripe and the shop ends.
+- **1,000 messages**: the one-time Checkout (the address already known is not asked again), the pack for the month, its invoice as a `pack` payment of 149 kr, the email, the month's allowance 2,000.
+- **Refunds** (by API, as from the dashboard): 100 kr, then the rest, then a whole pack: the running total each time, the owner's income less them.
+- **A price move**: Chat to 595 kr; the shop listed, told by email, moved 30 days later (backdated) by the clock: Stripe's item on 595 kr, no proration, the next invoice 595 kr.
+
+**What differed from the stub, fixed:** (1) the portal cancels with `cancel_at`, not `cancel_at_period_end` (`endsWithoutRenewal`); (2) `create_prorations` left a plan change unpaid until the next invoice, a year away for yearly plans and after a move to yearly, since Stripe's flexible billing mode (the account's default) starts the new period without an invoice (now `always_invoice` with `pending_if_incomplete`). Worth knowing for tests: the Stripe CLI uses the account's API version (`billing_cycle_anchor` takes an object there) and prints errors with exit code 0; pass `--stripe-version 2026-11-18.endive`.
 

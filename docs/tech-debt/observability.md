@@ -1,6 +1,6 @@
 # Observability on the live server: alerts, uptime, log search
 
-**Status:** O1 done 2026-12-23; O3 decided 2026-12-30 (both checks) and the GitHub Actions check built 2026-12-30 (`.github/workflows/uptime.yml`), UptimeRobot waiting for the user's account; O2 and O6 decided 2026-12-30 (Tradeloom's own alert emails, see **Decided** below), not built; O4, O5 open · **Effort:** M (O1 S, O2–O4 S each, O5 M)
+**Status:** O1 done 2026-12-23; O3 decided 2026-12-30 (both checks) and the GitHub Actions check built 2026-12-30 (`.github/workflows/uptime.yml`), UptimeRobot waiting for the user's account; O2 and O6 decided and built 2026-12-30 (Tradeloom's own alert emails, see **How O2 and O6 are built**), not deployed, off until `ALERT_EMAIL` is set in the server's `.env`; O4, O5 open · **Effort:** M (O1 S, O2–O4 S each, O5 M)
 
 ## Today (what already works)
 
@@ -77,9 +77,32 @@ Option B, no third party: a small `AlertService` in `@app/shared` that queues an
   apart so a restart of about a minute is no alarm; GitHub emails a failed run to whoever
   last changed the schedule. And UptimeRobot (every 5 minutes, certificate expiry), set up
   by the user in their own account: steps in [deploy.md → Monitoring](../deploy.md#monitoring).
-- **O2 and O6: Tradeloom's own alert emails** (option B above) through `EmailOutbox`, to
+- **O2 and O6: Tradeloom's own alert emails** (option B above; built on an own queue, not `EmailOutbox`, below), to
   `ALERT_EMAIL` in the server's `.env` (the operator's own address; never in the
   repository). Sentry later only if grouping, stack traces or browser errors are missed.
+
+### How O2 and O6 are built (2026-12-30)
+
+- **Its own queue, not the shop email log.** `EmailMessage` belongs to a shop (`tenantId`
+  required) and alerts belong to none, so an alert is an `AlertJob` on the `alert` queue
+  (`@app/shared` `alerts/`), not an `EmailJob`. notification-service's alert worker sends
+  it to `ALERT_EMAIL` as Tradeloom, in English (the operator's language). A failing
+  alert never touches the email queue, so a broken SMTP relay cannot make alerts about
+  alerts.
+- **Raised in three places:** a service's unexpected error (`RpcExceptionsFilter`, the
+  branch that answers 500), the gateway's own unexpected error (`MicroserviceErrorsFilter`,
+  not a service's 500 passed on: that one was already raised by the service), and a
+  queue job's last failed attempt in every worker (`alertOnFinalFailure`, O6).
+- **One email per kind of error and hour:** the job id is the service, the kind, a
+  fingerprint of the message (digits and ids taken out) and the UTC hour; BullMQ ignores
+  a job whose id it still holds (completed jobs kept 2 hours). So retries, a scheduler
+  firing twice and a burst of the same error send one email.
+- **What it holds:** the service, the queue and job name, the error text as the logs
+  already have it (`getErrorMessage`: Prisma's query values removed), the tenant and
+  record ids, the correlation id and the time. No names, addresses or request data.
+- **Off without an address:** without `ALERT_EMAIL` notification-service logs
+  `alerts_off` once at start and drops alerts (development, the throwaway stack), like
+  payments without a Stripe key.
 
 ## Order
 

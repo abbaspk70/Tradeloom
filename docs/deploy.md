@@ -150,7 +150,12 @@ Decided 2026-12-30 ([observability.md](tech-debt/observability.md) → Decided).
   4. Turn on the SSL certificate expiry reminder in a monitor's advanced settings.
   A deploy restarts the services for under a minute; a single alert during a deploy is
   expected.
-- **Alert emails from Tradeloom** (O2, O6): decided, not built yet.
+- **Alert emails from Tradeloom** (O2, O6): an unexpected 500 in a service or the gateway, and
+  a queue job that failed its last attempt, email `ALERT_EMAIL` (the operator's own address,
+  set only in the server's `.env`; unset = off, `alerts_off` in notification-service's log).
+  One email per kind of error and hour; the email's Reference is the correlation id to grep
+  (Debugging the live server). After setting it: `docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+  notification-service` (only it reads the address) and check its log has no `alerts_off`.
 
 ## Backups
 

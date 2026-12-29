@@ -22,6 +22,7 @@ import {
   message$,
   runInJobContext,
   withCorrelationId,
+  alertOnFinalFailure,
 } from '@app/shared';
 import type {
   ImageCopyFailure,
@@ -112,6 +113,10 @@ export class ImageQueueService implements OnModuleInit, OnModuleDestroy {
       );
     });
 
+    // The operator hears of a job that failed its last attempt (observability.md O6)
+    this.worker.on('failed', (job, error) =>
+      alertOnFinalFailure('image-service', IMAGE_UPLOAD_QUEUE, job, error),
+    );
     this.worker.on('failed', (job, err) => {
       runInJobContext(job?.data, () =>
         this.logger.error(

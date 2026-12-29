@@ -5,7 +5,11 @@ import {
   OnModuleInit,
 } from '@nestjs/common';
 import { Worker } from 'bullmq';
-import { getErrorMessage, runInJobContext } from '@app/shared';
+import {
+  getErrorMessage,
+  runInJobContext,
+  alertOnFinalFailure,
+} from '@app/shared';
 import { CHAT_PAGES_QUEUE, ChatPageQueue, connection } from './chat-page-queue';
 import type { ChatPageJob } from './chat-page-queue';
 import { ChatWebPages } from './chat-web-pages';
@@ -38,6 +42,10 @@ export class ChatPagesWorker implements OnModuleInit, OnModuleDestroy {
           else await this.pages.queueDue();
         }),
       { connection: connection(), concurrency: CONCURRENCY },
+    );
+    // The operator hears of a job that failed its last attempt (observability.md O6)
+    this.worker.on('failed', (job, error) =>
+      alertOnFinalFailure('chat-service', CHAT_PAGES_QUEUE, job, error),
     );
     this.worker.on('failed', (job, error) =>
       this.logger.warn({

@@ -2,11 +2,14 @@ import { ConflictException, NotFoundException } from '@nestjs/common';
 import { apiError } from '@tradeloom/contracts';
 import { firstValueFrom } from 'rxjs';
 import { RpcExceptionsFilter } from './rpc-exceptions.filter';
+import { raiseAlert } from '../alerts/raise-alert';
+
+jest.mock('../alerts/raise-alert', () => ({ raiseAlert: jest.fn() }));
 
 const sent = (exception: unknown) =>
-  firstValueFrom(new RpcExceptionsFilter().catch(exception)).catch(
-    (payload: unknown) => payload,
-  );
+  firstValueFrom(
+    new RpcExceptionsFilter('test-service').catch(exception),
+  ).catch((payload: unknown) => payload);
 
 describe('RpcExceptionsFilter', () => {
   it('sends an HttpException with its status', async () => {
@@ -22,6 +25,21 @@ describe('RpcExceptionsFilter', () => {
     await expect(
       sent({ status: 503, message: 'Image storage is not set up' }),
     ).resolves.toEqual({ status: 503, message: 'Image storage is not set up' });
+  });
+
+  beforeEach(() => jest.mocked(raiseAlert).mockClear());
+
+  it('raises an alert for an unexpected error, never for a caller mistake', async () => {
+    const failure = new Error('boom');
+    await sent(failure);
+    expect(raiseAlert).toHaveBeenCalledWith(
+      'server_error',
+      'test-service',
+      failure,
+    );
+    await sent(new NotFoundException('Entity not found'));
+    await sent({ status: 503, message: 'Image storage is not set up' });
+    expect(raiseAlert).toHaveBeenCalledTimes(1);
   });
 
   it('hides anything else behind a 500', async () => {

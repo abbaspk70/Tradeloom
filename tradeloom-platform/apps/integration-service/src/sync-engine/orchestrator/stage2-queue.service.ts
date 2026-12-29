@@ -14,6 +14,7 @@ import {
   runInJobContext,
   withCorrelationId,
   PrismaService,
+  alertOnFinalFailure,
 } from '@app/shared';
 import { RelationshipBuilderService } from '../relationship-builder.service';
 import { RelationshipRetryService } from '../relationship-retry.service';
@@ -52,6 +53,10 @@ export class Stage2QueueService implements OnModuleInit, OnModuleDestroy {
       async (job) => runInJobContext(job.data, () => this.process(job)),
       // One operation at a time; a restart counts as a stall, allow a few
       { connection, concurrency: 1, maxStalledCount: 3 },
+    );
+    // The operator hears of a job that failed its last attempt (observability.md O6)
+    this.worker.on('failed', (job, error) =>
+      alertOnFinalFailure('integration-service', STAGE2_QUEUE, job, error),
     );
     // markFailed logs its own errors, so nothing is left to reject
     this.worker.on('failed', (job, error) => {

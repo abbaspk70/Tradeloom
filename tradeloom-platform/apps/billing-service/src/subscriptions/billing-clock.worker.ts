@@ -10,6 +10,7 @@ import {
   getErrorStack,
   PrismaService,
   REDIS_CONFIG,
+  alertOnFinalFailure,
 } from '@app/shared';
 import { PriceMoveService } from '../price-moves/price-move.service';
 import { StripeAccount } from '../stripe/stripe-account';
@@ -62,6 +63,10 @@ export class BillingClockWorker implements OnModuleInit, OnModuleDestroy {
     this.worker = new Worker(CLOCK_QUEUE, () => this.tick(), {
       connection: connection(),
     });
+    // The operator hears of a job that failed its last attempt (observability.md O6)
+    this.worker.on('failed', (job, error) =>
+      alertOnFinalFailure('billing-service', CLOCK_QUEUE, job, error),
+    );
     await this.queue.upsertJobScheduler(
       'hourly',
       { every: HOUR_MS },

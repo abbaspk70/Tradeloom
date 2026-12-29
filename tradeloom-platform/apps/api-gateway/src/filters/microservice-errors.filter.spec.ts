@@ -4,8 +4,13 @@ import {
   HttpException,
 } from '@nestjs/common';
 import { BaseExceptionFilter } from '@nestjs/core';
-import { apiError } from '@app/shared';
+import { apiError, raiseAlert } from '@app/shared';
 import { MicroserviceErrorsFilter } from './microservice-errors.filter';
+
+jest.mock('@app/shared', () => ({
+  ...jest.requireActual<typeof import('@app/shared')>('@app/shared'),
+  raiseAlert: jest.fn(),
+}));
 
 /** What the filter hands to Nest's default handling: the HTTP status and body */
 function answered(exception: unknown): { status: number; body: unknown } {
@@ -19,6 +24,28 @@ function answered(exception: unknown): { status: number; body: unknown } {
 }
 
 describe('MicroserviceErrorsFilter', () => {
+  it('raises an alert only for the gateway’s own unexpected error', () => {
+    jest.mocked(raiseAlert).mockClear();
+    const passed = jest
+      .spyOn(BaseExceptionFilter.prototype, 'catch')
+      .mockImplementation(() => undefined);
+    const failure = new TypeError('x is undefined');
+    const filter = new MicroserviceErrorsFilter();
+    filter.catch(failure, {} as ArgumentsHost);
+    filter.catch(new ForbiddenException(), {} as ArgumentsHost);
+    filter.catch(
+      { status: 500, message: 'Internal server error' },
+      {} as ArgumentsHost,
+    );
+    passed.mockRestore();
+    expect(raiseAlert).toHaveBeenCalledTimes(1);
+    expect(raiseAlert).toHaveBeenCalledWith(
+      'server_error',
+      'api-gateway',
+      failure,
+    );
+  });
+
   it('answers a service’s error with its status, message, code and values', () => {
     expect(
       answered({

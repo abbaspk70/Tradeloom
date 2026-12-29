@@ -12,6 +12,7 @@ import {
   getErrorMessage,
   runInJobContext,
   withCorrelationId,
+  alertOnFinalFailure,
 } from '@app/shared';
 import type { ChatIndexJob } from '@app/shared';
 import { ChatIndexService } from './chat-index.service';
@@ -42,6 +43,10 @@ export class ChatIndexWorker implements OnModuleInit, OnModuleDestroy {
       CHAT_INDEX_QUEUE,
       (job) => runInJobContext(job.data, () => this.index.index(job.data)),
       { connection: connection(), concurrency: 1 },
+    );
+    // The operator hears of a job that failed its last attempt (observability.md O6)
+    this.worker.on('failed', (job, error) =>
+      alertOnFinalFailure('chat-service', CHAT_INDEX_QUEUE, job, error),
     );
     this.worker.on('failed', (job, error) =>
       this.logger.warn({

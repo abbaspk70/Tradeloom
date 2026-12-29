@@ -15,9 +15,11 @@ import {
   isTradeloomEmail,
   runInJobContext,
   apiError,
+  alertOnFinalFailure,
+  withoutAddresses,
 } from '@app/shared';
 import type { EmailJob } from '@app/shared';
-import { EmailLogService, withoutAddresses } from './email-log.service';
+import { EmailLogService } from './email-log.service';
 import { EmailTemplateService } from './email-template.service';
 import { ShopService, type Shop } from './shop.service';
 import { SmtpSender } from './smtp-sender.service';
@@ -66,6 +68,10 @@ export class EmailWorkerService implements OnModuleInit, OnModuleDestroy {
       EMAIL_QUEUE,
       (job) => runInJobContext(job.data, () => this.process(job)),
       { connection: connection(), concurrency: 2 },
+    );
+    // The operator hears of a job that failed its last attempt (observability.md O6)
+    this.worker.on('failed', (job, error) =>
+      alertOnFinalFailure('notification-service', EMAIL_QUEUE, job, error),
     );
   }
 

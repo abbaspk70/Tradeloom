@@ -10,6 +10,7 @@ import {
   getErrorMessage,
   REDIS_CONFIG,
   runInJobContext,
+  alertOnFinalFailure,
 } from '@app/shared';
 import type { CollectionRuleRequest } from '@app/shared';
 import { CollectionRuleRequestService } from './collection-rule-request.service';
@@ -37,6 +38,15 @@ export class CollectionRuleRequestWorker
         },
         concurrency: 1,
       },
+    );
+    // The operator hears of a job that failed its last attempt (observability.md O6)
+    this.worker.on('failed', (job, error) =>
+      alertOnFinalFailure(
+        'integration-service',
+        COLLECTION_RULE_QUEUE,
+        job,
+        error,
+      ),
     );
     this.worker.on('failed', (job, error) => {
       const attempts = job?.opts.attempts ?? 1;

@@ -5,7 +5,12 @@ import {
   OnModuleInit,
 } from '@nestjs/common';
 import { Queue, Worker } from 'bullmq';
-import { addMonths, PrismaService, REDIS_CONFIG } from '@app/shared';
+import {
+  addMonths,
+  PrismaService,
+  REDIS_CONFIG,
+  alertOnFinalFailure,
+} from '@app/shared';
 import { usageMonth } from '../usage/chat-month';
 
 const connection = () => ({
@@ -42,6 +47,10 @@ export class ChatRetentionWorker implements OnModuleInit, OnModuleDestroy {
     this.worker = new Worker(RETENTION_QUEUE, () => this.deleteOld(), {
       connection: connection(),
     });
+    // The operator hears of a job that failed its last attempt (observability.md O6)
+    this.worker.on('failed', (job, error) =>
+      alertOnFinalFailure('chat-service', RETENTION_QUEUE, job, error),
+    );
     await this.queue.upsertJobScheduler(
       'daily',
       { every: DAY_MS },

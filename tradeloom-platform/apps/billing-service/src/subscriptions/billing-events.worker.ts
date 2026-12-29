@@ -9,6 +9,7 @@ import {
   BILLING_EVENTS_QUEUE,
   REDIS_CONFIG,
   runInJobContext,
+  alertOnFinalFailure,
 } from '@app/shared';
 import type { BillingEvent } from '@app/shared';
 import { SubscriptionService } from './subscription.service';
@@ -36,6 +37,10 @@ export class BillingEventsWorker implements OnModuleInit, OnModuleDestroy {
         },
         concurrency: 1,
       },
+    );
+    // The operator hears of a job that failed its last attempt (observability.md O6)
+    this.worker.on('failed', (job, error) =>
+      alertOnFinalFailure('billing-service', BILLING_EVENTS_QUEUE, job, error),
     );
   }
 

@@ -10,6 +10,7 @@ import {
   LOOKUP_QUEUE,
   REDIS_CONFIG,
   runInJobContext,
+  alertOnFinalFailure,
 } from '@app/shared';
 import type { LookupChangedEvent } from '@app/shared';
 import { DependentSyncService } from './dependent-sync.service';
@@ -40,6 +41,10 @@ export class LookupChangeWorker implements OnModuleInit, OnModuleDestroy {
         },
         concurrency: 1,
       },
+    );
+    // The operator hears of a job that failed its last attempt (observability.md O6)
+    this.worker.on('failed', (job, error) =>
+      alertOnFinalFailure('integration-service', LOOKUP_QUEUE, job, error),
     );
     this.worker.on('failed', (job, error) => {
       runInJobContext(job?.data, () =>

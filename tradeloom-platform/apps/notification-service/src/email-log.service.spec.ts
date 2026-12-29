@@ -1,7 +1,8 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { EmailJob, PrismaService } from '@app/shared';
-import { EmailLogService, withoutAddresses } from './email-log.service';
+import { withoutAddresses } from '@app/shared';
+import { EmailLogService } from './email-log.service';
 
 describe('EmailLogService', () => {
   const prisma = {

@@ -4,7 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { PrismaService, apiError } from '@app/shared';
+import { PrismaService, apiError, withoutAddresses } from '@app/shared';
 import type { EmailJob } from '@app/shared';
 
 const listedColumns = {
@@ -15,10 +15,6 @@ const listedColumns = {
   sentAt: true,
   createdAt: true,
 } satisfies Prisma.EmailMessageSelect;
-
-// An SMTP error can quote the recipient; the log holds no addresses
-export const withoutAddresses = (text: string): string =>
-  text.replace(/[^\s<>"'@,;:]+@[^\s<>"'@,;:]+/g, '<address>');
 
 /** The email log (EmailMessage): what was sent about a record, and when */
 @Injectable()
@@ -96,6 +92,7 @@ export class EmailLogService {
     await this.prisma.emailMessage.update({
       where: { id },
       data: {
+        // An SMTP error can quote the recipient; the log holds no addresses
         error: withoutAddresses(error),
         ...(final && { status: 'failed' }),
       },

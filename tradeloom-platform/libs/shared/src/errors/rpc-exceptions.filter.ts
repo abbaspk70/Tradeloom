@@ -15,6 +15,7 @@ import {
   type ApiErrorValues,
 } from '@tradeloom/contracts';
 import { getErrorMessage, getErrorStack } from '../utils/error-message';
+import { raiseAlert } from '../alerts/raise-alert';
 
 /** Error shape every TCP service sends to the gateway. */
 export interface RpcErrorPayload {
@@ -66,6 +67,9 @@ const PRISMA_STATUS: Record<string, RpcErrorPayload> = {
 export class RpcExceptionsFilter implements RpcExceptionFilter<unknown> {
   private readonly logger = new Logger(RpcExceptionsFilter.name);
 
+  /** `service`: the app's name in alerts, e.g. auth-service */
+  constructor(private readonly service: string) {}
+
   catch(exception: unknown): Observable<never> {
     return throwError(() => this.toPayload(exception));
   }
@@ -116,6 +120,8 @@ export class RpcExceptionsFilter implements RpcExceptionFilter<unknown> {
       getErrorMessage(exception, String(exception)),
       getErrorStack(exception),
     );
+    // The operator hears of it (observability.md O2); a caller's mistake above never alerts
+    raiseAlert('server_error', this.service, exception);
     return {
       status: HttpStatus.INTERNAL_SERVER_ERROR,
       ...apiError('serverError'),

@@ -5,7 +5,7 @@ import {
   HttpStatus,
 } from '@nestjs/common';
 import { BaseExceptionFilter } from '@nestjs/core';
-import { codeOf } from '@app/shared';
+import { codeOf, raiseAlert } from '@app/shared';
 
 /**
  * Turns `{ status, message }` errors rejected by TCP services (see RpcExceptionsFilter
@@ -30,6 +30,10 @@ export class MicroserviceErrorsFilter extends BaseExceptionFilter {
     }
     const status = this.rpcStatus(exception);
     if (status === null) {
+      // The gateway's own unexpected error (a service's 500 was raised by the service)
+      if (!(exception instanceof HttpException)) {
+        raiseAlert('server_error', 'api-gateway', exception);
+      }
       super.catch(exception, host);
       return;
     }

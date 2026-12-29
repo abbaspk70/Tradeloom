@@ -1,4 +1,5 @@
 export * from './error-message';
+export * from './without-addresses';
 export * from './slug';
 export * from './list-cap';
 export * from './pagination';

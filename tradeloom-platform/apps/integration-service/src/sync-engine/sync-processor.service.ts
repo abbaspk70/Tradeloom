@@ -11,6 +11,7 @@ import {
   REDIS_CONFIG,
   SyncEvent,
   runInJobContext,
+  alertOnFinalFailure,
 } from '@app/shared';
 import { getErrorMessage, PrismaService } from '@app/shared';
 import { IntegrationLogService } from '../logs/integration-log.service';
@@ -130,6 +131,10 @@ export class SyncProcessorService implements OnModuleInit, OnModuleDestroy {
       );
     });
 
+    // The operator hears of a job that failed its last attempt (observability.md O6)
+    worker.on('failed', (job, error) =>
+      alertOnFinalFailure('integration-service', queueName, job, error),
+    );
     worker.on('failed', (job, error) => {
       runInJobContext(job?.data, () => {
         this.logger.error(

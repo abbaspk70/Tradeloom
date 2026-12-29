@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useTranslations } from 'use-intl';
 import {
   CHAT_LAUNCHER_ICONS,
   ChatLookSchema,
@@ -44,9 +45,10 @@ function previewDocument(nonce: string | undefined): string {
   );
 }
 
+// Labels: the messages chat.look.devices.<device>
 const DEVICES = {
-  computer: { label: 'Computer', width: 440, height: 680 },
-  phone: { label: 'Phone', width: 360, height: 680 },
+  computer: { width: 440, height: 680 },
+  phone: { width: 360, height: 680 },
 } as const;
 type Device = keyof typeof DEVICES;
 
@@ -57,6 +59,8 @@ type Device = keyof typeof DEVICES;
  * (PUT /chat/settings/look), so the Settings tab's fields are never overwritten.
  */
 export function ChatLookTab({ getToken, onError }: { getToken: () => string | null; onError: (message: string) => void }) {
+  const t = useTranslations('chat.look');
+  const tc = useTranslations('common');
   const [settings, setSettings] = useState<ChatSettings | null>(null);
   const [form, setForm] = useState<LookForm | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -79,12 +83,12 @@ export function ChatLookTab({ getToken, onError }: { getToken: () => string | nu
         setForm(toForm(loaded));
       })
       .catch((err: unknown) => {
-        if (!cancelled) onError(err instanceof Error ? err.message : 'The chat settings could not be loaded');
+        if (!cancelled) onError(err instanceof Error ? err.message : t('loadFailed'));
       });
     return () => {
       cancelled = true;
     };
-  }, [getToken, onError]);
+  }, [getToken, onError, t]);
 
   // The widget in the frame says when it is ready; it gets the look then and on every change
   useEffect(() => {
@@ -105,7 +109,7 @@ export function ChatLookTab({ getToken, onError }: { getToken: () => string | nu
     );
   }, [form, settings, previewReady]);
 
-  if (!form || !settings) return <p className="text-sm text-gray-500">Loading…</p>;
+  if (!form || !settings) return <p className="text-sm text-gray-500">{tc('loading')}</p>;
 
   const set = <K extends keyof LookForm>(name: K, value: LookForm[K]) => {
     setForm({ ...form, [name]: value });
@@ -134,7 +138,7 @@ export function ChatLookTab({ getToken, onError }: { getToken: () => string | nu
         setForm(toForm(saved));
         setSavedAt(Date.now());
       })
-      .catch((err: unknown) => onError(err instanceof Error ? err.message : 'The look could not be saved'))
+      .catch((err: unknown) => onError(err instanceof Error ? err.message : t('saveFailed')))
       .finally(() => setIsSaving(false));
   };
 
@@ -144,32 +148,32 @@ export function ChatLookTab({ getToken, onError }: { getToken: () => string | nu
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_auto]">
       <Card>
         <CardHeader
-          title="How the chat looks"
-          description="What visitors see on your website. The preview shows the real widget; try the suggested questions in it. Real answers are on the Try it tab."
+          title={t('title')}
+          description={t('description')}
         />
         <div className="mt-6 grid gap-5 md:grid-cols-2">
-          <Field label="Bot name" error={errors.botName}>
+          <Field label={t('botName')} error={errors.botName}>
             <input className={inputClass} value={form.botName} maxLength={40} onChange={(e) => set('botName', e.target.value)} />
           </Field>
-          <Field label="Line under the name" hint="Optional, e.g. “Svarar direkt, dygnet runt”." error={errors.subtitle}>
+          <Field label={t('subtitle')} hint={t('subtitleHint')} error={errors.subtitle}>
             <input className={inputClass} value={form.subtitle} maxLength={60} onChange={(e) => set('subtitle', e.target.value)} />
           </Field>
           <div className="md:col-span-2">
             <ImageInput
-              label="Logo"
+              label={t('logo')}
               value={form.logoUrl}
               onChange={(value) => set('logoUrl', value)}
               folder="chat"
               copiesPasted={false}
-              emptyHint="Optional: shown round in the chat's header. A square image works best."
+              emptyHint={t('logoHint')}
             />
             {errors.logoUrl && <span className="mt-1 block text-xs text-red-600">{errors.logoUrl}</span>}
           </div>
-          <Field label="Colour" hint="Text on it turns white or dark by itself, so it stays readable." error={errors.color}>
+          <Field label={t('colour')} hint={t('colourHint')} error={errors.color}>
             <div className="mt-1 flex items-center gap-2">
               <input
                 type="color"
-                aria-label="Pick a colour"
+                aria-label={t('pickColour')}
                 value={/^#[0-9a-fA-F]{6}$/.test(form.color) ? form.color : '#2563eb'}
                 onChange={(e) => set('color', e.target.value)}
                 className="h-9 w-12 rounded border border-gray-300"
@@ -177,11 +181,11 @@ export function ChatLookTab({ getToken, onError }: { getToken: () => string | nu
               <input className={`${inputClass} mt-0`} value={form.color} maxLength={7} onChange={(e) => set('color', e.target.value)} />
             </div>
           </Field>
-          <Field label="Text on the button" hint="Optional, e.g. “Chatta med oss”. Empty: a round button with an icon." error={errors.launcherLabel}>
+          <Field label={t('launcherLabel')} hint={t('launcherLabelHint')} error={errors.launcherLabel}>
             <input className={inputClass} value={form.launcherLabel} maxLength={30} onChange={(e) => set('launcherLabel', e.target.value)} />
           </Field>
           <fieldset className="md:col-span-2">
-            <legend className="text-sm font-medium text-gray-700">Button icon</legend>
+            <legend className="text-sm font-medium text-gray-700">{t('launcherIcon')}</legend>
             <div className="mt-1 flex flex-wrap gap-2">
               {CHAT_LAUNCHER_ICONS.map((icon) => (
                 <label
@@ -205,53 +209,52 @@ export function ChatLookTab({ getToken, onError }: { getToken: () => string | nu
                       <path fillRule="evenodd" d={LAUNCHER_ICONS[icon].path} />
                     </svg>
                   </span>
-                  {LAUNCHER_ICONS[icon].label}
+                  {t(`icons.${icon}`)}
                 </label>
               ))}
             </div>
-            <span className="mt-1 block text-xs text-gray-500">Shown on the button, also next to its text.</span>
+            <span className="mt-1 block text-xs text-gray-500">{t('launcherIconHint')}</span>
           </fieldset>
-          <Field label="Corner" error={errors.position}>
+          <Field label={t('corner')} error={errors.position}>
             <select
               className={inputClass}
               value={form.position}
               onChange={(e) => set('position', e.target.value as ChatWidgetPosition)}
             >
-              <option value="right">Bottom right</option>
-              <option value="left">Bottom left</option>
+              <option value="right">{t('bottomRight')}</option>
+              <option value="left">{t('bottomLeft')}</option>
             </select>
           </Field>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="From the side (px)" error={errors.sideMargin}>
+            <Field label={t('sideMargin')} error={errors.sideMargin}>
               <input type="number" min={0} max={200} className={inputClass} value={form.sideMargin} onChange={(e) => set('sideMargin', e.target.value)} />
             </Field>
-            <Field label="From the bottom (px)" error={errors.bottomMargin}>
+            <Field label={t('bottomMargin')} error={errors.bottomMargin}>
               <input type="number" min={0} max={200} className={inputClass} value={form.bottomMargin} onChange={(e) => set('bottomMargin', e.target.value)} />
             </Field>
             <p className="col-span-2 -mt-1 text-xs text-gray-500">
-              Move the button when it covers something of your own, such as a cookie banner or a “back to top” button.
+              {t('marginsHint')}
             </p>
           </div>
           <div className="md:col-span-2">
-            <Field label="Greeting" hint="The first message visitors see." error={errors.greeting}>
+            <Field label={t('greeting')} hint={t('greetingHint')} error={errors.greeting}>
               <input className={inputClass} value={form.greeting} maxLength={300} onChange={(e) => set('greeting', e.target.value)} />
             </Field>
           </div>
           <div className="md:col-span-2">
-            <span className="text-sm font-medium text-gray-700">Suggested questions</span>
+            <span className="text-sm font-medium text-gray-700">{t('suggestions')}</span>
             <span className="mt-1 block text-xs text-gray-500">
-              Optional, up to {MAX_CHAT_SUGGESTIONS}: buttons under the greeting that ask the question for the visitor, e.g. “Vad kostar
-              ett skärmbyte?”. They go away once the visitor writes.
+              {t('suggestionsHint', { max: MAX_CHAT_SUGGESTIONS })}
             </span>
             <div className="mt-2 grid gap-2 md:grid-cols-2">
               {form.suggestions.map((item, index) => (
                 <input
                   key={index}
-                  aria-label={`Suggested question ${index + 1}`}
+                  aria-label={t('suggestionLabel', { number: index + 1 })}
                   className={`${inputClass} mt-0`}
                   value={item}
                   maxLength={80}
-                  placeholder={`Question ${index + 1}`}
+                  placeholder={t('suggestionPlaceholder', { number: index + 1 })}
                   onChange={(e) => setSuggestion(index, e.target.value)}
                 />
               ))}
@@ -259,15 +262,15 @@ export function ChatLookTab({ getToken, onError }: { getToken: () => string | nu
             {errors.suggestions && <span className="mt-1 block text-xs text-red-600">{errors.suggestions}</span>}
           </div>
           <Field
-            label="Greeting bubble after (seconds)"
-            hint="0: off. Otherwise 3–60: the greeting appears beside the closed button once per visit, until the visitor writes. In the preview, close the window to see it."
+            label={t('teaserDelay')}
+            hint={t('teaserDelayHint')}
             error={errors.teaserDelay}
           >
             <input type="number" min={0} max={60} className={inputClass} value={form.teaserDelay} onChange={(e) => set('teaserDelay', e.target.value)} />
           </Field>
           <Field
-            label="Pages without the chat"
-            hint={`Optional, one per line, up to ${MAX_CHAT_HIDDEN_PATHS}: a path such as /checkout, or /account* for every page starting so.`}
+            label={t('hiddenPaths')}
+            hint={t('hiddenPathsHint', { max: MAX_CHAT_HIDDEN_PATHS })}
             error={errors.hiddenPaths}
           >
             <textarea
@@ -281,17 +284,17 @@ export function ChatLookTab({ getToken, onError }: { getToken: () => string | nu
         </div>
         <div className="mt-6 flex items-center gap-3">
           <Button onClick={save} disabled={isSaving}>
-            {isSaving ? 'Saving…' : 'Save'}
+            {isSaving ? tc('saving') : tc('save')}
           </Button>
-          {savedAt && <span className="text-sm text-green-700">Saved: visitors see it on their next page</span>}
-          {Object.keys(errors).length > 0 && <span className="text-sm text-red-600">Check the marked fields</span>}
+          {savedAt && <span className="text-sm text-green-700">{t('saved')}</span>}
+          {Object.keys(errors).length > 0 && <span className="text-sm text-red-600">{tc('checkFields')}</span>}
         </div>
       </Card>
 
       <div>
         <div className="mb-2 flex items-center justify-between gap-3">
-          <span className="text-sm font-medium text-gray-700">Preview</span>
-          <div className="inline-flex rounded-md border border-gray-300 text-sm" role="group" aria-label="Preview on">
+          <span className="text-sm font-medium text-gray-700">{t('preview')}</span>
+          <div className="inline-flex rounded-md border border-gray-300 text-sm" role="group" aria-label={t('previewOn')}>
             {(Object.keys(DEVICES) as Device[]).map((id) => (
               <button
                 key={id}
@@ -300,7 +303,7 @@ export function ChatLookTab({ getToken, onError }: { getToken: () => string | nu
                 onClick={() => setDevice(id)}
                 className={`px-3 py-1 first:rounded-l-md last:rounded-r-md ${device === id ? 'bg-indigo-600 text-white' : 'bg-white text-gray-700 hover:bg-gray-50'}`}
               >
-                {DEVICES[id].label}
+                {t(`devices.${id}`)}
               </button>
             ))}
           </div>
@@ -308,7 +311,7 @@ export function ChatLookTab({ getToken, onError }: { getToken: () => string | nu
         <iframe
           key={device}
           ref={frame}
-          title="Chat preview"
+          title={t('previewTitle')}
           // allow-forms: the widget's message and contact forms send through their submit
           // event, which a sandbox without it never fires; still no allow-same-origin
           sandbox="allow-scripts allow-forms"
@@ -317,7 +320,7 @@ export function ChatLookTab({ getToken, onError }: { getToken: () => string | nu
           height={shown.height}
           className="rounded-lg border border-gray-300 bg-white"
         />
-        <p className="mt-2 max-w-[440px] text-xs text-gray-500">Not saved until you press Save. The window opens at once here; on your website it opens when a visitor presses the button.</p>
+        <p className="mt-2 max-w-[440px] text-xs text-gray-500">{t('previewNote')}</p>
       </div>
     </div>
   );

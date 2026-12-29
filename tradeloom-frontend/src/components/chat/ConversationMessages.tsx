@@ -1,3 +1,4 @@
+import { useTranslations } from 'use-intl';
 import type { ChatConversationMessage } from '@/types';
 import { BotReply } from './BotReply';
 
@@ -6,6 +7,7 @@ export const formatChatTime = (iso: string) =>
 
 /** A conversation as the shop reads it: the visitor on the right, the bot on the left, its replies formatted as the widget shows them, with the visitor's thumbs. Never HTML. */
 export function ConversationMessages({ messages, empty }: { messages: ChatConversationMessage[]; empty: string }) {
+  const t = useTranslations('chat');
   if (messages.length === 0) return <p className="text-sm text-gray-500">{empty}</p>;
   return (
     <ol className="space-y-2 max-h-[28rem] overflow-y-auto rounded-lg border border-gray-200 bg-gray-50 p-3">
@@ -22,10 +24,10 @@ export function ConversationMessages({ messages, empty }: { messages: ChatConver
           >
             {m.role === 'user' ? <div className="whitespace-pre-wrap">{m.text}</div> : <BotReply text={m.text} />}
             <div className={`mt-1 text-xs ${m.role === 'user' ? 'text-indigo-200' : 'text-gray-500'}`}>
-              {m.role === 'user' ? 'Visitor' : 'Bot'} · {formatChatTime(m.createdAt)}
-              {m.notAnswered && ' · not answered'}
-              {m.feedback === 'up' && <span className="text-green-700"> · 👍 the visitor found it helpful</span>}
-              {m.feedback === 'down' && <span className="font-medium text-red-700"> · 👎 the visitor found it not helpful</span>}
+              {m.role === 'user' ? t('visitor') : t('bot')} · {formatChatTime(m.createdAt)}
+              {m.notAnswered && ` · ${t('notAnswered')}`}
+              {m.feedback === 'up' && <span className="text-green-700"> · {t('helpful')}</span>}
+              {m.feedback === 'down' && <span className="font-medium text-red-700"> · {t('notHelpful')}</span>}
             </div>
           </div>
         </li>

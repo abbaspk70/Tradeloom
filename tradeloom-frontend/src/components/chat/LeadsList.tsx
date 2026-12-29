@@ -1,10 +1,13 @@
 'use client';
 
+import { useTranslations } from 'use-intl';
+
 import { useCallback, useEffect, useState } from 'react';
 import { chatApi, locationApi } from '@/lib/api';
 import { Card, Pagination } from '@/components/ui';
 import { LeadModal } from './LeadModal';
-import { LEADS_CHANGED_EVENT, LEAD_STATUS_COLORS, LEAD_STATUS_LABELS, leadReason, locationName } from './chat-lead';
+import { LEADS_CHANGED_EVENT, LEAD_STATUS_COLORS, locationName } from './chat-lead';
+import { useLeadLabels } from './use-lead-labels';
 import type { ChatLeadListItem, ChatLeadStatus, PageMeta, ShopLocation } from '@/types';
 
 interface LeadsListProps {
@@ -13,16 +16,14 @@ interface LeadsListProps {
 }
 
 const message = (err: unknown, fallback: string) => (err instanceof Error ? err.message : fallback);
-const FILTERS: { value: ChatLeadStatus | ''; label: string }[] = [
-  { value: 'new', label: 'New' },
-  { value: 'contacted', label: 'Contacted' },
-  { value: 'booked', label: 'Booked' },
-  { value: 'closed', label: 'Closed' },
-  { value: '', label: 'All' },
-];
+// The status filters in order; '' is All
+const FILTERS: (ChatLeadStatus | '')[] = ['new', 'contacted', 'booked', 'closed', ''];
 
 /** The contact forms visitors sent from the chat, newest first; one opens in a window. */
 export function LeadsList({ getToken, onError }: LeadsListProps) {
+  const t = useTranslations('leads');
+  const tc = useTranslations('common');
+  const labels = useLeadLabels();
   const [status, setStatus] = useState<ChatLeadStatus | ''>('new');
   // A shop with several locations filters by one and sees each lead's
   const [locations, setLocations] = useState<ShopLocation[]>([]);
@@ -52,12 +53,12 @@ export function LeadsList({ getToken, onError }: LeadsListProps) {
         if (!cancelled) setLocations(loaded);
       })
       .catch((err: unknown) => {
-        if (!cancelled) onError(message(err, 'Failed to load the locations'));
+        if (!cancelled) onError(message(err, t('loadLocationsFailed')));
       });
     return () => {
       cancelled = true;
     };
-  }, [getToken, onError]);
+  }, [getToken, onError, t]);
   const isLoading = loadedKey !== requestKey;
 
   useEffect(() => {
@@ -70,7 +71,7 @@ export function LeadsList({ getToken, onError }: LeadsListProps) {
         if (!cancelled) setResult({ rows: answer.data, meta: answer.meta });
       })
       .catch((err: unknown) => {
-        if (!cancelled) onError(message(err, 'Failed to load the leads'));
+        if (!cancelled) onError(message(err, t('loadFailed')));
       })
       .finally(() => {
         if (!cancelled) setLoadedKey(requestKey);
@@ -78,30 +79,30 @@ export function LeadsList({ getToken, onError }: LeadsListProps) {
     return () => {
       cancelled = true;
     };
-  }, [getToken, locationId, onError, page, requestKey, status]);
+  }, [getToken, locationId, onError, page, requestKey, status, t]);
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         {FILTERS.map((filter) => (
           <button
-            key={filter.label}
+            key={filter || 'all'}
             onClick={() => {
-              setStatus(filter.value);
+              setStatus(filter);
               setPage(1);
             }}
             className={`px-3 py-1.5 text-sm rounded-full border ${
-              status === filter.value
+              status === filter
                 ? 'border-indigo-600 bg-indigo-50 text-indigo-700 font-medium'
                 : 'border-gray-300 text-gray-600 hover:bg-gray-50'
             }`}
           >
-            {filter.label}
+            {filter ? labels.status(filter) : tc('all')}
           </button>
         ))}
         {several && (
           <select
-            aria-label="Location"
+            aria-label={tc('location')}
             value={locationId}
             onChange={(e) => {
               setLocationId(e.target.value);
@@ -109,7 +110,7 @@ export function LeadsList({ getToken, onError }: LeadsListProps) {
             }}
             className="rounded-md border border-gray-300 px-2 py-1.5 text-sm text-gray-700"
           >
-            <option value="">All locations</option>
+            <option value="">{tc('allLocations')}</option>
             {locations.map((location) => (
               <option key={location.id} value={location.id}>
                 {location.name}
@@ -117,31 +118,31 @@ export function LeadsList({ getToken, onError }: LeadsListProps) {
             ))}
           </select>
         )}
-        {isLoading && <span className="text-sm text-gray-500">Loading…</span>}
+        {isLoading && <span className="text-sm text-gray-500">{tc('loading')}</span>}
       </div>
 
       <Card>
         {result && result.rows.length === 0 ? (
           <p className="p-6 text-sm text-gray-500 text-center">
             {locationId
-              ? 'No leads here for this location.'
+              ? t('noneForLocation')
               : status === 'new'
-                ? 'No new leads.'
+                ? t('noneNew')
                 : status
-                  ? 'No leads with this status.'
-                  : 'No leads yet.'}
+                  ? t('noneWithStatus')
+                  : t('none')}
           </p>
         ) : (
           <div className="overflow-x-auto">
             <table className="min-w-full text-sm">
               <thead className="bg-gray-50 text-left text-gray-600">
                 <tr>
-                  <th className="px-4 py-2 font-medium">Sent</th>
-                  <th className="px-4 py-2 font-medium">Visitor</th>
-                  <th className="px-4 py-2 font-medium">Question</th>
-                  {several && <th className="px-4 py-2 font-medium">Location</th>}
-                  <th className="px-4 py-2 font-medium">Why the form</th>
-                  <th className="px-4 py-2 font-medium">Status</th>
+                  <th className="px-4 py-2 font-medium">{t('sent')}</th>
+                  <th className="px-4 py-2 font-medium">{t('visitor')}</th>
+                  <th className="px-4 py-2 font-medium">{t('question')}</th>
+                  {several && <th className="px-4 py-2 font-medium">{tc('location')}</th>}
+                  <th className="px-4 py-2 font-medium">{t('whyForm')}</th>
+                  <th className="px-4 py-2 font-medium">{t('statusColumn')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
@@ -157,18 +158,18 @@ export function LeadsList({ getToken, onError }: LeadsListProps) {
                     <td className="px-4 py-2 max-w-md truncate" title={row.question}>
                       {row.question}
                       {row.bookedTime ? (
-                        <div className="text-xs text-green-700 truncate">Booked: {row.bookedTime}</div>
+                        <div className="text-xs text-green-700 truncate">{t('bookedTime', { time: row.bookedTime })}</div>
                       ) : (
-                        row.preferredTime && <div className="text-xs text-gray-500 truncate">Suits: {row.preferredTime}</div>
+                        row.preferredTime && <div className="text-xs text-gray-500 truncate">{t('suits', { time: row.preferredTime })}</div>
                       )}
                     </td>
                     {several && (
                       <td className="px-4 py-2 text-gray-600">{locationName(locations, row.locationId) ?? '–'}</td>
                     )}
-                    <td className="px-4 py-2 text-gray-600">{leadReason(row.reason)}</td>
+                    <td className="px-4 py-2 text-gray-600">{labels.reason(row.reason)}</td>
                     <td className="px-4 py-2">
                       <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${LEAD_STATUS_COLORS[row.status]}`}>
-                        {LEAD_STATUS_LABELS[row.status]}
+                        {labels.status(row.status)}
                       </span>
                     </td>
                   </tr>

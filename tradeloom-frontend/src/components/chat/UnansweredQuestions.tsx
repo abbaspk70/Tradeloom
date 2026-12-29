@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useTranslations } from 'use-intl';
 import { chatApi } from '@/lib/api';
 import { Card } from '@/components/ui';
 import { ConversationModal } from './ConversationModal';
@@ -17,6 +18,8 @@ const message = (err: unknown, fallback: string) => (err instanceof Error ? err.
 
 /** What visitors asked that the bot could not answer, similar questions together, most asked first. */
 export function UnansweredQuestions({ getToken, onError }: UnansweredQuestionsProps) {
+  const t = useTranslations('unanswered');
+  const tc = useTranslations('common');
   const [result, setResult] = useState<ChatUnanswered | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   // Bumped after a delete so the questions are read again
@@ -37,26 +40,28 @@ export function UnansweredQuestions({ getToken, onError }: UnansweredQuestionsPr
         if (!cancelled) setResult(answer);
       })
       .catch((err: unknown) => {
-        if (!cancelled) onError(message(err, 'Failed to load the unanswered questions'));
+        if (!cancelled) onError(message(err, t('loadFailed')));
       });
     return () => {
       cancelled = true;
     };
-  }, [getToken, onError, reload]);
+  }, [getToken, onError, reload, t]);
 
-  if (!result) return <p className="text-sm text-gray-500">Loading…</p>;
+  if (!result) return <p className="text-sm text-gray-500">{tc('loading')}</p>;
 
   return (
     <div className="space-y-4">
       <p className="text-sm text-gray-600">
         {result.questions === 0
-          ? 'The bot has answered every question on your website.'
-          : `${result.questions.toLocaleString('sv-SE')} ${result.questions === 1 ? 'question' : 'questions'} in ${result.groups.length} ${result.groups.length === 1 ? 'group' : 'groups'}.`}{' '}
-        Add what is missing under{' '}
-        <Link href="/chat" className="text-indigo-700 underline">
-          Chatbot → Knowledge
-        </Link>{' '}
-        (your own questions and answers), or to the records the bot reads.
+          ? t('allAnswered')
+          : t('summary', { questions: result.questions, groups: result.groups.length })}{' '}
+        {t.rich('addMissing', {
+          link: (chunks) => (
+            <Link href="/chat?tab=knowledge" className="text-indigo-700 underline">
+              {chunks}
+            </Link>
+          ),
+        })}
       </p>
 
       {result.groups.map((group) => (
@@ -65,7 +70,7 @@ export function UnansweredQuestions({ getToken, onError }: UnansweredQuestionsPr
             <div className="flex flex-wrap items-baseline gap-x-3">
               <h3 className="font-medium text-gray-900">{group.questions[0].text}</h3>
               <span className="text-sm text-gray-500">
-                asked {group.count} {group.count === 1 ? 'time' : 'times'}, last {formatChatTime(group.lastAskedAt)}
+                {t('asked', { count: group.count, time: formatChatTime(group.lastAskedAt) })}
               </span>
             </div>
             <ul className="space-y-1">
@@ -81,7 +86,7 @@ export function UnansweredQuestions({ getToken, onError }: UnansweredQuestionsPr
               ))}
             </ul>
             {group.count > group.questions.length && (
-              <p className="text-xs text-gray-500">The newest {group.questions.length} are shown.</p>
+              <p className="text-xs text-gray-500">{t('newestShown', { count: group.questions.length })}</p>
             )}
           </div>
         </Card>

@@ -1,6 +1,6 @@
 # The dashboard's languages
 
-Noted 2026-12-29 (Known Debt → Dashboard language). Status: **step 1 built 2026-12-29** (not deployed).
+Noted 2026-12-29 (Known Debt → Dashboard language). Status: **step 1 built 2026-12-29**, step 2 being built (2a, the Chat screens, built 2026-12-29); not deployed.
 
 ## Problem
 
@@ -63,6 +63,16 @@ too, and reworded while their screens are moved, not in a separate pass first.
    (step 4).
 2. The screens a Chat or Chat Pro shop uses: Chat (all tabs), Leads, Conversations,
    Unanswered questions, Settings (business profile, locations, team, billing, emails).
+   **2a built 2026-12-29**: every Chat tab (Settings, Look, On your website, Knowledge with
+   the chat-only services, the questions, the pages' FAQ and the web pages, Try it, Usage),
+   Leads, Conversations and Unanswered questions; numbers, months and dates in the reader's
+   language (`useLocaleTag`). Left for step 4: the field errors of the Zod contracts
+   (`fieldErrors`), the server's reasons for skipped web pages, and the chat-only services'
+   CSV file (its column names stay English, the import also reads them in Swedish; its row
+   errors). The chat's own language (Settings → Language of the buttons and notes) is the
+   widget's and stays separate from the dashboard's. Shared pieces moved with it: `Pagination`
+   (so every paginated list shows "Visar 1–50 av …" already) and `CardHeader` (its buttons
+   never wrap: Swedish labels are longer). 2b: Settings.
 3. Tradeloom's own emails to the shop, in the shop's language (as the visitor emails are).
 4. Error messages: codes from the API, texts in the message files.
 5. The catalogue screens (Chat Pro): entities, pages, services, service types.

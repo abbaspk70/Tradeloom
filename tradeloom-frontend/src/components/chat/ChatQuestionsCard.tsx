@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'use-intl';
 import { CHAT_ANSWER_MAX_LENGTH, CHAT_QUESTION_MAX_LENGTH, MAX_CHAT_QUESTIONS, type ChatLanguage } from '@tradeloom/contracts';
 import { chatApi } from '@/lib/api';
 import type { ChatQuestion } from '@/types';
@@ -30,6 +31,8 @@ export function ChatQuestionsCard({
   onError: (message: string) => void;
   onChanged: () => void;
 }) {
+  const t = useTranslations('chat.questions');
+  const tc = useTranslations('common');
   const [questions, setQuestions] = useState<ChatQuestion[] | null>(null);
   const [reload, setReload] = useState(0);
   const [editing, setEditing] = useState<Editing | null>(null);
@@ -64,12 +67,12 @@ export function ChatQuestionsCard({
         if (!cancelled) setQuestions(list);
       })
       .catch((err: unknown) => {
-        if (!cancelled) onError(err instanceof Error ? err.message : 'The questions could not be loaded');
+        if (!cancelled) onError(err instanceof Error ? err.message : t('loadFailed'));
       });
     return () => {
       cancelled = true;
     };
-  }, [getToken, onError, reload]);
+  }, [getToken, onError, reload, t]);
 
   const run = (action: (token: string) => Promise<unknown>, failure: string, after?: () => void) => {
     const token = getToken();
@@ -90,7 +93,7 @@ export function ChatQuestionsCard({
     const data = { question: editing.question.trim(), answer: editing.answer.trim() };
     run(
       (token) => (editing.id ? chatApi.updateQuestion(token, editing.id, data) : chatApi.createQuestion(token, data)),
-      'The question could not be saved',
+      t('saveFailed'),
       () => setEditing(null),
     );
   };
@@ -98,20 +101,20 @@ export function ChatQuestionsCard({
   return (
     <Card>
       <CardHeader
-        title="Your questions and answers"
-        description="What the bot should know beyond your prices, opening hours and contacts: e.g. whether customers need to book, how they can pay, or services without a fixed price. Write the answer as you would say it to a customer."
+        title={t('title')}
+        description={t('description')}
         actions={
           questions && questions.length < MAX_CHAT_QUESTIONS ? (
             <Button size="sm" onClick={() => setEditing({ id: null, question: '', answer: '' })}>
-              Add
+              {t('add')}
             </Button>
           ) : undefined
         }
       />
       {!questions ? (
-        <p className="mt-4 text-sm text-gray-500">Loading…</p>
+        <p className="mt-4 text-sm text-gray-500">{tc('loading')}</p>
       ) : questions.length === 0 ? (
-        <p className="mt-4 text-sm text-gray-500">None yet. Without them the bot says it does not know and offers the contact form.</p>
+        <p className="mt-4 text-sm text-gray-500">{t('none')}</p>
       ) : (
         <ul className="mt-4 divide-y divide-gray-100">
           {questions.map((item) => (
@@ -127,19 +130,19 @@ export function ChatQuestionsCard({
                   disabled={busy}
                   onClick={() => setEditing({ id: item.id, question: item.question, answer: item.answer })}
                 >
-                  Edit
+                  {t('edit')}
                 </Button>
                 <Button
                   size="sm"
                   variant="danger"
                   disabled={busy}
                   onClick={() => {
-                    if (confirm(`Remove “${item.question}”? The bot stops using it at once.`)) {
-                      run((token) => chatApi.deleteQuestion(token, item.id), 'The question could not be removed');
+                    if (confirm(t('confirmRemove', { question: item.question }))) {
+                      run((token) => chatApi.deleteQuestion(token, item.id), t('removeFailed'));
                     }
                   }}
                 >
-                  Remove
+                  {t('remove')}
                 </Button>
               </div>
             </li>
@@ -157,7 +160,7 @@ export function ChatQuestionsCard({
         />
       )}
 
-      <Modal isOpen={editing !== null} onClose={() => setEditing(null)} title={editing?.id ? 'Edit question' : 'Add a question'} size="lg">
+      <Modal isOpen={editing !== null} onClose={() => setEditing(null)} title={editing?.id ? t('editTitle') : t('addTitle')} size="lg">
         {editing && (
           <form
             className="space-y-4"
@@ -167,32 +170,32 @@ export function ChatQuestionsCard({
             }}
           >
             <label className="block">
-              <span className="text-sm font-medium text-gray-700">Question</span>
+              <span className="text-sm font-medium text-gray-700">{t('question')}</span>
               <input
                 className={inputClass}
                 value={editing.question}
                 maxLength={CHAT_QUESTION_MAX_LENGTH}
-                placeholder="Behöver jag boka tid?"
+                placeholder={t('questionPlaceholder')}
                 onChange={(e) => setEditing({ ...editing, question: e.target.value })}
               />
             </label>
             <label className="block">
-              <span className="text-sm font-medium text-gray-700">Answer</span>
+              <span className="text-sm font-medium text-gray-700">{t('answer')}</span>
               <textarea
                 className={inputClass}
                 rows={4}
                 value={editing.answer}
                 maxLength={CHAT_ANSWER_MAX_LENGTH}
-                placeholder="Nej, du kan komma in utan att boka under våra öppettider."
+                placeholder={t('answerPlaceholder')}
                 onChange={(e) => setEditing({ ...editing, answer: e.target.value })}
               />
             </label>
             <div className="flex justify-end gap-2">
               <Button type="button" variant="secondary" onClick={() => setEditing(null)}>
-                Cancel
+                {tc('cancel')}
               </Button>
               <Button type="submit" disabled={busy || !editing.question.trim() || !editing.answer.trim()}>
-                Save
+                {tc('save')}
               </Button>
             </div>
           </form>
@@ -204,11 +207,12 @@ export function ChatQuestionsCard({
 
 /** Questions visitors often ask that the shop has not answered yet: one click opens Add with it */
 function Suggestions({ questions, onPick }: { questions: string[]; onPick: (question: string) => void }) {
+  const t = useTranslations('chat.questions');
   if (questions.length === 0) return null;
   return (
     <div className="mt-4 border-t border-gray-100 pt-4">
-      <p className="text-sm font-medium text-gray-700">Questions visitors often ask</p>
-      <p className="mt-0.5 text-xs text-gray-500">Pick one to write your answer; leave out what does not fit your shop.</p>
+      <p className="text-sm font-medium text-gray-700">{t('suggestionsTitle')}</p>
+      <p className="mt-0.5 text-xs text-gray-500">{t('suggestionsHint')}</p>
       <div className="mt-2 flex flex-wrap gap-2">
         {questions.map((question) => (
           <button

@@ -1,18 +1,13 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'use-intl';
 import { chatApi, ApiError } from '@/lib/api';
 import { parseCSV } from '@/lib/csv';
 import type { ChatSimpleServiceImportResult, SaveChatSimpleServiceData } from '@/types';
 import { Button, Modal } from '@/components/ui';
-import { readSimpleServiceCsv } from './simple-service-csv';
+import { SIMPLE_SERVICE_COLUMNS, readSimpleServiceCsv } from './simple-service-csv';
 
-const ACTION_LABELS: Record<ChatSimpleServiceImportResult['rows'][number]['action'], string> = {
-  create: 'New',
-  update: 'Changed',
-  unchanged: 'No change',
-  remove: 'Removed',
-};
 
 type Step =
   | { kind: 'choose' }
@@ -34,6 +29,8 @@ export function ChatSimpleServicesImportModal({
   getToken: () => string | null;
   onImported: (result: ChatSimpleServiceImportResult) => void;
 }) {
+  const t = useTranslations('chat.simpleServices.import');
+  const tc = useTranslations('common');
   const [step, setStep] = useState<Step>({ kind: 'choose' });
   const [busy, setBusy] = useState(false);
   // The file becomes the list: services it does not name are removed (off by default)
@@ -45,7 +42,7 @@ export function ChatSimpleServicesImportModal({
     onClose();
   };
   const failed = (err: unknown) =>
-    setStep({ kind: 'errors', errors: [err instanceof ApiError || err instanceof Error ? err.message : 'The file could not be read'] });
+    setStep({ kind: 'errors', errors: [err instanceof ApiError || err instanceof Error ? err.message : t('readFailed')] });
 
   // The server's dry run: what the file would add, change and (when asked) remove
   const preview = async (rows: SaveChatSimpleServiceData[], remove: boolean) => {
@@ -82,7 +79,7 @@ export function ChatSimpleServicesImportModal({
     const token = getToken();
     if (step.kind !== 'preview' || !token) return;
     const { removed } = step.result;
-    if (removed > 0 && !confirm(`Remove ${removed === 1 ? 'one service' : `${removed} services`} that the file does not name? The bot stops quoting ${removed === 1 ? 'it' : 'them'} at once.`)) {
+    if (removed > 0 && !confirm(t('confirmRemove', { count: removed }))) {
       return;
     }
     setBusy(true);
@@ -100,21 +97,22 @@ export function ChatSimpleServicesImportModal({
 
   const changes = step.kind === 'preview' ? step.result.created + step.result.updated + step.result.removed : 0;
   return (
-    <Modal isOpen={isOpen} onClose={close} title="Import services from a CSV file" size="2xl">
+    <Modal isOpen={isOpen} onClose={close} title={t('title')} size="2xl">
       <div className="space-y-4 text-sm">
         <p className="text-gray-700">
-          One service per row, with the columns <span className="font-medium">Service, Category, Price, Price to, From price, Time, Description, Link, Booking link</span>{' '}
-          (only Service is needed; Export CSV gives you a file to start from). A service with the same name is updated and the rest
-          are added. Each row is the whole service: an empty cell clears that field.
+          {t.rich('intro', {
+            columns: SIMPLE_SERVICE_COLUMNS.map((column) => column.label).join(', '),
+            strong: (chunks) => <span className="font-medium">{chunks}</span>,
+          })}
         </p>
         <label className="flex items-start gap-2">
           <input type="checkbox" className="mt-0.5" checked={removeMissing} disabled={busy} onChange={(e) => toggleRemove(e.target.checked)} />
           <span className="text-gray-700">
-            Also remove the services that are not in the file <span className="text-gray-500">(the file becomes your whole list)</span>
+            {t.rich('removeMissing', { muted: (chunks) => <span className="text-gray-500">{chunks}</span> })}
           </span>
         </label>
         <label className="block">
-          <span className="sr-only">CSV file</span>
+          <span className="sr-only">{t('file')}</span>
           <input
             type="file"
             accept=".csv,text/csv"
@@ -126,23 +124,23 @@ export function ChatSimpleServicesImportModal({
             className="block text-sm"
           />
         </label>
-        {busy && <p className="text-gray-500">Checking…</p>}
+        {busy && <p className="text-gray-500">{t('checking')}</p>}
         {step.kind === 'errors' && (
           <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-red-700">
-            <p className="font-medium">Nothing was imported. Fix the file and choose it again:</p>
+            <p className="font-medium">{t('nothingImported')}</p>
             <ul className="mt-2 list-disc space-y-1 pl-5">
               {step.errors.slice(0, 20).map((error) => (
                 <li key={error}>{error}</li>
               ))}
             </ul>
-            {step.errors.length > 20 && <p className="mt-2">…and {step.errors.length - 20} more</p>}
+            {step.errors.length > 20 && <p className="mt-2">{t('more', { count: step.errors.length - 20 })}</p>}
           </div>
         )}
         {step.kind === 'preview' && (
           <>
             <p className="font-medium text-gray-900">
-              {step.result.created} new, {step.result.updated} changed, {step.result.unchanged} without changes
-              {step.result.removed > 0 && <span className="text-red-700">, {step.result.removed} removed</span>}
+              {t('summary', { created: step.result.created, updated: step.result.updated, unchanged: step.result.unchanged })}
+              {step.result.removed > 0 && <span className="text-red-700">{t('summaryRemoved', { removed: step.result.removed })}</span>}
             </p>
             <div className="max-h-72 overflow-y-auto rounded-md border border-gray-200">
               <table className="min-w-full divide-y divide-gray-100">
@@ -153,7 +151,7 @@ export function ChatSimpleServicesImportModal({
                       <td
                         className={`px-3 py-1.5 text-right ${row.action === 'unchanged' ? 'text-gray-500' : row.action === 'remove' ? 'text-red-700' : 'text-gray-700'}`}
                       >
-                        {ACTION_LABELS[row.action]}
+                        {t(`actions.${row.action}`)}
                       </td>
                     </tr>
                   ))}
@@ -162,10 +160,10 @@ export function ChatSimpleServicesImportModal({
             </div>
             <div className="flex justify-end gap-2">
               <Button variant="secondary" onClick={close} disabled={busy}>
-                Cancel
+                {tc('cancel')}
               </Button>
               <Button onClick={() => void apply()} disabled={busy || changes === 0}>
-                {changes === 0 ? 'Nothing to import' : step.result.removed > 0 ? 'Import and remove' : `Import ${changes === 1 ? 'one service' : `${changes} services`}`}
+                {changes === 0 ? t('nothingToImport') : step.result.removed > 0 ? t('importAndRemove') : t('importCount', { count: changes })}
               </Button>
             </div>
           </>

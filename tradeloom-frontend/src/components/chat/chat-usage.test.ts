@@ -5,6 +5,7 @@ describe('monthLabel', () => {
   it('names the month in English', () => {
     expect(monthLabel('2026-12')).toBe('December 2026');
     expect(monthLabel('2027-01')).toBe('January 2027');
+    expect(monthLabel('2026-12', 'sv-SE')).toBe('december 2026');
   });
 });
 

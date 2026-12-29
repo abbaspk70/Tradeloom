@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useTranslations } from 'use-intl';
 import { CHAT_MESSAGE_MAX_LENGTH } from '@tradeloom/contracts';
 import { chatApi } from '@/lib/api';
 import { Button, Card, CardHeader } from '@/components/ui';
@@ -18,6 +19,7 @@ interface Line {
  * contact form, a note says so.
  */
 export function ChatTryTab({ getToken }: { getToken: () => string | null }) {
+  const t = useTranslations('chat.try');
   const [lines, setLines] = useState<Line[]>([]);
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [message, setMessage] = useState('');
@@ -41,15 +43,15 @@ export function ChatTryTab({ getToken }: { getToken: () => string | null }) {
         setConversationId(reply.conversationId);
         const added: Line[] = [];
         if (reply.reply) added.push({ kind: 'bot', text: reply.reply });
-        if (reply.limit === 'conversation') added.push({ kind: 'note', text: 'The conversation reached its limit of messages.' });
-        if (reply.limit === 'allowance') added.push({ kind: 'note', text: "This month's messages are used up." });
-        if (reply.handOff) added.push({ kind: 'note', text: 'On the website the visitor now sees the contact form.' });
+        if (reply.limit === 'conversation') added.push({ kind: 'note', text: t('conversationLimit') });
+        if (reply.limit === 'allowance') added.push({ kind: 'note', text: t('allowanceUsed') });
+        if (reply.handOff) added.push({ kind: 'note', text: t('formShown') });
         setLines((current) => [...current, ...added]);
       })
       .catch((err: unknown) => {
         setLines((current) => [
           ...current,
-          { kind: 'error', text: err instanceof Error ? err.message : 'The bot could not answer' },
+          { kind: 'error', text: err instanceof Error ? err.message : t('failed') },
         ]);
       })
       .finally(() => setBusy(false));
@@ -63,16 +65,16 @@ export function ChatTryTab({ getToken }: { getToken: () => string | null }) {
   return (
     <Card>
       <CardHeader
-        title="Try it"
-        description="Ask the bot what your visitors would ask. It answers from what it knows, like on your website; each answer counts in this month's messages."
+        title={t('title')}
+        description={t('description')}
         actions={
           <Button size="sm" variant="secondary" onClick={restart} disabled={busy || lines.length === 0}>
-            New conversation
+            {t('newConversation')}
           </Button>
         }
       />
       <div ref={logRef} className="mt-4 h-96 space-y-2 overflow-y-auto rounded-md border border-gray-200 bg-gray-50 p-4">
-        {lines.length === 0 && <p className="text-sm text-gray-500">E.g. “What does a new screen cost?” or “When are you open?”</p>}
+        {lines.length === 0 && <p className="text-sm text-gray-500">{t('example')}</p>}
         {lines.map((line, index) => (
           <div
             key={index}
@@ -89,7 +91,7 @@ export function ChatTryTab({ getToken }: { getToken: () => string | null }) {
             {line.kind === 'bot' ? <BotReply text={line.text} /> : line.text}
           </div>
         ))}
-        {busy && <p className="text-sm italic text-gray-500">Writing…</p>}
+        {busy && <p className="text-sm italic text-gray-500">{t('writing')}</p>}
       </div>
       <form
         className="mt-3 flex gap-2"
@@ -102,12 +104,12 @@ export function ChatTryTab({ getToken }: { getToken: () => string | null }) {
           className="flex-1 rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
           value={message}
           maxLength={CHAT_MESSAGE_MAX_LENGTH}
-          placeholder="Write a message…"
-          aria-label="Message"
+          placeholder={t('placeholder')}
+          aria-label={t('message')}
           onChange={(e) => setMessage(e.target.value)}
         />
         <Button type="submit" disabled={busy || !message.trim()}>
-          Send
+          {t('send')}
         </Button>
       </form>
     </Card>

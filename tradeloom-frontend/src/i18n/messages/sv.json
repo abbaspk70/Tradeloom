@@ -10,7 +10,14 @@
     "saving": "Sparar…",
     "loading": "Laddar…",
     "save": "Spara",
-    "cancel": "Avbryt"
+    "cancel": "Avbryt",
+    "dismiss": "Stäng",
+    "all": "Alla",
+    "location": "Plats",
+    "allLocations": "Alla platser",
+    "notChosen": "Inte vald",
+    "saved": "Sparat",
+    "checkFields": "Kontrollera de markerade fälten"
   },
   "features": {
     "chat": "Chatt",
@@ -277,5 +284,507 @@
     "languageText": "Språket Tradeloom visas på för dig, på alla enheter du loggar in på.",
     "language": "Språk",
     "asBrowser": "Som min webbläsare"
+  },
+  "chat": {
+    "title": "Chatt",
+    "description": "En chattbot på din egen webbplats som svarar besökare utifrån dina tjänster, priser, platser och öppettider, och skickar dem vidare till dig med ett kontaktformulär när den inte kan hjälpa.",
+    "tabs": {
+      "settings": "Inställningar",
+      "look": "Utseende",
+      "website": "På din webbplats",
+      "knowledge": "Kunskap",
+      "try": "Testa",
+      "usage": "Användning"
+    },
+    "visitor": "Besökare",
+    "bot": "Bot",
+    "notAnswered": "inte besvarad",
+    "helpful": "👍 besökaren tyckte att svaret hjälpte",
+    "notHelpful": "👎 besökaren tyckte inte att svaret hjälpte",
+    "try": {
+      "title": "Testa",
+      "description": "Fråga boten det dina besökare skulle fråga. Den svarar utifrån det den vet, precis som på din webbplats; varje svar räknas in i månadens meddelanden.",
+      "newConversation": "Ny konversation",
+      "example": "T.ex. ”Vad kostar en ny skärm?” eller ”När har ni öppet?”",
+      "writing": "Skriver…",
+      "placeholder": "Skriv ett meddelande…",
+      "message": "Meddelande",
+      "send": "Skicka",
+      "conversationLimit": "Konversationen har nått sin gräns för antal meddelanden.",
+      "allowanceUsed": "Månadens meddelanden är slut.",
+      "formShown": "På webbplatsen ser besökaren nu kontaktformuläret.",
+      "failed": "Boten kunde inte svara"
+    },
+    "usage": {
+      "loadFailed": "Användningen kunde inte laddas",
+      "thisMonth": "Denna månad: {month}",
+      "answeredOf": "{answered} av {allowance} meddelanden besvarade ({percent} %).",
+      "progressLabel": "Besvarade meddelanden denna månad",
+      "emailsNote": "Företagets administratörer får ett mejl vid 80 % och vid 100 %. När alla är använda visar chatten kontaktformuläret i stället för att svara, tills månaden är slut.",
+      "extraNote": "Meddelandena per månad räknar med extra meddelanden som köpts denna månad. <link>Köp extra meddelanden</link>",
+      "lastTwelve": "De senaste tolv månaderna",
+      "month": "Månad",
+      "tableNote": "Bara siffror utan text, sparas ett år. Håll muspekaren över en kolumns namn för att se vad den räknar.",
+      "columns": {
+        "answered": {
+          "label": "Besvarade",
+          "title": "Meddelanden som chatten besvarade, Testa inräknat (de räknas in i meddelandena per månad)"
+        },
+        "conversations": {
+          "label": "Konversationer",
+          "title": "Konversationer som startats på din webbplats"
+        },
+        "notAnswered": {
+          "label": "Inte besvarade",
+          "title": "Svar där chatten inte hade något att svara med"
+        },
+        "handedOff": {
+          "label": "Kontaktformulär visat",
+          "title": "Konversationer där kontaktformuläret visades"
+        },
+        "overAllowance": {
+          "label": "Över gränsen",
+          "title": "Meddelanden som inte besvarades eftersom månadens meddelanden var slut"
+        },
+        "leads": {
+          "label": "Förfrågningar",
+          "title": "Skickade kontaktformulär"
+        },
+        "leadsContacted": {
+          "label": "Kontaktade",
+          "title": "Förfrågningar som markerades som kontaktade för första gången under månaden"
+        }
+      }
+    },
+    "website": {
+      "loadFailed": "Chattnycklarna kunde inte laddas",
+      "copyFailed": "Kopieringen misslyckades; markera raden och kopiera den",
+      "addTitle": "Lägg till chatten på din webbplats",
+      "addDescription": "Klistra in den här raden på varje sida på din webbplats, precis före {tag} (på Shopify: temats theme.liquid). Chatten visas när den är påslagen och webbplatsen är en av de tillåtna under Inställningar.",
+      "copy": "Kopiera",
+      "copied": "Kopierad",
+      "keyFirst": "Skapa en chattnyckel först; raden byggs av den.",
+      "createFailed": "Nyckeln kunde inte skapas",
+      "makeKey": "Skapa en nyckel",
+      "keysTitle": "Chattnycklar",
+      "keysDescription": "En nyckel pekar ut ditt företags chatt och ger ingen annan behörighet. Så byter du: skapa en ny nyckel, klistra in den nya raden och återkalla sedan den gamla nyckeln. Högst {max} fungerar samtidigt.",
+      "newKey": "Ny nyckel",
+      "noKeys": "Inga nycklar än.",
+      "key": "Nyckel",
+      "made": "Skapad",
+      "state": "Läge",
+      "actions": "Åtgärder",
+      "revokedAt": "Återkallad {date}",
+      "workingInLine": "Fungerar, i raden ovan",
+      "working": "Fungerar",
+      "confirmRevoke": "Återkalla nyckeln? Webbplatser med en rad som använder den slutar visa chatten direkt.",
+      "revokeFailed": "Nyckeln kunde inte återkallas",
+      "revoke": "Återkalla"
+    },
+    "knowledge": {
+      "loadFailed": "Det boten vet kunde inte laddas",
+      "rebuildFailed": "Inläsningen kunde inte startas",
+      "title": "Det boten vet",
+      "descriptionCatalog": "Boten svarar bara utifrån dessa fakta, kopierade från dina uppgifter i Tradeloom. En ändring av en tjänst, plats eller ett pris når boten inom några sekunder.",
+      "descriptionChatOnly": "Boten svarar bara utifrån dessa fakta: dina tjänster, frågor och webbsidor nedan samt din företagsprofil och dina platser under Inställningar. En ändring når boten inom några sekunder.",
+      "refresh": "Uppdatera",
+      "rebuild": "Läs in på nytt",
+      "rebuildQueued": "Allt läses in på nytt inom några sekunder; Uppdatera visar de nya antalen.",
+      "kind": "Typ",
+      "from": "Från",
+      "facts": "Fakta",
+      "total": "Totalt",
+      "lastChange": "senast ändrad {time}",
+      "nothingYet": "Inget än: kopian görs när chatten slås på (Inställningar) eller med Läs in på nytt.",
+      "sources": {
+        "service": {
+          "label": "Tjänster",
+          "from": "Erbjudna tjänster med priser och tider"
+        },
+        "chat_service": {
+          "label": "Dina tjänster och priser",
+          "from": "Skrivna nedan"
+        },
+        "location": {
+          "label": "Platser",
+          "from": "Aktiva platser med adresser och öppettider"
+        },
+        "business": {
+          "label": "Företagsprofil",
+          "from": "Din företagsprofil: kontaktuppgifter och valuta"
+        },
+        "trade_in": {
+          "label": "Inbytespriser",
+          "from": "Vad du betalar för en enhet, som ”upp till”"
+        },
+        "faq": {
+          "label": "Dina frågor och svar",
+          "from": "Skrivna nedan"
+        },
+        "service_type_faq": {
+          "label": "Tjänstetypernas frågor och svar",
+          "from": "Aktiva tjänstetypers frågor och svar (frågor om en enskild tjänsts pris eller tid utelämnas)"
+        },
+        "trade_in_faq": {
+          "label": "Frågor och svar om inbyte",
+          "from": "Inbytessidornas gemensamma frågor och svar (frågor om en enskild enhets pris utelämnas)"
+        },
+        "web_page": {
+          "label": "Dina webbsidor",
+          "from": "Lästa från din webbplats (nedan)"
+        }
+      }
+    },
+    "settings": {
+      "loadFailed": "Chattens inställningar kunde inte laddas",
+      "saveFailed": "Chattens inställningar kunde inte sparas",
+      "answeredThisMonth": "Besvarade denna månad: <strong>{answered}</strong> av {allowance} meddelanden",
+      "usedUpNote": "När månadens meddelanden är slut ser besökarna kontaktformuläret i stället för ett svar.",
+      "title": "Chatten på din webbplats",
+      "description": "Besökare ser boten bara när den är påslagen, och bara på webbplatserna nedan. Dess namn, hälsning, färg och plats på sidan ställer du in under Utseende.",
+      "switchedOn": "Påslagen",
+      "switchedOnHint": "När du slår på den läses det boten vet in på nytt.",
+      "language": "Språk för knappar och meddelanden",
+      "languageHint": "Boten svarar på besökarens språk.",
+      "swedish": "Svenska",
+      "english": "Engelska",
+      "tone": "Ton",
+      "toneHint": "Valfritt, t.ex. ”vänlig och kort, säg du”.",
+      "keepFor": "Spara konversationer i",
+      "keepForHint": "Sedan tas de bort, med sina kontaktformulär.",
+      "days": "{days} dagar",
+      "origins": "Tillåtna webbplatser",
+      "originsHint": "En per rad, adressen utan sökväg, t.ex. https://www.example.se. Lägg till både www-adressen och den utan www om din webbplats använder båda.",
+      "handOffEmail": "Kontaktformulär skickas till",
+      "handOffEmailHint": "Tomt: e-postadressen i din företagsprofil.",
+      "visitorCopy": "Mejla besökaren en bekräftelse",
+      "visitorCopyHint": "När en besökare skickar kontaktformuläret med en e-postadress får hen ett kort tack från ditt företag (högst ett per dag och adress). Det upprepar aldrig vad hen skrev. Ändra texten under <link>Inställningar → E-postmallar</link>.",
+      "weeklySummary": "Veckosammanfattning",
+      "weeklySummaryHint": "Varje måndag får företagets administratörer förra veckans siffror per mejl: konversationer, svar, förfrågningar och frågorna chatten inte kunde svara på. Bara för en vecka med besökare.",
+      "privacyUrl": "Integritetssida",
+      "privacyUrlHint": "Länkas under botens upplysning om att den är automatisk (https).",
+      "serviceLink": "Länk till tjänstesidan",
+      "serviceLinkHint": "Där en besökare läser om en tjänst på din webbplats; boten ger länken med sitt svar. Platshållare som fylls i per tjänst: {placeholders}. Tomt: ingen länk.",
+      "tradeInLink": "Länk till inbytessidan",
+      "tradeInLinkHint": "Där en besökare säljer en enhet till dig på din webbplats. Boten kan räkna ut ett prisförslag utifrån dina inbytesfrågor; själva försäljningen görs på den sidan, aldrig i chatten. Platshållare som fylls i per enhet: {placeholders}. Tomt: ingen länk."
+    },
+    "look": {
+      "loadFailed": "Chattens inställningar kunde inte laddas",
+      "saveFailed": "Utseendet kunde inte sparas",
+      "title": "Så ser chatten ut",
+      "description": "Det besökarna ser på din webbplats. Förhandsvisningen visar den riktiga chatten; prova de föreslagna frågorna i den. Riktiga svar får du under Testa.",
+      "botName": "Botens namn",
+      "subtitle": "Rad under namnet",
+      "subtitleHint": "Valfritt, t.ex. ”Svarar direkt, dygnet runt”.",
+      "logo": "Logotyp",
+      "logoHint": "Valfritt: visas rund i chattens sidhuvud. En kvadratisk bild fungerar bäst.",
+      "colour": "Färg",
+      "colourHint": "Text på färgen blir vit eller mörk av sig själv, så att den går att läsa.",
+      "pickColour": "Välj en färg",
+      "launcherLabel": "Text på knappen",
+      "launcherLabelHint": "Valfritt, t.ex. ”Chatta med oss”. Tomt: en rund knapp med en ikon.",
+      "launcherIcon": "Knappens ikon",
+      "launcherIconHint": "Visas på knappen, även bredvid dess text.",
+      "icons": {
+        "robot": "Robot",
+        "bot_bubble": "Robotbubbla",
+        "robot_head": "Robothuvud",
+        "sparkle": "Gnista",
+        "bubble": "Pratbubbla"
+      },
+      "corner": "Hörn",
+      "bottomRight": "Nere till höger",
+      "bottomLeft": "Nere till vänster",
+      "sideMargin": "Från sidan (px)",
+      "bottomMargin": "Från nederkanten (px)",
+      "marginsHint": "Flytta knappen om den täcker något eget, till exempel en cookie-ruta eller en ”till toppen”-knapp.",
+      "greeting": "Hälsning",
+      "greetingHint": "Det första meddelandet besökarna ser.",
+      "suggestions": "Föreslagna frågor",
+      "suggestionsHint": "Valfritt, högst {max}: knappar under hälsningen som ställer frågan åt besökaren, t.ex. ”Vad kostar ett skärmbyte?”. De försvinner när besökaren skriver.",
+      "suggestionLabel": "Föreslagen fråga {number}",
+      "suggestionPlaceholder": "Fråga {number}",
+      "teaserDelay": "Hälsningsbubbla efter (sekunder)",
+      "teaserDelayHint": "0: av. Annars 3–60: hälsningen visas bredvid den stängda knappen en gång per besök, tills besökaren skriver. Stäng fönstret i förhandsvisningen för att se den.",
+      "hiddenPaths": "Sidor utan chatten",
+      "hiddenPathsHint": "Valfritt, en per rad, högst {max}: en sökväg som /checkout, eller /account* för alla sidor som börjar så.",
+      "saved": "Sparat: besökarna ser det på nästa sida de öppnar",
+      "preview": "Förhandsvisning",
+      "previewOn": "Förhandsvisa på",
+      "devices": {
+        "computer": "Dator",
+        "phone": "Mobil"
+      },
+      "previewTitle": "Förhandsvisning av chatten",
+      "previewNote": "Inget sparas förrän du trycker på Spara. Fönstret öppnas direkt här; på din webbplats öppnas det när en besökare trycker på knappen."
+    },
+    "questions": {
+      "loadFailed": "Frågorna kunde inte laddas",
+      "saveFailed": "Frågan kunde inte sparas",
+      "removeFailed": "Frågan kunde inte tas bort",
+      "title": "Dina frågor och svar",
+      "description": "Det boten bör veta utöver dina priser, öppettider och kontaktuppgifter: t.ex. om kunder behöver boka, hur de kan betala eller tjänster utan fast pris. Skriv svaret som du skulle säga det till en kund.",
+      "add": "Lägg till",
+      "none": "Inga än. Utan dem säger boten att den inte vet och erbjuder kontaktformuläret.",
+      "edit": "Redigera",
+      "remove": "Ta bort",
+      "confirmRemove": "Ta bort ”{question}”? Boten slutar använda den direkt.",
+      "editTitle": "Redigera frågan",
+      "addTitle": "Lägg till en fråga",
+      "question": "Fråga",
+      "questionPlaceholder": "Behöver jag boka tid?",
+      "answer": "Svar",
+      "answerPlaceholder": "Nej, du kan komma in utan att boka under våra öppettider.",
+      "suggestionsTitle": "Frågor som besökare ofta ställer",
+      "suggestionsHint": "Välj en för att skriva ditt svar; hoppa över det som inte passar ditt företag."
+    },
+    "sharedFaq": {
+      "loadFailed": "Sidornas frågor kunde inte laddas",
+      "title": "Frågor och svar på dina sidor",
+      "description": "Boten svarar också utifrån de frågor och svar som dina tjänstetyper och inbytessidor visar. En fråga med ett värde som skiljer sig från sida till sida, som {examples}, utelämnas: det svarar boten på utifrån varje tjänsts eller enhets egna fakta. Vill du att den används skriver du frågan utan de platshållarna, eller lägger till den bland dina egna frågor ovan.",
+      "serviceTypes": "Tjänstetyper",
+      "editServiceTypes": "Redigera under Tjänstetyper",
+      "tradeInPages": "Inbytessidor",
+      "editTradeIn": "Redigera under Inbyte → Sidor",
+      "noQuestions": "inga frågor än",
+      "counts": "{used} används av boten, {leftOut} utelämnade",
+      "showUsed": "Visa de {count} som boten använder",
+      "leftOut": "Utelämnad: använder {placeholders}",
+      "used": "Används av boten"
+    },
+    "webPages": {
+      "loadFailed": "Webbsidorna kunde inte laddas",
+      "notHttps": "Inte en https-adress",
+      "addFailed": "Sidorna kunde inte läggas till",
+      "sitemapFailed": "Webbplatskartan kunde inte läsas",
+      "title": "Dina webbsidor",
+      "description": "Sidor på din webbplats som boten läser, för det dina övriga fakta inte täcker: leverans, returer, betalning, hur du arbetar. De läses direkt och sedan varje vecka. När en sida och dina tjänster, priser eller frågor säger olika följer boten de senare.",
+      "onlyAllowed": "Bara sidor på dina tillåtna webbplatser (under Inställningar) läses, högst {max}.",
+      "addresses": "Sidornas adresser",
+      "onePerLine": "En per rad.",
+      "adding": "Lägger till…",
+      "add": "Lägg till sidor",
+      "sitemap": "Eller din webbplatskarta",
+      "sitemapHint": "Lägger till sidorna den listar, upp till gränsen; bocka ur de sidor boten inte ska läsa.",
+      "readingSitemap": "Läser webbplatskartan…",
+      "addFromSitemap": "Lägg till från webbplatskartan",
+      "added": "{count, plural, one {# sida tillagd.} other {# sidor tillagda.}}",
+      "moreLeftOut": "och {count} till utelämnade",
+      "none": "Inga än.",
+      "read": "Läses",
+      "page": "Sida",
+      "state": "Läge",
+      "actions": "Åtgärder",
+      "botReads": "Boten läser {url}",
+      "changeFailed": "Sidan kunde inte ändras",
+      "notIncluded": "Läses inte av boten",
+      "readFailed": "Sidan kunde inte läsas",
+      "readAgain": "Läs igen",
+      "confirmRemove": "Ta bort {url}? Boten slutar använda dess text direkt.",
+      "removeFailed": "Sidan kunde inte tas bort",
+      "remove": "Ta bort",
+      "status": {
+        "waiting": "Väntar på att läsas…",
+        "failed": "Inte läst: {error}",
+        "failedKept": "Inte läst: {error} (boten behåller texten som lästes förut)",
+        "unknownReason": "okänd orsak",
+        "read": "Läst {date} · {parts, plural, one {# del} other {# delar}}",
+        "parts": "{parts, plural, one {# del} other {# delar}}"
+      }
+    },
+    "simpleServices": {
+      "loadFailed": "Tjänsterna kunde inte laddas",
+      "exportFailed": "Filen kunde inte skapas",
+      "saveFailed": "Tjänsten kunde inte sparas",
+      "removeFailed": "Tjänsten kunde inte tas bort",
+      "title": "Dina tjänster och priser",
+      "description": "Vad du erbjuder och vad det kostar: boten anger exakt dessa priser. Lämna priset tomt när du sätter det efter att ha tittat på jobbet.",
+      "exportCsv": "Exportera CSV",
+      "importCsv": "Importera CSV",
+      "add": "Lägg till",
+      "imported": "Importerat: {created} nya, {updated} ändrade{removed, plural, =0 {} other {, # borttagna}}. Boten anger dem direkt.",
+      "none": "Inga än. Utan dem kan boten inte säga vad något kostar.",
+      "service": "Tjänst",
+      "price": "Pris",
+      "time": "Tid",
+      "actions": "Åtgärder",
+      "other": "Övrigt",
+      "priceText": {
+        "afterLook": "Efter bedömning",
+        "range": "{from}–{to}",
+        "from": "från {amount}",
+        "exact": "{amount}"
+      },
+      "edit": "Redigera",
+      "remove": "Ta bort",
+      "confirmRemove": "Ta bort ”{name}”? Boten slutar ange den direkt.",
+      "editTitle": "Redigera tjänsten",
+      "addTitle": "Lägg till en tjänst",
+      "namePlaceholder": "Däckbyte",
+      "category": "Kategori",
+      "categoryPlaceholder": "Däck",
+      "categoryHint": "Valfritt. Grupperar din lista, och boten kan berätta vad du gör inom varje.",
+      "priceHint": "I ditt företags valuta. Tomt: efter bedömning av jobbet.",
+      "errors": {
+        "priceUnreadable": "Ett pris som 499 eller 499,50",
+        "rangeInvalid": "Ett intervall behöver ett pris, och ”till” över det"
+      },
+      "priceTo": "Till (ett intervall)",
+      "priceToHint": "Valfritt: 500 till 900 visas som 500–900.",
+      "priceIsFrom": "Priset är ett från-pris (”från”)",
+      "about": "Om tjänsten",
+      "aboutPlaceholder": "Vad som ingår, vad kunden bör veta",
+      "link": "Sida på din webbplats",
+      "linkHint": "Valfritt (https). Boten ger länken med sitt svar.",
+      "bookingLink": "Bokningslänk",
+      "bookingLinkHint": "Valfritt (https): där tjänsten bokas, t.ex. dess sida i ditt bokningssystem. Utan en ger boten bokningslänken i din företagsprofil, eller tar emot en bokningsförfrågan.",
+      "import": {
+        "readFailed": "Filen kunde inte läsas",
+        "confirmRemove": "{count, plural, one {Ta bort en tjänst som inte finns i filen? Boten slutar ange den direkt.} other {Ta bort # tjänster som inte finns i filen? Boten slutar ange dem direkt.}}",
+        "title": "Importera tjänster från en CSV-fil",
+        "intro": "En tjänst per rad, med kolumnerna <strong>{columns}</strong> (bara Service behövs; Exportera CSV ger dig en fil att börja från). En tjänst med samma namn uppdateras och resten läggs till. Varje rad är hela tjänsten: en tom cell tömmer det fältet.",
+        "removeMissing": "Ta också bort de tjänster som inte finns i filen <muted>(filen blir hela din lista)</muted>",
+        "file": "CSV-fil",
+        "checking": "Kontrollerar…",
+        "nothingImported": "Inget importerades. Rätta filen och välj den igen:",
+        "more": "…och {count} till",
+        "summary": "{created} nya, {updated} ändrade, {unchanged} oförändrade",
+        "summaryRemoved": ", {removed} borttagna",
+        "actions": {
+          "create": "Ny",
+          "update": "Ändrad",
+          "unchanged": "Oförändrad",
+          "remove": "Borttagen"
+        },
+        "nothingToImport": "Inget att importera",
+        "importAndRemove": "Importera och ta bort",
+        "importCount": "{count, plural, one {Importera en tjänst} other {Importera # tjänster}}"
+      }
+    }
+  },
+  "leads": {
+    "title": "Förfrågningar",
+    "description": "Besökare som skickat chattens kontaktformulär. Svara dem och markera dem som kontaktade; avsluta de som är klara eller skräp. De tas bort med sin konversation efter det antal dagar som är inställt i chattens inställningar, räknat från den senaste ändringen.",
+    "status": {
+      "new": "Ny",
+      "contacted": "Kontaktad",
+      "booked": "Bokad",
+      "closed": "Avslutad"
+    },
+    "reason": {
+      "not_in_facts": "Boten visste inte",
+      "visitor_asked": "Besökaren bad att få prata med en person",
+      "booking": "Bokningsförfrågan",
+      "other": "Annat",
+      "opened_form": "Besökaren öppnade formuläret"
+    },
+    "loadLocationsFailed": "Platserna kunde inte laddas",
+    "loadFailed": "Förfrågningarna kunde inte laddas",
+    "noneForLocation": "Inga förfrågningar här för den här platsen.",
+    "noneNew": "Inga nya förfrågningar.",
+    "noneWithStatus": "Inga förfrågningar med den här statusen.",
+    "none": "Inga förfrågningar än.",
+    "sent": "Skickad",
+    "visitor": "Besökare",
+    "question": "Fråga",
+    "whyForm": "Varför formuläret",
+    "statusColumn": "Status",
+    "bookedTime": "Bokad: {time}",
+    "suits": "Passar: {time}",
+    "lead": "Förfrågan",
+    "loadOneFailed": "Förfrågan kunde inte laddas",
+    "statusFailed": "Statusen kunde inte ändras",
+    "sentAt": "Skickad {time}",
+    "changedAt": "· ändrad {time}",
+    "changedAtBy": "· ändrad {time} av {name}",
+    "contact": "Kontakt",
+    "timeThatSuits": "Tid som passar",
+    "askedNotBooked": "(önskad, inte bokad)",
+    "bookedTimeLabel": "Bokad tid",
+    "confirmedAt": "(bekräftad {time})",
+    "conversation": "Konversationen",
+    "noMessages": "Inga meddelanden före formuläret.",
+    "bookedEmailed": "Bokad. Bekräftelsemejlet är på väg till besökaren.",
+    "booked": "Bokad.",
+    "changeBooking": "Ändra bokningen",
+    "confirmBooking": "Bekräfta bokningen",
+    "markAs": {
+      "new": "Markera som ny",
+      "contacted": "Markera som kontaktad",
+      "closed": "Markera som avslutad"
+    },
+    "booking": {
+      "failed": "Bokningen kunde inte bekräftas",
+      "time": "Bokad tid",
+      "timeHint": "Som besökaren ska läsa den, t.ex. torsdag 14 januari kl. 10.00",
+      "timePlaceholder": "Torsdag 14 januari kl. 10.00",
+      "locationHint": "Dit besökaren kommer; adressen står i mejlet",
+      "chooseLocation": "Välj en plats",
+      "notOnWebsite": "(inte på webbplatsen)",
+      "noEmail": "Ingen e-postadress: meddela besökaren per telefon",
+      "emailVisitor": "Mejla besökaren en bekräftelse <muted>({email}; texten finns under Inställningar → E-postmallar)</muted>",
+      "note": "Meddelande till besökaren (valfritt)",
+      "noteHint": "Kommer med i mejlet, t.ex. vad besökaren ska ta med",
+      "confirmAndEmail": "Bekräfta och mejla"
+    }
+  },
+  "conversations": {
+    "title": "Konversationer",
+    "description": "Vad besökare frågade chatten på din webbplats och vad den svarade. Dina egna tester under Testa visas inte. Konversationer tas bort efter det antal dagar som är inställt i chattens inställningar.",
+    "loadFailed": "Konversationerna kunde inte laddas",
+    "filter": {
+      "all": "Alla",
+      "not_answered": "Inte besvarade",
+      "handed_off": "Vidareskickade",
+      "disliked": "Tummen ner"
+    },
+    "empty": {
+      "all": "Inga konversationer på din webbplats än.",
+      "not_answered": "Alla frågor besvarades.",
+      "handed_off": "Boten har inte visat kontaktformuläret.",
+      "disliked": "Ingen besökare har gett ett svar tummen ner."
+    },
+    "searchPlaceholder": "Sök text, namn, e-post eller telefon",
+    "searchLabel": "Sök i konversationerna",
+    "noneContaining": "Ingen konversation innehåller ”{search}”.",
+    "lastMessage": "Senaste meddelandet",
+    "firstQuestion": "Första frågan",
+    "messages": "Meddelanden",
+    "outcome": "Utfall",
+    "notAnsweredCount": "{count} inte besvarade",
+    "leadStatus": "Förfrågan: {status}",
+    "one": {
+      "title": "Konversation",
+      "confirmDelete": "Ta bort konversationen med dess meddelanden? Det går inte att ångra.",
+      "confirmDeleteWithLead": "Ta bort konversationen med dess meddelanden och kontaktformuläret? Det går inte att ångra.",
+      "deleteFailed": "Konversationen kunde inte tas bort",
+      "loadFailed": "Konversationen kunde inte laddas",
+      "started": "Startad {time}",
+      "fromVisitor": "{count} från besökaren",
+      "notAnswered": "{count} inte besvarade",
+      "formShown": "kontaktformuläret visades: {reason}",
+      "sentFormAs": "Besökaren skickade kontaktformuläret som",
+      "toLeads": "Förfrågningar →",
+      "noMessages": "Inga meddelanden.",
+      "privacyNote": "När en besökare ber att få sina uppgifter borttagna tar du bort hens konversationer. Månadens statistik sparar bara siffror.",
+      "deleting": "Tar bort…",
+      "delete": "Ta bort konversationen"
+    }
+  },
+  "unanswered": {
+    "title": "Obesvarade frågor",
+    "description": "Frågor som chatten inte kunde svara på utifrån det den vet, liknande frågor grupperade. De visar vad du behöver lägga till. De tas bort med sin konversation.",
+    "loadFailed": "De obesvarade frågorna kunde inte laddas",
+    "allAnswered": "Boten har svarat på alla frågor på din webbplats.",
+    "summary": "{questions, plural, one {# fråga} other {# frågor}} i {groups, plural, one {# grupp} other {# grupper}}.",
+    "addMissing": "Lägg till det som saknas under <link>Chatt → Kunskap</link> (dina egna frågor och svar) eller i de uppgifter boten läser.",
+    "asked": "ställd {count, plural, one {# gång} other {# gånger}}, senast {time}",
+    "newestShown": "De {count} senaste visas."
+  },
+  "pagination": {
+    "showing": "Visar {first}–{last} av {total}",
+    "previous": "Föregående",
+    "page": "Sida {page} av {pages}",
+    "next": "Nästa"
   }
 }

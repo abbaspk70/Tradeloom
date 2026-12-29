@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EMPTY_SIMPLE_SERVICE, byCategory, parsePrice, simplePriceText, simpleServiceData } from './chat-simple-service';
+import { EMPTY_SIMPLE_SERVICE, byCategory, parsePrice, simplePrice, simpleServiceData } from './chat-simple-service';
 
 describe('parsePrice', () => {
   it('reads prices as shops type them', () => {
@@ -36,7 +36,7 @@ describe('simpleServiceData', () => {
   it('keeps “from” with a price, and names an unreadable price', () => {
     const from = simpleServiceData({ ...EMPTY_SIMPLE_SERVICE, name: 'X', price: '499', priceIsFrom: true });
     expect('data' in from && from.data.priceIsFrom).toBe(true);
-    expect(simpleServiceData({ ...EMPTY_SIMPLE_SERVICE, name: 'X', price: 'gratis?' })).toEqual({ error: 'A price like 499 or 499,50' });
+    expect(simpleServiceData({ ...EMPTY_SIMPLE_SERVICE, name: 'X', price: 'gratis?' })).toEqual({ error: 'priceUnreadable' });
   });
 
   it('takes a category and a range, never “from” with a range', () => {
@@ -45,16 +45,17 @@ describe('simpleServiceData', () => {
   });
 
   it('refuses a range without a price or not above it', () => {
-    expect(simpleServiceData({ ...EMPTY_SIMPLE_SERVICE, name: 'X', priceTo: '900' })).toHaveProperty('error');
-    expect(simpleServiceData({ ...EMPTY_SIMPLE_SERVICE, name: 'X', price: '900', priceTo: '500' })).toHaveProperty('error');
+    expect(simpleServiceData({ ...EMPTY_SIMPLE_SERVICE, name: 'X', priceTo: '900' })).toEqual({ error: 'rangeInvalid' });
+    expect(simpleServiceData({ ...EMPTY_SIMPLE_SERVICE, name: 'X', price: '900', priceTo: '500' })).toEqual({ error: 'rangeInvalid' });
   });
 });
 
-describe('simplePriceText', () => {
-  it('shows a range, “from”, a price or after a look', () => {
-    expect(simplePriceText({ price: 500, priceTo: 900, priceIsFrom: false })).toBe('500–900');
-    expect(simplePriceText({ price: 1990, priceTo: null, priceIsFrom: true })).toBe('from 1\u00a0990');
-    expect(simplePriceText({ price: null, priceTo: null, priceIsFrom: false })).toBe('After a look');
+describe('simplePrice', () => {
+  it('shows a range, “from”, a price or after a look, in the reader’s numbers', () => {
+    expect(simplePrice({ price: 500, priceTo: 900, priceIsFrom: false }, 'sv-SE')).toEqual({ key: 'range', values: { from: '500', to: '900' } });
+    expect(simplePrice({ price: 1990, priceTo: null, priceIsFrom: true }, 'sv-SE')).toEqual({ key: 'from', values: { amount: '1\u00a0990' } });
+    expect(simplePrice({ price: 1990, priceTo: null, priceIsFrom: false }, 'en-GB')).toEqual({ key: 'exact', values: { amount: '1,990' } });
+    expect(simplePrice({ price: null, priceTo: null, priceIsFrom: false }, 'sv-SE')).toEqual({ key: 'afterLook', values: {} });
   });
 });
 

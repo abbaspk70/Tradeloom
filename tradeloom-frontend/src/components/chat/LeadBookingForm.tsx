@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslations } from 'use-intl';
+
 import { useState } from 'react';
 import { chatApi } from '@/lib/api';
 import { Button } from '@/components/ui';
@@ -21,6 +23,9 @@ interface LeadBookingFormProps {
  * visitor wrote goes into the email; its text is the shop's (Settings → Emails).
  */
 export function LeadBookingForm({ lead, locations, getToken, onError, onCancel, onBooked }: LeadBookingFormProps) {
+  const t = useTranslations('leads');
+  const tb = useTranslations('leads.booking');
+  const tc = useTranslations('common');
   const [time, setTime] = useState(lead.bookedTime ?? lead.preferredTime ?? '');
   const [note, setNote] = useState('');
   // Asked only with several locations; its address goes into the email
@@ -43,7 +48,7 @@ export function LeadBookingForm({ lead, locations, getToken, onError, onCancel, 
       });
       onBooked(booked, emailVisitor);
     } catch (err: unknown) {
-      onError(err instanceof Error ? err.message : 'Failed to confirm the booking');
+      onError(err instanceof Error ? err.message : tb('failed'));
     } finally {
       setSaving(false);
     }
@@ -51,7 +56,7 @@ export function LeadBookingForm({ lead, locations, getToken, onError, onCancel, 
 
   return (
     <form onSubmit={submit} className="space-y-3 rounded-md border border-green-200 bg-green-50 p-4">
-      <Field label="Booked time" hint="As the visitor should read it, e.g. Thursday 14 January at 10:00">
+      <Field label={tb('time')} hint={tb('timeHint')}>
         <input
           className={inputClass}
           value={time}
@@ -59,17 +64,17 @@ export function LeadBookingForm({ lead, locations, getToken, onError, onCancel, 
           required
           autoFocus
           onChange={(e) => setTime(e.target.value)}
-          placeholder="Torsdag 14 januari kl. 10.00"
+          placeholder={tb('timePlaceholder')}
         />
       </Field>
       {several && (
-        <Field label="Location" hint="Where the visitor comes; its address is in the email">
+        <Field label={tc('location')} hint={tb('locationHint')}>
           <select className={inputClass} value={locationId} required onChange={(e) => setLocationId(e.target.value)}>
-            <option value="">Choose a location</option>
+            <option value="">{tb('chooseLocation')}</option>
             {locations.map((location) => (
               <option key={location.id} value={location.id}>
                 {location.name}
-                {!location.isActive && ' (not on the website)'}
+                {!location.isActive && ` ${tb('notOnWebsite')}`}
               </option>
             ))}
           </select>
@@ -85,25 +90,23 @@ export function LeadBookingForm({ lead, locations, getToken, onError, onCancel, 
         />
         <span className="text-gray-700">
           {lead.email === null ? (
-            'No email address: tell the visitor by phone'
+            tb('noEmail')
           ) : (
-            <>
-              Email the visitor a confirmation <span className="text-gray-500">({lead.email}; the text is in Settings → Emails)</span>
-            </>
+            tb.rich('emailVisitor', { email: lead.email, muted: (chunks) => <span className="text-gray-500">{chunks}</span> })
           )}
         </span>
       </label>
       {emailVisitor && (
-        <Field label="Note to the visitor (optional)" hint="Goes into the email, e.g. what to bring">
+        <Field label={tb('note')} hint={tb('noteHint')}>
           <textarea className={inputClass} rows={2} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} />
         </Field>
       )}
       <div className="flex justify-end gap-2">
         <Button type="button" variant="secondary" onClick={onCancel} disabled={saving}>
-          Cancel
+          {tc('cancel')}
         </Button>
         <Button type="submit" isLoading={saving} disabled={saving || !time.trim() || (several && !locationId)}>
-          {emailVisitor ? 'Confirm and email' : 'Confirm booking'}
+          {emailVisitor ? tb('confirmAndEmail') : t('confirmBooking')}
         </Button>
       </div>
     </form>

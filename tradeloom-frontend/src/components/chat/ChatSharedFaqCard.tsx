@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'use-intl';
 import Link from 'next/link';
 import { useAuth } from '@/contexts/AuthContext';
 import { serviceTemplateApi, tradeInApi } from '@/lib/api';
@@ -18,6 +19,8 @@ interface Loaded {
  * so a shop sees which of them the chat answers from (docs/design/chatbot.md § 10)
  */
 export function ChatSharedFaqCard({ getToken, onError }: { getToken: () => string | null; onError: (message: string) => void }) {
+  const t = useTranslations('chat.sharedFaq');
+  const tc = useTranslations('common');
   const features = useAuth().user?.features ?? [];
   const hasCatalog = features.includes('catalog');
   const hasTradeIn = features.includes('trade_in');
@@ -35,30 +38,30 @@ export function ChatSharedFaqCard({ getToken, onError }: { getToken: () => strin
         if (!cancelled) setLoaded({ serviceTypes, tradeIn });
       })
       .catch((err: unknown) => {
-        if (!cancelled) onError(err instanceof Error ? err.message : 'The pages’ questions could not be loaded');
+        if (!cancelled) onError(err instanceof Error ? err.message : t('loadFailed'));
       });
     return () => {
       cancelled = true;
     };
-  }, [getToken, onError, hasCatalog, hasTradeIn]);
+  }, [getToken, onError, hasCatalog, hasTradeIn, t]);
 
   if (!hasCatalog && !hasTradeIn) return null;
 
   return (
     <Card>
       <CardHeader
-        title="Questions and answers on your pages"
-        description="The bot also answers from the FAQ your service types and trade-in pages show. An entry with a value that differs from page to page, such as {price} or {duration}, is left out: the bot answers that from each service’s or device’s own facts. To have it used, write the entry without those placeholders, or add the question to your own questions above."
+        title={t('title')}
+        description={t('description', { examples: '{price}, {duration}' })}
       />
       {!loaded ? (
-        <p className="mt-4 text-sm text-gray-500">Loading…</p>
+        <p className="mt-4 text-sm text-gray-500">{tc('loading')}</p>
       ) : (
         <div className="mt-4 space-y-6">
           {loaded.serviceTypes && (
-            <FaqSource title="Service types" href="/service-templates" editLabel="Edit on Service types" rows={loaded.serviceTypes} />
+            <FaqSource title={t('serviceTypes')} href="/service-templates" editLabel={t('editServiceTypes')} rows={loaded.serviceTypes} />
           )}
           {loaded.tradeIn && (
-            <FaqSource title="Trade-in pages" href="/trade-in?tab=pages" editLabel="Edit on Trade-in → Pages" rows={loaded.tradeIn} />
+            <FaqSource title={t('tradeInPages')} href="/trade-in?tab=pages" editLabel={t('editTradeIn')} rows={loaded.tradeIn} />
           )}
         </div>
       )}
@@ -67,6 +70,7 @@ export function ChatSharedFaqCard({ getToken, onError }: { getToken: () => strin
 }
 
 function FaqSource({ title, href, editLabel, rows }: { title: string; href: string; editLabel: string; rows: SharedFaqRow[] }) {
+  const t = useTranslations('chat.sharedFaq');
   const used = rows.filter((row) => row.leftOutBy.length === 0);
   const leftOut = rows.filter((row) => row.leftOutBy.length > 0);
   return (
@@ -75,7 +79,7 @@ function FaqSource({ title, href, editLabel, rows }: { title: string; href: stri
         <h3 className="text-sm font-semibold text-gray-900">
           {title}
           <span className="ml-2 font-normal text-gray-600">
-            {rows.length === 0 ? 'no questions yet' : `${used.length} used by the bot, ${leftOut.length} left out`}
+            {rows.length === 0 ? t('noQuestions') : t('counts', { used: used.length, leftOut: leftOut.length })}
           </span>
         </h3>
         <Link href={href} className="text-sm text-indigo-700 hover:underline">
@@ -91,7 +95,7 @@ function FaqSource({ title, href, editLabel, rows }: { title: string; href: stri
       )}
       {used.length > 0 && (
         <details className="mt-2">
-          <summary className="cursor-pointer text-sm text-gray-700">Show the {used.length} the bot uses</summary>
+          <summary className="cursor-pointer text-sm text-gray-700">{t('showUsed', { count: used.length })}</summary>
           <ul className="mt-2 divide-y divide-gray-100">
             {used.map((row) => (
               <FaqRow key={`${row.question}\n${row.answer}`} row={row} />
@@ -104,6 +108,7 @@ function FaqSource({ title, href, editLabel, rows }: { title: string; href: stri
 }
 
 function FaqRow({ row }: { row: SharedFaqRow }) {
+  const t = useTranslations('chat.sharedFaq');
   const leftOut = row.leftOutBy.length > 0;
   return (
     <li className="py-2">
@@ -111,7 +116,7 @@ function FaqRow({ row }: { row: SharedFaqRow }) {
       <p className="mt-0.5 line-clamp-2 whitespace-pre-wrap text-sm text-gray-600">{row.answer}</p>
       <p className="mt-1 text-xs text-gray-500">
         <span className={leftOut ? 'font-medium text-amber-700' : 'font-medium text-green-700'}>
-          {leftOut ? `Left out: uses ${placeholderList(row.leftOutBy)}` : 'Used by the bot'}
+          {leftOut ? t('leftOut', { placeholders: placeholderList(row.leftOutBy) }) : t('used')}
         </span>
         {row.on.length > 0 && <span> · {row.on.join(', ')}</span>}
       </p>

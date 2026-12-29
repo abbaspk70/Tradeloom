@@ -10,7 +10,14 @@
     "saving": "Saving…",
     "loading": "Loading…",
     "save": "Save",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "dismiss": "Dismiss",
+    "all": "All",
+    "location": "Location",
+    "allLocations": "All locations",
+    "notChosen": "Not chosen",
+    "saved": "Saved",
+    "checkFields": "Check the marked fields"
   },
   "features": {
     "chat": "Chat",
@@ -277,5 +284,507 @@
     "languageText": "The language Tradeloom is shown in for you, on every device you sign in on.",
     "language": "Language",
     "asBrowser": "As my browser"
+  },
+  "chat": {
+    "title": "Chat",
+    "description": "A chatbot on your own website that answers visitors from your services, prices, locations and opening hours, and passes them to you with a contact form when it cannot help.",
+    "tabs": {
+      "settings": "Settings",
+      "look": "Look",
+      "website": "On your website",
+      "knowledge": "Knowledge",
+      "try": "Try it",
+      "usage": "Usage"
+    },
+    "visitor": "Visitor",
+    "bot": "Bot",
+    "notAnswered": "not answered",
+    "helpful": "👍 the visitor found it helpful",
+    "notHelpful": "👎 the visitor found it not helpful",
+    "try": {
+      "title": "Try it",
+      "description": "Ask the bot what your visitors would ask. It answers from what it knows, like on your website; each answer counts in this month’s messages.",
+      "newConversation": "New conversation",
+      "example": "E.g. “What does a new screen cost?” or “When are you open?”",
+      "writing": "Writing…",
+      "placeholder": "Write a message…",
+      "message": "Message",
+      "send": "Send",
+      "conversationLimit": "The conversation reached its limit of messages.",
+      "allowanceUsed": "This month’s messages are used up.",
+      "formShown": "On the website the visitor now sees the contact form.",
+      "failed": "The bot could not answer"
+    },
+    "usage": {
+      "loadFailed": "The usage could not be loaded",
+      "thisMonth": "This month: {month}",
+      "answeredOf": "{answered} of {allowance} messages answered ({percent} %).",
+      "progressLabel": "Messages answered this month",
+      "emailsNote": "Your admins get an email at 80 % and at 100 %. When all are used, the chat shows visitors the contact form instead of answering until the month ends.",
+      "extraNote": "The allowance includes extra messages bought this month. <link>Buy extra messages</link>",
+      "lastTwelve": "The last twelve months",
+      "month": "Month",
+      "tableNote": "Plain numbers without any text, kept a year. Hover a column’s name for what it counts.",
+      "columns": {
+        "answered": {
+          "label": "Answered",
+          "title": "Messages the chat answered, Try it included (these count toward the allowance)"
+        },
+        "conversations": {
+          "label": "Conversations",
+          "title": "Conversations started on your website"
+        },
+        "notAnswered": {
+          "label": "Not answered",
+          "title": "Answers where the chat had nothing to answer with"
+        },
+        "handedOff": {
+          "label": "Contact form shown",
+          "title": "Conversations where the contact form was shown"
+        },
+        "overAllowance": {
+          "label": "Over the allowance",
+          "title": "Messages left unanswered because the month was used up"
+        },
+        "leads": {
+          "label": "Leads",
+          "title": "Contact forms sent"
+        },
+        "leadsContacted": {
+          "label": "Contacted",
+          "title": "Leads first marked contacted in the month"
+        }
+      }
+    },
+    "website": {
+      "loadFailed": "The chat keys could not be loaded",
+      "copyFailed": "Copying failed; select the line and copy it",
+      "addTitle": "Add the chat to your website",
+      "addDescription": "Paste this line into every page of your website, just before {tag} (on Shopify: the theme’s theme.liquid). The chat appears when it is switched on and the website is one of the allowed ones in Settings.",
+      "copy": "Copy",
+      "copied": "Copied",
+      "keyFirst": "Make a chat key first; the line is built from it.",
+      "createFailed": "The key could not be made",
+      "makeKey": "Make a key",
+      "keysTitle": "Chat keys",
+      "keysDescription": "A key names your shop’s chat and grants nothing else. To replace one: make a new key, paste the new line, then revoke the old key. At most {max} work at once.",
+      "newKey": "New key",
+      "noKeys": "No keys yet.",
+      "key": "Key",
+      "made": "Made",
+      "state": "State",
+      "actions": "Actions",
+      "revokedAt": "Revoked {date}",
+      "workingInLine": "Working, in the line above",
+      "working": "Working",
+      "confirmRevoke": "Revoke this key? Websites with a line using it stop showing the chat at once.",
+      "revokeFailed": "The key could not be revoked",
+      "revoke": "Revoke"
+    },
+    "knowledge": {
+      "loadFailed": "What the bot knows could not be loaded",
+      "rebuildFailed": "Reading everything again could not be started",
+      "title": "What the bot knows",
+      "descriptionCatalog": "The bot answers only from these facts, copied from your data in Tradeloom. A change to a service, location or price reaches the bot within seconds.",
+      "descriptionChatOnly": "The bot answers only from these facts: your services, questions and web pages below, and your business profile and locations under Settings. A change reaches the bot within seconds.",
+      "refresh": "Refresh",
+      "rebuild": "Rebuild",
+      "rebuildQueued": "Everything is read again in a few seconds; Refresh shows the new counts.",
+      "kind": "Kind",
+      "from": "From",
+      "facts": "Facts",
+      "total": "Total",
+      "lastChange": "last change {time}",
+      "nothingYet": "Nothing yet: the copy is made when the chat is switched on (Settings), or with Rebuild.",
+      "sources": {
+        "service": {
+          "label": "Services",
+          "from": "Offered services with their prices and times"
+        },
+        "chat_service": {
+          "label": "Your services and prices",
+          "from": "Written below"
+        },
+        "location": {
+          "label": "Locations",
+          "from": "Active locations with addresses and opening hours"
+        },
+        "business": {
+          "label": "Business",
+          "from": "Your business profile: contacts and currency"
+        },
+        "trade_in": {
+          "label": "Trade-in prices",
+          "from": "What you pay for a device, as “up to”"
+        },
+        "faq": {
+          "label": "Your questions and answers",
+          "from": "Written below"
+        },
+        "service_type_faq": {
+          "label": "Service types’ questions and answers",
+          "from": "The FAQ of active service types (entries about one service’s price or time are left out)"
+        },
+        "trade_in_faq": {
+          "label": "Trade-in questions and answers",
+          "from": "The trade-in pages’ shared FAQ (entries about one device’s price are left out)"
+        },
+        "web_page": {
+          "label": "Your web pages",
+          "from": "Read from your website (below)"
+        }
+      }
+    },
+    "settings": {
+      "loadFailed": "The chat settings could not be loaded",
+      "saveFailed": "The chat settings could not be saved",
+      "answeredThisMonth": "Answered this month: <strong>{answered}</strong> of {allowance} messages",
+      "usedUpNote": "When the month’s messages are used up, visitors see the contact form instead of an answer.",
+      "title": "The chat on your website",
+      "description": "Visitors see the bot only while it is switched on, and only on the websites listed below. Its name, greeting, colour and place on the page are on the Look tab.",
+      "switchedOn": "Switched on",
+      "switchedOnHint": "Switching on also reloads what the bot knows.",
+      "language": "Language of the buttons and notes",
+      "languageHint": "The bot answers in the visitor’s language.",
+      "swedish": "Swedish",
+      "english": "English",
+      "tone": "Tone",
+      "toneHint": "Optional, e.g. “friendly and short, use du”.",
+      "keepFor": "Keep conversations for",
+      "keepForHint": "Then they are deleted, with their contact forms.",
+      "days": "{days} days",
+      "origins": "Allowed websites",
+      "originsHint": "One per line, the address without a path, e.g. https://www.example.se. Add both the www and the plain address if your site uses both.",
+      "handOffEmail": "Contact forms go to",
+      "handOffEmailHint": "Empty: the email address of your business profile.",
+      "visitorCopy": "Email the visitor a confirmation",
+      "visitorCopyHint": "When a visitor sends the contact form with an email address, they get a short thank-you from your shop (at most one a day per address). It never repeats what they wrote. Change its text under <link>Settings → Emails</link>.",
+      "weeklySummary": "Weekly summary",
+      "weeklySummaryHint": "Every Monday, the shop’s admins get last week’s numbers by email: conversations, answers, contact requests and the questions the chat could not answer. Only for a week with visitors.",
+      "privacyUrl": "Privacy page",
+      "privacyUrlHint": "Linked under the bot’s note that it is automated (https).",
+      "serviceLink": "Service page link",
+      "serviceLinkHint": "Where a visitor reads about a service on your website; the bot gives it with its answer. Placeholders filled per service: {placeholders}. Empty: no link.",
+      "tradeInLink": "Trade-in page link",
+      "tradeInLinkHint": "Where a visitor sells a device to you on your website. The bot can estimate what you pay from your trade-in questions; the sale itself is made on this page, never in the chat. Placeholders filled per device: {placeholders}. Empty: no link."
+    },
+    "look": {
+      "loadFailed": "The chat settings could not be loaded",
+      "saveFailed": "The look could not be saved",
+      "title": "How the chat looks",
+      "description": "What visitors see on your website. The preview shows the real widget; try the suggested questions in it. Real answers are on the Try it tab.",
+      "botName": "Bot name",
+      "subtitle": "Line under the name",
+      "subtitleHint": "Optional, e.g. “Svarar direkt, dygnet runt”.",
+      "logo": "Logo",
+      "logoHint": "Optional: shown round in the chat’s header. A square image works best.",
+      "colour": "Colour",
+      "colourHint": "Text on it turns white or dark by itself, so it stays readable.",
+      "pickColour": "Pick a colour",
+      "launcherLabel": "Text on the button",
+      "launcherLabelHint": "Optional, e.g. “Chatta med oss”. Empty: a round button with an icon.",
+      "launcherIcon": "Button icon",
+      "launcherIconHint": "Shown on the button, also next to its text.",
+      "icons": {
+        "robot": "Robot",
+        "bot_bubble": "Robot bubble",
+        "robot_head": "Robot head",
+        "sparkle": "Sparkle",
+        "bubble": "Chat bubble"
+      },
+      "corner": "Corner",
+      "bottomRight": "Bottom right",
+      "bottomLeft": "Bottom left",
+      "sideMargin": "From the side (px)",
+      "bottomMargin": "From the bottom (px)",
+      "marginsHint": "Move the button when it covers something of your own, such as a cookie banner or a “back to top” button.",
+      "greeting": "Greeting",
+      "greetingHint": "The first message visitors see.",
+      "suggestions": "Suggested questions",
+      "suggestionsHint": "Optional, up to {max}: buttons under the greeting that ask the question for the visitor, e.g. “Vad kostar ett skärmbyte?”. They go away once the visitor writes.",
+      "suggestionLabel": "Suggested question {number}",
+      "suggestionPlaceholder": "Question {number}",
+      "teaserDelay": "Greeting bubble after (seconds)",
+      "teaserDelayHint": "0: off. Otherwise 3–60: the greeting appears beside the closed button once per visit, until the visitor writes. In the preview, close the window to see it.",
+      "hiddenPaths": "Pages without the chat",
+      "hiddenPathsHint": "Optional, one per line, up to {max}: a path such as /checkout, or /account* for every page starting so.",
+      "saved": "Saved: visitors see it on their next page",
+      "preview": "Preview",
+      "previewOn": "Preview on",
+      "devices": {
+        "computer": "Computer",
+        "phone": "Phone"
+      },
+      "previewTitle": "Chat preview",
+      "previewNote": "Not saved until you press Save. The window opens at once here; on your website it opens when a visitor presses the button."
+    },
+    "questions": {
+      "loadFailed": "The questions could not be loaded",
+      "saveFailed": "The question could not be saved",
+      "removeFailed": "The question could not be removed",
+      "title": "Your questions and answers",
+      "description": "What the bot should know beyond your prices, opening hours and contacts: e.g. whether customers need to book, how they can pay, or services without a fixed price. Write the answer as you would say it to a customer.",
+      "add": "Add",
+      "none": "None yet. Without them the bot says it does not know and offers the contact form.",
+      "edit": "Edit",
+      "remove": "Remove",
+      "confirmRemove": "Remove “{question}”? The bot stops using it at once.",
+      "editTitle": "Edit question",
+      "addTitle": "Add a question",
+      "question": "Question",
+      "questionPlaceholder": "Do I need to book?",
+      "answer": "Answer",
+      "answerPlaceholder": "No, you can drop in without booking during our opening hours.",
+      "suggestionsTitle": "Questions visitors often ask",
+      "suggestionsHint": "Pick one to write your answer; leave out what does not fit your shop."
+    },
+    "sharedFaq": {
+      "loadFailed": "The pages’ questions could not be loaded",
+      "title": "Questions and answers on your pages",
+      "description": "The bot also answers from the FAQ your service types and trade-in pages show. An entry with a value that differs from page to page, such as {examples}, is left out: the bot answers that from each service’s or device’s own facts. To have it used, write the entry without those placeholders, or add the question to your own questions above.",
+      "serviceTypes": "Service types",
+      "editServiceTypes": "Edit on Service types",
+      "tradeInPages": "Trade-in pages",
+      "editTradeIn": "Edit on Trade-in → Pages",
+      "noQuestions": "no questions yet",
+      "counts": "{used} used by the bot, {leftOut} left out",
+      "showUsed": "Show the {count} the bot uses",
+      "leftOut": "Left out: uses {placeholders}",
+      "used": "Used by the bot"
+    },
+    "webPages": {
+      "loadFailed": "The web pages could not be loaded",
+      "notHttps": "Not an https address",
+      "addFailed": "The pages could not be added",
+      "sitemapFailed": "The sitemap could not be read",
+      "title": "Your web pages",
+      "description": "Pages of your website the bot reads, for what your other facts do not cover: delivery, returns, payment, how you work. Read at once and again every week. When a page and your services, prices or questions disagree, the bot follows those.",
+      "onlyAllowed": "Only pages on your Allowed websites (the Settings tab) are read, at most {max}.",
+      "addresses": "Page addresses",
+      "onePerLine": "One per line.",
+      "adding": "Adding…",
+      "add": "Add pages",
+      "sitemap": "Or your sitemap",
+      "sitemapHint": "Adds the pages it lists, up to the limit; untick the ones the bot should not read.",
+      "readingSitemap": "Reading the sitemap…",
+      "addFromSitemap": "Add from sitemap",
+      "added": "{count, plural, one {Added # page.} other {Added # pages.}}",
+      "moreLeftOut": "and {count} more left out",
+      "none": "None yet.",
+      "read": "Read",
+      "page": "Page",
+      "state": "State",
+      "actions": "Actions",
+      "botReads": "The bot reads {url}",
+      "changeFailed": "The page could not be changed",
+      "notIncluded": "Not read by the bot",
+      "readFailed": "The page could not be read",
+      "readAgain": "Read again",
+      "confirmRemove": "Remove {url}? The bot stops using its text at once.",
+      "removeFailed": "The page could not be removed",
+      "remove": "Remove",
+      "status": {
+        "waiting": "Waiting to be read…",
+        "failed": "Not read: {error}",
+        "failedKept": "Not read: {error} (the bot keeps the text read before)",
+        "unknownReason": "unknown reason",
+        "read": "Read {date} · {parts, plural, one {# part} other {# parts}}",
+        "parts": "{parts, plural, one {# part} other {# parts}}"
+      }
+    },
+    "simpleServices": {
+      "loadFailed": "The services could not be loaded",
+      "exportFailed": "The file could not be made",
+      "saveFailed": "The service could not be saved",
+      "removeFailed": "The service could not be removed",
+      "title": "Your services and prices",
+      "description": "What you offer and what it costs: the bot quotes these prices exactly. Leave the price empty when you set it after a look at the job.",
+      "exportCsv": "Export CSV",
+      "importCsv": "Import CSV",
+      "add": "Add",
+      "imported": "Imported: {created} new, {updated} changed{removed, plural, =0 {} other {, # removed}}. The bot quotes them at once.",
+      "none": "None yet. Without them the bot cannot say what anything costs.",
+      "service": "Service",
+      "price": "Price",
+      "time": "Time",
+      "actions": "Actions",
+      "other": "Other",
+      "priceText": {
+        "afterLook": "After a look",
+        "range": "{from}–{to}",
+        "from": "from {amount}",
+        "exact": "{amount}"
+      },
+      "edit": "Edit",
+      "remove": "Remove",
+      "confirmRemove": "Remove “{name}”? The bot stops quoting it at once.",
+      "editTitle": "Edit service",
+      "addTitle": "Add a service",
+      "namePlaceholder": "Tyre change",
+      "category": "Category",
+      "categoryPlaceholder": "Tyres",
+      "categoryHint": "Optional. Groups your list, and the bot can name what you do for each.",
+      "priceHint": "In your shop’s currency. Empty: after a look at the job.",
+      "errors": {
+        "priceUnreadable": "A price like 499 or 499,50",
+        "rangeInvalid": "The range needs a price, and “to” above it"
+      },
+      "priceTo": "To (a range)",
+      "priceToHint": "Optional: 500 to 900 is shown as 500–900.",
+      "priceIsFrom": "The price is a starting price (“from”)",
+      "about": "About it",
+      "aboutPlaceholder": "What is included, what the customer should know",
+      "link": "Page on your website",
+      "linkHint": "Optional (https). The bot gives it with its answer.",
+      "bookingLink": "Booking link",
+      "bookingLinkHint": "Optional (https): where to book this service, e.g. its page in your booking system. Without one the bot gives the booking link on your business profile, or takes a booking request.",
+      "import": {
+        "readFailed": "The file could not be read",
+        "confirmRemove": "{count, plural, one {Remove one service that the file does not name? The bot stops quoting it at once.} other {Remove # services that the file does not name? The bot stops quoting them at once.}}",
+        "title": "Import services from a CSV file",
+        "intro": "One service per row, with the columns <strong>{columns}</strong> (only Service is needed; Export CSV gives you a file to start from). A service with the same name is updated and the rest are added. Each row is the whole service: an empty cell clears that field.",
+        "removeMissing": "Also remove the services that are not in the file <muted>(the file becomes your whole list)</muted>",
+        "file": "CSV file",
+        "checking": "Checking…",
+        "nothingImported": "Nothing was imported. Fix the file and choose it again:",
+        "more": "…and {count} more",
+        "summary": "{created} new, {updated} changed, {unchanged} without changes",
+        "summaryRemoved": ", {removed} removed",
+        "actions": {
+          "create": "New",
+          "update": "Changed",
+          "unchanged": "No change",
+          "remove": "Removed"
+        },
+        "nothingToImport": "Nothing to import",
+        "importAndRemove": "Import and remove",
+        "importCount": "{count, plural, one {Import one service} other {Import # services}}"
+      }
+    }
+  },
+  "leads": {
+    "title": "Leads",
+    "description": "Visitors who sent the chat’s contact form. Answer them, then mark them contacted; close the ones that are done or spam. They are deleted with their conversation after the days set in the chat’s settings, counted from the last change.",
+    "status": {
+      "new": "New",
+      "contacted": "Contacted",
+      "booked": "Booked",
+      "closed": "Closed"
+    },
+    "reason": {
+      "not_in_facts": "The bot did not know",
+      "visitor_asked": "The visitor asked for a person",
+      "booking": "Booking request",
+      "other": "Other",
+      "opened_form": "The visitor opened the form"
+    },
+    "loadLocationsFailed": "The locations could not be loaded",
+    "loadFailed": "The leads could not be loaded",
+    "noneForLocation": "No leads here for this location.",
+    "noneNew": "No new leads.",
+    "noneWithStatus": "No leads with this status.",
+    "none": "No leads yet.",
+    "sent": "Sent",
+    "visitor": "Visitor",
+    "question": "Question",
+    "whyForm": "Why the form",
+    "statusColumn": "Status",
+    "bookedTime": "Booked: {time}",
+    "suits": "Suits: {time}",
+    "lead": "Lead",
+    "loadOneFailed": "The lead could not be loaded",
+    "statusFailed": "The status could not be changed",
+    "sentAt": "Sent {time}",
+    "changedAt": "· changed {time}",
+    "changedAtBy": "· changed {time} by {name}",
+    "contact": "Contact",
+    "timeThatSuits": "Time that suits",
+    "askedNotBooked": "(asked for, not booked)",
+    "bookedTimeLabel": "Booked time",
+    "confirmedAt": "(confirmed {time})",
+    "conversation": "The conversation",
+    "noMessages": "No messages before the form.",
+    "bookedEmailed": "Booked. The confirmation email is on its way to the visitor.",
+    "booked": "Booked.",
+    "changeBooking": "Change booking",
+    "confirmBooking": "Confirm booking",
+    "markAs": {
+      "new": "Mark as new",
+      "contacted": "Mark as contacted",
+      "closed": "Mark as closed"
+    },
+    "booking": {
+      "failed": "The booking could not be confirmed",
+      "time": "Booked time",
+      "timeHint": "As the visitor should read it, e.g. Thursday 14 January at 10:00",
+      "timePlaceholder": "Thursday 14 January at 10:00",
+      "locationHint": "Where the visitor comes; its address is in the email",
+      "chooseLocation": "Choose a location",
+      "notOnWebsite": "(not on the website)",
+      "noEmail": "No email address: tell the visitor by phone",
+      "emailVisitor": "Email the visitor a confirmation <muted>({email}; the text is in Settings → Emails)</muted>",
+      "note": "Note to the visitor (optional)",
+      "noteHint": "Goes into the email, e.g. what to bring",
+      "confirmAndEmail": "Confirm and email"
+    }
+  },
+  "conversations": {
+    "title": "Conversations",
+    "description": "What visitors asked the chat on your website and what it answered. Your own tests in Try it are not listed. Conversations are deleted after the days set in the chat’s settings.",
+    "loadFailed": "The conversations could not be loaded",
+    "filter": {
+      "all": "All",
+      "not_answered": "Not answered",
+      "handed_off": "Handed off",
+      "disliked": "Thumbs down"
+    },
+    "empty": {
+      "all": "No conversations on your website yet.",
+      "not_answered": "Every question was answered.",
+      "handed_off": "The bot has not shown the contact form.",
+      "disliked": "No visitor has given an answer a thumbs down."
+    },
+    "searchPlaceholder": "Search text, name, email or phone",
+    "searchLabel": "Search conversations",
+    "noneContaining": "No conversation contains “{search}”.",
+    "lastMessage": "Last message",
+    "firstQuestion": "First question",
+    "messages": "Messages",
+    "outcome": "Outcome",
+    "notAnsweredCount": "{count} not answered",
+    "leadStatus": "Lead: {status}",
+    "one": {
+      "title": "Conversation",
+      "confirmDelete": "Delete this conversation with its messages? This cannot be undone.",
+      "confirmDeleteWithLead": "Delete this conversation with its messages and the contact form? This cannot be undone.",
+      "deleteFailed": "The conversation could not be deleted",
+      "loadFailed": "The conversation could not be loaded",
+      "started": "Started {time}",
+      "fromVisitor": "{count} from the visitor",
+      "notAnswered": "{count} not answered",
+      "formShown": "contact form shown: {reason}",
+      "sentFormAs": "The visitor sent the contact form as",
+      "toLeads": "Leads →",
+      "noMessages": "No messages.",
+      "privacyNote": "When a visitor asks to have their data removed, delete their conversations. The month’s statistics keep only numbers.",
+      "deleting": "Deleting…",
+      "delete": "Delete conversation"
+    }
+  },
+  "unanswered": {
+    "title": "Unanswered questions",
+    "description": "Questions the chat could not answer from what it knows, similar ones grouped. They show what to add. They are deleted with their conversation.",
+    "loadFailed": "The unanswered questions could not be loaded",
+    "allAnswered": "The bot has answered every question on your website.",
+    "summary": "{questions, plural, one {# question} other {# questions}} in {groups, plural, one {# group} other {# groups}}.",
+    "addMissing": "Add what is missing under <link>Chat → Knowledge</link> (your own questions and answers), or to the records the bot reads.",
+    "asked": "asked {count, plural, one {# time} other {# times}}, last {time}",
+    "newestShown": "The newest {count} are shown."
+  },
+  "pagination": {
+    "showing": "Showing {first}–{last} of {total}",
+    "previous": "Previous",
+    "page": "Page {page} of {pages}",
+    "next": "Next"
   }
 }

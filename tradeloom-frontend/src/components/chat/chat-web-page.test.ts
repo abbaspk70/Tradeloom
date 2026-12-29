@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ChatWebPage } from '@/types';
-import { pageAddresses, pageStatusText } from './chat-web-page';
+import { pageAddresses, pageStatus } from './chat-web-page';
 
 const page = (over: Partial<ChatWebPage>): ChatWebPage => ({
   id: 'p1',
@@ -26,19 +26,21 @@ describe('pageAddresses', () => {
   });
 });
 
-describe('pageStatusText', () => {
+describe('pageStatus', () => {
   it('says when the page was read and into how many parts', () => {
-    expect(pageStatusText(page({}))).toBe('Read 25 Dec · 2 parts');
-    expect(pageStatusText(page({ parts: 1 }))).toBe('Read 25 Dec · 1 part');
+    expect(pageStatus(page({}))).toEqual({ key: 'read', parts: 2, readAt: page({}).readAt });
+    expect(pageStatus(page({ readAt: null, parts: 1 }))).toEqual({ key: 'parts', parts: 1 });
   });
 
   it('says why a read failed, and whether the earlier text is kept', () => {
-    expect(pageStatusText(page({ status: 'failed', error: 'The website answered 404', parts: 0 }))).toBe(
-      'Not read: The website answered 404',
-    );
-    expect(pageStatusText(page({ status: 'failed', error: 'The website did not answer in time' }))).toBe(
-      'Not read: The website did not answer in time (the bot keeps the text read before)',
-    );
-    expect(pageStatusText(page({ status: 'waiting' }))).toBe('Waiting to be read…');
+    expect(pageStatus(page({ status: 'failed', error: 'The website answered 404', parts: 0 }))).toEqual({
+      key: 'failed',
+      error: 'The website answered 404',
+    });
+    expect(pageStatus(page({ status: 'failed', error: 'The website did not answer in time' }))).toEqual({
+      key: 'failedKept',
+      error: 'The website did not answer in time',
+    });
+    expect(pageStatus(page({ status: 'waiting' }))).toEqual({ key: 'waiting' });
   });
 });

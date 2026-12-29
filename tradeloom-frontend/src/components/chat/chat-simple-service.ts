@@ -49,12 +49,15 @@ export function parsePrice(text: string): number | null | undefined {
   return Number(cleaned);
 }
 
+/** What is wrong with a form's prices: the messages chat.simpleServices.errors.<key> */
+export type SimplePriceError = 'priceUnreadable' | 'rangeInvalid';
+
 /** The form as the API takes it, or what is wrong with its prices */
-export function simpleServiceData(form: SimpleServiceForm): { data: SaveChatSimpleServiceData } | { error: string } {
+export function simpleServiceData(form: SimpleServiceForm): { data: SaveChatSimpleServiceData } | { error: SimplePriceError } {
   const price = parsePrice(form.price);
   const priceTo = parsePrice(form.priceTo);
-  if (price === undefined || priceTo === undefined) return { error: 'A price like 499 or 499,50' };
-  if (priceTo != null && (price == null || priceTo <= price)) return { error: 'The range needs a price, and “to” above it' };
+  if (price === undefined || priceTo === undefined) return { error: 'priceUnreadable' };
+  if (priceTo != null && (price == null || priceTo <= price)) return { error: 'rangeInvalid' };
   return {
     data: {
       name: form.name.trim(),
@@ -71,12 +74,23 @@ export function simpleServiceData(form: SimpleServiceForm): { data: SaveChatSimp
   };
 }
 
-/** How the list shows a price: "from 499", "500–900", "499" or after a look */
-export function simplePriceText(service: Pick<ChatSimpleService, 'price' | 'priceIsFrom' | 'priceTo'>): string {
-  if (service.price == null) return 'After a look';
-  const amount = (value: number) => value.toLocaleString('sv-SE');
-  if (service.priceTo != null) return `${amount(service.price)}–${amount(service.priceTo)}`;
-  return `${service.priceIsFrom ? 'from ' : ''}${amount(service.price)}`;
+/**
+ * How the list shows a price ("from 499", "500–900", "499" or after a look): a message key
+ * (chat.simpleServices.price.<key>) with the amounts written for the reader's locale
+ */
+export type SimplePrice =
+  | { key: 'afterLook'; values: Record<string, never> }
+  | { key: 'range'; values: { from: string; to: string } }
+  | { key: 'from' | 'exact'; values: { amount: string } };
+
+export function simplePrice(
+  service: Pick<ChatSimpleService, 'price' | 'priceIsFrom' | 'priceTo'>,
+  locale: string,
+): SimplePrice {
+  if (service.price == null) return { key: 'afterLook', values: {} };
+  const amount = (value: number) => value.toLocaleString(locale);
+  if (service.priceTo != null) return { key: 'range', values: { from: amount(service.price), to: amount(service.priceTo) } };
+  return { key: service.priceIsFrom ? 'from' : 'exact', values: { amount: amount(service.price) } };
 }
 
 /** The list by category, in the shop's order of first use; services without one last */

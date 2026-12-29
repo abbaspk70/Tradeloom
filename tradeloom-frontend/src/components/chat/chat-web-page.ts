@@ -17,16 +17,15 @@ export function pageAddresses(text: string): { urls: string[]; invalid: string[]
   return { urls, invalid };
 }
 
-const dateText = (iso: string) =>
-  new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+/** A page's state as a message key (chat.webPages.status.<key>) and its values; the card formats readAt */
+export type PageStatus =
+  | { key: 'waiting' }
+  | { key: 'failed' | 'failedKept'; error: string | null }
+  | { key: 'read'; parts: number; readAt: string }
+  | { key: 'parts'; parts: number };
 
-/** A page's state in a few words */
-export function pageStatusText(page: ChatWebPage): string {
-  if (page.status === 'waiting') return 'Waiting to be read…';
-  if (page.status === 'failed') {
-    const kept = page.parts > 0 ? ` (the bot keeps the text read before)` : '';
-    return `Not read: ${page.error ?? 'unknown reason'}${kept}`;
-  }
-  const parts = page.parts === 1 ? '1 part' : `${page.parts} parts`;
-  return page.readAt ? `Read ${dateText(page.readAt)} · ${parts}` : parts;
+export function pageStatus(page: ChatWebPage): PageStatus {
+  if (page.status === 'waiting') return { key: 'waiting' };
+  if (page.status === 'failed') return { key: page.parts > 0 ? 'failedKept' : 'failed', error: page.error };
+  return page.readAt ? { key: 'read', parts: page.parts, readAt: page.readAt } : { key: 'parts', parts: page.parts };
 }

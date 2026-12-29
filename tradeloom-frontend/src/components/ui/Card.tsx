@@ -29,14 +29,15 @@ interface CardHeaderProps {
 
 export function CardHeader({ title, description, actions }: CardHeaderProps) {
   return (
-    <div className="flex items-center justify-between mb-4">
+    <div className="flex items-center justify-between gap-4 mb-4">
       <div>
         <h2 className="text-lg font-medium text-gray-900">{title}</h2>
         {description && (
           <p className="mt-1 text-sm text-gray-500">{description}</p>
         )}
       </div>
-      {actions && <div>{actions}</div>}
+      {/* Never squeezed: a button label stays on one line (Swedish labels are longer) */}
+      {actions && <div className="shrink-0 whitespace-nowrap">{actions}</div>}
     </div>
   );
 }

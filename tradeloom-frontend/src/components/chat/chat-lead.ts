@@ -1,12 +1,5 @@
 import type { ChatLeadListItem, ChatLeadStatus, ShopLocation } from '@/types';
 
-export const LEAD_STATUS_LABELS: Record<ChatLeadStatus, string> = {
-  new: 'New',
-  contacted: 'Contacted',
-  booked: 'Booked',
-  closed: 'Closed',
-};
-
 export const LEAD_STATUS_COLORS: Record<ChatLeadStatus, string> = {
   new: 'bg-amber-100 text-amber-800',
   contacted: 'bg-blue-100 text-blue-800',
@@ -14,18 +7,15 @@ export const LEAD_STATUS_COLORS: Record<ChatLeadStatus, string> = {
   closed: 'bg-gray-100 text-gray-600',
 };
 
-// Why the bot showed the contact form (the hand_off tool's reasons, chat-service)
-const REASON_LABELS: Record<string, string> = {
-  not_in_facts: 'The bot did not know',
-  visitor_asked: 'The visitor asked for a person',
-  booking: 'Booking request',
-  other: 'Other',
-};
+// Why the bot showed the contact form (the hand_off tool's reasons, chat-service); the
+// labels are the messages `leads.reason.<key>`
+const REASONS = ['not_in_facts', 'visitor_asked', 'booking', 'other'] as const;
+export type LeadReasonKey = (typeof REASONS)[number] | 'opened_form';
 
-/** The hand-off reason as the shop reads it; the visitor opened the form without one */
-export function leadReason(reason: string | null): string {
-  if (reason === null) return 'The visitor opened the form';
-  return REASON_LABELS[reason] ?? reason;
+/** The hand-off reason's message key; null for a reason this screen does not know (shown as it is) */
+export function leadReasonKey(reason: string | null): LeadReasonKey | null {
+  if (reason === null) return 'opened_form';
+  return (REASONS as readonly string[]).includes(reason) ? (reason as LeadReasonKey) : null;
 }
 
 /** Links to answer the visitor with: email first, then phone (spaces and dashes dropped) */

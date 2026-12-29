@@ -1,11 +1,12 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { useTranslations } from 'use-intl';
 import { chatApi } from '@/lib/api';
 import { Card, Pagination } from '@/components/ui';
 import { ConversationModal } from './ConversationModal';
 import { formatChatTime } from './ConversationMessages';
-import { LEAD_STATUS_LABELS } from './chat-lead';
+import { useLeadLabels } from './use-lead-labels';
 import type { ChatConversationFilter, ChatConversationListItem, PageMeta } from '@/types';
 
 interface ConversationsListProps {
@@ -14,21 +15,19 @@ interface ConversationsListProps {
 }
 
 const message = (err: unknown, fallback: string) => (err instanceof Error ? err.message : fallback);
-const FILTERS: { value: ChatConversationFilter | ''; label: string }[] = [
-  { value: '', label: 'All' },
-  { value: 'not_answered', label: 'Not answered' },
-  { value: 'handed_off', label: 'Handed off' },
-  { value: 'disliked', label: 'Thumbs down' },
-];
-const EMPTY: Record<ChatConversationFilter | '', string> = {
-  '': 'No conversations on your website yet.',
-  not_answered: 'Every question was answered.',
-  handed_off: 'The bot has not shown the contact form.',
-  disliked: 'No visitor has given an answer a thumbs down.',
-};
+// Labels and empty texts: the messages conversations.filter.<key> and conversations.empty.<key>
+const FILTERS = [
+  { value: '', key: 'all' },
+  { value: 'not_answered', key: 'not_answered' },
+  { value: 'handed_off', key: 'handed_off' },
+  { value: 'disliked', key: 'disliked' },
+] as const satisfies readonly { value: ChatConversationFilter | ''; key: string }[];
 
 /** The website's conversations, latest message first; one opens in a window. */
 export function ConversationsList({ getToken, onError }: ConversationsListProps) {
+  const t = useTranslations('conversations');
+  const tc = useTranslations('common');
+  const labels = useLeadLabels();
   const [filter, setFilter] = useState<ChatConversationFilter | ''>('');
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
@@ -66,7 +65,7 @@ export function ConversationsList({ getToken, onError }: ConversationsListProps)
         if (!cancelled) setResult({ rows: answer.data, meta: answer.meta });
       })
       .catch((err: unknown) => {
-        if (!cancelled) onError(message(err, 'Failed to load the conversations'));
+        if (!cancelled) onError(message(err, t('loadFailed')));
       })
       .finally(() => {
         if (!cancelled) setLoadedKey(requestKey);
@@ -74,14 +73,14 @@ export function ConversationsList({ getToken, onError }: ConversationsListProps)
     return () => {
       cancelled = true;
     };
-  }, [getToken, onError, page, requestKey, filter, search]);
+  }, [getToken, onError, page, requestKey, filter, search, t]);
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         {FILTERS.map((option) => (
           <button
-            key={option.label}
+            key={option.key}
             onClick={() => {
               setFilter(option.value);
               setPage(1);
@@ -92,16 +91,16 @@ export function ConversationsList({ getToken, onError }: ConversationsListProps)
                 : 'border-gray-300 text-gray-600 hover:bg-gray-50'
             }`}
           >
-            {option.label}
+            {t(`filter.${option.key}`)}
           </button>
         ))}
-        {isLoading && <span className="text-sm text-gray-500">Loading…</span>}
+        {isLoading && <span className="text-sm text-gray-500">{tc('loading')}</span>}
         <input
           type="search"
           value={searchInput}
           onChange={(event) => setSearchInput(event.target.value)}
-          placeholder="Search text, name, email or phone"
-          aria-label="Search conversations"
+          placeholder={t('searchPlaceholder')}
+          aria-label={t('searchLabel')}
           className="ml-auto w-72 rounded-md border border-gray-300 px-3 py-1.5 text-sm"
         />
       </div>
@@ -109,17 +108,17 @@ export function ConversationsList({ getToken, onError }: ConversationsListProps)
       <Card>
         {result && result.rows.length === 0 ? (
           <p className="p-6 text-sm text-gray-500 text-center">
-            {search ? `No conversation contains “${search}”.` : EMPTY[filter]}
+            {search ? t('noneContaining', { search }) : t(`empty.${FILTERS.find((option) => option.value === filter)?.key ?? 'all'}`)}
           </p>
         ) : (
           <div className="overflow-x-auto">
             <table className="min-w-full text-sm">
               <thead className="bg-gray-50 text-left text-gray-600">
                 <tr>
-                  <th className="px-4 py-2 font-medium">Last message</th>
-                  <th className="px-4 py-2 font-medium">First question</th>
-                  <th className="px-4 py-2 font-medium text-right">Messages</th>
-                  <th className="px-4 py-2 font-medium">Outcome</th>
+                  <th className="px-4 py-2 font-medium">{t('lastMessage')}</th>
+                  <th className="px-4 py-2 font-medium">{t('firstQuestion')}</th>
+                  <th className="px-4 py-2 font-medium text-right">{t('messages')}</th>
+                  <th className="px-4 py-2 font-medium">{t('outcome')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
@@ -134,17 +133,17 @@ export function ConversationsList({ getToken, onError }: ConversationsListProps)
                       <div className="flex flex-wrap gap-1">
                         {row.notAnsweredCount > 0 && (
                           <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800">
-                            {row.notAnsweredCount} not answered
+                            {t('notAnsweredCount', { count: row.notAnsweredCount })}
                           </span>
                         )}
                         {row.handedOff && (
                           <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
-                            Handed off
+                            {t('filter.handed_off')}
                           </span>
                         )}
                         {row.lead && (
                           <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-700">
-                            Lead: {LEAD_STATUS_LABELS[row.lead.status]}
+                            {t('leadStatus', { status: labels.status(row.lead.status) })}
                           </span>
                         )}
                       </div>

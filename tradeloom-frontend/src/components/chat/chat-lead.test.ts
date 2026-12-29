@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { leadContactLinks, leadReason, locationName } from './chat-lead';
+import { leadContactLinks, leadReasonKey, locationName } from './chat-lead';
 
-describe('leadReason', () => {
+describe('leadReasonKey', () => {
   it('names the known reasons and the form opened without one', () => {
-    expect(leadReason('not_in_facts')).toBe('The bot did not know');
-    expect(leadReason('booking')).toBe('Booking request');
-    expect(leadReason(null)).toBe('The visitor opened the form');
+    expect(leadReasonKey('not_in_facts')).toBe('not_in_facts');
+    expect(leadReasonKey('booking')).toBe('booking');
+    expect(leadReasonKey(null)).toBe('opened_form');
   });
 
-  it('shows an unknown reason as it is', () => {
-    expect(leadReason('new_reason')).toBe('new_reason');
+  it('has no key for an unknown reason (shown as it is)', () => {
+    expect(leadReasonKey('new_reason')).toBeNull();
   });
 });
 

@@ -2,10 +2,13 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'use-intl';
 import { CHAT_CONVERSATION_DAYS, SaveChatSettingsSchema, type ChatConversationDays } from '@tradeloom/contracts';
 import { useAuth } from '@/contexts/AuthContext';
 import { chatApi } from '@/lib/api';
 import { originsFromText } from '@/lib/chat-snippet';
+import { useLocaleTag } from '@/i18n/use-locale-tag';
+import { monthLabel } from './chat-usage';
 import type { ChatSettings, ChatUsage } from '@/types';
 import { Button, Card, CardHeader } from '@/components/ui';
 import { ChatField as Field, chatInputClass as inputClass, fieldErrors } from './ChatField';
@@ -45,6 +48,9 @@ const toForm = (settings: ChatSettings): Form => ({
  * Loaded once; the form owns its values until saved.
  */
 export function ChatSettingsTab({ getToken, onError }: { getToken: () => string | null; onError: (message: string) => void }) {
+  const t = useTranslations('chat.settings');
+  const tc = useTranslations('common');
+  const locale = useLocaleTag();
   const hasTradeIn = (useAuth().user?.features ?? []).includes('trade_in');
   const [form, setForm] = useState<Form | null>(null);
   const [usage, setUsage] = useState<ChatUsage | null>(null);
@@ -63,14 +69,14 @@ export function ChatSettingsTab({ getToken, onError }: { getToken: () => string 
         setUsage(month);
       })
       .catch((err: unknown) => {
-        if (!cancelled) onError(err instanceof Error ? err.message : 'The chat settings could not be loaded');
+        if (!cancelled) onError(err instanceof Error ? err.message : t('loadFailed'));
       });
     return () => {
       cancelled = true;
     };
-  }, [getToken, onError]);
+  }, [getToken, onError, t]);
 
-  if (!form) return <p className="text-sm text-gray-500">Loading…</p>;
+  if (!form) return <p className="text-sm text-gray-500">{tc('loading')}</p>;
 
   const set = <K extends keyof Form>(name: K, value: Form[K]) => {
     setForm({ ...form, [name]: value });
@@ -105,7 +111,7 @@ export function ChatSettingsTab({ getToken, onError }: { getToken: () => string 
         setForm(toForm(saved));
         setSavedAt(Date.now());
       })
-      .catch((err: unknown) => onError(err instanceof Error ? err.message : 'The chat settings could not be saved'))
+      .catch((err: unknown) => onError(err instanceof Error ? err.message : t('saveFailed')))
       .finally(() => setIsSaving(false));
   };
 
@@ -117,10 +123,13 @@ export function ChatSettingsTab({ getToken, onError }: { getToken: () => string 
         <Card padding="sm">
           <div className="flex items-center justify-between text-sm">
             <span className="text-gray-700">
-              Answered this month: <strong>{usage.messages.toLocaleString()}</strong> of{' '}
-              {usage.allowance.toLocaleString()} messages
+              {t.rich('answeredThisMonth', {
+                answered: usage.messages.toLocaleString(locale),
+                allowance: usage.allowance.toLocaleString(locale),
+                strong: (chunks) => <strong>{chunks}</strong>,
+              })}
             </span>
-            <span className="text-gray-500">{usage.month}</span>
+            <span className="text-gray-500">{monthLabel(usage.month, locale)}</span>
           </div>
           <div className="mt-2 h-2 rounded bg-gray-100">
             <div
@@ -129,15 +138,15 @@ export function ChatSettingsTab({ getToken, onError }: { getToken: () => string 
             />
           </div>
           <p className="mt-2 text-xs text-gray-500">
-            When the month&apos;s messages are used up, visitors see the contact form instead of an answer.
+            {t('usedUpNote')}
           </p>
         </Card>
       )}
 
       <Card>
         <CardHeader
-          title="The chat on your website"
-          description="Visitors see the bot only while it is switched on, and only on the websites listed below. Its name, greeting, colour and place on the page are on the Look tab."
+          title={t('title')}
+          description={t('description')}
         />
         <div className="mt-6 grid gap-5 md:grid-cols-2">
           <label className="flex items-center gap-3 md:col-span-2">
@@ -147,22 +156,22 @@ export function ChatSettingsTab({ getToken, onError }: { getToken: () => string 
               onChange={(e) => set('enabled', e.target.checked)}
               className="h-4 w-4 rounded border-gray-300 text-indigo-600"
             />
-            <span className="text-sm font-medium text-gray-700">Switched on</span>
-            <span className="text-xs text-gray-500">Switching on also reloads what the bot knows.</span>
+            <span className="text-sm font-medium text-gray-700">{t('switchedOn')}</span>
+            <span className="text-xs text-gray-500">{t('switchedOnHint')}</span>
           </label>
 
-          <Field label="Language of the buttons and notes" hint="The bot answers in the visitor's language." error={errors.language}>
+          <Field label={t('language')} hint={t('languageHint')} error={errors.language}>
             <select className={inputClass} value={form.language} onChange={(e) => set('language', e.target.value as Form['language'])}>
-              <option value="sv">Swedish</option>
-              <option value="en">English</option>
+              <option value="sv">{t('swedish')}</option>
+              <option value="en">{t('english')}</option>
             </select>
           </Field>
           <div className="md:col-span-2">
-            <Field label="Tone" hint="Optional, e.g. “friendly and short, use du”." error={errors.tone}>
+            <Field label={t('tone')} hint={t('toneHint')} error={errors.tone}>
               <input className={inputClass} value={form.tone} maxLength={300} onChange={(e) => set('tone', e.target.value)} />
             </Field>
           </div>
-          <Field label="Keep conversations for" hint="Then they are deleted, with their contact forms." error={errors.conversationDays}>
+          <Field label={t('keepFor')} hint={t('keepForHint')} error={errors.conversationDays}>
             <select
               className={inputClass}
               value={form.conversationDays}
@@ -170,23 +179,23 @@ export function ChatSettingsTab({ getToken, onError }: { getToken: () => string 
             >
               {CHAT_CONVERSATION_DAYS.map((days) => (
                 <option key={days} value={days}>
-                  {days} days
+                  {t('days', { days })}
                 </option>
               ))}
             </select>
           </Field>
           <div className="md:col-span-2">
             <Field
-              label="Allowed websites"
-              hint="One per line, the address without a path, e.g. https://www.example.se. Add both the www and the plain address if your site uses both."
+              label={t('origins')}
+              hint={t('originsHint')}
               error={errors.allowedOrigins}
             >
               <textarea className={inputClass} rows={3} value={form.origins} onChange={(e) => set('origins', e.target.value)} />
             </Field>
           </div>
           <Field
-            label="Contact forms go to"
-            hint="Empty: the email address of your business profile."
+            label={t('handOffEmail')}
+            hint={t('handOffEmailHint')}
             error={errors.handOffEmail}
           >
             <input type="email" className={inputClass} value={form.handOffEmail} onChange={(e) => set('handOffEmail', e.target.value)} />
@@ -199,14 +208,15 @@ export function ChatSettingsTab({ getToken, onError }: { getToken: () => string 
               className="mt-0.5 h-4 w-4 rounded border-gray-300 text-indigo-600"
             />
             <span>
-              <span className="block text-sm font-medium text-gray-700">Email the visitor a confirmation</span>
+              <span className="block text-sm font-medium text-gray-700">{t('visitorCopy')}</span>
               <span className="block text-xs text-gray-500">
-                When a visitor sends the contact form with an email address, they get a short thank-you from your shop
-                (at most one a day per address). It never repeats what they wrote. Change its text under{' '}
-                <Link href="/settings?tab=emails" className="text-indigo-700 underline">
-                  Settings → Emails
-                </Link>
-                .
+                {t.rich('visitorCopyHint', {
+                  link: (chunks) => (
+                    <Link href="/settings?tab=emails" className="text-indigo-700 underline">
+                      {chunks}
+                    </Link>
+                  ),
+                })}
               </span>
             </span>
           </label>
@@ -218,20 +228,19 @@ export function ChatSettingsTab({ getToken, onError }: { getToken: () => string 
               className="mt-0.5 h-4 w-4 rounded border-gray-300 text-indigo-600"
             />
             <span>
-              <span className="block text-sm font-medium text-gray-700">Weekly summary</span>
+              <span className="block text-sm font-medium text-gray-700">{t('weeklySummary')}</span>
               <span className="block text-xs text-gray-500">
-                Every Monday, the shop&apos;s admins get last week&apos;s numbers by email: conversations, answers, contact
-                requests and the questions the chat could not answer. Only for a week with visitors.
+                {t('weeklySummaryHint')}
               </span>
             </span>
           </label>
-          <Field label="Privacy page" hint="Linked under the bot's note that it is automated (https)." error={errors.privacyUrl}>
+          <Field label={t('privacyUrl')} hint={t('privacyUrlHint')} error={errors.privacyUrl}>
             <input type="url" className={inputClass} value={form.privacyUrl} onChange={(e) => set('privacyUrl', e.target.value)} />
           </Field>
           <div className="md:col-span-2">
             <Field
-              label="Service page link"
-              hint="Where a visitor reads about a service on your website; the bot gives it with its answer. Placeholders filled per service: {entity_slug}, {entity_name}, {service_slug}, {service_name}. Empty: no link."
+              label={t('serviceLink')}
+              hint={t('serviceLinkHint', { placeholders: '{entity_slug}, {entity_name}, {service_slug}, {service_name}' })}
               error={errors.serviceLink}
             >
               <input
@@ -247,8 +256,8 @@ export function ChatSettingsTab({ getToken, onError }: { getToken: () => string 
           {hasTradeIn && (
             <div className="md:col-span-2">
               <Field
-                label="Trade-in page link"
-                hint="Where a visitor sells a device to you on your website. The bot can estimate what you pay from your trade-in questions; the sale itself is made on this page, never in the chat. Placeholders filled per device: {entity_slug}, {entity_name}. Empty: no link."
+                label={t('tradeInLink')}
+                hint={t('tradeInLinkHint', { placeholders: '{entity_slug}, {entity_name}' })}
                 error={errors.tradeInLink}
               >
                 <input
@@ -265,10 +274,10 @@ export function ChatSettingsTab({ getToken, onError }: { getToken: () => string 
         </div>
         <div className="mt-6 flex items-center gap-3">
           <Button onClick={save} disabled={isSaving}>
-            {isSaving ? 'Saving…' : 'Save'}
+            {isSaving ? tc('saving') : tc('save')}
           </Button>
-          {savedAt && <span className="text-sm text-green-700">Saved</span>}
-          {Object.keys(errors).length > 0 && <span className="text-sm text-red-600">Check the marked fields</span>}
+          {savedAt && <span className="text-sm text-green-700">{tc('saved')}</span>}
+          {Object.keys(errors).length > 0 && <span className="text-sm text-red-600">{tc('checkFields')}</span>}
         </div>
       </Card>
     </div>

@@ -1,7 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'use-intl';
 import { MAX_CHAT_SIMPLE_SERVICES } from '@tradeloom/contracts';
+import { useLocaleTag } from '@/i18n/use-locale-tag';
 import { businessProfileApi, chatApi } from '@/lib/api';
 import { downloadCSV, generateCSV } from '@/lib/csv';
 import type { ChatSimpleService } from '@/types';
@@ -9,9 +11,10 @@ import { Button, Card, CardHeader, Modal } from '@/components/ui';
 import {
   EMPTY_SIMPLE_SERVICE,
   byCategory,
-  simplePriceText,
+  simplePrice,
   simpleServiceData,
   toSimpleServiceForm,
+  type SimplePriceError,
   type SimpleServiceForm,
 } from './chat-simple-service';
 import { simpleServiceCsv } from './simple-service-csv';
@@ -34,10 +37,13 @@ export function ChatSimpleServicesCard({
   onError: (message: string) => void;
   onChanged: () => void;
 }) {
+  const t = useTranslations('chat.simpleServices');
+  const tc = useTranslations('common');
+  const locale = useLocaleTag();
   const [services, setServices] = useState<ChatSimpleService[] | null>(null);
   const [reload, setReload] = useState(0);
   const [editing, setEditing] = useState<{ id: string | null; form: SimpleServiceForm } | null>(null);
-  const [priceError, setPriceError] = useState<string | null>(null);
+  const [priceError, setPriceError] = useState<SimplePriceError | null>(null);
   const [busy, setBusy] = useState(false);
   const [importing, setImporting] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -52,12 +58,12 @@ export function ChatSimpleServicesCard({
         if (!cancelled) setServices(list);
       })
       .catch((err: unknown) => {
-        if (!cancelled) onError(err instanceof Error ? err.message : 'The services could not be loaded');
+        if (!cancelled) onError(err instanceof Error ? err.message : t('loadFailed'));
       });
     return () => {
       cancelled = true;
     };
-  }, [getToken, onError, reload]);
+  }, [getToken, onError, reload, t]);
 
   const run = (action: (token: string) => Promise<unknown>, failure: string, after?: () => void) => {
     const token = getToken();
@@ -83,7 +89,7 @@ export function ChatSimpleServicesCard({
         const { headers, rows } = simpleServiceCsv(services, separator === ';');
         downloadCSV(generateCSV(headers, rows, separator), 'services.csv');
       })
-      .catch((err: unknown) => onError(err instanceof Error ? err.message : 'The file could not be made'));
+      .catch((err: unknown) => onError(err instanceof Error ? err.message : t('exportFailed')));
   };
 
   const open = (id: string | null, form: SimpleServiceForm) => {
@@ -103,7 +109,7 @@ export function ChatSimpleServicesCard({
     const { data } = checked;
     run(
       (token) => (editing.id ? chatApi.updateSimpleService(token, editing.id, data) : chatApi.createSimpleService(token, data)),
-      'The service could not be saved',
+      t('saveFailed'),
       () => setEditing(null),
     );
   };
@@ -111,22 +117,22 @@ export function ChatSimpleServicesCard({
   return (
     <Card>
       <CardHeader
-        title="Your services and prices"
-        description="What you offer and what it costs: the bot quotes these prices exactly. Leave the price empty when you set it after a look at the job."
+        title={t('title')}
+        description={t('description')}
         actions={
           services ? (
             <div className="flex gap-2 whitespace-nowrap">
               {services.length > 0 && (
                 <Button size="sm" variant="secondary" onClick={exportCsv}>
-                  Export CSV
+                  {t('exportCsv')}
                 </Button>
               )}
               <Button size="sm" variant="secondary" onClick={() => setImporting(true)}>
-                Import CSV
+                {t('importCsv')}
               </Button>
               {services.length < MAX_CHAT_SIMPLE_SERVICES && (
                 <Button size="sm" onClick={() => open(null, EMPTY_SIMPLE_SERVICE)}>
-                  Add
+                  {t('add')}
                 </Button>
               )}
             </div>
@@ -136,7 +142,7 @@ export function ChatSimpleServicesCard({
       {notice && (
         <p className="mt-3 rounded-md border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800">
           {notice}
-          <button onClick={() => setNotice(null)} className="ml-2 text-green-700 hover:text-green-900" aria-label="Close">
+          <button onClick={() => setNotice(null)} className="ml-2 text-green-700 hover:text-green-900" aria-label={tc('dismiss')}>
             ×
           </button>
         </p>
@@ -148,24 +154,24 @@ export function ChatSimpleServicesCard({
         onImported={(result) => {
           setImporting(false);
           setNotice(
-            `Imported: ${result.created} new, ${result.updated} changed${result.removed > 0 ? `, ${result.removed} removed` : ''}. The bot quotes them at once.`,
+            t('imported', { created: result.created, updated: result.updated, removed: result.removed }),
           );
           setReload((n) => n + 1);
           onChanged();
         }}
       />
       {!services ? (
-        <p className="mt-4 text-sm text-gray-500">Loading…</p>
+        <p className="mt-4 text-sm text-gray-500">{tc('loading')}</p>
       ) : services.length === 0 ? (
-        <p className="mt-4 text-sm text-gray-500">None yet. Without them the bot cannot say what anything costs.</p>
+        <p className="mt-4 text-sm text-gray-500">{t('none')}</p>
       ) : (
         <table className="mt-4 min-w-full divide-y divide-gray-200 text-sm">
           <thead>
             <tr className="text-left text-xs uppercase text-gray-500">
-              <th className="py-2 pr-4">Service</th>
-              <th className="py-2 pr-4 text-right">Price</th>
-              <th className="py-2 pr-4">Time</th>
-              <th className="py-2"><span className="sr-only">Actions</span></th>
+              <th className="py-2 pr-4">{t('service')}</th>
+              <th className="py-2 pr-4 text-right">{t('price')}</th>
+              <th className="py-2 pr-4">{t('time')}</th>
+              <th className="py-2"><span className="sr-only">{t('actions')}</span></th>
             </tr>
           </thead>
           {byCategory(services).map((group) => (
@@ -173,7 +179,7 @@ export function ChatSimpleServicesCard({
             {services.some((service) => service.category) && (
               <tr>
                 <th colSpan={4} className="bg-gray-50 px-2 py-1.5 text-left text-xs font-semibold uppercase tracking-wide text-gray-600">
-                  {group.category ?? 'Other'}
+                  {group.category ?? t('other')}
                 </th>
               </tr>
             )}
@@ -188,24 +194,24 @@ export function ChatSimpleServicesCard({
                     </a>
                   )}
                 </td>
-                <td className="py-2 pr-4 text-right tabular-nums whitespace-nowrap">{simplePriceText(service)}</td>
+                <td className="py-2 pr-4 text-right tabular-nums whitespace-nowrap">{t(`priceText.${simplePrice(service, locale).key}`, simplePrice(service, locale).values)}</td>
                 <td className="py-2 pr-4 text-gray-600">{service.duration ?? '—'}</td>
                 <td className="py-2">
                   <div className="flex justify-end gap-2">
                     <Button size="sm" variant="secondary" disabled={busy} onClick={() => open(service.id, toSimpleServiceForm(service))}>
-                      Edit
+                      {t('edit')}
                     </Button>
                     <Button
                       size="sm"
                       variant="danger"
                       disabled={busy}
                       onClick={() => {
-                        if (confirm(`Remove “${service.name}”? The bot stops quoting it at once.`)) {
-                          run((token) => chatApi.deleteSimpleService(token, service.id), 'The service could not be removed');
+                        if (confirm(t('confirmRemove', { name: service.name }))) {
+                          run((token) => chatApi.deleteSimpleService(token, service.id), t('removeFailed'));
                         }
                       }}
                     >
-                      Remove
+                      {t('remove')}
                     </Button>
                   </div>
                 </td>
@@ -216,7 +222,7 @@ export function ChatSimpleServicesCard({
         </table>
       )}
 
-      <Modal isOpen={editing !== null} onClose={() => setEditing(null)} title={editing?.id ? 'Edit service' : 'Add a service'} size="lg">
+      <Modal isOpen={editing !== null} onClose={() => setEditing(null)} title={editing?.id ? t('editTitle') : t('addTitle')} size="lg">
         {editing && (
           <form
             className="space-y-4"
@@ -226,23 +232,23 @@ export function ChatSimpleServicesCard({
             }}
           >
             <label className="block">
-              <span className="text-sm font-medium text-gray-700">Service</span>
+              <span className="text-sm font-medium text-gray-700">{t('service')}</span>
               <input
                 className={inputClass}
                 value={editing.form.name}
                 maxLength={100}
-                placeholder="Däckbyte"
+                placeholder={t('namePlaceholder')}
                 onChange={(e) => set('name', e.target.value)}
               />
             </label>
             <label className="block">
-              <span className="text-sm font-medium text-gray-700">Category</span>
+              <span className="text-sm font-medium text-gray-700">{t('category')}</span>
               <input
                 className={inputClass}
                 value={editing.form.category}
                 maxLength={60}
                 list="chat-service-categories"
-                placeholder="Däck"
+                placeholder={t('categoryPlaceholder')}
                 onChange={(e) => set('category', e.target.value)}
               />
               <datalist id="chat-service-categories">
@@ -252,11 +258,11 @@ export function ChatSimpleServicesCard({
                   ),
                 )}
               </datalist>
-              <span className="mt-1 block text-xs text-gray-500">Optional. Groups your list, and the bot can name what you do for each.</span>
+              <span className="mt-1 block text-xs text-gray-500">{t('categoryHint')}</span>
             </label>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <label className="block">
-                <span className="text-sm font-medium text-gray-700">Price</span>
+                <span className="text-sm font-medium text-gray-700">{t('price')}</span>
                 <input
                   className={inputClass}
                   value={editing.form.price}
@@ -268,11 +274,11 @@ export function ChatSimpleServicesCard({
                   }}
                 />
                 <span className={`mt-1 block text-xs ${priceError ? 'text-red-600' : 'text-gray-500'}`}>
-                  {priceError ?? 'In your shop’s currency. Empty: after a look at the job.'}
+                  {priceError ? t(`errors.${priceError}`) : t('priceHint')}
                 </span>
               </label>
               <label className="block">
-                <span className="text-sm font-medium text-gray-700">To (a range)</span>
+                <span className="text-sm font-medium text-gray-700">{t('priceTo')}</span>
                 <input
                   className={inputClass}
                   value={editing.form.priceTo}
@@ -283,10 +289,10 @@ export function ChatSimpleServicesCard({
                     set('priceTo', e.target.value);
                   }}
                 />
-                <span className="mt-1 block text-xs text-gray-500">Optional: 500 to 900 is shown as 500–900.</span>
+                <span className="mt-1 block text-xs text-gray-500">{t('priceToHint')}</span>
               </label>
               <label className="block">
-                <span className="text-sm font-medium text-gray-700">Time</span>
+                <span className="text-sm font-medium text-gray-700">{t('time')}</span>
                 <input
                   className={inputClass}
                   value={editing.form.duration}
@@ -305,21 +311,21 @@ export function ChatSimpleServicesCard({
                 onChange={(e) => set('priceIsFrom', e.target.checked)}
                 className="h-4 w-4 rounded border-gray-300 text-indigo-600"
               />
-              <span className="text-sm text-gray-700">The price is a starting price (“from”)</span>
+              <span className="text-sm text-gray-700">{t('priceIsFrom')}</span>
             </label>
             <label className="block">
-              <span className="text-sm font-medium text-gray-700">About it</span>
+              <span className="text-sm font-medium text-gray-700">{t('about')}</span>
               <textarea
                 className={inputClass}
                 rows={3}
                 value={editing.form.description}
                 maxLength={1000}
-                placeholder="What is included, what the customer should know"
+                placeholder={t('aboutPlaceholder')}
                 onChange={(e) => set('description', e.target.value)}
               />
             </label>
             <label className="block">
-              <span className="text-sm font-medium text-gray-700">Page on your website</span>
+              <span className="text-sm font-medium text-gray-700">{t('link')}</span>
               <input
                 type="url"
                 className={inputClass}
@@ -328,10 +334,10 @@ export function ChatSimpleServicesCard({
                 placeholder="https://www.example.se/tjanster/dackbyte"
                 onChange={(e) => set('link', e.target.value)}
               />
-              <span className="mt-1 block text-xs text-gray-500">Optional (https). The bot gives it with its answer.</span>
+              <span className="mt-1 block text-xs text-gray-500">{t('linkHint')}</span>
             </label>
             <label className="block">
-              <span className="text-sm font-medium text-gray-700">Booking link</span>
+              <span className="text-sm font-medium text-gray-700">{t('bookingLink')}</span>
               <input
                 type="url"
                 className={inputClass}
@@ -341,16 +347,15 @@ export function ChatSimpleServicesCard({
                 onChange={(e) => set('bookingLink', e.target.value)}
               />
               <span className="mt-1 block text-xs text-gray-500">
-                Optional (https): where to book this service, e.g. its page in your booking system. Without one the bot gives the booking link
-                on your business profile, or takes a booking request.
+                {t('bookingLinkHint')}
               </span>
             </label>
             <div className="flex justify-end gap-2">
               <Button type="button" variant="secondary" onClick={() => setEditing(null)}>
-                Cancel
+                {tc('cancel')}
               </Button>
               <Button type="submit" disabled={busy || !editing.form.name.trim()}>
-                Save
+                {tc('save')}
               </Button>
             </div>
           </form>

@@ -1,11 +1,14 @@
 'use client';
 
+import { useTranslations } from 'use-intl';
+
 import { useEffect, useState } from 'react';
 import { chatApi } from '@/lib/api';
 import { Button, Modal } from '@/components/ui';
 import { ConversationMessages, formatChatTime as formatTime } from './ConversationMessages';
 import { LeadBookingForm } from './LeadBookingForm';
-import { LEAD_STATUS_COLORS, LEAD_STATUS_LABELS, leadContactLinks, leadReason, locationName } from './chat-lead';
+import { LEAD_STATUS_COLORS, leadContactLinks, locationName } from './chat-lead';
+import { useLeadLabels } from './use-lead-labels';
 import type { ChatLead, ChatLeadStatus, ShopLocation } from '@/types';
 
 interface LeadModalProps {
@@ -29,14 +32,12 @@ const NEXT_STATUSES: Record<ChatLeadStatus, SettableStatus[]> = {
   booked: ['closed', 'new'],
   closed: ['new'],
 };
-const ACTION_LABELS: Record<SettableStatus, string> = {
-  new: 'Mark as new',
-  contacted: 'Mark as contacted',
-  closed: 'Mark as closed',
-};
 
 /** One lead: who to answer and how, what they asked, the conversation it came from, its status. */
 export function LeadModal({ id, locations, getToken, onError, onClose, onChanged }: LeadModalProps) {
+  const t = useTranslations('leads');
+  const tc = useTranslations('common');
+  const labels = useLeadLabels();
   const [lead, setLead] = useState<ChatLead | null>(null);
   const [saving, setSaving] = useState<ChatLeadStatus | null>(null);
   const [booking, setBooking] = useState(false);
@@ -53,13 +54,13 @@ export function LeadModal({ id, locations, getToken, onError, onClose, onChanged
       })
       .catch((err: unknown) => {
         if (cancelled) return;
-        onError(message(err, 'Failed to load the lead'));
+        onError(message(err, t('loadOneFailed')));
         onClose();
       });
     return () => {
       cancelled = true;
     };
-  }, [getToken, id, onClose, onError]);
+  }, [getToken, id, onClose, onError, t]);
 
   const setStatus = async (status: SettableStatus) => {
     const token = getToken();
@@ -70,33 +71,34 @@ export function LeadModal({ id, locations, getToken, onError, onClose, onChanged
       setLead(await chatApi.updateLead(token, id, { status }));
       onChanged();
     } catch (err: unknown) {
-      onError(message(err, 'Failed to change the status'));
+      onError(message(err, t('statusFailed')));
     } finally {
       setSaving(null);
     }
   };
 
   return (
-    <Modal isOpen onClose={onClose} title={lead ? lead.name : 'Lead'} size="2xl">
+    <Modal isOpen onClose={onClose} title={lead ? lead.name : t('lead')} size="2xl">
       {!lead ? (
-        <p className="text-sm text-gray-500">Loading…</p>
+        <p className="text-sm text-gray-500">{tc('loading')}</p>
       ) : (
         <div className="space-y-5">
           <div className="flex flex-wrap items-center gap-3">
             <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${LEAD_STATUS_COLORS[lead.status]}`}>
-              {LEAD_STATUS_LABELS[lead.status]}
+              {labels.status(lead.status)}
             </span>
-            <span className="text-sm text-gray-500">Sent {formatTime(lead.createdAt)}</span>
+            <span className="text-sm text-gray-500">{t('sentAt', { time: formatTime(lead.createdAt) })}</span>
             {lead.statusChangedAt && (
               <span className="text-sm text-gray-500">
-                · changed {formatTime(lead.statusChangedAt)}
-                {lead.statusChangedByName && ` by ${lead.statusChangedByName}`}
+                {lead.statusChangedByName
+                  ? t('changedAtBy', { time: formatTime(lead.statusChangedAt), name: lead.statusChangedByName })
+                  : t('changedAt', { time: formatTime(lead.statusChangedAt) })}
               </span>
             )}
           </div>
 
           <dl className="grid grid-cols-[8rem_1fr] gap-x-4 gap-y-2 text-sm">
-            <dt className="text-gray-500">Contact</dt>
+            <dt className="text-gray-500">{t('contact')}</dt>
             <dd className="flex flex-wrap gap-x-4">
               {leadContactLinks(lead).map((link) => (
                 <a key={link.href} href={link.href} className="text-indigo-700 hover:underline">
@@ -104,39 +106,39 @@ export function LeadModal({ id, locations, getToken, onError, onClose, onChanged
                 </a>
               ))}
             </dd>
-            <dt className="text-gray-500">Question</dt>
+            <dt className="text-gray-500">{t('question')}</dt>
             <dd className="whitespace-pre-wrap">{lead.question}</dd>
             {lead.preferredTime && (
               <>
-                <dt className="text-gray-500">Time that suits</dt>
+                <dt className="text-gray-500">{t('timeThatSuits')}</dt>
                 <dd className="whitespace-pre-wrap">
                   {lead.preferredTime}
-                  {!lead.bookedTime && ' (asked for, not booked)'}
+                  {!lead.bookedTime && ` ${t('askedNotBooked')}`}
                 </dd>
               </>
             )}
             {lead.bookedTime && (
               <>
-                <dt className="text-gray-500">Booked time</dt>
+                <dt className="text-gray-500">{t('bookedTimeLabel')}</dt>
                 <dd className="whitespace-pre-wrap font-medium text-green-800">
                   {lead.bookedTime}
-                  {lead.bookedAt && <span className="font-normal text-gray-500"> (confirmed {formatTime(lead.bookedAt)})</span>}
+                  {lead.bookedAt && <span className="font-normal text-gray-500"> {t('confirmedAt', { time: formatTime(lead.bookedAt) })}</span>}
                 </dd>
               </>
             )}
             {locations.length > 1 && (
               <>
-                <dt className="text-gray-500">Location</dt>
-                <dd>{locationName(locations, lead.locationId) ?? 'Not chosen'}</dd>
+                <dt className="text-gray-500">{tc('location')}</dt>
+                <dd>{locationName(locations, lead.locationId) ?? tc('notChosen')}</dd>
               </>
             )}
-            <dt className="text-gray-500">Why the form</dt>
-            <dd>{leadReason(lead.reason)}</dd>
+            <dt className="text-gray-500">{t('whyForm')}</dt>
+            <dd>{labels.reason(lead.reason)}</dd>
           </dl>
 
           <div>
-            <h3 className="text-sm font-medium text-gray-900 mb-2">The conversation</h3>
-            <ConversationMessages messages={lead.messages} empty="No messages before the form." />
+            <h3 className="text-sm font-medium text-gray-900 mb-2">{t('conversation')}</h3>
+            <ConversationMessages messages={lead.messages} empty={t('noMessages')} />
           </div>
 
           {notice && <p className="rounded-md bg-green-50 px-3 py-2 text-sm text-green-800">{notice}</p>}
@@ -150,7 +152,7 @@ export function LeadModal({ id, locations, getToken, onError, onClose, onChanged
               onBooked={(booked, emailed) => {
                 setLead(booked);
                 setBooking(false);
-                setNotice(emailed ? 'Booked. The confirmation email is on its way to the visitor.' : 'Booked.');
+                setNotice(emailed ? t('bookedEmailed') : t('booked'));
                 onChanged();
               }}
             />
@@ -158,7 +160,7 @@ export function LeadModal({ id, locations, getToken, onError, onClose, onChanged
           <div className="flex flex-wrap justify-end gap-2 border-t border-gray-100 pt-4">
             {lead.status !== 'closed' && !booking && (
               <Button variant="secondary" disabled={saving !== null} onClick={() => { setNotice(null); setBooking(true); }}>
-                {lead.status === 'booked' ? 'Change booking' : 'Confirm booking'}
+                {lead.status === 'booked' ? t('changeBooking') : t('confirmBooking')}
               </Button>
             )}
             {NEXT_STATUSES[lead.status].map((status) => (
@@ -169,7 +171,7 @@ export function LeadModal({ id, locations, getToken, onError, onClose, onChanged
                 disabled={saving !== null}
                 onClick={() => setStatus(status)}
               >
-                {ACTION_LABELS[status]}
+                {t(`markAs.${status}`)}
               </Button>
             ))}
           </div>

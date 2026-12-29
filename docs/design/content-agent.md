@@ -290,6 +290,27 @@ Each step is useful alone: the menu preview and page search help the screens, to
 - 2026-12-16: entity update drafts carry attribute values (`changes.attributes`, the user's request): checks and warnings in entity-service, approval through `replaceEntityAttributes` (shared with the CSV import, `entity-attribute-links.ts`); attribute value writes (screens, import, drafts) now mark the entity edited; the set screen shows each drafted attribute now → drafted; connector `draft_entity_updates` takes `attributes`. No migration.
 - 2026-12-18: step 10 built (trade-in page texts, design 2e, the user's request): `TradeInDraft` actions `setTradeInPageText` and `setTradeInPageTemplates` (migration `20261218120000_trade_in_page_drafts`), checks and warnings in `trade-in/drafts/trade-in-page-diff.ts`, approval through `TradeInPageService`; `GET /trade-in/page-templates` and `GET /trade-in/pages/:entityId` opened to `content:read`; the set page shows texts now → drafted; connector `get_trade_in_page_templates`, `get_trade_in_page`, `draft_trade_in_page_texts`, `draft_trade_in_page_templates` (32 tools), instruction 19.
 
+## Templates and the agent's texts (decided 2026-12-29)
+
+Dropping the templates (service types' description, SEO and FAQ; the trade-in pages'
+templates and FAQ) was considered, as the agent writes the content. **Kept**, each with one
+job:
+
+- **Templates hold what is the same everywhere and are the safety net**: they are filled
+  each time a page is built, not copied once, so a page without its own text shows the
+  template's and a template change reaches all of them. On the live server (2026-12-29):
+  480 of 661 services and all 43 trade-in devices show the template's description and SEO
+  texts; FAQs exist only on the service type and the trade-in settings (a service has none
+  of its own), and the chat reads them (`service_type_faq`, `trade_in_faq`). A new record
+  publishes with the template's text, never empty.
+- **The agent writes the unique text** for the pages that matter (popular models, SEO
+  without duplicate text); a page's own text overrides the template.
+- Dropping them would have emptied 523 pages' texts (or meant an agent draft for each), the
+  FAQ of all 661 pages and the chat's FAQ facts, and copied shared answers into hundreds of
+  records.
+- **Later (idea)**: a list of the pages still on the template, by importance, so the agent
+  can be pointed at the next batch.
+
 ## Later: the chat's content (idea, 2026-12-25)
 
 Tools for the chatbot's knowledge (unanswered questions, the shop's questions and answers as drafts, Try it, web pages, chat-only services) are noted as an idea in [chatbot.md](chatbot.md), step 5, "The chat's content in the connector". Not designed yet; to be worked out before building.

@@ -1,0 +1,42 @@
+# O3 (docs/tech-debt/observability.md): is the live server up? Every 15 minutes, from
+# outside, the health check and the front page must answer 200. A failed run is emailed by
+# GitHub to whoever last changed the schedule below (Settings → Notifications → Actions).
+# GitHub may start a scheduled run 5–20 minutes late; UptimeRobot checks more often.
+name: Uptime
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: uptime
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Health check and front page answer 200
+        env:
+          SITE: https://tradeloom.srv1136771.hstgr.cloud
+        run: |
+          failed=0
+          for path in /api/health /; do
+            # Three tries 20 s apart, so a restart (about a minute) is not an alarm on its own
+            code=000
+            for attempt in 1 2 3; do
+              code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$SITE$path" || true)
+              [ "$code" = 200 ] && break
+              sleep 20
+            done
+            echo "$path: $code"
+            [ "$code" = 200 ] || failed=1
+          done
+          if [ "$failed" = 1 ]; then
+            echo "::error::The live server is not answering 200: see the lines above, then docs/deploy.md → Debugging the live server"
+            exit 1
+          fi

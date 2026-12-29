@@ -133,6 +133,25 @@ checks, log search): [tech-debt/observability.md](tech-debt/observability.md).
 - **Stepping through code**: reproduce on the Mac or the throwaway stack with similar data; if the
   logs say too little, add a `logger.log({ event: ... })` line and deploy.
 
+## Monitoring
+
+Decided 2026-12-30 ([observability.md](tech-debt/observability.md) → Decided).
+
+- **GitHub Actions, Uptime** (`.github/workflows/uptime.yml`): every 15 minutes (GitHub
+  may start it 5–20 minutes late) `/api/health` and `/` must answer 200, three tries 20 s
+  apart. A failed run is emailed by GitHub to the account that last changed the schedule
+  in the file; check GitHub → Settings → Notifications → Actions is set to email failed
+  workflows. Run it by hand: the repository's Actions tab → Uptime → Run workflow.
+- **UptimeRobot** (the operator's own free account; its login is never written here):
+  1. Create an account at uptimerobot.com.
+  2. Add an HTTP(s) monitor for `https://tradeloom.srv1136771.hstgr.cloud/api/health`,
+     every 5 minutes, alert by email (and the phone app if wanted).
+  3. Add a second for `https://tradeloom.srv1136771.hstgr.cloud/`.
+  4. Turn on the SSL certificate expiry reminder in a monitor's advanced settings.
+  A deploy restarts the services for under a minute; a single alert during a deploy is
+  expected.
+- **Alert emails from Tradeloom** (O2, O6): decided, not built yet.
+
 ## Backups
 
 - **Nightly dump** (`deploy/backup.sh`, root cron `/etc/cron.d/tradeloom-backup`, 02:30 UTC):

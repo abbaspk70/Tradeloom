@@ -1,6 +1,6 @@
 # Observability on the live server: alerts, uptime, log search
 
-**Status:** O1 done 2026-12-23; O2–O6 open (noted 2026-12-23); left for later on purpose 2026-12-26 and again 2026-12-28 (the user's decision; the user wants suggestions before choosing: see **Suggested choices** below) · **Effort:** M (O1 S, O2–O4 S each, O5 M)
+**Status:** O1 done 2026-12-23; O3 decided 2026-12-30 (both checks) and the GitHub Actions check built 2026-12-30 (`.github/workflows/uptime.yml`), UptimeRobot waiting for the user's account; O2 and O6 decided 2026-12-30 (Tradeloom's own alert emails, see **Decided** below), not built; O4, O5 open · **Effort:** M (O1 S, O2–O4 S each, O5 M)
 
 ## Today (what already works)
 
@@ -69,6 +69,17 @@ Option B, no third party: a small `AlertService` in `@app/shared` that queues an
 - **O2: Tradeloom's own alert emails (option B)** while there are few shops: no new account, nothing sent to a third party, uses the mail setup that already works (Brevo through `EmailOutbox`). One email per kind of error and hour (`onceKey` from service, error kind and the hour, so retries and repeats send nothing more), with the service, the error message (`getErrorMessage`, no request data) and the correlation id. Move to Sentry later if grouping, stack traces or browser errors are missed.
 - **O3: a scheduled GitHub Actions workflow** checking `/api/health` and `/` every 15 minutes: GitHub emails the repository owner when a run fails, no new account. Its schedule can run late (5–20 minutes), so an outage is noticed within about half an hour. UptimeRobot (every 5 minutes, certificate expiry, a phone app) if that is too slow; it needs an account the user creates.
 - Then **O6** (failed jobs through the same alert email) and **O4** (healthchecks); **O5** (log search) only when grep over SSH is no longer enough.
+
+## Decided (2026-12-30, the user)
+
+- **O3: both.** A scheduled GitHub Actions workflow (`.github/workflows/uptime.yml`, built
+  2026-12-30): every 15 minutes `/api/health` and `/` must answer 200, three tries 20 s
+  apart so a restart of about a minute is no alarm; GitHub emails a failed run to whoever
+  last changed the schedule. And UptimeRobot (every 5 minutes, certificate expiry), set up
+  by the user in their own account: steps in [deploy.md → Monitoring](../deploy.md#monitoring).
+- **O2 and O6: Tradeloom's own alert emails** (option B above) through `EmailOutbox`, to
+  `ALERT_EMAIL` in the server's `.env` (the operator's own address; never in the
+  repository). Sentry later only if grouping, stack traces or browser errors are missed.
 
 ## Order
 

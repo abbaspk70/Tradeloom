@@ -6,6 +6,7 @@ import { useIntegrationLabels } from './use-integration-labels';
 import { useRuleWords } from './collection-rule-options';
 import { useAuth } from '@/contexts/AuthContext';
 import {
+  ApiError,
   collectionRuleSetTemplateApi,
   CollectionRuleSetTemplateResponse,
   CreateCollectionRuleSetTemplateDto,
@@ -46,6 +47,8 @@ export function CollectionRuleTemplateList({ provider = 'shopify' }: CollectionR
   const [templates, setTemplates] = useState<CollectionRuleSetTemplateResponse[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // A failed delete; a failed save is shown in the form
+  const [actionError, setActionError] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingTemplate, setEditingTemplate] = useState<CollectionRuleSetTemplateResponse | null>(null);
 
@@ -83,11 +86,12 @@ export function CollectionRuleTemplateList({ provider = 'shopify' }: CollectionR
     const token = getToken();
     if (!token) return;
 
+    setActionError(null);
     try {
       await collectionRuleSetTemplateApi.delete(token, id);
       await fetchTemplates();
     } catch (err) {
-      console.error('Failed to delete template:', err);
+      setActionError(err instanceof ApiError ? err.message : tRules('deleteFailed'));
     }
   };
 
@@ -105,18 +109,14 @@ export function CollectionRuleTemplateList({ provider = 'shopify' }: CollectionR
     const token = getToken();
     if (!token) return;
 
-    try {
-      if (editingTemplate) {
-        await collectionRuleSetTemplateApi.update(token, editingTemplate.id, dto as UpdateCollectionRuleSetTemplateDto);
-      } else {
-        await collectionRuleSetTemplateApi.create(token, dto as CreateCollectionRuleSetTemplateDto);
-      }
-      setIsModalOpen(false);
-      setEditingTemplate(null);
-      await fetchTemplates();
-    } catch (err) {
-      console.error('Failed to save template:', err);
+    // A failure goes back to the form, which shows it; the form closes itself when done
+    if (editingTemplate) {
+      await collectionRuleSetTemplateApi.update(token, editingTemplate.id, dto as UpdateCollectionRuleSetTemplateDto);
+    } else {
+      await collectionRuleSetTemplateApi.create(token, dto as CreateCollectionRuleSetTemplateDto);
     }
+    // Reloaded without the loading state, which would unmount the open form
+    await requestTemplates(token);
   };
 
   if (isLoading) {
@@ -129,6 +129,11 @@ export function CollectionRuleTemplateList({ provider = 'shopify' }: CollectionR
 
   return (
     <div className="space-y-4">
+      {actionError && (
+        <p role="alert" className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+          {actionError}
+        </p>
+      )}
       <div className="flex justify-between items-center">
         <h2 className="text-lg font-medium text-gray-900">{t('title')}</h2>
         <Button onClick={handleCreate} size="sm">

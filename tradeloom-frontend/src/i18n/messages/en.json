@@ -2604,7 +2604,10 @@
       "cancel": "Cancel",
       "saving": "Saving…",
       "save": "Save",
-      "create": "Create"
+      "create": "Create",
+      "close": "Close",
+      "saveFailed": "The rules could not be saved",
+      "deleteFailed": "The rules could not be deleted"
     },
     "ruleTemplates": {
       "title": "Collection rules by type",
@@ -2649,7 +2652,8 @@
       "startingSync": "Starting a sync of the collection…",
       "syncing": "Syncing the collection…",
       "saveAndSync": "Save and sync now",
-      "createAndSync": "Create and sync now"
+      "createAndSync": "Create and sync now",
+      "savedSyncFailed": "The rules were saved, but the sync of the collection could not start. Reason: {error}"
     },
     "collections": {
       "title": "Synced collections",

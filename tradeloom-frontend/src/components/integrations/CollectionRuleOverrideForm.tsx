@@ -6,6 +6,7 @@ import { useIntegrationLabels } from './use-integration-labels';
 import { RULE_COLUMNS, RULE_RELATIONS, useRuleWords } from './collection-rule-options';
 import { useAuth } from '@/contexts/AuthContext';
 import {
+  ApiError,
   CollectionRuleOverrideResponse,
   CreateCollectionRuleOverrideDto,
   UpdateCollectionRuleOverrideDto,
@@ -62,6 +63,8 @@ export function CollectionRuleOverrideForm({
   const [isActive, setIsActive] = useState(override?.isActive ?? true);
   const [syncNow, setSyncNow] = useState(true);
   const [submitPhase, setSubmitPhase] = useState<SubmitPhase>('idle');
+  // A failed save or sync; after a saved create only Close is left (saving again would make a second set of rules)
+  const [saveError, setSaveError] = useState<{ text: string; savedNew: boolean } | null>(null);
   const [isFetchingResources, setIsFetchingResources] = useState(false);
 
   // Collections are fetched by search (there can be thousands); editing does not
@@ -138,6 +141,8 @@ export function CollectionRuleOverrideForm({
     const token = getToken();
     if (!token) return;
 
+    setSaveError(null);
+    let saved = false;
     try {
       // Step 1 — persist the override
       setSubmitPhase('saving');
@@ -146,6 +151,7 @@ export function CollectionRuleOverrideForm({
       } else {
         await onSave({ provider, syncResourceId, matchPolicy: matchPolicy || null, rules, isActive });
       }
+      saved = true;
 
       // Step 2 — optionally fire an immediate sync
       if (syncNow) {
@@ -155,6 +161,10 @@ export function CollectionRuleOverrideForm({
           await triggerSync(token, resource.resourceType, resource.resourceId);
         }
       }
+      onClose();
+    } catch (err) {
+      const text = err instanceof ApiError ? err.message : tRules('saveFailed');
+      setSaveError({ text: saved ? t('savedSyncFailed', { error: text }) : text, savedNew: saved && !override });
     } finally {
       setSubmitPhase('idle');
     }
@@ -365,12 +375,18 @@ export function CollectionRuleOverrideForm({
           </div>
         )}
 
+        {saveError && (
+          <p role="alert" className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+            {saveError.text}
+          </p>
+        )}
+
         {/* Actions */}
         <div className="flex justify-end gap-3 pt-2 border-t border-gray-100">
           <Button type="button" variant="secondary" onClick={onClose} disabled={isSubmitting}>
-            {tRules('cancel')}
+            {saveError?.savedNew ? tRules('close') : tRules('cancel')}
           </Button>
-          <Button type="submit" disabled={isSubmitting || (!override && !syncResourceId)}>
+          <Button type="submit" disabled={isSubmitting || (!override && !syncResourceId) || saveError?.savedNew}>
             {submitLabel()}
           </Button>
         </div>

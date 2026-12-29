@@ -2604,7 +2604,10 @@
       "cancel": "Avbryt",
       "saving": "Sparar…",
       "save": "Spara",
-      "create": "Skapa"
+      "create": "Skapa",
+      "close": "Stäng",
+      "saveFailed": "Reglerna kunde inte sparas",
+      "deleteFailed": "Reglerna kunde inte tas bort"
     },
     "ruleTemplates": {
       "title": "Regler för produktserier per typ",
@@ -2649,7 +2652,8 @@
       "startingSync": "Startar en synk av produktserien…",
       "syncing": "Synkar produktserien…",
       "saveAndSync": "Spara och synka nu",
-      "createAndSync": "Skapa och synka nu"
+      "createAndSync": "Skapa och synka nu",
+      "savedSyncFailed": "Reglerna sparades, men synken av produktserien kunde inte starta. Orsak: {error}"
     },
     "collections": {
       "title": "Synkade produktserier",

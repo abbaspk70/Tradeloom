@@ -5,6 +5,7 @@ import { useTranslations } from 'use-intl';
 import { useRuleWords } from './collection-rule-options';
 import { useAuth } from '@/contexts/AuthContext';
 import {
+  ApiError,
   collectionRuleOverrideApi,
   CollectionRuleOverrideResponse,
   CreateCollectionRuleOverrideDto,
@@ -44,6 +45,8 @@ export function CollectionRuleOverrideList({ provider = 'shopify' }: CollectionR
   const [overrides, setOverrides] = useState<CollectionRuleOverrideResponse[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // A failed delete; a failed save is shown in the form
+  const [actionError, setActionError] = useState<string | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingOverride, setEditingOverride] = useState<CollectionRuleOverrideResponse | null>(null);
 
@@ -82,11 +85,12 @@ export function CollectionRuleOverrideList({ provider = 'shopify' }: CollectionR
     const token = getToken();
     if (!token) return;
 
+    setActionError(null);
     try {
       await collectionRuleOverrideApi.delete(token, id);
       await fetchOverrides();
     } catch (err) {
-      console.error('Failed to delete override:', err);
+      setActionError(err instanceof ApiError ? err.message : tRules('deleteFailed'));
     }
   };
 
@@ -104,18 +108,14 @@ export function CollectionRuleOverrideList({ provider = 'shopify' }: CollectionR
     const token = getToken();
     if (!token) return;
 
-    try {
-      if (editingOverride) {
-        await collectionRuleOverrideApi.update(token, editingOverride.id, dto as UpdateCollectionRuleOverrideDto);
-      } else {
-        await collectionRuleOverrideApi.create(token, dto as CreateCollectionRuleOverrideDto);
-      }
-      setIsModalOpen(false);
-      setEditingOverride(null);
-      await fetchOverrides();
-    } catch (err) {
-      console.error('Failed to save override:', err);
+    // A failure goes back to the form, which shows it; the form closes itself when done
+    if (editingOverride) {
+      await collectionRuleOverrideApi.update(token, editingOverride.id, dto as UpdateCollectionRuleOverrideDto);
+    } else {
+      await collectionRuleOverrideApi.create(token, dto as CreateCollectionRuleOverrideDto);
     }
+    // Reloaded without the loading state, which would unmount the open form
+    await requestOverrides(token);
   };
 
   if (isLoading) {
@@ -128,6 +128,11 @@ export function CollectionRuleOverrideList({ provider = 'shopify' }: CollectionR
 
   return (
     <div className="space-y-4">
+      {actionError && (
+        <p role="alert" className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+          {actionError}
+        </p>
+      )}
       <div className="flex justify-between items-center">
         <h2 className="text-lg font-medium text-gray-900">{t('title')}</h2>
         <Button onClick={handleCreate} size="sm">

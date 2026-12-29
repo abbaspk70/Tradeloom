@@ -6,6 +6,7 @@ import { useIntegrationLabels } from './use-integration-labels';
 import { RULE_COLUMNS, RULE_RELATIONS, RULE_SOURCE_FIELDS, useRuleWords } from './collection-rule-options';
 import { useAuth } from '@/contexts/AuthContext';
 import {
+  ApiError,
   CollectionRuleSetTemplateResponse,
   CreateCollectionRuleSetTemplateDto,
   UpdateCollectionRuleSetTemplateDto,
@@ -69,6 +70,7 @@ export function CollectionRuleTemplateForm({
   );
   const [isActive, setIsActive] = useState(template?.isActive ?? true);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -109,6 +111,7 @@ export function CollectionRuleTemplateForm({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
+    setSaveError(null);
 
     try {
       if (template) {
@@ -123,6 +126,9 @@ export function CollectionRuleTemplateForm({
           isActive,
         });
       }
+      onClose();
+    } catch (err) {
+      setSaveError(err instanceof ApiError ? err.message : tRules('saveFailed'));
     } finally {
       setIsSubmitting(false);
     }
@@ -355,6 +361,12 @@ export function CollectionRuleTemplateForm({
             />
             <label htmlFor="isActive" className="text-sm text-gray-700">{tRules('active')}</label>
           </div>
+
+          {saveError && (
+            <p role="alert" className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+              {saveError}
+            </p>
+          )}
 
           <div className="flex justify-end gap-3 pt-4 border-t">
             <Button type="button" variant="secondary" onClick={onClose}>

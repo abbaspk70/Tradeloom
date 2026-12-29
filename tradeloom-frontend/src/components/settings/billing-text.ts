@@ -1,11 +1,12 @@
 import type { BillingCurrency, BillingInterval, PlanPrice, ShopBilling } from '@/types';
 import { formatAmount } from '@/lib/plan-prices';
 
-// Settings → Billing's words (docs/design/billing.md § 5, § 7); pure, tested
+// Settings → Billing's words as message keys and formatted values (settings.billing.*;
+// docs/design/billing.md § 5, § 7); pure, tested
 
-/** 2027-01-27T… → "27 Jan 2027" (the date Stripe gave, in UTC so it never shifts a day) */
-export function billingDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-GB', {
+/** 2027-01-27T… → "27 Jan 2027" / "27 jan. 2027" (the date Stripe gave, in UTC so it never shifts a day) */
+export function billingDate(iso: string, locale: string): string {
+  return new Date(iso).toLocaleDateString(locale, {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
@@ -13,50 +14,60 @@ export function billingDate(iso: string): string {
   });
 }
 
-/** One line under the plan's name: what the shop pays and what happens next */
-export function billingStatus(billing: ShopBilling): string {
-  const until = billing.currentPeriodEnd ? billingDate(billing.currentPeriodEnd) : null;
-  const trialEnd = billing.trialEndsAt ? billingDate(billing.trialEndsAt) : null;
-  const paying = billing.price
-    ? `${formatAmount(billing.price.amount, billing.price.currency)} a ${billing.price.interval} excl. VAT`
-    : 'Paying';
+/** The price an amount is paid at: an amount and month or year, or null when it pays without one */
+export type BillingPaying = { amount: string; interval: BillingInterval } | null;
+
+/**
+ * One line under the plan's name: what the shop pays and what happens next, as the
+ * message settings.billing.status.<key> with its dates and price
+ */
+export type BillingStatus =
+  | { key: 'pending' | 'free' | 'trial' | 'freeTrial' | 'pastDue' | 'ended' }
+  | { key: 'trialThenPaying' | 'activeEnds' | 'activeRenews'; date: string; paying: BillingPaying }
+  | { key: 'freeTrialUntil'; date: string }
+  | { key: 'active'; paying: BillingPaying };
+
+export function billingStatus(billing: ShopBilling, locale: string): BillingStatus {
+  const until = billing.currentPeriodEnd ? billingDate(billing.currentPeriodEnd, locale) : null;
+  const trialEnd = billing.trialEndsAt ? billingDate(billing.trialEndsAt, locale) : null;
+  const paying: BillingPaying = billing.price
+    ? { amount: formatAmount(billing.price.amount, billing.price.currency, locale), interval: billing.price.interval }
+    : null;
   switch (billing.state) {
     case 'pending':
-      return 'Waiting for approval';
+      return { key: 'pending' };
     case 'free':
-      return 'Free, given by Tradeloom';
+      return { key: 'free' };
     case 'trialing':
       // With a card the trial turns paid at its end; without one it ends
-      if (billing.canChangePlan) return trialEnd ? `Trial until ${trialEnd}, then ${paying}` : 'Trial';
-      return trialEnd ? `Free trial until ${trialEnd}: choose a plan to keep it` : 'Free trial';
+      if (billing.canChangePlan) return trialEnd ? { key: 'trialThenPaying', date: trialEnd, paying } : { key: 'trial' };
+      return trialEnd ? { key: 'freeTrialUntil', date: trialEnd } : { key: 'freeTrial' };
     case 'active':
-      if (!until) return paying;
-      return billing.cancelAtPeriodEnd ? `${paying} · ends on ${until}` : `${paying} · renews on ${until}`;
+      if (!until) return { key: 'active', paying };
+      return { key: billing.cancelAtPeriodEnd ? 'activeEnds' : 'activeRenews', date: until, paying };
     case 'past_due':
-      return 'The last payment failed: update your card under Manage billing';
+      return { key: 'pastDue' };
     case 'ended':
-      return 'Ended: choose a plan to use Tradeloom again';
+      return { key: 'ended' };
   }
 }
 
-/** The pack on offer: "1,000 extra chat messages for 149 kr excl. VAT" */
-export function packOffer(billing: ShopBilling): string {
+/** The pack on offer: its messages and price, written for the reader */
+export function packOffer(billing: ShopBilling, locale: string): { messages: string; amount: string } {
   const { messages, amount } = billing.pack;
-  return `${messages.toLocaleString('en-GB')} extra chat messages for ${formatAmount(amount, billing.currency)} excl. VAT`;
+  return { messages: messages.toLocaleString(locale), amount: formatAmount(amount, billing.currency, locale) };
 }
 
 /** This month's extra messages, or null before any are bought */
-export function packsBought(billing: ShopBilling): string | null {
+export function packsBought(billing: ShopBilling, locale: string): string | null {
   const bought = billing.packMessagesThisMonth;
-  return bought > 0 ? `${bought.toLocaleString('en-GB')} extra messages bought this month` : null;
+  return bought > 0 ? bought.toLocaleString(locale) : null;
 }
 
 /** The plan and interval the shop pays now, which Change plan does not offer again */
 export function isCurrentChoice(billing: ShopBilling, planKey: string, interval: BillingInterval): boolean {
   return billing.canChangePlan && billing.plan.key === planKey && billing.price?.interval === interval;
 }
-
-const MONTH_WORDS = ['', 'one month', 'two months', 'three months', 'four months', 'five months', 'six months'];
 
 /** What a year saves against 12 monthly payments in the currency; null without both prices or no saving */
 export function yearlySaving(
@@ -70,15 +81,26 @@ export function yearlySaving(
   return { amount: month * 12 - year, months: Number.isInteger(free) ? free : null };
 }
 
-/** The toggle: "Yearly (two months free)" only when every plan shown saves the same whole months */
-export function yearlyLabel(plans: readonly { prices: readonly PlanPrice[] }[], currency: BillingCurrency): string {
+/** The toggle says "Yearly (two months free)" only when every plan shown saves the same whole months: those months, else null */
+export function yearlyFreeMonths(plans: readonly { prices: readonly PlanPrice[] }[], currency: BillingCurrency): number | null {
   const months = new Set(plans.map((plan) => yearlySaving(plan.prices, currency)?.months ?? null));
   const [only] = [...months];
-  return months.size === 1 && only !== null && only < MONTH_WORDS.length ? `Yearly (${MONTH_WORDS[only]} free)` : 'Yearly';
+  return months.size === 1 && only !== null ? only : null;
 }
 
-/** Under a plan's yearly price: "Save 990 kr a year", null without a saving */
-export function yearlySavingText(prices: readonly PlanPrice[], currency: BillingCurrency): string | null {
+/** Under a plan's yearly price, "Save 990 kr a year": the amount saved, null without a saving */
+export function yearlySavingAmount(prices: readonly PlanPrice[], currency: BillingCurrency, locale: string): string | null {
   const saving = yearlySaving(prices, currency);
-  return saving ? `Save ${formatAmount(saving.amount, currency)} a year` : null;
+  return saving ? formatAmount(saving.amount, currency, locale) : null;
+}
+
+/** A plan's price in this currency and interval, written for the reader; null without one */
+export function planAmount(
+  prices: readonly PlanPrice[],
+  currency: BillingCurrency,
+  interval: BillingInterval,
+  locale: string,
+): string | null {
+  const price = prices.find((p) => p.currency === currency && p.interval === interval);
+  return price ? formatAmount(price.amount, currency, locale) : null;
 }

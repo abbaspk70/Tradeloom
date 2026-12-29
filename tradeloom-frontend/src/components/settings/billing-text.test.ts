@@ -6,9 +6,10 @@ import {
   isCurrentChoice,
   packOffer,
   packsBought,
-  yearlyLabel,
+  planAmount,
+  yearlyFreeMonths,
   yearlySaving,
-  yearlySavingText,
+  yearlySavingAmount,
 } from './billing-text';
 
 const base: ShopBilling = {
@@ -38,33 +39,40 @@ const paying: ShopBilling = {
   canManage: true,
 };
 
+const sv = 'sv-SE';
+const en = 'en-GB';
+const sek495 = { amount: '495 kr', interval: 'month' as const };
+
 describe('billingStatus', () => {
   it('says what a paying shop pays and when it renews or ends', () => {
-    expect(billingStatus(paying)).toBe('495 kr a month excl. VAT · renews on 27 Jan 2027');
-    expect(billingStatus({ ...paying, cancelAtPeriodEnd: true })).toBe(
-      '495 kr a month excl. VAT · ends on 27 Jan 2027',
-    );
+    expect(billingStatus(paying, en)).toEqual({ key: 'activeRenews', date: '27 Jan 2027', paying: sek495 });
+    expect(billingStatus({ ...paying, cancelAtPeriodEnd: true }, en)).toEqual({ key: 'activeEnds', date: '27 Jan 2027', paying: sek495 });
+    expect(billingStatus({ ...paying, currentPeriodEnd: null }, en)).toEqual({ key: 'active', paying: sek495 });
   });
 
   it('names every other state', () => {
-    expect(billingStatus(base)).toBe('Free, given by Tradeloom');
-    expect(billingStatus({ ...base, state: 'pending' })).toBe('Waiting for approval');
-    expect(billingStatus({ ...base, state: 'past_due' })).toMatch(/update your card/);
-    expect(billingStatus({ ...base, state: 'ended' })).toMatch(/^Ended/);
+    expect(billingStatus(base, en)).toEqual({ key: 'free' });
+    expect(billingStatus({ ...base, state: 'pending' }, en)).toEqual({ key: 'pending' });
+    expect(billingStatus({ ...base, state: 'past_due' }, en)).toEqual({ key: 'pastDue' });
+    expect(billingStatus({ ...base, state: 'ended' }, en)).toEqual({ key: 'ended' });
   });
 
   it('says whether a trial ends or turns paid', () => {
     const trial = { ...base, state: 'trialing' as const, trialEndsAt: '2027-01-10T00:00:00.000Z' };
-    expect(billingStatus(trial)).toBe('Free trial until 10 Jan 2027: choose a plan to keep it');
-    expect(billingStatus({ ...paying, state: 'trialing', trialEndsAt: trial.trialEndsAt })).toBe(
-      'Trial until 10 Jan 2027, then 495 kr a month excl. VAT',
-    );
+    expect(billingStatus(trial, en)).toEqual({ key: 'freeTrialUntil', date: '10 Jan 2027' });
+    expect(billingStatus({ ...trial, trialEndsAt: null }, en)).toEqual({ key: 'freeTrial' });
+    expect(billingStatus({ ...paying, state: 'trialing', trialEndsAt: trial.trialEndsAt }, en)).toEqual({
+      key: 'trialThenPaying',
+      date: '10 Jan 2027',
+      paying: sek495,
+    });
   });
 });
 
 describe('billingDate', () => {
-  it('keeps the UTC day', () => {
-    expect(billingDate('2027-01-27T23:30:00.000Z')).toBe('27 Jan 2027');
+  it('keeps the UTC day, in the reader’s language', () => {
+    expect(billingDate('2027-01-27T23:30:00.000Z', en)).toBe('27 Jan 2027');
+    expect(billingDate('2027-01-27T23:30:00.000Z', sv)).toBe('27 jan. 2027');
   });
 });
 
@@ -78,16 +86,15 @@ describe('isCurrentChoice', () => {
 });
 
 describe('packs', () => {
-  it('offers the pack in the shop’s currency', () => {
-    expect(packOffer(base)).toBe('1,000 extra chat messages for 149 kr excl. VAT');
-    expect(packOffer({ ...base, currency: 'EUR', pack: { messages: 1000, amount: 1400 } })).toBe(
-      '1,000 extra chat messages for €14 excl. VAT',
-    );
+  it('offers the pack in the shop’s currency and the reader’s numbers', () => {
+    expect(packOffer(base, en)).toEqual({ messages: '1,000', amount: '149 kr' });
+    expect(packOffer(base, sv)).toEqual({ messages: '1 000', amount: '149 kr' });
+    expect(packOffer({ ...base, currency: 'EUR', pack: { messages: 1000, amount: 1400 } }, en)).toEqual({ messages: '1,000', amount: '€14' });
   });
 
   it('says how many extra messages this month has', () => {
-    expect(packsBought(base)).toBeNull();
-    expect(packsBought({ ...base, packMessagesThisMonth: 2000 })).toBe('2,000 extra messages bought this month');
+    expect(packsBought(base, en)).toBeNull();
+    expect(packsBought({ ...base, packMessagesThisMonth: 2000 }, en)).toBe('2,000');
   });
 });
 
@@ -97,18 +104,20 @@ describe('the yearly price', () => {
     { currency: 'SEK' as const, interval: 'year' as const, amount: year },
   ];
   it('names the months free only when every plan saves the same whole months', () => {
-    expect(yearlyLabel([{ prices: prices(49500, 495000) }, { prices: prices(99500, 995000) }], 'SEK')).toBe(
-      'Yearly (two months free)',
-    );
-    expect(yearlyLabel([{ prices: prices(49500, 495000) }, { prices: prices(29500, 324500) }], 'SEK')).toBe('Yearly');
-    expect(yearlyLabel([{ prices: prices(49500, 500000) }], 'SEK')).toBe('Yearly');
-    expect(yearlyLabel([{ prices: prices(49500, 594000) }], 'SEK')).toBe('Yearly');
-    expect(yearlyLabel([{ prices: prices(49500, 495000) }], 'EUR')).toBe('Yearly');
+    expect(yearlyFreeMonths([{ prices: prices(49500, 495000) }, { prices: prices(99500, 995000) }], 'SEK')).toBe(2);
+    expect(yearlyFreeMonths([{ prices: prices(49500, 495000) }, { prices: prices(29500, 324500) }], 'SEK')).toBeNull();
+    expect(yearlyFreeMonths([{ prices: prices(49500, 500000) }], 'SEK')).toBeNull();
+    expect(yearlyFreeMonths([{ prices: prices(49500, 594000) }], 'SEK')).toBeNull();
+    expect(yearlyFreeMonths([{ prices: prices(49500, 495000) }], 'EUR')).toBeNull();
   });
   it('says what a year saves, nothing when it saves nothing', () => {
     expect(yearlySaving(prices(49500, 495000), 'SEK')).toEqual({ amount: 99000, months: 2 });
     expect(yearlySaving(prices(49500, 500000), 'SEK')).toEqual({ amount: 94000, months: null });
-    expect(yearlySavingText(prices(49500, 495000), 'SEK')).toBe('Save 990 kr a year');
-    expect(yearlySavingText(prices(49500, 594000), 'SEK')).toBeNull();
+    expect(yearlySavingAmount(prices(49500, 495000), 'SEK', en)).toBe('990 kr');
+    expect(yearlySavingAmount(prices(49500, 594000), 'SEK', en)).toBeNull();
+  });
+  it('gives a plan’s price in the currency and interval', () => {
+    expect(planAmount(prices(49500, 495000), 'SEK', 'year', sv)).toBe('4 950 kr');
+    expect(planAmount(prices(49500, 495000), 'EUR', 'month', en)).toBeNull();
   });
 });

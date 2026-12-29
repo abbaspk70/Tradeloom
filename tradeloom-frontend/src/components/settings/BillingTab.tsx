@@ -1,9 +1,9 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { TENANT_FEATURE_LABELS } from '@tradeloom/contracts';
+import { useTranslations } from 'use-intl';
+import { useLocaleTag } from '@/i18n/use-locale-tag';
 import { billingApi } from '@/lib/api';
-import { priceText } from '@/lib/plan-prices';
 import type { BillingInterval, OfferedPlan, ShopBilling } from '@/types';
 import { Button, Card, CardHeader, Modal } from '@/components/ui';
 import {
@@ -11,8 +11,10 @@ import {
   isCurrentChoice,
   packOffer,
   packsBought,
-  yearlyLabel,
-  yearlySavingText,
+  planAmount,
+  yearlyFreeMonths,
+  yearlySavingAmount,
+  type BillingPaying,
 } from './billing-text';
 
 /** After Checkout, Stripe's webhook confirms the payment a few seconds later */
@@ -34,6 +36,12 @@ export function BillingTab({
   afterCheckout: boolean;
   afterPack: boolean;
 }) {
+  const t = useTranslations('settings.billing');
+  const tc = useTranslations('common');
+  const tf = useTranslations('features');
+  const locale = useLocaleTag();
+  const payingText = (paying: BillingPaying) =>
+    paying ? t('perInterval', { amount: paying.amount, interval: paying.interval }) : t('paying');
   const [billing, setBilling] = useState<ShopBilling | null>(null);
   const [error, setError] = useState('');
   const [reload, setReload] = useState(0);
@@ -55,12 +63,12 @@ export function BillingTab({
         if (data.price) setBillingInterval(data.price.interval);
       })
       .catch((err: unknown) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Billing could not be loaded');
+        if (!cancelled) setError(err instanceof Error ? err.message : t('loadFailed'));
       });
     return () => {
       cancelled = true;
     };
-  }, [getToken, reload]);
+  }, [getToken, reload, t]);
 
   // Waiting for Stripe's confirmation after Checkout: check again a few times
   // (a pack: until this month has extra messages)
@@ -85,7 +93,7 @@ export function BillingTab({
       const { url } = await request(token);
       window.location.assign(url);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Stripe could not be opened');
+      setError(err instanceof Error ? err.message : t('stripeFailed'));
       setBusy('');
     }
   };
@@ -99,7 +107,7 @@ export function BillingTab({
       setBilling(await billingApi.changePlan(token, { plan: plan.key, interval }));
       setChangeTo(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'The plan could not be changed');
+      setError(err instanceof Error ? err.message : t('changeFailed'));
     } finally {
       setBusy('');
     }
@@ -108,23 +116,32 @@ export function BillingTab({
   if (!billing) {
     return (
       <Card>
-        <CardHeader title="Billing" />
-        <p className={`text-sm ${error ? 'text-red-700' : 'text-gray-500'}`}>{error || 'Loading…'}</p>
+        <CardHeader title={t('title')} />
+        <p className={`text-sm ${error ? 'text-red-700' : 'text-gray-500'}`}>{error || tc('loading')}</p>
       </Card>
     );
   }
 
   const choosing = billing.canCheckout || billing.canChangePlan;
+  const status = billingStatus(billing, locale);
+  const statusText =
+    'paying' in status
+      ? t(`status.${status.key}`, { date: 'date' in status ? status.date : '', paying: payingText(status.paying) })
+      : t(`status.${status.key}`, { date: 'date' in status ? status.date : '' });
+  const freeMonths = yearlyFreeMonths(billing.plans, billing.currency);
+  const pack = packOffer(billing, locale);
+  const bought = packsBought(billing, locale);
+  const changeToAmount = changeTo ? planAmount(changeTo.prices, billing.currency, interval, locale) : null;
   return (
     <div className="space-y-6">
       <Card>
-        <CardHeader title="Your plan" description="What your shop has and pays. Prices are excl. VAT." />
+        <CardHeader title={t('yourPlan')} description={t('yourPlanDescription')} />
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <p className="text-lg font-semibold text-gray-900">{billing.plan.name}</p>
-            <p className="text-sm text-gray-600">{billingStatus(billing)}</p>
+            <p className="text-sm text-gray-600">{statusText}</p>
             {billing.payments === 'test' && (
-              <p className="mt-1 text-xs text-amber-700">Stripe test mode: no real money is charged.</p>
+              <p className="mt-1 text-xs text-amber-700">{t('testMode')}</p>
             )}
           </div>
           {billing.canManage && (
@@ -133,27 +150,27 @@ export function BillingTab({
               isLoading={busy === 'portal'}
               onClick={() => goTo('portal', billingApi.openPortal)}
             >
-              Manage billing
+              {t('manage')}
             </Button>
           )}
         </div>
         {billing.canManage && (
-          <p className="mt-3 text-xs text-gray-500">Manage billing: your card, invoices and receipts, or cancel.</p>
+          <p className="mt-3 text-xs text-gray-500">{t('manageHint')}</p>
         )}
         {billing.payments === 'off' && (
-          <p className="mt-3 text-sm text-gray-500">Card payments are not open yet. Your plan stays as it is.</p>
+          <p className="mt-3 text-sm text-gray-500">{t('paymentsOff')}</p>
         )}
         {confirming && (
           <p className="mt-3 rounded-lg bg-blue-50 px-3 py-2 text-sm text-blue-800">
-            Thank you. Stripe is confirming your payment…
+            {t('confirming')}
           </p>
         )}
         {afterCheckout && !afterPack && billing.canChangePlan && (
-          <p className="mt-3 rounded-lg bg-green-50 px-3 py-2 text-sm text-green-800">Your payment is confirmed.</p>
+          <p className="mt-3 rounded-lg bg-green-50 px-3 py-2 text-sm text-green-800">{t('confirmed')}</p>
         )}
         {afterCheckout && !afterPack && polls === 0 && !billing.canChangePlan && (
           <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
-            Stripe has not confirmed the payment yet. Open this tab again in a minute.
+            {t('notConfirmed')}
           </p>
         )}
         {error && <p className="mt-3 text-sm text-red-700">{error}</p>}
@@ -162,11 +179,9 @@ export function BillingTab({
       {choosing && (
         <Card>
           <CardHeader
-            title={billing.canChangePlan ? 'Change plan' : 'Choose a plan'}
+            title={billing.canChangePlan ? t('changeTitle') : t('chooseTitle')}
             description={
-              billing.canChangePlan
-                ? 'Stripe charges the difference at once with your card, or credits it to your next invoices.'
-                : 'You pay by card through Stripe and can cancel at any time.'
+              billing.canChangePlan ? t('changeDescription') : t('chooseDescription')
             }
           />
           <div className="mb-4 inline-flex rounded-lg border border-gray-200 p-0.5 text-sm">
@@ -177,34 +192,33 @@ export function BillingTab({
                 onClick={() => setBillingInterval(option)}
                 className={`rounded-md px-3 py-1 ${interval === option ? 'bg-blue-600 text-white' : 'text-gray-600 hover:bg-gray-50'}`}
               >
-                {option === 'month' ? 'Monthly' : yearlyLabel(billing.plans, billing.currency)}
+                {option === 'month' ? t('monthly') : freeMonths ? t('yearlyFree', { months: freeMonths }) : t('yearly')}
               </button>
             ))}
           </div>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             {billing.plans.map((plan) => {
-              const price = priceText(plan.prices, billing.currency, interval);
+              const amount = planAmount(plan.prices, billing.currency, interval, locale);
+              const saving = interval === 'year' ? yearlySavingAmount(plan.prices, billing.currency, locale) : null;
               const current = isCurrentChoice(billing, plan.key, interval);
               return (
                 <div key={plan.key} className="flex flex-col rounded-lg border border-gray-200 p-4">
                   <p className="font-semibold text-gray-900">{plan.name}</p>
-                  <p className="text-sm text-gray-700">{price ?? 'No price in your currency'}</p>
-                  {interval === 'year' && yearlySavingText(plan.prices, billing.currency) && (
-                    <p className="text-xs text-green-700">{yearlySavingText(plan.prices, billing.currency)}</p>
-                  )}
+                  <p className="text-sm text-gray-700">{amount ? t('perInterval', { amount, interval }) : t('noPrice')}</p>
+                  {saving && <p className="text-xs text-green-700">{t('saveAYear', { amount: saving })}</p>}
                   <ul className="mt-2 flex-1 space-y-0.5 text-xs text-gray-600">
                     {plan.features.map((feature) => (
-                      <li key={feature}>{TENANT_FEATURE_LABELS[feature]}</li>
+                      <li key={feature}>{tf(feature)}</li>
                     ))}
-                    <li>{plan.monthlyMessages.toLocaleString('en-GB')} chat messages a month</li>
+                    <li>{t('messagesAMonth', { count: plan.monthlyMessages, formatted: plan.monthlyMessages.toLocaleString(locale) })}</li>
                   </ul>
                   <div className="mt-3">
                     {current ? (
-                      <span className="text-sm text-gray-500">Your plan</span>
+                      <span className="text-sm text-gray-500">{t('current')}</span>
                     ) : (
                       <Button
                         size="sm"
-                        disabled={!price || busy !== ''}
+                        disabled={!amount || busy !== ''}
                         isLoading={busy === plan.key}
                         onClick={() =>
                           billing.canChangePlan
@@ -214,7 +228,7 @@ export function BillingTab({
                               )
                         }
                       >
-                        {billing.canChangePlan ? 'Switch' : 'Choose'}
+                        {billing.canChangePlan ? t('switch') : t('choose')}
                       </Button>
                     )}
                   </div>
@@ -228,13 +242,13 @@ export function BillingTab({
       {(billing.canBuyPack || billing.packMessagesThisMonth > 0) && (
         <Card>
           <CardHeader
-            title="Extra chat messages"
-            description="When the chat has used this month's messages, a pack lets it answer again at once. It is for this month only."
+            title={t('packTitle')}
+            description={t('packDescription')}
           />
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="text-sm text-gray-700">
-              <p>{packOffer(billing)}</p>
-              {packsBought(billing) && <p className="mt-1 text-gray-500">{packsBought(billing)}</p>}
+              <p>{t('packOffer', pack)}</p>
+              {bought && <p className="mt-1 text-gray-500">{t('packsBought', { count: bought })}</p>}
             </div>
             {billing.canBuyPack && (
               <Button
@@ -243,41 +257,41 @@ export function BillingTab({
                 isLoading={busy === 'pack'}
                 onClick={() => goTo('pack', billingApi.buyPack)}
               >
-                Buy {billing.pack.messages.toLocaleString('en-GB')} messages
+                {t('buyPack', { messages: pack.messages })}
               </Button>
             )}
           </div>
           {afterPack && billing.packMessagesThisMonth > 0 && (
             <p className="mt-3 rounded-lg bg-green-50 px-3 py-2 text-sm text-green-800">
-              Thank you. The extra messages are added: the chat answers again.
+              {t('packAdded')}
             </p>
           )}
           {afterPack && polls === 0 && billing.packMessagesThisMonth === 0 && (
             <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
-              Stripe has not confirmed the payment yet. Open this tab again in a minute.
+              {t('notConfirmed')}
             </p>
           )}
         </Card>
       )}
 
-      <Modal isOpen={changeTo !== null} onClose={() => setChangeTo(null)} title="Change plan" size="md">
+      <Modal isOpen={changeTo !== null} onClose={() => setChangeTo(null)} title={t('changeTitle')} size="md">
         {changeTo && (
           <div className="space-y-4 text-sm text-gray-700">
             <p>
-              Switch from <strong>{billing.plan.name}</strong> to <strong>{changeTo.name}</strong> (
-              {priceText(changeTo.prices, billing.currency, interval)} excl. VAT)?
+              {t.rich('changeConfirm', {
+                from: billing.plan.name,
+                to: changeTo.name,
+                price: changeToAmount ? t('perInterval', { amount: changeToAmount, interval }) : t('noPrice'),
+                strong: (chunks) => <strong>{chunks}</strong>,
+              })}
             </p>
-            <p>
-              It applies at once. Stripe charges the difference for the rest of this period now with your card, or credits
-              it to your next invoices. Changing between monthly and yearly starts a new period today. If the card is
-              declined, your plan stays as it is.
-            </p>
+            <p>{t('changeExplained')}</p>
             <div className="flex justify-end gap-2">
               <Button variant="secondary" onClick={() => setChangeTo(null)}>
-                Cancel
+                {tc('cancel')}
               </Button>
               <Button isLoading={busy === changeTo.key} onClick={() => changePlan(changeTo)}>
-                Switch plan
+                {t('switchPlan')}
               </Button>
             </div>
           </div>

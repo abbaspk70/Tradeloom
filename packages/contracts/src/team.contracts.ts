@@ -12,11 +12,6 @@ export const TEAM_ROLES = ['TENANT_ADMIN', 'USER'] as const;
 export const TeamRoleSchema = z.enum(TEAM_ROLES);
 export type TeamRole = z.infer<typeof TeamRoleSchema>;
 
-export const TEAM_ROLE_LABELS: Record<TeamRole, string> = {
-  TENANT_ADMIN: 'Admin',
-  USER: 'Staff',
-};
-
 /** How long an invitation's link works */
 export const TEAM_INVITE_DAYS = 7;
 

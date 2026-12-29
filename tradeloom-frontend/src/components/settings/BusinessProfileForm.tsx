@@ -1,11 +1,13 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'use-intl';
 import { DEFAULT_CURRENCY, LOCALES } from '@tradeloom/contracts';
 import { businessProfileApi, ApiError } from '@/lib/api';
 import { Button, Card, CardHeader } from '@/components/ui';
 import type { BusinessProfile, Locale } from '@/types';
 
+// Each language in its own name, as language pickers show them
 const LOCALE_NAMES: Record<Locale, string> = {
   'sv-SE': 'Svenska',
   'en-GB': 'English',
@@ -16,6 +18,8 @@ const inputClass =
 
 /** The Business tab: loads the profile once, then the form owns its values. */
 export function BusinessProfileTab({ getToken }: { getToken: () => string | null }) {
+  const t = useTranslations('settings.business');
+  const tc = useTranslations('common');
   const [profile, setProfile] = useState<BusinessProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -30,7 +34,7 @@ export function BusinessProfileTab({ getToken }: { getToken: () => string | null
         if (!cancelled) setProfile(result);
       })
       .catch((err: unknown) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Failed to load the business profile');
+        if (!cancelled) setError(err instanceof Error ? err.message : t('loadFailed'));
       })
       .finally(() => {
         if (!cancelled) setIsLoading(false);
@@ -38,12 +42,12 @@ export function BusinessProfileTab({ getToken }: { getToken: () => string | null
     return () => {
       cancelled = true;
     };
-  }, [getToken]);
+  }, [getToken, t]);
 
   if (isLoading) {
     return (
       <Card>
-        <p className="py-8 text-center text-sm text-gray-500">Loading…</p>
+        <p className="py-8 text-center text-sm text-gray-500">{tc('loading')}</p>
       </Card>
     );
   }
@@ -66,6 +70,8 @@ function BusinessProfileForm({
   getToken: () => string | null;
   onSaved: (profile: BusinessProfile) => void;
 }) {
+  const t = useTranslations('settings.business');
+  const tc = useTranslations('common');
   const [formData, setFormData] = useState({
     name: profile?.name ?? '',
     website: profile?.website ?? '',
@@ -100,9 +106,9 @@ function BusinessProfileForm({
         currency: formData.currency,
       });
       onSaved(saved);
-      setMessage({ type: 'success', text: 'Business profile saved' });
+      setMessage({ type: 'success', text: t('saved') });
     } catch (err) {
-      setMessage({ type: 'error', text: err instanceof ApiError ? err.message : 'Failed to save the business profile' });
+      setMessage({ type: 'error', text: err instanceof ApiError ? err.message : t('saveFailed') });
     } finally {
       setIsSaving(false);
     }
@@ -111,8 +117,8 @@ function BusinessProfileForm({
   return (
     <Card>
       <CardHeader
-        title="Business"
-        description="Your shop's name and contacts, and the language of the texts sent to your store (warranty, repair time, availability, prices)."
+        title={t('title')}
+        description={t('description')}
       />
 
       {message.text && (
@@ -130,20 +136,20 @@ function BusinessProfileForm({
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label htmlFor="business-name" className="block text-sm font-medium text-gray-700 mb-1">
-            Business name
+            {t('name')}
           </label>
           <input id="business-name" type="text" required maxLength={200} value={formData.name} onChange={set('name')} className={inputClass} />
         </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <label htmlFor="business-website" className="block text-sm font-medium text-gray-700 mb-1">
-              Website
+              {t('website')}
             </label>
             <input id="business-website" type="url" maxLength={500} placeholder="https://" value={formData.website} onChange={set('website')} className={inputClass} />
           </div>
           <div>
             <label htmlFor="business-locale" className="block text-sm font-medium text-gray-700 mb-1">
-              Language of store texts
+              {t('locale')}
             </label>
             <select id="business-locale" value={formData.locale} onChange={set('locale')} className={inputClass}>
               {LOCALES.map((locale) => (
@@ -155,37 +161,37 @@ function BusinessProfileForm({
           </div>
           <div>
             <label htmlFor="business-currency" className="block text-sm font-medium text-gray-700 mb-1">
-              Currency of every price
+              {t('currency')}
             </label>
             <input
               id="business-currency"
               required
               maxLength={3}
               pattern="[A-Za-z]{3}"
-              title="A three-letter currency code, e.g. SEK"
+              title={t('currencyTitle')}
               placeholder="SEK"
               value={formData.currency}
               onChange={set('currency')}
               className={inputClass}
             />
-            <p className="mt-1 text-xs text-gray-500">ISO 4217 code, e.g. SEK or EUR. Prices are entered and sent to the store in it.</p>
+            <p className="mt-1 text-xs text-gray-500">{t('currencyHint')}</p>
           </div>
           <div>
             <label htmlFor="business-email" className="block text-sm font-medium text-gray-700 mb-1">
-              E-mail
+              {t('email')}
             </label>
             <input id="business-email" type="email" maxLength={200} value={formData.email} onChange={set('email')} className={inputClass} />
           </div>
           <div>
             <label htmlFor="business-phone" className="block text-sm font-medium text-gray-700 mb-1">
-              Phone
+              {t('phone')}
             </label>
             <input id="business-phone" type="tel" maxLength={50} value={formData.phone} onChange={set('phone')} className={inputClass} />
           </div>
         </div>
         <div>
           <label htmlFor="business-booking" className="block text-sm font-medium text-gray-700 mb-1">
-            Booking link
+            {t('bookingUrl')}
           </label>
           <input
             id="business-booking"
@@ -197,15 +203,18 @@ function BusinessProfileForm({
             className={inputClass}
           />
           <p className="mt-1 text-xs text-gray-500">
-            May use <code className="px-1 bg-gray-100 text-gray-700 rounded">{'{service_slug}'}</code>,{' '}
-            <code className="px-1 bg-gray-100 text-gray-700 rounded">{'{service_name}'}</code>,{' '}
-            <code className="px-1 bg-gray-100 text-gray-700 rounded">{'{entity_slug}'}</code> and{' '}
-            <code className="px-1 bg-gray-100 text-gray-700 rounded">{'{entity_name}'}</code>, filled per service so the link opens on it.
+            {t.rich('bookingUrlHint', {
+              a: '{service_slug}',
+              b: '{service_name}',
+              c: '{entity_slug}',
+              d: '{entity_name}',
+              code: (chunks) => <code className="px-1 bg-gray-100 text-gray-700 rounded">{chunks}</code>,
+            })}
           </p>
         </div>
         <div className="flex justify-end">
           <Button type="submit" isLoading={isSaving}>
-            Save
+            {tc('save')}
           </Button>
         </div>
       </form>

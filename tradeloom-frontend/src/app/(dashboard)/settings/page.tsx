@@ -6,6 +6,7 @@ import { useTranslations } from 'use-intl';
 import { useAuth } from '@/contexts/AuthContext';
 import { authApi, ApiError } from '@/lib/api';
 import type { User } from '@/types';
+import type { Messages } from '@/i18n/messages';
 import { PageHeader, Card, CardHeader, Button } from '@/components/ui';
 import { BusinessProfileTab } from '@/components/settings/BusinessProfileForm';
 import { LocationsTab } from '@/components/settings/LocationsTab';
@@ -49,15 +50,23 @@ const BellIcon = () => (
   </svg>
 );
 
+interface SettingsTab {
+  id: string;
+  label: keyof Messages['settings']['tabs'];
+  icon: () => React.JSX.Element;
+  account?: boolean;
+}
+
 export default function SettingsPage() {
   return (
-    <Suspense fallback={<p className="text-sm text-gray-500">Loading…</p>}>
+    <Suspense fallback={null}>
       <SettingsTabs />
     </Suspense>
   );
 }
 
 function SettingsTabs() {
+  const t = useTranslations('settings');
   const { user, getToken } = useAuth();
   // ?tab=emails opens a tab (Chat → Settings links there); an unknown one opens Business.
   // Stripe sends the admin back to ?tab=billing (&checkout=done after paying)
@@ -69,30 +78,30 @@ function SettingsTabs() {
 
   // The team, tokens, content guidelines and email texts are managed by admins only (the gateway refuses everyone else)
   const isAdmin = user?.role === 'TENANT_ADMIN' || user?.role === 'SUPER_ADMIN';
-  // The shop's settings first, then the signed-in user's own account
-  const tabs = [
-    { id: 'business', name: 'Business', icon: BusinessIcon },
-    { id: 'locations', name: 'Locations', icon: BusinessIcon },
-    { id: 'emails', name: 'Emails', icon: BellIcon },
-    { id: 'content-guidelines', name: 'Content guidelines', icon: BusinessIcon },
-    { id: 'images', name: 'Image storage', icon: ImageIcon },
+  // The shop's settings first, then the signed-in user's own account; names: settings.tabs.<label>
+  const tabs: SettingsTab[] = [
+    { id: 'business', label: 'business', icon: BusinessIcon },
+    { id: 'locations', label: 'locations', icon: BusinessIcon },
+    { id: 'emails', label: 'emails', icon: BellIcon },
+    { id: 'content-guidelines', label: 'contentGuidelines', icon: BusinessIcon },
+    { id: 'images', label: 'images', icon: ImageIcon },
     ...(isAdmin
-      ? [
-          { id: 'team', name: 'Team', icon: ProfileIcon },
-          { id: 'billing', name: 'Billing', icon: BusinessIcon },
-        ]
+      ? ([
+          { id: 'team', label: 'team', icon: ProfileIcon },
+          { id: 'billing', label: 'billing', icon: BusinessIcon },
+        ] satisfies SettingsTab[])
       : []),
-    { id: 'profile', name: 'Profile', icon: ProfileIcon, account: true },
-    { id: 'security', name: 'Security', icon: SecurityIcon, account: true },
-    { id: 'api-tokens', name: isAdmin ? 'API tokens' : 'Connected apps', icon: SecurityIcon, account: true },
+    { id: 'profile', label: 'profile', icon: ProfileIcon, account: true },
+    { id: 'security', label: 'security', icon: SecurityIcon, account: true },
+    { id: 'api-tokens', label: isAdmin ? ('apiTokens' as const) : ('connectedApps' as const), icon: SecurityIcon, account: true },
   ];
   const activeTab = tabs.some((tab) => tab.id === chosenTab) ? chosenTab : 'business';
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Settings"
-        description="Manage your account settings and preferences"
+        title={t('title')}
+        description={t('description')}
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
@@ -102,7 +111,7 @@ function SettingsTabs() {
             {tabs.map((tab, index) => (
               <React.Fragment key={tab.id}>
                 {tab.account && !tabs[index - 1]?.account && (
-                  <p className="px-3 pt-4 pb-1 text-xs font-semibold uppercase tracking-wide text-gray-500">Your account</p>
+                  <p className="px-3 pt-4 pb-1 text-xs font-semibold uppercase tracking-wide text-gray-500">{t('yourAccount')}</p>
                 )}
                 <button
                   onClick={() => setActiveTab(tab.id)}
@@ -113,7 +122,7 @@ function SettingsTabs() {
                   }`}
                 >
                   <tab.icon />
-                  {tab.name}
+                  {t(`tabs.${tab.label}`)}
                 </button>
               </React.Fragment>
             ))}
@@ -225,6 +234,7 @@ function ProfileTab({ user, getToken }: { user: User | null; getToken: () => str
 
 // Security Tab Component
 function SecurityTab({ getToken }: { getToken: () => string | null }) {
+  const t = useTranslations('settings.security');
   const [formData, setFormData] = useState({
     currentPassword: '',
     newPassword: '',
@@ -237,7 +247,7 @@ function SecurityTab({ getToken }: { getToken: () => string | null }) {
     e.preventDefault();
 
     if (formData.newPassword !== formData.confirmPassword) {
-      setMessage({ type: 'error', text: 'New passwords do not match' });
+      setMessage({ type: 'error', text: t('mismatch') });
       return;
     }
 
@@ -249,10 +259,10 @@ function SecurityTab({ getToken }: { getToken: () => string | null }) {
 
     try {
       await authApi.changePassword(token, formData.currentPassword, formData.newPassword);
-      setMessage({ type: 'success', text: 'Password changed successfully' });
+      setMessage({ type: 'success', text: t('changed') });
       setFormData({ currentPassword: '', newPassword: '', confirmPassword: '' });
     } catch (err) {
-      setMessage({ type: 'error', text: err instanceof ApiError ? err.message : 'Failed to change password' });
+      setMessage({ type: 'error', text: err instanceof ApiError ? err.message : t('failed') });
     } finally {
       setIsLoading(false);
     }
@@ -260,7 +270,7 @@ function SecurityTab({ getToken }: { getToken: () => string | null }) {
 
   return (
     <Card>
-      <CardHeader title="Change Password" description="Update your password to keep your account secure" />
+      <CardHeader title={t('title')} description={t('description')} />
 
       {message.text && (
         <div className={`mb-4 px-4 py-3 rounded-lg text-sm ${
@@ -272,7 +282,7 @@ function SecurityTab({ getToken }: { getToken: () => string | null }) {
 
       <form onSubmit={handleSubmit} className="space-y-4 max-w-md">
         <div>
-          <label htmlFor="settings-current-password" className="block text-sm font-medium text-gray-700 mb-1">Current Password</label>
+          <label htmlFor="settings-current-password" className="block text-sm font-medium text-gray-700 mb-1">{t('current')}</label>
           <input id="settings-current-password"
             type="password"
             required
@@ -282,7 +292,7 @@ function SecurityTab({ getToken }: { getToken: () => string | null }) {
           />
         </div>
         <div>
-          <label htmlFor="settings-new-password" className="block text-sm font-medium text-gray-700 mb-1">New Password</label>
+          <label htmlFor="settings-new-password" className="block text-sm font-medium text-gray-700 mb-1">{t('new')}</label>
           <input id="settings-new-password"
             type="password"
             required
@@ -292,7 +302,7 @@ function SecurityTab({ getToken }: { getToken: () => string | null }) {
           />
         </div>
         <div>
-          <label htmlFor="settings-confirm-new-password" className="block text-sm font-medium text-gray-700 mb-1">Confirm New Password</label>
+          <label htmlFor="settings-confirm-new-password" className="block text-sm font-medium text-gray-700 mb-1">{t('confirm')}</label>
           <input id="settings-confirm-new-password"
             type="password"
             required
@@ -302,7 +312,7 @@ function SecurityTab({ getToken }: { getToken: () => string | null }) {
           />
         </div>
         <div className="pt-4">
-          <Button type="submit" isLoading={isLoading}>Update Password</Button>
+          <Button type="submit" isLoading={isLoading}>{t('submit')}</Button>
         </div>
       </form>
     </Card>

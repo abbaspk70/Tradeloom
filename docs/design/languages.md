@@ -1,6 +1,6 @@
 # The dashboard's languages
 
-Noted 2026-12-29 (Known Debt → Dashboard language). Status: **step 1 built 2026-12-29**, step 2 being built (2a, the Chat screens, built 2026-12-29); not deployed.
+Noted 2026-12-29 (Known Debt → Dashboard language). Status: **step 1 built 2026-12-29**, step 2 built 2026-12-29 (2a the Chat screens, 2b Settings); not deployed.
 
 ## Problem
 
@@ -72,7 +72,15 @@ too, and reworded while their screens are moved, not in a separate pass first.
    errors). The chat's own language (Settings → Language of the buttons and notes) is the
    widget's and stays separate from the dashboard's. Shared pieces moved with it: `Pagination`
    (so every paginated list shows "Visar 1–50 av …" already) and `CardHeader` (its buttons
-   never wrap: Swedish labels are longer). 2b: Settings.
+   never wrap: Swedish labels are longer). **2b built 2026-12-29**: every Settings tab
+   (Business profile, Locations, Emails, Content guidelines, Image storage, Team, Billing,
+   Profile with Your data, Security, API tokens or Connected apps). The billing texts
+   (`billing-text.ts`) return message keys and values like the banner; the emails' placeholder
+   descriptions are messages (`email-placeholders.ts`, one test checks every placeholder has
+   one in every language); `TEAM_ROLE_LABELS` left the contracts (the roles' names are
+   messages). Still English there: the email texts themselves (Tradeloom's default texts are
+   Swedish already, visitor-facing) and the API's error messages (step 4); the trade-in
+   request's email list keeps its English kind names until the Trade-in screens move.
 3. Tradeloom's own emails to the shop, in the shop's language (as the visitor emails are).
 4. Error messages: codes from the API, texts in the message files.
 5. The catalogue screens (Chat Pro): entities, pages, services, service types.

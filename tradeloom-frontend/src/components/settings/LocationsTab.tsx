@@ -1,35 +1,27 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { useTranslations } from 'use-intl';
 import { WEEKDAYS } from '@tradeloom/contracts';
 import { locationApi, ApiError } from '@/lib/api';
 import { Button, Card, CardHeader, Modal } from '@/components/ui';
 import type { OpeningHours, ShopLocation, Weekday } from '@/types';
 
-const WEEKDAY_NAMES: Record<Weekday, string> = {
-  monday: 'Monday',
-  tuesday: 'Tuesday',
-  wednesday: 'Wednesday',
-  thursday: 'Thursday',
-  friday: 'Friday',
-  saturday: 'Saturday',
-  sunday: 'Sunday',
-};
-
 const inputClass =
   'block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm';
 
-// "Mon 10:00–18:00 · Sat 11:00–16:00": a day with several periods shows them all
-const hoursSummary = (hours: OpeningHours) => {
+// "Mon 10:00–18:00 · Sat 11:00–16:00": a day with several periods shows them all; day names from weekdays.short
+const hoursSummary = (hours: OpeningHours, dayName: (day: Weekday) => string, none: string) => {
   const open = WEEKDAYS.filter((day) => (hours[day] ?? []).length > 0);
-  if (open.length === 0) return 'No opening hours';
-  return open
-    .map((day) => `${WEEKDAY_NAMES[day].slice(0, 3)} ${(hours[day] ?? []).map((p) => `${p.opens}–${p.closes}`).join(', ')}`)
-    .join(' · ');
+  if (open.length === 0) return none;
+  return open.map((day) => `${dayName(day)} ${(hours[day] ?? []).map((p) => `${p.opens}–${p.closes}`).join(', ')}`).join(' · ');
 };
 
 /** The Locations tab: the shop's locations in display order, each with an edit form. */
 export function LocationsTab({ getToken }: { getToken: () => string | null }) {
+  const t = useTranslations('settings.locations');
+  const tc = useTranslations('common');
+  const tw = useTranslations('weekdays');
   const [locations, setLocations] = useState<ShopLocation[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -41,9 +33,9 @@ export function LocationsTab({ getToken }: { getToken: () => string | null }) {
       locationApi
         .getAll(token)
         .then(setLocations)
-        .catch((err: unknown) => setError(err instanceof Error ? err.message : 'Failed to load locations'))
+        .catch((err: unknown) => setError(err instanceof Error ? err.message : t('loadFailed')))
         .finally(() => setIsLoading(false)),
-    [],
+    [t],
   );
 
   useEffect(() => {
@@ -67,47 +59,47 @@ export function LocationsTab({ getToken }: { getToken: () => string | null }) {
     try {
       setLocations(await locationApi.reorder(token, ids));
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Failed to reorder locations');
+      setError(err instanceof ApiError ? err.message : t('reorderFailed'));
     }
   };
 
   const remove = async (location: ShopLocation) => {
     const token = getToken();
-    if (!token || !window.confirm(`Delete the location "${location.name}"?`)) return;
+    if (!token || !window.confirm(t('confirmDelete', { name: location.name }))) return;
     try {
       await locationApi.delete(token, location.id);
       loadLocations();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Failed to delete the location');
+      setError(err instanceof ApiError ? err.message : t('deleteFailed'));
     }
   };
 
   return (
     <Card>
       <div className="flex items-start justify-between gap-4">
-        <CardHeader title="Locations" description="Where customers find you: address, contacts and opening hours of each location." />
+        <CardHeader title={t('title')} description={t('description')} />
         <Button size="sm" onClick={() => setEditing('new')}>
-          Add location
+          {t('add')}
         </Button>
       </div>
 
       {error && <div className="mb-4 px-4 py-3 rounded-lg text-sm bg-red-50 text-red-700 border border-red-200">{error}</div>}
 
       {isLoading ? (
-        <p className="py-8 text-center text-sm text-gray-500">Loading…</p>
+        <p className="py-8 text-center text-sm text-gray-500">{tc('loading')}</p>
       ) : locations.length === 0 ? (
-        <p className="py-8 text-center text-sm text-gray-500">No locations yet</p>
+        <p className="py-8 text-center text-sm text-gray-500">{t('none')}</p>
       ) : (
         <ul className="divide-y divide-gray-100">
           {locations.map((location, index) => (
             <li key={location.id} className="py-3 flex items-start gap-3">
               <div className="flex flex-col">
-                <button type="button" aria-label={`Move ${location.name} up`} disabled={index === 0} onClick={() => move(index, -1)} className="px-1 text-gray-500 hover:text-gray-700 disabled:opacity-30">
+                <button type="button" aria-label={t('moveUp', { name: location.name })} disabled={index === 0} onClick={() => move(index, -1)} className="px-1 text-gray-500 hover:text-gray-700 disabled:opacity-30">
                   ▲
                 </button>
                 <button
                   type="button"
-                  aria-label={`Move ${location.name} down`}
+                  aria-label={t('moveDown', { name: location.name })}
                   disabled={index === locations.length - 1}
                   onClick={() => move(index, 1)}
                   className="px-1 text-gray-500 hover:text-gray-700 disabled:opacity-30"
@@ -124,14 +116,14 @@ export function LocationsTab({ getToken }: { getToken: () => string | null }) {
                   {location.street}
                   {location.district ? `, ${location.district}` : ''} · {location.postalCode} {location.city}
                 </p>
-                <p className="text-xs text-gray-500">{hoursSummary(location.openingHours)}</p>
+                <p className="text-xs text-gray-500">{hoursSummary(location.openingHours, (day) => tw(`short.${day}`), t('noHours'))}</p>
               </div>
               <div className="flex gap-2">
                 <Button size="sm" variant="secondary" onClick={() => setEditing(location)}>
-                  Edit
+                  {t('edit')}
                 </Button>
                 <Button size="sm" variant="ghost" onClick={() => remove(location)}>
-                  Delete
+                  {t('delete')}
                 </Button>
               </div>
             </li>
@@ -139,7 +131,7 @@ export function LocationsTab({ getToken }: { getToken: () => string | null }) {
         </ul>
       )}
 
-      <Modal isOpen={editing !== null} onClose={() => setEditing(null)} title={editing === 'new' ? 'Add location' : 'Edit location'} size="2xl">
+      <Modal isOpen={editing !== null} onClose={() => setEditing(null)} title={editing === 'new' ? t('add') : t('editTitle')} size="2xl">
         {editing !== null && (
           <LocationForm
             key={editing === 'new' ? 'new' : editing.id}
@@ -165,6 +157,9 @@ function LocationForm({
   getToken: () => string | null;
   onSaved: () => void;
 }) {
+  const t = useTranslations('settings.locations');
+  const tc = useTranslations('common');
+  const tw = useTranslations('weekdays');
   const [formData, setFormData] = useState({
     name: location?.name ?? '',
     slug: location?.slug ?? '',
@@ -217,7 +212,7 @@ function LocationForm({
       else await locationApi.create(token, { ...data, slug: formData.slug || undefined });
       onSaved();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Failed to save the location');
+      setError(err instanceof ApiError ? err.message : t('saveFailed'));
     } finally {
       setIsSaving(false);
     }
@@ -236,23 +231,23 @@ function LocationForm({
     <form onSubmit={handleSubmit} className="space-y-4">
       {error && <div className="px-4 py-3 rounded-lg text-sm bg-red-50 text-red-700 border border-red-200">{error}</div>}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        {field('name', 'Name', { required: true, maxLength: 200 })}
-        {field('slug', 'Slug (from the name when empty)', { maxLength: 100, pattern: '[a-z0-9-]+' })}
-        {field('street', 'Street', { required: true, maxLength: 200 })}
-        {field('district', 'District', { maxLength: 100 })}
-        {field('postalCode', 'Postal code', { required: true, maxLength: 20 })}
-        {field('city', 'City', { required: true, maxLength: 100 })}
-        {field('country', 'Country code', { required: true, maxLength: 2, pattern: '[A-Za-z]{2}' })}
-        {field('phone', 'Phone (the business profile’s when empty)', { type: 'tel', maxLength: 50 })}
-        {field('email', 'E-mail (the business profile’s when empty)', { type: 'email', maxLength: 200 })}
+        {field('name', t('name'), { required: true, maxLength: 200 })}
+        {field('slug', t('slug'), { maxLength: 100, pattern: '[a-z0-9-]+' })}
+        {field('street', t('street'), { required: true, maxLength: 200 })}
+        {field('district', t('district'), { maxLength: 100 })}
+        {field('postalCode', t('postalCode'), { required: true, maxLength: 20 })}
+        {field('city', t('city'), { required: true, maxLength: 100 })}
+        {field('country', t('country'), { required: true, maxLength: 2, pattern: '[A-Za-z]{2}' })}
+        {field('phone', t('phone'), { type: 'tel', maxLength: 50 })}
+        {field('email', t('email'), { type: 'email', maxLength: 200 })}
         <div className="grid grid-cols-2 gap-2">
-          {field('latitude', 'Latitude', { inputMode: 'decimal' })}
-          {field('longitude', 'Longitude', { inputMode: 'decimal' })}
+          {field('latitude', t('latitude'), { inputMode: 'decimal' })}
+          {field('longitude', t('longitude'), { inputMode: 'decimal' })}
         </div>
       </div>
 
       <fieldset>
-        <legend className="block text-sm font-medium text-gray-700 mb-2">Opening hours</legend>
+        <legend className="block text-sm font-medium text-gray-700 mb-2">{t('openingHours')}</legend>
         <div className="space-y-2">
           {WEEKDAYS.map((day) => {
             const periods = hours[day] ?? [];
@@ -261,13 +256,13 @@ function LocationForm({
               <div key={day} className="flex items-center gap-3 text-sm">
                 <label className="w-32 flex items-center gap-2">
                   <input type="checkbox" checked={open} onChange={(e) => setDay(day, e.target.checked)} />
-                  {WEEKDAY_NAMES[day]}
+                  {tw(`long.${day}`)}
                 </label>
                 {open ? (
                   <>
                     <input
                       type="time"
-                      aria-label={`${WEEKDAY_NAMES[day]} opens`}
+                      aria-label={t('opens', { day: tw(`long.${day}`) })}
                       value={periods[0].opens}
                       onChange={(e) => setDay(day, true, e.target.value, periods[0].closes)}
                       className="px-2 py-1 border border-gray-300 rounded"
@@ -275,15 +270,15 @@ function LocationForm({
                     <span>–</span>
                     <input
                       type="time"
-                      aria-label={`${WEEKDAY_NAMES[day]} closes`}
+                      aria-label={t('closes', { day: tw(`long.${day}`) })}
                       value={periods[0].closes}
                       onChange={(e) => setDay(day, true, periods[0].opens, e.target.value)}
                       className="px-2 py-1 border border-gray-300 rounded"
                     />
-                    {periods.length > 1 && <span className="text-xs text-gray-500">+{periods.length - 1} more (kept)</span>}
+                    {periods.length > 1 && <span className="text-xs text-gray-500">{t('morePeriods', { count: periods.length - 1 })}</span>}
                   </>
                 ) : (
-                  <span className="text-gray-500">Closed</span>
+                  <span className="text-gray-500">{t('closed')}</span>
                 )}
               </div>
             );
@@ -293,12 +288,12 @@ function LocationForm({
 
       <label className="flex items-center gap-2 text-sm text-gray-700">
         <input type="checkbox" checked={formData.isActive} onChange={(e) => setFormData({ ...formData, isActive: e.target.checked })} />
-        Active (shown to customers)
+        {t('active')}
       </label>
 
       <div className="flex justify-end">
         <Button type="submit" isLoading={isSaving}>
-          Save
+          {tc('save')}
         </Button>
       </div>
     </form>

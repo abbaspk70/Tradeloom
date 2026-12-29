@@ -1,26 +1,26 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { TEAM_INVITE_DAYS, TEAM_ROLES, TEAM_ROLE_LABELS, type TeamRole } from '@tradeloom/contracts';
+import { useTranslations } from 'use-intl';
+import { TEAM_INVITE_DAYS, TEAM_ROLES, type TeamRole } from '@tradeloom/contracts';
+import { useLocaleTag } from '@/i18n/use-locale-tag';
 import { teamApi } from '@/lib/api';
 import type { Team, TeamInvite, TeamMember } from '@/types';
 import { Button, Card, CardHeader, Modal } from '@/components/ui';
 
-const formatDate = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString() : '—');
-
 const inputClass =
   'block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm';
-
-const ROLE_HELP: Record<TeamRole, string> = {
-  TENANT_ADMIN: 'Everything, including integrations, settings, the team and approving drafts',
-  USER: 'Entities, pages, services, prices and trade-in; drafts with Claude; no integrations or settings',
-};
 
 /**
  * The shop's people (docs/design/team-members.md): members with their role, open
  * invitations, Invite. Admins only. The owner is always an admin and cannot be removed.
  */
 export function TeamTab({ getToken, currentUserId }: { getToken: () => string | null; currentUserId: string }) {
+  const t = useTranslations('settings.team');
+  const tc = useTranslations('common');
+  const tr = useTranslations('roles');
+  const locale = useLocaleTag();
+  const formatDate = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString(locale) : '—');
   const [team, setTeam] = useState<Team>({ members: [], invites: [] });
   const [reload, setReload] = useState(0);
   const [loadedKey, setLoadedKey] = useState(-1);
@@ -41,7 +41,7 @@ export function TeamTab({ getToken, currentUserId }: { getToken: () => string | 
         setError('');
       })
       .catch((err: unknown) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'The team could not be loaded');
+        if (!cancelled) setError(err instanceof Error ? err.message : t('loadFailed'));
       })
       .finally(() => {
         if (!cancelled) setLoadedKey(reload);
@@ -49,7 +49,7 @@ export function TeamTab({ getToken, currentUserId }: { getToken: () => string | 
     return () => {
       cancelled = true;
     };
-  }, [getToken, reload]);
+  }, [getToken, reload, t]);
 
   /** Runs an action, then reloads the list; errors are shown above it */
   const act = async (action: (token: string) => Promise<unknown>, done: string, failed: string) => {
@@ -69,37 +69,35 @@ export function TeamTab({ getToken, currentUserId }: { getToken: () => string | 
   const changeRole = (member: TeamMember, role: TeamRole) =>
     act(
       (token) => teamApi.changeRole(token, member.id, role),
-      `${member.firstName} is now ${TEAM_ROLE_LABELS[role]}.`,
-      'The role could not be changed',
+      t('roleChanged', { name: member.firstName, role: tr(role) }),
+      t('roleFailed'),
     );
 
   const remove = (member: TeamMember) => {
     const name = `${member.firstName} ${member.lastName}`;
-    if (!window.confirm(`Remove ${name}? They are signed out at once and their API tokens stop working.`)) return;
-    return act((token) => teamApi.remove(token, member.id), `${name} was removed.`, 'The member could not be removed');
+    if (!window.confirm(t('confirmRemove', { name }))) return;
+    return act((token) => teamApi.remove(token, member.id), t('removed', { name }), t('removeFailed'));
   };
 
   const resend = (invite: TeamInvite) =>
     act(
       (token) => teamApi.resend(token, invite.id),
-      `The invitation was sent again to ${invite.email}.`,
-      'The invitation could not be sent',
+      t('resent', { email: invite.email }),
+      t('inviteFailed'),
     );
 
   const cancel = (invite: TeamInvite) => {
-    if (!window.confirm(`Cancel the invitation to ${invite.email}? Its link stops working.`)) return;
-    return act((token) => teamApi.cancel(token, invite.id), 'The invitation was cancelled.', 'It could not be cancelled');
+    if (!window.confirm(t('confirmCancel', { email: invite.email }))) return;
+    return act((token) => teamApi.cancel(token, invite.id), t('cancelled'), t('cancelFailed'));
   };
 
   return (
     <Card>
-      <div className="flex items-start justify-between gap-4">
-        <CardHeader
-          title="Team"
-          description="The people who work with this shop in Tradeloom. Each signs in with their own email and password."
-        />
-        <Button onClick={() => setIsInviteOpen(true)}>Invite</Button>
-      </div>
+      <CardHeader
+        title={t('title')}
+        description={t('description')}
+        actions={<Button onClick={() => setIsInviteOpen(true)}>{t('invite')}</Button>}
+      />
 
       {error && (
         <div className="mb-4 px-4 py-3 rounded-lg text-sm bg-red-50 text-red-700 border border-red-200">{error}</div>
@@ -111,18 +109,18 @@ export function TeamTab({ getToken, currentUserId }: { getToken: () => string | 
       )}
 
       {isLoading ? (
-        <p className="text-sm text-gray-500">Loading…</p>
+        <p className="text-sm text-gray-500">{tc('loading')}</p>
       ) : (
         <div className="space-y-8">
           <div className="overflow-x-auto">
             <table className="min-w-full text-sm">
               <thead>
                 <tr className="text-left text-gray-500 border-b border-gray-200">
-                  <th className="py-2 pr-4 font-medium">Name</th>
-                  <th className="py-2 pr-4 font-medium">Email</th>
-                  <th className="py-2 pr-4 font-medium">Role</th>
-                  <th className="py-2 pr-4 font-medium">Last sign-in</th>
-                  <th className="py-2"><span className="sr-only">Actions</span></th>
+                  <th className="py-2 pr-4 font-medium">{t('name')}</th>
+                  <th className="py-2 pr-4 font-medium">{tc('email')}</th>
+                  <th className="py-2 pr-4 font-medium">{t('role')}</th>
+                  <th className="py-2 pr-4 font-medium">{t('lastSignIn')}</th>
+                  <th className="py-2"><span className="sr-only">{t('actions')}</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -133,22 +131,22 @@ export function TeamTab({ getToken, currentUserId }: { getToken: () => string | 
                     <tr key={member.id} className="border-b border-gray-100">
                       <td className="py-2 pr-4 text-gray-900">
                         {member.firstName} {member.lastName}
-                        {isYou && <span className="ml-2 text-xs text-gray-500">(you)</span>}
+                        {isYou && <span className="ml-2 text-xs text-gray-500">{t('you')}</span>}
                       </td>
                       <td className="py-2 pr-4 text-gray-600">{member.email}</td>
                       <td className="py-2 pr-4">
                         {fixed ? (
-                          <span className="text-gray-700">{member.isOwner ? 'Owner (Admin)' : 'Admin'}</span>
+                          <span className="text-gray-700">{member.isOwner ? t('owner') : tr('TENANT_ADMIN')}</span>
                         ) : (
                           <select
-                            aria-label={`Role of ${member.firstName}`}
+                            aria-label={t('roleOf', { name: member.firstName })}
                             value={member.role}
                             onChange={(e) => void changeRole(member, e.target.value as TeamRole)}
                             className="rounded-md border border-gray-300 px-2 py-1 text-sm"
                           >
                             {TEAM_ROLES.map((role) => (
                               <option key={role} value={role}>
-                                {TEAM_ROLE_LABELS[role]}
+                                {tr(role)}
                               </option>
                             ))}
                           </select>
@@ -158,7 +156,7 @@ export function TeamTab({ getToken, currentUserId }: { getToken: () => string | 
                       <td className="py-2 text-right">
                         {!fixed && !isYou && (
                           <Button variant="ghost" size="sm" onClick={() => void remove(member)}>
-                            Remove
+                            {t('remove')}
                           </Button>
                         )}
                       </td>
@@ -171,15 +169,15 @@ export function TeamTab({ getToken, currentUserId }: { getToken: () => string | 
 
           {team.invites.length > 0 && (
             <div>
-              <h3 className="text-sm font-medium text-gray-900 mb-2">Invitations</h3>
+              <h3 className="text-sm font-medium text-gray-900 mb-2">{t('invitations')}</h3>
               <table className="min-w-full text-sm">
                 <thead>
                   <tr className="text-left text-gray-500 border-b border-gray-200">
-                    <th className="py-2 pr-4 font-medium">Name</th>
-                    <th className="py-2 pr-4 font-medium">Email</th>
-                    <th className="py-2 pr-4 font-medium">Role</th>
-                    <th className="py-2 pr-4 font-medium">Link works until</th>
-                    <th className="py-2"><span className="sr-only">Actions</span></th>
+                    <th className="py-2 pr-4 font-medium">{t('name')}</th>
+                    <th className="py-2 pr-4 font-medium">{tc('email')}</th>
+                    <th className="py-2 pr-4 font-medium">{t('role')}</th>
+                    <th className="py-2 pr-4 font-medium">{t('linkUntil')}</th>
+                    <th className="py-2"><span className="sr-only">{t('actions')}</span></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -191,20 +189,20 @@ export function TeamTab({ getToken, currentUserId }: { getToken: () => string | 
                           {invite.firstName} {invite.lastName}
                         </td>
                         <td className="py-2 pr-4 text-gray-600">{invite.email}</td>
-                        <td className="py-2 pr-4 text-gray-600">{TEAM_ROLE_LABELS[invite.role]}</td>
+                        <td className="py-2 pr-4 text-gray-600">{tr(invite.role)}</td>
                         <td className="py-2 pr-4">
                           {expired ? (
-                            <span className="rounded px-2 py-0.5 text-xs bg-yellow-50 text-yellow-700">Expired</span>
+                            <span className="rounded px-2 py-0.5 text-xs bg-yellow-50 text-yellow-700">{t('expired')}</span>
                           ) : (
                             <span className="text-gray-600">{formatDate(invite.expiresAt)}</span>
                           )}
                         </td>
                         <td className="py-2 text-right whitespace-nowrap">
                           <Button variant="ghost" size="sm" onClick={() => void resend(invite)}>
-                            Send again
+                            {t('sendAgain')}
                           </Button>
                           <Button variant="ghost" size="sm" onClick={() => void cancel(invite)}>
-                            Cancel
+                            {t('cancelInvite')}
                           </Button>
                         </td>
                       </tr>
@@ -224,7 +222,7 @@ export function TeamTab({ getToken, currentUserId }: { getToken: () => string | 
         onInvited={(email) => {
           setIsInviteOpen(false);
           setError('');
-          setNotice(`Invitation sent to ${email}. The link works for ${TEAM_INVITE_DAYS} days.`);
+          setNotice(t('invited', { email, days: TEAM_INVITE_DAYS }));
           setReload((key) => key + 1);
         }}
       />
@@ -243,6 +241,9 @@ function InviteModal({
   getToken: () => string | null;
   onInvited: (email: string) => void;
 }) {
+  const t = useTranslations('settings.team');
+  const tc = useTranslations('common');
+  const tr = useTranslations('roles');
   const [email, setEmail] = useState('');
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
@@ -264,14 +265,14 @@ function InviteModal({
       setRole('USER');
       onInvited(email);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'The invitation could not be sent');
+      setError(err instanceof Error ? err.message : t('inviteFailed'));
     } finally {
       setIsSaving(false);
     }
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Invite a team member">
+    <Modal isOpen={isOpen} onClose={onClose} title={t('inviteTitle')}>
       <form onSubmit={handleSubmit} className="space-y-4">
         {error && (
           <div className="px-4 py-3 rounded-lg text-sm bg-red-50 text-red-700 border border-red-200">{error}</div>
@@ -279,7 +280,7 @@ function InviteModal({
         <div className="grid grid-cols-2 gap-4">
           <div>
             <label htmlFor="invite-first-name" className="block text-sm font-medium text-gray-700 mb-1">
-              First name
+              {t('firstName')}
             </label>
             <input
               id="invite-first-name"
@@ -292,7 +293,7 @@ function InviteModal({
           </div>
           <div>
             <label htmlFor="invite-last-name" className="block text-sm font-medium text-gray-700 mb-1">
-              Last name
+              {t('lastName')}
             </label>
             <input
               id="invite-last-name"
@@ -306,7 +307,7 @@ function InviteModal({
         </div>
         <div>
           <label htmlFor="invite-email" className="block text-sm font-medium text-gray-700 mb-1">
-            Email
+            {tc('email')}
           </label>
           <input
             id="invite-email"
@@ -316,10 +317,10 @@ function InviteModal({
             onChange={(e) => setEmail(e.target.value)}
             className={inputClass}
           />
-          <p className="mt-1 text-xs text-gray-500">They get an email with a link to choose their password.</p>
+          <p className="mt-1 text-xs text-gray-500">{t('inviteHint')}</p>
         </div>
         <fieldset>
-          <legend className="block text-sm font-medium text-gray-700 mb-1">Role</legend>
+          <legend className="block text-sm font-medium text-gray-700 mb-1">{t('role')}</legend>
           <div className="space-y-2">
             {TEAM_ROLES.map((value) => (
               <label key={value} className="flex items-start gap-2 text-sm text-gray-700">
@@ -331,7 +332,7 @@ function InviteModal({
                   onChange={() => setRole(value)}
                 />
                 <span>
-                  <span className="font-medium">{TEAM_ROLE_LABELS[value]}</span> — {ROLE_HELP[value]}
+                  <span className="font-medium">{tr(value)}</span> — {t(`roleHelp.${value}`)}
                 </span>
               </label>
             ))}
@@ -339,10 +340,10 @@ function InviteModal({
         </fieldset>
         <div className="flex justify-end gap-2 pt-2">
           <Button type="button" variant="secondary" onClick={onClose}>
-            Cancel
+            {tc('cancel')}
           </Button>
           <Button type="submit" isLoading={isSaving}>
-            Send invitation
+            {t('sendInvitation')}
           </Button>
         </div>
       </form>

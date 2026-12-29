@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { useTranslations } from 'use-intl';
+import { useLocaleTag } from '@/i18n/use-locale-tag';
 import type { DeleteUnusedStoredImagesResult, UnusedStoredImages } from '@tradeloom/contracts';
 import { imageApi } from '@/lib/api';
 import { Button, Card, CardHeader, Thumbnail } from '@/components/ui';
@@ -17,6 +19,9 @@ const kilobytes = (bytes: number) => `${Math.max(1, Math.round(bytes / 1024))} k
  * and confirms; the store keeps its own copies, so it is not affected.
  */
 export function ImageStorageTab({ getToken }: { getToken: () => string | null }) {
+  const t = useTranslations('settings.images');
+  const tc = useTranslations('common');
+  const locale = useLocaleTag();
   const [report, setReport] = useState<UnusedStoredImages | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [reload, setReload] = useState(0);
@@ -39,7 +44,7 @@ export function ImageStorageTab({ getToken }: { getToken: () => string | null })
         setError('');
       })
       .catch((err: unknown) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'The list could not be loaded');
+        if (!cancelled) setError(err instanceof Error ? err.message : t('loadFailed'));
       })
       .finally(() => {
         if (!cancelled) setLoadedKey(reload);
@@ -47,7 +52,7 @@ export function ImageStorageTab({ getToken }: { getToken: () => string | null })
     return () => {
       cancelled = true;
     };
-  }, [getToken, reload]);
+  }, [getToken, reload, t]);
 
   const images = report?.images ?? [];
   const selectedBytes = images.filter((image) => selected.has(image.publicId)).reduce((sum, image) => sum + image.bytes, 0);
@@ -63,7 +68,7 @@ export function ImageStorageTab({ getToken }: { getToken: () => string | null })
     const token = getToken();
     const ids = [...selected];
     if (!token || ids.length === 0) return;
-    if (!window.confirm(`Delete ${ids.length} image${ids.length > 1 ? 's' : ''} from your image storage? This cannot be undone.`)) {
+    if (!window.confirm(t('confirmDelete', { count: ids.length }))) {
       return;
     }
     setIsDeleting(true);
@@ -77,7 +82,7 @@ export function ImageStorageTab({ getToken }: { getToken: () => string | null })
         total.failed.push(...part.failed);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'The images could not be deleted');
+      setError(err instanceof Error ? err.message : t('deleteFailed'));
     } finally {
       setResult(total);
       setIsDeleting(false);
@@ -88,11 +93,11 @@ export function ImageStorageTab({ getToken }: { getToken: () => string | null })
   return (
     <Card>
       <CardHeader
-        title="Image storage"
-        description="Images in your image storage that no entity, page, node group or service type uses. The store keeps its own copies."
+        title={t('title')}
+        description={t('description')}
         actions={
           <Button variant="secondary" onClick={() => setReload((n) => n + 1)} disabled={isLoading}>
-            Refresh
+            {t('refresh')}
           </Button>
         }
       />
@@ -100,18 +105,19 @@ export function ImageStorageTab({ getToken }: { getToken: () => string | null })
         {error && <p className="text-sm text-red-600">{error}</p>}
         {result && (
           <p className="text-sm text-gray-700">
-            Deleted {result.deleted}
-            {result.skipped > 0 && `, left ${result.skipped} that are in use again`}
-            {result.failed.length > 0 && `, ${result.failed.length} failed: ${result.failed.map((f) => `${f.publicId} (${f.error})`).join('; ')}`}
+            {t('deleted', { count: result.deleted })}
+            {result.skipped > 0 && t('skipped', { count: result.skipped })}
+            {result.failed.length > 0 &&
+              t('failed', { count: result.failed.length, list: result.failed.map((f) => `${f.publicId} (${f.error})`).join('; ') })}
             .
           </p>
         )}
         {isLoading && !report ? (
-          <p className="text-sm text-gray-500">Loading…</p>
+          <p className="text-sm text-gray-500">{tc('loading')}</p>
         ) : !report ? null : images.length === 0 ? (
           <p className="text-sm text-gray-500">
-            No unused images. {report.inUse} stored images are in use
-            {report.recent > 0 && `; ${report.recent} unused from the last day are not offered yet (a form may still be open)`}.
+            {t('noneUnused', { inUse: report.inUse })}
+            {report.recent > 0 && t('recentNotOffered', { count: report.recent })}
           </p>
         ) : (
           <>
@@ -122,11 +128,11 @@ export function ImageStorageTab({ getToken }: { getToken: () => string | null })
                   checked={selected.size === images.length}
                   onChange={(e) => setSelected(e.target.checked ? new Set(images.map((i) => i.publicId)) : new Set())}
                 />
-                {images.length} unused, {report.inUse} in use
-                {report.recent > 0 && `, ${report.recent} from the last day not offered yet`}
+                {t('counts', { unused: images.length, inUse: report.inUse })}
+                {report.recent > 0 && t('recentShort', { count: report.recent })}
               </label>
               <Button variant="danger" onClick={deleteSelected} disabled={selected.size === 0 || isDeleting}>
-                {isDeleting ? 'Deleting…' : `Delete ${selected.size}${selected.size ? ` (${kilobytes(selectedBytes)})` : ''}`}
+                {isDeleting ? t('deleting') : selected.size ? t('deleteSize', { count: selected.size, size: kilobytes(selectedBytes) }) : t('deleteNone')}
               </Button>
             </div>
             <ul className="divide-y divide-gray-200 border border-gray-200 rounded-lg max-h-[32rem] overflow-y-auto">
@@ -138,7 +144,7 @@ export function ImageStorageTab({ getToken }: { getToken: () => string | null })
                     {image.publicId.split('/').slice(1).join('/')}
                   </a>
                   <span className="ml-auto shrink-0 text-xs text-gray-500">
-                    {kilobytes(image.bytes)} · {new Date(image.createdAt).toLocaleDateString()}
+                    {kilobytes(image.bytes)} · {new Date(image.createdAt).toLocaleDateString(locale)}
                   </span>
                 </li>
               ))}

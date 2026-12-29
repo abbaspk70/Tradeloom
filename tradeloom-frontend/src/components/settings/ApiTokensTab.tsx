@@ -1,26 +1,18 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { useTranslations } from 'use-intl';
+import { useLocaleTag } from '@/i18n/use-locale-tag';
 import { API_TOKEN_MAX_DAYS, API_TOKEN_SCOPES, toggleScope, type ApiTokenScope } from '@tradeloom/contracts';
 import { apiTokenApi } from '@/lib/api';
 import type { ApiToken } from '@/types';
 import { Button, Card, CardHeader, Modal } from '@/components/ui';
 
-const SCOPE_LABELS: Record<ApiTokenScope, string> = {
-  'content:read': 'Read pages, entities and services',
-  'pages:draft': 'Draft page changes (nothing changes until an admin approves them)',
-  'entities:draft': 'Draft new entities',
-  'services:draft': 'Draft service, service type and option changes, without prices',
-  'prices:draft': 'Draft price and campaign changes too (needs services)',
-  'tradein:draft': 'Draft trade-in prices and page texts',
-};
-
-const formatDate = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString() : '—');
-
-function tokenState(apiToken: ApiToken): { label: string; className: string } {
-  if (apiToken.revokedAt) return { label: 'Revoked', className: 'bg-gray-100 text-gray-600' };
-  if (new Date(apiToken.expiresAt) <= new Date()) return { label: 'Expired', className: 'bg-yellow-50 text-yellow-700' };
-  return { label: 'Active', className: 'bg-green-50 text-green-700' };
+// The label is the message settings.apiTokens.state.<key>; a scope's text is settings.apiTokens.scopes.<scope>
+function tokenState(apiToken: ApiToken): { key: 'revoked' | 'expired' | 'active'; className: string } {
+  if (apiToken.revokedAt) return { key: 'revoked', className: 'bg-gray-100 text-gray-600' };
+  if (new Date(apiToken.expiresAt) <= new Date()) return { key: 'expired', className: 'bg-yellow-50 text-yellow-700' };
+  return { key: 'active', className: 'bg-green-50 text-green-700' };
 }
 
 /**
@@ -31,6 +23,10 @@ function tokenState(apiToken: ApiToken): { label: string; className: string } {
  * to revoke.
  */
 export function ApiTokensTab({ getToken, mine = false }: { getToken: () => string | null; mine?: boolean }) {
+  const t = useTranslations('settings.apiTokens');
+  const tc = useTranslations('common');
+  const locale = useLocaleTag();
+  const formatDate = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString(locale) : '—');
   const [apiTokens, setApiTokens] = useState<ApiToken[]>([]);
   const [reload, setReload] = useState(0);
   const [loadedKey, setLoadedKey] = useState(-1);
@@ -50,7 +46,7 @@ export function ApiTokensTab({ getToken, mine = false }: { getToken: () => strin
         setError('');
       })
       .catch((err: unknown) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'The tokens could not be loaded');
+        if (!cancelled) setError(err instanceof Error ? err.message : t('loadFailed'));
       })
       .finally(() => {
         if (!cancelled) setLoadedKey(reload);
@@ -58,38 +54,31 @@ export function ApiTokensTab({ getToken, mine = false }: { getToken: () => strin
     return () => {
       cancelled = true;
     };
-  }, [getToken, reload, mine]);
+  }, [getToken, reload, mine, t]);
 
   const revoke = async (apiToken: ApiToken) => {
     const token = getToken();
     if (!token) return;
-    if (!window.confirm(`Revoke "${apiToken.name}"? Clients using it stop working at once.`)) return;
+    if (!window.confirm(t('confirmRevoke', { name: apiToken.name }))) return;
     try {
       await (mine ? apiTokenApi.revokeMine(token, apiToken.id) : apiTokenApi.revoke(token, apiToken.id));
       setReload((key) => key + 1);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'The token could not be revoked');
+      setError(err instanceof Error ? err.message : t('revokeFailed'));
     }
   };
 
   return (
     <Card>
-      <div className="flex items-start justify-between gap-4">
-        {mine ? (
-          <CardHeader
-            title="Connected apps"
-            description="Apps you connected to Tradeloom, such as Claude, act as you with the rights you approved. Revoke one to disconnect it at once."
-          />
-        ) : (
-          <>
-            <CardHeader
-              title="API tokens"
-              description="Tokens let an API client, such as the content agent, act as you with limited rights. Treat a token like a password."
-            />
-            <Button onClick={() => setIsCreateOpen(true)}>New token</Button>
-          </>
-        )}
-      </div>
+      {mine ? (
+        <CardHeader title={t('appsTitle')} description={t('appsDescription')} />
+      ) : (
+        <CardHeader
+          title={t('title')}
+          description={t('description')}
+          actions={<Button onClick={() => setIsCreateOpen(true)}>{t('new')}</Button>}
+        />
+      )}
 
       {error && (
         <div className="mb-4 px-4 py-3 rounded-lg text-sm bg-red-50 text-red-700 border border-red-200">{error}</div>
@@ -97,37 +86,37 @@ export function ApiTokensTab({ getToken, mine = false }: { getToken: () => strin
 
       {newToken && (
         <div className="mb-4 p-4 rounded-lg border border-green-200 bg-green-50 space-y-2">
-          <p className="text-sm font-medium text-green-800">Copy the token now: it is not shown again.</p>
+          <p className="text-sm font-medium text-green-800">{t('copyNow')}</p>
           <div className="flex items-center gap-2">
             <code className="flex-1 break-all rounded bg-white px-3 py-2 text-xs text-gray-900 border border-green-200">
               {newToken}
             </code>
             <Button variant="secondary" size="sm" onClick={() => void navigator.clipboard.writeText(newToken)}>
-              Copy
+              {t('copy')}
             </Button>
           </div>
           <Button variant="ghost" size="sm" onClick={() => setNewToken(null)}>
-            Done
+            {t('done')}
           </Button>
         </div>
       )}
 
       {isLoading ? (
-        <p className="text-sm text-gray-500">Loading…</p>
+        <p className="text-sm text-gray-500">{tc('loading')}</p>
       ) : apiTokens.length === 0 ? (
-        <p className="text-sm text-gray-500">{mine ? 'No connected apps.' : 'No API tokens yet.'}</p>
+        <p className="text-sm text-gray-500">{mine ? t('noApps') : t('none')}</p>
       ) : (
         <div className="overflow-x-auto">
           <table className="min-w-full text-sm">
             <thead>
               <tr className="text-left text-gray-500 border-b border-gray-200">
-                <th className="py-2 pr-4 font-medium">Name</th>
-                <th className="py-2 pr-4 font-medium">Token</th>
-                <th className="py-2 pr-4 font-medium">Scopes</th>
-                <th className="py-2 pr-4 font-medium">Expires</th>
-                <th className="py-2 pr-4 font-medium">Last used</th>
-                <th className="py-2 pr-4 font-medium">State</th>
-                <th className="py-2"><span className="sr-only">Actions</span></th>
+                <th className="py-2 pr-4 font-medium">{t('name')}</th>
+                <th className="py-2 pr-4 font-medium">{t('token')}</th>
+                <th className="py-2 pr-4 font-medium">{t('scopesColumn')}</th>
+                <th className="py-2 pr-4 font-medium">{t('expires')}</th>
+                <th className="py-2 pr-4 font-medium">{t('lastUsed')}</th>
+                <th className="py-2 pr-4 font-medium">{t('stateColumn')}</th>
+                <th className="py-2"><span className="sr-only">{t('actions')}</span></th>
               </tr>
             </thead>
             <tbody>
@@ -141,12 +130,12 @@ export function ApiTokensTab({ getToken, mine = false }: { getToken: () => strin
                     <td className="py-2 pr-4 text-gray-600">{formatDate(apiToken.expiresAt)}</td>
                     <td className="py-2 pr-4 text-gray-600">{formatDate(apiToken.lastUsedAt)}</td>
                     <td className="py-2 pr-4">
-                      <span className={`rounded px-2 py-0.5 text-xs ${state.className}`}>{state.label}</span>
+                      <span className={`rounded px-2 py-0.5 text-xs ${state.className}`}>{t(`state.${state.key}`)}</span>
                     </td>
                     <td className="py-2 text-right">
-                      {state.label === 'Active' && (
+                      {state.key === 'active' && (
                         <Button variant="ghost" size="sm" onClick={() => void revoke(apiToken)}>
-                          Revoke
+                          {t('revoke')}
                         </Button>
                       )}
                     </td>
@@ -184,6 +173,8 @@ function CreateApiTokenModal({
   onCreated: (token: string) => void;
 }) {
   const [name, setName] = useState('');
+  const t = useTranslations('settings.apiTokens');
+  const tc = useTranslations('common');
   const [scopes, setScopes] = useState<ApiTokenScope[]>(['content:read']);
   const [expiresInDays, setExpiresInDays] = useState(30);
   const [isSaving, setIsSaving] = useState(false);
@@ -204,32 +195,32 @@ function CreateApiTokenModal({
       setExpiresInDays(30);
       onCreated(created.token);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'The token could not be created');
+      setError(err instanceof Error ? err.message : t('createFailed'));
     } finally {
       setIsSaving(false);
     }
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="New API token">
+    <Modal isOpen={isOpen} onClose={onClose} title={t('newTitle')}>
       <form onSubmit={handleSubmit} className="space-y-4">
         {error && (
           <div className="px-4 py-3 rounded-lg text-sm bg-red-50 text-red-700 border border-red-200">{error}</div>
         )}
         <div>
-          <label htmlFor="api-tokens-tab-name" className="block text-sm font-medium text-gray-700 mb-1">Name</label>
+          <label htmlFor="api-tokens-tab-name" className="block text-sm font-medium text-gray-700 mb-1">{t('name')}</label>
           <input id="api-tokens-tab-name"
             type="text"
             required
             maxLength={100}
             value={name}
-            placeholder="e.g. Content agent on my laptop"
+            placeholder={t('namePlaceholder')}
             onChange={(e) => setName(e.target.value)}
             className="block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
           />
         </div>
         <fieldset>
-          <legend className="block text-sm font-medium text-gray-700 mb-1">Scopes</legend>
+          <legend className="block text-sm font-medium text-gray-700 mb-1">{t('scopesColumn')}</legend>
           <div className="space-y-2">
             {API_TOKEN_SCOPES.map((scope) => (
               <label key={scope} className="flex items-start gap-2 text-sm text-gray-700">
@@ -240,14 +231,14 @@ function CreateApiTokenModal({
                   onChange={() => toggle(scope)}
                 />
                 <span>
-                  <span className="font-mono text-xs">{scope}</span> — {SCOPE_LABELS[scope]}
+                  <span className="font-mono text-xs">{scope}</span> — {t(`scopes.${scope}`)}
                 </span>
               </label>
             ))}
           </div>
         </fieldset>
         <div>
-          <label htmlFor="api-tokens-tab-expires-after-days" className="block text-sm font-medium text-gray-700 mb-1">Expires after (days)</label>
+          <label htmlFor="api-tokens-tab-expires-after-days" className="block text-sm font-medium text-gray-700 mb-1">{t('expiresAfter')}</label>
           <input id="api-tokens-tab-expires-after-days"
             type="number"
             required
@@ -257,14 +248,14 @@ function CreateApiTokenModal({
             onChange={(e) => setExpiresInDays(Number(e.target.value))}
             className="block w-32 px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
           />
-          <p className="mt-1 text-xs text-gray-500">At most {API_TOKEN_MAX_DAYS} days.</p>
+          <p className="mt-1 text-xs text-gray-500">{t('atMostDays', { days: API_TOKEN_MAX_DAYS })}</p>
         </div>
         <div className="flex justify-end gap-2 pt-2">
           <Button type="button" variant="secondary" onClick={onClose}>
-            Cancel
+            {tc('cancel')}
           </Button>
           <Button type="submit" isLoading={isSaving} disabled={scopes.length === 0 || !name.trim()}>
-            Create token
+            {t('create')}
           </Button>
         </div>
       </form>

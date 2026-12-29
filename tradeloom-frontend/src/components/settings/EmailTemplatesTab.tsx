@@ -1,9 +1,9 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import { useTranslations } from 'use-intl';
 import {
   EMAIL_BODY_MAX_LENGTH,
-  EMAIL_KIND_LABELS,
   EMAIL_PLACEHOLDERS,
   EMAIL_SUBJECT_MAX_LENGTH,
   unknownPlaceholders,
@@ -11,6 +11,8 @@ import {
 import { emailTemplateApi } from '@/lib/api';
 import type { EmailKind, EmailPreview, EmailTemplate } from '@/types';
 import { Button, Card, CardHeader } from '@/components/ui';
+import { useLocaleTag } from '@/i18n/use-locale-tag';
+import { placeholderMessage } from './email-placeholders';
 
 const inputClass =
   'block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm disabled:bg-gray-50 disabled:text-gray-600';
@@ -29,6 +31,9 @@ export function EmailTemplatesTab({
   getToken: () => string | null;
   canEdit: boolean;
 }) {
+  const t = useTranslations('settings.emails');
+  const tc = useTranslations('common');
+  const locale = useLocaleTag();
   const [templates, setTemplates] = useState<EmailTemplate[]>([]);
   const [kind, setKind] = useState<EmailKind | null>(null);
   const [form, setForm] = useState({ subject: '', body: '' });
@@ -60,7 +65,7 @@ export function EmailTemplatesTab({
         if (list[0]) show(list[0]);
       })
       .catch((err: unknown) => {
-        if (!cancelled) setMessage({ type: 'error', text: errorText(err, 'The email texts could not be loaded') });
+        if (!cancelled) setMessage({ type: 'error', text: errorText(err, t('loadFailed')) });
       })
       .finally(() => {
         if (!cancelled) setIsLoading(false);
@@ -68,11 +73,11 @@ export function EmailTemplatesTab({
     return () => {
       cancelled = true;
     };
-  }, [getToken]);
+  }, [getToken, t]);
 
   const choose = (template: EmailTemplate) => {
     if (template.kind === kind) return;
-    if (isDirty && !window.confirm('Leave this email without saving your changes?')) return;
+    if (isDirty && !window.confirm(t('confirmLeave'))) return;
     setMessage({ type: '', text: '' });
     show(template);
   };
@@ -85,7 +90,7 @@ export function EmailTemplatesTab({
   const run = async (action: 'save' | 'reset' | 'preview') => {
     const token = getToken();
     if (!token || !kind) return;
-    if (action === 'reset' && !window.confirm('Use Tradeloom’s default text again? Your own text for this email is deleted.')) {
+    if (action === 'reset' && !window.confirm(t('confirmReset'))) {
       return;
     }
     setBusy(action);
@@ -95,13 +100,13 @@ export function EmailTemplatesTab({
         setPreview(await emailTemplateApi.preview(token, kind, form));
       } else if (action === 'save') {
         replaceTemplate(await emailTemplateApi.save(token, kind, form));
-        setMessage({ type: 'success', text: 'Email text saved; the next emails use it' });
+        setMessage({ type: 'success', text: t('saved') });
       } else {
         replaceTemplate(await emailTemplateApi.reset(token, kind));
-        setMessage({ type: 'success', text: 'Back to the default text' });
+        setMessage({ type: 'success', text: t('resetDone') });
       }
     } catch (err) {
-      setMessage({ type: 'error', text: errorText(err, 'That did not work') });
+      setMessage({ type: 'error', text: errorText(err, t('failed')) });
     } finally {
       setBusy(null);
     }
@@ -123,8 +128,8 @@ export function EmailTemplatesTab({
   return (
     <Card>
       <CardHeader
-        title="Emails"
-        description="The texts of the emails Tradeloom sends for your shop. Tradeloom adds your shop's name on top and your business profile's contact details at the bottom."
+        title={t('title')}
+        description={t('description')}
       />
 
       {message.text && (
@@ -140,12 +145,12 @@ export function EmailTemplatesTab({
       )}
 
       {isLoading ? (
-        <p className="text-sm text-gray-500">Loading…</p>
+        <p className="text-sm text-gray-500">{tc('loading')}</p>
       ) : (
         kind &&
         current && (
           <div className="space-y-4">
-            <div className="flex flex-wrap gap-2" role="tablist" aria-label="Emails">
+            <div className="flex flex-wrap gap-2" role="tablist" aria-label={t('title')}>
               {templates.map((template) => (
                 <button
                   key={template.kind}
@@ -159,21 +164,21 @@ export function EmailTemplatesTab({
                       : 'border-gray-300 text-gray-600 hover:bg-gray-50'
                   }`}
                 >
-                  {EMAIL_KIND_LABELS[template.kind]}
+                  {t(`kinds.${template.kind}`)}
                 </button>
               ))}
             </div>
 
             <p className="text-xs text-gray-500">
               {current.isDefault
-                ? 'Tradeloom’s default text.'
-                : `Your own text, saved ${current.updatedAt ? new Date(current.updatedAt).toLocaleString('sv-SE') : ''}.`}
-              {isDirty && ' Unsaved changes.'}
+                ? t('defaultText')
+                : t('ownText', { time: current.updatedAt ? new Date(current.updatedAt).toLocaleString(locale) : '' })}
+              {isDirty && ` ${t('unsaved')}`}
             </p>
 
             <div>
               <label htmlFor="email-subject" className="block text-sm font-medium text-gray-700 mb-1">
-                Subject
+                {t('subject')}
               </label>
               <input
                 id="email-subject"
@@ -188,7 +193,7 @@ export function EmailTemplatesTab({
 
             <div>
               <label htmlFor="email-body" className="block text-sm font-medium text-gray-700 mb-1">
-                Text
+                {t('text')}
               </label>
               <textarea
                 id="email-body"
@@ -201,20 +206,24 @@ export function EmailTemplatesTab({
                 className={`${inputClass} font-mono`}
               />
               <p className="mt-1 text-xs text-gray-500">
-                A blank line starts a new paragraph. <code>## </code> at the start makes a heading, lines starting{' '}
-                <code>1.</code>, <code>2.</code> … a numbered list, <code>**text**</code> a bold line. Web addresses
-                become links.
+                {t.rich('formatHint', {
+                  heading: '## ',
+                  one: '1.',
+                  two: '2.',
+                  bold: '**text**',
+                  code: (chunks) => <code>{chunks}</code>,
+                })}
               </p>
             </div>
 
             <div>
-              <p className="text-sm font-medium text-gray-700 mb-1">Placeholders</p>
+              <p className="text-sm font-medium text-gray-700 mb-1">{t('placeholders')}</p>
               <div className="flex flex-wrap gap-2">
-                {Object.entries(EMAIL_PLACEHOLDERS[kind]).map(([name, description]) => (
+                {Object.keys(EMAIL_PLACEHOLDERS[kind]).map((name) => (
                   <button
                     key={name}
                     type="button"
-                    title={description}
+                    title={t(placeholderMessage(kind, name) as Parameters<typeof t>[0])}
                     disabled={!canEdit}
                     onClick={() => insert(name)}
                     className="px-2 py-1 text-xs font-mono rounded border border-gray-300 bg-gray-50 text-gray-700 hover:bg-gray-100 disabled:cursor-default disabled:hover:bg-gray-50"
@@ -224,11 +233,11 @@ export function EmailTemplatesTab({
                 ))}
               </div>
               <p className="mt-1 text-xs text-gray-500">
-                {canEdit ? 'Click one to add it at the cursor; ' : ''}hover for what it becomes.
+                {canEdit ? t('placeholdersHintEdit') : t('placeholdersHint')}
               </p>
               {unknown.length > 0 && (
                 <p className="mt-1 text-sm text-red-600">
-                  This email has no {unknown.map((name) => `{${name}}`).join(', ')}; it cannot be saved like this.
+                  {t('unknown', { names: unknown.map((name) => `{${name}}`).join(', ') })}
                 </p>
               )}
             </div>
@@ -240,7 +249,7 @@ export function EmailTemplatesTab({
                   isLoading={busy === 'save'}
                   disabled={busy !== null || !isDirty || unknown.length > 0}
                 >
-                  Save
+                  {tc('save')}
                 </Button>
               )}
               <Button
@@ -249,7 +258,7 @@ export function EmailTemplatesTab({
                 isLoading={busy === 'preview'}
                 disabled={busy !== null || unknown.length > 0}
               >
-                Preview
+                {t('preview')}
               </Button>
               {canEdit && !current.isDefault && (
                 <Button
@@ -258,20 +267,20 @@ export function EmailTemplatesTab({
                   isLoading={busy === 'reset'}
                   disabled={busy !== null}
                 >
-                  Reset to default
+                  {t('reset')}
                 </Button>
               )}
             </div>
-            {!canEdit && <p className="text-sm text-gray-500">Only admins change the email texts.</p>}
+            {!canEdit && <p className="text-sm text-gray-500">{t('adminsOnly')}</p>}
 
             {preview && (
               <div className="border border-gray-200 rounded-lg overflow-hidden">
                 <p className="px-4 py-2 text-sm bg-gray-50 border-b border-gray-200">
-                  <span className="text-gray-500">Subject:</span> <span className="font-medium">{preview.subject}</span>
-                  <span className="ml-2 text-xs text-gray-500">(example request, your shop’s details)</span>
+                  <span className="text-gray-500">{t('subjectLabel')}</span> <span className="font-medium">{preview.subject}</span>
+                  <span className="ml-2 text-xs text-gray-500">{t('previewNote')}</span>
                 </p>
                 {/* sandbox: the email's HTML runs no script and opens nothing */}
-                <iframe title="Email preview" sandbox="" srcDoc={preview.html} className="w-full h-[820px] bg-white" />
+                <iframe title={t('previewTitle')} sandbox="" srcDoc={preview.html} className="w-full h-[820px] bg-white" />
               </div>
             )}
           </div>

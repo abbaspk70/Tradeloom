@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'use-intl';
 import { useAuth } from '@/contexts/AuthContext';
 import { authApi, ApiError } from '@/lib/api';
 import { Button, Card, CardHeader } from '@/components/ui';
@@ -11,6 +12,8 @@ import { myDataFileName } from './my-data';
  * keeps about you, and delete your own account. The owner's account goes with the shop.
  */
 export function MyDataCard({ getToken }: { getToken: () => string | null }) {
+  const t = useTranslations('settings.myData');
+  const tc = useTranslations('common');
   const { user, logout } = useAuth();
   const [isDownloading, setIsDownloading] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -33,7 +36,7 @@ export function MyDataCard({ getToken }: { getToken: () => string | null }) {
       // Released after the browser has started the download (at once can cancel it)
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Could not download your data');
+      setError(err instanceof ApiError ? err.message : t('downloadFailed'));
     } finally {
       setIsDownloading(false);
     }
@@ -49,7 +52,7 @@ export function MyDataCard({ getToken }: { getToken: () => string | null }) {
       await authApi.deleteMyAccount(token, password);
       logout();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Could not delete your account');
+      setError(err instanceof ApiError ? err.message : t('deleteFailed'));
       setIsDeleting(false);
     }
   };
@@ -58,7 +61,7 @@ export function MyDataCard({ getToken }: { getToken: () => string | null }) {
 
   return (
     <Card>
-      <CardHeader title="Your data" description="What Tradeloom keeps about you, and deleting your account" />
+      <CardHeader title={t('title')} description={t('description')} />
       {error && (
         <div role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
           {error}
@@ -67,39 +70,36 @@ export function MyDataCard({ getToken }: { getToken: () => string | null }) {
       <div className="space-y-6 text-sm text-gray-700">
         <div>
           <p className="mb-2">
-            Download your account details, your sign-in sessions and your API tokens and connected apps as a file. The
-            shop&apos;s own records are not in it: they belong to the shop.
+            {t('downloadText')}
           </p>
           <Button variant="secondary" onClick={download} isLoading={isDownloading}>
-            Download my data
+            {t('download')}
           </Button>
         </div>
 
         <div className="border-t border-gray-200 pt-6">
-          <h3 className="mb-2 font-medium text-gray-900">Delete my account</h3>
+          <h3 className="mb-2 font-medium text-gray-900">{t('deleteTitle')}</h3>
           {user?.isOwner ? (
             <p>
-              You signed the shop up, so your account goes with the shop. To end it, end the plan in Settings → Billing;
-              the shop and its data are then deleted after the period Tradeloom keeps ended shops.
+              {t('ownerText')}
             </p>
           ) : !canDelete ? (
-            <p>The platform owner&apos;s account cannot be deleted here.</p>
+            <p>{t('platformOwner')}</p>
           ) : !confirming ? (
             <>
               <p className="mb-2">
-                You are signed out at once and can no longer sign in to this shop. Your sessions, API tokens and connected
-                apps are deleted with the account. The shop keeps what you made in it.
+                {t('deleteText')}
               </p>
               <Button variant="danger" onClick={() => setConfirming(true)}>
-                Delete my account
+                {t('deleteTitle')}
               </Button>
             </>
           ) : (
             <form onSubmit={deleteAccount} className="space-y-3">
-              <p>Enter your password to delete your account. This cannot be undone.</p>
+              <p>{t('enterPassword')}</p>
               <div>
                 <label htmlFor="delete-account-password" className="mb-1 block font-medium text-gray-700">
-                  Password
+                  {tc('password')}
                 </label>
                 <input
                   id="delete-account-password"
@@ -113,7 +113,7 @@ export function MyDataCard({ getToken }: { getToken: () => string | null }) {
               </div>
               <div className="flex gap-2">
                 <Button type="submit" variant="danger" isLoading={isDeleting} disabled={!password}>
-                  Delete my account for good
+                  {t('deleteForGood')}
                 </Button>
                 <Button
                   type="button"
@@ -123,7 +123,7 @@ export function MyDataCard({ getToken }: { getToken: () => string | null }) {
                     setPassword('');
                   }}
                 >
-                  Cancel
+                  {tc('cancel')}
                 </Button>
               </div>
             </form>

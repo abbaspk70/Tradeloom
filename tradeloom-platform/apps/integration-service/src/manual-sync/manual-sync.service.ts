@@ -1,6 +1,6 @@
 import type { SyncableResourceType } from '@app/shared';
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { EventBusService, PrismaService } from '@app/shared';
+import { EventBusService, PrismaService, apiError } from '@app/shared';
 import { TwoStageSyncOrchestratorService } from '../sync-engine/orchestrator/two-stage-sync-orchestrator.service';
 import { RelationshipRetryService } from '../sync-engine/relationship-retry.service';
 import { SourceDataService } from '../source-data/source-data.service';
@@ -111,7 +111,7 @@ export class ManualSyncService {
       where: { id: entityId, tenantId },
       select: { id: true, name: true },
     });
-    if (!entity) throw new NotFoundException(`Entity ${entityId} not found`);
+    if (!entity) throw new NotFoundException(apiError('entityNotFound'));
     await this.eventBusService.publishTradeInEvent({
       tenantId,
       resourceType: 'trade_in',

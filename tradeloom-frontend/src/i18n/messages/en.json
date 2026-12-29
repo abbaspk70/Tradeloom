@@ -434,7 +434,21 @@
     "tradeInDeviceNotInRequest": "A device is not part of this request",
     "tradeInNoEmail": "The customer cannot be notified: the request has no email address",
     "tradeInFinalPricesMissing": "Enter a final price for every device before notifying the customer",
-    "tradeInReturnMethodMissing": "Choose how the device goes back (by post or collected in the shop) before notifying the customer"
+    "tradeInReturnMethodMissing": "Choose how the device goes back (by post or collected in the shop) before notifying the customer",
+    "connectionNotFound": "The store connection was not found; it may have been deleted",
+    "connectionExists": "There is already a {provider} connection. Edit it instead.",
+    "shopDomainInvalid": "The shop domain is your store’s myshopify.com address, e.g. my-store.myshopify.com",
+    "connectionCredentialsMissing": "Fill in an access token, or a client ID and client secret",
+    "connectionSwitchedOff": "The {provider} connection is switched off. Switch it on under Integrations → Connections to use the store.",
+    "noActiveShopifyConnection": "There is no active Shopify connection",
+    "syncJobNotFound": "The sync job was not found",
+    "syncResourceNotFound": "The synced record was not found",
+    "syncResourceNotSynced": "The record was not found or has not been synced",
+    "queueNotFound": "The queue {queue} was not found",
+    "queueJobNotFound": "Job {id} was not found in the queue {queue}",
+    "unsyncFilesByHand": "Shopify files cannot be deleted from here. Delete the file in Shopify’s admin, then unsync with “Delete it in the store too” unticked.",
+    "unsyncNotSupported": "A Shopify {target} cannot be deleted from here. Untick “Delete it in the store too” to clear only the sync record.",
+    "unsyncProviderNotSupported": "Unsyncing from {provider} is not supported. Untick “Delete it in the store too” to clear only the sync record."
   },
   "ui": {
     "close": "Close",
@@ -2046,6 +2060,311 @@
     "addMissing": "Add what is missing under <link>Chat → Knowledge</link> (your own questions and answers), or to the records the bot reads.",
     "asked": "asked {count, plural, one {# time} other {# times}}, last {time}",
     "newestShown": "The newest {count} are shown."
+  },
+  "integrations": {
+    "title": "Integrations",
+    "description": "Connections to your store and what is synced to it",
+    "addConnection": "Add connection",
+    "addMappingSet": "Add mapping set",
+    "tabs": {
+      "connections": "Connections",
+      "sync-jobs": "Sync jobs",
+      "mappings": "Field mappings",
+      "logs": "Logs",
+      "queues": "Queue monitor",
+      "manual-sync": "Manual sync",
+      "manual-unsync": "Manual unsync"
+    },
+    "loadFailed": "The integration data could not be loaded",
+    "connectionCreated": "Connection created",
+    "connectionUpdated": "Connection updated",
+    "connectionDeleted": "Connection deleted",
+    "connectionDeleteFailed": "The connection could not be deleted",
+    "mappingSetCreated": "Mapping set created",
+    "mappingSetDeleted": "Mapping set deleted",
+    "mappingSetDeleteFailed": "The mapping set could not be deleted",
+    "resourceTypes": {
+      "entity": "Entity",
+      "node": "Page",
+      "service": "Service",
+      "location": "Location",
+      "trade_in": "Trade-in entry",
+      "menu": "Menu",
+      "image": "Image"
+    },
+    "resourceGroups": {
+      "entity": "Entities",
+      "node": "Pages",
+      "service": "Services",
+      "location": "Locations",
+      "trade_in": "Trade-in entries"
+    },
+    "syncStatus": {
+      "synced": "Synced",
+      "pending": "Pending",
+      "syncing": "Syncing",
+      "failed": "Failed",
+      "deleted": "Deleted",
+      "unsyncing": "Unsyncing",
+      "skipped": "Skipped",
+      "delete_failed": "Delete failed"
+    },
+    "active": "Active",
+    "inactive": "Inactive",
+    "connections": {
+      "none": "No connections yet",
+      "noneHint": "Add a connection to your store to start syncing",
+      "configure": "Configure",
+      "edit": "Edit",
+      "delete": "Delete",
+      "confirmDelete": "Delete the connection “{name}”?",
+      "custom": "Custom"
+    },
+    "connectionForm": {
+      "add": "Add connection",
+      "edit": "Edit connection",
+      "provider": "Platform",
+      "name": "Connection name",
+      "namePlaceholder": "e.g. My store",
+      "keepCurrent": "Leave empty to keep the current one",
+      "active": "Active (syncs to the store)",
+      "cancel": "Cancel",
+      "create": "Create connection",
+      "save": "Save connection",
+      "saveFailed": "The connection could not be saved"
+    },
+    "credentials": {
+      "shopify": {
+        "shop_domain": {
+          "label": "Shop domain",
+          "description": "Your Shopify store’s domain (without https://)"
+        },
+        "access_token": {
+          "label": "Access token",
+          "description": "Admin API access token of a custom app made in the store admin. Leave empty for an app from the Dev Dashboard and fill in its client ID and secret instead."
+        },
+        "client_id": {
+          "label": "Client ID",
+          "description": "Dev Dashboard app: Settings → Client credentials. Tradeloom fetches the app’s 24-hour access token itself and renews it."
+        },
+        "client_secret": {
+          "label": "Client secret",
+          "description": "Dev Dashboard app: the client secret (not an access token)."
+        },
+        "app_proxy_secret": {
+          "label": "App proxy secret",
+          "description": "Client secret of the Dev Dashboard app whose app proxy sends storefront requests (e.g. trade-in) to Tradeloom. Leave empty when it is the same app as above: its client secret is used."
+        }
+      },
+      "woocommerce": {
+        "store_url": {
+          "label": "Store address",
+          "description": "Your WooCommerce store’s address (including https://)"
+        },
+        "consumer_key": {
+          "label": "Consumer key",
+          "description": "WooCommerce REST API consumer key"
+        },
+        "consumer_secret": {
+          "label": "Consumer secret",
+          "description": "WooCommerce REST API consumer secret"
+        }
+      }
+    },
+    "jobs": {
+      "status": "Status",
+      "allStatuses": "All statuses",
+      "statuses": {
+        "pending": "Pending",
+        "processing": "Processing",
+        "completed": "Completed",
+        "failed": "Failed"
+      },
+      "none": "No sync jobs",
+      "noneWithStatus": "No sync jobs with the status {status}",
+      "noneHint": "Sync jobs appear here when data is synced to the store",
+      "provider": "Platform",
+      "resource": "Record",
+      "target": "Target",
+      "action": "Change",
+      "created": "Created",
+      "updated": "Updated",
+      "actions": {
+        "create": "Create",
+        "update": "Update",
+        "delete": "Delete"
+      },
+      "loadFailed": "The sync jobs could not be loaded"
+    },
+    "logs": {
+      "level": "Level",
+      "allLevels": "All levels",
+      "levels": {
+        "info": "Info",
+        "warning": "Warning",
+        "error": "Error"
+      },
+      "none": "No logs yet",
+      "noneWithLevel": "No logs at the level {level}",
+      "noneHint": "What happens in the integration is logged here",
+      "details": "Details",
+      "loadFailed": "The logs could not be loaded"
+    },
+    "queues": {
+      "title": "Queue monitor",
+      "refresh": "Refresh",
+      "refreshing": "Refreshing…",
+      "paused": "Paused",
+      "waiting": "Waiting:",
+      "active": "Active:",
+      "completed": "Completed:",
+      "failed": "Failed:",
+      "jobsOf": "Jobs in {queue}",
+      "jobType": "Jobs to show",
+      "types": {
+        "failed": "Failed",
+        "waiting": "Waiting",
+        "active": "Active",
+        "completed": "Completed",
+        "delayed": "Delayed"
+      },
+      "retryAll": "Retry all failed",
+      "cleanOld": "Clean old",
+      "pause": "Pause",
+      "resume": "Resume",
+      "loadingJobs": "Loading jobs…",
+      "noJobs": "No jobs of this kind",
+      "job": "Job #{id}",
+      "attempts": "Attempts: {count}",
+      "createdAt": "Created: {time}",
+      "processedAt": "Processed: {time}",
+      "finishedAt": "Finished: {time}",
+      "data": "Data",
+      "retry": "Retry",
+      "statsFailed": "The queues could not be read",
+      "jobsFailed": "The jobs could not be read",
+      "retryFailed": "The job could not be retried",
+      "retryAllFailed": "The failed jobs could not be retried",
+      "pauseFailed": "The queue could not be paused or resumed",
+      "cleanFailed": "The queue could not be cleaned"
+    },
+    "manualSync": {
+      "title": "Manual sync",
+      "intro": "Sends every record of a kind to the store again. Use it after changing field mappings, or when the store has fallen behind.",
+      "entities": "Sync entities",
+      "entitiesHint": "Every entity, or those of one entity type",
+      "allEntityTypes": "All entity types",
+      "nodes": "Sync pages",
+      "nodesHint": "Every page, or those of one page type",
+      "allNodeTypes": "All page types",
+      "services": "Sync services",
+      "servicesHint": "Every service, or those of one service type",
+      "allServiceTypes": "All service types",
+      "locations": "Sync locations",
+      "locationsHint": "Every location (Settings → Locations)",
+      "tradeIn": "Sync trade-in",
+      "tradeInHint": "The trade-in entry of every device with a base price (Trade-in)",
+      "filterFor": "Which ones: {what}",
+      "syncing": "Syncing…",
+      "started": "{count, plural, one {Sync started for # {type}} other {Sync started for # records: {type}}}",
+      "failed": "The sync could not be started"
+    },
+    "unsync": {
+      "title": "Manual unsync",
+      "intro": "Removes records from the store without deleting them in Tradeloom: their sync record is cleared and, if you choose, the store’s copy is deleted.",
+      "resourceType": "Kind of record",
+      "allTypes": "All kinds",
+      "provider": "Platform",
+      "providerOptional": "Platform (optional)",
+      "allProviders": "All platforms",
+      "status": "Status",
+      "allStatuses": "All statuses",
+      "unsyncSelected": "Unsync selected ({count})",
+      "selectPage": "Select the page ({count})",
+      "selectNone": "Select none",
+      "selected": "{count} selected",
+      "select": "Select {name}",
+      "none": "No synced records match the filters.",
+      "noneHint": "Change the filters, or sync some records first.",
+      "unsync": "Unsync",
+      "unsyncing": "Unsyncing…",
+      "cancel": "Cancel",
+      "oneTitle": "Unsync a record",
+      "manyTitle": "{count, plural, one {Unsync # record} other {Unsync # records}}",
+      "confirmOne": "Unsync this {type} from <strong>{provider}</strong>?",
+      "confirmMany": "{count, plural, one {Unsync the selected record?} other {Unsync the # selected records?}}",
+      "deleteFromStore": "Delete it in the store too",
+      "deleteFromStoreHint": "Ticked, the store’s copy is deleted as well. Unticked, only Tradeloom’s sync record is cleared.",
+      "staysInStore": "The store keeps its copy. Delete it there yourself, or it stays without a link to Tradeloom.",
+      "oneDone": "The record was unsynced",
+      "oneFailed": "The record could not be unsynced",
+      "manyDone": "{count, plural, one {# record unsynced} other {# records unsynced}}",
+      "manyPartly": "{succeeded} unsynced, {failed} failed",
+      "failed": "Unsyncing failed",
+      "loadFailed": "The synced records could not be loaded",
+      "clearTitle": "Clear all sync records",
+      "clearIntro": "Removes every sync record of a kind <strong>without</strong> deleting anything in the store. Use it to start the sync over, or after the store’s copies were deleted by hand.",
+      "clear": "Clear sync records",
+      "clearing": "Clearing…",
+      "clearRecords": "Clear records",
+      "confirmClear": "Clear every sync record of <strong>{type}</strong>?",
+      "confirmClearFrom": "Clear every sync record of <strong>{type}</strong> in <strong>{provider}</strong>?",
+      "whatItDoes": "What this does:",
+      "removesRecords": "Removes Tradeloom’s sync records",
+      "keepsStore": "Deletes <strong>nothing</strong> in the store",
+      "syncsAsNew": "The records sync again as new ones",
+      "duplicates": "<strong>Note:</strong> a sync after clearing may create duplicates in the store, since Tradeloom no longer knows what it synced before.",
+      "cleared": "{count, plural, =0 {No sync records to clear} one {# sync record cleared; the store keeps its data} other {# sync records cleared; the store keeps its data}}",
+      "clearFailed": "The sync records could not be cleared"
+    },
+    "shopify": {
+      "tabs": {
+        "sales-channels": "Sales channels",
+        "collections": "Synced collections",
+        "target-configs": "Target settings",
+        "collection-rules": "Collection rules",
+        "menu-sync": "Menu sync",
+        "unused-files": "Unused files"
+      },
+      "notShopify": "This page is only for Shopify connections",
+      "loadFailed": "The connection could not be loaded",
+      "notFound": "Connection not found",
+      "back": "Back to Integrations",
+      "unknownStore": "Unknown store",
+      "title": "Shopify connection",
+      "description": "Shopify settings for {store}",
+      "retry": "Retry pending",
+      "retrying": "Retrying…",
+      "rebuild": "Rebuild all links",
+      "rebuilding": "Rebuilding…",
+      "noPending": "No pending links to retry",
+      "retryResult": "Retry done: {succeeded} succeeded, {stillPending} still pending, {failed} failed",
+      "retryPending": "Retry done: {succeeded} succeeded, {stillPending} still pending (the records they point to may need a sync first)",
+      "retryDone": "{count, plural, one {# link rebuilt} other {# links rebuilt}}",
+      "retryFailed": "The pending links could not be retried",
+      "noSynced": "No synced records to rebuild links for",
+      "rebuildResult": "Rebuild done: {succeeded} succeeded, {stillPending} still pending, {failed} failed, {skipped} skipped",
+      "rebuildPending": "Rebuild done: {succeeded} succeeded, {stillPending} still pending (the records they point to may need a sync first), {skipped} skipped",
+      "rebuildDone": "{count, plural, one {# link rebuilt} other {# links rebuilt}}{skipped, plural, =0 {} other {, # skipped}}",
+      "rebuildFailed": "The links could not be rebuilt"
+    },
+    "salesChannels": {
+      "title": "Sales channels",
+      "intro": "The sales channels synced collections are published to.",
+      "none": "The Shopify store has no sales channels.",
+      "selectAll": "Select all",
+      "deselectAll": "Deselect all",
+      "scheduling": "Can schedule",
+      "autoTitle": "Publishing",
+      "autoIntro": "Whether collections are published by themselves.",
+      "auto": "Publish collections after each sync",
+      "autoHint": "When ticked, a collection is published to the chosen sales channels after it syncs to Shopify.",
+      "save": "Save settings",
+      "saving": "Saving…",
+      "saved": "Settings saved",
+      "loadFailed": "The sales channels could not be loaded",
+      "saveFailed": "The settings could not be saved"
+    }
   },
   "settings": {
     "title": "Settings",

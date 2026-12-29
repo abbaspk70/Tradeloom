@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useTranslations } from 'use-intl';
 import { Card, Button, Modal, Pagination } from '@/components/ui';
 import { useAuth } from '@/contexts/AuthContext';
 import {
@@ -25,13 +26,10 @@ interface ManualUnsyncProps {
 
 type ResourceType = 'entity' | 'node' | 'service' | 'location' | 'trade_in';
 
-const RESOURCE_TYPE_LABELS: Record<ResourceType, string> = {
-  entity: 'Entities',
-  node: 'Nodes',
-  service: 'Services',
-  location: 'Locations',
-  trade_in: 'Trade-in entries',
-};
+// The statuses the filter offers
+const STATUS_FILTERS: SyncStatus[] = ['synced', 'pending', 'failed', 'deleted', 'delete_failed', 'skipped'];
+
+const providerName = (provider: string) => provider.charAt(0).toUpperCase() + provider.slice(1);
 
 const STATUS_COLORS: Record<string, string> = {
   synced: 'bg-green-100 text-green-800',
@@ -46,6 +44,14 @@ const STATUS_COLORS: Record<string, string> = {
 
 export function ManualUnsync({ onError, onSuccess }: ManualUnsyncProps) {
   const { getToken } = useAuth();
+  const t = useTranslations('integrations.unsync');
+  const tIntegrations = useTranslations('integrations');
+  const groupLabel = (type: string) =>
+    tIntegrations.has(`resourceGroups.${type}` as never) ? tIntegrations(`resourceGroups.${type}` as never) : type;
+  const typeLabel = (type: string) =>
+    tIntegrations.has(`resourceTypes.${type}` as never) ? tIntegrations(`resourceTypes.${type}` as never) : type;
+  const statusLabel = (status: string) =>
+    tIntegrations.has(`syncStatus.${status}` as never) ? tIntegrations(`syncStatus.${status}` as never) : status;
 
   // Data
   const [syncResources, setSyncResources] = useState<SyncResourceListItem[]>([]);
@@ -102,7 +108,7 @@ export function ManualUnsync({ onError, onSuccess }: ManualUnsyncProps) {
         setConnections(connectionsData);
       })
       .catch((err: unknown) => {
-        if (!cancelled) onError(err instanceof Error ? err.message : 'Failed to load sync resources');
+        if (!cancelled) onError(err instanceof Error ? err.message : t('loadFailed'));
       })
       .finally(() => {
         if (!cancelled) setLoadedKey(requestKey);
@@ -110,7 +116,7 @@ export function ManualUnsync({ onError, onSuccess }: ManualUnsyncProps) {
     return () => {
       cancelled = true;
     };
-  }, [getToken, page, filterProvider, filterStatus, filterResourceType, onError, requestKey]);
+  }, [getToken, page, filterProvider, filterStatus, filterResourceType, onError, requestKey, t]);
 
   // All filters run server-side; this is the current page
   const filteredResources = syncResources;
@@ -166,7 +172,7 @@ export function ManualUnsync({ onError, onSuccess }: ManualUnsyncProps) {
       if (unsyncTarget) {
         // Single resource unsync
         const resourceType = unsyncTarget.resourceType as ResourceType;
-        let result: UnsyncResponse;
+        let result: Pick<UnsyncResponse, 'success'>;
 
         switch (resourceType) {
           case 'entity':
@@ -186,15 +192,15 @@ export function ManualUnsync({ onError, onSuccess }: ManualUnsyncProps) {
               resourceIds: [unsyncTarget.resourceId],
               deleteFromProvider,
             });
-            const label = resourceType === 'location' ? 'location' : 'trade-in entry';
-            result = { success: bulk.failed === 0, message: bulk.failed === 0 ? `The ${label} was unsynced` : `Failed to unsync the ${label}` };
+            result = { success: bulk.failed === 0 };
             break;
           }
           default:
             throw new Error(`Unknown resource type: ${resourceType}`);
         }
 
-        onSuccess(result.message);
+        if (result.success) onSuccess(t('oneDone'));
+        else onError(t('oneFailed'));
       } else {
         // Bulk unsync
         const selectedResources = filteredResources.filter((r) => selectedIds.has(r.id));
@@ -221,9 +227,9 @@ export function ManualUnsync({ onError, onSuccess }: ManualUnsyncProps) {
         const totalFailed = results.reduce((sum, r) => sum + r.failed, 0);
 
         if (totalFailed > 0) {
-          onSuccess(`Unsynced ${totalSucceeded} resource(s), ${totalFailed} failed`);
+          onSuccess(t('manyPartly', { succeeded: totalSucceeded, failed: totalFailed }));
         } else {
-          onSuccess(`Successfully unsynced ${totalSucceeded} resource(s)`);
+          onSuccess(t('manyDone', { count: totalSucceeded }));
         }
 
         setSelectedIds(new Set());
@@ -232,7 +238,7 @@ export function ManualUnsync({ onError, onSuccess }: ManualUnsyncProps) {
       setShowUnsyncModal(false);
       reload(); // Refresh the list
     } catch (err) {
-      onError(err instanceof Error ? err.message : 'Failed to unsync resource(s)');
+      onError(err instanceof Error ? err.message : t('failed'));
     } finally {
       setIsUnsyncing(false);
     }
@@ -250,11 +256,11 @@ export function ManualUnsync({ onError, onSuccess }: ManualUnsyncProps) {
         provider: clearProvider || undefined,
       });
 
-      onSuccess(result.message);
+      onSuccess(t('cleared', { count: result.cleared }));
       setShowClearModal(false);
       reload(); // Refresh the list
     } catch (err) {
-      onError(err instanceof Error ? err.message : 'Failed to clear sync records');
+      onError(err instanceof Error ? err.message : t('clearFailed'));
     } finally {
       setIsClearing(false);
     }
@@ -269,17 +275,14 @@ export function ManualUnsync({ onError, onSuccess }: ManualUnsyncProps) {
       <Card>
         <div className="space-y-6">
           <div>
-            <h2 className="text-lg font-medium text-gray-900 mb-2">Manual Unsync</h2>
-            <p className="text-sm text-gray-500">
-              Remove resources from external platforms (e.g., Shopify) without deleting them from your system.
-              This clears the sync record and optionally deletes the resource from the external platform.
-            </p>
+            <h2 className="text-lg font-medium text-gray-900 mb-2">{t('title')}</h2>
+            <p className="text-sm text-gray-500">{t('intro')}</p>
           </div>
 
           {/* Filters */}
           <div className="flex flex-wrap items-center gap-4 border-t pt-4">
             <div>
-              <label htmlFor="manual-unsync-resource-type" className="block text-xs font-medium text-gray-700 mb-1">Resource Type</label>
+              <label htmlFor="manual-unsync-resource-type" className="block text-xs font-medium text-gray-700 mb-1">{t('resourceType')}</label>
               <select id="manual-unsync-resource-type"
                 value={filterResourceType}
                 onChange={(e) => {
@@ -288,15 +291,15 @@ export function ManualUnsync({ onError, onSuccess }: ManualUnsyncProps) {
                 }}
                 className="text-sm border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500"
               >
-                <option value="">All Types</option>
+                <option value="">{t('allTypes')}</option>
                 {resourceTypes.map((type) => (
-                  <option key={type} value={type}>{RESOURCE_TYPE_LABELS[type]}</option>
+                  <option key={type} value={type}>{groupLabel(type)}</option>
                 ))}
               </select>
             </div>
 
             <div>
-              <label htmlFor="manual-unsync-provider" className="block text-xs font-medium text-gray-700 mb-1">Provider</label>
+              <label htmlFor="manual-unsync-provider" className="block text-xs font-medium text-gray-700 mb-1">{t('provider')}</label>
               <select id="manual-unsync-provider"
                 value={filterProvider}
                 onChange={(e) => {
@@ -305,15 +308,15 @@ export function ManualUnsync({ onError, onSuccess }: ManualUnsyncProps) {
                 }}
                 className="text-sm border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500"
               >
-                <option value="">All Providers</option>
+                <option value="">{t('allProviders')}</option>
                 {providers.map((p) => (
-                  <option key={p} value={p}>{p.charAt(0).toUpperCase() + p.slice(1)}</option>
+                  <option key={p} value={p}>{providerName(p)}</option>
                 ))}
               </select>
             </div>
 
             <div>
-              <label htmlFor="manual-unsync-status" className="block text-xs font-medium text-gray-700 mb-1">Status</label>
+              <label htmlFor="manual-unsync-status" className="block text-xs font-medium text-gray-700 mb-1">{t('status')}</label>
               <select id="manual-unsync-status"
                 value={filterStatus}
                 onChange={(e) => {
@@ -322,13 +325,10 @@ export function ManualUnsync({ onError, onSuccess }: ManualUnsyncProps) {
                 }}
                 className="text-sm border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500"
               >
-                <option value="">All Statuses</option>
-                <option value="synced">Synced</option>
-                <option value="pending">Pending</option>
-                <option value="failed">Failed</option>
-                <option value="deleted">Deleted</option>
-                <option value="delete_failed">Delete failed</option>
-                <option value="skipped">Skipped</option>
+                <option value="">{t('allStatuses')}</option>
+                {STATUS_FILTERS.map((status) => (
+                  <option key={status} value={status}>{statusLabel(status)}</option>
+                ))}
               </select>
             </div>
 
@@ -340,7 +340,7 @@ export function ManualUnsync({ onError, onSuccess }: ManualUnsyncProps) {
                 variant="danger"
                 size="sm"
               >
-                Unsync Selected ({selectedIds.size})
+                {t('unsyncSelected', { count: selectedIds.size })}
               </Button>
             )}
           </div>
@@ -348,14 +348,14 @@ export function ManualUnsync({ onError, onSuccess }: ManualUnsyncProps) {
           {/* Selection controls */}
           {filteredResources.length > 0 && (
             <div className="flex items-center gap-4 text-sm text-gray-600">
-              <button onClick={selectAll} className="text-blue-600 hover:underline">
-                Select page ({filteredResources.length})
+              <button type="button" onClick={selectAll} className="text-blue-600 hover:underline">
+                {t('selectPage', { count: filteredResources.length })}
               </button>
-              <button onClick={selectNone} className="text-blue-600 hover:underline">
-                Select None
+              <button type="button" onClick={selectNone} className="text-blue-600 hover:underline">
+                {t('selectNone')}
               </button>
-              <span className="text-gray-500">|</span>
-              <span>{selectedIds.size} selected</span>
+              <span className="text-gray-500" aria-hidden="true">|</span>
+              <span>{t('selected', { count: selectedIds.size })}</span>
             </div>
           )}
 
@@ -366,15 +366,15 @@ export function ManualUnsync({ onError, onSuccess }: ManualUnsyncProps) {
             </div>
           ) : filteredResources.length === 0 ? (
             <div className="text-center py-12 text-gray-500">
-              <p>No sync resources found matching the filters.</p>
-              <p className="text-sm mt-1">Try adjusting the filters or sync some resources first.</p>
+              <p>{t('none')}</p>
+              <p className="text-sm mt-1">{t('noneHint')}</p>
             </div>
           ) : (
             <div className="space-y-6">
               {Object.entries(groupedResources).map(([type, resources]) => (
                 <div key={type} className="border-t pt-4">
                   <h4 className="text-sm font-medium text-gray-900 mb-3">
-                    {RESOURCE_TYPE_LABELS[type as ResourceType]} ({resources.length})
+                    {groupLabel(type)} ({resources.length})
                   </h4>
                   <div className="space-y-2">
                     {resources.map((resource) => (
@@ -390,6 +390,7 @@ export function ManualUnsync({ onError, onSuccess }: ManualUnsyncProps) {
                           type="checkbox"
                           checked={selectedIds.has(resource.id)}
                           onChange={() => toggleSelection(resource.id)}
+                          aria-label={t('select', { name: resource.resourceName ?? resource.externalHandle ?? resource.resourceId })}
                           className="h-4 w-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
                         />
 
@@ -399,11 +400,11 @@ export function ManualUnsync({ onError, onSuccess }: ManualUnsyncProps) {
                               {resource.resourceName ?? resource.externalHandle ?? resource.resourceId}
                             </span>
                             <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${STATUS_COLORS[resource.syncStatus] || 'bg-gray-100 text-gray-800'}`}>
-                              {resource.syncStatus}
+                              {statusLabel(resource.syncStatus)}
                             </span>
                           </div>
                           <div className="flex items-center gap-2 mt-1 text-xs text-gray-500">
-                            <span className="capitalize">{resource.provider}</span>
+                            <span>{providerName(resource.provider)}</span>
                             <span className="text-gray-300">|</span>
                             <span>{resource.targetType}</span>
                             {resource.externalId && (
@@ -430,7 +431,7 @@ export function ManualUnsync({ onError, onSuccess }: ManualUnsyncProps) {
                           variant="secondary"
                           size="sm"
                         >
-                          Unsync
+                          {t('unsync')}
                         </Button>
                       </div>
                     ))}
@@ -448,37 +449,36 @@ export function ManualUnsync({ onError, onSuccess }: ManualUnsyncProps) {
       <Card>
         <div className="space-y-4">
           <div>
-            <h2 className="text-lg font-medium text-gray-900 mb-2">Clear All Sync Records</h2>
+            <h2 className="text-lg font-medium text-gray-900 mb-2">{t('clearTitle')}</h2>
             <p className="text-sm text-gray-500">
-              Remove all sync records for a resource type <strong>without</strong> deleting data from external platforms.
-              Use this to reset sync state before re-syncing, or when external data was manually deleted.
+              {t.rich('clearIntro', { strong: (chunks) => <strong>{chunks}</strong> })}
             </p>
           </div>
 
           <div className="flex items-end gap-4">
             <div>
-              <label htmlFor="manual-unsync-resource-type-2" className="block text-xs font-medium text-gray-700 mb-1">Resource Type</label>
+              <label htmlFor="manual-unsync-resource-type-2" className="block text-xs font-medium text-gray-700 mb-1">{t('resourceType')}</label>
               <select id="manual-unsync-resource-type-2"
                 value={clearResourceType}
                 onChange={(e) => setClearResourceType(e.target.value as ResourceType)}
                 className="text-sm border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500"
               >
                 {resourceTypes.map((type) => (
-                  <option key={type} value={type}>{RESOURCE_TYPE_LABELS[type]}</option>
+                  <option key={type} value={type}>{groupLabel(type)}</option>
                 ))}
               </select>
             </div>
 
             <div>
-              <label htmlFor="manual-unsync-provider-optional" className="block text-xs font-medium text-gray-700 mb-1">Provider (Optional)</label>
+              <label htmlFor="manual-unsync-provider-optional" className="block text-xs font-medium text-gray-700 mb-1">{t('providerOptional')}</label>
               <select id="manual-unsync-provider-optional"
                 value={clearProvider}
                 onChange={(e) => setClearProvider(e.target.value as IntegrationProvider | '')}
                 className="text-sm border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500"
               >
-                <option value="">All Providers</option>
+                <option value="">{t('allProviders')}</option>
                 {providers.map((p) => (
-                  <option key={p} value={p}>{p.charAt(0).toUpperCase() + p.slice(1)}</option>
+                  <option key={p} value={p}>{providerName(p)}</option>
                 ))}
               </select>
             </div>
@@ -488,7 +488,7 @@ export function ManualUnsync({ onError, onSuccess }: ManualUnsyncProps) {
               variant="secondary"
               size="sm"
             >
-              Clear Sync Records
+              {t('clear')}
             </Button>
           </div>
         </div>
@@ -498,20 +498,17 @@ export function ManualUnsync({ onError, onSuccess }: ManualUnsyncProps) {
       <Modal
         isOpen={showUnsyncModal}
         onClose={() => setShowUnsyncModal(false)}
-        title={unsyncTarget ? 'Unsync Resource' : `Unsync ${selectedIds.size} Resource(s)`}
+        title={unsyncTarget ? t('oneTitle') : t('manyTitle', { count: selectedIds.size })}
       >
         <div className="space-y-4">
           <p className="text-sm text-gray-600">
-            {unsyncTarget ? (
-              <>
-                Are you sure you want to unsync this {unsyncTarget.resourceType} from{' '}
-                <span className="font-medium capitalize">{unsyncTarget.provider}</span>?
-              </>
-            ) : (
-              <>
-                Are you sure you want to unsync {selectedIds.size} selected resource(s)?
-              </>
-            )}
+            {unsyncTarget
+              ? t.rich('confirmOne', {
+                  type: typeLabel(unsyncTarget.resourceType),
+                  provider: providerName(unsyncTarget.provider),
+                  strong: (chunks) => <span className="font-medium">{chunks}</span>,
+                })
+              : t('confirmMany', { count: selectedIds.size })}
           </p>
 
           <div className="bg-gray-50 p-4 rounded-lg">
@@ -524,12 +521,9 @@ export function ManualUnsync({ onError, onSuccess }: ManualUnsyncProps) {
               />
               <div>
                 <span className="text-sm font-medium text-gray-900">
-                  Delete from external platform
+                  {t('deleteFromStore')}
                 </span>
-                <p className="text-xs text-gray-500 mt-1">
-                  If checked, the resource will also be deleted from the external platform (e.g., Shopify).
-                  If unchecked, only the local sync record will be cleared.
-                </p>
+                <p className="text-xs text-gray-500 mt-1">{t('deleteFromStoreHint')}</p>
               </div>
             </label>
           </div>
@@ -539,10 +533,7 @@ export function ManualUnsync({ onError, onSuccess }: ManualUnsyncProps) {
               <svg className="w-5 h-5 text-amber-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
               </svg>
-              <p className="text-sm text-amber-800">
-                The resource will remain on the external platform. You may want to manually delete it
-                or it will appear as an orphaned resource.
-              </p>
+              <p className="text-sm text-amber-800">{t('staysInStore')}</p>
             </div>
           )}
 
@@ -552,14 +543,14 @@ export function ManualUnsync({ onError, onSuccess }: ManualUnsyncProps) {
               onClick={() => setShowUnsyncModal(false)}
               disabled={isUnsyncing}
             >
-              Cancel
+              {t('cancel')}
             </Button>
             <Button
               variant="danger"
               onClick={handleUnsync}
               disabled={isUnsyncing}
             >
-              {isUnsyncing ? 'Unsyncing...' : 'Unsync'}
+              {isUnsyncing ? t('unsyncing') : t('unsync')}
             </Button>
           </div>
         </div>
@@ -569,16 +560,15 @@ export function ManualUnsync({ onError, onSuccess }: ManualUnsyncProps) {
       <Modal
         isOpen={showClearModal}
         onClose={() => setShowClearModal(false)}
-        title="Clear All Sync Records"
+        title={t('clearTitle')}
       >
         <div className="space-y-4">
           <p className="text-sm text-gray-600">
-            Are you sure you want to clear all sync records for{' '}
-            <span className="font-medium">{RESOURCE_TYPE_LABELS[clearResourceType]}</span>
-            {clearProvider && (
-              <> from <span className="font-medium capitalize">{clearProvider}</span></>
-            )}
-            ?
+            {t.rich(clearProvider ? 'confirmClearFrom' : 'confirmClear', {
+              type: groupLabel(clearResourceType),
+              provider: clearProvider ? providerName(clearProvider) : '',
+              strong: (chunks) => <span className="font-medium">{chunks}</span>,
+            })}
           </p>
 
           <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
@@ -587,11 +577,11 @@ export function ManualUnsync({ onError, onSuccess }: ManualUnsyncProps) {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
               <div className="text-sm text-blue-800">
-                <p className="font-medium mb-1">What this does:</p>
+                <p className="font-medium mb-1">{t('whatItDoes')}</p>
                 <ul className="list-disc list-inside space-y-1 text-blue-700">
-                  <li>Removes all local sync tracking records</li>
-                  <li>Does <strong>NOT</strong> delete data from external platforms</li>
-                  <li>Allows resources to be synced again as new items</li>
+                  <li>{t('removesRecords')}</li>
+                  <li>{t.rich('keepsStore', { strong: (chunks) => <strong>{chunks}</strong> })}</li>
+                  <li>{t('syncsAsNew')}</li>
                 </ul>
               </div>
             </div>
@@ -602,8 +592,7 @@ export function ManualUnsync({ onError, onSuccess }: ManualUnsyncProps) {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
             </svg>
             <p className="text-sm text-amber-800">
-              <strong>Warning:</strong> If you re-sync after clearing, duplicate data may be created in external platforms
-              since the system won&apos;t recognize previously synced items.
+              {t.rich('duplicates', { strong: (chunks) => <strong>{chunks}</strong> })}
             </p>
           </div>
 
@@ -613,14 +602,14 @@ export function ManualUnsync({ onError, onSuccess }: ManualUnsyncProps) {
               onClick={() => setShowClearModal(false)}
               disabled={isClearing}
             >
-              Cancel
+              {t('cancel')}
             </Button>
             <Button
               variant="danger"
               onClick={handleClearSyncRecords}
               disabled={isClearing}
             >
-              {isClearing ? 'Clearing...' : 'Clear Records'}
+              {isClearing ? t('clearing') : t('clearRecords')}
             </Button>
           </div>
         </div>

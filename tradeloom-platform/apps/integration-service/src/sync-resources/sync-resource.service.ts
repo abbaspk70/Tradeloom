@@ -6,6 +6,7 @@ import {
   pageArgs,
   toPage,
   toSlug,
+  apiError,
 } from '@app/shared';
 import type {
   Provider,
@@ -118,7 +119,7 @@ export class SyncResourceService {
     });
 
     if (!resource) {
-      throw new NotFoundException(`Sync resource with ID '${id}' not found`);
+      throw new NotFoundException(apiError('syncResourceNotFound'));
     }
 
     return resource;

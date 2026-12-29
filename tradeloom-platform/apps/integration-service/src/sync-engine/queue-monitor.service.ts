@@ -12,6 +12,7 @@ import {
   DEAD_LETTER_QUEUE,
   REDIS_CONFIG,
   DEFAULT_JOB_OPTIONS,
+  apiError,
 } from '@app/shared';
 import type { JobInfo, QueueStats } from '@app/shared';
 
@@ -173,7 +174,9 @@ export class QueueMonitorService implements OnModuleDestroy {
   ): Promise<JobInfo[]> {
     const queue = this.queues.get(queueName);
     if (!queue) {
-      throw new NotFoundException(`Queue ${queueName} not found`);
+      throw new NotFoundException(
+        apiError('queueNotFound', { queue: queueName }),
+      );
     }
 
     const types = Array.isArray(type) ? type : [type];
@@ -192,7 +195,9 @@ export class QueueMonitorService implements OnModuleDestroy {
   ): Promise<JobInfo | null> {
     const queue = this.queues.get(queueName);
     if (!queue) {
-      throw new NotFoundException(`Queue ${queueName} not found`);
+      throw new NotFoundException(
+        apiError('queueNotFound', { queue: queueName }),
+      );
     }
 
     const job = await queue.getJob(jobId);
@@ -216,7 +221,7 @@ export class QueueMonitorService implements OnModuleDestroy {
     const job = await queue.getJob(jobId);
     if (!job || !this.isOwnedBy(job, tenantId)) {
       throw new NotFoundException(
-        `Job ${jobId} not found in queue ${queueName}`,
+        apiError('queueJobNotFound', { id: jobId, queue: queueName }),
       );
     }
     return job;
@@ -246,7 +251,9 @@ export class QueueMonitorService implements OnModuleDestroy {
   ): Promise<JobInfo> {
     const queue = this.queues.get(queueName);
     if (!queue) {
-      throw new NotFoundException(`Queue ${queueName} not found`);
+      throw new NotFoundException(
+        apiError('queueNotFound', { queue: queueName }),
+      );
     }
 
     const job = await this.getOwnedJob(queue, queueName, jobId, tenantId);
@@ -268,7 +275,9 @@ export class QueueMonitorService implements OnModuleDestroy {
   ): Promise<{ retriedCount: number }> {
     const queue = this.queues.get(queueName);
     if (!queue) {
-      throw new NotFoundException(`Queue ${queueName} not found`);
+      throw new NotFoundException(
+        apiError('queueNotFound', { queue: queueName }),
+      );
     }
 
     const failedJobs = (await queue.getJobs(['failed'])).filter((job) =>
@@ -299,7 +308,9 @@ export class QueueMonitorService implements OnModuleDestroy {
   ): Promise<void> {
     const queue = this.queues.get(queueName);
     if (!queue) {
-      throw new NotFoundException(`Queue ${queueName} not found`);
+      throw new NotFoundException(
+        apiError('queueNotFound', { queue: queueName }),
+      );
     }
 
     const job = await this.getOwnedJob(queue, queueName, jobId, tenantId);
@@ -318,7 +329,9 @@ export class QueueMonitorService implements OnModuleDestroy {
   ): Promise<{ cleaned: number }> {
     const queue = this.queues.get(queueName);
     if (!queue) {
-      throw new NotFoundException(`Queue ${queueName} not found`);
+      throw new NotFoundException(
+        apiError('queueNotFound', { queue: queueName }),
+      );
     }
 
     const cleaned = await queue.clean(olderThanMs, 1000, status);
@@ -335,7 +348,9 @@ export class QueueMonitorService implements OnModuleDestroy {
   async pauseQueue(queueName: string): Promise<void> {
     const queue = this.queues.get(queueName);
     if (!queue) {
-      throw new NotFoundException(`Queue ${queueName} not found`);
+      throw new NotFoundException(
+        apiError('queueNotFound', { queue: queueName }),
+      );
     }
 
     await queue.pause();
@@ -348,7 +363,9 @@ export class QueueMonitorService implements OnModuleDestroy {
   async resumeQueue(queueName: string): Promise<void> {
     const queue = this.queues.get(queueName);
     if (!queue) {
-      throw new NotFoundException(`Queue ${queueName} not found`);
+      throw new NotFoundException(
+        apiError('queueNotFound', { queue: queueName }),
+      );
     }
 
     await queue.resume();
@@ -390,7 +407,9 @@ export class QueueMonitorService implements OnModuleDestroy {
     const targetQueue = this.queues.get(targetQueueName);
 
     if (!targetQueue) {
-      throw new NotFoundException(`Target queue ${targetQueueName} not found`);
+      throw new NotFoundException(
+        apiError('queueNotFound', { queue: targetQueueName }),
+      );
     }
 
     // Add to target queue with fresh retry attempts

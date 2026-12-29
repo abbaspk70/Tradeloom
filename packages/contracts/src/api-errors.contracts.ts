@@ -207,6 +207,29 @@ export const API_ERRORS = {
     'Enter a final price for every device before notifying the customer',
   tradeInReturnMethodMissing:
     'Choose how the device goes back (by post or collected in the shop) before notifying the customer',
+
+  // Store connections and syncs
+  connectionNotFound: 'External connection not found',
+  connectionExists:
+    "External connection for provider '{provider}' already exists",
+  shopDomainInvalid:
+    'shop_domain must be your store domain, e.g. my-store.myshopify.com',
+  connectionCredentialsMissing:
+    'Fill in an access token, or a client ID and client secret',
+  connectionSwitchedOff:
+    'The {provider} connection is switched off. Switch it on under Integrations → Connections to use the store.',
+  noActiveShopifyConnection: 'No active Shopify connection found',
+  syncJobNotFound: 'Sync job not found',
+  syncResourceNotFound: 'Sync resource not found',
+  syncResourceNotSynced: 'Sync resource not found or not synced',
+  queueNotFound: 'Queue {queue} not found',
+  queueJobNotFound: 'Job {id} not found in queue {queue}',
+  unsyncFilesByHand:
+    'Shopify files cannot be deleted via API. Please delete the file manually in Shopify admin, then unsync with "Delete from provider" unchecked.',
+  unsyncNotSupported:
+    'Delete not supported for Shopify {target}. Try unchecking "Delete from provider" to clear the sync record only.',
+  unsyncProviderNotSupported:
+    'Provider {provider} not supported for unsync. Try unchecking "Delete from provider" to clear the sync record only.',
 } as const;
 
 export type ApiErrorCode = keyof typeof API_ERRORS;

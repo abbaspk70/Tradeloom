@@ -1,6 +1,6 @@
 import { Controller, NotFoundException } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
-import { MESSAGE_PATTERNS, PrismaService } from '@app/shared';
+import { MESSAGE_PATTERNS, PrismaService, apiError } from '@app/shared';
 import { ProviderRegistry } from './provider.registry';
 import {
   ShopifyApiService,
@@ -80,11 +80,11 @@ export class ProviderMetadataController {
     });
 
     if (!connection) {
-      throw new NotFoundException('External connection not found');
+      throw new NotFoundException(apiError('connectionNotFound'));
     }
 
     if (connection.tenantId !== data.tenantId) {
-      throw new NotFoundException('External connection not found');
+      throw new NotFoundException(apiError('connectionNotFound'));
     }
 
     // Currently only Shopify metaobjects support dynamic subtypes

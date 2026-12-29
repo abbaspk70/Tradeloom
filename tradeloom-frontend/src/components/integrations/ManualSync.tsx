@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useTranslations } from 'use-intl';
 import { Card, Button } from '@/components/ui';
 import { useAuth } from '@/contexts/AuthContext';
 import { manualSyncApi, entityTypeApi, nodeTypeApi, serviceTemplateApi } from '@/lib/api';
@@ -15,19 +16,27 @@ interface SelectOption {
   label: string;
 }
 
+type SyncKind = 'entity' | 'node' | 'service' | 'location' | 'trade_in';
+
+// Each kind's texts; a kind with `all` is filtered by its type
+const SECTIONS = [
+  { kind: 'entity', title: 'entities', hint: 'entitiesHint', all: 'allEntityTypes' },
+  { kind: 'node', title: 'nodes', hint: 'nodesHint', all: 'allNodeTypes' },
+  { kind: 'service', title: 'services', hint: 'servicesHint', all: 'allServiceTypes' },
+  { kind: 'location', title: 'locations', hint: 'locationsHint', all: null },
+  { kind: 'trade_in', title: 'tradeIn', hint: 'tradeInHint', all: null },
+] as const satisfies readonly { kind: SyncKind; title: string; hint: string; all: string | null }[];
+
 export function ManualSync({ onError, onSuccess }: ManualSyncProps) {
   const { getToken } = useAuth();
-  const [isLoading, setIsLoading] = useState<string | null>(null);
-  
-  // Filter options
-  const [entityTypes, setEntityTypes] = useState<SelectOption[]>([]);
-  const [nodeTypes, setNodeTypes] = useState<SelectOption[]>([]);
-  const [serviceTemplates, setServiceTemplates] = useState<SelectOption[]>([]);
-  
-  // Selected filters
-  const [selectedEntityType, setSelectedEntityType] = useState<string>('');
-  const [selectedNodeType, setSelectedNodeType] = useState<string>('');
-  const [selectedServiceTemplate, setSelectedServiceTemplate] = useState<string>('');
+  const t = useTranslations('integrations.manualSync');
+  const tIntegrations = useTranslations('integrations');
+  const [isLoading, setIsLoading] = useState<SyncKind | null>(null);
+
+  // Filter options per kind
+  const [typeOptions, setTypeOptions] = useState<Partial<Record<SyncKind, SelectOption[]>>>({});
+  // Selected filter per kind ('' = all)
+  const [selected, setSelected] = useState<Partial<Record<SyncKind, string>>>({});
 
   // Fetch filter options
   useEffect(() => {
@@ -35,34 +44,33 @@ export function ManualSync({ onError, onSuccess }: ManualSyncProps) {
     if (!token) return;
     Promise.all([entityTypeApi.getAll(token), nodeTypeApi.getAll(token), serviceTemplateApi.getAll(token)])
       .then(([entityTypesData, nodeTypesData, templatesData]) => {
-        setEntityTypes(entityTypesData.map((t) => ({ key: t.key, label: t.label })));
-        setNodeTypes(nodeTypesData.map((t) => ({ key: t.key, label: t.label })));
-        setServiceTemplates(templatesData.map((t) => ({ key: t.key, label: t.name })));
+        setTypeOptions({
+          entity: entityTypesData.map((type) => ({ key: type.key, label: type.label })),
+          node: nodeTypesData.map((type) => ({ key: type.key, label: type.label })),
+          service: templatesData.map((type) => ({ key: type.key, label: type.name })),
+        });
       })
       // Filter options are optional
       .catch(() => {});
   }, [getToken]);
 
-
-  const handleSync = async (
-    type: 'entity' | 'node' | 'service' | 'location' | 'trade_in',
-    filterKey?: string,
-  ) => {
+  const handleSync = async (kind: SyncKind) => {
     const token = getToken();
     if (!token) return;
 
-    setIsLoading(type);
+    const filterKey = selected[kind] || undefined;
+    setIsLoading(kind);
     try {
       let result;
-      switch (type) {
+      switch (kind) {
         case 'entity':
-          result = await manualSyncApi.syncAllEntities(token, filterKey || undefined);
+          result = await manualSyncApi.syncAllEntities(token, filterKey);
           break;
         case 'node':
-          result = await manualSyncApi.syncAllNodes(token, filterKey || undefined);
+          result = await manualSyncApi.syncAllNodes(token, filterKey);
           break;
         case 'service':
-          result = await manualSyncApi.syncAllServices(token, filterKey || undefined);
+          result = await manualSyncApi.syncAllServices(token, filterKey);
           break;
         case 'location':
           result = await manualSyncApi.syncBulk(token, 'location');
@@ -71,9 +79,9 @@ export function ManualSync({ onError, onSuccess }: ManualSyncProps) {
           result = await manualSyncApi.syncBulk(token, 'trade_in');
           break;
       }
-      onSuccess(result.message);
+      onSuccess(t('started', { count: result.count, type: tIntegrations(`resourceTypes.${kind}`) }));
     } catch (err) {
-      onError(err instanceof Error ? err.message : `Failed to sync ${type}s`);
+      onError(err instanceof Error ? err.message : t('failed'));
     } finally {
       setIsLoading(null);
     }
@@ -84,134 +92,40 @@ export function ManualSync({ onError, onSuccess }: ManualSyncProps) {
       <Card>
         <div className="space-y-6">
           <div>
-            <h2 className="text-lg font-medium text-gray-900 mb-2">Manual Sync</h2>
-            <p className="text-sm text-gray-500">
-              Trigger manual synchronization of resources to external platforms. 
-              This will publish sync events for all resources of the selected type.
-            </p>
+            <h2 className="text-lg font-medium text-gray-900 mb-2">{t('title')}</h2>
+            <p className="text-sm text-gray-500">{t('intro')}</p>
           </div>
 
-          {/* Entities Section */}
-          <div className="border-t pt-4">
-            <div className="flex items-center justify-between">
-              <div className="flex-1">
-                <h4 className="text-sm font-medium text-gray-900">Sync Entities</h4>
-                <p className="text-xs text-gray-500 mt-1">
-                  Sync all entities or filter by entity type
-                </p>
-              </div>
-              <div className="flex items-center gap-3">
-                <select
-                  value={selectedEntityType}
-                  onChange={(e) => setSelectedEntityType(e.target.value)}
-                  className="text-sm border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500"
-                >
-                  <option value="">All Entity Types</option>
-                  {entityTypes.map((t) => (
-                    <option key={t.key} value={t.key}>{t.label}</option>
-                  ))}
-                </select>
-                <Button
-                  onClick={() => handleSync('entity', selectedEntityType)}
-                  disabled={isLoading !== null}
-                  size="sm"
-                >
-                  {isLoading === 'entity' ? 'Syncing...' : 'Sync Entities'}
-                </Button>
+          {SECTIONS.map((section) => (
+            <div key={section.kind} className="border-t pt-4">
+              <div className="flex items-center justify-between">
+                <div className="flex-1">
+                  <h4 className="text-sm font-medium text-gray-900">{t(section.title)}</h4>
+                  <p className="text-xs text-gray-500 mt-1">{t(section.hint)}</p>
+                </div>
+                <div className="flex items-center gap-3">
+                  {section.all && (
+                    <select
+                      aria-label={t('filterFor', { what: t(section.title) })}
+                      value={selected[section.kind] ?? ''}
+                      onChange={(e) => setSelected((prev) => ({ ...prev, [section.kind]: e.target.value }))}
+                      className="text-sm border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500"
+                    >
+                      <option value="">{t(section.all)}</option>
+                      {(typeOptions[section.kind] ?? []).map((option) => (
+                        <option key={option.key} value={option.key}>{option.label}</option>
+                      ))}
+                    </select>
+                  )}
+                  <Button onClick={() => handleSync(section.kind)} disabled={isLoading !== null} size="sm">
+                    {isLoading === section.kind ? t('syncing') : t(section.title)}
+                  </Button>
+                </div>
               </div>
             </div>
-          </div>
-
-          {/* Nodes Section */}
-          <div className="border-t pt-4">
-            <div className="flex items-center justify-between">
-              <div className="flex-1">
-                <h4 className="text-sm font-medium text-gray-900">Sync Nodes</h4>
-                <p className="text-xs text-gray-500 mt-1">
-                  Sync all nodes or filter by node type
-                </p>
-              </div>
-              <div className="flex items-center gap-3">
-                <select
-                  value={selectedNodeType}
-                  onChange={(e) => setSelectedNodeType(e.target.value)}
-                  className="text-sm border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500"
-                >
-                  <option value="">All Node Types</option>
-                  {nodeTypes.map((t) => (
-                    <option key={t.key} value={t.key}>{t.label}</option>
-                  ))}
-                </select>
-                <Button
-                  onClick={() => handleSync('node', selectedNodeType)}
-                  disabled={isLoading !== null}
-                  size="sm"
-                >
-                  {isLoading === 'node' ? 'Syncing...' : 'Sync Nodes'}
-                </Button>
-              </div>
-            </div>
-          </div>
-
-          {/* Services Section */}
-          <div className="border-t pt-4">
-            <div className="flex items-center justify-between">
-              <div className="flex-1">
-                <h4 className="text-sm font-medium text-gray-900">Sync Services</h4>
-                <p className="text-xs text-gray-500 mt-1">
-                  Sync all services or filter by service type
-                </p>
-              </div>
-              <div className="flex items-center gap-3">
-                <select
-                  value={selectedServiceTemplate}
-                  onChange={(e) => setSelectedServiceTemplate(e.target.value)}
-                  className="text-sm border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500"
-                >
-                  <option value="">All Service Types</option>
-                  {serviceTemplates.map((t) => (
-                    <option key={t.key} value={t.key}>{t.label}</option>
-                  ))}
-                </select>
-                <Button
-                  onClick={() => handleSync('service', selectedServiceTemplate)}
-                  disabled={isLoading !== null}
-                  size="sm"
-                >
-                  {isLoading === 'service' ? 'Syncing...' : 'Sync Services'}
-                </Button>
-              </div>
-            </div>
-          </div>
-
-          {/* Locations Section */}
-          <div className="border-t pt-4">
-            <div className="flex items-center justify-between">
-              <div className="flex-1">
-                <h4 className="text-sm font-medium text-gray-900">Sync Locations</h4>
-                <p className="text-xs text-gray-500 mt-1">Sync every location (Settings → Locations)</p>
-              </div>
-              <Button onClick={() => handleSync('location')} disabled={isLoading !== null} size="sm">
-                {isLoading === 'location' ? 'Syncing...' : 'Sync Locations'}
-              </Button>
-            </div>
-          </div>
-
-          {/* Trade-in Section */}
-          <div className="border-t pt-4">
-            <div className="flex items-center justify-between">
-              <div className="flex-1">
-                <h4 className="text-sm font-medium text-gray-900">Sync Trade-in</h4>
-                <p className="text-xs text-gray-500 mt-1">Sync the trade-in entry of every device with a base price (Trade-in screen)</p>
-              </div>
-              <Button onClick={() => handleSync('trade_in')} disabled={isLoading !== null} size="sm">
-                {isLoading === 'trade_in' ? 'Syncing...' : 'Sync Trade-in'}
-              </Button>
-            </div>
-          </div>
+          ))}
         </div>
       </Card>
     </div>
   );
 }
-

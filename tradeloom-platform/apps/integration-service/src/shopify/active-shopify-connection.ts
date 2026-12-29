@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { PrismaService } from '@app/shared';
+import { PrismaService, apiError } from '@app/shared';
 import { ConnectionCredentialsService } from '../providers/connection-credentials.service';
 import type { ShopifyCredentials } from '../providers/shopify/shopify-api.service';
 
@@ -17,7 +17,7 @@ export class ActiveShopifyConnection {
       where: { tenantId, provider: 'shopify', isActive: true },
     });
     if (!connection) {
-      throw new NotFoundException('No active Shopify connection found');
+      throw new NotFoundException(apiError('noActiveShopifyConnection'));
     }
     return this.connectionCredentials.read<ShopifyCredentials>(connection);
   }
@@ -35,9 +35,7 @@ export class ActiveShopifyConnection {
       where: { id: connectionId, tenantId, provider: 'shopify' },
     });
     if (!connection) {
-      throw new NotFoundException(
-        `Shopify connection ${connectionId} not found`,
-      );
+      throw new NotFoundException(apiError('connectionNotFound'));
     }
     return this.connectionCredentials.forStore<ShopifyCredentials>(connection);
   }

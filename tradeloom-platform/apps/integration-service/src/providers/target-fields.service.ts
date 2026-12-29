@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { PrismaService } from '@app/shared';
+import { PrismaService, apiError } from '@app/shared';
 import type { FieldDefinition } from './base.adapter';
 import { ProviderRegistry } from './provider.registry';
 import {
@@ -38,7 +38,7 @@ export class TargetFieldsService {
       where: { id: connectionId, tenantId },
     });
     if (!connection)
-      throw new NotFoundException('External connection not found');
+      throw new NotFoundException(apiError('connectionNotFound'));
 
     const baseFields = this.providerRegistry.getFieldsForTargetType(
       connection.provider,

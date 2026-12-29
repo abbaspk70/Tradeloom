@@ -1,7 +1,7 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { ExternalConnection, Prisma } from '@prisma/client';
 import type { SyncStatus } from '@prisma/client';
-import { getErrorMessage, PrismaService } from '@app/shared';
+import { getErrorMessage, PrismaService, apiError } from '@app/shared';
 import {
   ShopifyApiService,
   ShopifyCredentials,
@@ -47,9 +47,7 @@ export class ShopifyService {
     });
 
     if (!connection) {
-      throw new NotFoundException(
-        `Shopify connection ${connectionId} not found`,
-      );
+      throw new NotFoundException(apiError('connectionNotFound'));
     }
 
     return connection;
@@ -158,7 +156,7 @@ export class ShopifyService {
     });
 
     if (!syncResource) {
-      throw new NotFoundException(`Sync resource ${syncResourceId} not found`);
+      throw new NotFoundException(apiError('syncResourceNotFound'));
     }
 
     if (!syncResource.externalId) {
@@ -210,9 +208,7 @@ export class ShopifyService {
     });
 
     if (!syncResource?.externalId) {
-      throw new NotFoundException(
-        `Sync resource ${syncResourceId} not found or not synced`,
-      );
+      throw new NotFoundException(apiError('syncResourceNotSynced'));
     }
 
     await this.shopifyApiService.unpublishCollection(
@@ -346,7 +342,7 @@ export class ShopifyService {
     });
 
     if (!syncResource) {
-      throw new NotFoundException(`Sync resource ${syncResourceId} not found`);
+      throw new NotFoundException(apiError('syncResourceNotFound'));
     }
 
     if (!syncResource.externalId) {

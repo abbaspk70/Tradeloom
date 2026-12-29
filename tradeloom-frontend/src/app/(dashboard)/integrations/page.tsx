@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
+import { useTranslations } from 'use-intl';
 import {
   externalConnectionApi,
   mappingSetApi,
@@ -83,18 +84,19 @@ const ManualUnsyncIcon = () => (
 
 type TabId = 'connections' | 'sync-jobs' | 'mappings' | 'logs' | 'queues' | 'manual-sync' | 'manual-unsync';
 
-const tabs = [
-  { id: 'connections' as TabId, name: 'Connections', icon: ConnectionIcon },
-  { id: 'sync-jobs' as TabId, name: 'Sync Jobs', icon: SyncIcon },
-  { id: 'mappings' as TabId, name: 'Field Mappings', icon: MappingIcon },
-  { id: 'logs' as TabId, name: 'Logs', icon: LogIcon },
-  { id: 'queues' as TabId, name: 'Queue Monitor', icon: QueueIcon },
-  { id: 'manual-sync' as TabId, name: 'Manual Sync', icon: ManualSyncIcon },
-  { id: 'manual-unsync' as TabId, name: 'Manual Unsync', icon: ManualUnsyncIcon },
+const tabs: { id: TabId; icon: () => React.JSX.Element }[] = [
+  { id: 'connections', icon: ConnectionIcon },
+  { id: 'sync-jobs', icon: SyncIcon },
+  { id: 'mappings', icon: MappingIcon },
+  { id: 'logs', icon: LogIcon },
+  { id: 'queues', icon: QueueIcon },
+  { id: 'manual-sync', icon: ManualSyncIcon },
+  { id: 'manual-unsync', icon: ManualUnsyncIcon },
 ];
 
 export default function IntegrationsPage() {
   const { getToken } = useAuth();
+  const t = useTranslations('integrations');
   const [activeTab, setActiveTab] = useState<TabId>('connections');
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -133,13 +135,13 @@ export default function IntegrationsPage() {
       })
       .catch((err) => {
         if (cancelled) return;
-        setError(err instanceof ApiError ? err.message : 'Failed to load integration data');
+        setError(err instanceof ApiError ? err.message : t('loadFailed'));
         setLoadedCount(reloadCount);
       });
     return () => {
       cancelled = true;
     };
-  }, [getToken, reloadCount]);
+  }, [getToken, reloadCount, t]);
 
   // Connection handlers
   const handleCreateConnection = async (data: CreateExternalConnectionData | UpdateExternalConnectionData) => {
@@ -148,10 +150,10 @@ export default function IntegrationsPage() {
 
     if (editingConnection) {
       await externalConnectionApi.update(token, editingConnection.id, data as UpdateExternalConnectionData);
-      setSuccessMessage('Connection updated successfully');
+      setSuccessMessage(t('connectionUpdated'));
     } else {
       await externalConnectionApi.create(token, data as CreateExternalConnectionData);
-      setSuccessMessage('Connection created successfully');
+      setSuccessMessage(t('connectionCreated'));
     }
 
     reload();
@@ -164,10 +166,10 @@ export default function IntegrationsPage() {
 
     try {
       await externalConnectionApi.delete(token, id);
-      setSuccessMessage('Connection deleted successfully');
+      setSuccessMessage(t('connectionDeleted'));
       reload();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Failed to delete connection');
+      setError(err instanceof ApiError ? err.message : t('connectionDeleteFailed'));
     }
   };
 
@@ -177,10 +179,10 @@ export default function IntegrationsPage() {
 
     try {
       await mappingSetApi.delete(token, id);
-      setSuccessMessage('Mapping set deleted');
+      setSuccessMessage(t('mappingSetDeleted'));
       reload();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Failed to delete mapping set');
+      setError(err instanceof ApiError ? err.message : t('mappingSetDeleteFailed'));
     }
   };
 
@@ -190,7 +192,7 @@ export default function IntegrationsPage() {
     if (!token) throw new Error('Not authenticated');
 
     const newSet = await mappingSetApi.create(token, data);
-    setSuccessMessage('Mapping set created successfully');
+    setSuccessMessage(t('mappingSetCreated'));
     reload();
     return newSet;
   };
@@ -247,20 +249,20 @@ export default function IntegrationsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Integrations"
-        description="Manage external platform connections and data synchronization"
+        title={t('title')}
+        description={t('description')}
         actions={
           <>
             {activeTab === 'connections' && (
               <Button onClick={() => { setEditingConnection(null); setIsConnectionModalOpen(true); }}>
                 <PlusIcon />
-                <span className="ml-2">Add Connection</span>
+                <span className="ml-2">{t('addConnection')}</span>
               </Button>
             )}
             {activeTab === 'mappings' && (
               <Button onClick={() => { setEditingMappingSet(null); setIsMappingModalOpen(true); }}>
                 <PlusIcon />
-                <span className="ml-2">Add Mapping Set</span>
+                <span className="ml-2">{t('addMappingSet')}</span>
               </Button>
             )}
           </>
@@ -285,6 +287,8 @@ export default function IntegrationsPage() {
           {tabs.map((tab) => (
             <button
               key={tab.id}
+              type="button"
+              aria-pressed={activeTab === tab.id}
               onClick={() => setActiveTab(tab.id)}
               className={`flex items-center gap-2 px-1 py-4 text-sm font-medium border-b-2 transition-colors ${
                 activeTab === tab.id
@@ -293,7 +297,7 @@ export default function IntegrationsPage() {
               }`}
             >
               <tab.icon />
-              {tab.name}
+              {t(`tabs.${tab.id}`)}
             </button>
           ))}
         </nav>

@@ -1,4 +1,4 @@
-import type { SyncableResourceType } from '@app/shared';
+import type { ApiErrorCode, SyncableResourceType } from '@app/shared';
 import {
   Injectable,
   Logger,
@@ -6,7 +6,7 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import type { SyncStatus } from '@prisma/client';
-import { getErrorMessage, PrismaService } from '@app/shared';
+import { getErrorMessage, PrismaService, apiError } from '@app/shared';
 import {
   ShopifyApiService,
   ShopifyCredentials,
@@ -55,7 +55,7 @@ export class ManualUnsyncService {
       'entity',
       entityId,
       !!entity,
-      'Entity',
+      'entityNotFound',
     );
 
     return this.unsyncResource(
@@ -80,7 +80,13 @@ export class ManualUnsyncService {
     const node = await this.prisma.node.findFirst({
       where: { id: nodeId, tenantId },
     });
-    await this.assertKnownResource(tenantId, 'node', nodeId, !!node, 'Node');
+    await this.assertKnownResource(
+      tenantId,
+      'node',
+      nodeId,
+      !!node,
+      'nodeNotFound',
+    );
 
     return this.unsyncResource(
       tenantId,
@@ -109,7 +115,7 @@ export class ManualUnsyncService {
       'service',
       serviceId,
       !!service,
-      'Service',
+      'serviceNotFound',
     );
 
     return this.unsyncResource(
@@ -178,14 +184,14 @@ export class ManualUnsyncService {
     resourceType: string,
     resourceId: string,
     exists: boolean,
-    label: string,
+    notFound: ApiErrorCode,
   ): Promise<void> {
     if (exists) return;
     const records = await this.prisma.syncResource.count({
       where: { tenantId, resourceType, resourceId },
     });
     if (records === 0) {
-      throw new NotFoundException(`${label} ${resourceId} not found`);
+      throw new NotFoundException(apiError(notFound));
     }
   }
 
@@ -220,9 +226,7 @@ export class ManualUnsyncService {
         where: { id: connectionId, tenantId, isActive: true },
       });
       if (!connection) {
-        throw new NotFoundException(
-          `Connection ${connectionId} not found or inactive`,
-        );
+        throw new NotFoundException(apiError('connectionNotFound'));
       }
       // Sync resources store the provider, not the connection
       whereClause.provider = connection.provider;
@@ -440,19 +444,17 @@ export class ManualUnsyncService {
           // Shopify files cannot be deleted via the Admin API in the same way.
           // Files are managed through Shopify's Files page. Users should manually delete
           // the file in Shopify admin, then unsync with deleteFromProvider=false.
-          throw new BadRequestException(
-            `Shopify files cannot be deleted via API. Please delete the file manually in Shopify admin, then unsync with "Delete from provider" unchecked.`,
-          );
+          throw new BadRequestException(apiError('unsyncFilesByHand'));
         default:
           throw new BadRequestException(
-            `Delete not supported for Shopify ${targetType}. Try unchecking "Delete from provider" to clear the sync record only.`,
+            apiError('unsyncNotSupported', { target: targetType }),
           );
       }
       return;
     }
 
     throw new BadRequestException(
-      `Provider ${provider} not supported for unsync. Try unchecking "Delete from provider" to clear the sync record only.`,
+      apiError('unsyncProviderNotSupported', { provider }),
     );
   }
 

@@ -6,6 +6,7 @@ import { TemplateCheck } from '@/components/integrations/TemplateCheck';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/contexts/AuthContext';
+import { useTranslations } from 'use-intl';
 import { externalConnectionApi, manualSyncApi, ApiError } from '@/lib/api';
 import { PageHeader, Card, Button } from '@/components/ui';
 import { SalesChannelConfig } from '@/components/integrations/SalesChannelConfig';
@@ -61,18 +62,20 @@ const MenuIcon = () => (
 
 type TabId = 'sales-channels' | 'collections' | 'target-configs' | 'collection-rules' | 'menu-sync' | 'unused-files';
 
-const tabs = [
-  { id: 'sales-channels' as TabId, name: 'Sales Channels', icon: SalesChannelIcon },
-  { id: 'collections' as TabId, name: 'Synced Collections', icon: CollectionIcon },
-  { id: 'target-configs' as TabId, name: 'Target Configs', icon: TargetConfigIcon },
-  { id: 'collection-rules' as TabId, name: 'Collection Rules', icon: CollectionRulesIcon },
-  { id: 'menu-sync' as TabId, name: 'Menu Sync', icon: MenuIcon },
-  { id: 'unused-files' as TabId, name: 'Unused Files', icon: FilesIcon },
+const tabs: { id: TabId; icon: () => React.JSX.Element }[] = [
+  { id: 'sales-channels', icon: SalesChannelIcon },
+  { id: 'collections', icon: CollectionIcon },
+  { id: 'target-configs', icon: TargetConfigIcon },
+  { id: 'collection-rules', icon: CollectionRulesIcon },
+  { id: 'menu-sync', icon: MenuIcon },
+  { id: 'unused-files', icon: FilesIcon },
 ];
 
 export default function ShopifyConnectionPage() {
   const params = useParams();
   const { getToken } = useAuth();
+  const t = useTranslations('integrations.shopify');
+  const tIntegrations = useTranslations('integrations');
   const connectionId = params.connectionId as string;
 
   const [connection, setConnection] = useState<ExternalConnection | null>(null);
@@ -94,13 +97,13 @@ export default function ShopifyConnectionPage() {
         if (cancelled) return;
         // Verify this is a Shopify connection
         if (data.provider !== 'shopify') {
-          setError('This page is only for Shopify connections');
+          setError(t('notShopify'));
           return;
         }
         setConnection(data);
       })
       .catch((err: unknown) => {
-        if (!cancelled) setError(err instanceof ApiError ? err.message : 'Failed to load connection');
+        if (!cancelled) setError(err instanceof ApiError ? err.message : t('loadFailed'));
       })
       .finally(() => {
         if (!cancelled) setIsLoading(false);
@@ -108,7 +111,7 @@ export default function ShopifyConnectionPage() {
     return () => {
       cancelled = true;
     };
-  }, [getToken, connectionId]);
+  }, [getToken, connectionId, t]);
 
   // Clear messages after 5 seconds
   useEffect(() => {
@@ -132,20 +135,21 @@ export default function ShopifyConnectionPage() {
     try {
       const result = await manualSyncApi.retryRelationships(token, 'shopify');
 
+      const counts = { succeeded: result.succeeded, stillPending: result.stillPending, failed: result.failed };
       if (result.total === 0) {
-        setSuccessMessage('No pending relationships to retry');
+        setSuccessMessage(t('noPending'));
       } else if (result.failed > 0) {
-        setError(`Retry completed: ${result.succeeded} succeeded, ${result.stillPending} still pending, ${result.failed} failed`);
+        setError(t('retryResult', counts));
       } else if (result.stillPending > 0) {
-        setSuccessMessage(`Retry completed: ${result.succeeded} succeeded, ${result.stillPending} still pending (may need dependencies synced first)`);
+        setSuccessMessage(t('retryPending', counts));
       } else {
-        setSuccessMessage(`Successfully rebuilt ${result.succeeded} relationship(s)`);
+        setSuccessMessage(t('retryDone', { count: result.succeeded }));
       }
     } catch (err) {
       if (err instanceof ApiError) {
         setError(err.message);
       } else {
-        setError('Failed to retry relationships');
+        setError(t('retryFailed'));
       }
     } finally {
       setIsRetryingRelationships(false);
@@ -163,20 +167,21 @@ export default function ShopifyConnectionPage() {
     try {
       const result = await manualSyncApi.forceRebuildRelationships(token, 'shopify');
 
+      const counts = { succeeded: result.succeeded, stillPending: result.stillPending, failed: result.failed, skipped: result.skipped };
       if (result.total === 0) {
-        setSuccessMessage('No synced resources found to rebuild relationships');
+        setSuccessMessage(t('noSynced'));
       } else if (result.failed > 0) {
-        setError(`Force rebuild completed: ${result.succeeded} succeeded, ${result.stillPending} still pending, ${result.failed} failed, ${result.skipped} skipped`);
+        setError(t('rebuildResult', counts));
       } else if (result.stillPending > 0) {
-        setSuccessMessage(`Force rebuild completed: ${result.succeeded} succeeded, ${result.stillPending} still pending (may need dependencies synced first), ${result.skipped} skipped`);
+        setSuccessMessage(t('rebuildPending', counts));
       } else {
-        setSuccessMessage(`Successfully force rebuilt ${result.succeeded} relationship(s)${result.skipped > 0 ? `, ${result.skipped} skipped` : ''}`);
+        setSuccessMessage(t('rebuildDone', { count: result.succeeded, skipped: result.skipped }));
       }
     } catch (err) {
       if (err instanceof ApiError) {
         setError(err.message);
       } else {
-        setError('Failed to force rebuild relationships');
+        setError(t('rebuildFailed'));
       }
     } finally {
       setIsForceRebuilding(false);
@@ -198,27 +203,27 @@ export default function ShopifyConnectionPage() {
     return (
       <div className="space-y-6">
         <Card className="text-center py-12">
-          <p className="text-red-600">{error || 'Connection not found'}</p>
+          <p className="text-red-600">{error || t('notFound')}</p>
           <Link href="/integrations" className="text-blue-600 hover:underline mt-4 inline-block">
-            Back to Integrations
+            {t('back')}
           </Link>
         </Card>
       </div>
     );
   }
 
-  const shopDomain = (connection.credentials as { shop_domain?: string })?.shop_domain || 'Unknown store';
+  const shopDomain = (connection.credentials as { shop_domain?: string })?.shop_domain || t('unknownStore');
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title={connection.name || 'Shopify Connection'}
-        description={`Configure Shopify settings for ${shopDomain}`}
+        title={connection.name || t('title')}
+        description={t('description', { store: shopDomain })}
         actions={
           <Link href="/integrations">
             <Button variant="secondary">
               <BackIcon />
-              <span className="ml-2">Back to Integrations</span>
+              <span className="ml-2">{t('back')}</span>
             </Button>
           </Link>
         }
@@ -243,7 +248,7 @@ export default function ShopifyConnectionPage() {
               onClick={handleRetryRelationships}
               disabled={isRetryingRelationships || isForceRebuilding}
             >
-              {isRetryingRelationships ? 'Retrying...' : 'Retry Pending'}
+              {isRetryingRelationships ? t('retrying') : t('retry')}
             </Button>
             <Button
               variant="secondary"
@@ -251,14 +256,14 @@ export default function ShopifyConnectionPage() {
               onClick={handleForceRebuildRelationships}
               disabled={isForceRebuilding || isRetryingRelationships}
             >
-              {isForceRebuilding ? 'Rebuilding...' : 'Force Rebuild All'}
+              {isForceRebuilding ? t('rebuilding') : t('rebuild')}
             </Button>
             <span className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-medium ${
               connection.isActive
                 ? 'bg-green-100 text-green-800'
                 : 'bg-gray-100 text-gray-800'
             }`}>
-              {connection.isActive ? 'Active' : 'Inactive'}
+              {connection.isActive ? tIntegrations('active') : tIntegrations('inactive')}
             </span>
           </div>
         </div>
@@ -282,6 +287,8 @@ export default function ShopifyConnectionPage() {
           {tabs.map((tab) => (
             <button
               key={tab.id}
+              type="button"
+              aria-pressed={activeTab === tab.id}
               onClick={() => setActiveTab(tab.id)}
               className={`flex items-center gap-2 px-1 py-4 text-sm font-medium border-b-2 transition-colors ${
                 activeTab === tab.id
@@ -290,7 +297,7 @@ export default function ShopifyConnectionPage() {
               }`}
             >
               <tab.icon />
-              {tab.name}
+              {t(`tabs.${tab.id}`)}
             </button>
           ))}
         </nav>

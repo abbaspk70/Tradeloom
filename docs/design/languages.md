@@ -1,6 +1,6 @@
 # The dashboard's languages
 
-Noted 2026-12-29 (Known Debt → Dashboard language). Status: **step 1 built 2026-12-29**, step 2 built 2026-12-29 (2a the Chat screens, 2b Settings), step 3 built 2026-12-29 (Tradeloom's emails to the shop), step 4 built 2026-12-29 (error codes), step 5a built 2026-12-29 (Entities), step 5b built 2026-12-29 (Pages), step 5c built 2026-12-29 (Services), step 5d built 2026-12-29 (Drafts), step 6a built 2026-12-29 (Trade-in, Connect Claude); not deployed.
+Noted 2026-12-29 (Known Debt → Dashboard language). Status: **step 1 built 2026-12-29**, step 2 built 2026-12-29 (2a the Chat screens, 2b Settings), step 3 built 2026-12-29 (Tradeloom's emails to the shop), step 4 built 2026-12-29 (error codes), step 5a built 2026-12-29 (Entities), step 5b built 2026-12-29 (Pages), step 5c built 2026-12-29 (Services), step 5d built 2026-12-29 (Drafts), step 6a built 2026-12-29 (Trade-in, Connect Claude), step 6b built 2026-12-29 (Integrations: connections and syncs); not deployed.
 
 ## Problem
 
@@ -154,7 +154,7 @@ too, and reworded while their screens are moved, not in a separate pass first.
 6. The rest a shop sees, in four parts (noted 2026-12-29, when the Trade-in screens turned
    out to be in no step): 6a Trade-in (base prices, questions, pages, requests, preview) and
    the Connect Claude consent page; 6b the Integrations list, connections and syncs; 6c
-   mappings; 6d collection rules, Menu Sync and the store's files. The owner area (the
+   mappings and target settings; 6d collection rules, Menu Sync and the store's files. The owner area (the
    operator only) stays English.
    **6a built 2026-12-29**: the Trade-in screens (requests and the request, questions and
    the question form, base prices with the CSV import, pages, preview) and the Connect
@@ -164,6 +164,16 @@ too, and reworded while their screens are moved, not in a separate pass first.
    English after 6a, by design: the problems the store's app proxy gets back (the store's
    form shows them) and the trade-in price checks' problem lists (shared with the trade-in
    drafts, read by the connector); the page templates' examples are the shop's own text.
+   **6b built 2026-12-29**: the Integrations hub (its tabs, connections and the connection
+   form with the platforms' credential fields, sync jobs, logs, queues, Manual sync, Manual
+   unsync) and the Shopify connection's frame with its Sales channels tab; Target settings
+   moved to 6c with the template check on the same tab. The sync results are worded from
+   their counts on the screen; integration-service's errors on these screens carry codes
+   (connection not found or already there, the shop domain, missing credentials, a
+   switched-off connection, sync job, synced record, queue and job not found, what Manual
+   unsync cannot delete). Still English after 6b, by design: the integration log's messages
+   and a failed job's reason (written by the sync, read when debugging), queue names, and the
+   store's own words (target types such as `metaobject`, platform names).
 
 Each step: the screens moved, checked in a browser in both languages, no English left in
 the Swedish screens of that step.

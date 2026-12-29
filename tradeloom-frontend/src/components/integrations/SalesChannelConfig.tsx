@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useTranslations } from 'use-intl';
 import { Card, Button } from '@/components/ui';
 import { shopifyApi } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
@@ -12,6 +13,7 @@ interface SalesChannelConfigProps {
 
 export function SalesChannelConfig({ connectionId }: SalesChannelConfigProps) {
   const { getToken } = useAuth();
+  const t = useTranslations('integrations.salesChannels');
   const [channels, setChannels] = useState<ShopifySalesChannel[]>([]);
   const [config, setConfig] = useState<ShopifyConfig | null>(null);
   const [selectedChannelIds, setSelectedChannelIds] = useState<string[]>([]);
@@ -35,7 +37,7 @@ export function SalesChannelConfig({ connectionId }: SalesChannelConfigProps) {
         setAutoPublish(configResult.autoPublishCollections);
       })
       .catch((err: unknown) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Failed to load sales channels');
+        if (!cancelled) setError(err instanceof Error ? err.message : t('loadFailed'));
       })
       .finally(() => {
         if (!cancelled) setIsLoading(false);
@@ -43,7 +45,7 @@ export function SalesChannelConfig({ connectionId }: SalesChannelConfigProps) {
     return () => {
       cancelled = true;
     };
-  }, [getToken, connectionId]);
+  }, [getToken, connectionId, t]);
 
 
   const handleToggleChannel = (channelId: string) => {
@@ -78,9 +80,9 @@ export function SalesChannelConfig({ connectionId }: SalesChannelConfigProps) {
         salesChannelIds: selectedChannelIds,
         autoPublishCollections: autoPublish,
       });
-      setSuccessMessage('Configuration saved successfully');
+      setSuccessMessage(t('saved'));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save configuration');
+      setError(err instanceof Error ? err.message : t('saveFailed'));
     } finally {
       setIsSaving(false);
     }
@@ -122,24 +124,24 @@ export function SalesChannelConfig({ connectionId }: SalesChannelConfigProps) {
       <Card>
         <div className="space-y-4">
           <div>
-            <h2 className="text-lg font-medium text-gray-900">Sales Channels</h2>
+            <h2 className="text-lg font-medium text-gray-900">{t('title')}</h2>
             <p className="text-sm text-gray-500 mt-1">
-              Select which sales channels synced collections should be published to.
+              {t('intro')}
             </p>
           </div>
 
           {channels.length === 0 ? (
             <div className="text-center py-8 text-gray-500">
-              <p>No sales channels found in your Shopify store.</p>
+              <p>{t('none')}</p>
             </div>
           ) : (
             <>
               <div className="flex gap-2 mb-4">
                 <Button variant="secondary" size="sm" onClick={handleSelectAll}>
-                  Select All
+                  {t('selectAll')}
                 </Button>
                 <Button variant="secondary" size="sm" onClick={handleDeselectAll}>
-                  Deselect All
+                  {t('deselectAll')}
                 </Button>
               </div>
 
@@ -168,7 +170,7 @@ export function SalesChannelConfig({ connectionId }: SalesChannelConfigProps) {
                       </div>
                     </div>
                     {channel.supportsFuturePublishing && (
-                      <span className="text-xs text-gray-500">Supports scheduling</span>
+                      <span className="text-xs text-gray-500">{t('scheduling')}</span>
                     )}
                   </label>
                 ))}
@@ -181,18 +183,17 @@ export function SalesChannelConfig({ connectionId }: SalesChannelConfigProps) {
       <Card>
         <div className="space-y-4">
           <div>
-            <h2 className="text-lg font-medium text-gray-900">Auto-Publish Settings</h2>
+            <h2 className="text-lg font-medium text-gray-900">{t('autoTitle')}</h2>
             <p className="text-sm text-gray-500 mt-1">
-              Configure automatic publishing behavior for collections.
+              {t('autoIntro')}
             </p>
           </div>
 
           <label className="flex items-center justify-between p-3 rounded-lg border border-gray-200 cursor-pointer hover:bg-gray-50">
             <div>
-              <p className="font-medium text-gray-900">Auto-publish collections after sync</p>
+              <p className="font-medium text-gray-900">{t('auto')}</p>
               <p className="text-sm text-gray-500">
-                When enabled, collections will automatically be published to selected sales channels
-                after syncing to Shopify.
+                {t('autoHint')}
               </p>
             </div>
             <input
@@ -210,7 +211,7 @@ export function SalesChannelConfig({ connectionId }: SalesChannelConfigProps) {
 
       <div className="flex justify-end">
         <Button onClick={handleSave} disabled={isSaving || !hasChanges}>
-          {isSaving ? 'Saving...' : 'Save Configuration'}
+          {isSaving ? t('saving') : t('save')}
         </Button>
       </div>
     </div>

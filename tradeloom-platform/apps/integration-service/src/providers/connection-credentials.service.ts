@@ -1,5 +1,5 @@
 import { ConflictException, Injectable } from '@nestjs/common';
-import { FieldCipher } from '@app/shared';
+import { FieldCipher, apiError } from '@app/shared';
 import { ExternalConnection } from '@prisma/client';
 import { ProviderRegistry } from './provider.registry';
 import type { Provider } from '@app/shared';
@@ -51,7 +51,7 @@ export class ConnectionCredentialsService {
   ): T {
     if (!connection.isActive) {
       throw new ConflictException(
-        `The ${connection.provider} connection is switched off. Switch it on under Integrations → Connections to use the store.`,
+        apiError('connectionSwitchedOff', { provider: connection.provider }),
       );
     }
     return this.read<T>(connection);

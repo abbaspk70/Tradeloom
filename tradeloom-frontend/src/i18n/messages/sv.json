@@ -434,7 +434,21 @@
     "tradeInDeviceNotInRequest": "En enhet hör inte till det här ärendet",
     "tradeInNoEmail": "Kunden kan inte meddelas: ärendet saknar e-postadress",
     "tradeInFinalPricesMissing": "Ange ett slutpris för varje enhet innan kunden meddelas",
-    "tradeInReturnMethodMissing": "Välj hur enheten skickas tillbaka (med post eller hämtas i butiken) innan kunden meddelas"
+    "tradeInReturnMethodMissing": "Välj hur enheten skickas tillbaka (med post eller hämtas i butiken) innan kunden meddelas",
+    "connectionNotFound": "Anslutningen till webbutiken hittades inte; den kan ha tagits bort",
+    "connectionExists": "Det finns redan en anslutning till {provider}. Redigera den i stället.",
+    "shopDomainInvalid": "Butiksdomänen är webbutikens myshopify.com-adress, t.ex. min-butik.myshopify.com",
+    "connectionCredentialsMissing": "Fyll i en åtkomsttoken, eller ett klient-ID och en klienthemlighet",
+    "connectionSwitchedOff": "Anslutningen till {provider} är avstängd. Slå på den under Integrationer → Anslutningar för att använda webbutiken.",
+    "noActiveShopifyConnection": "Det finns ingen aktiv Shopify-anslutning",
+    "syncJobNotFound": "Synkjobbet hittades inte",
+    "syncResourceNotFound": "Den synkade posten hittades inte",
+    "syncResourceNotSynced": "Posten hittades inte eller har inte synkats",
+    "queueNotFound": "Kön {queue} hittades inte",
+    "queueJobNotFound": "Jobb {id} hittades inte i kön {queue}",
+    "unsyncFilesByHand": "Shopify-filer kan inte tas bort härifrån. Ta bort filen i Shopifys admin och avsynka sedan med ”Ta bort den i webbutiken också” avmarkerat.",
+    "unsyncNotSupported": "Ett Shopify-objekt av typen {target} kan inte tas bort härifrån. Avmarkera ”Ta bort den i webbutiken också” för att bara rensa synkposten.",
+    "unsyncProviderNotSupported": "Avsynkning från {provider} stöds inte. Avmarkera ”Ta bort den i webbutiken också” för att bara rensa synkposten."
   },
   "ui": {
     "close": "Stäng",
@@ -2046,6 +2060,311 @@
     "addMissing": "Lägg till det som saknas under <link>Chatt → Kunskap</link> (dina egna frågor och svar) eller i de uppgifter boten läser.",
     "asked": "ställd {count, plural, one {# gång} other {# gånger}}, senast {time}",
     "newestShown": "De {count} senaste visas."
+  },
+  "integrations": {
+    "title": "Integrationer",
+    "description": "Anslutningar till webbutiken och det som synkas dit",
+    "addConnection": "Lägg till anslutning",
+    "addMappingSet": "Lägg till fältkopplingar",
+    "tabs": {
+      "connections": "Anslutningar",
+      "sync-jobs": "Synkjobb",
+      "mappings": "Fältkopplingar",
+      "logs": "Loggar",
+      "queues": "Köer",
+      "manual-sync": "Manuell synk",
+      "manual-unsync": "Manuell avsynkning"
+    },
+    "loadFailed": "Integrationsuppgifterna kunde inte läsas in",
+    "connectionCreated": "Anslutningen skapades",
+    "connectionUpdated": "Anslutningen uppdaterades",
+    "connectionDeleted": "Anslutningen togs bort",
+    "connectionDeleteFailed": "Anslutningen kunde inte tas bort",
+    "mappingSetCreated": "Fältkopplingarna skapades",
+    "mappingSetDeleted": "Fältkopplingarna togs bort",
+    "mappingSetDeleteFailed": "Fältkopplingarna kunde inte tas bort",
+    "resourceTypes": {
+      "entity": "Objekt",
+      "node": "Sida",
+      "service": "Tjänst",
+      "location": "Plats",
+      "trade_in": "Inbytespost",
+      "menu": "Meny",
+      "image": "Bild"
+    },
+    "resourceGroups": {
+      "entity": "Objekt",
+      "node": "Sidor",
+      "service": "Tjänster",
+      "location": "Platser",
+      "trade_in": "Inbytesposter"
+    },
+    "syncStatus": {
+      "synced": "Synkad",
+      "pending": "Väntar",
+      "syncing": "Synkas",
+      "failed": "Misslyckades",
+      "deleted": "Borttagen",
+      "unsyncing": "Avsynkas",
+      "skipped": "Överhoppad",
+      "delete_failed": "Borttagning misslyckades"
+    },
+    "active": "Aktiv",
+    "inactive": "Inaktiv",
+    "connections": {
+      "none": "Inga anslutningar ännu",
+      "noneHint": "Lägg till en anslutning till webbutiken för att börja synka",
+      "configure": "Inställningar",
+      "edit": "Redigera",
+      "delete": "Ta bort",
+      "confirmDelete": "Ta bort anslutningen ”{name}”?",
+      "custom": "Egen"
+    },
+    "connectionForm": {
+      "add": "Lägg till anslutning",
+      "edit": "Redigera anslutning",
+      "provider": "Plattform",
+      "name": "Anslutningens namn",
+      "namePlaceholder": "t.ex. Min webbutik",
+      "keepCurrent": "Lämna tomt för att behålla det nuvarande",
+      "active": "Aktiv (synkar till webbutiken)",
+      "cancel": "Avbryt",
+      "create": "Skapa anslutning",
+      "save": "Spara anslutning",
+      "saveFailed": "Anslutningen kunde inte sparas"
+    },
+    "credentials": {
+      "shopify": {
+        "shop_domain": {
+          "label": "Butiksdomän",
+          "description": "Webbutikens Shopify-domän (utan https://)"
+        },
+        "access_token": {
+          "label": "Åtkomsttoken",
+          "description": "Åtkomsttoken för Admin API från en egen app som skapats i butikens admin. Lämna tomt för en app från Dev Dashboard och fyll i dess klient-ID och hemlighet i stället."
+        },
+        "client_id": {
+          "label": "Klient-ID",
+          "description": "App från Dev Dashboard: Settings → Client credentials. Tradeloom hämtar appens åtkomsttoken (giltig 24 timmar) själv och förnyar den."
+        },
+        "client_secret": {
+          "label": "Klienthemlighet",
+          "description": "App från Dev Dashboard: klienthemligheten (inte en åtkomsttoken)."
+        },
+        "app_proxy_secret": {
+          "label": "Hemlighet för appproxy",
+          "description": "Klienthemligheten för den app i Dev Dashboard vars appproxy skickar webbutikens förfrågningar (t.ex. inbyte) till Tradeloom. Lämna tomt om det är samma app som ovan: dess klienthemlighet används."
+        }
+      },
+      "woocommerce": {
+        "store_url": {
+          "label": "Webbutikens adress",
+          "description": "Webbutikens WooCommerce-adress (med https://)"
+        },
+        "consumer_key": {
+          "label": "Konsumentnyckel",
+          "description": "Konsumentnyckel för WooCommerce REST API"
+        },
+        "consumer_secret": {
+          "label": "Konsumenthemlighet",
+          "description": "Konsumenthemlighet för WooCommerce REST API"
+        }
+      }
+    },
+    "jobs": {
+      "status": "Status",
+      "allStatuses": "Alla statusar",
+      "statuses": {
+        "pending": "Väntar",
+        "processing": "Pågår",
+        "completed": "Klar",
+        "failed": "Misslyckades"
+      },
+      "none": "Inga synkjobb",
+      "noneWithStatus": "Inga synkjobb med statusen {status}",
+      "noneHint": "Synkjobb visas här när data synkas till webbutiken",
+      "provider": "Plattform",
+      "resource": "Post",
+      "target": "Mål",
+      "action": "Ändring",
+      "created": "Skapad",
+      "updated": "Uppdaterad",
+      "actions": {
+        "create": "Skapa",
+        "update": "Ändra",
+        "delete": "Ta bort"
+      },
+      "loadFailed": "Synkjobben kunde inte läsas in"
+    },
+    "logs": {
+      "level": "Nivå",
+      "allLevels": "Alla nivåer",
+      "levels": {
+        "info": "Info",
+        "warning": "Varning",
+        "error": "Fel"
+      },
+      "none": "Inga loggar ännu",
+      "noneWithLevel": "Inga loggar på nivån {level}",
+      "noneHint": "Det som händer i integrationen loggas här",
+      "details": "Detaljer",
+      "loadFailed": "Loggarna kunde inte läsas in"
+    },
+    "queues": {
+      "title": "Köer",
+      "refresh": "Uppdatera",
+      "refreshing": "Uppdaterar…",
+      "paused": "Pausad",
+      "waiting": "Väntar:",
+      "active": "Pågår:",
+      "completed": "Klara:",
+      "failed": "Misslyckade:",
+      "jobsOf": "Jobb i {queue}",
+      "jobType": "Jobb som visas",
+      "types": {
+        "failed": "Misslyckade",
+        "waiting": "Väntande",
+        "active": "Pågående",
+        "completed": "Klara",
+        "delayed": "Fördröjda"
+      },
+      "retryAll": "Försök igen med alla misslyckade",
+      "cleanOld": "Rensa gamla",
+      "pause": "Pausa",
+      "resume": "Fortsätt",
+      "loadingJobs": "Läser in jobb…",
+      "noJobs": "Inga jobb av det här slaget",
+      "job": "Jobb nr {id}",
+      "attempts": "Försök: {count}",
+      "createdAt": "Skapat: {time}",
+      "processedAt": "Startat: {time}",
+      "finishedAt": "Klart: {time}",
+      "data": "Data",
+      "retry": "Försök igen",
+      "statsFailed": "Köerna kunde inte läsas in",
+      "jobsFailed": "Jobben kunde inte läsas in",
+      "retryFailed": "Jobbet kunde inte köras igen",
+      "retryAllFailed": "De misslyckade jobben kunde inte köras igen",
+      "pauseFailed": "Kön kunde inte pausas eller startas igen",
+      "cleanFailed": "Kön kunde inte rensas"
+    },
+    "manualSync": {
+      "title": "Manuell synk",
+      "intro": "Skickar alla poster av ett slag till webbutiken igen. Använd det efter ändrade fältkopplingar eller när webbutiken har hamnat efter.",
+      "entities": "Synka objekt",
+      "entitiesHint": "Alla objekt, eller de av en objekttyp",
+      "allEntityTypes": "Alla objekttyper",
+      "nodes": "Synka sidor",
+      "nodesHint": "Alla sidor, eller de av en sidtyp",
+      "allNodeTypes": "Alla sidtyper",
+      "services": "Synka tjänster",
+      "servicesHint": "Alla tjänster, eller de av en tjänstetyp",
+      "allServiceTypes": "Alla tjänstetyper",
+      "locations": "Synka platser",
+      "locationsHint": "Alla platser (Inställningar → Platser)",
+      "tradeIn": "Synka inbyte",
+      "tradeInHint": "Inbytesposten för varje enhet med grundpris (Inbyte)",
+      "filterFor": "Vilka: {what}",
+      "syncing": "Synkar…",
+      "started": "{count, plural, one {Synk startad för # post: {type}} other {Synk startad för # poster: {type}}}",
+      "failed": "Synken kunde inte startas"
+    },
+    "unsync": {
+      "title": "Manuell avsynkning",
+      "intro": "Tar bort poster från webbutiken utan att ta bort dem i Tradeloom: synkposten rensas och, om du vill, tas webbutikens kopia bort.",
+      "resourceType": "Typ av post",
+      "allTypes": "Alla typer",
+      "provider": "Plattform",
+      "providerOptional": "Plattform (valfri)",
+      "allProviders": "Alla plattformar",
+      "status": "Status",
+      "allStatuses": "Alla statusar",
+      "unsyncSelected": "Avsynka markerade ({count})",
+      "selectPage": "Markera sidan ({count})",
+      "selectNone": "Avmarkera alla",
+      "selected": "{count} markerade",
+      "select": "Markera {name}",
+      "none": "Inga synkade poster matchar filtren.",
+      "noneHint": "Ändra filtren, eller synka några poster först.",
+      "unsync": "Avsynka",
+      "unsyncing": "Avsynkar…",
+      "cancel": "Avbryt",
+      "oneTitle": "Avsynka en post",
+      "manyTitle": "{count, plural, one {Avsynka # post} other {Avsynka # poster}}",
+      "confirmOne": "Avsynka den här posten ({type}) från <strong>{provider}</strong>?",
+      "confirmMany": "{count, plural, one {Avsynka den markerade posten?} other {Avsynka de # markerade posterna?}}",
+      "deleteFromStore": "Ta bort den i webbutiken också",
+      "deleteFromStoreHint": "Markerat tas webbutikens kopia också bort. Avmarkerat rensas bara Tradeloom-synkposten.",
+      "staysInStore": "Webbutiken behåller sin kopia. Ta bort den där själv, annars blir den kvar utan koppling till Tradeloom.",
+      "oneDone": "Posten avsynkades",
+      "oneFailed": "Posten kunde inte avsynkas",
+      "manyDone": "{count, plural, one {# post avsynkad} other {# poster avsynkade}}",
+      "manyPartly": "{succeeded} avsynkade, {failed} misslyckades",
+      "failed": "Avsynkningen misslyckades",
+      "loadFailed": "De synkade posterna kunde inte läsas in",
+      "clearTitle": "Rensa alla synkposter",
+      "clearIntro": "Tar bort alla synkposter av ett slag <strong>utan</strong> att ta bort något i webbutiken. Använd det för att börja om synken, eller när webbutikens kopior har tagits bort för hand.",
+      "clear": "Rensa synkposter",
+      "clearing": "Rensar…",
+      "clearRecords": "Rensa poster",
+      "confirmClear": "Rensa alla synkposter för <strong>{type}</strong>?",
+      "confirmClearFrom": "Rensa alla synkposter för <strong>{type}</strong> i <strong>{provider}</strong>?",
+      "whatItDoes": "Det här händer:",
+      "removesRecords": "Tradeloom-synkposterna tas bort",
+      "keepsStore": "Ingenting tas bort <strong>i webbutiken</strong>",
+      "syncsAsNew": "Posterna synkas igen som nya",
+      "duplicates": "<strong>Obs!</strong> En synk efter rensningen kan skapa dubbletter i webbutiken, eftersom Tradeloom inte längre vet vad som synkats tidigare.",
+      "cleared": "{count, plural, =0 {Inga synkposter att rensa} one {# synkpost rensad; webbutiken behåller sina data} other {# synkposter rensade; webbutiken behåller sina data}}",
+      "clearFailed": "Synkposterna kunde inte rensas"
+    },
+    "shopify": {
+      "tabs": {
+        "sales-channels": "Försäljningskanaler",
+        "collections": "Synkade produktserier",
+        "target-configs": "Målinställningar",
+        "collection-rules": "Regler för produktserier",
+        "menu-sync": "Menysynk",
+        "unused-files": "Oanvända filer"
+      },
+      "notShopify": "Den här sidan gäller bara Shopify-anslutningar",
+      "loadFailed": "Anslutningen kunde inte läsas in",
+      "notFound": "Anslutningen hittades inte",
+      "back": "Tillbaka till Integrationer",
+      "unknownStore": "Okänd webbutik",
+      "title": "Shopify-anslutning",
+      "description": "Shopify-inställningar för {store}",
+      "retry": "Försök igen med väntande",
+      "retrying": "Försöker igen…",
+      "rebuild": "Bygg om alla kopplingar",
+      "rebuilding": "Bygger om…",
+      "noPending": "Inga väntande kopplingar att försöka igen med",
+      "retryResult": "Klart: {succeeded} lyckades, {stillPending} väntar fortfarande, {failed} misslyckades",
+      "retryPending": "Klart: {succeeded} lyckades, {stillPending} väntar fortfarande (posterna de pekar på kan behöva synkas först)",
+      "retryDone": "{count, plural, one {# koppling återuppbyggd} other {# kopplingar återuppbyggda}}",
+      "retryFailed": "De väntande kopplingarna kunde inte försökas igen",
+      "noSynced": "Inga synkade poster att bygga om kopplingar för",
+      "rebuildResult": "Klart: {succeeded} lyckades, {stillPending} väntar fortfarande, {failed} misslyckades, {skipped} hoppades över",
+      "rebuildPending": "Klart: {succeeded} lyckades, {stillPending} väntar fortfarande (posterna de pekar på kan behöva synkas först), {skipped} hoppades över",
+      "rebuildDone": "{count, plural, one {# koppling återuppbyggd} other {# kopplingar återuppbyggda}}{skipped, plural, =0 {} other {, # hoppades över}}",
+      "rebuildFailed": "Kopplingarna kunde inte byggas om"
+    },
+    "salesChannels": {
+      "title": "Försäljningskanaler",
+      "intro": "Försäljningskanalerna som synkade produktserier publiceras i.",
+      "none": "Shopify-butiken har inga försäljningskanaler.",
+      "selectAll": "Markera alla",
+      "deselectAll": "Avmarkera alla",
+      "scheduling": "Kan schemalägga",
+      "autoTitle": "Publicering",
+      "autoIntro": "Om produktserier publiceras av sig själva.",
+      "auto": "Publicera produktserier efter varje synk",
+      "autoHint": "Markerat publiceras en produktserie i de valda försäljningskanalerna när den har synkats till Shopify.",
+      "save": "Spara inställningar",
+      "saving": "Sparar…",
+      "saved": "Inställningarna sparades",
+      "loadFailed": "Försäljningskanalerna kunde inte läsas in",
+      "saveFailed": "Inställningarna kunde inte sparas"
+    }
   },
   "settings": {
     "title": "Inställningar",

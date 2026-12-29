@@ -4,7 +4,7 @@ import {
   NotFoundException,
   ConflictException,
 } from '@nestjs/common';
-import { PrismaService } from '@app/shared';
+import { PrismaService, apiError } from '@app/shared';
 import type {
   Provider,
   CreateExternalConnectionDto,
@@ -64,9 +64,7 @@ export class ExternalConnectionService {
     });
 
     if (!connection) {
-      throw new NotFoundException(
-        `External connection with ID '${id}' not found`,
-      );
+      throw new NotFoundException(apiError('connectionNotFound'));
     }
 
     return connection;
@@ -88,7 +86,7 @@ export class ExternalConnectionService {
 
     if (existing) {
       throw new ConflictException(
-        `External connection for provider '${dto.provider}' already exists`,
+        apiError('connectionExists', { provider: dto.provider }),
       );
     }
 
@@ -176,9 +174,7 @@ export class ExternalConnectionService {
     if (provider !== 'shopify') return credentials;
     const shopDomain = normalizeShopDomain(credentials.shop_domain);
     if (!shopDomain) {
-      throw new BadRequestException(
-        'shop_domain must be your store domain, e.g. my-store.myshopify.com',
-      );
+      throw new BadRequestException(apiError('shopDomainInvalid'));
     }
     // A custom app's token, or a Dev Dashboard app's client ID and secret
     const filled = (key: string) =>
@@ -187,9 +183,7 @@ export class ExternalConnectionService {
       !filled('access_token') &&
       !(filled('client_id') && filled('client_secret'))
     ) {
-      throw new BadRequestException(
-        'Fill in an access token, or a client ID and client secret',
-      );
+      throw new BadRequestException(apiError('connectionCredentialsMissing'));
     }
     return { ...credentials, shop_domain: shopDomain };
   }

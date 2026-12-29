@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useTranslations } from 'use-intl';
 import { Modal, Button } from '@/components/ui';
 import { useAuth } from '@/contexts/AuthContext';
 import {
@@ -24,6 +25,13 @@ interface ConnectionFormProps {
 
 export function ConnectionForm({ connection, isOpen, onClose, onSubmit }: ConnectionFormProps) {
   const { getToken } = useAuth();
+  const t = useTranslations('integrations.connectionForm');
+  const tCredentials = useTranslations('integrations.credentials');
+  // The platform's own field texts, in the reader's language where the messages have them
+  const credentialText = (field: CredentialFieldResponse, part: 'label' | 'description', fallback?: string) => {
+    const key = `${formData.provider}.${field.key}.${part}`;
+    return tCredentials.has(key as never) ? tCredentials(key as never) : fallback;
+  };
   const [isLoading, setIsLoading] = useState(false);
   // Provider whose credential schema has answered (loading until it matches)
   const [schemaLoadedFor, setSchemaLoadedFor] = useState<string | null>(null);
@@ -142,7 +150,7 @@ export function ConnectionForm({ connection, isOpen, onClose, onSubmit }: Connec
       }
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'An error occurred');
+      setError(err instanceof Error ? err.message : t('saveFailed'));
     } finally {
       setIsLoading(false);
     }
@@ -163,7 +171,7 @@ export function ConnectionForm({ connection, isOpen, onClose, onSubmit }: Connec
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={connection ? 'Edit Connection' : 'Add Connection'}
+      title={connection ? t('edit') : t('add')}
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         {error && (
@@ -171,7 +179,7 @@ export function ConnectionForm({ connection, isOpen, onClose, onSubmit }: Connec
         )}
 
         <div>
-          <label htmlFor="connection-form-provider" className="block text-sm font-medium text-gray-700 mb-1">Provider</label>
+          <label htmlFor="connection-form-provider" className="block text-sm font-medium text-gray-700 mb-1">{t('provider')}</label>
           <select id="connection-form-provider"
             value={formData.provider}
             onChange={(e) => handleProviderChange(e.target.value as IntegrationProvider)}
@@ -187,12 +195,12 @@ export function ConnectionForm({ connection, isOpen, onClose, onSubmit }: Connec
         </div>
 
         <div>
-          <label htmlFor="connection-form-connection-name" className="block text-sm font-medium text-gray-700 mb-1">Connection Name</label>
+          <label htmlFor="connection-form-connection-name" className="block text-sm font-medium text-gray-700 mb-1">{t('name')}</label>
           <input id="connection-form-connection-name"
             type="text"
             value={formData.name}
             onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-            placeholder="e.g., My Store"
+            placeholder={t('namePlaceholder')}
             className="block w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
           />
         </div>
@@ -206,7 +214,7 @@ export function ConnectionForm({ connection, isOpen, onClose, onSubmit }: Connec
           credentialFields.map((field) => (
             <div key={field.key}>
               <label htmlFor={`connection-credential-${field.key}`} className="block text-sm font-medium text-gray-700 mb-1">
-                {field.label}
+                {credentialText(field, 'label', field.label)}
                 {field.required && !connection && <span className="text-red-500 ml-1">*</span>}
               </label>
               <input
@@ -214,12 +222,12 @@ export function ConnectionForm({ connection, isOpen, onClose, onSubmit }: Connec
                 type={getInputType(field.type)}
                 value={formData.credentials[field.key] || ''}
                 onChange={(e) => handleCredentialChange(field.key, e.target.value)}
-                placeholder={connection ? 'Leave empty to keep current' : field.placeholder}
+                placeholder={connection ? t('keepCurrent') : field.placeholder}
                 required={field.required && !connection}
                 className="block w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
               />
               {field.description && (
-                <p className="mt-1 text-xs text-gray-500">{field.description}</p>
+                <p className="mt-1 text-xs text-gray-500">{credentialText(field, 'description', field.description)}</p>
               )}
             </div>
           ))
@@ -233,13 +241,13 @@ export function ConnectionForm({ connection, isOpen, onClose, onSubmit }: Connec
             onChange={(e) => setFormData({ ...formData, isActive: e.target.checked })}
             className="h-4 w-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
           />
-          <label htmlFor="isActive" className="text-sm text-gray-700">Active</label>
+          <label htmlFor="isActive" className="text-sm text-gray-700">{t('active')}</label>
         </div>
 
         <div className="flex justify-end gap-3 pt-4">
-          <Button variant="secondary" onClick={onClose} type="button">Cancel</Button>
+          <Button variant="secondary" onClick={onClose} type="button">{t('cancel')}</Button>
           <Button type="submit" isLoading={isLoading}>
-            {connection ? 'Update' : 'Create'} Connection
+            {connection ? t('save') : t('create')}
           </Button>
         </div>
       </form>

@@ -1,6 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'use-intl';
+import { useLocaleTag } from '@/i18n/use-locale-tag';
+import { SHOP_TIME_ZONE } from '@/lib/shop-time';
 import { LOG_LEVELS } from '@tradeloom/contracts';
 import { Card, Pagination } from '@/components/ui';
 import { useAuth } from '@/contexts/AuthContext';
@@ -23,13 +26,15 @@ const levelStyles: Record<string, { bg: string; icon: string }> = {
   error: { bg: 'bg-red-50 border-red-200 text-red-800', icon: '❌' },
 };
 
-function formatDate(dateString: string | undefined): string {
-  if (!dateString) return '-';
-  return new Date(dateString).toLocaleString();
+function formatDate(dateString: string | undefined, localeTag: string): string {
+  if (!dateString) return '–';
+  return new Date(dateString).toLocaleString(localeTag, { timeZone: SHOP_TIME_ZONE });
 }
 
 export function IntegrationLogList({ onError }: IntegrationLogListProps) {
   const { getToken } = useAuth();
+  const t = useTranslations('integrations');
+  const localeTag = useLocaleTag();
   const [level, setLevel] = useState<LogLevel | ''>('');
   const [page, setPage] = useState(1);
   const [result, setResult] = useState<LogPage | null>(null);
@@ -48,12 +53,12 @@ export function IntegrationLogList({ onError }: IntegrationLogListProps) {
       .catch((err) => {
         if (cancelled) return;
         setResult({ key, logs: [], meta: null });
-        onError(err instanceof ApiError ? err.message : 'Failed to load logs');
+        onError(err instanceof ApiError ? err.message : t('logs.loadFailed'));
       });
     return () => {
       cancelled = true;
     };
-  }, [getToken, onError, level, page, key]);
+  }, [getToken, onError, level, page, key, t]);
 
   const isLoading = result?.key !== key;
   const logs = result?.logs ?? [];
@@ -61,7 +66,7 @@ export function IntegrationLogList({ onError }: IntegrationLogListProps) {
   const filters = (
     <div className="mb-4 flex items-center gap-4">
       <div>
-        <label htmlFor="integration-log-list-level" className="block text-xs font-medium text-gray-700 mb-1">Level</label>
+        <label htmlFor="integration-log-list-level" className="block text-xs font-medium text-gray-700 mb-1">{t('logs.level')}</label>
         <select id="integration-log-list-level"
           value={level}
           onChange={(e) => {
@@ -70,9 +75,9 @@ export function IntegrationLogList({ onError }: IntegrationLogListProps) {
           }}
           className="text-sm border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500"
         >
-          <option value="">All Levels</option>
+          <option value="">{t('logs.allLevels')}</option>
           {LOG_LEVELS.map((value) => (
-            <option key={value} value={value}>{value}</option>
+            <option key={value} value={value}>{t(`logs.levels.${value}`)}</option>
           ))}
         </select>
       </div>
@@ -106,9 +111,9 @@ export function IntegrationLogList({ onError }: IntegrationLogListProps) {
           <svg className="mx-auto h-12 w-12 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
           </svg>
-          <p className="mt-4 text-sm font-medium">No logs yet</p>
+          <p className="mt-4 text-sm font-medium">{t('logs.none')}</p>
           <p className="mt-1 text-sm text-gray-500">
-            {level ? `No ${level} logs` : 'Integration activity logs will appear here'}
+            {level ? t('logs.noneWithLevel', { level: t(`logs.levels.${level}`) }) : t('logs.noneHint')}
           </p>
         </div>
         </Card>
@@ -129,25 +134,25 @@ export function IntegrationLogList({ onError }: IntegrationLogListProps) {
               className={`p-3 rounded-lg border ${style.bg}`}
             >
               <div className="flex items-start gap-2">
-                <span className="flex-shrink-0">{style.icon}</span>
+                <span className="flex-shrink-0" role="img" aria-label={t(`logs.levels.${log.level}`)}>{style.icon}</span>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="text-xs font-medium uppercase">{log.provider}</span>
                     {log.resourceType && (
                       <span className="text-xs opacity-75">
-                        {log.resourceType}
+                        {t.has(`resourceTypes.${log.resourceType}` as never) ? t(`resourceTypes.${log.resourceType}` as never) : log.resourceType}
                         {log.resourceId && ` #${log.resourceId.slice(0, 8)}`}
                       </span>
                     )}
                     <span className="text-xs opacity-60 ml-auto">
-                      {formatDate(log.createdAt)}
+                      {formatDate(log.createdAt, localeTag)}
                     </span>
                   </div>
                   <p className="text-sm mt-1">{log.message}</p>
                   {log.payload && Object.keys(log.payload).length > 0 && (
                     <details className="mt-2">
                       <summary className="text-xs cursor-pointer opacity-60 hover:opacity-100">
-                        View details
+                        {t('logs.details')}
                       </summary>
                       <pre className="mt-1 text-xs bg-white/50 p-2 rounded overflow-x-auto">
                         {JSON.stringify(log.payload, null, 2)}

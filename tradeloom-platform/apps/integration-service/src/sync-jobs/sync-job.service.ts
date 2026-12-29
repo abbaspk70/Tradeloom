@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { PrismaService, pageArgs, toPage } from '@app/shared';
+import { PrismaService, pageArgs, toPage, apiError } from '@app/shared';
 import type {
   CreateSyncJobDto,
   Paginated,
@@ -53,7 +53,7 @@ export class SyncJobService {
     });
 
     if (!job) {
-      throw new NotFoundException(`Sync job with ID '${id}' not found`);
+      throw new NotFoundException(apiError('syncJobNotFound'));
     }
 
     return job;

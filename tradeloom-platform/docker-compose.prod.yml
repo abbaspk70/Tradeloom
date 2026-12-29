@@ -4,8 +4,11 @@
 #
 # Values come from .env next to these files (template: .env.production.example).
 # - Nothing is built on the server: every Tradeloom image is pulled from
-#   ghcr.io/abbaspk70/tradeloom, built for the commit in TRADELOOM_TAG by GitHub Actions
-#   (docker-bake.hcl). deploy/update.sh sets TRADELOOM_TAG in .env (docs/deploy.md).
+#   ghcr.io/abbaspk70/tradeloom (<image>-<commit>, built by GitHub Actions, docker-bake.hcl)
+#   and deploy/update.sh tags the deployed commit's images <image>-deployed, the names used
+#   here: the names never change, so Compose recreates only the containers whose image did
+#   (docs/deploy.md). The deployed commit is TRADELOOM_TAG in .env. Run update.sh, never
+#   `compose pull` (the -deployed names exist only on the server).
 # - Postgres and Redis are not published: only the services reach them.
 # - Every password is required; nothing falls back to a default.
 # - Caddy (deploy/Caddyfile) is the only service open to the internet (80, 443): HTTPS
@@ -37,17 +40,17 @@ services:
   migrate:
     <<: *logging
     build: !reset null
-    image: ghcr.io/abbaspk70/tradeloom:migrate-${TRADELOOM_TAG:?Set TRADELOOM_TAG - run deploy/update.sh}
+    image: ghcr.io/abbaspk70/tradeloom:migrate-deployed
 
   tenant-service:
     <<: *logging
     build: !reset null
-    image: ghcr.io/abbaspk70/tradeloom:tenant-service-${TRADELOOM_TAG:?Set TRADELOOM_TAG - run deploy/update.sh}
+    image: ghcr.io/abbaspk70/tradeloom:tenant-service-deployed
 
   auth-service:
     <<: *logging
     build: !reset null
-    image: ghcr.io/abbaspk70/tradeloom:auth-service-${TRADELOOM_TAG:?Set TRADELOOM_TAG - run deploy/update.sh}
+    image: ghcr.io/abbaspk70/tradeloom:auth-service-deployed
     environment:
       # Signups always wait for approval on the server, whatever .env says
       SIGNUP_AUTO_APPROVE: 'false'
@@ -55,49 +58,49 @@ services:
   entity-service:
     <<: *logging
     build: !reset null
-    image: ghcr.io/abbaspk70/tradeloom:entity-service-${TRADELOOM_TAG:?Set TRADELOOM_TAG - run deploy/update.sh}
+    image: ghcr.io/abbaspk70/tradeloom:entity-service-deployed
 
   node-service:
     <<: *logging
     build: !reset null
-    image: ghcr.io/abbaspk70/tradeloom:node-service-${TRADELOOM_TAG:?Set TRADELOOM_TAG - run deploy/update.sh}
+    image: ghcr.io/abbaspk70/tradeloom:node-service-deployed
 
   image-service:
     <<: *logging
     build: !reset null
-    image: ghcr.io/abbaspk70/tradeloom:image-service-${TRADELOOM_TAG:?Set TRADELOOM_TAG - run deploy/update.sh}
+    image: ghcr.io/abbaspk70/tradeloom:image-service-deployed
 
   service-service:
     <<: *logging
     build: !reset null
-    image: ghcr.io/abbaspk70/tradeloom:service-service-${TRADELOOM_TAG:?Set TRADELOOM_TAG - run deploy/update.sh}
+    image: ghcr.io/abbaspk70/tradeloom:service-service-deployed
 
   integration-service:
     <<: *logging
     build: !reset null
-    image: ghcr.io/abbaspk70/tradeloom:integration-service-${TRADELOOM_TAG:?Set TRADELOOM_TAG - run deploy/update.sh}
+    image: ghcr.io/abbaspk70/tradeloom:integration-service-deployed
 
   notification-service:
     <<: *logging
     build: !reset null
-    image: ghcr.io/abbaspk70/tradeloom:notification-service-${TRADELOOM_TAG:?Set TRADELOOM_TAG - run deploy/update.sh}
+    image: ghcr.io/abbaspk70/tradeloom:notification-service-deployed
     environment:
       APP_URL: https://${APP_DOMAIN:?Set APP_DOMAIN in .env}
 
   chat-service:
     <<: *logging
     build: !reset null
-    image: ghcr.io/abbaspk70/tradeloom:chat-service-${TRADELOOM_TAG:?Set TRADELOOM_TAG - run deploy/update.sh}
+    image: ghcr.io/abbaspk70/tradeloom:chat-service-deployed
 
   billing-service:
     <<: *logging
     build: !reset null
-    image: ghcr.io/abbaspk70/tradeloom:billing-service-${TRADELOOM_TAG:?Set TRADELOOM_TAG - run deploy/update.sh}
+    image: ghcr.io/abbaspk70/tradeloom:billing-service-deployed
 
   api-gateway:
     <<: *logging
     build: !reset null
-    image: ghcr.io/abbaspk70/tradeloom:api-gateway-${TRADELOOM_TAG:?Set TRADELOOM_TAG - run deploy/update.sh}
+    image: ghcr.io/abbaspk70/tradeloom:api-gateway-deployed
     ports: !override
       - '127.0.0.1:${API_GATEWAY_HOST_PORT:-4000}:4000'
     environment:
@@ -110,7 +113,7 @@ services:
   # Next.js frontend (tradeloom-frontend/Dockerfile, built with NEXT_PUBLIC_API_URL=/api)
   frontend:
     <<: *logging
-    image: ghcr.io/abbaspk70/tradeloom:frontend-${TRADELOOM_TAG:?Set TRADELOOM_TAG - run deploy/update.sh}
+    image: ghcr.io/abbaspk70/tradeloom:frontend-deployed
     container_name: tradeloom-frontend
     restart: unless-stopped
     ports:
@@ -124,7 +127,7 @@ services:
   # noindex; its prices refreshed hourly from the gateway inside the network
   website:
     <<: *logging
-    image: ghcr.io/abbaspk70/tradeloom:website-${TRADELOOM_TAG:?Set TRADELOOM_TAG - run deploy/update.sh}
+    image: ghcr.io/abbaspk70/tradeloom:website-deployed
     container_name: tradeloom-website
     restart: unless-stopped
     environment:
@@ -138,7 +141,7 @@ services:
   # through Caddy; calls the gateway inside the network
   mcp-server:
     <<: *logging
-    image: ghcr.io/abbaspk70/tradeloom:mcp-server-${TRADELOOM_TAG:?Set TRADELOOM_TAG - run deploy/update.sh}
+    image: ghcr.io/abbaspk70/tradeloom:mcp-server-deployed
     container_name: tradeloom-mcp
     restart: unless-stopped
     environment:

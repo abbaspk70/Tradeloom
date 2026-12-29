@@ -50,9 +50,12 @@ ssh tradeloom-vps /opt/tradeloom/tradeloom-platform/deploy/update.sh
 3. waits for that commit's Images run (`deploy/wait-for-images.py`, the public Actions API,
    up to 40 minutes; a failed run stops here and nothing was changed), then
    `git merge --ff-only` (compose files, Caddyfile, scripts);
-4. `docker compose … pull` of the commit's images (Postgres, Redis and Caddy are not pulled);
-5. writes the commit to `.env` as `TRADELOOM_TAG` (the prod compose file requires it, so every
-   compose command on the server starts the deployed images), then `up -d`: migrations run
+4. `docker pull` of the commit's images (`<image>-<sha>`; Postgres, Redis and Caddy are not
+   pulled);
+5. names them `<image>-deployed`, the names the prod compose file runs, and writes the commit to
+   `.env` as `TRADELOOM_TAG` (which images to keep, and where going back starts from). The names
+   never change, so `up -d` recreates only the containers whose image did (Compose would
+   recreate every container if the name carried the commit). Then `up -d`: migrations run
    first (`migrate`, `prisma migrate deploy`), so they must be backwards-compatible (see
    CLAUDE.md → Database); only the services whose image changed restart (seconds each).
    If the update changed `deploy/Caddyfile`, the proxy is recreated (`--force-recreate proxy`):
@@ -61,11 +64,14 @@ ssh tradeloom-vps /opt/tradeloom/tradeloom-platform/deploy/update.sh
    deploy's (the running and the previous ones stay, for going back).
 
 **Going back**: `ssh tradeloom-vps /opt/tradeloom/tradeloom-platform/deploy/update.sh <full sha>`
-starts that commit's images (a dump first; no git change and no migrations: the database
+names that commit's images `-deployed` and starts them (a dump first; no git change and no migrations: the database
 stays, which works because migrations are backwards-compatible). The previous deploy's sha is
 printed by the failing step; the images of any commit whose Images run succeeded can be
 pulled. For data, restore the dump step 1 made (below). Deploying `main` again
 (`update.sh` without a sha) returns to the newest images.
+
+Every compose command on the server (`up -d`, a restart after a reboot) runs the `-deployed`
+images. Never `compose pull`: those names exist only on the server, not in the registry.
 
 **The registry package must stay public** (GitHub → the profile's Packages → `tradeloom` →
 Package settings → visibility): the server pulls without a login. The images hold only the

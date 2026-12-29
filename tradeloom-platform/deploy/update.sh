@@ -23,14 +23,14 @@ REPO=$(cd "$PLATFORM/.." && pwd)
 HEALTH_URL=${HEALTH_URL:-http://127.0.0.1:4000/api/health}
 COMPOSE="docker compose -f docker-compose.yml -f docker-compose.prod.yml"
 REGISTRY=ghcr.io/abbaspk70/tradeloom
-# The services whose images come from the registry (docker-bake.hcl); migrate runs first
+# The services whose images come from the registry (docker-bake.hcl), each image named as
+# its service; migrate runs first
 APPS="tenant-service auth-service entity-service node-service image-service service-service integration-service notification-service chat-service billing-service api-gateway frontend mcp-server website"
 
 step() { echo; echo "== $*"; }
 fail() { echo; echo "UPDATE FAILED: $*" >&2; exit 1; }
 
-# The deployed commit lives in .env (TRADELOOM_TAG), so every compose command on the
-# server starts the same images
+# The deployed commit lives in .env (TRADELOOM_TAG): the images to keep and to go back to
 current_tag() { sed -n 's/^TRADELOOM_TAG=//p' "$PLATFORM/.env" | tail -1; }
 save_tag() {
   python3 - "$PLATFORM/.env" "$1" <<'EOF'
@@ -46,6 +46,21 @@ os.replace(temp, path)
 EOF
 }
 
+# Pull a commit's images (<image>-<sha>); nothing running changes
+pull_images() {
+  for image in "$@"; do
+    docker pull --quiet "$REGISTRY:$image-$TAG" > /dev/null || return 1
+  done
+}
+
+# Name them <image>-deployed, the names docker-compose.prod.yml runs: the names stay the
+# same, so `up -d` recreates only the containers whose image changed
+tag_deployed() {
+  for image in "$@"; do
+    docker tag "$REGISTRY:$image-$TAG" "$REGISTRY:$image-deployed" || return 1
+  done
+}
+
 wait_healthy() {
   tries=0
   until curl -fsS --max-time 5 "$HEALTH_URL" > /dev/null 2>&1; do
@@ -56,11 +71,12 @@ wait_healthy() {
   echo "healthy"
 }
 
-# Keep the running images and the previous ones (for going back); remove older ones
+# Keep the running images (-deployed and this commit's) and the previous ones (for going
+# back); remove older ones (an image also named otherwise only loses that name)
 remove_old_images() {
   docker image ls "$REGISTRY" --format '{{.Tag}}' | while read -r image_tag; do
     case "$image_tag" in
-      *-"$TAG" | *-"$PREVIOUS") ;;
+      *-deployed | *-"$TAG" | *-"$PREVIOUS") ;;
       *) docker image rm "$REGISTRY:$image_tag" > /dev/null 2>&1 || true ;;
     esac
   done
@@ -79,9 +95,11 @@ if [ $# -gt 0 ]; then
 
   step "2/4 Pull the images of $TAG"
   # shellcheck disable=SC2086
-  TRADELOOM_TAG=$TAG $COMPOSE pull --quiet $APPS || fail "no images for $TAG (was its Images run successful?); nothing was changed"
+  pull_images $APPS || fail "no images for $TAG (was its Images run successful?); nothing was changed"
 
   step "3/4 Restart on them (no migrations; the code stays at $(git -C "$REPO" rev-parse --short HEAD))"
+  # shellcheck disable=SC2086
+  tag_deployed $APPS || fail "naming the images; back: deploy/update.sh $PREVIOUS"
   save_tag "$TAG"
   # shellcheck disable=SC2086
   $COMPOSE up -d --no-deps $APPS || fail "start; back: deploy/update.sh $PREVIOUS"
@@ -117,9 +135,11 @@ git merge --quiet --ff-only "$TAG" || fail "git merge (local changes on the serv
 step "4/6 Pull the images"
 cd "$PLATFORM"
 # shellcheck disable=SC2086
-TRADELOOM_TAG=$TAG $COMPOSE pull --quiet migrate $APPS || fail "image pull; the code is at $AFTER, the old images still run (go back: git checkout $BEFORE)"
+pull_images migrate $APPS || fail "image pull; the code is at $AFTER, the old images still run (go back: git checkout $BEFORE)"
 
 step "5/6 Migrations, then restart the services whose image changed"
+# shellcheck disable=SC2086
+tag_deployed migrate $APPS || fail "naming the images; the code is at $AFTER (back to the previous images: deploy/update.sh $PREVIOUS)"
 save_tag "$TAG"
 $COMPOSE up -d || fail "start; the code is at $AFTER (back to the previous images: deploy/update.sh $PREVIOUS)"
 # The Caddyfile is a bind-mounted file: a merge replaces it, and the running proxy keeps

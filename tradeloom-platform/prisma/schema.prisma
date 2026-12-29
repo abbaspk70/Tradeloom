@@ -1756,6 +1756,9 @@ enum ChatKnowledgeSource {
   faq
   chat_service
   web_page
+  // A service type's general questions and answers (its FAQ, placeholders filled or the
+  // entry left out); searched with the shop's own (kind faq), never in the instructions
+  service_type_faq
 }
 
 /// A chat-only shop's own list of services with prices (docs/design/chatbot.md § 2, § 10): written on

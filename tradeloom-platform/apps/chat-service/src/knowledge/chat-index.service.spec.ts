@@ -52,6 +52,7 @@ describe('ChatIndexService', () => {
   const prisma = {
     tenant: { findUnique: jest.fn() },
     service: { findMany: jest.fn() },
+    serviceTemplate: { findMany: jest.fn() },
     entity: { findMany: jest.fn() },
     shopLocation: { findMany: jest.fn() },
     chatQuestion: { findMany: jest.fn() },
@@ -85,6 +86,7 @@ describe('ChatIndexService', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     prisma.service.findMany.mockResolvedValue([]);
+    prisma.serviceTemplate.findMany.mockResolvedValue([]);
     prisma.entity.findMany.mockResolvedValue([]);
     prisma.shopLocation.findMany.mockResolvedValue([]);
     loadTradeInDevice.mockResolvedValue(device);
@@ -264,6 +266,54 @@ describe('ChatIndexService', () => {
         body: 'Page: https://a.se/frakt\nFri frakt över 499 kr',
       }),
     ]);
+  });
+
+  it('replaces a service type’s services and the active types’ FAQ entries', async () => {
+    shop(['chat', 'catalog']);
+    prisma.service.findMany.mockResolvedValue([serviceRow()]);
+    prisma.serviceTemplate.findMany.mockResolvedValue([
+      {
+        id: 'st1',
+        name: 'Skärmbyte',
+        faq: [{ question: 'Vilken garanti?', answer: 'Ett år.' }],
+      },
+    ]);
+    await service.index({
+      tenantId: 't1',
+      target: 'service_template',
+      resourceId: 'st1',
+    });
+    expect(prisma.serviceTemplate.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { tenantId: 't1', isActive: true },
+      }),
+    );
+    const { where, data } = replaced();
+    expect(where).toEqual({
+      OR: [
+        { sourceType: 'service', sourceId: { in: ['s1'] } },
+        { sourceType: 'service_type_faq' },
+      ],
+      tenantId: 't1',
+    });
+    expect(data.map((fact) => fact.sourceType)).toEqual([
+      'service',
+      'service_type_faq',
+    ]);
+  });
+
+  it('removes a deleted or switched-off type’s FAQ, and gives none without catalog', async () => {
+    shop(['chat', 'catalog']);
+    await service.index({
+      tenantId: 't1',
+      target: 'service_template',
+      resourceId: 'st1',
+    });
+    expect(replaced().data).toEqual([]);
+    jest.clearAllMocks();
+    shop(['chat']);
+    await service.index({ tenantId: 't1', target: 'all' });
+    expect(prisma.serviceTemplate.findMany).not.toHaveBeenCalled();
   });
 
   it('ignores a job without the record it names', async () => {

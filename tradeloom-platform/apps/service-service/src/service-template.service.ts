@@ -84,7 +84,7 @@ export class ServiceTemplateService {
       'serviceTemplate',
     );
 
-    return this.prisma.$transaction(async (tx) => {
+    const created = await this.prisma.$transaction(async (tx) => {
       const template = await tx.serviceTemplate.create({
         data: {
           tenantId,
@@ -112,6 +112,11 @@ export class ServiceTemplateService {
         include: templateInclude,
       });
     });
+    // The chat answers from a type's FAQ; edits reach it through publishLookupChange
+    if (dto.faq?.length) {
+      await this.eventBus.noteForChat(tenantId, 'service_template', created.id);
+    }
+    return created;
   }
 
   async findAll(tenantId: string) {
@@ -264,6 +269,8 @@ export class ServiceTemplateService {
     await this.prisma.serviceTemplate.delete({
       where: { id },
     });
+    // Its FAQ leaves the chat's knowledge (its services go with announceCascade)
+    await this.eventBus.noteForChat(tenantId, 'service_template', id);
     // So their repair pages go too, and the pages listing them are refreshed
     await this.eventBus.announceCascade(tenantId, `serviceTemplate:${id}`, {
       services: removedServices.map((row) => ({
@@ -362,8 +369,8 @@ export class ServiceTemplateService {
           );
           results.updated++;
         } else {
-          await this.prisma.$transaction(async (tx) => {
-            const created = await tx.serviceTemplate.create({
+          const created = await this.prisma.$transaction(async (tx) => {
+            const row = await tx.serviceTemplate.create({
               data: {
                 ...data,
                 description: description ?? {},
@@ -374,10 +381,18 @@ export class ServiceTemplateService {
             await this.options.create(
               tx,
               tenantId,
-              created.id,
+              row.id,
               names.length > 0 ? names.map((label) => ({ label })) : undefined,
             );
+            return row;
           });
+          if (Array.isArray(created.faq) && created.faq.length > 0) {
+            await this.eventBus.noteForChat(
+              tenantId,
+              'service_template',
+              created.id,
+            );
+          }
           results.created++;
         }
       } catch (err) {

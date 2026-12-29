@@ -56,7 +56,7 @@ export const TradeInPayoutMethodValues = ['swish', 'bank_transfer', 'store_credi
 
 export const EmailStatusValues = ['queued', 'sent', 'failed'] as const;
 
-export const ChatKnowledgeSourceValues = ['service', 'location', 'business', 'trade_in', 'faq', 'chat_service', 'web_page'] as const;
+export const ChatKnowledgeSourceValues = ['service', 'location', 'business', 'trade_in', 'faq', 'chat_service', 'web_page', 'service_type_faq'] as const;
 
 export const ChatWebPageStatusValues = ['waiting', 'read', 'failed'] as const;
 

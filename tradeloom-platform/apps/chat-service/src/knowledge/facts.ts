@@ -1,6 +1,8 @@
 import {
   DEFAULT_CURRENCY,
   bookingUrlFor,
+  fillPlaceholders,
+  placeholdersIn,
   formatMoney,
   isOffered,
   openingHoursLabel,
@@ -10,6 +12,7 @@ import {
   shopDate,
 } from '@app/shared';
 import type { Locale, RepairDetailsSource, TradeInDevice } from '@app/shared';
+import { createHash } from 'node:crypto';
 import type { ChatKnowledgeSource } from '@prisma/client';
 import { textParts } from './page-text';
 
@@ -331,6 +334,73 @@ export function questionFact(row: {
     title: row.question,
     body: row.answer,
   };
+}
+
+export interface ServiceTypeFaqSource {
+  id: string;
+  name: string;
+  // The stored FAQ column: [{ question, answer }] (checked on write); anything else is none
+  faq: unknown;
+}
+
+// What a general entry may name: the type itself, and the device in general words (an
+// entry about one repair's price, time, warranty or option is the service's own fact)
+const GENERAL_PLACEHOLDERS = new Set(['template_name', 'entity_name']);
+
+type FaqEntry = { question: string; answer: string };
+
+// A type's entries that say the same for every repair of it
+const generalEntries = (faq: unknown): FaqEntry[] =>
+  (Array.isArray(faq) ? faq : []).flatMap((item: unknown) => {
+    const { question, answer } = (item ?? {}) as Record<string, unknown>;
+    if (typeof question !== 'string' || typeof answer !== 'string') return [];
+    if (!question.trim() || !answer.trim()) return [];
+    return placeholdersIn(`${question} ${answer}`).every((name) =>
+      GENERAL_PLACEHOLDERS.has(name),
+    )
+      ? [{ question, answer }]
+      : [];
+  });
+
+/**
+ * The shop's service types' general questions and answers (their FAQ, shown on every
+ * repair page of a type), one fact per distinct entry: several types with the same entry
+ * ("Behöver jag boka tid?" on 16 of them) give one fact naming them, so a search is not
+ * filled with copies. One type's entry: "Skärmbyte: Vad är skillnaden …?", its name in
+ * {template_name}; a shared one says "the repair". {entity_name} becomes "the device".
+ * An entry naming any other placeholder ({price}, {duration}, {warranty}, {variant_name},
+ * an attribute) is about one repair and left out: the services' facts have those values.
+ * The id is the entry's text, so the same text keeps its row's id across rebuilds.
+ */
+export function serviceTypeFaqFacts(
+  templates: ServiceTypeFaqSource[],
+): KnowledgeFact[] {
+  const byText = new Map<string, { entry: FaqEntry; types: string[] }>();
+  for (const template of templates) {
+    for (const entry of generalEntries(template.faq)) {
+      const key = `${entry.question}\n${entry.answer}`;
+      const group = byText.get(key) ?? { entry, types: [] };
+      if (!group.types.includes(template.name)) group.types.push(template.name);
+      byText.set(key, group);
+    }
+  }
+  return [...byText.entries()].map(([key, { entry, types }]) => {
+    const values = {
+      template_name: types.length === 1 ? types[0] : 'the repair',
+      entity_name: 'the device',
+    };
+    const question = fillPlaceholders(entry.question, values);
+    return {
+      sourceType: 'service_type_faq' as const,
+      sourceId: createHash('sha256').update(key).digest('hex').slice(0, 32),
+      groupId: null,
+      title: types.length === 1 ? `${types[0]}: ${question}` : question,
+      body: [
+        fillPlaceholders(entry.answer, values),
+        `Service types: ${types.join(', ')}`,
+      ].join('\n'),
+    };
+  });
 }
 
 export interface SimpleServiceFactSource {

@@ -12,6 +12,7 @@ import {
   questionFact,
   locationFact,
   serviceFact,
+  serviceTypeFaqFacts,
   shopContext,
   simpleServiceFact,
   tradeInFact,
@@ -76,6 +77,7 @@ const SOURCES: ChatKnowledgeSource[] = [
   'faq',
   'chat_service',
   'web_page',
+  'service_type_faq',
 ];
 
 /**
@@ -127,13 +129,22 @@ export class ChatIndexService {
         );
       }
       case 'service_template': {
+        // Its services carry its name and details. The types' FAQ facts are built
+        // together (an entry several types share is one fact), so all are replaced; a
+        // type switched off or deleted drops out
         const services = await this.services(context, {
           serviceTemplateId: id,
         });
+        const faqs = await this.serviceTypeFaqs(context);
         return this.replace(
           tenantId,
-          { sourceType: 'service', sourceId: { in: services.ids } },
-          services.facts,
+          {
+            OR: [
+              { sourceType: 'service', sourceId: { in: services.ids } },
+              { sourceType: 'service_type_faq' },
+            ],
+          },
+          [...services.facts, ...faqs],
         );
       }
       case 'trade_in': {
@@ -191,28 +202,36 @@ export class ChatIndexService {
 
   private async rebuild(context: IndexContext): Promise<void> {
     const tenantId = context.shop.tenantId;
-    const [services, tradeIns, locations, questions, simpleServices, pages] =
-      await Promise.all([
-        this.services(context, {}),
-        this.tradeIns(context, {}),
-        this.locations(context, {}),
-        this.prisma.chatQuestion.findMany({
-          where: { tenantId },
-          orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-        }),
-        // A shop with `catalog` answers from its real services instead
-        hasSimpleServices(context.features)
-          ? this.prisma.chatSimpleService.findMany({
-              where: { tenantId },
-              orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-            })
-          : Promise.resolve<ChatSimpleService[]>([]),
-        // The text kept from the last read: a rebuild never reads the pages again
-        this.prisma.chatWebPage.findMany({
-          where: { tenantId, included: true, text: { not: null } },
-          orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-        }),
-      ]);
+    const [
+      services,
+      tradeIns,
+      locations,
+      questions,
+      simpleServices,
+      pages,
+      typeFaqs,
+    ] = await Promise.all([
+      this.services(context, {}),
+      this.tradeIns(context, {}),
+      this.locations(context, {}),
+      this.prisma.chatQuestion.findMany({
+        where: { tenantId },
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      }),
+      // A shop with `catalog` answers from its real services instead
+      hasSimpleServices(context.features)
+        ? this.prisma.chatSimpleService.findMany({
+            where: { tenantId },
+            orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+          })
+        : Promise.resolve<ChatSimpleService[]>([]),
+      // The text kept from the last read: a rebuild never reads the pages again
+      this.prisma.chatWebPage.findMany({
+        where: { tenantId, included: true, text: { not: null } },
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      }),
+      this.serviceTypeFaqs(context),
+    ]);
     const business = businessFact(context.shop);
     const facts = [
       ...(business ? [business] : []),
@@ -222,6 +241,7 @@ export class ChatIndexService {
       ...questions.map(questionFact),
       ...simpleServices.map((row) => simpleServiceFact(row, context.shop)),
       ...pages.flatMap(webPageFacts),
+      ...typeFaqs,
     ];
     await this.replace(tenantId, {}, facts);
     this.logger.log({
@@ -306,6 +326,21 @@ export class ChatIndexService {
         return (device && tradeInFact(row, device, shop)) ?? [];
       }),
     };
+  }
+
+  /** The active service types' general FAQ entries; service types are part of `catalog` */
+  private async serviceTypeFaqs({
+    shop,
+    features,
+  }: IndexContext): Promise<KnowledgeFact[]> {
+    if (!features.includes('catalog')) return [];
+    const rows = await this.prisma.serviceTemplate.findMany({
+      where: { tenantId: shop.tenantId, isActive: true },
+      select: { id: true, name: true, faq: true },
+      // In the order the screens list them, so shared entries name them alike
+      orderBy: [{ position: 'desc' }, { id: 'asc' }],
+    });
+    return serviceTypeFaqFacts(rows);
   }
 
   private async locations(

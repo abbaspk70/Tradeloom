@@ -3,6 +3,7 @@ import {
   businessFact,
   locationFact,
   serviceFact,
+  serviceTypeFaqFacts,
   shopContext,
   simpleServiceFact,
   tradeInFact,
@@ -324,6 +325,78 @@ describe('tradeInFact', () => {
     expect(body).toContain('Base price: up to 3 000 kr');
     expect(body).not.toContain('Questions');
     expect(tradeInFact(entity, { ...device, prices: [] }, shop)).toBeNull();
+  });
+});
+
+describe('serviceTypeFaqFacts', () => {
+  const type = (id: string, name: string, faq: unknown) => ({ id, name, faq });
+
+  it('makes a fact of a type’s own general entry, the type named and the device in general words', () => {
+    const [fact] = serviceTypeFaqFacts([
+      type('st1', 'Skärmbyte', [
+        {
+          question: 'Vad är skillnaden mellan Original och Standard?',
+          answer: 'Original är tillverkarens egen del för {entity_name}.',
+        },
+      ]),
+    ]);
+    expect(fact.sourceId).toMatch(/^[0-9a-f]{32}$/);
+    expect({ ...fact, sourceId: undefined }).toEqual({
+      sourceType: 'service_type_faq',
+      sourceId: undefined,
+      groupId: null,
+      title: 'Skärmbyte: Vad är skillnaden mellan Original och Standard?',
+      body: 'Original är tillverkarens egen del för the device.\nService types: Skärmbyte',
+    });
+  });
+
+  it('gives one fact for an entry several types share, naming them, with the same id every time', () => {
+    const shared = {
+      question: 'Behöver jag boka tid?',
+      answer: 'Nej, drop-in.',
+    };
+    const data = {
+      question: 'Försvinner min data vid {template_name}?',
+      answer: 'Nej.',
+    };
+    const types = [
+      type('st1', 'Skärmbyte', [shared, data]),
+      type('st2', 'Batteribyte', [shared, data]),
+    ];
+    const facts = serviceTypeFaqFacts(types);
+    expect(facts).toEqual([
+      expect.objectContaining({
+        title: 'Behöver jag boka tid?',
+        body: 'Nej, drop-in.\nService types: Skärmbyte, Batteribyte',
+      }),
+      expect.objectContaining({
+        title: 'Försvinner min data vid the repair?',
+      }),
+    ]);
+    expect(serviceTypeFaqFacts(types).map((fact) => fact.sourceId)).toEqual(
+      facts.map((fact) => fact.sourceId),
+    );
+  });
+
+  it('leaves out entries about one repair (price, time, warranty, option, attribute) and broken ones', () => {
+    const facts = serviceTypeFaqFacts([
+      type('st1', 'Skärmbyte', [
+        { question: 'Vad kostar det?', answer: 'Det kostar {price} kr.' },
+        { question: 'Hur lång tid?', answer: 'Normalt {duration}.' },
+        { question: 'Garanti?', answer: 'Du får {warranty}.' },
+        { question: 'Med {variant_name}?', answer: 'Ja.' },
+        { question: 'Färg?', answer: '{attribute.color}' },
+        { question: '', answer: 'Tom fråga' },
+        { question: 'Inget svar' },
+        'inte ett objekt',
+        { question: 'Behöver jag boka?', answer: 'Nej, drop-in.' },
+      ]),
+      type('st2', 'Glasbyte', {}),
+      type('st3', 'Batteribyte', null),
+    ]);
+    expect(facts.map((fact) => fact.title)).toEqual([
+      'Skärmbyte: Behöver jag boka?',
+    ]);
   });
 });
 

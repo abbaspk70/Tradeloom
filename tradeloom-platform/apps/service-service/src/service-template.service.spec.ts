@@ -30,7 +30,7 @@ describe('ServiceTemplateService.delete', () => {
         ),
       },
     };
-    const eventBus = { announceCascade: jest.fn() };
+    const eventBus = { announceCascade: jest.fn(), noteForChat: jest.fn() };
     return {
       prisma,
       eventBus,
@@ -64,6 +64,12 @@ describe('ServiceTemplateService.delete', () => {
       { services: { id: string; previous: { entityId: string } }[] },
     ];
     expect(cause).toBe('serviceTemplate:t1');
+    // Its FAQ leaves the chat's knowledge
+    expect(eventBus.noteForChat).toHaveBeenCalledWith(
+      TENANT,
+      'service_template',
+      't1',
+    );
     expect(effects.services).toHaveLength(165);
     expect(effects.services[0]).toMatchObject({
       id: 's0',

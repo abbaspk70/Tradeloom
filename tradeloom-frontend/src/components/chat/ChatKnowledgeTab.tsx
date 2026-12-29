@@ -25,6 +25,13 @@ const SOURCES: {
   { source: 'business', label: 'Business', from: 'Your business profile: contacts and currency', href: '/settings', shown: () => true },
   { source: 'trade_in', label: 'Trade-in prices', from: 'What you pay for a device, as “up to”', href: '/trade-in', shown: (f) => f.includes('trade_in') },
   { source: 'faq', label: 'Your questions and answers', from: 'Written below', href: '/chat', shown: () => true },
+  {
+    source: 'service_type_faq',
+    label: 'Service types’ questions and answers',
+    from: 'The FAQ of active service types (entries about one service’s price or time are left out)',
+    href: '/service-templates',
+    shown: (f) => f.includes('catalog'),
+  },
   { source: 'web_page', label: 'Your web pages', from: 'Read from your website (below)', href: '/chat', shown: () => true },
 ];
 

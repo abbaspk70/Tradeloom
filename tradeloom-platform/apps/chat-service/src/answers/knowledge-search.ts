@@ -127,8 +127,11 @@ export class KnowledgeSearch {
 
 /**
  * The fact kinds a tool kind covers: a chat-only shop's own services (chat_service) are
- * services to the bot, so its tools and instructions stay the same for every plan
+ * services to the bot, and its service types' FAQ entries (service_type_faq) are
+ * questions and answers, so its tools and instructions stay the same for every plan
  */
 export function sourcesOf(kind: ChatKnowledgeSource): ChatKnowledgeSource[] {
-  return kind === 'service' ? ['service', 'chat_service'] : [kind];
+  if (kind === 'service') return ['service', 'chat_service'];
+  if (kind === 'faq') return ['faq', 'service_type_faq'];
+  return [kind];
 }

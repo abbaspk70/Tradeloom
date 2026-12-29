@@ -5,7 +5,10 @@ import { DEFAULT_TEXTS, PREVIEW_CONTENT, renderEmail } from './render-email';
 import type { EmailContent } from './render-email';
 import { footerLine, parseBody, renderText } from './text-format';
 import { firstName } from './trade-in-request';
-import { TRADELOOM_SENDER, TRADELOOM_TEXTS, weekName } from './tradeloom';
+import { TRADELOOM_LANGUAGES, tradeloomSender, weekName } from './tradeloom';
+
+const TRADELOOM_TEXTS = TRADELOOM_LANGUAGES.en.texts;
+const TRADELOOM_SENDER = tradeloomSender('en');
 
 const shop: Shop = {
   name: 'PhoneNeed',
@@ -769,10 +772,10 @@ describe('the chat’s weekly summary (Tradeloom’s own)', () => {
   });
 
   it('names a week across months and years in full', () => {
-    expect(weekName('2026-11-30', '2026-12-06')).toBe(
+    expect(weekName('2026-11-30', '2026-12-06', 'en-GB')).toBe(
       '30 November – 6 December 2026',
     );
-    expect(weekName('2026-12-28', '2027-01-03')).toBe(
+    expect(weekName('2026-12-28', '2027-01-03', 'en-GB')).toBe(
       '28 December 2026 – 3 January 2027',
     );
   });

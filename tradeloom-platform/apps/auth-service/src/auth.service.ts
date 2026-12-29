@@ -21,6 +21,7 @@ import {
   UserRole as SharedUserRole,
   getErrorMessage,
   getErrorStack,
+  uiLanguageOf,
 } from '@app/shared';
 import type {
   ChangePasswordDto,
@@ -144,6 +145,8 @@ export class AuthService {
           lastName: signupDto.lastName,
           tenantId: tenant.id,
           role: UserRole.TENANT_ADMIN, // The owner is always an admin
+          // The signup page's language, so the signup emails and screens follow it
+          language: signupDto.language ?? null,
           isOwner: true,
           // Approved at once (test stacks), the signup is the first sign-in
           lastLoginAt: autoApprove ? new Date() : null,
@@ -383,6 +386,7 @@ export class AuthService {
         tenantId: user.tenantId,
         kind: 'password_reset',
         to: user.email,
+        language: uiLanguageOf(user.language),
         data: { email: user.email, token: resetToken },
         ref: { resourceType: 'user', resourceId: user.id },
       });

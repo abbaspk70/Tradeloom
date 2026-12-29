@@ -26,7 +26,7 @@ const shop = (approval: string, features = ['catalog', 'chat']) => ({
 
 describe('SignupReviewService', () => {
   const prisma = {
-    user: { findMany: jest.fn() },
+    user: { findMany: jest.fn(), findFirst: jest.fn() },
     billingSettings: { findUnique: jest.fn() },
     tenant: {
       findMany: jest.fn(),
@@ -72,7 +72,7 @@ describe('SignupReviewService', () => {
       );
       expect(prisma.user.findMany).toHaveBeenCalledWith({
         where: { role: 'SUPER_ADMIN', isActive: true },
-        select: { email: true },
+        select: { email: true, language: true },
       });
       expect(emails.queue).toHaveBeenCalledTimes(2);
       expect(emails.queue).toHaveBeenCalledWith(
@@ -200,6 +200,8 @@ describe('SignupReviewService', () => {
         .mockResolvedValueOnce(shop('pending'))
         .mockResolvedValueOnce(shop('approved'));
       prisma.tenant.updateMany.mockResolvedValue({ count: 1 });
+      // The owner chose English: the email follows
+      prisma.user.findFirst.mockResolvedValue({ language: 'en' });
       const approved = await service.approve('t2', reviewer);
       expect(prisma.tenant.updateMany).toHaveBeenCalledWith({
         where: { id: 't2', approval: { not: 'approved' } },
@@ -215,6 +217,7 @@ describe('SignupReviewService', () => {
         expect.objectContaining({
           kind: 'signup_approved',
           to: 'sara@example.test',
+          language: 'en',
           data: { shopName: 'Fix Shop', firstName: 'Sara' },
         }),
       );

@@ -162,29 +162,29 @@ const placeholderValues = (
     case 'password_reset':
       return passwordResetValues(content.data, appUrl);
     case 'team_invite':
-      return teamInviteValues(content.data, appUrl);
+      return teamInviteValues(shop, content.data, appUrl);
     case 'signup_review_alert':
-      return signupReviewAlertValues(content.data, appUrl);
+      return signupReviewAlertValues(shop, content.data, appUrl);
     case 'signup_approved':
       return signupApprovedValues(content.data, appUrl);
     case 'signup_received':
-      return signupReceivedValues(content.data, appUrl);
+      return signupReceivedValues(shop, content.data, appUrl);
     case 'email_confirm':
       return emailConfirmValues(content.data, appUrl);
     case 'chat_usage_alert':
-      return chatUsageAlertValues(content.data, appUrl);
+      return chatUsageAlertValues(shop, content.data, appUrl);
     case 'chat_weekly_summary':
-      return chatWeeklySummaryValues(content.data, appUrl);
+      return chatWeeklySummaryValues(shop, content.data, appUrl);
     case 'billing_trial_ending':
-      return billingTrialEndingValues(content.data, appUrl);
+      return billingTrialEndingValues(shop, content.data, appUrl);
     case 'billing_payment_failed':
       return billingPaymentFailedValues(content.data, appUrl);
     case 'billing_access_ended':
-      return billingAccessEndedValues(content.data, appUrl);
+      return billingAccessEndedValues(shop, content.data, appUrl);
     case 'billing_pack_bought':
-      return billingPackBoughtValues(content.data, appUrl);
+      return billingPackBoughtValues(shop, content.data, appUrl);
     case 'billing_price_change':
-      return billingPriceChangeValues(content.data, appUrl);
+      return billingPriceChangeValues(shop, content.data, appUrl);
     default:
       // Emails 3–6
       return statusValues(shop, content.data);

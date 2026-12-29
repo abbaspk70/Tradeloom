@@ -1,4 +1,8 @@
-import type { SentEmailKind, TradeInRequestRecord } from '@tradeloom/contracts';
+import type {
+  SentEmailKind,
+  TradeInRequestRecord,
+  UiLanguage,
+} from '@tradeloom/contracts';
 
 // The emails notification-service sends (docs/design/emails.md; the kinds are
 // EMAIL_KINDS in @tradeloom/contracts). Each kind has one data type, so a producer
@@ -213,6 +217,11 @@ interface EmailJobOf<K extends SentEmailKind> {
   ref: EmailRef;
   /** Sent at most once per tenant and key (e.g. a request's final price) */
   onceKey?: string;
+  /**
+   * Tradeloom's own emails: the recipient's language (User.language, or the signup page's);
+   * absent: the shop's (its business profile). The shop's emails ignore it
+   */
+  language?: UiLanguage;
 }
 
 /** A job on the email queue */

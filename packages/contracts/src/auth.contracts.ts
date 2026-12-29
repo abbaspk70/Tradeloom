@@ -34,6 +34,16 @@ export const LoginSchema = z.strictObject({
 });
 export type LoginDto = z.infer<typeof LoginSchema>;
 
+// The dashboard's languages (docs/design/languages.md); the first is the default
+export const UI_LANGUAGES = ['sv', 'en'] as const;
+export const UiLanguageSchema = z.enum(UI_LANGUAGES);
+export type UiLanguage = z.infer<typeof UiLanguageSchema>;
+/** A stored language (User.language) as a UiLanguage; undefined when none or unknown */
+export const uiLanguageOf = (
+  value: string | null | undefined,
+): UiLanguage | undefined =>
+  UI_LANGUAGES.find((language) => language === value);
+
 // Combined signup: creates tenant + owner user in one step
 export const SignupSchema = z.strictObject({
   email: EmailSchema,
@@ -47,6 +57,9 @@ export const SignupSchema = z.strictObject({
   // The plan asked for (billing.md § 2): one the Plans screen offers; the shop starts with
   // its features and the operator can change it. Absent: DEFAULT_PLAN_KEY (Tradeloom)
   plan: PlanKeySchema.optional(),
+  // The signup page's language: the owner's (User.language), so their emails and screens
+  // follow it (docs/design/languages.md, step 3). Absent: the browser's, then Swedish
+  language: UiLanguageSchema.optional(),
 });
 export type SignupDto = z.infer<typeof SignupSchema>;
 
@@ -85,11 +98,6 @@ export const ResendVerificationSchema = z.strictObject({
   email: EmailSchema,
 });
 export type ResendVerificationDto = z.infer<typeof ResendVerificationSchema>;
-
-// The dashboard's languages (docs/design/languages.md); the first is the default
-export const UI_LANGUAGES = ['sv', 'en'] as const;
-export const UiLanguageSchema = z.enum(UI_LANGUAGES);
-export type UiLanguage = z.infer<typeof UiLanguageSchema>;
 
 export const UpdateProfileSchema = z.strictObject({
   firstName: optionalNotNull(z.string()),

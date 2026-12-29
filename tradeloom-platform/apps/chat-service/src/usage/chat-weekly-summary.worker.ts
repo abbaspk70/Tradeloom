@@ -17,6 +17,7 @@ import {
   shopDate,
   shopMidnight,
   shopWeekday,
+  uiLanguageOf,
   type EmailData,
 } from '@app/shared';
 import { monthAllowance, monthMessages, usageMonth } from './chat-month';
@@ -156,7 +157,7 @@ export class ChatWeeklySummary implements OnModuleInit, OnModuleDestroy {
       // Read-only: the shop's admins (auth-service's table), within the shop
       this.prisma.user.findMany({
         where: { tenantId, role: UserRole.TENANT_ADMIN, isActive: true },
-        select: { id: true, email: true },
+        select: { id: true, email: true, language: true },
       }),
     ]);
     if (admins.length === 0) {
@@ -177,6 +178,8 @@ export class ChatWeeklySummary implements OnModuleInit, OnModuleDestroy {
         tenantId,
         kind: 'chat_weekly_summary',
         to: admin.email,
+        // Each admin's language, else the shop's (docs/design/languages.md, step 3)
+        language: uiLanguageOf(admin.language),
         data,
         ref: { resourceType: 'chat_week', resourceId: week.from },
         // The user's id, never the address: a rerun of the week sends nothing twice

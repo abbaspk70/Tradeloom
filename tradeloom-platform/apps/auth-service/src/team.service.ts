@@ -357,9 +357,10 @@ export class TeamService {
         to: invite.email,
         data: {
           shopName: tenant?.name ?? '',
+          // Empty: the email says "an admin" in its language
           inviterName: actor
             ? `${actor.firstName} ${actor.lastName}`.trim()
-            : 'An admin',
+            : '',
           firstName: invite.firstName,
           token,
         },

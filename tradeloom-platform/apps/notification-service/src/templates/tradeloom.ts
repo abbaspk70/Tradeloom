@@ -1,149 +1,88 @@
 import { SHOP_TIME_ZONE } from '@app/shared';
-import type { EmailData, TradeloomEmailKind } from '@app/shared';
+import type {
+  EmailData,
+  Locale,
+  TradeloomEmailKind,
+  UiLanguage,
+} from '@app/shared';
 import type { Shop } from '../shop.service';
 import type { EmailText, EmailValues } from './text-format';
+import { TRADELOOM_EN } from './tradeloom-en';
+import { TRADELOOM_SV } from './tradeloom-sv';
 
 // Tradeloom's own emails (docs/design/emails.md, email 7; the team invitation; the
 // signup approval emails, docs/design/signup-approval.md): sent as Tradeloom, not as
-// the shop, in English like Tradeloom's screens; their texts are fixed (no Settings).
+// the shop; their texts are fixed (no Settings), one file per language
+// (docs/design/languages.md, step 3): the recipient's language, else the shop's.
 
-/** Tradeloom as the sender: its name on top and in the footer, no Reply-To */
-export const TRADELOOM_SENDER: Shop = {
+/** The sentences a value is built from, per language ("n" is the count already formatted) */
+export interface TradeloomPhrases {
+  /** The inviter, when the invitation has no name (the admin's account is gone) */
+  someAdmin: string;
+  reviewOpensOnConfirm: string;
+  reviewByHand: string;
+  usageNext: Record<80 | 100, string>;
+  buyMore: (link: string) => string;
+  conversations: (count: number, n: string) => string;
+  answers: (count: number, n: string) => string;
+  noLeads: string;
+  leads: (count: number, n: string) => string;
+  booked: (count: number, n: string) => string;
+  notAnswered: (count: number, n: string, link: string) => string;
+  monthUsage: (month: string, messages: string, allowance: string) => string;
+  endedWhy: Record<
+    EmailData['billing_access_ended']['reason'],
+    (plan: string, shop: string) => string
+  >;
+  dataKeptUntil: (day: string) => string;
+  dataKept: string;
+  interval: Record<EmailData['billing_price_change']['interval'], string>;
+  opensOnConfirm: (link: string) => string;
+  waitsForApproval: (link: string) => string;
+}
+
+/** One language's texts and phrases; `locale` formats its numbers and dates */
+export interface TradeloomLanguage {
+  locale: Locale;
+  texts: Record<TradeloomEmailKind, EmailText>;
+  phrases: TradeloomPhrases;
+}
+
+export const TRADELOOM_LANGUAGES: Record<UiLanguage, TradeloomLanguage> = {
+  sv: TRADELOOM_SV,
+  en: TRADELOOM_EN,
+};
+
+/** A shop's language as Tradeloom's emails have it: its business profile's locale */
+export const languageOfLocale = (locale: Locale): UiLanguage =>
+  locale.startsWith('en') ? 'en' : 'sv';
+
+/** Tradeloom as the sender, in a language: its name on top and in the footer, no Reply-To */
+export const tradeloomSender = (language: UiLanguage): Shop => ({
   name: 'Tradeloom',
   email: null,
   website: null,
   phone: null,
-  locale: 'en-GB',
+  locale: TRADELOOM_LANGUAGES[language].locale,
   currency: 'SEK',
   address: null,
-};
+});
 
-export const TRADELOOM_TEXTS: Record<TradeloomEmailKind, EmailText> = {
-  password_reset: {
-    subject: 'Reset your Tradeloom password',
-    body: `Someone asked to reset the password of your Tradeloom account ({email}).
-
-Reset it here: {reset_link}
-
-The link works once, for 1 hour.
-
-If it was not you, ignore this email; your password stays as it is.`,
-  },
-  team_invite: {
-    subject: '{inviter_name} invited you to {shop_name} on Tradeloom',
-    body: `Hi {first_name},
-
-{inviter_name} invited you to work with {shop_name} on Tradeloom.
-
-Accept the invitation and choose your password here: {invite_link}
-
-The link works once, for 7 days.
-
-If you did not expect this, ignore this email.`,
-  },
-  signup_review_alert: {
-    subject: 'New Tradeloom signup: {shop_name}',
-    body: `{owner_name} ({owner_email}) signed up {shop_name} on Tradeloom, plan {plan}.
-
-{what_now} {signups_link}`,
-  },
-  signup_approved: {
-    subject: 'Your Tradeloom account is approved',
-    body: `Hi {first_name},
-
-{shop_name} is approved on Tradeloom. Sign in here: {login_link}`,
-  },
-  signup_received: {
-    subject: 'We got your Tradeloom signup for {shop_name}',
-    body: `Hi {first_name},
-
-Thank you for signing up {shop_name} on Tradeloom. {next_step}
-
-The link works once, for 7 days.
-
-If you did not sign up, ignore this email.`,
-  },
-  email_confirm: {
-    subject: 'Confirm your email for Tradeloom',
-    body: `Hi {first_name},
-
-Please confirm the email address of your Tradeloom account here: {confirm_link}
-
-The link works once, for 7 days.
-
-If you did not ask for this, ignore this email.`,
-  },
-  chat_usage_alert: {
-    subject: "{shop_name}: the chat has used {percent} % of {month}'s messages",
-    body: `The chat on {shop_name}'s website has answered {messages} of the {allowance} messages your plan includes for {month}.
-
-{what_now}
-
-See the chat's usage: {usage_link}`,
-  },
-  chat_weekly_summary: {
-    subject: '{shop_name}: your chat last week ({week})',
-    body: `Here is what the chat on {shop_name}'s website did from {week}.
-
-**{answers}**
-
-{leads}
-
-{not_answered}
-
-{month_usage}
-
-See the leads: {leads_link}
-
-You get this email every Monday when your chat had visitors. To stop it, turn off Weekly summary under Chat → Settings: {settings_link}`,
-  },
-  billing_trial_ending: {
-    subject: '{shop_name}: your Tradeloom trial ends on {ends_on}',
-    body: `Your trial of {plan_name} for {shop_name} ends on {ends_on}.
-
-Choose a plan to keep everything working: {billing_link}
-
-Without a plan, Tradeloom keeps your shop's data, but its screens stop and the chat on your website only takes contact requests (sent to you by email) until you choose one.`,
-  },
-  billing_payment_failed: {
-    subject: "{shop_name}: we couldn't take your Tradeloom payment",
-    body: `The payment for {plan_name} for {shop_name} failed.
-
-Update your card under Manage billing: {billing_link}
-
-Your plan keeps working for {grace_days} days. If the payment still fails then, the plan ends; your shop's data is kept.`,
-  },
-  billing_access_ended: {
-    subject: '{shop_name}: your Tradeloom plan has ended',
-    body: `{why}
-
-{data_kept} If your plan had the chat, the chat on your website now only takes contact requests, sent to you by email, without answering questions.
-
-Choose a plan to start again: {billing_link}`,
-  },
-  billing_pack_bought: {
-    subject: '{shop_name}: {messages} extra chat messages for {month}',
-    body: `{messages} extra chat messages are added to {shop_name}'s chat for {month}. The chat answers again at once if it had used all its messages.
-
-Stripe sends the receipt and invoice separately. See your billing: {billing_link}`,
-  },
-  billing_price_change: {
-    subject: '{shop_name}: the price of {plan_name} changes on {moves_on}',
-    body: `From {moves_on}, {plan_name} for {shop_name} costs {new_price} a {interval} excl. VAT, instead of {old_price}.
-
-The new price is charged from your first payment after that day. Nothing else about your plan changes.
-
-To change plan or cancel before then, go to Billing: {billing_link}`,
-  },
+/** The language and its formatting, from the sender `tradeloomSender` made */
+const languageOf = (sender: Shop) => {
+  const language = TRADELOOM_LANGUAGES[languageOfLocale(sender.locale)];
+  const number = (value: number) => value.toLocaleString(language.locale);
+  return { ...language, number };
 };
 
 /** The accept page with the token (docs/design/team-members.md) */
 export const teamInviteValues = (
+  sender: Shop,
   data: EmailData['team_invite'],
   appUrl: string,
 ): EmailValues => ({
   shop_name: data.shopName,
-  inviter_name: data.inviterName,
+  inviter_name: data.inviterName || languageOf(sender).phrases.someAdmin,
   first_name: data.firstName,
   invite_link: `${appUrl}/accept-invite?token=${encodeURIComponent(data.token)}`,
 });
@@ -159,28 +98,26 @@ export const passwordResetValues = (
 
 /** The Signups screen, where a super admin approves the shop */
 export const signupReviewAlertValues = (
+  sender: Shop,
   data: EmailData['signup_review_alert'],
   appUrl: string,
-): EmailValues => ({
-  shop_name: data.shopName,
-  owner_name: data.ownerName,
-  owner_email: data.ownerEmail,
-  plan: data.plan ?? 'Tradeloom',
-  what_now: data.opensOnConfirm
-    ? 'No action needed: signups are not approved by hand, so the shop opens when its owner confirms the email. It is on the Signups screen:'
-    : 'Nobody of the shop can sign in until you approve it:',
-  signups_link: `${appUrl}/owner/signups`,
-});
-
-// What happens at each step, in the shop admin's words
-const USAGE_ALERT_NEXT: Record<80 | 100, string> = {
-  80: 'When all are used, the chat shows visitors the contact form instead of answering until the month ends. Visitors can still reach you that way.',
-  100: 'Until the month ends, the chat shows visitors the contact form instead of answering. Their messages and contact forms are kept.',
+): EmailValues => {
+  const { phrases } = languageOf(sender);
+  return {
+    shop_name: data.shopName,
+    owner_name: data.ownerName,
+    owner_email: data.ownerEmail,
+    plan: data.plan ?? 'Tradeloom',
+    what_now: data.opensOnConfirm
+      ? phrases.reviewOpensOnConfirm
+      : phrases.reviewByHand,
+    signups_link: `${appUrl}/owner/signups`,
+  };
 };
 
-/** "2026-12" → "December 2026" (Tradeloom's emails are in English) */
-const monthName = (month: string) =>
-  new Date(`${month}-01T00:00:00Z`).toLocaleDateString('en-GB', {
+/** "2026-12" → "December 2026" / "december 2026" */
+const monthName = (month: string, locale: Locale) =>
+  new Date(`${month}-01T00:00:00Z`).toLocaleDateString(locale, {
     month: 'long',
     year: 'numeric',
     timeZone: 'UTC',
@@ -188,27 +125,30 @@ const monthName = (month: string) =>
 
 /** The Usage tab of the shop's Chat screen */
 export const chatUsageAlertValues = (
+  sender: Shop,
   data: EmailData['chat_usage_alert'],
   appUrl: string,
-): EmailValues => ({
-  shop_name: data.shopName,
-  percent: String(data.percent),
-  messages: data.messages.toLocaleString('en-GB'),
-  allowance: data.allowance.toLocaleString('en-GB'),
-  month: monthName(data.month),
-  what_now: `${USAGE_ALERT_NEXT[data.percent]}\n\nTo answer more this month, buy extra messages under Settings → Billing: ${billingLink(appUrl)}`,
-  usage_link: `${appUrl}/chat?tab=usage`,
-});
+): EmailValues => {
+  const { phrases, locale, number } = languageOf(sender);
+  return {
+    shop_name: data.shopName,
+    percent: String(data.percent),
+    messages: number(data.messages),
+    allowance: number(data.allowance),
+    month: monthName(data.month, locale),
+    what_now: `${phrases.usageNext[data.percent]}\n\n${phrases.buyMore(billingLink(appUrl))}`,
+    usage_link: `${appUrl}/chat?tab=usage`,
+  };
+};
 
-/** "1 lead", "3 leads" */
-const counted = (count: number, one: string, many: string) =>
-  `${count.toLocaleString('en-GB')} ${count === 1 ? one : many}`;
-
-/** "21–27 December 2026", "28 December 2026 – 3 January 2027" (the week's first and last day, UTC) */
-export function weekName(from: string, to: string): string {
+/**
+ * "21–27 December 2026", "28 December 2026 – 3 January 2027" (the week's first and last
+ * day, UTC), in the locale's month names
+ */
+export function weekName(from: string, to: string, locale: Locale): string {
   const [first, last] = [from, to].map((day) => new Date(`${day}T00:00:00Z`));
   const day = (date: Date, parts: Intl.DateTimeFormatOptions) =>
-    date.toLocaleDateString('en-GB', { ...parts, timeZone: 'UTC' });
+    date.toLocaleDateString(locale, { ...parts, timeZone: 'UTC' });
   const full = { day: 'numeric', month: 'long', year: 'numeric' } as const;
   if (first.getUTCFullYear() !== last.getUTCFullYear()) {
     return `${day(first, full)} – ${day(last, full)}`;
@@ -221,32 +161,44 @@ export function weekName(from: string, to: string): string {
 
 /** Last week's chat: counts only, links to the screens that act on them */
 export const chatWeeklySummaryValues = (
+  sender: Shop,
   data: EmailData['chat_weekly_summary'],
   appUrl: string,
-): EmailValues => ({
-  shop_name: data.shopName,
-  week: weekName(data.from, data.to),
-  answers: `${counted(data.conversations, 'conversation', 'conversations')}, ${counted(data.answered, 'answer', 'answers')}`,
-  leads:
-    data.leads === 0
-      ? 'No contact requests.'
-      : `${counted(data.leads, 'contact request', 'contact requests')} came in${data.booked > 0 ? `, ${counted(data.booked, 'booking', 'bookings')} confirmed` : ''}.`,
-  // Nothing when every question had an answer: the line is dropped
-  not_answered:
-    data.notAnswered === 0
-      ? ''
-      : `${counted(data.notAnswered, 'question', 'questions')} had no answer in your information. Add the answers so the chat knows next time: ${appUrl}/chat/unanswered`,
-  month_usage: `${monthName(data.month)} so far: ${data.messages.toLocaleString('en-GB')} of ${data.allowance.toLocaleString('en-GB')} messages.`,
-  leads_link: `${appUrl}/chat/leads`,
-  settings_link: `${appUrl}/chat?tab=settings`,
-});
+): EmailValues => {
+  const { phrases, locale, number } = languageOf(sender);
+  return {
+    shop_name: data.shopName,
+    week: weekName(data.from, data.to, locale),
+    answers: `${phrases.conversations(data.conversations, number(data.conversations))}, ${phrases.answers(data.answered, number(data.answered))}`,
+    leads:
+      data.leads === 0
+        ? phrases.noLeads
+        : `${phrases.leads(data.leads, number(data.leads))}${data.booked > 0 ? phrases.booked(data.booked, number(data.booked)) : ''}.`,
+    // Nothing when every question had an answer: the line is dropped
+    not_answered:
+      data.notAnswered === 0
+        ? ''
+        : phrases.notAnswered(
+            data.notAnswered,
+            number(data.notAnswered),
+            `${appUrl}/chat/unanswered`,
+          ),
+    month_usage: phrases.monthUsage(
+      monthName(data.month, locale),
+      number(data.messages),
+      number(data.allowance),
+    ),
+    leads_link: `${appUrl}/chat/leads`,
+    settings_link: `${appUrl}/chat?tab=settings`,
+  };
+};
 
 /** Settings → Billing, where an admin chooses a plan or updates the card */
 const billingLink = (appUrl: string) => `${appUrl}/settings?tab=billing`;
 
-/** "2027-01-10T…" → "10 January 2027" (the day the trial ends, on the shop's clock) */
-const dayName = (iso: string) =>
-  new Date(iso).toLocaleDateString('en-GB', {
+/** "2027-01-10T…" → "10 January 2027" / "10 januari 2027" (on the shop's clock) */
+const dayName = (iso: string, locale: Locale) =>
+  new Date(iso).toLocaleDateString(locale, {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
@@ -254,12 +206,13 @@ const dayName = (iso: string) =>
   });
 
 export const billingTrialEndingValues = (
+  sender: Shop,
   data: EmailData['billing_trial_ending'],
   appUrl: string,
 ): EmailValues => ({
   shop_name: data.shopName,
   plan_name: data.planName,
-  ends_on: dayName(data.endsAt),
+  ends_on: dayName(data.endsAt, sender.locale),
   billing_link: billingLink(appUrl),
 });
 
@@ -273,61 +226,62 @@ export const billingPaymentFailedValues = (
   billing_link: billingLink(appUrl),
 });
 
-const ENDED_WHY: Record<
-  EmailData['billing_access_ended']['reason'],
-  (plan: string, shop: string) => string
-> = {
-  trial: (plan, shop) =>
-    `The trial of ${plan} for ${shop} has ended without a plan being chosen.`,
-  payment: (plan, shop) =>
-    `The payment for ${plan} for ${shop} failed again after the grace days, so the plan has ended.`,
-  cancelled: (plan, shop) =>
-    `The ${plan} plan for ${shop} was cancelled and has now ended.`,
-};
-
 export const billingAccessEndedValues = (
+  sender: Shop,
   data: EmailData['billing_access_ended'],
   appUrl: string,
-): EmailValues => ({
-  shop_name: data.shopName,
-  why: ENDED_WHY[data.reason](data.planName, data.shopName),
-  data_kept: data.deletesAt
-    ? `Tradeloom keeps your shop's data until ${dayName(data.deletesAt)}; then the shop and its data are deleted.`
-    : "Tradeloom keeps your shop's data.",
-  billing_link: billingLink(appUrl),
-});
+): EmailValues => {
+  const { phrases, locale } = languageOf(sender);
+  return {
+    shop_name: data.shopName,
+    why: phrases.endedWhy[data.reason](data.planName, data.shopName),
+    data_kept: data.deletesAt
+      ? phrases.dataKeptUntil(dayName(data.deletesAt, locale))
+      : phrases.dataKept,
+    billing_link: billingLink(appUrl),
+  };
+};
 
 export const billingPackBoughtValues = (
+  sender: Shop,
   data: EmailData['billing_pack_bought'],
   appUrl: string,
-): EmailValues => ({
-  shop_name: data.shopName,
-  messages: data.messages.toLocaleString('en-GB'),
-  month: monthName(data.month),
-  billing_link: billingLink(appUrl),
-});
+): EmailValues => {
+  const { locale, number } = languageOf(sender);
+  return {
+    shop_name: data.shopName,
+    messages: number(data.messages),
+    month: monthName(data.month, locale),
+    billing_link: billingLink(appUrl),
+  };
+};
 
-/** Minor units as on the screens: "495 kr", "€49.50" */
-const priceText = (amount: number, currency: 'SEK' | 'EUR') => {
-  const units = (amount / 100).toLocaleString('en-GB', {
+/** Minor units as on the screens: "495 kr", "€49.50" / "49,50 €" */
+const priceText = (amount: number, currency: 'SEK' | 'EUR', locale: Locale) => {
+  const units = (amount / 100).toLocaleString(locale, {
     maximumFractionDigits: 2,
     minimumFractionDigits: amount % 100 === 0 ? 0 : 2,
   });
-  return currency === 'SEK' ? `${units} kr` : `€${units}`;
+  if (currency === 'SEK') return `${units} kr`;
+  return locale === 'en-GB' ? `€${units}` : `${units} €`;
 };
 
 export const billingPriceChangeValues = (
+  sender: Shop,
   data: EmailData['billing_price_change'],
   appUrl: string,
-): EmailValues => ({
-  shop_name: data.shopName,
-  plan_name: data.planName,
-  old_price: priceText(data.from, data.currency),
-  new_price: priceText(data.to, data.currency),
-  interval: data.interval,
-  moves_on: dayName(data.movesAt),
-  billing_link: billingLink(appUrl),
-});
+): EmailValues => {
+  const { phrases, locale } = languageOf(sender);
+  return {
+    shop_name: data.shopName,
+    plan_name: data.planName,
+    old_price: priceText(data.from, data.currency, locale),
+    new_price: priceText(data.to, data.currency, locale),
+    interval: phrases.interval[data.interval],
+    moves_on: dayName(data.movesAt, locale),
+    billing_link: billingLink(appUrl),
+  };
+};
 
 export const signupApprovedValues = (
   data: EmailData['signup_approved'],
@@ -343,17 +297,19 @@ const confirmLink = (token: string, appUrl: string): string =>
   `${appUrl}/verify-email?token=${encodeURIComponent(token)}`;
 
 export const signupReceivedValues = (
+  sender: Shop,
   data: EmailData['signup_received'],
   appUrl: string,
 ): EmailValues => {
+  const { phrases } = languageOf(sender);
   const link = confirmLink(data.token, appUrl);
   return {
     shop_name: data.shopName,
     first_name: data.firstName,
     // One value with the link in it: the two cases differ in more than a sentence
     next_step: data.opensOnConfirm
-      ? `Your shop opens, with its free trial, as soon as you confirm your email address here: ${link}`
-      : `We look at every new shop before it opens, and email you as soon as yours is approved.\n\nMeanwhile, please confirm your email address here: ${link}`,
+      ? phrases.opensOnConfirm(link)
+      : phrases.waitsForApproval(link),
   };
 };
 

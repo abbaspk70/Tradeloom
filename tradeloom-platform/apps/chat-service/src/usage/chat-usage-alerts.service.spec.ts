@@ -57,7 +57,7 @@ describe('ChatUsageAlerts', () => {
     });
     expect(prisma.user.findMany).toHaveBeenCalledWith({
       where: { tenantId: 't1', role: 'TENANT_ADMIN', isActive: true },
-      select: { email: true },
+      select: { email: true, language: true },
     });
     expect(outbox.queue).toHaveBeenCalledTimes(2);
     expect(outbox.queue).toHaveBeenCalledWith(

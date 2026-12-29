@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { EmailOutbox, PrismaService } from '@app/shared';
+import { EmailOutbox, PrismaService, uiLanguageOf } from '@app/shared';
 import type { EmailData, EmailJob } from '@app/shared';
 import { UserRole } from '@prisma/client';
 
@@ -36,7 +36,7 @@ export class BillingEmailsService {
       }),
       this.prisma.user.findMany({
         where: { tenantId, role: UserRole.TENANT_ADMIN, isActive: true },
-        select: { email: true },
+        select: { email: true, language: true },
       }),
     ]);
     if (admins.length === 0) {
@@ -49,6 +49,8 @@ export class BillingEmailsService {
         tenantId,
         kind,
         to: admin.email,
+        // Each admin's language, else the shop's (docs/design/languages.md, step 3)
+        language: uiLanguageOf(admin.language),
         data: { ...data, shopName: tenant.name },
         ref: { resourceType: 'subscription', resourceId: tenantId },
       } as unknown as EmailJob;

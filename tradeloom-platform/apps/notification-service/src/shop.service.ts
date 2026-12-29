@@ -35,6 +35,15 @@ export class ShopService {
     return { ...shop, address };
   }
 
+  /** The business profile's language (Swedish without a profile) */
+  async locale(tenantId: string): Promise<Locale> {
+    const profile = await this.prisma.businessProfile.findUnique({
+      where: { tenantId },
+      select: { locale: true },
+    });
+    return profileLocale(profile);
+  }
+
   private async loadAddress(tenantId: string): Promise<string | null> {
     const location = await this.prisma.shopLocation.findFirst({
       where: { tenantId, isActive: true },

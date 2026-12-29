@@ -19,7 +19,7 @@ jest.mock('bullmq', () => {
 
 describe('EmailWorkerService', () => {
   const log = { start: jest.fn(), sent: jest.fn(), failed: jest.fn() };
-  const shops = { load: jest.fn() };
+  const shops = { load: jest.fn(), locale: jest.fn() };
   const templates = { textFor: jest.fn() };
   const sender = { deliver: jest.fn() };
   const config = { getOrThrow: () => 'https://app.example/' };
@@ -159,9 +159,11 @@ describe('EmailWorkerService', () => {
         to: 'owner@example.com',
         data: { email: 'owner@example.com', token: 'tok' },
         ref: { resourceType: 'user', resourceId: 'u1' },
+        language: 'en',
       }),
     );
     expect(shops.load).not.toHaveBeenCalled();
+    expect(shops.locale).not.toHaveBeenCalled();
     expect(templates.textFor).not.toHaveBeenCalled();
     expect(sender.deliver).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -169,6 +171,26 @@ describe('EmailWorkerService', () => {
         to: 'owner@example.com',
         replyTo: undefined,
         subject: 'Reset your Tradeloom password',
+      }),
+    );
+  });
+
+  it('sends Tradeloom’s own email in the shop’s language when the person chose none', async () => {
+    shops.locale.mockResolvedValue('sv-SE');
+    await worker.process(
+      jobOf({
+        tenantId: 't1',
+        kind: 'password_reset',
+        to: 'owner@example.com',
+        data: { email: 'owner@example.com', token: 'tok' },
+        ref: { resourceType: 'user', resourceId: 'u1' },
+      }),
+    );
+    expect(shops.locale).toHaveBeenCalledWith('t1');
+    expect(sender.deliver).toHaveBeenCalledWith(
+      expect.objectContaining({
+        fromName: 'Tradeloom',
+        subject: 'Återställ ditt lösenord till Tradeloom',
       }),
     );
   });

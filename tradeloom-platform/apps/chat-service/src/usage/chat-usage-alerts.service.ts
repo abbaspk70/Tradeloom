@@ -5,6 +5,7 @@ import {
   PrismaService,
   getErrorMessage,
   getErrorStack,
+  uiLanguageOf,
 } from '@app/shared';
 import { monthMessages, usageMonth } from './chat-month';
 
@@ -113,7 +114,7 @@ export class ChatUsageAlerts {
     // Read-only: the shop's admins (auth-service's table), within the shop
     const admins = await this.prisma.user.findMany({
       where: { tenantId, role: UserRole.TENANT_ADMIN, isActive: true },
-      select: { email: true },
+      select: { email: true, language: true },
     });
     if (admins.length === 0) {
       this.logger.warn({ event: 'chat_usage_alert_no_admin', tenantId });
@@ -124,6 +125,8 @@ export class ChatUsageAlerts {
         tenantId,
         kind: 'chat_usage_alert',
         to: admin.email,
+        // Each admin's language, else the shop's (docs/design/languages.md, step 3)
+        language: uiLanguageOf(admin.language),
         data,
         ref: { resourceType: 'chat_month', resourceId: data.month },
       });

@@ -26,6 +26,7 @@ describe('EmailVerificationService', () => {
     tenantId: 't1',
     email: 'owner@example.test',
     firstName: 'Ada',
+    language: null,
   };
 
   beforeEach(() => {

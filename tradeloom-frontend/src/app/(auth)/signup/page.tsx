@@ -27,7 +27,8 @@ function SignupForm() {
   const t = useTranslations('auth.signup');
   const tc = useTranslations('common');
   const tf = useTranslations('features');
-  const localeTag = UI_LOCALE_TAGS[useLocale()];
+  const language = useLocale();
+  const localeTag = UI_LOCALE_TAGS[language];
   const { signup } = useAuth();
   // The plans the owner offers (Plans screen); a link can choose one (/signup?plan=chat),
   // and the operator can change it on approval
@@ -101,6 +102,8 @@ function SignupForm() {
         companyName: formData.companyName,
         companySlug: formData.companySlug,
         plan: plan ?? undefined,
+        // The owner's language from now on: their emails and screens follow it
+        language,
       });
       if (result !== 'signed-in') setWaiting(result);
     } catch (err) {

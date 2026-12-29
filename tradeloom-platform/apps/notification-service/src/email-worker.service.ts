@@ -22,7 +22,11 @@ import { ShopService, type Shop } from './shop.service';
 import { SmtpSender } from './smtp-sender.service';
 import { renderEmail } from './templates/render-email';
 import type { EmailText } from './templates/text-format';
-import { TRADELOOM_SENDER, TRADELOOM_TEXTS } from './templates/tradeloom';
+import {
+  TRADELOOM_LANGUAGES,
+  languageOfLocale,
+  tradeloomSender,
+} from './templates/tradeloom';
 
 const connection = () => ({
   host: REDIS_CONFIG.host,
@@ -119,12 +123,21 @@ export class EmailWorkerService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  /** The shop's email in its text, or Tradeloom's own (fixed text, sent as Tradeloom) */
+  /**
+   * The shop's email in its text, or Tradeloom's own (fixed text, sent as Tradeloom) in the
+   * recipient's language, else the shop's (docs/design/languages.md, step 3)
+   */
   private async senderAndText(
     email: EmailJob,
   ): Promise<{ shop: Shop; text: EmailText }> {
     if (isTradeloomEmail(email.kind)) {
-      return { shop: TRADELOOM_SENDER, text: TRADELOOM_TEXTS[email.kind] };
+      const language =
+        email.language ??
+        languageOfLocale(await this.shops.locale(email.tenantId));
+      return {
+        shop: tradeloomSender(language),
+        text: TRADELOOM_LANGUAGES[language].texts[email.kind],
+      };
     }
     const [shop, text] = await Promise.all([
       this.shops.load(email.tenantId),

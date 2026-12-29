@@ -1,6 +1,6 @@
 # The dashboard's languages
 
-Noted 2026-12-29 (Known Debt → Dashboard language). Status: **step 1 built 2026-12-29**, step 2 built 2026-12-29 (2a the Chat screens, 2b Settings); not deployed.
+Noted 2026-12-29 (Known Debt → Dashboard language). Status: **step 1 built 2026-12-29**, step 2 built 2026-12-29 (2a the Chat screens, 2b Settings), step 3 built 2026-12-29 (Tradeloom's emails to the shop); not deployed.
 
 ## Problem
 
@@ -82,6 +82,21 @@ too, and reworded while their screens are moved, not in a separate pass first.
    Swedish already, visitor-facing) and the API's error messages (step 4); the trade-in
    request's email list keeps its English kind names until the Trade-in screens move.
 3. Tradeloom's own emails to the shop, in the shop's language (as the visitor emails are).
+   **Built 2026-12-29**: every email Tradeloom sends as itself (password reset, invitation,
+   the signup emails, confirm email, chat usage and weekly summary, the billing emails) in
+   Swedish and English. Each email goes in **its recipient's language** (`User.language`,
+   Settings → Profile), else the shop's (its business profile's language), else Swedish
+   (decided 2026-12-29, answering the open question below): every admin gets the usage and
+   billing emails in their own language. An invitation goes in the shop's language (the
+   person has no account yet); the owner's language is the signup page's (stored as
+   `User.language`, so later emails and screens follow it). The producers put the language
+   in the job (`EmailJob.language`, optional: a job without it, also one queued before this,
+   gets the shop's). The texts live in notification-service, one file per language
+   (`templates/tradeloom-en.ts`, `tradeloom-sv.ts`, with the sentences values are built
+   from; a spec checks both have every email with the same placeholders): the backend
+   cannot read the frontend's message files, and an email is a whole text with
+   placeholders, not screen labels. The emails to customers and visitors stay the shop's
+   own texts (Settings → E-postmallar).
 4. Error messages: codes from the API, texts in the message files.
 5. The catalogue screens (Chat Pro): entities, pages, services, service types.
 6. Later or never: the full plan's integration screens; the owner area (the operator only)
@@ -92,6 +107,7 @@ the Swedish screens of that step.
 
 ## Open
 
-- Whether a person's language or the shop's decides the emails to the shop.
+- ~~Whether a person's language or the shop's decides the emails to the shop.~~ The
+  person's, else the shop's (step 3, 2026-12-29).
 - A shop-wide default language (for people who have not chosen one): today the browser's,
   then Swedish. Add one if shops ask for it.

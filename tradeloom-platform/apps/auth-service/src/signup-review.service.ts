@@ -15,6 +15,7 @@ import {
   shopPlanSelect,
   toPage,
   toShopPlan,
+  uiLanguageOf,
 } from '@app/shared';
 import type {
   SignupReview,
@@ -127,7 +128,7 @@ export class SignupReviewService {
   ): Promise<void> {
     const reviewers = await this.prisma.user.findMany({
       where: { role: UserRole.SUPER_ADMIN, isActive: true },
-      select: { email: true },
+      select: { email: true, language: true },
     });
     if (reviewers.length === 0) {
       this.logger.warn({
@@ -143,6 +144,7 @@ export class SignupReviewService {
             tenantId: tenant.id,
             kind: 'signup_review_alert',
             to: reviewer.email,
+            language: uiLanguageOf(reviewer.language),
             data: {
               shopName: tenant.name,
               ownerName: `${owner.firstName} ${owner.lastName}`,
@@ -199,10 +201,16 @@ export class SignupReviewService {
         reviewerId: reviewer.reviewerId,
       });
       if (approved.owner) {
+        // The owner's language for the email (not in the screen's answer)
+        const owner = await this.prisma.user.findFirst({
+          where: { tenantId, email: approved.owner.email },
+          select: { language: true },
+        });
         await this.emails.queue({
           tenantId,
           kind: 'signup_approved',
           to: approved.owner.email,
+          language: uiLanguageOf(owner?.language),
           data: {
             shopName: approved.name,
             firstName: approved.owner.firstName,

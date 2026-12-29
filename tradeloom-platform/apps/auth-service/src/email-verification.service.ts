@@ -1,6 +1,11 @@
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { randomBytes } from 'crypto';
-import { EmailOutbox, PrismaService, getErrorMessage } from '@app/shared';
+import {
+  EmailOutbox,
+  PrismaService,
+  getErrorMessage,
+  uiLanguageOf,
+} from '@app/shared';
 import type {
   ResendVerificationDto,
   VerifyEmailDto,
@@ -29,6 +34,8 @@ interface ConfirmUser {
   tenantId: string;
   email: string;
   firstName: string;
+  /** The person's language (User.language): the email's */
+  language: string | null;
 }
 
 /**
@@ -67,6 +74,7 @@ export class EmailVerificationService {
       await this.emails.queue({
         tenantId: user.tenantId,
         to: user.email,
+        language: uiLanguageOf(user.language),
         ref: { resourceType: 'user', resourceId: user.id },
         ...(email.kind === 'signup_received'
           ? {
@@ -142,6 +150,7 @@ export class EmailVerificationService {
         tenantId: true,
         email: true,
         firstName: true,
+        language: true,
         emailVerifiedAt: true,
         emailVerificationToken: { select: { createdAt: true } },
       },

@@ -75,10 +75,18 @@ export function AttributeValueManager({ attribute, onBack }: AttributeValueManag
     const token = getToken();
     if (!token) return;
 
+    // Typed by hand: a mistake is the user's to fix, not an unhandled error that shows nothing
+    let meta: CreateAttributeValueData['meta'];
+    try {
+      meta = formData.meta ? JSON.parse(formData.meta) : undefined;
+    } catch {
+      setError(t('metaNotJson', { example: '{"hex": "#000000"}' }));
+      return;
+    }
     const data: CreateAttributeValueData | UpdateAttributeValueData = {
       value: formData.value,
       label: formData.label,
-      meta: formData.meta ? JSON.parse(formData.meta) : undefined,
+      meta,
     };
 
     try {

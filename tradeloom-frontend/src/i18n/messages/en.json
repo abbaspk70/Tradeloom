@@ -797,6 +797,7 @@
       "labelPlaceholder": "for example Black, 128 GB, Yes",
       "labelHint": "What people see",
       "meta": "Metadata (optional JSON)",
+      "metaNotJson": "The metadata is not valid JSON, for example {example}",
       "empty": "No values yet. Add the first one.",
       "confirmDelete": "Delete this value?",
       "loadFailed": "The values could not be loaded",

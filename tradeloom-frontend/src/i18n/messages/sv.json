@@ -797,6 +797,7 @@
       "labelPlaceholder": "till exempel Svart, 128 GB, Ja",
       "labelHint": "Det som visas",
       "meta": "Metadata (valfri JSON)",
+      "metaNotJson": "Metadatan är inte giltig JSON, till exempel {example}",
       "empty": "Inga värden än. Lägg till det första.",
       "confirmDelete": "Ta bort värdet?",
       "loadFailed": "Värdena kunde inte laddas",

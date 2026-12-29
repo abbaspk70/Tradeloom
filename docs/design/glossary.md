@@ -1,6 +1,6 @@
 # Glossary: the product's terms in English and Swedish
 
-**Approved 2026-12-29** (the recommended choice of each Decide), ([languages.md](languages.md) → Glossary). Every
+**Approved 2026-12-29** ([languages.md](languages.md) → Glossary). Every
 screen, email and error message uses these words and no others for these ideas.
 
 How Swedish texts are written: plain and short, the reader as "du" (never "ni"), as the

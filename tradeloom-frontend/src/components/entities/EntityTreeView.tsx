@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'use-intl';
 import React, { useState, useCallback, useEffect } from 'react';
 import type { EntityTreeNode } from '@/types';
 import { descendantIds, findInTree, flattenTree } from '@/lib/tree';
@@ -279,6 +280,7 @@ function TreeNode({
   expandedIds,
   onToggleExpanded,
 }: TreeNodeProps) {
+  const t = useTranslations('entities.treeView');
   const hasChildren = node.children && node.children.length > 0;
   const isExpanded = expandedIds.has(node.id);
   const isSelected = node.id === selectedId;
@@ -350,7 +352,7 @@ function TreeNode({
             e.stopPropagation();
             onToggleExpanded(node.id);
           }}
-          aria-label={isExpanded ? `Collapse ${node.name}` : `Expand ${node.name}`}
+          aria-label={isExpanded ? t('collapse', { name: node.name }) : t('expand', { name: node.name })}
           aria-expanded={isExpanded}
           tabIndex={hasChildren ? undefined : -1}
           className={`p-0.5 rounded hover:bg-gray-200 ${!hasChildren ? 'invisible' : ''}`}
@@ -394,8 +396,8 @@ function TreeNode({
           <button
             onClick={(e) => { e.stopPropagation(); onAddChild(node.id); }}
             className="p-1 rounded hover:bg-gray-200 text-gray-500 hover:text-gray-700"
-            title="Add child"
-            aria-label={`Add child ${node.name}`}
+            title={t('addChild')}
+            aria-label={t('addChildTo', { name: node.name })}
           >
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
@@ -404,8 +406,8 @@ function TreeNode({
           <button
             onClick={(e) => { e.stopPropagation(); onEdit(node); }}
             className="p-1 rounded hover:bg-gray-200 text-gray-500 hover:text-gray-700"
-            title="Edit"
-            aria-label={`Edit ${node.name}`}
+            title={t('edit')}
+            aria-label={t('editName', { name: node.name })}
           >
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
@@ -414,8 +416,8 @@ function TreeNode({
           <button
             onClick={(e) => { e.stopPropagation(); onDelete(node); }}
             className="p-1 rounded hover:bg-red-100 text-gray-500 hover:text-red-600"
-            title="Delete"
-            aria-label={`Delete ${node.name}`}
+            title={t('delete')}
+            aria-label={t('deleteName', { name: node.name })}
           >
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />

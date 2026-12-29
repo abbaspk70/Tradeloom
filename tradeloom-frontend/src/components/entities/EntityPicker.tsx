@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { useTranslations } from 'use-intl';
 import { useAuth } from '@/contexts/AuthContext';
 import { entityApi } from '@/lib/api';
 import { SearchableSelect } from '@/components/ui';
@@ -27,11 +28,12 @@ interface EntityPickerProps {
 export function EntityPicker({
   value,
   onChange,
-  placeholder = 'Select entity...',
+  placeholder,
   required = false,
-  emptyMessage = 'No entities found',
+  emptyMessage,
   id,
 }: EntityPickerProps) {
+  const t = useTranslations('entityPicker');
   const { getToken } = useAuth();
   const [search, setSearch] = useState('');
   const { entities: options, isLoading } = useEntitySearch(search);
@@ -73,9 +75,9 @@ export function EntityPicker({
       onSearchChange={setSearch}
       selectedLabel={current?.name}
       isLoading={isLoading}
-      placeholder={placeholder}
-      searchPlaceholder="Type an entity name or slug..."
-      emptyMessage={emptyMessage}
+      placeholder={placeholder ?? t('placeholder')}
+      searchPlaceholder={t('search')}
+      emptyMessage={emptyMessage ?? t('none')}
       required={required}
     />
   );

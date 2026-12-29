@@ -1,15 +1,17 @@
 'use client';
 
 import React, { useState, useRef, useCallback } from 'react';
+import { useTranslations } from 'use-intl';
 import { Button } from '@/components/ui';
 import { generateCSV, downloadCSV } from '@/lib/csv';
 import { businessProfileApi } from '@/lib/api';
-import { parseCSVFile } from './parse-csv-file';
-import { countLabel, pluralLabel } from './labels';
-import type { ColumnDef, ImportExportDrawerProps, ImportResult } from './types';
+import { MissingColumnsError, parseCSVFile } from './parse-csv-file';
+import { useColumnTitle } from './column-title';
+import { useCsvErrorText } from './csv-error-text';
+import type { ColumnDef, ImportExportDrawerProps, ImportExportRecord, ImportResult } from './types';
 
 interface ImportTabProps {
-  domainLabel: string;
+  record: ImportExportRecord;
   importColumns: ColumnDef[];
   templateRows: Record<string, string>[];
   onImport: ImportExportDrawerProps['onImport'];
@@ -21,7 +23,7 @@ interface ImportTabProps {
 
 /** CSV upload, preview of the parsed rows, import and its result. */
 export function ImportTab({
-  domainLabel,
+  record,
   importColumns,
   templateRows,
   onImport,
@@ -30,6 +32,10 @@ export function ImportTab({
   importResultExtra,
   formatNote,
 }: ImportTabProps) {
+  const t = useTranslations('importExport');
+  const { columnTitle } = useColumnTitle();
+  const csvErrorText = useCsvErrorText();
+  const recordCount = (count: number) => t(`records.${record}.count`, { count });
   const [file, setFile] = useState<File | null>(null);
   const [parsedRows, setParsedRows] = useState<Record<string, string>[]>([]);
   const [parseError, setParseError] = useState('');
@@ -51,13 +57,17 @@ export function ImportTab({
           const text = e.target?.result as string;
           setParsedRows(parseCSVFile(text, importColumns));
         } catch (err: unknown) {
-          setParseError(err instanceof Error ? err.message : 'Failed to parse CSV');
+          setParseError(
+            err instanceof MissingColumnsError
+              ? t('missingColumns', { columns: err.columns.map((c) => `"${c}"`).join(', ') })
+              : t('parseFailed'),
+          );
           setParsedRows([]);
         }
       };
       reader.readAsText(f);
     },
-    [importColumns],
+    [importColumns, t],
   );
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -74,7 +84,7 @@ export function ImportTab({
     if (f && (f.type === 'text/csv' || f.name.endsWith('.csv'))) {
       processFile(f);
     } else {
-      setParseError('Please drop a CSV file (.csv)');
+      setParseError(t('dropCsv'));
     }
   };
 
@@ -91,7 +101,7 @@ export function ImportTab({
         onImportSuccess();
       }
     } catch (err: unknown) {
-      setImportError(err instanceof Error ? err.message : `Failed to import ${pluralLabel(domainLabel.toLowerCase())}`);
+      setImportError(csvErrorText(err, t(`records.${record}.importFailed`)));
     } finally {
       setIsLoading(false);
     }
@@ -105,7 +115,8 @@ export function ImportTab({
       importColumns.map(c => row[c.key] ?? ''),
     );
     const csv = generateCSV(headers, rows, await businessProfileApi.csvSeparator(token));
-    downloadCSV(csv, `${pluralLabel(domainLabel.toLowerCase())}-template.csv`);
+    // The file's name stays English like its headers
+    downloadCSV(csv, `${record === 'entity' ? 'entities' : `${record}s`}-template.csv`);
   };
 
   // Collect all keys present in parsed rows for the preview table header
@@ -121,44 +132,43 @@ export function ImportTab({
 
   const getColumnLabel = (key: string): string => {
     const col = importColumns.find(c => c.key === key);
-    if (col) return col.label;
+    if (col) return columnTitle(col);
     if (key.startsWith('attr:')) return key.substring(5);
     return key;
   };
 
   const normalizeErrors = (errors: ImportResult['errors']): string[] =>
-    errors.map(e => (typeof e === 'string' ? e : e.row != null ? `Row ${e.row}: ${e.error}` : e.error));
+    errors.map(e => (typeof e === 'string' ? e : e.row != null ? t('rowError', { row: e.row, error: e.error }) : e.error));
 
   return (
     <div className="space-y-4">
       {/* Format guide */}
       <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-        <h4 className="text-sm font-semibold text-blue-900 mb-2">CSV Format</h4>
+        <h4 className="text-sm font-semibold text-blue-900 mb-2">{t('csvFormat')}</h4>
+        <p className="text-sm text-blue-700 mb-1">{t('formatColumns')}</p>
         <div className="text-sm text-blue-700 grid grid-cols-2 gap-x-6 gap-y-0.5">
           {importColumns.map(col => (
             <div key={col.key}>
               <strong>{col.label}</strong>
-              {col.required ? ' (required)' : ' (optional)'}
+              {columnTitle(col) !== col.label && ` (${columnTitle(col)})`} {col.required ? t('required') : t('optional')}
             </div>
           ))}
         </div>
-        <p className="text-sm text-blue-600 mt-2 italic">
-          If a {domainLabel.toLowerCase()} with the same slug already exists it will be updated.
-        </p>
+        <p className="text-sm text-blue-600 mt-2 italic">{t(`records.${record}.sameKey`)}</p>
         {formatNote && <p className="text-sm text-blue-700 mt-2">{formatNote}</p>}
         <button
           type="button"
           onClick={downloadTemplate}
           className="mt-2 text-sm text-blue-600 hover:text-blue-800 underline"
         >
-          Download template CSV
+          {t('downloadTemplate')}
         </button>
       </div>
 
       {/* Upload zone */}
       <div>
         <label htmlFor="import-csv-file" className="block text-sm font-medium text-gray-700 mb-2">
-          Select CSV File
+          {t('selectFile')}
         </label>
         {/* A click or a dropped file on the zone; the keyboard reaches the file input inside it */}
         <div
@@ -188,10 +198,10 @@ export function ImportTab({
             {file ? (
               <span className="font-medium text-blue-600">{file.name}</span>
             ) : (
-              <><span className="font-medium text-blue-600">Click to upload</span> or drag and drop</>
+              t.rich('dropZone', { strong: (chunks) => <span className="font-medium text-blue-600">{chunks}</span> })
             )}
           </p>
-          <p className="text-xs text-gray-500 mt-1">CSV files only</p>
+          <p className="text-xs text-gray-500 mt-1">{t('csvOnly')}</p>
         </div>
       </div>
 
@@ -206,9 +216,12 @@ export function ImportTab({
       {parsedRows.length > 0 && !result && (
         <div>
           <h4 className="text-sm font-medium text-gray-700 mb-2">
-            Preview — {countLabel(parsedRows.length, domainLabel.toLowerCase())}
-            {previewKeys.some(k => k.startsWith('attr:')) &&
-              `, ${previewKeys.filter(k => k.startsWith('attr:')).length} attribute(s)`}
+            {previewKeys.some(k => k.startsWith('attr:'))
+              ? t('previewAttributes', {
+                  records: recordCount(parsedRows.length),
+                  attributes: previewKeys.filter(k => k.startsWith('attr:')).length,
+                })
+              : t('preview', { records: recordCount(parsedRows.length) })}
           </h4>
           <div className="max-h-48 overflow-x-auto overflow-y-auto border border-gray-200 rounded-lg">
             <table className="min-w-full divide-y divide-gray-200">
@@ -222,7 +235,7 @@ export function ImportTab({
                   ))}
                   {previewKeys.length > 6 && (
                     <th className="px-3 py-2 text-left text-xs font-medium text-gray-500">
-                      +{previewKeys.length - 6} more
+                      {t('moreColumns', { count: previewKeys.length - 6 })}
                     </th>
                   )}
                 </tr>
@@ -243,7 +256,7 @@ export function ImportTab({
             </table>
             {parsedRows.length > 10 && (
               <p className="px-3 py-2 text-sm text-gray-500 text-center bg-gray-50">
-                ... and {parsedRows.length - 10} more
+                {t('moreRows', { count: parsedRows.length - 10 })}
               </p>
             )}
           </div>
@@ -266,17 +279,18 @@ export function ImportTab({
               : 'bg-yellow-50 border border-yellow-200 text-yellow-700'
           }`}>
             <p className="font-medium">
-              {result.created > 0 && `${result.created} created`}
-              {result.created > 0 && result.updated > 0 && ', '}
-              {result.updated > 0 && `${result.updated} updated`}
-              {result.created === 0 && result.updated === 0 && 'No changes made'}
-              {result.errors.length > 0 && `, ${result.errors.length} failed`}
+              {[
+                ...(result.created > 0 ? [t('created', { count: result.created })] : []),
+                ...(result.updated > 0 ? [t('updated', { count: result.updated })] : []),
+                ...(result.created === 0 && result.updated === 0 ? [t('noChanges')] : []),
+                ...(result.errors.length > 0 ? [t('failed', { count: result.errors.length })] : []),
+              ].join(', ')}
             </p>
           </div>
           {importResultExtra?.(parsedRows)}
           {result.errors.length > 0 && (
             <div className="max-h-32 overflow-y-auto">
-              <h5 className="text-sm font-medium text-red-700 mb-1">Errors:</h5>
+              <h5 className="text-sm font-medium text-red-700 mb-1">{t('errors')}</h5>
               <ul className="text-sm text-red-600 space-y-1">
                 {normalizeErrors(result.errors).map((e, i) => (
                   <li key={i}>{e}</li>
@@ -295,7 +309,7 @@ export function ImportTab({
             disabled={parsedRows.length === 0 || isLoading}
             isLoading={isLoading}
           >
-            Import {parsedRows.length > 0 ? countLabel(parsedRows.length, domainLabel) : ''}
+            {parsedRows.length > 0 ? t('importRecords', { records: recordCount(parsedRows.length) }) : t('import')}
           </Button>
         ) : (
           <Button
@@ -308,7 +322,7 @@ export function ImportTab({
               setImportError('');
             }}
           >
-            Import another file
+            {t('importAnother')}
           </Button>
         )}
       </div>

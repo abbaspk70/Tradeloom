@@ -189,7 +189,7 @@ export class PlanService {
   /** Only a plan no shop has; one in use is no longer offered instead */
   async delete(key: string): Promise<{ success: true }> {
     const plan = await this.findOne(key);
-    refuseDeleteInUse(plan.shops, 'plan', ['shop', 'shops']);
+    refuseDeleteInUse(plan.shops, 'plan', 'shop');
     await this.prisma.plan.delete({ where: { key } });
     this.logger.log({ event: 'plan_deleted', plan: key });
     return { success: true };

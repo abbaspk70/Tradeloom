@@ -30,6 +30,7 @@ import {
   imageToSave,
   isTenantImage,
   wouldCreateParentCycle,
+  apiError,
 } from '@app/shared';
 import type {
   CreateEntityDto,
@@ -154,7 +155,7 @@ export class EntityService {
     });
 
     if (existingEntity) {
-      throw new ConflictException(`Entity with slug '${slug}' already exists`);
+      throw new ConflictException(apiError('entitySlugTaken', { slug }));
     }
 
     // Validate parentId if provided
@@ -163,7 +164,7 @@ export class EntityService {
         where: { id: dto.parentId, tenantId },
       });
       if (!parent) {
-        throw new NotFoundException('Parent entity not found');
+        throw new NotFoundException(apiError('parentEntityNotFound'));
       }
     }
 
@@ -177,7 +178,7 @@ export class EntityService {
         where: { id: dto.entityTypeId, tenantId },
       });
       if (!entityType) {
-        throw new NotFoundException('Entity type not found');
+        throw new NotFoundException(apiError('entityTypeNotFound'));
       }
     }
 
@@ -245,7 +246,7 @@ export class EntityService {
     });
 
     if (!entity) {
-      throw new NotFoundException('Entity not found');
+      throw new NotFoundException(apiError('entityNotFound'));
     }
 
     return entity;
@@ -257,7 +258,7 @@ export class EntityService {
       where: { id, tenantId },
       select: { id: true, ...entitySnapshotSelect },
     });
-    if (!entity) throw new NotFoundException('Entity not found');
+    if (!entity) throw new NotFoundException(apiError('entityNotFound'));
     return entity;
   }
 
@@ -313,7 +314,7 @@ export class EntityService {
       });
       if (existing) {
         throw new ConflictException(
-          `Entity with slug '${dto.slug}' already exists`,
+          apiError('entitySlugTaken', { slug: dto.slug }),
         );
       }
     }
@@ -328,7 +329,7 @@ export class EntityService {
           where: { id: dto.parentId, tenantId },
         });
         if (!parent) {
-          throw new NotFoundException('Parent entity not found');
+          throw new NotFoundException(apiError('parentEntityNotFound'));
         }
         // A loop would drop the entity and its subtree out of the tree
         if (
@@ -336,9 +337,7 @@ export class EntityService {
             this.parentOf(tenantId, entityId),
           )
         ) {
-          throw new ConflictException(
-            'An entity cannot be moved under itself or one of its descendants',
-          );
+          throw new ConflictException(apiError('entityIntoItself'));
         }
       }
     }
@@ -349,7 +348,7 @@ export class EntityService {
         where: { id: dto.entityTypeId, tenantId },
       });
       if (!entityType) {
-        throw new NotFoundException('Entity type not found');
+        throw new NotFoundException(apiError('entityTypeNotFound'));
       }
     }
 
@@ -485,7 +484,7 @@ export class EntityService {
     });
 
     if (!entity) {
-      throw new NotFoundException('Entity not found');
+      throw new NotFoundException(apiError('entityNotFound'));
     }
 
     // What the database rules will remove or unlink, read while it still exists
@@ -562,7 +561,7 @@ export class EntityService {
         where: { id: variantId, tenantId },
       });
       if (!variant) {
-        throw new NotFoundException(`Entity variant '${variantId}' not found`);
+        throw new NotFoundException(apiError('entityVariantNotFound'));
       }
     }
 

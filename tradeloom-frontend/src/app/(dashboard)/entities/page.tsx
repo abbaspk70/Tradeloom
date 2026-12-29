@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useTranslations } from 'use-intl';
 import { ImageCopyFailures } from '@/components/import-export/ImageCopyFailures';
 import { useAuth } from '@/contexts/AuthContext';
 import {
@@ -22,7 +23,7 @@ import type { ColumnDef, ImportResult } from '@/components/import-export/ImportE
 import { generateCSV, downloadCSV } from '@/lib/csv';
 import type { EntityTreeNode, Entity, EntityAttribute, EntityAttributeValue, EntityType, EntityVariant } from '@/types';
 import { findInTree, flattenTree } from '@/lib/tree';
-import { confirmDeleteWithImpact } from '@/lib/delete-confirm';
+import { useConfirmDeleteWithImpact } from '@/lib/delete-confirm';
 
 // ---------------------------------------------------------------------------
 // Column definitions
@@ -73,6 +74,10 @@ const ENTITY_EXPORT_BASE_COLUMNS: ColumnDef[] = [
 // ---------------------------------------------------------------------------
 
 export default function EntitiesPage() {
+  const t = useTranslations('entities');
+  const tie = useTranslations('importExport');
+  const tc = useTranslations('common');
+  const confirmDeleteWithImpact = useConfirmDeleteWithImpact();
   const { getToken } = useAuth();
   const [treeData, setTreeData] = useState<EntityTreeNode[]>([]);
   const [selectedEntity, setSelectedEntity] = useState<EntityTreeNode | null>(null);
@@ -173,7 +178,7 @@ export default function EntitiesPage() {
     variantIds?: string[];
   }) => {
     const token = getToken();
-    if (!token) throw new Error('Not authenticated');
+    if (!token) throw new Error(tc('unexpectedError'));
     const created = await entityApi.create(token, {
       name: data.name,
       slug: data.slug,
@@ -200,7 +205,7 @@ export default function EntitiesPage() {
     variantIds?: string[];
   }) => {
     const token = getToken();
-    if (!token || !editingEntity) throw new Error('Not authenticated');
+    if (!token || !editingEntity) throw new Error(tc('unexpectedError'));
     await entityApi.update(token, editingEntity.id, {
       name: data.name,
       slug: data.slug,
@@ -251,7 +256,7 @@ export default function EntitiesPage() {
       }
       await fetchTree();
     } catch (err) {
-      if (err instanceof ApiError) alert(`Failed to reorder: ${err.message}`);
+      if (err instanceof ApiError) alert(t('reorderFailed', { error: err.message }));
     }
   };
 
@@ -285,15 +290,12 @@ export default function EntitiesPage() {
           <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
         </svg>
         <div>
-          <p className="font-medium">Images processing in background</p>
-          <p className="text-xs mt-1">
-            {count} image{count > 1 ? 's are' : ' is'} being copied to your image storage. This may take a
-            few minutes; a copy that fails is listed at the top of this screen.
-          </p>
+          <p className="font-medium">{tie('imagesProcessing')}</p>
+          <p className="text-xs mt-1">{tie('imagesProcessingText', { count })}</p>
         </div>
       </div>
     );
-  }, []);
+  }, [tie]);
 
   // Build the export column list (base columns + dynamic attribute columns)
   const exportColumns: ColumnDef[] = useMemo(() => [
@@ -392,33 +394,33 @@ export default function EntitiesPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Entities"
-        description="Manage your hierarchical entities with tree structure"
+        title={t('title')}
+        description={t('description')}
         actions={
           <div className="flex gap-2">
             <Button variant="secondary" onClick={() => openDrawer('export')}>
               <svg className="w-4 h-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
               </svg>
-              Export
+              {tie('export')}
             </Button>
             <Button variant="secondary" onClick={() => openDrawer('import')}>
               <svg className="w-4 h-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
               </svg>
-              Import
+              {tie('import')}
             </Button>
             <Button onClick={() => { setParentIdForCreate(null); setShowCreateModal(true); }}>
               <svg className="w-4 h-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
               </svg>
-              New Entity
+              {t('new')}
             </Button>
           </div>
         }
       />
 
-      <ImageCopyFailures resourceType="entity" recordLabel="entity" />
+      <ImageCopyFailures resourceType="entity" />
 
       {error && (
         <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">
@@ -434,9 +436,9 @@ export default function EntitiesPage() {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
               </svg>
             }
-            title="No entities yet"
-            description="Get started by creating your first entity"
-            action={<Button onClick={() => setShowCreateModal(true)}>Create Entity</Button>}
+            title={t('emptyTitle')}
+            description={t('emptyText')}
+            action={<Button onClick={() => setShowCreateModal(true)}>{t('create')}</Button>}
           />
         </Card>
       ) : (
@@ -444,7 +446,7 @@ export default function EntitiesPage() {
           {/* Tree View Panel */}
           <Card padding="sm" className="lg:col-span-1 max-h-[calc(100vh-200px)] overflow-y-auto">
             <div className="p-3 border-b border-gray-200 mb-2 flex items-center justify-between">
-              <h2 className="text-sm font-medium text-gray-900">Entity Tree</h2>
+              <h2 className="text-sm font-medium text-gray-900">{t('tree')}</h2>
               <div className="flex items-center gap-2">
                 {isExportSelecting && selectedForExport.size > 0 && (
                   <button
@@ -452,7 +454,7 @@ export default function EntitiesPage() {
                     onClick={() => openDrawer('export')}
                     className="text-xs bg-blue-600 text-white px-2 py-1 rounded-md hover:bg-blue-700"
                   >
-                    Export {selectedForExport.size}
+                    {t('exportCount', { count: selectedForExport.size })}
                   </button>
                 )}
                 <button
@@ -464,7 +466,7 @@ export default function EntitiesPage() {
                       : 'border-gray-200 text-gray-500 hover:border-gray-300 hover:text-gray-700'
                   }`}
                 >
-                  {isExportSelecting ? 'Cancel' : 'Select'}
+                  {isExportSelecting ? tc('cancel') : tie('select')}
                 </button>
               </div>
             </div>
@@ -498,7 +500,7 @@ export default function EntitiesPage() {
                   <svg className="mx-auto h-12 w-12 text-gray-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                   </svg>
-                  <p className="mt-2 text-sm">Select an entity to view details</p>
+                  <p className="mt-2 text-sm">{t('chooseOne')}</p>
                 </div>
               </div>
             )}
@@ -510,7 +512,7 @@ export default function EntitiesPage() {
       <Modal
         isOpen={showCreateModal}
         onClose={() => { setShowCreateModal(false); setParentIdForCreate(null); }}
-        title="Create Entity"
+        title={t('create')}
         size="xl"
       >
         <EntityForm
@@ -526,7 +528,7 @@ export default function EntitiesPage() {
       <Modal
         isOpen={!!editingEntity}
         onClose={() => setEditingEntity(null)}
-        title="Edit Entity"
+        title={t('edit')}
         size="xl"
       >
         {editingEntity && (
@@ -547,14 +549,11 @@ export default function EntitiesPage() {
         onClose={handleDrawerClose}
         onImportSuccess={fetchTree}
         getToken={getToken}
-        domainLabel="Entity"
+        record="entity"
         importColumns={ENTITY_IMPORT_COLUMNS}
         templateRows={ENTITY_IMPORT_TEMPLATE_ROWS}
         formatNote={
-          <>
-            An empty cell keeps the stored value; a cell with only <strong>{CLEAR_CELL}</strong> clears it (image,
-            image alt text, parent and entity type). An empty alt text sends the name.
-          </>
+          t.rich('importNote', { clear: CLEAR_CELL, strong: (chunks) => <strong>{chunks}</strong> })
         }
         onImport={handleImport}
         importResultExtra={importResultExtra}

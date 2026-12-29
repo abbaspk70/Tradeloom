@@ -8,19 +8,22 @@ describe('imageFileProblem', () => {
   });
 
   it('names a file that is not one of those images', () => {
-    expect(imageFileProblem({ name: 'manual.pdf', type: 'application/pdf', size: 1000 })).toBe(
-      'manual.pdf is not a JPG, PNG, WebP, GIF or AVIF image',
-    );
+    expect(imageFileProblem({ name: 'manual.pdf', type: 'application/pdf', size: 1000 })).toEqual({
+      key: 'notImage',
+      values: { file: 'manual.pdf' },
+    });
     // An image type Cloudinary would refuse (not in the signed formats)
-    expect(imageFileProblem({ name: 'logo.svg', type: 'image/svg+xml', size: 1000 })).toBe(
-      'logo.svg is not a JPG, PNG, WebP, GIF or AVIF image',
-    );
+    expect(imageFileProblem({ name: 'logo.svg', type: 'image/svg+xml', size: 1000 })).toEqual({
+      key: 'notImage',
+      values: { file: 'logo.svg' },
+    });
   });
 
   it('names a file that is too large, with its size', () => {
-    expect(imageFileProblem({ name: 'big.png', type: 'image/png', size: 12.5 * 1024 * 1024 })).toBe(
-      'big.png is 12.5 MB; images can be at most 10 MB',
-    );
+    expect(imageFileProblem({ name: 'big.png', type: 'image/png', size: 12.5 * 1024 * 1024 })).toEqual({
+      key: 'tooLarge',
+      values: { file: 'big.png', size: '12.5', max: 10 },
+    });
   });
 });
 

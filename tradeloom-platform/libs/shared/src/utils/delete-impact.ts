@@ -1,5 +1,5 @@
 import { ConflictException } from '@nestjs/common';
-import { describeDeleteImpact } from '@tradeloom/contracts';
+import { apiError, describeDeleteImpact } from '@tradeloom/contracts';
 import type { DeleteImpact } from '@tradeloom/contracts';
 
 export const NO_DELETE_IMPACT: DeleteImpact = {
@@ -17,10 +17,30 @@ export function confirmDelete(impact: DeleteImpact, cascade: boolean): void {
   const description = describeDeleteImpact(impact);
   if (description && !cascade) {
     throw new ConflictException(
-      `${description}. Delete with cascade=true to confirm.`,
+      apiError('deleteNeedsCascade', { description, ...impact }),
     );
   }
 }
+
+/** The lookups a delete can find in use, and what uses them (their English names) */
+const IN_USE_LOOKUPS = {
+  nodeGroup: 'node group',
+  nodeType: 'node type',
+  entityType: 'entity type',
+  entityVariant: 'entity variant',
+  attribute: 'attribute',
+  value: 'value',
+  plan: 'plan',
+} as const;
+const IN_USE_BY = {
+  node: ['node', 'nodes'],
+  entity: ['entity', 'entities'],
+  service: ['service', 'services'],
+  tradeInPrice: ['trade-in price', 'trade-in prices'],
+  shop: ['shop', 'shops'],
+} as const;
+export type InUseLookup = keyof typeof IN_USE_LOOKUPS;
+export type InUseBy = keyof typeof IN_USE_BY;
 
 /**
  * A lookup (type, group, variant) that records still use is not deleted: its
@@ -28,12 +48,14 @@ export function confirmDelete(impact: DeleteImpact, cascade: boolean): void {
  */
 export function refuseDeleteInUse(
   usedBy: number,
-  lookup: string,
-  [one, many]: [string, string],
+  lookup: InUseLookup,
+  by: InUseBy,
 ): void {
   if (usedBy > 0) {
-    throw new ConflictException(
-      `This ${lookup} is used by ${usedBy} ${usedBy === 1 ? one : many}. Move them to another ${lookup} first.`,
-    );
+    const [one, many] = IN_USE_BY[by];
+    throw new ConflictException({
+      ...apiError('deleteInUse', { lookup, count: usedBy, by }),
+      message: `This ${IN_USE_LOOKUPS[lookup]} is used by ${usedBy} ${usedBy === 1 ? one : many}. Move them to another ${IN_USE_LOOKUPS[lookup]} first.`,
+    });
   }
 }

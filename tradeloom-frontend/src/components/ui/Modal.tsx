@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useId, useRef } from 'react';
+import { useTranslations } from 'use-intl';
 import { useEscapeKey } from './use-escape-key';
 
 interface ModalProps {
@@ -22,6 +23,7 @@ const sizeClasses = {
 };
 
 export function Modal({ isOpen, onClose, title, children, size = 'md' }: ModalProps) {
+  const t = useTranslations('ui');
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
   useEscapeKey(isOpen, onClose);
@@ -62,7 +64,7 @@ export function Modal({ isOpen, onClose, title, children, size = 'md' }: ModalPr
             <button
               type="button"
               onClick={onClose}
-              aria-label="Close"
+              aria-label={t('close')}
               className="text-gray-500 hover:text-gray-500"
             >
               <svg aria-hidden="true" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">

@@ -1,7 +1,7 @@
 import { AttributeDataTypeValues } from '@tradeloom/contracts';
 import { generateCSV, parseCSV } from '@/lib/csv';
 import type { CsvSeparator } from '@/lib/csv';
-import { optionalBoolean } from '@/components/import-export/cells';
+import { CsvFileError, optionalBoolean } from '@/components/import-export/cells';
 import type { AttributeDataType, AttributeImportRow, EntityAttribute } from '@/types';
 
 // One row per value; an attribute without values has one row with value and label empty
@@ -32,9 +32,9 @@ export interface ParsedAttributeCSV {
  */
 export function parseAttributeCSV(text: string): ParsedAttributeCSV {
   const [headerCells, ...lines] = parseCSV(text);
-  if (!headerCells || lines.length === 0) throw new Error('The CSV needs a header and at least one row');
+  if (!headerCells || lines.length === 0) throw new CsvFileError('needsHeaderAndRow');
   const headers = headerCells.map((header) => header.trim());
-  if (!headers.includes('key')) throw new Error('The CSV needs a key column');
+  if (!headers.includes('key')) throw new CsvFileError('needsColumn', { column: 'key' });
 
   const parsed: ParsedAttributeCSV = { rows: [], lines: [] };
   lines.forEach((cells, index) => {
@@ -58,7 +58,7 @@ export function parseAttributeCSV(text: string): ParsedAttributeCSV {
     });
     parsed.lines.push(rowNumber);
   });
-  if (parsed.rows.length === 0) throw new Error('No row of the CSV has a key');
+  if (parsed.rows.length === 0) throw new CsvFileError('noRowWithKey');
   return parsed;
 }
 
@@ -66,6 +66,6 @@ function dataTypeCell(text: string | undefined, rowNumber: number): AttributeDat
   if (!text) return undefined;
   const upper = text.toUpperCase();
   const known = AttributeDataTypeValues.find((type) => type === upper);
-  if (!known) throw new Error(`Row ${rowNumber}: dataType "${text}" is not one of ${AttributeDataTypeValues.join(', ')}`);
+  if (!known) throw new CsvFileError('notOneOf', { row: rowNumber, column: 'dataType', value: text, allowed: AttributeDataTypeValues.join(', ') });
   return known;
 }

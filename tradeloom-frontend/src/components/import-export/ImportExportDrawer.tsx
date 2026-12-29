@@ -1,12 +1,13 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'use-intl';
 import { ExportTab } from './ExportTab';
 import { ImportTab } from './ImportTab';
 import { useEscapeKey } from '@/components/ui/use-escape-key';
 import type { ImportExportDrawerProps } from './types';
 
-export type { ColumnDef, ImportExportDrawerProps, ImportResult } from './types';
+export type { ColumnDef, ImportExportDrawerProps, ImportExportRecord, ImportResult } from './types';
 
 export function ImportExportDrawer({
   isOpen,
@@ -14,7 +15,7 @@ export function ImportExportDrawer({
   onClose,
   onImportSuccess,
   getToken,
-  domainLabel,
+  record,
   importColumns,
   templateRows,
   onImport,
@@ -24,8 +25,9 @@ export function ImportExportDrawer({
   onExport,
   preSelectedIds,
   preSelectedCount,
-  preSelectedLabel,
+  filteredSelection,
 }: ImportExportDrawerProps) {
+  const t = useTranslations('importExport');
   const [activeTab, setActiveTab] = useState<'import' | 'export'>(defaultTab);
 
   // Open on the tab the caller asked for (Import vs Export button)
@@ -53,7 +55,7 @@ export function ImportExportDrawer({
       <div
         role="dialog"
         aria-modal="true"
-        aria-label={`Import or export ${domainLabel}`}
+        aria-label={t(`records.${record}.dialog`)}
         className="fixed inset-y-0 right-0 z-50 flex w-full max-w-lg flex-col bg-white shadow-xl"
       >
         {/* Header */}
@@ -68,7 +70,7 @@ export function ImportExportDrawer({
                   : 'text-gray-500 hover:text-gray-700'
               }`}
             >
-              Import
+              {t('import')}
             </button>
             <button
               type="button"
@@ -79,13 +81,13 @@ export function ImportExportDrawer({
                   : 'text-gray-500 hover:text-gray-700'
               }`}
             >
-              Export
+              {t('export')}
             </button>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close"
+            aria-label={t('close')}
             className="rounded-md p-1.5 text-gray-500 hover:text-gray-600 hover:bg-gray-100"
           >
             <svg aria-hidden="true" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -99,7 +101,7 @@ export function ImportExportDrawer({
           {activeTab === 'import' ? (
             <ImportTab
               key="import"
-              domainLabel={domainLabel}
+              record={record}
               importColumns={importColumns}
               templateRows={templateRows}
               onImport={onImport}
@@ -111,13 +113,13 @@ export function ImportExportDrawer({
           ) : (
             <ExportTab
               key="export"
-              domainLabel={domainLabel}
+              record={record}
               exportColumns={exportColumns}
               onExport={onExport}
               getToken={getToken}
               preSelectedIds={preSelectedIds}
               preSelectedCount={preSelectedCount}
-              preSelectedLabel={preSelectedLabel}
+              filteredSelection={filteredSelection}
             />
           )}
         </div>

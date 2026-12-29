@@ -21,6 +21,15 @@ describe('errorText', () => {
     expect(errorText({ status: 403, body }, sv)).toBe('Ditt paket innehåller inte inbyte');
   });
 
+  it('names a lookup in use and what uses it, with its count', () => {
+    const body = { message: 'x', code: 'deleteInUse', values: { lookup: 'entityType', count: 3, by: 'entity' } };
+    expect(errorText({ status: 409, body }, sv)).toBe('Objekttypen används av 3 objekt. Flytta dem först.');
+    const one = { ...body, values: { lookup: 'nodeGroup', count: 1, by: 'node' } };
+    expect(errorText({ status: 409, body: one }, translator('en'))).toBe(
+      'This page group is used by 1 page. Move them elsewhere first.',
+    );
+  });
+
   it('shows a server failure as a general sentence with its reference', () => {
     const body = { message: 'Internal server error', code: 'serverError' };
     expect(errorText({ status: 500, body, correlationId: 'abc' }, sv)).toBe('Något gick fel hos oss (ref abc)');

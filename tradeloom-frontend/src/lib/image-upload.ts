@@ -2,17 +2,23 @@ import { IMAGE_UPLOAD_FORMATS, IMAGE_UPLOAD_MAX_BYTES } from '@tradeloom/contrac
 import type { SignedImageUpload } from '@tradeloom/contracts';
 
 const MEGABYTE = 1024 * 1024;
+export const IMAGE_UPLOAD_MAX_MEGABYTES = IMAGE_UPLOAD_MAX_BYTES / MEGABYTE;
+
+/** Why a chosen file cannot be uploaded (a message of `ui.image` with its values), or null when it can */
+export type ImageFileProblem =
+  | { key: 'notImage'; values: { file: string } }
+  | { key: 'tooLarge'; values: { file: string; size: string; max: number } };
 
 /** Why a chosen file cannot be uploaded as an image, or null when it can. */
-export function imageFileProblem(file: { name: string; type: string; size: number }): string | null {
+export function imageFileProblem(file: { name: string; type: string; size: number }): ImageFileProblem | null {
   const extension = file.name.split('.').pop()?.toLowerCase() ?? '';
   const isImage = file.type.startsWith('image/') && IMAGE_UPLOAD_FORMATS.includes(extension);
-  if (!isImage) {
-    return `${file.name} is not a JPG, PNG, WebP, GIF or AVIF image`;
-  }
+  if (!isImage) return { key: 'notImage', values: { file: file.name } };
   if (file.size > IMAGE_UPLOAD_MAX_BYTES) {
-    const size = (file.size / MEGABYTE).toFixed(1);
-    return `${file.name} is ${size} MB; images can be at most ${IMAGE_UPLOAD_MAX_BYTES / MEGABYTE} MB`;
+    return {
+      key: 'tooLarge',
+      values: { file: file.name, size: (file.size / MEGABYTE).toFixed(1), max: IMAGE_UPLOAD_MAX_MEGABYTES },
+    };
   }
   return null;
 }

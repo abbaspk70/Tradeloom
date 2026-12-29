@@ -467,7 +467,7 @@ export default function ServicesPage() {
         onClose={() => setDrawerOpen(false)}
         onImportSuccess={loadData}
         getToken={getToken}
-        domainLabel="Service"
+        record="service"
         importColumns={importColumns}
         templateRows={SERVICE_IMPORT_TEMPLATE_ROWS}
         formatNote={
@@ -481,7 +481,7 @@ export default function ServicesPage() {
         exportColumns={exportColumns}
         onExport={handleExport}
         preSelectedCount={hasActiveFilters ? pageMeta?.total : undefined}
-        preSelectedLabel="Filtered results"
+        filteredSelection
       />
 
       {/* Generate Services Modal */}

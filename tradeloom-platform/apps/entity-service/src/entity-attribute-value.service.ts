@@ -4,7 +4,7 @@ import {
   ConflictException,
   Logger,
 } from '@nestjs/common';
-import { PrismaService, capped, MAX_LIST_RESULTS } from '@app/shared';
+import { PrismaService, capped, MAX_LIST_RESULTS, apiError } from '@app/shared';
 import { EntityAttributeValue, Prisma } from '@prisma/client';
 import { EntityEvents } from './entity-events';
 import { refuseUnassignPricedSizes } from './trade-in/priced-sizes';
@@ -51,7 +51,7 @@ export class EntityAttributeValueService {
       where: { id: entityId, tenantId },
     });
     if (!entity) {
-      throw new NotFoundException(`Entity with ID '${entityId}' not found`);
+      throw new NotFoundException(apiError('entityNotFound'));
     }
   }
 
@@ -67,7 +67,7 @@ export class EntityAttributeValueService {
       select: { id: true },
     });
     if (owned.length !== uniqueIds.length) {
-      throw new NotFoundException('Attribute value not found');
+      throw new NotFoundException(apiError('attributeValueNotFound'));
     }
   }
 
@@ -190,9 +190,7 @@ export class EntityAttributeValueService {
     });
 
     if (existing) {
-      throw new ConflictException(
-        'This attribute value is already assigned to this entity',
-      );
+      throw new ConflictException(apiError('valueAlreadyAssigned'));
     }
 
     const previous = await this.events.snapshots(tenantId, { id: entityId });
@@ -228,9 +226,7 @@ export class EntityAttributeValueService {
     });
 
     if (!existing) {
-      throw new NotFoundException(
-        'This attribute value is not assigned to this entity',
-      );
+      throw new NotFoundException(apiError('valueNotAssigned'));
     }
 
     const previous = await this.events.snapshots(tenantId, { id: entityId });

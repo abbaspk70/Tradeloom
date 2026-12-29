@@ -1,6 +1,8 @@
 'use client';
 
+import { useTranslations } from 'use-intl';
 import type { ColumnDef } from './types';
+import { useColumnTitle } from './column-title';
 
 interface ColumnSelectorProps {
   columns: ColumnDef[];
@@ -10,6 +12,8 @@ interface ColumnSelectorProps {
 
 /** Export column checkboxes by group; required columns are always on. */
 export function ColumnSelector({ columns, selected, onChange }: ColumnSelectorProps) {
+  const t = useTranslations('importExport');
+  const { columnTitle, groupTitle } = useColumnTitle();
   // Group columns by their group property
   const groups = new Map<string, ColumnDef[]>();
   for (const col of columns) {
@@ -36,21 +40,21 @@ export function ColumnSelector({ columns, selected, onChange }: ColumnSelectorPr
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <p className="text-sm font-medium text-gray-700">Columns to include</p>
+        <p className="text-sm font-medium text-gray-700">{t('columnsToInclude')}</p>
         <div className="flex gap-3">
           <button
             type="button"
             onClick={selectAll}
             className="text-xs text-blue-600 hover:text-blue-800 underline"
           >
-            Select all
+            {t('selectAll')}
           </button>
           <button
             type="button"
             onClick={deselectAll}
             className="text-xs text-blue-600 hover:text-blue-800 underline"
           >
-            Deselect all
+            {t('deselectAll')}
           </button>
         </div>
       </div>
@@ -59,7 +63,7 @@ export function ColumnSelector({ columns, selected, onChange }: ColumnSelectorPr
         <div key={groupName}>
           {groups.size > 1 && (
             <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">
-              {groupName}
+              {groupTitle(groupName)}
             </p>
           )}
           <div className="grid grid-cols-2 gap-1.5">
@@ -80,9 +84,9 @@ export function ColumnSelector({ columns, selected, onChange }: ColumnSelectorPr
                   className="rounded border-gray-300 text-blue-600 focus:ring-blue-500 disabled:opacity-50"
                 />
                 <span className={col.required ? 'text-gray-500' : 'text-gray-700'}>
-                  {col.label}
+                  {columnTitle(col)}
                   {col.required && (
-                    <span className="ml-1 text-xs text-gray-500">(required)</span>
+                    <span className="ml-1 text-xs text-gray-500">{t('required')}</span>
                   )}
                 </span>
               </label>

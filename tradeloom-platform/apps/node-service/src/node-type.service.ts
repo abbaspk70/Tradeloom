@@ -142,8 +142,8 @@ export class NodeTypeService {
     await this.findOne(tenantId, id);
     refuseDeleteInUse(
       await this.prisma.node.count({ where: { tenantId, nodeTypeId: id } }),
-      'node type',
-      ['node', 'nodes'],
+      'nodeType',
+      'node',
     );
     await this.prisma.nodeType.delete({ where: { id } });
     return { success: true };

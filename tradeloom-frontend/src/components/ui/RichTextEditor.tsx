@@ -3,6 +3,7 @@
 import React, { useEffect } from 'react';
 import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
+import { useTranslations } from 'use-intl';
 import { useNonce } from '@/contexts/NonceContext';
 
 /** Strip trailing empty block elements and whitespace from HTML content. */
@@ -66,6 +67,7 @@ export function RichTextEditor({
   className = '',
   labelledBy,
 }: RichTextEditorProps) {
+  const t = useTranslations('ui.editor');
   const nonce = useNonce();
   const editor = useEditor({
     immediatelyRender: false,
@@ -110,28 +112,28 @@ export function RichTextEditor({
         <ToolbarButton
           onClick={() => editor.chain().focus().toggleBold().run()}
           isActive={editor.isActive('bold')}
-          title="Bold"
+          title={t('bold')}
         >
           <strong>B</strong>
         </ToolbarButton>
         <ToolbarButton
           onClick={() => editor.chain().focus().toggleItalic().run()}
           isActive={editor.isActive('italic')}
-          title="Italic"
+          title={t('italic')}
         >
           <em>I</em>
         </ToolbarButton>
         <ToolbarButton
           onClick={() => editor.chain().focus().toggleUnderline().run()}
           isActive={editor.isActive('underline')}
-          title="Underline"
+          title={t('underline')}
         >
           <span className="underline">U</span>
         </ToolbarButton>
         <ToolbarButton
           onClick={() => editor.chain().focus().toggleStrike().run()}
           isActive={editor.isActive('strike')}
-          title="Strikethrough"
+          title={t('strike')}
         >
           <span className="line-through">S</span>
         </ToolbarButton>
@@ -141,14 +143,14 @@ export function RichTextEditor({
         <ToolbarButton
           onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
           isActive={editor.isActive('heading', { level: 2 })}
-          title="Heading 2"
+          title={t('heading2')}
         >
           H2
         </ToolbarButton>
         <ToolbarButton
           onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
           isActive={editor.isActive('heading', { level: 3 })}
-          title="Heading 3"
+          title={t('heading3')}
         >
           H3
         </ToolbarButton>
@@ -158,25 +160,25 @@ export function RichTextEditor({
         <ToolbarButton
           onClick={() => editor.chain().focus().toggleBulletList().run()}
           isActive={editor.isActive('bulletList')}
-          title="Bullet list"
+          title={t('bulletList')}
         >
-          • List
+          {t('bulletListShort')}
         </ToolbarButton>
         <ToolbarButton
           onClick={() => editor.chain().focus().toggleOrderedList().run()}
           isActive={editor.isActive('orderedList')}
-          title="Numbered list"
+          title={t('numberedList')}
         >
-          1. List
+          {t('numberedListShort')}
         </ToolbarButton>
 
         <span className="w-px h-4 bg-gray-300 mx-1 shrink-0" />
 
         <ToolbarButton
           onClick={() => editor.chain().focus().unsetAllMarks().clearNodes().run()}
-          title="Clear formatting"
+          title={t('clearFormatting')}
         >
-          ✕ Clear
+          {t('clearShort')}
         </ToolbarButton>
       </div>
 

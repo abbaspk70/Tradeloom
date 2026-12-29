@@ -16,6 +16,7 @@ import {
   MAX_LIST_RESULTS,
   refuseDeleteInUse,
   EventBusService,
+  apiError,
 } from '@app/shared';
 import { refuseUnlinkInUse } from './entity-variant-links';
 
@@ -45,9 +46,7 @@ export class EntityVariantService {
     });
 
     if (existing) {
-      throw new ConflictException(
-        `Entity variant with slug '${slug}' already exists`,
-      );
+      throw new ConflictException(apiError('entityVariantSlugTaken', { slug }));
     }
 
     const position = dto.position ?? (await this.getNextPosition(tenantId));
@@ -79,7 +78,7 @@ export class EntityVariantService {
     });
 
     if (!variant) {
-      throw new NotFoundException('Entity variant not found');
+      throw new NotFoundException(apiError('entityVariantNotFound'));
     }
 
     return variant;
@@ -98,7 +97,7 @@ export class EntityVariantService {
       });
       if (existing) {
         throw new ConflictException(
-          `Entity variant with slug '${dto.slug}' already exists`,
+          apiError('entityVariantSlugTaken', { slug: dto.slug }),
         );
       }
     }
@@ -144,8 +143,8 @@ export class EntityVariantService {
       await this.prisma.service.count({
         where: { tenantId, entityVariantId: id },
       }),
-      'entity variant',
-      ['service', 'services'],
+      'entityVariant',
+      'service',
     );
     await this.prisma.entityVariant.delete({ where: { id } });
     return { success: true };
@@ -161,7 +160,7 @@ export class EntityVariantService {
       where: { id: entityId, tenantId },
     });
     if (!entity) {
-      throw new NotFoundException('Entity not found');
+      throw new NotFoundException(apiError('entityNotFound'));
     }
 
     // Verify variant exists
@@ -169,7 +168,7 @@ export class EntityVariantService {
       where: { id: entityVariantId, tenantId },
     });
     if (!variant) {
-      throw new NotFoundException('Entity variant not found');
+      throw new NotFoundException(apiError('entityVariantNotFound'));
     }
 
     // Check if link already exists
@@ -194,7 +193,7 @@ export class EntityVariantService {
       where: { entityId, entityVariantId, tenantId },
     });
     if (!link) {
-      throw new NotFoundException('Link not found');
+      throw new NotFoundException(apiError('variantLinkNotFound'));
     }
     await refuseUnlinkInUse(this.prisma, tenantId, entityId, {
       equals: entityVariantId,
@@ -226,7 +225,7 @@ export class EntityVariantService {
       where: { id: entityId, tenantId },
     });
     if (!entity) {
-      throw new NotFoundException('Entity not found');
+      throw new NotFoundException(apiError('entityNotFound'));
     }
 
     const links = await this.prisma.entityEntityVariant.findMany({

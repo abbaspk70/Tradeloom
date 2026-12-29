@@ -10,6 +10,7 @@ import {
   MAX_LIST_RESULTS,
   refuseDeleteInUse,
   EventBusService,
+  apiError,
 } from '@app/shared';
 import type { CreateEntityTypeDto, UpdateEntityTypeDto } from '@app/shared';
 import { EntityType } from '@prisma/client';
@@ -43,7 +44,7 @@ export class EntityTypeService {
 
     if (existing) {
       throw new ConflictException(
-        `Entity type with key '${dto.key}' already exists`,
+        apiError('entityTypeKeyTaken', { key: dto.key }),
       );
     }
 
@@ -77,7 +78,7 @@ export class EntityTypeService {
     });
 
     if (!entityType) {
-      throw new NotFoundException(`Entity type with ID '${id}' not found`);
+      throw new NotFoundException(apiError('entityTypeNotFound'));
     }
 
     return entityType;
@@ -103,7 +104,7 @@ export class EntityTypeService {
       });
       if (existing) {
         throw new ConflictException(
-          `Entity type with key '${dto.key}' already exists`,
+          apiError('entityTypeKeyTaken', { key: dto.key }),
         );
       }
     }
@@ -145,8 +146,8 @@ export class EntityTypeService {
     await this.findOne(tenantId, id);
     refuseDeleteInUse(
       await this.prisma.entity.count({ where: { tenantId, entityTypeId: id } }),
-      'entity type',
-      ['entity', 'entities'],
+      'entityType',
+      'entity',
     );
     await this.prisma.entityType.delete({ where: { id } });
     return { success: true };

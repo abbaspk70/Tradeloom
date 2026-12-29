@@ -1,6 +1,6 @@
 # The dashboard's languages
 
-Noted 2026-12-29 (Known Debt → Dashboard language). Status: **step 1 built 2026-12-29**, step 2 built 2026-12-29 (2a the Chat screens, 2b Settings), step 3 built 2026-12-29 (Tradeloom's emails to the shop); not deployed.
+Noted 2026-12-29 (Known Debt → Dashboard language). Status: **step 1 built 2026-12-29**, step 2 built 2026-12-29 (2a the Chat screens, 2b Settings), step 3 built 2026-12-29 (Tradeloom's emails to the shop), step 4 built 2026-12-29 (error codes), step 5a built 2026-12-29 (Entities); not deployed.
 
 ## Problem
 
@@ -121,7 +121,18 @@ too, and reworded while their screens are moved, not in a separate pass first.
    "An address starting with https://"), which the forms show as Zod gives them; the
    chat-only services' CSV row errors; the widget's errors (the visitor never sees an API
    message).
-5. The catalogue screens (Chat Pro): entities, pages, services, service types.
+5. The catalogue screens (Chat Pro): entities, pages, services, service types. In four parts:
+   5a Entities, 5b Pages, 5c Services and service types, 5d Drafts. **5a built 2026-12-29**:
+   the shared pieces (Modal, SearchableSelect, ImageInput, FaqEditor, the editor's toolbar),
+   the import and export drawer (`record` names the rows; the CSV's headers stay English in
+   every language, since files move between shops and the imports read them, and the screen
+   shows each column's name beside its header; a file's problems are `CsvFileError`s with a
+   key and values, shown through `useCsvErrorText`), the delete question
+   (`useConfirmDeleteWithImpact()`), and the Entities screens with types, variants and
+   attributes. entity-service's errors carry codes, and so do every delete's refusals:
+   `deleteInUse` (`refuseDeleteInUse(count, lookup, by)`, named kinds) and
+   `deleteNeedsCascade`. Still English after 5a: the trade-in and entity-draft errors (their
+   screens move later) and an import's row errors from the server.
 6. Later or never: the full plan's integration screens; the owner area (the operator only)
    may stay English.
 

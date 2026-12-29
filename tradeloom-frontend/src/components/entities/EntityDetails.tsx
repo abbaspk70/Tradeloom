@@ -2,7 +2,10 @@
 
 import React from 'react';
 import type { EntityTreeNode } from '@/types';
+import { useTranslations } from 'use-intl';
 import { Button, Thumbnail } from '@/components/ui';
+import { useLocaleTag } from '@/i18n/use-locale-tag';
+import { SHOP_TIME_ZONE } from '@/lib/shop-time';
 
 interface EntityDetailsProps {
   entity: EntityTreeNode;
@@ -13,6 +16,9 @@ interface EntityDetailsProps {
 }
 
 export function EntityDetails({ entity, onEdit, onDelete, onAddChild, onManageAttributes }: EntityDetailsProps) {
+  const t = useTranslations('entities.details');
+  const localeTag = useLocaleTag();
+  const day = (iso: string) => new Date(iso).toLocaleDateString(localeTag, { timeZone: SHOP_TIME_ZONE });
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -35,17 +41,17 @@ export function EntityDetails({ entity, onEdit, onDelete, onAddChild, onManageAt
         <div className="flex gap-2">
           {onManageAttributes && (
             <Button variant="secondary" size="sm" onClick={onManageAttributes}>
-              Attributes
+              {t('attributes')}
             </Button>
           )}
           <Button variant="secondary" size="sm" onClick={onAddChild}>
-            Add Child
+            {t('addChild')}
           </Button>
           <Button variant="secondary" size="sm" onClick={onEdit}>
-            Edit
+            {t('edit')}
           </Button>
           <Button variant="danger" size="sm" onClick={onDelete}>
-            Delete
+            {t('delete')}
           </Button>
         </div>
       </div>
@@ -53,26 +59,26 @@ export function EntityDetails({ entity, onEdit, onDelete, onAddChild, onManageAt
       {/* Details */}
       <div className="grid grid-cols-2 gap-4">
         <div className="bg-gray-50 rounded-lg p-4">
-          <dt className="text-sm font-medium text-gray-500">Position</dt>
+          <dt className="text-sm font-medium text-gray-500">{t('position')}</dt>
           <dd className="mt-1 text-sm text-gray-900">{entity.position}</dd>
         </div>
         <div className="bg-gray-50 rounded-lg p-4">
-          <dt className="text-sm font-medium text-gray-500">Children</dt>
+          <dt className="text-sm font-medium text-gray-500">{t('children')}</dt>
           <dd className="mt-1 text-sm text-gray-900">{entity.children?.length || 0}</dd>
         </div>
         {entity.createdAt && (
           <div className="bg-gray-50 rounded-lg p-4">
-            <dt className="text-sm font-medium text-gray-500">Created</dt>
+            <dt className="text-sm font-medium text-gray-500">{t('created')}</dt>
             <dd className="mt-1 text-sm text-gray-900">
-              {new Date(entity.createdAt).toLocaleDateString()}
+              {day(entity.createdAt)}
             </dd>
           </div>
         )}
         {entity.updatedAt && (
           <div className="bg-gray-50 rounded-lg p-4">
-            <dt className="text-sm font-medium text-gray-500">Updated</dt>
+            <dt className="text-sm font-medium text-gray-500">{t('updated')}</dt>
             <dd className="mt-1 text-sm text-gray-900">
-              {new Date(entity.updatedAt).toLocaleDateString()}
+              {day(entity.updatedAt)}
             </dd>
           </div>
         )}
@@ -83,7 +89,7 @@ export function EntityDetails({ entity, onEdit, onDelete, onAddChild, onManageAt
       {entity.children && entity.children.length > 0 && (
         <div>
           <h3 className="text-sm font-medium text-gray-900 mb-2">
-            Children ({entity.children.length})
+            {t('childrenCount', { count: entity.children.length })}
           </h3>
           <ul className="divide-y divide-gray-200 border border-gray-200 rounded-lg">
             {entity.children.map((child) => (

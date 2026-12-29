@@ -29,5 +29,27 @@ export function optionalBoolean(value: string | undefined, column: string, rowNu
   if (!text) return undefined;
   if (YES.includes(text)) return true;
   if (NO.includes(text)) return false;
-  throw new Error(`Row ${rowNumber}: ${column} "${value}" is not yes or no`);
+  throw new CsvFileError('notYesNo', { row: rowNumber, column, value: value ?? '' });
+}
+
+// A file's problem, shown in the reader's language (`csvErrors.<key>`, csvErrorText); the
+// English message is for logs and tests
+const CSV_ERRORS = {
+  notYesNo: 'Row {row}: {column} "{value}" is not yes or no',
+  needsHeaderAndRow: 'The CSV needs a header and at least one row',
+  needsColumn: 'The CSV needs a {column} column',
+  noRowWithKey: 'No row of the CSV has a key',
+  notOneOf: 'Row {row}: {column} "{value}" is not one of {allowed}',
+} as const;
+export type CsvErrorKey = keyof typeof CSV_ERRORS;
+export type CsvErrorValues = Record<string, string | number>;
+
+/** A CSV file the screen cannot read, with what is wrong and where */
+export class CsvFileError extends Error {
+  constructor(
+    readonly key: CsvErrorKey,
+    readonly values: CsvErrorValues = {},
+  ) {
+    super(CSV_ERRORS[key].replace(/\{(\w+)\}/g, (_, name: string) => String(values[name] ?? '')));
+  }
 }

@@ -1,3 +1,4 @@
+import { apiError } from '@app/shared';
 import { BadRequestException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { refuseUnassignPricedSizes } from './trade-in/priced-sizes';
@@ -58,14 +59,19 @@ export async function refuseSeveralValues(
     (entry) => entry.labels.length > 1,
   );
   if (several.length > 0) {
-    throw new BadRequestException(
-      several
+    // The screens show the first attribute; the message names them all
+    throw new BadRequestException({
+      ...apiError('attributeOneValue', {
+        name: several[0].name,
+        values: several[0].labels.join(', '),
+      }),
+      message: several
         .map(
           (entry) =>
             `"${entry.name}" takes one value per entity (given: ${entry.labels.join(', ')})`,
         )
         .join('; '),
-    );
+    });
   }
 }
 

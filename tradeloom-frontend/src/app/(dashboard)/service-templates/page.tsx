@@ -20,7 +20,7 @@ import { CustomFieldInputs } from '@/components/custom-fields/CustomFieldInputs'
 import { customFieldChanges } from '@/components/custom-fields/custom-field-values';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Button } from '@/components/ui/Button';
-import { confirmDeleteWithImpact } from '@/lib/delete-confirm';
+import { useConfirmDeleteWithImpact } from '@/lib/delete-confirm';
 import {
   ServiceOptionsEditor,
   newTypeOptions,
@@ -65,6 +65,7 @@ const parseDescription = (json: string): DescriptionSchema => {
 
 
 export default function ServiceTemplatesPage() {
+  const confirmDeleteWithImpact = useConfirmDeleteWithImpact();
   const { getToken } = useAuth();
   const [templates, setTemplates] = useState<ServiceTemplate[]>([]);
   const [isLoading, setIsLoading] = useState(true);

@@ -14,7 +14,7 @@ import type { ColumnDef, ImportResult } from '@/components/import-export/ImportE
 import { generateCSV, downloadCSV } from '@/lib/csv';
 import type { Node, NodeTreeNode, Entity, NodeGroup, NodeType, CreateNodeData } from '@/types';
 import { findInTree, flattenTree } from '@/lib/tree';
-import { confirmDeleteWithImpact } from '@/lib/delete-confirm';
+import { useConfirmDeleteWithImpact } from '@/lib/delete-confirm';
 
 // ---------------------------------------------------------------------------
 // Column definitions
@@ -102,6 +102,7 @@ const NODE_IMPORT_TEMPLATE_ROWS: Record<string, string>[] = [
 // ---------------------------------------------------------------------------
 
 export default function NodesPage() {
+  const confirmDeleteWithImpact = useConfirmDeleteWithImpact();
   const { getToken } = useAuth();
   const [treeData, setTreeData] = useState<NodeTreeNode[]>([]);
   // The selected node's entity, looked up by id (entities are never all loaded)
@@ -399,7 +400,7 @@ export default function NodesPage() {
         }
       />
 
-      <ImageCopyFailures resourceType="node" recordLabel="page" />
+      <ImageCopyFailures resourceType="node" />
 
       {error && (
         <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">
@@ -529,7 +530,7 @@ export default function NodesPage() {
         onClose={handleDrawerClose}
         onImportSuccess={fetchData}
         getToken={getToken}
-        domainLabel="Page"
+        record="page"
         importColumns={NODE_IMPORT_COLUMNS}
         templateRows={NODE_IMPORT_TEMPLATE_ROWS}
         formatNote={

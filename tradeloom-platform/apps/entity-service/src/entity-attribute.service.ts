@@ -11,6 +11,7 @@ import {
   capped,
   MAX_LIST_RESULTS,
   refuseDeleteInUse,
+  apiError,
 } from '@app/shared';
 import type {
   CreateAttributeValueDto,
@@ -108,7 +109,10 @@ export class EntityAttributeService {
     });
     if (prices > 0) {
       throw new ConflictException(
-        `"${current.name}" is the trade-in attribute and its values have ${prices} trade-in prices. Remove them first.`,
+        apiError('attributeTradeInPrices', {
+          name: current.name,
+          count: prices,
+        }),
       );
     }
     if (moving) {
@@ -139,7 +143,7 @@ export class EntityAttributeService {
 
     if (existing) {
       throw new ConflictException(
-        `Attribute with key '${dto.key}' already exists`,
+        apiError('attributeKeyTaken', { key: dto.key }),
       );
     }
 
@@ -197,7 +201,7 @@ export class EntityAttributeService {
     });
 
     if (!attribute) {
-      throw new NotFoundException(`Attribute with ID '${id}' not found`);
+      throw new NotFoundException(apiError('attributeNotFound'));
     }
 
     return attribute;
@@ -217,7 +221,7 @@ export class EntityAttributeService {
       });
       if (existing) {
         throw new ConflictException(
-          `Attribute with key '${dto.key}' already exists`,
+          apiError('attributeKeyTaken', { key: dto.key }),
         );
       }
     }
@@ -283,9 +287,11 @@ export class EntityAttributeService {
       select: { name: true },
     });
     throw new ConflictException(
-      `${several.length} entities have several values of "${name}" (e.g. ${examples
-        .map((entity) => entity.name)
-        .join(', ')}). Leave one value on each first.`,
+      apiError('attributeSeveralValues', {
+        count: several.length,
+        name,
+        examples: examples.map((entity) => entity.name).join(', '),
+      }),
     );
   }
 
@@ -316,7 +322,7 @@ export class EntityAttributeService {
     refuseDeleteInUse(
       await this.tradeInPriceCount(tenantId, { attributeId: id }),
       'attribute',
-      ['trade-in price', 'trade-in prices'],
+      'tradeInPrice',
     );
     const previous = await this.events.snapshots(tenantId, withAttribute(id));
     // Cascades to its values and their links to entities
@@ -352,7 +358,7 @@ export class EntityAttributeService {
 
     if (existing) {
       throw new ConflictException(
-        `Value '${dto.value}' already exists for this attribute`,
+        apiError('attributeValueTaken', { value: dto.value }),
       );
     }
 
@@ -398,7 +404,7 @@ export class EntityAttributeService {
     });
 
     if (!value) {
-      throw new NotFoundException(`Value with ID '${id}' not found`);
+      throw new NotFoundException(apiError('attributeValueNotFound'));
     }
 
     return value;
@@ -419,7 +425,7 @@ export class EntityAttributeService {
       });
       if (existing) {
         throw new ConflictException(
-          `Value '${dto.value}' already exists for this attribute`,
+          apiError('attributeValueTaken', { value: dto.value }),
         );
       }
     }
@@ -496,7 +502,7 @@ export class EntityAttributeService {
     refuseDeleteInUse(
       await this.tradeInPriceCount(tenantId, { attributeValueId: id }),
       'value',
-      ['trade-in price', 'trade-in prices'],
+      'tradeInPrice',
     );
     const previous = await this.events.snapshots(tenantId, withValue(id));
     // Cascades to its links to entities

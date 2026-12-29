@@ -120,8 +120,8 @@ export class NodeGroupService {
     const group = await this.findOne(tenantId, id);
     refuseDeleteInUse(
       await this.prisma.node.count({ where: { tenantId, nodeGroupId: id } }),
-      'node group',
-      ['node', 'nodes'],
+      'nodeGroup',
+      'node',
     );
 
     await this.prisma.nodeGroup.delete({

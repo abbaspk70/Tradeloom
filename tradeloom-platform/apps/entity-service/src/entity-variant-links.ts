@@ -16,7 +16,7 @@ export async function refuseUnlinkInUse(
     await db.service.count({
       where: { tenantId, entityId, entityVariantId: removed },
     }),
-    'entity variant',
-    ['service', 'services'],
+    'entityVariant',
+    'service',
   );
 }

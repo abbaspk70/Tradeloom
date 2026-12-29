@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useTranslations } from 'use-intl';
 import { useAuth } from '@/contexts/AuthContext';
 import { entityAttributeValueApi, entityAttributeApi } from '@/lib/api';
 import type { Entity, EntityAttributeValue, EntityAttribute } from '@/types';
@@ -12,6 +13,8 @@ interface EntityAttributeManagerProps {
 }
 
 export function EntityAttributeManager({ entity, onBack }: EntityAttributeManagerProps) {
+  const t = useTranslations('entities.attributes');
+  const tc = useTranslations('common');
   const { getToken } = useAuth();
   const [entityAttributes, setEntityAttributes] = useState<EntityAttributeValue[]>([]);
   const [allAttributes, setAllAttributes] = useState<EntityAttribute[]>([]);
@@ -37,7 +40,7 @@ export function EntityAttributeManager({ entity, onBack }: EntityAttributeManage
         setAllAttributes(allAttrsData);
       })
       .catch((err: unknown) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Failed to load data');
+        if (!cancelled) setError(err instanceof Error ? err.message : t('loadFailed'));
       })
       .finally(() => {
         if (!cancelled) setLoadedFor(entityId);
@@ -45,7 +48,7 @@ export function EntityAttributeManager({ entity, onBack }: EntityAttributeManage
     return () => {
       cancelled = true;
     };
-  }, [getToken, entity.id]);
+  }, [getToken, entity.id, t]);
 
   const handleAddAttribute = async () => {
     const token = getToken();
@@ -59,7 +62,7 @@ export function EntityAttributeManager({ entity, onBack }: EntityAttributeManage
       setSelectedAttributeId('');
       setSelectedValueId('');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to add attribute');
+      setError(err instanceof Error ? err.message : t('addFailed'));
     } finally {
       setIsSaving(false);
     }
@@ -68,12 +71,12 @@ export function EntityAttributeManager({ entity, onBack }: EntityAttributeManage
   const handleRemoveAttribute = async (attributeValueId: string, description: string) => {
     const token = getToken();
     if (!token) return;
-    if (!confirm(`Remove "${description}" from this entity?`)) return;
+    if (!confirm(t('confirmRemove', { value: description }))) return;
     try {
       await entityAttributeValueApi.remove(token, entity.id, attributeValueId);
       setEntityAttributes(entityAttributes.filter((a) => a.attributeValueId !== attributeValueId));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to remove attribute');
+      setError(err instanceof Error ? err.message : t('removeFailed'));
     }
   };
 
@@ -117,12 +120,12 @@ export function EntityAttributeManager({ entity, onBack }: EntityAttributeManage
   return (
     <div className="space-y-6">
       <PageHeader
-        title={`Attributes of "${entity.name}"`}
-        description="Manage attribute values assigned to this entity"
+        title={t('title', { name: entity.name })}
+        description={t('description')}
         actions={
           <div className="flex gap-3">
-            <Button variant="secondary" onClick={onBack}>← Back</Button>
-            <Button onClick={() => openAddModal()}>Add Attribute</Button>
+            <Button variant="secondary" onClick={onBack}>{t('back')}</Button>
+            <Button onClick={() => openAddModal()}>{t('add')}</Button>
           </div>
         }
       />
@@ -130,42 +133,42 @@ export function EntityAttributeManager({ entity, onBack }: EntityAttributeManage
       {error && (
         <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">
           {error}
-          <button type="button" aria-label="Dismiss" onClick={() => setError(null)} className="ml-2 text-red-500 hover:text-red-700">×</button>
+          <button type="button" aria-label={tc('dismiss')} onClick={() => setError(null)} className="ml-2 text-red-500 hover:text-red-700">×</button>
         </div>
       )}
 
       {/* Add Attribute Modal */}
-      <Modal isOpen={showAddModal} onClose={() => { setShowAddModal(false); setSelectedAttributeId(''); setSelectedValueId(''); }} title="Add Attribute to Entity">
+      <Modal isOpen={showAddModal} onClose={() => { setShowAddModal(false); setSelectedAttributeId(''); setSelectedValueId(''); }} title={t('addTitle')}>
         <div className="space-y-4">
           {allAttributes.length === 0 ? (
-            <p className="text-gray-500 text-center py-4">No attributes defined. Create entity attributes first.</p>
+            <p className="text-gray-500 text-center py-4">{t('none')}</p>
           ) : (
             <>
               <div>
-                <label htmlFor="entity-variant-manager-attribute" className="block text-sm font-medium text-gray-700 mb-1">Attribute</label>
+                <label htmlFor="entity-variant-manager-attribute" className="block text-sm font-medium text-gray-700 mb-1">{t('attribute')}</label>
                 <select id="entity-variant-manager-attribute"
                   value={selectedAttributeId}
                   onChange={(e) => { setSelectedAttributeId(e.target.value); setSelectedValueId(''); }}
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
                 >
-                  <option value="">-- Select Attribute --</option>
+                  <option value="">{t('chooseAttribute')}</option>
                   {allAttributes.map((attr) => (
                     <option key={attr.id} value={attr.id} disabled={attr.singleValue && heldAttributeIds.has(attr.id)}>
                       {attr.name}{attr.unit ? ` (${attr.unit})` : ''}
-                      {attr.singleValue && heldAttributeIds.has(attr.id) ? ' — one value: remove the current one first' : ''}
+                      {attr.singleValue && heldAttributeIds.has(attr.id) ? ` — ${t('oneValueHeld')}` : ''}
                     </option>
                   ))}
                 </select>
               </div>
               {selectedAttribute && (
                 <div>
-                  <label htmlFor="entity-variant-manager-value" className="block text-sm font-medium text-gray-700 mb-1">Value</label>
+                  <label htmlFor="entity-variant-manager-value" className="block text-sm font-medium text-gray-700 mb-1">{t('value')}</label>
                   <select id="entity-variant-manager-value"
                     value={selectedValueId}
                     onChange={(e) => setSelectedValueId(e.target.value)}
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"
                   >
-                    <option value="">-- Select Value --</option>
+                    <option value="">{t('chooseValue')}</option>
                     {selectedAttribute.values?.filter((v) => !assignedValueIds.has(v.id)).map((val) => (
                       <option key={val.id} value={val.id}>{val.label}</option>
                     ))}
@@ -175,15 +178,15 @@ export function EntityAttributeManager({ entity, onBack }: EntityAttributeManage
             </>
           )}
           <div className="flex justify-end gap-3 pt-4">
-            <Button variant="secondary" onClick={() => { setShowAddModal(false); setSelectedAttributeId(''); setSelectedValueId(''); }}>Cancel</Button>
-            <Button onClick={handleAddAttribute} disabled={isSaving || !selectedValueId}>{isSaving ? 'Adding...' : 'Add'}</Button>
+            <Button variant="secondary" onClick={() => { setShowAddModal(false); setSelectedAttributeId(''); setSelectedValueId(''); }}>{tc('cancel')}</Button>
+            <Button onClick={handleAddAttribute} disabled={isSaving || !selectedValueId}>{isSaving ? t('adding') : t('addButton')}</Button>
           </div>
         </div>
       </Modal>
 
       <Card>
         {entityAttributes.length === 0 ? (
-          <div className="text-center py-12 text-gray-500">No attributes assigned yet. Add your first attribute.</div>
+          <div className="text-center py-12 text-gray-500">{t('empty')}</div>
         ) : (
           <div className="divide-y divide-gray-200">
             {attributeGroups.map(({ attribute, links }) => (
@@ -192,7 +195,7 @@ export function EntityAttributeManager({ entity, onBack }: EntityAttributeManage
                   <div className="font-medium text-gray-900">
                     {attribute.name}
                     {attribute.unit && <span className="text-gray-500 text-sm font-normal ml-1">({attribute.unit})</span>}
-                    {singleValueIds.has(attribute.id) && <span className="ml-2 text-xs font-normal text-gray-500">one value</span>}
+                    {singleValueIds.has(attribute.id) && <span className="ml-2 text-xs font-normal text-gray-500">{t('oneValue')}</span>}
                   </div>
                   <div className="mt-2 flex flex-wrap gap-2">
                     {links.map((link) => (
@@ -201,8 +204,8 @@ export function EntityAttributeManager({ entity, onBack }: EntityAttributeManage
                         <button
                           onClick={() => handleRemoveAttribute(link.attributeValueId, `${attribute.name}: ${link.attributeValue.label}`)}
                           className="ml-1 text-indigo-400 hover:text-red-600"
-                          title="Remove this value"
-                          aria-label={`Remove ${link.attributeValue.label}`}
+                          title={t('removeValue')}
+                          aria-label={t('removeLabel', { value: link.attributeValue.label })}
                         >
                           ×
                         </button>
@@ -212,7 +215,7 @@ export function EntityAttributeManager({ entity, onBack }: EntityAttributeManage
                 </div>
                 {!singleValueIds.has(attribute.id) && (
                   <button onClick={() => openAddModal(attribute.id)} className="shrink-0 text-sm text-indigo-600 hover:text-indigo-800">
-                    + Add value
+                    {t('addValue')}
                   </button>
                 )}
               </div>

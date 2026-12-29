@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useRef, useEffect, useMemo } from 'react';
+import { useTranslations } from 'use-intl';
 
 export interface SearchableSelectOption {
   value: string;
@@ -34,17 +35,18 @@ export function SearchableSelect({
   options,
   value,
   onChange,
-  placeholder = 'Select...',
-  searchPlaceholder = 'Search...',
+  placeholder,
+  searchPlaceholder,
   disabled = false,
   required = false,
   className = '',
-  emptyMessage = 'No options available',
+  emptyMessage,
   onSearchChange,
   selectedLabel,
   isLoading = false,
   id,
 }: SearchableSelectProps) {
+  const t = useTranslations('ui');
   const [isOpen, setIsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const containerRef = useRef<HTMLDivElement>(null);
@@ -127,7 +129,7 @@ export function SearchableSelect({
         `}
       >
         <span className={shownLabel ? 'text-gray-900' : 'text-gray-500'}>
-          {shownLabel ?? placeholder}
+          {shownLabel ?? placeholder ?? t('select')}
         </span>
         <div className="flex items-center gap-1">
           <svg
@@ -146,7 +148,7 @@ export function SearchableSelect({
         <button
           type="button"
           onClick={handleClear}
-          aria-label="Clear"
+          aria-label={t('clear')}
           className="absolute right-9 top-1/2 -translate-y-1/2 p-0.5 hover:bg-gray-200 rounded text-gray-500 hover:text-gray-600"
         >
           <svg aria-hidden="true" className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -182,7 +184,7 @@ export function SearchableSelect({
                   setIsOpen(false);
                 }}
                 aria-label={searchPlaceholder}
-                placeholder={searchPlaceholder}
+                placeholder={searchPlaceholder ?? t('search')}
                 className="w-full pl-9 pr-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
               />
             </div>
@@ -191,10 +193,10 @@ export function SearchableSelect({
           {/* Options list */}
           <div className="max-h-60 overflow-y-auto">
             {isLoading ? (
-              <div className="px-3 py-4 text-sm text-gray-500 text-center">Loading…</div>
+              <div className="px-3 py-4 text-sm text-gray-500 text-center">{t('loading')}</div>
             ) : filteredOptions.length === 0 ? (
               <div className="px-3 py-4 text-sm text-gray-500 text-center">
-                {searchQuery.trim() ? 'No matches found' : emptyMessage}
+                {searchQuery.trim() ? t('noMatches') : (emptyMessage ?? t('noOptions'))}
               </div>
             ) : (
               filteredOptions.map((option) => (

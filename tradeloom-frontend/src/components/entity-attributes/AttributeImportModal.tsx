@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'use-intl';
 import { Button, Modal } from '@/components/ui';
 import type { AttributeImportResult } from '@/types';
 
@@ -18,26 +19,30 @@ interface AttributeImportModalProps {
 
 /** What an attribute CSV adds, checked by the server, before anything is written */
 export function AttributeImportModal({ plan, lines, isImporting, onImport, onClose }: AttributeImportModalProps) {
+  const t = useTranslations('entityAttributes.import');
+  const tc = useTranslations('common');
   if (!plan) return null;
   const nothingToAdd = plan.createdAttributes === 0 && plan.createdValues === 0;
   const hasErrors = plan.errors.length > 0;
 
   return (
-    <Modal isOpen onClose={onClose} title="Import attributes" size="3xl">
+    <Modal isOpen onClose={onClose} title={t('title')} size="3xl">
       <div className="space-y-4">
         <p className="text-sm text-gray-700">
-          Adds <strong>{plan.createdAttributes}</strong> new {plan.createdAttributes === 1 ? 'attribute' : 'attributes'} and{' '}
-          <strong>{plan.createdValues}</strong> new {plan.createdValues === 1 ? 'value' : 'values'}. Existing attributes keep
-          their name and settings, existing values are left as they are, and no device gets a value.
+          {t.rich('adds', {
+            attributes: plan.createdAttributes,
+            values: plan.createdValues,
+            strong: (chunks) => <strong>{chunks}</strong>,
+          })}
         </p>
 
         {hasErrors && (
           <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm">
-            <p className="font-medium mb-1">Nothing is imported until these rows are fixed:</p>
+            <p className="font-medium mb-1">{t('fixFirst')}</p>
             <ul className="list-disc pl-5 space-y-0.5 max-h-48 overflow-y-auto">
               {plan.errors.map((error, index) => (
                 <li key={index}>
-                  Row {lines[error.row - 1] ?? error.row}: {error.error}
+                  {t('row', { row: lines[error.row - 1] ?? error.row, error: error.error })}
                 </li>
               ))}
             </ul>
@@ -53,17 +58,21 @@ export function AttributeImportModal({ plan, lines, isImporting, onImport, onClo
                 <span
                   className={`text-xs px-2 py-0.5 rounded ${attribute.isNew ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600'}`}
                 >
-                  {attribute.isNew ? 'New' : 'Exists'}
+                  {attribute.isNew ? t('new') : t('exists')}
                 </span>
               </div>
               <p className="text-gray-600 mt-1">
                 {attribute.newValues.length === 0
-                  ? 'No new values'
-                  : `${attribute.newValues.length} new: ${attribute.newValues
-                      .slice(0, VALUES_SHOWN)
-                      .map((value) => value.label)
-                      .join(', ')}${attribute.newValues.length > VALUES_SHOWN ? ` and ${attribute.newValues.length - VALUES_SHOWN} more` : ''}`}
-                {attribute.existingValues > 0 && ` · ${attribute.existingValues} already there`}
+                  ? t('noNewValues')
+                  : t(attribute.newValues.length > VALUES_SHOWN ? 'newValuesMore' : 'newValues', {
+                      count: attribute.newValues.length,
+                      values: attribute.newValues
+                        .slice(0, VALUES_SHOWN)
+                        .map((value) => value.label)
+                        .join(', '),
+                      more: attribute.newValues.length - VALUES_SHOWN,
+                    })}
+                {attribute.existingValues > 0 && t('already', { count: attribute.existingValues })}
               </p>
             </div>
           ))}
@@ -71,10 +80,10 @@ export function AttributeImportModal({ plan, lines, isImporting, onImport, onClo
 
         <div className="flex justify-end gap-3 pt-2">
           <Button type="button" variant="secondary" onClick={onClose}>
-            Cancel
+            {tc('cancel')}
           </Button>
           <Button type="button" onClick={onImport} disabled={isImporting || hasErrors || nothingToAdd}>
-            {isImporting ? 'Importing...' : 'Import'}
+            {isImporting ? t('importing') : t('import')}
           </Button>
         </div>
       </div>

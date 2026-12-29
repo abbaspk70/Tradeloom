@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { useTranslations } from 'use-intl';
 import { useAuth } from '@/contexts/AuthContext';
 import { businessProfileApi, entityAttributeApi } from '@/lib/api';
 import type {
@@ -15,9 +16,14 @@ import { AttributeImportModal, AttributeValueManager } from '@/components/entity
 import { attributesCSV, parseAttributeCSV } from '@/components/entity-attributes/attribute-csv';
 import type { ParsedAttributeCSV } from '@/components/entity-attributes/attribute-csv';
 import { downloadCSV } from '@/lib/csv';
+import { useCsvErrorText } from '@/components/import-export/csv-error-text';
 import { ATTRIBUTE_KEY_PATTERN } from '@tradeloom/contracts';
 
 export default function EntityAttributesPage() {
+  const t = useTranslations('entityAttributes');
+  const tk = useTranslations('catalog');
+  const tc = useTranslations('common');
+  const csvErrorText = useCsvErrorText();
   const { getToken } = useAuth();
   const [attributes, setAttributes] = useState<EntityAttribute[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -49,9 +55,9 @@ export default function EntityAttributesPage() {
     (token: string) =>
       entityAttributeApi.getAll(token)
         .then(setAttributes)
-        .catch((err: unknown) => setError(err instanceof Error ? err.message : 'Failed to load attributes'))
+        .catch((err: unknown) => setError(err instanceof Error ? err.message : t('loadFailed')))
         .finally(() => setIsLoading(false)),
-    [],
+    [t],
   );
 
   // The first load sets state only when the answer arrives
@@ -117,7 +123,7 @@ export default function EntityAttributesPage() {
       setEditingAttribute(null);
       resetForm();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save attribute');
+      setError(err instanceof Error ? err.message : t('saveFailed'));
     } finally {
       setIsSaving(false);
     }
@@ -126,12 +132,12 @@ export default function EntityAttributesPage() {
   const handleDelete = async (id: string) => {
     const token = getToken();
     if (!token) return;
-    if (!confirm('Are you sure you want to delete this attribute? This will also delete all its values.')) return;
+    if (!confirm(t('confirmDelete'))) return;
     try {
       await entityAttributeApi.delete(token, id);
       setAttributes(attributes.filter((a) => a.id !== id));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to delete attribute');
+      setError(err instanceof Error ? err.message : t('deleteFailed'));
     }
   };
 
@@ -156,7 +162,7 @@ export default function EntityAttributesPage() {
       setImportFile(parsed);
       setImportPlan(plan);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'The file could not be read');
+      setError(csvErrorText(err, t('fileFailed')));
     } finally {
       setIsImporting(false);
     }
@@ -179,10 +185,10 @@ export default function EntityAttributesPage() {
         return;
       }
       closeImport();
-      setNotice(`Imported ${result.createdAttributes} attributes and ${result.createdValues} values.`);
+      setNotice(t('imported', { attributes: result.createdAttributes, values: result.createdValues }));
       await fetchAttributes(token);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Import failed');
+      setError(err instanceof Error ? err.message : t('importFailed'));
     } finally {
       setIsImporting(false);
     }
@@ -216,7 +222,7 @@ export default function EntityAttributesPage() {
       const reordered = newIds.map((id) => attributes.find((a) => a.id === id)!);
       setAttributes(reordered);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to reorder');
+      setError(err instanceof Error ? err.message : tk('reorderFailed'));
     }
     setDraggedId(null);
   };
@@ -241,19 +247,19 @@ export default function EntityAttributesPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Entity Attributes"
-        description="Define custom attributes for entity variants (e.g., Color, Storage, Size)"
+        title={t('title')}
+        description={t('description')}
         actions={
           <div className="flex gap-2">
             <Button variant="secondary" onClick={handleExport} disabled={attributes.length === 0}>
-              Export CSV
+              {t('exportCsv')}
             </Button>
             <Button variant="secondary" onClick={() => fileInput.current?.click()} disabled={isImporting}>
-              {isImporting && !importPlan ? 'Checking...' : 'Import CSV'}
+              {isImporting && !importPlan ? t('checking') : t('importCsv')}
             </Button>
             <input ref={fileInput} type="file" accept=".csv,text/csv" className="hidden" onChange={handleImportFile} />
             <Button onClick={() => { setEditingAttribute(null); resetForm(); setShowForm(true); }}>
-              Add Attribute
+              {t('add')}
             </Button>
           </div>
         }
@@ -270,98 +276,98 @@ export default function EntityAttributesPage() {
       {notice && (
         <div className="bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg">
           {notice}
-          <button type="button" aria-label="Dismiss" onClick={() => setNotice(null)} className="ml-2 text-green-600 hover:text-green-800">×</button>
+          <button type="button" aria-label={tc('dismiss')} onClick={() => setNotice(null)} className="ml-2 text-green-600 hover:text-green-800">×</button>
         </div>
       )}
 
       {error && (
         <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">
           {error}
-          <button type="button" aria-label="Dismiss" onClick={() => setError(null)} className="ml-2 text-red-500 hover:text-red-700">×</button>
+          <button type="button" aria-label={tc('dismiss')} onClick={() => setError(null)} className="ml-2 text-red-500 hover:text-red-700">×</button>
         </div>
       )}
 
-      <Modal isOpen={showForm} onClose={() => { setShowForm(false); setEditingAttribute(null); resetForm(); }} title={editingAttribute ? 'Edit Attribute' : 'Create Attribute'}>
+      <Modal isOpen={showForm} onClose={() => { setShowForm(false); setEditingAttribute(null); resetForm(); }} title={editingAttribute ? t('edit') : t('create')}>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label htmlFor="entity-attributes-key" className="block text-sm font-medium text-gray-700 mb-1">Key *</label>
-              <input id="entity-attributes-key" type="text" value={formData.key} onChange={(e) => setFormData({ ...formData, key: e.target.value })} placeholder="e.g., device_category" pattern={ATTRIBUTE_KEY_PATTERN.source} title="Lower-case letters, digits and underscores, starting with a letter" className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" required />
+              <label htmlFor="entity-attributes-key" className="block text-sm font-medium text-gray-700 mb-1">{tk('keyRequired')}</label>
+              <input id="entity-attributes-key" type="text" value={formData.key} onChange={(e) => setFormData({ ...formData, key: e.target.value })} placeholder={t('keyPlaceholder')} pattern={ATTRIBUTE_KEY_PATTERN.source} title={t('keyPattern')} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" required />
               {formData.key && !ATTRIBUTE_KEY_PATTERN.test(formData.key) && (
-                <p className="text-xs text-red-600 mt-1">Lower-case letters, digits and underscores, starting with a letter (e.g. device_category)</p>
+                <p className="text-xs text-red-600 mt-1">{t('keyPatternExample')}</p>
               )}
               {editingAttribute && formData.key !== editingAttribute.key && (
-                <p className="text-xs text-amber-700 mt-1">The store, mappings and texts that use “{editingAttribute.key}” stop finding it.</p>
+                <p className="text-xs text-amber-700 mt-1">{t('keyChanged', { key: editingAttribute.key })}</p>
               )}
             </div>
             <div>
-              <label htmlFor="entity-attributes-name" className="block text-sm font-medium text-gray-700 mb-1">Name *</label>
-              <input id="entity-attributes-name" type="text" value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} placeholder="e.g., Color, Storage" className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" required />
+              <label htmlFor="entity-attributes-name" className="block text-sm font-medium text-gray-700 mb-1">{tk('nameRequired')}</label>
+              <input id="entity-attributes-name" type="text" value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} placeholder={t('namePlaceholder')} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" required />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label htmlFor="entity-attributes-data-type" className="block text-sm font-medium text-gray-700 mb-1">Data Type</label>
+              <label htmlFor="entity-attributes-data-type" className="block text-sm font-medium text-gray-700 mb-1">{t('dataType')}</label>
               <select id="entity-attributes-data-type" value={formData.dataType} onChange={(e) => setFormData({ ...formData, dataType: e.target.value as AttributeDataType })} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
-                <option value="STRING">String</option>
-                <option value="NUMBER">Number</option>
-                <option value="BOOLEAN">Boolean</option>
-                <option value="ENUM">Enum</option>
+                <option value="STRING">{t('types.STRING')}</option>
+                <option value="NUMBER">{t('types.NUMBER')}</option>
+                <option value="BOOLEAN">{t('types.BOOLEAN')}</option>
+                <option value="ENUM">{t('types.ENUM')}</option>
               </select>
             </div>
             <div>
-              <label htmlFor="entity-attributes-unit-optional" className="block text-sm font-medium text-gray-700 mb-1">Unit (optional)</label>
-              <input id="entity-attributes-unit-optional" type="text" value={formData.unit} onChange={(e) => setFormData({ ...formData, unit: e.target.value })} placeholder="e.g., GB, mm, kg" className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" />
+              <label htmlFor="entity-attributes-unit-optional" className="block text-sm font-medium text-gray-700 mb-1">{t('unit')}</label>
+              <input id="entity-attributes-unit-optional" type="text" value={formData.unit} onChange={(e) => setFormData({ ...formData, unit: e.target.value })} placeholder={t('unitPlaceholder')} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" />
             </div>
           </div>
           <div className="flex flex-wrap gap-x-6 gap-y-2">
             <label className="flex items-center gap-2">
               <input type="checkbox" checked={formData.isFilterable} onChange={(e) => setFormData({ ...formData, isFilterable: e.target.checked })} className="w-4 h-4 text-indigo-600 rounded" />
-              <span className="text-sm">Filterable</span>
+              <span className="text-sm">{t('filterable')}</span>
             </label>
             <label className="flex items-center gap-2">
               <input type="checkbox" checked={formData.singleValue} onChange={(e) => setFormData({ ...formData, singleValue: e.target.checked })} className="w-4 h-4 text-indigo-600 rounded" />
-              <span className="text-sm">One value per entity (e.g. device category)</span>
+              <span className="text-sm">{t('singleValue')}</span>
             </label>
             <label className="flex items-center gap-2">
               <input type="checkbox" checked={formData.isTradeinKey} onChange={(e) => setFormData({ ...formData, isTradeinKey: e.target.checked })} className="w-4 h-4 text-indigo-600 rounded" />
-              <span className="text-sm">Trade-in price attribute (base prices per value, e.g. storage; only one)</span>
+              <span className="text-sm">{t('tradeInKey')}</span>
             </label>
             <label className="flex items-center gap-2">
               <input type="checkbox" checked={formData.tradeInAsked} onChange={(e) => setFormData({ ...formData, tradeInAsked: e.target.checked })} className="w-4 h-4 text-indigo-600 rounded" />
-              <span className="text-sm">Asked first in trade-in, e.g. colour (no effect on the price)</span>
+              <span className="text-sm">{t('tradeInAsked')}</span>
             </label>
           </div>
           <div className="flex justify-end gap-3 pt-4">
-            <Button type="button" variant="secondary" onClick={() => { setShowForm(false); setEditingAttribute(null); resetForm(); }}>Cancel</Button>
-            <Button type="submit" disabled={isSaving || !ATTRIBUTE_KEY_PATTERN.test(formData.key) || !formData.name}>{isSaving ? 'Saving...' : editingAttribute ? 'Update' : 'Create'}</Button>
+            <Button type="button" variant="secondary" onClick={() => { setShowForm(false); setEditingAttribute(null); resetForm(); }}>{tc('cancel')}</Button>
+            <Button type="submit" disabled={isSaving || !ATTRIBUTE_KEY_PATTERN.test(formData.key) || !formData.name}>{isSaving ? tk('saving') : editingAttribute ? tk('update') : tk('create')}</Button>
           </div>
         </form>
       </Modal>
 
       <Card>
         {attributes.length === 0 ? (
-          <div className="text-center py-12 text-gray-500">No attributes defined yet. Create your first attribute.</div>
+          <div className="text-center py-12 text-gray-500">{t('empty')}</div>
         ) : (
           <div className="divide-y divide-gray-200">
             {attributes.map((attr) => (
               <div key={attr.id} draggable onDragStart={(e) => handleDragStart(e, attr.id)} onDragOver={handleDragOver} onDrop={(e) => handleDrop(e, attr.id)} className={`p-4 flex items-center justify-between hover:bg-gray-50 ${draggedId === attr.id ? 'opacity-50' : ''}`}>
                 <div className="flex items-center gap-4">
-                  <svg className="w-5 h-5 text-gray-500 cursor-grab" fill="currentColor" viewBox="0 0 20 20"><path d="M7 2a2 2 0 1 0 .001 4.001A2 2 0 0 0 7 2zm0 6a2 2 0 1 0 .001 4.001A2 2 0 0 0 7 8zm0 6a2 2 0 1 0 .001 4.001A2 2 0 0 0 7 14zm6-8a2 2 0 1 0-.001-4.001A2 2 0 0 0 13 6zm0 2a2 2 0 1 0 .001 4.001A2 2 0 0 0 13 8zm0 6a2 2 0 1 0 .001 4.001A2 2 0 0 0 13 14z" /></svg>
+                  <svg aria-label={tk('dragToReorder')} className="w-5 h-5 text-gray-500 cursor-grab" fill="currentColor" viewBox="0 0 20 20"><path d="M7 2a2 2 0 1 0 .001 4.001A2 2 0 0 0 7 2zm0 6a2 2 0 1 0 .001 4.001A2 2 0 0 0 7 8zm0 6a2 2 0 1 0 .001 4.001A2 2 0 0 0 7 14zm6-8a2 2 0 1 0-.001-4.001A2 2 0 0 0 13 6zm0 2a2 2 0 1 0 .001 4.001A2 2 0 0 0 13 8zm0 6a2 2 0 1 0 .001 4.001A2 2 0 0 0 13 14z" /></svg>
                   <div>
                     <h3 className="font-medium text-gray-900">{attr.name}</h3>
-                    <p className="text-sm text-gray-500">Key: {attr.key} • Type: {attr.dataType}{attr.unit ? ` • Unit: ${attr.unit}` : ''}</p>
+                    <p className="text-sm text-gray-500">{t('line', { key: attr.key, type: t(`types.${attr.dataType}`) })}{attr.unit ? t('unitLine', { unit: attr.unit }) : ''}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
-                  {attr.singleValue && <span className="text-xs bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded">One value</span>}
-                  {attr.isFilterable && <span className="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded">Filterable</span>}
-                  {attr.isTradeinKey && <span className="text-xs bg-amber-100 text-amber-700 px-2 py-0.5 rounded">Trade-in prices</span>}
-                  {attr.tradeInAsked && !attr.isTradeinKey && <span className="text-xs bg-amber-100 text-amber-700 px-2 py-0.5 rounded">Asked in trade-in</span>}
-                  <span className="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded">{attr.values?.length || 0} values</span>
-                  <button onClick={() => setManagingValuesFor(attr)} className="text-indigo-600 hover:text-indigo-800 text-sm">Values</button>
-                  <button onClick={() => handleEdit(attr)} className="text-indigo-600 hover:text-indigo-800 text-sm">Edit</button>
-                  <button onClick={() => handleDelete(attr.id)} className="text-red-600 hover:text-red-800 text-sm">Delete</button>
+                  {attr.singleValue && <span className="text-xs bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded">{t('badgeOneValue')}</span>}
+                  {attr.isFilterable && <span className="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded">{t('badgeFilterable')}</span>}
+                  {attr.isTradeinKey && <span className="text-xs bg-amber-100 text-amber-700 px-2 py-0.5 rounded">{t('badgeTradeInPrices')}</span>}
+                  {attr.tradeInAsked && !attr.isTradeinKey && <span className="text-xs bg-amber-100 text-amber-700 px-2 py-0.5 rounded">{t('badgeTradeInAsked')}</span>}
+                  <span className="text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded">{t('valueCount', { count: attr.values?.length || 0 })}</span>
+                  <button onClick={() => setManagingValuesFor(attr)} className="text-indigo-600 hover:text-indigo-800 text-sm">{t('values')}</button>
+                  <button onClick={() => handleEdit(attr)} className="text-indigo-600 hover:text-indigo-800 text-sm">{tk('edit')}</button>
+                  <button onClick={() => handleDelete(attr.id)} className="text-red-600 hover:text-red-800 text-sm">{tk('delete')}</button>
                 </div>
               </div>
             ))}

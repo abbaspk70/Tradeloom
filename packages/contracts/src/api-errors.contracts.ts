@@ -115,6 +115,35 @@ export const API_ERRORS = {
   planLacksChat: "The shop's plan does not include chat",
   assistantUnavailable: 'The assistant cannot answer right now',
   tooManyMessages: 'Too many messages; wait a moment',
+
+  // The catalogue's deletes (every screen)
+  deleteInUse:
+    'This {lookup} is used by {count} {by}. Move them to another {lookup} first.',
+  deleteNeedsCascade: '{description}. Delete with cascade=true to confirm.',
+
+  // Entities
+  entityNotFound: 'Entity not found',
+  parentEntityNotFound: 'Parent entity not found',
+  entityTypeNotFound: 'Entity type not found',
+  entitySlugTaken: "Entity with slug '{slug}' already exists",
+  entityIntoItself:
+    'An entity cannot be moved under itself or one of its descendants',
+  entityVariantNotFound: 'Entity variant not found',
+  entityVariantSlugTaken: "Entity variant with slug '{slug}' already exists",
+  variantLinkNotFound: 'Link not found',
+  entityTypeKeyTaken: "Entity type with key '{key}' already exists",
+  attributeNotFound: 'Attribute not found',
+  attributeKeyTaken: "Attribute with key '{key}' already exists",
+  attributeValueNotFound: 'Attribute value not found',
+  attributeValueTaken: "Value '{value}' already exists for this attribute",
+  attributeTradeInPrices:
+    '"{name}" is the trade-in attribute and its values have {count} trade-in prices. Remove them first.',
+  attributeSeveralValues:
+    '{count} entities have several values of "{name}" (e.g. {examples}). Leave one value on each first.',
+  attributeOneValue: '"{name}" takes one value per entity (given: {values})',
+  valueAlreadyAssigned:
+    'This attribute value is already assigned to this entity',
+  valueNotAssigned: 'This attribute value is not assigned to this entity',
 } as const;
 
 export type ApiErrorCode = keyof typeof API_ERRORS;

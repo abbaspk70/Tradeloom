@@ -1,9 +1,12 @@
 import type { ReactNode } from 'react';
 
+export type ImportExportRecord = 'entity' | 'page' | 'service';
+
 export interface ColumnDef {
   /** Canonical field key used in parsed rows, e.g. 'name', 'parentName', 'attr:color'. */
   key: string;
-  /** Human-readable label shown in the UI. */
+  /** The column's header in the CSV file (English in every language, so files keep working); the
+   *  screens show `importExport.columns.<key>` when there is one (useColumnTitle) */
   label: string;
   /** Import: marks this column as required; export: column is always included and locked. */
   required?: boolean;
@@ -12,7 +15,7 @@ export interface ColumnDef {
    * All values are normalized (lowercase, no spaces/underscores) before matching.
    */
   aliases?: string[];
-  /** Grouping label for the export column selector, e.g. 'Basic', 'SEO', 'Attributes'. */
+  /** Group in the export column selector, e.g. 'Basic', 'SEO', 'Attributes' (`importExport.groups.<group>`). */
   group?: string;
   /** Whether this column should be pre-checked in the export column selector. Defaults to true. */
   defaultSelected?: boolean;
@@ -31,8 +34,8 @@ export interface ImportExportDrawerProps {
   onClose: () => void;
   onImportSuccess: () => void;
   getToken: () => string | null;
-  /** Singular domain label, e.g. 'Entity', 'Node', 'Service'. */
-  domainLabel: string;
+  /** What the rows are: names them on screen (`importExport.records.<record>`) */
+  record: ImportExportRecord;
 
   // ---- Import ----
   /** Column definitions used for header matching and validation. */
@@ -71,6 +74,6 @@ export interface ImportExportDrawerProps {
   preSelectedIds?: Set<string>;
   /** Size of the pre-selection when the rows are not all loaded (server-paginated lists). */
   preSelectedCount?: number;
-  /** Override label for the "Selected only" radio option. E.g. "Filtered results". */
-  preSelectedLabel?: string;
+  /** The pre-selection is the list's filter (shown as "Filtered results"), not ticked rows */
+  filteredSelection?: boolean;
 }

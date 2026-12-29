@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseCSVFile, spreadsheetRows } from './parse-csv-file';
+import { MissingColumnsError, parseCSVFile, spreadsheetRows } from './parse-csv-file';
 import type { ColumnDef } from './types';
 
 const columns: ColumnDef[] = [
@@ -23,7 +23,7 @@ describe('parseCSVFile', () => {
   });
 
   it('refuses a file without a required column', () => {
-    expect(() => parseCSVFile('id\n1', columns)).toThrow('Missing required column(s): "Name"');
+    expect(() => parseCSVFile('id\n1', columns)).toThrow(MissingColumnsError);
   });
 
   it('skips rows without the first required column and drops empty cells', () => {

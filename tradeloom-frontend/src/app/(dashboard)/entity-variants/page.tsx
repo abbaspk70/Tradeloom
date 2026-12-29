@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import { useTranslations } from 'use-intl';
 import { useAuth } from '@/contexts/AuthContext';
 import { entityVariantApi } from '@/lib/api';
 import type { EntityVariant, CreateEntityVariantData, UpdateEntityVariantData, Entity } from '@/types';
@@ -8,6 +9,9 @@ import { PageHeader, Card, Button, Modal, Pagination } from '@/components/ui';
 import { useEntitySearch } from '@/components/entities/useEntitySearch';
 
 export default function EntityVariantsPage() {
+  const t = useTranslations('entityVariants');
+  const tk = useTranslations('catalog');
+  const tc = useTranslations('common');
   const { getToken } = useAuth();
   const [variants, setVariants] = useState<EntityVariant[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -40,9 +44,9 @@ export default function EntityVariantsPage() {
     (token: string) =>
       entityVariantApi.getAll(token)
         .then(setVariants)
-        .catch((err: unknown) => setError(err instanceof Error ? err.message : 'Failed to load entity variants'))
+        .catch((err: unknown) => setError(err instanceof Error ? err.message : t('loadFailed')))
         .finally(() => setIsLoading(false)),
-    [],
+    [t],
   );
 
   // The first load sets state only when the answer arrives
@@ -86,7 +90,7 @@ export default function EntityVariantsPage() {
         setLinkedEntityIds(prev => new Set(prev).add(entityId));
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to update link');
+      setError(err instanceof Error ? err.message : t('linkFailed'));
     }
   };
 
@@ -122,7 +126,7 @@ export default function EntityVariantsPage() {
       setEditingVariant(null);
       resetForm();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save entity variant');
+      setError(err instanceof Error ? err.message : t('saveFailed'));
     } finally {
       setIsSaving(false);
     }
@@ -131,12 +135,12 @@ export default function EntityVariantsPage() {
   const handleDelete = async (id: string) => {
     const token = getToken();
     if (!token) return;
-    if (!confirm('Are you sure you want to delete this entity variant?')) return;
+    if (!confirm(t('confirmDelete'))) return;
     try {
       await entityVariantApi.delete(token, id);
       setVariants(variants.filter((v) => v.id !== id));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to delete entity variant');
+      setError(err instanceof Error ? err.message : t('deleteFailed'));
     }
   };
 
@@ -168,7 +172,7 @@ export default function EntityVariantsPage() {
       const reordered = newIds.map((id) => variants.find((v) => v.id === id)!);
       setVariants(reordered);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to reorder');
+      setError(err instanceof Error ? err.message : tk('reorderFailed'));
     }
     setDraggedId(null);
   };
@@ -184,11 +188,11 @@ export default function EntityVariantsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Entity Variants"
-        description="Define variants that can be linked to multiple entities"
+        title={t('title')}
+        description={t('description')}
         actions={
           <Button onClick={() => { setEditingVariant(null); resetForm(); setShowForm(true); }}>
-            Add Entity Variant
+            {t('add')}
           </Button>
         }
       />
@@ -196,24 +200,24 @@ export default function EntityVariantsPage() {
       {error && (
         <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">
           {error}
-          <button type="button" aria-label="Dismiss" onClick={() => setError(null)} className="ml-2 text-red-500 hover:text-red-700">×</button>
+          <button type="button" aria-label={tc('dismiss')} onClick={() => setError(null)} className="ml-2 text-red-500 hover:text-red-700">×</button>
         </div>
       )}
 
-      <Modal isOpen={showForm} onClose={() => { setShowForm(false); setEditingVariant(null); resetForm(); }} title={editingVariant ? 'Edit Entity Variant' : 'Create Entity Variant'}>
+      <Modal isOpen={showForm} onClose={() => { setShowForm(false); setEditingVariant(null); resetForm(); }} title={editingVariant ? t('edit') : t('create')}>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label htmlFor="entity-variants-name" className="block text-sm font-medium text-gray-700 mb-1">Name *</label>
-            <input id="entity-variants-name" type="text" value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} placeholder="e.g., 128GB, Black, Pro Max" className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" required />
+            <label htmlFor="entity-variants-name" className="block text-sm font-medium text-gray-700 mb-1">{tk('nameRequired')}</label>
+            <input id="entity-variants-name" type="text" value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} placeholder={t('namePlaceholder')} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" required />
           </div>
           <div>
-            <label htmlFor="entity-variants-slug" className="block text-sm font-medium text-gray-700 mb-1">Slug</label>
-            <input id="entity-variants-slug" type="text" value={formData.slug} onChange={(e) => setFormData({ ...formData, slug: e.target.value })} placeholder="Auto-generated if empty" className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" />
-            <p className="text-xs text-gray-500 mt-1">URL-friendly identifier (auto-generated from name if empty)</p>
+            <label htmlFor="entity-variants-slug" className="block text-sm font-medium text-gray-700 mb-1">{tk('slug')}</label>
+            <input id="entity-variants-slug" type="text" value={formData.slug} onChange={(e) => setFormData({ ...formData, slug: e.target.value })} placeholder={tk('slugPlaceholder')} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" />
+            <p className="text-xs text-gray-500 mt-1">{tk('slugHint')}</p>
           </div>
           <div className="flex justify-end gap-3 pt-4">
-            <Button type="button" variant="secondary" onClick={() => { setShowForm(false); setEditingVariant(null); resetForm(); }}>Cancel</Button>
-            <Button type="submit" disabled={isSaving || !formData.name}>{isSaving ? 'Saving...' : editingVariant ? 'Update' : 'Create'}</Button>
+            <Button type="button" variant="secondary" onClick={() => { setShowForm(false); setEditingVariant(null); resetForm(); }}>{tc('cancel')}</Button>
+            <Button type="submit" disabled={isSaving || !formData.name}>{isSaving ? tk('saving') : editingVariant ? tk('update') : tk('create')}</Button>
           </div>
         </form>
       </Modal>
@@ -222,7 +226,7 @@ export default function EntityVariantsPage() {
       <Modal
         isOpen={!!managingVariant}
         onClose={() => setManagingVariant(null)}
-        title={`Manage Entities for "${managingVariant?.name || ''}"`}
+        title={t('manageTitle', { name: managingVariant?.name || '' })}
       >
         {isLoadingEntities ? (
           <div className="flex justify-center py-8">
@@ -230,17 +234,18 @@ export default function EntityVariantsPage() {
           </div>
         ) : (
           <div className="space-y-4">
-            <p className="text-sm text-gray-600">Select entities to link to this variant:</p>
+            <p className="text-sm text-gray-600">{t('chooseEntities')}</p>
             <input
               type="text"
               value={entitySearch}
               onChange={(e) => setEntitySearch(e.target.value)}
-              placeholder="Search entities by name or slug..."
+              placeholder={t('search')}
+              aria-label={t('search')}
               className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
             />
             {!isSearchingEntities && entityPage.length === 0 && (
               <p className="text-gray-500 text-center py-4">
-                {entitySearch ? 'No entities match your search.' : 'No entities available. Create some entities first.'}
+                {entitySearch ? t('noMatches') : t('noEntities')}
               </p>
             )}
             <div className="border border-gray-300 rounded-lg max-h-64 overflow-y-auto divide-y divide-gray-200">
@@ -265,9 +270,9 @@ export default function EntityVariantsPage() {
             {entityPageMeta && (
               <Pagination meta={entityPageMeta} onPageChange={setEntityPage} disabled={isSearchingEntities} />
             )}
-            <p className="text-sm text-gray-500">{linkedEntityIds.size} entities linked</p>
+            <p className="text-sm text-gray-500">{t('linked', { count: linkedEntityIds.size })}</p>
             <div className="flex justify-end pt-2">
-              <Button onClick={() => setManagingVariant(null)}>Done</Button>
+              <Button onClick={() => setManagingVariant(null)}>{tk('done')}</Button>
             </div>
           </div>
         )}
@@ -275,22 +280,22 @@ export default function EntityVariantsPage() {
 
       <Card>
         {variants.length === 0 ? (
-          <div className="text-center py-12 text-gray-500">No entity variants defined yet. Create your first entity variant.</div>
+          <div className="text-center py-12 text-gray-500">{t('empty')}</div>
         ) : (
           <div className="divide-y divide-gray-200">
             {variants.map((variant) => (
               <div key={variant.id} draggable onDragStart={(e) => handleDragStart(e, variant.id)} onDragOver={handleDragOver} onDrop={(e) => handleDrop(e, variant.id)} className={`p-4 flex items-center justify-between hover:bg-gray-50 ${draggedId === variant.id ? 'opacity-50' : ''}`}>
                 <div className="flex items-center gap-4">
-                  <svg className="w-5 h-5 text-gray-500 cursor-grab" fill="currentColor" viewBox="0 0 20 20"><path d="M7 2a2 2 0 1 0 .001 4.001A2 2 0 0 0 7 2zm0 6a2 2 0 1 0 .001 4.001A2 2 0 0 0 7 8zm0 6a2 2 0 1 0 .001 4.001A2 2 0 0 0 7 14zm6-8a2 2 0 1 0-.001-4.001A2 2 0 0 0 13 6zm0 2a2 2 0 1 0 .001 4.001A2 2 0 0 0 13 8zm0 6a2 2 0 1 0 .001 4.001A2 2 0 0 0 13 14z" /></svg>
+                  <svg aria-label={tk('dragToReorder')} className="w-5 h-5 text-gray-500 cursor-grab" fill="currentColor" viewBox="0 0 20 20"><path d="M7 2a2 2 0 1 0 .001 4.001A2 2 0 0 0 7 2zm0 6a2 2 0 1 0 .001 4.001A2 2 0 0 0 7 8zm0 6a2 2 0 1 0 .001 4.001A2 2 0 0 0 7 14zm6-8a2 2 0 1 0-.001-4.001A2 2 0 0 0 13 6zm0 2a2 2 0 1 0 .001 4.001A2 2 0 0 0 13 8zm0 6a2 2 0 1 0 .001 4.001A2 2 0 0 0 13 14z" /></svg>
                   <div>
                     <h3 className="font-medium text-gray-900">{variant.name}</h3>
-                    <p className="text-sm text-gray-500">Slug: {variant.slug}</p>
+                    <p className="text-sm text-gray-500">{tk('slugLine', { slug: variant.slug })}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
-                  <button onClick={() => handleManageEntities(variant)} className="text-green-600 hover:text-green-800 text-sm">Entities</button>
-                  <button onClick={() => handleEdit(variant)} className="text-indigo-600 hover:text-indigo-800 text-sm">Edit</button>
-                  <button onClick={() => handleDelete(variant.id)} className="text-red-600 hover:text-red-800 text-sm">Delete</button>
+                  <button onClick={() => handleManageEntities(variant)} className="text-green-600 hover:text-green-800 text-sm">{t('entities')}</button>
+                  <button onClick={() => handleEdit(variant)} className="text-indigo-600 hover:text-indigo-800 text-sm">{tk('edit')}</button>
+                  <button onClick={() => handleDelete(variant.id)} className="text-red-600 hover:text-red-800 text-sm">{tk('delete')}</button>
                 </div>
               </div>
             ))}

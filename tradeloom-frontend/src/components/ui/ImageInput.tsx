@@ -1,9 +1,10 @@
 'use client';
 
 import React, { useRef, useState } from 'react';
+import { useTranslations } from 'use-intl';
 import type { ImageFolder } from '@tradeloom/contracts';
 import { imageApi } from '@/lib/api';
-import { imageFileProblem } from '@/lib/image-upload';
+import { IMAGE_UPLOAD_MAX_MEGABYTES, imageFileProblem } from '@/lib/image-upload';
 import { useAuth } from '@/contexts/AuthContext';
 
 interface ImageInputProps {
@@ -25,6 +26,7 @@ interface ImageInputProps {
  * Empty removes the image.
  */
 export function ImageInput({ label, value, onChange, folder, emptyHint, copiesPasted = true }: ImageInputProps) {
+  const t = useTranslations('ui.image');
   const { getToken } = useAuth();
   const fileInput = useRef<HTMLInputElement>(null);
   const [isUploading, setIsUploading] = useState(false);
@@ -36,12 +38,12 @@ export function ImageInput({ label, value, onChange, folder, emptyHint, copiesPa
   const upload = (file: File) => {
     const problem = imageFileProblem(file);
     if (problem) {
-      setError(problem);
+      setError(t(problem.key, problem.values));
       return;
     }
     const token = getToken();
     if (!token) {
-      setError('Not signed in');
+      setError(t('notSignedIn'));
       return;
     }
     setError('');
@@ -49,7 +51,7 @@ export function ImageInput({ label, value, onChange, folder, emptyHint, copiesPa
     imageApi
       .upload(token, folder, file)
       .then(onChange)
-      .catch((err: unknown) => setError(err instanceof Error ? err.message : 'The image could not be uploaded'))
+      .catch((err: unknown) => setError(err instanceof Error ? err.message : t('uploadFailed')))
       .finally(() => setIsUploading(false));
   };
 
@@ -80,7 +82,7 @@ export function ImageInput({ label, value, onChange, folder, emptyHint, copiesPa
           {showPreview ? (
             <img src={value} alt="" className="h-full w-full object-cover" onError={() => setBrokenPreview(value)} />
           ) : (
-            <span className="text-xs text-gray-600">{value.trim() ? 'No preview' : 'No image'}</span>
+            <span className="text-xs text-gray-600">{value.trim() ? t('noPreview') : t('none')}</span>
           )}
         </div>
         <div className="flex-1 min-w-0 space-y-2">
@@ -92,7 +94,7 @@ export function ImageInput({ label, value, onChange, folder, emptyHint, copiesPa
               onChange(e.target.value);
             }}
             className="block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
-            placeholder="Paste an image address, or drop a file here"
+            placeholder={t('placeholder')}
             disabled={isUploading}
           />
           <div className="flex flex-wrap items-center gap-3 text-sm">
@@ -102,11 +104,11 @@ export function ImageInput({ label, value, onChange, folder, emptyHint, copiesPa
               disabled={isUploading}
               className="font-medium text-blue-600 hover:text-blue-800 disabled:text-gray-400"
             >
-              {isUploading ? 'Uploading…' : 'Upload file'}
+              {isUploading ? t('uploading') : t('upload')}
             </button>
             {value.trim() !== '' && !isUploading && (
               <button type="button" onClick={() => onChange('')} className="text-gray-500 hover:text-red-600">
-                Remove
+                {t('remove')}
               </button>
             )}
             <input
@@ -124,7 +126,8 @@ export function ImageInput({ label, value, onChange, folder, emptyHint, copiesPa
           </div>
           {error && <p className="text-xs text-red-600">{error}</p>}
           <p className="text-xs text-gray-500">
-            JPG, PNG, WebP, GIF or AVIF up to 10 MB.{copiesPasted && ' A pasted address is copied to your image storage when you save.'}
+            {t('formats', { max: IMAGE_UPLOAD_MAX_MEGABYTES })}
+            {copiesPasted && ` ${t('copied')}`}
             {emptyHint && ` ${emptyHint}`}
           </p>
         </div>

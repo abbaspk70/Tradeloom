@@ -1,23 +1,26 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'use-intl';
 import { Button } from '@/components/ui';
+import { useLocaleTag } from '@/i18n/use-locale-tag';
 import { ColumnSelector } from './ColumnSelector';
-import type { ColumnDef, ImportExportDrawerProps } from './types';
-import { pluralLabel } from './labels';
+import type { ColumnDef, ImportExportDrawerProps, ImportExportRecord } from './types';
 
 interface ExportTabProps {
-  domainLabel: string;
+  record: ImportExportRecord;
   exportColumns: ColumnDef[];
   onExport: ImportExportDrawerProps['onExport'];
   getToken: () => string | null;
   preSelectedIds?: Set<string>;
   preSelectedCount?: number;
-  preSelectedLabel?: string;
+  filteredSelection?: boolean;
 }
 
 /** Export scope (all or the parent's selection), columns, and the download. */
-export function ExportTab({ domainLabel, exportColumns, onExport, getToken, preSelectedIds, preSelectedCount, preSelectedLabel }: ExportTabProps) {
+export function ExportTab({ record, exportColumns, onExport, getToken, preSelectedIds, preSelectedCount, filteredSelection }: ExportTabProps) {
+  const t = useTranslations('importExport');
+  const localeTag = useLocaleTag();
   const selectionSize = preSelectedCount ?? preSelectedIds?.size ?? 0;
   const hasSelection = selectionSize > 0;
 
@@ -43,19 +46,20 @@ export function ExportTab({ domainLabel, exportColumns, onExport, getToken, preS
     try {
       await onExport(token, Array.from(selectedColumns), scope);
     } catch (err: unknown) {
-      setExportError(err instanceof Error ? err.message : 'Export failed');
+      setExportError(err instanceof Error ? err.message : t('exportFailed'));
     } finally {
       setIsExporting(false);
     }
   };
 
   const rowCount = scope === 'selected' ? selectionSize : null;
+  const columns = selectedColumns.size;
 
   return (
     <div className="space-y-5">
       {/* Row scope */}
       <div>
-        <p className="text-sm font-medium text-gray-700 mb-2">Rows to export</p>
+        <p className="text-sm font-medium text-gray-700 mb-2">{t('rowsToExport')}</p>
         <div className="space-y-2">
           <label className="flex items-center gap-2 cursor-pointer">
             <input
@@ -66,7 +70,7 @@ export function ExportTab({ domainLabel, exportColumns, onExport, getToken, preS
               onChange={() => setScope('all')}
               className="text-blue-600 focus:ring-blue-500"
             />
-            <span className="text-sm text-gray-700">All {pluralLabel(domainLabel.toLowerCase())}</span>
+            <span className="text-sm text-gray-700">{t(`records.${record}.all`)}</span>
           </label>
           {hasSelection && (
             <label className="flex items-center gap-2 cursor-pointer">
@@ -79,22 +83,20 @@ export function ExportTab({ domainLabel, exportColumns, onExport, getToken, preS
                 className="text-blue-600 focus:ring-blue-500"
               />
               <span className="text-sm text-gray-700">
-                {preSelectedLabel ?? 'Selected only'}{' '}
+                {filteredSelection ? t('filtered') : t('selectedOnly')}{' '}
                 <span className="text-xs text-blue-600 font-medium">
-                  ({selectionSize.toLocaleString()})
+                  ({selectionSize.toLocaleString(localeTag)})
                 </span>
               </span>
             </label>
           )}
-          {!hasSelection && !preSelectedLabel && (
+          {!hasSelection && !filteredSelection && (
             <p className="text-xs text-gray-500 pl-5">
-              To export specific items, close this drawer, use the <strong>Select</strong> button in the tree panel to check items, then click <strong>Export</strong>.
+              {t.rich('selectHint', { strong: (chunks) => <strong>{chunks}</strong> })}
             </p>
           )}
-          {!hasSelection && preSelectedLabel && (
-            <p className="text-xs text-gray-500 pl-5">
-              Apply filters to export a subset of {pluralLabel(domainLabel.toLowerCase())}.
-            </p>
+          {!hasSelection && filteredSelection && (
+            <p className="text-xs text-gray-500 pl-5">{t('filterHint')}</p>
           )}
         </div>
       </div>
@@ -117,16 +119,18 @@ export function ExportTab({ domainLabel, exportColumns, onExport, getToken, preS
       <div className="pt-4 border-t border-gray-200">
         <Button
           onClick={handleExport}
-          disabled={selectedColumns.size === 0 || isExporting}
+          disabled={columns === 0 || isExporting}
           isLoading={isExporting}
           className="w-full justify-center"
         >
-          <svg className="w-4 h-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <svg aria-hidden="true" className="w-4 h-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
           </svg>
-          Download CSV
-          {rowCount != null && ` (${rowCount} row${rowCount !== 1 ? 's' : ''})`}
-          {selectedColumns.size > 0 && `, ${selectedColumns.size} column${selectedColumns.size !== 1 ? 's' : ''}`}
+          {columns === 0
+            ? t('download')
+            : rowCount != null
+              ? t('downloadRowsColumns', { rows: rowCount, columns })
+              : t('downloadColumns', { columns })}
         </Button>
       </div>
     </div>

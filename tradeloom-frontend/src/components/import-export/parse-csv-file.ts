@@ -2,6 +2,13 @@ import { parseCSV, normalizeHeader } from '@/lib/csv';
 import type { ImportRowError } from '@tradeloom/contracts';
 import type { ColumnDef } from './types';
 
+/** The file lacks required columns (their CSV headers), shown in the reader's language */
+export class MissingColumnsError extends Error {
+  constructor(readonly columns: string[]) {
+    super(`Missing required column(s): ${columns.map(c => `"${c}"`).join(', ')}`);
+  }
+}
+
 /** Rows of an import CSV keyed by canonical column key (headers matched by key, label or alias). */
 export function parseCSVFile(
   text: string,
@@ -30,9 +37,7 @@ export function parseCSVFile(
     col => col.required && !columnIndexMap.has(col.key),
   );
   if (missingRequired.length > 0) {
-    throw new Error(
-      `Missing required column(s): ${missingRequired.map(c => `"${c.label}"`).join(', ')}`,
-    );
+    throw new MissingColumnsError(missingRequired.map(c => c.label));
   }
 
   // Discover dynamic attr: columns (e.g. 'attr:color', 'attr:storage')

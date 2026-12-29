@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import { useTranslations } from 'use-intl';
 import { Card, Button } from '@/components/ui';
 import { shopifyApi, nodeGroupApi } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
@@ -54,12 +55,22 @@ function countItems(items: ShopifyMenuItem[]): number {
   return count;
 }
 
+// The menu item title fields, in groups (message keys hold `_` for the dot)
+const TITLE_FIELD_GROUPS = [
+  { group: 'groupPage', fields: ['name', 'title', 'slug', 'shortDescription', 'seoTitle', 'imageAltText'] },
+  { group: 'groupEntity', fields: ['entity.name', 'entity.slug'] },
+  { group: 'groupPageType', fields: ['nodeType.label', 'nodeType.key'] },
+  { group: 'groupPageGroup', fields: ['nodeGroup.name'] },
+  { group: 'groupParent', fields: ['parent.name', 'parent.slug'] },
+] as const;
+
 // Uses the tenant's Shopify connection (one per provider per tenant)
 // The menu the form opens with; menu-sync defaults to the store's main menu
 const DEFAULT_MENU_HANDLE = 'main-menu';
 
 export function MenuSync() {
   const { getToken } = useAuth();
+  const t = useTranslations('integrationStore.menu');
   const [nodeGroups, setNodeGroups] = useState<NodeGroup[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSyncing, setIsSyncing] = useState(false);
@@ -74,7 +85,7 @@ export function MenuSync() {
 
   // Form state
   const [menuHandle, setMenuHandle] = useState(DEFAULT_MENU_HANDLE);
-  const [menuTitle, setMenuTitle] = useState('Main Menu');
+  const [menuTitle, setMenuTitle] = useState(() => t('defaultTitle'));
   const [selectedNodeGroupId, setSelectedNodeGroupId] = useState<string>('');
   const [titleField, setTitleField] = useState<string>('name');
 
@@ -114,10 +125,10 @@ export function MenuSync() {
     nodeGroupApi
       .getAll(token)
       .then(setNodeGroups)
-      .catch((err: unknown) => setError(err instanceof Error ? err.message : 'Failed to load node groups'))
+      .catch((err: unknown) => setError(err instanceof Error ? err.message : t('loadGroupsFailed')))
       .finally(() => setIsLoading(false));
     requestMenu(token, DEFAULT_MENU_HANDLE);
-  }, [getToken, requestMenu]);
+  }, [getToken, requestMenu, t]);
 
   // Clear messages after 5 seconds
   useEffect(() => {
@@ -142,7 +153,7 @@ export function MenuSync() {
     if (!token) return;
 
     if (!menuHandle.trim() || !menuTitle.trim()) {
-      setError('Menu handle and title are required');
+      setError(t('required'));
       return;
     }
 
@@ -152,7 +163,7 @@ export function MenuSync() {
     try {
       setPreview(await shopifyApi.previewMenu(token, syncBody()));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to preview the menu');
+      setError(err instanceof Error ? err.message : t('previewFailed'));
     } finally {
       setIsPreviewing(false);
     }
@@ -171,17 +182,26 @@ export function MenuSync() {
       setPreview(null);
 
       if (result.success) {
-        setSuccessMessage(result.message);
+        setSuccessMessage(syncedText(result.itemCount, result.skippedCount));
         // Reload menu to show updated items
         await loadCurrentMenu();
       } else {
         setError(result.message);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to sync menu');
+      setError(err instanceof Error ? err.message : t('syncFailed'));
     } finally {
       setIsSyncing(false);
     }
+  };
+
+  // Worded from the counts, not the API's English message
+  const syncedText = (itemCount: number, skippedCount: number) => {
+    if (itemCount === 0) return skippedCount > 0 ? t('noneBuilt') : t('noneMarked');
+    const title = menuTitle.trim();
+    return skippedCount > 0
+      ? t('syncedSkipped', { title, count: itemCount, skipped: skippedCount })
+      : t('synced', { title, count: itemCount });
   };
 
   const handleLoadMenu = () => {
@@ -205,12 +225,8 @@ export function MenuSync() {
       <Card>
         <div className="space-y-6">
           <div>
-            <h2 className="text-lg font-medium text-gray-900">Shopify Menu Sync</h2>
-            <p className="mt-1 text-sm text-gray-500">
-              Create or update a Shopify navigation menu from nodes marked as menu items.
-              Only nodes with <code className="text-xs bg-gray-100 px-1 py-0.5 rounded">isMenuItem: true</code> and
-              an existing synced Shopify GID will be included.
-            </p>
+            <h2 className="text-lg font-medium text-gray-900">{t('title')}</h2>
+            <p className="mt-1 text-sm text-gray-500">{t('intro')}</p>
           </div>
 
           {/* Messages */}
@@ -229,7 +245,7 @@ export function MenuSync() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label htmlFor="menuHandle" className="block text-sm font-medium text-gray-700">
-                Menu Handle
+                {t('handle')}
               </label>
               <div className="mt-1 flex gap-2">
                 <input
@@ -246,28 +262,28 @@ export function MenuSync() {
                   onClick={handleLoadMenu}
                   disabled={isLoadingMenu || !menuHandle.trim()}
                 >
-                  {isLoadingMenu ? 'Loading...' : 'Load'}
+                  {isLoadingMenu ? t('loading') : t('load')}
                 </Button>
               </div>
               <p className="mt-1 text-xs text-gray-500">
-                Unique identifier for the menu in Shopify (e.g., main-menu, footer)
+                {t('handleHint')}
               </p>
             </div>
 
             <div>
               <label htmlFor="menuTitle" className="block text-sm font-medium text-gray-700">
-                Menu Title
+                {t('menuTitle')}
               </label>
               <input
                 id="menuTitle"
                 type="text"
                 value={menuTitle}
                 onChange={(e) => setMenuTitle(e.target.value)}
-                placeholder="Main Menu"
+                placeholder={t('defaultTitle')}
                 className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
               />
               <p className="mt-1 text-xs text-gray-500">
-                Display name of the menu in Shopify admin
+                {t('titleHint')}
               </p>
             </div>
           </div>
@@ -275,7 +291,7 @@ export function MenuSync() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label htmlFor="nodeGroup" className="block text-sm font-medium text-gray-700">
-                Node Group (optional)
+                {t('group')}
               </label>
               <select
                 id="nodeGroup"
@@ -283,7 +299,7 @@ export function MenuSync() {
                 onChange={(e) => setSelectedNodeGroupId(e.target.value)}
                 className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
               >
-                <option value="">All node groups</option>
+                <option value="">{t('allGroups')}</option>
                 {nodeGroups.map((group) => (
                   <option key={group.id} value={group.id}>
                     {group.name}
@@ -291,13 +307,13 @@ export function MenuSync() {
                 ))}
               </select>
               <p className="mt-1 text-xs text-gray-500">
-                Filter menu nodes by a specific node group, or leave empty to include all groups
+                {t('groupHint')}
               </p>
             </div>
 
             <div>
               <label htmlFor="titleField" className="block text-sm font-medium text-gray-700">
-                Menu Item Title Field
+                {t('titleField')}
               </label>
               <select
                 id="titleField"
@@ -305,46 +321,29 @@ export function MenuSync() {
                 onChange={(e) => setTitleField(e.target.value)}
                 className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
               >
-                <optgroup label="Node">
-                  <option value="name">Name (default)</option>
-                  <option value="title">Title</option>
-                  <option value="slug">Slug</option>
-                  <option value="shortDescription">Short Description</option>
-                  <option value="seoTitle">SEO Title</option>
-                  <option value="imageAltText">Image Alt Text</option>
-                </optgroup>
-                <optgroup label="Entity">
-                  <option value="entity.name">Entity Name</option>
-                  <option value="entity.slug">Entity Slug</option>
-                </optgroup>
-                <optgroup label="Node Type">
-                  <option value="nodeType.label">Node Type Label</option>
-                  <option value="nodeType.key">Node Type Key</option>
-                </optgroup>
-                <optgroup label="Node Group">
-                  <option value="nodeGroup.name">Node Group Name</option>
-                </optgroup>
-                <optgroup label="Parent">
-                  <option value="parent.name">Parent Name</option>
-                  <option value="parent.slug">Parent Slug</option>
-                </optgroup>
+                {TITLE_FIELD_GROUPS.map(({ group, fields }) => (
+                  <optgroup key={group} label={t(group)}>
+                    {fields.map((field) => (
+                      <option key={field} value={field}>
+                        {t(`field.${field.replace('.', '_')}` as never)}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
               </select>
               <p className="mt-1 text-xs text-gray-500">
-                Node field used as the menu item title. Falls back to Name if the value is empty.
+                {t('titleFieldHint')}
               </p>
             </div>
           </div>
 
           <div className="flex items-center justify-between pt-4 border-t border-gray-200">
-            <p className="text-sm text-gray-500">
-              The menu will be created if it doesn&apos;t exist, or fully replaced if it does; the changes are shown before anything is synced.
-              Nodes are ordered by position and nested up to 3 levels (Shopify limit).
-            </p>
+            <p className="text-sm text-gray-500">{t('explain')}</p>
             <Button
               onClick={handlePreview}
               disabled={isPreviewing || isSyncing || !menuHandle.trim() || !menuTitle.trim()}
             >
-              {isPreviewing ? 'Comparing...' : 'Preview and sync'}
+              {isPreviewing ? t('comparing') : t('previewAndSync')}
             </Button>
           </div>
         </div>
@@ -363,11 +362,11 @@ export function MenuSync() {
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-lg font-medium text-gray-900">Current Menu in Shopify</h2>
+              <h2 className="text-lg font-medium text-gray-900">{t('current')}</h2>
               <p className="mt-1 text-sm text-gray-500">
                 {currentMenu
-                  ? `"${currentMenu.title}" — ${countItems(currentMenu.items)} item${countItems(currentMenu.items) !== 1 ? 's' : ''}`
-                  : 'No menu found for this handle'}
+                  ? t('currentSummary', { title: currentMenu.title, count: countItems(currentMenu.items) })
+                  : t('noMenu')}
               </p>
             </div>
             {currentMenu && (
@@ -388,11 +387,9 @@ export function MenuSync() {
               <MenuItemTree items={currentMenu.items} />
             </div>
           ) : currentMenu ? (
-            <p className="text-sm text-gray-500 italic">Menu exists but has no items</p>
+            <p className="text-sm text-gray-500 italic">{t('empty')}</p>
           ) : (
-            <p className="text-sm text-gray-500 italic">
-              Enter a menu handle and click &quot;Load&quot; to view the current menu, or &quot;Sync Menu&quot; to create one.
-            </p>
+            <p className="text-sm text-gray-500 italic">{t('hint')}</p>
           )}
         </div>
       </Card>

@@ -119,6 +119,11 @@ Trade-in keeps "device" (enhet): the feature is built for devices with a size.
 | Collection | Produktserie | Shopify's Swedish word for a collection | |
 | Collection rule | Regel för produktserie | | |
 | Product / metafield / menu / theme template | Produkt / metafält / meny / temamall | Shopify's Swedish words | |
+| Rules by type / rules for one collection | Regler per typ / regler för en produktserie | A collection rule set template / override in the code | Added 2026-12-29 (step 6d) |
+| Condition; products must match all conditions / any condition | Villkor; produkterna måste matcha alla villkor / något av villkoren | A collection's conditions (Shopify's wording) | Added 2026-12-29 |
+| Handle | Handtag | A store object's address name (`main-menu`) | Shopify's Swedish word; added 2026-12-29 |
+| Publish / sales channel | Publicera / försäljningskanal | | Added 2026-12-29 |
+| Shopify Files | Filer i Shopify | | Added 2026-12-29 |
 
 ## Drafts and the content agent
 

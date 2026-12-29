@@ -1,6 +1,9 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import { useTranslations } from 'use-intl';
+import { useIntegrationLabels } from './use-integration-labels';
+import { useRuleWords } from './collection-rule-options';
 import { useAuth } from '@/contexts/AuthContext';
 import {
   collectionRuleSetTemplateApi,
@@ -36,6 +39,10 @@ interface CollectionRuleTemplateListProps {
 
 export function CollectionRuleTemplateList({ provider = 'shopify' }: CollectionRuleTemplateListProps) {
   const { getToken } = useAuth();
+  const t = useTranslations('integrationStore.ruleTemplates');
+  const tRules = useTranslations('integrationStore.rules');
+  const labels = useIntegrationLabels();
+  const words = useRuleWords();
   const [templates, setTemplates] = useState<CollectionRuleSetTemplateResponse[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -51,11 +58,11 @@ export function CollectionRuleTemplateList({ provider = 'shopify' }: CollectionR
           setError(null);
         })
         .catch((err: unknown) => {
-          setError('Failed to load collection rule templates');
+          setError(t('loadFailed'));
           console.error(err);
         })
         .finally(() => setIsLoading(false)),
-    [provider],
+    [provider, t],
   );
 
   const fetchTemplates = useCallback(async () => {
@@ -70,8 +77,8 @@ export function CollectionRuleTemplateList({ provider = 'shopify' }: CollectionR
     if (token) requestTemplates(token);
   }, [getToken, requestTemplates]);
 
-  const handleDelete = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this template?')) return;
+  const handleDelete = async (id: string, type: string) => {
+    if (!confirm(t('confirmDelete', { type }))) return;
     
     const token = getToken();
     if (!token) return;
@@ -113,7 +120,7 @@ export function CollectionRuleTemplateList({ provider = 'shopify' }: CollectionR
   };
 
   if (isLoading) {
-    return <div className="p-4 text-gray-500">Loading...</div>;
+    return <div className="p-4 text-gray-500">{tRules('loading')}</div>;
   }
 
   if (error) {
@@ -123,20 +130,17 @@ export function CollectionRuleTemplateList({ provider = 'shopify' }: CollectionR
   return (
     <div className="space-y-4">
       <div className="flex justify-between items-center">
-        <h2 className="text-lg font-medium text-gray-900">Collection Rule Templates</h2>
+        <h2 className="text-lg font-medium text-gray-900">{t('title')}</h2>
         <Button onClick={handleCreate} size="sm">
-          <PlusIcon /> Add Template
+          <PlusIcon /> {t('add')}
         </Button>
       </div>
 
-      <p className="text-sm text-gray-600">
-        Define template rules for Shopify collections based on resource type and key.
-        These templates are used to generate collection rules during sync.
-      </p>
+      <p className="text-sm text-gray-600">{t('intro')}</p>
 
       {templates.length === 0 ? (
         <Card className="p-6 text-center text-gray-500">
-          No collection rule templates defined yet.
+          {t('none')}
         </Card>
       ) : (
         <div className="space-y-3">
@@ -146,20 +150,20 @@ export function CollectionRuleTemplateList({ provider = 'shopify' }: CollectionR
                 <div className="flex-1">
                   <div className="flex items-center gap-2">
                     <span className="font-medium text-gray-900">
-                      {template.resourceType} / {template.resourceTypeKey}
+                      {labels.resourceType(template.resourceType)} / {template.resourceTypeKey}
                     </span>
                     <span className={`px-2 py-0.5 text-xs rounded-full ${
                       template.isActive 
                         ? 'bg-green-100 text-green-800' 
                         : 'bg-gray-100 text-gray-600'
                     }`}>
-                      {template.isActive ? 'Active' : 'Inactive'}
+                      {template.isActive ? tRules('active') : tRules('inactive')}
                     </span>
                   </div>
                   <div className="mt-1 text-sm text-gray-600">
-                    Match policy: <span className="font-medium">{template.matchPolicy}</span>
+                    {tRules('matches', { policy: words.policy(template.matchPolicy) })}
                     {' • '}
-                    {template.rules.length} rule(s)
+                    {tRules('ruleCount', { count: template.rules.length })}
                   </div>
                   <div className="mt-2 text-xs text-gray-500 font-mono bg-gray-50 p-2 rounded overflow-x-auto">
                     {JSON.stringify(template.rules, null, 2).substring(0, 200)}
@@ -168,16 +172,20 @@ export function CollectionRuleTemplateList({ provider = 'shopify' }: CollectionR
                 </div>
                 <div className="flex gap-2 ml-4">
                   <button
+                    type="button"
                     onClick={() => handleEdit(template)}
                     className="p-1 text-gray-500 hover:text-blue-600"
-                    title="Edit"
+                    title={tRules('edit')}
+                    aria-label={tRules('edit')}
                   >
                     <EditIcon />
                   </button>
                   <button
-                    onClick={() => handleDelete(template.id)}
+                    type="button"
+                    onClick={() => handleDelete(template.id, `${labels.resourceType(template.resourceType)} / ${template.resourceTypeKey}`)}
                     className="p-1 text-gray-500 hover:text-red-600"
-                    title="Delete"
+                    title={tRules('delete')}
+                    aria-label={tRules('delete')}
                   >
                     <TrashIcon />
                   </button>

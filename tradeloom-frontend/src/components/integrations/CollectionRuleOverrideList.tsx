@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import { useTranslations } from 'use-intl';
+import { useRuleWords } from './collection-rule-options';
 import { useAuth } from '@/contexts/AuthContext';
 import {
   collectionRuleOverrideApi,
@@ -36,6 +38,9 @@ interface CollectionRuleOverrideListProps {
 
 export function CollectionRuleOverrideList({ provider = 'shopify' }: CollectionRuleOverrideListProps) {
   const { getToken } = useAuth();
+  const t = useTranslations('integrationStore.ruleOverrides');
+  const tRules = useTranslations('integrationStore.rules');
+  const words = useRuleWords();
   const [overrides, setOverrides] = useState<CollectionRuleOverrideResponse[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -52,11 +57,11 @@ export function CollectionRuleOverrideList({ provider = 'shopify' }: CollectionR
           setError(null);
         })
         .catch((err: unknown) => {
-          setError('Failed to load collection rule overrides');
+          setError(t('loadFailed'));
           console.error(err);
         })
         .finally(() => setIsLoading(false)),
-    [provider],
+    [provider, t],
   );
 
   const fetchOverrides = useCallback(async () => {
@@ -71,8 +76,8 @@ export function CollectionRuleOverrideList({ provider = 'shopify' }: CollectionR
     if (token) requestOverrides(token);
   }, [getToken, requestOverrides]);
 
-  const handleDelete = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this override?')) return;
+  const handleDelete = async (id: string, name: string) => {
+    if (!confirm(t('confirmDelete', { name }))) return;
 
     const token = getToken();
     if (!token) return;
@@ -114,7 +119,7 @@ export function CollectionRuleOverrideList({ provider = 'shopify' }: CollectionR
   };
 
   if (isLoading) {
-    return <div className="p-4 text-gray-500">Loading...</div>;
+    return <div className="p-4 text-gray-500">{tRules('loading')}</div>;
   }
 
   if (error) {
@@ -124,19 +129,17 @@ export function CollectionRuleOverrideList({ provider = 'shopify' }: CollectionR
   return (
     <div className="space-y-4">
       <div className="flex justify-between items-center">
-        <h2 className="text-lg font-medium text-gray-900">Collection Rule Overrides</h2>
+        <h2 className="text-lg font-medium text-gray-900">{t('title')}</h2>
         <Button onClick={handleCreate} size="sm">
-          <PlusIcon /> Add Override
+          <PlusIcon /> {t('add')}
         </Button>
       </div>
 
-      <p className="text-sm text-gray-600">
-        Override collection rules for specific sync resources. These take precedence over templates and use fixed, fully-resolved conditions.
-      </p>
+      <p className="text-sm text-gray-600">{t('intro')}</p>
 
       {overrides.length === 0 ? (
         <Card className="p-6 text-center text-gray-500">
-          No collection rule overrides defined yet.
+          {t('none')}
         </Card>
       ) : (
         <div className="space-y-3">
@@ -160,14 +163,14 @@ export function CollectionRuleOverrideList({ provider = 'shopify' }: CollectionR
                           ? 'bg-green-100 text-green-800'
                           : 'bg-gray-100 text-gray-600'
                       }`}>
-                        {override.isActive ? 'Active' : 'Inactive'}
+                        {override.isActive ? tRules('active') : tRules('inactive')}
                       </span>
                     </div>
                     <div className="mt-1 text-sm text-gray-600">
                       {override.matchPolicy && (
-                        <>Match policy: <span className="font-medium">{override.matchPolicy}</span> • </>
+                        <>{tRules('matches', { policy: words.policy(override.matchPolicy) })} • </>
                       )}
-                      {override.rules.length} rule(s)
+                      {tRules('ruleCount', { count: override.rules.length })}
                     </div>
                     <div className="mt-2 text-xs text-gray-500 font-mono bg-gray-50 p-2 rounded overflow-x-auto">
                       {JSON.stringify(override.rules, null, 2).substring(0, 200)}
@@ -176,16 +179,20 @@ export function CollectionRuleOverrideList({ provider = 'shopify' }: CollectionR
                   </div>
                   <div className="flex gap-2 ml-4">
                     <button
+                      type="button"
                       onClick={() => handleEdit(override)}
                       className="p-1 text-gray-500 hover:text-blue-600"
-                      title="Edit"
+                      title={tRules('edit')}
+                      aria-label={tRules('edit')}
                     >
                       <EditIcon />
                     </button>
                     <button
-                      onClick={() => handleDelete(override.id)}
+                      type="button"
+                      onClick={() => handleDelete(override.id, resourceLabel)}
                       className="p-1 text-gray-500 hover:text-red-600"
-                      title="Delete"
+                      title={tRules('delete')}
+                      aria-label={tRules('delete')}
                     >
                       <TrashIcon />
                     </button>

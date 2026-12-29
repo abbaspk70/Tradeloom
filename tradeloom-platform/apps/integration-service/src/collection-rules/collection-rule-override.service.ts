@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { PrismaService, capped, MAX_LIST_RESULTS } from '@app/shared';
+import { PrismaService, capped, MAX_LIST_RESULTS, apiError } from '@app/shared';
 import { SyncResource } from '@prisma/client';
 import { SyncResourceService } from '../sync-resources/sync-resource.service';
 import type {
@@ -75,7 +75,7 @@ export class CollectionRuleOverrideService {
       },
     });
     if (!override) {
-      throw new NotFoundException(`CollectionRuleOverride ${id} not found`);
+      throw new NotFoundException(apiError('collectionOverrideNotFound'));
     }
     return override;
   }
@@ -91,7 +91,7 @@ export class CollectionRuleOverrideService {
       select: { id: true },
     });
     if (!syncResource) {
-      throw new NotFoundException(`SyncResource ${syncResourceId} not found`);
+      throw new NotFoundException(apiError('syncResourceNotFound'));
     }
   }
 

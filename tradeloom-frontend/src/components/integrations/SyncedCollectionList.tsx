@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useTranslations } from 'use-intl';
+import { useIntegrationLabels } from './use-integration-labels';
 import { Card, Button, Pagination } from '@/components/ui';
 import { shopifyApi, syncResourceApi } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
@@ -22,6 +24,8 @@ interface CollectionWithStatus extends SyncResourceListItem {
 
 export function SyncedCollectionList({ connectionId }: SyncedCollectionListProps) {
   const { getToken } = useAuth();
+  const t = useTranslations('integrationStore.collections');
+  const labels = useIntegrationLabels();
   const [collections, setCollections] = useState<CollectionWithStatus[]>([]);
   const [channels, setChannels] = useState<ShopifySalesChannel[]>([]);
   const [page, setPage] = useState(1);
@@ -59,7 +63,7 @@ export function SyncedCollectionList({ connectionId }: SyncedCollectionListProps
         setError(null);
       })
       .catch((err: unknown) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Failed to load collections');
+        if (!cancelled) setError(err instanceof Error ? err.message : t('loadFailed'));
       })
       .finally(() => {
         if (!cancelled) setLoadedKey(requestKey);
@@ -67,7 +71,7 @@ export function SyncedCollectionList({ connectionId }: SyncedCollectionListProps
     return () => {
       cancelled = true;
     };
-  }, [getToken, connectionId, page, requestKey]);
+  }, [getToken, connectionId, page, requestKey, t]);
 
   const loadPublicationStatus = async (syncResourceId: string) => {
     const token = getToken();
@@ -118,14 +122,14 @@ export function SyncedCollectionList({ connectionId }: SyncedCollectionListProps
       );
 
       if (result.errors.length > 0) {
-        setError(`Publish errors: ${result.errors.join(', ')}`);
+        setError(t('publishErrors', { errors: result.errors.join(', ') }));
       } else {
-        setSuccessMessage(`Published to ${result.published.length} channel(s)`);
+        setSuccessMessage(t('published', { count: result.published.length }));
         // Reload status
         await loadPublicationStatus(syncResourceId);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to publish collection');
+      setError(err instanceof Error ? err.message : t('publishFailed'));
     } finally {
       setPublishingIds((prev) => {
         const next = new Set(prev);
@@ -147,15 +151,15 @@ export function SyncedCollectionList({ connectionId }: SyncedCollectionListProps
       const result = await shopifyApi.bulkPublishCollections(token, connectionId);
 
       if (result.failed > 0) {
-        setError(`Bulk publish: ${result.succeeded} succeeded, ${result.failed} failed`);
+        setError(t('bulkPartly', { succeeded: result.succeeded, failed: result.failed }));
       } else {
-        setSuccessMessage(`Successfully published ${result.succeeded} collection(s)`);
+        setSuccessMessage(t('bulkDone', { count: result.succeeded }));
       }
 
       // Reload all data
       setReloadCount((count) => count + 1);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to bulk publish');
+      setError(err instanceof Error ? err.message : t('bulkFailed'));
     } finally {
       setIsBulkPublishing(false);
     }
@@ -197,32 +201,30 @@ export function SyncedCollectionList({ connectionId }: SyncedCollectionListProps
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-lg font-medium text-gray-900">Synced Collections</h2>
+              <h2 className="text-lg font-medium text-gray-900">{t('title')}</h2>
               <p className="text-sm text-gray-500 mt-1">
-                {(pageMeta?.total ?? 0).toLocaleString()} collection{pageMeta?.total !== 1 ? 's' : ''} synced to Shopify
+                {t('count', { count: pageMeta?.total ?? 0 })}
               </p>
             </div>
             {collections.length > 0 && (
               <Button onClick={handleBulkPublish} disabled={isBulkPublishing}>
-                {isBulkPublishing ? 'Publishing...' : 'Publish All'}
+                {isBulkPublishing ? t('publishing') : t('publishAll')}
               </Button>
             )}
           </div>
 
           {collections.length === 0 ? (
             <div className="text-center py-8 text-gray-500">
-              <p>No collections have been synced yet.</p>
-              <p className="text-sm mt-1">
-                Collections will appear here after syncing entities/nodes with collection mapping.
-              </p>
+              <p>{t('none')}</p>
+              <p className="text-sm mt-1">{t('noneHint')}</p>
             </div>
           ) : (
             <div className="border rounded-lg divide-y divide-gray-200">
               <div className="bg-gray-50 px-4 py-3 grid grid-cols-12 gap-4 text-xs font-medium text-gray-500 uppercase tracking-wider">
-                <div className="col-span-4">Collection</div>
-                <div className="col-span-3">External ID</div>
-                <div className="col-span-3">Publication Status</div>
-                <div className="col-span-2 text-right">Actions</div>
+                <div className="col-span-4">{t('colCollection')}</div>
+                <div className="col-span-3">{t('colExternalId')}</div>
+                <div className="col-span-3">{t('colPublished')}</div>
+                <div className="col-span-2 text-right">{t('colActions')}</div>
               </div>
 
               {collections.map((collection) => (
@@ -235,20 +237,20 @@ export function SyncedCollectionList({ connectionId }: SyncedCollectionListProps
                       {collection.resourceName || collection.externalHandle || collection.resourceId}
                     </p>
                     <p className="text-sm text-gray-500">
-                      {collection.resourceType}
+                      {labels.resourceType(collection.resourceType)}
                       {collection.externalHandle && ` · /${collection.externalHandle}`}
                     </p>
                   </div>
 
                   <div className="col-span-3">
                     <code className="text-xs bg-gray-100 px-2 py-1 rounded text-gray-600 truncate block">
-                      {collection.externalId?.split('/').pop() || '-'}
+                      {collection.externalId?.split('/').pop() || '–'}
                     </code>
                   </div>
 
                   <div className="col-span-3">
                     {collection.isLoadingStatus ? (
-                      <span className="text-sm text-gray-500">Loading...</span>
+                      <span className="text-sm text-gray-500">{t('loading')}</span>
                     ) : collection.publicationStatus ? (
                       <div className="space-y-1">
                         {collection.publicationStatus.publishedToChannels.length > 0 ? (
@@ -263,7 +265,7 @@ export function SyncedCollectionList({ connectionId }: SyncedCollectionListProps
                             ))}
                           </div>
                         ) : (
-                          <span className="text-sm text-gray-500">Not published</span>
+                          <span className="text-sm text-gray-500">{t('notPublished')}</span>
                         )}
                       </div>
                     ) : (
@@ -272,7 +274,7 @@ export function SyncedCollectionList({ connectionId }: SyncedCollectionListProps
                         size="sm"
                         onClick={() => loadPublicationStatus(collection.id)}
                       >
-                        Check Status
+                        {t('check')}
                       </Button>
                     )}
                   </div>
@@ -284,7 +286,7 @@ export function SyncedCollectionList({ connectionId }: SyncedCollectionListProps
                       onClick={() => handlePublish(collection.id)}
                       disabled={publishingIds.has(collection.id)}
                     >
-                      {publishingIds.has(collection.id) ? 'Publishing...' : 'Publish'}
+                      {publishingIds.has(collection.id) ? t('publishing') : t('publish')}
                     </Button>
                   </div>
                 </div>

@@ -1,6 +1,6 @@
 # The dashboard's languages
 
-Noted 2026-12-29 (Known Debt → Dashboard language). Status: **step 1 built 2026-12-29**, step 2 built 2026-12-29 (2a the Chat screens, 2b Settings), step 3 built 2026-12-29 (Tradeloom's emails to the shop), step 4 built 2026-12-29 (error codes), step 5a built 2026-12-29 (Entities), step 5b built 2026-12-29 (Pages), step 5c built 2026-12-29 (Services), step 5d built 2026-12-29 (Drafts), step 6a built 2026-12-29 (Trade-in, Connect Claude), step 6b built 2026-12-29 (Integrations: connections and syncs), step 6c built 2026-12-29 (field mappings, target settings); not deployed.
+Noted 2026-12-29 (Known Debt → Dashboard language). Status: **step 1 built 2026-12-29**, step 2 built 2026-12-29 (2a the Chat screens, 2b Settings), step 3 built 2026-12-29 (Tradeloom's emails to the shop), step 4 built 2026-12-29 (error codes), step 5a built 2026-12-29 (Entities), step 5b built 2026-12-29 (Pages), step 5c built 2026-12-29 (Services), step 5d built 2026-12-29 (Drafts), step 6a built 2026-12-29 (Trade-in, Connect Claude), step 6b built 2026-12-29 (Integrations: connections and syncs), step 6c built 2026-12-29 (field mappings, target settings), step 6d built 2026-12-29 (collection rules, synced collections, Menu Sync, unused files): every step built, not deployed.
 
 ## Problem
 
@@ -184,6 +184,15 @@ too, and reworded while their screens are moved, not in a separate pass first.
    fields such as Product Type, the conversions and their descriptions), the preview's
    per-field errors and notes, and why the theme's templates cannot be listed (the
    server's reason; the sentence around it is translated).
+   **6d built 2026-12-29**: the Shopify connection's other tabs: collection rules (rules by
+   type and rules for one collection, their lists and forms; the conditions' store fields
+   and comparisons in Shopify's Swedish words, `collection-rule-options.ts`), synced
+   collections with publishing, Menu Sync with its preview, and unused files. Menu Sync's
+   result and the publish counts are worded from their numbers on the screen; the rule
+   errors carry codes (rules by type and rules for a collection not found, the collection
+   of new rules not found). Still English after 6d, by design: Shopify's own answers when
+   a publish or a file deletion fails, a menu item's type from Shopify (`COLLECTION`), and
+   the rules' raw JSON on the rule cards. Step 6 done; the owner area stays English.
 
 Each step: the screens moved, checked in a browser in both languages, no English left in
 the Swedish screens of that step.

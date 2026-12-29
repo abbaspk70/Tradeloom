@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { PrismaService, capped, MAX_LIST_RESULTS } from '@app/shared';
+import { PrismaService, capped, MAX_LIST_RESULTS, apiError } from '@app/shared';
 import type {
   Provider,
   CreateCollectionRuleSetTemplateBody,
@@ -34,7 +34,7 @@ export class CollectionRuleSetTemplateService {
       where: { id, tenantId },
     });
     if (!template) {
-      throw new NotFoundException(`CollectionRuleSetTemplate ${id} not found`);
+      throw new NotFoundException(apiError('collectionRulesNotFound'));
     }
     return template;
   }

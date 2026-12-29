@@ -235,6 +235,10 @@ export const API_ERRORS = {
   mappingSetNotFound: 'Mapping set not found',
   fieldMappingNotFound: 'Field mapping not found',
   syncTargetConfigNotFound: 'Sync target config not found',
+
+  // Collection rules
+  collectionRulesNotFound: 'Collection rule set template not found',
+  collectionOverrideNotFound: 'Collection rule override not found',
 } as const;
 
 export type ApiErrorCode = keyof typeof API_ERRORS;

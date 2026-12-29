@@ -1,14 +1,14 @@
 'use client';
 
+import { useTranslations } from 'use-intl';
 import type { MenuSyncPreview } from '@/types';
 import { Button, Modal } from '@/components/ui';
 
 // Longer lists are cut, with the number left out
 const SHOWN = 40;
 
-const pathLabel = (path: string[]) => (path.length === 0 ? '(top level)' : path.join(' › '));
-
 function ChangeList({ title, lines, tone }: { title: string; lines: string[]; tone: string }) {
+  const t = useTranslations('integrationStore.menuPreview');
   if (lines.length === 0) return null;
   return (
     <div>
@@ -21,7 +21,7 @@ function ChangeList({ title, lines, tone }: { title: string; lines: string[]; to
             {line}
           </li>
         ))}
-        {lines.length > SHOWN && <li className="text-gray-500">… and {lines.length - SHOWN} more</li>}
+        {lines.length > SHOWN && <li className="text-gray-500">{t('more', { count: lines.length - SHOWN })}</li>}
       </ul>
     </div>
   );
@@ -44,7 +44,9 @@ export function MenuSyncPreviewModal({
   onSync: () => void;
   onClose: () => void;
 }) {
+  const t = useTranslations('integrationStore.menuPreview');
   if (!preview) return null;
+  const pathLabel = (path: string[]) => (path.length === 0 ? t('topLevel') : path.join(' › '));
   const changeCount =
     preview.added.length +
     preview.removed.length +
@@ -53,36 +55,36 @@ export function MenuSyncPreviewModal({
     preview.reordered.length;
 
   return (
-    <Modal isOpen onClose={onClose} title={`Menu sync preview: ${menuHandle}`} size="3xl">
+    <Modal isOpen onClose={onClose} title={t('title', { handle: menuHandle })} size="3xl">
       <div className="space-y-4">
         <p className="text-sm text-gray-600">
           {preview.menuExists
-            ? `The menu has ${preview.currentCount} items now and will have ${preview.newCount}.`
-            : `The store has no menu "${menuHandle}" yet; the sync creates it with ${preview.newCount} items.`}
-          {preview.menuExists && changeCount === 0 && ' Nothing changes.'}
+            ? t('exists', { current: preview.currentCount, next: preview.newCount })
+            : t('notExists', { handle: menuHandle, count: preview.newCount })}
+          {preview.menuExists && changeCount === 0 && ` ${t('nothing')}`}
         </p>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-h-[60vh] overflow-y-auto">
-          <ChangeList title="Added" tone="text-green-700" lines={preview.added.map(pathLabel)} />
-          <ChangeList title="Removed" tone="text-red-700" lines={preview.removed.map(pathLabel)} />
+          <ChangeList title={t('added')} tone="text-green-700" lines={preview.added.map(pathLabel)} />
+          <ChangeList title={t('removed')} tone="text-red-700" lines={preview.removed.map(pathLabel)} />
           <ChangeList
-            title="Moved"
+            title={t('moved')}
             tone="text-blue-700"
             lines={preview.moved.map((move) => `${pathLabel(move.from)} → ${pathLabel(move.to)}`)}
           />
           <ChangeList
-            title="Renamed"
+            title={t('renamed')}
             tone="text-blue-700"
             lines={preview.renamed.map((rename) => `${pathLabel(rename.path)} → ${rename.title}`)}
           />
-          <ChangeList title="New order under" tone="text-blue-700" lines={preview.reordered.map(pathLabel)} />
+          <ChangeList title={t('reordered')} tone="text-blue-700" lines={preview.reordered.map(pathLabel)} />
           <ChangeList
-            title="Left out: no Shopify object yet"
+            title={t('skipped')}
             tone="text-yellow-700"
             lines={preview.skipped.map((page) => page.name)}
           />
           <ChangeList
-            title="Left out: deeper than 3 levels"
+            title={t('tooDeep')}
             tone="text-yellow-700"
             lines={preview.tooDeep.map((page) => page.name)}
           />
@@ -90,10 +92,10 @@ export function MenuSyncPreviewModal({
 
         <div className="flex justify-end gap-2 pt-2 border-t border-gray-200">
           <Button variant="secondary" onClick={onClose}>
-            Cancel
+            {t('cancel')}
           </Button>
           <Button onClick={onSync} isLoading={isSyncing} disabled={preview.newCount === 0}>
-            Sync menu
+            {t('sync')}
           </Button>
         </div>
       </div>

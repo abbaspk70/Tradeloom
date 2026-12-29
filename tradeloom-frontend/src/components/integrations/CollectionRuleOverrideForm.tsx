@@ -1,6 +1,9 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
+import { useTranslations } from 'use-intl';
+import { useIntegrationLabels } from './use-integration-labels';
+import { RULE_COLUMNS, RULE_RELATIONS, useRuleWords } from './collection-rule-options';
 import { useAuth } from '@/contexts/AuthContext';
 import {
   CollectionRuleOverrideResponse,
@@ -41,6 +44,10 @@ export function CollectionRuleOverrideForm({
   provider = 'shopify',
 }: CollectionRuleOverrideFormProps) {
   const { getToken } = useAuth();
+  const t = useTranslations('integrationStore.ruleOverrides');
+  const tRules = useTranslations('integrationStore.rules');
+  const labels = useIntegrationLabels();
+  const words = useRuleWords();
   const [syncResources, setSyncResources] = useState<SyncResourceListItem[]>([]);
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<SyncResourceListItem | null>(null);
@@ -93,14 +100,14 @@ export function CollectionRuleOverrideForm({
       syncResources.map((sr) => {
         const name = collectionLabel(sr);
         const handle = sr.externalHandle ? `/${sr.externalHandle}` : '';
-        const statusSuffix = sr.syncStatus !== 'synced' ? ` · ${sr.syncStatus}` : '';
+        const statusSuffix = sr.syncStatus !== 'synced' ? ` · ${labels.syncStatus(sr.syncStatus)}` : '';
         return {
           value: sr.id,
           label: name,
-          description: `${handle}${statusSuffix}` || sr.resourceType,
+          description: `${handle}${statusSuffix}` || labels.resourceType(sr.resourceType),
         };
       }),
-    [syncResources],
+    [syncResources, labels],
   );
 
   // Resolve the local resource (node/entity/service) for the current selection
@@ -164,28 +171,28 @@ export function CollectionRuleOverrideForm({
   const isSubmitting = submitPhase !== 'idle';
 
   const submitLabel = () => {
-    if (submitPhase === 'saving') return 'Saving…';
-    if (submitPhase === 'syncing') return 'Syncing collection…';
-    const action = override ? 'Update' : 'Create';
-    return syncNow ? `${action} & Sync Now` : `${action} Override`;
+    if (submitPhase === 'saving') return tRules('saving');
+    if (submitPhase === 'syncing') return t('syncing');
+    if (override) return syncNow ? t('saveAndSync') : tRules('save');
+    return syncNow ? t('createAndSync') : tRules('create');
   };
 
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={override ? 'Edit Collection Rule Override' : 'Create Collection Rule Override'}
+      title={override ? t('formEdit') : t('formCreate')}
       size="2xl"
     >
       <div className="text-sm text-gray-500 mb-4">
-        Fixed rules for a specific collection. These bypass the rule template entirely.
+        {t('formIntro')}
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-5">
         {/* Collection picker */}
         <div>
           <label htmlFor="override-collection" className="block text-sm font-medium text-gray-700 mb-1">
-            Collection
+            {t('collection')}
           </label>
           {override ? (
             <div className="px-3 py-2 border border-gray-200 rounded-lg bg-gray-50 text-sm text-gray-700">
@@ -205,14 +212,14 @@ export function CollectionRuleOverrideForm({
                 onSearchChange={setSearch}
                 selectedLabel={selected ? collectionLabel(selected) : undefined}
                 isLoading={isFetchingResources}
-                placeholder="Search by name or handle…"
-                searchPlaceholder="Type a collection name or handle…"
+                placeholder={t('searchPlaceholder')}
+                searchPlaceholder={t('searchInput')}
                 required
-                emptyMessage="No collection sync resources found. Sync a collection first."
+                emptyMessage={t('noneFound')}
               />
               {!isFetchingResources && !search && syncResources.length === 0 && (
                 <p className="mt-1 text-xs text-amber-600">
-                  No synced collections found. Run a sync first to populate this list.
+                  {t('noneSynced')}
                 </p>
               )}
             </>
@@ -222,7 +229,7 @@ export function CollectionRuleOverrideForm({
         {/* Match policy */}
         <div>
           <span id="override-match-policy" className="block text-sm font-medium text-gray-700 mb-1">
-            Match Policy <span className="font-normal text-gray-500">(optional — overrides template default)</span>
+            {tRules('match')} <span className="font-normal text-gray-500">{t('policyOptional')}</span>
           </span>
           <div role="group" aria-labelledby="override-match-policy" className="flex gap-3">
             {(['', 'all', 'any'] as const).map((policy) => (
@@ -236,7 +243,7 @@ export function CollectionRuleOverrideForm({
                   className="accent-blue-600"
                 />
                 <span className="text-sm text-gray-700">
-                  {policy === '' ? 'Use template default' : policy === 'all' ? 'All must match' : 'Any can match'}
+                  {policy === '' ? t('policyDefault') : words.policy(policy)}
                 </span>
               </label>
             ))}
@@ -246,15 +253,15 @@ export function CollectionRuleOverrideForm({
         {/* Rules */}
         <div className="space-y-3">
           <div className="flex justify-between items-center">
-            <label className="text-sm font-medium text-gray-700">
-              Rules <span className="text-gray-500 font-normal">({rules.length})</span>
-            </label>
+            <p className="text-sm font-medium text-gray-700">
+              {tRules('ruleCount', { count: rules.length })}
+            </p>
             <button
               type="button"
               onClick={addRule}
               className="text-sm text-blue-600 hover:text-blue-800 font-medium"
             >
-              + Add Rule
+              {tRules('addCondition')}
             </button>
           </div>
 
@@ -262,7 +269,7 @@ export function CollectionRuleOverrideForm({
             <div key={index} className="border border-gray-200 rounded-lg p-3 bg-gray-50 space-y-2">
               <div className="flex justify-between items-center">
                 <span className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
-                  Rule {index + 1}
+                  {tRules('condition', { n: index + 1 })}
                 </span>
                 {rules.length > 1 && (
                   <button
@@ -270,50 +277,45 @@ export function CollectionRuleOverrideForm({
                     onClick={() => removeRule(index)}
                     className="text-xs text-red-500 hover:text-red-700"
                   >
-                    Remove
+                    {tRules('remove')}
                   </button>
                 )}
               </div>
 
               <div className="grid grid-cols-3 gap-2">
                 <div>
-                  <label htmlFor={`override-rule-${index}-column`} className="text-xs text-gray-500 mb-0.5 block">Column</label>
+                  <label htmlFor={`override-rule-${index}-column`} className="text-xs text-gray-500 mb-0.5 block">{tRules('storeField')}</label>
                   <select id={`override-rule-${index}-column`}
                     value={rule.column}
                     onChange={(e) => updateRule(index, 'column', e.target.value)}
                     className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                   >
-                    <option value="tag">Tag</option>
-                    <option value="title">Title</option>
-                    <option value="product_type">Product Type</option>
-                    <option value="vendor">Vendor</option>
-                    <option value="variant_title">Variant Title</option>
+                    {RULE_COLUMNS.map((column) => (
+                      <option key={column} value={column}>{words.column(column)}</option>
+                    ))}
                   </select>
                 </div>
 
                 <div>
-                  <label htmlFor={`override-rule-${index}-relation`} className="text-xs text-gray-500 mb-0.5 block">Relation</label>
+                  <label htmlFor={`override-rule-${index}-relation`} className="text-xs text-gray-500 mb-0.5 block">{tRules('comparison')}</label>
                   <select id={`override-rule-${index}-relation`}
                     value={rule.relation}
                     onChange={(e) => updateRule(index, 'relation', e.target.value)}
                     className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                   >
-                    <option value="equals">Equals</option>
-                    <option value="not_equals">Not Equals</option>
-                    <option value="starts_with">Starts With</option>
-                    <option value="ends_with">Ends With</option>
-                    <option value="contains">Contains</option>
-                    <option value="not_contains">Not Contains</option>
+                    {RULE_RELATIONS.map((relation) => (
+                      <option key={relation} value={relation}>{words.relation(relation)}</option>
+                    ))}
                   </select>
                 </div>
 
                 <div>
-                  <label htmlFor={`override-rule-${index}-value`} className="text-xs text-gray-500 mb-0.5 block">Value</label>
+                  <label htmlFor={`override-rule-${index}-value`} className="text-xs text-gray-500 mb-0.5 block">{tRules('value')}</label>
                   <input id={`override-rule-${index}-value`}
                     type="text"
                     value={rule.condition}
                     onChange={(e) => updateRule(index, 'condition', e.target.value)}
-                    placeholder="e.g., iphone-14"
+                    placeholder={t('valuePlaceholder')}
                     className="w-full px-2 py-1.5 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                     required
                   />
@@ -334,7 +336,7 @@ export function CollectionRuleOverrideForm({
               className="rounded accent-blue-600"
             />
             <label htmlFor="isActiveOverride" className="text-sm text-gray-700">
-              Active — override will be applied during sync
+              {t('activeLabel')}
             </label>
           </div>
 
@@ -347,7 +349,7 @@ export function CollectionRuleOverrideForm({
               className="rounded accent-blue-600"
             />
             <label htmlFor="syncNow" className="text-sm text-gray-700">
-              Sync collection immediately after saving
+              {t('syncNow')}
             </label>
           </div>
         </div>
@@ -359,14 +361,14 @@ export function CollectionRuleOverrideForm({
               <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
               <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
             </svg>
-            {submitPhase === 'saving' ? 'Saving override…' : 'Triggering sync for this collection…'}
+            {submitPhase === 'saving' ? t('savingRules') : t('startingSync')}
           </div>
         )}
 
         {/* Actions */}
         <div className="flex justify-end gap-3 pt-2 border-t border-gray-100">
           <Button type="button" variant="secondary" onClick={onClose} disabled={isSubmitting}>
-            Cancel
+            {tRules('cancel')}
           </Button>
           <Button type="submit" disabled={isSubmitting || (!override && !syncResourceId)}>
             {submitLabel()}

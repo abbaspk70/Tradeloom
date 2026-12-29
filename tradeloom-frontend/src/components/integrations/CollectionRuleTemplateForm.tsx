@@ -1,6 +1,9 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useTranslations } from 'use-intl';
+import { useIntegrationLabels } from './use-integration-labels';
+import { RULE_COLUMNS, RULE_RELATIONS, RULE_SOURCE_FIELDS, useRuleWords } from './collection-rule-options';
 import { useAuth } from '@/contexts/AuthContext';
 import {
   CollectionRuleSetTemplateResponse,
@@ -48,6 +51,10 @@ export function CollectionRuleTemplateForm({
   provider = 'shopify',
 }: CollectionRuleTemplateFormProps) {
   const { getToken } = useAuth();
+  const t = useTranslations('integrationStore.ruleTemplates');
+  const tRules = useTranslations('integrationStore.rules');
+  const labels = useIntegrationLabels();
+  const words = useRuleWords();
   const [resourceTypes, setResourceTypes] = useState<ResourceTypeResponse[]>([]);
   const [entityTypes, setEntityTypes] = useState<TypeOption[]>([]);
   const [nodeTypes, setNodeTypes] = useState<TypeOption[]>([]);
@@ -96,50 +103,7 @@ export function CollectionRuleTemplateForm({
   const resourceTypeKeyOptions = getResourceTypeKeyOptions();
   const showKeyDropdown = resourceType === 'entity' || resourceType === 'node';
 
-  // Get available source fields based on selected resource type
-  const getSourceFieldOptions = (): { value: string; label: string }[] => {
-    if (resourceType === 'entity') {
-      return [
-        { value: 'name', label: 'Name' },
-        { value: 'slug', label: 'Slug' },
-        { value: 'image', label: 'Image URL' },
-        { value: 'parent.name', label: 'Parent Name' },
-        { value: 'parent.slug', label: 'Parent Slug' },
-        { value: 'entityType.key', label: 'Entity Type Key' },
-        { value: 'entityType.label', label: 'Entity Type Label' },
-      ];
-    } else if (resourceType === 'node') {
-      return [
-        { value: 'name', label: 'Name' },
-        { value: 'slug', label: 'Slug' },
-        { value: 'title', label: 'Title' },
-        { value: 'shortDescription', label: 'Short Description' },
-        { value: 'seoTitle', label: 'SEO Title' },
-        { value: 'seoDescription', label: 'SEO Description' },
-        { value: 'image', label: 'Image URL' },
-        { value: 'imageAltText', label: 'Image Alt Text' },
-        { value: 'entity.name', label: 'Entity Name' },
-        { value: 'entity.slug', label: 'Entity Slug' },
-        { value: 'nodeType.key', label: 'Node Type Key' },
-        { value: 'nodeType.label', label: 'Node Type Label' },
-        { value: 'parent.name', label: 'Parent Name' },
-        { value: 'parent.slug', label: 'Parent Slug' },
-      ];
-    } else if (resourceType === 'service') {
-      return [
-        { value: 'name', label: 'Name' },
-        { value: 'slug', label: 'Slug' },
-        { value: 'price', label: 'Price' },
-        { value: 'entity.name', label: 'Entity Name' },
-        { value: 'entity.slug', label: 'Entity Slug' },
-        { value: 'serviceTemplate.key', label: 'Service Template Key' },
-        { value: 'serviceTemplate.name', label: 'Service Template Name' },
-      ];
-    }
-    return [];
-  };
-
-  const sourceFieldOptions = getSourceFieldOptions();
+  const sourceFieldOptions = RULE_SOURCE_FIELDS[resourceType] ?? [];
 
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -215,7 +179,7 @@ export function CollectionRuleTemplateForm({
       <div role="dialog" aria-modal="true" aria-labelledby="collection-rule-template-title" className="bg-white rounded-lg shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
         <div className="p-6 border-b">
           <h2 id="collection-rule-template-title" className="text-xl font-semibold">
-            {template ? 'Edit' : 'Create'} Collection Rule Template
+            {template ? t('formEdit') : t('formCreate')}
           </h2>
         </div>
 
@@ -223,7 +187,7 @@ export function CollectionRuleTemplateForm({
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label htmlFor="collection-rule-template-form-resource-type" className="block text-sm font-medium text-gray-700 mb-1">
-                Resource Type
+                {t('resourceType')}
               </label>
               <select id="collection-rule-template-form-resource-type"
                 value={resourceType}
@@ -247,13 +211,13 @@ export function CollectionRuleTemplateForm({
                 className="w-full px-3 py-2 border rounded-md disabled:bg-gray-100"
               >
                 {resourceTypes.map((rt) => (
-                  <option key={rt.key} value={rt.key}>{rt.label}</option>
+                  <option key={rt.key} value={rt.key}>{labels.resourceType(rt.key, rt.label)}</option>
                 ))}
               </select>
             </div>
             <div>
               <label htmlFor="template-resource-type-key" className="block text-sm font-medium text-gray-700 mb-1">
-                Resource Type Key
+                {t('resourceTypeKey')}
               </label>
               {showKeyDropdown ? (
                 <select id="template-resource-type-key"
@@ -263,7 +227,7 @@ export function CollectionRuleTemplateForm({
                   className="w-full px-3 py-2 border rounded-md disabled:bg-gray-100"
                   required
                 >
-                  <option value="">Select {resourceType === 'entity' ? 'Entity' : 'Node'} Type</option>
+                  <option value="">{t('chooseType')}</option>
                   {resourceTypeKeyOptions.map((opt) => (
                     <option key={opt.key} value={opt.key}>{opt.label}</option>
                   ))}
@@ -274,7 +238,7 @@ export function CollectionRuleTemplateForm({
                   value={resourceTypeKey}
                   onChange={(e) => setResourceTypeKey(e.target.value)}
                   disabled={!!template}
-                  placeholder="e.g., service template key"
+                  placeholder={t('keyPlaceholder')}
                   className="w-full px-3 py-2 border rounded-md disabled:bg-gray-100"
                   required
                 />
@@ -284,100 +248,96 @@ export function CollectionRuleTemplateForm({
 
           <div>
             <label htmlFor="collection-rule-template-form-match-policy" className="block text-sm font-medium text-gray-700 mb-1">
-              Match Policy
+              {tRules('match')}
             </label>
             <select id="collection-rule-template-form-match-policy"
               value={matchPolicy}
               onChange={(e) => setMatchPolicy(e.target.value as 'all' | 'any')}
               className="w-full px-3 py-2 border rounded-md"
             >
-              <option value="all">All conditions must match</option>
-              <option value="any">Any condition can match</option>
+              <option value="all">{words.policy('all')}</option>
+              <option value="any">{words.policy('any')}</option>
             </select>
           </div>
 
           <div className="space-y-3">
             <div className="flex justify-between items-center">
-              <p className="block text-sm font-medium text-gray-700">Rules</p>
+              <p className="block text-sm font-medium text-gray-700">{t('conditions')}</p>
               <button
                 type="button"
                 onClick={addRule}
                 className="text-sm text-blue-600 hover:text-blue-800"
               >
-                + Add Rule
+                {tRules('addCondition')}
               </button>
             </div>
 
             {rules.map((rule, index) => (
               <div key={index} className="border rounded-md p-3 space-y-2 bg-gray-50">
                 <div className="flex justify-between items-center">
-                  <span className="text-sm font-medium text-gray-700">Rule {index + 1}</span>
+                  <span className="text-sm font-medium text-gray-700">{tRules('condition', { n: index + 1 })}</span>
                   {rules.length > 1 && (
                     <button
                       type="button"
                       onClick={() => removeRule(index)}
                       className="text-xs text-red-600 hover:text-red-800"
                     >
-                      Remove
+                      {tRules('remove')}
                     </button>
                   )}
                 </div>
 
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label htmlFor={`template-rule-${index}-column`} className="text-xs text-gray-500">Column</label>
+                    <label htmlFor={`template-rule-${index}-column`} className="text-xs text-gray-500">{tRules('storeField')}</label>
                     <select id={`template-rule-${index}-column`}
                       value={rule.column}
                       onChange={(e) => updateRule(index, { column: e.target.value })}
                       className="w-full px-2 py-1 text-sm border rounded"
                     >
-                      <option value="tag">Tag</option>
-                      <option value="title">Title</option>
-                      <option value="product_type">Product Type</option>
-                      <option value="vendor">Vendor</option>
-                      <option value="variant_title">Variant Title</option>
+                      {RULE_COLUMNS.map((column) => (
+                        <option key={column} value={column}>{words.column(column)}</option>
+                      ))}
                     </select>
                   </div>
                   <div>
-                    <label htmlFor={`template-rule-${index}-relation`} className="text-xs text-gray-500">Relation</label>
+                    <label htmlFor={`template-rule-${index}-relation`} className="text-xs text-gray-500">{tRules('comparison')}</label>
                     <select id={`template-rule-${index}-relation`}
                       value={rule.relation}
                       onChange={(e) => updateRule(index, { relation: e.target.value })}
                       className="w-full px-2 py-1 text-sm border rounded"
                     >
-                      <option value="equals">Equals</option>
-                      <option value="not_equals">Not Equals</option>
-                      <option value="starts_with">Starts With</option>
-                      <option value="ends_with">Ends With</option>
-                      <option value="contains">Contains</option>
-                      <option value="not_contains">Not Contains</option>
+                      {RULE_RELATIONS.map((relation) => (
+                        <option key={relation} value={relation}>{words.relation(relation)}</option>
+                      ))}
                     </select>
                   </div>
                 </div>
 
                 <div>
-                  <label htmlFor={`template-rule-${index}-source-field`} className="text-xs text-gray-500">Source Field</label>
+                  <label htmlFor={`template-rule-${index}-source-field`} className="text-xs text-gray-500">{t('sourceField')}</label>
                   <select id={`template-rule-${index}-source-field`}
                     value={rule.value.field}
                     onChange={(e) => updateRuleValue(index, 'field', e.target.value)}
                     className="w-full px-2 py-1 text-sm border rounded"
                   >
-                    <option value="">Select a field</option>
-                    {sourceFieldOptions.map((opt) => (
-                      <option key={opt.value} value={opt.value}>{opt.label}</option>
+                    <option value="">{t('chooseField')}</option>
+                    {sourceFieldOptions.map((field) => (
+                      <option key={field} value={field}>{words.sourceField(field)}</option>
                     ))}
                   </select>
                 </div>
 
                 <div>
-                  <label className="text-xs text-gray-500">
-                    Value Template (use {'{value}'} as placeholder)
+                  <label htmlFor={`template-rule-${index}-value`} className="text-xs text-gray-500">
+                    {t('valueTemplate', { token: '{value}' })}
                   </label>
                   <input
+                    id={`template-rule-${index}-value`}
                     type="text"
                     value={rule.value.template || '{value}'}
                     onChange={(e) => updateRuleValue(index, 'template', e.target.value)}
-                    placeholder="e.g., device:{value}"
+                    placeholder={t('valuePlaceholder', { token: '{value}' })}
                     className="w-full px-2 py-1 text-sm border rounded"
                   />
                 </div>
@@ -393,15 +353,15 @@ export function CollectionRuleTemplateForm({
               onChange={(e) => setIsActive(e.target.checked)}
               className="rounded"
             />
-            <label htmlFor="isActive" className="text-sm text-gray-700">Active</label>
+            <label htmlFor="isActive" className="text-sm text-gray-700">{tRules('active')}</label>
           </div>
 
           <div className="flex justify-end gap-3 pt-4 border-t">
             <Button type="button" variant="secondary" onClick={onClose}>
-              Cancel
+              {tRules('cancel')}
             </Button>
             <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? 'Saving...' : template ? 'Update' : 'Create'}
+              {isSubmitting ? tRules('saving') : template ? tRules('save') : tRules('create')}
             </Button>
           </div>
         </form>

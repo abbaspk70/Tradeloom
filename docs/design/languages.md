@@ -38,9 +38,9 @@ messages. The first market is Swedish shops.
 - Room on screen for longer words (German and Finnish run longer than Swedish).
 - Right-to-left languages (Arabic) need the layout mirrored: not planned.
 
-## Glossary (to be approved before step 1)
+## Glossary
 
-Draft: [glossary.md](glossary.md) (2026-12-29).
+[glossary.md](glossary.md), approved 2026-12-29.
 
 One table of the product's terms in English and Swedish (e.g. lead, service type, service,
 option, entity, page, trade-in, hand-off, allowance, knowledge, conversation), with a line
@@ -64,5 +64,4 @@ the Swedish screens of that step.
 
 ## Open
 
-- The glossary's Swedish terms (the user approves).
 - Whether a person's language or the shop's decides the emails to the shop.

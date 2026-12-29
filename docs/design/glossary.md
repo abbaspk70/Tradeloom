@@ -1,8 +1,7 @@
 # Glossary: the product's terms in English and Swedish
 
-Draft 2026-12-29, **waiting for approval** ([languages.md](languages.md) → Glossary). Every
-screen, email and error message uses these words and no others for these ideas. A term
-marked **Decide** has a choice the user makes; the first proposal is the recommendation.
+**Approved 2026-12-29** (the recommended choice of each Decide), ([languages.md](languages.md) → Glossary). Every
+screen, email and error message uses these words and no others for these ideas.
 
 How Swedish texts are written: plain and short, the reader as "du" (never "ni"), as the
 chat bot speaks; Swedish words where Swedish shops use them, English loanwords only where
@@ -13,14 +12,14 @@ they are the everyday word (drop-in, Swish). Store words follow Shopify's own Sw
 
 | English | Swedish | What it is | Note |
 |---|---|---|---|
-| Entity / entities | **Decide**: Objekt (alt. Artiklar, Enheter) | What the shop works on, in a tree (a brand, a series, a model) | "Enhet" reads as "device" in Swedish, too narrow for other trades |
+| Entity / entities | Objekt | What the shop works on, in a tree (a brand, a series, a model) | "Enhet" reads as "device" in Swedish, too narrow for other trades |
 | Entity type | Objekttyp | What kind of entity (brand, series, model) | Follows the choice above |
 | Attribute | Egenskap | A property with a list of values (colour, screen type) | |
 | Variant (entity's) | Variant | A version of an entity (Pro, Max) | Not the store's product variant |
 | Service type | Tjänstetyp | What every service of a kind shares (Screen replacement) | |
 | Option (service type's) | Alternativ | A choice within a service type (Original, Premium) | English "option" is fine; never "variant" here |
 | Service | Tjänst | One thing the shop does for one entity, with a price | |
-| Page | Sida | A page Tradeloom builds and sends to the store | **Decide**, see "Three kinds of page" below |
+| Page | Sida | A page Tradeloom builds and sends to the store | See "Three kinds of page" below |
 | Page type / page group | Sidtyp / sidgrupp | | |
 | Custom field | Eget fält | A field the shop adds to service types and services | |
 | Price / from price | Pris / från-pris ("från 799 kr") | | |
@@ -50,7 +49,7 @@ they are the everyday word (drop-in, Swish). Store words follow Shopify's own Sw
 | Monthly allowance | Meddelanden per månad | What the plan includes | |
 | Extra messages | Extra meddelanden | The bought pack | |
 | Contact form (hand-off) | Kontaktformulär | Shown when the bot cannot answer | "hand-off" is never shown on screen |
-| Lead | **Decide**: Förfrågan, pl. förfrågningar (alt. Lead, Kundförfrågan) | A visitor who left contact details | The visitor emails already say "kontaktförfrågan" |
+| Lead | Förfrågan, pl. förfrågningar | A visitor who left contact details | The visitor emails already say "kontaktförfrågan" |
 | Lead status: New, Contacted, Booked, Closed | Ny, Kontaktad, Bokad, Avslutad | | |
 | Booking request | Bokningsförfrågan | A lead asking for a time | The bot never books |
 | Conversation | Konversation | | |
@@ -63,7 +62,7 @@ Trade-in keeps "device" (enhet): the feature is built for devices with a size.
 
 | English | Swedish | What it is | Note |
 |---|---|---|---|
-| Trade-in | **Decide**: Inbyte (alt. Uppköp, Sälj din enhet) | The shop buys used devices | |
+| Trade-in | Inbyte | The shop buys used devices | |
 | Trade-in request | Inbytesärende | One customer's sale | |
 | Base price | Grundpris | The most the shop pays, per size | |
 | Estimate | Prisförslag | What the form or the bot works out | |
@@ -77,7 +76,7 @@ Trade-in keeps "device" (enhet): the feature is built for devices with a size.
 |---|---|---|---|
 | Settings | Inställningar | | |
 | Business (profile) | Företagsprofil | | |
-| Location | **Decide**: Plats (alt. Butik) | An address with opening hours | "Butik" is natural for shops, wrong for trades without one |
+| Location | Plats | An address with opening hours | "Butik" is natural for shops, wrong for trades without one |
 | Opening hours | Öppettider | | |
 | Drop-in | Drop-in | Coming in without booking | |
 | Team / member | Team / medlem | | |
@@ -96,7 +95,7 @@ Trade-in keeps "device" (enhet): the feature is built for devices with a size.
 | English | Swedish | What it is | Note |
 |---|---|---|---|
 | Billing | Abonnemang | The tab | |
-| Plan (Chat, Chat Pro) | **Decide**: Paket (alt. Plan) | What a shop buys | The names Chat and Chat Pro stay |
+| Plan (Chat, Chat Pro) | Paket | What a shop buys | The names Chat and Chat Pro stay |
 | Subscription | Abonnemang | | |
 | Trial | Provperiod | | |
 | Free (given by Tradeloom) | Gratis | | |
@@ -141,7 +140,7 @@ Sign in Logga in · Sign up Skapa konto · Log out Logga ut · Previous / Next F
 "Page" means three things today: Tradeloom's pages sent to the store (Pages), the shop's
 own website pages the bot reads (Chat → Knowledge), and the trade-in pages' templates
 (Trade-in → Pages). Proposed in both languages: the first stays **Pages / Sidor**, the
-second is always **Web pages / Webbsidor**, the third **Trade-in pages / Inbytessidor**.
+second is always **Web pages / Webbsidor**, the third **Trade-in pages / Inbytessidor** (approved).
 
 ## Other English terms to fix while moving the screens
 

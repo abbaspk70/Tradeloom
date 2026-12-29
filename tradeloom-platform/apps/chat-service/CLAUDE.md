@@ -43,7 +43,7 @@ src/
   answers/
     chat-prompt.ts         # CHAT_MODEL, effort, limits; systemPrompt (same bytes per shop and day), chatTools (fixed order), factsText
     chat-answer.service.ts # One answer: the shop's prompt data (403 without chat) and the loop with the tools, nothing stored; the model is a parameter only for the answer test
-    knowledge-search.ts    # searchWords; KnowledgeSearch: word parts in title (3) and body (1), tenant-scoped SQL; tradeIn (a device's trade-in fact by name)
+    knowledge-search.ts    # searchWords; KnowledgeSearch: word parts in title (3) and body (1), on a tie questions and answers first, tenant-scoped SQL; tradeIn (a device's trade-in fact by name)
     trade-in-estimate.ts   # Pure: the trade_in_estimate tool's answer: the size and answers matched to the fact's labels, the offer by tradeInOffer, or what is still to ask
     claude-client.ts       # The Anthropic SDK client (timeout 30 s, 2 retries); ANTHROPIC_BASE_URL for the test stub
     chat-reply.service.ts  # A visitor's message: conversation, limits, ChatAnswerService, save (messages, counts, usage) in one transaction

@@ -15,7 +15,7 @@ import {
   CHAT_MODEL,
   MAX_TOOL_ROUNDS,
   chatTools,
-  factsText,
+  searchResultText,
   replyIn,
   systemPrompt,
   visitorLanguage,
@@ -227,7 +227,7 @@ export class ChatAnswerService {
           results.push({
             type: 'tool_result',
             tool_use_id: call.id,
-            content: `${factsText(facts)}\n\n${replyIn(input.language)}`,
+            content: `${searchResultText(facts, shop.language)}\n\n${replyIn(input.language)}`,
           });
         } else {
           results.push({

@@ -33,7 +33,9 @@ const containing = (word: string) => `%${word.replace(/[\\%_]/g, '\\$&')}%`;
 
 /**
  * The shop's knowledge copy searched by words: a word in a fact's title counts three, in
- * its body one; best first. Word parts match ("skärm" finds "Skärmbyte"), which Swedish
+ * its body one; best first, and on a tie the questions and answers first ("batteribyte"
+ * matches every battery service as well as "Batteribyte: När behöver jag byta batteri?",
+ * which a title order put after the first 12 devices; a named device still scores more). Word parts match ("skärm" finds "Skärmbyte"), which Swedish
  * compounds need and full-text search would miss. A few thousand facts per shop at most.
  */
 @Injectable()
@@ -72,7 +74,7 @@ export class KnowledgeSearch {
         WHERE "tenantId" = ${tenantId} ${kindFilter}
       ) scored
       WHERE score > 0
-      ORDER BY score DESC, title
+      ORDER BY score DESC, ("sourceType"::text IN ('faq', 'service_type_faq')) DESC, title
       LIMIT ${SEARCH_RESULTS}`;
   }
 

@@ -1,4 +1,9 @@
-import { chatTools, factsText, systemPrompt } from './chat-prompt';
+import {
+  chatTools,
+  factsText,
+  searchResultText,
+  systemPrompt,
+} from './chat-prompt';
 import { searchWords } from './knowledge-search';
 import { historyMessages } from './chat-reply.service';
 
@@ -123,6 +128,13 @@ describe('factsText', () => {
       ]),
     ).toBe('## A\nPrice: 1 kr\n\n## B\nx');
     expect(factsText([])).toBe('No facts found.');
+    // An empty search says to try the shop's language (the facts are written in it)
+    expect(searchResultText([], 'Swedish')).toMatch(
+      /^No facts found\. The shop's facts are written in Swedish: .*search again with words in Swedish/,
+    );
+    expect(searchResultText([{ title: 'T', body: 'B' }], 'Swedish')).toBe(
+      '## T\nB',
+    );
   });
 });
 

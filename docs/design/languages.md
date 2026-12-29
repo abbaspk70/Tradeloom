@@ -1,6 +1,6 @@
 # The dashboard's languages
 
-Noted 2026-12-29 (Known Debt → Dashboard language). Status: **step 1 built 2026-12-29**, step 2 built 2026-12-29 (2a the Chat screens, 2b Settings), step 3 built 2026-12-29 (Tradeloom's emails to the shop), step 4 built 2026-12-29 (error codes), step 5a built 2026-12-29 (Entities), step 5b built 2026-12-29 (Pages), step 5c built 2026-12-29 (Services); not deployed.
+Noted 2026-12-29 (Known Debt → Dashboard language). Status: **step 1 built 2026-12-29**, step 2 built 2026-12-29 (2a the Chat screens, 2b Settings), step 3 built 2026-12-29 (Tradeloom's emails to the shop), step 4 built 2026-12-29 (error codes), step 5a built 2026-12-29 (Entities), step 5b built 2026-12-29 (Pages), step 5c built 2026-12-29 (Services), step 5d built 2026-12-29 (Drafts); not deployed.
 
 ## Problem
 
@@ -144,6 +144,13 @@ too, and reworded while their screens are moved, not in a separate pass first.
    Still English after 5c: a custom field value's problems (the 400 on save and an import's
    row errors) and the campaign price problem in an import's row errors (shared with the
    drafts' checks, which return them as text).
+   **5d built 2026-12-29**: the Drafts list and the page, service, entity and trade-in change
+   sets with the draft editor; the change sets' own errors carry codes in all four draft
+   services (not found, not pending, changed since opened, decided, prices not allowed).
+   Still English after 5d, by design: what the content agent writes (titles, summaries) and
+   what the server stores with a draft as text, read by the connector too: its warnings, the
+   reason a draft failed, and the draft checks' problems (a 400 listing them); the store's
+   own words in a collection rule (`tag`, `equals`).
 6. Later or never: the full plan's integration screens; the owner area (the operator only)
    may stay English.
 

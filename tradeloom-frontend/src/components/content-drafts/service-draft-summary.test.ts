@@ -3,9 +3,8 @@ import type { ServiceDraft } from '@/types';
 import {
   changeRows,
   formatPercent,
-  newServicesText,
+  newServiceCount,
   priceSummary,
-  priceSummaryText,
   withDraftedValues,
 } from './service-draft-summary';
 
@@ -31,14 +30,12 @@ describe('changeRows', () => {
     expect(changeRows(draft({ price: 1100, seoTitle: 'New' }, { price: 1000, seoTitle: null }))).toEqual([
       {
         field: 'price',
-        label: 'Price',
         current: 1000,
         value: 1100,
         percent: 10,
       },
       {
         field: 'seoTitle',
-        label: 'SEO title',
         current: null,
         value: 'New',
         percent: null,
@@ -62,16 +59,16 @@ describe('priceSummary', () => {
       draft({ warrantyMonths: 12 }, { warrantyMonths: 6 }, 'updateServiceType'),
     ]);
     expect(summary).toEqual({ count: 3, up: 2, down: 1, averagePercent: 10 });
-    expect(priceSummaryText(summary)).toBe('3 prices: 2 up, 1 down, average +10 %');
   });
 
-  it('says nothing when the set changes no price', () => {
-    expect(priceSummaryText(priceSummary([draft({ seoTitle: 'x' }, {})]))).toBeNull();
+  it('counts nothing when the set changes no price', () => {
+    expect(priceSummary([draft({ seoTitle: 'x' }, {})]).count).toBe(0);
   });
 
-  it('formats small changes with a decimal', () => {
-    expect(formatPercent(4.5)).toBe('+4.5 %');
-    expect(formatPercent(-12.4)).toBe('−12 %');
+  it('formats small changes with a decimal, in the reader\'s number format', () => {
+    expect(formatPercent(4.5, 'en-GB')).toBe('+4.5 %');
+    expect(formatPercent(4.5, 'sv-SE')).toBe('+4,5 %');
+    expect(formatPercent(-12.4, 'en-GB')).toBe('−12 %');
   });
 });
 
@@ -85,16 +82,16 @@ describe('new services', () => {
 
   it('lists the fields a new service gets, with nothing now', () => {
     expect(changeRows(newService({ price: 2499, sku: 'rep17' }))).toEqual([
-      { field: 'price', label: 'Price', current: null, value: 2499, percent: null },
-      { field: 'sku', label: 'SKU', current: null, value: 'rep17', percent: null },
+      { field: 'price', current: null, value: 2499, percent: null },
+      { field: 'sku', current: null, value: 'rep17', percent: null },
     ]);
   });
 
   it('counts new services apart from price changes', () => {
     const drafts = [newService({ price: 2499 }), newService({}), draft({ price: 1100 }, { price: 1000 })];
-    expect(newServicesText(drafts)).toBe('2 new services');
+    expect(newServiceCount(drafts)).toBe(2);
     expect(priceSummary(drafts).count).toBe(1);
-    expect(newServicesText([draft({ price: 1 }, { price: 2 })])).toBeNull();
+    expect(newServiceCount([draft({ price: 1 }, { price: 2 })])).toBe(0);
   });
 
   it('puts an edit back where the draft keeps its values', () => {

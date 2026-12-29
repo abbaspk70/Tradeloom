@@ -3,30 +3,31 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
+import { useTranslations } from 'use-intl';
 import { useAuth } from '@/contexts/AuthContext';
+import { useLocaleTag } from '@/i18n/use-locale-tag';
+import { SHOP_TIME_ZONE } from '@/lib/shop-time';
 import { ApiError, serviceDraftApi } from '@/lib/api';
 import type { ServiceChangeSet, ServiceDraft } from '@/types';
 import { Button, Card, PageHeader } from '@/components/ui';
-import { DRAFT_STATUS, SET_STATUS, StatusBadge } from '@/components/content-drafts/DraftRow';
+import { DraftStatusBadge, SetStatusBadge } from '@/components/content-drafts/DraftRow';
 import { DraftChangesEditor } from '@/components/content-drafts/DraftChangesEditor';
 import {
-  FIELD_LABEL,
   changeRows,
   draftedValues,
   formatPercent,
-  newServicesText,
+  newServiceCount,
   priceSummary,
-  priceSummaryText,
   withDraftedValues,
   type ChangeRow,
+  type PriceSummary,
 } from '@/components/content-drafts/service-draft-summary';
 
-const SECTION_LABEL: Record<ServiceDraft['action'], string> = {
-  createService: 'New services',
-  updateService: 'Service changes',
-  updateServiceType: 'Service type changes',
-  updateServiceOption: 'Option changes',
-};
+/** A service draft field's name (drafts.services.fields), else the field's own key */
+function useServiceFieldLabel(): (field: string) => string {
+  const t = useTranslations('drafts.services.fields');
+  return (field) => (t.has(field as never) ? t(field as never) : field);
+}
 const SECTION_ORDER: ServiceDraft['action'][] = [
   'createService',
   'updateService',
@@ -42,6 +43,10 @@ const SECTION_ORDER: ServiceDraft['action'][] = [
  */
 export default function ServiceChangeSetPage() {
   const { id } = useParams<{ id: string }>();
+  const t = useTranslations('drafts');
+  const tc = useTranslations('common');
+  const localeTag = useLocaleTag();
+  const when = (iso: string) => new Date(iso).toLocaleString(localeTag, { timeZone: SHOP_TIME_ZONE });
   const { user, getToken } = useAuth();
   const isAdmin = user?.role === 'TENANT_ADMIN' || user?.role === 'SUPER_ADMIN';
   const [changeSet, setChangeSet] = useState<ServiceChangeSet | null>(null);
@@ -50,6 +55,21 @@ export default function ServiceChangeSetPage() {
   const [busy, setBusy] = useState<'approve' | 'reject' | null>(null);
   const [error, setError] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
+  const fieldLabel = useServiceFieldLabel();
+
+  /** The set's price changes in one line: "42 prices: 38 up, 4 down, average +8 %" */
+  const priceSummaryText = (summary: PriceSummary): string | null => {
+    if (summary.count === 0) return null;
+    const moves = [
+      summary.up > 0 && t('services.up', { count: summary.up }),
+      summary.down > 0 && t('services.down', { count: summary.down }),
+    ].filter(Boolean);
+    const prices = t('services.prices', { count: summary.count });
+    const text = moves.length ? `${prices}: ${moves.join(', ')}` : prices;
+    return summary.averagePercent === null
+      ? text
+      : `${text}, ${t('services.average', { percent: formatPercent(summary.averagePercent, localeTag) })}`;
+  };
 
   useEffect(() => {
     const token = getToken();
@@ -61,7 +81,7 @@ export default function ServiceChangeSetPage() {
         if (!cancelled) setChangeSet(data);
       })
       .catch((err: unknown) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'The change set could not be loaded');
+        if (!cancelled) setError(err instanceof Error ? err.message : t('set.loadFailed'));
       })
       .finally(() => {
         if (!cancelled) setIsLoading(false);
@@ -69,7 +89,7 @@ export default function ServiceChangeSetPage() {
     return () => {
       cancelled = true;
     };
-  }, [getToken, id]);
+  }, [getToken, id, t]);
 
   const decide = async (action: 'approve' | 'reject') => {
     const token = getToken();
@@ -77,8 +97,8 @@ export default function ServiceChangeSetPage() {
     const included = changeSet.drafts.length - excluded.size;
     const question =
       action === 'approve'
-        ? `Apply ${included} of ${changeSet.drafts.length} drafts? Prices and texts change at once and sync to the store.`
-        : 'Reject this change set? None of its drafts are applied.';
+        ? t('services.confirmApprove', { included, total: changeSet.drafts.length })
+        : t('set.confirmReject');
     if (!window.confirm(question)) return;
     setBusy(action);
     setError('');
@@ -90,7 +110,7 @@ export default function ServiceChangeSetPage() {
       setChangeSet(decided);
       setExcluded(new Set());
     } catch (err) {
-      setError(err instanceof Error ? err.message : `The change set could not be ${action}d`);
+      setError(err instanceof Error ? err.message : t('set.decideFailed', { action }));
       // Drafts were added or replaced meanwhile: show the set as it is now
       if (err instanceof ApiError && err.status === 409) {
         setChangeSet(await serviceDraftApi.getOne(token, changeSet.id).catch(() => changeSet));
@@ -131,12 +151,12 @@ export default function ServiceChangeSetPage() {
       return next;
     });
 
-  if (isLoading) return <p className="text-sm text-gray-500">Loading…</p>;
+  if (isLoading) return <p className="text-sm text-gray-500">{tc('loading')}</p>;
   if (!changeSet) {
     return (
       <div className="space-y-4">
         <Link href="/content-drafts?kind=services" className="text-sm text-blue-700 hover:underline">
-          ← Drafts
+          {t('set.back')}
         </Link>
         <div className="px-4 py-3 rounded-lg text-sm bg-red-50 text-red-700 border border-red-200">{error}</div>
       </div>
@@ -146,19 +166,24 @@ export default function ServiceChangeSetPage() {
   const isPending = changeSet.status === 'pending';
   const canDecide = isPending && isAdmin;
   const includedDrafts = changeSet.drafts.filter((draft) => !excluded.has(draft.id));
-  const totals = [newServicesText(includedDrafts), priceSummaryText(priceSummary(includedDrafts))].filter(Boolean);
+  const newServices = newServiceCount(includedDrafts);
+  const totals = [
+    newServices > 0 && t('services.newServices', { count: newServices }),
+    priceSummaryText(priceSummary(includedDrafts)),
+  ].filter(Boolean);
   const warned = changeSet.drafts.filter((draft) => draft.warnings.length > 0);
 
   return (
     <div className="space-y-6">
       <Link href="/content-drafts?kind=services" className="text-sm text-blue-700 hover:underline">
-        ← Drafts
+        {t('set.back')}
       </Link>
       <PageHeader
         title={changeSet.title}
-        description={`Services · drafted ${new Date(changeSet.createdAt).toLocaleString()}${
-          changeSet.decidedAt ? ` · decided ${new Date(changeSet.decidedAt).toLocaleString()}` : ''
-        }`}
+        description={[
+          t('services.kind'), t('set.drafted', { date: when(changeSet.createdAt) }),
+          ...(changeSet.decidedAt ? [t('set.decided', { date: when(changeSet.decidedAt) })] : []),
+        ].join(' · ')}
         actions={
           canDecide && (
             <div className="flex gap-2">
@@ -168,14 +193,14 @@ export default function ServiceChangeSetPage() {
                 isLoading={busy === 'reject'}
                 disabled={!!busy}
               >
-                Reject
+                {t('set.reject')}
               </Button>
               <Button
                 onClick={() => void decide('approve')}
                 isLoading={busy === 'approve'}
                 disabled={!!busy || editingId !== null || excluded.size === changeSet.drafts.length}
               >
-                Approve {changeSet.drafts.length - excluded.size} of {changeSet.drafts.length}
+                {t('set.approve', { included: changeSet.drafts.length - excluded.size, total: changeSet.drafts.length })}
               </Button>
             </div>
           )
@@ -189,7 +214,7 @@ export default function ServiceChangeSetPage() {
       <Card>
         <div className="flex items-start justify-between gap-4">
           <p className="text-sm text-gray-700 whitespace-pre-wrap">{changeSet.summary}</p>
-          <StatusBadge {...SET_STATUS[changeSet.status]} />
+          <SetStatusBadge status={changeSet.status} />
         </div>
         {totals.length > 0 && <p className="mt-3 text-sm font-medium text-gray-900">{totals.join(' · ')}</p>}
         {changeSet.error && (
@@ -200,7 +225,7 @@ export default function ServiceChangeSetPage() {
         {warned.length > 0 && (
           <div className="mt-3 rounded border border-yellow-200 bg-yellow-50 px-3 py-2 text-sm text-yellow-800">
             <p className="font-medium">
-              {warned.length} {warned.length === 1 ? 'draft has' : 'drafts have'} warnings
+              {t('set.draftsWarned', { count: warned.length })}
             </p>
             <ul className="mt-1 list-disc pl-5">
               {warned.slice(0, 20).map((draft) => (
@@ -208,15 +233,15 @@ export default function ServiceChangeSetPage() {
                   {draft.position + 1}. {draft.view.target}: {draft.warnings.join('; ')}
                 </li>
               ))}
-              {warned.length > 20 && <li>… and {warned.length - 20} more below</li>}
+              {warned.length > 20 && <li>{t('set.andMore', { count: warned.length - 20 })}</li>}
             </ul>
           </div>
         )}
         {isPending && (
           <p className="mt-3 text-xs text-gray-500">
-            {changeSet.drafts.length} drafts; numbers show the order they apply in
-            {canDecide && ' · untick a draft to leave it out'}
-            {!isAdmin && ' · only admins approve'}
+            {t('set.orderNote', { count: changeSet.drafts.length })}
+            {canDecide && ` · ${t('set.untick')}`}
+            {!isAdmin && ` · ${t('set.onlyAdmins')}`}
           </p>
         )}
       </Card>
@@ -227,7 +252,7 @@ export default function ServiceChangeSetPage() {
         return (
           <section key={action} className="rounded-lg border border-gray-200 bg-white overflow-x-auto">
             <h2 className="px-4 py-3 border-b border-gray-100 font-semibold text-gray-900">
-              {SECTION_LABEL[action]} <span className="text-sm font-normal text-gray-500">{drafts.length}</span>
+              {t(`services.section.${action}`)} <span className="text-sm font-normal text-gray-500">{drafts.length}</span>
             </h2>
             <table className="min-w-full text-sm">
               <thead>
@@ -235,10 +260,10 @@ export default function ServiceChangeSetPage() {
                   {canDecide && <th className="py-2 pl-4 w-8" />}
                   <th className="py-2 px-4 font-medium w-10">#</th>
                   <th className="py-2 pr-4 font-medium">
-                    {action === 'createService' || action === 'updateService' ? 'Service' : 'Record'}
+                    {action === 'createService' || action === 'updateService' ? t('services.service') : t('services.record')}
                   </th>
-                  <th className="py-2 pr-4 font-medium">{action === 'createService' ? 'Values' : 'Change'}</th>
-                  <th className="py-2 pr-4 font-medium">Status</th>
+                  <th className="py-2 pr-4 font-medium">{action === 'createService' ? t('services.values') : t('services.change')}</th>
+                  <th className="py-2 pr-4 font-medium">{t('set.status')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -252,7 +277,7 @@ export default function ServiceChangeSetPage() {
                             type="checkbox"
                             checked={included}
                             onChange={() => toggle(draft.id)}
-                            aria-label={`Include draft ${draft.position + 1}`}
+                            aria-label={t('set.includeDraft', { number: draft.position + 1 })}
                           />
                         </td>
                       )}
@@ -263,7 +288,7 @@ export default function ServiceChangeSetPage() {
                           <DraftChangesEditor
                             changes={draftedValues(draft)}
                             current={draft.view.current}
-                            labels={FIELD_LABEL}
+                            label={fieldLabel}
                             onSave={(changes) => saveDraft(draft, changes)}
                             onCancel={() => setEditingId(null)}
                           />
@@ -276,7 +301,7 @@ export default function ServiceChangeSetPage() {
                                 className="mt-1 text-sm text-blue-700 hover:underline"
                                 onClick={() => setEditingId(draft.id)}
                               >
-                                Edit draft
+                                {t('set.editDraft')}
                               </button>
                             )}
                           </>
@@ -288,7 +313,7 @@ export default function ServiceChangeSetPage() {
                         ))}
                       </td>
                       <td className="py-2 pr-4">
-                        <StatusBadge {...DRAFT_STATUS[draft.status]} />
+                        <DraftStatusBadge status={draft.status} />
                         {draft.error && <p className="mt-1 text-xs text-red-700">{draft.error}</p>}
                       </td>
                     </tr>
@@ -304,32 +329,37 @@ export default function ServiceChangeSetPage() {
 }
 
 /** A value as text: the agent's texts are shown as they are, never rendered as HTML */
-function show(value: unknown): string {
+function show(value: unknown, yesNo: { yes: string; no: string }): string {
   if (value === null || value === undefined || value === '') return '—';
-  if (typeof value === 'boolean') return value ? 'Yes' : 'No';
+  if (typeof value === 'boolean') return value ? yesNo.yes : yesNo.no;
   if (typeof value === 'number' || typeof value === 'string') return String(value);
   return JSON.stringify(value);
 }
 
 /** A new service has no values now: only what it gets */
 function ChangeList({ rows, isNew }: { rows: ChangeRow[]; isNew: boolean }) {
-  if (isNew && rows.length === 0) return <p className="text-gray-500">No values drafted</p>;
+  const t = useTranslations('drafts.services');
+  const tk = useTranslations('catalog');
+  const localeTag = useLocaleTag();
+  const label = useServiceFieldLabel();
+  const yesNo = { yes: tk('yes'), no: tk('no') };
+  if (isNew && rows.length === 0) return <p className="text-gray-500">{t('noValues')}</p>;
   return (
     <dl className="space-y-1">
       {rows.map((row) => (
         <div key={row.field} className="flex flex-wrap gap-x-2">
-          <dt className="text-gray-500">{row.label}</dt>
+          <dt className="text-gray-500">{label(row.field)}</dt>
           <dd className="text-gray-900 break-words">
             {!isNew && (
               <>
-                <span className="text-gray-500 line-through decoration-gray-300">{show(row.current)}</span>
+                <span className="text-gray-500 line-through decoration-gray-300">{show(row.current, yesNo)}</span>
                 {' → '}
               </>
             )}
-            <span className="font-medium">{show(row.value)}</span>
+            <span className="font-medium">{show(row.value, yesNo)}</span>
             {row.percent !== null && (
               <span className={`ml-1 ${row.percent >= 0 ? 'text-green-700' : 'text-red-700'}`}>
-                ({formatPercent(row.percent)})
+                ({formatPercent(row.percent, localeTag)})
               </span>
             )}
           </dd>

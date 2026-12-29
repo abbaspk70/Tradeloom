@@ -3,11 +3,14 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
+import { useTranslations } from 'use-intl';
 import { useAuth } from '@/contexts/AuthContext';
+import { useLocaleTag } from '@/i18n/use-locale-tag';
+import { SHOP_TIME_ZONE } from '@/lib/shop-time';
 import { ApiError, entityDraftApi } from '@/lib/api';
 import type { EntityChangeSet, EntityDraft } from '@/types';
 import { Button, Card, PageHeader, Thumbnail } from '@/components/ui';
-import { DRAFT_STATUS, SET_STATUS, StatusBadge } from '@/components/content-drafts/DraftRow';
+import { DraftStatusBadge, SetStatusBadge } from '@/components/content-drafts/DraftRow';
 
 /**
  * One entity change set: new entities, each with where it goes, its type, image and
@@ -17,6 +20,10 @@ import { DRAFT_STATUS, SET_STATUS, StatusBadge } from '@/components/content-draf
  */
 export default function EntityChangeSetPage() {
   const { id } = useParams<{ id: string }>();
+  const t = useTranslations('drafts');
+  const tc = useTranslations('common');
+  const localeTag = useLocaleTag();
+  const when = (iso: string) => new Date(iso).toLocaleString(localeTag, { timeZone: SHOP_TIME_ZONE });
   const { user, getToken } = useAuth();
   const isAdmin = user?.role === 'TENANT_ADMIN' || user?.role === 'SUPER_ADMIN';
   const [changeSet, setChangeSet] = useState<EntityChangeSet | null>(null);
@@ -35,7 +42,7 @@ export default function EntityChangeSetPage() {
         if (!cancelled) setChangeSet(data);
       })
       .catch((err: unknown) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'The change set could not be loaded');
+        if (!cancelled) setError(err instanceof Error ? err.message : t('set.loadFailed'));
       })
       .finally(() => {
         if (!cancelled) setIsLoading(false);
@@ -43,7 +50,7 @@ export default function EntityChangeSetPage() {
     return () => {
       cancelled = true;
     };
-  }, [getToken, id]);
+  }, [getToken, id, t]);
 
   const decide = async (action: 'approve' | 'reject') => {
     const token = getToken();
@@ -51,8 +58,8 @@ export default function EntityChangeSetPage() {
     const included = changeSet.drafts.length - excluded.size;
     const question =
       action === 'approve'
-        ? `Apply ${included} of ${changeSet.drafts.length} drafts? Entities are created or changed at once and sync to the store.`
-        : 'Reject this change set? Nothing in it is created or changed.';
+        ? t('entities.confirmApprove', { included, total: changeSet.drafts.length })
+        : t('entities.confirmReject');
     if (!window.confirm(question)) return;
     setBusy(action);
     setError('');
@@ -64,7 +71,7 @@ export default function EntityChangeSetPage() {
       setChangeSet(decided);
       setExcluded(new Set());
     } catch (err) {
-      setError(err instanceof Error ? err.message : `The change set could not be ${action}d`);
+      setError(err instanceof Error ? err.message : t('set.decideFailed', { action }));
       // Drafts were added or replaced meanwhile: show the set as it is now
       if (err instanceof ApiError && err.status === 409) {
         setChangeSet(await entityDraftApi.getOne(token, changeSet.id).catch(() => changeSet));
@@ -82,12 +89,12 @@ export default function EntityChangeSetPage() {
       return next;
     });
 
-  if (isLoading) return <p className="text-sm text-gray-500">Loading…</p>;
+  if (isLoading) return <p className="text-sm text-gray-500">{tc('loading')}</p>;
   if (!changeSet) {
     return (
       <div className="space-y-4">
         <Link href="/content-drafts?kind=entities" className="text-sm text-blue-700 hover:underline">
-          ← Drafts
+          {t('set.back')}
         </Link>
         <div className="px-4 py-3 rounded-lg text-sm bg-red-50 text-red-700 border border-red-200">{error}</div>
       </div>
@@ -108,13 +115,14 @@ export default function EntityChangeSetPage() {
   return (
     <div className="space-y-6">
       <Link href="/content-drafts?kind=entities" className="text-sm text-blue-700 hover:underline">
-        ← Drafts
+        {t('set.back')}
       </Link>
       <PageHeader
         title={changeSet.title}
-        description={`Entities · drafted ${new Date(changeSet.createdAt).toLocaleString()}${
-          changeSet.decidedAt ? ` · decided ${new Date(changeSet.decidedAt).toLocaleString()}` : ''
-        }`}
+        description={[
+          t('entities.kind'), t('set.drafted', { date: when(changeSet.createdAt) }),
+          ...(changeSet.decidedAt ? [t('set.decided', { date: when(changeSet.decidedAt) })] : []),
+        ].join(' · ')}
         actions={
           canDecide && (
             <div className="flex gap-2">
@@ -124,14 +132,14 @@ export default function EntityChangeSetPage() {
                 isLoading={busy === 'reject'}
                 disabled={!!busy}
               >
-                Reject
+                {t('set.reject')}
               </Button>
               <Button
                 onClick={() => void decide('approve')}
                 isLoading={busy === 'approve'}
                 disabled={!!busy || excluded.size === changeSet.drafts.length}
               >
-                Approve {changeSet.drafts.length - excluded.size} of {changeSet.drafts.length}
+                {t('set.approve', { included: changeSet.drafts.length - excluded.size, total: changeSet.drafts.length })}
               </Button>
             </div>
           )
@@ -145,13 +153,13 @@ export default function EntityChangeSetPage() {
       <Card>
         <div className="flex items-start justify-between gap-4">
           <p className="text-sm text-gray-700 whitespace-pre-wrap">{changeSet.summary}</p>
-          <StatusBadge {...SET_STATUS[changeSet.status]} />
+          <SetStatusBadge status={changeSet.status} />
         </div>
         <p className="mt-3 text-sm font-medium text-gray-900">
           {[
-            creates > 0 && `${creates} new ${creates === 1 ? 'entity' : 'entities'}`,
-            updates > 0 && `${updates} ${updates === 1 ? 'entity' : 'entities'} changed`,
-            newValues > 0 && `${newValues} new attribute ${newValues === 1 ? 'value' : 'values'}`,
+            creates > 0 && t('entities.created', { count: creates }),
+            updates > 0 && t('entities.changed', { count: updates }),
+            newValues > 0 && t('entities.newValues', { count: newValues }),
           ]
             .filter(Boolean)
             .join(' · ')}
@@ -164,7 +172,7 @@ export default function EntityChangeSetPage() {
         {warned.length > 0 && (
           <div className="mt-3 rounded border border-yellow-200 bg-yellow-50 px-3 py-2 text-sm text-yellow-800">
             <p className="font-medium">
-              {warned.length} {warned.length === 1 ? 'draft has' : 'drafts have'} warnings
+              {t('set.draftsWarned', { count: warned.length })}
             </p>
             <ul className="mt-1 list-disc pl-5">
               {warned.slice(0, 20).map((draft) => (
@@ -172,17 +180,17 @@ export default function EntityChangeSetPage() {
                   {draft.position + 1}. {draft.view.name}: {draft.warnings.join('; ')}
                 </li>
               ))}
-              {warned.length > 20 && <li>… and {warned.length - 20} more below</li>}
+              {warned.length > 20 && <li>{t('set.andMore', { count: warned.length - 20 })}</li>}
             </ul>
           </div>
         )}
         {isPending && (
           <p className="mt-3 text-xs text-gray-500">
-            Numbers show the order they are applied in
-            {canDecide && ' · untick a draft to leave it out'}
-            {!isAdmin && ' · only admins approve'}
-            {creates > 0 && " · new entities' pages and services are drafted once they exist"}
-            {updates > 0 && ' · an entity edited after drafting is skipped'}
+            {t('set.orderOnly')}
+            {canDecide && ` · ${t('set.untick')}`}
+            {!isAdmin && ` · ${t('set.onlyAdmins')}`}
+            {creates > 0 && ` · ${t('entities.newLater')}`}
+            {updates > 0 && ` · ${t('entities.editedSkipped')}`}
           </p>
         )}
       </Card>
@@ -193,11 +201,11 @@ export default function EntityChangeSetPage() {
             <tr className="text-left text-gray-500 border-b border-gray-100">
               {canDecide && <th className="py-2 pl-4 w-8" />}
               <th className="py-2 px-4 font-medium w-10">#</th>
-              <th className="py-2 pr-4 font-medium">Entity</th>
-              <th className="py-2 pr-4 font-medium">Under</th>
-              <th className="py-2 pr-4 font-medium">Type</th>
-              <th className="py-2 pr-4 font-medium">Attributes</th>
-              <th className="py-2 pr-4 font-medium">Status</th>
+              <th className="py-2 pr-4 font-medium">{t('entities.entity')}</th>
+              <th className="py-2 pr-4 font-medium">{t('entities.under')}</th>
+              <th className="py-2 pr-4 font-medium">{t('entities.type')}</th>
+              <th className="py-2 pr-4 font-medium">{t('entities.attributes')}</th>
+              <th className="py-2 pr-4 font-medium">{t('set.status')}</th>
             </tr>
           </thead>
           <tbody>
@@ -245,6 +253,7 @@ function DraftCells({
   onToggle: () => void;
   children: React.ReactNode;
 }) {
+  const t = useTranslations('drafts');
   return (
     <tr className={`border-b border-gray-100 align-top ${included ? '' : 'opacity-50'}`}>
       {canDecide && (
@@ -253,14 +262,14 @@ function DraftCells({
             type="checkbox"
             checked={included}
             onChange={onToggle}
-            aria-label={`Include draft ${draft.position + 1}`}
+            aria-label={t('set.includeDraft', { number: draft.position + 1 })}
           />
         </td>
       )}
       <td className="py-2 px-4 text-gray-500">{draft.position + 1}</td>
       {children}
       <td className="py-2 pr-4">
-        <StatusBadge {...DRAFT_STATUS[draft.status]} />
+        <DraftStatusBadge status={draft.status} />
         {draft.error && <p className="mt-1 text-xs text-red-700">{draft.error}</p>}
       </td>
     </tr>
@@ -280,10 +289,11 @@ function Warnings({ warnings }: { warnings: string[] }) {
 }
 
 function Picture({ src, alt }: { src: string | null | undefined; alt: string }) {
+  const t = useTranslations('drafts.entities');
   return src ? (
     <Thumbnail src={src} alt={alt} size={40} />
   ) : (
-    <span className="inline-block w-10 h-10 rounded bg-gray-100" aria-label="No image" />
+    <span className="inline-block w-10 h-10 rounded bg-gray-100" role="img" aria-label={t('noImage')} />
   );
 }
 
@@ -292,6 +302,7 @@ function Picture({ src, alt }: { src: string | null | undefined; alt: string }) 
  * attribute not drafted stays)
  */
 function EntityChangeRow(props: { draft: EntityDraft; canDecide: boolean; included: boolean; onToggle: () => void }) {
+  const t = useTranslations('drafts.entities');
   const { draft } = props;
   if (draft.payload.action !== 'updateEntity') return null;
   const { changes } = draft.payload;
@@ -299,13 +310,14 @@ function EntityChangeRow(props: { draft: EntityDraft; canDecide: boolean; includ
   const image = changes.image ?? now?.image;
   const altText = changes.imageAltText !== undefined ? changes.imageAltText : now?.imageAltText;
   const changesImage = changes.image !== undefined || changes.imageAltText !== undefined;
-  const kinds = [changesImage && 'image', draft.view.attributes.length > 0 && 'attributes'].filter(Boolean);
+  const changesAttributes = draft.view.attributes.length > 0;
+  const kinds = changesImage && changesAttributes ? 'both' : changesImage ? 'image' : 'attributes';
   return (
     <DraftCells {...props}>
       <td className="py-2 pr-4">
         <p className="font-medium text-gray-900">{draft.view.name}</p>
         <p className="text-xs text-gray-500">
-          {draft.view.slug} · {kinds.join(' and ')} change
+          {draft.view.slug} · {t('changeKinds', { kinds })}
         </p>
         {changesImage && (
           <div className="mt-2 flex items-center gap-2">
@@ -318,7 +330,7 @@ function EntityChangeRow(props: { draft: EntityDraft; canDecide: boolean; includ
         )}
         {changes.imageAltText !== undefined && (
           <p className="mt-1 text-xs text-gray-500">
-            Alt text: {now?.imageAltText || '(the name)'} → {altText || '(the name)'}
+            {t('altChange', { before: now?.imageAltText || t('theName'), after: altText || t('theName') })}
           </p>
         )}
         <Warnings warnings={draft.warnings} />
@@ -336,7 +348,7 @@ function EntityChangeRow(props: { draft: EntityDraft; canDecide: boolean; includ
                 <div key={attribute.key} className="flex flex-wrap gap-x-2">
                   <dt className="text-gray-500">{attribute.name}</dt>
                   <dd className="text-gray-900">
-                    <span className="text-gray-500">{labelsNow.join(', ') || '(none)'}</span>
+                    <span className="text-gray-500">{labelsNow.join(', ') || t('none')}</span>
                     <span className="mx-1 text-gray-500" aria-hidden>
                       →
                     </span>
@@ -354,14 +366,15 @@ function EntityChangeRow(props: { draft: EntityDraft; canDecide: boolean; includ
 
 /** Drafted value labels, the ones the attribute does not have yet marked new */
 function AttributeValues({ values }: { values: EntityDraft['view']['attributes'][number]['values'] }) {
-  if (values.length === 0) return <span>(none)</span>;
+  const t = useTranslations('drafts.entities');
+  if (values.length === 0) return <span>{t('none')}</span>;
   return (
     <>
       {values.map((value, index) => (
         <span key={value.label}>
           {index > 0 && ', '}
           {value.label}
-          {value.isNew && <span className="ml-1 text-xs text-blue-700">(new)</span>}
+          {value.isNew && <span className="ml-1 text-xs text-blue-700">{t('new')}</span>}
         </span>
       ))}
     </>
@@ -369,6 +382,7 @@ function AttributeValues({ values }: { values: EntityDraft['view']['attributes']
 }
 
 function NewEntityRow(props: { draft: EntityDraft; canDecide: boolean; included: boolean; onToggle: () => void }) {
+  const t = useTranslations('drafts.entities');
   const { draft } = props;
   if (draft.payload.action !== 'createEntity') return null;
   const { entity } = draft.payload;
@@ -380,7 +394,7 @@ function NewEntityRow(props: { draft: EntityDraft; canDecide: boolean; included:
           <div>
             <p className="font-medium text-gray-900">{entity.name}</p>
             <p className="text-xs text-gray-500">{draft.view.slug}</p>
-            {entity.imageAltText && <p className="text-xs text-gray-500">Alt text: {entity.imageAltText}</p>}
+            {entity.imageAltText && <p className="text-xs text-gray-500">{t('altText', { text: entity.imageAltText })}</p>}
           </div>
         </div>
         <Warnings warnings={draft.warnings} />

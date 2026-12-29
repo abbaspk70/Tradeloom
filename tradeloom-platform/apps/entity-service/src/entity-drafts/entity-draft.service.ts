@@ -15,6 +15,7 @@ import {
   applyDraftsInOrder,
   pageArgs,
   toPage,
+  apiError,
 } from '@app/shared';
 import type {
   ApproveEntityChangeSetDto,
@@ -185,7 +186,7 @@ export class EntityDraftService {
       where: { id, tenantId },
       include: { drafts: { orderBy: { position: 'asc' } } },
     });
-    if (!set) throw new NotFoundException('Change set not found');
+    if (!set) throw new NotFoundException(apiError('changeSetNotFound'));
     const payloads = set.drafts.map(payloadOf);
     const describe = await entityDraftLookup(this.prisma, tenantId, payloads);
     return {
@@ -405,10 +406,10 @@ export class EntityDraftService {
     const set = await this.prisma.entityChangeSet.findFirst({
       where: { id, tenantId },
     });
-    if (!set) throw new NotFoundException('Change set not found');
+    if (!set) throw new NotFoundException(apiError('changeSetNotFound'));
     if (set.status !== 'pending') {
       throw new ConflictException(
-        `The change set is ${set.status}; start a new one`,
+        apiError('changeSetNotPending', { status: set.status }),
       );
     }
     return set;
@@ -419,13 +420,13 @@ export class EntityDraftService {
       where: { id, tenantId },
       select: { status: true },
     });
-    if (!set) throw new NotFoundException('Change set not found');
+    if (!set) throw new NotFoundException(apiError('changeSetNotFound'));
     if (set.status === 'pending') {
-      throw new ConflictException(
-        'Drafts were added to or replaced in this change set after you opened it; look at it again',
-      );
+      throw new ConflictException(apiError('changeSetChangedSince'));
     }
-    throw new ConflictException(`The change set is ${set.status}`);
+    throw new ConflictException(
+      apiError('changeSetDecided', { status: set.status }),
+    );
   }
 
   private async rejectOld(tenantId: string): Promise<void> {

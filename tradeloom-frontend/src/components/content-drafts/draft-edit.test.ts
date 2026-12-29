@@ -33,9 +33,9 @@ describe('toEditFields / fromEditFields', () => {
 
   it('refuses a number or JSON that does not parse', () => {
     const [price] = toEditFields({ price: 1 });
-    expect(fromEditFields([{ ...price, text: 'abc' }]).error).toBe('price: not a number');
+    expect(fromEditFields([{ ...price, text: 'abc' }]).error).toEqual({ key: 'notNumber', field: 'price' });
     const [faq] = toEditFields({ faq: [] });
-    expect(fromEditFields([{ ...faq, text: '[{' }]).error).toBe('faq: not valid JSON');
+    expect(fromEditFields([{ ...faq, text: '[{' }]).error).toEqual({ key: 'notJson', field: 'faq' });
   });
 
   it('keeps an emptied text as empty text', () => {

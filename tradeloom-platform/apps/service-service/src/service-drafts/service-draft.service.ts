@@ -20,6 +20,7 @@ import {
   serviceDraftTargetId,
   serviceOptionsArgs,
   toPage,
+  apiError,
 } from '@app/shared';
 import type {
   ApiTokenScope,
@@ -207,7 +208,7 @@ export class ServiceDraftService {
       where: { id, tenantId },
       include: { drafts: { orderBy: { position: 'asc' } } },
     });
-    if (!set) throw new NotFoundException('Change set not found');
+    if (!set) throw new NotFoundException(apiError('changeSetNotFound'));
     const payloads = set.drafts.map(payloadOf);
     const views = await serviceDraftViews(this.prisma, tenantId, payloads);
     return {
@@ -255,14 +256,12 @@ export class ServiceDraftService {
     const row = await this.prisma.serviceDraft.findFirst({
       where: { id: draftId, changeSetId: id, tenantId },
     });
-    if (!row) throw new NotFoundException('Draft not found');
+    if (!row) throw new NotFoundException(apiError('draftNotFound'));
     if (
       row.action !== dto.draft.action ||
       row.targetId !== serviceDraftTargetId(dto.draft)
     ) {
-      throw new BadRequestException(
-        'An edited draft stays a change of the same record',
-      );
+      throw new BadRequestException(apiError('draftStaysSameRecord'));
     }
     const guidelines = await this.prisma.contentGuidelines.findUnique({
       where: { tenantId },
@@ -535,10 +534,10 @@ export class ServiceDraftService {
     const set = await this.prisma.serviceChangeSet.findFirst({
       where: { id, tenantId },
     });
-    if (!set) throw new NotFoundException('Change set not found');
+    if (!set) throw new NotFoundException(apiError('changeSetNotFound'));
     if (set.status !== 'pending') {
       throw new ConflictException(
-        `The change set is ${set.status}; start a new one`,
+        apiError('changeSetNotPending', { status: set.status }),
       );
     }
     return set;
@@ -549,13 +548,13 @@ export class ServiceDraftService {
       where: { id, tenantId },
       select: { status: true },
     });
-    if (!set) throw new NotFoundException('Change set not found');
+    if (!set) throw new NotFoundException(apiError('changeSetNotFound'));
     if (set.status === 'pending') {
-      throw new ConflictException(
-        'Drafts were added to or replaced in this change set after you opened it; look at it again',
-      );
+      throw new ConflictException(apiError('changeSetChangedSince'));
     }
-    throw new ConflictException(`The change set is ${set.status}`);
+    throw new ConflictException(
+      apiError('changeSetDecided', { status: set.status }),
+    );
   }
 
   private async rejectOld(tenantId: string): Promise<void> {
@@ -593,7 +592,7 @@ function refuseUnallowedPrices(drafter: Drafter, drafts: ServiceDraftInput[]) {
   });
   if (priced.length > 0) {
     throw new ForbiddenException(
-      `This connection may not change prices: ${priced.join('; ')}. Leave the price fields out, or ask the person to connect again with price changes allowed.`,
+      apiError('pricesNotAllowed', { drafts: priced.join('; ') }),
     );
   }
 }

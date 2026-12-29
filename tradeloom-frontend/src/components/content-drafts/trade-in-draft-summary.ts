@@ -2,40 +2,46 @@ import type { TradeInDraft } from '@/types';
 
 type SummaryDraft = Pick<TradeInDraft, 'action' | 'view'>;
 
+/** A trade-in set in totals; the screen words them (drafts.tradeIn) */
+export interface TradeInTotals {
+  /** Devices whose prices the set drafts (0: no price drafts) */
+  pricedDevices: number;
+  up: number;
+  down: number;
+  added: number;
+  removed: number;
+  /** Devices with drafted page texts */
+  textDevices: number;
+  /** The shared page templates are drafted */
+  templates: boolean;
+}
+
 /**
- * One line for a trade-in set: devices with prices (up, down, added, removed), devices
+ * A trade-in set's totals: devices with prices (up, down, added, removed), devices
  * with page texts, and the shared templates
  */
-export function tradeInTotalsText(drafts: SummaryDraft[]): string {
+export function tradeInTotals(drafts: SummaryDraft[]): TradeInTotals {
   const priced = drafts.filter((draft) => draft.action === 'setTradeInPrices');
-  const texts = drafts.filter((draft) => draft.action === 'setTradeInPageText').length;
-  const parts = [
-    priced.length > 0 && priceTotalsText(priced),
-    texts > 0 && `page texts of ${texts} ${texts === 1 ? 'device' : 'devices'}`,
-    drafts.some((draft) => draft.action === 'setTradeInPageTemplates') && 'the page templates of every device',
-  ].filter(Boolean);
-  return parts.join(' · ');
-}
-
-function priceTotalsText(drafts: SummaryDraft[]): string {
-  let up = 0;
-  let down = 0;
-  let added = 0;
-  let removed = 0;
-  for (const { view } of drafts) {
+  const totals: TradeInTotals = {
+    pricedDevices: priced.length,
+    up: 0,
+    down: 0,
+    added: 0,
+    removed: 0,
+    textDevices: drafts.filter((draft) => draft.action === 'setTradeInPageText').length,
+    templates: drafts.some((draft) => draft.action === 'setTradeInPageTemplates'),
+  };
+  for (const { view } of priced) {
     for (const row of view.rows) {
-      if (row.before === null && row.after !== null) added++;
-      else if (row.before !== null && row.after === null) removed++;
-      else if (row.before !== null && row.after !== null && row.after > row.before) up++;
-      else if (row.before !== null && row.after !== null && row.after < row.before) down++;
+      if (row.before === null && row.after !== null) totals.added++;
+      else if (row.before !== null && row.after === null) totals.removed++;
+      else if (row.before !== null && row.after !== null && row.after > row.before) totals.up++;
+      else if (row.before !== null && row.after !== null && row.after < row.before) totals.down++;
     }
   }
-  const devices = `${drafts.length} ${drafts.length === 1 ? 'device' : 'devices'}`;
-  const parts = [up && `${up} up`, down && `${down} down`, added && `${added} new`, removed && `${removed} removed`].filter(
-    Boolean,
-  );
-  return parts.length > 0 ? `${devices} · prices: ${parts.join(', ')}` : `${devices} · no price changes`;
+  return totals;
 }
 
-/** A price as shown in a row: none as a dash */
-export const priceText = (price: number | null) => (price === null ? '—' : price.toLocaleString('sv-SE'));
+/** A price as shown in a row, in the reader's number format: none as a dash */
+export const priceText = (price: number | null, localeTag: string) =>
+  price === null ? '—' : price.toLocaleString(localeTag);

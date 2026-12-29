@@ -48,13 +48,19 @@ export function toEditFields(changes: Record<string, unknown>): EditField[] {
     });
 }
 
+/** A field the editor cannot read: the message key (drafts.editor) and the field */
+export interface EditError {
+  key: 'notNumber' | 'notJson';
+  field: string;
+}
+
 /**
  * The editor's fields back as a draft's changes. An empty number clears the value
  * (null); an empty text stays empty. A field whose JSON does not parse is an error.
  */
 export function fromEditFields(
   fields: EditField[],
-): { changes: Record<string, unknown>; error: null } | { changes: null; error: string } {
+): { changes: Record<string, unknown>; error: null } | { changes: null; error: EditError } {
   const changes: Record<string, unknown> = {};
   for (const { field, kind, text, checked } of fields) {
     switch (kind) {
@@ -68,7 +74,7 @@ export function fromEditFields(
           break;
         }
         const number = Number(trimmed);
-        if (!Number.isFinite(number)) return { changes: null, error: `${field}: not a number` };
+        if (!Number.isFinite(number)) return { changes: null, error: { key: 'notNumber', field } };
         changes[field] = number;
         break;
       }
@@ -76,7 +82,7 @@ export function fromEditFields(
         try {
           changes[field] = text.trim() === '' ? null : (JSON.parse(text) as unknown);
         } catch {
-          return { changes: null, error: `${field}: not valid JSON` };
+          return { changes: null, error: { key: 'notJson', field } };
         }
         break;
       default:

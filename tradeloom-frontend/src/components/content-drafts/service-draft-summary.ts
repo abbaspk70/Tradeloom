@@ -1,37 +1,13 @@
 import type { ServiceDraft } from '@/types';
 
-/** What a service draft changes, one row per field: the value now and the drafted one */
+/** What a service draft changes, one row per field: the value now and the drafted one (labels: drafts.services.fields) */
 export interface ChangeRow {
   field: string;
-  label: string;
   current: unknown;
   value: unknown;
   /** Prices: the change in percent of the current price, when both are set */
   percent: number | null;
 }
-
-export const FIELD_LABEL: Record<string, string> = {
-  sku: 'SKU',
-  price: 'Price',
-  priceIsFrom: 'Starting price',
-  campaignPrice: 'Campaign price',
-  campaignStartsAt: 'Campaign starts',
-  campaignEndsAt: 'Campaign ends',
-  availability: 'Availability',
-  leadTimeDays: 'Lead time (days)',
-  durationMinutes: 'Time (min)',
-  durationMaxMinutes: 'Time up to (min)',
-  seoTitle: 'SEO title',
-  seoDescription: 'SEO description',
-  descriptionHtml: 'Description',
-  seoTitleTemplate: 'SEO title template',
-  seoDescriptionTemplate: 'SEO description template',
-  customFields: 'Custom fields',
-  isActive: 'Active',
-  description: 'Description',
-  faq: 'FAQ',
-  warrantyMonths: 'Warranty (months)',
-};
 
 const PRICE_FIELDS = new Set(['price', 'campaignPrice']);
 
@@ -56,7 +32,6 @@ export function changeRows(draft: ServiceDraft): ChangeRow[] {
       const current = draft.view.current[field] ?? null;
       return {
         field,
-        label: FIELD_LABEL[field] ?? field,
         current,
         value,
         percent: PRICE_FIELDS.has(field) ? percentChange(current, value) : null,
@@ -69,12 +44,9 @@ function percentChange(current: unknown, value: unknown): number | null {
   return ((value - current) / current) * 100;
 }
 
-/** "3 new services" when the drafts create any */
-export function newServicesText(drafts: ServiceDraft[]): string | null {
-  const count = drafts.filter((draft) => draft.action === 'createService').length;
-  if (count === 0) return null;
-  return `${count} new ${count === 1 ? 'service' : 'services'}`;
-}
+/** How many new services the drafts create */
+export const newServiceCount = (drafts: ServiceDraft[]): number =>
+  drafts.filter((draft) => draft.action === 'createService').length;
 
 export interface PriceSummary {
   /** Services whose price the set changes */
@@ -110,13 +82,8 @@ export function priceSummary(drafts: ServiceDraft[]): PriceSummary {
   };
 }
 
-export const formatPercent = (percent: number) =>
-  `${percent > 0 ? '+' : percent < 0 ? '−' : '±'}${Math.abs(percent).toFixed(Math.abs(percent) < 10 ? 1 : 0)} %`;
-
-export function priceSummaryText(summary: PriceSummary): string | null {
-  if (summary.count === 0) return null;
-  const parts = [`${summary.count} ${summary.count === 1 ? 'price' : 'prices'}`];
-  const moves = [summary.up && `${summary.up} up`, summary.down && `${summary.down} down`].filter(Boolean);
-  const text = moves.length ? `${parts[0]}: ${moves.join(', ')}` : parts[0];
-  return summary.averagePercent === null ? text : `${text}, average ${formatPercent(summary.averagePercent)}`;
-}
+/** A change in percent with its sign, in the reader's number format: "+4.5 %", "−12 %" */
+export const formatPercent = (percent: number, localeTag: string) =>
+  `${percent > 0 ? '+' : percent < 0 ? '−' : '±'}${Math.abs(percent).toLocaleString(localeTag, {
+    maximumFractionDigits: Math.abs(percent) < 10 ? 1 : 0,
+  })} %`;

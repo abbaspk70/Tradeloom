@@ -75,12 +75,14 @@ describe('rulesByPage', () => {
 });
 
 describe('ruleText', () => {
+  const words = { and: 'and', or: 'or' };
   it('reads a rule in one line, joined by its match policy', () => {
     const payload = rule('draft:s24', 'Galaxy S24 Reservdelar').payload;
     if (payload.action !== 'setCollectionRule') throw new Error('not a rule');
-    expect(ruleText(payload)).toBe('tag equals "Galaxy S24 Reservdelar" and product_type equals "Skärm"');
+    expect(ruleText(payload, words)).toBe('tag equals "Galaxy S24 Reservdelar" and product_type equals "Skärm"');
     expect(
-      ruleText({ ...payload, matchPolicy: 'any', rules: [{ column: 'title', relation: 'not_contains', condition: 'Case' }] }),
+      ruleText({ ...payload, matchPolicy: 'any', rules: [{ column: 'title', relation: 'not_contains', condition: 'Case' }] }, words),
     ).toBe('title not contains "Case"');
+    expect(ruleText(payload, { and: 'och', or: 'eller' })).toContain('" och product_type');
   });
 });

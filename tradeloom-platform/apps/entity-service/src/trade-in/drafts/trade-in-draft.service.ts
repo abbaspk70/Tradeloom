@@ -18,6 +18,7 @@ import {
   toPage,
   tradeInDeviceIds,
   tradeInDraftTarget,
+  apiError,
 } from '@app/shared';
 import type {
   ApproveTradeInChangeSetDto,
@@ -296,7 +297,7 @@ export class TradeInDraftService {
       where: { id, tenantId },
       include: { drafts: { orderBy: { position: 'asc' } } },
     });
-    if (!set) throw new NotFoundException('Change set not found');
+    if (!set) throw new NotFoundException(apiError('changeSetNotFound'));
     const drafts = set.drafts.map((draft) => ({
       ...draft,
       payload: payloadOf(draft),
@@ -606,10 +607,10 @@ export class TradeInDraftService {
     const set = await this.prisma.tradeInChangeSet.findFirst({
       where: { id, tenantId },
     });
-    if (!set) throw new NotFoundException('Change set not found');
+    if (!set) throw new NotFoundException(apiError('changeSetNotFound'));
     if (set.status !== 'pending') {
       throw new ConflictException(
-        `The change set is ${set.status}; start a new one`,
+        apiError('changeSetNotPending', { status: set.status }),
       );
     }
     return set;
@@ -620,13 +621,13 @@ export class TradeInDraftService {
       where: { id, tenantId },
       select: { status: true },
     });
-    if (!set) throw new NotFoundException('Change set not found');
+    if (!set) throw new NotFoundException(apiError('changeSetNotFound'));
     if (set.status === 'pending') {
-      throw new ConflictException(
-        'Drafts were added to or replaced in this change set after you opened it; look at it again',
-      );
+      throw new ConflictException(apiError('changeSetChangedSince'));
     }
-    throw new ConflictException(`The change set is ${set.status}`);
+    throw new ConflictException(
+      apiError('changeSetDecided', { status: set.status }),
+    );
   }
 
   private async rejectOld(tenantId: string): Promise<void> {

@@ -15,6 +15,7 @@ import {
   applyDraftsInOrder,
   pageArgs,
   toPage,
+  apiError,
 } from '@app/shared';
 import type {
   ApproveContentChangeSetDto,
@@ -197,7 +198,7 @@ export class ContentDraftService {
       where: { id, tenantId },
       include: { drafts: { orderBy: { position: 'asc' } } },
     });
-    if (!set) throw new NotFoundException('Change set not found');
+    if (!set) throw new NotFoundException(apiError('changeSetNotFound'));
     const drafts = set.drafts.map((draft) => ({
       ...draft,
       payload: payloadOf(draft),
@@ -248,12 +249,10 @@ export class ContentDraftService {
       }),
     ]);
     const row = drafts.find((draft) => draft.id === draftId);
-    if (!row) throw new NotFoundException('Draft not found');
+    if (!row) throw new NotFoundException(apiError('draftNotFound'));
     const stored = payloadOf(row);
     if (stored.action !== 'updateNode' || stored.nodeId !== dto.draft.nodeId) {
-      throw new BadRequestException(
-        'Only a page change can be edited, and it stays a change of the same page',
-      );
+      throw new BadRequestException(apiError('draftOnlyPageChange'));
     }
 
     const { errors, checked } = await checkDrafts(
@@ -492,10 +491,10 @@ export class ContentDraftService {
     const set = await this.prisma.contentChangeSet.findFirst({
       where: { id, tenantId },
     });
-    if (!set) throw new NotFoundException('Change set not found');
+    if (!set) throw new NotFoundException(apiError('changeSetNotFound'));
     if (set.status !== 'pending') {
       throw new ConflictException(
-        `The change set is ${set.status}; start a new one`,
+        apiError('changeSetNotPending', { status: set.status }),
       );
     }
     return set;
@@ -506,13 +505,13 @@ export class ContentDraftService {
       where: { id, tenantId },
       select: { status: true },
     });
-    if (!set) throw new NotFoundException('Change set not found');
+    if (!set) throw new NotFoundException(apiError('changeSetNotFound'));
     if (set.status === 'pending') {
-      throw new ConflictException(
-        'Drafts were added to or replaced in this change set after you opened it; look at it again',
-      );
+      throw new ConflictException(apiError('changeSetChangedSince'));
     }
-    throw new ConflictException(`The change set is ${set.status}`);
+    throw new ConflictException(
+      apiError('changeSetDecided', { status: set.status }),
+    );
   }
 
   private async rejectOld(tenantId: string): Promise<void> {

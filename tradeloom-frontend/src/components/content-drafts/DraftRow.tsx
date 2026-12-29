@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'use-intl';
 import type { ContentChangeSet, ContentDraft } from '@/types';
 import { DraftChangesEditor } from './DraftChangesEditor';
 import { ruleText } from './draft-groups';
@@ -7,67 +8,52 @@ import { ruleText } from './draft-groups';
 type SetStatus = ContentChangeSet['status'];
 type DraftStatus = ContentDraft['status'];
 
-export const SET_STATUS: Record<SetStatus, { label: string; className: string }> = {
-  pending: { label: 'Waiting for approval', className: 'bg-blue-50 text-blue-700' },
-  applying: { label: 'Applying', className: 'bg-yellow-50 text-yellow-700' },
-  applied: { label: 'Applied', className: 'bg-green-50 text-green-700' },
-  failed: { label: 'Stopped', className: 'bg-red-50 text-red-700' },
-  rejected: { label: 'Rejected', className: 'bg-gray-100 text-gray-600' },
+const SET_STATUS_CLASS: Record<SetStatus, string> = {
+  pending: 'bg-blue-50 text-blue-700',
+  applying: 'bg-yellow-50 text-yellow-700',
+  applied: 'bg-green-50 text-green-700',
+  failed: 'bg-red-50 text-red-700',
+  rejected: 'bg-gray-100 text-gray-600',
 };
 
-export const DRAFT_STATUS: Record<DraftStatus, { label: string; className: string }> = {
-  pending: { label: 'Pending', className: 'bg-blue-50 text-blue-700' },
-  excluded: { label: 'Left out', className: 'bg-gray-100 text-gray-600' },
-  applied: { label: 'Applied', className: 'bg-green-50 text-green-700' },
-  queued: { label: 'Sent to the store', className: 'bg-green-50 text-green-700' },
-  stale: { label: 'Skipped: changed since drafted', className: 'bg-yellow-50 text-yellow-700' },
-  failed: { label: 'Failed', className: 'bg-red-50 text-red-700' },
+const DRAFT_STATUS_CLASS: Record<DraftStatus, string> = {
+  pending: 'bg-blue-50 text-blue-700',
+  excluded: 'bg-gray-100 text-gray-600',
+  applied: 'bg-green-50 text-green-700',
+  queued: 'bg-green-50 text-green-700',
+  stale: 'bg-yellow-50 text-yellow-700',
+  failed: 'bg-red-50 text-red-700',
 };
 
-export const ACTION_LABEL: Record<ContentDraft['action'], string> = {
-  createNode: 'New page',
-  updateNode: 'Page change',
-  reorderNodes: 'New order',
-  setCollectionRule: 'Collection rule',
-};
-
-/** A section of a change set: its drafts of one kind */
-export const ACTION_GROUP_LABEL: Record<ContentDraft['action'], string> = {
-  createNode: 'New pages',
-  updateNode: 'Page changes',
-  reorderNodes: 'New orders',
-  setCollectionRule: 'Collection rules',
-};
-
-const FIELD_LABEL: Record<string, string> = {
-  name: 'Name',
-  slug: 'Slug',
-  title: 'Title',
-  shortDescription: 'Short description',
-  descriptionHtml: 'Description (HTML)',
-  seoTitle: 'SEO title',
-  seoDescription: 'SEO description',
-  imageAltText: 'Image alt text',
-  isActive: 'Active',
-  isMenuItem: 'In the menu',
-  isPrimary: 'Primary',
-  parentId: 'Parent',
-  entityId: 'Entity',
-  nodeGroupId: 'Page group',
-  nodeTypeId: 'Page type',
-};
+/** A field's name (drafts.pages.fields), else the field's own key */
+function useFieldLabel(): (field: string) => string {
+  const t = useTranslations('drafts.pages.fields');
+  return (field) => (t.has(field as never) ? t(field as never) : field);
+}
 
 export function StatusBadge({ label, className }: { label: string; className: string }) {
   return <span className={`rounded px-2 py-0.5 text-xs whitespace-nowrap ${className}`}>{label}</span>;
+}
+
+/** A change set's status, in the reader's language */
+export function SetStatusBadge({ status }: { status: SetStatus }) {
+  const t = useTranslations('drafts.setStatus');
+  return <StatusBadge label={t(status)} className={SET_STATUS_CLASS[status]} />;
+}
+
+/** A draft's status, in the reader's language */
+export function DraftStatusBadge({ status }: { status: DraftStatus }) {
+  const t = useTranslations('drafts.draftStatus');
+  return <StatusBadge label={t(status)} className={DRAFT_STATUS_CLASS[status]} />;
 }
 
 /**
  * A value as text: the agent's texts are shown as they are, never rendered as HTML;
  * an id the set's view names (parent, entity, page group, page type) by its name.
  */
-function show(value: unknown, names: Record<string, string>): string {
+function show(value: unknown, names: Record<string, string>, yesNo: { yes: string; no: string }): string {
   if (value === null || value === undefined || value === '') return '—';
-  if (typeof value === 'boolean') return value ? 'Yes' : 'No';
+  if (typeof value === 'boolean') return value ? yesNo.yes : yesNo.no;
   if (typeof value === 'string') return names[value] ?? value;
   return JSON.stringify(value);
 }
@@ -79,24 +65,28 @@ function FieldRows({
   rows: { field: string; current?: unknown; value: unknown }[];
   names: Record<string, string>;
 }) {
+  const t = useTranslations('drafts.pages');
+  const tk = useTranslations('catalog');
+  const label = useFieldLabel();
+  const yesNo = { yes: tk('yes'), no: tk('no') };
   const withCurrent = rows.some((row) => 'current' in row);
   return (
     <table className="w-full text-sm">
       <thead>
         <tr className="text-left text-gray-500 border-b border-gray-200">
-          <th className="py-1 pr-4 font-medium w-40">Field</th>
-          {withCurrent && <th className="py-1 pr-4 font-medium">Now</th>}
-          <th className="py-1 font-medium">{withCurrent ? 'After' : 'Value'}</th>
+          <th className="py-1 pr-4 font-medium w-40">{t('field')}</th>
+          {withCurrent && <th className="py-1 pr-4 font-medium">{t('now')}</th>}
+          <th className="py-1 font-medium">{withCurrent ? t('after') : t('value')}</th>
         </tr>
       </thead>
       <tbody>
         {rows.map((row) => (
           <tr key={row.field} className="border-b border-gray-100 align-top">
-            <td className="py-1 pr-4 text-gray-600">{FIELD_LABEL[row.field] ?? row.field}</td>
+            <td className="py-1 pr-4 text-gray-600">{label(row.field)}</td>
             {withCurrent && (
-              <td className="py-1 pr-4 text-gray-500 whitespace-pre-wrap break-words max-w-md">{show(row.current, names)}</td>
+              <td className="py-1 pr-4 text-gray-500 whitespace-pre-wrap break-words max-w-md">{show(row.current, names, yesNo)}</td>
             )}
-            <td className="py-1 text-gray-900 whitespace-pre-wrap break-words max-w-md">{show(row.value, names)}</td>
+            <td className="py-1 text-gray-900 whitespace-pre-wrap break-words max-w-md">{show(row.value, names, yesNo)}</td>
           </tr>
         ))}
       </tbody>
@@ -105,13 +95,14 @@ function FieldRows({
 }
 
 function DraftBody({ draft }: { draft: ContentDraft }) {
+  const t = useTranslations('drafts.pages');
   const { payload, view } = draft;
-  const path = view.parentPath.length > 0 ? view.parentPath.join(' › ') : 'Top level';
+  const path = view.parentPath.length > 0 ? view.parentPath.join(' › ') : t('topLevel');
   switch (payload.action) {
     case 'createNode': {
       return (
         <div className="space-y-2">
-          <p className="text-sm text-gray-600">Under: {path}</p>
+          <p className="text-sm text-gray-600">{t('under', { path })}</p>
           <FieldRows
             rows={Object.entries(payload.node)
               .filter(([field, value]) => field !== 'parentId' && value !== undefined)
@@ -138,10 +129,10 @@ function DraftBody({ draft }: { draft: ContentDraft }) {
     case 'reorderNodes':
       return (
         <div className="space-y-2">
-          <p className="text-sm text-gray-600">Pages under: {path}</p>
+          <p className="text-sm text-gray-600">{t('pagesUnder', { path })}</p>
           <div className="grid grid-cols-2 gap-4 text-sm">
             <div>
-              <p className="font-medium text-gray-500 mb-1">Now</p>
+              <p className="font-medium text-gray-500 mb-1">{t('now')}</p>
               <ol className="list-decimal list-inside text-gray-600">
                 {view.before.map((name, index) => (
                   <li key={index}>{name}</li>
@@ -149,7 +140,7 @@ function DraftBody({ draft }: { draft: ContentDraft }) {
               </ol>
             </div>
             <div>
-              <p className="font-medium text-gray-500 mb-1">After</p>
+              <p className="font-medium text-gray-500 mb-1">{t('after')}</p>
               <ol className="list-decimal list-inside text-gray-900">
                 {view.after.map((name, index) => (
                   <li key={index}>{name}</li>
@@ -163,7 +154,7 @@ function DraftBody({ draft }: { draft: ContentDraft }) {
       return (
         <div className="space-y-1 text-sm">
           <p className="text-gray-600">
-            {payload.provider} · products matching {payload.matchPolicy === 'all' ? 'all' : 'any'} of:
+            {t('matching', { provider: payload.provider, policy: payload.matchPolicy })}
           </p>
           <ul className="list-disc list-inside text-gray-900">
             {payload.rules.map((rule, index) => (
@@ -178,21 +169,30 @@ function DraftBody({ draft }: { draft: ContentDraft }) {
 }
 
 /** The draft's line: what it is and where, without opening it. */
-function headline(draft: ContentDraft): { name: string; detail: string } {
+function useHeadline(draft: ContentDraft): { name: string; detail: string } {
+  const t = useTranslations('drafts.pages');
+  const label = useFieldLabel();
+  const ruleWords = useRuleWords();
   const { payload, view } = draft;
-  const path = view.parentPath.length > 0 ? view.parentPath.join(' › ') : 'Top level';
+  const path = view.parentPath.length > 0 ? view.parentPath.join(' › ') : t('topLevel');
   switch (payload.action) {
     case 'createNode':
-      return { name: payload.node.name, detail: `under ${path}` };
+      return { name: payload.node.name, detail: t('underShort', { path }) };
     case 'updateNode': {
-      const fields = Object.keys(payload.changes).map((field) => FIELD_LABEL[field] ?? field);
+      const fields = Object.keys(payload.changes).map(label);
       return { name: view.pageName ?? payload.nodeId, detail: fields.join(', ') };
     }
     case 'reorderNodes':
-      return { name: `Pages under ${path}`, detail: `${view.after.length} pages` };
+      return { name: t('pagesUnderName', { path }), detail: t('pageCount', { count: view.after.length }) };
     case 'setCollectionRule':
-      return { name: view.pageName ?? payload.nodeId, detail: ruleText(payload) };
+      return { name: view.pageName ?? payload.nodeId, detail: ruleText(payload, ruleWords) };
   }
+}
+
+/** "and" and "or" between a collection rule's conditions */
+function useRuleWords() {
+  const t = useTranslations('drafts.pages');
+  return { and: t('ruleAnd'), or: t('ruleOr') };
 }
 
 /** Editing one draft: the page keeps which draft is open for editing */
@@ -230,8 +230,10 @@ export function DraftRow({
   /** Admins on a pending set: a page change can be edited before approving */
   edit?: DraftEdit;
 }) {
-  const status = DRAFT_STATUS[draft.status];
-  const { name, detail } = headline(draft);
+  const t = useTranslations('drafts');
+  const ruleWords = useRuleWords();
+  const fieldLabel = useFieldLabel();
+  const { name, detail } = useHeadline(draft);
   return (
     <div className={included ? '' : 'opacity-60'}>
       <div className="flex items-start gap-3 px-4 py-2">
@@ -241,7 +243,7 @@ export function DraftRow({
             className="mt-1"
             checked={included}
             onChange={onToggle}
-            aria-label={`Include ${name}`}
+            aria-label={t('set.include', { name })}
           />
         )}
         <button type="button" onClick={onOpenChange} className="flex-1 min-w-0 text-left" aria-expanded={open}>
@@ -254,18 +256,15 @@ export function DraftRow({
           {rules.map((rule) =>
             rule.payload.action === 'setCollectionRule' ? (
               <span key={rule.id} className="block pl-14 text-xs text-gray-500">
-                Collection rule #{rule.position + 1}: {ruleText(rule.payload)}
+                {t('pages.ruleLine', { number: rule.position + 1, rule: ruleText(rule.payload, ruleWords) })}
               </span>
             ) : null,
           )}
         </button>
         {draft.warnings.length > 0 && (
-          <StatusBadge
-            label={`${draft.warnings.length} ${draft.warnings.length === 1 ? 'warning' : 'warnings'}`}
-            className="bg-yellow-50 text-yellow-800"
-          />
+          <StatusBadge label={t('set.warnings', { count: draft.warnings.length })} className="bg-yellow-50 text-yellow-800" />
         )}
-        <StatusBadge {...status} />
+        <DraftStatusBadge status={draft.status} />
       </div>
       {open && (
         <div className="px-4 pb-4 pl-16 space-y-3">
@@ -274,7 +273,7 @@ export function DraftRow({
             <DraftChangesEditor
               changes={draft.payload.changes}
               current={draft.view.current}
-              labels={FIELD_LABEL}
+              label={fieldLabel}
               onSave={edit.save}
               onCancel={edit.cancel}
             />
@@ -283,7 +282,7 @@ export function DraftRow({
               <DraftBody draft={draft} />
               {edit && draft.payload.action === 'updateNode' && (
                 <button type="button" className="text-sm text-blue-700 hover:underline" onClick={edit.start}>
-                  Edit draft
+                  {t('set.editDraft')}
                 </button>
               )}
             </>

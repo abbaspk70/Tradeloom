@@ -178,6 +178,19 @@ export const API_ERRORS = {
   customFieldNotFound: 'Custom field not found',
   customFieldInUse:
     'Also clears its value on {types} repair types and {services} repairs. Delete with cascade=true to confirm.',
+
+  // Drafts (change sets of pages, services, entities and trade-in)
+  changeSetNotFound: 'Change set not found',
+  draftNotFound: 'Draft not found',
+  draftStaysSameRecord: 'An edited draft stays a change of the same record',
+  draftOnlyPageChange:
+    'Only a page change can be edited, and it stays a change of the same page',
+  changeSetNotPending: 'The change set is {status}; start a new one',
+  changeSetChangedSince:
+    'Drafts were added to or replaced in this change set after you opened it; look at it again',
+  changeSetDecided: 'The change set is {status}',
+  pricesNotAllowed:
+    'This connection may not change prices: {drafts}. Leave the price fields out, or ask the person to connect again with price changes allowed.',
 } as const;
 
 export type ApiErrorCode = keyof typeof API_ERRORS;

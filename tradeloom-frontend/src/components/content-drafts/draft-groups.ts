@@ -55,9 +55,12 @@ export function rulesByPage(drafts: ContentDraft[]): Map<string, ContentDraft[]>
   return byPage;
 }
 
-/** A collection rule in one line: `tag equals "X" and product_type equals "Skärm"`. */
-export function ruleText(payload: CollectionRulePayload): string {
+/**
+ * A collection rule in one line: `tag equals "X" and product_type equals "Skärm"`. Columns and
+ * relations are the store's own words; `words` are "and" and "or" in the reader's language.
+ */
+export function ruleText(payload: CollectionRulePayload, words: { and: string; or: string }): string {
   return payload.rules
     .map((rule) => `${rule.column} ${rule.relation.replaceAll('_', ' ')} "${rule.condition}"`)
-    .join(payload.matchPolicy === 'all' ? ' and ' : ' or ');
+    .join(` ${payload.matchPolicy === 'all' ? words.and : words.or} `);
 }

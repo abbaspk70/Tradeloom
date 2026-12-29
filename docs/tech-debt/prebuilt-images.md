@@ -117,6 +117,9 @@ Still open:
   new script directly (the running `update.sh` is a copy taken before the merge, and the old
   one pulls through Compose, which would ask the registry for the `-deployed` names) and
   recreated every container once.
+  **Confirmed on the next deploy (0aa7fce, a chat-service change only):** only
+  `tradeloom-chat-service` and the one-off `tradeloom-migrate` were recreated; the other 16
+  containers kept running.
 
 ## Verification
 

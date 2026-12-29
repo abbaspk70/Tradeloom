@@ -105,8 +105,16 @@ Still open:
   2½, then the server pulled every image anew (all digests had changed with the fix) in about
   2½ minutes and restarted in 15 seconds; about 9 minutes from push to healthy. 0 restarts,
   0 errors, browser checks passing, `up -d --dry-run` afterwards recreates nothing.
-- Check on the next code change which containers restart (only the changed services
-  should).
+- **Checked 2026-12-29 (c6b5796, a chat-service change only): every container still
+  restarts.** The unchanged images keep their id (tenant-service and frontend: the same id for
+  86fb51c and c6b5796), but Compose recreates a container whenever the image *name* in its
+  config changes, and the name carries the commit (`tenant-service-${TRADELOOM_TAG}`). Fix
+  (not built): after the pull, tag each pulled image with a fixed local name
+  (`ghcr.io/abbaspk70/tradeloom:<image>-deployed`) and let compose run those, so its config
+  stays the same and it recreates only the containers whose image id changed; `save_tag`,
+  going back (`update.sh <sha>`: tag that commit's images instead) and `remove_old_images`
+  (keep the images the fixed names point to) change with it. Until then a deploy costs a few
+  seconds' pause for every service, as on 2026-12-29.
 
 ## Verification
 

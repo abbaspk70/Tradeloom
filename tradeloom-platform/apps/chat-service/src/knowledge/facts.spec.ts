@@ -7,6 +7,7 @@ import {
   shopContext,
   simpleServiceFact,
   tradeInFact,
+  tradeInFaqFacts,
 } from './facts';
 import type { ServiceFactSource } from './facts';
 import type { TradeInDevice } from '@app/shared';
@@ -325,6 +326,55 @@ describe('tradeInFact', () => {
     expect(body).toContain('Base price: up to 3 000 kr');
     expect(body).not.toContain('Questions');
     expect(tradeInFact(entity, { ...device, prices: [] }, shop)).toBeNull();
+  });
+});
+
+describe('tradeInFaqFacts', () => {
+  it('keeps the general entries, the device in general words, and leaves out one device’s price', () => {
+    const facts = tradeInFaqFacts([
+      {
+        question: 'Vad får jag för min {entity_name}?',
+        answer: 'Upp till {max_price}.',
+      },
+      { question: 'Hur får jag betalt?', answer: 'Via banköverföring.' },
+      {
+        question: 'Hur skickar jag min {entity_name}?',
+        answer: 'Med fraktsedeln.',
+      },
+      { question: ' ', answer: 'Tom' },
+      'not an entry',
+    ]);
+    expect(facts.map(({ title, body }) => ({ title, body }))).toEqual([
+      { title: 'Trade-in: Hur får jag betalt?', body: 'Via banköverföring.' },
+      {
+        title: 'Trade-in: Hur skickar jag min the device?',
+        body: 'Med fraktsedeln.',
+      },
+    ]);
+    expect(facts[0]).toMatchObject({
+      sourceType: 'trade_in_faq',
+      groupId: null,
+    });
+    expect(facts[0].sourceId).toMatch(/^[0-9a-f]{32}$/);
+    // The same text keeps its id
+    expect(
+      tradeInFaqFacts([
+        { question: 'Hur får jag betalt?', answer: 'Via banköverföring.' },
+      ])[0].sourceId,
+    ).toBe(facts[0].sourceId);
+  });
+
+  it('gives an entry saved twice once', () => {
+    const entry = {
+      question: 'Hur får jag betalt?',
+      answer: 'Banköverföring.',
+    };
+    expect(tradeInFaqFacts([entry, { ...entry }])).toHaveLength(1);
+  });
+
+  it('gives none for a missing or empty FAQ', () => {
+    expect(tradeInFaqFacts(undefined)).toEqual([]);
+    expect(tradeInFaqFacts([])).toEqual([]);
   });
 });
 

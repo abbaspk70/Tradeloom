@@ -78,6 +78,10 @@ export class TradeInPageService {
       await tradeInDeviceIds(this.prisma, tenantId),
       'trade_in_page_templates',
     );
+    // The bot answers from the shared FAQ (chat-service's trade_in_faq facts)
+    if (dto.faq !== undefined) {
+      await this.eventBus.noteForChat(tenantId, 'trade_in_faq');
+    }
     return this.getTemplates(tenantId);
   }
 

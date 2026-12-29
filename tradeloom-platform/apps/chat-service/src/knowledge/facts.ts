@@ -346,17 +346,22 @@ export interface ServiceTypeFaqSource {
 // What a general entry may name: the type itself, and the device in general words (an
 // entry about one repair's price, time, warranty or option is the service's own fact)
 const GENERAL_PLACEHOLDERS = new Set(['template_name', 'entity_name']);
+// A trade-in entry may name the device in general words only
+const TRADE_IN_GENERAL_PLACEHOLDERS = new Set(['entity_name']);
 
 type FaqEntry = { question: string; answer: string };
 
-// A type's entries that say the same for every repair of it
-const generalEntries = (faq: unknown): FaqEntry[] =>
+// The entries that say the same for every record they are shown on
+const generalEntries = (
+  faq: unknown,
+  general: ReadonlySet<string> = GENERAL_PLACEHOLDERS,
+): FaqEntry[] =>
   (Array.isArray(faq) ? faq : []).flatMap((item: unknown) => {
     const { question, answer } = (item ?? {}) as Record<string, unknown>;
     if (typeof question !== 'string' || typeof answer !== 'string') return [];
     if (!question.trim() || !answer.trim()) return [];
     return placeholdersIn(`${question} ${answer}`).every((name) =>
-      GENERAL_PLACEHOLDERS.has(name),
+      general.has(name),
     )
       ? [{ question, answer }]
       : [];
@@ -401,6 +406,30 @@ export function serviceTypeFaqFacts(
       ].join('\n'),
     };
   });
+}
+
+/**
+ * The trade-in pages' shared questions and answers (TradeInSettings.faq), one fact per
+ * entry, titled "Trade-in: …". {entity_name} becomes "the device"; an entry naming any
+ * other placeholder ({max_price}, the series or brand) is about one device and left out:
+ * the trade-in facts and the estimate have its price. The id is the entry's text.
+ */
+export function tradeInFaqFacts(faq: unknown): KnowledgeFact[] {
+  const values = { entity_name: 'the device' };
+  // An entry saved twice is one fact (its id is its text)
+  const byText = new Map(
+    generalEntries(faq, TRADE_IN_GENERAL_PLACEHOLDERS).map((entry) => [
+      `${entry.question}\n${entry.answer}`,
+      entry,
+    ]),
+  );
+  return [...byText.entries()].map(([key, entry]) => ({
+    sourceType: 'trade_in_faq' as const,
+    sourceId: createHash('sha256').update(key).digest('hex').slice(0, 32),
+    groupId: null,
+    title: `Trade-in: ${fillPlaceholders(entry.question, values)}`,
+    body: fillPlaceholders(entry.answer, values),
+  }));
 }
 
 export interface SimpleServiceFactSource {

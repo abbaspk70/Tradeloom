@@ -74,7 +74,7 @@ export class KnowledgeSearch {
         WHERE "tenantId" = ${tenantId} ${kindFilter}
       ) scored
       WHERE score > 0
-      ORDER BY score DESC, ("sourceType"::text IN ('faq', 'service_type_faq')) DESC, title
+      ORDER BY score DESC, ("sourceType"::text IN ('faq', 'service_type_faq', 'trade_in_faq')) DESC, title
       LIMIT ${SEARCH_RESULTS}`;
   }
 
@@ -129,11 +129,13 @@ export class KnowledgeSearch {
 
 /**
  * The fact kinds a tool kind covers: a chat-only shop's own services (chat_service) are
- * services to the bot, and its service types' FAQ entries (service_type_faq) are
- * questions and answers, so its tools and instructions stay the same for every plan
+ * services to the bot, and its service types' and trade-in pages' FAQ entries
+ * (service_type_faq, trade_in_faq) are questions and answers, so its tools and
+ * instructions stay the same for every plan. The trade-in FAQ is also trade-in
  */
 export function sourcesOf(kind: ChatKnowledgeSource): ChatKnowledgeSource[] {
   if (kind === 'service') return ['service', 'chat_service'];
-  if (kind === 'faq') return ['faq', 'service_type_faq'];
+  if (kind === 'faq') return ['faq', 'service_type_faq', 'trade_in_faq'];
+  if (kind === 'trade_in') return ['trade_in', 'trade_in_faq'];
   return [kind];
 }

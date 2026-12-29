@@ -53,6 +53,7 @@ describe('ChatIndexService', () => {
     tenant: { findUnique: jest.fn() },
     service: { findMany: jest.fn() },
     serviceTemplate: { findMany: jest.fn() },
+    tradeInSettings: { findUnique: jest.fn() },
     entity: { findMany: jest.fn() },
     shopLocation: { findMany: jest.fn() },
     chatQuestion: { findMany: jest.fn() },
@@ -87,6 +88,7 @@ describe('ChatIndexService', () => {
     jest.clearAllMocks();
     prisma.service.findMany.mockResolvedValue([]);
     prisma.serviceTemplate.findMany.mockResolvedValue([]);
+    prisma.tradeInSettings.findUnique.mockResolvedValue(null);
     prisma.entity.findMany.mockResolvedValue([]);
     prisma.shopLocation.findMany.mockResolvedValue([]);
     loadTradeInDevice.mockResolvedValue(device);
@@ -314,6 +316,26 @@ describe('ChatIndexService', () => {
     shop(['chat']);
     await service.index({ tenantId: 't1', target: 'all' });
     expect(prisma.serviceTemplate.findMany).not.toHaveBeenCalled();
+  });
+
+  it('replaces the trade-in FAQ facts, and gives none without trade_in', async () => {
+    shop(['chat', 'trade_in']);
+    prisma.tradeInSettings.findUnique.mockResolvedValue({
+      faq: [{ question: 'Hur får jag betalt?', answer: 'Banköverföring.' }],
+    });
+    await service.index({ tenantId: 't1', target: 'trade_in_faq' });
+    expect(prisma.tradeInSettings.findUnique).toHaveBeenCalledWith({
+      where: { tenantId: 't1' },
+      select: { faq: true },
+    });
+    const { where, data } = replaced();
+    expect(where).toEqual({ sourceType: 'trade_in_faq', tenantId: 't1' });
+    expect(data.map((fact) => fact.sourceType)).toEqual(['trade_in_faq']);
+    jest.clearAllMocks();
+    shop(['chat']);
+    await service.index({ tenantId: 't1', target: 'trade_in_faq' });
+    expect(prisma.tradeInSettings.findUnique).not.toHaveBeenCalled();
+    expect(replaced().data).toEqual([]);
   });
 
   it('ignores a job without the record it names', async () => {

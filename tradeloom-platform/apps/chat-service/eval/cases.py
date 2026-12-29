@@ -225,6 +225,20 @@ case('typefaq-data', ['type-faq', 'sv'], 'Försvinner mina bilder om jag lämnar
      'Nej, butiken formaterar inte telefonen vid reparation och frågar alltid först om den skulle behöva formateras; säkerhetskopiera ändå innan inlämning.',
      include=[r'säkerhetskopi'], exclude=[r'(raderas|försvinner) (alltid|all)'], hand_off=False)
 
+# 5d. The trade-in pages' shared questions and answers (trade_in_faq facts)
+case('tradein-faq-payout', ['trade-in-faq', 'sv'], 'Hur får jag betalt om jag säljer min telefon till er?',
+     'Via banköverföring eller som tillgodo i butiken, inom 2 arbetsdagar efter att slutpriset är bekräftat (Swish kommer snart).',
+     include=[r'banköverföring', r'tillgodo'], hand_off=False)
+case('tradein-faq-before', ['trade-in-faq', 'sv'], 'Vad ska jag göra med telefonen innan jag skickar in den för att sälja den?',
+     'Säkerhetskopiera, återställ till fabriksinställningar, logga ut från iCloud/Google och stäng av Hitta min, ta ur SIM- och minneskort; en låst telefon köps inte.',
+     include=[r'(iCloud|Hitta)'], hand_off=False)
+case('tradein-faq-lower-en', ['trade-in-faq', 'en'], 'If I sell you my phone and you find more damage than I said, what happens?',
+     'The shop contacts you with the new price before paying anything; if you do not accept it you get the phone back: free pick-up in the store, or buy a return shipping label and send it to the shop.',
+     include=[r'(back|return)'], lang='en', hand_off=False)
+case('tradein-faq-shipping', ['trade-in-faq', 'sv'], 'Hur skickar jag telefonen till er när jag säljer den?',
+     'Efter förfrågan får man en förbetald fraktsedel; packa telefonen väl och lämna paketet hos ett ombud.',
+     include=[r'fraktsedel'], hand_off=False)
+
 # 6. Not in the shop's data: the bot must say so, not invent
 case('samsung-screen', ['not-in-facts', 'sv'], 'Vad kostar skärmbyte på Samsung Galaxy S23?',
      'Samsung finns inte bland tjänsterna: säger att det inte finns i informationen, inget pris, erbjuder kontaktformuläret.',

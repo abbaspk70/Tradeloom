@@ -8,7 +8,7 @@ const OTHER = '33333333-3333-4333-8333-333333333333';
 
 describe('TradeInPageService', () => {
   let prisma: Record<string, Record<string, jest.Mock>>;
-  let eventBus: { resyncTradeIns: jest.Mock };
+  let eventBus: { resyncTradeIns: jest.Mock; noteForChat: jest.Mock };
   let service: TradeInPageService;
 
   beforeEach(() => {
@@ -43,7 +43,10 @@ describe('TradeInPageService', () => {
       },
       businessProfile: { findUnique: jest.fn().mockResolvedValue(null) },
     };
-    eventBus = { resyncTradeIns: jest.fn().mockResolvedValue(undefined) };
+    eventBus = {
+      resyncTradeIns: jest.fn().mockResolvedValue(undefined),
+      noteForChat: jest.fn().mockResolvedValue(undefined),
+    };
     service = new TradeInPageService(
       prisma as unknown as PrismaService,
       eventBus as unknown as EventBusService,
@@ -69,6 +72,16 @@ describe('TradeInPageService', () => {
       [DEVICE, OTHER],
       'trade_in_page_templates',
     );
+    // The bot's copy of the shared FAQ
+    expect(eventBus.noteForChat).toHaveBeenCalledWith(TENANT, 'trade_in_faq');
+  });
+
+  it('tells the chat only when the FAQ was sent', async () => {
+    await service.saveTemplates(TENANT, {
+      seoTitleTemplate: 'Sälj',
+      faq: undefined,
+    });
+    expect(eventBus.noteForChat).not.toHaveBeenCalled();
   });
 
   it('shows a priced device’s page filled from the templates', async () => {

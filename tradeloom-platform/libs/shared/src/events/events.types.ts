@@ -531,6 +531,8 @@ export type ChatIndexTarget =
   | 'location'
   | 'trade_in'
   | 'service_template'
+  // The trade-in pages' shared FAQ (no resourceId)
+  | 'trade_in_faq'
   | 'business'
   | 'all';
 

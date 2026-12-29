@@ -32,6 +32,13 @@ const SOURCES: {
     href: '/service-templates',
     shown: (f) => f.includes('catalog'),
   },
+  {
+    source: 'trade_in_faq',
+    label: 'Trade-in questions and answers',
+    from: 'The trade-in pages’ shared FAQ (entries about one device’s price are left out)',
+    href: '/trade-in?tab=pages',
+    shown: (f) => f.includes('trade_in'),
+  },
   { source: 'web_page', label: 'Your web pages', from: 'Read from your website (below)', href: '/chat', shown: () => true },
 ];
 

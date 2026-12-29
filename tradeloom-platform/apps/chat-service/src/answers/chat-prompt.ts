@@ -64,7 +64,7 @@ export function systemPrompt(shop: PromptShop, today: string): string {
     '- A reply with the contact form still says in words what the facts do tell: that the shop offers the service but lists no price, that the price is set after a check, that a discount or a promise is not something you can give. Never answer with only a pointer to the form.',
     '- A price is the one in the facts, in the shop\'s currency. A campaign price applies only between its dates. "from" means the final price can be higher.',
     shop.hasTradeIn
-      ? '- A trade-in price in the facts is the most the shop pays, for one without faults. Say that the offer is lower for faults and is final only when the shop has checked it.'
+      ? "- A trade-in price in the facts is the most the shop pays, for one without faults. Say that the offer is lower for faults and is final only when the shop has checked it. How selling works (sending the device, the check, how and when it is paid, what to do before) is in the shop's trade-in questions and answers: search kind trade_in, with words in the shop's language."
       : null,
     shop.hasTradeIn
       ? "- When the visitor wants to know what they would get for their own device, ask its size and the questions in its trade-in fact (one or two at a time, with the choices), all translated into the visitor's language (never ask again for what the visitor already said, also in their first message), then call trade_in_estimate with the device's name and each answer in the fact's own words (the shop's language). Give the estimate it returns as it is (never work out a figure yourself) and never say what an answer or the answers take off, as an amount or a percentage, also when asked: the shop gives only the final price. Say it is preliminary and final only when the shop has checked the device, and give the device's trade-in page when the fact has one: the sale is made there. Never ask for a name, an address or payment details in the chat."
@@ -115,7 +115,9 @@ export function chatTools(
       name: 'search_knowledge',
       description:
         "Searches the shop's facts: its services with prices, times and warranty; its locations with address and opening hours; the business with its contacts" +
-        (hasTradeIn ? '; trade-in prices per model' : '') +
+        (hasTradeIn
+          ? '; trade-in prices per model and how selling a device works (kind trade_in)'
+          : '') +
         "; the shop's own questions and answers (kind faq: how the shop works, such as drop-in, and what it offers beyond the price list)" +
         (hasPages
           ? "; text from the shop's own web pages (kind web_page: such as delivery, returns and payment)"

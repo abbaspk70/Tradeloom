@@ -13,6 +13,7 @@ import {
   locationFact,
   serviceFact,
   serviceTypeFaqFacts,
+  tradeInFaqFacts,
   shopContext,
   simpleServiceFact,
   tradeInFact,
@@ -78,6 +79,7 @@ const SOURCES: ChatKnowledgeSource[] = [
   'chat_service',
   'web_page',
   'service_type_faq',
+  'trade_in_faq',
 ];
 
 /**
@@ -99,7 +101,8 @@ export class ChatIndexService {
       this.logger.debug({ event: 'chat_index_skipped', tenantId, target });
       return;
     }
-    if (!resourceId && target !== 'business' && target !== 'all') {
+    const shopWide = ['business', 'all', 'trade_in_faq'].includes(target);
+    if (!resourceId && !shopWide) {
       this.logger.warn({ event: 'chat_index_no_resource', tenantId, target });
       return;
     }
@@ -156,6 +159,12 @@ export class ChatIndexService {
           tradeIns.facts,
         );
       }
+      case 'trade_in_faq':
+        return this.replace(
+          tenantId,
+          { sourceType: 'trade_in_faq' },
+          await this.tradeInFaqs(context),
+        );
       case 'location': {
         const locations = await this.locations(context, { id });
         return this.replace(
@@ -210,6 +219,7 @@ export class ChatIndexService {
       simpleServices,
       pages,
       typeFaqs,
+      tradeInFaqs,
     ] = await Promise.all([
       this.services(context, {}),
       this.tradeIns(context, {}),
@@ -231,6 +241,7 @@ export class ChatIndexService {
         orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
       }),
       this.serviceTypeFaqs(context),
+      this.tradeInFaqs(context),
     ]);
     const business = businessFact(context.shop);
     const facts = [
@@ -242,6 +253,7 @@ export class ChatIndexService {
       ...simpleServices.map((row) => simpleServiceFact(row, context.shop)),
       ...pages.flatMap(webPageFacts),
       ...typeFaqs,
+      ...tradeInFaqs,
     ];
     await this.replace(tenantId, {}, facts);
     this.logger.log({
@@ -341,6 +353,19 @@ export class ChatIndexService {
       orderBy: [{ position: 'desc' }, { id: 'asc' }],
     });
     return serviceTypeFaqFacts(rows);
+  }
+
+  /** The trade-in pages' shared FAQ entries; trade-in is part of `trade_in` */
+  private async tradeInFaqs({
+    shop,
+    features,
+  }: IndexContext): Promise<KnowledgeFact[]> {
+    if (!features.includes('trade_in')) return [];
+    const settings = await this.prisma.tradeInSettings.findUnique({
+      where: { tenantId: shop.tenantId },
+      select: { faq: true },
+    });
+    return tradeInFaqFacts(settings?.faq);
   }
 
   private async locations(

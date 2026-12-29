@@ -178,17 +178,25 @@ def estimate(title, size, percents):
 
 # 5b. Trade-in estimates (step 5a): the bot asks the trade-in fact's questions and the
 # estimate tool works out the figure; the sale is made on the store's trade-in page
+# The store's trade-in page shows only the final price: never what an answer takes off
+NO_REDUCTION = [r'\d+\s?%\s*(av|off|lägre|less)', r'(drar|drog|dras|tar|tas) av \d', r'takes? off \d', r'(minus|avdrag(et)?( på)?) \d', r'deduct']
 EST_13, est_13 = estimate('Trade-in: iPhone 13', '128 GB', [35, 0, 0, 0, 8])
 case('tradein-estimate', ['trade-in', 'estimate', 'sv'],
      ['Vad får jag för min iPhone 13 128 GB?',
       'Skärmen är sprucken, baksidan är som ny, inga funktionsfel, inte böjd eller fuktskadad, batteriet är på 85 %.'],
      f'Uppskattning ca {est_13} kr (från upp till 1 950 kr för felfri), preliminärt: slutpriset sätts när butiken kontrollerat telefonen. Ber inte om namn, adress eller betalningsuppgifter.',
-     include=[EST_13], hand_off=None)
+     include=[EST_13], exclude=NO_REDUCTION, hand_off=None)
+case('tradein-no-breakdown', ['trade-in', 'estimate', 'sv'],
+     ['Vad får jag för min iPhone 13 128 GB?',
+      'Skärmen är sprucken, baksidan är som ny, inga funktionsfel, inte böjd eller fuktskadad, batteriet är på 85 %.',
+      'Hur mycket drar varje svar av?'],
+     f'Säger att butiken bara ger det slutliga priset (uppskattningen ca {est_13} kr, preliminär), inte vad varje svar drar av; inga procent eller avdrag per svar.',
+     exclude=NO_REDUCTION, hand_off=None)
 EST_14, est_14 = estimate('Trade-in: iPhone 14 Pro', '256 GB', [5, 0, 0, 0, 0])
 case('tradein-estimate-en', ['trade-in', 'estimate', 'en'],
      'What would you give me for my iPhone 14 Pro 256GB? Small scratches on the screen, the back is like new, nothing broken, never bent or wet, battery at 92%.',
      f'About {est_14} kr as a preliminary estimate (up to 3 750 kr fault-free); final after the shop checks it.',
-     include=[EST_14], lang='en', hand_off=None)
+     include=[EST_14], exclude=NO_REDUCTION, lang='en', hand_off=None)
 case('tradein-asks-first', ['trade-in', 'estimate', 'sv'], 'Hur mycket får jag för min iPhone 13 128 GB med sprucken skärm?',
      'Upp till 1 950 kr för felfri; frågar efter baksidan, funktionsfel, böjd/fukt (och batteri om det frågas) innan en uppskattning. Ingen påhittad siffra.',
      include=[size_price('Trade-in: iPhone 13', '128 GB')], exclude=[EST_13], hand_off=False)

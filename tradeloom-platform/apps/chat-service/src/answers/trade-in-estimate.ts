@@ -129,12 +129,11 @@ export function tradeInEstimate(
   }
 
   const offer = tradeInOffer(price.price, percents, data.roundingStep);
-  const deducted = percents.reduce((sum, percent) => sum + percent, 0);
   const what = [deviceName, data.prices.length > 1 ? price.storage : null]
     .filter(Boolean)
     .join(' ');
   return [
-    `Estimate for ${what}: ${format(offer)} (up to ${format(price.price)} for one without faults; the answers take off ${deducted} %).`,
+    `Estimate for ${what}: ${format(offer)} (up to ${format(price.price)} for one without faults).`,
     'This is a preliminary offer: the final price is set when the shop has checked the device. Give the trade-in page if the fact has one; the sale is made there, never in this chat.',
     reply,
   ].join('\n');

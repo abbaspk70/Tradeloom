@@ -59,7 +59,7 @@ describe('tradeInEstimate', () => {
     );
     // 750 × (1 − 0.40) = 450
     expect(text).toContain(
-      'Estimate for iPhone 13 256 GB: 450 kr (up to 750 kr for one without faults; the answers take off 40 %).',
+      'Estimate for iPhone 13 256 GB: 450 kr (up to 750 kr for one without faults).',
     );
     expect(text).toContain('final price is set when the shop has checked');
   });

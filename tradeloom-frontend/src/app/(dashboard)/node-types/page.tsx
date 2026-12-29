@@ -1,12 +1,16 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import { useTranslations } from 'use-intl';
 import { useAuth } from '@/contexts/AuthContext';
 import { nodeTypeApi } from '@/lib/api';
 import type { NodeType, CreateNodeTypeData, UpdateNodeTypeData } from '@/types';
 import { PageHeader, Card, Button, Modal } from '@/components/ui';
 
 export default function NodeTypesPage() {
+  const t = useTranslations('nodeTypes');
+  const tk = useTranslations('catalog');
+  const tc = useTranslations('common');
   const { getToken } = useAuth();
   const [types, setTypes] = useState<NodeType[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -26,9 +30,9 @@ export default function NodeTypesPage() {
     (token: string) =>
       nodeTypeApi.getAll(token)
         .then(setTypes)
-        .catch((err: unknown) => setError(err instanceof Error ? err.message : 'Failed to load page types'))
+        .catch((err: unknown) => setError(err instanceof Error ? err.message : t('loadFailed')))
         .finally(() => setIsLoading(false)),
-    [],
+    [t],
   );
 
   // The first load sets state only when the answer arrives
@@ -66,7 +70,7 @@ export default function NodeTypesPage() {
       setIsSaving(true);
       if (editingType) {
         const updated = await nodeTypeApi.update(token, editingType.id, data);
-        setTypes(types.map((t) => (t.id === updated.id ? updated : t)));
+        setTypes(types.map((type) => (type.id === updated.id ? updated : type)));
       } else {
         const created = await nodeTypeApi.create(token, data as CreateNodeTypeData);
         setTypes([created, ...types]);
@@ -75,7 +79,7 @@ export default function NodeTypesPage() {
       setEditingType(null);
       resetForm();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save page type');
+      setError(err instanceof Error ? err.message : t('saveFailed'));
     } finally {
       setIsSaving(false);
     }
@@ -84,12 +88,12 @@ export default function NodeTypesPage() {
   const handleDelete = async (id: string) => {
     const token = getToken();
     if (!token) return;
-    if (!confirm('Are you sure you want to delete this page type?')) return;
+    if (!confirm(t('confirmDelete'))) return;
     try {
       await nodeTypeApi.delete(token, id);
-      setTypes(types.filter((t) => t.id !== id));
+      setTypes(types.filter((type) => type.id !== id));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to delete page type');
+      setError(err instanceof Error ? err.message : t('deleteFailed'));
     }
   };
 
@@ -108,7 +112,7 @@ export default function NodeTypesPage() {
     const token = getToken();
     if (!draggedId || draggedId === targetId || !token) return;
 
-    const currentIds = types.map((t) => t.id);
+    const currentIds = types.map((type) => type.id);
     const draggedIndex = currentIds.indexOf(draggedId);
     const targetIndex = currentIds.indexOf(targetId);
 
@@ -118,10 +122,10 @@ export default function NodeTypesPage() {
 
     try {
       await nodeTypeApi.reorder(token, newIds);
-      const reordered = newIds.map((id) => types.find((t) => t.id === id)!);
+      const reordered = newIds.map((id) => types.find((type) => type.id === id)!);
       setTypes(reordered);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to reorder');
+      setError(err instanceof Error ? err.message : tk('reorderFailed'));
     }
     setDraggedId(null);
   };
@@ -137,11 +141,11 @@ export default function NodeTypesPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Page Types"
-        description="Categorize pages by type (e.g., Category, Collection, Page)"
+        title={t('title')}
+        description={t('description')}
         actions={
           <Button onClick={() => { setEditingType(null); resetForm(); setShowForm(true); }}>
-            Add Page Type
+            {t('add')}
           </Button>
         }
       />
@@ -149,35 +153,35 @@ export default function NodeTypesPage() {
       {error && (
         <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">
           {error}
-          <button type="button" aria-label="Dismiss" onClick={() => setError(null)} className="ml-2 text-red-500 hover:text-red-700">×</button>
+          <button type="button" aria-label={tc('dismiss')} onClick={() => setError(null)} className="ml-2 text-red-500 hover:text-red-700">×</button>
         </div>
       )}
 
-      <Modal isOpen={showForm} onClose={() => { setShowForm(false); setEditingType(null); resetForm(); }} title={editingType ? 'Edit Page Type' : 'Create Page Type'}>
+      <Modal isOpen={showForm} onClose={() => { setShowForm(false); setEditingType(null); resetForm(); }} title={editingType ? t('edit') : t('create')}>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label htmlFor="node-types-key" className="block text-sm font-medium text-gray-700 mb-1">Key *</label>
-            <input id="node-types-key" type="text" value={formData.key} onChange={(e) => setFormData({ ...formData, key: e.target.value })} placeholder="e.g., category, collection, page" className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" required />
-            <p className="text-xs text-gray-500 mt-1">Unique identifier (lowercase, no spaces)</p>
+            <label htmlFor="node-types-key" className="block text-sm font-medium text-gray-700 mb-1">{tk('keyRequired')}</label>
+            <input id="node-types-key" type="text" value={formData.key} onChange={(e) => setFormData({ ...formData, key: e.target.value })} placeholder={t('keyPlaceholder')} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" required />
+            <p className="text-xs text-gray-500 mt-1">{tk('keyHint')}</p>
           </div>
           <div>
-            <label htmlFor="node-types-label" className="block text-sm font-medium text-gray-700 mb-1">Label *</label>
-            <input id="node-types-label" type="text" value={formData.label} onChange={(e) => setFormData({ ...formData, label: e.target.value })} placeholder="e.g., Category, Collection, Page" className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" required />
+            <label htmlFor="node-types-label" className="block text-sm font-medium text-gray-700 mb-1">{tk('labelRequired')}</label>
+            <input id="node-types-label" type="text" value={formData.label} onChange={(e) => setFormData({ ...formData, label: e.target.value })} placeholder={t('labelPlaceholder')} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" required />
           </div>
           <div>
-            <label htmlFor="node-types-description" className="block text-sm font-medium text-gray-700 mb-1">Description</label>
-            <textarea id="node-types-description" value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} placeholder="Optional description" className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" rows={2} />
+            <label htmlFor="node-types-description" className="block text-sm font-medium text-gray-700 mb-1">{tk('description')}</label>
+            <textarea id="node-types-description" value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} placeholder={tk('descriptionPlaceholder')} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" rows={2} />
           </div>
           <div className="flex justify-end gap-3 pt-4">
-            <Button type="button" variant="secondary" onClick={() => { setShowForm(false); setEditingType(null); resetForm(); }}>Cancel</Button>
-            <Button type="submit" disabled={isSaving || !formData.key || !formData.label}>{isSaving ? 'Saving...' : editingType ? 'Update' : 'Create'}</Button>
+            <Button type="button" variant="secondary" onClick={() => { setShowForm(false); setEditingType(null); resetForm(); }}>{tc('cancel')}</Button>
+            <Button type="submit" disabled={isSaving || !formData.key || !formData.label}>{isSaving ? tk('saving') : editingType ? tk('update') : tk('create')}</Button>
           </div>
         </form>
       </Modal>
 
       <Card>
         {types.length === 0 ? (
-          <div className="text-center py-12 text-gray-500">No page types defined yet. Create your first page type.</div>
+          <div className="text-center py-12 text-gray-500">{t('empty')}</div>
         ) : (
           <div className="divide-y divide-gray-200">
             {types.map((type) => (
@@ -186,12 +190,12 @@ export default function NodeTypesPage() {
                   <svg className="w-5 h-5 text-gray-500 cursor-grab" fill="currentColor" viewBox="0 0 20 20"><path d="M7 2a2 2 0 1 0 .001 4.001A2 2 0 0 0 7 2zm0 6a2 2 0 1 0 .001 4.001A2 2 0 0 0 7 8zm0 6a2 2 0 1 0 .001 4.001A2 2 0 0 0 7 14zm6-8a2 2 0 1 0-.001-4.001A2 2 0 0 0 13 6zm0 2a2 2 0 1 0 .001 4.001A2 2 0 0 0 13 8zm0 6a2 2 0 1 0 .001 4.001A2 2 0 0 0 13 14z" /></svg>
                   <div>
                     <h2 className="font-medium text-gray-900">{type.label}</h2>
-                    <p className="text-sm text-gray-500">Key: {type.key}{type.description ? ` • ${type.description}` : ''}</p>
+                    <p className="text-sm text-gray-500">{tk('keyLine', { key: type.key })}{type.description ? ` • ${type.description}` : ''}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
-                  <button onClick={() => handleEdit(type)} className="text-indigo-600 hover:text-indigo-800 text-sm">Edit</button>
-                  <button onClick={() => handleDelete(type.id)} className="text-red-600 hover:text-red-800 text-sm">Delete</button>
+                  <button onClick={() => handleEdit(type)} className="text-indigo-600 hover:text-indigo-800 text-sm">{tk('edit')}</button>
+                  <button onClick={() => handleDelete(type.id)} className="text-red-600 hover:text-red-800 text-sm">{tk('delete')}</button>
                 </div>
               </div>
             ))}

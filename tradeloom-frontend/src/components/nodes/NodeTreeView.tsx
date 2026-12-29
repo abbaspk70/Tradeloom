@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useCallback, useEffect } from 'react';
+import { useTranslations } from 'use-intl';
 import type { NodeTreeNode } from '@/types';
 import { descendantIds, findInTree, flattenTree } from '@/lib/tree';
 import { Thumbnail } from '@/components/ui';
@@ -210,6 +211,7 @@ interface TreeNodeProps {
 }
 
 function TreeNode({ node, level, selectedId, onSelect, onEdit, onDelete, onAddChild, dragInfo, onDragStart, onDragOver, onDragLeave, onDrop, onDragEnd, isDraggable, selectable, selectedIds, onCheckboxChange, expandedIds, onToggleExpanded }: TreeNodeProps) {
+  const t = useTranslations('pages.treeView');
   const hasChildren = node.children && node.children.length > 0;
   const isExpanded = expandedIds.has(node.id);
   const isSelected = node.id === selectedId;
@@ -261,7 +263,7 @@ function TreeNode({ node, level, selectedId, onSelect, onEdit, onDelete, onAddCh
         <button
           type="button"
           onClick={(e) => { e.stopPropagation(); onToggleExpanded(node.id); }}
-          aria-label={isExpanded ? `Collapse ${node.name}` : `Expand ${node.name}`}
+          aria-label={isExpanded ? t('collapse', { name: node.name }) : t('expand', { name: node.name })}
           aria-expanded={isExpanded}
           tabIndex={hasChildren ? undefined : -1}
           className={`p-0.5 rounded hover:bg-gray-200 ${!hasChildren ? 'invisible' : ''}`}
@@ -286,11 +288,11 @@ function TreeNode({ node, level, selectedId, onSelect, onEdit, onDelete, onAddCh
         >
           {node.name}
         </button>
-        {node.isMenuItem && <span className="text-xs bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded">Menu</span>}
+        {node.isMenuItem && <span className="text-xs bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded">{t('menu')}</span>}
         <div className="hidden group-hover:flex group-focus-within:flex items-center gap-1">
-          <button onClick={(e) => { e.stopPropagation(); onAddChild(node.id); }} className="p-1 rounded hover:bg-gray-200 text-gray-500 hover:text-gray-700" title="Add child" aria-label={`Add child ${node.name}`}><svg aria-hidden="true" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg></button>
-          <button onClick={(e) => { e.stopPropagation(); onEdit(node); }} className="p-1 rounded hover:bg-gray-200 text-gray-500 hover:text-gray-700" title="Edit" aria-label={`Edit ${node.name}`}><svg aria-hidden="true" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg></button>
-          <button onClick={(e) => { e.stopPropagation(); onDelete(node); }} className="p-1 rounded hover:bg-red-100 text-gray-500 hover:text-red-600" title="Delete" aria-label={`Delete ${node.name}`}><svg aria-hidden="true" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg></button>
+          <button onClick={(e) => { e.stopPropagation(); onAddChild(node.id); }} className="p-1 rounded hover:bg-gray-200 text-gray-500 hover:text-gray-700" title={t('addChild')} aria-label={t('addChildTo', { name: node.name })}><svg aria-hidden="true" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg></button>
+          <button onClick={(e) => { e.stopPropagation(); onEdit(node); }} className="p-1 rounded hover:bg-gray-200 text-gray-500 hover:text-gray-700" title={t('edit')} aria-label={t('editName', { name: node.name })}><svg aria-hidden="true" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg></button>
+          <button onClick={(e) => { e.stopPropagation(); onDelete(node); }} className="p-1 rounded hover:bg-red-100 text-gray-500 hover:text-red-600" title={t('delete')} aria-label={t('deleteName', { name: node.name })}><svg aria-hidden="true" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg></button>
         </div>
         {hasChildren && <span className="text-xs text-gray-500 bg-gray-100 px-1.5 py-0.5 rounded">{node.children.length}</span>}
       </div>

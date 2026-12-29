@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import { useTranslations } from 'use-intl';
 import { useAuth } from '@/contexts/AuthContext';
 import { nodeGroupApi, ApiError } from '@/lib/api';
 import { PageHeader, Card, Button, EmptyState, Modal } from '@/components/ui';
@@ -52,6 +53,8 @@ function SortableNodeGroupItem({
     transition,
     isDragging: isSortableDragging,
   } = useSortable({ id: group.id });
+  const t = useTranslations('nodeGroups');
+  const tk = useTranslations('catalog');
 
   const style = {
     transform: CSS.Transform.toString(transform),
@@ -74,7 +77,8 @@ function SortableNodeGroupItem({
           {...attributes}
           {...listeners}
           className="flex-shrink-0 p-2 rounded-lg hover:bg-gray-100 cursor-grab active:cursor-grabbing text-gray-500 hover:text-gray-600 transition-colors touch-none"
-          title="Drag to reorder"
+          title={tk('dragToReorder')}
+          aria-label={tk('dragToReorder')}
         >
           <DragHandleIcon className="w-5 h-5" />
         </button>
@@ -93,7 +97,7 @@ function SortableNodeGroupItem({
         {/* Name and Position */}
         <div className="flex-1 min-w-0">
           <h2 className="text-base font-semibold text-gray-900 truncate">{group.name}</h2>
-          <p className="text-sm text-gray-500">Position: {group.position}</p>
+          <p className="text-sm text-gray-500">{t('position', { position: group.position })}</p>
         </div>
 
         {/* Actions */}
@@ -101,7 +105,8 @@ function SortableNodeGroupItem({
           <button
             onClick={() => onEdit(group)}
             className="p-2 rounded-lg hover:bg-gray-100 text-gray-500 hover:text-blue-600 transition-colors"
-            title="Edit"
+            title={tk('edit')}
+            aria-label={t('editName', { name: group.name })}
           >
             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
@@ -110,7 +115,8 @@ function SortableNodeGroupItem({
           <button
             onClick={() => onDelete(group)}
             className="p-2 rounded-lg hover:bg-red-50 text-gray-500 hover:text-red-600 transition-colors"
-            title="Delete"
+            title={tk('delete')}
+            aria-label={t('deleteName', { name: group.name })}
           >
             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
@@ -124,6 +130,7 @@ function SortableNodeGroupItem({
 
 // Drag Overlay Item (shown while dragging)
 function DragOverlayItem({ group }: { group: NodeGroup }) {
+  const t = useTranslations('nodeGroups');
   return (
     <div className="bg-white border-2 border-blue-400 rounded-xl p-4 shadow-2xl rotate-2 scale-105">
       <div className="flex items-center gap-4">
@@ -141,7 +148,7 @@ function DragOverlayItem({ group }: { group: NodeGroup }) {
         </div>
         <div className="flex-1 min-w-0">
           <h2 className="text-base font-semibold text-gray-900 truncate">{group.name}</h2>
-          <p className="text-sm text-gray-500">Position: {group.position}</p>
+          <p className="text-sm text-gray-500">{t('position', { position: group.position })}</p>
         </div>
       </div>
     </div>
@@ -149,6 +156,9 @@ function DragOverlayItem({ group }: { group: NodeGroup }) {
 }
 
 export default function NodeGroupsPage() {
+  const t = useTranslations('nodeGroups');
+  const tk = useTranslations('catalog');
+  const tc = useTranslations('common');
   const { getToken } = useAuth();
   const [nodeGroups, setNodeGroups] = useState<NodeGroup[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -197,7 +207,7 @@ export default function NodeGroupsPage() {
 
   const handleCreate = async (data: CreateNodeGroupData) => {
     const token = getToken();
-    if (!token) throw new Error('Not authenticated');
+    if (!token) throw new Error(tc('unexpectedError'));
     await nodeGroupApi.create(token, data);
     await fetchData();
     setShowCreateModal(false);
@@ -205,14 +215,14 @@ export default function NodeGroupsPage() {
 
   const handleUpdate = async (data: CreateNodeGroupData) => {
     const token = getToken();
-    if (!token || !editingNodeGroup) throw new Error('Not authenticated');
+    if (!token || !editingNodeGroup) throw new Error(tc('unexpectedError'));
     await nodeGroupApi.update(token, editingNodeGroup.id, data);
     await fetchData();
     setEditingNodeGroup(null);
   };
 
   const handleDelete = async (nodeGroup: NodeGroup) => {
-    if (!confirm(`Are you sure you want to delete "${nodeGroup.name}"?`)) return;
+    if (!confirm(t('confirmDelete', { name: nodeGroup.name }))) return;
     const token = getToken();
     if (!token) return;
     try {
@@ -260,7 +270,7 @@ export default function NodeGroupsPage() {
       // the visual-top item gets the highest position and stays at top after reload.
       const nodeGroupIds = [...newOrder].reverse().map((g) => g.id);
       await nodeGroupApi.reorder(token, nodeGroupIds);
-      setSaveMessage({ type: 'success', text: 'Order saved' });
+      setSaveMessage({ type: 'success', text: t('orderSaved') });
       // Clear success message after 2 seconds
       setTimeout(() => setSaveMessage(null), 2000);
     } catch (err) {
@@ -268,7 +278,7 @@ export default function NodeGroupsPage() {
       await fetchData();
       setSaveMessage({
         type: 'error',
-        text: err instanceof ApiError ? err.message : 'Failed to save order',
+        text: err instanceof ApiError ? err.message : tk('reorderFailed'),
       });
     } finally {
       setIsSaving(false);
@@ -288,8 +298,8 @@ export default function NodeGroupsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Page Groups"
-        description="Organize pages into groups for better management. Drag and drop to reorder."
+        title={t('title')}
+        description={t('description')}
         actions={
           <div className="flex items-center gap-3">
             {saveMessage && (
@@ -304,14 +314,14 @@ export default function NodeGroupsPage() {
             {isSaving && (
               <span className="text-sm text-gray-500 flex items-center gap-2">
                 <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"></div>
-                Saving...
+                {tc('saving')}
               </span>
             )}
             <Button onClick={() => setShowCreateModal(true)}>
               <svg className="w-4 h-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
               </svg>
-              New Group
+              {t('new')}
             </Button>
           </div>
         }
@@ -334,20 +344,20 @@ export default function NodeGroupsPage() {
                 />
               </svg>
             }
-            title="No page groups yet"
-            description="Get started by creating your first page group"
-            action={<Button onClick={() => setShowCreateModal(true)}>Create Page Group</Button>}
+            title={t('emptyTitle')}
+            description={t('emptyText')}
+            action={<Button onClick={() => setShowCreateModal(true)}>{t('create')}</Button>}
           />
         </Card>
       ) : (
         <div className="bg-gray-50 border border-gray-200 rounded-xl p-4">
           <div className="flex items-center justify-between mb-4">
             <p className="text-sm text-gray-600">
-              <span className="font-medium">{nodeGroups.length}</span> group{nodeGroups.length !== 1 ? 's' : ''}
+              {t('count', { count: nodeGroups.length })}
             </p>
             <p className="text-xs text-gray-500 flex items-center gap-1">
               <DragHandleIcon className="w-4 h-4" />
-              Drag to reorder
+              {tk('dragToReorder')}
             </p>
           </div>
 
@@ -377,11 +387,11 @@ export default function NodeGroupsPage() {
         </div>
       )}
 
-      <Modal isOpen={showCreateModal} onClose={() => setShowCreateModal(false)} title="Create Page Group">
+      <Modal isOpen={showCreateModal} onClose={() => setShowCreateModal(false)} title={t('create')}>
         <NodeGroupForm onSubmit={handleCreate} onCancel={() => setShowCreateModal(false)} />
       </Modal>
 
-      <Modal isOpen={!!editingNodeGroup} onClose={() => setEditingNodeGroup(null)} title="Edit Page Group">
+      <Modal isOpen={!!editingNodeGroup} onClose={() => setEditingNodeGroup(null)} title={t('edit')}>
         {editingNodeGroup && (
           <NodeGroupForm
             nodeGroup={editingNodeGroup}
@@ -403,6 +413,9 @@ function NodeGroupForm({
   onSubmit: (data: CreateNodeGroupData) => Promise<void>;
   onCancel: () => void;
 }) {
+  const t = useTranslations('nodeGroups');
+  const tk = useTranslations('catalog');
+  const tc = useTranslations('common');
   const [formData, setFormData] = useState({
     name: nodeGroup?.name || '',
     iconUrl: nodeGroup?.iconUrl || '',
@@ -417,7 +430,7 @@ function NodeGroupForm({
     try {
       await onSubmit({ name: formData.name, iconUrl: formData.iconUrl || undefined });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'An error occurred');
+      setError(err instanceof Error ? err.message : tc('unexpectedError'));
     } finally {
       setIsLoading(false);
     }
@@ -430,20 +443,20 @@ function NodeGroupForm({
       )}
 
       <div>
-        <label htmlFor="node-groups-name" className="block text-sm font-medium text-gray-700 mb-1">Name *</label>
+        <label htmlFor="node-groups-name" className="block text-sm font-medium text-gray-700 mb-1">{tk('nameRequired')}</label>
         <input id="node-groups-name"
           type="text"
           required
           value={formData.name}
           onChange={(e) => setFormData({ ...formData, name: e.target.value })}
           className="block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
-          placeholder="Group name"
+          placeholder={t('namePlaceholder')}
         />
       </div>
 
       <div>
         <label htmlFor="node-groups-icon-url-optional" className="block text-sm font-medium text-gray-700 mb-1">
-          Icon URL <span className="text-gray-500">(optional)</span>
+          {t('iconUrl')} <span className="text-gray-500">{tk('optional')}</span>
         </label>
         <input id="node-groups-icon-url-optional"
           type="url"
@@ -454,11 +467,11 @@ function NodeGroupForm({
         />
         {formData.iconUrl && (
           <div className="mt-2 flex items-center gap-2">
-            <span className="text-xs text-gray-500">Preview:</span>
+            <span className="text-xs text-gray-500">{t('preview')}</span>
             <div className="w-8 h-8 rounded bg-gray-100 flex items-center justify-center overflow-hidden">
               <img
                 src={formData.iconUrl}
-                alt="Preview"
+                alt={t('previewAlt')}
                 className="w-6 h-6 object-contain"
                 onError={(e) => {
                   (e.target as HTMLImageElement).style.display = 'none';
@@ -471,10 +484,10 @@ function NodeGroupForm({
 
       <div className="flex justify-end gap-3 pt-4 border-t border-gray-200">
         <Button type="button" variant="secondary" onClick={onCancel}>
-          Cancel
+          {tc('cancel')}
         </Button>
         <Button type="submit" isLoading={isLoading}>
-          {nodeGroup ? 'Update' : 'Create'}
+          {nodeGroup ? tk('update') : tk('create')}
         </Button>
       </div>
     </form>

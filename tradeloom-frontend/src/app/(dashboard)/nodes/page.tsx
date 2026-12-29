@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import { useTranslations } from 'use-intl';
 import { ImageCopyFailures } from '@/components/import-export/ImageCopyFailures';
 import { useAuth } from '@/contexts/AuthContext';
 import { businessProfileApi, nodeApi, nodeGroupApi, entityApi, nodeTypeApi, ApiError } from '@/lib/api';
@@ -102,6 +103,9 @@ const NODE_IMPORT_TEMPLATE_ROWS: Record<string, string>[] = [
 // ---------------------------------------------------------------------------
 
 export default function NodesPage() {
+  const t = useTranslations('pages');
+  const tie = useTranslations('importExport');
+  const tc = useTranslations('common');
   const confirmDeleteWithImpact = useConfirmDeleteWithImpact();
   const { getToken } = useAuth();
   const [treeData, setTreeData] = useState<NodeTreeNode[]>([]);
@@ -189,7 +193,7 @@ export default function NodesPage() {
 
   const handleCreate = async (data: CreateNodeData) => {
     const token = getToken();
-    if (!token) throw new Error('Not authenticated');
+    if (!token) throw new Error(tc('unexpectedError'));
     await nodeApi.create(token, { ...data, parentId: data.parentId || parentIdForCreate || undefined });
     await fetchData();
     setShowCreateModal(false);
@@ -198,7 +202,7 @@ export default function NodesPage() {
 
   const handleUpdate = async (data: CreateNodeData) => {
     const token = getToken();
-    if (!token || !editingNode) throw new Error('Not authenticated');
+    if (!token || !editingNode) throw new Error(tc('unexpectedError'));
     await nodeApi.update(token, editingNode.id, data);
     await fetchData();
     setEditingNode(null);
@@ -235,7 +239,7 @@ export default function NodesPage() {
       await nodeApi.reorder(token, siblingIds, targetParentId || undefined);
       await fetchData();
     } catch (err) {
-      if (err instanceof ApiError) alert(`Failed to reorder: ${err.message}`);
+      if (err instanceof ApiError) alert(t('reorderFailed', { error: err.message }));
     }
   };
 
@@ -374,27 +378,27 @@ export default function NodesPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Pages"
-        description="Manage content pages with hierarchical structure"
+        title={t('title')}
+        description={t('description')}
         actions={
           <div className="flex gap-2">
             <Button variant="secondary" onClick={() => openDrawer('export')}>
               <svg className="w-4 h-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
               </svg>
-              Export
+              {tie('export')}
             </Button>
             <Button variant="secondary" onClick={() => openDrawer('import')}>
               <svg className="w-4 h-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
               </svg>
-              Import
+              {tie('import')}
             </Button>
             <Button onClick={() => { setParentIdForCreate(null); setShowCreateModal(true); }}>
               <svg className="w-4 h-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
               </svg>
-              New Page
+              {t('new')}
             </Button>
           </div>
         }
@@ -416,16 +420,16 @@ export default function NodesPage() {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
               </svg>
             }
-            title="No pages yet"
-            description="Get started by creating your first page"
-            action={<Button onClick={() => setShowCreateModal(true)}>Create Page</Button>}
+            title={t('emptyTitle')}
+            description={t('emptyText')}
+            action={<Button onClick={() => setShowCreateModal(true)}>{t('create')}</Button>}
           />
         </Card>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <Card padding="sm" className="lg:col-span-1 max-h-[calc(100vh-200px)] overflow-y-auto">
             <div className="p-3 border-b border-gray-200 mb-2 flex items-center justify-between">
-              <h2 className="text-sm font-medium text-gray-900">Page Tree</h2>
+              <h2 className="text-sm font-medium text-gray-900">{t('tree')}</h2>
               <div className="flex items-center gap-2">
                 {isExportSelecting && selectedForExport.size > 0 && (
                   <button
@@ -433,7 +437,7 @@ export default function NodesPage() {
                     onClick={() => openDrawer('export')}
                     className="text-xs bg-blue-600 text-white px-2 py-1 rounded-md hover:bg-blue-700"
                   >
-                    Export {selectedForExport.size}
+                    {t('exportCount', { count: selectedForExport.size })}
                   </button>
                 )}
                 <button
@@ -445,7 +449,7 @@ export default function NodesPage() {
                       : 'border-gray-200 text-gray-500 hover:border-gray-300 hover:text-gray-700'
                   }`}
                 >
-                  {isExportSelecting ? 'Cancel' : 'Select'}
+                  {isExportSelecting ? tc('cancel') : tie('select')}
                 </button>
               </div>
             </div>
@@ -483,7 +487,7 @@ export default function NodesPage() {
                   <svg className="mx-auto h-12 w-12 text-gray-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                   </svg>
-                  <p className="mt-2 text-sm">Select a page to view details</p>
+                  <p className="mt-2 text-sm">{t('chooseOne')}</p>
                 </div>
               </div>
             )}
@@ -494,7 +498,7 @@ export default function NodesPage() {
       <Modal
         isOpen={showCreateModal}
         onClose={() => { setShowCreateModal(false); setParentIdForCreate(null); }}
-        title="Create Page"
+        title={t('create')}
         size="3xl"
       >
         <NodeForm
@@ -509,7 +513,7 @@ export default function NodesPage() {
       <Modal
         isOpen={!!editingNode}
         onClose={() => setEditingNode(null)}
-        title="Edit Page"
+        title={t('edit')}
         size="3xl"
       >
         {editingNode && (
@@ -533,12 +537,7 @@ export default function NodesPage() {
         record="page"
         importColumns={NODE_IMPORT_COLUMNS}
         templateRows={NODE_IMPORT_TEMPLATE_ROWS}
-        formatNote={
-          <>
-            An empty cell keeps the stored value; a cell with only <strong>{CLEAR_CELL}</strong> clears it (parent,
-            entity, group, type, texts and image).
-          </>
-        }
+        formatNote={t.rich('importNote', { clear: CLEAR_CELL, strong: (chunks) => <strong>{chunks}</strong> })}
         onImport={handleImport}
         exportColumns={NODE_EXPORT_COLUMNS}
         onExport={handleExport}

@@ -10,6 +10,7 @@ import {
   MAX_LIST_RESULTS,
   refuseDeleteInUse,
   EventBusService,
+  apiError,
 } from '@app/shared';
 import type { CreateNodeTypeDto, UpdateNodeTypeDto } from '@app/shared';
 import { NodeType } from '@prisma/client';
@@ -40,7 +41,7 @@ export class NodeTypeService {
 
     if (existing) {
       throw new ConflictException(
-        `Node type with key '${dto.key}' already exists`,
+        apiError('nodeTypeKeyTaken', { key: dto.key }),
       );
     }
 
@@ -74,7 +75,7 @@ export class NodeTypeService {
     });
 
     if (!nodeType) {
-      throw new NotFoundException(`Node type with ID '${id}' not found`);
+      throw new NotFoundException(apiError('nodeTypeNotFound'));
     }
 
     return nodeType;
@@ -100,7 +101,7 @@ export class NodeTypeService {
       });
       if (existing) {
         throw new ConflictException(
-          `Node type with key '${dto.key}' already exists`,
+          apiError('nodeTypeKeyTaken', { key: dto.key }),
         );
       }
     }

@@ -144,6 +144,16 @@ export const API_ERRORS = {
   valueAlreadyAssigned:
     'This attribute value is already assigned to this entity',
   valueNotAssigned: 'This attribute value is not assigned to this entity',
+
+  // Pages
+  nodeNotFound: 'Node not found',
+  parentNodeNotFound: 'Parent node not found',
+  nodeGroupNotFound: 'NodeGroup not found',
+  nodeTypeNotFound: 'NodeType not found',
+  nodeSlugTaken: "Node with slug '{slug}' already exists",
+  nodeIntoItself:
+    'A node cannot be moved under itself or one of its descendants',
+  nodeTypeKeyTaken: "Node type with key '{key}' already exists",
 } as const;
 
 export type ApiErrorCode = keyof typeof API_ERRORS;

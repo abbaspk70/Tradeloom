@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useTranslations } from 'use-intl';
 import type { Node, NodeGroup, NodeType, CreateNodeData } from '@/types';
 import { Button, ImageInput, RichTextEditor, stripTrailingEmptyBlocks } from '@/components/ui';
 import { EntityPicker } from '@/components/entities/EntityPicker';
@@ -15,6 +16,9 @@ interface NodeFormProps {
 }
 
 export function NodeForm({ node, parentId, nodeGroups = [], nodeTypes = [], onSubmit, onCancel }: NodeFormProps) {
+  const t = useTranslations('pages.form');
+  const tk = useTranslations('catalog');
+  const tc = useTranslations('common');
   const [formData, setFormData] = useState({
     name: node?.name || '',
     slug: node?.slug || '',
@@ -64,7 +68,7 @@ export function NodeForm({ node, parentId, nodeGroups = [], nodeTypes = [], onSu
         seoDescription: formData.seoDescription || null,
       });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'An error occurred');
+      setError(err instanceof Error ? err.message : tc('unexpectedError'));
     } finally {
       setIsLoading(false);
     }
@@ -83,9 +87,9 @@ export function NodeForm({ node, parentId, nodeGroups = [], nodeTypes = [], onSu
       {/* Tabs */}
       <div className="border-b border-gray-200">
         <div className="flex gap-1">
-          <button type="button" className={tabClass('basic')} onClick={() => setActiveTab('basic')}>Basic</button>
-          <button type="button" className={tabClass('content')} onClick={() => setActiveTab('content')}>Content</button>
-          <button type="button" className={tabClass('seo')} onClick={() => setActiveTab('seo')}>SEO</button>
+          <button type="button" className={tabClass('basic')} onClick={() => setActiveTab('basic')}>{t('basic')}</button>
+          <button type="button" className={tabClass('content')} onClick={() => setActiveTab('content')}>{t('content')}</button>
+          <button type="button" className={tabClass('seo')} onClick={() => setActiveTab('seo')}>{t('seo')}</button>
         </div>
       </div>
 
@@ -95,35 +99,35 @@ export function NodeForm({ node, parentId, nodeGroups = [], nodeTypes = [], onSu
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label htmlFor="node-form-name" className={labelClass}>Name *</label>
-              <input id="node-form-name" type="text" required value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} className={inputClass} placeholder="Page name" />
+              <label htmlFor="node-form-name" className={labelClass}>{tk('nameRequired')}</label>
+              <input id="node-form-name" type="text" required value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} className={inputClass} placeholder={t('namePlaceholder')} />
             </div>
             <div>
-              <label htmlFor="node-form-slug-optional" className={labelClass}>Slug <span className="text-gray-500">(optional)</span></label>
-              <input id="node-form-slug-optional" type="text" value={formData.slug} onChange={(e) => setFormData({ ...formData, slug: e.target.value })} className={inputClass} placeholder="auto-generated" />
+              <label htmlFor="node-form-slug-optional" className={labelClass}>{tk('slug')} <span className="text-gray-500">{t('optional')}</span></label>
+              <input id="node-form-slug-optional" type="text" value={formData.slug} onChange={(e) => setFormData({ ...formData, slug: e.target.value })} className={inputClass} placeholder={tk('slugPlaceholder')} />
             </div>
           </div>
 
           <div className="grid grid-cols-3 gap-4">
             <div>
-              <label htmlFor="node-form-entity" className={labelClass}>Entity</label>
+              <label htmlFor="node-form-entity" className={labelClass}>{t('entity')}</label>
               <EntityPicker id="node-form-entity"
                 value={formData.entityId}
                 onChange={(entity) => setFormData({ ...formData, entityId: entity?.id ?? '' })}
-                placeholder="None"
+                placeholder={t('noEntity')}
               />
             </div>
             <div>
-              <label htmlFor="node-form-page-group" className={labelClass}>Page Group</label>
+              <label htmlFor="node-form-page-group" className={labelClass}>{t('group')}</label>
               <select id="node-form-page-group" value={formData.nodeGroupId} onChange={(e) => setFormData({ ...formData, nodeGroupId: e.target.value })} className={inputClass}>
-                <option value="">None</option>
+                <option value="">{t('none')}</option>
                 {nodeGroups.map((ng) => (<option key={ng.id} value={ng.id}>{ng.name}</option>))}
               </select>
             </div>
             <div>
-              <label htmlFor="node-form-page-type" className={labelClass}>Page Type</label>
+              <label htmlFor="node-form-page-type" className={labelClass}>{t('type')}</label>
               <select id="node-form-page-type" value={formData.nodeTypeId} onChange={(e) => setFormData({ ...formData, nodeTypeId: e.target.value })} className={inputClass}>
-                <option value="">None</option>
+                <option value="">{t('none')}</option>
                 {nodeTypes.map((nt) => (<option key={nt.id} value={nt.id}>{nt.label}</option>))}
               </select>
             </div>
@@ -132,15 +136,15 @@ export function NodeForm({ node, parentId, nodeGroups = [], nodeTypes = [], onSu
           <div className="flex gap-6">
             <label className="flex items-center gap-2">
               <input type="checkbox" checked={formData.isActive} onChange={(e) => setFormData({ ...formData, isActive: e.target.checked })} className="rounded border-gray-300 text-blue-600 focus:ring-blue-500" />
-              <span className="text-sm text-gray-700">Active</span>
+              <span className="text-sm text-gray-700">{tk('active')}</span>
             </label>
             <label className="flex items-center gap-2">
               <input type="checkbox" checked={formData.isMenuItem} onChange={(e) => setFormData({ ...formData, isMenuItem: e.target.checked })} className="rounded border-gray-300 text-blue-600 focus:ring-blue-500" />
-              <span className="text-sm text-gray-700">Menu Item</span>
+              <span className="text-sm text-gray-700">{t('menuItem')}</span>
             </label>
             <label className="flex items-center gap-2">
               <input type="checkbox" checked={formData.isPrimary} onChange={(e) => setFormData({ ...formData, isPrimary: e.target.checked })} className="rounded border-gray-300 text-blue-600 focus:ring-blue-500" />
-              <span className="text-sm text-gray-700">Primary</span>
+              <span className="text-sm text-gray-700">{t('primary')}</span>
             </label>
           </div>
         </div>
@@ -150,17 +154,17 @@ export function NodeForm({ node, parentId, nodeGroups = [], nodeTypes = [], onSu
       {activeTab === 'content' && (
         <div className="space-y-4">
           <div>
-            <label htmlFor="node-form-title" className={labelClass}>Title</label>
-            <input id="node-form-title" type="text" value={formData.title} onChange={(e) => setFormData({ ...formData, title: e.target.value })} className={inputClass} placeholder="Page title" />
+            <label htmlFor="node-form-title" className={labelClass}>{t('title')}</label>
+            <input id="node-form-title" type="text" value={formData.title} onChange={(e) => setFormData({ ...formData, title: e.target.value })} className={inputClass} placeholder={t('titlePlaceholder')} />
           </div>
 
           <div>
-            <label htmlFor="node-form-short-description" className={labelClass}>Short Description</label>
-            <textarea id="node-form-short-description" value={formData.shortDescription} onChange={(e) => setFormData({ ...formData, shortDescription: e.target.value })} className={inputClass} rows={2} placeholder="Brief description..." />
+            <label htmlFor="node-form-short-description" className={labelClass}>{t('shortDescription')}</label>
+            <textarea id="node-form-short-description" value={formData.shortDescription} onChange={(e) => setFormData({ ...formData, shortDescription: e.target.value })} className={inputClass} rows={2} placeholder={t('shortDescriptionPlaceholder')} />
           </div>
 
           <div>
-            <span id="node-form-description" className={labelClass}>Description</span>
+            <span id="node-form-description" className={labelClass}>{t('description')}</span>
             <RichTextEditor labelledBy="node-form-description"
               value={formData.descriptionHtml}
               onChange={(html) => setFormData({ ...formData, descriptionHtml: html })}
@@ -169,15 +173,15 @@ export function NodeForm({ node, parentId, nodeGroups = [], nodeTypes = [], onSu
           </div>
 
           <ImageInput
-            label="Image"
+            label={t('image')}
             folder="nodes"
-            emptyHint="Empty: the store shows its entity's image."
+            emptyHint={t('imageEmpty')}
             value={formData.image}
             onChange={(image) => setFormData({ ...formData, image })}
           />
           <div>
-            <label htmlFor="node-form-image-alt-text" className={labelClass}>Image Alt Text</label>
-            <input id="node-form-image-alt-text" type="text" value={formData.imageAltText} onChange={(e) => setFormData({ ...formData, imageAltText: e.target.value })} className={inputClass} placeholder="Image description" />
+            <label htmlFor="node-form-image-alt-text" className={labelClass}>{t('altText')}</label>
+            <input id="node-form-image-alt-text" type="text" value={formData.imageAltText} onChange={(e) => setFormData({ ...formData, imageAltText: e.target.value })} className={inputClass} placeholder={t('altTextPlaceholder')} />
           </div>
         </div>
       )}
@@ -186,13 +190,13 @@ export function NodeForm({ node, parentId, nodeGroups = [], nodeTypes = [], onSu
       {activeTab === 'seo' && (
         <div className="space-y-4">
           <div>
-            <label htmlFor="node-form-seo-title" className={labelClass}>SEO Title</label>
-            <input id="node-form-seo-title" type="text" value={formData.seoTitle} onChange={(e) => setFormData({ ...formData, seoTitle: e.target.value })} className={inputClass} placeholder="Search engine title" />
+            <label htmlFor="node-form-seo-title" className={labelClass}>{t('seoTitle')}</label>
+            <input id="node-form-seo-title" type="text" value={formData.seoTitle} onChange={(e) => setFormData({ ...formData, seoTitle: e.target.value })} className={inputClass} placeholder={t('seoTitlePlaceholder')} />
           </div>
 
           <div>
-            <label htmlFor="node-form-seo-description" className={labelClass}>SEO Description</label>
-            <textarea id="node-form-seo-description" value={formData.seoDescription} onChange={(e) => setFormData({ ...formData, seoDescription: e.target.value })} className={inputClass} rows={3} placeholder="Search engine description..." />
+            <label htmlFor="node-form-seo-description" className={labelClass}>{t('seoDescription')}</label>
+            <textarea id="node-form-seo-description" value={formData.seoDescription} onChange={(e) => setFormData({ ...formData, seoDescription: e.target.value })} className={inputClass} rows={3} placeholder={t('seoDescriptionPlaceholder')} />
           </div>
         </div>
       )}
@@ -200,8 +204,8 @@ export function NodeForm({ node, parentId, nodeGroups = [], nodeTypes = [], onSu
       </div>
 
       <div className="flex justify-end gap-3 pt-4 border-t border-gray-200">
-        <Button type="button" variant="secondary" onClick={onCancel}>Cancel</Button>
-        <Button type="submit" isLoading={isLoading}>{node ? 'Update' : 'Create'}</Button>
+        <Button type="button" variant="secondary" onClick={onCancel}>{tc('cancel')}</Button>
+        <Button type="submit" isLoading={isLoading}>{node ? tk('update') : tk('create')}</Button>
       </div>
     </form>
   );

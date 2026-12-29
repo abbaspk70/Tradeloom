@@ -5,6 +5,7 @@ import {
   MAX_LIST_RESULTS,
   refuseDeleteInUse,
   EventBusService,
+  apiError,
 } from '@app/shared';
 import type {
   CreateNodeGroupDto,
@@ -60,7 +61,7 @@ export class NodeGroupService {
     });
 
     if (!group) {
-      throw new NotFoundException('NodeGroup not found');
+      throw new NotFoundException(apiError('nodeGroupNotFound'));
     }
 
     return group;

@@ -1,6 +1,6 @@
 # The dashboard's languages
 
-Noted 2026-12-29 (Known Debt → Dashboard language). Status: **step 1 built 2026-12-29**, step 2 built 2026-12-29 (2a the Chat screens, 2b Settings), step 3 built 2026-12-29 (Tradeloom's emails to the shop), step 4 built 2026-12-29 (error codes), step 5a built 2026-12-29 (Entities); not deployed.
+Noted 2026-12-29 (Known Debt → Dashboard language). Status: **step 1 built 2026-12-29**, step 2 built 2026-12-29 (2a the Chat screens, 2b Settings), step 3 built 2026-12-29 (Tradeloom's emails to the shop), step 4 built 2026-12-29 (error codes), step 5a built 2026-12-29 (Entities), step 5b built 2026-12-29 (Pages); not deployed.
 
 ## Problem
 
@@ -133,6 +133,9 @@ too, and reworded while their screens are moved, not in a separate pass first.
    `deleteInUse` (`refuseDeleteInUse(count, lookup, by)`, named kinds) and
    `deleteNeedsCascade`. Still English after 5a: the trade-in and entity-draft errors (their
    screens move later) and an import's row errors from the server.
+   **5b built 2026-12-29**: the Pages screen (tree, details, form, the drawer for pages), Page
+   types and Page groups; node-service's page, type and group errors carry codes (the content
+   drafts' errors move with 5d).
 6. Later or never: the full plan's integration screens; the owner area (the operator only)
    may stay English.
 

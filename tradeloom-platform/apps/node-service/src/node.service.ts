@@ -29,6 +29,7 @@ import {
   imageToSave,
   isTenantImage,
   wouldCreateParentCycle,
+  apiError,
 } from '@app/shared';
 import type {
   CreateNodeDto,
@@ -150,7 +151,7 @@ export class NodeService {
     });
 
     if (existingNode) {
-      throw new ConflictException(`Node with slug '${slug}' already exists`);
+      throw new ConflictException(apiError('nodeSlugTaken', { slug }));
     }
 
     // Validate parentId if provided
@@ -159,7 +160,7 @@ export class NodeService {
         where: { id: dto.parentId, tenantId },
       });
       if (!parent) {
-        throw new NotFoundException('Parent node not found');
+        throw new NotFoundException(apiError('parentNodeNotFound'));
       }
     }
 
@@ -169,7 +170,7 @@ export class NodeService {
         where: { id: dto.entityId, tenantId },
       });
       if (!entity) {
-        throw new NotFoundException('Entity not found');
+        throw new NotFoundException(apiError('entityNotFound'));
       }
     }
 
@@ -179,7 +180,7 @@ export class NodeService {
         where: { id: dto.nodeGroupId, tenantId },
       });
       if (!group) {
-        throw new NotFoundException('NodeGroup not found');
+        throw new NotFoundException(apiError('nodeGroupNotFound'));
       }
     }
 
@@ -189,7 +190,7 @@ export class NodeService {
         where: { id: dto.nodeTypeId, tenantId },
       });
       if (!nodeType) {
-        throw new NotFoundException('NodeType not found');
+        throw new NotFoundException(apiError('nodeTypeNotFound'));
       }
     }
 
@@ -265,7 +266,7 @@ export class NodeService {
     });
 
     if (!node) {
-      throw new NotFoundException('Node not found');
+      throw new NotFoundException(apiError('nodeNotFound'));
     }
 
     return node;
@@ -312,7 +313,7 @@ export class NodeService {
       });
       if (existing) {
         throw new ConflictException(
-          `Node with slug '${dto.slug}' already exists`,
+          apiError('nodeSlugTaken', { slug: dto.slug }),
         );
       }
     }
@@ -324,7 +325,7 @@ export class NodeService {
           where: { id: dto.parentId, tenantId },
         });
         if (!parent) {
-          throw new NotFoundException('Parent node not found');
+          throw new NotFoundException(apiError('parentNodeNotFound'));
         }
         // A loop would drop the node and its subtree out of the tree
         if (
@@ -332,9 +333,7 @@ export class NodeService {
             this.parentOf(tenantId, nodeId),
           )
         ) {
-          throw new ConflictException(
-            'A node cannot be moved under itself or one of its descendants',
-          );
+          throw new ConflictException(apiError('nodeIntoItself'));
         }
       }
     }
@@ -349,7 +348,7 @@ export class NodeService {
         where: { id: dto.entityId, tenantId },
       });
       if (!entity) {
-        throw new NotFoundException('Entity not found');
+        throw new NotFoundException(apiError('entityNotFound'));
       }
     }
 
@@ -363,7 +362,7 @@ export class NodeService {
         where: { id: dto.nodeGroupId, tenantId },
       });
       if (!group) {
-        throw new NotFoundException('NodeGroup not found');
+        throw new NotFoundException(apiError('nodeGroupNotFound'));
       }
     }
 
@@ -377,7 +376,7 @@ export class NodeService {
         where: { id: dto.nodeTypeId, tenantId },
       });
       if (!nodeType) {
-        throw new NotFoundException('NodeType not found');
+        throw new NotFoundException(apiError('nodeTypeNotFound'));
       }
     }
 

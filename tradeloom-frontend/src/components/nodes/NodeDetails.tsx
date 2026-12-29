@@ -1,9 +1,12 @@
 'use client';
 
 import React from 'react';
+import { useTranslations } from 'use-intl';
 import type { Node, Entity, NodeGroup } from '@/types';
 import { Button, Thumbnail } from '@/components/ui';
 import { safeHtml } from '@/lib/safe-html';
+import { useLocaleTag } from '@/i18n/use-locale-tag';
+import { SHOP_TIME_ZONE } from '@/lib/shop-time';
 
 interface NodeDetailsProps {
   node: Node;
@@ -16,6 +19,10 @@ interface NodeDetailsProps {
 }
 
 export function NodeDetails({ node, childCount, entity, nodeGroup, onEdit, onDelete, onAddChild }: NodeDetailsProps) {
+  const t = useTranslations('pages.details');
+  const tk = useTranslations('catalog');
+  const localeTag = useLocaleTag();
+  const day = (iso: string) => new Date(iso).toLocaleDateString(localeTag, { timeZone: SHOP_TIME_ZONE });
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -38,13 +45,13 @@ export function NodeDetails({ node, childCount, entity, nodeGroup, onEdit, onDel
         </div>
         <div className="flex gap-2">
           <Button variant="secondary" size="sm" onClick={onAddChild}>
-            Add Child
+            {t('addChild')}
           </Button>
           <Button variant="secondary" size="sm" onClick={onEdit}>
-            Edit
+            {tk('edit')}
           </Button>
           <Button variant="danger" size="sm" onClick={onDelete}>
-            Delete
+            {tk('delete')}
           </Button>
         </div>
       </div>
@@ -52,16 +59,16 @@ export function NodeDetails({ node, childCount, entity, nodeGroup, onEdit, onDel
       {/* Status badges */}
       <div className="flex flex-wrap gap-2">
         <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${node.isActive ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}`}>
-          {node.isActive ? 'Active' : 'Inactive'}
+          {node.isActive ? tk('active') : tk('inactive')}
         </span>
         {node.isMenuItem && (
           <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
-            Menu Item
+            {t('menuItem')}
           </span>
         )}
         {node.isPrimary && (
           <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-purple-100 text-purple-800">
-            Primary
+            {t('primary')}
           </span>
         )}
       </div>
@@ -69,22 +76,22 @@ export function NodeDetails({ node, childCount, entity, nodeGroup, onEdit, onDel
       {/* Details Grid */}
       <div className="grid grid-cols-2 gap-4">
         <div className="bg-gray-50 rounded-lg p-4">
-          <dt className="text-sm font-medium text-gray-500">Position</dt>
+          <dt className="text-sm font-medium text-gray-500">{t('position')}</dt>
           <dd className="mt-1 text-sm text-gray-900">{node.position}</dd>
         </div>
         <div className="bg-gray-50 rounded-lg p-4">
-          <dt className="text-sm font-medium text-gray-500">Children</dt>
+          <dt className="text-sm font-medium text-gray-500">{t('children')}</dt>
           <dd className="mt-1 text-sm text-gray-900">{childCount}</dd>
         </div>
         {entity && (
           <div className="bg-gray-50 rounded-lg p-4">
-            <dt className="text-sm font-medium text-gray-500">Entity</dt>
+            <dt className="text-sm font-medium text-gray-500">{t('entity')}</dt>
             <dd className="mt-1 text-sm text-gray-900">{entity.name}</dd>
           </div>
         )}
         {nodeGroup && (
           <div className="bg-gray-50 rounded-lg p-4">
-            <dt className="text-sm font-medium text-gray-500">Page Group</dt>
+            <dt className="text-sm font-medium text-gray-500">{t('group')}</dt>
             <dd className="mt-1 text-sm text-gray-900">{nodeGroup.name}</dd>
           </div>
         )}
@@ -93,7 +100,7 @@ export function NodeDetails({ node, childCount, entity, nodeGroup, onEdit, onDel
       {/* Short Description */}
       {node.shortDescription && (
         <div>
-          <h3 className="text-sm font-medium text-gray-900 mb-2">Short Description</h3>
+          <h3 className="text-sm font-medium text-gray-900 mb-2">{t('shortDescription')}</h3>
           <p className="text-sm text-gray-600 bg-gray-50 rounded-lg p-4">{node.shortDescription}</p>
         </div>
       )}
@@ -101,7 +108,7 @@ export function NodeDetails({ node, childCount, entity, nodeGroup, onEdit, onDel
       {/* Description HTML */}
       {node.descriptionHtml && (
         <div>
-          <h3 className="text-sm font-medium text-gray-900 mb-2">Description</h3>
+          <h3 className="text-sm font-medium text-gray-900 mb-2">{t('description')}</h3>
           <div 
             className="prose prose-sm max-w-none bg-gray-50 rounded-lg p-4"
             dangerouslySetInnerHTML={{ __html: safeHtml(node.descriptionHtml) }}
@@ -112,17 +119,17 @@ export function NodeDetails({ node, childCount, entity, nodeGroup, onEdit, onDel
       {/* SEO */}
       {(node.seoTitle || node.seoDescription) && (
         <div>
-          <h3 className="text-sm font-medium text-gray-900 mb-2">SEO</h3>
+          <h3 className="text-sm font-medium text-gray-900 mb-2">{t('seo')}</h3>
           <div className="bg-gray-50 rounded-lg p-4 space-y-2">
             {node.seoTitle && (
               <div>
-                <span className="text-xs text-gray-500">Title:</span>
+                <span className="text-xs text-gray-500">{t('seoTitle')}</span>
                 <p className="text-sm text-gray-900">{node.seoTitle}</p>
               </div>
             )}
             {node.seoDescription && (
               <div>
-                <span className="text-xs text-gray-500">Description:</span>
+                <span className="text-xs text-gray-500">{t('seoDescription')}</span>
                 <p className="text-sm text-gray-600">{node.seoDescription}</p>
               </div>
             )}
@@ -135,14 +142,14 @@ export function NodeDetails({ node, childCount, entity, nodeGroup, onEdit, onDel
         <div className="grid grid-cols-2 gap-4">
           {node.createdAt && (
             <div className="bg-gray-50 rounded-lg p-4">
-              <dt className="text-sm font-medium text-gray-500">Created</dt>
-              <dd className="mt-1 text-sm text-gray-900">{new Date(node.createdAt).toLocaleDateString()}</dd>
+              <dt className="text-sm font-medium text-gray-500">{t('created')}</dt>
+              <dd className="mt-1 text-sm text-gray-900">{day(node.createdAt)}</dd>
             </div>
           )}
           {node.updatedAt && (
             <div className="bg-gray-50 rounded-lg p-4">
-              <dt className="text-sm font-medium text-gray-500">Updated</dt>
-              <dd className="mt-1 text-sm text-gray-900">{new Date(node.updatedAt).toLocaleDateString()}</dd>
+              <dt className="text-sm font-medium text-gray-500">{t('updated')}</dt>
+              <dd className="mt-1 text-sm text-gray-900">{day(node.updatedAt)}</dd>
             </div>
           )}
         </div>

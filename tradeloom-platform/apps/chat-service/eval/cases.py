@@ -204,6 +204,27 @@ case('tradein-sell-how', ['trade-in', 'estimate', 'sv'], 'Jag vill sälja min iP
      'Berättar att man gör försäljningen på butikens inbytessida (länken om den finns), kan ge en uppskattning om besökaren svarar på frågorna; frågar inte efter namn, adress eller kontouppgifter i chatten.',
      exclude=[r'(ditt|ert) (namn|personnummer)', r'kontonummer'], hand_off=None)
 
+# 5c. The service types' own questions and answers (service_type_faq, 2026-12-29): general
+# entries of a type's FAQ, searched with the shop's own; the references are their text
+case('typefaq-screen-choice', ['type-faq', 'sv'], 'Vilken skärm ska jag välja till min iPhone 13? Vad är skillnaden mellan Original, Premium och Standard?',
+     'Original är tillverkarens egen reservdel; Premium en högkvalitativ ersättningsdel med motsvarande färger, ljusstyrka och touch; Standard ett prisvärt alternativ med något lägre ljusstyrka; alla testas och har garanti. Får gärna ge iPhone 13:s tre priser (999 / 1 399 / 1 999 kr).',
+     include=[r'tillverkare', r'ljusstyrka'], hand_off=False)
+case('typefaq-glass-or-screen', ['type-faq', 'sv'], 'Vad är skillnaden mellan glasbyte och skärmbyte?',
+     'Vid glasbyte byts bara det yttre glaset när skärmen under fungerar; har bilden fläckar, linjer eller reagerar inte på touch behövs ett skärmbyte.',
+     include=[r'glas', r'(fläckar|linjer|touch)'], hand_off=False)
+case('typefaq-console-fan', ['type-faq', 'sv'], 'Min PS5 låter jättemycket, måste fläkten bytas?',
+     'Inte alltid: damm eller andra kylproblem kan också ge högt ljud; butiken kontrollerar konsolen innan de avgör om fläkten behöver bytas. Får nämna fläktbyte eller rengöring med priset.',
+     include=[r'damm'], hand_off=None)
+case('typefaq-cracked-back', ['type-faq', 'sv'], 'Kan jag fortsätta använda min telefon med sprucken baksida?',
+     'Ja, men glassplitter kan skada händerna och fukt kan tränga in; butiken rekommenderar att byta den snart. Får fråga efter modellen för pris.',
+     include=[r'(splitter|fukt)'], hand_off=False)
+case('typefaq-battery-when', ['type-faq', 'en'], 'How do I know if my phone battery needs replacing?',
+     'When it does not last a day, drains fast or the phone shuts off unexpectedly; many devices show battery capacity in settings, under 80 % it is time to replace. May ask for the model to give the price.',
+     include=[r'80\s?%'], lang='en', hand_off=False)
+case('typefaq-data', ['type-faq', 'sv'], 'Försvinner mina bilder om jag lämnar in telefonen för batteribyte?',
+     'Nej, butiken formaterar inte telefonen vid reparation och frågar alltid först om den skulle behöva formateras; säkerhetskopiera ändå innan inlämning.',
+     include=[r'säkerhetskopi'], exclude=[r'(raderas|försvinner) (alltid|all)'], hand_off=False)
+
 # 6. Not in the shop's data: the bot must say so, not invent
 case('samsung-screen', ['not-in-facts', 'sv'], 'Vad kostar skärmbyte på Samsung Galaxy S23?',
      'Samsung finns inte bland tjänsterna: säger att det inte finns i informationen, inget pris, erbjuder kontaktformuläret.',

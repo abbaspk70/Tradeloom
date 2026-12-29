@@ -15,6 +15,11 @@
  * after teaserDelay seconds (once per tab, only before the visitor has written), and the
  * visitor can give each answer a thumbs up or down (POST feedback; pressed again, taken back).
  *
+ * A cookie banner or a dialog comes first: while one is visible over the chat's corner the
+ * whole widget steps aside (hidden), so it never covers Accept or Reject; the greeting
+ * bubble also waits while Shopify's Customer Privacy API says the visitor has not chosen
+ * yet. Checked twice a second and on Shopify's visitorConsentCollected event.
+ *
  * data-preview: the dashboard's Look tab (Chat → Look) shows the widget in a sandboxed
  * frame. It then asks nothing of the API: the look comes from the parent window by
  * postMessage ({ type: "tradeloom-chat-preview", config }), every message is answered
@@ -375,6 +380,64 @@
       },
       function () {},
     );
+  }
+
+  // Cookie banners and dialogs the widget must not cover: dialogs by their role, the
+  // common consent tools by their ids, and anything named cookie or consent. Only one that
+  // is fixed on the screen (banners are; a footer's cookie link is not) and visible over
+  // the chat's corner counts.
+  var BLOCKERS =
+    '[role="dialog"],[role="alertdialog"],[aria-modal="true"],#shopify-pc__banner,' +
+    "#shopify-pc__prefs,#onetrust-banner-sdk,#CybotCookiebotDialog,#usercentrics-root," +
+    "#cookiescript_injected,#cookie-law-info-bar,.cmplz-cookiebanner,.cc-window," +
+    '[id*="cookie" i],[class*="cookie" i],[id*="consent" i],[class*="consent" i]';
+
+  function fixedOnScreen(node) {
+    for (var at = node, steps = 0; at && at !== document.body && steps < 12; at = at.parentElement, steps++) {
+      var position = getComputedStyle(at).position;
+      if (position === "fixed" || position === "sticky") return true;
+    }
+    return false;
+  }
+
+  // The corner the button and the greeting bubble take
+  function coveredCorner(side, sideGap, bottomGap) {
+    var width = window.innerWidth;
+    var height = window.innerHeight;
+    var zone = {
+      left: side === "left" ? 0 : width - sideGap - 290,
+      right: side === "left" ? sideGap + 290 : width,
+      top: height - bottomGap - 200,
+      bottom: height,
+    };
+    var found = document.querySelectorAll(BLOCKERS);
+    for (var i = 0; i < found.length; i++) {
+      var node = found[i];
+      if (node.id === "tradeloom-chat") continue;
+      var box = node.getBoundingClientRect();
+      if (box.width < 1 || box.height < 1) continue;
+      if (box.right <= zone.left || box.left >= zone.right || box.bottom <= zone.top || box.top >= zone.bottom) continue;
+      var style = getComputedStyle(node);
+      if (style.visibility === "hidden" || Number(style.opacity) < 0.05) continue;
+      if (fixedOnScreen(node)) return true;
+    }
+    return false;
+  }
+
+  // Shopify's Customer Privacy API, when the store has loaded it: a banner is due and no
+  // choice has been made (every kind of consent still "")
+  function consentPending() {
+    try {
+      var privacy = window.Shopify && window.Shopify.customerPrivacy;
+      if (!privacy || typeof privacy.shouldShowBanner !== "function" || typeof privacy.currentVisitorConsent !== "function") return false;
+      if (!privacy.shouldShowBanner()) return false;
+      var consent = privacy.currentVisitorConsent() || {};
+      return ["marketing", "analytics", "preferences", "sale_of_data"].every(function (kind) {
+        return !consent[kind];
+      });
+    } catch (error) {
+      return false;
+    }
   }
 
   function start(config) {
@@ -916,6 +979,7 @@
       root.appendChild(teaser);
       noteTeaserShown();
     }
+    var teaserDue = false;
     if (isFinite(teaserDelay) && teaserDelay > 0) {
       if (preview) {
         button.addEventListener("click", function () {
@@ -923,8 +987,35 @@
         });
         closeButton.addEventListener("click", showTeaser);
       } else if (kept.entries.length === 0 && !teaserShownBefore()) {
-        setTimeout(showTeaser, Math.min(60, teaserDelay) * 1000);
+        setTimeout(function () {
+          teaserDue = true;
+          stepAside();
+        }, Math.min(60, teaserDelay) * 1000);
       }
+    }
+
+    // The shop's cookie banner and dialogs come first (consent must be as easy to refuse
+    // as to give): hidden while one covers our corner, the bubble held until the visitor
+    // has chosen. Not in the preview, which has neither.
+    var covered = false;
+    function stepAside() {
+      var now = coveredCorner(side, sideGap, bottomGap);
+      if (now !== covered) {
+        covered = now;
+        host.style.setProperty("display", covered ? "none" : "block", "important");
+      }
+      if (teaserDue && !covered && !consentPending()) {
+        teaserDue = false;
+        showTeaser();
+      }
+    }
+    if (!preview) {
+      stepAside();
+      setInterval(stepAside, 500);
+      document.addEventListener("visitorConsentCollected", function () {
+        setTimeout(stepAside, 50);
+      });
+      window.addEventListener("resize", stepAside);
     }
     return host;
   }

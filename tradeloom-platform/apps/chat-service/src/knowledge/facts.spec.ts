@@ -381,7 +381,7 @@ describe('tradeInFaqFacts', () => {
 describe('serviceTypeFaqFacts', () => {
   const type = (id: string, name: string, faq: unknown) => ({ id, name, faq });
 
-  it('makes a fact of a type’s own general entry, the type named and the device in general words', () => {
+  it('makes a fact of a type’s own general entry, the type named and the item in general words', () => {
     const [fact] = serviceTypeFaqFacts([
       type('st1', 'Skärmbyte', [
         {
@@ -396,7 +396,7 @@ describe('serviceTypeFaqFacts', () => {
       sourceId: undefined,
       groupId: null,
       title: 'Skärmbyte: Vad är skillnaden mellan Original och Standard?',
-      body: 'Original är tillverkarens egen del för the device.\nService types: Skärmbyte',
+      body: 'Original är tillverkarens egen del för the item.\nService types: Skärmbyte',
     });
   });
 
@@ -420,7 +420,7 @@ describe('serviceTypeFaqFacts', () => {
         body: 'Nej, drop-in.\nService types: Skärmbyte, Batteribyte',
       }),
       expect.objectContaining({
-        title: 'Försvinner min data vid the repair?',
+        title: 'Försvinner min data vid the service?',
       }),
     ]);
     expect(serviceTypeFaqFacts(types).map((fact) => fact.sourceId)).toEqual(

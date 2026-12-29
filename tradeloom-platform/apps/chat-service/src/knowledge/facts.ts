@@ -343,7 +343,7 @@ export interface ServiceTypeFaqSource {
   faq: unknown;
 }
 
-// What a general entry may name: the type itself, and the device in general words (an
+// What a general entry may name: the type itself, and the item in general words (an
 // entry about one repair's price, time, warranty or option is the service's own fact)
 const GENERAL_PLACEHOLDERS = new Set(['template_name', 'entity_name']);
 // A trade-in entry may name the device in general words only
@@ -372,7 +372,7 @@ const generalEntries = (
  * repair page of a type), one fact per distinct entry: several types with the same entry
  * ("Behöver jag boka tid?" on 16 of them) give one fact naming them, so a search is not
  * filled with copies. One type's entry: "Skärmbyte: Vad är skillnaden …?", its name in
- * {template_name}; a shared one says "the repair". {entity_name} becomes "the device".
+ * {template_name}; a shared one says "the service". {entity_name} becomes "the item".
  * An entry naming any other placeholder ({price}, {duration}, {warranty}, {variant_name},
  * an attribute) is about one repair and left out: the services' facts have those values.
  * The id is the entry's text, so the same text keeps its row's id across rebuilds.
@@ -391,8 +391,8 @@ export function serviceTypeFaqFacts(
   }
   return [...byText.entries()].map(([key, { entry, types }]) => {
     const values = {
-      template_name: types.length === 1 ? types[0] : 'the repair',
-      entity_name: 'the device',
+      template_name: types.length === 1 ? types[0] : 'the service',
+      entity_name: 'the item',
     };
     const question = fillPlaceholders(entry.question, values);
     return {

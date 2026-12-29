@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { PrismaService, capped, MAX_LIST_RESULTS } from '@app/shared';
+import { PrismaService, capped, MAX_LIST_RESULTS, apiError } from '@app/shared';
 import { MappingSet, Prisma } from '@prisma/client';
 import type { Provider } from '@app/shared';
 
@@ -59,7 +59,7 @@ export class MappingSetService {
       },
     });
     if (!mappingSet) {
-      throw new NotFoundException(`Mapping set ${id} not found`);
+      throw new NotFoundException(apiError('mappingSetNotFound'));
     }
     return mappingSet;
   }

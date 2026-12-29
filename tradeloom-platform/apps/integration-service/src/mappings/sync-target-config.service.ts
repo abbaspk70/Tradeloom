@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { PrismaService, capped, MAX_LIST_RESULTS } from '@app/shared';
+import { PrismaService, capped, MAX_LIST_RESULTS, apiError } from '@app/shared';
 import type {
   Provider,
   CreateSyncTargetConfigBody,
@@ -34,7 +34,7 @@ export class SyncTargetConfigService {
       where: { id, tenantId },
     });
     if (!config) {
-      throw new NotFoundException(`SyncTargetConfig ${id} not found`);
+      throw new NotFoundException(apiError('syncTargetConfigNotFound'));
     }
     return config;
   }

@@ -1,6 +1,6 @@
 # The dashboard's languages
 
-Noted 2026-12-29 (Known Debt → Dashboard language). Status: **step 1 built 2026-12-29**, step 2 built 2026-12-29 (2a the Chat screens, 2b Settings), step 3 built 2026-12-29 (Tradeloom's emails to the shop), step 4 built 2026-12-29 (error codes), step 5a built 2026-12-29 (Entities), step 5b built 2026-12-29 (Pages), step 5c built 2026-12-29 (Services), step 5d built 2026-12-29 (Drafts), step 6a built 2026-12-29 (Trade-in, Connect Claude), step 6b built 2026-12-29 (Integrations: connections and syncs); not deployed.
+Noted 2026-12-29 (Known Debt → Dashboard language). Status: **step 1 built 2026-12-29**, step 2 built 2026-12-29 (2a the Chat screens, 2b Settings), step 3 built 2026-12-29 (Tradeloom's emails to the shop), step 4 built 2026-12-29 (error codes), step 5a built 2026-12-29 (Entities), step 5b built 2026-12-29 (Pages), step 5c built 2026-12-29 (Services), step 5d built 2026-12-29 (Drafts), step 6a built 2026-12-29 (Trade-in, Connect Claude), step 6b built 2026-12-29 (Integrations: connections and syncs), step 6c built 2026-12-29 (field mappings, target settings); not deployed.
 
 ## Problem
 
@@ -174,6 +174,16 @@ too, and reworded while their screens are moved, not in a separate pass first.
    unsync cannot delete). Still English after 6b, by design: the integration log's messages
    and a failed job's reason (written by the sync, read when debugging), queue names, and the
    store's own words (target types such as `metaobject`, platform names).
+   **6c built 2026-12-29**: field mappings (the list, the form with its rows, the
+   not-yet-mapped list, the page type filter and the preview) and the Shopify connection's
+   Target settings tab with the template check; record kinds and store targets (product,
+   metaobject, collection, menu, file) are named in the reader's language on these screens
+   (`useIntegrationLabels`). Errors coded: field mappings, a row and a target setting not
+   found, the preview's connection not found. Still English after 6c, by design: the field
+   names and conversions integration-service lists (Tradeloom's source fields, the store's
+   fields such as Product Type, the conversions and their descriptions), the preview's
+   per-field errors and notes, and why the theme's templates cannot be listed (the
+   server's reason; the sentence around it is translated).
 
 Each step: the screens moved, checked in a browser in both languages, no English left in
 the Swedish screens of that step.

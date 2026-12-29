@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'use-intl';
 import { matchSourceField } from '@tradeloom/contracts';
 import type { FieldDefinitionResponse } from '@/lib/api';
 
@@ -23,6 +24,7 @@ export function UnmappedTargetFields({
   mappedTargetKeys,
   onAdd,
 }: UnmappedTargetFieldsProps) {
+  const t = useTranslations('integrationMappings.unmapped');
   const [isOpen, setIsOpen] = useState(true);
   const sourceKeys = sourceFields.map((f) => f.key);
   const unmapped = targetFields
@@ -34,13 +36,14 @@ export function UnmappedTargetFields({
     <div className="mt-4 rounded-lg border border-dashed border-gray-300">
       <button
         type="button"
+        aria-expanded={isOpen}
         onClick={() => setIsOpen(!isOpen)}
         className="flex w-full items-center justify-between px-3 py-2 text-left"
       >
         <span className="text-xs font-semibold uppercase tracking-wide text-gray-600">
-          Not mapped yet ({unmapped.length})
+          {t('title', { count: unmapped.length })}
         </span>
-        <span className="text-xs text-gray-500">{isOpen ? 'Hide' : 'Show'}</span>
+        <span className="text-xs text-gray-500">{isOpen ? t('hide') : t('show')}</span>
       </button>
       {isOpen && (
         <ul className="divide-y divide-gray-100 border-t border-gray-200">
@@ -54,7 +57,7 @@ export function UnmappedTargetFields({
                 <div className="col-span-5 min-w-0">
                   <span className="text-gray-900">{target.label}</span>
                   {target.required && (
-                    <span className="ml-2 rounded bg-red-50 px-1.5 py-0.5 text-xs font-medium text-red-700">required</span>
+                    <span className="ml-2 rounded bg-red-50 px-1.5 py-0.5 text-xs font-medium text-red-700">{t('required')}</span>
                   )}
                   {target.providerType && (
                     <span className="ml-2 text-xs text-gray-500">{target.providerType}</span>
@@ -67,16 +70,17 @@ export function UnmappedTargetFields({
                       {source.label}
                     </>
                   ) : (
-                    <span className="text-gray-500">no match by name, pick a source</span>
+                    <span className="text-gray-500">{t('noMatch')}</span>
                   )}
                 </div>
                 <div className="col-span-2 text-right">
                   <button
                     type="button"
                     onClick={() => onAdd(target.key, source?.key)}
+                    aria-label={t('addField', { field: target.label })}
                     className="rounded-md px-2 py-1 text-xs font-medium text-blue-700 hover:bg-blue-50"
                   >
-                    Add
+                    {t('add')}
                   </button>
                 </div>
               </li>

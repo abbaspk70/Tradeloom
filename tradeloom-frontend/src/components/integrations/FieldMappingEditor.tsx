@@ -1,6 +1,7 @@
 'use client';
 
 import { useId } from 'react';
+import { useTranslations } from 'use-intl';
 import { Button } from '@/components/ui';
 import type { FieldDefinitionResponse, TransformerResponse } from '@/lib/api';
 import { FieldMappingRow, withTargetField } from './FieldMappingRow';
@@ -29,6 +30,7 @@ export function FieldMappingEditor({
   areFieldsReady,
 }: FieldMappingEditorProps) {
   const formId = useId(); // Stable ID for generating unique keys
+  const t = useTranslations('integrationMappings.editor');
 
   const addFieldMapping = () => {
     onChange([
@@ -83,7 +85,7 @@ export function FieldMappingEditor({
     const groups: FieldGroup[] = [];
     const seen = new Map<string, FieldDefinitionResponse[]>();
     for (const f of sourceFields) {
-      const g = f.group || 'Other';
+      const g = f.group || t('otherGroup');
       if (!seen.has(g)) {
         const arr: FieldDefinitionResponse[] = [];
         seen.set(g, arr);
@@ -101,10 +103,10 @@ export function FieldMappingEditor({
     const groups: FieldGroup[] = [];
 
     if (standardFields.length > 0) {
-      groups.push({ label: 'Standard Fields', fields: standardFields });
+      groups.push({ label: t('standardFields'), fields: standardFields });
     }
     if (metafields.length > 0) {
-      groups.push({ label: 'Metafields (Custom)', fields: metafields });
+      groups.push({ label: t('metafields'), fields: metafields });
     }
 
     return groups;
@@ -114,7 +116,7 @@ export function FieldMappingEditor({
     <div>
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
-          <h4 className="text-sm font-semibold text-gray-900 uppercase tracking-wide">Field Mappings</h4>
+          <h4 className="text-sm font-semibold text-gray-900 uppercase tracking-wide">{t('title')}</h4>
           {visibleMappings.length > 0 && (
             <span className="inline-flex items-center justify-center px-2 py-0.5 text-xs font-medium text-blue-700 bg-blue-100 rounded-full">
               {visibleMappings.length}
@@ -122,7 +124,7 @@ export function FieldMappingEditor({
           )}
         </div>
         <Button onClick={addFieldMapping} size="sm" disabled={!areFieldsReady}>
-          + Add Field
+          {t('add')}
         </Button>
       </div>
 
@@ -131,8 +133,8 @@ export function FieldMappingEditor({
           <svg className="w-10 h-10 text-gray-300 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
           </svg>
-          <p className="text-sm text-gray-500">No field mappings yet</p>
-          <p className="text-xs text-gray-500 mt-1">Click &quot;+ Add Field&quot; to map source fields to target fields</p>
+          <p className="text-sm text-gray-500">{t('none')}</p>
+          <p className="text-xs text-gray-500 mt-1">{t('noneHint')}</p>
         </div>
       ) : (
         <div className="space-y-2 relative">
@@ -141,16 +143,16 @@ export function FieldMappingEditor({
             <div className="absolute inset-0 bg-white/70 z-10 flex items-center justify-center rounded-lg backdrop-blur-[1px]">
               <div className="flex items-center gap-2 px-4 py-2 bg-white rounded-lg shadow-sm border border-gray-200 text-sm text-gray-600">
                 <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"></div>
-                Loading field definitions...
+                {t('loading')}
               </div>
             </div>
           )}
 
           {/* Column headers */}
           <div className="grid grid-cols-12 gap-3 items-center px-3 pb-1">
-            <div className="col-span-4 text-xs font-medium text-gray-500 uppercase tracking-wider">Source Field</div>
-            <div className="col-span-4 text-xs font-medium text-gray-500 uppercase tracking-wider">Target Field</div>
-            <div className="col-span-3 text-xs font-medium text-gray-500 uppercase tracking-wider">Transformer</div>
+            <div className="col-span-4 text-xs font-medium text-gray-500 uppercase tracking-wider">{t('source')}</div>
+            <div className="col-span-4 text-xs font-medium text-gray-500 uppercase tracking-wider">{t('target')}</div>
+            <div className="col-span-3 text-xs font-medium text-gray-500 uppercase tracking-wider">{t('transformer')}</div>
             <div className="col-span-1"></div>
           </div>
 

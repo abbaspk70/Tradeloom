@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'use-intl';
 import type { FieldDefinitionResponse, TransformerResponse } from '@/lib/api';
 import type { FieldTransformer } from '@/types';
 
@@ -76,7 +77,9 @@ export function FieldMappingRow({
   onUpdate,
   onRemove,
 }: FieldMappingRowProps) {
+  const t = useTranslations('integrationMappings.row');
   const target = targetFields.find((f) => f.key === fm.externalField);
+  const targetName = target?.label ?? fm.externalField;
   return (
     <div
       className={`group rounded-lg border transition-colors ${
@@ -89,15 +92,16 @@ export function FieldMappingRow({
         {/* Source Field */}
         <div className="col-span-4">
           <select
+            aria-label={t('sourceFor', { target: targetName })}
             value={fm.internalField}
             onChange={(e) =>
               onUpdate({ internalField: e.target.value })
             }
             className={`${selectSmClass}${fm.internalField ? '' : ' border-amber-400 text-gray-500'}`}
           >
-            {!fm.internalField && <option value="">Pick a source field…</option>}
+            {!fm.internalField && <option value="">{t('pickSource')}</option>}
             {!sourceFields.find((f) => f.key === fm.internalField) && fm.internalField && (
-              <option value={fm.internalField}>{fm.internalField} (loading...)</option>
+              <option value={fm.internalField}>{t('loadingField', { field: fm.internalField })}</option>
             )}
             {groupedSourceFields.length > 1
               ? groupedSourceFields.map((group) => (
@@ -116,12 +120,13 @@ export function FieldMappingRow({
         {/* Target Field */}
         <div className="col-span-4">
           <select
+            aria-label={t('targetOf')}
             value={fm.externalField}
             onChange={(e) => onUpdate(withTargetField(e.target.value, targetFields))}
             className={selectSmClass}
           >
             {!targetFields.find((f) => f.key === fm.externalField) && fm.externalField && (
-              <option value={fm.externalField}>{fm.externalField} (loading...)</option>
+              <option value={fm.externalField}>{t('loadingField', { field: fm.externalField })}</option>
             )}
             {groupedTargetFields.length > 1
               ? groupedTargetFields.map((group) => (
@@ -144,6 +149,7 @@ export function FieldMappingRow({
         {/* Transformer */}
         <div className="col-span-3">
           <select
+            aria-label={t('transformerFor', { target: targetName })}
             value={fm.transformer}
             onChange={(e) =>
               onUpdate({
@@ -152,10 +158,10 @@ export function FieldMappingRow({
             }
             className={selectSmClass}
           >
-            {fittingTransformers(transformers, target, fm.transformer).map((t) => (
-              <option key={t.key} value={t.key}>
-                {t.label}
-                {target?.transformers && !target.transformers.includes(t.key) ? ' (doesn’t fit)' : ''}
+            {fittingTransformers(transformers, target, fm.transformer).map((transformer) => (
+              <option key={transformer.key} value={transformer.key}>
+                {transformer.label}
+                {target?.transformers && !target.transformers.includes(transformer.key) ? t('doesNotFit') : ''}
               </option>
             ))}
           </select>
@@ -164,8 +170,11 @@ export function FieldMappingRow({
         {/* Actions */}
         <div className="col-span-1 flex items-center justify-end gap-1">
           <button
+            type="button"
             onClick={() => onUpdate({ enabled: !fm.enabled })}
-            title={fm.enabled ? 'Disable mapping' : 'Enable mapping'}
+            title={fm.enabled ? t('disable') : t('enable')}
+            aria-label={fm.enabled ? t('disable') : t('enable')}
+            aria-pressed={fm.enabled}
             className={`p-1 rounded transition-colors ${
               fm.enabled
                 ? 'text-green-600 hover:bg-green-50'
@@ -181,8 +190,10 @@ export function FieldMappingRow({
             </svg>
           </button>
           <button
+            type="button"
             onClick={() => onRemove()}
-            title="Remove mapping"
+            title={t('remove')}
+            aria-label={t('remove')}
             className="p-1 rounded text-gray-500 hover:text-red-600 hover:bg-red-50 opacity-0 group-hover:opacity-100 transition-all"
           >
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -210,15 +221,16 @@ export function FieldMappingRow({
         return (
           <div className="px-3 pb-3 pt-0">
             <div className="bg-blue-50/50 border border-blue-100 rounded-lg p-3">
-              <p className="text-xs font-medium text-blue-700 mb-2">Transformer Config</p>
+              <p className="text-xs font-medium text-blue-700 mb-2">{t('config')}</p>
               <div className="grid grid-cols-2 gap-3">
                 {properties.map(([propKey, propSchema]) => (
                   <div key={propKey}>
-                    <label className="block text-xs font-medium text-gray-600 mb-1">
+                    <label htmlFor={`${fm.id ?? fm.externalField}-config-${propKey}`} className="block text-xs font-medium text-gray-600 mb-1">
                       {propKey}
                     </label>
                     {propSchema.enum ? (
                       <select
+                        id={`${fm.id ?? fm.externalField}-config-${propKey}`}
                         value={(fm.config?.[propKey] as string) || ''}
                         onChange={(e) =>
                           onUpdate({
@@ -227,13 +239,14 @@ export function FieldMappingRow({
                         }
                         className={selectSmClass}
                       >
-                        <option value="">Select...</option>
+                        <option value="">{t('choose')}</option>
                         {propSchema.enum.map((val) => (
                           <option key={val} value={val}>{val}</option>
                         ))}
                       </select>
                     ) : (
                       <input
+                        id={`${fm.id ?? fm.externalField}-config-${propKey}`}
                         type="text"
                         value={(fm.config?.[propKey] as string) || ''}
                         onChange={(e) =>

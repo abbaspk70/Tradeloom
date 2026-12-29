@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'use-intl';
 interface NodeTypeFilterPickerProps {
   nodeTypes: Array<{ id: string; key: string; label: string }>;
   /** Selected node type keys; empty = services for all node types. */
@@ -11,18 +12,19 @@ const labelClass = 'block text-sm font-medium text-gray-700 mb-1';
 
 /** A node mapping set's node type filter: which node types carry their entity's services. */
 export function NodeTypeFilterPicker({ nodeTypes, value, onChange }: NodeTypeFilterPickerProps) {
+  const t = useTranslations('integrationMappings.nodeTypeFilter');
   return (
     <div className="col-span-3">
       <span id="node-type-filter" className={labelClass}>
-        Include Services for Node Types
-        <span className="text-gray-500 font-normal ml-1">(optional)</span>
+        {t('label')}
+        <span className="text-gray-500 font-normal ml-1">{t('optional')}</span>
       </span>
       <p className="text-xs text-gray-500 mb-2">
-        Only include entity services in sync payload when the node is one of these types. Leave empty to include services for all node types.
+        {t('hint')}
       </p>
       {nodeTypes.length === 0 ? (
         <p className="text-sm text-gray-500 px-3 py-2 bg-gray-50 rounded-lg border border-gray-200">
-          No node types defined. Create node types first to use this filter.
+          {t('none')}
         </p>
       ) : (
         <div role="group" aria-labelledby="node-type-filter" className="flex flex-wrap gap-2">
@@ -32,6 +34,7 @@ export function NodeTypeFilterPicker({ nodeTypes, value, onChange }: NodeTypeFil
               <button
                 key={nt.key}
                 type="button"
+                aria-pressed={isSelected}
                 onClick={() => {
                   if (isSelected) {
                     onChange(value.filter((k) => k !== nt.key));
@@ -47,7 +50,7 @@ export function NodeTypeFilterPicker({ nodeTypes, value, onChange }: NodeTypeFil
               >
                 {nt.label}
                 {isSelected && (
-                  <span className="ml-1.5 text-blue-500">✓</span>
+                  <span className="ml-1.5 text-blue-500" aria-hidden="true">✓</span>
                 )}
               </button>
             );
@@ -56,7 +59,7 @@ export function NodeTypeFilterPicker({ nodeTypes, value, onChange }: NodeTypeFil
       )}
       {value.length > 0 && (
         <p className="text-xs text-blue-600 mt-2">
-          Services will be included in sync payload only for nodes of type: {value.join(', ')}
+          {t('selected', { types: value.map((key) => nodeTypes.find((nt) => nt.key === key)?.label ?? key).join(', ') })}
         </p>
       )}
     </div>

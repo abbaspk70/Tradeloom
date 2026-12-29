@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { PrismaService, capped, MAX_LIST_RESULTS } from '@app/shared';
+import { PrismaService, capped, MAX_LIST_RESULTS, apiError } from '@app/shared';
 import type { CreateFieldMappingDto, UpdateFieldMappingDto } from '@app/shared';
 import { FieldMapping, Prisma } from '@prisma/client';
 
@@ -25,7 +25,7 @@ export class FieldMappingService {
       select: { id: true },
     });
     if (!mappingSet) {
-      throw new NotFoundException(`Mapping set ${mappingSetId} not found`);
+      throw new NotFoundException(apiError('mappingSetNotFound'));
     }
   }
 
@@ -74,7 +74,7 @@ export class FieldMappingService {
       include: fieldMappingInclude,
     });
     if (!fieldMapping) {
-      throw new NotFoundException(`Field mapping ${id} not found`);
+      throw new NotFoundException(apiError('fieldMappingNotFound'));
     }
     return fieldMapping;
   }

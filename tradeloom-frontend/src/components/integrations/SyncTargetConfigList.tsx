@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import { useTranslations } from 'use-intl';
+import { useIntegrationLabels } from './use-integration-labels';
 import { useAuth } from '@/contexts/AuthContext';
 import { Card, Button } from '@/components/ui';
 import {
@@ -31,6 +33,8 @@ interface SyncTargetConfigListProps {
 
 export function SyncTargetConfigList({ provider: filterProvider, connectionId, onError, onSuccess }: SyncTargetConfigListProps) {
   const { getToken } = useAuth();
+  const t = useTranslations('integrationMappings.targetConfigs');
+  const labels = useIntegrationLabels();
   const [configs, setConfigs] = useState<SyncTargetConfig[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -67,9 +71,9 @@ export function SyncTargetConfigList({ provider: filterProvider, connectionId, o
       syncTargetConfigApi
         .getAll(token, filterProvider)
         .then(setConfigs)
-        .catch((err: unknown) => onError(err instanceof ApiError ? err.message : 'Failed to load sync target configs'))
+        .catch((err: unknown) => onError(err instanceof ApiError ? err.message : t('loadFailed')))
         .finally(() => setIsLoading(false)),
-    [onError, filterProvider],
+    [onError, filterProvider, t],
   );
 
   const fetchConfigs = useCallback(async () => {
@@ -139,30 +143,30 @@ export function SyncTargetConfigList({ provider: filterProvider, connectionId, o
           targetType: formData.targetType,
           templateSuffix: formData.templateSuffix,
         });
-        onSuccess('Sync target config updated');
+        onSuccess(t('updated'));
       } else {
         await syncTargetConfigApi.create(token, formData);
-        onSuccess('Sync target config created');
+        onSuccess(t('created'));
       }
       resetForm();
       fetchConfigs();
     } catch (err) {
-      onError(err instanceof ApiError ? err.message : 'Failed to save sync target config');
+      onError(err instanceof ApiError ? err.message : t('saveFailed'));
     }
   };
 
-  const handleDelete = async (id: string) => {
+  const handleDelete = async (id: string, key: string) => {
     const token = getToken();
     if (!token) return;
 
-    if (!confirm('Are you sure you want to delete this config?')) return;
+    if (!confirm(t('confirmDelete', { key }))) return;
 
     try {
       await syncTargetConfigApi.delete(token, id);
-      onSuccess('Sync target config deleted');
+      onSuccess(t('deleted'));
       fetchConfigs();
     } catch (err) {
-      onError(err instanceof ApiError ? err.message : 'Failed to delete sync target config');
+      onError(err instanceof ApiError ? err.message : t('deleteFailed'));
     }
   };
 
@@ -222,7 +226,7 @@ export function SyncTargetConfigList({ provider: filterProvider, connectionId, o
       {/* Add Button */}
       <div className="flex justify-end">
         <Button onClick={() => { resetForm(); setIsFormOpen(true); }}>
-          Add Config
+          {t('add')}
         </Button>
       </div>
 
@@ -231,12 +235,12 @@ export function SyncTargetConfigList({ provider: filterProvider, connectionId, o
         <Card className="border-2 border-blue-200">
           <form onSubmit={handleSubmit} className="space-y-4">
             <h3 className="text-lg font-medium">
-              {editingConfig ? 'Edit' : 'Add'} Sync Target Config
+              {editingConfig ? t('edit') : t('new')}
             </h3>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label htmlFor="sync-target-config-list-provider" className="block text-sm font-medium text-gray-700 mb-1">Provider</label>
+                <label htmlFor="sync-target-config-list-provider" className="block text-sm font-medium text-gray-700 mb-1">{t('provider')}</label>
                 <select id="sync-target-config-list-provider"
                   value={formData.provider}
                   onChange={(e) => setFormData({ ...formData, provider: e.target.value as 'shopify' })}
@@ -250,54 +254,54 @@ export function SyncTargetConfigList({ provider: filterProvider, connectionId, o
               </div>
 
               <div>
-                <label htmlFor="sync-target-config-list-resource-type" className="block text-sm font-medium text-gray-700 mb-1">Resource Type</label>
+                <label htmlFor="sync-target-config-list-resource-type" className="block text-sm font-medium text-gray-700 mb-1">{t('resourceType')}</label>
                 <select id="sync-target-config-list-resource-type"
                   value={formData.resourceType}
                   onChange={(e) => setFormData({ ...formData, resourceType: e.target.value, resourceTypeKey: '' })}
                   disabled={!!editingConfig}
                   className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm disabled:bg-gray-100"
                 >
-                  <option value="">Select...</option>
+                  <option value="">{t('choose')}</option>
                   {resourceTypes.map((rt) => (
-                    <option key={rt.key} value={rt.key}>{rt.label}</option>
+                    <option key={rt.key} value={rt.key}>{labels.resourceType(rt.key, rt.label)}</option>
                   ))}
                 </select>
               </div>
 
               <div>
-                <label htmlFor="sync-target-config-list-resource-type-key" className="block text-sm font-medium text-gray-700 mb-1">Resource Type Key</label>
+                <label htmlFor="sync-target-config-list-resource-type-key" className="block text-sm font-medium text-gray-700 mb-1">{t('resourceTypeKey')}</label>
                 <select id="sync-target-config-list-resource-type-key"
                   value={formData.resourceTypeKey}
                   onChange={(e) => setFormData({ ...formData, resourceTypeKey: e.target.value })}
                   disabled={!!editingConfig || !formData.resourceType}
                   className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm disabled:bg-gray-100"
                 >
-                  <option value="">Select...</option>
+                  <option value="">{t('choose')}</option>
                   {resourceTypeKeys.map((rtk) => (
                     <option key={rtk.key} value={rtk.key}>{rtk.label}</option>
                   ))}
                 </select>
                 {formData.resourceType && resourceTypeKeys.length === 0 && (
-                  <p className="text-xs text-gray-500 mt-1">No keys available for this resource type</p>
+                  <p className="text-xs text-gray-500 mt-1">{t('noKeys')}</p>
                 )}
               </div>
 
               <div>
-                <label htmlFor="sync-target-config-list-target-type" className="block text-sm font-medium text-gray-700 mb-1">Target Type</label>
+                <label htmlFor="sync-target-config-list-target-type" className="block text-sm font-medium text-gray-700 mb-1">{t('targetType')}</label>
                 <select id="sync-target-config-list-target-type"
                   value={formData.targetType}
                   onChange={(e) => setFormData({ ...formData, targetType: e.target.value })}
                   className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm"
                 >
-                  <option value="">Select...</option>
+                  <option value="">{t('choose')}</option>
                   {targetTypes.map((tt) => (
-                    <option key={tt.key} value={tt.key}>{tt.label}</option>
+                    <option key={tt.key} value={tt.key}>{labels.targetType(tt.key, tt.label)}</option>
                   ))}
                 </select>
               </div>
 
               <div className="md:col-span-2">
-                <label htmlFor="sync-target-template" className="block text-sm font-medium text-gray-700 mb-1">Template (optional)</label>
+                <label htmlFor="sync-target-template" className="block text-sm font-medium text-gray-700 mb-1">{t('template')}</label>
                 {showTemplateSelect ? (
                   <select id="sync-target-template"
                     value={formData.templateSuffix ?? ''}
@@ -307,7 +311,7 @@ export function SyncTargetConfigList({ provider: filterProvider, connectionId, o
                     }}
                     className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm"
                   >
-                    <option value="">Default template</option>
+                    <option value="">{t('defaultTemplate')}</option>
                     {offeredTemplates
                       .filter((template) => template.suffix !== null)
                       .map((template) => (
@@ -315,27 +319,26 @@ export function SyncTargetConfigList({ provider: filterProvider, connectionId, o
                           {template.suffix} ({template.filename.replace(/^templates\//, '')})
                         </option>
                       ))}
-                    <option value={OTHER_TEMPLATE}>Other (type a name)…</option>
+                    <option value={OTHER_TEMPLATE}>{t('otherTemplate')}</option>
                   </select>
                 ) : (
                   <input id="sync-target-template"
                     type="text"
                     value={formData.templateSuffix || ''}
                     onChange={(e) => setFormData({ ...formData, templateSuffix: e.target.value || null })}
-                    placeholder="e.g., custom-template"
+                    placeholder={t('templatePlaceholder')}
                     className="w-full border border-gray-300 rounded-md px-3 py-2 text-sm"
                   />
                 )}
                 {theme?.unavailableReason ? (
                   <p className="text-xs text-gray-500 mt-1">
-                    No list of templates: {theme.unavailableReason}. Type the name after the dot in the theme&apos;s
-                    file name (entities.<strong>device</strong>.json → device).
+                    {t.rich('noTemplateList', {
+                      reason: theme.unavailableReason,
+                      strong: (chunks) => <strong>{chunks}</strong>,
+                    })}
                   </p>
                 ) : theme && formData.resourceType && formData.targetType && offeredTemplates.length === 0 ? (
-                  <p className="text-xs text-gray-500 mt-1">
-                    The published theme ({theme.themeName}) has no templates for this target; type a name if it is in
-                    another theme.
-                  </p>
+                  <p className="text-xs text-gray-500 mt-1">{t('noTemplates', { theme: theme.themeName ?? '' })}</p>
                 ) : null}
                 {!showTemplateSelect && offeredTemplates.length > 0 && (
                   <button
@@ -346,13 +349,12 @@ export function SyncTargetConfigList({ provider: filterProvider, connectionId, o
                     }}
                     className="text-xs text-blue-700 hover:underline mt-1"
                   >
-                    Choose from the theme instead
+                    {t('chooseFromTheme')}
                   </button>
                 )}
                 {formSuffixInTheme === false && (
                   <p className="text-xs text-amber-700 mt-1">
-                    The published theme ({theme?.themeName}) has no template &quot;{formData.templateSuffix}&quot; for this
-                    target: until it has, these pages may show with the default template.
+                    {t('notInTheme', { theme: theme?.themeName ?? '', template: formData.templateSuffix ?? '' })}
                   </p>
                 )}
               </div>
@@ -360,10 +362,10 @@ export function SyncTargetConfigList({ provider: filterProvider, connectionId, o
 
             <div className="flex justify-end gap-2 pt-2">
               <Button type="button" variant="secondary" onClick={resetForm}>
-                Cancel
+                {t('cancel')}
               </Button>
               <Button type="submit">
-                {editingConfig ? 'Update' : 'Create'}
+                {editingConfig ? t('save') : t('create')}
               </Button>
             </div>
           </form>
@@ -373,8 +375,8 @@ export function SyncTargetConfigList({ provider: filterProvider, connectionId, o
       {/* Table */}
       {configs.length === 0 ? (
         <Card className="text-center py-12">
-          <p className="text-gray-500">No sync target configs yet</p>
-          <p className="text-sm text-gray-500 mt-1">Add a config to map resource types to target types</p>
+          <p className="text-gray-500">{t('none')}</p>
+          <p className="text-sm text-gray-500 mt-1">{t('noneHint')}</p>
         </Card>
       ) : (
         <Card>
@@ -382,40 +384,40 @@ export function SyncTargetConfigList({ provider: filterProvider, connectionId, o
             <table className="min-w-full divide-y divide-gray-200">
               <thead className="bg-gray-50">
                 <tr>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Provider</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Resource Type</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Resource Type Key</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Target Type</th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Template Suffix</th>
-                  <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Actions</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">{t('provider')}</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">{t('resourceType')}</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">{t('resourceTypeKey')}</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">{t('targetType')}</th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">{t('suffix')}</th>
+                  <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">{t('actions')}</th>
                 </tr>
               </thead>
               <tbody className="bg-white divide-y divide-gray-200">
                 {configs.map((config) => (
                   <tr key={config.id}>
                     <td className="px-4 py-3 text-sm text-gray-900">{providerLabels[config.provider] || config.provider}</td>
-                    <td className="px-4 py-3 text-sm text-gray-900">{config.resourceType}</td>
+                    <td className="px-4 py-3 text-sm text-gray-900">{labels.resourceType(config.resourceType)}</td>
                     <td className="px-4 py-3 text-sm text-gray-600 font-mono">{config.resourceTypeKey}</td>
-                    <td className="px-4 py-3 text-sm text-gray-900">{config.targetType}</td>
+                    <td className="px-4 py-3 text-sm text-gray-900">{labels.targetType(config.targetType)}</td>
                     <td className="px-4 py-3 text-sm text-gray-500">
-                      {config.templateSuffix || '-'}
+                      {config.templateSuffix || '–'}
                       {suffixInTheme(theme, config) === false && (
                         <span className="ml-2 text-xs bg-amber-50 border border-amber-200 text-amber-800 rounded px-1.5 py-0.5">
-                          not in the published theme
+                          {t('missingInTheme')}
                         </span>
                       )}
                     </td>
                     <td className="px-4 py-3 text-sm text-right">
                       <Button variant="secondary" size="sm" onClick={() => openEditForm(config)} className="mr-2">
-                        Edit
+                        {t('editButton')}
                       </Button>
                       <Button
                         variant="secondary"
                         size="sm"
                         className="text-red-600 hover:text-red-700"
-                        onClick={() => handleDelete(config.id)}
+                        onClick={() => handleDelete(config.id, config.resourceTypeKey)}
                       >
-                        Delete
+                        {t('delete')}
                       </Button>
                     </td>
                   </tr>

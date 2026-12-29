@@ -230,6 +230,11 @@ export const API_ERRORS = {
     'Delete not supported for Shopify {target}. Try unchecking "Delete from provider" to clear the sync record only.',
   unsyncProviderNotSupported:
     'Provider {provider} not supported for unsync. Try unchecking "Delete from provider" to clear the sync record only.',
+
+  // Field mappings and target settings
+  mappingSetNotFound: 'Mapping set not found',
+  fieldMappingNotFound: 'Field mapping not found',
+  syncTargetConfigNotFound: 'Sync target config not found',
 } as const;
 
 export type ApiErrorCode = keyof typeof API_ERRORS;

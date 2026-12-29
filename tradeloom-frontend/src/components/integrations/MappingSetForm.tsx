@@ -1,5 +1,7 @@
 'use client';
 
+import { useTranslations } from 'use-intl';
+import { useIntegrationLabels } from './use-integration-labels';
 import { useState, useEffect } from 'react';
 import { Modal, Button } from '@/components/ui';
 import { useAuth } from '@/contexts/AuthContext';
@@ -113,6 +115,8 @@ export function MappingSetForm({
   const [selectedConnectionId, setSelectedConnectionId] = useState('');
   const [nodeTypeFilter, setNodeTypeFilter] = useState<string[]>(mappingSet?.nodeTypeFilter ?? []);
   const [isActive, setIsActive] = useState(mappingSet?.isActive ?? true);
+  const t = useTranslations('integrationMappings.form');
+  const labels = useIntegrationLabels();
   const [fieldMappings, setFieldMappings] = useState<LocalFieldMapping[]>(() =>
     (mappingSet?.fieldMappings ?? []).map((fm) => ({
       id: fm.id,
@@ -368,10 +372,10 @@ export function MappingSetForm({
 
   if (isLoadingMetadata && isOpen) {
     return (
-      <Modal isOpen={isOpen} onClose={onClose} title="Loading..." size="3xl">
+      <Modal isOpen={isOpen} onClose={onClose} title={t('loading')} size="3xl">
         <div className="flex flex-col items-center justify-center py-12 gap-3">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-          <p className="text-sm text-gray-500">Loading metadata...</p>
+          <p className="text-sm text-gray-500">{t('loadingMetadata')}</p>
         </div>
       </Modal>
     );
@@ -381,14 +385,14 @@ export function MappingSetForm({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={isEditing ? 'Edit Mapping Set' : 'Create Mapping Set'}
+      title={isEditing ? t('edit') : t('create')}
       size="3xl"
     >
       <div className="space-y-6">
         {/* Configuration Section */}
         <div>
           <div className="flex items-center justify-between mb-3">
-            <h4 className="text-sm font-semibold text-gray-900 uppercase tracking-wide">Configuration</h4>
+            <h4 className="text-sm font-semibold text-gray-900 uppercase tracking-wide">{t('settings')}</h4>
             <label className="relative inline-flex items-center cursor-pointer">
               <input
                 type="checkbox"
@@ -397,13 +401,13 @@ export function MappingSetForm({
                 className="sr-only peer"
               />
               <div className="w-9 h-5 bg-gray-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-600"></div>
-              <span className="ms-2 text-sm font-medium text-gray-700">{isActive ? 'Active' : 'Inactive'}</span>
+              <span className="ms-2 text-sm font-medium text-gray-700">{isActive ? t('active') : t('inactive')}</span>
             </label>
           </div>
 
           <div className="grid grid-cols-3 gap-4">
             <div>
-              <label htmlFor="mapping-set-form-provider" className={labelClass}>Provider</label>
+              <label htmlFor="mapping-set-form-provider" className={labelClass}>{t('provider')}</label>
               <select id="mapping-set-form-provider"
                 value={provider}
                 onChange={(e) => setProvider(e.target.value as IntegrationProvider)}
@@ -417,7 +421,7 @@ export function MappingSetForm({
             </div>
 
             <div>
-              <label htmlFor="mapping-set-form-source-type" className={labelClass}>Source Type</label>
+              <label htmlFor="mapping-set-form-source-type" className={labelClass}>{t('sourceType')}</label>
               <select id="mapping-set-form-source-type"
                 value={resourceType}
                 onChange={(e) => {
@@ -433,13 +437,13 @@ export function MappingSetForm({
                 className={selectClass}
               >
                 {resourceTypes.map((rt) => (
-                  <option key={rt.key} value={rt.key}>{rt.label}</option>
+                  <option key={rt.key} value={rt.key}>{labels.resourceType(rt.key, rt.label)}</option>
                 ))}
               </select>
             </div>
 
             <div>
-              <label htmlFor="mapping-set-form-target-type" className={labelClass}>Target Type</label>
+              <label htmlFor="mapping-set-form-target-type" className={labelClass}>{t('targetType')}</label>
               <select id="mapping-set-form-target-type"
                 value={targetType}
                 onChange={(e) => {
@@ -451,9 +455,9 @@ export function MappingSetForm({
               >
                 {targetTypesFor(resourceType).map((tt) => (
                   <option key={tt.key} value={tt.key}>
-                    {tt.label}
-                    {tt.isDynamic ? ' (Dynamic)' : ''}
-                    {tt.hasMetafields && !tt.isDynamic ? ' (+ Metafields)' : ''}
+                    {labels.targetType(tt.key, tt.label)}
+                    {tt.isDynamic ? ` ${t('dynamic')}` : ''}
+                    {tt.hasMetafields && !tt.isDynamic ? ` ${t('withMetafields')}` : ''}
                   </option>
                 ))}
               </select>
@@ -462,24 +466,25 @@ export function MappingSetForm({
             {/* Connection Selector */}
             {needsConnectionForFields && (
               <div>
-                <label className={labelClass}>
-                  Connection
+                <label htmlFor="mapping-set-form-connection" className={labelClass}>
+                  {t('connection')}
                   {hasMetafields && !isDynamicTargetType && (
-                    <span className="text-gray-500 font-normal ml-1">(for metafields)</span>
+                    <span className="text-gray-500 font-normal ml-1">{t('forMetafields')}</span>
                   )}
                 </label>
                 {hasMetafields && !isDynamicTargetType && (
                   <p className="text-xs text-gray-500 mb-2">
-                    Select a connection to load custom metafield definitions from your {provider} store.
+                    {t('connectionHint', { provider })}
                   </p>
                 )}
                 {availableConnections.length === 0 ? (
                   <div className="flex items-center gap-2 px-3 py-2 bg-amber-50 border border-amber-200 rounded-lg text-sm text-amber-700">
                     <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.34 16.5c-.77.833.192 2.5 1.732 2.5z" /></svg>
-                    No active connections for {provider}
+                    {t('noConnections', { provider })}
                   </div>
                 ) : (
                   <select
+                    id="mapping-set-form-connection"
                     value={connectionId}
                     onChange={(e) => {
                       setSelectedConnectionId(e.target.value);
@@ -488,7 +493,7 @@ export function MappingSetForm({
                     disabled={isEditing}
                     className={selectClass}
                   >
-                    <option value="">Select a connection...</option>
+                    <option value="">{t('chooseConnection')}</option>
                     {availableConnections.map((conn) => (
                       <option key={conn.id} value={conn.id}>{conn.name}</option>
                     ))}
@@ -500,9 +505,9 @@ export function MappingSetForm({
                     {(() => {
                       const metafieldCount = targetFields.filter(f => f.key.startsWith('metafields.')).length;
                       if (metafieldCount === 0) {
-                        return 'No custom metafields defined in your store. Create metafield definitions in Shopify (Settings → Custom data → ' + (targetType === 'collection' ? 'Collections' : targetType.charAt(0).toUpperCase() + targetType.slice(1) + 's') + ') to map custom fields.';
+                        return t('noMetafields');
                       }
-                      return `${metafieldCount} metafield${metafieldCount === 1 ? '' : 's'} available for mapping`;
+                      return t('metafieldCount', { count: metafieldCount });
                     })()}
                   </p>
                 )}
@@ -512,26 +517,27 @@ export function MappingSetForm({
             {/* Dynamic Subtype Selector */}
             {isDynamicTargetType && connectionId && (
               <div>
-                <label className={labelClass}>
-                  {currentTargetTypeDef?.subtypeLabel || 'Subtype'}
+                <label htmlFor="mapping-set-form-subtype" className={labelClass}>
+                  {t('subtype')}
                 </label>
                 {isLoadingSubtypes ? (
                   <div className="flex items-center gap-2 px-3 py-2 text-sm text-gray-500 bg-gray-50 rounded-lg border border-gray-200">
                     <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"></div>
-                    Loading...
+                    {t('loading')}
                   </div>
                 ) : targetSubtypes.length === 0 ? (
                   <p className="text-sm text-gray-500 px-3 py-2 bg-gray-50 rounded-lg border border-gray-200">
-                    No subtypes found.
+                    {t('noSubtypes')}
                   </p>
                 ) : (
                   <select
+                    id="mapping-set-form-subtype"
                     value={targetSubtype}
                     onChange={(e) => setTargetSubtype(e.target.value)}
                     disabled={isEditing}
                     className={selectClass}
                   >
-                    <option value="">Select a type...</option>
+                    <option value="">{t('chooseSubtype')}</option>
                     {targetSubtypes.map((st) => (
                       <option key={st.key} value={st.key}>{st.label}</option>
                     ))}
@@ -573,7 +579,7 @@ export function MappingSetForm({
         {/* Actions */}
         <div className="flex justify-end gap-3 pt-4 border-t border-gray-200">
           <Button variant="secondary" onClick={onClose} disabled={isSubmitting}>
-            Cancel
+            {t('cancel')}
           </Button>
           <Button
             onClick={handleSubmit}
@@ -581,10 +587,10 @@ export function MappingSetForm({
             isLoading={isSubmitting}
           >
             {isLoadingFields
-              ? 'Loading fields...'
+              ? t('loadingFields')
               : hasUnpickedSource
-                ? 'Pick a source for every row'
-                : isEditing ? 'Save Changes' : 'Create Mapping Set'}
+                ? t('pickSources')
+                : isEditing ? t('save') : t('createButton')}
           </Button>
         </div>
       </div>

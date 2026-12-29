@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { PrismaService } from '@app/shared';
+import { PrismaService, apiError } from '@app/shared';
 import type {
   MappingPreviewDto,
   MappingPreviewResult,
@@ -37,7 +37,7 @@ export class MappingPreviewService {
       select: { provider: true },
     });
     if (!connection) {
-      throw new NotFoundException(`Connection ${dto.connectionId} not found`);
+      throw new NotFoundException(apiError('connectionNotFound'));
     }
 
     const [record, next] = await this.findRecords(

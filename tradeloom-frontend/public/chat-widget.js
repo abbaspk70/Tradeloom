@@ -831,20 +831,25 @@
       add("user", text, conversationId !== null);
       var typing = add("bot", t.typing);
       typing.classList.add("typing");
-      var body = { key: key, message: text };
-      if (conversationId) body.conversationId = conversationId;
-      request("POST", "messages", body)
+      // A conversation deleted after the shop's retention days answers 404: the same
+      // message is sent again at once, starting a new conversation
+      function post() {
+        var body = { key: key, message: text };
+        if (conversationId) body.conversationId = conversationId;
+        return request("POST", "messages", body).then(function (result) {
+          if (result.status !== 404 || !conversationId) return result;
+          conversationId = null;
+          forgetConversation();
+          kept = { entries: [], open: kept.open, contact: null };
+          return post();
+        });
+      }
+      post()
         .then(
           function (result) {
             typing.remove();
             var reply = result.data;
-            if (result.status === 404 && conversationId) {
-              // Deleted after the shop's retention days: start a new conversation
-              conversationId = null;
-              forgetConversation();
-              kept = { entries: [], open: kept.open, contact: null };
-              add("info", t.failed);
-            } else if (result.status === 429) {
+            if (result.status === 429) {
               add("info", t.tooFast);
             } else if (result.status !== 200 || !reply) {
               add("info", t.unavailable);

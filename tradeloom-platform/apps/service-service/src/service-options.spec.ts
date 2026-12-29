@@ -140,7 +140,7 @@ describe('ServiceOptionWriter', () => {
       ]),
     ).rejects.toThrow(
       new ConflictException(
-        'Premium: still used by 38 services. Move them to another option first.',
+        'Premium: still used by 38 service(s). Move them to another option first.',
       ),
     );
     expect(used.tx.serviceOption.deleteMany).not.toHaveBeenCalled();

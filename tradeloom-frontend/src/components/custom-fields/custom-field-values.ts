@@ -1,4 +1,5 @@
 import type { CustomField, CustomFieldChanges, CustomFieldValue, CustomFieldValues } from '@/types';
+import { CsvFileError } from '@/components/import-export/cells';
 
 // A list cell in CSV files: "Sprucken skärm | Touch svarar inte"
 const LIST_SEPARATOR = '|';
@@ -29,8 +30,8 @@ export function formatCustomFieldCell(value: CustomFieldValue | undefined): stri
 const YES = ['yes', 'true', 'ja', '1'];
 const NO = ['no', 'false', 'nej', '0'];
 
-/** A CSV cell as the field's value: null for an empty cell; throws when it cannot be read. */
-export function parseCustomFieldCell(field: CustomField, text: string): CustomFieldValue | null {
+/** A CSV cell as the field's value: null for an empty cell; throws a CsvFileError naming the row when it cannot be read. */
+export function parseCustomFieldCell(field: CustomField, text: string, rowNumber: number): CustomFieldValue | null {
   const cell = text.trim();
   if (!cell) return null;
   switch (field.type) {
@@ -38,14 +39,14 @@ export function parseCustomFieldCell(field: CustomField, text: string): CustomFi
       return cell;
     case 'number': {
       const number = Number(cell.replace(',', '.'));
-      if (!Number.isFinite(number)) throw new Error(`${field.label}: "${cell}" is not a number`);
+      if (!Number.isFinite(number)) throw new CsvFileError('notNumber', { row: rowNumber, column: field.label, value: cell });
       return number;
     }
     case 'boolean': {
       const answer = cell.toLowerCase();
       if (YES.includes(answer)) return true;
       if (NO.includes(answer)) return false;
-      throw new Error(`${field.label}: "${cell}" is not yes or no`);
+      throw new CsvFileError('notYesNo', { row: rowNumber, column: field.label, value: cell });
     }
     case 'textList':
       return cell.split(LIST_SEPARATOR).map((item) => item.trim()).filter(Boolean);

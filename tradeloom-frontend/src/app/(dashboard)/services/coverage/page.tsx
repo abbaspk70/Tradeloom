@@ -2,24 +2,27 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useTranslations } from 'use-intl';
 import { useAuth } from '@/contexts/AuthContext';
 import { serviceApi } from '@/lib/api';
 import { Card, CardHeader, PageHeader, Pagination } from '@/components/ui';
 import { CoverageEntityTable } from '@/components/services/CoverageEntityTable';
 import type { CoverageEntity, CoverageEntityQuery, CoverageSummary, PageMeta } from '@/types';
+import { useLocaleTag } from '@/i18n/use-locale-tag';
 
 type Gap = NonNullable<CoverageEntityQuery['gap']> | '';
 
-// The top-level entities' type label when they share one ("Brand"), else a neutral word
-const rootLabelOf = (summary: CoverageSummary | null) => {
+// The top-level entities' type label when they share one ("Brand"), else null (a neutral word)
+const sharedRootLabel = (summary: CoverageSummary | null) => {
   const labels = new Set(summary?.roots.map((root) => root.entityType ?? ''));
   const [only] = labels;
-  return labels.size === 1 && only ? only : 'Top level';
+  return labels.size === 1 && only ? only : null;
 };
 
 const percent = (part: number, whole: number) => (whole ? Math.round((part / whole) * 100) : 0);
 
 export default function CoveragePage() {
+  const t = useTranslations('coverage');
   const { getToken } = useAuth();
   const [summary, setSummary] = useState<CoverageSummary | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -46,12 +49,12 @@ export default function CoveragePage() {
         if (!cancelled) setSummary(result);
       })
       .catch((err: unknown) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : 'Failed to load coverage');
+        if (!cancelled) setError(err instanceof Error ? err.message : t('loadFailed'));
       });
     return () => {
       cancelled = true;
     };
-  }, [getToken]);
+  }, [getToken, t]);
 
   const query = useMemo<CoverageEntityQuery>(
     () => ({
@@ -93,13 +96,13 @@ export default function CoveragePage() {
       })
       .catch((err: unknown) => {
         if (cancelled) return;
-        setError(err instanceof Error ? err.message : 'Failed to load entities');
+        setError(err instanceof Error ? err.message : t('entitiesFailed'));
         setLoadedKey(requestKey);
       });
     return () => {
       cancelled = true;
     };
-  }, [getToken, query, page, requestKey]);
+  }, [getToken, query, page, requestKey, t]);
 
   // The summary's rows set the list's filters
   const showFilter = (filter: { rootId?: string; gap?: Gap; serviceTemplateId?: string; nodeTypeId?: string }) => {
@@ -110,7 +113,7 @@ export default function CoveragePage() {
     document.getElementById('coverage-entities')?.scrollIntoView({ behavior: 'smooth' });
   };
 
-  const rootLabel = rootLabelOf(summary);
+  const rootLabel = sharedRootLabel(summary) ?? t('topLevel');
   // What the counted entities are, from their entity types ("Device")
   const entityLabel = summary?.entityTypes.map((type) => type.label).join(', ');
 
@@ -120,11 +123,11 @@ export default function CoveragePage() {
   return (
     <div className="p-6 lg:p-8 max-w-7xl mx-auto space-y-6">
       <PageHeader
-        title="Service coverage"
-        description="Which entities offer services, and where service types or pages are missing. Counts active services of active service types."
+        title={t('title')}
+        description={t('description')}
         actions={
           <Link href="/services" className="text-sm text-blue-600 hover:text-blue-500">
-            ← Services
+            {t('back')}
           </Link>
         }
       />
@@ -134,14 +137,14 @@ export default function CoveragePage() {
       {summary && (
         <>
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-            <Stat label={entityLabel ? `Entities (${entityLabel})` : 'Entities'} value={summary.entities} />
+            <Stat label={entityLabel ? t('entitiesOf', { types: entityLabel }) : t('entities')} value={summary.entities} />
             <Stat
-              label="With services"
+              label={t('withServices')}
               value={summary.withServices}
               detail={`${percent(summary.withServices, summary.entities)} %`}
             />
             <Stat
-              label="Without services"
+              label={t('withoutServices')}
               value={summary.entities - summary.withServices}
               onClick={() => showFilter({ gap: 'no-services' })}
             />
@@ -149,7 +152,7 @@ export default function CoveragePage() {
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <Card>
-              <CardHeader title={`By ${rootLabel.toLowerCase()}`} />
+              <CardHeader title={t('byRoot', { root: rootLabel.toLowerCase() })} />
               <ul className="divide-y divide-gray-100">
                 {summary.roots.map((root) => (
                   <li key={root.id}>
@@ -161,7 +164,7 @@ export default function CoveragePage() {
                       <div className="flex justify-between text-sm">
                         <span className="font-medium text-gray-900">{root.name}</span>
                         <span className="text-gray-500">
-                          {root.withServices} of {root.entities}
+                          {t('rootCount', { count: root.withServices, total: root.entities })}
                         </span>
                       </div>
                       <Bar value={percent(root.withServices, root.entities)} />
@@ -172,8 +175,8 @@ export default function CoveragePage() {
             </Card>
 
             <Card>
-              <CardHeader title="By service type" />
-              <p className="mb-2 text-xs text-gray-500">Entities offering it; select one to see the entities with services that lack it.</p>
+              <CardHeader title={t('byType')} />
+              <p className="mb-2 text-xs text-gray-500">{t('byTypeHint')}</p>
               <ul className="divide-y divide-gray-100">
                 {summary.serviceTemplates.map((template) => (
                   <li key={template.id}>
@@ -191,10 +194,10 @@ export default function CoveragePage() {
             </Card>
 
             <Card>
-              <CardHeader title="Pages without services" />
-              <p className="mb-2 text-xs text-gray-500">Active pages linked to an entity that offers no service, per page type.</p>
+              <CardHeader title={t('pagesWithout')} />
+              <p className="mb-2 text-xs text-gray-500">{t('pagesWithoutHint')}</p>
               {summary.pagesWithoutServices.length === 0 ? (
-                <p className="py-4 text-sm text-gray-500">None</p>
+                <p className="py-4 text-sm text-gray-500">{t('none')}</p>
               ) : (
                 <ul className="divide-y divide-gray-100">
                   {summary.pagesWithoutServices.map((row) => (
@@ -222,42 +225,42 @@ export default function CoveragePage() {
             type="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search entities…"
-            aria-label="Search entities"
+            placeholder={t('search')}
+            aria-label={t('searchLabel')}
             className={`${selectClass} flex-1 min-w-48`}
           />
           <select aria-label={rootLabel} value={rootId} onChange={(e) => setRootId(e.target.value)} className={selectClass}>
-            <option value="">{`Any ${rootLabel.toLowerCase()}`}</option>
+            <option value="">{t('anyRoot', { root: rootLabel.toLowerCase() })}</option>
             {summary?.roots.map((root) => (
               <option key={root.id} value={root.id}>
                 {root.name}
               </option>
             ))}
           </select>
-          <select aria-label="Gap" value={gap} onChange={(e) => setGap(e.target.value as Gap)} className={selectClass}>
-            <option value="">All entities</option>
-            <option value="no-services">No services</option>
-            <option value="missing-type">Missing a service type</option>
+          <select aria-label={t('gap')} value={gap} onChange={(e) => setGap(e.target.value as Gap)} className={selectClass}>
+            <option value="">{t('allEntities')}</option>
+            <option value="no-services">{t('noServices')}</option>
+            <option value="missing-type">{t('missingType')}</option>
           </select>
           <select
-            aria-label="Service type"
+            aria-label={t('serviceType')}
             value={serviceTemplateId}
             onChange={(e) => setServiceTemplateId(e.target.value)}
             className={selectClass}
             disabled={gap === 'no-services'}
           >
-            <option value="">{gap === 'missing-type' ? 'Any service type' : 'All service types'}</option>
+            <option value="">{gap === 'missing-type' ? t('anyType') : t('allTypes')}</option>
             {summary?.serviceTemplates.map((template) => (
               <option key={template.id} value={template.id}>
                 {template.name}
               </option>
             ))}
           </select>
-          <select aria-label="Has a page of type" value={nodeTypeId} onChange={(e) => setNodeTypeId(e.target.value)} className={selectClass}>
-            <option value="">With or without pages</option>
+          <select aria-label={t('pageOfType')} value={nodeTypeId} onChange={(e) => setNodeTypeId(e.target.value)} className={selectClass}>
+            <option value="">{t('withOrWithoutPages')}</option>
             {summary?.pagesWithoutServices.map((row) => (
               <option key={row.nodeTypeId} value={row.nodeTypeId}>
-                Has a {row.label} page
+                {t('hasPage', { type: row.label })}
               </option>
             ))}
           </select>
@@ -276,11 +279,12 @@ export default function CoveragePage() {
 }
 
 function Stat({ label, value, detail, onClick }: { label: string; value: number; detail?: string; onClick?: () => void }) {
+  const localeTag = useLocaleTag();
   const body = (
     <>
       <p className="text-sm font-medium text-gray-500">{label}</p>
       <p className="mt-1 text-2xl font-semibold text-gray-900">
-        {value.toLocaleString()}
+        {value.toLocaleString(localeTag)}
         {detail && <span className="ml-2 text-sm font-normal text-gray-500">{detail}</span>}
       </p>
     </>

@@ -12,6 +12,7 @@ import {
   serviceSnapshotSelect,
   templateOptionColumns,
   toServiceSnapshot,
+  apiError,
 } from '@app/shared';
 import type {
   BulkImportServiceTemplatesDto,
@@ -137,7 +138,7 @@ export class ServiceTemplateService {
       include: templateInclude,
     });
     if (!template) {
-      throw new NotFoundException('Service template not found');
+      throw new NotFoundException(apiError('serviceTemplateNotFound'));
     }
     return template;
   }
@@ -241,7 +242,7 @@ export class ServiceTemplateService {
       where: { id, tenantId },
     });
     if (!existing) {
-      throw new NotFoundException('Service template not found');
+      throw new NotFoundException(apiError('serviceTemplateNotFound'));
     }
     const services = await this.prisma.service.count({
       where: { tenantId, serviceTemplateId: id },
@@ -254,7 +255,7 @@ export class ServiceTemplateService {
       where: { id, tenantId },
     });
     if (!existing) {
-      throw new NotFoundException('Service template not found');
+      throw new NotFoundException(apiError('serviceTemplateNotFound'));
     }
     // Its services as they are, before the cascade removes them
     const removedServices = await this.prisma.service.findMany({

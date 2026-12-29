@@ -1,9 +1,10 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'use-intl';
 import { Button, Modal } from '@/components/ui';
 import type { BulkUpdateServicesData, PartAvailability } from '@/types';
-import { PART_AVAILABILITY_OPTIONS, toOptionalInt } from './part-availability';
+import { toOptionalInt, usePartAvailability } from './part-availability';
 import { fromDateTimeLocal } from './campaign';
 
 type ServiceChanges = BulkUpdateServicesData['data'];
@@ -24,6 +25,9 @@ const fieldClass =
  * change"; only the fields set are sent. Mount it when opening, so it starts empty.
  */
 export function BulkEditServicesModal({ count, scopeLabel, onClose, onApply }: BulkEditServicesModalProps) {
+  const t = useTranslations('services.bulkEdit');
+  const tc = useTranslations('common');
+  const availabilityOptions = usePartAvailability().options;
   const [availability, setAvailability] = useState<PartAvailability | ''>('');
   const [leadTimeDays, setLeadTimeDays] = useState('');
   const [durationMode, setDurationMode] = useState<'keep' | 'set' | 'clear'>('keep');
@@ -74,35 +78,35 @@ export function BulkEditServicesModal({ count, scopeLabel, onClose, onApply }: B
     try {
       await onApply(changes);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to update services');
+      setError(err instanceof Error ? err.message : t('failed'));
       setIsSaving(false);
     }
   };
 
   return (
-    <Modal isOpen onClose={onClose} title={`Edit ${count.toLocaleString()} services`} size="lg">
+    <Modal isOpen onClose={onClose} title={t('title', { count })} size="lg">
       <div className="space-y-5">
         <p className="text-sm text-gray-600">
-          Applies to {scopeLabel}. Fields left on &quot;Don&apos;t change&quot; keep each service&apos;s own value.
+          {t('appliesTo', { scope: scopeLabel })}
         </p>
 
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label htmlFor="bulk-edit-services-modal-availability" className="block text-sm font-medium text-gray-700 mb-1">Availability</label>
+            <label htmlFor="bulk-edit-services-modal-availability" className="block text-sm font-medium text-gray-700 mb-1">{t('availability')}</label>
             <select id="bulk-edit-services-modal-availability"
               value={availability}
               onChange={(e) => setAvailability(e.target.value as PartAvailability | '')}
               className={fieldClass}
             >
-              <option value="">Don&apos;t change</option>
-              {PART_AVAILABILITY_OPTIONS.map((option) => (
+              <option value="">{t('keep')}</option>
+              {availabilityOptions.map((option) => (
                 <option key={option.value} value={option.value}>{option.label}</option>
               ))}
             </select>
           </div>
           {availability === 'order' && (
             <div>
-              <label htmlFor="bulk-edit-services-modal-lead-time-days" className="block text-sm font-medium text-gray-700 mb-1">Lead time (days)</label>
+              <label htmlFor="bulk-edit-services-modal-lead-time-days" className="block text-sm font-medium text-gray-700 mb-1">{t('leadTime')}</label>
               <input id="bulk-edit-services-modal-lead-time-days"
                 type="number"
                 min={0}
@@ -110,7 +114,7 @@ export function BulkEditServicesModal({ count, scopeLabel, onClose, onApply }: B
                 value={leadTimeDays}
                 onChange={(e) => setLeadTimeDays(e.target.value)}
                 className={fieldClass}
-                placeholder="Not shown"
+                placeholder={t('notShown')}
               />
             </div>
           )}
@@ -118,20 +122,20 @@ export function BulkEditServicesModal({ count, scopeLabel, onClose, onApply }: B
 
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label htmlFor="bulk-edit-services-modal-repair-time" className="block text-sm font-medium text-gray-700 mb-1">Repair time</label>
+            <label htmlFor="bulk-edit-services-modal-repair-time" className="block text-sm font-medium text-gray-700 mb-1">{t('time')}</label>
             <select id="bulk-edit-services-modal-repair-time"
               value={durationMode}
               onChange={(e) => setDurationMode(e.target.value as 'keep' | 'set' | 'clear')}
               className={fieldClass}
             >
-              <option value="keep">Don&apos;t change</option>
-              <option value="set">Set to…</option>
-              <option value="clear">Use the template&apos;s</option>
+              <option value="keep">{t('keep')}</option>
+              <option value="set">{t('setTo')}</option>
+              <option value="clear">{t('useType')}</option>
             </select>
           </div>
           {durationMode === 'set' && (
             <div>
-              <span id="bulk-edit-repair-time" className="block text-sm font-medium text-gray-700 mb-1">Minutes, from – to</span>
+              <span id="bulk-edit-repair-time" className="block text-sm font-medium text-gray-700 mb-1">{t('minutesRange')}</span>
               <div role="group" aria-labelledby="bulk-edit-repair-time" className="flex items-center gap-1">
                 <input
                   type="number"
@@ -141,7 +145,7 @@ export function BulkEditServicesModal({ count, scopeLabel, onClose, onApply }: B
                   onChange={(e) => setDurationMinutes(e.target.value)}
                   className={`${fieldClass} min-w-0`}
                   placeholder="30"
-                  aria-label="Minutes"
+                  aria-label={t('minutes')}
                 />
                 <span className="text-gray-500">–</span>
                 <input
@@ -152,7 +156,7 @@ export function BulkEditServicesModal({ count, scopeLabel, onClose, onApply }: B
                   onChange={(e) => setDurationMaxMinutes(e.target.value)}
                   className={`${fieldClass} min-w-0`}
                   placeholder="60"
-                  aria-label="Minutes up to"
+                  aria-label={t('minutesUpTo')}
                 />
               </div>
             </div>
@@ -161,15 +165,15 @@ export function BulkEditServicesModal({ count, scopeLabel, onClose, onApply }: B
 
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label htmlFor="bulk-edit-services-modal-starting-price-quot-fr-n-quot" className="block text-sm font-medium text-gray-700 mb-1">Starting price (&quot;från&quot;)</label>
+            <label htmlFor="bulk-edit-services-modal-starting-price-quot-fr-n-quot" className="block text-sm font-medium text-gray-700 mb-1">{t('fromPrice')}</label>
             <select id="bulk-edit-services-modal-starting-price-quot-fr-n-quot"
               value={priceIsFrom}
               onChange={(e) => setPriceIsFrom(e.target.value as '' | 'yes' | 'no')}
               className={fieldClass}
             >
-              <option value="">Don&apos;t change</option>
-              <option value="yes">Yes: the store shows &quot;från&quot; before the price</option>
-              <option value="no">No: an exact price</option>
+              <option value="">{t('keep')}</option>
+              <option value="yes">{t('fromYes')}</option>
+              <option value="no">{t('fromNo')}</option>
             </select>
           </div>
         </div>
@@ -177,24 +181,24 @@ export function BulkEditServicesModal({ count, scopeLabel, onClose, onApply }: B
         <div className="space-y-3 border-t border-gray-200 pt-4">
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label htmlFor="bulk-edit-services-modal-campaign" className="block text-sm font-medium text-gray-700 mb-1">Campaign</label>
+              <label htmlFor="bulk-edit-services-modal-campaign" className="block text-sm font-medium text-gray-700 mb-1">{t('campaign')}</label>
               <select id="bulk-edit-services-modal-campaign"
                 value={campaignMode}
                 onChange={(e) => setCampaignMode(e.target.value as 'keep' | 'price' | 'percentOff' | 'clear')}
                 className={fieldClass}
               >
-                <option value="keep">Don&apos;t change</option>
-                <option value="price">Campaign price…</option>
-                <option value="percentOff">Percent off each price…</option>
-                <option value="clear">Remove the campaign</option>
+                <option value="keep">{t('keep')}</option>
+                <option value="price">{t('campaignPrice')}</option>
+                <option value="percentOff">{t('percentOff')}</option>
+                <option value="clear">{t('removeCampaign')}</option>
               </select>
             </div>
             {(campaignMode === 'price' || campaignMode === 'percentOff') && (
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  {campaignMode === 'price' ? 'Price' : 'Percent off'}
+                <label htmlFor="bulk-edit-services-modal-campaign-value" className="block text-sm font-medium text-gray-700 mb-1">
+                  {campaignMode === 'price' ? t('price') : t('percent')}
                 </label>
-                <input
+                <input id="bulk-edit-services-modal-campaign-value"
                   type="number"
                   min={campaignMode === 'price' ? 0 : 1}
                   max={campaignMode === 'price' ? undefined : 90}
@@ -210,17 +214,17 @@ export function BulkEditServicesModal({ count, scopeLabel, onClose, onApply }: B
             <>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label htmlFor="bulk-edit-services-modal-starts" className="block text-sm font-medium text-gray-700 mb-1">Starts</label>
+                  <label htmlFor="bulk-edit-services-modal-starts" className="block text-sm font-medium text-gray-700 mb-1">{t('starts')}</label>
                   <input id="bulk-edit-services-modal-starts" type="datetime-local" value={campaignStartsAt} onChange={(e) => setCampaignStartsAt(e.target.value)} className={fieldClass} />
                 </div>
                 <div>
-                  <label htmlFor="bulk-edit-services-modal-ends" className="block text-sm font-medium text-gray-700 mb-1">Ends</label>
+                  <label htmlFor="bulk-edit-services-modal-ends" className="block text-sm font-medium text-gray-700 mb-1">{t('ends')}</label>
                   <input id="bulk-edit-services-modal-ends" type="datetime-local" value={campaignEndsAt} onChange={(e) => setCampaignEndsAt(e.target.value)} className={fieldClass} />
                 </div>
               </div>
               <p className="text-xs text-gray-500">
-                No start: from now. No end: until removed.
-                {campaignMode === 'percentOff' && ' Rounded to whole kronor; services without a price get no campaign.'}
+                {t('campaignHint')}
+                {campaignMode === 'percentOff' && ` ${t('percentHint')}`}
               </p>
             </>
           )}
@@ -230,10 +234,10 @@ export function BulkEditServicesModal({ count, scopeLabel, onClose, onApply }: B
 
         <div className="flex justify-end gap-3 pt-4 border-t border-gray-200">
           <Button variant="secondary" onClick={onClose} disabled={isSaving}>
-            Cancel
+            {tc('cancel')}
           </Button>
           <Button onClick={apply} disabled={!hasChanges || isSaving} isLoading={isSaving}>
-            Apply to {count.toLocaleString()} services
+            {t('apply', { count })}
           </Button>
         </div>
       </div>

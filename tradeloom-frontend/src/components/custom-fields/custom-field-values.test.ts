@@ -24,15 +24,15 @@ describe('custom field values', () => {
   });
 
   it('reads cells back, accepting Swedish answers and decimal commas', () => {
-    expect(parseCustomFieldCell(field('n', 'number'), '12,5')).toBe(12.5);
-    expect(parseCustomFieldCell(field('b', 'boolean'), 'Ja')).toBe(true);
-    expect(parseCustomFieldCell(field('b', 'boolean'), 'nej')).toBe(false);
-    expect(parseCustomFieldCell(field('l', 'textList'), 'a | b |')).toEqual(['a', 'b']);
-    expect(parseCustomFieldCell(field('t', 'text'), '  ')).toBeNull();
+    expect(parseCustomFieldCell(field('n', 'number'), '12,5', 2)).toBe(12.5);
+    expect(parseCustomFieldCell(field('b', 'boolean'), 'Ja', 2)).toBe(true);
+    expect(parseCustomFieldCell(field('b', 'boolean'), 'nej', 2)).toBe(false);
+    expect(parseCustomFieldCell(field('l', 'textList'), 'a | b |', 2)).toEqual(['a', 'b']);
+    expect(parseCustomFieldCell(field('t', 'text'), '  ', 2)).toBeNull();
   });
 
   it('refuses a cell it cannot read', () => {
-    expect(() => parseCustomFieldCell(field('n', 'number'), 'ten')).toThrow('n: "ten" is not a number');
-    expect(() => parseCustomFieldCell(field('b', 'boolean'), 'kanske')).toThrow('is not yes or no');
+    expect(() => parseCustomFieldCell(field('n', 'number'), 'ten', 2)).toThrow('Row 2: n "ten" is not a number');
+    expect(() => parseCustomFieldCell(field('b', 'boolean'), 'kanske', 2)).toThrow('is not yes or no');
   });
 });

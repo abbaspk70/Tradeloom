@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { useTranslations } from 'use-intl';
 import { useAuth } from '@/contexts/AuthContext';
 import { entityApi, serviceApi } from '@/lib/api';
 import { RichTextEditor, SearchableSelect, stripTrailingEmptyBlocks } from '@/components/ui';
@@ -20,7 +21,7 @@ import { fillPlaceholders } from '@tradeloom/contracts';
 import { CustomFieldInputs } from '@/components/custom-fields/CustomFieldInputs';
 import { customFieldChanges } from '@/components/custom-fields/custom-field-values';
 import { CloseIcon } from './icons';
-import { PART_AVAILABILITY_OPTIONS, toOptionalInt } from './part-availability';
+import { toOptionalInt, usePartAvailability } from './part-availability';
 import { campaignStatus, fromDateTimeLocal, toDateTimeLocal } from './campaign';
 import { useEscapeKey } from '@/components/ui/use-escape-key';
 
@@ -70,6 +71,11 @@ function descriptionTemplateOf(description: unknown): string {
 
 /** Create/edit modal for one service (basic info, description, SEO). Its pages show its entity's image. */
 export function ServiceForm({ service, templates, templateOptions, customFields, onClose, onSaved, onError }: ServiceFormProps) {
+  const t = useTranslations('serviceForm');
+  const tk = useTranslations('catalog');
+  const tc = useTranslations('common');
+  const tu = useTranslations('ui');
+  const availabilityOptions = usePartAvailability().options;
   const { getToken } = useAuth();
   useEscapeKey(true, onClose);
   const [activeTab, setActiveTab] = useState<'basic' | 'description' | 'seo'>('basic');
@@ -175,7 +181,7 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
 
       onSaved();
     } catch (err) {
-      onError(err instanceof Error ? err.message : 'Failed to save service');
+      onError(err instanceof Error ? err.message : t('saveFailed'));
     }
   };
 
@@ -185,11 +191,11 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
         {/* Modal Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 bg-gray-50">
           <h2 id="service-form-title" className="text-xl font-bold text-gray-900">
-            {service ? 'Edit Service' : 'Create New Service'}
+            {service ? t('edit') : t('create')}
           </h2>
           <button
             type="button"
-            aria-label="Close"
+            aria-label={tu('close')}
             onClick={onClose}
             className="p-2 text-gray-500 hover:text-gray-600 hover:bg-gray-200 rounded-lg transition-colors"
           >
@@ -200,12 +206,13 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
         {/* Tabs */}
         <div className="flex border-b border-gray-200 px-6 bg-white">
           {([
-            { key: 'basic', label: 'Basic Info', icon: '📋' },
-            { key: 'description', label: 'Description', icon: '📝' },
-            { key: 'seo', label: 'SEO', icon: '🔍' },
+            { key: 'basic', label: t('basic'), icon: '📋' },
+            { key: 'description', label: t('description'), icon: '📝' },
+            { key: 'seo', label: t('seo'), icon: '🔍' },
           ] as const).map((tab) => (
             <button
               key={tab.key}
+              type="button"
               onClick={() => setActiveTab(tab.key)}
               className={`px-4 py-3 text-sm font-medium border-b-2 -mb-px transition-colors ${
                 activeTab === tab.key
@@ -213,7 +220,7 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
                   : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
               }`}
             >
-              <span className="mr-2">{tab.icon}</span>
+              <span className="mr-2" aria-hidden="true">{tab.icon}</span>
               {tab.label}
             </button>
           ))}
@@ -229,25 +236,25 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label htmlFor="service-form-name" className="block text-sm font-medium text-gray-700 mb-1">
-                      Name <span className="text-red-500">*</span>
+                      {t('name')} <span className="text-red-500">*</span>
                     </label>
                     <input id="service-form-name"
                       type="text"
                       value={formData.name}
                       onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                       className="block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm"
-                      placeholder="Enter service name"
+                      placeholder={t('namePlaceholder')}
                       required
                     />
                   </div>
                   <div>
-                    <label htmlFor="service-form-slug" className="block text-sm font-medium text-gray-700 mb-1">Slug</label>
+                    <label htmlFor="service-form-slug" className="block text-sm font-medium text-gray-700 mb-1">{tk('slug')}</label>
                     <input id="service-form-slug"
                       type="text"
                       value={formData.slug}
                       onChange={(e) => setFormData({ ...formData, slug: e.target.value })}
                       className="block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm"
-                      placeholder="Auto-generated if empty"
+                      placeholder={t('slugPlaceholder')}
                     />
                   </div>
                 </div>
@@ -256,21 +263,21 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label htmlFor="service-form-service-type" className="block text-sm font-medium text-gray-700 mb-1">
-                      Service Type <span className="text-red-500">*</span>
+                      {t('type')} <span className="text-red-500">*</span>
                     </label>
                     <SearchableSelect id="service-form-service-type"
                       options={templateOptions}
                       value={formData.serviceTemplateId}
                       onChange={(value) => setFormData({ ...formData, serviceTemplateId: value, serviceOptionId: '' })}
-                      placeholder="Select service type..."
-                      searchPlaceholder="Search service types..."
-                      emptyMessage="No templates available"
+                      placeholder={t('chooseType')}
+                      searchPlaceholder={t('searchTypes')}
+                      emptyMessage={t('noTypes')}
                       required
                     />
                   </div>
                   <div>
                     <label htmlFor="service-form-entity" className="block text-sm font-medium text-gray-700 mb-1">
-                      Entity <span className="text-red-500">*</span>
+                      {t('entity')} <span className="text-red-500">*</span>
                     </label>
                     <EntityPicker id="service-form-entity"
                       value={formData.entityId}
@@ -286,7 +293,7 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
                 {/* Variant Selection */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label htmlFor="service-form-entity-variant" className="block text-sm font-medium text-gray-700 mb-1">Entity Variant</label>
+                    <label htmlFor="service-form-entity-variant" className="block text-sm font-medium text-gray-700 mb-1">{t('entityVariant')}</label>
                     <select id="service-form-entity-variant"
                       value={formData.entityVariantId}
                       onChange={(e) => setFormData({ ...formData, entityVariantId: e.target.value })}
@@ -295,10 +302,10 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
                     >
                       <option value="">
                         {!formData.entityId
-                          ? 'Select an entity first'
+                          ? t('chooseEntityFirst')
                           : entityVariantOptions.length === 0
-                            ? 'No variants for this entity'
-                            : 'None'}
+                            ? t('noVariants')
+                            : t('none')}
                       </option>
                       {entityVariantOptions.map((v) => (
                         <option key={v.id} value={v.id}>{v.name}</option>
@@ -306,37 +313,37 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
                     </select>
                     <p className="mt-1 text-xs text-gray-500">
                       {entityVariantOptions.length > 0
-                        ? `${entityVariantOptions.length} variant(s) available`
-                        : 'Variants linked to the selected entity'}
+                        ? t('variantsAvailable', { count: entityVariantOptions.length })
+                        : t('variantsHint')}
                     </p>
                   </div>
                   {optionChoices.length > 0 && (
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">
-                        {selectedTemplate?.optionsLabel || 'Option'} *
+                      <label htmlFor="service-form-option" className="block text-sm font-medium text-gray-700 mb-1">
+                        {selectedTemplate?.optionsLabel || t('option')} *
                       </label>
-                      <select
+                      <select id="service-form-option"
                         value={formData.serviceOptionId}
                         onChange={(e) => setFormData({ ...formData, serviceOptionId: e.target.value })}
                         required
                         className="block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm"
                       >
-                        <option value="">Select...</option>
+                        <option value="">{t('choose')}</option>
                         {optionChoices.map((option) => (
                           <option key={option.id} value={option.id}>{option.label}</option>
                         ))}
                       </select>
-                      <p className="mt-1 text-xs text-gray-500">The service type&apos;s options</p>
+                      <p className="mt-1 text-xs text-gray-500">{t('optionsHint')}</p>
                     </div>
                   )}
                 </div>
 
                 {/* Pricing */}
                 <div className="p-4 bg-gray-50 rounded-lg border border-gray-200">
-                  <h3 className="text-sm font-medium text-gray-700 mb-3">Pricing</h3>
+                  <h3 className="text-sm font-medium text-gray-700 mb-3">{t('pricing')}</h3>
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <label htmlFor="service-form-sku" className="block text-xs font-medium text-gray-600 mb-1">SKU</label>
+                      <label htmlFor="service-form-sku" className="block text-xs font-medium text-gray-600 mb-1">{t('sku')}</label>
                       <input id="service-form-sku"
                         type="text"
                         value={formData.sku}
@@ -346,7 +353,7 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
                       />
                     </div>
                     <div>
-                      <label htmlFor="service-form-price-the-shop-apos-s-currency-settings-" className="block text-xs font-medium text-gray-600 mb-1">Price (the shop&apos;s currency, Settings → Business)</label>
+                      <label htmlFor="service-form-price-the-shop-apos-s-currency-settings-" className="block text-xs font-medium text-gray-600 mb-1">{t('price')}</label>
                       <input id="service-form-price-the-shop-apos-s-currency-settings-"
                         type="number"
                         step="0.01"
@@ -362,7 +369,7 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
                           onChange={(e) => setFormData({ ...formData, priceIsFrom: e.target.checked })}
                           className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
                         />
-                        Starting price: the store shows &quot;från&quot; before it
+                        {t('priceIsFrom')}
                       </label>
                     </div>
                   </div>
@@ -370,23 +377,23 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
 
                 {/* Repair details */}
                 <div className="p-4 bg-gray-50 rounded-lg border border-gray-200">
-                  <h3 className="text-sm font-medium text-gray-700 mb-3">Repair details</h3>
+                  <h3 className="text-sm font-medium text-gray-700 mb-3">{t('details')}</h3>
                   <div className="grid grid-cols-3 gap-4">
                     <div>
-                      <label htmlFor="service-form-availability" className="block text-xs font-medium text-gray-600 mb-1">Availability</label>
+                      <label htmlFor="service-form-availability" className="block text-xs font-medium text-gray-600 mb-1">{t('availability')}</label>
                       <select id="service-form-availability"
                         value={formData.availability}
                         onChange={(e) => setFormData({ ...formData, availability: e.target.value as PartAvailability })}
                         className="block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm"
                       >
-                        {PART_AVAILABILITY_OPTIONS.map((option) => (
+                        {availabilityOptions.map((option) => (
                           <option key={option.value} value={option.value}>{option.label}</option>
                         ))}
                       </select>
                     </div>
                     {formData.availability === 'order' && (
                       <div>
-                        <label htmlFor="service-form-lead-time-days" className="block text-xs font-medium text-gray-600 mb-1">Lead time (days)</label>
+                        <label htmlFor="service-form-lead-time-days" className="block text-xs font-medium text-gray-600 mb-1">{t('leadTime')}</label>
                         <input id="service-form-lead-time-days"
                           type="number"
                           min={0}
@@ -399,7 +406,7 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
                       </div>
                     )}
                     <div>
-                      <span id="service-form-repair-time" className="block text-xs font-medium text-gray-600 mb-1">Repair time (minutes), from – to</span>
+                      <span id="service-form-repair-time" className="block text-xs font-medium text-gray-600 mb-1">{t('time')}</span>
                       <div role="group" aria-labelledby="service-form-repair-time" className="flex items-center gap-1">
                         <input
                           type="number"
@@ -408,8 +415,8 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
                           value={formData.durationMinutes}
                           onChange={(e) => setFormData({ ...formData, durationMinutes: e.target.value })}
                           className="block w-full min-w-0 px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm"
-                          placeholder="From template"
-                          aria-label="Repair time (minutes)"
+                          placeholder={t('fromType')}
+                          aria-label={t('timeMin')}
                         />
                         <span className="text-gray-500">–</span>
                         <input
@@ -420,28 +427,28 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
                           onChange={(e) => setFormData({ ...formData, durationMaxMinutes: e.target.value })}
                           className="block w-full min-w-0 px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm"
                           placeholder="—"
-                          aria-label="Repair time up to (minutes)"
+                          aria-label={t('timeUpTo')}
                         />
                       </div>
                     </div>
                   </div>
                   <p className="mt-2 text-xs text-gray-500">
-                    Warranty and the usual repair time come from the template and its part types; set a time here only when this repair differs.
+                    {t('detailsHint')}
                   </p>
                 </div>
 
                 <div className="p-4 bg-gray-50 rounded-lg border border-gray-200">
                   <h3 className="text-sm font-medium text-gray-700 mb-3">
-                    Campaign
+                    {t('campaign')}
                     {service && campaignStatus(service) && (
                       <span className="ml-2 text-xs font-normal text-gray-500">
-                        ({{ running: 'running now', scheduled: 'not started yet', ended: 'ended' }[campaignStatus(service)!]})
+                        ({t('campaignState', { state: campaignStatus(service)! })})
                       </span>
                     )}
                   </h3>
                   <div className="grid grid-cols-3 gap-4">
                     <div>
-                      <label htmlFor="service-form-campaign-price" className="block text-xs font-medium text-gray-600 mb-1">Campaign price</label>
+                      <label htmlFor="service-form-campaign-price" className="block text-xs font-medium text-gray-600 mb-1">{t('campaignPrice')}</label>
                       <input id="service-form-campaign-price"
                         type="number"
                         min={0}
@@ -449,11 +456,11 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
                         value={formData.campaignPrice}
                         onChange={(e) => setFormData({ ...formData, campaignPrice: e.target.value })}
                         className="block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm"
-                        placeholder="No campaign"
+                        placeholder={t('noCampaign')}
                       />
                     </div>
                     <div>
-                      <label htmlFor="service-form-starts" className="block text-xs font-medium text-gray-600 mb-1">Starts</label>
+                      <label htmlFor="service-form-starts" className="block text-xs font-medium text-gray-600 mb-1">{t('starts')}</label>
                       <input id="service-form-starts"
                         type="datetime-local"
                         value={formData.campaignStartsAt}
@@ -462,7 +469,7 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
                       />
                     </div>
                     <div>
-                      <label htmlFor="service-form-ends" className="block text-xs font-medium text-gray-600 mb-1">Ends</label>
+                      <label htmlFor="service-form-ends" className="block text-xs font-medium text-gray-600 mb-1">{t('ends')}</label>
                       <input id="service-form-ends"
                         type="datetime-local"
                         value={formData.campaignEndsAt}
@@ -472,14 +479,14 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
                     </div>
                   </div>
                   <p className="mt-2 text-xs text-gray-500">
-                    The store shows this price, with the normal one struck through, between the dates. No start: from now; no end: until removed.
+                    {t('campaignHint')}
                   </p>
                 </div>
 
                 {customFields.length > 0 && (
                   <div className="p-4 bg-gray-50 rounded-lg border border-gray-200">
-                    <h3 className="text-sm font-medium text-gray-700 mb-1">Custom fields</h3>
-                    <p className="text-xs text-gray-500 mb-3">Empty fields use the template&apos;s value</p>
+                    <h3 className="text-sm font-medium text-gray-700 mb-1">{t('customFields')}</h3>
+                    <p className="text-xs text-gray-500 mb-3">{t('customFieldsHint')}</p>
                     <CustomFieldInputs
                       fields={customFields}
                       values={customValues}
@@ -492,8 +499,8 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
                 {/* Status Toggle */}
                 <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg border border-gray-200">
                   <div>
-                    <span id="service-form-active" className="text-sm font-medium text-gray-700">Active Status</span>
-                    <p className="text-xs text-gray-500">Enable this service for use</p>
+                    <span id="service-form-active" className="text-sm font-medium text-gray-700">{t('active')}</span>
+                    <p className="text-xs text-gray-500">{t('activeHint')}</p>
                   </div>
                   <button role="switch" aria-checked={formData.isActive} aria-labelledby="service-form-active"
                     type="button"
@@ -515,21 +522,20 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
             {activeTab === 'description' && (
               <div className="space-y-4">
                 <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
-                  <h3 className="text-sm font-medium text-blue-800 mb-1">The service’s own description</h3>
+                  <h3 className="text-sm font-medium text-blue-800 mb-1">{t('ownDescription')}</h3>
                   <p className="text-xs text-blue-700">
-                    Shown on its page instead of the service type’s description. Leave it empty to use the type’s.
-                    Placeholders such as {'{entity_name}'} and {'{price}'} are filled when it is sent to the store.
+                    {t('ownDescriptionHint', { entity: '{entity_name}', price: '{price}' })}
                   </p>
                 </div>
                 {!stripTrailingEmptyBlocks(formData.descriptionHtml) && templateDescription && (
                   <div className="flex items-center justify-between gap-4 rounded-lg border border-gray-200 bg-gray-50 px-4 py-3">
-                    <p className="text-sm text-gray-600">Empty: the service type’s description is used.</p>
+                    <p className="text-sm text-gray-600">{t('typeDescriptionUsed')}</p>
                     <button
                       type="button"
                       onClick={() => setFormData({ ...formData, descriptionHtml: templateDescription })}
                       className="shrink-0 text-sm font-medium text-blue-700 hover:underline"
                     >
-                      Start from the type’s description
+                      {t('startFromType')}
                     </button>
                   </div>
                 )}
@@ -544,49 +550,49 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
             {activeTab === 'seo' && (
               <div className="space-y-5">
                 <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
-                  <h3 className="text-sm font-medium text-blue-800 mb-1">Search Engine Optimization</h3>
-                  <p className="text-xs text-blue-700">Customize how this service appears in search engine results.</p>
+                  <h3 className="text-sm font-medium text-blue-800 mb-1">{t('seoTitle')}</h3>
+                  <p className="text-xs text-blue-700">{t('seoHint')}</p>
                 </div>
 
                 <div>
-                  <label htmlFor="service-form-seo-title" className="block text-sm font-medium text-gray-700 mb-1">SEO Title</label>
+                  <label htmlFor="service-form-seo-title" className="block text-sm font-medium text-gray-700 mb-1">{t('seoTitleLabel')}</label>
                   <input id="service-form-seo-title"
                     type="text"
                     value={formData.seoTitle}
                     onChange={(e) => setFormData({ ...formData, seoTitle: e.target.value })}
                     className="block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm"
-                    placeholder={generatedSeoTitle || 'Enter SEO title (50-60 characters recommended)'}
+                    placeholder={generatedSeoTitle || t('seoTitlePlaceholder')}
                   />
                   <p className="mt-1 text-xs text-gray-500">
-                    {formData.seoTitle.length}/60 characters
-                    {generatedSeoTitle && !formData.seoTitle && ' · empty: the template’s title is used'}
+                    {t('characters', { count: formData.seoTitle.length, max: 60 })}
+                    {generatedSeoTitle && !formData.seoTitle && ` · ${t('typeTitleUsed')}`}
                   </p>
                 </div>
                 <div>
-                  <label htmlFor="service-form-seo-description" className="block text-sm font-medium text-gray-700 mb-1">SEO Description</label>
+                  <label htmlFor="service-form-seo-description" className="block text-sm font-medium text-gray-700 mb-1">{t('seoDescriptionLabel')}</label>
                   <textarea id="service-form-seo-description"
                     value={formData.seoDescription}
                     onChange={(e) => setFormData({ ...formData, seoDescription: e.target.value })}
                     rows={4}
                     className="block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 text-sm"
-                    placeholder={generatedSeoDescription || 'Enter meta description (150-160 characters recommended)'}
+                    placeholder={generatedSeoDescription || t('seoDescriptionPlaceholder')}
                   />
                   <p className="mt-1 text-xs text-gray-500">
-                    {formData.seoDescription.length}/160 characters
-                    {generatedSeoDescription && !formData.seoDescription && ' · empty: the template’s description is used'}
+                    {t('characters', { count: formData.seoDescription.length, max: 160 })}
+                    {generatedSeoDescription && !formData.seoDescription && ` · ${t('typeDescriptionUsedShort')}`}
                   </p>
                 </div>
 
                 {/* SEO Preview */}
                 <div className="p-4 bg-gray-50 rounded-lg border border-gray-200">
-                  <h3 className="text-xs font-medium text-gray-500 uppercase mb-2">Search Preview</h3>
+                  <h3 className="text-xs font-medium text-gray-500 uppercase mb-2">{t('searchPreview')}</h3>
                   <div className="space-y-1">
                     <p className="text-blue-700 text-lg font-medium truncate">
-                      {formData.seoTitle || generatedSeoTitle || formData.name || 'Service Title'}
+                      {formData.seoTitle || generatedSeoTitle || formData.name || t('previewTitle')}
                     </p>
                     <p className="text-green-700 text-sm">example.com/services/{formData.slug || 'service-slug'}</p>
                     <p className="text-gray-600 text-sm line-clamp-2">
-                      {formData.seoDescription || generatedSeoDescription || 'Service description will appear here...'}
+                      {formData.seoDescription || generatedSeoDescription || t('previewDescription')}
                     </p>
                   </div>
                 </div>
@@ -603,13 +609,13 @@ export function ServiceForm({ service, templates, templateOptions, customFields,
             onClick={onClose}
             className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
           >
-            Cancel
+            {tc('cancel')}
           </button>
           <button
             onClick={handleSubmit}
             className="px-6 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 shadow-sm transition-colors"
           >
-            {service ? 'Save Changes' : 'Create Service'}
+            {service ? t('save') : t('createButton')}
           </button>
         </div>
       </div>

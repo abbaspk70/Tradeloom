@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma, ServiceOption } from '@prisma/client';
-import { serviceOptionsArgs, toSlug } from '@app/shared';
+import { serviceOptionsArgs, toSlug, apiError } from '@app/shared';
 import type { ServiceOptionInput } from '@app/shared';
 
 // An option as sent (form) or derived (CSV names, a new type's unnamed option)
@@ -55,7 +55,7 @@ export class ServiceOptionWriter {
       if (usedBy > 0) {
         const names = removed.map((option) => option.label ?? '(unnamed)');
         throw new ConflictException(
-          `${names.join(', ')}: still used by ${usedBy} service${usedBy === 1 ? '' : 's'}. Move them to another option first.`,
+          apiError('optionInUse', { names: names.join(', '), count: usedBy }),
         );
       }
       await tx.serviceOption.deleteMany({
@@ -113,9 +113,7 @@ export class ServiceOptionWriter {
     existing: ServiceOption[],
   ): Promise<void> {
     if (inputs.length > 1 && inputs.some((input) => !input.label)) {
-      throw new BadRequestException(
-        'With more than one option, every option needs a name',
-      );
+      throw new BadRequestException(apiError('optionsNeedNames'));
     }
     const byId = new Map(existing.map((option) => [option.id, option]));
     const taken = new Set(existing.flatMap((option) => option.key ?? []));
@@ -128,16 +126,21 @@ export class ServiceOptionWriter {
     for (const [index, input] of inputs.entries()) {
       const stored = input.id ? byId.get(input.id) : undefined;
       if (input.id && !stored) {
-        throw new NotFoundException(`Option ${input.id} not found`);
+        throw new NotFoundException(
+          apiError('optionNotFound', { id: input.id }),
+        );
       }
       if (stored?.key && input.key && input.key !== stored.key) {
         throw new BadRequestException(
-          `The key of "${stored.label}" is fixed: ${stored.key}`,
+          apiError('optionKeyFixed', {
+            name: stored.label ?? '',
+            key: stored.key,
+          }),
         );
       }
       if (stored?.label && !input.label) {
         throw new BadRequestException(
-          `"${stored.label}" keeps a name once it has one`,
+          apiError('optionKeepsName', { name: stored.label }),
         );
       }
       const key =

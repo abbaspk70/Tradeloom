@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'use-intl';
 import type { ServiceTemplate, UpdateServiceTemplateData } from '@/types';
 
 // A service type's option as the form edits it: number fields as typed text ('' = not
@@ -71,6 +72,7 @@ interface ServiceOptionsEditorProps {
  * names the existing one, which its services keep (docs/design/service-model.md).
  */
 export function ServiceOptionsEditor({ options, optionsLabel, onChange }: ServiceOptionsEditorProps) {
+  const t = useTranslations('serviceOptions');
   const unnamedOnly = options.length === 1 && !options[0].label && !options[0].key;
   const update = (index: number, fields: Partial<OptionRow>) =>
     onChange(options.map((row, i) => (i === index ? { ...row, ...fields } : row)), optionsLabel);
@@ -85,17 +87,16 @@ export function ServiceOptionsEditor({ options, optionsLabel, onChange }: Servic
   if (unnamedOnly) {
     return (
       <div className="border border-gray-200 rounded-lg p-4 bg-gray-50">
-        <h3 className="text-sm font-semibold text-gray-800 mb-2">Options</h3>
+        <h3 className="text-sm font-semibold text-gray-800 mb-2">{t('title')}</h3>
         <p className="text-sm text-gray-600 mb-3">
-          This type has no options. Add them when its services come in different kinds, e.g. part types (Original,
-          Premium).
+          {t('none')}
         </p>
         <button
           type="button"
           onClick={() => onChange([...options, emptyRow()], optionsLabel)}
           className="text-xs text-indigo-600 hover:text-indigo-800 font-medium"
         >
-          + Add options
+          {t('addOptions')}
         </button>
       </div>
     );
@@ -103,28 +104,28 @@ export function ServiceOptionsEditor({ options, optionsLabel, onChange }: Servic
 
   return (
     <div className="border border-gray-200 rounded-lg p-4 bg-gray-50">
-      <h3 className="text-sm font-semibold text-gray-800 mb-4">Options</h3>
+      <h3 className="text-sm font-semibold text-gray-800 mb-4">{t('title')}</h3>
       <div className="mb-4">
-        <label htmlFor="service-options-editor-what-the-options-are-called" className="block text-xs font-medium text-gray-600 mb-1">What the options are called</label>
+        <label htmlFor="service-options-editor-what-the-options-are-called" className="block text-xs font-medium text-gray-600 mb-1">{t('label')}</label>
         <input id="service-options-editor-what-the-options-are-called"
           type="text"
           value={optionsLabel}
           onChange={(e) => onChange(options, e.target.value)}
           className={`w-full ${inputClass} py-2 rounded-lg`}
-          placeholder="e.g. Skärmtyp"
+          placeholder={t('labelPlaceholder')}
         />
       </div>
       {options.some((row) => row.id) && options.length > 1 && !options[0].key && (
         <p className="text-xs text-gray-500 mb-2">
-          Name the first option: the services you already have keep it.
+          {t('nameFirst')}
         </p>
       )}
       <div className="space-y-2">
         <div className="grid grid-cols-12 gap-2 text-xs font-medium text-gray-500 px-1">
-          <div className="col-span-3">Name</div>
-          <div className="col-span-2">Warranty (months)</div>
-          <div className="col-span-3">Time (min), from – to</div>
-          <div className="col-span-1">Active</div>
+          <div className="col-span-3">{t('name')}</div>
+          <div className="col-span-2">{t('warranty')}</div>
+          <div className="col-span-3">{t('time')}</div>
+          <div className="col-span-1">{t('active')}</div>
           <div className="col-span-3"></div>
         </div>
         {options.map((row, index) => (
@@ -135,8 +136,8 @@ export function ServiceOptionsEditor({ options, optionsLabel, onChange }: Servic
                 value={row.label}
                 onChange={(e) => update(index, { label: e.target.value })}
                 className={`w-full ${inputClass}`}
-                placeholder={row.id ? 'Name of the current option, e.g. Original' : 'e.g. Premium'}
-                aria-label="Option name"
+                placeholder={row.id ? t('currentPlaceholder') : t('newPlaceholder')}
+                aria-label={t('optionName')}
                 required={options.length > 1}
               />
               {row.key && <p className="mt-0.5 text-[11px] text-gray-500 font-mono">{row.key}</p>}
@@ -149,7 +150,7 @@ export function ServiceOptionsEditor({ options, optionsLabel, onChange }: Servic
               onChange={(e) => update(index, { warrantyMonths: e.target.value })}
               className={`col-span-2 ${inputClass}`}
               placeholder="—"
-              aria-label="Warranty (months)"
+              aria-label={t('warranty')}
             />
             <div className="col-span-3 flex items-center gap-1">
               <input
@@ -160,7 +161,7 @@ export function ServiceOptionsEditor({ options, optionsLabel, onChange }: Servic
                 onChange={(e) => update(index, { durationMinutes: e.target.value })}
                 className={`w-full min-w-0 ${inputClass}`}
                 placeholder="—"
-                aria-label="Time (min)"
+                aria-label={t('timeMin')}
               />
               <span className="text-gray-500">–</span>
               <input
@@ -171,7 +172,7 @@ export function ServiceOptionsEditor({ options, optionsLabel, onChange }: Servic
                 onChange={(e) => update(index, { durationMaxMinutes: e.target.value })}
                 className={`w-full min-w-0 ${inputClass}`}
                 placeholder="—"
-                aria-label="Time up to (min)"
+                aria-label={t('timeUpTo')}
               />
             </div>
             <div className="col-span-1 flex justify-center">
@@ -180,18 +181,19 @@ export function ServiceOptionsEditor({ options, optionsLabel, onChange }: Servic
                 checked={row.isActive}
                 onChange={(e) => update(index, { isActive: e.target.checked })}
                 className="rounded"
-                aria-label="Active"
+                aria-label={t('active')}
               />
             </div>
             <div className="col-span-3 flex justify-end gap-2 text-sm">
-              <button type="button" onClick={() => move(index, -1)} disabled={index === 0} className="text-gray-500 disabled:opacity-30" title="Move up">↑</button>
-              <button type="button" onClick={() => move(index, 1)} disabled={index === options.length - 1} className="text-gray-500 disabled:opacity-30" title="Move down">↓</button>
+              <button type="button" onClick={() => move(index, -1)} disabled={index === 0} className="text-gray-500 disabled:opacity-30" title={t('moveUp')} aria-label={t('moveUp')}>↑</button>
+              <button type="button" onClick={() => move(index, 1)} disabled={index === options.length - 1} className="text-gray-500 disabled:opacity-30" title={t('moveDown')} aria-label={t('moveDown')}>↓</button>
               <button
                 type="button"
                 onClick={() => onChange(options.filter((_, i) => i !== index), optionsLabel)}
                 disabled={options.length === 1}
                 className="text-red-500 hover:text-red-700 disabled:opacity-30"
-                title={options.length === 1 ? 'A type keeps at least one option' : 'Remove (refused while services use it)'}
+                title={options.length === 1 ? t('keepOne') : t('remove')}
+                aria-label={options.length === 1 ? t('keepOne') : t('remove')}
               >
                 ×
               </button>
@@ -201,8 +203,8 @@ export function ServiceOptionsEditor({ options, optionsLabel, onChange }: Servic
               value={row.description}
               onChange={(e) => update(index, { description: e.target.value })}
               className={`col-span-12 ${inputClass}`}
-              placeholder="Description, e.g. Originaldel till {entity_name}"
-              aria-label="Option description"
+              placeholder={t('descriptionPlaceholder', { example: 'Originaldel till {entity_name}' })}
+              aria-label={t('optionDescription')}
             />
           </div>
         ))}
@@ -212,7 +214,7 @@ export function ServiceOptionsEditor({ options, optionsLabel, onChange }: Servic
         onClick={() => onChange([...options, emptyRow()], optionsLabel)}
         className="mt-2 text-xs text-indigo-600 hover:text-indigo-800 font-medium"
       >
-        + Add option
+        {t('addOption')}
       </button>
     </div>
   );

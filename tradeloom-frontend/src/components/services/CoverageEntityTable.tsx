@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'use-intl';
 import type { CoverageEntity, CoverageSummary } from '@/types';
 
 interface CoverageEntityTableProps {
@@ -13,8 +14,9 @@ interface CoverageEntityTableProps {
 
 /** One page of entities: the service types each offers and lacks, and its pages. */
 export function CoverageEntityTable({ entities, serviceTemplates, rootLabel, isLoading }: CoverageEntityTableProps) {
+  const t = useTranslations('services.coverageTable');
   if (!isLoading && entities.length === 0) {
-    return <p className="py-8 text-center text-sm text-gray-500">No entities match</p>;
+    return <p className="py-8 text-center text-sm text-gray-500">{t('none')}</p>;
   }
 
   return (
@@ -22,10 +24,10 @@ export function CoverageEntityTable({ entities, serviceTemplates, rootLabel, isL
       <table className="min-w-full text-sm">
         <thead>
           <tr className="border-b border-gray-200 text-left text-xs font-medium uppercase text-gray-500">
-            <th className="py-2 pr-4">Entity</th>
+            <th className="py-2 pr-4">{t('entity')}</th>
             <th className="py-2 pr-4">{rootLabel}</th>
-            <th className="py-2 pr-4">Service types</th>
-            <th className="py-2">Pages</th>
+            <th className="py-2 pr-4">{t('types')}</th>
+            <th className="py-2">{t('pages')}</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-gray-100">
@@ -40,7 +42,7 @@ export function CoverageEntityTable({ entities, serviceTemplates, rootLabel, isL
                 <td className="py-2 pr-4 text-gray-700">{entity.rootName ?? '—'}</td>
                 <td className="py-2 pr-4">
                   {offered.size === 0 ? (
-                    <span className="text-xs text-red-600">No services</span>
+                    <span className="text-xs text-red-600">{t('noServices')}</span>
                   ) : (
                     <div className="flex flex-wrap gap-1">
                       {serviceTemplates.map((template) =>
@@ -52,7 +54,7 @@ export function CoverageEntityTable({ entities, serviceTemplates, rootLabel, isL
                           <span
                             key={template.id}
                             className="rounded border border-dashed border-gray-300 px-1.5 py-0.5 text-xs text-gray-500"
-                            title="Not offered"
+                            title={t('notOffered')}
                           >
                             {template.name}
                           </span>

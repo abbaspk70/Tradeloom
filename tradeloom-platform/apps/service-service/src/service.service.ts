@@ -7,6 +7,7 @@ import {
   toPage,
   toServiceSnapshot,
   percentOff,
+  apiError,
 } from '@app/shared';
 import type {
   BulkUpdateServicesDto,
@@ -85,13 +86,13 @@ export class ServiceService {
         : null,
     ]);
     if (ids.serviceTemplateId && !template) {
-      throw new NotFoundException('Service template not found');
+      throw new NotFoundException(apiError('serviceTemplateNotFound'));
     }
     if (ids.entityId && !entity) {
-      throw new NotFoundException('Entity not found');
+      throw new NotFoundException(apiError('entityNotFound'));
     }
     if (ids.entityVariantId && !entityVariant) {
-      throw new NotFoundException('Entity variant not found');
+      throw new NotFoundException(apiError('entityVariantNotFound'));
     }
   }
 
@@ -192,7 +193,7 @@ export class ServiceService {
       include: serviceListInclude,
     });
     if (!service) {
-      throw new NotFoundException('Service not found');
+      throw new NotFoundException(apiError('serviceNotFound'));
     }
     return service;
   }
@@ -202,7 +203,7 @@ export class ServiceService {
       where: { id, tenantId },
     });
     if (!existing) {
-      throw new NotFoundException('Service not found');
+      throw new NotFoundException(apiError('serviceNotFound'));
     }
 
     await this.verifyRelationsBelongToTenant(tenantId, dto);
@@ -332,7 +333,7 @@ export class ServiceService {
       where: { tenantId, id: { in: ids } },
     });
     if (before.length !== ids.length) {
-      throw new NotFoundException('Service not found');
+      throw new NotFoundException(apiError('serviceNotFound'));
     }
 
     const { campaign, ...columns } = dto.data;
@@ -406,7 +407,7 @@ export class ServiceService {
       where: { id, tenantId },
     });
     if (!existing) {
-      throw new NotFoundException('Service not found');
+      throw new NotFoundException(apiError('serviceNotFound'));
     }
 
     await this.prisma.service.delete({

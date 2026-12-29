@@ -14,6 +14,7 @@ import {
   PrismaService,
   serviceSnapshotSelect,
   toServiceSnapshot,
+  apiError,
 } from '@app/shared';
 import type {
   CreateCustomFieldDto,
@@ -57,7 +58,7 @@ export class CustomFieldService {
     const field = await this.prisma.customField.findFirst({
       where: { id, tenantId },
     });
-    if (!field) throw new NotFoundException('Custom field not found');
+    if (!field) throw new NotFoundException(apiError('customFieldNotFound'));
     return field;
   }
 
@@ -126,7 +127,10 @@ export class CustomFieldService {
     const used = usage.serviceTemplates + usage.services;
     if (used > 0 && !cascade) {
       throw new ConflictException(
-        `Also clears its value on ${usage.serviceTemplates} repair types and ${usage.services} repairs. Delete with cascade=true to confirm.`,
+        apiError('customFieldInUse', {
+          types: usage.serviceTemplates,
+          services: usage.services,
+        }),
       );
     }
 

@@ -1,6 +1,6 @@
 import type { FaqItem } from '@tradeloom/contracts';
 import { generateCSV, parseCSV } from '@/lib/csv';
-import { clearable, isClearCell, optionalBoolean } from '@/components/import-export/cells';
+import { CsvFileError, clearable, isClearCell, optionalBoolean } from '@/components/import-export/cells';
 import type { CsvSeparator } from '@/lib/csv';
 import type { BulkImportServiceTemplateRow, CustomField, ServiceTemplate } from '@/types';
 import {
@@ -36,14 +36,14 @@ export function serviceTemplatesCSV(
 
 /**
  * The bulk-import rows of a service type CSV. A column missing from the file keeps the
- * stored values; rows without key or name are skipped. Throws "Row n: ..." for a cell
- * it cannot read instead of sending a guess.
+ * stored values; rows without key or name are skipped. Throws a CsvFileError naming the
+ * row and column for a cell it cannot read instead of sending a guess.
  */
 export function parseServiceTemplateCSV(text: string, fields: CustomField[]): BulkImportServiceTemplateRow[] {
   const [headerCells, ...lines] = parseCSV(text);
-  if (!headerCells || lines.length === 0) throw new Error('CSV needs header and data');
+  if (!headerCells || lines.length === 0) throw new CsvFileError('needsHeaderAndRow');
   const headers = headerCells.map((header) => header.trim());
-  if (!headers.includes('key') || !headers.includes('name')) throw new Error('CSV needs key and name columns');
+  if (!headers.includes('key') || !headers.includes('name')) throw new CsvFileError('needsColumns', { columns: 'key, name' });
 
   const customColumns = fields
     .map((field) => ({ field, index: headers.indexOf(customFieldColumnKey(field)) }))
@@ -58,64 +58,59 @@ export function parseServiceTemplateCSV(text: string, fields: CustomField[]): Bu
     const name = cell('name');
     if (!key || !name) return [];
 
-    try {
-      const row: BulkImportServiceTemplateRow = {
-        key,
-        name,
-        slug: cell('slug') || undefined,
-        // Like every import: an empty cell keeps the stored value, '-' clears it
-        isActive: optionalBoolean(cell('isActive'), 'isActive', rowNumber),
-        description: jsonCell(cell('description'), 'description'),
-        // Option names, e.g. "Original|Premium": names the type lacks are added
-        options: cell('options') || undefined,
-        optionsLabel: clearable(cell('optionsLabel'), (v) => v || undefined),
-        iconUrl: clearable(cell('iconUrl'), (v) => v || undefined),
-        warrantyMonths: clearable(cell('warrantyMonths'), (v) => wholeNumber(v, 'warrantyMonths')),
-        durationMinutes: clearable(cell('durationMinutes'), (v) => wholeNumber(v, 'durationMinutes')),
-        durationMaxMinutes: clearable(cell('durationMaxMinutes'), (v) => wholeNumber(v, 'durationMaxMinutes')),
-        seoTitleTemplate: clearable(cell('seoTitleTemplate'), (v) => v || undefined),
-        seoDescriptionTemplate: clearable(cell('seoDescriptionTemplate'), (v) => v || undefined),
-        // A JSON list of { question, answer }; the server checks each item; '-' empties it
-        faq: isClearCell(cell('faq')) ? [] : faqCell(cell('faq')),
-        customFields: customColumns.length ? customFieldCells(customColumns, cells) : undefined,
-      };
-      return [row];
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'unreadable cell';
-      throw new Error(message.startsWith('Row ') ? message : `Row ${rowNumber}: ${message}`);
-    }
+    const row: BulkImportServiceTemplateRow = {
+      key,
+      name,
+      slug: cell('slug') || undefined,
+      // Like every import: an empty cell keeps the stored value, '-' clears it
+      isActive: optionalBoolean(cell('isActive'), 'isActive', rowNumber),
+      description: jsonCell(cell('description'), 'description', rowNumber),
+      // Option names, e.g. "Original|Premium": names the type lacks are added
+      options: cell('options') || undefined,
+      optionsLabel: clearable(cell('optionsLabel'), (v) => v || undefined),
+      iconUrl: clearable(cell('iconUrl'), (v) => v || undefined),
+      warrantyMonths: clearable(cell('warrantyMonths'), (v) => wholeNumber(v, 'warrantyMonths', rowNumber)),
+      durationMinutes: clearable(cell('durationMinutes'), (v) => wholeNumber(v, 'durationMinutes', rowNumber)),
+      durationMaxMinutes: clearable(cell('durationMaxMinutes'), (v) => wholeNumber(v, 'durationMaxMinutes', rowNumber)),
+      seoTitleTemplate: clearable(cell('seoTitleTemplate'), (v) => v || undefined),
+      seoDescriptionTemplate: clearable(cell('seoDescriptionTemplate'), (v) => v || undefined),
+      // A JSON list of { question, answer }; the server checks each item; '-' empties it
+      faq: isClearCell(cell('faq')) ? [] : faqCell(cell('faq'), rowNumber),
+      customFields: customColumns.length ? customFieldCells(customColumns, cells, rowNumber) : undefined,
+    };
+    return [row];
   });
 }
 
 // A JSON cell (description, faq) as the export writes it; refused when unreadable
-function jsonCell(text: string, column: string): string | undefined {
+function jsonCell(text: string, column: string, rowNumber: number): string | undefined {
   if (!text) return undefined;
   try {
     JSON.parse(text);
   } catch {
-    throw new Error(`${column} is not valid JSON`);
+    throw new CsvFileError('notJson', { row: rowNumber, column });
   }
   return text;
 }
 
 // The FAQ goes as a list (description as the JSON text the server parses)
-function faqCell(text: string): FaqItem[] | undefined {
-  const json = jsonCell(text, 'faq');
+function faqCell(text: string, rowNumber: number): FaqItem[] | undefined {
+  const json = jsonCell(text, 'faq', rowNumber);
   return json === undefined ? undefined : (JSON.parse(json) as FaqItem[]);
 }
 
-function wholeNumber(text: string | undefined, column: string): number | undefined {
+function wholeNumber(text: string | undefined, column: string, rowNumber: number): number | undefined {
   if (!text) return undefined;
-  if (!/^\d+$/.test(text)) throw new Error(`${column} "${text}" is not a whole number`);
+  if (!/^\d+$/.test(text)) throw new CsvFileError('notWholeNumber', { row: rowNumber, column, value: text });
   return Number(text);
 }
 
 // The custom field cells in the file: empty keeps, '-' clears
-function customFieldCells(columns: Array<{ field: CustomField; index: number }>, cells: string[]) {
+function customFieldCells(columns: Array<{ field: CustomField; index: number }>, cells: string[], rowNumber: number) {
   const values = columns.flatMap(({ field, index }) => {
     const text = (cells[index] ?? '').trim();
     if (!text) return [];
-    return [[field.key, isClearCell(text) ? null : parseCustomFieldCell(field, text)] as const];
+    return [[field.key, isClearCell(text) ? null : parseCustomFieldCell(field, text, rowNumber)] as const];
   });
   return values.length > 0 ? Object.fromEntries(values) : undefined;
 }

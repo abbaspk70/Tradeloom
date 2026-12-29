@@ -83,7 +83,7 @@ describe('service type CSV', () => {
   });
 
   it('refuses a file without key and name columns or rows', () => {
-    expect(() => parseServiceTemplateCSV('key,title\na,b', [])).toThrow('CSV needs key and name columns');
-    expect(() => parseServiceTemplateCSV('key,name\n', [])).toThrow('CSV needs header and data');
+    expect(() => parseServiceTemplateCSV('key,title\na,b', [])).toThrow('The CSV needs the columns key, name');
+    expect(() => parseServiceTemplateCSV('key,name\n', [])).toThrow('The CSV needs a header and at least one row');
   });
 });

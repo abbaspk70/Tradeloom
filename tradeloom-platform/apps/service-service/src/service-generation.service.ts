@@ -7,6 +7,7 @@ import {
   serviceOptionsArgs,
   toServiceSnapshot,
   toSlug,
+  apiError,
 } from '@app/shared';
 import type {
   GenerateServiceRequestDto,
@@ -69,10 +70,10 @@ export class ServiceGenerationService {
 
     // Validate all entities and templates exist
     if (entities.length !== dto.entityIds.length) {
-      throw new BadRequestException('One or more entities not found');
+      throw new BadRequestException(apiError('generateEntitiesNotFound'));
     }
     if (templates.length !== dto.templateIds.length) {
-      throw new BadRequestException('One or more templates not found');
+      throw new BadRequestException(apiError('generateTypesNotFound'));
     }
 
     // Generate services for each combination
@@ -181,9 +182,7 @@ export class ServiceGenerationService {
     });
 
     if (existing) {
-      throw new BadRequestException(
-        `Service with slug "${slug}" already exists`,
-      );
+      throw new BadRequestException(apiError('serviceSlugTaken', { slug }));
     }
 
     // Create the service

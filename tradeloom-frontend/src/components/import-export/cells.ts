@@ -40,6 +40,13 @@ const CSV_ERRORS = {
   needsColumn: 'The CSV needs a {column} column',
   noRowWithKey: 'No row of the CSV has a key',
   notOneOf: 'Row {row}: {column} "{value}" is not one of {allowed}',
+  notNumber: 'Row {row}: {column} "{value}" is not a number',
+  notWholeNumber: 'Row {row}: {column} "{value}" is not a whole number',
+  notPrice: 'Row {row}: {column} "{value}" is not a price',
+  notDate: 'Row {row}: {column} "{value}" is not a date',
+  notServiceId: 'Row {row}: ID "{value}" is not a service id',
+  notJson: 'Row {row}: {column} is not valid JSON',
+  needsColumns: 'The CSV needs the columns {columns}',
 } as const;
 export type CsvErrorKey = keyof typeof CSV_ERRORS;
 export type CsvErrorValues = Record<string, string | number>;

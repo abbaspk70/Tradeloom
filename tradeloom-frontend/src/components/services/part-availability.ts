@@ -1,15 +1,15 @@
+import { useTranslations } from 'use-intl';
 import type { PartAvailability } from '@/types';
 
-/** Admin labels for a repair's part availability (the store gets its own Swedish text). */
-export const PART_AVAILABILITY_LABELS: Record<PartAvailability, string> = {
-  in_stock: 'In stock',
-  order: 'Ordered on demand',
-  unavailable: 'Unavailable',
-};
+/** A service's part availability, in the order the screens list it (the store gets its own Swedish text). */
+export const PART_AVAILABILITIES: PartAvailability[] = ['in_stock', 'order', 'unavailable'];
 
-export const PART_AVAILABILITY_OPTIONS = (Object.keys(PART_AVAILABILITY_LABELS) as PartAvailability[]).map(
-  (value) => ({ value, label: PART_AVAILABILITY_LABELS[value] }),
-);
+/** Each availability's name in the reader's language, and the list for a select. */
+export function usePartAvailability() {
+  const t = useTranslations('services.availability');
+  const label = (value: PartAvailability) => t(value);
+  return { label, options: PART_AVAILABILITIES.map((value) => ({ value, label: label(value) })) };
+}
 
 /** A typed whole number, or null when the field is empty. */
 export const toOptionalInt = (value: string): number | null => {

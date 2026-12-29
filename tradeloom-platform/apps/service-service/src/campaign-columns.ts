@@ -1,3 +1,4 @@
+import { apiError } from '@app/shared';
 import { BadRequestException } from '@nestjs/common';
 
 export interface CampaignFields {
@@ -32,7 +33,7 @@ export function campaignColumns(
       ? toDate(fields.campaignEndsAt)
       : (stored?.campaignEndsAt ?? null);
   if (startsAt && endsAt && endsAt <= startsAt) {
-    throw new BadRequestException('The campaign must end after it starts');
+    throw new BadRequestException(apiError('campaignEndBeforeStart'));
   }
   return {
     ...(fields.campaignPrice !== undefined && {
@@ -70,6 +71,11 @@ export function assertCampaignBelowPrice(
   price: Amount,
   campaignPrice: Amount,
 ): void {
-  const problem = campaignNotBelowPrice(price, campaignPrice);
-  if (problem) throw new BadRequestException(problem);
+  if (!campaignNotBelowPrice(price, campaignPrice)) return;
+  throw new BadRequestException(
+    apiError('campaignNotBelowPrice', {
+      campaign: Number(campaignPrice!.toString()),
+      price: Number(price!.toString()),
+    }),
+  );
 }

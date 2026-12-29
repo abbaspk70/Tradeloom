@@ -1,10 +1,13 @@
 'use client';
 
+import { useTranslations } from 'use-intl';
 import { Pagination } from '@/components/ui';
 import type { PageMeta, Service } from '@/types';
 import { EditIcon, TrashIcon } from './icons';
-import { PART_AVAILABILITY_LABELS } from './part-availability';
+import { usePartAvailability } from './part-availability';
 import { campaignStatus } from './campaign';
+import { useLocaleTag } from '@/i18n/use-locale-tag';
+import { SHOP_TIME_ZONE } from '@/lib/shop-time';
 
 const AVAILABILITY_STYLES: Record<Service['availability'], string> = {
   in_stock: 'text-green-700',
@@ -43,6 +46,11 @@ export function ServiceTable({
   onSelectionChange,
   currency,
 }: ServiceTableProps) {
+  const t = useTranslations('services.table');
+  const tk = useTranslations('catalog');
+  const availability = usePartAvailability();
+  const localeTag = useLocaleTag();
+  const amount = (value: string | number) => Number(value).toLocaleString(localeTag);
   const allOnPageSelected = services.length > 0 && services.every((s) => selectedIds.has(s.id));
   const toggle = (ids: string[], selected: boolean) => {
     const next = new Set(selectedIds);
@@ -59,20 +67,20 @@ export function ServiceTable({
               <th className="pl-6 py-3 w-8">
                 <input
                   type="checkbox"
-                  aria-label="Select all on this page"
+                  aria-label={t('selectAll')}
                   checked={allOnPageSelected}
                   onChange={(e) => toggle(services.map((s) => s.id), e.target.checked)}
                   className="rounded border-gray-300"
                 />
               </th>
-              <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Service</th>
-              <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Template</th>
-              <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Entity</th>
-              <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Variant</th>
-              <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Price</th>
-              <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">Availability</th>
-              <th className="px-6 py-3 text-center text-xs font-semibold text-gray-600 uppercase tracking-wider">Status</th>
-              <th className="px-6 py-3 text-right text-xs font-semibold text-gray-600 uppercase tracking-wider">Actions</th>
+              <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">{t('service')}</th>
+              <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">{t('type')}</th>
+              <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">{t('entity')}</th>
+              <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">{t('variant')}</th>
+              <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">{t('price')}</th>
+              <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">{t('availability')}</th>
+              <th className="px-6 py-3 text-center text-xs font-semibold text-gray-600 uppercase tracking-wider">{t('status')}</th>
+              <th className="px-6 py-3 text-right text-xs font-semibold text-gray-600 uppercase tracking-wider">{t('actions')}</th>
             </tr>
           </thead>
           <tbody className="bg-white divide-y divide-gray-200">
@@ -81,7 +89,7 @@ export function ServiceTable({
                 <td className="pl-6 py-4">
                   <input
                     type="checkbox"
-                    aria-label={`Select ${service.name}`}
+                    aria-label={t('selectOne', { name: service.name })}
                     checked={selectedIds.has(service.id)}
                     onChange={(e) => toggle([service.id], e.target.checked)}
                     className="rounded border-gray-300"
@@ -92,7 +100,7 @@ export function ServiceTable({
                     <div>
                       <div className="text-sm font-medium text-gray-900">{service.name}</div>
                       <div className="text-xs text-gray-500">{service.slug}</div>
-                      {service.sku && <div className="text-xs text-gray-500">SKU: {service.sku}</div>}
+                      {service.sku && <div className="text-xs text-gray-500">{t('sku', { sku: service.sku })}</div>}
                     </div>
                   </div>
                 </td>
@@ -117,29 +125,29 @@ export function ServiceTable({
                   {campaignStatus(service) === 'running' && service.campaignPrice != null ? (
                     <div className="text-sm">
                       <span className="font-medium text-red-700">
-                        {Number(service.campaignPrice).toLocaleString('sv-SE')} {currency}
+                        {amount(service.campaignPrice)} {currency}
                       </span>
                       {service.price && (
-                        <span className="ml-1 text-gray-500 line-through">{Number(service.price).toLocaleString('sv-SE')}</span>
+                        <span className="ml-1 text-gray-500 line-through">{amount(service.price)}</span>
                       )}
                     </div>
                   ) : service.price ? (
                     <div className="text-sm font-medium text-gray-900">
-                      {service.priceIsFrom && <span className="font-normal text-gray-500">från </span>}
-                      {parseFloat(service.price.toString()).toLocaleString('sv-SE')} {currency}
+                      {service.priceIsFrom && <span className="font-normal text-gray-500">{t('from')} </span>}
+                      {amount(service.price)} {currency}
                     </div>
                   ) : (
                     <span className="text-sm text-gray-500">-</span>
                   )}
                   {campaignStatus(service) === 'scheduled' && service.campaignStartsAt && (
                     <div className="text-xs text-gray-500">
-                      Campaign from {new Date(service.campaignStartsAt).toLocaleDateString('sv-SE')}
+                      {t('campaignFrom', { date: new Date(service.campaignStartsAt).toLocaleDateString(localeTag, { timeZone: SHOP_TIME_ZONE }) })}
                     </div>
                   )}
                 </td>
                 <td className="px-6 py-4 text-sm">
                   <div className={AVAILABILITY_STYLES[service.availability]}>
-                    {PART_AVAILABILITY_LABELS[service.availability]}
+                    {availability.label(service.availability)}
                     {service.availability === 'order' && service.leadTimeDays != null && `, ${service.leadTimeDays} d`}
                   </div>
                   {service.durationMinutes != null && (
@@ -156,7 +164,7 @@ export function ServiceTable({
                       : 'bg-gray-100 text-gray-600'
                   }`}>
                     <span className={`w-1.5 h-1.5 rounded-full mr-1.5 ${service.isActive ? 'bg-green-500' : 'bg-gray-400'}`}></span>
-                    {service.isActive ? 'Active' : 'Inactive'}
+                    {service.isActive ? tk('active') : tk('inactive')}
                   </span>
                 </td>
                 <td className="px-6 py-4 text-right">
@@ -164,7 +172,8 @@ export function ServiceTable({
                     <button
                       onClick={() => onEdit(service)}
                       className="p-2 text-gray-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
-                      title="Edit"
+                      title={tk('edit')}
+                      aria-label={t('editName', { name: service.name })}
                     >
                       <EditIcon />
                     </button>
@@ -172,12 +181,13 @@ export function ServiceTable({
                       onClick={() => onToggleActive(service)}
                       className="px-2.5 py-1 text-xs font-medium text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
                     >
-                      {service.isActive ? 'Deactivate' : 'Activate'}
+                      {service.isActive ? t('deactivate') : t('activate')}
                     </button>
                     <button
                       onClick={() => onDelete(service)}
                       className="p-2 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                      title="Delete"
+                      title={tk('delete')}
+                      aria-label={t('deleteName', { name: service.name })}
                     >
                       <TrashIcon />
                     </button>
@@ -193,11 +203,9 @@ export function ServiceTable({
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M12 12h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
                   </div>
-                  <p className="text-gray-500 font-medium">No services found</p>
+                  <p className="text-gray-500 font-medium">{t('noneFound')}</p>
                   <p className="text-gray-500 text-sm mt-1">
-                    {!hasActiveFilters
-                      ? 'Click "Add Service" to create your first service.'
-                      : 'Try adjusting your search or filters.'}
+                    {!hasActiveFilters ? t('emptyHint') : t('filterHint')}
                   </p>
                 </td>
               </tr>

@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import Link from 'next/link';
+import { useTranslations } from 'use-intl';
 import { useAuth } from '@/contexts/AuthContext';
 import { businessProfileApi, customFieldApi, serviceApi, serviceTemplateApi } from '@/lib/api';
 import { DEFAULT_CURRENCY } from '@tradeloom/contracts';
@@ -29,6 +30,9 @@ import type { SearchableSelectOption } from '@/components/ui';
 import type { BulkUpdateServicesData, CustomField, GenerateServicesData, PartAvailability, Service, ServiceTemplate, PageMeta, ServicePageQuery } from '@/types';
 
 export default function ServicesPage() {
+  const t = useTranslations('services');
+  const tie = useTranslations('importExport');
+  const tc = useTranslations('common');
   const { getToken } = useAuth();
   const [services, setServices] = useState<Service[]>([]);
   const [pageMeta, setPageMeta] = useState<PageMeta | null>(null);
@@ -119,13 +123,13 @@ export default function ServicesPage() {
       })
       .catch((err) => {
         if (cancelled) return;
-        setError(err instanceof Error ? err.message : 'Failed to load services');
+        setError(err instanceof Error ? err.message : t('loadFailed'));
         setLoadedKey(requestKey);
       });
     return () => {
       cancelled = true;
     };
-  }, [getToken, serviceQuery, page, requestKey]);
+  }, [getToken, serviceQuery, page, requestKey, t]);
 
   // Every price is in the shop's currency (business profile)
   const [currency, setCurrency] = useState(DEFAULT_CURRENCY);
@@ -140,9 +144,9 @@ export default function ServicesPage() {
           setCustomFields(fieldList);
           setCurrency(profile?.currency ?? DEFAULT_CURRENCY);
         })
-        .catch((err: unknown) => setError(err instanceof Error ? err.message : 'Failed to load data'))
+        .catch((err: unknown) => setError(err instanceof Error ? err.message : t('lookupsFailed')))
         .finally(() => setLoading(false)),
-    [],
+    [t],
   );
 
   const loadLookups = useCallback(async () => {
@@ -184,32 +188,27 @@ export default function ServicesPage() {
       if (!token) return;
       await serviceApi.update(token, service.id, { isActive: !service.isActive });
       setSuccessMessage(
-        service.isActive
-          ? `${service.name} deactivated: it no longer appears in its device's repair list`
-          : `${service.name} activated`,
+        service.isActive ? t('deactivated', { name: service.name }) : t('activated', { name: service.name }),
       );
       setTimeout(() => setSuccessMessage(null), 5000);
       loadData();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to update service');
+      setError(err instanceof Error ? err.message : t('updateFailed'));
     }
   };
 
   const handleDelete = async (service: Service) => {
-    const confirmed = confirm(
-      `Delete ${service.name}?\n\nIts store page is removed and its address will lead to the device's repair page. ` +
-        'To take it off the store for a while, deactivate it instead.',
-    );
+    const confirmed = confirm(t('confirmDelete', { name: service.name }));
     if (!confirmed) return;
     try {
       const token = getToken();
       if (!token) return;
       await serviceApi.delete(token, service.id);
-      setSuccessMessage('Service deleted successfully');
+      setSuccessMessage(t('deleted'));
       setTimeout(() => setSuccessMessage(null), 3000);
       loadData();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to delete service');
+      setError(err instanceof Error ? err.message : t('deleteFailed'));
     }
   };
 
@@ -232,13 +231,16 @@ export default function ServicesPage() {
     const result = await serviceApi.bulkUpdate(token, ids, changes);
     setBulkScope(null);
     setSelectedIds(new Set());
-    setSuccessMessage(`Updated ${result.updated} service(s)`);
+    setSuccessMessage(t('updated', { count: result.updated }));
     setTimeout(() => setSuccessMessage(null), 5000);
     if (result.skipped.length > 0) {
       const names = result.skipped.map((s) => s.name);
+      const shown = names.slice(0, 10).join(', ');
       setError(
-        `${names.length} service(s) left unchanged: the campaign price would not be below their price. ` +
-          `${names.slice(0, 10).join(', ')}${names.length > 10 ? ` and ${names.length - 10} more` : ''}`,
+        t('skippedCampaign', {
+          count: names.length,
+          names: names.length > 10 ? t('andMore', { names: shown, count: names.length - 10 }) : shown,
+        }),
       );
     }
     loadData();
@@ -296,14 +298,17 @@ export default function ServicesPage() {
       if (!token) return;
 
       const result = await serviceApi.generate(token, data);
-      setSuccessMessage(`Generated ${result.created} service(s)${result.errors.length > 0 ? ` with ${result.errors.length} error(s)` : ''}`);
+      setSuccessMessage(
+        t('generated', { count: result.created }) +
+          (result.errors.length > 0 ? ` (${t('generatedErrors', { count: result.errors.length })})` : ''),
+      );
       if (result.errors.length > 0) {
         setError(result.errors.join('\n'));
       }
       setTimeout(() => setSuccessMessage(null), 5000);
       loadData();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to generate services');
+      setError(err instanceof Error ? err.message : t('generate.failed'));
     } finally {
       setGenerating(false);
     }
@@ -323,45 +328,43 @@ export default function ServicesPage() {
       <div className="mb-8">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">Services</h1>
-            <p className="mt-1 text-sm text-gray-500">
-              Manage your services linked to templates and entities
-            </p>
+            <h1 className="text-2xl font-bold text-gray-900">{t('title')}</h1>
+            <p className="mt-1 text-sm text-gray-500">{t('description')}</p>
           </div>
           <div className="flex flex-wrap gap-2">
             <Link
               href="/services/coverage"
               className="inline-flex items-center px-3 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-lg text-gray-700 bg-white hover:bg-gray-50 transition-colors"
             >
-              Coverage
+              {t('coverage')}
             </Link>
             <button
               onClick={() => setIsGenerateModalOpen(true)}
               className="inline-flex items-center px-4 py-2 bg-green-700 text-white text-sm font-medium rounded-lg hover:bg-green-800 shadow-sm transition-colors"
             >
               <PlusIcon />
-              <span className="ml-2">Generate from Templates</span>
+              <span className="ml-2">{t('generateButton')}</span>
             </button>
             <button
               onClick={() => openDrawer('import')}
               className="inline-flex items-center px-3 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-lg text-gray-700 bg-white hover:bg-gray-50 transition-colors"
             >
               <UploadIcon />
-              <span className="ml-2">Import</span>
+              <span className="ml-2">{tie('import')}</span>
             </button>
             <button
               onClick={() => openDrawer('export')}
               className="inline-flex items-center px-3 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-lg text-gray-700 bg-white hover:bg-gray-50 transition-colors"
             >
               <DownloadIcon />
-              <span className="ml-2">Export</span>
+              <span className="ml-2">{tie('export')}</span>
             </button>
             <button
               onClick={openCreateModal}
               className="inline-flex items-center px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 shadow-sm transition-colors"
             >
               <PlusIcon />
-              <span className="ml-2">Add Service</span>
+              <span className="ml-2">{t('add')}</span>
             </button>
           </div>
         </div>
@@ -371,7 +374,7 @@ export default function ServicesPage() {
       {error && (
         <div className="mb-4 p-4 bg-red-50 border border-red-200 text-red-700 rounded-lg flex items-center justify-between">
           <span className="whitespace-pre-line">{error}</span>
-          <button type="button" aria-label="Dismiss" onClick={() => setError(null)} className="text-red-500 hover:text-red-700">
+          <button type="button" aria-label={tc('dismiss')} onClick={() => setError(null)} className="text-red-500 hover:text-red-700">
             <CloseIcon />
           </button>
         </div>
@@ -380,7 +383,7 @@ export default function ServicesPage() {
       {successMessage && (
         <div className="mb-4 p-4 bg-green-50 border border-green-200 text-green-700 rounded-lg flex items-center justify-between">
           <span>{successMessage}</span>
-          <button type="button" aria-label="Dismiss" onClick={() => setSuccessMessage(null)} className="text-green-500 hover:text-green-700">
+          <button type="button" aria-label={tc('dismiss')} onClick={() => setSuccessMessage(null)} className="text-green-500 hover:text-green-700">
             <CloseIcon />
           </button>
         </div>
@@ -407,18 +410,18 @@ export default function ServicesPage() {
         <div className="mb-4 flex flex-wrap items-center gap-3 rounded-lg border border-blue-200 bg-blue-50 px-4 py-2 text-sm text-blue-900">
           {selectedIds.size > 0 && (
             <>
-              <span>{selectedIds.size} selected</span>
+              <span>{t('selected', { count: selectedIds.size })}</span>
               <button onClick={() => setBulkScope('selected')} className="font-medium text-blue-700 hover:underline">
-                Edit selected
+                {t('editSelected')}
               </button>
               <button onClick={() => setSelectedIds(new Set())} className="text-blue-700 hover:underline">
-                Clear selection
+                {t('clearSelection')}
               </button>
             </>
           )}
           {hasActiveFilters && !!pageMeta?.total && (
             <button onClick={() => setBulkScope('filtered')} className="font-medium text-blue-700 hover:underline">
-              Edit all {pageMeta.total.toLocaleString()} matching the filters
+              {t('editFiltered', { count: pageMeta.total })}
             </button>
           )}
         </div>
@@ -441,7 +444,7 @@ export default function ServicesPage() {
       {bulkScope && (
         <BulkEditServicesModal
           count={bulkScope === 'selected' ? selectedIds.size : (pageMeta?.total ?? 0)}
-          scopeLabel={bulkScope === 'selected' ? 'the selected services' : 'every service matching the filters'}
+          scopeLabel={bulkScope === 'selected' ? t('scopeSelected') : t('scopeFiltered')}
           onClose={() => setBulkScope(null)}
           onApply={applyBulkEdit}
         />
@@ -470,13 +473,7 @@ export default function ServicesPage() {
         record="service"
         importColumns={importColumns}
         templateRows={SERVICE_IMPORT_TEMPLATE_ROWS}
-        formatNote={
-          <>
-            A row with an <strong>ID</strong> updates that service. An empty cell keeps the stored value; a cell
-            with only <strong>{CLEAR_CELL}</strong> clears it (SKU, price, entity variant, times, campaign, SEO
-            and custom fields). Services have no image: their pages show the entity&apos;s.
-          </>
-        }
+        formatNote={t.rich('importNote', { clear: CLEAR_CELL, strong: (chunks) => <strong>{chunks}</strong> })}
         onImport={handleImport}
         exportColumns={exportColumns}
         onExport={handleExport}

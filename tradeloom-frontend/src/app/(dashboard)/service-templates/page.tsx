@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import { useTranslations } from 'use-intl';
 import { useAuth } from '@/contexts/AuthContext';
 import { businessProfileApi, customFieldApi, entityAttributeApi, serviceTemplateApi } from '@/lib/api';
 import {
@@ -13,7 +14,7 @@ import {
   serviceName,
   unknownRepairPlaceholders,
 } from '@tradeloom/contracts';
-import type { FaqItem } from '@tradeloom/contracts';
+import type { FaqItem, RepairPlaceholder } from '@tradeloom/contracts';
 import { FaqEditor, RichTextEditor, stripTrailingEmptyBlocks } from '@/components/ui';
 import type { CustomField, CustomFieldValues, EntityAttribute, ServiceTemplate, CreateServiceTemplateData, UpdateServiceTemplateData } from '@/types';
 import { CustomFieldInputs } from '@/components/custom-fields/CustomFieldInputs';
@@ -34,6 +35,7 @@ import { spreadsheetRows } from '@/components/import-export/parse-csv-file';
 import { downloadCSV } from '@/lib/csv';
 import { safeHtml } from '@/lib/safe-html';
 import { useEscapeKey } from '@/components/ui/use-escape-key';
+import { useCsvErrorText } from '@/components/import-export/csv-error-text';
 
 // Number fields are kept as typed text and converted on save ('' = not set)
 const numberText = (value: number | null | undefined): string => (value == null ? '' : String(value));
@@ -65,6 +67,10 @@ const parseDescription = (json: string): DescriptionSchema => {
 
 
 export default function ServiceTemplatesPage() {
+  const t = useTranslations('serviceTypes');
+  const tk = useTranslations('catalog');
+  const tc = useTranslations('common');
+  const csvErrorText = useCsvErrorText();
   const confirmDeleteWithImpact = useConfirmDeleteWithImpact();
   const { getToken } = useAuth();
   const [templates, setTemplates] = useState<ServiceTemplate[]>([]);
@@ -122,9 +128,9 @@ export default function ServiceTemplatesPage() {
       serviceTemplateApi
         .getAll(token)
         .then(setTemplates)
-        .catch((err: unknown) => setError(err instanceof Error ? err.message : 'Failed to load templates'))
+        .catch((err: unknown) => setError(err instanceof Error ? err.message : t('loadFailed')))
         .finally(() => setIsLoading(false)),
-    [],
+    [t],
   );
 
   const loadTemplates = useCallback(async () => {
@@ -147,13 +153,13 @@ export default function ServiceTemplatesPage() {
     customFieldApi
       .getAll(token)
       .then((fields) => { if (!cancelled) setCustomFields(fields); })
-      .catch((err: unknown) => { if (!cancelled) setError(err instanceof Error ? err.message : 'Failed to load custom fields'); });
+      .catch((err: unknown) => { if (!cancelled) setError(err instanceof Error ? err.message : t('customFieldsFailed')); });
     entityAttributeApi
       .getAll(token)
       .then((rows) => { if (!cancelled) setAttributes(rows); })
-      .catch((err: unknown) => { if (!cancelled) setError(err instanceof Error ? err.message : 'Failed to load attributes'); });
+      .catch((err: unknown) => { if (!cancelled) setError(err instanceof Error ? err.message : t('attributesFailed')); });
     return () => { cancelled = true; };
-  }, [getToken]);
+  }, [getToken, t]);
 
   const openCreate = () => {
     setEditingTemplate(null);
@@ -170,19 +176,19 @@ export default function ServiceTemplatesPage() {
     setShowModal(true);
   };
 
-  const openEdit = (t: ServiceTemplate) => {
-    setEditingTemplate(t);
+  const openEdit = (type: ServiceTemplate) => {
+    setEditingTemplate(type);
     setFormData({
-      key: t.key, slug: t.slug, name: t.name, isActive: t.isActive, iconUrl: t.iconUrl ?? '', namePattern: t.namePattern ?? '',
-      warrantyMonths: numberText(t.warrantyMonths), durationMinutes: numberText(t.durationMinutes),
-      durationMaxMinutes: numberText(t.durationMaxMinutes),
-      seoTitleTemplate: t.seoTitleTemplate ?? '', seoDescriptionTemplate: t.seoDescriptionTemplate ?? '',
+      key: type.key, slug: type.slug, name: type.name, isActive: type.isActive, iconUrl: type.iconUrl ?? '', namePattern: type.namePattern ?? '',
+      warrantyMonths: numberText(type.warrantyMonths), durationMinutes: numberText(type.durationMinutes),
+      durationMaxMinutes: numberText(type.durationMaxMinutes),
+      seoTitleTemplate: type.seoTitleTemplate ?? '', seoDescriptionTemplate: type.seoDescriptionTemplate ?? '',
     });
-    setOptions(toOptionRows(t.options));
-    setOptionsLabel(t.optionsLabel ?? '');
-    setDescription(parseDescription(JSON.stringify(t.description)));
-    setCustomValues(t.customFields);
-    setFaq(t.faq);
+    setOptions(toOptionRows(type.options));
+    setOptionsLabel(type.optionsLabel ?? '');
+    setDescription(parseDescription(JSON.stringify(type.description)));
+    setCustomValues(type.customFields);
+    setFaq(type.faq);
     setActiveTab('basic');
     setShowModal(true);
   };
@@ -221,7 +227,7 @@ export default function ServiceTemplatesPage() {
       setShowModal(false);
       await loadTemplates();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save the service type');
+      setError(err instanceof Error ? err.message : t('saveFailed'));
     } finally {
       setIsSaving(false);
     }
@@ -239,7 +245,7 @@ export default function ServiceTemplatesPage() {
       await serviceTemplateApi.delete(token, template.id, confirmed);
       await loadTemplates();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to delete');
+      setError(err instanceof Error ? err.message : t('deleteFailed'));
     }
   };
 
@@ -260,18 +266,23 @@ export default function ServiceTemplatesPage() {
     try {
       toImport = parseServiceTemplateCSV(text, templateFields);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unreadable CSV');
+      setError(csvErrorText(err, t('unreadable')));
       e.target.value = '';
       return;
     }
-    if (!toImport.length) { setError('No valid templates in CSV'); return; }
+    if (!toImport.length) { setError(t('noneInFile')); e.target.value = ''; return; }
     try {
       setIsSaving(true);
       const result = await serviceTemplateApi.bulkImport(token, toImport);
-      alert(`Import: ${result.created} created, ${result.updated} updated${result.errors.length ? '\nErrors:\n' + spreadsheetRows(result.errors).map((e) => `Row ${e.row}: ${e.error}`).join('\n') : ''}`);
+      alert(
+        t('imported', { created: result.created, updated: result.updated }) +
+          (result.errors.length
+            ? `\n${t('importErrors')}\n` + spreadsheetRows(result.errors).map((row) => t('rowError', { row: row.row, error: row.error })).join('\n')
+            : ''),
+      );
       await loadTemplates();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Import failed');
+      setError(err instanceof Error ? err.message : t('importFailed'));
     } finally {
       setIsSaving(false);
       e.target.value = '';
@@ -308,7 +319,7 @@ export default function ServiceTemplatesPage() {
     if (!token) return;
 
     // Calculate new order
-    const currentIds = templates.map(t => t.id);
+    const currentIds = templates.map((type) => type.id);
     const draggedIndex = currentIds.indexOf(draggedId);
     const targetIndex = currentIds.indexOf(targetId);
 
@@ -319,7 +330,7 @@ export default function ServiceTemplatesPage() {
     newIds.splice(targetIndex, 0, draggedId);
 
     // Optimistically update UI
-    const newTemplates = newIds.map(id => templates.find(t => t.id === id)!);
+    const newTemplates = newIds.map((id) => templates.find((type) => type.id === id)!);
     setTemplates(newTemplates);
     setDraggedId(null);
     setDragOverId(null);
@@ -328,7 +339,7 @@ export default function ServiceTemplatesPage() {
     try {
       await serviceTemplateApi.reorder(token, newIds);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to reorder');
+      setError(err instanceof Error ? err.message : tk('reorderFailed'));
       await loadTemplates(); // Revert on error
     }
   };
@@ -342,41 +353,41 @@ export default function ServiceTemplatesPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Service Types" description="What every service of a type shares: options, texts, SEO, FAQ and display" actions={
+      <PageHeader title={t('title')} description={t('description')} actions={
         <div className="flex gap-2">
-          <Button variant="secondary" onClick={handleExport}>Export CSV</Button>
+          <Button variant="secondary" onClick={handleExport}>{t('exportCsv')}</Button>
           <label className="inline-flex items-center px-4 py-2 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 cursor-pointer">
-            Import CSV<input type="file" accept=".csv" onChange={handleImport} className="hidden" />
+            {t('importCsv')}<input type="file" accept=".csv" onChange={handleImport} className="hidden" />
           </label>
-          <Button onClick={openCreate}>Add Service Type</Button>
+          <Button onClick={openCreate}>{t('add')}</Button>
         </div>
       } />
-      {error && <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">{error}<button type="button" aria-label="Dismiss" onClick={() => setError(null)} className="ml-2">×</button></div>}
+      {error && <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">{error}<button type="button" aria-label={tc('dismiss')} onClick={() => setError(null)} className="ml-2">×</button></div>}
       <div className="bg-white rounded-lg shadow overflow-hidden">
         <table className="min-w-full divide-y divide-gray-200">
           <thead className="bg-gray-50">
             <tr>
-              <th className="w-10 px-2 py-3"><span className="sr-only">Order</span></th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Name</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Key</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Slug</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
-              <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">Actions</th>
+              <th className="w-10 px-2 py-3"><span className="sr-only">{t('order')}</span></th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">{t('name')}</th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">{t('key')}</th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">{t('slug')}</th>
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">{t('status')}</th>
+              <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">{t('actions')}</th>
             </tr>
           </thead>
           <tbody className="bg-white divide-y divide-gray-200">
-            {templates.map(t => (
+            {templates.map((type) => (
               <tr
-                key={t.id}
+                key={type.id}
                 draggable
-                onDragStart={(e) => handleDragStart(e, t.id)}
-                onDragOver={(e) => handleDragOver(e, t.id)}
+                onDragStart={(e) => handleDragStart(e, type.id)}
+                onDragOver={(e) => handleDragOver(e, type.id)}
                 onDragLeave={handleDragLeave}
-                onDrop={(e) => handleDrop(e, t.id)}
+                onDrop={(e) => handleDrop(e, type.id)}
                 onDragEnd={handleDragEnd}
                 className={`hover:bg-gray-50 transition-colors ${
-                  draggedId === t.id ? 'opacity-50' : ''
-                } ${dragOverId === t.id ? 'bg-indigo-50 border-t-2 border-indigo-400' : ''}`}
+                  draggedId === type.id ? 'opacity-50' : ''
+                } ${dragOverId === type.id ? 'bg-indigo-50 border-t-2 border-indigo-400' : ''}`}
               >
                 <td className="w-10 px-2 py-4 cursor-grab active:cursor-grabbing">
                   <svg className="w-5 h-5 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -384,21 +395,21 @@ export default function ServiceTemplatesPage() {
                   </svg>
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap">
-                  <div className="font-medium text-gray-900">{t.name}</div>
+                  <div className="font-medium text-gray-900">{type.name}</div>
                 </td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 font-mono">{t.key}</td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{t.slug}</td>
+                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 font-mono">{type.key}</td>
+                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{type.slug}</td>
                 <td className="px-6 py-4 whitespace-nowrap">
-                  <span className={`text-xs px-2 py-1 rounded ${t.isActive ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'}`}>{t.isActive ? 'Active' : 'Inactive'}</span>
+                  <span className={`text-xs px-2 py-1 rounded ${type.isActive ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'}`}>{type.isActive ? tk('active') : tk('inactive')}</span>
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                  <button onClick={() => openEdit(t)} className="text-indigo-600 hover:text-indigo-900 mr-4">Edit</button>
-                  <button onClick={() => setRenaming(t)} className="text-indigo-600 hover:text-indigo-900 mr-4">Rename services</button>
-                  <button onClick={() => handleDelete(t)} className="text-red-600 hover:text-red-900">Delete</button>
+                  <button onClick={() => openEdit(type)} className="text-indigo-600 hover:text-indigo-900 mr-4">{tk('edit')}</button>
+                  <button onClick={() => setRenaming(type)} className="text-indigo-600 hover:text-indigo-900 mr-4">{t('renameServices')}</button>
+                  <button onClick={() => handleDelete(type)} className="text-red-600 hover:text-red-900">{tk('delete')}</button>
                 </td>
               </tr>
             ))}
-            {templates.length === 0 && <tr><td colSpan={6} className="px-6 py-8 text-center text-gray-500">No service types yet</td></tr>}
+            {templates.length === 0 && <tr><td colSpan={6} className="px-6 py-8 text-center text-gray-500">{t('empty')}</td></tr>}
           </tbody>
         </table>
       </div>
@@ -414,14 +425,14 @@ export default function ServiceTemplatesPage() {
       {showModal && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
           <div role="dialog" aria-modal="true" aria-labelledby="service-type-dialog-title" className="bg-white rounded-lg shadow-xl w-full max-w-4xl max-h-[90vh] overflow-y-auto">
-            <div className="p-6 border-b"><h2 id="service-type-dialog-title" className="text-xl font-semibold">{editingTemplate ? 'Edit Service Type' : 'Create Service Type'}</h2></div>
+            <div className="p-6 border-b"><h2 id="service-type-dialog-title" className="text-xl font-semibold">{editingTemplate ? t('edit') : t('create')}</h2></div>
             <form onSubmit={handleSubmit}>
               <div className="border-b">
                 <nav className="flex -mb-px">
                   {(['basic', 'schema'] as const).map(tab => (
                     <button key={tab} type="button" onClick={() => setActiveTab(tab)}
                       className={`px-6 py-3 text-sm font-medium ${activeTab === tab ? 'border-b-2 border-indigo-500 text-indigo-600' : 'text-gray-500 hover:text-gray-700'}`}>
-                      {tab === 'basic' ? '📋 Basic' : '📐 Content & options'}
+                      <span aria-hidden="true">{tab === 'basic' ? '📋 ' : '📐 '}</span>{tab === 'basic' ? t('tabBasic') : t('tabContent')}
                     </button>
                   ))}
                 </nav>
@@ -429,78 +440,81 @@ export default function ServiceTemplatesPage() {
               <div className="p-6 space-y-4 min-h-[460px]">
                 {activeTab === 'basic' && <>
                   <div className="grid grid-cols-2 gap-4">
-                    <div><label htmlFor="service-templates-key" className="block text-sm font-medium text-gray-700 mb-1">Key *</label>
+                    <div><label htmlFor="service-templates-key" className="block text-sm font-medium text-gray-700 mb-1">{tk('keyRequired')}</label>
                       <input id="service-templates-key" type="text" value={formData.key} onChange={e => setFormData({ ...formData, key: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg" required /></div>
-                    <div><label htmlFor="service-templates-slug" className="block text-sm font-medium text-gray-700 mb-1">Slug</label>
-                      <input id="service-templates-slug" type="text" value={formData.slug} onChange={e => setFormData({ ...formData, slug: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg" placeholder="Auto-generated" /></div>
+                    <div><label htmlFor="service-templates-slug" className="block text-sm font-medium text-gray-700 mb-1">{tk('slug')}</label>
+                      <input id="service-templates-slug" type="text" value={formData.slug} onChange={e => setFormData({ ...formData, slug: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg" placeholder={t('slugPlaceholder')} /></div>
                   </div>
-                  <div><label htmlFor="service-templates-name" className="block text-sm font-medium text-gray-700 mb-1">Name *</label>
+                  <div><label htmlFor="service-templates-name" className="block text-sm font-medium text-gray-700 mb-1">{tk('nameRequired')}</label>
                     <input id="service-templates-name" type="text" value={formData.name} onChange={e => setFormData({ ...formData, name: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg" required /></div>
-                  <div><label htmlFor="service-templates-service-name-pattern" className="block text-sm font-medium text-gray-700 mb-1">Service name pattern</label>
+                  <div><label htmlFor="service-templates-service-name-pattern" className="block text-sm font-medium text-gray-700 mb-1">{t('namePattern')}</label>
                     <input id="service-templates-service-name-pattern" type="text" value={formData.namePattern} onChange={e => setFormData({ ...formData, namePattern: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg font-mono text-sm" placeholder={DEFAULT_SERVICE_NAME_PATTERN} />
                     <p className="mt-1 text-xs text-gray-500">
-                      E.g. <span className="font-medium text-gray-700">{serviceName(formData.namePattern, { entity_name: 'iPhone 15', entity_variant_name: 'Pro', template_name: formData.name || 'Skärmbyte', variant_name: options.find((o) => o.label)?.label })}</span>
-                      {' '}· {SERVICE_NAME_PLACEHOLDERS.map((name) => `{${name}}`).join(' ')} · New services get it; &quot;Rename services&quot; applies it to existing ones.
+                      {t.rich('namePatternExample', {
+                        example: serviceName(formData.namePattern, { entity_name: 'iPhone 15', entity_variant_name: 'Pro', template_name: formData.name || 'Skärmbyte', variant_name: options.find((o) => o.label)?.label }),
+                        placeholders: SERVICE_NAME_PLACEHOLDERS.map((name) => `{${name}}`).join(' '),
+                        strong: (chunks) => <span className="font-medium text-gray-700">{chunks}</span>,
+                      })}
                     </p></div>
                   <div className="flex gap-6">
-                    <label className="flex items-center gap-2"><input type="checkbox" checked={formData.isActive} onChange={e => setFormData({ ...formData, isActive: e.target.checked })} className="rounded" /> Active</label>
+                    <label className="flex items-center gap-2"><input type="checkbox" checked={formData.isActive} onChange={e => setFormData({ ...formData, isActive: e.target.checked })} className="rounded" /> {t('active')}</label>
                   </div>
-                  <div><label htmlFor="service-templates-icon-url" className="block text-sm font-medium text-gray-700 mb-1">Icon URL</label>
+                  <div><label htmlFor="service-templates-icon-url" className="block text-sm font-medium text-gray-700 mb-1">{t('iconUrl')}</label>
                     <div className="flex items-center gap-3">
                       <input id="service-templates-icon-url" type="text" value={formData.iconUrl} onChange={e => setFormData({ ...formData, iconUrl: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm" placeholder="https://cdn.../ScreenReplacementIcon.svg" />
                       {formData.iconUrl && (
-                        <img src={formData.iconUrl} alt="Icon preview" className="w-6 h-6 object-contain" onError={e => (e.currentTarget.style.display = 'none')} />
+                        <img src={formData.iconUrl} alt={t('iconPreview')} className="w-6 h-6 object-contain" onError={e => (e.currentTarget.style.display = 'none')} />
                       )}
                     </div></div>
                   <div className="grid grid-cols-2 gap-4">
-                    <div><label htmlFor="service-templates-warranty-months" className="block text-sm font-medium text-gray-700 mb-1">Warranty (months)</label>
+                    <div><label htmlFor="service-templates-warranty-months" className="block text-sm font-medium text-gray-700 mb-1">{t('warranty')}</label>
                       <input id="service-templates-warranty-months" type="number" min={0} max={120} value={formData.warrantyMonths} onChange={e => setFormData({ ...formData, warrantyMonths: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg" placeholder="12" />
-                      <p className="mt-1 text-xs text-gray-500">Used when the part type sets none</p></div>
-                    <div><label htmlFor="service-templates-duration" className="block text-sm font-medium text-gray-700 mb-1">Usual repair time (minutes)</label>
+                      <p className="mt-1 text-xs text-gray-500">{t('warrantyHint')}</p></div>
+                    <div><label htmlFor="service-templates-duration" className="block text-sm font-medium text-gray-700 mb-1">{t('duration')}</label>
                       <div className="flex items-center gap-2">
-                        <input id="service-templates-duration" type="number" min={1} max={43200} value={formData.durationMinutes} onChange={e => setFormData({ ...formData, durationMinutes: e.target.value })} className="w-full min-w-0 px-3 py-2 border border-gray-300 rounded-lg" placeholder="30" aria-label="Usual repair time (minutes)" />
-                        <span className="text-gray-500">to</span>
-                        <input type="number" min={toOptionalInt(formData.durationMinutes) ?? 1} max={43200} value={formData.durationMaxMinutes} onChange={e => setFormData({ ...formData, durationMaxMinutes: e.target.value })} className="w-full min-w-0 px-3 py-2 border border-gray-300 rounded-lg" placeholder="60" aria-label="Usual repair time up to (minutes)" />
+                        <input id="service-templates-duration" type="number" min={1} max={43200} value={formData.durationMinutes} onChange={e => setFormData({ ...formData, durationMinutes: e.target.value })} className="w-full min-w-0 px-3 py-2 border border-gray-300 rounded-lg" placeholder="30" aria-label={t('duration')} />
+                        <span className="text-gray-500">{t('to')}</span>
+                        <input type="number" min={toOptionalInt(formData.durationMinutes) ?? 1} max={43200} value={formData.durationMaxMinutes} onChange={e => setFormData({ ...formData, durationMaxMinutes: e.target.value })} className="w-full min-w-0 px-3 py-2 border border-gray-300 rounded-lg" placeholder="60" aria-label={t('durationUpTo')} />
                       </div>
-                      <p className="mt-1 text-xs text-gray-500">Fill in both for a range (&quot;30–60 min&quot;). A part type or a single repair can override it</p></div>
+                      <p className="mt-1 text-xs text-gray-500">{t('durationHint')}</p></div>
                   </div>
                   <div className="border-t pt-4 space-y-3">
-                    <h3 className="text-sm font-semibold text-gray-800">SEO</h3>
+                    <h3 className="text-sm font-semibold text-gray-800">{t('seo')}</h3>
                     <p className="text-xs text-gray-500">
-                      Used by every repair of this type that has no SEO text of its own. Placeholders:{' '}
+                      {t('seoHint')}{' '}
                       {Object.keys(REPAIR_PLACEHOLDERS).map((name) => (
-                        <code key={name} title={REPAIR_PLACEHOLDERS[name as keyof typeof REPAIR_PLACEHOLDERS]} className="mx-0.5 px-1 bg-gray-100 text-gray-700 rounded">{`{${name}}`}</code>
+                        <code key={name} title={t(`placeholders.${name as RepairPlaceholder}`)} className="mx-0.5 px-1 bg-gray-100 text-gray-700 rounded">{`{${name}}`}</code>
                       ))}
                       {attributes.length > 0 && (
                         <>
-                          {' '}· the device&apos;s attributes (empty when it has none):{' '}
+                          {' '}· {t('attributesHint')}{' '}
                           {attributes.map((attribute) => (
-                            <code key={attribute.key} title={`${attribute.name}: the device's values, comma-separated`} className="mx-0.5 px-1 bg-gray-100 text-gray-700 rounded">{`{${attributePlaceholder(attribute.key)}}`}</code>
+                            <code key={attribute.key} title={t('attributeTitle', { name: attribute.name })} className="mx-0.5 px-1 bg-gray-100 text-gray-700 rounded">{`{${attributePlaceholder(attribute.key)}}`}</code>
                           ))}
                         </>
                       )}
                     </p>
-                    <div><label htmlFor="service-templates-seo-title" className="block text-sm font-medium text-gray-700 mb-1">SEO title</label>
+                    <div><label htmlFor="service-templates-seo-title" className="block text-sm font-medium text-gray-700 mb-1">{t('seoTitle')}</label>
                       <input id="service-templates-seo-title" type="text" maxLength={500} value={formData.seoTitleTemplate} onChange={e => setFormData({ ...formData, seoTitleTemplate: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg" placeholder="{template_name} {entity_name} – {price} kr" />
-                      {formData.seoTitleTemplate && <p className="mt-1 text-xs text-gray-500">Example: {fillPlaceholders(formData.seoTitleTemplate, exampleValues)}</p>}
+                      {formData.seoTitleTemplate && <p className="mt-1 text-xs text-gray-500">{t('example', { text: fillPlaceholders(formData.seoTitleTemplate, exampleValues) })}</p>}
                       <UnknownPlaceholders names={unknownIn(formData.seoTitleTemplate)} /></div>
-                    <div><label htmlFor="service-templates-seo-description" className="block text-sm font-medium text-gray-700 mb-1">SEO description</label>
+                    <div><label htmlFor="service-templates-seo-description" className="block text-sm font-medium text-gray-700 mb-1">{t('seoDescription')}</label>
                       <textarea id="service-templates-seo-description" maxLength={500} value={formData.seoDescriptionTemplate} onChange={e => setFormData({ ...formData, seoDescriptionTemplate: e.target.value })} className="w-full px-3 py-2 border border-gray-300 rounded-lg" rows={2} placeholder="Laga din {entity_name}: {template_name} med {warranty}." />
-                      {formData.seoDescriptionTemplate && <p className="mt-1 text-xs text-gray-500">Example: {fillPlaceholders(formData.seoDescriptionTemplate, exampleValues)}</p>}
+                      {formData.seoDescriptionTemplate && <p className="mt-1 text-xs text-gray-500">{t('example', { text: fillPlaceholders(formData.seoDescriptionTemplate, exampleValues) })}</p>}
                       <UnknownPlaceholders names={unknownIn(formData.seoDescriptionTemplate)} /></div>
                   </div>
                   <div className="border-t pt-4">
                     <FaqEditor
                       items={faq}
                       onChange={setFaq}
-                      hint="Shown on every repair of this type. Answers can use simple HTML; both can use the placeholders above."
-                      questionPlaceholder="Question, e.g. Hur lång tid tar ett skärmbyte på {entity_name}?"
+                      hint={t('faqHint')}
+                      questionPlaceholder={t('faqQuestion', { example: 'Hur lång tid tar ett skärmbyte på {entity_name}?' })}
                     />
                   </div>
                   {templateFields.length > 0 && (
                     <div className="border-t pt-4">
-                      <h3 className="text-sm font-semibold text-gray-800 mb-1">Custom fields</h3>
-                      <p className="text-xs text-gray-500 mb-3">Shown on every service of this type unless the service sets its own</p>
+                      <h3 className="text-sm font-semibold text-gray-800 mb-1">{t('customFields')}</h3>
+                      <p className="text-xs text-gray-500 mb-3">{t('customFieldsHint')}</p>
                       <CustomFieldInputs fields={templateFields} values={customValues} onChange={setCustomValues} />
                     </div>
                   )}
@@ -508,14 +522,14 @@ export default function ServiceTemplatesPage() {
                 {activeTab === 'schema' && <>
                   {/* Description Template Editor */}
                   <div className="border border-gray-200 rounded-lg p-4 bg-gray-50">
-                    <h3 className="text-sm font-semibold text-gray-800 mb-3">Description Template</h3>
+                    <h3 className="text-sm font-semibold text-gray-800 mb-3">{t('descriptionTemplate')}</h3>
                     <div className="space-y-3">
                       <div>
-                        <label className="block text-xs font-medium text-gray-600 mb-1">
-                          Description Template
-                          <span className="text-gray-500 font-normal ml-2">Use {'{placeholder_name}'} for dynamic values</span>
-                        </label>
-                        <RichTextEditor
+                        <span id="service-type-description-template" className="block text-xs font-medium text-gray-600 mb-1">
+                          {t('descriptionTemplate')}
+                          <span className="text-gray-500 font-normal ml-2">{t('descriptionHint', { example: '{placeholder_name}' })}</span>
+                        </span>
+                        <RichTextEditor labelledBy="service-type-description-template"
                           value={description.html_template}
                           onChange={(html) => {
                             const extracted = placeholdersIn(html);
@@ -526,39 +540,39 @@ export default function ServiceTemplatesPage() {
                       </div>
                       {/* Available placeholder variables */}
                       <div className="bg-white border border-gray-200 rounded-lg p-3">
-                        <p className="block text-xs font-medium text-gray-600 mb-2">Available Variables</p>
+                        <p className="block text-xs font-medium text-gray-600 mb-2">{t('variables')}</p>
                         <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
                           <div className="flex items-baseline gap-1.5">
                             <code className="text-indigo-600 font-mono whitespace-nowrap">{'{variant_name}'}</code>
-                            <span className="text-gray-500">— Variant option label</span>
+                            <span className="text-gray-500">— {t('placeholders.variant_name')}</span>
                           </div>
                           <div className="flex items-baseline gap-1.5">
                             <code className="text-indigo-600 font-mono whitespace-nowrap">{'{entity_name}'}</code>
-                            <span className="text-gray-500">— Entity name</span>
+                            <span className="text-gray-500">— {t('placeholders.entity_name')}</span>
                           </div>
                           <div className="flex items-baseline gap-1.5">
                             <code className="text-indigo-600 font-mono whitespace-nowrap">{'{entity_variant_name}'}</code>
-                            <span className="text-gray-500">— Entity variant name</span>
+                            <span className="text-gray-500">— {t('placeholders.entity_variant_name')}</span>
                           </div>
                           <div className="flex items-baseline gap-1.5">
                             <code className="text-indigo-600 font-mono whitespace-nowrap">{'{service_name}'}</code>
-                            <span className="text-gray-500">— Service name</span>
+                            <span className="text-gray-500">— {t('placeholders.service_name')}</span>
                           </div>
                           <div className="flex items-baseline gap-1.5">
                             <code className="text-indigo-600 font-mono whitespace-nowrap">{'{template_name}'}</code>
-                            <span className="text-gray-500">— Template name</span>
+                            <span className="text-gray-500">— {t('placeholders.template_name')}</span>
                           </div>
                           {attributes.map((attribute) => (
                             <div key={attribute.key} className="flex items-baseline gap-1.5">
                               <code className="text-indigo-600 font-mono whitespace-nowrap">{`{${attributePlaceholder(attribute.key)}}`}</code>
-                              <span className="text-gray-500">— {attribute.name} (empty when the device has none)</span>
+                              <span className="text-gray-500">— {t('attributeVariable', { name: attribute.name })}</span>
                             </div>
                           ))}
                         </div>
-                        <p className="text-xs text-gray-500 mt-2 italic">Custom dot-notation paths are also supported (e.g. {'{entity.parent.name}'}).</p>
+                        <p className="text-xs text-gray-500 mt-2 italic">{t('dotPaths', { example: '{entity.parent.name}' })}</p>
                       </div>
                       <div>
-                        <p className="block text-xs font-medium text-gray-600 mb-1">Detected Placeholders</p>
+                        <p className="block text-xs font-medium text-gray-600 mb-1">{t('detected')}</p>
                         <div className="flex flex-wrap gap-2">
                           {description.placeholders.length > 0 ? (
                             description.placeholders.map((p, i) => (
@@ -567,13 +581,13 @@ export default function ServiceTemplatesPage() {
                               </span>
                             ))
                           ) : (
-                            <span className="text-xs text-gray-500 italic">No placeholders detected. Add {'{placeholder_name}'} in your template.</span>
+                            <span className="text-xs text-gray-500 italic">{t('noneDetected', { example: '{placeholder_name}' })}</span>
                           )}
                         </div>
                       </div>
                       {description.html_template && (
                         <div>
-                          <p className="block text-xs font-medium text-gray-600 mb-1">Preview</p>
+                          <p className="block text-xs font-medium text-gray-600 mb-1">{t('preview')}</p>
                           <div className="p-3 bg-white border border-gray-200 rounded-lg text-sm prose prose-sm max-w-none"
                             dangerouslySetInnerHTML={{ __html: safeHtml(description.html_template.replace(/\{([^}]+)\}/g, '<code class="bg-yellow-100 px-1 rounded text-yellow-800">$1</code>')) }}
                           />
@@ -590,8 +604,8 @@ export default function ServiceTemplatesPage() {
                 </>}
               </div>
               <div className="p-6 border-t flex justify-end gap-3">
-                <Button type="button" variant="secondary" onClick={() => setShowModal(false)}>Cancel</Button>
-                <Button type="submit" isLoading={isSaving}>{editingTemplate ? 'Update' : 'Create'}</Button>
+                <Button type="button" variant="secondary" onClick={() => setShowModal(false)}>{tc('cancel')}</Button>
+                <Button type="submit" isLoading={isSaving}>{editingTemplate ? tk('update') : tk('create')}</Button>
               </div>
             </form>
           </div>
@@ -603,10 +617,11 @@ export default function ServiceTemplatesPage() {
 
 /** Placeholders a text uses that are filled with nothing: a typo, or an attribute the shop does not have */
 function UnknownPlaceholders({ names }: { names: string[] }) {
+  const t = useTranslations('serviceTypes');
   if (names.length === 0) return null;
   return (
     <p className="mt-1 text-xs text-yellow-700">
-      ⚠ Unknown {names.length === 1 ? 'placeholder' : 'placeholders'}: {names.map((name) => `{${name}}`).join(', ')}
+      ⚠ {t('unknown', { count: names.length, names: names.map((name) => `{${name}}`).join(', ') })}
     </p>
   );
 }

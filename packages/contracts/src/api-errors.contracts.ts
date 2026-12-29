@@ -154,6 +154,30 @@ export const API_ERRORS = {
   nodeIntoItself:
     'A node cannot be moved under itself or one of its descendants',
   nodeTypeKeyTaken: "Node type with key '{key}' already exists",
+
+  // Services
+  serviceNotFound: 'Service not found',
+  serviceTemplateNotFound: 'Service template not found',
+  serviceSlugTaken: 'Service with slug "{slug}" already exists',
+  optionNotOfType: 'The option does not belong to the service type',
+  chooseOption: 'Choose an option: {options}',
+  variantNotOfEntity: 'The entity variant is not linked to the entity',
+  serviceCombinationTaken:
+    '"{name}" already exists for this entity, type, option and variant',
+  campaignEndBeforeStart: 'The campaign must end after it starts',
+  campaignNotBelowPrice:
+    'The campaign price ({campaign}) must be below the price ({price})',
+  generateEntitiesNotFound: 'One or more entities not found',
+  generateTypesNotFound: 'One or more templates not found',
+  optionInUse:
+    '{names}: still used by {count} service(s). Move them to another option first.',
+  optionsNeedNames: 'With more than one option, every option needs a name',
+  optionNotFound: 'Option {id} not found',
+  optionKeyFixed: 'The key of "{name}" is fixed: {key}',
+  optionKeepsName: '"{name}" keeps a name once it has one',
+  customFieldNotFound: 'Custom field not found',
+  customFieldInUse:
+    'Also clears its value on {types} repair types and {services} repairs. Delete with cascade=true to confirm.',
 } as const;
 
 export type ApiErrorCode = keyof typeof API_ERRORS;

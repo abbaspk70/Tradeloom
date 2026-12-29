@@ -7,7 +7,7 @@ import {
 } from '@/components/custom-fields/custom-field-values';
 // '-' clears SKU, price, entity variant, times, campaign, SEO texts and custom fields;
 // name, type, entity, option, slug, availability, Starting Price and Active a service always has
-import { CLEAR_CELL, clearable, optionalBoolean } from '@/components/import-export/cells';
+import { CLEAR_CELL, CsvFileError, clearable, optionalBoolean } from '@/components/import-export/cells';
 
 const PART_AVAILABILITIES: PartAvailability[] = ['in_stock', 'order', 'unavailable'];
 
@@ -18,7 +18,7 @@ const text = (value: string | undefined) => value;
 function optionalInt(value: string | undefined, column: string, rowNumber: number): number | undefined {
   const text = value?.trim();
   if (!text) return undefined;
-  if (!/^\d+$/.test(text)) throw new Error(`Row ${rowNumber}: ${column} "${text}" is not a whole number`);
+  if (!/^\d+$/.test(text)) throw new CsvFileError('notWholeNumber', { row: rowNumber, column, value: text });
   return Number(text);
 }
 
@@ -27,7 +27,7 @@ function optionalAvailability(value: string | undefined, rowNumber: number): Par
   if (!text) return undefined;
   const availability = PART_AVAILABILITIES.find((a) => a === text);
   if (!availability) {
-    throw new Error(`Row ${rowNumber}: availability "${value}" must be one of ${PART_AVAILABILITIES.join(', ')}`);
+    throw new CsvFileError('notOneOf', { row: rowNumber, column: 'Availability', value: value ?? '', allowed: PART_AVAILABILITIES.join(', ') });
   }
   return availability;
 }
@@ -36,7 +36,7 @@ function optionalPrice(value: string | undefined, column: string, rowNumber: num
   const text = value?.trim();
   if (!text) return undefined;
   const price = Number(text.replace(',', '.'));
-  if (!Number.isFinite(price) || price < 0) throw new Error(`Row ${rowNumber}: ${column} "${text}" is not a price`);
+  if (!Number.isFinite(price) || price < 0) throw new CsvFileError('notPrice', { row: rowNumber, column, value: text });
   return price;
 }
 
@@ -46,7 +46,7 @@ function optionalDate(value: string | undefined, column: string, rowNumber: numb
   const text = value?.trim();
   if (!text) return undefined;
   const date = new Date(/^\d{4}-\d{2}-\d{2}$/.test(text) ? `${text}T00:00` : text.replace(' ', 'T'));
-  if (Number.isNaN(date.getTime())) throw new Error(`Row ${rowNumber}: ${column} "${text}" is not a date`);
+  if (Number.isNaN(date.getTime())) throw new CsvFileError('notDate', { row: rowNumber, column, value: text });
   return date.toISOString();
 }
 
@@ -55,7 +55,7 @@ function optionalId(value: string | undefined, rowNumber: number): string | unde
   const text = value?.trim();
   if (!text) return undefined;
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(text)) {
-    throw new Error(`Row ${rowNumber}: ID "${text}" is not a service id`);
+    throw new CsvFileError('notServiceId', { row: rowNumber, value: text });
   }
   return text;
 }
@@ -125,11 +125,7 @@ function customFieldCells(row: Record<string, string>, fields: CustomField[], ro
     const cell = row[customFieldColumnKey(field)];
     if (!cell) return [];
     if (cell.trim() === CLEAR_CELL) return [[field.key, null] as const];
-    try {
-      return [[field.key, parseCustomFieldCell(field, cell)] as const];
-    } catch (err) {
-      throw new Error(`Row ${rowNumber}: ${err instanceof Error ? err.message : 'unreadable cell'}`);
-    }
+    return [[field.key, parseCustomFieldCell(field, cell, rowNumber)] as const];
   });
   return values.length > 0 ? Object.fromEntries(values) : undefined;
 }

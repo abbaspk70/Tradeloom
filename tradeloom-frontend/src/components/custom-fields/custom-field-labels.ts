@@ -1,23 +1,24 @@
+import { useTranslations } from 'use-intl';
 import type { CustomFieldScope, CustomFieldType } from '@/types';
 
-export const CUSTOM_FIELD_TYPE_LABELS: Record<CustomFieldType, string> = {
-  text: 'Text',
-  number: 'Number',
-  boolean: 'Yes / no',
-  textList: 'List of texts',
-};
+export const CUSTOM_FIELD_TYPES: CustomFieldType[] = ['text', 'number', 'boolean', 'textList'];
+export const CUSTOM_FIELD_SCOPES: CustomFieldScope[] = ['serviceTemplate', 'service'];
 
-export const CUSTOM_FIELD_SCOPE_LABELS: Record<CustomFieldScope, string> = {
-  serviceTemplate: 'Service templates (each service can override)',
-  service: 'Services only',
-};
+/** A custom field's type and where it is set, in the reader's language */
+export function useCustomFieldLabels() {
+  const t = useTranslations('customFields');
+  return {
+    typeLabel: (type: CustomFieldType) => t(`types.${type}`),
+    scopeLabel: (scope: CustomFieldScope) => t(`scopes.${scope}`),
+  };
+}
 
 // A key from a label: "Vad ingår" → "vad_ingar"
 export function toCustomFieldKey(label: string): string {
   return label
     .toLowerCase()
     .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
+    .replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-z0-9]+/g, '_')
     .replace(/^[^a-z]+|_+$/g, '')
     .slice(0, 50);

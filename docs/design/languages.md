@@ -1,6 +1,6 @@
 # The dashboard's languages
 
-Noted 2026-12-29 (Known Debt → Dashboard language). Status: **step 1 built 2026-12-29**, step 2 built 2026-12-29 (2a the Chat screens, 2b Settings), step 3 built 2026-12-29 (Tradeloom's emails to the shop), step 4 built 2026-12-29 (error codes), step 5a built 2026-12-29 (Entities), step 5b built 2026-12-29 (Pages); not deployed.
+Noted 2026-12-29 (Known Debt → Dashboard language). Status: **step 1 built 2026-12-29**, step 2 built 2026-12-29 (2a the Chat screens, 2b Settings), step 3 built 2026-12-29 (Tradeloom's emails to the shop), step 4 built 2026-12-29 (error codes), step 5a built 2026-12-29 (Entities), step 5b built 2026-12-29 (Pages), step 5c built 2026-12-29 (Services); not deployed.
 
 ## Problem
 
@@ -136,6 +136,14 @@ too, and reworded while their screens are moved, not in a separate pass first.
    **5b built 2026-12-29**: the Pages screen (tree, details, form, the drawer for pages), Page
    types and Page groups; node-service's page, type and group errors carry codes (the content
    drafts' errors move with 5d).
+   **5c built 2026-12-29**: Services (table, filters, bulk edit, rename, generate, the form),
+   Coverage, Service types (with the placeholders' explanations) and Custom fields; the
+   availability and custom field labels come from hooks (`usePartAvailability`,
+   `useCustomFieldLabels`); the service and service type CSV helpers throw `CsvFileError`s
+   naming the row. service-service's errors carry codes, except the service drafts' (5d).
+   Still English after 5c: a custom field value's problems (the 400 on save and an import's
+   row errors) and the campaign price problem in an import's row errors (shared with the
+   drafts' checks, which return them as text).
 6. Later or never: the full plan's integration screens; the owner area (the operator only)
    may stay English.
 

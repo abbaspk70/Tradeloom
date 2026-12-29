@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'use-intl';
 import type { CustomField, CustomFieldValue, CustomFieldValues } from '@/types';
 import { formatCustomFieldCell } from './custom-field-values';
 
@@ -15,6 +16,8 @@ const inputClass = 'w-full px-3 py-2 border border-gray-300 rounded-lg focus:rin
 
 /** One input per custom field; an emptied input clears the value. */
 export function CustomFieldInputs({ fields, values, onChange, inherited = {} }: CustomFieldInputsProps) {
+  const t = useTranslations('customFieldInputs');
+  const tk = useTranslations('catalog');
   if (fields.length === 0) return null;
 
   const set = (key: string, value: CustomFieldValue | undefined) => {
@@ -29,13 +32,13 @@ export function CustomFieldInputs({ fields, values, onChange, inherited = {} }: 
       {fields.map((field) => {
         const value = values[field.key];
         const placeholder = inherited[field.key] !== undefined
-          ? `From template: ${formatCustomFieldCell(inherited[field.key])}`
+          ? t('fromType', { value: formatCustomFieldCell(inherited[field.key]) })
           : undefined;
         return (
           <div key={field.id}>
-            <label className="block text-sm font-medium text-gray-700 mb-1">{field.label}</label>
+            <label htmlFor={`custom-field-${field.key}`} className="block text-sm font-medium text-gray-700 mb-1">{field.label}</label>
             {field.type === 'text' && (
-              <textarea
+              <textarea id={`custom-field-${field.key}`}
                 value={typeof value === 'string' ? value : ''}
                 onChange={(e) => set(field.key, e.target.value || undefined)}
                 placeholder={placeholder}
@@ -44,7 +47,7 @@ export function CustomFieldInputs({ fields, values, onChange, inherited = {} }: 
               />
             )}
             {field.type === 'number' && (
-              <input
+              <input id={`custom-field-${field.key}`}
                 type="number"
                 value={typeof value === 'number' ? value : ''}
                 onChange={(e) => set(field.key, e.target.value === '' ? undefined : Number(e.target.value))}
@@ -53,19 +56,19 @@ export function CustomFieldInputs({ fields, values, onChange, inherited = {} }: 
               />
             )}
             {field.type === 'boolean' && (
-              <select
+              <select id={`custom-field-${field.key}`}
                 value={typeof value === 'boolean' ? String(value) : ''}
                 onChange={(e) => set(field.key, e.target.value === '' ? undefined : e.target.value === 'true')}
                 className={inputClass}
               >
-                <option value="">{placeholder ?? 'Not set'}</option>
-                <option value="true">Yes</option>
-                <option value="false">No</option>
+                <option value="">{placeholder ?? t('notSet')}</option>
+                <option value="true">{tk('yes')}</option>
+                <option value="false">{tk('no')}</option>
               </select>
             )}
             {field.type === 'textList' && (
               <>
-                <textarea
+                <textarea id={`custom-field-${field.key}`}
                   value={Array.isArray(value) ? value.join('\n') : ''}
                   onChange={(e) => {
                     const items = e.target.value.split('\n');
@@ -75,7 +78,7 @@ export function CustomFieldInputs({ fields, values, onChange, inherited = {} }: 
                   rows={3}
                   className={inputClass}
                 />
-                <p className="text-xs text-gray-500 mt-1">One item per line</p>
+                <p className="text-xs text-gray-500 mt-1">{t('onePerLine')}</p>
               </>
             )}
           </div>

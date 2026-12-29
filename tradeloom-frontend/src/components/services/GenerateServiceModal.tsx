@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useMemo } from 'react';
+import { useTranslations } from 'use-intl';
 import { Modal, Pagination } from '@/components/ui';
 import { useEntitySearch } from '@/components/entities/useEntitySearch';
 import type { GenerateServicesData, ServiceTemplate } from '@/types';
@@ -20,6 +21,8 @@ export function GenerateServiceModal({
   templates,
   isLoading = false,
 }: GenerateServiceModalProps) {
+  const t = useTranslations('services.generate');
+  const tc = useTranslations('common');
   const [selectedEntities, setSelectedEntities] = useState<Set<string>>(new Set());
   const [selectedTemplates, setSelectedTemplates] = useState<Set<string>>(new Set());
   const [optionSelections, setOptionSelections] = useState<Record<string, Set<string>>>({});
@@ -106,12 +109,12 @@ export function GenerateServiceModal({
     setError(null);
 
     if (selectedEntities.size === 0) {
-      setError('Please select at least one entity');
+      setError(t('needEntity'));
       return;
     }
 
     if (selectedTemplates.size === 0) {
-      setError('Please select at least one service type');
+      setError(t('needType'));
       return;
     }
 
@@ -120,7 +123,7 @@ export function GenerateServiceModal({
       if (!template) continue;
       const selectedVariants = optionSelections[template.id];
       if (!selectedVariants || selectedVariants.size === 0) {
-        setError(`Please select at least one option for "${template.name}"`);
+        setError(t('needOption', { name: template.name }));
         return;
       }
     }
@@ -148,12 +151,12 @@ export function GenerateServiceModal({
       setPrice('');
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to generate services');
+      setError(err instanceof Error ? err.message : t('failed'));
     }
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Generate Services">
+    <Modal isOpen={isOpen} onClose={onClose} title={t('title')}>
       <div className="space-y-6 max-h-[70vh] overflow-y-auto">
         {error && (
           <div className="p-4 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
@@ -163,12 +166,12 @@ export function GenerateServiceModal({
 
         {/* Entities Selection */}
         <div>
-          <h3 className="text-sm font-semibold text-gray-900 mb-3">Select Entities</h3>
+          <h3 className="text-sm font-semibold text-gray-900 mb-3">{t('chooseEntities')}</h3>
 
           {/* Search Input */}
           <input
             type="text"
-            placeholder="Search entities..."
+            placeholder={t('search')}
             value={entitySearchQuery}
             onChange={(e) => setEntitySearchQuery(e.target.value)}
             className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm mb-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -176,10 +179,10 @@ export function GenerateServiceModal({
 
           <div className="space-y-2 max-h-64 overflow-y-auto border border-gray-200 rounded-lg p-3">
             {entitiesLoading && filteredEntities.length === 0 ? (
-              <p className="text-sm text-gray-500">Loading…</p>
+              <p className="text-sm text-gray-500">{tc('loading')}</p>
             ) : filteredEntities.length === 0 ? (
               <p className="text-sm text-gray-500">
-                {entitySearchQuery ? 'No entities match your search' : 'No entities available'}
+                {entitySearchQuery ? t('noMatch') : t('noEntities')}
               </p>
             ) : (
               filteredEntities.map((entity) => (
@@ -197,7 +200,7 @@ export function GenerateServiceModal({
                   {/* Entity Variants for this Entity */}
                   {selectedEntities.has(entity.id) && entity.variants && entity.variants.length > 0 && (
                     <div className="ml-6 mt-2 space-y-2 p-2 bg-gray-50 rounded">
-                      <p className="text-xs font-medium text-gray-600 mb-2">Variants:</p>
+                      <p className="text-xs font-medium text-gray-600 mb-2">{t('variants')}</p>
                       {entity.variants.map((variant) => (
                         <label key={variant.id} className="flex items-center gap-2 cursor-pointer">
                           <input
@@ -219,16 +222,16 @@ export function GenerateServiceModal({
             <Pagination meta={entityPageMeta} onPageChange={setEntityPage} disabled={entitiesLoading} />
           )}
           <p className="text-xs text-gray-500 mt-2">
-            Selected: {selectedEntities.size} entity/entities
+            {t('entitiesChosen', { count: selectedEntities.size })}
           </p>
         </div>
 
         {/* Templates Selection */}
         <div>
-          <h3 className="text-sm font-semibold text-gray-900 mb-3">Select Service Types</h3>
+          <h3 className="text-sm font-semibold text-gray-900 mb-3">{t('chooseTypes')}</h3>
           <div className="space-y-2 max-h-48 overflow-y-auto border border-gray-200 rounded-lg p-3">
             {templates.length === 0 ? (
-              <p className="text-sm text-gray-500">No templates available</p>
+              <p className="text-sm text-gray-500">{t('noTypes')}</p>
             ) : (
               templates.map((template) => (
                 <div key={template.id}>
@@ -246,7 +249,7 @@ export function GenerateServiceModal({
                   {selectedTemplates.has(template.id) && template.options.length > 1 && (
                     <div className="ml-6 mt-2 space-y-2 p-2 bg-gray-50 rounded">
                       {choosableOptions(template).length === 0 ? (
-                        <p className="text-xs text-gray-500">No active options</p>
+                        <p className="text-xs text-gray-500">{t('noActiveOptions')}</p>
                       ) : (
                         choosableOptions(template).map((option) => (
                           <label key={option.id} className="flex items-center gap-2 cursor-pointer">
@@ -267,23 +270,23 @@ export function GenerateServiceModal({
             )}
           </div>
           <p className="text-xs text-gray-500 mt-2">
-            Selected: {selectedTemplates.size} service type(s)
+            {t('typesChosen', { count: selectedTemplates.size })}
           </p>
         </div>
 
         {/* Price, in the shop's currency (Settings → Business) */}
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label htmlFor="generate-service-modal-price" className="block text-sm font-medium text-gray-700 mb-1">Price</label>
+            <label htmlFor="generate-service-modal-price" className="block text-sm font-medium text-gray-700 mb-1">{t('price')}</label>
             <input id="generate-service-modal-price"
               type="number"
               value={price}
               onChange={(e) => setPrice(e.target.value)}
-              placeholder="No price"
+              placeholder={t('noPrice')}
               className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
             />
             {!price.trim() && (
-              <p className="mt-1 text-xs text-gray-500">Without a price the repairs are not offered on the store until one is set.</p>
+              <p className="mt-1 text-xs text-gray-500">{t('noPriceHint')}</p>
             )}
           </div>
         </div>
@@ -295,14 +298,14 @@ export function GenerateServiceModal({
             disabled={isLoading}
             className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50"
           >
-            Cancel
+            {tc('cancel')}
           </button>
           <button
             onClick={handleGenerate}
             disabled={isLoading}
             className="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 disabled:opacity-50"
           >
-            {isLoading ? 'Generating...' : 'Generate Services'}
+            {isLoading ? t('generating') : t('title')}
           </button>
         </div>
       </div>

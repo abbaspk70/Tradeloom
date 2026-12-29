@@ -1,14 +1,16 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import { useTranslations } from 'use-intl';
 import { useAuth } from '@/contexts/AuthContext';
 import { customFieldApi } from '@/lib/api';
 import type { CustomField, CustomFieldScope, CustomFieldType } from '@/types';
 import { PageHeader, Card, Button, Modal } from '@/components/ui';
 import {
-  CUSTOM_FIELD_SCOPE_LABELS,
-  CUSTOM_FIELD_TYPE_LABELS,
+  CUSTOM_FIELD_SCOPES,
+  CUSTOM_FIELD_TYPES,
   toCustomFieldKey,
+  useCustomFieldLabels,
 } from '@/components/custom-fields/custom-field-labels';
 
 const emptyForm = {
@@ -21,6 +23,10 @@ const emptyForm = {
 const inputClass = 'w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500';
 
 export default function CustomFieldsPage() {
+  const t = useTranslations('customFields');
+  const tk = useTranslations('catalog');
+  const tc = useTranslations('common');
+  const { typeLabel, scopeLabel } = useCustomFieldLabels();
   const { getToken } = useAuth();
   const [fields, setFields] = useState<CustomField[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -37,9 +43,9 @@ export default function CustomFieldsPage() {
     (token: string) =>
       customFieldApi.getAll(token)
         .then(setFields)
-        .catch((err: unknown) => setError(err instanceof Error ? err.message : 'Failed to load custom fields'))
+        .catch((err: unknown) => setError(err instanceof Error ? err.message : t('loadFailed')))
         .finally(() => setIsLoading(false)),
-    [],
+    [t],
   );
 
   // The first load sets state only when the answer arrives
@@ -81,7 +87,7 @@ export default function CustomFieldsPage() {
       }
       closeForm();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save custom field');
+      setError(err instanceof Error ? err.message : t('saveFailed'));
     } finally {
       setIsSaving(false);
     }
@@ -94,13 +100,13 @@ export default function CustomFieldsPage() {
       const usage = await customFieldApi.usage(token, field.id);
       const used = usage.serviceTemplates + usage.services;
       const message = used
-        ? `Delete "${field.label}"? Its value is cleared on ${usage.serviceTemplates} service types and ${usage.services} services, and synced pages stop showing it.`
-        : `Delete "${field.label}"?`;
+        ? t('confirmDeleteUsed', { name: field.label, types: usage.serviceTemplates, services: usage.services })
+        : t('confirmDelete', { name: field.label });
       if (!confirm(message)) return;
       await customFieldApi.delete(token, field.id, { cascade: used > 0 });
       setFields(fields.filter((f) => f.id !== field.id));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to delete custom field');
+      setError(err instanceof Error ? err.message : t('deleteFailed'));
     }
   };
 
@@ -114,7 +120,7 @@ export default function CustomFieldsPage() {
     try {
       setFields(await customFieldApi.reorder(token, ids));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to reorder');
+      setError(err instanceof Error ? err.message : tk('reorderFailed'));
     }
     setDraggedId(null);
   };
@@ -130,22 +136,22 @@ export default function CustomFieldsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Custom Fields"
-        description="Extra data for service types and services, such as symptoms or what is included. Map a field in an integration to show it in the store."
-        actions={<Button onClick={openCreate}>Add Custom Field</Button>}
+        title={t('title')}
+        description={t('description')}
+        actions={<Button onClick={openCreate}>{t('add')}</Button>}
       />
 
       {error && (
         <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">
           {error}
-          <button type="button" aria-label="Dismiss" onClick={() => setError(null)} className="ml-2 text-red-500 hover:text-red-700">×</button>
+          <button type="button" aria-label={tc('dismiss')} onClick={() => setError(null)} className="ml-2 text-red-500 hover:text-red-700">×</button>
         </div>
       )}
 
-      <Modal isOpen={showForm} onClose={closeForm} title={editing ? 'Edit Custom Field' : 'Create Custom Field'}>
+      <Modal isOpen={showForm} onClose={closeForm} title={editing ? t('edit') : t('create')}>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label htmlFor="custom-fields-label" className="block text-sm font-medium text-gray-700 mb-1">Label *</label>
+            <label htmlFor="custom-fields-label" className="block text-sm font-medium text-gray-700 mb-1">{tk('labelRequired')}</label>
             <input id="custom-fields-label"
               type="text"
               value={formData.label}
@@ -154,55 +160,55 @@ export default function CustomFieldsPage() {
                 label: e.target.value,
                 ...(!editing && !keyEdited && { key: toCustomFieldKey(e.target.value) }),
               })}
-              placeholder="e.g., Symptoms, What is included"
+              placeholder={t('labelPlaceholder')}
               className={inputClass}
               required
             />
           </div>
           <div>
-            <label htmlFor="custom-fields-key" className="block text-sm font-medium text-gray-700 mb-1">Key *</label>
+            <label htmlFor="custom-fields-key" className="block text-sm font-medium text-gray-700 mb-1">{tk('keyRequired')}</label>
             <input id="custom-fields-key"
               type="text"
               value={formData.key}
               onChange={(e) => { setKeyEdited(true); setFormData({ ...formData, key: e.target.value }); }}
-              placeholder="e.g., symptoms"
+              placeholder={t('keyPlaceholder')}
               className={`${inputClass} font-mono disabled:bg-gray-100`}
               disabled={!!editing}
               required
             />
-            <p className="text-xs text-gray-500 mt-1">Used in mappings and CSV files; fixed once created</p>
+            <p className="text-xs text-gray-500 mt-1">{t('keyHint')}</p>
           </div>
           <div>
-            <label htmlFor="custom-fields-type" className="block text-sm font-medium text-gray-700 mb-1">Type</label>
+            <label htmlFor="custom-fields-type" className="block text-sm font-medium text-gray-700 mb-1">{t('type')}</label>
             <select id="custom-fields-type"
               value={formData.type}
               onChange={(e) => setFormData({ ...formData, type: e.target.value as CustomFieldType })}
               className={`${inputClass} disabled:bg-gray-100`}
               disabled={!!editing}
             >
-              {Object.entries(CUSTOM_FIELD_TYPE_LABELS).map(([value, label]) => (
-                <option key={value} value={value}>{label}</option>
+              {CUSTOM_FIELD_TYPES.map((value) => (
+                <option key={value} value={value}>{typeLabel(value)}</option>
               ))}
             </select>
           </div>
           <div>
-            <label htmlFor="custom-fields-set-on" className="block text-sm font-medium text-gray-700 mb-1">Set on</label>
+            <label htmlFor="custom-fields-set-on" className="block text-sm font-medium text-gray-700 mb-1">{t('setOn')}</label>
             <select id="custom-fields-set-on"
               value={formData.appliesTo}
               onChange={(e) => setFormData({ ...formData, appliesTo: e.target.value as CustomFieldScope })}
               className={`${inputClass} disabled:bg-gray-100`}
               disabled={!!editing}
             >
-              {Object.entries(CUSTOM_FIELD_SCOPE_LABELS).map(([value, label]) => (
-                <option key={value} value={value}>{label}</option>
+              {CUSTOM_FIELD_SCOPES.map((value) => (
+                <option key={value} value={value}>{scopeLabel(value)}</option>
               ))}
             </select>
-            {editing && <p className="text-xs text-gray-500 mt-1">Key, type and where it is set are fixed once created</p>}
+            {editing && <p className="text-xs text-gray-500 mt-1">{t('fixedHint')}</p>}
           </div>
           <div className="flex justify-end gap-3 pt-4">
-            <Button type="button" variant="secondary" onClick={closeForm}>Cancel</Button>
+            <Button type="button" variant="secondary" onClick={closeForm}>{tc('cancel')}</Button>
             <Button type="submit" disabled={isSaving || !formData.label || !formData.key}>
-              {isSaving ? 'Saving...' : editing ? 'Update' : 'Create'}
+              {isSaving ? tk('saving') : editing ? tk('update') : tk('create')}
             </Button>
           </div>
         </form>
@@ -210,7 +216,7 @@ export default function CustomFieldsPage() {
 
       <Card>
         {fields.length === 0 ? (
-          <div className="text-center py-12 text-gray-500">No custom fields yet. Add one to give service pages more data.</div>
+          <div className="text-center py-12 text-gray-500">{t('empty')}</div>
         ) : (
           <div className="divide-y divide-gray-200">
             {fields.map((field) => (
@@ -227,13 +233,13 @@ export default function CustomFieldsPage() {
                   <div>
                     <h3 className="font-medium text-gray-900">{field.label}</h3>
                     <p className="text-sm text-gray-500">
-                      <span className="font-mono">{field.key}</span> • {CUSTOM_FIELD_TYPE_LABELS[field.type]} • {CUSTOM_FIELD_SCOPE_LABELS[field.appliesTo]}
+                      <span className="font-mono">{field.key}</span> • {typeLabel(field.type)} • {scopeLabel(field.appliesTo)}
                     </p>
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
-                  <button onClick={() => openEdit(field)} className="text-indigo-600 hover:text-indigo-800 text-sm">Edit</button>
-                  <button onClick={() => handleDelete(field)} className="text-red-600 hover:text-red-800 text-sm">Delete</button>
+                  <button onClick={() => openEdit(field)} className="text-indigo-600 hover:text-indigo-800 text-sm">{tk('edit')}</button>
+                  <button onClick={() => handleDelete(field)} className="text-red-600 hover:text-red-800 text-sm">{tk('delete')}</button>
                 </div>
               </div>
             ))}

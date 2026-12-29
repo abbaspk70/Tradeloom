@@ -32,7 +32,7 @@ describe('toServiceImportRow', () => {
   it('checks ids, numbers, availability and dates with the row number', () => {
     expect(() => toServiceImportRow({ ...base, id: 'abc' }, 0)).toThrow('Row 2: ID "abc" is not a service id');
     expect(() => toServiceImportRow({ ...base, leadTimeDays: '2.5' }, 0)).toThrow('is not a whole number');
-    expect(() => toServiceImportRow({ ...base, availability: 'maybe' }, 0)).toThrow('must be one of');
+    expect(() => toServiceImportRow({ ...base, availability: 'maybe' }, 0)).toThrow('Row 2: Availability "maybe" is not one of in_stock, order, unavailable');
     expect(() => toServiceImportRow({ ...base, campaignEndsAt: 'soon' }, 0)).toThrow('is not a date');
     const row = toServiceImportRow({ ...base, availability: 'Order', leadTimeDays: '3', campaignStartsAt: '2026-12-01' }, 0);
     expect(row.availability).toBe('order');
@@ -65,7 +65,7 @@ describe('toServiceImportRow', () => {
     ] as CustomField[];
     expect(toServiceImportRow({ ...base, 'custom.faults': 'a | b' }, 0, fields).customFields).toEqual({ faults: ['a', 'b'] });
     expect(toServiceImportRow(base, 0, fields).customFields).toBeUndefined();
-    expect(() => toServiceImportRow({ ...base, 'custom.parts': 'x' }, 0, fields)).toThrow('Row 2: Parts: "x" is not a number');
+    expect(() => toServiceImportRow({ ...base, 'custom.parts': 'x' }, 0, fields)).toThrow('Row 2: Parts "x" is not a number');
   });
 });
 

@@ -4,7 +4,7 @@ import {
   Injectable,
 } from '@nestjs/common';
 import { ServiceOption } from '@prisma/client';
-import { PrismaService, serviceOptionsArgs } from '@app/shared';
+import { PrismaService, serviceOptionsArgs, apiError } from '@app/shared';
 
 // What makes a service unique (database: Service_combination_key and
 // Service_combination_no_variant_key)
@@ -44,15 +44,15 @@ export class ServiceIntegrity {
     if (serviceOptionId) {
       const option = options.find((o) => o.id === serviceOptionId);
       if (!option) {
-        throw new BadRequestException(
-          'The option does not belong to the service type',
-        );
+        throw new BadRequestException(apiError('optionNotOfType'));
       }
       return option;
     }
     if (options.length === 1) return options[0];
     throw new BadRequestException(
-      `Choose an option: ${options.map((o) => o.label).join(', ')}`,
+      apiError('chooseOption', {
+        options: options.map((o) => o.label).join(', '),
+      }),
     );
   }
 
@@ -68,9 +68,7 @@ export class ServiceIntegrity {
       select: { id: true },
     });
     if (!link) {
-      throw new BadRequestException(
-        'The entity variant is not linked to the entity',
-      );
+      throw new BadRequestException(apiError('variantNotOfEntity'));
     }
   }
 
@@ -89,7 +87,9 @@ export class ServiceIntegrity {
       select: { name: true },
     });
     if (existing) {
-      throw new ConflictException(combinationTaken(existing.name));
+      throw new ConflictException(
+        apiError('serviceCombinationTaken', { name: existing.name }),
+      );
     }
   }
 }

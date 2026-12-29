@@ -86,13 +86,22 @@ describe('ChatWebPages', () => {
       expect(result).toEqual({
         added: 1,
         skipped: [
-          { url: 'https://a.se/frakt', reason: 'Already in the list' },
+          {
+            url: 'https://a.se/frakt',
+            reason: 'Already in the list',
+            code: 'listed',
+          },
           {
             url: 'https://b.se/x',
             reason:
               'Not one of your website addresses (add it under Chat → Settings)',
+            code: 'notAllowed',
           },
-          { url: 'https://a.se/retur', reason: 'Already in the list' },
+          {
+            url: 'https://a.se/retur',
+            reason: 'Already in the list',
+            code: 'listed',
+          },
         ],
         moreSkipped: 0,
       });
@@ -111,7 +120,7 @@ describe('ChatWebPages', () => {
         prisma.chatWebPage.createManyAndReturn.mock.calls[0][0].data,
       ).toEqual([{ tenantId: 't1', url: 'https://a.se/new1' }]);
       expect(result.skipped).toEqual([
-        { url: 'https://a.se/new2', reason: 'At most 50 pages' },
+        { url: 'https://a.se/new2', reason: 'At most 50 pages', code: 'limit' },
       ]);
     });
 

@@ -4,7 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { PrismaService } from '@app/shared';
+import { PrismaService, apiError } from '@app/shared';
 import type { EmailJob } from '@app/shared';
 
 const listedColumns = {
@@ -116,9 +116,9 @@ export class EmailLogService {
       where: { id, tenantId },
       select: { status: true, jobId: true },
     });
-    if (!message) throw new NotFoundException('Email not found');
+    if (!message) throw new NotFoundException(apiError('emailNotFound'));
     if (message.status !== 'failed') {
-      throw new ConflictException('Only a failed email can be sent again');
+      throw new ConflictException(apiError('onlyFailedResend'));
     }
     return message.jobId;
   }

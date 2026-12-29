@@ -5,6 +5,7 @@ import {
   PrismaService,
   getErrorMessage,
   uiLanguageOf,
+  apiError,
 } from '@app/shared';
 import type {
   ResendVerificationDto,
@@ -113,7 +114,7 @@ export class EmailVerificationService {
       },
     });
     if (!link || link.expiresAt < new Date()) {
-      throw new BadRequestException('This link is used or expired.');
+      throw new BadRequestException(apiError('linkUsedOrExpired'));
     }
     await this.prisma.$transaction(async (tx) => {
       // Claim the link first: of two requests with it, one confirms
@@ -121,7 +122,7 @@ export class EmailVerificationService {
         where: { id: link.id },
       });
       if (claimed.count === 0) {
-        throw new BadRequestException('This link is used or expired.');
+        throw new BadRequestException(apiError('linkUsedOrExpired'));
       }
       await tx.user.update({
         where: { id: link.userId },

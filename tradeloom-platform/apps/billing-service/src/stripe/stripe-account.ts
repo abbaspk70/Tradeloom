@@ -1,3 +1,4 @@
+import { apiError } from '@app/shared';
 import {
   Injectable,
   Logger,
@@ -49,7 +50,7 @@ export class StripeAccount {
   /** An address in the app for Stripe to send the admin back to; a 503 while payments are off */
   appLink(path: string): string {
     if (!this.appUrl) {
-      throw new ServiceUnavailableException('Payments are not open yet');
+      throw new ServiceUnavailableException(apiError('paymentsNotOpen'));
     }
     return `${this.appUrl}${path}`;
   }
@@ -57,7 +58,7 @@ export class StripeAccount {
   /** The Stripe API; a 503 while payments are off */
   get api(): Stripe {
     if (!this.client) {
-      throw new ServiceUnavailableException('Payments are not open yet');
+      throw new ServiceUnavailableException(apiError('paymentsNotOpen'));
     }
     return this.client;
   }

@@ -142,7 +142,10 @@ describe('AuthService', () => {
       const unknown = await refusal(
         service.login({ email: 'nobody@example.test', password: 'nope' }),
       );
-      expect(wrong).toEqual({ status: 401, message: 'Invalid credentials' });
+      expect(wrong).toMatchObject({
+        status: 401,
+        message: 'Invalid credentials',
+      });
       expect(unknown).toEqual(wrong);
     });
 
@@ -160,10 +163,10 @@ describe('AuthService', () => {
       prisma.user.findFirst.mockResolvedValue({ ...user, isActive: false });
       expect(
         await refusal(service.login({ email: user.email, password: 'nope' })),
-      ).toEqual({ status: 401, message: 'Invalid credentials' });
+      ).toMatchObject({ status: 401, message: 'Invalid credentials' });
       expect(
         await refusal(service.login({ email: user.email, password: PASSWORD })),
-      ).toEqual({ status: 401, message: 'User account is deactivated' });
+      ).toMatchObject({ status: 401, message: 'User account is deactivated' });
     });
   });
 
@@ -193,13 +196,13 @@ describe('AuthService', () => {
       });
       const login = () =>
         refusal(service.login({ email: user.email, password: PASSWORD }));
-      expect(await login()).toEqual({
+      expect(await login()).toMatchObject({
         status: 403,
         message:
           'Your account is waiting for approval. You get an email once it is approved.',
       });
       signupReview.approvesByHand.mockResolvedValue(false);
-      expect(await login()).toEqual({
+      expect(await login()).toMatchObject({
         status: 403,
         message:
           'Confirm your email first: your shop opens with the link we emailed you.',
@@ -293,7 +296,7 @@ describe('AuthService', () => {
       prisma.refreshToken.findUnique.mockResolvedValue(stored());
       // The other request deleted it between the read and the delete
       prisma.refreshToken.deleteMany.mockResolvedValue({ count: 0 });
-      expect(await refusal(service.refreshToken('plain-token'))).toEqual({
+      expect(await refusal(service.refreshToken('plain-token'))).toMatchObject({
         status: 401,
         message: 'Invalid refresh token',
       });
@@ -306,7 +309,7 @@ describe('AuthService', () => {
       prisma.refreshToken.findUnique.mockResolvedValueOnce(
         stored({ expiresAt: new Date(Date.now() - 1) }),
       );
-      expect(await refusal(service.refreshToken('x'))).toEqual({
+      expect(await refusal(service.refreshToken('x'))).toMatchObject({
         status: 401,
         message: 'Refresh token expired',
       });
@@ -446,7 +449,7 @@ describe('AuthService', () => {
     it('sets no password when another request used the token first', async () => {
       prisma.passwordResetToken.findUnique.mockResolvedValue(stored());
       prisma.passwordResetToken.updateMany.mockResolvedValue({ count: 0 });
-      expect(await refusal(service.resetPassword(dto))).toEqual({
+      expect(await refusal(service.resetPassword(dto))).toMatchObject({
         status: 400,
         message: 'Reset token has already been used',
       });
@@ -463,7 +466,7 @@ describe('AuthService', () => {
       prisma.passwordResetToken.findUnique.mockResolvedValueOnce(
         stored({ expiresAt: new Date(Date.now() - 1) }),
       );
-      expect(await refusal(service.resetPassword(dto))).toEqual({
+      expect(await refusal(service.resetPassword(dto))).toMatchObject({
         status: 400,
         message: 'Reset token has expired',
       });
@@ -480,7 +483,10 @@ describe('AuthService', () => {
         await refusal(
           service.changePassword('u1', { ...dto, currentPassword: 'nope' }),
         ),
-      ).toEqual({ status: 401, message: 'Current password is incorrect' });
+      ).toMatchObject({
+        status: 401,
+        message: 'Current password is incorrect',
+      });
       expect(prisma.user.update).not.toHaveBeenCalled();
     });
 

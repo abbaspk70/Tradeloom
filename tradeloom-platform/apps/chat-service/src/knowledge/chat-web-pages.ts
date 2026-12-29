@@ -5,8 +5,9 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import type { ChatWebPage, Prisma } from '@prisma/client';
-import { MAX_CHAT_WEB_PAGES, PrismaService } from '@app/shared';
+import { MAX_CHAT_WEB_PAGES, PrismaService, apiError } from '@app/shared';
 import type {
+  ChatWebPageSkipCode,
   ChatWebPageResponse,
   ChatWebPagesAddedResponse,
 } from '@app/shared';
@@ -33,8 +34,14 @@ const MAX_SKIPPED_LISTED = 20;
 // Addresses taken from one sitemap before the limit is applied
 const MAX_SITEMAP_URLS = 1000;
 
-const NOT_ALLOWED =
-  'Not one of your website addresses (add it under Chat → Settings)';
+// The English reason of each skip code (the screens show the code's text)
+const SKIP_REASONS: Record<ChatWebPageSkipCode, string> = {
+  listed: 'Already in the list',
+  notHttps: 'Only https addresses are read',
+  notAllowed:
+    'Not one of your website addresses (add it under Chat → Settings)',
+  limit: `At most ${MAX_CHAT_WEB_PAGES} pages`,
+};
 
 /**
  * Pages of the shop's own website the bot reads (docs/design/chatbot.md § 2, § 10). The shop
@@ -75,20 +82,24 @@ export class ChatWebPages {
     const known = new Set(existing.map((row) => row.url));
     let room = MAX_CHAT_WEB_PAGES - existing.length;
     const accepted: string[] = [];
-    const skipped: { url: string; reason: string }[] = [];
+    const skipped: {
+      url: string;
+      reason: string;
+      code: ChatWebPageSkipCode;
+    }[] = [];
     for (const url of urls) {
       const address = pageAddress(url);
-      const reason = known.has(address)
-        ? 'Already in the list'
+      const code: ChatWebPageSkipCode | null = known.has(address)
+        ? 'listed'
         : !address.startsWith('https://')
-          ? 'Only https addresses are read'
+          ? 'notHttps'
           : !allowed.has(new URL(address).origin)
-            ? NOT_ALLOWED
+            ? 'notAllowed'
             : room <= 0
-              ? `At most ${MAX_CHAT_WEB_PAGES} pages`
+              ? 'limit'
               : null;
-      if (reason) {
-        skipped.push({ url: address, reason });
+      if (code) {
+        skipped.push({ url: address, reason: SKIP_REASONS[code], code });
         continue;
       }
       known.add(address);
@@ -130,7 +141,7 @@ export class ChatWebPages {
     }
     const valid = pages.filter(isHttpsUrl).slice(0, MAX_SITEMAP_URLS);
     if (valid.length === 0) {
-      throw new BadRequestException('The sitemap lists no pages');
+      throw new BadRequestException(apiError('sitemapEmpty'));
     }
     return this.add(tenantId, valid);
   }
@@ -146,7 +157,7 @@ export class ChatWebPages {
         where: { id, tenantId },
         data: { included },
       });
-      if (count === 0) throw new NotFoundException('Page not found');
+      if (count === 0) throw new NotFoundException(apiError('webPageNotFound'));
       const page = await tx.chatWebPage.findFirstOrThrow({
         where: { id, tenantId },
       });
@@ -162,7 +173,7 @@ export class ChatWebPages {
       where: { id, tenantId },
       data: { status: 'waiting' },
     });
-    if (count === 0) throw new NotFoundException('Page not found');
+    if (count === 0) throw new NotFoundException(apiError('webPageNotFound'));
     await this.queue.read(tenantId, [id]);
     return { queued: true };
   }
@@ -172,7 +183,7 @@ export class ChatWebPages {
       const { count } = await tx.chatWebPage.deleteMany({
         where: { id, tenantId },
       });
-      if (count === 0) throw new NotFoundException('Page not found');
+      if (count === 0) throw new NotFoundException(apiError('webPageNotFound'));
       await tx.chatKnowledge.deleteMany({
         where: { tenantId, sourceType: 'web_page', groupId: id },
       });
@@ -284,7 +295,9 @@ export class ChatWebPages {
       return sitemapUrls(fetched.body);
     } catch (error) {
       if (error instanceof PageReadError) {
-        throw new BadRequestException(`The sitemap: ${error.message}`);
+        throw new BadRequestException(
+          apiError('sitemapUnreadable', { error: error.message }),
+        );
       }
       throw error;
     }

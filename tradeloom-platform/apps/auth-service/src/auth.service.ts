@@ -7,12 +7,7 @@ import { randomUUID } from 'crypto';
 import { hashToken } from './token-hash';
 import { SignupReviewService } from './signup-review.service';
 import { EmailVerificationService } from './email-verification.service';
-import {
-  CONFIRM_EMAIL_FIRST_MESSAGE,
-  SIGNUP_PENDING_MESSAGE,
-  tenantAccessRefusal,
-  tenantAccessSelect,
-} from './tenant-access';
+import { tenantAccessRefusal, tenantAccessSelect } from './tenant-access';
 import {
   BillingEvents,
   DEFAULT_PLAN_KEY,
@@ -22,6 +17,9 @@ import {
   getErrorMessage,
   getErrorStack,
   uiLanguageOf,
+  apiError,
+  type ApiErrorCode,
+  type ApiErrorBody,
 } from '@app/shared';
 import type {
   ChangePasswordDto,
@@ -42,24 +40,24 @@ import { User, UserRole, Prisma } from '@prisma/client';
 // One reset email a minute per account (forgotPassword)
 const RESET_EMAIL_INTERVAL_MS = 60_000;
 
-const throwUnauthorized = (message: string): never => {
-  throw new RpcException({ status: 401, message });
+const throwUnauthorized = (error: ApiErrorBody): never => {
+  throw new RpcException({ status: 401, ...error });
 };
 
-const throwConflict = (message: string): never => {
-  throw new RpcException({ status: 409, message });
+const throwConflict = (error: ApiErrorBody): never => {
+  throw new RpcException({ status: 409, ...error });
 };
 
-const throwNotFound = (message: string): never => {
-  throw new RpcException({ status: 404, message });
+const throwNotFound = (error: ApiErrorBody): never => {
+  throw new RpcException({ status: 404, ...error });
 };
 
-const throwForbidden = (message: string): never => {
-  throw new RpcException({ status: 403, message });
+const throwForbidden = (error: ApiErrorBody): never => {
+  throw new RpcException({ status: 403, ...error });
 };
 
-const throwBadRequest = (message: string): never => {
-  throw new RpcException({ status: 400, message });
+const throwBadRequest = (error: ApiErrorBody): never => {
+  throw new RpcException({ status: 400, ...error });
 };
 
 // Compared against when the e-mail is unknown, so a login takes as long whether or
@@ -97,7 +95,7 @@ export class AuthService {
     });
 
     if (existingUser) {
-      throwConflict('User with this email already exists');
+      throwConflict(apiError('emailTaken'));
     }
 
     // Check if slug already exists
@@ -106,7 +104,7 @@ export class AuthService {
     });
 
     if (existingTenant) {
-      throwConflict(`Company slug '${signupDto.companySlug}' already taken`);
+      throwConflict(apiError('slugTaken', { slug: signupDto.companySlug }));
     }
 
     // A plan the Plans screen offers (billing.md § 2): its features are the shop's first;
@@ -117,7 +115,7 @@ export class AuthService {
       select: { key: true, name: true, features: true, monthlyMessages: true },
     });
     if (!plan) {
-      return throwBadRequest(`The plan '${planKey}' cannot be chosen`);
+      return throwBadRequest(apiError('planNotOffered', { plan: planKey }));
     }
 
     const hashedPassword = await bcrypt.hash(signupDto.password, 10);
@@ -225,11 +223,11 @@ export class AuthService {
       user?.password ?? NO_USER_PASSWORD_HASH,
     );
     if (!user || !isPasswordValid) {
-      return throwUnauthorized('Invalid credentials');
+      return throwUnauthorized(apiError('invalidCredentials'));
     }
 
     if (!user.isActive) {
-      return throwUnauthorized('User account is deactivated');
+      return throwUnauthorized(apiError('accountDeactivated'));
     }
 
     await this.prisma.user.update({
@@ -285,18 +283,18 @@ export class AuthService {
     });
 
     if (!refreshToken) {
-      return throwUnauthorized('Invalid refresh token');
+      return throwUnauthorized(apiError('invalidRefreshToken'));
     }
 
     if (refreshToken.expiresAt < new Date()) {
       await this.prisma.refreshToken.deleteMany({
         where: { id: refreshToken.id },
       });
-      return throwUnauthorized('Refresh token expired');
+      return throwUnauthorized(apiError('refreshTokenExpired'));
     }
 
     if (!refreshToken.user.isActive) {
-      return throwUnauthorized('User account is deactivated');
+      return throwUnauthorized(apiError('accountDeactivated'));
     }
 
     // Rotation: the request that deletes the token gets new ones. Two requests
@@ -305,7 +303,7 @@ export class AuthService {
       where: { id: refreshToken.id },
     });
     if (count === 0) {
-      return throwUnauthorized('Invalid refresh token');
+      return throwUnauthorized(apiError('invalidRefreshToken'));
     }
 
     return this.signIn(refreshToken.user);
@@ -323,7 +321,7 @@ export class AuthService {
     });
 
     if (!user) {
-      return throwNotFound('User not found');
+      return throwNotFound(apiError('userNotFound'));
     }
 
     const { tenant, ...rest } = user;
@@ -411,15 +409,15 @@ export class AuthService {
     });
 
     if (!resetToken) {
-      return throwBadRequest('Invalid or expired reset token');
+      return throwBadRequest(apiError('resetTokenInvalid'));
     }
 
     if (resetToken.used) {
-      return throwBadRequest('Reset token has already been used');
+      return throwBadRequest(apiError('resetTokenUsed'));
     }
 
     if (resetToken.expiresAt < new Date()) {
-      return throwBadRequest('Reset token has expired');
+      return throwBadRequest(apiError('resetTokenExpired'));
     }
 
     const hashedPassword = await bcrypt.hash(dto.newPassword, 10);
@@ -431,7 +429,7 @@ export class AuthService {
         data: { used: true },
       });
       if (claimed.count === 0) {
-        throwBadRequest('Reset token has already been used');
+        throwBadRequest(apiError('resetTokenUsed'));
       }
       await tx.user.update({
         where: { id: resetToken.userId },
@@ -460,7 +458,7 @@ export class AuthService {
     });
 
     if (!user) {
-      return throwNotFound('User not found');
+      return throwNotFound(apiError('userNotFound'));
     }
 
     // If email is being changed, check for conflicts
@@ -471,7 +469,7 @@ export class AuthService {
       });
 
       if (existingUser) {
-        throwConflict('Email is already in use');
+        throwConflict(apiError('emailInUse'));
       }
     }
 
@@ -504,7 +502,7 @@ export class AuthService {
     });
 
     if (!user) {
-      return throwNotFound('User not found');
+      return throwNotFound(apiError('userNotFound'));
     }
 
     const isCurrentPasswordValid = await bcrypt.compare(
@@ -512,7 +510,7 @@ export class AuthService {
       user.password,
     );
     if (!isCurrentPasswordValid) {
-      throwUnauthorized('Current password is incorrect');
+      throwUnauthorized(apiError('wrongCurrentPassword'));
     }
 
     const hashedPassword = await bcrypt.hash(dto.newPassword, 10);
@@ -536,14 +534,17 @@ export class AuthService {
    * rejected or deactivated gets none (403: signed in, not allowed).
    */
   /** A waiting shop that opens with its owner's confirmed email says so instead */
-  private async waitingRefusal(user: User, refusal: string): Promise<string> {
+  private async waitingRefusal(
+    user: User,
+    refusal: ApiErrorCode,
+  ): Promise<ApiErrorCode> {
     if (
-      refusal === SIGNUP_PENDING_MESSAGE &&
+      refusal === 'signupPending' &&
       user.isOwner &&
       !user.emailVerifiedAt &&
       !(await this.signupReview.approvesByHand())
     ) {
-      return CONFIRM_EMAIL_FIRST_MESSAGE;
+      return 'confirmEmailFirst';
     }
     return refusal;
   }
@@ -553,11 +554,9 @@ export class AuthService {
       where: { id: user.tenantId },
       select: tenantAccessSelect,
     });
-    const refusal = tenant
-      ? tenantAccessRefusal(tenant)
-      : 'This shop no longer exists.';
+    const refusal = tenant ? tenantAccessRefusal(tenant) : 'shopGone';
     if (refusal) {
-      return throwForbidden(await this.waitingRefusal(user, refusal));
+      return throwForbidden(apiError(await this.waitingRefusal(user, refusal)));
     }
     const payload: JwtPayload = {
       sub: user.id,

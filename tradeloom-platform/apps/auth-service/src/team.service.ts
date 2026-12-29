@@ -13,6 +13,7 @@ import {
   PrismaService,
   TEAM_INVITE_DAYS,
   getErrorMessage,
+  apiError,
 } from '@app/shared';
 import type {
   AcceptInviteDto,
@@ -52,7 +53,6 @@ const inviteOmit = {
 } satisfies Prisma.TeamInviteOmit;
 
 /** The same answer for an unknown, used or cancelled link: it tells nothing more */
-const INVALID_INVITE = 'This invitation is no longer valid';
 
 /**
  * The shop's people (docs/design/team-members.md): members and invitations. The
@@ -93,16 +93,14 @@ export class TeamService {
       select: { id: true },
     });
     if (existing) {
-      throw new ConflictException('This email already has a Tradeloom account');
+      throw new ConflictException(apiError('hasAccount'));
     }
     const pending = await this.prisma.teamInvite.findFirst({
       where: { tenantId, email: dto.email },
       select: { id: true },
     });
     if (pending) {
-      throw new ConflictException(
-        'This email is already invited; use Send again',
-      );
+      throw new ConflictException(apiError('alreadyInvited'));
     }
 
     const token = newInviteToken();
@@ -134,9 +132,7 @@ export class TeamService {
   async resend(tenantId: string, actorUserId: string, id: string) {
     const invite = await this.findInvite(tenantId, id);
     if (Date.now() - invite.sentAt.getTime() < RESEND_INTERVAL_MS) {
-      throw new BadRequestException(
-        'The invitation was just sent; wait a minute before sending it again',
-      );
+      throw new BadRequestException(apiError('inviteJustSent'));
     }
     const token = newInviteToken();
     const now = new Date();
@@ -174,7 +170,7 @@ export class TeamService {
       where: { id, tenantId },
     });
     if (count === 0) {
-      throw new NotFoundException('Invitation not found');
+      throw new NotFoundException(apiError('inviteNotFound'));
     }
     this.logger.log({ event: 'team_invite_cancelled', tenantId, inviteId: id });
     return { success: true };
@@ -206,7 +202,7 @@ export class TeamService {
         where: { id: invite.id, tokenHash: invite.tokenHash },
       });
       if (count === 0) {
-        throw new BadRequestException(INVALID_INVITE);
+        throw new BadRequestException(apiError('inviteInvalid'));
       }
       try {
         return await tx.user.create({
@@ -229,9 +225,7 @@ export class TeamService {
           error instanceof Prisma.PrismaClientKnownRequestError &&
           error.code === 'P2002'
         ) {
-          throw new ConflictException(
-            'This email already has a Tradeloom account',
-          );
+          throw new ConflictException(apiError('hasAccount'));
         }
         throw error;
       }
@@ -252,7 +246,7 @@ export class TeamService {
   ) {
     const member = await this.findMember(tenantId, userId);
     if (member.isOwner) {
-      throw new BadRequestException('The owner is always an admin');
+      throw new BadRequestException(apiError('ownerAlwaysAdmin'));
     }
     const updated = await this.prisma.user.update({
       where: { id: member.id },
@@ -277,12 +271,10 @@ export class TeamService {
   async remove(tenantId: string, actorUserId: string, userId: string) {
     const member = await this.findMember(tenantId, userId);
     if (member.isOwner) {
-      throw new BadRequestException('The owner cannot be removed');
+      throw new BadRequestException(apiError('ownerNotRemovable'));
     }
     if (member.id === actorUserId) {
-      throw new BadRequestException(
-        'You cannot remove yourself; ask another admin',
-      );
+      throw new BadRequestException(apiError('cannotRemoveYourself'));
     }
     await this.prisma.user.deleteMany({ where: { id: member.id, tenantId } });
     this.logger.log({
@@ -300,7 +292,7 @@ export class TeamService {
       select: { id: true, isOwner: true },
     });
     if (!member) {
-      throw new NotFoundException('Member not found');
+      throw new NotFoundException(apiError('memberNotFound'));
     }
     return member;
   }
@@ -310,7 +302,7 @@ export class TeamService {
       where: { id, tenantId },
     });
     if (!invite) {
-      throw new NotFoundException('Invitation not found');
+      throw new NotFoundException(apiError('inviteNotFound'));
     }
     return invite;
   }
@@ -320,12 +312,10 @@ export class TeamService {
       where: { tokenHash: hashToken(token) },
     });
     if (!invite) {
-      throw new BadRequestException(INVALID_INVITE);
+      throw new BadRequestException(apiError('inviteInvalid'));
     }
     if (invite.expiresAt <= new Date()) {
-      throw new BadRequestException(
-        'This invitation has expired; ask the shop for a new one',
-      );
+      throw new BadRequestException(apiError('inviteExpired'));
     }
     return invite;
   }

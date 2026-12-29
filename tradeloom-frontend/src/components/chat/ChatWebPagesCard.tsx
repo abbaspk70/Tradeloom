@@ -14,7 +14,7 @@ const inputClass =
 // How often the list is read again while a page waits to be read
 const POLL_MS = 3000;
 
-type Outcome = { added: number; skipped: { url: string; reason: string }[]; moreSkipped: number };
+type Outcome = Pick<ChatWebPagesAdded, 'added' | 'skipped' | 'moreSkipped'>;
 
 /**
  * Pages of the shop's own website the bot reads (docs/design/chatbot.md § 2): added by
@@ -183,7 +183,8 @@ export function ChatWebPagesCard({
             <ul className="mt-1 list-disc pl-5 text-gray-600">
               {outcome.skipped.map((item) => (
                 <li key={`${item.url}-${item.reason}`}>
-                  <span className="break-all">{item.url}</span>: {item.reason}
+                  <span className="break-all">{item.url}</span>:{' '}
+                  {item.code ? t(`skip.${item.code}`, { max: MAX_CHAT_WEB_PAGES }) : item.reason}
                 </li>
               ))}
               {outcome.moreSkipped > 0 && <li>{t('moreLeftOut', { count: outcome.moreSkipped })}</li>}

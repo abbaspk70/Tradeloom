@@ -11,6 +11,7 @@ import {
   ApiTokenScopeSchema,
   PrismaService,
   UserRole as SharedUserRole,
+  apiError,
 } from '@app/shared';
 import type {
   ApiTokenPrincipal,
@@ -67,7 +68,7 @@ export class ApiTokenService {
     });
     if (active >= MAX_ACTIVE_API_TOKENS) {
       throw new BadRequestException(
-        `At most ${MAX_ACTIVE_API_TOKENS} active API tokens; revoke one first`,
+        apiError('apiTokenLimit', { max: MAX_ACTIVE_API_TOKENS }),
       );
     }
 
@@ -137,7 +138,7 @@ export class ApiTokenService {
       data: { revokedAt: new Date() },
     });
     if (count === 0) {
-      throw new NotFoundException('API token not found or already revoked');
+      throw new NotFoundException(apiError('apiTokenNotFound'));
     }
     this.logger.log({
       event: 'api_token_revoked',

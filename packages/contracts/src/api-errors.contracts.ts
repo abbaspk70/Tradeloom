@@ -1,0 +1,158 @@
+// The API's error codes (docs/design/languages.md, step 4). An error a screen shows carries
+// a code and its values beside the English message: the dashboard shows the code's text in
+// the reader's language (tradeloom-frontend messages, `apiErrors.<code>`), other clients
+// (the content agent's connector, scripts) read the English message. A new error a moved
+// screen can show gets a code here and a text in every language file (a frontend test
+// checks every code has one, with the same values).
+//
+// The English text: `{name}` is replaced by the value of that name.
+
+export const API_ERRORS = {
+  // Generic: the services' filter
+  alreadyExists: 'A record with these values already exists',
+  notFound: 'Record not found',
+  serverError: 'Internal server error',
+
+  // The gateway's checks
+  noToken: 'No authentication token provided',
+  invalidToken: 'Invalid or expired token',
+  authFailed: 'Authentication failed',
+  tenantMismatch: 'Tenant header does not match the authenticated user',
+  forbiddenRole: 'Insufficient permissions',
+  planLacksFeature: "Your shop's plan does not include {feature}",
+  apiTokenNotAccepted: 'This endpoint does not accept API tokens',
+  apiTokenInvalid: 'Invalid, expired or revoked API token',
+  apiTokenScope: 'API token lacks scope: {scopes}',
+  tenantInactive: 'Tenant is inactive',
+  invalidTenant: 'Invalid tenant',
+  tenantNotAllowed: 'Access to this tenant is not allowed',
+
+  // Sign-in, signup and the person's account
+  emailTaken: 'User with this email already exists',
+  slugTaken: "Company slug '{slug}' already taken",
+  planNotOffered: "The plan '{plan}' cannot be chosen",
+  invalidCredentials: 'Invalid credentials',
+  accountDeactivated: 'User account is deactivated',
+  invalidRefreshToken: 'Invalid refresh token',
+  refreshTokenExpired: 'Refresh token expired',
+  userNotFound: 'User not found',
+  resetTokenInvalid: 'Invalid or expired reset token',
+  resetTokenUsed: 'Reset token has already been used',
+  resetTokenExpired: 'Reset token has expired',
+  emailInUse: 'Email is already in use',
+  wrongCurrentPassword: 'Current password is incorrect',
+  signupPending:
+    'Your account is waiting for approval. You get an email once it is approved.',
+  confirmEmailFirst:
+    'Confirm your email first: your shop opens with the link we emailed you.',
+  signupRejected: 'Your signup was not approved.',
+  shopDeactivated: 'This shop is deactivated.',
+  shopGone: 'This shop no longer exists.',
+  linkUsedOrExpired: 'This link is used or expired.',
+  platformOwnerNotDeletable:
+    "The platform owner's account cannot be deleted here",
+  ownerGoesWithShop:
+    "The owner's account goes with the shop: end the plan in Settings → Billing, or write to Tradeloom",
+  wrongPassword: 'The password is not right',
+  apiTokenLimit: 'At most {max} active API tokens; revoke one first',
+  apiTokenNotFound: 'API token not found or already revoked',
+
+  // Team
+  hasAccount: 'This email already has a Tradeloom account',
+  alreadyInvited: 'This email is already invited; use Send again',
+  inviteJustSent:
+    'The invitation was just sent; wait a minute before sending it again',
+  inviteNotFound: 'Invitation not found',
+  inviteInvalid: 'This invitation is no longer valid',
+  inviteExpired: 'This invitation has expired; ask the shop for a new one',
+  ownerAlwaysAdmin: 'The owner is always an admin',
+  ownerNotRemovable: 'The owner cannot be removed',
+  cannotRemoveYourself: 'You cannot remove yourself; ask another admin',
+  memberNotFound: 'Member not found',
+
+  // Billing (Settings → Billing)
+  paymentsNotOpen: 'Payments are not open yet',
+  packNeedsChatPlan:
+    'Extra messages need a running plan that includes the chat',
+  shopWaitingApproval: 'The shop is waiting for approval',
+  alreadyPays: 'The shop already pays: use Change plan',
+  notPaidYet: 'The shop has not paid yet',
+  notPayingYet: 'The shop does not pay yet: choose a plan',
+  alreadyHasPlan: 'The shop already has this plan',
+  cardDeclined:
+    'The card was declined, so the plan was not changed. Update the card in Manage billing and try again',
+  planCannotBeChosen: "Plan '{plan}' cannot be chosen",
+  noPriceInCurrency: 'The plan has no {interval}ly price in {currency}',
+
+  // Settings
+  locationNotFound: 'Location not found',
+  unknownPlaceholders: 'Unknown placeholders: {names}',
+  emailNotFound: 'Email not found',
+  onlyFailedResend: 'Only a failed email can be sent again',
+  emailTooOld:
+    'This email is too old to send again (failed emails are kept 7 days)',
+  imageUploadsNotSetUp:
+    'Image uploads are not set up (no Cloudinary account configured)',
+  imageStorageNotSetUp: 'Image storage is not set up',
+
+  // Chat
+  chatKeyLimit: 'At most {max} keys work at once: revoke one first',
+  chatKeyNotFound: 'Chat key not found',
+  conversationNotFound: 'Conversation not found',
+  leadNotFound: 'Lead not found',
+  leadHasNoEmail: 'This lead has no email address: tell the visitor by phone',
+  unknownLocation: 'Unknown location',
+  chatServiceLimit: 'At most {max} services: remove one first',
+  chatServiceNotFound: 'Service not found',
+  chatServiceTwiceInFile: '“{name}” is in the file more than once',
+  chatServiceLimitImport:
+    'At most {max} services: you have {existing} and the file adds {adding}',
+  sitemapEmpty: 'The sitemap lists no pages',
+  sitemapUnreadable: 'The sitemap: {error}',
+  webPageNotFound: 'Page not found',
+  chatQuestionLimit: 'At most {max} questions: remove one first',
+  chatQuestionNotFound: 'Question not found',
+  planLacksChat: "The shop's plan does not include chat",
+  assistantUnavailable: 'The assistant cannot answer right now',
+  tooManyMessages: 'Too many messages; wait a moment',
+} as const;
+
+export type ApiErrorCode = keyof typeof API_ERRORS;
+export type ApiErrorValues = Record<string, string | number>;
+
+/** An error's body as services throw it and the API answers it, beside the HTTP status */
+export interface ApiErrorBody {
+  message: string;
+  code: ApiErrorCode;
+  values?: ApiErrorValues;
+}
+
+/** The English text of a code with its values */
+export function apiErrorMessage(
+  code: ApiErrorCode,
+  values: ApiErrorValues = {},
+): string {
+  return API_ERRORS[code].replace(/\{(\w+)\}/g, (whole, name: string) =>
+    name in values ? String(values[name]) : whole,
+  );
+}
+
+/**
+ * The body to throw: `throw new NotFoundException(apiError('leadNotFound'))`. The English
+ * message is filled in for clients that do not read codes
+ */
+export function apiError(
+  code: ApiErrorCode,
+  values?: ApiErrorValues,
+): ApiErrorBody {
+  return {
+    message: apiErrorMessage(code, values),
+    code,
+    ...(values && { values }),
+  };
+}
+
+/** Whether a value is an error code this API knows (the frontend reading a response) */
+export const isApiErrorCode = (value: unknown): value is ApiErrorCode =>
+  typeof value === 'string' &&
+  Object.prototype.hasOwnProperty.call(API_ERRORS, value);

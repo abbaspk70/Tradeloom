@@ -8,6 +8,7 @@ import {
   CHAT_KEY_PREFIX,
   MAX_ACTIVE_CHAT_KEYS,
   PrismaService,
+  apiError,
 } from '@app/shared';
 import type { ChatKeyResponse } from '@app/shared';
 import type { ChatKey } from '@prisma/client';
@@ -35,7 +36,7 @@ export class ChatKeyService {
     });
     if (active >= MAX_ACTIVE_CHAT_KEYS) {
       throw new ConflictException(
-        `At most ${MAX_ACTIVE_CHAT_KEYS} keys work at once: revoke one first`,
+        apiError('chatKeyLimit', { max: MAX_ACTIVE_CHAT_KEYS }),
       );
     }
     const row = await this.prisma.chatKey.create({
@@ -53,7 +54,7 @@ export class ChatKeyService {
     const row = await this.prisma.chatKey.findFirst({
       where: { id, tenantId },
     });
-    if (!row) throw new NotFoundException('Chat key not found');
+    if (!row) throw new NotFoundException(apiError('chatKeyNotFound'));
     return toResponse(row);
   }
 }

@@ -15,6 +15,7 @@ import {
   TENANT_HEADER,
   TENANT_SLUG_HEADER,
   sendMessage,
+  apiError,
 } from '@app/shared';
 import type { TenantRecord } from '@app/shared';
 import { headerValue } from './gateway-request';
@@ -83,7 +84,7 @@ export class TenantGuard implements CanActivate {
       }
 
       if (!tenant.isActive) {
-        throw new BadRequestException('Tenant is inactive');
+        throw new BadRequestException(apiError('tenantInactive'));
       }
 
       // Attach tenant to request
@@ -95,7 +96,7 @@ export class TenantGuard implements CanActivate {
       if (error instanceof BadRequestException) {
         throw error;
       }
-      throw new BadRequestException('Invalid tenant');
+      throw new BadRequestException(apiError('invalidTenant'));
     }
   }
 }

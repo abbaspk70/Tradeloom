@@ -3,7 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { MAX_CHAT_QUESTIONS, PrismaService } from '@app/shared';
+import { MAX_CHAT_QUESTIONS, PrismaService, apiError } from '@app/shared';
 import type { ChatQuestionResponse, SaveChatQuestionDto } from '@app/shared';
 import type { ChatQuestion } from '@prisma/client';
 import { questionFact } from './facts';
@@ -33,7 +33,7 @@ export class ChatQuestionService {
     const count = await this.prisma.chatQuestion.count({ where: { tenantId } });
     if (count >= MAX_CHAT_QUESTIONS) {
       throw new ConflictException(
-        `At most ${MAX_CHAT_QUESTIONS} questions: remove one first`,
+        apiError('chatQuestionLimit', { max: MAX_CHAT_QUESTIONS }),
       );
     }
     const row = await this.prisma.$transaction(async (tx) => {
@@ -58,7 +58,8 @@ export class ChatQuestionService {
         where: { id, tenantId },
         data: { question: dto.question, answer: dto.answer },
       });
-      if (count === 0) throw new NotFoundException('Question not found');
+      if (count === 0)
+        throw new NotFoundException(apiError('chatQuestionNotFound'));
       const updated = await tx.chatQuestion.findFirstOrThrow({
         where: { id, tenantId },
       });
@@ -78,7 +79,8 @@ export class ChatQuestionService {
       const { count } = await tx.chatQuestion.deleteMany({
         where: { id, tenantId },
       });
-      if (count === 0) throw new NotFoundException('Question not found');
+      if (count === 0)
+        throw new NotFoundException(apiError('chatQuestionNotFound'));
       await tx.chatKnowledge.deleteMany({
         where: { tenantId, sourceType: 'faq', sourceId: id },
       });

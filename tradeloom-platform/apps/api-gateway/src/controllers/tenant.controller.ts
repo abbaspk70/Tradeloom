@@ -17,6 +17,7 @@ import {
   UpdateTenantSchema,
   UserRole,
   sendMessage,
+  apiError,
 } from '@app/shared';
 import type {
   AuthenticatedUser,
@@ -34,7 +35,7 @@ function assertCanAccessTenant(
 ): void {
   if (user?.role === UserRole.SUPER_ADMIN) return;
   if (!user || user.tenantId !== tenantId) {
-    throw new ForbiddenException('Access to this tenant is not allowed');
+    throw new ForbiddenException(apiError('tenantNotAllowed'));
   }
 }
 

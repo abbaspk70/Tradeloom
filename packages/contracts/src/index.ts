@@ -38,3 +38,4 @@ export * from './placeholders';
 export * from './chat-faq';
 export * from './field-mapping-match';
 export * from './chat.contracts';
+export * from './api-errors.contracts';

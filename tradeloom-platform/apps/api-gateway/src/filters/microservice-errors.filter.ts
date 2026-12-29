@@ -5,6 +5,7 @@ import {
   HttpStatus,
 } from '@nestjs/common';
 import { BaseExceptionFilter } from '@nestjs/core';
+import { codeOf } from '@app/shared';
 
 /**
  * Turns `{ status, message }` errors rejected by TCP services (see RpcExceptionsFilter
@@ -14,6 +15,19 @@ import { BaseExceptionFilter } from '@nestjs/core';
 @Catch()
 export class MicroserviceErrorsFilter extends BaseExceptionFilter {
   catch(exception: unknown, host: ArgumentsHost): void {
+    // The gateway's own errors with a code (`apiError(...)`): the usual body around it
+    if (exception instanceof HttpException) {
+      const response = exception.getResponse();
+      const coded = codeOf(response);
+      if (coded.code) {
+        const { message } = response as { message: string };
+        super.catch(
+          this.httpError(exception.getStatus(), message, coded),
+          host,
+        );
+        return;
+      }
+    }
     const status = this.rpcStatus(exception);
     if (status === null) {
       super.catch(exception, host);
@@ -21,17 +35,27 @@ export class MicroserviceErrorsFilter extends BaseExceptionFilter {
     }
     const { message } = exception as { message?: string | string[] };
     super.catch(
-      new HttpException(
-        {
-          statusCode: status,
-          message: message ?? 'An error occurred',
-          error: HttpStatus[status]
-            ? this.toPhrase(HttpStatus[status])
-            : undefined,
-        },
-        status,
-      ),
+      this.httpError(status, message ?? 'An error occurred', codeOf(exception)),
       host,
+    );
+  }
+
+  /** `{ statusCode, message, error, code?, values? }`: the code is for the screens */
+  private httpError(
+    status: number,
+    message: string | string[],
+    coded: ReturnType<typeof codeOf>,
+  ): HttpException {
+    return new HttpException(
+      {
+        statusCode: status,
+        message,
+        error: HttpStatus[status]
+          ? this.toPhrase(HttpStatus[status])
+          : undefined,
+        ...coded,
+      },
+      status,
     );
   }
 

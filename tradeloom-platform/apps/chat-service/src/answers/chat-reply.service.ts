@@ -8,7 +8,11 @@ import {
 } from '@nestjs/common';
 import type Anthropic from '@anthropic-ai/sdk';
 import type { ChatChannel } from '@prisma/client';
-import { CHAT_CONVERSATION_MAX_MESSAGES, PrismaService } from '@app/shared';
+import {
+  CHAT_CONVERSATION_MAX_MESSAGES,
+  PrismaService,
+  apiError,
+} from '@app/shared';
 import type {
   ChatLimit,
   ChatReplyResponse,
@@ -202,7 +206,8 @@ export class ChatReplyService {
       where: { id: conversationId, tenantId, channel },
       select: { id: true, messageCount: true, handedOff: true },
     });
-    if (!existing) throw new NotFoundException('Conversation not found');
+    if (!existing)
+      throw new NotFoundException(apiError('conversationNotFound'));
     return { ...existing, channel, isNew: false };
   }
 
@@ -221,7 +226,7 @@ export class ChatReplyService {
     });
     if (recent >= WIDGET_MESSAGES_PER_MINUTE) {
       throw new HttpException(
-        'Too many messages; wait a moment',
+        apiError('tooManyMessages'),
         HttpStatus.TOO_MANY_REQUESTS,
       );
     }

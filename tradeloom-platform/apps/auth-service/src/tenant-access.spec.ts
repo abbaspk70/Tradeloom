@@ -1,4 +1,4 @@
-import { SIGNUP_PENDING_MESSAGE, tenantAccessRefusal } from './tenant-access';
+import { tenantAccessRefusal } from './tenant-access';
 
 describe('tenantAccessRefusal', () => {
   it('lets the people of an approved, active shop in', () => {
@@ -9,13 +9,13 @@ describe('tenantAccessRefusal', () => {
 
   it('refuses a shop waiting for approval, a rejected one and a deactivated one', () => {
     expect(tenantAccessRefusal({ approval: 'pending', isActive: true })).toBe(
-      SIGNUP_PENDING_MESSAGE,
+      'signupPending',
     );
-    expect(
-      tenantAccessRefusal({ approval: 'rejected', isActive: true }),
-    ).toMatch(/not approved/);
-    expect(
-      tenantAccessRefusal({ approval: 'approved', isActive: false }),
-    ).toMatch(/deactivated/);
+    expect(tenantAccessRefusal({ approval: 'rejected', isActive: true })).toBe(
+      'signupRejected',
+    );
+    expect(tenantAccessRefusal({ approval: 'approved', isActive: false })).toBe(
+      'shopDeactivated',
+    );
   });
 });

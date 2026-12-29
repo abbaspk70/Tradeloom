@@ -20,6 +20,7 @@ import {
   TENANT_HEADER,
   API_TOKEN_PREFIX,
   sendMessage,
+  apiError,
 } from '@app/shared';
 import type {
   ApiTokenScope,
@@ -51,7 +52,7 @@ export class JwtAuthGuard implements CanActivate {
     const token = this.extractTokenFromHeader(request);
 
     if (!token) {
-      throw new UnauthorizedException('No authentication token provided');
+      throw new UnauthorizedException(apiError('noToken'));
     }
 
     try {
@@ -63,9 +64,7 @@ export class JwtAuthGuard implements CanActivate {
       // The tenant always comes from the token; a client-supplied header may only repeat it
       const headerTenantId = headerValue(request, TENANT_HEADER);
       if (headerTenantId && headerTenantId !== user.tenantId) {
-        throw new ForbiddenException(
-          'Tenant header does not match the authenticated user',
-        );
+        throw new ForbiddenException(apiError('tenantMismatch'));
       }
 
       // Check roles if specified
@@ -78,7 +77,7 @@ export class JwtAuthGuard implements CanActivate {
         if (!requiredRoles.includes(user.role)) {
           // 403, not 401: the person is signed in, only their role is short (a 401
           // would make the frontend renew the session and try again)
-          throw new ForbiddenException('Insufficient permissions');
+          throw new ForbiddenException(apiError('forbiddenRole'));
         }
       }
 
@@ -88,7 +87,7 @@ export class JwtAuthGuard implements CanActivate {
       >(REQUIRED_FEATURE_KEY, [context.getHandler(), context.getClass()]);
       if (requiredFeature && !user.features.includes(requiredFeature)) {
         throw new ForbiddenException(
-          `Your shop's plan does not include ${requiredFeature}`,
+          apiError('planLacksFeature', { feature: requiredFeature }),
         );
       }
 
@@ -100,7 +99,7 @@ export class JwtAuthGuard implements CanActivate {
       ) {
         throw error;
       }
-      throw new UnauthorizedException('Authentication failed');
+      throw new UnauthorizedException(apiError('authFailed'));
     }
   }
 
@@ -111,7 +110,7 @@ export class JwtAuthGuard implements CanActivate {
       { token },
     );
     if (!payload) {
-      throw new UnauthorizedException('Invalid or expired token');
+      throw new UnauthorizedException(apiError('invalidToken'));
     }
     return {
       userId: payload.sub,
@@ -135,7 +134,7 @@ export class JwtAuthGuard implements CanActivate {
       ApiTokenScope[] | undefined
     >(API_TOKEN_SCOPES_KEY, [context.getHandler(), context.getClass()]);
     if (!requiredScopes || requiredScopes.length === 0) {
-      throw new ForbiddenException('This endpoint does not accept API tokens');
+      throw new ForbiddenException(apiError('apiTokenNotAccepted'));
     }
 
     const principal = await sendMessage(
@@ -144,14 +143,14 @@ export class JwtAuthGuard implements CanActivate {
       { token },
     );
     if (!principal) {
-      throw new UnauthorizedException('Invalid, expired or revoked API token');
+      throw new UnauthorizedException(apiError('apiTokenInvalid'));
     }
     const missing = requiredScopes.filter(
       (scope) => !principal.apiTokenScopes.includes(scope),
     );
     if (missing.length > 0) {
       throw new ForbiddenException(
-        `API token lacks scope: ${missing.join(', ')}`,
+        apiError('apiTokenScope', { scopes: missing.join(', ') }),
       );
     }
     return {

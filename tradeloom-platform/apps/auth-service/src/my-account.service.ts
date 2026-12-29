@@ -5,7 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import * as bcrypt from 'bcryptjs';
-import { PrismaService } from '@app/shared';
+import { PrismaService, apiError } from '@app/shared';
 import type { DeleteAccountDto, MyDataResponse } from '@app/shared';
 
 // What the export says it leaves out, so a person reading it knows where the rest is
@@ -59,7 +59,7 @@ export class MyAccountService {
         },
       },
     });
-    if (!user) throw new NotFoundException('User not found');
+    if (!user) throw new NotFoundException(apiError('userNotFound'));
 
     const iso = (date: Date | null) => date?.toISOString() ?? null;
     this.logger.log({ event: 'my_data_exported', tenantId, userId });
@@ -105,20 +105,16 @@ export class MyAccountService {
       where: { id: userId, tenantId },
       select: { id: true, password: true, isOwner: true, role: true },
     });
-    if (!user) throw new NotFoundException('User not found');
+    if (!user) throw new NotFoundException(apiError('userNotFound'));
     if (user.role === 'SUPER_ADMIN') {
-      throw new BadRequestException(
-        "The platform owner's account cannot be deleted here",
-      );
+      throw new BadRequestException(apiError('platformOwnerNotDeletable'));
     }
     if (user.isOwner) {
-      throw new BadRequestException(
-        "The owner's account goes with the shop: end the plan in Settings → Billing, or write to Tradeloom",
-      );
+      throw new BadRequestException(apiError('ownerGoesWithShop'));
     }
     // A wrong password is a 400, not a 401: the person stays signed in
     if (!(await bcrypt.compare(dto.password, user.password))) {
-      throw new BadRequestException('The password is not right');
+      throw new BadRequestException(apiError('wrongPassword'));
     }
     await this.prisma.user.deleteMany({ where: { id: user.id, tenantId } });
     this.logger.log({ event: 'account_deleted_by_self', tenantId, userId });

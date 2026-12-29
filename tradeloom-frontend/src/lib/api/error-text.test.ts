@@ -1,0 +1,64 @@
+import { describe, expect, it } from 'vitest';
+import { createTranslator } from 'use-intl';
+import { API_ERRORS, placeholdersIn } from '@tradeloom/contracts';
+import { MESSAGES } from '@/i18n/messages';
+import { icuArguments } from '@/i18n/icu-arguments';
+import { errorCode, errorText, type ErrorTranslate } from './error-text';
+
+const translator = (locale: 'sv' | 'en') =>
+  createTranslator({ locale, messages: MESSAGES[locale], namespace: 'apiErrors' }) as ErrorTranslate;
+const sv = translator('sv');
+
+describe('errorText', () => {
+  it('shows a known code in the reader’s language, with its values', () => {
+    const body = { message: 'At most 5 keys work at once: revoke one first', code: 'chatKeyLimit', values: { max: 5 } };
+    expect(errorText({ status: 409, body }, sv)).toBe('Högst 5 chattnycklar fungerar samtidigt: återkalla en först');
+    expect(errorText({ status: 409, body }, translator('en'))).toBe('At most 5 chat keys work at once: revoke one first');
+  });
+
+  it('names a plan feature in words', () => {
+    const body = { message: 'x', code: 'planLacksFeature', values: { feature: 'trade_in' } };
+    expect(errorText({ status: 403, body }, sv)).toBe('Ditt paket innehåller inte inbyte');
+  });
+
+  it('shows a server failure as a general sentence with its reference', () => {
+    const body = { message: 'Internal server error', code: 'serverError' };
+    expect(errorText({ status: 500, body, correlationId: 'abc' }, sv)).toBe('Något gick fel hos oss (ref abc)');
+    expect(errorText({ status: 502, body: null, correlationId: 'abc' }, sv)).toBe('Något gick fel hos oss (ref abc)');
+    expect(errorText({ status: 500, body, correlationId: 'abc' }, null)).toBe('Internal server error (ref abc)');
+  });
+
+  it('shows the API’s own message for an error without a code (screens not moved yet)', () => {
+    expect(errorText({ status: 404, body: { message: 'Entity not found' } }, sv)).toBe('Entity not found');
+    expect(errorText({ status: 400, body: { message: ['name: Required', 'slug: Too long'] } }, sv)).toBe(
+      'name: Required; slug: Too long',
+    );
+    expect(errorText({ status: 429, body: { message: 'ThrottlerException: Too Many Requests' } }, sv)).toBe(
+      'För många försök; vänta en minut och försök igen',
+    );
+    expect(errorText({ status: 400, body: null }, sv)).toBe('Något gick fel');
+  });
+
+  it('ignores a code this frontend does not know', () => {
+    expect(errorCode({ code: 'somethingNew', message: 'x' })).toEqual({});
+    expect(errorText({ status: 400, body: { code: 'somethingNew', message: 'New thing' } }, sv)).toBe('New thing');
+  });
+});
+
+describe('the apiErrors messages', () => {
+  type Tree = { [key: string]: string | Tree };
+  it('have a text for every API error code in every language, using only the code’s values', () => {
+    const problems = Object.entries(MESSAGES).flatMap(([language, messages]) => {
+      const texts = (messages as unknown as Tree).apiErrors as Record<string, string>;
+      return Object.entries(API_ERRORS).flatMap(([code, english]) => {
+        const text = texts[code];
+        if (typeof text !== 'string') return [`${language}: ${code} missing`];
+        // The message's values; the English template's {name}s
+        const used = icuArguments(text).filter((name) => !name.startsWith('<'));
+        const known = placeholdersIn(english);
+        return used.filter((name) => !known.includes(name)).map((name) => `${language}: ${code} uses {${name}}`);
+      });
+    });
+    expect(problems).toEqual([]);
+  });
+});

@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
-import { PrismaService, getErrorMessage } from '@app/shared';
+import { PrismaService, getErrorMessage, apiError } from '@app/shared';
 import type { BillingCurrency, BillingInterval } from '@app/shared';
 import type { PlanPrice } from '@prisma/client';
 import { StripeAccount } from './stripe-account';
@@ -48,7 +48,7 @@ export class StripeCatalogService {
       }));
     if (!price) {
       throw new BadRequestException(
-        `The plan has no ${interval}ly price in ${currency}`,
+        apiError('noPriceInCurrency', { interval, currency }),
       );
     }
     return this.payable(price);

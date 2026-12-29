@@ -4,6 +4,7 @@ import {
   PrismaService,
   toLocationSnapshot,
   toSlug,
+  apiError,
 } from '@app/shared';
 import type {
   CreateShopLocationDto,
@@ -36,7 +37,7 @@ export class ShopLocationService {
     const location = await this.prisma.shopLocation.findFirst({
       where: { id, tenantId },
     });
-    if (!location) throw new NotFoundException(`Location ${id} not found`);
+    if (!location) throw new NotFoundException(apiError('locationNotFound'));
     return location;
   }
 

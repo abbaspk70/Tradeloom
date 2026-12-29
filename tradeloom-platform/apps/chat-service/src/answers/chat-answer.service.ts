@@ -7,7 +7,12 @@ import {
 } from '@nestjs/common';
 import Anthropic from '@anthropic-ai/sdk';
 import type { ChatKnowledgeSource } from '@prisma/client';
-import { PrismaService, getErrorMessage, shopDate } from '@app/shared';
+import {
+  PrismaService,
+  getErrorMessage,
+  shopDate,
+  apiError,
+} from '@app/shared';
 import { ChatSettingsService } from '../chat-settings.service';
 import {
   CHAT_EFFORT,
@@ -91,7 +96,7 @@ export class ChatAnswerService {
     });
     if (!tenant) throw new NotFoundException('Shop not found');
     if (!tenant.features.includes('chat')) {
-      throw new ForbiddenException("The shop's plan does not include chat");
+      throw new ForbiddenException(apiError('planLacksChat'));
     }
     const [settings, hasPages, basics] = await Promise.all([
       this.settings.get(tenantId),
@@ -270,9 +275,7 @@ export class ChatAnswerService {
         status: apiStatus(error),
         error: getErrorMessage(error),
       });
-      throw new ServiceUnavailableException(
-        'The assistant cannot answer right now',
-      );
+      throw new ServiceUnavailableException(apiError('assistantUnavailable'));
     }
   }
 }

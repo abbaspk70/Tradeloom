@@ -7,10 +7,6 @@ import { useAuth } from '@/contexts/AuthContext';
 import { ApiError } from '@/lib/api';
 import { ResendConfirmation } from '@/components/auth/ResendConfirmation';
 
-// The refusal for a shop that opens once its owner confirms the email (auth-service's
-// CONFIRM_EMAIL_FIRST_MESSAGE): offer the link again
-const CONFIRM_FIRST = 'Confirm your email first';
-
 export default function LoginPage() {
   const t = useTranslations('auth.login');
   const tc = useTranslations('common');
@@ -18,11 +14,14 @@ export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  // A shop that opens once its owner confirms the email: offer the link again
+  const [confirmFirst, setConfirmFirst] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    setConfirmFirst(false);
     setIsLoading(true);
 
     try {
@@ -32,6 +31,7 @@ export default function LoginPage() {
       console.error('Login error:', err);
       if (err instanceof ApiError) {
         setError(err.message);
+        setConfirmFirst(err.code === 'confirmEmailFirst');
       } else if (err instanceof Error) {
         setError(err.message || tc('unexpectedError'));
       } else {
@@ -112,7 +112,7 @@ export default function LoginPage() {
             {isLoading ? t('signingIn') : t('signIn')}
           </button>
         </form>
-        {error.startsWith(CONFIRM_FIRST) && (
+        {error && confirmFirst && (
           <div className="text-center">
             <ResendConfirmation email={email} />
           </div>

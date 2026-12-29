@@ -1,5 +1,7 @@
 import { z } from 'zod';
+import type { ApiErrorCode, ApiErrorValues } from '@tradeloom/contracts';
 import type { AuthTokens } from '@/types';
+import { errorCode, errorText } from './error-text';
 export const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api';
 const TOKEN_KEY = 'auth_tokens';
 const TENANT_KEY = 'tenant_id';
@@ -20,6 +22,9 @@ export class ApiError extends Error {
     message: string,
     // The gateway's x-correlation-id: finds this request in every service's logs
     public correlationId?: string,
+    // The error's code (API_ERRORS) and values; `message` is already its text in the reader's language
+    public code?: ApiErrorCode,
+    public values?: ApiErrorValues,
   ) {
     super(message);
     this.name = 'ApiError';
@@ -27,12 +32,12 @@ export class ApiError extends Error {
 }
 
 async function toApiError(response: Response): Promise<ApiError> {
-  const error = await response.json().catch(() => ({ message: 'An error occurred' }));
-  const message: string = error.message || 'An error occurred';
+  const body: unknown = await response.json().catch(() => null);
   const correlationId = response.headers.get('x-correlation-id') ?? undefined;
-  // Server failures show the reference so a report can be traced
-  const shown = response.status >= 500 && correlationId ? `${message} (ref ${correlationId})` : message;
-  return new ApiError(response.status, shown, correlationId);
+  // In the reader's language; server failures show the reference so a report can be traced
+  const message = errorText({ status: response.status, body, correlationId });
+  const { code, values } = errorCode(body);
+  return new ApiError(response.status, message, correlationId, code, values);
 }
 
 // Token refresh state management

@@ -422,11 +422,27 @@ export const ChatWebPageResponseSchema = ChatWebPageRecordSchema.omit({
 export type ChatWebPageResponse = z.infer<typeof ChatWebPageResponseSchema>;
 export const ChatWebPageListResponseSchema = z.array(ChatWebPageResponseSchema);
 
+/** Why an address was not added: in the list already, not https, not on the Allowed websites, the limit */
+export const CHAT_WEB_PAGE_SKIP_CODES = [
+  'listed',
+  'notHttps',
+  'notAllowed',
+  'limit',
+] as const;
+export type ChatWebPageSkipCode = (typeof CHAT_WEB_PAGE_SKIP_CODES)[number];
+
 /** POST /chat/pages and /chat/pages/sitemap: what was added, and why the rest was not */
 export const ChatWebPagesAddedResponseSchema = z.object({
   added: z.number().int(),
-  // The first skipped addresses with the reason; moreSkipped counts the rest
-  skipped: z.array(z.object({ url: z.string(), reason: z.string() })),
+  // The first skipped addresses with the reason (English) and its code (the screen's text);
+  // moreSkipped counts the rest
+  skipped: z.array(
+    z.object({
+      url: z.string(),
+      reason: z.string(),
+      code: z.enum(CHAT_WEB_PAGE_SKIP_CODES).optional(),
+    }),
+  ),
   moreSkipped: z.number().int(),
 });
 export type ChatWebPagesAddedResponse = z.infer<

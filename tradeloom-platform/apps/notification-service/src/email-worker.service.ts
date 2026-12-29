@@ -14,6 +14,7 @@ import {
   getErrorMessage,
   isTradeloomEmail,
   runInJobContext,
+  apiError,
 } from '@app/shared';
 import type { EmailJob } from '@app/shared';
 import { EmailLogService, withoutAddresses } from './email-log.service';
@@ -151,9 +152,7 @@ export class EmailWorkerService implements OnModuleInit, OnModuleDestroy {
     const jobId = await this.log.failedJobId(tenantId, id);
     const job = await this.queue.getJob(jobId);
     if (!job || !(await job.isFailed())) {
-      throw new ConflictException(
-        'This email is too old to send again (failed emails are kept 7 days)',
-      );
+      throw new ConflictException(apiError('emailTooOld'));
     }
     await this.log.requeued(tenantId, id);
     await job.retry('failed');

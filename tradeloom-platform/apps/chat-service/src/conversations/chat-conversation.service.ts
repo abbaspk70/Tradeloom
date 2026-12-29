@@ -6,6 +6,7 @@ import {
   capped,
   pageArgs,
   toPage,
+  apiError,
 } from '@app/shared';
 import type {
   ChatConversationListItem,
@@ -89,7 +90,7 @@ export class ChatConversationService {
       where: { id, tenantId, channel: 'widget' },
       select: conversationListSelect,
     });
-    if (!row) throw new NotFoundException('Conversation not found');
+    if (!row) throw new NotFoundException(apiError('conversationNotFound'));
     return {
       ...toListItem(row),
       messages: await conversationMessages(this.prisma, tenantId, id),
@@ -105,7 +106,8 @@ export class ChatConversationService {
     const { count } = await this.prisma.chatConversation.deleteMany({
       where: { id, tenantId, channel: 'widget' },
     });
-    if (count === 0) throw new NotFoundException('Conversation not found');
+    if (count === 0)
+      throw new NotFoundException(apiError('conversationNotFound'));
     this.logger.log({
       event: 'chat_conversation_deleted',
       tenantId,

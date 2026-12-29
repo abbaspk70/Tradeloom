@@ -1,6 +1,11 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { EMAIL_KINDS, PrismaService, unknownPlaceholders } from '@app/shared';
+import {
+  EMAIL_KINDS,
+  PrismaService,
+  unknownPlaceholders,
+  apiError,
+} from '@app/shared';
 import type {
   EmailKind,
   EmailPreview,
@@ -111,7 +116,9 @@ export class EmailTemplateService {
     const unknown = unknownPlaceholders(kind, `${text.subject}\n${text.body}`);
     if (unknown.length > 0) {
       throw new BadRequestException(
-        `Unknown placeholder${unknown.length > 1 ? 's' : ''}: ${unknown.map((name) => `{${name}}`).join(', ')}`,
+        apiError('unknownPlaceholders', {
+          names: unknown.map((name) => `{${name}}`).join(', '),
+        }),
       );
     }
   }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MESSAGES } from './messages';
+import { icuArguments } from './icu-arguments';
 
 type Tree = { [key: string]: string | Tree };
 
@@ -11,8 +12,7 @@ const flatten = (tree: Tree, prefix = ''): Record<string, string> =>
   );
 
 // The values a message takes ({name}, {count, plural, …}) and its tags (<link>…</link>)
-const argumentsOf = (message: string) =>
-  [...new Set([...message.matchAll(/\{\s*(\w+)\s*[,}]/g), ...message.matchAll(/<(\w+)>/g)].map((m) => m[0].replace(/[\s,}]/g, '')))].sort();
+const argumentsOf = icuArguments;
 
 const english = flatten(MESSAGES.en);
 

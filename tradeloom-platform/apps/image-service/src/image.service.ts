@@ -15,6 +15,7 @@ import {
   IMAGE_UPLOAD_FORMATS,
   getErrorMessage,
   getErrorStack,
+  apiError,
 } from '@app/shared';
 import type {
   ImageFolder,
@@ -75,9 +76,7 @@ export class ImageService {
    */
   signUpload(tenantId: string, folder: ImageFolder): SignedImageUpload {
     if (!this.cloudName || !this.apiKey || !this.apiSecret) {
-      throw new ServiceUnavailableException(
-        'Image uploads are not set up (no Cloudinary account configured)',
-      );
+      throw new ServiceUnavailableException(apiError('imageUploadsNotSetUp'));
     }
     const params = {
       timestamp: Math.round(Date.now() / 1000),
@@ -233,7 +232,7 @@ export class ImageService {
    */
   async listTenantImages(tenantId: string): Promise<StoredImage[]> {
     if (!this.cloudName || !this.apiKey || !this.apiSecret) {
-      throw new ServiceUnavailableException('Image storage is not set up');
+      throw new ServiceUnavailableException(apiError('imageStorageNotSetUp'));
     }
     const images: StoredImage[] = [];
     let cursor: string | undefined;

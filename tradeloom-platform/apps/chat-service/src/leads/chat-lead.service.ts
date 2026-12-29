@@ -12,6 +12,7 @@ import {
   pageArgs,
   shopDate,
   toPage,
+  apiError,
 } from '@app/shared';
 import type {
   ChatLeadQuery,
@@ -69,7 +70,8 @@ export class ChatLeadService {
       where: { id: dto.conversationId, tenantId, channel: 'widget' },
       select: { id: true, handedOff: true, handOffReason: true },
     });
-    if (!conversation) throw new NotFoundException('Conversation not found');
+    if (!conversation)
+      throw new NotFoundException(apiError('conversationNotFound'));
     const location = dto.locationId
       ? await this.location(tenantId, dto.locationId, 'visitor')
       : null;
@@ -186,7 +188,7 @@ export class ChatLeadService {
         statusChangedBy: true,
       },
     });
-    if (!lead) throw new NotFoundException('Lead not found');
+    if (!lead) throw new NotFoundException(apiError('leadNotFound'));
     const [messages, changedBy] = await Promise.all([
       conversationMessages(this.prisma, tenantId, lead.conversationId),
       // Read-only: the team member's name (auth-service's table), within the shop
@@ -252,11 +254,9 @@ export class ChatLeadService {
       where: { id, tenantId },
       select: { id: true, email: true, locationId: true },
     });
-    if (!lead) throw new NotFoundException('Lead not found');
+    if (!lead) throw new NotFoundException(apiError('leadNotFound'));
     if (dto.emailVisitor && !lead.email) {
-      throw new BadRequestException(
-        'This lead has no email address: tell the visitor by phone',
-      );
+      throw new BadRequestException(apiError('leadHasNoEmail'));
     }
     // Left out: the lead's own location; null: none
     const locationId =
@@ -322,7 +322,7 @@ export class ChatLeadService {
       }
       return updated.count;
     });
-    if (count === 0) throw new NotFoundException('Lead not found');
+    if (count === 0) throw new NotFoundException(apiError('leadNotFound'));
   }
 
   /** The contact form's choice: the shop's active locations, in its list's order */
@@ -351,7 +351,7 @@ export class ChatLeadService {
       },
       select: locationSelect,
     });
-    if (!location) throw new BadRequestException('Unknown location');
+    if (!location) throw new BadRequestException(apiError('unknownLocation'));
     return location;
   }
 

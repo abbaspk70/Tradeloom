@@ -6,7 +6,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import type { ChatSimpleService, Prisma } from '@prisma/client';
-import { MAX_CHAT_SIMPLE_SERVICES, PrismaService } from '@app/shared';
+import { MAX_CHAT_SIMPLE_SERVICES, PrismaService, apiError } from '@app/shared';
 import type {
   ChatSimpleServiceImportResult,
   ChatSimpleServiceResponse,
@@ -48,7 +48,7 @@ export class ChatSimpleServices {
     });
     if (count >= MAX_CHAT_SIMPLE_SERVICES) {
       throw new ConflictException(
-        `At most ${MAX_CHAT_SIMPLE_SERVICES} services: remove one first`,
+        apiError('chatServiceLimit', { max: MAX_CHAT_SIMPLE_SERVICES }),
       );
     }
     const row = await this.prisma.$transaction(async (tx) => {
@@ -71,7 +71,8 @@ export class ChatSimpleServices {
         where: { id, tenantId },
         data: columns(dto),
       });
-      if (count === 0) throw new NotFoundException('Service not found');
+      if (count === 0)
+        throw new NotFoundException(apiError('chatServiceNotFound'));
       const updated = await tx.chatSimpleService.findFirstOrThrow({
         where: { id, tenantId },
       });
@@ -95,7 +96,9 @@ export class ChatSimpleServices {
       .filter((key, index, keys) => keys.indexOf(key) !== index);
     if (twice.length > 0) {
       const name = dto.rows.find((row) => nameKey(row.name) === twice[0])?.name;
-      throw new BadRequestException(`“${name}” is in the file more than once`);
+      throw new BadRequestException(
+        apiError('chatServiceTwiceInFile', { name: name ?? '' }),
+      );
     }
     const existing = await this.prisma.chatSimpleService.findMany({
       where: { tenantId },
@@ -121,7 +124,11 @@ export class ChatSimpleServices {
     const total = existing.length - removed.length + count('create');
     if (total > MAX_CHAT_SIMPLE_SERVICES) {
       throw new ConflictException(
-        `At most ${MAX_CHAT_SIMPLE_SERVICES} services: you have ${existing.length} and the file adds ${count('create')}`,
+        apiError('chatServiceLimitImport', {
+          max: MAX_CHAT_SIMPLE_SERVICES,
+          existing: existing.length,
+          adding: count('create'),
+        }),
       );
     }
     const result: ChatSimpleServiceImportResult = {
@@ -185,7 +192,8 @@ export class ChatSimpleServices {
       const { count } = await tx.chatSimpleService.deleteMany({
         where: { id, tenantId },
       });
-      if (count === 0) throw new NotFoundException('Service not found');
+      if (count === 0)
+        throw new NotFoundException(apiError('chatServiceNotFound'));
       await tx.chatKnowledge.deleteMany({
         where: { tenantId, sourceType: 'chat_service', sourceId: id },
       });

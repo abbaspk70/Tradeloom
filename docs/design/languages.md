@@ -97,7 +97,30 @@ too, and reworded while their screens are moved, not in a separate pass first.
    cannot read the frontend's message files, and an email is a whole text with
    placeholders, not screen labels. The emails to customers and visitors stay the shop's
    own texts (Settings → E-postmallar).
-4. Error messages: codes from the API, texts in the message files.
+4. Error messages: codes from the API, texts in the message files. **Built 2026-12-29**:
+   every error a moved screen can meet has a code. The catalogue is `API_ERRORS`
+   (`packages/contracts/src/api-errors.contracts.ts`: code → the English message, `{name}`
+   for its values); a service throws `new NotFoundException(apiError('leadNotFound'))` (or
+   with values, `apiError('chatKeyLimit', { max })`), `RpcExceptionsFilter` and the gateway's
+   `MicroserviceErrorsFilter` pass `code` and `values` on, so the response is
+   `{ statusCode, message, error, code?, values? }`: the English message stays for every
+   client that reads it (the connector, scripts, logs). The dashboard shows a known code's
+   text in the reader's language (`apiErrors.<code>` in the message files, `errorText` in
+   `src/lib/api/error-text.ts`); an unknown or missing code shows the API's message as
+   before; a 5xx shows "Något gick fel hos oss (ref …)", a rate limit a general sentence.
+   Coded: the gateway's guards (sign-in, roles, the plan's features, API tokens, the
+   tenant), auth-service (sign-in, signup, tokens, passwords, confirm email, team and
+   invitations, Your data), billing-service's shop side (Settings → Billing), locations,
+   Settings → Emails, image storage and every Chat screen, Prisma's 409 and 404. The
+   checks a form runs in the browser (Zod) use Zod's own Swedish or English messages
+   (`z.config`, `I18nProvider`); the web pages' skip reasons carry a code
+   (`CHAT_WEB_PAGE_SKIP_CODES`). Still English: the catalogue, integration, owner-area,
+   OAuth and delete-impact errors (their screens move in steps 5 and 6, and get codes then);
+   the gateway's validation messages (`message[]` of a 400, which a moved screen's own
+   checks catch first); the custom messages in the contracts' schemas ("Each question once",
+   "An address starting with https://"), which the forms show as Zod gives them; the
+   chat-only services' CSV row errors; the widget's errors (the visitor never sees an API
+   message).
 5. The catalogue screens (Chat Pro): entities, pages, services, service types.
 6. Later or never: the full plan's integration screens; the owner area (the operator only)
    may stay English.

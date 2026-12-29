@@ -1,4 +1,5 @@
-import { NotFoundException } from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
+import { apiError } from '@tradeloom/contracts';
 import { firstValueFrom } from 'rxjs';
 import { RpcExceptionsFilter } from './rpc-exceptions.filter';
 
@@ -27,10 +28,34 @@ describe('RpcExceptionsFilter', () => {
     await expect(sent(new Error('select * from "User"'))).resolves.toEqual({
       status: 500,
       message: 'Internal server error',
+      code: 'serverError',
     });
     await expect(sent({ status: 'bad', message: 'x' })).resolves.toEqual({
       status: 500,
       message: 'Internal server error',
+      code: 'serverError',
     });
+  });
+
+  it('keeps an error’s code and values for the screens', async () => {
+    await expect(
+      sent(new ConflictException(apiError('chatKeyLimit', { max: 5 }))),
+    ).resolves.toEqual({
+      status: 409,
+      message: 'At most 5 keys work at once: revoke one first',
+      code: 'chatKeyLimit',
+      values: { max: 5 },
+    });
+    // Relayed from another service, and an unknown code dropped
+    await expect(
+      sent({ status: 503, message: 'x', code: 'imageStorageNotSetUp' }),
+    ).resolves.toEqual({
+      status: 503,
+      message: 'x',
+      code: 'imageStorageNotSetUp',
+    });
+    await expect(
+      sent({ status: 400, message: 'x', code: 'notACode' }),
+    ).resolves.toEqual({ status: 400, message: 'x' });
   });
 });

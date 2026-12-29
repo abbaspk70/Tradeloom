@@ -4,7 +4,7 @@ import {
   Injectable,
   Logger,
 } from '@nestjs/common';
-import { PrismaService } from '@app/shared';
+import { PrismaService, apiError } from '@app/shared';
 import type {
   BillingCurrency,
   BillingRedirect,
@@ -111,9 +111,7 @@ export class ShopBillingService {
   async buyPack(tenantId: string, userId: string): Promise<BillingRedirect> {
     const subscription = await this.subscriptions.find(tenantId);
     if (!canBuyPack(subscription, await this.featuresOf(tenantId))) {
-      throw new ConflictException(
-        'Extra messages need a running plan that includes the chat',
-      );
+      throw new ConflictException(apiError('packNeedsChatPlan'));
     }
     const settings = await this.packSettings();
     const currency = await this.currencyOf(tenantId, subscription);
@@ -167,9 +165,11 @@ export class ShopBillingService {
     const subscription = await this.subscriptions.find(tenantId);
     if (!canCheckout(subscription)) {
       throw new ConflictException(
-        subscription.state === 'pending'
-          ? 'The shop is waiting for approval'
-          : 'The shop already pays: use Change plan',
+        apiError(
+          subscription.state === 'pending'
+            ? 'shopWaitingApproval'
+            : 'alreadyPays',
+        ),
       );
     }
     await this.assertCanPayFor(tenantId, dto.plan);
@@ -215,7 +215,7 @@ export class ShopBillingService {
   async openPortal(tenantId: string): Promise<BillingRedirect> {
     const subscription = await this.subscriptions.find(tenantId);
     if (!subscription.stripeCustomerId) {
-      throw new ConflictException('The shop has not paid yet');
+      throw new ConflictException(apiError('notPaidYet'));
     }
     const configuration = await this.catalog.portalConfiguration();
     const session = await this.account.api.billingPortal.sessions.create({
@@ -242,13 +242,13 @@ export class ShopBillingService {
       !paysThroughStripe(subscription) ||
       !subscription.stripeSubscriptionId
     ) {
-      throw new ConflictException('The shop does not pay yet: choose a plan');
+      throw new ConflictException(apiError('notPayingYet'));
     }
     if (
       subscription.planKey === dto.plan &&
       subscription.interval === dto.interval
     ) {
-      throw new BadRequestException('The shop already has this plan');
+      throw new BadRequestException(apiError('alreadyHasPlan'));
     }
     await this.assertCanPayFor(tenantId, dto.plan);
     const currency = await this.currencyOf(tenantId, subscription);
@@ -278,9 +278,7 @@ export class ShopBillingService {
         planKey: dto.plan,
         interval: dto.interval,
       });
-      throw new ConflictException(
-        'The card was declined, so the plan was not changed. Update the card in Manage billing and try again',
-      );
+      throw new ConflictException(apiError('cardDeclined'));
     }
     this.logger.log({
       event: 'paid_plan_changed',
@@ -361,7 +359,9 @@ export class ShopBillingService {
     planKey: string,
   ): Promise<void> {
     if (!(await this.plans.canPayFor(tenantId, planKey))) {
-      throw new BadRequestException(`Plan '${planKey}' cannot be chosen`);
+      throw new BadRequestException(
+        apiError('planCannotBeChosen', { plan: planKey }),
+      );
     }
   }
 }

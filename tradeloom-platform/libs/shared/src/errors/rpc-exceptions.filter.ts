@@ -8,12 +8,33 @@ import {
 import { RpcException } from '@nestjs/microservices';
 import { Prisma } from '@prisma/client';
 import { Observable, throwError } from 'rxjs';
+import {
+  apiError,
+  isApiErrorCode,
+  type ApiErrorCode,
+  type ApiErrorValues,
+} from '@tradeloom/contracts';
 import { getErrorMessage, getErrorStack } from '../utils/error-message';
 
 /** Error shape every TCP service sends to the gateway. */
 export interface RpcErrorPayload {
   status: number;
   message: string | string[];
+  /** The error's code and values for the screens (docs/design/languages.md, step 4) */
+  code?: ApiErrorCode;
+  values?: ApiErrorValues;
+}
+
+/** The code and values of an error body that has them (`apiError(...)`) */
+export function codeOf(
+  body: unknown,
+): Pick<RpcErrorPayload, 'code' | 'values'> {
+  if (typeof body !== 'object' || body === null) return {};
+  const { code, values } = body as { code?: unknown; values?: unknown };
+  if (!isApiErrorCode(code)) return {};
+  return typeof values === 'object' && values !== null
+    ? { code, values: values as ApiErrorValues }
+    : { code };
 }
 
 // What a TCP call rejects with when the other service answered with an error
@@ -31,12 +52,9 @@ function isRpcErrorPayload(value: unknown): value is RpcErrorPayload {
 }
 
 // Prisma known-request errors that are caller mistakes, not server failures
-const PRISMA_STATUS: Record<string, { status: number; message: string }> = {
-  P2002: {
-    status: HttpStatus.CONFLICT,
-    message: 'A record with these values already exists',
-  },
-  P2025: { status: HttpStatus.NOT_FOUND, message: 'Record not found' },
+const PRISMA_STATUS: Record<string, RpcErrorPayload> = {
+  P2002: { status: HttpStatus.CONFLICT, ...apiError('alreadyExists') },
+  P2025: { status: HttpStatus.NOT_FOUND, ...apiError('notFound') },
 };
 
 /**
@@ -61,7 +79,7 @@ export class RpcExceptionsFilter implements RpcExceptionFilter<unknown> {
         'message' in response
           ? (response as { message: string | string[] }).message
           : exception.message;
-      return { status: exception.getStatus(), message };
+      return { status: exception.getStatus(), message, ...codeOf(response) };
     }
 
     if (exception instanceof RpcException) {
@@ -78,7 +96,11 @@ export class RpcExceptionsFilter implements RpcExceptionFilter<unknown> {
     // Another service's error, passed on by a service that called it (entity-service
     // relaying image-service's 503): keep its status and message
     if (isRpcErrorPayload(exception)) {
-      return { status: exception.status, message: exception.message };
+      return {
+        status: exception.status,
+        message: exception.message,
+        ...codeOf(exception),
+      };
     }
 
     if (
@@ -96,7 +118,7 @@ export class RpcExceptionsFilter implements RpcExceptionFilter<unknown> {
     );
     return {
       status: HttpStatus.INTERNAL_SERVER_ERROR,
-      message: 'Internal server error',
+      ...apiError('serverError'),
     };
   }
 }

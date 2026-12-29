@@ -8,6 +8,7 @@ import { chatApi } from '@/lib/api';
 import type { ChatKnowledgeSummary } from '@/types';
 import { Button, Card, CardHeader } from '@/components/ui';
 import { ChatQuestionsCard } from './ChatQuestionsCard';
+import { ChatSharedFaqCard } from './ChatSharedFaqCard';
 import { ChatSimpleServicesCard } from './ChatSimpleServicesCard';
 import { ChatWebPagesCard } from './ChatWebPagesCard';
 
@@ -149,6 +150,7 @@ export function ChatKnowledgeTab({ getToken, onError }: { getToken: () => string
       </Card>
       {!hasCatalog && <ChatSimpleServicesCard getToken={getToken} onError={onError} onChanged={() => setReload((n) => n + 1)} />}
       <ChatQuestionsCard getToken={getToken} onError={onError} onChanged={() => setReload((n) => n + 1)} />
+      <ChatSharedFaqCard getToken={getToken} onError={onError} />
       <ChatWebPagesCard getToken={getToken} onError={onError} onChanged={() => setReload((n) => n + 1)} />
     </div>
   );

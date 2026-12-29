@@ -1,10 +1,11 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { CHAT_ANSWER_MAX_LENGTH, CHAT_QUESTION_MAX_LENGTH, MAX_CHAT_QUESTIONS } from '@tradeloom/contracts';
+import { CHAT_ANSWER_MAX_LENGTH, CHAT_QUESTION_MAX_LENGTH, MAX_CHAT_QUESTIONS, type ChatLanguage } from '@tradeloom/contracts';
 import { chatApi } from '@/lib/api';
 import type { ChatQuestion } from '@/types';
 import { Button, Card, CardHeader, Modal } from '@/components/ui';
+import { starterQuestions } from './chat-question-starters';
 
 interface Editing {
   id: string | null;
@@ -33,6 +34,25 @@ export function ChatQuestionsCard({
   const [reload, setReload] = useState(0);
   const [editing, setEditing] = useState<Editing | null>(null);
   const [busy, setBusy] = useState(false);
+  // The chat's language, for the suggested questions (shown once it is known)
+  const [language, setLanguage] = useState<ChatLanguage | null>(null);
+
+  useEffect(() => {
+    const token = getToken();
+    if (!token) return;
+    let cancelled = false;
+    chatApi
+      .getSettings(token)
+      .then((settings) => {
+        if (!cancelled) setLanguage(settings.language);
+      })
+      .catch(() => {
+        // Only the suggestions need it; the list works without them
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [getToken]);
 
   useEffect(() => {
     const token = getToken();
@@ -127,6 +147,16 @@ export function ChatQuestionsCard({
         </ul>
       )}
 
+      {questions && language && questions.length < MAX_CHAT_QUESTIONS && (
+        <Suggestions
+          questions={starterQuestions(
+            language,
+            questions.map((item) => item.question),
+          )}
+          onPick={(question) => setEditing({ id: null, question, answer: '' })}
+        />
+      )}
+
       <Modal isOpen={editing !== null} onClose={() => setEditing(null)} title={editing?.id ? 'Edit question' : 'Add a question'} size="lg">
         {editing && (
           <form
@@ -169,5 +199,28 @@ export function ChatQuestionsCard({
         )}
       </Modal>
     </Card>
+  );
+}
+
+/** Questions visitors often ask that the shop has not answered yet: one click opens Add with it */
+function Suggestions({ questions, onPick }: { questions: string[]; onPick: (question: string) => void }) {
+  if (questions.length === 0) return null;
+  return (
+    <div className="mt-4 border-t border-gray-100 pt-4">
+      <p className="text-sm font-medium text-gray-700">Questions visitors often ask</p>
+      <p className="mt-0.5 text-xs text-gray-500">Pick one to write your answer; leave out what does not fit your shop.</p>
+      <div className="mt-2 flex flex-wrap gap-2">
+        {questions.map((question) => (
+          <button
+            key={question}
+            type="button"
+            onClick={() => onPick(question)}
+            className="rounded-full border border-gray-300 px-3 py-1 text-sm text-gray-700 hover:border-indigo-400 hover:text-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          >
+            + {question}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }

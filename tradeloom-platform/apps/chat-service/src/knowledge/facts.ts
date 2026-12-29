@@ -2,7 +2,7 @@ import {
   DEFAULT_CURRENCY,
   bookingUrlFor,
   fillPlaceholders,
-  placeholdersIn,
+  chatFaqLeftOutBy,
   formatMoney,
   isOffered,
   openingHoursLabel,
@@ -11,7 +11,12 @@ import {
   toOpeningHours,
   shopDate,
 } from '@app/shared';
-import type { Locale, RepairDetailsSource, TradeInDevice } from '@app/shared';
+import type {
+  ChatFaqKind,
+  Locale,
+  RepairDetailsSource,
+  TradeInDevice,
+} from '@app/shared';
 import { createHash } from 'node:crypto';
 import type { ChatKnowledgeSource } from '@prisma/client';
 import { textParts } from './page-text';
@@ -343,26 +348,16 @@ export interface ServiceTypeFaqSource {
   faq: unknown;
 }
 
-// What a general entry may name: the type itself, and the item in general words (an
-// entry about one repair's price, time, warranty or option is the service's own fact)
-const GENERAL_PLACEHOLDERS = new Set(['template_name', 'entity_name']);
-// A trade-in entry may name the device in general words only
-const TRADE_IN_GENERAL_PLACEHOLDERS = new Set(['entity_name']);
-
 type FaqEntry = { question: string; answer: string };
 
-// The entries that say the same for every record they are shown on
-const generalEntries = (
-  faq: unknown,
-  general: ReadonlySet<string> = GENERAL_PLACEHOLDERS,
-): FaqEntry[] =>
+// The entries that say the same for every record they are shown on (the rule the Chat
+// screen shows too: chatFaqLeftOutBy)
+const generalEntries = (faq: unknown, kind: ChatFaqKind): FaqEntry[] =>
   (Array.isArray(faq) ? faq : []).flatMap((item: unknown) => {
     const { question, answer } = (item ?? {}) as Record<string, unknown>;
     if (typeof question !== 'string' || typeof answer !== 'string') return [];
     if (!question.trim() || !answer.trim()) return [];
-    return placeholdersIn(`${question} ${answer}`).every((name) =>
-      general.has(name),
-    )
+    return chatFaqLeftOutBy(kind, question, answer).length === 0
       ? [{ question, answer }]
       : [];
   });
@@ -382,7 +377,7 @@ export function serviceTypeFaqFacts(
 ): KnowledgeFact[] {
   const byText = new Map<string, { entry: FaqEntry; types: string[] }>();
   for (const template of templates) {
-    for (const entry of generalEntries(template.faq)) {
+    for (const entry of generalEntries(template.faq, 'service_type')) {
       const key = `${entry.question}\n${entry.answer}`;
       const group = byText.get(key) ?? { entry, types: [] };
       if (!group.types.includes(template.name)) group.types.push(template.name);
@@ -418,7 +413,7 @@ export function tradeInFaqFacts(faq: unknown): KnowledgeFact[] {
   const values = { entity_name: 'the device' };
   // An entry saved twice is one fact (its id is its text)
   const byText = new Map(
-    generalEntries(faq, TRADE_IN_GENERAL_PLACEHOLDERS).map((entry) => [
+    generalEntries(faq, 'trade_in').map((entry) => [
       `${entry.question}\n${entry.answer}`,
       entry,
     ]),

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'use-intl';
 import Link from 'next/link';
 import { useAuth } from '@/contexts/AuthContext';
 import { ApiError } from '@/lib/api';
@@ -11,6 +12,8 @@ import { ResendConfirmation } from '@/components/auth/ResendConfirmation';
 const CONFIRM_FIRST = 'Confirm your email first';
 
 export default function LoginPage() {
+  const t = useTranslations('auth.login');
+  const tc = useTranslations('common');
   const { login } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -30,9 +33,9 @@ export default function LoginPage() {
       if (err instanceof ApiError) {
         setError(err.message);
       } else if (err instanceof Error) {
-        setError(err.message || 'An unexpected error occurred');
+        setError(err.message || tc('unexpectedError'));
       } else {
-        setError('An unexpected error occurred');
+        setError(tc('unexpectedError'));
       }
     } finally {
       setIsLoading(false);
@@ -44,13 +47,16 @@ export default function LoginPage() {
       <div className="max-w-md w-full space-y-8">
         <div>
           <h1 className="mt-6 text-center text-3xl font-extrabold text-gray-900">
-            Sign in to your account
+            {t('title')}
           </h1>
           <p className="mt-2 text-center text-sm text-gray-600">
-            Or{' '}
-            <Link href="/signup" className="font-medium text-blue-600 hover:text-blue-500">
-              create a new account
-            </Link>
+            {t.rich('orSignUp', {
+              link: (chunks) => (
+                <Link href="/signup" className="font-medium text-blue-600 hover:text-blue-500">
+                  {chunks}
+                </Link>
+              ),
+            })}
           </p>
         </div>
 
@@ -63,7 +69,7 @@ export default function LoginPage() {
 
           <div className="rounded-md shadow-sm -space-y-px">
             <div>
-              <label htmlFor="email" className="sr-only">Email address</label>
+              <label htmlFor="email" className="sr-only">{tc('email')}</label>
               <input
                 id="email"
                 name="email"
@@ -73,11 +79,11 @@ export default function LoginPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 className="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-t-md focus:outline-none focus:ring-blue-500 focus:border-blue-500 focus:z-10 sm:text-sm"
-                placeholder="Email address"
+                placeholder={tc('email')}
               />
             </div>
             <div>
-              <label htmlFor="password" className="sr-only">Password</label>
+              <label htmlFor="password" className="sr-only">{tc('password')}</label>
               <input
                 id="password"
                 name="password"
@@ -87,14 +93,14 @@ export default function LoginPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-b-md focus:outline-none focus:ring-blue-500 focus:border-blue-500 focus:z-10 sm:text-sm"
-                placeholder="Password"
+                placeholder={tc('password')}
               />
             </div>
           </div>
 
           <div className="flex items-center justify-end">
             <Link href="/forgot-password" className="text-sm text-blue-600 hover:text-blue-500">
-              Forgot your password?
+              {t('forgotPassword')}
             </Link>
           </div>
 
@@ -103,7 +109,7 @@ export default function LoginPage() {
             disabled={isLoading}
             className="group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {isLoading ? 'Signing in...' : 'Sign in'}
+            {isLoading ? t('signingIn') : t('signIn')}
           </button>
         </form>
         {error.startsWith(CONFIRM_FIRST) && (

@@ -1,6 +1,6 @@
 # The dashboard's languages
 
-Noted 2026-12-29 (Known Debt → Dashboard language). Status: **proposed, not started**.
+Noted 2026-12-29 (Known Debt → Dashboard language). Status: **step 1 built 2026-12-29** (not deployed).
 
 ## Problem
 
@@ -49,8 +49,18 @@ too, and reworded while their screens are moved, not in a separate pass first.
 
 ## Steps
 
-1. Groundwork: the library, a language per person (default from the shop's), the glossary;
-   sign-up, login, confirm and reset pages, the dashboard frame (sidebar, banners, checklists).
+1. Groundwork: the library, a language per person, the glossary; sign-up, login, confirm and
+   reset pages, the dashboard frame (sidebar, banners, checklists). **Built 2026-12-29**:
+   `use-intl` 4.16.2 (next-intl's core, from the same author; next-intl itself also pulls in
+   native build tools for its text extractor, which we do not need: every screen is a client
+   component), messages in `tradeloom-frontend/src/i18n/messages/` (how: frontend CLAUDE.md →
+   Languages), `User.language` (migration `20261229190000_user_language`, set in Settings →
+   Profile → Language, null "as my browser"); without a choice the browser's language, else
+   Swedish; a Svenska | English switch on the pages before sign-in. Moved: sign-in, signup,
+   forgot and reset password, confirm email, accept invitation, the frame, sidebar, billing
+   banner, setup checklists, dashboard, Profile card. Not moved: the consent page for Claude
+   (`/connect-claude`) and the rest of Settings (step 2); the API's messages stay English
+   (step 4).
 2. The screens a Chat or Chat Pro shop uses: Chat (all tabs), Leads, Conversations,
    Unanswered questions, Settings (business profile, locations, team, billing, emails).
 3. Tradeloom's own emails to the shop, in the shop's language (as the visitor emails are).
@@ -65,3 +75,5 @@ the Swedish screens of that step.
 ## Open
 
 - Whether a person's language or the shop's decides the emails to the shop.
+- A shop-wide default language (for people who have not chosen one): today the browser's,
+  then Swedish. Add one if shops ask for it.

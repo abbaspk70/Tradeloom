@@ -86,10 +86,17 @@ export const ResendVerificationSchema = z.strictObject({
 });
 export type ResendVerificationDto = z.infer<typeof ResendVerificationSchema>;
 
+// The dashboard's languages (docs/design/languages.md); the first is the default
+export const UI_LANGUAGES = ['sv', 'en'] as const;
+export const UiLanguageSchema = z.enum(UI_LANGUAGES);
+export type UiLanguage = z.infer<typeof UiLanguageSchema>;
+
 export const UpdateProfileSchema = z.strictObject({
   firstName: optionalNotNull(z.string()),
   lastName: optionalNotNull(z.string()),
   email: optionalNotNull(EmailSchema),
+  // null: follow the browser
+  language: UiLanguageSchema.nullish(),
 });
 export type UpdateProfileDto = z.infer<typeof UpdateProfileSchema>;
 

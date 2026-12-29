@@ -25,11 +25,12 @@ describe('billingBanner', () => {
   it("counts a trial's days left, a warning from 3 days", () => {
     expect(billingBanner(trial, now)).toEqual({
       tone: 'info',
-      text: 'Your free trial of Chat ends in 10 days. Choose a plan to keep it.',
-      action: 'Choose a plan',
+      message: 'trial',
+      action: 'choosePlan',
+      values: { plan: 'Chat', days: 10 },
     });
     expect(billingBanner({ ...trial, trialEndsAt: '2027-01-13T11:00:00.000Z' }, now)?.tone).toBe('warning');
-    expect(billingBanner({ ...trial, trialEndsAt: '2027-01-10T20:00:00.000Z' }, now)?.text).toContain('ends today');
+    expect(billingBanner({ ...trial, trialEndsAt: '2027-01-10T20:00:00.000Z' }, now)?.values.days).toBe(0);
   });
 
   it('says nothing for a trial already paid with a card, a paying or free shop, or with payments off', () => {
@@ -42,12 +43,13 @@ describe('billingBanner', () => {
   it('asks for a new card after a failed payment and for a plan after the end', () => {
     expect(billingBanner({ ...trial, state: 'past_due' }, now)).toMatchObject({
       tone: 'warning',
-      action: 'Update payment',
+      action: 'updatePayment',
     });
     expect(billingBanner({ ...trial, state: 'ended' }, now)).toEqual({
       tone: 'danger',
-      text: 'Your Chat plan has ended. Choose a plan to use Tradeloom again.',
-      action: 'Choose a plan',
+      message: 'ended',
+      action: 'choosePlan',
+      values: { plan: 'Chat', days: 0 },
     });
   });
 });

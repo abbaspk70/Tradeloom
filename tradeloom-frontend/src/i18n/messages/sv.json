@@ -1,0 +1,281 @@
+{
+  "common": {
+    "unexpectedError": "Något gick fel. Försök igen.",
+    "email": "E-postadress",
+    "password": "Lösenord",
+    "passwordAgain": "Lösenordet igen",
+    "passwordsDiffer": "Lösenorden är inte likadana",
+    "passwordMinLength": "Minst {count} tecken.",
+    "sending": "Skickar…",
+    "saving": "Sparar…",
+    "loading": "Laddar…",
+    "save": "Spara",
+    "cancel": "Avbryt"
+  },
+  "features": {
+    "chat": "Chatt",
+    "catalog": "Katalog (objekt, sidor, tjänster)",
+    "store_sync": "Synk med webbutiken (integrationer)",
+    "trade_in": "Inbyte"
+  },
+  "language": {
+    "switchTo": "Språk"
+  },
+  "auth": {
+    "login": {
+      "title": "Logga in på ditt konto",
+      "orSignUp": "Eller <link>skapa ett nytt konto</link>",
+      "forgotPassword": "Glömt lösenordet?",
+      "signIn": "Logga in",
+      "signingIn": "Loggar in…"
+    },
+    "forgotPassword": {
+      "title": "Återställ ditt lösenord",
+      "intro": "Skriv din e-postadress så skickar vi en länk där du väljer ett nytt lösenord.",
+      "send": "Skicka länken",
+      "sentTitle": "Kolla din e-post",
+      "sentText": "Om det finns ett konto med den adressen har vi skickat en länk där du väljer ett nytt lösenord.",
+      "backToSignIn": "Tillbaka till inloggningen"
+    },
+    "resetPassword": {
+      "title": "Välj ett nytt lösenord",
+      "newPassword": "Nytt lösenord",
+      "newPasswordAgain": "Nytt lösenord igen",
+      "submit": "Spara det nya lösenordet",
+      "doneTitle": "Lösenordet är bytt",
+      "doneText": "Logga in med ditt nya lösenord. Du har loggats ut överallt annars.",
+      "incompleteTitle": "Länken är ofullständig",
+      "incompleteText": "Öppna länken i mejlet igen, eller be om en ny.",
+      "newLink": "Be om en ny länk",
+      "signIn": "Logga in",
+      "backToSignIn": "Tillbaka till inloggningen"
+    },
+    "verifyEmail": {
+      "checking": "Bekräftar din e-postadress…",
+      "doneTitle": "Din e-postadress är bekräftad",
+      "shopOpened": "Tack! Ditt företag är öppnat: logga in för att börja din gratis provperiod.",
+      "waitingForApproval": "Tack! Om ditt företag fortfarande väntar på godkännande mejlar vi dig så fort det är godkänt.",
+      "failedTitle": "E-postadressen kunde inte bekräftas",
+      "incompleteLink": "Länken är ofullständig. Öppna länken i mejlet igen.",
+      "signIn": "Logga in",
+      "backToSignIn": "Tillbaka till inloggningen"
+    },
+    "resendConfirmation": {
+      "yourEmail": "Din e-postadress",
+      "send": "Skicka bekräftelselänken igen",
+      "sent": "Om adressen behöver bekräftas är en ny länk på väg. Kolla din inkorg."
+    },
+    "confirmBanner": {
+      "text": "Bekräfta din e-postadress: vi har skickat en länk till <strong>{email}</strong>."
+    },
+    "acceptInvite": {
+      "title": "Gå med i {shop}",
+      "intro": "Hej {name}! Välj ett lösenord för {email}.",
+      "submit": "Gå med och logga in",
+      "joining": "Går med…",
+      "checking": "Kontrollerar inbjudan…",
+      "checkFailed": "Inbjudan kunde inte kontrolleras.",
+      "incompleteLink": "Länken är ofullständig.",
+      "unusableTitle": "Inbjudan kan inte användas",
+      "askAgain": "Be företagets administratör att skicka den igen.",
+      "goToSignIn": "Till inloggningen"
+    },
+    "signup": {
+      "title": "Skapa ditt konto",
+      "haveAccount": "Har du redan ett konto? <link>Logga in</link>",
+      "plan": "Paket",
+      "loadingPlans": "Laddar paketen…",
+      "plansFailed": "Paketen kunde inte laddas. Ladda om sidan för att försöka igen.",
+      "perMonth": "{price} per månad",
+      "orYearly": "eller {price} per år; priser exkl. moms",
+      "chatMessages": "Chatt: {count, plural, one {# besvarat meddelande} other {# besvarade meddelanden}} per månad",
+      "firstName": "Förnamn",
+      "lastName": "Efternamn",
+      "companyName": "Företagets namn",
+      "companySlug": "Företagets kortnamn (i adresser)",
+      "companySlugHint": "Endast små bokstäver, siffror och bindestreck",
+      "submit": "Skapa konto",
+      "creating": "Skapar ditt konto…",
+      "thanksTitle": "Tack för din registrering",
+      "waitingEmail": "{shop} ({plan}) öppnas så fort du bekräftar din e-postadress: öppna länken vi just skickade till <strong>{email}</strong> och logga sedan in.",
+      "waitingApproval": "{shop} ({plan}) väntar på godkännande. Vi mejlar dig på <strong>{email}</strong> när det är godkänt; sedan kan du logga in.",
+      "confirmMeanwhile": "Bekräfta under tiden din e-postadress med länken vi just skickade.",
+      "backToSignIn": "Tillbaka till inloggningen"
+    }
+  },
+  "frame": {
+    "menu": "Meny",
+    "openMenu": "Öppna menyn",
+    "closeMenu": "Stäng menyn",
+    "sidebar": "Sidomeny",
+    "signOut": "Logga ut",
+    "notInPlanTitle": "Ingår inte i ditt paket",
+    "notInPlanText": "Den här delen av Tradeloom ingår inte i ditt företags paket."
+  },
+  "nav": {
+    "main": "Huvudmeny",
+    "waiting": "Väntar på dig",
+    "dashboard": "Översikt",
+    "tradeIn": "Inbyte",
+    "entities": "Objekt",
+    "allEntities": "Alla objekt",
+    "entityTypes": "Typer",
+    "variants": "Varianter",
+    "attributes": "Egenskaper",
+    "pages": "Sidor",
+    "allPages": "Alla sidor",
+    "drafts": "Utkast",
+    "pageTypes": "Typer",
+    "pageGroups": "Grupper",
+    "services": "Tjänster",
+    "allServices": "Alla tjänster",
+    "serviceTypes": "Tjänstetyper",
+    "customFields": "Egna fält",
+    "chat": "Chatt",
+    "chatbot": "Chattbot",
+    "conversations": "Konversationer",
+    "unanswered": "Obesvarade frågor",
+    "leads": "Förfrågningar",
+    "integrations": "Integrationer",
+    "settings": "Inställningar",
+    "tradeloom": "Tradeloom",
+    "signups": "Signups",
+    "shops": "Shops",
+    "plans": "Plans",
+    "billing": "Billing"
+  },
+  "billingBanner": {
+    "trial": "Din gratis provperiod av {plan} {days, plural, =0 {slutar i dag} one {slutar i morgon} other {slutar om # dagar}}. Välj ett paket för att behålla det.",
+    "pastDue": "Din senaste betalning misslyckades. Uppdatera ditt kort för att behålla ditt paket.",
+    "ended": "Ditt paket {plan} har avslutats. Välj ett paket för att använda Tradeloom igen.",
+    "choosePlan": "Välj ett paket",
+    "updatePayment": "Uppdatera betalningen"
+  },
+  "setupCards": {
+    "shopTitle": "Kom igång med ditt företag",
+    "shopText": "{done} av {total} klara. Varje steg öppnar sidan där det görs.",
+    "chatTitle": "Få igång din chatt",
+    "chatText": "{done} av {total} klara. Boten svarar bara utifrån det du lägger till här.",
+    "done": "Klart",
+    "toDo": "Att göra"
+  },
+  "setupGroups": {
+    "catalog": "Katalog",
+    "store": "Din webbutik",
+    "tradeIn": "Inbyte"
+  },
+  "setupSteps": {
+    "shopBusiness": {
+      "label": "Lägg till dina företagsuppgifter",
+      "hint": "Namn, e-post och telefon: mejlen och webbutiken använder dem."
+    },
+    "entityTypes": {
+      "label": "Lägg till dina objekttyper",
+      "hint": "Vilka sorters saker du arbetar med, och hur de hör ihop."
+    },
+    "entities": {
+      "label": "Lägg till dina objekt",
+      "hint": "Ett i taget, eller importera en CSV-fil."
+    },
+    "serviceTypes": {
+      "label": "Lägg till dina tjänstetyper",
+      "hint": "Vad du erbjuder, med dess alternativ."
+    },
+    "services": {
+      "label": "Lägg till dina tjänster och priser",
+      "hint": "En tjänstetyp för ett objekt, med pris; skapa eller importera många på en gång."
+    },
+    "pages": {
+      "label": "Lägg till dina sidor",
+      "hint": "Sidorna din webbutik visar, byggda av dina objekt och tjänster."
+    },
+    "connect": {
+      "label": "Anslut din webbutik",
+      "hint": "Integrationer: lägg till din Shopify-butik."
+    },
+    "mappings": {
+      "label": "Välj vad som hamnar var i webbutiken",
+      "hint": "Fältkopplingar: vilka av dina fält som fyller vilka fält i webbutiken."
+    },
+    "firstSync": {
+      "label": "Skicka dina uppgifter till webbutiken",
+      "hint": "Synka en post först och kontrollera den i webbutiken."
+    },
+    "tradeInQuestions": {
+      "label": "Lägg till dina inbytesfrågor",
+      "hint": "Vad kunden svarar på, och hur mycket varje svar drar av från priset."
+    },
+    "tradeInPrices": {
+      "label": "Lägg till dina grundpriser",
+      "hint": "Vad du betalar för varje objekt i toppskick; importera en CSV-fil för många."
+    },
+    "tradeInRequest": {
+      "label": "Ta emot ditt första inbytesärende",
+      "hint": "Klart när en kund skickar ett från din webbutik."
+    },
+    "chatBusiness": {
+      "label": "Lägg till dina företagsuppgifter",
+      "hint": "Namn och hur kunder når dig: boten ger dem vidare."
+    },
+    "chatHours": {
+      "label": "Lägg till adress och öppettider",
+      "hint": "En plats med dess öppettider."
+    },
+    "chatServices": {
+      "label": "Lägg till dina tjänster och priser",
+      "hint": "Vad du erbjuder och vad det kostar."
+    },
+    "chatAnswers": {
+      "label": "Lägg till frågor och svar eller dina webbsidor",
+      "hint": "Hur du arbetar: bokning, betalning, leverans, returer."
+    },
+    "chatTry": {
+      "label": "Ställ några frågor till din bot",
+      "hint": "Testa svarar precis som på din webbplats: kontrollera priserna och öppettiderna den ger."
+    },
+    "chatSwitchOn": {
+      "label": "Lägg till din webbplats och slå på chatten",
+      "hint": "Chattinställningar: Tillåtna webbplatser, sedan Chatt på."
+    },
+    "chatPaste": {
+      "label": "Lägg in chatten på din webbplats",
+      "hint": "Klistra in en rad på din webbplats; klart när den första besökaren skriver."
+    }
+  },
+  "dashboard": {
+    "title": "Översikt",
+    "welcome": "Välkommen tillbaka, {name}!",
+    "totalEntities": "Objekt",
+    "rootEntities": "Objekt på översta nivån",
+    "newLeads": "Nya förfrågningar",
+    "account": "Konto",
+    "role": "Roll",
+    "quickActions": "Snabbval",
+    "createEntity": "Lägg till ett objekt",
+    "createEntityHint": "Lägg till ett nytt objekt i din katalog",
+    "settings": "Inställningar",
+    "settingsHint": "Din profil, ditt språk och företagets inställningar",
+    "recentEntities": "Senaste objekt",
+    "viewAll": "Visa alla →",
+    "noEntities": "Inga objekt än"
+  },
+  "roles": {
+    "SUPER_ADMIN": "Tradeloom-operatör",
+    "TENANT_ADMIN": "Administratör",
+    "USER": "Personal"
+  },
+  "profile": {
+    "title": "Din profil",
+    "text": "Ditt namn och din e-postadress",
+    "firstName": "Förnamn",
+    "lastName": "Efternamn",
+    "email": "E-postadress",
+    "save": "Spara",
+    "saved": "Din profil är sparad.",
+    "saveFailed": "Din profil kunde inte sparas.",
+    "languageTitle": "Språk",
+    "languageText": "Språket Tradeloom visas på för dig, på alla enheter du loggar in på.",
+    "language": "Språk",
+    "asBrowser": "Som min webbläsare"
+  }
+}

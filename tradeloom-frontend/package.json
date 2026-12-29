@@ -22,6 +22,7 @@
     "react": "19.2.1",
     "react-dom": "19.2.1",
     "simply-slugy": "1.1.0",
+    "use-intl": "4.16.2",
     "zod": "4.6.7"
   },
   "devDependencies": {

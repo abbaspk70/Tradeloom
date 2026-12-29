@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
+import { useTranslations } from 'use-intl';
 import { PASSWORD_MIN_LENGTH } from '@tradeloom/contracts';
 import { useAuth } from '@/contexts/AuthContext';
 import { teamApi, ApiError } from '@/lib/api';
@@ -24,12 +25,14 @@ export default function AcceptInvitePage() {
 }
 
 function AcceptInviteForm() {
+  const t = useTranslations('auth.acceptInvite');
+  const tc = useTranslations('common');
   const searchParams = useSearchParams();
   const { acceptInvite } = useAuth();
   // Read once: the address bar then drops the token, so it stays out of history and screenshots
   const [token] = useState(() => searchParams.get('token') ?? '');
   const [info, setInfo] = useState<InviteInfo | null>(null);
-  const [linkError, setLinkError] = useState(token ? '' : 'This link is incomplete.');
+  const [linkError, setLinkError] = useState(token ? '' : t('incompleteLink'));
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [error, setError] = useState('');
@@ -45,17 +48,17 @@ function AcceptInviteForm() {
         if (!cancelled) setInfo(data);
       })
       .catch((err: unknown) => {
-        if (!cancelled) setLinkError(err instanceof ApiError ? err.message : 'The invitation could not be checked');
+        if (!cancelled) setLinkError(err instanceof ApiError ? err.message : t('checkFailed'));
       });
     return () => {
       cancelled = true;
     };
-  }, [token]);
+  }, [token, t]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (password !== confirm) {
-      setError('The two passwords are not the same');
+      setError(tc('passwordsDiffer'));
       return;
     }
     setError('');
@@ -63,7 +66,7 @@ function AcceptInviteForm() {
     try {
       await acceptInvite(token, password);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'An unexpected error occurred');
+      setError(err instanceof ApiError ? err.message : tc('unexpectedError'));
       setIsLoading(false);
     }
   };
@@ -73,11 +76,11 @@ function AcceptInviteForm() {
       <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
         <div className="max-w-md w-full space-y-8 text-center">
           <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded">
-            <h1 className="text-lg font-medium">The invitation cannot be used</h1>
-            <p className="mt-2 text-sm">{linkError} Ask the shop&apos;s admin to send it again.</p>
+            <h1 className="text-lg font-medium">{t('unusableTitle')}</h1>
+            <p className="mt-2 text-sm">{linkError} {t('askAgain')}</p>
           </div>
           <Link href="/login" className="text-blue-600 hover:text-blue-500">
-            Go to sign in
+            {t('goToSignIn')}
           </Link>
         </div>
       </div>
@@ -87,7 +90,7 @@ function AcceptInviteForm() {
   if (!info) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <p className="text-sm text-gray-500">Checking the invitation…</p>
+        <p className="text-sm text-gray-500">{t('checking')}</p>
       </div>
     );
   }
@@ -96,9 +99,9 @@ function AcceptInviteForm() {
     <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-md w-full space-y-8">
         <div>
-          <h1 className="mt-6 text-center text-3xl font-extrabold text-gray-900">Join {info.shopName}</h1>
+          <h1 className="mt-6 text-center text-3xl font-extrabold text-gray-900">{t('title', { shop: info.shopName })}</h1>
           <p className="mt-2 text-center text-sm text-gray-600">
-            Hi {info.firstName}, choose a password for {info.email}. At least {PASSWORD_MIN_LENGTH} characters.
+            {t('intro', { name: info.firstName, email: info.email })} {tc('passwordMinLength', { count: PASSWORD_MIN_LENGTH })}
           </p>
         </div>
 
@@ -107,7 +110,7 @@ function AcceptInviteForm() {
 
           <div>
             <label htmlFor="password" className="block text-sm font-medium text-gray-700">
-              Password
+              {tc('password')}
             </label>
             <input
               id="password"
@@ -122,7 +125,7 @@ function AcceptInviteForm() {
           </div>
           <div>
             <label htmlFor="confirm" className="block text-sm font-medium text-gray-700">
-              Password again
+              {tc('passwordAgain')}
             </label>
             <input
               id="confirm"
@@ -141,7 +144,7 @@ function AcceptInviteForm() {
             disabled={isLoading}
             className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {isLoading ? 'Joining…' : 'Join and sign in'}
+            {isLoading ? t('joining') : t('submit')}
           </button>
         </form>
       </div>

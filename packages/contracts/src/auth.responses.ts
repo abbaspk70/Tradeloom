@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { UiLanguageSchema } from './auth.contracts';
 import { TenantFeatureValues, UserRecordSchema } from './records.generated';
 
 // Response shapes of the auth endpoints. Conventions: see entity.responses.ts.
@@ -14,6 +15,8 @@ export type TokenResponse = z.infer<typeof TokenResponseSchema>;
 // keys are allowed elsewhere, so the hash is rejected explicitly here.
 export const UserResponseSchema = UserRecordSchema.extend({
   password: z.never().optional(),
+  // Missing or null: follow the browser
+  language: UiLanguageSchema.nullish(),
 });
 export type UserResponse = z.infer<typeof UserResponseSchema>;
 

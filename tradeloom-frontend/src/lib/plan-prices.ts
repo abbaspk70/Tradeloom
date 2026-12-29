@@ -7,10 +7,10 @@ const SYMBOLS: Record<BillingCurrency, { before: string; after: string }> = {
   EUR: { before: '€', after: '' },
 };
 
-/** 49500 SEK → "495 kr", 4550 EUR → "€45.50" */
-export function formatAmount(amount: number, currency: BillingCurrency): string {
+/** 49500 SEK → "495 kr", 4550 EUR → "€45.50"; in a locale's numbers (sv-SE: "1 995 kr") */
+export function formatAmount(amount: number, currency: BillingCurrency, locale = 'en-GB'): string {
   const whole = amount % 100 === 0;
-  const number = (amount / 100).toLocaleString('en-GB', {
+  const number = (amount / 100).toLocaleString(locale, {
     minimumFractionDigits: whole ? 0 : 2,
     maximumFractionDigits: 2,
   });

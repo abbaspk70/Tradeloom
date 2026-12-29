@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
+import { useLocale, useTranslations } from 'use-intl';
+import { switchUiLanguage } from '@/i18n/use-ui-language';
 import { useAuth } from '@/contexts/AuthContext';
 import { BillingBanner } from '@/components/layout/BillingBanner';
 import { SidebarNav } from '@/components/layout/SidebarNav';
@@ -34,6 +36,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const { user, isLoading, isAuthenticated, logout, getToken } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
+  const t = useTranslations('frame');
+  const locale = useLocale();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   useEscapeKey(sidebarOpen, () => setSidebarOpen(false));
 
@@ -42,6 +46,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       router.push('/login');
     }
   }, [isLoading, isAuthenticated, router]);
+
+  // The person's own language (Settings → Profile) wins over this browser's: shown at once
+  // after sign-in, also on another device
+  const chosenLanguage = user?.language;
+  useEffect(() => {
+    if (chosenLanguage && chosenLanguage !== locale) switchUiLanguage(chosenLanguage);
+  }, [chosenLanguage, locale]);
 
   if (isLoading) {
     return (
@@ -68,7 +79,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
       {/* Mobile sidebar: slid out of view when closed, and out of reach (inert) too */}
       <aside
-        aria-label="Menu"
+        aria-label={t('menu')}
         inert={!sidebarOpen}
         className={`fixed inset-y-0 left-0 z-50 w-64 bg-gray-900 transform transition-transform duration-300 ease-in-out lg:hidden ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
@@ -76,7 +87,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       >
         <div className="flex items-center justify-between h-16 px-4 bg-gray-800">
           <span className="text-xl font-bold text-white">Tradeloom</span>
-          <button type="button" onClick={() => setSidebarOpen(false)} aria-label="Close menu" className="text-gray-400 hover:text-white">
+          <button type="button" onClick={() => setSidebarOpen(false)} aria-label={t('closeMenu')} className="text-gray-400 hover:text-white">
             <CloseIcon />
           </button>
         </div>
@@ -84,7 +95,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       </aside>
 
       {/* Desktop sidebar */}
-      <aside aria-label="Sidebar" className="hidden lg:fixed lg:inset-y-0 lg:flex lg:w-64 lg:flex-col">
+      <aside aria-label={t('sidebar')} className="hidden lg:fixed lg:inset-y-0 lg:flex lg:w-64 lg:flex-col">
         <div className="flex flex-col flex-grow bg-gray-900 overflow-y-auto">
           {/* Logo */}
           <div className="flex items-center h-16 px-4 bg-gray-800">
@@ -115,7 +126,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               className="mt-3 w-full flex items-center px-4 py-2 text-sm font-medium text-gray-300 rounded-lg hover:bg-gray-800 hover:text-white transition-colors"
             >
               <LogoutIcon />
-              <span className="ml-3">Logout</span>
+              <span className="ml-3">{t('signOut')}</span>
             </button>
           </div>
         </div>
@@ -127,7 +138,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         <header className="sticky top-0 z-30 flex items-center h-16 bg-white border-b border-gray-200 lg:hidden">
           <button
             type="button"
-            aria-label="Open menu"
+            aria-label={t('openMenu')}
             onClick={() => setSidebarOpen(true)}
             className="px-4 text-gray-500 focus:outline-none"
           >
@@ -143,8 +154,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           {/* A screen of a feature the shop's plan lacks (docs/design/chatbot.md § 1) */}
           {user && !planAllows(user.features, pathname) ? (
             <EmptyState
-              title="Not in your plan"
-              description="This part of Tradeloom is not included in your shop's plan."
+              title={t('notInPlanTitle')}
+              description={t('notInPlanText')}
             />
           ) : (
             children

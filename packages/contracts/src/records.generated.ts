@@ -151,6 +151,7 @@ export const UserRecordSchema = z.object({
   isActive: z.boolean(),
   lastLoginAt: z.iso.datetime().nullable(),
   emailVerifiedAt: z.iso.datetime().nullable(),
+  language: z.string().nullable(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
   tenantId: z.string(),

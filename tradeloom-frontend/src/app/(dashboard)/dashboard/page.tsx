@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useTranslations } from 'use-intl';
 import { useAuth } from '@/contexts/AuthContext';
 import { chatApi, entityApi } from '@/lib/api';
 import { PageHeader, Card, CardHeader } from '@/components/ui';
@@ -10,6 +11,8 @@ import { EmailConfirmBanner } from '@/components/auth/EmailConfirmBanner';
 import { ShopSetupCard } from '@/components/dashboard/ShopSetupCard';
 
 export default function DashboardPage() {
+  const t = useTranslations('dashboard');
+  const tRole = useTranslations('roles');
   const { user, getToken } = useAuth();
   const [stats, setStats] = useState({ totalEntities: 0, rootEntities: 0 });
   const [recentEntities, setRecentEntities] = useState<Array<{ id: string; name: string; slug: string }>>([]);
@@ -55,8 +58,8 @@ export default function DashboardPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Dashboard"
-        description={`Welcome back, ${user?.firstName}!`}
+        title={t('title')}
+        description={t('welcome', { name: user?.firstName ?? '' })}
       />
 
       <EmailConfirmBanner />
@@ -78,7 +81,7 @@ export default function DashboardPage() {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
             </svg>
           }
-          label="Total Entities"
+          label={t('totalEntities')}
           value={stats.totalEntities}
           color="blue"
         />
@@ -88,7 +91,7 @@ export default function DashboardPage() {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
             </svg>
           }
-          label="Root Entities"
+          label={t('rootEntities')}
           value={stats.rootEntities}
           color="green"
         />
@@ -102,7 +105,7 @@ export default function DashboardPage() {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
                 </svg>
               }
-              label="New chat leads"
+              label={t('newLeads')}
               value={newLeads}
               color="orange"
             />
@@ -114,7 +117,7 @@ export default function DashboardPage() {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
             </svg>
           }
-          label="Account"
+          label={t('account')}
           value={user?.email || ''}
           color="purple"
           isText
@@ -125,8 +128,8 @@ export default function DashboardPage() {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
             </svg>
           }
-          label="Role"
-          value={user?.role || ''}
+          label={t('role')}
+          value={user ? tRole(user.role) : ''}
           color="orange"
           isText
         />
@@ -135,7 +138,7 @@ export default function DashboardPage() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Quick Actions */}
         <Card>
-          <CardHeader title="Quick Actions" />
+          <CardHeader title={t('quickActions')} />
           <div className="space-y-3">
             {hasCatalog && (
             <Link
@@ -148,8 +151,8 @@ export default function DashboardPage() {
                 </svg>
               </div>
               <div>
-                <p className="text-sm font-medium text-gray-900">Create Entity</p>
-                <p className="text-xs text-gray-500">Add a new entity to your collection</p>
+                <p className="text-sm font-medium text-gray-900">{t('createEntity')}</p>
+                <p className="text-xs text-gray-500">{t('createEntityHint')}</p>
               </div>
             </Link>
             )}
@@ -164,8 +167,8 @@ export default function DashboardPage() {
                 </svg>
               </div>
               <div>
-                <p className="text-sm font-medium text-gray-900">Account Settings</p>
-                <p className="text-xs text-gray-500">Manage your profile and preferences</p>
+                <p className="text-sm font-medium text-gray-900">{t('settings')}</p>
+                <p className="text-xs text-gray-500">{t('settingsHint')}</p>
               </div>
             </Link>
           </div>
@@ -174,16 +177,16 @@ export default function DashboardPage() {
         {hasCatalog && (
         <Card>
           <CardHeader
-            title="Recent Entities"
+            title={t('recentEntities')}
             actions={
               <Link href="/entities" className="text-sm text-blue-600 hover:text-blue-500">
-                View all →
+                {t('viewAll')}
               </Link>
             }
           />
           {recentEntities.length === 0 ? (
             <div className="text-center py-8 text-gray-500">
-              <p className="text-sm">No entities yet</p>
+              <p className="text-sm">{t('noEntities')}</p>
             </div>
           ) : (
             <ul className="divide-y divide-gray-100">

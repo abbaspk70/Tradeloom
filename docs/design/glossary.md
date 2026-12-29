@@ -74,6 +74,7 @@ Trade-in keeps "device" (enhet): the feature is built for devices with a size.
 
 | English | Swedish | What it is | Note |
 |---|---|---|---|
+| Shop (Tradeloom's customer) | Företag ("ditt företag") | The business using Tradeloom | Not "butik": not every trade has one |
 | Settings | Inställningar | | |
 | Business (profile) | Företagsprofil | | |
 | Location | Plats | An address with opening hours | "Butik" is natural for shops, wrong for trades without one |

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'use-intl';
 import {
   businessProfileApi,
   entityApi,
@@ -62,6 +63,7 @@ async function readCounts(token: string, features: readonly TenantFeature[]): Pr
  * (docs/design/onboarding.md OB2), next to the chat's. Shown to admins until every step is done.
  */
 export function ShopSetupCard({ getToken, features }: { getToken: () => string | null; features: readonly TenantFeature[] }) {
+  const t = useTranslations('setupCards');
   const [steps, setSteps] = useState<SetupStep[] | null>(null);
   const featureKey = features.join(',');
 
@@ -84,8 +86,8 @@ export function ShopSetupCard({ getToken, features }: { getToken: () => string |
   const done = steps.filter((step) => step.done).length;
   return (
     <SetupChecklist
-      title="Set up your shop"
-      description={`${done} of ${steps.length} done. Each step opens the screen where it is done.`}
+      title={t('shopTitle')}
+      description={t('shopText', { done, total: steps.length })}
       steps={steps}
     />
   );

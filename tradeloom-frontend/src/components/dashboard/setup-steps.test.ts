@@ -34,7 +34,7 @@ describe('shopSetupSteps', () => {
       'trade-in-prices',
       'trade-in-request',
     ]);
-    expect([...new Set(steps.map((step) => step.group))]).toEqual(['Catalog', 'Your store', 'Trade-in']);
+    expect([...new Set(steps.map((step) => step.group))]).toEqual(['catalog', 'store', 'tradeIn']);
     expect(steps.every((step) => !step.done)).toBe(true);
   });
 

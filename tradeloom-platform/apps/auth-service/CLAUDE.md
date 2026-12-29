@@ -56,7 +56,7 @@ src/
 
 ## Key Models (Prisma)
 
-- **User** — `id`, `email` (globally unique: one email, one shop), `password` (bcrypt, cost 10), `firstName`, `lastName`, `role` (`TENANT_ADMIN` Admin, `USER` Staff), `isOwner` (the person who signed up; one per tenant, partial unique index `User_owner_key`; always an admin, never removed or demoted), `lastLoginAt`, `tenantId`
+- **User** — `id`, `email` (globally unique: one email, one shop), `password` (bcrypt, cost 10), `firstName`, `lastName`, `role` (`TENANT_ADMIN` Admin, `USER` Staff), `isOwner` (the person who signed up; one per tenant, partial unique index `User_owner_key`; always an admin, never removed or demoted), `lastLoginAt`, `tenantId`, `language` (the dashboard's language the person chose, `sv` / `en`, set with the profile; null follows the browser, docs/design/languages.md)
 - **TeamInvite** — `email` (one open invitation per tenant and email), names, `role`, `tokenHash` (SHA-256 of 32 random bytes), `expiresAt` (7 days, `TEAM_INVITE_DAYS`), `sentAt` (Send again at most once a minute; it renews token and expiry), `invitedByUserId`; deleted when accepted or cancelled, and 7 days after it expired (`EXPIRED_INVITE_KEPT_DAYS`, `TeamInviteCleanup`: a minute after start, then every 6 hours, all shops; Send again works until then)
 - **RefreshToken** — `token` (SHA-256 of a random UUID), `expiresAt` (7 days), `userId`
 - **EmailVerificationToken** — `token` (SHA-256 of 32 random bytes), `expiresAt` (7 days, `EMAIL_CONFIRM_DAYS`), `createdAt` (Send again at most once a minute), `userId` (unique: a new link replaces the old); deleted when used. `User.emailVerifiedAt` says when the address was proved

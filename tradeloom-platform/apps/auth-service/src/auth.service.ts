@@ -477,6 +477,7 @@ export class AuthService {
         ...(dto.firstName && { firstName: dto.firstName }),
         ...(dto.lastName && { lastName: dto.lastName }),
         ...(dto.email && { email: dto.email }),
+        ...(dto.language !== undefined && { language: dto.language }),
         // A new address is unconfirmed until its link is opened
         ...(emailChanged && { emailVerifiedAt: null }),
       },

@@ -2,6 +2,7 @@
 
 import React, { Suspense, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
+import { useTranslations } from 'use-intl';
 import { useAuth } from '@/contexts/AuthContext';
 import { authApi, ApiError } from '@/lib/api';
 import type { User } from '@/types';
@@ -15,6 +16,7 @@ import { EmailTemplatesTab } from '@/components/settings/EmailTemplatesTab';
 import { TeamTab } from '@/components/settings/TeamTab';
 import { BillingTab } from '@/components/settings/BillingTab';
 import { MyDataCard } from '@/components/settings/MyDataCard';
+import { LanguageCard } from '@/components/settings/LanguageCard';
 
 // Icons
 const ProfileIcon = () => (
@@ -123,6 +125,7 @@ function SettingsTabs() {
           {activeTab === 'profile' && (
             <div className="space-y-6">
               <ProfileTab user={user} getToken={getToken} />
+              <LanguageCard current={user?.language ?? null} getToken={getToken} />
               <MyDataCard getToken={getToken} />
             </div>
           )}
@@ -143,6 +146,7 @@ function SettingsTabs() {
 
 // Profile Tab Component
 function ProfileTab({ user, getToken }: { user: User | null; getToken: () => string | null }) {
+  const t = useTranslations('profile');
   const [formData, setFormData] = useState({
     firstName: user?.firstName || '',
     lastName: user?.lastName || '',
@@ -161,9 +165,9 @@ function ProfileTab({ user, getToken }: { user: User | null; getToken: () => str
 
     try {
       await authApi.updateProfile(token, formData);
-      setMessage({ type: 'success', text: 'Profile updated successfully' });
+      setMessage({ type: 'success', text: t('saved') });
     } catch (err) {
-      setMessage({ type: 'error', text: err instanceof ApiError ? err.message : 'Failed to update profile' });
+      setMessage({ type: 'error', text: err instanceof ApiError ? err.message : t('saveFailed') });
     } finally {
       setIsLoading(false);
     }
@@ -171,7 +175,7 @@ function ProfileTab({ user, getToken }: { user: User | null; getToken: () => str
 
   return (
     <Card>
-      <CardHeader title="Profile Information" description="Update your personal information" />
+      <CardHeader title={t('title')} description={t('text')} />
 
       {message.text && (
         <div className={`mb-4 px-4 py-3 rounded-lg text-sm ${
@@ -184,7 +188,7 @@ function ProfileTab({ user, getToken }: { user: User | null; getToken: () => str
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
-            <label htmlFor="settings-first-name" className="block text-sm font-medium text-gray-700 mb-1">First Name</label>
+            <label htmlFor="settings-first-name" className="block text-sm font-medium text-gray-700 mb-1">{t('firstName')}</label>
             <input id="settings-first-name"
               type="text"
               value={formData.firstName}
@@ -193,7 +197,7 @@ function ProfileTab({ user, getToken }: { user: User | null; getToken: () => str
             />
           </div>
           <div>
-            <label htmlFor="settings-last-name" className="block text-sm font-medium text-gray-700 mb-1">Last Name</label>
+            <label htmlFor="settings-last-name" className="block text-sm font-medium text-gray-700 mb-1">{t('lastName')}</label>
             <input id="settings-last-name"
               type="text"
               value={formData.lastName}
@@ -203,7 +207,7 @@ function ProfileTab({ user, getToken }: { user: User | null; getToken: () => str
           </div>
         </div>
         <div>
-          <label htmlFor="settings-email" className="block text-sm font-medium text-gray-700 mb-1">Email</label>
+          <label htmlFor="settings-email" className="block text-sm font-medium text-gray-700 mb-1">{t('email')}</label>
           <input id="settings-email"
             type="email"
             value={formData.email}
@@ -212,7 +216,7 @@ function ProfileTab({ user, getToken }: { user: User | null; getToken: () => str
           />
         </div>
         <div className="pt-4">
-          <Button type="submit" isLoading={isLoading}>Save Changes</Button>
+          <Button type="submit" isLoading={isLoading}>{t('save')}</Button>
         </div>
       </form>
     </Card>

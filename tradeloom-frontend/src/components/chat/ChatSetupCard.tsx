@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'use-intl';
 import { businessProfileApi, chatApi, locationApi } from '@/lib/api';
 import { SetupChecklist } from '@/components/dashboard/SetupChecklist';
 import { chatSetupSteps, type ChatSetupStep } from './chat-setup';
@@ -10,6 +11,7 @@ import { chatSetupSteps, type ChatSetupStep } from './chat-setup';
  * answers on its website. Shown to admins until every step is done.
  */
 export function ChatSetupCard({ getToken }: { getToken: () => string | null }) {
+  const t = useTranslations('setupCards');
   const [steps, setSteps] = useState<ChatSetupStep[] | null>(null);
 
   useEffect(() => {
@@ -48,8 +50,8 @@ export function ChatSetupCard({ getToken }: { getToken: () => string | null }) {
   const left = steps.filter((step) => !step.done).length;
   return (
     <SetupChecklist
-      title="Get your chat working"
-      description={`${steps.length - left} of ${steps.length} done. The bot answers only from what you add here.`}
+      title={t('chatTitle')}
+      description={t('chatText', { done: steps.length - left, total: steps.length })}
       steps={steps}
     />
   );

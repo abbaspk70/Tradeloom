@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'use-intl';
 import { authApi, ApiError } from '@/lib/api';
 
 /**
@@ -9,6 +10,8 @@ import { authApi, ApiError } from '@/lib/api';
  * was sent (at most one a minute).
  */
 export function ResendConfirmation({ email }: { email?: string }) {
+  const t = useTranslations('auth.resendConfirmation');
+  const tc = useTranslations('common');
   const [address, setAddress] = useState(email ?? '');
   const [state, setState] = useState<'idle' | 'sending' | 'sent'>('idle');
   const [error, setError] = useState('');
@@ -21,13 +24,13 @@ export function ResendConfirmation({ email }: { email?: string }) {
       await authApi.resendVerification(address);
       setState('sent');
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'An unexpected error occurred');
+      setError(err instanceof ApiError ? err.message : tc('unexpectedError'));
       setState('idle');
     }
   };
 
   if (state === 'sent') {
-    return <p className="text-sm text-gray-700">If the address still needs confirming, a new link is on its way. Check your inbox.</p>;
+    return <p className="text-sm text-gray-700">{t('sent')}</p>;
   }
   return (
     <form onSubmit={send} className="flex flex-wrap items-center justify-center gap-2 text-sm">
@@ -35,8 +38,8 @@ export function ResendConfirmation({ email }: { email?: string }) {
         <input
           type="email"
           required
-          aria-label="Your email"
-          placeholder="Your email"
+          aria-label={t('yourEmail')}
+          placeholder={t('yourEmail')}
           value={address}
           onChange={(e) => setAddress(e.target.value)}
           className="px-3 py-1.5 border border-gray-300 rounded-md"
@@ -47,7 +50,7 @@ export function ResendConfirmation({ email }: { email?: string }) {
         disabled={state === 'sending'}
         className="px-3 py-1.5 rounded-md border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 disabled:opacity-50"
       >
-        {state === 'sending' ? 'Sending…' : 'Send the confirm link again'}
+        {state === 'sending' ? tc('sending') : t('send')}
       </button>
       {error && <p className="w-full text-red-600">{error}</p>}
     </form>

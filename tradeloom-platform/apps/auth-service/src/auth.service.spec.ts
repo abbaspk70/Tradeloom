@@ -536,6 +536,24 @@ describe('AuthService', () => {
       );
       expect(verification.sendLink).not.toHaveBeenCalled();
     });
+
+    it('saves the dashboard language, and null to follow the browser', async () => {
+      const unchanged = {
+        firstName: undefined,
+        lastName: undefined,
+        email: undefined,
+      };
+      prisma.user.findUnique.mockResolvedValue(user);
+      prisma.user.update.mockResolvedValue(user);
+      await service.updateProfile('u1', { ...unchanged, language: 'sv' });
+      expect(prisma.user.update).toHaveBeenLastCalledWith(
+        expect.objectContaining({ data: { language: 'sv' } }),
+      );
+      await service.updateProfile('u1', { ...unchanged, language: null });
+      expect(prisma.user.update).toHaveBeenLastCalledWith(
+        expect.objectContaining({ data: { language: null } }),
+      );
+    });
   });
 
   describe('signup', () => {

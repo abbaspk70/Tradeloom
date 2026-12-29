@@ -1,0 +1,281 @@
+{
+  "common": {
+    "unexpectedError": "Something went wrong. Please try again.",
+    "email": "Email address",
+    "password": "Password",
+    "passwordAgain": "Password again",
+    "passwordsDiffer": "The two passwords are not the same",
+    "passwordMinLength": "At least {count} characters.",
+    "sending": "Sending…",
+    "saving": "Saving…",
+    "loading": "Loading…",
+    "save": "Save",
+    "cancel": "Cancel"
+  },
+  "features": {
+    "chat": "Chat",
+    "catalog": "Catalogue (entities, pages, services)",
+    "store_sync": "Store sync (integrations)",
+    "trade_in": "Trade-in"
+  },
+  "language": {
+    "switchTo": "Language"
+  },
+  "auth": {
+    "login": {
+      "title": "Sign in to your account",
+      "orSignUp": "Or <link>create a new account</link>",
+      "forgotPassword": "Forgot your password?",
+      "signIn": "Sign in",
+      "signingIn": "Signing in…"
+    },
+    "forgotPassword": {
+      "title": "Reset your password",
+      "intro": "Enter your email and we will send you a link to choose a new password.",
+      "send": "Send the link",
+      "sentTitle": "Check your email",
+      "sentText": "If an account exists with that email, we have sent a link to choose a new password.",
+      "backToSignIn": "Back to sign in"
+    },
+    "resetPassword": {
+      "title": "Choose a new password",
+      "newPassword": "New password",
+      "newPasswordAgain": "New password again",
+      "submit": "Set new password",
+      "doneTitle": "Password changed",
+      "doneText": "Sign in with your new password. You were signed out everywhere else.",
+      "incompleteTitle": "This link is incomplete",
+      "incompleteText": "Open the link in the email again, or ask for a new one.",
+      "newLink": "Ask for a new link",
+      "signIn": "Sign in",
+      "backToSignIn": "Back to sign in"
+    },
+    "verifyEmail": {
+      "checking": "Confirming your email…",
+      "doneTitle": "Your email is confirmed",
+      "shopOpened": "Thank you. Your shop is open: sign in to start your free trial.",
+      "waitingForApproval": "Thank you. If your shop is still waiting for approval, we email you as soon as it is approved.",
+      "failedTitle": "The email could not be confirmed",
+      "incompleteLink": "This link is incomplete. Open the link in the email again.",
+      "signIn": "Sign in",
+      "backToSignIn": "Back to sign in"
+    },
+    "resendConfirmation": {
+      "yourEmail": "Your email",
+      "send": "Send the confirm link again",
+      "sent": "If the address still needs confirming, a new link is on its way. Check your inbox."
+    },
+    "confirmBanner": {
+      "text": "Please confirm your email address: we sent a link to <strong>{email}</strong>."
+    },
+    "acceptInvite": {
+      "title": "Join {shop}",
+      "intro": "Hi {name}, choose a password for {email}.",
+      "submit": "Join and sign in",
+      "joining": "Joining…",
+      "checking": "Checking the invitation…",
+      "checkFailed": "The invitation could not be checked.",
+      "incompleteLink": "This link is incomplete.",
+      "unusableTitle": "The invitation cannot be used",
+      "askAgain": "Ask the shop’s admin to send it again.",
+      "goToSignIn": "Go to sign in"
+    },
+    "signup": {
+      "title": "Create your account",
+      "haveAccount": "Already have an account? <link>Sign in</link>",
+      "plan": "Package",
+      "loadingPlans": "Loading the packages…",
+      "plansFailed": "The packages could not be loaded. Reload the page to try again.",
+      "perMonth": "{price} a month",
+      "orYearly": "or {price} a year; prices excl. VAT",
+      "chatMessages": "Chat: {count, plural, one {# answered message} other {# answered messages}} a month",
+      "firstName": "First name",
+      "lastName": "Last name",
+      "companyName": "Company name",
+      "companySlug": "Company short name (in addresses)",
+      "companySlugHint": "Lower-case letters, digits and hyphens only",
+      "submit": "Create account",
+      "creating": "Creating your account…",
+      "thanksTitle": "Thanks for signing up",
+      "waitingEmail": "{shop} ({plan}) opens as soon as you confirm your email address: open the link we just sent to <strong>{email}</strong>, then sign in.",
+      "waitingApproval": "{shop} ({plan}) is waiting for approval. We email you at <strong>{email}</strong> once it is approved; then you can sign in.",
+      "confirmMeanwhile": "Meanwhile, please confirm your email address with the link we just sent you.",
+      "backToSignIn": "Back to sign in"
+    }
+  },
+  "frame": {
+    "menu": "Menu",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "sidebar": "Sidebar",
+    "signOut": "Sign out",
+    "notInPlanTitle": "Not in your package",
+    "notInPlanText": "This part of Tradeloom is not included in your shop’s package."
+  },
+  "nav": {
+    "main": "Main",
+    "waiting": "Waiting for you",
+    "dashboard": "Dashboard",
+    "tradeIn": "Trade-in",
+    "entities": "Entities",
+    "allEntities": "All entities",
+    "entityTypes": "Types",
+    "variants": "Variants",
+    "attributes": "Attributes",
+    "pages": "Pages",
+    "allPages": "All pages",
+    "drafts": "Drafts",
+    "pageTypes": "Types",
+    "pageGroups": "Groups",
+    "services": "Services",
+    "allServices": "All services",
+    "serviceTypes": "Service types",
+    "customFields": "Custom fields",
+    "chat": "Chat",
+    "chatbot": "Chatbot",
+    "conversations": "Conversations",
+    "unanswered": "Unanswered questions",
+    "leads": "Leads",
+    "integrations": "Integrations",
+    "settings": "Settings",
+    "tradeloom": "Tradeloom",
+    "signups": "Signups",
+    "shops": "Shops",
+    "plans": "Plans",
+    "billing": "Billing"
+  },
+  "billingBanner": {
+    "trial": "Your free trial of {plan} {days, plural, =0 {ends today} one {ends tomorrow} other {ends in # days}}. Choose a package to keep it.",
+    "pastDue": "Your last payment failed. Update your card to keep your package.",
+    "ended": "Your {plan} package has ended. Choose a package to use Tradeloom again.",
+    "choosePlan": "Choose a package",
+    "updatePayment": "Update payment"
+  },
+  "setupCards": {
+    "shopTitle": "Set up your shop",
+    "shopText": "{done} of {total} done. Each step opens the screen where it is done.",
+    "chatTitle": "Get your chat working",
+    "chatText": "{done} of {total} done. The bot answers only from what you add here.",
+    "done": "Done",
+    "toDo": "To do"
+  },
+  "setupGroups": {
+    "catalog": "Catalogue",
+    "store": "Your store",
+    "tradeIn": "Trade-in"
+  },
+  "setupSteps": {
+    "shopBusiness": {
+      "label": "Add your business details",
+      "hint": "Your name, email and phone: emails and the store use them."
+    },
+    "entityTypes": {
+      "label": "Add your entity types",
+      "hint": "The kinds of things you work with, and how they nest."
+    },
+    "entities": {
+      "label": "Add your entities",
+      "hint": "One by one, or import a CSV file."
+    },
+    "serviceTypes": {
+      "label": "Add your service types",
+      "hint": "What you offer, with its options."
+    },
+    "services": {
+      "label": "Add your services and prices",
+      "hint": "A service type for an entity, with its price; generate or import many at once."
+    },
+    "pages": {
+      "label": "Add your pages",
+      "hint": "The pages your store shows, built from your entities and services."
+    },
+    "connect": {
+      "label": "Connect your store",
+      "hint": "Integrations: add your Shopify store."
+    },
+    "mappings": {
+      "label": "Choose what goes where in the store",
+      "hint": "Field mappings: which of your fields fill which store fields."
+    },
+    "firstSync": {
+      "label": "Send your data to the store",
+      "hint": "Sync one record first and check it in the store."
+    },
+    "tradeInQuestions": {
+      "label": "Add your trade-in questions",
+      "hint": "What the customer answers, and what each answer takes off the price."
+    },
+    "tradeInPrices": {
+      "label": "Add your base prices",
+      "hint": "What you pay for each entity in top condition; import a CSV file for many."
+    },
+    "tradeInRequest": {
+      "label": "Take your first trade-in request",
+      "hint": "Done when a customer sends one from your store."
+    },
+    "chatBusiness": {
+      "label": "Add your business details",
+      "hint": "Your name and how customers reach you: the bot gives them."
+    },
+    "chatHours": {
+      "label": "Add your address and opening hours",
+      "hint": "A location with its opening hours."
+    },
+    "chatServices": {
+      "label": "Add your services and prices",
+      "hint": "What you offer and what it costs."
+    },
+    "chatAnswers": {
+      "label": "Add questions and answers or your web pages",
+      "hint": "How you work: booking, payment, delivery, returns."
+    },
+    "chatTry": {
+      "label": "Ask your bot a few questions",
+      "hint": "Try it answers exactly as your website will: check the prices and opening hours it gives."
+    },
+    "chatSwitchOn": {
+      "label": "Add your website and switch the chat on",
+      "hint": "Chat settings: Allowed websites, then Chat on."
+    },
+    "chatPaste": {
+      "label": "Put the chat on your website",
+      "hint": "Paste one line into your website; done when the first visitor writes."
+    }
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "welcome": "Welcome back, {name}!",
+    "totalEntities": "Entities",
+    "rootEntities": "Top-level entities",
+    "newLeads": "New leads",
+    "account": "Account",
+    "role": "Role",
+    "quickActions": "Quick actions",
+    "createEntity": "Add an entity",
+    "createEntityHint": "Add a new entity to your catalogue",
+    "settings": "Settings",
+    "settingsHint": "Your profile, language and your shop’s settings",
+    "recentEntities": "Recent entities",
+    "viewAll": "View all →",
+    "noEntities": "No entities yet"
+  },
+  "roles": {
+    "SUPER_ADMIN": "Tradeloom operator",
+    "TENANT_ADMIN": "Admin",
+    "USER": "Staff"
+  },
+  "profile": {
+    "title": "Your profile",
+    "text": "Your name and email address",
+    "firstName": "First name",
+    "lastName": "Last name",
+    "email": "Email address",
+    "save": "Save",
+    "saved": "Your profile is saved.",
+    "saveFailed": "Your profile could not be saved.",
+    "languageTitle": "Language",
+    "languageText": "The language Tradeloom is shown in for you, on every device you sign in on.",
+    "language": "Language",
+    "asBrowser": "As my browser"
+  }
+}

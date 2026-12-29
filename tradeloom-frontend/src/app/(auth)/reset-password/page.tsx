@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
+import { useTranslations } from 'use-intl';
 import { PASSWORD_MIN_LENGTH } from '@tradeloom/contracts';
 import { authApi, ApiError } from '@/lib/api';
 
@@ -22,6 +23,8 @@ export default function ResetPasswordPage() {
 }
 
 function ResetPasswordForm() {
+  const t = useTranslations('auth.resetPassword');
+  const tc = useTranslations('common');
   const searchParams = useSearchParams();
   // Read once: the address bar then drops the token, so it stays out of history and screenshots
   const [token] = useState(() => searchParams.get('token') ?? '');
@@ -38,7 +41,7 @@ function ResetPasswordForm() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (password !== confirm) {
-      setError('The two passwords are not the same');
+      setError(tc('passwordsDiffer'));
       return;
     }
     setError('');
@@ -47,7 +50,7 @@ function ResetPasswordForm() {
       await authApi.resetPassword(token, password);
       setDone(true);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'An unexpected error occurred');
+      setError(err instanceof ApiError ? err.message : tc('unexpectedError'));
     } finally {
       setIsLoading(false);
     }
@@ -59,17 +62,17 @@ function ResetPasswordForm() {
         <div className="max-w-md w-full space-y-8 text-center">
           {done ? (
             <div className="bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded">
-              <h1 className="text-lg font-medium">Password changed</h1>
-              <p className="mt-2 text-sm">Sign in with your new password. You were signed out everywhere else.</p>
+              <h1 className="text-lg font-medium">{t('doneTitle')}</h1>
+              <p className="mt-2 text-sm">{t('doneText')}</p>
             </div>
           ) : (
             <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded">
-              <h1 className="text-lg font-medium">This link is incomplete</h1>
-              <p className="mt-2 text-sm">Open the link in the email again, or ask for a new one.</p>
+              <h1 className="text-lg font-medium">{t('incompleteTitle')}</h1>
+              <p className="mt-2 text-sm">{t('incompleteText')}</p>
             </div>
           )}
           <Link href={done ? '/login' : '/forgot-password'} className="text-blue-600 hover:text-blue-500">
-            {done ? 'Sign in' : 'Ask for a new link'}
+            {done ? t('signIn') : t('newLink')}
           </Link>
         </div>
       </div>
@@ -80,8 +83,8 @@ function ResetPasswordForm() {
     <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-md w-full space-y-8">
         <div>
-          <h1 className="mt-6 text-center text-3xl font-extrabold text-gray-900">Choose a new password</h1>
-          <p className="mt-2 text-center text-sm text-gray-600">At least {PASSWORD_MIN_LENGTH} characters.</p>
+          <h1 className="mt-6 text-center text-3xl font-extrabold text-gray-900">{t('title')}</h1>
+          <p className="mt-2 text-center text-sm text-gray-600">{tc('passwordMinLength', { count: PASSWORD_MIN_LENGTH })}</p>
         </div>
 
         <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
@@ -92,7 +95,7 @@ function ResetPasswordForm() {
                 <>
                   {' '}
                   <Link href="/forgot-password" className="underline">
-                    Ask for a new link
+                    {t('newLink')}
                   </Link>
                 </>
               )}
@@ -101,7 +104,7 @@ function ResetPasswordForm() {
 
           <div>
             <label htmlFor="password" className="block text-sm font-medium text-gray-700">
-              New password
+              {t('newPassword')}
             </label>
             <input
               id="password"
@@ -116,7 +119,7 @@ function ResetPasswordForm() {
           </div>
           <div>
             <label htmlFor="confirm" className="block text-sm font-medium text-gray-700">
-              New password again
+              {t('newPasswordAgain')}
             </label>
             <input
               id="confirm"
@@ -135,12 +138,12 @@ function ResetPasswordForm() {
             disabled={isLoading}
             className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {isLoading ? 'Saving…' : 'Set new password'}
+            {isLoading ? tc('saving') : t('submit')}
           </button>
 
           <div className="text-center">
             <Link href="/login" className="text-sm text-blue-600 hover:text-blue-500">
-              Back to login
+              {t('backToSignIn')}
             </Link>
           </div>
         </form>

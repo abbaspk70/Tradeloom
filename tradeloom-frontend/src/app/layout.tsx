@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { NonceProvider } from "@/contexts/NonceContext";
+import { I18nProvider } from "@/i18n/I18nProvider";
+import { UI_LANGUAGE_COOKIE, pickUiLanguage } from "@/i18n/language";
+import { MESSAGES } from "@/i18n/messages";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -27,14 +30,19 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const nonce = (await headers()).get("x-nonce") ?? undefined;
+  const requestHeaders = await headers();
+  const nonce = requestHeaders.get("x-nonce") ?? undefined;
+  // The person's choice (a cookie), else the browser's language (docs/design/languages.md)
+  const locale = pickUiLanguage((await cookies()).get(UI_LANGUAGE_COOKIE)?.value, requestHeaders.get("accept-language"));
   return (
-    <html lang="en">
+    <html lang={locale}>
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased bg-gray-50`}
       >
         <NonceProvider nonce={nonce}>
-          <AuthProvider>{children}</AuthProvider>
+          <I18nProvider locale={locale} messages={MESSAGES[locale]}>
+            <AuthProvider>{children}</AuthProvider>
+          </I18nProvider>
         </NonceProvider>
       </body>
     </html>

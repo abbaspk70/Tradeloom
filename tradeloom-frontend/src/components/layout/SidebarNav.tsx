@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useTranslations } from 'use-intl';
+import type { Messages } from '@/i18n/messages';
 import { useAuth } from '@/contexts/AuthContext';
 import { chatApi, contentDraftApi, entityDraftApi, serviceDraftApi, tradeInDraftApi } from '@/lib/api';
 import { LEADS_CHANGED_EVENT } from '@/components/chat/chat-lead';
@@ -64,8 +66,11 @@ const OwnerIcon = () => (
   </svg>
 );
 
+// The labels' message keys (src/i18n/messages, `nav`)
+type NavLabel = keyof Messages['nav'];
+
 interface NavPage {
-  name: string;
+  label: NavLabel;
   href: string;
   // A count shown next to the name (drafts waiting for approval, new chat leads)
   badge?: Badge;
@@ -76,7 +81,7 @@ interface NavPage {
 type Badge = 'pendingDrafts' | 'newLeads';
 
 interface NavSection {
-  name: string;
+  label: NavLabel;
   icon: () => React.JSX.Element;
   // The section's pages; the first is where the section's own link goes
   pages: NavPage[];
@@ -91,65 +96,65 @@ interface NavSection {
  * Addresses stay as they were, so links and bookmarks keep working.
  */
 const SECTIONS: NavSection[] = [
-  { name: 'Dashboard', icon: DashboardIcon, pages: [{ name: 'Dashboard', href: '/dashboard' }] },
-  { name: 'Trade-in', icon: TradeInIcon, pages: [{ name: 'Trade-in', href: '/trade-in' }] },
+  { label: 'dashboard', icon: DashboardIcon, pages: [{ label: 'dashboard', href: '/dashboard' }] },
+  { label: 'tradeIn', icon: TradeInIcon, pages: [{ label: 'tradeIn', href: '/trade-in' }] },
   {
-    name: 'Entities',
+    label: 'entities',
     icon: EntitiesIcon,
     pages: [
-      { name: 'All entities', href: '/entities' },
-      { name: 'Types', href: '/entity-types' },
-      { name: 'Variants', href: '/entity-variants' },
-      { name: 'Attributes', href: '/entity-attributes' },
+      { label: 'allEntities', href: '/entities' },
+      { label: 'entityTypes', href: '/entity-types' },
+      { label: 'variants', href: '/entity-variants' },
+      { label: 'attributes', href: '/entity-attributes' },
     ],
   },
   {
-    name: 'Pages',
+    label: 'pages',
     icon: PagesIcon,
     pages: [
-      { name: 'All pages', href: '/nodes' },
-      { name: 'Drafts', href: '/content-drafts', badge: 'pendingDrafts' },
-      { name: 'Types', href: '/node-types' },
-      { name: 'Groups', href: '/node-groups' },
+      { label: 'allPages', href: '/nodes' },
+      { label: 'drafts', href: '/content-drafts', badge: 'pendingDrafts' },
+      { label: 'pageTypes', href: '/node-types' },
+      { label: 'pageGroups', href: '/node-groups' },
     ],
   },
   {
-    name: 'Services',
+    label: 'services',
     icon: ServicesIcon,
     pages: [
-      { name: 'All services', href: '/services' },
-      { name: 'Service types', href: '/service-templates' },
-      { name: 'Custom fields', href: '/custom-fields' },
+      { label: 'allServices', href: '/services' },
+      { label: 'serviceTypes', href: '/service-templates' },
+      { label: 'customFields', href: '/custom-fields' },
     ],
   },
   // The shop's chatbot (docs/design/chatbot.md): its settings are admin-only at the gateway,
   // its leads are everyday work for Staff too
   {
-    name: 'Chat',
+    label: 'chat',
     icon: ChatIcon,
     pages: [
-      { name: 'Chatbot', href: '/chat', adminOnly: true },
-      { name: 'Conversations', href: '/chat/conversations', adminOnly: true },
-      { name: 'Unanswered questions', href: '/chat/unanswered', adminOnly: true },
-      { name: 'Leads', href: '/chat/leads', badge: 'newLeads' },
+      { label: 'chatbot', href: '/chat', adminOnly: true },
+      { label: 'conversations', href: '/chat/conversations', adminOnly: true },
+      { label: 'unanswered', href: '/chat/unanswered', adminOnly: true },
+      { label: 'leads', href: '/chat/leads', badge: 'newLeads' },
     ],
   },
   {
-    name: 'Integrations',
+    label: 'integrations',
     icon: IntegrationsIcon,
-    pages: [{ name: 'Integrations', href: '/integrations' }],
+    pages: [{ label: 'integrations', href: '/integrations' }],
     adminOnly: true,
   },
-  { name: 'Settings', icon: SettingsIcon, pages: [{ name: 'Settings', href: '/settings' }] },
+  { label: 'settings', icon: SettingsIcon, pages: [{ label: 'settings', href: '/settings' }] },
   // The owner area (docs/design/billing.md § 1): Tradeloom's operator only
   {
-    name: 'Tradeloom',
+    label: 'tradeloom',
     icon: OwnerIcon,
     pages: [
-      { name: 'Signups', href: '/owner/signups' },
-      { name: 'Shops', href: '/owner/shops' },
-      { name: 'Plans', href: '/owner/plans' },
-      { name: 'Billing', href: '/owner/billing' },
+      { label: 'signups', href: '/owner/signups' },
+      { label: 'shops', href: '/owner/shops' },
+      { label: 'plans', href: '/owner/plans' },
+      { label: 'billing', href: '/owner/billing' },
     ],
     platformOnly: true,
   },
@@ -225,6 +230,7 @@ function usePendingDrafts(pathname: string, hasCatalog: boolean, hasTradeIn: boo
 }
 
 export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
+  const t = useTranslations('nav');
   const pathname = usePathname();
   const { user } = useAuth();
   const features = user?.features ?? [];
@@ -245,14 +251,14 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
     .filter((section) => section.pages.length > 0);
 
   return (
-    <nav aria-label="Main" className="flex-1 mt-4 px-2 space-y-1">
+    <nav aria-label={t('main')} className="flex-1 mt-4 px-2 space-y-1">
       {sections.map((section) => {
         const open = section.pages.some((page) => isOn(pathname, page.href));
         const current = currentPage(pathname, section.pages);
         const waiting = section.pages.some((page) => page.badge && badges[page.badge] > 0);
         const hasPages = section.pages.length > 1;
         return (
-          <div key={section.name}>
+          <div key={section.label}>
             <Link
               href={section.pages[0].href}
               onClick={onNavigate}
@@ -265,9 +271,9 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
               }`}
             >
               <section.icon />
-              <span className="ml-3 flex-1">{section.name}</span>
+              <span className="ml-3 flex-1">{t(section.label)}</span>
               {hasPages && !open && waiting && (
-                <span className="ml-2 h-2 w-2 rounded-full bg-amber-400" aria-label="Waiting for you" />
+                <span className="ml-2 h-2 w-2 rounded-full bg-amber-400" aria-label={t('waiting')} />
               )}
               {/* A section of one page (Staff's Chat: Leads only) shows the page's count itself */}
               {!hasPages && section.pages[0].badge && badges[section.pages[0].badge] > 0 && (
@@ -289,7 +295,7 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
                         : 'text-gray-400 hover:bg-gray-800 hover:text-white'
                     }`}
                   >
-                    <span className="flex-1">{page.name}</span>
+                    <span className="flex-1">{t(page.label)}</span>
                     {page.badge && badges[page.badge] > 0 && (
                       <span className="ml-2 rounded-full bg-amber-400 px-2 text-xs font-semibold text-gray-900">
                         {badges[page.badge]}

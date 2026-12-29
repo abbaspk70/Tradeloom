@@ -201,5 +201,8 @@ the Swedish screens of that step.
 
 - ~~Whether a person's language or the shop's decides the emails to the shop.~~ The
   person's, else the shop's (step 3, 2026-12-29).
+- Noted 2026-12-30: the language choice is hard to find once signed in. It is only in
+  Settings → Profile → Language (and above the sign-in pages); the user did not find it.
+  Proposed: the same choice in the account menu or the sidebar's foot.
 - A shop-wide default language (for people who have not chosen one): today the browser's,
   then Swedish. Add one if shops ask for it.

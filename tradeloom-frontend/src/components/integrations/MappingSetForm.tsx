@@ -7,6 +7,7 @@ import { Modal, Button } from '@/components/ui';
 import { useAuth } from '@/contexts/AuthContext';
 import { COLLECTION_SOURCE_TYPE, SyncableResourceTypeSchema } from '@tradeloom/contracts';
 import {
+  ApiError,
   providerMetadataApi,
   resourceTypeApi,
   nodeTypeApi,
@@ -128,6 +129,9 @@ export function MappingSetForm({
     })),
   );
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // A failed save: its text, and whether the set was created before a row failed (saving
+  // again would create it twice, so the form then only closes)
+  const [saveError, setSaveError] = useState<{ text: string; createdPartly: boolean } | null>(null);
 
   const isEditing = !!mappingSet;
 
@@ -296,6 +300,8 @@ export function MappingSetForm({
 
   const handleSubmit = async () => {
     setIsSubmitting(true);
+    setSaveError(null);
+    let createdNow = false;
     try {
       let setId = mappingSet?.id;
 
@@ -310,6 +316,7 @@ export function MappingSetForm({
           isActive,
         });
         setId = newSet.id;
+        createdNow = true;
       } else if (mappingSet) {
         // Update mapping set properties (isActive, nodeTypeFilter)
         const updateData: { isActive?: boolean; nodeTypeFilter?: string[] } = {};
@@ -361,7 +368,8 @@ export function MappingSetForm({
 
       onClose();
     } catch (error) {
-      console.error('Failed to save mapping set:', error);
+      const text = error instanceof ApiError ? error.message : t('saveFailed');
+      setSaveError({ text: createdNow ? t('savedPartly', { error: text }) : text, createdPartly: createdNow });
     } finally {
       setIsSubmitting(false);
     }
@@ -576,14 +584,20 @@ export function MappingSetForm({
           />
         )}
 
+        {saveError && (
+          <p role="alert" className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+            {saveError.text}
+          </p>
+        )}
+
         {/* Actions */}
         <div className="flex justify-end gap-3 pt-4 border-t border-gray-200">
           <Button variant="secondary" onClick={onClose} disabled={isSubmitting}>
-            {t('cancel')}
+            {saveError?.createdPartly ? t('close') : t('cancel')}
           </Button>
           <Button
             onClick={handleSubmit}
-            disabled={isSubmitting || (isEditing && isLoadingFields) || hasUnpickedSource}
+            disabled={isSubmitting || (isEditing && isLoadingFields) || hasUnpickedSource || saveError?.createdPartly}
             isLoading={isSubmitting}
           >
             {isLoadingFields

@@ -2418,7 +2418,10 @@
       "loadingFields": "Loading fields…",
       "pickSources": "Pick a source for every row",
       "save": "Save changes",
-      "createButton": "Create field mappings"
+      "createButton": "Create field mappings",
+      "close": "Close",
+      "saveFailed": "The field mappings could not be saved",
+      "savedPartly": "The field mappings were created, but not every row was saved. Close the form and edit them to finish. Reason: {error}"
     },
     "nodeTypeFilter": {
       "label": "Services only on these page types",

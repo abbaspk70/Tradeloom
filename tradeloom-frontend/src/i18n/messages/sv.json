@@ -2418,7 +2418,10 @@
       "loadingFields": "Läser in fält…",
       "pickSources": "Välj en källa för varje rad",
       "save": "Spara ändringar",
-      "createButton": "Skapa fältkopplingar"
+      "createButton": "Skapa fältkopplingar",
+      "close": "Stäng",
+      "saveFailed": "Fältkopplingarna kunde inte sparas",
+      "savedPartly": "Fältkopplingarna skapades, men alla rader sparades inte. Stäng formuläret och redigera dem för att bli klar. Orsak: {error}"
     },
     "nodeTypeFilter": {
       "label": "Tjänster bara på dessa sidtyper",

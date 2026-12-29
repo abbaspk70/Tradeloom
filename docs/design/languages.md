@@ -1,6 +1,6 @@
 # The dashboard's languages
 
-Noted 2026-12-29 (Known Debt → Dashboard language). Status: **step 1 built 2026-12-29**, step 2 built 2026-12-29 (2a the Chat screens, 2b Settings), step 3 built 2026-12-29 (Tradeloom's emails to the shop), step 4 built 2026-12-29 (error codes), step 5a built 2026-12-29 (Entities), step 5b built 2026-12-29 (Pages), step 5c built 2026-12-29 (Services), step 5d built 2026-12-29 (Drafts); not deployed.
+Noted 2026-12-29 (Known Debt → Dashboard language). Status: **step 1 built 2026-12-29**, step 2 built 2026-12-29 (2a the Chat screens, 2b Settings), step 3 built 2026-12-29 (Tradeloom's emails to the shop), step 4 built 2026-12-29 (error codes), step 5a built 2026-12-29 (Entities), step 5b built 2026-12-29 (Pages), step 5c built 2026-12-29 (Services), step 5d built 2026-12-29 (Drafts), step 6a built 2026-12-29 (Trade-in, Connect Claude); not deployed.
 
 ## Problem
 
@@ -151,8 +151,19 @@ too, and reworded while their screens are moved, not in a separate pass first.
    what the server stores with a draft as text, read by the connector too: its warnings, the
    reason a draft failed, and the draft checks' problems (a 400 listing them); the store's
    own words in a collection rule (`tag`, `equals`).
-6. Later or never: the full plan's integration screens; the owner area (the operator only)
-   may stay English.
+6. The rest a shop sees, in four parts (noted 2026-12-29, when the Trade-in screens turned
+   out to be in no step): 6a Trade-in (base prices, questions, pages, requests, preview) and
+   the Connect Claude consent page; 6b the Integrations list, connections and syncs; 6c
+   mappings; 6d collection rules, Menu Sync and the store's files. The owner area (the
+   operator only) stays English.
+   **6a built 2026-12-29**: the Trade-in screens (requests and the request, questions and
+   the question form, base prices with the CSV import, pages, preview) and the Connect
+   Claude consent page; the trade-in questions' and requests' errors carry codes (question
+   not found, key taken, answers not on the question, priced sizes, request not found,
+   device not in the request, no email, final prices missing, way back missing). Still
+   English after 6a, by design: the problems the store's app proxy gets back (the store's
+   form shows them) and the trade-in price checks' problem lists (shared with the trade-in
+   drafts, read by the connector); the page templates' examples are the shop's own text.
 
 Each step: the screens moved, checked in a browser in both languages, no English left in
 the Swedish screens of that step.

@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'use-intl';
 import { EntityPicker } from '@/components/entities/EntityPicker';
 import type { TradeInEntityRef } from '@/types';
 
@@ -10,6 +11,7 @@ interface EntityChipsProps {
 
 /** Chosen entities as removable chips, and a picker that adds one more. */
 export function EntityChips({ entities, onChange }: EntityChipsProps) {
+  const t = useTranslations('tradeIn.chips');
   return (
     <div className="space-y-2">
       {entities.length > 0 && (
@@ -21,7 +23,7 @@ export function EntityChips({ entities, onChange }: EntityChipsProps) {
                 type="button"
                 onClick={() => onChange(entities.filter((e) => e.id !== entity.id))}
                 className="text-indigo-400 hover:text-indigo-700"
-                aria-label={`Remove ${entity.name}`}
+                aria-label={t('remove', { name: entity.name })}
               >
                 ×
               </button>
@@ -31,7 +33,7 @@ export function EntityChips({ entities, onChange }: EntityChipsProps) {
       )}
       <EntityPicker
         value=""
-        placeholder="Add a brand, series or device..."
+        placeholder={t('add')}
         onChange={(entity) => {
           if (entity && !entities.some((e) => e.id === entity.id)) {
             onChange([...entities, { id: entity.id, name: entity.name, slug: entity.slug }]);

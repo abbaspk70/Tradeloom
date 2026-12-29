@@ -12,6 +12,7 @@ import {
   getErrorMessage,
   pageArgs,
   toPage,
+  apiError,
 } from '@app/shared';
 import type {
   BulkImportTradeInPricesDto,
@@ -202,7 +203,7 @@ export class TradeInPriceService {
       where: { id: entityId, tenantId },
       select: { id: true, name: true },
     });
-    if (!entity) throw new NotFoundException(`Entity ${entityId} not found`);
+    if (!entity) throw new NotFoundException(apiError('entityNotFound'));
     const problems = await this.problems(tenantId, entity, dto.prices);
     if (problems.length) throw new BadRequestException(problems.join('; '));
 

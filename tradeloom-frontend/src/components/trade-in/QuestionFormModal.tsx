@@ -1,11 +1,12 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'use-intl';
 import { Button, Modal } from '@/components/ui';
 import { EntityPicker } from '@/components/entities/EntityPicker';
 import { toCustomFieldKey } from '@/components/custom-fields/custom-field-labels';
 import { EntityChips } from './EntityChips';
-import { emptyAnswer, emptyQuestion, formToPayload, questionToForm } from './question-form';
+import { PercentError, emptyAnswer, emptyQuestion, formToPayload, questionToForm } from './question-form';
 import type { AnswerForm, QuestionForm } from './question-form';
 import type { TradeInQuestion, UpdateTradeInQuestionData } from '@/types';
 
@@ -32,16 +33,17 @@ function WhereInput({
   onChange: (value: { appliesToAll: boolean; entities: AnswerForm['entities'] }) => void;
   name: string;
 }) {
+  const t = useTranslations('tradeIn.questionForm');
   return (
     <div className="space-y-2">
       <div className="flex gap-4 text-sm">
         <label className="flex items-center gap-1.5">
           <input type="radio" name={name} checked={appliesToAll} onChange={() => onChange({ appliesToAll: true, entities })} />
-          All entities
+          {t('allEntities')}
         </label>
         <label className="flex items-center gap-1.5">
           <input type="radio" name={name} checked={!appliesToAll} onChange={() => onChange({ appliesToAll: false, entities })} />
-          Only these (and everything under them)
+          {t('onlyThese')}
         </label>
       </div>
       {!appliesToAll && <EntityChips entities={entities} onChange={(list) => onChange({ appliesToAll, entities: list })} />}
@@ -64,23 +66,24 @@ function AnswerEditor({
   onMove: (to: number) => void;
   onRemove: () => void;
 }) {
+  const t = useTranslations('tradeIn.questionForm');
   return (
     <div className="rounded-lg border border-gray-200 p-3 space-y-3">
       <div className="flex items-start gap-2">
         <div className="flex-1">
-          <label htmlFor="question-form-modal-answer" className="block text-xs font-medium text-gray-600 mb-1">Answer *</label>
-          <input id="question-form-modal-answer"
+          <label htmlFor={`question-form-answer-${index}`} className="block text-xs font-medium text-gray-600 mb-1">{t('answer')}</label>
+          <input id={`question-form-answer-${index}`}
             type="text"
             value={answer.label}
             onChange={(e) => onChange({ ...answer, label: e.target.value })}
-            placeholder="e.g., Cracked"
+            placeholder={t('answerPlaceholder')}
             className={inputClass}
             required
           />
         </div>
         <div className="w-32">
-          <label htmlFor="question-form-modal-deduction" className="block text-xs font-medium text-gray-600 mb-1">Deduction %</label>
-          <input id="question-form-modal-deduction"
+          <label htmlFor={`question-form-deduction-${index}`} className="block text-xs font-medium text-gray-600 mb-1">{t('deduction')}</label>
+          <input id={`question-form-deduction-${index}`}
             type="text"
             inputMode="decimal"
             value={answer.percent}
@@ -90,14 +93,14 @@ function AnswerEditor({
           />
         </div>
         <div className="flex gap-1 pt-6">
-          <button type="button" disabled={index === 0} onClick={() => onMove(index - 1)} className="px-1.5 text-gray-500 disabled:opacity-30" aria-label="Move up">▲</button>
-          <button type="button" disabled={index === count - 1} onClick={() => onMove(index + 1)} className="px-1.5 text-gray-500 disabled:opacity-30" aria-label="Move down">▼</button>
-          <button type="button" disabled={count === 1} onClick={onRemove} className="px-1.5 text-red-500 disabled:opacity-30" aria-label="Remove answer">✕</button>
+          <button type="button" disabled={index === 0} onClick={() => onMove(index - 1)} className="px-1.5 text-gray-500 disabled:opacity-30" aria-label={t('moveUp')}>▲</button>
+          <button type="button" disabled={index === count - 1} onClick={() => onMove(index + 1)} className="px-1.5 text-gray-500 disabled:opacity-30" aria-label={t('moveDown')}>▼</button>
+          <button type="button" disabled={count === 1} onClick={onRemove} className="px-1.5 text-red-500 disabled:opacity-30" aria-label={t('removeAnswer')}>✕</button>
         </div>
       </div>
 
       <div>
-        <p className="text-xs font-medium text-gray-600 mb-1">Offered for</p>
+        <p className="text-xs font-medium text-gray-600 mb-1">{t('offeredFor')}</p>
         <WhereInput
           name={`answer-where-${index}`}
           appliesToAll={answer.appliesToAll}
@@ -108,7 +111,7 @@ function AnswerEditor({
 
       <div>
         <p className="text-xs font-medium text-gray-600 mb-1">
-          Other percentages <span className="font-normal text-gray-500">(the nearest entity wins: device, then series, then brand)</span>
+          {t('otherPercentages')} <span className="font-normal text-gray-500">{t('nearestWins')}</span>
         </p>
         <div className="space-y-2">
           {answer.deductions.map((deduction, i) => (
@@ -125,7 +128,7 @@ function AnswerEditor({
                   })
                 }
                 className="w-24 px-2 py-1 border border-gray-300 rounded"
-                aria-label={`Percentage for ${deduction.entity.name}`}
+                aria-label={t('percentFor', { name: deduction.entity.name })}
               />
               <span className="text-gray-500">%</span>
               <button
@@ -133,13 +136,13 @@ function AnswerEditor({
                 onClick={() => onChange({ ...answer, deductions: answer.deductions.filter((_, j) => j !== i) })}
                 className="text-red-500 text-xs"
               >
-                Remove
+                {t('remove')}
               </button>
             </div>
           ))}
           <EntityPicker
             value=""
-            placeholder="Set a percentage for a brand, series or device..."
+            placeholder={t('pickForPercent')}
             onChange={(entity) => {
               if (entity && !answer.deductions.some((d) => d.entity.id === entity.id)) {
                 onChange({
@@ -159,6 +162,8 @@ function AnswerEditor({
 }
 
 export function QuestionFormModal({ question, isSaving, onClose, onSave, onError }: QuestionFormModalProps) {
+  const t = useTranslations('tradeIn.questionForm');
+  const tc = useTranslations('common');
   const [form, setForm] = useState<QuestionForm>(() => (question ? questionToForm(question) : emptyQuestion()));
   // The key follows the label until it is edited by hand
   const [keyEdited, setKeyEdited] = useState(false);
@@ -178,16 +183,21 @@ export function QuestionFormModal({ question, isSaving, onClose, onSave, onError
     try {
       onSave(form.key, formToPayload(form));
     } catch (err) {
-      onError(err instanceof Error ? err.message : 'Check the percentages');
+      if (err instanceof PercentError) {
+        const values = { answer: err.answer || t('anAnswer'), value: err.value };
+        onError(err.entity ? t('percentInvalidOn', { ...values, entity: err.entity }) : t('percentInvalid', values));
+      } else {
+        onError(err instanceof Error ? err.message : t('checkPercentages'));
+      }
     }
   };
 
   return (
-    <Modal isOpen onClose={onClose} title={question ? 'Edit question' : 'New question'} size="3xl">
+    <Modal isOpen onClose={onClose} title={question ? t('edit') : t('new')} size="3xl">
       <form onSubmit={handleSubmit} className="space-y-5">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label htmlFor="question-form-modal-question" className="block text-sm font-medium text-gray-700 mb-1">Question *</label>
+            <label htmlFor="question-form-modal-question" className="block text-sm font-medium text-gray-700 mb-1">{t('question')}</label>
             <input id="question-form-modal-question"
               type="text"
               value={form.label}
@@ -198,13 +208,13 @@ export function QuestionFormModal({ question, isSaving, onClose, onSave, onError
                   ...(!question && !keyEdited && { key: toCustomFieldKey(e.target.value) }),
                 })
               }
-              placeholder="e.g., Screen condition"
+              placeholder={t('questionPlaceholder')}
               className={inputClass}
               required
             />
           </div>
           <div>
-            <label htmlFor="question-form-modal-key" className="block text-sm font-medium text-gray-700 mb-1">Key *</label>
+            <label htmlFor="question-form-modal-key" className="block text-sm font-medium text-gray-700 mb-1">{t('key')}</label>
             <input id="question-form-modal-key"
               type="text"
               value={form.key}
@@ -216,17 +226,17 @@ export function QuestionFormModal({ question, isSaving, onClose, onSave, onError
               disabled={!!question}
               required
             />
-            <p className="text-xs text-gray-500 mt-1">Used by the store&apos;s picker; fixed once created</p>
+            <p className="text-xs text-gray-500 mt-1">{t('keyHint')}</p>
           </div>
         </div>
 
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={form.multiple} onChange={(e) => setForm({ ...form, multiple: e.target.checked })} />
-          The customer may pick several answers (e.g. faults); each one picked is deducted
+          {t('multiple')}
         </label>
 
         <div>
-          <p className="text-sm font-medium text-gray-700 mb-1">Asked for</p>
+          <p className="text-sm font-medium text-gray-700 mb-1">{t('askedFor')}</p>
           <WhereInput
             name="question-where"
             appliesToAll={form.appliesToAll}
@@ -237,7 +247,7 @@ export function QuestionFormModal({ question, isSaving, onClose, onSave, onError
 
         <div className="space-y-3">
           <p className="text-sm font-medium text-gray-700">
-            Answers <span className="font-normal text-gray-500">(100 % gives an offer of 0 kr)</span>
+            {t('answers')} <span className="font-normal text-gray-500">{t('answersHint')}</span>
           </p>
           {form.answers.map((answer, index) => (
             <AnswerEditor
@@ -251,14 +261,14 @@ export function QuestionFormModal({ question, isSaving, onClose, onSave, onError
             />
           ))}
           <Button type="button" variant="secondary" size="sm" onClick={() => setForm({ ...form, answers: [...form.answers, emptyAnswer()] })}>
-            + Add answer
+            {t('addAnswer')}
           </Button>
         </div>
 
         <div className="flex justify-end gap-3 pt-2">
-          <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
+          <Button type="button" variant="secondary" onClick={onClose}>{tc('cancel')}</Button>
           <Button type="submit" disabled={isSaving || !form.label.trim() || !form.key}>
-            {isSaving ? 'Saving...' : question ? 'Save' : 'Create'}
+            {isSaving ? t('saving') : question ? t('save') : t('create')}
           </Button>
         </div>
       </form>

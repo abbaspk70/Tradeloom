@@ -41,6 +41,6 @@ describe('parseTradeInPricesCSV', () => {
   it('skips an empty price and blank lines, and stops on a bad price', () => {
     expect(parseTradeInPricesCSV('entity,price\niPhone 15,\n,\n').rows).toEqual([]);
     expect(() => parseTradeInPricesCSV('entity,price\niPhone 15,abc\n')).toThrow('Row 2: price "abc" is not a price');
-    expect(() => parseTradeInPricesCSV('entity,storage\niPhone 15,128\n')).toThrow('Missing column "price"');
+    expect(() => parseTradeInPricesCSV('entity,storage\niPhone 15,128\n')).toThrow('The CSV needs a price column');
   });
 });

@@ -1,6 +1,5 @@
 import { TRADE_IN_FINAL_PRICE_STATUSES, TRADE_IN_NOTIFY_STATUSES } from '@tradeloom/contracts';
 import type {
-  TradeInPayoutMethod,
   TradeInRequest,
   TradeInRequestStatus,
   TradeInReturnMethod,
@@ -9,16 +8,18 @@ import type {
 
 // Labels and form logic of the Requests tab (docs/design/trade-in.md step 4)
 
-export const formatKr = (amount: number) => `${amount.toLocaleString('sv-SE')} kr`;
+/** An amount in kronor in the reader's number format: "4 200 kr", "4,200 kr" */
+export const formatKr = (amount: number, localeTag: string) => `${amount.toLocaleString(localeTag)} kr`;
 
-export const STATUS_LABELS: Record<TradeInRequestStatus, string> = {
-  received: 'Received',
-  device_arrived: 'Device arrived',
-  checked: 'Checked',
-  final_price: 'Final price sent',
-  paid: 'Paid',
-  returned: 'Returned',
-};
+/** The statuses in the order a request goes through them (labels: tradeIn.status) */
+export const REQUEST_STATUSES: TradeInRequestStatus[] = [
+  'received',
+  'device_arrived',
+  'checked',
+  'final_price',
+  'paid',
+  'returned',
+];
 
 export const STATUS_COLORS: Record<TradeInRequestStatus, string> = {
   received: 'bg-blue-100 text-blue-800',
@@ -29,16 +30,8 @@ export const STATUS_COLORS: Record<TradeInRequestStatus, string> = {
   returned: 'bg-gray-100 text-gray-700',
 };
 
-export const PAYOUT_LABELS: Record<TradeInPayoutMethod, string> = {
-  swish: 'Swish',
-  bank_transfer: 'Bank transfer',
-  store_credit: 'Store credit',
-};
-
-export const RETURN_METHOD_LABELS: Record<TradeInReturnMethod, string> = {
-  post: 'By post, with the customer’s return label',
-  pickup: 'Collected in the shop',
-};
+/** How a return goes back (labels: tradeIn.returnMethod) */
+export const RETURN_METHODS: TradeInReturnMethod[] = ['post', 'pickup'];
 
 /** Whether setting this status (from the saved one) can email the customer (emails 3–6) */
 export const canNotify = (request: TradeInRequest, status: TradeInRequestStatus) =>
@@ -68,6 +61,12 @@ export function requestToForm(request: TradeInRequest): RequestForm {
   };
 }
 
+/** Why a form cannot be sent: a message key (tradeIn.requestForm) and the device it names */
+export interface RequestFormProblem {
+  problem: 'finalPriceNotNumber' | 'finalPriceMissing' | 'returnMethodMissing';
+  device?: string;
+}
+
 /**
  * The update to send, or why it cannot be sent: only what changed, a final price as a
  * whole number of kronor (spaces allowed), an empty field clearing it.
@@ -75,23 +74,23 @@ export function requestToForm(request: TradeInRequest): RequestForm {
 export function formToUpdate(
   request: TradeInRequest,
   form: RequestForm,
-): UpdateTradeInRequestData | string {
+): UpdateTradeInRequestData | RequestFormProblem {
   const devices: { id: string; finalPrice: number | null }[] = [];
   for (const device of request.devices) {
     const typed = (form.finalPrices[device.id] ?? '').replace(/\s/g, '');
     const finalPrice = typed === '' ? null : Number(typed);
     if (finalPrice !== null && (!Number.isFinite(finalPrice) || finalPrice < 0)) {
-      return `${device.deviceName}: the final price is a number of kronor`;
+      return { problem: 'finalPriceNotNumber', device: device.deviceName };
     }
     if (finalPrice !== device.finalPrice) devices.push({ id: device.id, finalPrice });
   }
   const notify = form.notifyCustomer && canNotify(request, form.status);
   if (notify && (TRADE_IN_FINAL_PRICE_STATUSES as readonly string[]).includes(form.status)) {
     const missing = request.devices.find((d) => (form.finalPrices[d.id] ?? '').trim() === '');
-    if (missing) return `${missing.deviceName}: enter the final price before notifying the customer`;
+    if (missing) return { problem: 'finalPriceMissing', device: missing.deviceName };
   }
   if (notify && form.status === 'returned' && !form.returnMethod) {
-    return 'Choose how the device goes back before notifying the customer';
+    return { problem: 'returnMethodMissing' };
   }
   const note = form.note.trim() === '' ? null : form.note;
   const customerNote = form.customerNote.trim() === '' ? null : form.customerNote;

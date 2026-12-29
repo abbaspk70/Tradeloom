@@ -1,12 +1,14 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useTranslations } from 'use-intl';
 import { BULK_IMPORT_TRADE_IN_PRICES_MAX } from '@tradeloom/contracts';
 import { businessProfileApi, entityAttributeApi, entityAttributeValueApi, tradeInApi } from '@/lib/api';
 import { downloadCSV } from '@/lib/csv';
 import { Button, Card } from '@/components/ui';
 import { EntityPicker } from '@/components/entities/EntityPicker';
 import { parseTradeInPricesCSV, tradeInPricesToCSV } from './trade-in-csv';
+import { useCsvErrorText } from '@/components/import-export/csv-error-text';
 import type { ImportRowError } from '@tradeloom/contracts';
 import type { EntityAttribute, TradeInEntityRef } from '@/types';
 
@@ -24,6 +26,9 @@ type Size = { id: string; label: string };
 
 /** Base prices: one device at a time, or every device through a CSV file. */
 export function BasePricesTab({ getToken, onError }: BasePricesTabProps) {
+  const t = useTranslations('tradeIn.prices');
+  const tc = useTranslations('common');
+  const csvErrorText = useCsvErrorText();
   const [storage, setStorage] = useState<EntityAttribute | null>(null);
   const [isLoadingStorage, setIsLoadingStorage] = useState(true);
   const [entity, setEntity] = useState<TradeInEntityRef | null>(null);
@@ -45,12 +50,12 @@ export function BasePricesTab({ getToken, onError }: BasePricesTabProps) {
       .then((attributes) => {
         if (!cancelled) setStorage(attributes.find((a) => a.isTradeinKey) ?? null);
       })
-      .catch((err: unknown) => onError(message(err, 'Failed to load the attributes')))
+      .catch((err: unknown) => onError(message(err, t('attributesFailed'))))
       .finally(() => setIsLoadingStorage(false));
     return () => {
       cancelled = true;
     };
-  }, [getToken, onError]);
+  }, [getToken, onError, t]);
 
   const choose = async (picked: TradeInEntityRef | null) => {
     setEntity(picked);
@@ -69,7 +74,7 @@ export function BasePricesTab({ getToken, onError }: BasePricesTabProps) {
       for (const row of page.data) loaded[row.attributeValue?.id ?? NO_SIZE] = String(row.price);
       setInputs(loaded);
     } catch (err) {
-      onError(message(err, 'Failed to load the prices'));
+      onError(message(err, t('loadFailed')));
     }
   };
 
@@ -83,7 +88,7 @@ export function BasePricesTab({ getToken, onError }: BasePricesTabProps) {
       if (!text) continue;
       const price = Number(text.replace(/\s/g, '').replace(',', '.'));
       if (!Number.isFinite(price) || price < 0) {
-        onError(`"${text}" is not a price`);
+        onError(t('notPrice', { text }));
         return;
       }
       prices.push({ attributeValueId: key || null, price });
@@ -91,9 +96,9 @@ export function BasePricesTab({ getToken, onError }: BasePricesTabProps) {
     try {
       setBusy('save');
       await tradeInApi.savePrices(token, entity.id, { prices });
-      setNotice(`Saved ${prices.length} ${prices.length === 1 ? 'price' : 'prices'} for ${entity.name}`);
+      setNotice(t('saved', { count: prices.length, device: entity.name }));
     } catch (err) {
-      onError(message(err, 'Failed to save the prices'));
+      onError(message(err, t('saveFailed')));
     } finally {
       setBusy(null);
     }
@@ -107,7 +112,7 @@ export function BasePricesTab({ getToken, onError }: BasePricesTabProps) {
       const [prices, separator] = await Promise.all([tradeInApi.getAllPrices(token), businessProfileApi.csvSeparator(token)]);
       downloadCSV(tradeInPricesToCSV(prices, separator), 'trade-in-prices.csv');
     } catch (err) {
-      onError(message(err, 'Failed to export'));
+      onError(message(err, t('exportFailed')));
     } finally {
       setBusy(null);
     }
@@ -132,10 +137,10 @@ export function BasePricesTab({ getToken, onError }: BasePricesTabProps) {
         errors.push(...result.errors.map(({ row, error }) => ({ row: lineOf[start + row - 1], error })));
       }
       setImportErrors(errors);
-      setNotice(`Import: ${saved} saved, ${removed} removed, ${errors.length} with errors`);
+      setNotice(t('imported', { saved, removed, errors: errors.length }));
       if (entity) await choose(entity);
     } catch (err) {
-      onError(message(err, 'Failed to import'));
+      onError(csvErrorText(err, t('importFailed')));
     } finally {
       setBusy(null);
       if (fileInput.current) fileInput.current.value = '';
@@ -148,17 +153,17 @@ export function BasePricesTab({ getToken, onError }: BasePricesTabProps) {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-gray-600">
             {isLoadingStorage
-              ? 'Loading...'
+              ? tc('loading')
               : storage
-                ? <>Prices per value of <strong>{storage.name}</strong> (the trade-in price attribute) assigned to the device (Entities → Attributes); a device without values gets one price.</>
-                : <>No trade-in price attribute is marked: devices get one price each. Mark one under Entity Attributes (e.g. storage) to price per value.</>}
+                ? t.rich('withAttribute', { name: storage.name, strong: (chunks) => <strong>{chunks}</strong> })
+                : t('withoutAttribute')}
           </p>
           <div className="flex gap-2">
             <Button variant="secondary" size="sm" onClick={exportCSV} disabled={busy !== null}>
-              {busy === 'export' ? 'Exporting...' : 'Export CSV'}
+              {busy === 'export' ? t('exporting') : t('export')}
             </Button>
             <Button variant="secondary" size="sm" onClick={() => fileInput.current?.click()} disabled={busy !== null}>
-              {busy === 'import' ? 'Importing...' : 'Import CSV'}
+              {busy === 'import' ? t('importing') : t('import')}
             </Button>
             <input
               ref={fileInput}
@@ -170,8 +175,7 @@ export function BasePricesTab({ getToken, onError }: BasePricesTabProps) {
           </div>
         </div>
         <p className="mt-2 text-xs text-gray-500">
-          CSV columns: entity_id, entity_slug or entity (name), storage (a value of the trade-in price attribute or its label; empty for one price), price.
-          An empty price keeps the saved one, <code>-</code> removes it.
+          {t.rich('csvHint', { code: (chunks) => <code>{chunks}</code> })}
         </p>
       </Card>
 
@@ -179,7 +183,7 @@ export function BasePricesTab({ getToken, onError }: BasePricesTabProps) {
       {importErrors.length > 0 && (
         <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm max-h-60 overflow-auto">
           {importErrors.map((e) => (
-            <div key={`${e.row}-${e.error}`}>Row {e.row}: {e.error}</div>
+            <div key={`${e.row}-${e.error}`}>{t('rowError', { row: e.row, error: e.error })}</div>
           ))}
         </div>
       )}
@@ -187,11 +191,11 @@ export function BasePricesTab({ getToken, onError }: BasePricesTabProps) {
       <Card>
         <div className="space-y-4">
           <div className="max-w-md">
-            <label htmlFor="base-prices-device" className="block text-sm font-medium text-gray-700 mb-1">Device</label>
+            <label htmlFor="base-prices-device" className="block text-sm font-medium text-gray-700 mb-1">{t('device')}</label>
             <EntityPicker id="base-prices-device"
               value={entity?.id ?? ''}
               onChange={(picked) => choose(picked && { id: picked.id, name: picked.name, slug: picked.slug })}
-              placeholder="Choose a device..."
+              placeholder={t('chooseDevice')}
             />
           </div>
 
@@ -199,12 +203,12 @@ export function BasePricesTab({ getToken, onError }: BasePricesTabProps) {
             <div className="space-y-3">
               {storage && sizes.length === 0 && (
                 <p className="text-sm text-gray-600">
-                  {entity.name} has no {storage.name} values assigned: it gets one price. Assign its values under Entities → Attributes to price per value.
+                  {t('noValues', { device: entity.name, attribute: storage.name })}
                 </p>
               )}
               <table className="text-sm">
                 <tbody>
-                  {(sizes.length ? sizes : [{ id: NO_SIZE, label: 'Price' }]).map((value) => (
+                  {(sizes.length ? sizes : [{ id: NO_SIZE, label: t('price') }]).map((value) => (
                     <tr key={value.id}>
                       <td className="pr-4 py-1 text-gray-700">{value.label}</td>
                       <td className="py-1">
@@ -213,9 +217,9 @@ export function BasePricesTab({ getToken, onError }: BasePricesTabProps) {
                           inputMode="decimal"
                           value={inputs[value.id] ?? ''}
                           onChange={(e) => setInputs({ ...inputs, [value.id]: e.target.value })}
-                          placeholder="No offer"
+                          placeholder={t('noOffer')}
                           className="w-32 px-2 py-1 border border-gray-300 rounded"
-                          aria-label={`Price for ${value.label}`}
+                          aria-label={t('priceFor', { size: value.label })}
                         />{' '}
                         kr
                       </td>
@@ -223,8 +227,8 @@ export function BasePricesTab({ getToken, onError }: BasePricesTabProps) {
                   ))}
                 </tbody>
               </table>
-              <p className="text-xs text-gray-500">The price for a device in perfect condition. Leave a value empty if you buy none.</p>
-              <Button onClick={save} disabled={busy !== null}>{busy === 'save' ? 'Saving...' : 'Save prices'}</Button>
+              <p className="text-xs text-gray-500">{t('perfectCondition')}</p>
+              <Button onClick={save} disabled={busy !== null}>{busy === 'save' ? t('saving') : t('save')}</Button>
             </div>
           )}
         </div>

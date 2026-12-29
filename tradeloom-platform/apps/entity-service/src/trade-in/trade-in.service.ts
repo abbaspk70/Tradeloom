@@ -13,6 +13,7 @@ import {
   loadTradeInDevice,
   tradeInDeviceIds,
   toSlug,
+  apiError,
 } from '@app/shared';
 import type {
   CreateTradeInQuestionDto,
@@ -185,7 +186,7 @@ export class TradeInService {
       where: { id, tenantId },
       include: questionInclude,
     });
-    if (!row) throw new NotFoundException(`Trade-in question ${id} not found`);
+    if (!row) throw new NotFoundException(apiError('tradeInQuestionNotFound'));
     return row;
   }
 
@@ -200,7 +201,7 @@ export class TradeInService {
     });
     if (taken) {
       throw new ConflictException(
-        `A trade-in question with key "${dto.key}" already exists`,
+        apiError('tradeInQuestionKeyTaken', { key: dto.key }),
       );
     }
     const id = await this.prisma.$transaction(async (tx) => {
@@ -238,7 +239,9 @@ export class TradeInService {
     const unknown = dto.answers.filter((a) => a.id && !savedIds.has(a.id));
     if (unknown.length) {
       throw new BadRequestException(
-        `Answers not on this question: ${unknown.map((a) => a.label).join(', ')}`,
+        apiError('tradeInAnswersNotOnQuestion', {
+          answers: unknown.map((a) => a.label).join(', '),
+        }),
       );
     }
     await this.prisma.$transaction(async (tx) => {
@@ -426,7 +429,7 @@ export class TradeInService {
   /** What the device's picker shows: its prices and its questions, resolved for it. */
   async device(tenantId: string, entityId: string): Promise<TradeInDevice> {
     const device = await loadTradeInDevice(this.prisma, tenantId, entityId);
-    if (!device) throw new NotFoundException(`Entity ${entityId} not found`);
+    if (!device) throw new NotFoundException(apiError('entityNotFound'));
     return device;
   }
 }

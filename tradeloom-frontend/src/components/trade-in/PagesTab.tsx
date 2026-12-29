@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'use-intl';
 import { TRADE_IN_PLACEHOLDERS } from '@tradeloom/contracts';
 import type { FaqItem } from '@tradeloom/contracts';
 import { tradeInApi } from '@/lib/api';
@@ -23,11 +24,12 @@ const plainText = (html: string) =>
 const inputClass = 'w-full px-3 py-2 border border-gray-300 rounded-lg text-sm';
 
 function PlaceholderHint() {
+  const t = useTranslations('tradeIn.pages');
   return (
     <p className="text-xs text-gray-500">
-      Placeholders:{' '}
-      {Object.entries(TRADE_IN_PLACEHOLDERS).map(([name, description]) => (
-        <code key={name} title={description} className="mx-0.5 px-1 bg-gray-100 text-gray-700 rounded">{`{${name}}`}</code>
+      {t('placeholders')}{' '}
+      {Object.keys(TRADE_IN_PLACEHOLDERS).map((name) => (
+        <code key={name} title={t(`placeholder.${name as keyof typeof TRADE_IN_PLACEHOLDERS}`)} className="mx-0.5 px-1 bg-gray-100 text-gray-700 rounded">{`{${name}}`}</code>
       ))}
     </p>
   );
@@ -42,6 +44,8 @@ interface TemplateForm {
 
 /** The texts every trade-in page uses unless the device has its own, and the shared FAQ. */
 function TemplatesCard({ getToken, onError }: PagesTabProps) {
+  const t = useTranslations('tradeIn.pages');
+  const tc = useTranslations('common');
   const [form, setForm] = useState<TemplateForm | null>(null);
   const [saved, setSaved] = useState<string>('');
   const [isSaving, setIsSaving] = useState(false);
@@ -64,14 +68,14 @@ function TemplatesCard({ getToken, onError }: PagesTabProps) {
         setSaved(JSON.stringify(loaded));
       })
       .catch((err: unknown) => {
-        if (!cancelled) onError(message(err, 'Failed to load the page templates'));
+        if (!cancelled) onError(message(err, t('templatesLoadFailed')));
       });
     return () => {
       cancelled = true;
     };
-  }, [getToken, onError]);
+  }, [getToken, onError, t]);
 
-  if (!form) return <Card><p className="text-sm text-gray-500">Loading…</p></Card>;
+  if (!form) return <Card><p className="text-sm text-gray-500">{tc('loading')}</p></Card>;
   const isDirty = JSON.stringify(form) !== saved;
 
   const save = async () => {
@@ -94,7 +98,7 @@ function TemplatesCard({ getToken, onError }: PagesTabProps) {
       setForm(loaded);
       setSaved(JSON.stringify(loaded));
     } catch (err) {
-      onError(message(err, 'Failed to save the page templates'));
+      onError(message(err, t('templatesSaveFailed')));
     } finally {
       setIsSaving(false);
     }
@@ -104,35 +108,34 @@ function TemplatesCard({ getToken, onError }: PagesTabProps) {
     <Card>
       <div className="space-y-4">
         <div>
-          <h2 className="text-base font-semibold text-gray-900">Templates</h2>
+          <h2 className="text-base font-semibold text-gray-900">{t('templates')}</h2>
           <p className="text-sm text-gray-600">
-            Every device&apos;s trade-in page uses these unless the device has its own text below. Saving re-syncs every
-            priced device&apos;s entry.
+            {t('templatesHint')}
           </p>
           <PlaceholderHint />
         </div>
         <div>
-          <span id="pages-template-description" className="block text-sm font-medium text-gray-700 mb-1">Description</span>
+          <span id="pages-template-description" className="block text-sm font-medium text-gray-700 mb-1">{t('description')}</span>
           <RichTextEditor labelledBy="pages-template-description" value={form.descriptionTemplate} onChange={(html) => setForm({ ...form, descriptionTemplate: html })} />
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1" htmlFor="seo-title-template">SEO title</label>
+          <label className="block text-sm font-medium text-gray-700 mb-1" htmlFor="seo-title-template">{t('seoTitle')}</label>
           <input id="seo-title-template" type="text" maxLength={500} value={form.seoTitleTemplate} onChange={(e) => setForm({ ...form, seoTitleTemplate: e.target.value })} className={inputClass} placeholder="Sälj din {entity_name} – få upp till {max_price}" />
         </div>
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1" htmlFor="seo-description-template">SEO description</label>
+          <label className="block text-sm font-medium text-gray-700 mb-1" htmlFor="seo-description-template">{t('seoDescription')}</label>
           <textarea id="seo-description-template" maxLength={500} rows={2} value={form.seoDescriptionTemplate} onChange={(e) => setForm({ ...form, seoDescriptionTemplate: e.target.value })} className={inputClass} />
         </div>
         <div className="border-t pt-4">
           <FaqEditor
             items={form.faq}
             onChange={(faq) => setForm({ ...form, faq })}
-            hint="Shown on every trade-in page. Answers can use simple HTML; both can use the placeholders."
-            questionPlaceholder="Question, e.g. Vad får jag för min {entity_name}?"
+            hint={t('faqHint')}
+            questionPlaceholder={t('faqQuestionPlaceholder', { example: 'Vad får jag för min {entity_name}?' })}
           />
         </div>
         <div className="flex justify-end">
-          <Button onClick={save} disabled={!isDirty || isSaving}>{isSaving ? 'Saving…' : 'Save templates'}</Button>
+          <Button onClick={save} disabled={!isDirty || isSaving}>{isSaving ? t('saving') : t('saveTemplates')}</Button>
         </div>
       </div>
     </Card>
@@ -153,6 +156,7 @@ const toOwnForm = (page: TradeInPage): OwnForm => ({
 
 /** One device's own texts, and its page as the store gets it. */
 function DevicePageCard({ getToken, onError }: PagesTabProps) {
+  const t = useTranslations('tradeIn.pages');
   const [entityId, setEntityId] = useState('');
   const [page, setPage] = useState<TradeInPage | null>(null);
   const [form, setForm] = useState<OwnForm | null>(null);
@@ -172,7 +176,7 @@ function DevicePageCard({ getToken, onError }: PagesTabProps) {
     try {
       show(await tradeInApi.getPage(token, id));
     } catch (err) {
-      onError(message(err, 'Failed to load the device’s page'));
+      onError(message(err, t('pageLoadFailed')));
     }
   };
 
@@ -189,7 +193,7 @@ function DevicePageCard({ getToken, onError }: PagesTabProps) {
         }),
       );
     } catch (err) {
-      onError(message(err, 'Failed to save the device’s texts'));
+      onError(message(err, t('pageSaveFailed')));
     } finally {
       setIsSaving(false);
     }
@@ -201,44 +205,45 @@ function DevicePageCard({ getToken, onError }: PagesTabProps) {
     <Card>
       <div className="space-y-4">
         <div>
-          <h2 className="text-base font-semibold text-gray-900">A device&apos;s own text</h2>
+          <h2 className="text-base font-semibold text-gray-900">{t('ownText')}</h2>
           <p className="text-sm text-gray-600">
-            Optional. A filled field replaces the template for this device only; leave it empty to use the template.
+            {t('ownTextHint')}
           </p>
         </div>
         <div className="max-w-md">
-          <EntityPicker value={entityId} onChange={(entity) => choose(entity?.id ?? '')} placeholder="Choose a device..." />
+          <label htmlFor="pages-device-picker" className="sr-only">{t('device')}</label>
+          <EntityPicker id="pages-device-picker" value={entityId} onChange={(entity) => choose(entity?.id ?? '')} placeholder={t('chooseDevice')} />
         </div>
 
         {form && page && (
           <>
             <div>
-              <span id="pages-device-description" className="block text-sm font-medium text-gray-700 mb-1">Description</span>
+              <span id="pages-device-description" className="block text-sm font-medium text-gray-700 mb-1">{t('description')}</span>
               <RichTextEditor labelledBy="pages-device-description" value={form.description} onChange={(html) => setForm({ ...form, description: html })} />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1" htmlFor="own-seo-title">SEO title</label>
-              <input id="own-seo-title" type="text" maxLength={500} value={form.seoTitle} onChange={(e) => setForm({ ...form, seoTitle: e.target.value })} className={inputClass} placeholder="Empty: the template" />
+              <label className="block text-sm font-medium text-gray-700 mb-1" htmlFor="own-seo-title">{t('seoTitle')}</label>
+              <input id="own-seo-title" type="text" maxLength={500} value={form.seoTitle} onChange={(e) => setForm({ ...form, seoTitle: e.target.value })} className={inputClass} placeholder={t('emptyUsesTemplate')} />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1" htmlFor="own-seo-description">SEO description</label>
-              <textarea id="own-seo-description" maxLength={500} rows={2} value={form.seoDescription} onChange={(e) => setForm({ ...form, seoDescription: e.target.value })} className={inputClass} placeholder="Empty: the template" />
+              <label className="block text-sm font-medium text-gray-700 mb-1" htmlFor="own-seo-description">{t('seoDescription')}</label>
+              <textarea id="own-seo-description" maxLength={500} rows={2} value={form.seoDescription} onChange={(e) => setForm({ ...form, seoDescription: e.target.value })} className={inputClass} placeholder={t('emptyUsesTemplate')} />
             </div>
             <div className="flex justify-end">
-              <Button onClick={save} disabled={!isDirty || isSaving}>{isSaving ? 'Saving…' : 'Save'}</Button>
+              <Button onClick={save} disabled={!isDirty || isSaving}>{isSaving ? t('saving') : t('save')}</Button>
             </div>
 
             <div className="border-t pt-4 space-y-2 text-sm">
-              <h3 className="font-semibold text-gray-800">On the store</h3>
+              <h3 className="font-semibold text-gray-800">{t('onStore')}</h3>
               {page.page === null ? (
-                <p className="text-amber-700">This device has no base price, so it has no trade-in page.</p>
+                <p className="text-amber-700">{t('noBasePrice')}</p>
               ) : (
                 <dl className="space-y-2">
-                  <div><dt className="text-gray-500">SEO title</dt><dd>{page.page.seoTitle ?? '–'}</dd></div>
-                  <div><dt className="text-gray-500">SEO description</dt><dd>{page.page.seoDescription ?? '–'}</dd></div>
-                  <div><dt className="text-gray-500">Description</dt><dd>{page.page.description ? plainText(page.page.description) : '–'}</dd></div>
+                  <div><dt className="text-gray-500">{t('seoTitle')}</dt><dd>{page.page.seoTitle ?? '–'}</dd></div>
+                  <div><dt className="text-gray-500">{t('seoDescription')}</dt><dd>{page.page.seoDescription ?? '–'}</dd></div>
+                  <div><dt className="text-gray-500">{t('description')}</dt><dd>{page.page.description ? plainText(page.page.description) : '–'}</dd></div>
                   <div>
-                    <dt className="text-gray-500">FAQ</dt>
+                    <dt className="text-gray-500">{t('faq')}</dt>
                     <dd>
                       {page.page.faq.length === 0 ? '–' : (
                         <ul className="list-disc pl-5">

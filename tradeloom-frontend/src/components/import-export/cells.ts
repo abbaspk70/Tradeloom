@@ -47,6 +47,8 @@ const CSV_ERRORS = {
   notServiceId: 'Row {row}: ID "{value}" is not a service id',
   notJson: 'Row {row}: {column} is not valid JSON',
   needsColumns: 'The CSV needs the columns {columns}',
+  needsOneOfColumns: 'The CSV needs one of the columns {columns}',
+  noEntity: 'Row {row}: no entity',
 } as const;
 export type CsvErrorKey = keyof typeof CSV_ERRORS;
 export type CsvErrorValues = Record<string, string | number>;

@@ -61,11 +61,22 @@ export function questionToForm(question: TradeInQuestion): QuestionForm {
   };
 }
 
-/** A percentage typed as "35", "12,5" or "12.5"; throws naming where it is. */
-export function readPercent(text: string, where: string): number {
+/** A percentage the form cannot read: the answer (empty: unnamed), the entity it is for, and the text */
+export class PercentError extends Error {
+  constructor(
+    readonly answer: string,
+    readonly entity: string | null,
+    readonly value: string,
+  ) {
+    super(`${answer || 'An answer'}${entity ? ` on ${entity}` : ''}: "${value}" is not a percentage from 0 to 100`);
+  }
+}
+
+/** A percentage typed as "35", "12,5" or "12.5"; throws a PercentError naming where it is. */
+export function readPercent(text: string, answer: string, entity: string | null = null): number {
   const value = Number(text.trim().replace(',', '.'));
   if (!text.trim() || !Number.isFinite(value) || value < 0 || value > 100) {
-    throw new Error(`${where}: "${text}" is not a percentage from 0 to 100`);
+    throw new PercentError(answer, entity, text);
   }
   return value;
 }
@@ -78,7 +89,7 @@ export function formToPayload(form: QuestionForm): UpdateTradeInQuestionData {
     appliesToAll: form.appliesToAll,
     entityIds: form.appliesToAll ? [] : form.entities.map((e) => e.id),
     answers: form.answers.map((answer) => {
-      const name = answer.label.trim() || 'An answer';
+      const name = answer.label.trim();
       return {
         ...(answer.id && { id: answer.id }),
         label: answer.label.trim(),
@@ -87,13 +98,16 @@ export function formToPayload(form: QuestionForm): UpdateTradeInQuestionData {
         entityIds: answer.appliesToAll ? [] : answer.entities.map((e) => e.id),
         deductions: answer.deductions.map((d) => ({
           entityId: d.entity.id,
-          deductionPercent: readPercent(d.percent, `${name} on ${d.entity.name}`),
+          deductionPercent: readPercent(d.percent, name, d.entity.name),
         })),
       };
     }),
   };
 }
 
-/** "Everywhere" or the entities' names, for the list. */
-export const whereLabel = (appliesToAll: boolean, entities: TradeInEntityRef[]) =>
-  appliesToAll ? 'All entities' : entities.length ? entities.map((e) => e.name).join(', ') : 'No entity chosen';
+/** "Everywhere" or the entities' names, for the list; `words` in the reader's language */
+export const whereLabel = (
+  appliesToAll: boolean,
+  entities: TradeInEntityRef[],
+  words: { all: string; none: string },
+) => (appliesToAll ? words.all : entities.length ? entities.map((e) => e.name).join(', ') : words.none);

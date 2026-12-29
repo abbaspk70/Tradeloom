@@ -19,6 +19,7 @@ import {
   pageArgs,
   sumMoney,
   toPage,
+  apiError,
 } from '@app/shared';
 import type {
   CreateTradeInRequestDto,
@@ -182,7 +183,7 @@ export class TradeInRequestService {
       }),
       this.retention(),
     ]);
-    if (!row) throw new NotFoundException('Trade-in request not found');
+    if (!row) throw new NotFoundException(apiError('tradeInRequestNotFound'));
     return this.toResponse(row, retention.tradeInClosedMonths);
   }
 
@@ -196,7 +197,7 @@ export class TradeInRequestService {
     const unknown = dto.devices?.find((d) => !deviceIds.has(d.id));
     if (unknown) {
       throw new BadRequestException(
-        `Device ${unknown.id} is not part of this request`,
+        apiError('tradeInDeviceNotInRequest', { id: unknown.id }),
       );
     }
 
@@ -240,7 +241,8 @@ export class TradeInRequestService {
     const { count } = await this.prisma.tradeInRequest.deleteMany({
       where: { id, tenantId },
     });
-    if (count === 0) throw new NotFoundException('Trade-in request not found');
+    if (count === 0)
+      throw new NotFoundException(apiError('tradeInRequestNotFound'));
     this.logger.log({ event: 'trade_in_request_deleted', tenantId, id });
     return { success: true };
   }
@@ -420,9 +422,7 @@ export class TradeInRequestService {
       return null;
     }
     if (!existing.email) {
-      throw new BadRequestException(
-        'The customer cannot be notified: the request has no e-mail address',
-      );
+      throw new BadRequestException(apiError('tradeInNoEmail'));
     }
     const finalPrices = new Map(
       existing.devices.map((device) => [device.id, device.finalPrice]),
@@ -434,16 +434,12 @@ export class TradeInRequestService {
       (TRADE_IN_FINAL_PRICE_STATUSES as readonly string[]).includes(status) &&
       [...finalPrices.values()].some((price) => price === null)
     ) {
-      throw new BadRequestException(
-        'Enter a final price for every device before notifying the customer',
-      );
+      throw new BadRequestException(apiError('tradeInFinalPricesMissing'));
     }
     const returnMethod =
       dto.returnMethod === undefined ? existing.returnMethod : dto.returnMethod;
     if (status === 'returned' && !returnMethod) {
-      throw new BadRequestException(
-        'Choose how the device goes back (by post or collected in the shop) before notifying the customer',
-      );
+      throw new BadRequestException(apiError('tradeInReturnMethodMissing'));
     }
     return status;
   }

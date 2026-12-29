@@ -2,19 +2,11 @@
 
 import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { useTranslations } from 'use-intl';
 import { API_TOKEN_SCOPES, OAUTH_REFRESH_TOKEN_DAYS, toggleScope, type ApiTokenScope } from '@tradeloom/contracts';
 import { useAuth } from '@/contexts/AuthContext';
 import { oauthApi, ApiError } from '@/lib/api';
 import type { OAuthClient } from '@/types';
-
-const SCOPE_TEXT: Record<ApiTokenScope, string> = {
-  'content:read': 'Read your pages, entities, services and the store’s product counts',
-  'pages:draft': 'Draft page changes (new pages, texts, order, collection rules)',
-  'entities:draft': 'Draft new entities (name, parent, type, image, attribute values)',
-  'services:draft': 'Draft service changes (texts, availability, times, custom fields; service types and options)',
-  'prices:draft': 'Draft price and campaign changes too',
-  'tradein:draft': 'Draft trade-in prices (what you pay per device and size) and trade-in page texts',
-};
 
 /**
  * The hosted connector's consent page (docs/design/content-agent.md 4a). Claude's
@@ -30,6 +22,8 @@ export default function ConnectClaudePage() {
 }
 
 function ConnectClaude() {
+  const t = useTranslations('connectClaude');
+  const tc = useTranslations('common');
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user, isLoading, getToken } = useAuth();
@@ -43,7 +37,7 @@ function ConnectClaude() {
   }));
   const complete = !!(request.clientId && request.redirectUri && request.codeChallenge);
   const [client, setClient] = useState<OAuthClient | null>(null);
-  const [error, setError] = useState(complete ? '' : 'This sign-in link is incomplete. Start connecting from Claude again.');
+  const [error, setError] = useState(complete ? '' : t('incomplete'));
   // What Claude asked for (everything when it names nothing known), but prices and
   // trade-in prices only when the person ticks them: changing prices is a choice, not a default
   const [scopes, setScopes] = useState<ApiTokenScope[]>(() => {
@@ -70,12 +64,12 @@ function ConnectClaude() {
         if (!cancelled) setClient(data);
       })
       .catch((err: unknown) => {
-        if (!cancelled) setError(err instanceof ApiError ? err.message : 'The app asking to connect is unknown');
+        if (!cancelled) setError(err instanceof ApiError ? err.message : t('unknownApp'));
       });
     return () => {
       cancelled = true;
     };
-  }, [complete, request.clientId]);
+  }, [complete, request.clientId, t]);
 
   const answer = async (approved: boolean) => {
     const token = getToken();
@@ -94,7 +88,7 @@ function ConnectClaude() {
       });
       window.location.assign(redirectUrl);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'The answer could not be sent');
+      setError(err instanceof ApiError ? err.message : t('sendFailed'));
       setIsSending(false);
     }
   };
@@ -106,17 +100,17 @@ function ConnectClaude() {
       <div className="max-w-md w-full space-y-6">
         {error ? (
           <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded">
-            <h1 className="text-lg font-medium">Claude cannot be connected</h1>
+            <h1 className="text-lg font-medium">{t('cannotConnect')}</h1>
             <p className="mt-2 text-sm">{error}</p>
           </div>
         ) : !client || !user ? (
-          <p className="text-center text-sm text-gray-500">Loading…</p>
+          <p className="text-center text-sm text-gray-500">{tc('loading')}</p>
         ) : (
           <div className="bg-white shadow rounded-lg p-6 space-y-5">
             <div>
-              <h1 className="text-2xl font-extrabold text-gray-900">Connect {client.clientName}</h1>
+              <h1 className="text-2xl font-extrabold text-gray-900">{t('title', { app: client.clientName })}</h1>
               <p className="mt-2 text-sm text-gray-600">
-                {client.clientName} asks to work in Tradeloom as you ({user.email}). It may:
+                {t('asks', { app: client.clientName, email: user.email })}
               </p>
             </div>
             <div className="space-y-3">
@@ -132,14 +126,12 @@ function ConnectClaude() {
                     disabled={scope === 'content:read'}
                     onChange={() => toggle(scope)}
                   />
-                  <span>{SCOPE_TEXT[scope]}</span>
+                  <span>{t(`scope.${scope}`)}</span>
                 </label>
               ))}
             </div>
             <p className="text-xs text-gray-500">
-              Drafts wait for an admin to approve them in Tradeloom → Drafts; nothing changes until then. It cannot
-              approve drafts, delete, sync or change settings. The connection is listed under Settings → API
-              tokens, where an admin can revoke it; unused for {OAUTH_REFRESH_TOKEN_DAYS} days, it ends by itself.
+              {t('rules', { days: OAUTH_REFRESH_TOKEN_DAYS })}
             </p>
             <div className="flex gap-3">
               <button
@@ -148,7 +140,7 @@ function ConnectClaude() {
                 onClick={() => void answer(true)}
                 className="flex-1 py-2 px-4 rounded-md text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50"
               >
-                Allow
+                {t('allow')}
               </button>
               <button
                 type="button"
@@ -156,7 +148,7 @@ function ConnectClaude() {
                 onClick={() => void answer(false)}
                 className="flex-1 py-2 px-4 rounded-md text-sm font-medium text-gray-700 bg-white border border-gray-300 hover:bg-gray-50 disabled:opacity-50"
               >
-                Deny
+                {t('deny')}
               </button>
             </div>
           </div>

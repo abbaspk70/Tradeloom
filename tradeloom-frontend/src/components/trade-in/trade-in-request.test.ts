@@ -77,9 +77,10 @@ describe('formToUpdate', () => {
   it('clears an emptied note and refuses a final price that is not a number', () => {
     const noted = { ...request, note: 'old' };
     expect(formToUpdate(noted, { ...requestToForm(noted), note: '  ' })).toEqual({ note: null });
-    expect(formToUpdate(request, { ...requestToForm(request), finalPrices: { d1: 'abc', d2: '2500' } })).toBe(
-      'iPhone 15: the final price is a number of kronor',
-    );
+    expect(formToUpdate(request, { ...requestToForm(request), finalPrices: { d1: 'abc', d2: '2500' } })).toEqual({
+      problem: 'finalPriceNotNumber',
+      device: 'iPhone 15',
+    });
   });
 });
 
@@ -94,7 +95,7 @@ describe('notifying the customer', () => {
 
   it('needs every final price before notifying a final price', () => {
     const form = { ...requestToForm(request), status: 'final_price' as const };
-    expect(formToUpdate(request, form)).toBe('iPhone 15: enter the final price before notifying the customer');
+    expect(formToUpdate(request, form)).toEqual({ problem: 'finalPriceMissing', device: 'iPhone 15' });
     expect(formToUpdate(request, { ...form, notifyCustomer: false })).toEqual({ status: 'final_price' });
     expect(formToUpdate(request, { ...form, finalPrices: { d1: '3100', d2: '2500' } })).toEqual({
       status: 'final_price',
@@ -105,7 +106,7 @@ describe('notifying the customer', () => {
 
   it('needs the return method before notifying a return, and sends the note to the customer', () => {
     const form = { ...requestToForm(request), status: 'returned' as const, customerNote: 'Spricka' };
-    expect(formToUpdate(request, form)).toBe('Choose how the device goes back before notifying the customer');
+    expect(formToUpdate(request, form)).toEqual({ problem: 'returnMethodMissing' });
     expect(formToUpdate(request, { ...form, returnMethod: 'pickup' })).toEqual({
       status: 'returned',
       notifyCustomer: true,

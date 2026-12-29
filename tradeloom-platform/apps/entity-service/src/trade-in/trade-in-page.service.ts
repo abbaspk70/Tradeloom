@@ -5,6 +5,7 @@ import {
   htmlOrNull,
   loadTradeInPageTexts,
   tradeInDeviceIds,
+  apiError,
 } from '@app/shared';
 import type {
   FaqItem,
@@ -104,7 +105,7 @@ export class TradeInPageService {
         _max: { price: true },
       }),
     ]);
-    if (!entity) throw new NotFoundException('Entity not found');
+    if (!entity) throw new NotFoundException(apiError('entityNotFound'));
     const maxPrice = highest._max.price;
     return {
       own: {
@@ -134,7 +135,7 @@ export class TradeInPageService {
       where: { id: entityId, tenantId },
       select: { id: true },
     });
-    if (!entity) throw new NotFoundException('Entity not found');
+    if (!entity) throw new NotFoundException(apiError('entityNotFound'));
     const texts = {
       description: htmlOrNull(dto.description),
       seoTitle: textOrNull(dto.seoTitle),

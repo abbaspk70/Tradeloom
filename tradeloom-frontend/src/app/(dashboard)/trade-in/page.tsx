@@ -2,6 +2,7 @@
 
 import { Suspense, useCallback, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
+import { useTranslations } from 'use-intl';
 import { useAuth } from '@/contexts/AuthContext';
 import { PageHeader } from '@/components/ui';
 import { QuestionsTab } from '@/components/trade-in/QuestionsTab';
@@ -10,27 +11,24 @@ import { PreviewTab } from '@/components/trade-in/PreviewTab';
 import { RequestsTab } from '@/components/trade-in/RequestsTab';
 import { PagesTab } from '@/components/trade-in/PagesTab';
 
-const TABS = [
-  { id: 'requests', name: 'Requests' },
-  { id: 'questions', name: 'Questions' },
-  { id: 'prices', name: 'Base prices' },
-  { id: 'pages', name: 'Pages' },
-  { id: 'preview', name: 'Preview' },
-] as const;
-type TabId = (typeof TABS)[number]['id'];
+const TABS = ['requests', 'questions', 'prices', 'pages', 'preview'] as const;
+type TabId = (typeof TABS)[number];
 
-const isTab = (id: string | null): id is TabId => TABS.some((t) => t.id === id);
+const isTab = (id: string | null): id is TabId => TABS.some((tab) => tab === id);
 
 // Trade-in: what the shop pays for a device (docs/design/trade-in.md)
 export default function TradeInPage() {
+  const tc = useTranslations('common');
   return (
-    <Suspense fallback={<p className="text-sm text-gray-500">Loading…</p>}>
+    <Suspense fallback={<p className="text-sm text-gray-500">{tc('loading')}</p>}>
       <TradeInTabs />
     </Suspense>
   );
 }
 
 function TradeInTabs() {
+  const t = useTranslations('tradeIn');
+  const tc = useTranslations('common');
   const { getToken } = useAuth();
   // ?tab=questions opens a tab (the dashboard's setup checklist links there); otherwise Requests
   const searchParams = useSearchParams();
@@ -44,25 +42,27 @@ function TradeInTabs() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Trade-in"
-        description="What you pay for a device: its base price (per value of the trade-in price attribute, e.g. storage), minus a percentage for each answer the customer gives. Requests are the sale baskets customers send from the store."
+        title={t('title')}
+        description={t('description')}
       />
 
       {error && (
         <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">
           {error}
-          <button type="button" aria-label="Dismiss" onClick={() => setError(null)} className="ml-2 text-red-500 hover:text-red-700">×</button>
+          <button type="button" aria-label={tc('dismiss')} onClick={() => setError(null)} className="ml-2 text-red-500 hover:text-red-700">×</button>
         </div>
       )}
 
       <div className="border-b border-gray-200 flex gap-6">
-        {TABS.map((t) => (
+        {TABS.map((id) => (
           <button
-            key={t.id}
-            onClick={() => setTab(t.id)}
-            className={`pb-2 text-sm font-medium border-b-2 -mb-px ${tab === t.id ? 'border-indigo-600 text-indigo-700' : 'border-transparent text-gray-500 hover:text-gray-700'}`}
+            key={id}
+            type="button"
+            aria-pressed={tab === id}
+            onClick={() => setTab(id)}
+            className={`pb-2 text-sm font-medium border-b-2 -mb-px ${tab === id ? 'border-indigo-600 text-indigo-700' : 'border-transparent text-gray-500 hover:text-gray-700'}`}
           >
-            {t.name}
+            {t(`tabs.${id}`)}
           </button>
         ))}
       </div>

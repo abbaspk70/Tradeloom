@@ -1,3 +1,4 @@
+import { apiError } from '@app/shared';
 import { ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 
@@ -21,6 +22,6 @@ export async function refuseUnassignPricedSizes(
   if (priced.length === 0) return;
   const labels = priced.map((row) => row.attributeValue?.label).join(', ');
   throw new ConflictException(
-    `The device has trade-in prices for ${labels}. Remove those prices (Trade-in → Base prices) before unassigning those values.`,
+    apiError('tradeInPricedSizes', { sizes: labels }),
   );
 }

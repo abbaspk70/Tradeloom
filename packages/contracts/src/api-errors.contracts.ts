@@ -191,6 +191,22 @@ export const API_ERRORS = {
   changeSetDecided: 'The change set is {status}',
   pricesNotAllowed:
     'This connection may not change prices: {drafts}. Leave the price fields out, or ask the person to connect again with price changes allowed.',
+
+  // Trade-in
+  tradeInQuestionNotFound: 'Trade-in question not found',
+  tradeInQuestionKeyTaken:
+    'A trade-in question with key "{key}" already exists',
+  tradeInAnswersNotOnQuestion: 'Answers not on this question: {answers}',
+  tradeInPricedSizes:
+    'The device has trade-in prices for {sizes}. Remove those prices (Trade-in → Base prices) before unassigning those values.',
+  tradeInRequestNotFound: 'Trade-in request not found',
+  tradeInDeviceNotInRequest: 'Device {id} is not part of this request',
+  tradeInNoEmail:
+    'The customer cannot be notified: the request has no e-mail address',
+  tradeInFinalPricesMissing:
+    'Enter a final price for every device before notifying the customer',
+  tradeInReturnMethodMissing:
+    'Choose how the device goes back (by post or collected in the shop) before notifying the customer',
 } as const;
 
 export type ApiErrorCode = keyof typeof API_ERRORS;

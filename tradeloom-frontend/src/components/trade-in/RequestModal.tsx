@@ -1,12 +1,12 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'use-intl';
 import { tradeInApi } from '@/lib/api';
 import { Button, Modal } from '@/components/ui';
 import {
-  PAYOUT_LABELS,
-  RETURN_METHOD_LABELS,
-  STATUS_LABELS,
+  REQUEST_STATUSES,
+  RETURN_METHODS,
   canNotify,
   formToUpdate,
   formatKr,
@@ -15,7 +15,9 @@ import {
 } from './trade-in-request';
 import { RequestEmails } from './RequestEmails';
 import { TRADE_IN_CUSTOMER_NOTE_MAX_LENGTH } from '@tradeloom/contracts';
-import type { TradeInRequest, TradeInRequestStatus, TradeInReturnMethod } from '@/types';
+import { useLocaleTag } from '@/i18n/use-locale-tag';
+import { SHOP_TIME_ZONE } from '@/lib/shop-time';
+import type { TradeInRequest, TradeInRequestStatus } from '@/types';
 
 interface RequestModalProps {
   id: string;
@@ -27,12 +29,14 @@ interface RequestModalProps {
 }
 
 const message = (err: unknown, fallback: string) => (err instanceof Error ? err.message : fallback);
-const STATUSES = Object.keys(STATUS_LABELS) as TradeInRequestStatus[];
-const RETURN_METHODS = Object.keys(RETURN_METHOD_LABELS) as TradeInReturnMethod[];
-const formatDate = (iso: string) => new Date(iso).toLocaleDateString('sv-SE');
 
 /** One request: the customer, how to pay, each device as described; status, final prices and a note. */
 export function RequestModal({ id, getToken, onError, onClose, onChanged }: RequestModalProps) {
+  const t = useTranslations('tradeIn');
+  const tc = useTranslations('common');
+  const localeTag = useLocaleTag();
+  const formatDate = (iso: string) => new Date(iso).toLocaleDateString(localeTag, { timeZone: SHOP_TIME_ZONE });
+  const kr = (amount: number) => formatKr(amount, localeTag);
   const [request, setRequest] = useState<TradeInRequest | null>(null);
   const [form, setForm] = useState<RequestForm | null>(null);
   const [busy, setBusy] = useState<'save' | 'delete' | null>(null);
@@ -51,20 +55,20 @@ export function RequestModal({ id, getToken, onError, onClose, onChanged }: Requ
       })
       .catch((err: unknown) => {
         if (cancelled) return;
-        onError(message(err, 'Failed to load the request'));
+        onError(message(err, t('request.loadFailed')));
         onClose();
       });
     return () => {
       cancelled = true;
     };
-  }, [getToken, id, onClose, onError]);
+  }, [getToken, id, onClose, onError, t]);
 
   const save = () => {
     const token = getToken();
     if (!token || !request || !form) return;
     const update = formToUpdate(request, form);
-    if (typeof update === 'string') {
-      setFormError(update);
+    if ('problem' in update) {
+      setFormError(t(`requestForm.${update.problem}`, { device: update.device ?? '' }));
       return;
     }
     setFormError(null);
@@ -76,14 +80,14 @@ export function RequestModal({ id, getToken, onError, onClose, onChanged }: Requ
         setForm(requestToForm(saved));
         onChanged();
       })
-      .catch((err: unknown) => setFormError(message(err, 'Failed to save the request')))
+      .catch((err: unknown) => setFormError(message(err, t('request.saveFailed'))))
       .finally(() => setBusy(null));
   };
 
   const remove = () => {
     const token = getToken();
     if (!token || !request) return;
-    if (!confirm(`Delete request ${request.number} and everything in it? This cannot be undone.`)) return;
+    if (!confirm(t('request.confirmDelete', { number: request.number }))) return;
     setBusy('delete');
     tradeInApi
       .deleteRequest(token, id)
@@ -92,29 +96,29 @@ export function RequestModal({ id, getToken, onError, onClose, onChanged }: Requ
         onClose();
       })
       .catch((err: unknown) => {
-        setFormError(message(err, 'Failed to delete the request'));
+        setFormError(message(err, t('request.deleteFailed')));
         setBusy(null);
       });
   };
 
-  const title = request ? `Trade-in request ${request.number}` : 'Trade-in request';
+  const title = request ? t('request.title', { number: request.number }) : t('request.titleLoading');
   return (
     <Modal isOpen onClose={onClose} title={title} size="3xl">
       {!request || !form ? (
-        <p className="text-sm text-gray-500">Loading…</p>
+        <p className="text-sm text-gray-500">{tc('loading')}</p>
       ) : (
         <div className="space-y-6 text-sm">
           <div className="text-gray-600">
-            Received {new Date(request.createdAt).toLocaleString('sv-SE')}
-            {request.erasesAt && <> · personal data is erased on {formatDate(request.erasesAt)}</>}
-            {request.erasedAt && <> · personal data erased on {formatDate(request.erasedAt)}</>}
+            {t('request.received', { date: new Date(request.createdAt).toLocaleString(localeTag, { timeZone: SHOP_TIME_ZONE }) })}
+            {request.erasesAt && <> · {t('request.erasesOn', { date: formatDate(request.erasesAt) })}</>}
+            {request.erasedAt && <> · {t('request.erasedOn', { date: formatDate(request.erasedAt) })}</>}
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <section className="space-y-1">
-              <h3 className="font-medium text-gray-900">Customer</h3>
+              <h3 className="font-medium text-gray-900">{t('request.customer')}</h3>
               {request.erasedAt ? (
-                <p className="text-gray-500 italic">Erased</p>
+                <p className="text-gray-500 italic">{t('request.erased')}</p>
               ) : (
                 <>
                   <p>{request.customerName}</p>
@@ -128,30 +132,30 @@ export function RequestModal({ id, getToken, onError, onClose, onChanged }: Requ
                     {request.street}, {request.postalCode} {request.city}
                   </p>
                   {request.shopifyCustomerId && (
-                    <p className="text-xs text-gray-500">Store customer {request.shopifyCustomerId}</p>
+                    <p className="text-xs text-gray-500">{t('request.storeCustomer', { id: request.shopifyCustomerId })}</p>
                   )}
                 </>
               )}
             </section>
             <section className="space-y-1">
-              <h3 className="font-medium text-gray-900">Payout: {PAYOUT_LABELS[request.payoutMethod]}</h3>
-              {request.payout?.swishNumber && <p>Swish number {request.payout.swishNumber}</p>}
+              <h3 className="font-medium text-gray-900">{t('request.payout', { method: t(`payout.${request.payoutMethod}`) })}</h3>
+              {request.payout?.swishNumber && <p>{t('request.swishNumber', { number: request.payout.swishNumber })}</p>}
               {request.payout?.clearingNumber && (
                 <p>
-                  Clearing {request.payout.clearingNumber}, account {request.payout.accountNumber}
+                  {t('request.account', { clearing: request.payout.clearingNumber, account: request.payout.accountNumber ?? '' })}
                 </p>
               )}
               {request.payoutMethod === 'store_credit' && (
-                <p className="text-gray-600">Issue a gift card in Shopify when the request is paid.</p>
+                <p className="text-gray-600">{t('request.giftCard')}</p>
               )}
               {request.erasedAt && request.payoutMethod !== 'store_credit' && (
-                <p className="text-gray-500 italic">Erased</p>
+                <p className="text-gray-500 italic">{t('request.erased')}</p>
               )}
             </section>
           </div>
 
           <section className="space-y-3">
-            <h3 className="font-medium text-gray-900">Devices</h3>
+            <h3 className="font-medium text-gray-900">{t('request.devices')}</h3>
             {request.devices.map((device) => (
               <div key={device.id} className="border border-gray-200 rounded-lg p-3 space-y-2">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -166,7 +170,7 @@ export function RequestModal({ id, getToken, onError, onClose, onChanged }: Requ
                     ))}
                   </div>
                   <div className="text-gray-600">
-                    Base {formatKr(device.basePrice)} · offer <strong>{formatKr(device.offer)}</strong>
+                    {t.rich('request.baseOffer', { base: kr(device.basePrice), offer: kr(device.offer), strong: (chunks) => <strong>{chunks}</strong> })}
                   </div>
                 </div>
                 <ul className="text-gray-700 space-y-0.5">
@@ -178,7 +182,7 @@ export function RequestModal({ id, getToken, onError, onClose, onChanged }: Requ
                   ))}
                 </ul>
                 <label className="flex items-center gap-2">
-                  <span className="text-gray-700">Final price</span>
+                  <span className="text-gray-700">{t('request.finalPrice')}</span>
                   <input
                     type="text"
                     inputMode="numeric"
@@ -186,7 +190,7 @@ export function RequestModal({ id, getToken, onError, onClose, onChanged }: Requ
                     onChange={(e) =>
                       setForm({ ...form, finalPrices: { ...form.finalPrices, [device.id]: e.target.value } })
                     }
-                    placeholder="after checking"
+                    placeholder={t('request.finalPricePlaceholder')}
                     className="w-32 px-2 py-1 border border-gray-300 rounded"
                   />
                   <span className="text-gray-600">kr</span>
@@ -194,11 +198,11 @@ export function RequestModal({ id, getToken, onError, onClose, onChanged }: Requ
               </div>
             ))}
             <p className="text-gray-700">
-              Offer total <strong>{formatKr(request.offerTotal)}</strong>
+              {t.rich('request.offerTotal', { offer: kr(request.offerTotal), strong: (chunks) => <strong>{chunks}</strong> })}
               {request.finalTotal !== null && (
                 <>
                   {' '}
-                  · final total <strong>{formatKr(request.finalTotal)}</strong>
+                  · {t.rich('request.finalTotal', { total: kr(request.finalTotal), strong: (chunks) => <strong>{chunks}</strong> })}
                 </>
               )}
             </p>
@@ -207,22 +211,22 @@ export function RequestModal({ id, getToken, onError, onClose, onChanged }: Requ
           <section className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <label className="block space-y-1">
-                <span className="block font-medium text-gray-900">Status</span>
+                <span className="block font-medium text-gray-900">{t('request.status')}</span>
                 <select
                   value={form.status}
                   onChange={(e) => setForm({ ...form, status: e.target.value as TradeInRequestStatus })}
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg"
                 >
-                  {STATUSES.map((s) => (
+                  {REQUEST_STATUSES.map((s) => (
                     <option key={s} value={s}>
-                      {STATUS_LABELS[s]}
+                      {t(`status.${s}`)}
                     </option>
                   ))}
                 </select>
               </label>
               {form.status === 'returned' && (
                 <fieldset className="space-y-1">
-                  <legend className="text-gray-700">How does the device go back?</legend>
+                  <legend className="text-gray-700">{t('request.howBack')}</legend>
                   {RETURN_METHODS.map((method) => (
                     <label key={method} className="flex items-center gap-2">
                       <input
@@ -231,7 +235,7 @@ export function RequestModal({ id, getToken, onError, onClose, onChanged }: Requ
                         checked={form.returnMethod === method}
                         onChange={() => setForm({ ...form, returnMethod: method })}
                       />
-                      {RETURN_METHOD_LABELS[method]}
+                      {t(`returnMethod.${method}`)}
                     </label>
                   ))}
                 </fieldset>
@@ -245,9 +249,9 @@ export function RequestModal({ id, getToken, onError, onClose, onChanged }: Requ
                     onChange={(e) => setForm({ ...form, notifyCustomer: e.target.checked })}
                   />
                   <span>
-                    Notify the customer by email
+                    {t('request.notify')}
                     <span className="block text-xs text-gray-500">
-                      Sent once per status; untick to correct a status without an email.
+                      {t('request.notifyHint')}
                     </span>
                   </span>
                 </label>
@@ -255,19 +259,19 @@ export function RequestModal({ id, getToken, onError, onClose, onChanged }: Requ
             </div>
             <div className="space-y-3">
               <label className="block space-y-1">
-                <span className="block font-medium text-gray-900">Note to the customer</span>
+                <span className="block font-medium text-gray-900">{t('request.customerNote')}</span>
                 <textarea
                   value={form.customerNote}
                   onChange={(e) => setForm({ ...form, customerNote: e.target.value })}
                   rows={2}
                   maxLength={TRADE_IN_CUSTOMER_NOTE_MAX_LENGTH}
-                  placeholder="Why the final price is lower, e.g. a cracked screen"
+                  placeholder={t('request.customerNotePlaceholder')}
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg"
                 />
-                <span className="block text-xs text-gray-500">In the email when the final price is lower than the offer.</span>
+                <span className="block text-xs text-gray-500">{t('request.customerNoteHint')}</span>
               </label>
               <label className="block space-y-1">
-                <span className="block font-medium text-gray-900">Note (only for the shop)</span>
+                <span className="block font-medium text-gray-900">{t('request.note')}</span>
                 <textarea
                   value={form.note}
                   onChange={(e) => setForm({ ...form, note: e.target.value })}
@@ -285,14 +289,14 @@ export function RequestModal({ id, getToken, onError, onClose, onChanged }: Requ
 
           <div className="flex justify-between gap-2">
             <Button variant="danger" onClick={remove} disabled={busy !== null}>
-              {busy === 'delete' ? 'Deleting…' : 'Delete'}
+              {busy === 'delete' ? t('request.deleting') : t('request.delete')}
             </Button>
             <div className="flex gap-2">
               <Button variant="secondary" onClick={onClose} disabled={busy !== null}>
-                Close
+                {t('request.close')}
               </Button>
               <Button onClick={save} disabled={busy !== null}>
-                {busy === 'save' ? 'Saving…' : 'Save'}
+                {busy === 'save' ? tc('saving') : tc('save')}
               </Button>
             </div>
           </div>

@@ -42,7 +42,6 @@ messages. The first market is Swedish shops.
 
 Draft: [glossary.md](glossary.md) (2026-12-29).
 
-
 One table of the product's terms in English and Swedish (e.g. lead, service type, service,
 option, entity, page, trade-in, hand-off, allowance, knowledge, conversation), with a line
 on what each means. English terms that are unclear or used for two things are fixed here

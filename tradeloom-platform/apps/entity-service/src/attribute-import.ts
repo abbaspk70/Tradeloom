@@ -1,4 +1,4 @@
-import { ATTRIBUTE_KEY_PATTERN } from '@app/shared';
+import { ATTRIBUTE_KEY_PATTERN, importMessage } from '@app/shared';
 import type {
   AttributeImportPlanItem,
   AttributeImportRow,
@@ -94,7 +94,7 @@ function newAttributeName(
   if (!ATTRIBUTE_KEY_PATTERN.test(key)) {
     plan.errors.push({
       row: first,
-      error: `Key "${key}" may hold only lower-case letters, digits and underscores, and starts with a letter`,
+      error: importMessage('attributeKeyInvalid', { key }),
     });
   }
   const chosen: Partial<Record<(typeof SETTING_COLUMNS)[number], NumberedRow>> =
@@ -109,7 +109,13 @@ function newAttributeName(
       } else if (earlier.data[column] !== given) {
         plan.errors.push({
           row: row.row,
-          error: `${column} "${String(given)}" differs from row ${earlier.row} ("${String(earlier.data[column])}") for the new attribute "${key}"`,
+          error: importMessage('attributeDiffers', {
+            column,
+            given: String(given),
+            row: String(earlier.row),
+            earlier: String(earlier.data[column]),
+            key,
+          }),
         });
       }
     }
@@ -118,7 +124,7 @@ function newAttributeName(
   if (!name) {
     plan.errors.push({
       row: first,
-      error: `The new attribute "${key}" needs a name`,
+      error: importMessage('attributeNeedsName', { key }),
     });
   }
   plan.settings.set(key, {
@@ -156,7 +162,11 @@ function valuesToAdd(
       if (sameValue.label.toLowerCase() !== label.toLowerCase()) {
         errors.push({
           row,
-          error: `Value "${value}" is also on row ${sameValue.row}, labelled "${sameValue.label}"`,
+          error: importMessage('valueOnOtherRow', {
+            value,
+            row: String(sameValue.row),
+            label: sameValue.label,
+          }),
         });
       }
       continue;
@@ -165,7 +175,11 @@ function valuesToAdd(
     if (sameLabel) {
       errors.push({
         row,
-        error: `Label "${label}" is also on row ${sameLabel.row}, with value "${sameLabel.value}"`,
+        error: importMessage('labelOnOtherRow', {
+          label,
+          row: String(sameLabel.row),
+          value: sameLabel.value,
+        }),
       });
       continue;
     }

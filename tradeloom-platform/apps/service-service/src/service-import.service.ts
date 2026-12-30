@@ -10,6 +10,7 @@ import {
   found,
   isGuid,
   RecordIndex,
+  importMessage,
 } from '@app/shared';
 import type {
   NamedRecord,
@@ -73,7 +74,7 @@ export class ServiceImportService {
       const fail = (error: string) =>
         results.errors.push({
           row: index + 1,
-          error: `Service "${row.name}": ${error}`,
+          error: importMessage('serviceRow', { name: row.name, error }),
         });
       try {
         const outcome = await this.importRow(tenantId, row, lookups);
@@ -141,7 +142,10 @@ export class ServiceImportService {
         .get(entity.id)
         ?.find(row.entityVariant);
       if (!match) {
-        return `Entity variant "${row.entityVariant}" is not one of ${entity.name}'s variants`;
+        return importMessage('variantNotOfEntity', {
+          variant: row.entityVariant,
+          entity: entity.name,
+        });
       }
       const variant = found(match, row.entityVariant, 'Entity variant', 'slug');
       if (typeof variant === 'string') return variant;
@@ -152,19 +156,22 @@ export class ServiceImportService {
     let existing: Service | undefined;
     if (row.id) {
       existing = lookups.servicesById.get(row.id.toLowerCase());
-      if (!existing) return `No service with id ${row.id}`;
+      if (!existing) return importMessage('noServiceWithId', { id: row.id });
     } else {
       existing = lookups.servicesBySlug.get(row.slug || toSlug(row.name));
       // Matched only by the slug its name makes: a hand-written row for another entity
       // is a new service, not a reason to move this one (a row with the id may move it)
       if (existing && existing.entityId !== entity.id) {
-        return `Slug "${existing.slug}" is used by "${existing.name}" of another entity; give this row its own slug, or add the ID column to move that service`;
+        return importMessage('slugOfOtherEntity', {
+          slug: existing.slug,
+          name: existing.name,
+        });
       }
     }
     const slug = row.slug || existing?.slug || toSlug(row.name);
     const slugHolder = lookups.servicesBySlug.get(slug);
     if (slugHolder && slugHolder.id !== existing?.id) {
-      return `Slug "${slug}" is used by "${slugHolder.name}"`;
+      return importMessage('slugUsedBy', { slug, name: slugHolder.name });
     }
 
     // Without an option in the file, the row keeps its option (same type) or gets the

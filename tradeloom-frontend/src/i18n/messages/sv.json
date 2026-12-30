@@ -2113,6 +2113,37 @@
     "phoneNumber": "Ange ett telefonnummer",
     "postalCode": "Ange ett postnummer"
   },
+  "importMessages": {
+    "kinds": {
+      "entity": "Objektet",
+      "entityType": "Objekttypen",
+      "entityVariant": "Varianten",
+      "variant": "Varianten",
+      "parent": "Föräldern",
+      "parentNode": "Föräldersidan",
+      "nodeGroup": "Sidgruppen",
+      "nodeType": "Sidtypen",
+      "serviceType": "Tjänstetypen"
+    },
+    "recordNotFound": "{what} ”{cell}” hittades inte",
+    "recordAmbiguousId": "{what} ”{cell}” matchar {count}: {handles}; använd id",
+    "recordAmbiguous": "{what} ”{cell}” matchar {count}: {handles}; använd {handleName} eller id",
+    "nameRequired": "Ett namn behövs",
+    "attributeNotFound": "Egenskapen ”{key}” hittades inte",
+    "valueNotCreated": "Värdet ”{value}” för egenskapen ”{key}” kunde inte skapas: {error}",
+    "attributesNotAssigned": "Egenskaperna kunde inte sättas: {error}",
+    "variantsNotAssigned": "Varianterna kunde inte sättas: {error}",
+    "attributeKeyInvalid": "Nyckeln ”{key}” får bara innehålla små bokstäver, siffror och understreck, och börjar med en bokstav",
+    "attributeDiffers": "{column} ”{given}” skiljer sig från rad {row} (”{earlier}”) för den nya egenskapen ”{key}”",
+    "attributeNeedsName": "Den nya egenskapen ”{key}” behöver ett namn",
+    "valueOnOtherRow": "Värdet ”{value}” finns också på rad {row}, med etiketten ”{label}”",
+    "labelOnOtherRow": "Etiketten ”{label}” finns också på rad {row}, med värdet ”{value}”",
+    "serviceRow": "Tjänsten ”{name}”: {error}",
+    "variantNotOfEntity": "Varianten ”{variant}” är inte en av varianterna för {entity}",
+    "noServiceWithId": "Ingen tjänst har id {id}",
+    "slugOfOtherEntity": "Slug ”{slug}” används av ”{name}” hos ett annat objekt; ge raden en egen slug, eller lägg till kolumnen ID för att flytta den tjänsten",
+    "slugUsedBy": "Slug ”{slug}” används av ”{name}”"
+  },
   "integrations": {
     "title": "Integrationer",
     "description": "Anslutningar till webbutiken och det som synkas dit",

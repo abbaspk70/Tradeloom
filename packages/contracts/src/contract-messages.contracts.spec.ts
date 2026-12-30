@@ -1,7 +1,10 @@
 import {
   CONTRACT_MESSAGES,
+  IMPORT_MESSAGES,
   contractMessage,
+  importMessage,
   readContractMessage,
+  readImportMessage,
 } from './contract-messages.contracts';
 import { ChatLookSchema } from './chat.contracts';
 
@@ -35,5 +38,40 @@ describe('contract messages', () => {
       ? []
       : result.error.issues.map((issue) => issue.message);
     expect(messages).toContain(CONTRACT_MESSAGES.colour);
+  });
+});
+
+describe('import messages', () => {
+  it('reads every row error back to its key and values', () => {
+    for (const [key, text] of Object.entries(IMPORT_MESSAGES)) {
+      const names = [...text.matchAll(/\{(\w+)\}/g)].map((match) => match[1]);
+      const values = Object.fromEntries(
+        names.map((name) => [name, `v-${name}`]),
+      );
+      const read = readImportMessage(
+        importMessage(key as keyof typeof IMPORT_MESSAGES, values),
+      );
+      expect(read).toEqual({ key, values });
+    }
+  });
+
+  it('tells a not-found apart from an ambiguous name', () => {
+    expect(readImportMessage('Entity "iPhone" not found')?.key).toBe(
+      'recordNotFound',
+    );
+    expect(
+      readImportMessage(
+        'Variant "Pro" matches 2: pro, pro-2; use the slug or id',
+      ),
+    ).toEqual({
+      key: 'recordAmbiguous',
+      values: {
+        what: 'Variant',
+        cell: 'Pro',
+        count: '2',
+        handles: 'pro, pro-2',
+        handleName: 'slug',
+      },
+    });
   });
 });

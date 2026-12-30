@@ -9,6 +9,7 @@ import { MissingColumnsError, parseCSVFile } from './parse-csv-file';
 import { useColumnTitle } from './column-title';
 import { useCsvErrorText } from './csv-error-text';
 import type { ColumnDef, ImportExportDrawerProps, ImportExportRecord, ImportResult } from './types';
+import { importErrorText } from '@/lib/api/error-text';
 
 interface ImportTabProps {
   record: ImportExportRecord;
@@ -138,7 +139,9 @@ export function ImportTab({
   };
 
   const normalizeErrors = (errors: ImportResult['errors']): string[] =>
-    errors.map(e => (typeof e === 'string' ? e : e.row != null ? t('rowError', { row: e.row, error: e.error }) : e.error));
+    errors.map(e =>
+      typeof e === 'string' ? importErrorText(e) : e.row != null ? t('rowError', { row: e.row, error: importErrorText(e.error) }) : importErrorText(e.error),
+    );
 
   return (
     <div className="space-y-4">

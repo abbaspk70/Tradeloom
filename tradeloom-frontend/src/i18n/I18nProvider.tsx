@@ -5,7 +5,14 @@ import { IntlProvider, createTranslator } from 'use-intl';
 import { z } from 'zod';
 import zodEnglish from 'zod/v4/locales/en.js';
 import zodSwedish from 'zod/v4/locales/sv.js';
-import { setContractTranslator, setErrorTranslator, type ContractTranslate, type ErrorTranslate } from '@/lib/api/error-text';
+import {
+  setContractTranslator,
+  setErrorTranslator,
+  setImportTranslator,
+  type ContractTranslate,
+  type ErrorTranslate,
+  type ImportTranslate,
+} from '@/lib/api/error-text';
 import type { UiLanguage } from '@tradeloom/contracts';
 import type { Messages } from './messages';
 
@@ -20,6 +27,7 @@ export function I18nProvider({ locale, messages, children }: { locale: UiLanguag
     const translate = createTranslator({ locale, messages, namespace: 'apiErrors' });
     setErrorTranslator(translate as ErrorTranslate);
     setContractTranslator(createTranslator({ locale, messages, namespace: 'contractMessages' }) as ContractTranslate);
+    setImportTranslator(createTranslator({ locale, messages, namespace: 'importMessages' }) as ImportTranslate);
     z.config(locale === 'sv' ? zodSwedish() : zodEnglish());
   }, [locale, messages]);
   return (

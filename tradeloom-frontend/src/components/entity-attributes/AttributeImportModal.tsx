@@ -3,6 +3,7 @@
 import { useTranslations } from 'use-intl';
 import { Button, Modal } from '@/components/ui';
 import type { AttributeImportResult } from '@/types';
+import { importErrorText } from '@/lib/api/error-text';
 
 // A long value list is shortened on screen; the import takes all of it
 const VALUES_SHOWN = 12;
@@ -42,7 +43,7 @@ export function AttributeImportModal({ plan, lines, isImporting, onImport, onClo
             <ul className="list-disc pl-5 space-y-0.5 max-h-48 overflow-y-auto">
               {plan.errors.map((error, index) => (
                 <li key={index}>
-                  {t('row', { row: lines[error.row - 1] ?? error.row, error: error.error })}
+                  {t('row', { row: lines[error.row - 1] ?? error.row, error: importErrorText(error.error) })}
                 </li>
               ))}
             </ul>

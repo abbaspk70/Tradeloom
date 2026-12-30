@@ -46,51 +46,129 @@ export const CONTRACT_MESSAGES = {
 export type ContractMessageKey = keyof typeof CONTRACT_MESSAGES;
 export type ContractMessageValues = Record<string, string>;
 
-/** A message with its {name} values filled in */
-export function contractMessage(
-  key: ContractMessageKey,
+/** A template with its {name} values filled in */
+export function fillTemplate(
+  template: string,
   values: ContractMessageValues = {},
 ): string {
-  return CONTRACT_MESSAGES[key].replace(
+  return template.replace(
     /\{(\w+)\}/g,
     (whole, name: string) => values[name] ?? whole,
   );
 }
 
+/** A message with its {name} values filled in */
+export function contractMessage(
+  key: ContractMessageKey,
+  values: ContractMessageValues = {},
+): string {
+  return fillTemplate(CONTRACT_MESSAGES[key], values);
+}
+
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-const PATTERNS = (Object.keys(CONTRACT_MESSAGES) as ContractMessageKey[])
-  .map(
-    (key) => {
+/**
+ * Reads a text back to its template's key and values: exact templates first, then the
+ * most specific ("Only nodes can sync to collections" is not "Only {names}")
+ */
+export function templateReader<K extends string>(
+  templates: Record<K, string>,
+): (text: string) => { key: K; values: ContractMessageValues } | null {
+  const patterns = (Object.keys(templates) as K[])
+    .map((key) => {
       const names: string[] = [];
-      const source = CONTRACT_MESSAGES[key]
-        .split(/(\{\w+\})/)
+      const parts = templates[key].split(/(\{\w+\})/);
+      const source = parts
         .map((part) => {
           const name = /^\{(\w+)\}$/.exec(part)?.[1];
           if (!name) return escape(part);
           names.push(name);
-          return '(.+)';
+          return '([\\s\\S]+?)';
         })
         .join('');
-      return { key, names, pattern: new RegExp(`^${source}$`) };
-    },
-    // Exact messages first: "Only nodes can sync to collections" is not "Only {names}"
-  )
-  .sort((a, b) => a.names.length - b.names.length);
-
-/** Which message a text is, with its values (a validation answer from the API, a Zod issue) */
-export function readContractMessage(
-  text: string,
-): { key: ContractMessageKey; values: ContractMessageValues } | null {
-  for (const { key, names, pattern } of PATTERNS) {
-    const match = pattern.exec(text);
-    if (match)
+      const literal = parts.filter((part) => !/^\{\w+\}$/.test(part)).join('');
       return {
         key,
-        values: Object.fromEntries(
-          names.map((name, index) => [name, match[index + 1]]),
-        ),
+        names,
+        literal: literal.length,
+        pattern: new RegExp(`^${source}$`),
       };
-  }
-  return null;
+    })
+    .sort((a, b) => a.names.length - b.names.length || b.literal - a.literal);
+  return (text) => {
+    for (const { key, names, pattern } of patterns) {
+      const match = pattern.exec(text);
+      if (match)
+        return {
+          key,
+          values: Object.fromEntries(
+            names.map((name, index) => [name, match[index + 1]]),
+          ),
+        };
+    }
+    return null;
+  };
 }
+
+/** Which message a text is, with its values (a validation answer from the API, a Zod issue) */
+export const readContractMessage = templateReader(CONTRACT_MESSAGES);
+
+// The row errors of the CSV imports (entities, attributes, pages, services, trade-in
+// prices), English for the API and the connector; the dashboard shows
+// `importMessages.<key>` in the reader's language. {what} is a record kind of
+// IMPORT_RECORD_KINDS, {error} another message (read again).
+export const IMPORT_MESSAGES = {
+  recordNotFound: '{what} "{cell}" not found',
+  recordAmbiguousId: '{what} "{cell}" matches {count}: {handles}; use the id',
+  recordAmbiguous:
+    '{what} "{cell}" matches {count}: {handles}; use the {handleName} or id',
+  nameRequired: 'Name is required',
+  attributeNotFound: "Attribute '{key}' not found",
+  valueNotCreated:
+    "Failed to create value '{value}' for attribute '{key}': {error}",
+  attributesNotAssigned: 'Failed to assign attributes: {error}',
+  variantsNotAssigned: 'Failed to assign variants: {error}',
+  attributeKeyInvalid:
+    'Key "{key}" may hold only lower-case letters, digits and underscores, and starts with a letter',
+  attributeDiffers:
+    '{column} "{given}" differs from row {row} ("{earlier}") for the new attribute "{key}"',
+  attributeNeedsName: 'The new attribute "{key}" needs a name',
+  valueOnOtherRow: 'Value "{value}" is also on row {row}, labelled "{label}"',
+  labelOnOtherRow: 'Label "{label}" is also on row {row}, with value "{value}"',
+  serviceRow: 'Service "{name}": {error}',
+  variantNotOfEntity:
+    'Entity variant "{variant}" is not one of {entity}\'s variants',
+  noServiceWithId: 'No service with id {id}',
+  slugOfOtherEntity:
+    'Slug "{slug}" is used by "{name}" of another entity; give this row its own slug, or add the ID column to move that service',
+  slugUsedBy: 'Slug "{slug}" is used by "{name}"',
+} as const;
+
+export type ImportMessageKey = keyof typeof IMPORT_MESSAGES;
+
+/** The record kinds a row error names ({what}); the dashboard's word for each in `importMessages.kinds` */
+export const IMPORT_RECORD_KINDS = {
+  entity: 'Entity',
+  entityType: 'Entity type',
+  entityVariant: 'Entity variant',
+  variant: 'Variant',
+  parent: 'Parent',
+  parentNode: 'Parent node',
+  nodeGroup: 'Node group',
+  nodeType: 'Node type',
+  serviceType: 'Template',
+} as const;
+
+export type ImportRecordKind =
+  (typeof IMPORT_RECORD_KINDS)[keyof typeof IMPORT_RECORD_KINDS];
+
+/** A row error with its {name} values filled in */
+export function importMessage(
+  key: ImportMessageKey,
+  values: ContractMessageValues = {},
+): string {
+  return fillTemplate(IMPORT_MESSAGES[key], values);
+}
+
+/** Which row error a text is, with its values */
+export const readImportMessage = templateReader(IMPORT_MESSAGES);

@@ -1,3 +1,4 @@
+import { importMessage } from '@tradeloom/contracts';
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export const isGuid = (text: string) => GUID.test(text);
@@ -51,13 +52,19 @@ export function found<T extends NamedRecord>(
   what: string,
   handleName: string,
 ): T | string {
-  if (result === undefined) return `${what} "${cell}" not found`;
+  if (result === undefined)
+    return importMessage('recordNotFound', { what, cell });
   if (!Array.isArray(result)) return result;
-  return `${what} "${cell}" matches ${result.length}: ${result
-    .map((record) => record.handle)
-    .join(
-      ', ',
-    )}; use the ${handleName === 'id' ? 'id' : `${handleName} or id`}`;
+  const values = {
+    what,
+    cell,
+    count: String(result.length),
+    handles: result.map((record) => record.handle).join(', '),
+    handleName,
+  };
+  return handleName === 'id'
+    ? importMessage('recordAmbiguousId', values)
+    : importMessage('recordAmbiguous', values);
 }
 
 /**

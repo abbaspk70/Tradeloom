@@ -2113,6 +2113,37 @@
     "phoneNumber": "Enter a phone number",
     "postalCode": "Enter a postal code"
   },
+  "importMessages": {
+    "kinds": {
+      "entity": "Entity",
+      "entityType": "Entity type",
+      "entityVariant": "Entity variant",
+      "variant": "Variant",
+      "parent": "Parent",
+      "parentNode": "Parent page",
+      "nodeGroup": "Page group",
+      "nodeType": "Page type",
+      "serviceType": "Service type"
+    },
+    "recordNotFound": "{what} “{cell}” was not found",
+    "recordAmbiguousId": "{what} “{cell}” matches {count}: {handles}; use the id",
+    "recordAmbiguous": "{what} “{cell}” matches {count}: {handles}; use the {handleName} or id",
+    "nameRequired": "A name is needed",
+    "attributeNotFound": "The attribute “{key}” was not found",
+    "valueNotCreated": "The value “{value}” of the attribute “{key}” could not be made: {error}",
+    "attributesNotAssigned": "The attributes could not be set: {error}",
+    "variantsNotAssigned": "The variants could not be set: {error}",
+    "attributeKeyInvalid": "The key “{key}” may hold only lower-case letters, digits and underscores, and starts with a letter",
+    "attributeDiffers": "{column} “{given}” differs from row {row} (“{earlier}”) for the new attribute “{key}”",
+    "attributeNeedsName": "The new attribute “{key}” needs a name",
+    "valueOnOtherRow": "The value “{value}” is also on row {row}, labelled “{label}”",
+    "labelOnOtherRow": "The label “{label}” is also on row {row}, with the value “{value}”",
+    "serviceRow": "Service “{name}”: {error}",
+    "variantNotOfEntity": "The variant “{variant}” is not one of {entity}’s variants",
+    "noServiceWithId": "No service has the id {id}",
+    "slugOfOtherEntity": "The slug “{slug}” is used by “{name}” of another entity; give this row its own slug, or add the ID column to move that service",
+    "slugUsedBy": "The slug “{slug}” is used by “{name}”"
+  },
   "integrations": {
     "title": "Integrations",
     "description": "Connections to your store and what is synced to it",

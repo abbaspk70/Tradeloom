@@ -1,14 +1,31 @@
 import { describe, expect, it } from 'vitest';
 import { createTranslator } from 'use-intl';
-import { API_ERRORS, CONTRACT_MESSAGES, contractMessage, placeholdersIn } from '@tradeloom/contracts';
+import { API_ERRORS, CONTRACT_MESSAGES, IMPORT_MESSAGES, IMPORT_RECORD_KINDS, contractMessage, importMessage, placeholdersIn } from '@tradeloom/contracts';
 import { MESSAGES } from '@/i18n/messages';
 import { icuArguments } from '@/i18n/icu-arguments';
-import { contractText, errorCode, errorText, type ContractTranslate, type ErrorTranslate } from './error-text';
+import { contractText, errorCode, errorText, importErrorText, type ContractTranslate, type ErrorTranslate, type ImportTranslate } from './error-text';
 
 const translator = (locale: 'sv' | 'en') =>
   createTranslator({ locale, messages: MESSAGES[locale], namespace: 'apiErrors' }) as ErrorTranslate;
 const sv = translator('sv');
 const svContract = createTranslator({ locale: 'sv', messages: MESSAGES.sv, namespace: 'contractMessages' }) as ContractTranslate;
+
+const svImport = createTranslator({ locale: 'sv', messages: MESSAGES.sv, namespace: 'importMessages' }) as ImportTranslate;
+
+describe('importErrorText', () => {
+  it('shows a row error in the reader’s language, its record kind and inner error too', () => {
+    expect(importErrorText(importMessage('recordNotFound', { what: 'Entity type', cell: 'phone' }), svImport, sv, svContract)).toBe('Objekttypen ”phone” hittades inte');
+    const inner = importMessage('variantNotOfEntity', { variant: 'Pro', entity: 'iPhone 15' });
+    expect(importErrorText(importMessage('serviceRow', { name: 'Skärmbyte', error: inner }), svImport, sv, svContract)).toBe(
+      'Tjänsten ”Skärmbyte”: Varianten ”Pro” är inte en av varianterna för iPhone 15',
+    );
+  });
+
+  it('reads an API error a row carries, and leaves other text alone', () => {
+    expect(importErrorText(API_ERRORS.alreadyExists, svImport, sv, svContract)).toBe('Det finns redan en post med de här värdena');
+    expect(importErrorText('Shopify said no', svImport, sv, svContract)).toBe('Shopify said no');
+  });
+});
 
 describe('contractText', () => {
   it('shows a contract message in the reader’s language, with its values', () => {
@@ -104,6 +121,24 @@ describe('the apiErrors messages', () => {
         const known = placeholdersIn(english);
         return used.filter((name) => !known.includes(name)).map((name) => `${language}: ${key} uses {${name}}`);
       });
+    });
+    expect(problems).toEqual([]);
+  });
+
+  it('have a text for every import row error and record kind in every language', () => {
+    const problems = Object.entries(MESSAGES).flatMap(([language, messages]) => {
+      const texts = (messages as unknown as Tree).importMessages as Tree;
+      const kinds = texts.kinds as Record<string, string>;
+      return [
+        ...Object.entries(IMPORT_MESSAGES).flatMap(([key, english]) => {
+          const text = texts[key];
+          if (typeof text !== 'string') return [`${language}: ${key} missing`];
+          const used = icuArguments(text).filter((name) => !name.startsWith('<'));
+          const known = placeholdersIn(english);
+          return used.filter((name) => !known.includes(name)).map((name) => `${language}: ${key} uses {${name}}`);
+        }),
+        ...Object.keys(IMPORT_RECORD_KINDS).filter((kind) => typeof kinds?.[kind] !== 'string').map((kind) => `${language}: kind ${kind} missing`),
+      ];
     });
     expect(problems).toEqual([]);
   });

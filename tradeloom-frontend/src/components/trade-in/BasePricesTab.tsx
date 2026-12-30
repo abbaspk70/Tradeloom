@@ -11,6 +11,7 @@ import { parseTradeInPricesCSV, tradeInPricesToCSV } from './trade-in-csv';
 import { useCsvErrorText } from '@/components/import-export/csv-error-text';
 import type { ImportRowError } from '@tradeloom/contracts';
 import type { EntityAttribute, TradeInEntityRef } from '@/types';
+import { importErrorText } from '@/lib/api/error-text';
 
 interface BasePricesTabProps {
   getToken: () => string | null;
@@ -183,7 +184,7 @@ export function BasePricesTab({ getToken, onError }: BasePricesTabProps) {
       {importErrors.length > 0 && (
         <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm max-h-60 overflow-auto">
           {importErrors.map((e) => (
-            <div key={`${e.row}-${e.error}`}>{t('rowError', { row: e.row, error: e.error })}</div>
+            <div key={`${e.row}-${e.error}`}>{t('rowError', { row: e.row, error: importErrorText(e.error) })}</div>
           ))}
         </div>
       )}

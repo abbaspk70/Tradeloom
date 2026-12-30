@@ -14,6 +14,7 @@ import {
   isImageUrl,
   imageChange,
   IMAGE_URL_MESSAGE,
+  importMessage,
 } from '@app/shared';
 import type { BulkImportEntitiesDto, EntitySnapshot } from '@app/shared';
 import { EntityEvents } from './entity-events';
@@ -130,7 +131,7 @@ export class EntityImportService {
 
       try {
         if (!entity.name || entity.name.trim() === '') {
-          errors.push({ row: rowNumber, error: 'Name is required' });
+          errors.push({ row: rowNumber, error: importMessage('nameRequired') });
           continue;
         }
 
@@ -252,7 +253,7 @@ export class EntityImportService {
             if (!attributeId) {
               errors.push({
                 row: rowNumber,
-                error: `Attribute '${attrKey}' not found`,
+                error: importMessage('attributeNotFound', { key: attrKey }),
               });
               continue;
             }
@@ -306,7 +307,11 @@ export class EntityImportService {
                 } catch (createError) {
                   errors.push({
                     row: rowNumber,
-                    error: `Failed to create value '${valueLabel}' for attribute '${attrKey}': ${getErrorMessage(createError)}`,
+                    error: importMessage('valueNotCreated', {
+                      value: valueLabel,
+                      key: attrKey,
+                      error: getErrorMessage(createError),
+                    }),
                   });
                   continue;
                 }
@@ -370,7 +375,9 @@ export class EntityImportService {
       } catch (error) {
         errors.push({
           row: assignment.rowNumber,
-          error: `Failed to assign attributes: ${getErrorMessage(error)}`,
+          error: importMessage('attributesNotAssigned', {
+            error: getErrorMessage(error),
+          }),
         });
       }
     }
@@ -398,7 +405,9 @@ export class EntityImportService {
       } catch (error) {
         errors.push({
           row: assignment.rowNumber,
-          error: `Failed to assign variants: ${getErrorMessage(error)}`,
+          error: importMessage('variantsNotAssigned', {
+            error: getErrorMessage(error),
+          }),
         });
       }
     }

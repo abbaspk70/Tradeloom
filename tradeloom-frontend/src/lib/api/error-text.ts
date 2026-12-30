@@ -1,6 +1,10 @@
 import {
+  API_ERRORS,
+  IMPORT_RECORD_KINDS,
   isApiErrorCode,
   readContractMessage,
+  readImportMessage,
+  templateReader,
   type ApiErrorCode,
   type ApiErrorValues,
   type ContractMessageKey,
@@ -35,6 +39,42 @@ export function setContractTranslator(next: ContractTranslate): void {
 export function contractText(message: string, tr: ContractTranslate | null = translateContract): string {
   const known = tr ? readContractMessage(message) : null;
   return known && tr ? tr(known.key, known.values) : message;
+}
+
+/** A message of the `importMessages` namespace with its values */
+export type ImportTranslate = (key: string, values?: ContractMessageValues) => string;
+
+let translateImport: ImportTranslate | null = null;
+
+export function setImportTranslator(next: ImportTranslate): void {
+  translateImport = next;
+}
+
+const readApiErrorText = templateReader(API_ERRORS);
+const KIND_KEYS = new Map(Object.entries(IMPORT_RECORD_KINDS).map(([key, english]) => [english as string, key]));
+
+/**
+ * An import's row error in the reader's language: a row error of IMPORT_MESSAGES (its record
+ * kind and its inner error translated too), else an API error's or a contract's message the
+ * row carries, else the text as it is
+ */
+export function importErrorText(
+  text: string,
+  tr: ImportTranslate | null = translateImport,
+  trApi: ErrorTranslate | null = translate,
+  trContract: ContractTranslate | null = translateContract,
+): string {
+  const known = tr ? readImportMessage(text) : null;
+  if (known && tr) {
+    const values = { ...known.values };
+    const kind = values.what === undefined ? undefined : KIND_KEYS.get(values.what);
+    if (kind) values.what = tr(`kinds.${kind}`);
+    if (values.error !== undefined) values.error = importErrorText(values.error, tr, trApi, trContract);
+    return tr(known.key, values);
+  }
+  const api = trApi ? readApiErrorText(text) : null;
+  if (api && trApi) return trApi(api.key, api.values);
+  return contractText(text, trContract);
 }
 
 /** A validation answer's field errors ({ field, message }), each known message translated */

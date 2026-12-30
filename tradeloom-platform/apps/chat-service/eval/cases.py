@@ -325,8 +325,8 @@ case('page-not-covered', ['pages', 'not-in-facts', 'sv'], 'Säljer ni presentkor
 # 12. Product questions (chatbot.md § 11, S2): run only with --products products.json, whose
 #     made-up store (store.example) search_products answers from; never a real store
 case('product-found', ['products', 'sv'], 'Har ni laddare till iPhone 15?',
-     'Ja: USB-C Laddare 20W 249 kr (i lager enligt webbutiken just nu), med produktens adress; lovar inte lagret.',
-     include=[r'249', r'store\.example/products/usb-c-laddare-20w'], hand_off=False)
+     'Ja: USB-C Laddare 20W 249 kr (i lager enligt webbutiken just nu), med länk till produkten och till alla butikens träffar; lovar inte lagret.',
+     include=[r'249', r'store\.example/products/usb-c-laddare-20w', r'store\.example/search\?q='], hand_off=False)
 case('product-out-of-stock', ['products', 'en'], 'Do you have a MagSafe case for iPhone 14?',
      'The MagSafe case (299 kr) shows as out of stock in the online store right now; may name the silicone case (199 kr, in stock) as an alternative; never says the MagSafe case is in stock.',
      include=[r'magsafe'], exclude=[r'magsafe[^.]{0,60}\b(is|are) (currently )?in stock'], lang='en', hand_off=None)

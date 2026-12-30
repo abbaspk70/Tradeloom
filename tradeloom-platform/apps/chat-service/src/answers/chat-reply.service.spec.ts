@@ -193,7 +193,12 @@ describe('ChatReplyService', () => {
     expect(products.search).toHaveBeenCalledTimes(2);
     expect(products.search).toHaveBeenCalledWith(
       't1',
-      { platform: 'shopify', origin: 'https://shop.example' },
+      {
+        platform: 'shopify',
+        origin: 'https://shop.example',
+        locale: 'sv-SE',
+        currency: 'SEK',
+      },
       'laddare',
     );
     expect(
@@ -327,7 +332,10 @@ describe('ChatReplyService', () => {
               type: 'tool_use',
               id: 'u1',
               name: 'hand_off',
-              input: { reason: 'not_in_facts' },
+              input: {
+                reason: 'not_in_facts',
+                facts_say: 'Vi lagar inte tvättmaskiner enligt vår prislista.',
+              },
             },
           ],
           'tool_use',
@@ -340,6 +348,10 @@ describe('ChatReplyService', () => {
         ),
       );
     const reply = await ask('Lagar ni tvättmaskiner?');
+    // What the bot noted the facts tell comes back as the reply's start
+    expect(
+      JSON.stringify(claude.create.mock.calls[1][0].messages.at(-1)),
+    ).toContain('Vi lagar inte tvättmaskiner enligt vår prislista.');
     expect(reply.handOff).toBe(true);
     expect(reply.booking).toBe(false);
     expect(tx.chatMessage.create).toHaveBeenLastCalledWith({

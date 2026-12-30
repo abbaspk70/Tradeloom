@@ -1,6 +1,7 @@
 import {
   chatTools,
   factsText,
+  handOffResult,
   searchResultText,
   systemPrompt,
 } from './chat-prompt';
@@ -64,16 +65,19 @@ describe('systemPrompt', () => {
     const withProducts = systemPrompt(
       {
         ...shop,
-        products: { platform: 'shopify', origin: 'https://phoneneed.se' },
+        products: {
+          platform: 'shopify',
+          origin: 'https://phoneneed.se',
+          locale: 'sv-SE',
+          currency: 'SEK',
+        },
       },
       '2026-12-30',
     );
     expect(withProducts).toContain('call search_products');
     expect(withProducts).toContain('never promise that something is in stock');
     expect(withProducts).toContain('A product price is never a repair');
-    expect(withProducts).toContain(
-      "give the store's address, https://phoneneed.se",
-    );
+    expect(withProducts).toContain('link the store, https://phoneneed.se');
   });
 });
 
@@ -93,6 +97,34 @@ describe('the shop language and basic facts', () => {
     for (const tool of chatTools(true, false)) {
       expect(tool.input_schema.required).toContain('language');
     }
+  });
+});
+
+describe('handOffResult', () => {
+  it('hands back what the facts tell as the reply’s start, or asks for it when none was noted', () => {
+    const told = handOffResult(
+      'Vi lagar vattenskador; priset sätts efter en kontroll.',
+      'Swedish',
+    );
+    expect(told).toContain(
+      '"Vi lagar vattenskador; priset sätts efter en kontroll."',
+    );
+    expect(told).toMatch(/form below\. Reply in Swedish\.$/);
+    expect(handOffResult('  ', null)).toContain(
+      'Start with what the facts you found say',
+    );
+    expect(handOffResult('x'.repeat(900), null)).not.toContain('x'.repeat(601));
+  });
+
+  it('requires the hand-off to say what the facts tell', () => {
+    const handOff = chatTools(false, false).find(
+      (tool) => tool.name === 'hand_off',
+    );
+    expect(handOff?.input_schema.required).toEqual([
+      'reason',
+      'facts_say',
+      'language',
+    ]);
   });
 });
 

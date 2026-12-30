@@ -98,9 +98,19 @@ export const chatLeadValues = (
       .slice(-CONVERSATION_LINES)
       .map(
         (message) =>
-          `${SPEAKERS[message.role]}: ${message.text.replace(/\s+/g, ' ').trim()}`,
+          `${SPEAKERS[message.role]}: ${replyAsText(message.text).replace(/\s+/g, ' ').trim()}`,
       )
       .join('\n') || '–',
   lead_link: `${appUrl}/chat/leads`,
   shop_name: shop.name,
 });
+
+/**
+ * A chat message as an email's plain text: the bot writes links as [words](address) and
+ * prices in **bold** for the widget (chatbot.md § 11), the email shows "words (address)"
+ */
+export function replyAsText(text: string): string {
+  return text
+    .replace(/\[([^\]\n]{1,200})\]\((https?:\/\/[^\s)]+)\)/g, '$1 ($2)')
+    .replace(/\*\*([^*\n]+?)\*\*/g, '$1');
+}

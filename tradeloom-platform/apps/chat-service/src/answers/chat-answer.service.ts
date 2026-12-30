@@ -8,8 +8,10 @@ import {
 import Anthropic from '@anthropic-ai/sdk';
 import type { ChatKnowledgeSource } from '@prisma/client';
 import {
+  DEFAULT_CURRENCY,
   PrismaService,
   getErrorMessage,
+  profileLocale,
   shopDate,
   apiError,
 } from '@app/shared';
@@ -20,6 +22,7 @@ import {
   CHAT_MODEL,
   MAX_TOOL_ROUNDS,
   chatTools,
+  handOffResult,
   searchResultText,
   replyIn,
   systemPrompt,
@@ -94,7 +97,9 @@ export class ChatAnswerService {
         name: true,
         features: true,
         chatMessages: true,
-        businessProfile: { select: { name: true, website: true } },
+        businessProfile: {
+          select: { name: true, website: true, locale: true, currency: true },
+        },
       },
     });
     if (!tenant) throw new NotFoundException('Shop not found');
@@ -113,7 +118,7 @@ export class ChatAnswerService {
       tone: settings.tone,
       hasTradeIn: tenant.features.includes('trade_in'),
       hasPages,
-      products: productStore(settings),
+      products: productStore(settings, tenant.businessProfile),
       language: languageName(settings.language),
       basics,
     };
@@ -204,7 +209,7 @@ export class ChatAnswerService {
       for (const call of calls) {
         if (call.name === 'hand_off') {
           handOff = true;
-          const { reason, language } = readInput(call.input);
+          const { reason, factsSay, language } = readInput(call.input);
           handOffReason ??= HAND_OFF_REASONS.has(reason ?? '')
             ? reason!
             : 'other';
@@ -212,11 +217,7 @@ export class ChatAnswerService {
           results.push({
             type: 'tool_result',
             tool_use_id: call.id,
-            content:
-              // Worded as an instruction, not a notice: Haiku copied "the contact form is
-              // shown below" into replies that then said nothing else (answer test v11)
-              'Done: the form will appear under your reply. Now write the reply without repeating or describing this message. Start with what the facts you found say about the question (that the shop offers it, a price, that a price is set after a check, or that the facts do not say), then end with one short sentence that the visitor can ask the shop the rest with the form below. ' +
-              replyIn(language),
+            content: handOffResult(factsSay, language),
           });
         } else if (call.name === 'trade_in_estimate' && shop.hasTradeIn) {
           results.push({
@@ -306,6 +307,7 @@ function readInput(input: unknown): {
   query?: string;
   kind?: string;
   reason?: string;
+  factsSay?: string;
   language: string | null;
 } {
   if (!input || typeof input !== 'object') return { language: null };
@@ -316,6 +318,7 @@ function readInput(input: unknown): {
     query: text(record.query),
     kind: text(record.kind),
     reason: text(record.reason),
+    factsSay: text(record.facts_say),
     language: visitorLanguage(record.language),
   };
 }
@@ -356,15 +359,26 @@ function apiStatus(error: unknown): number | undefined {
   return typeof status === 'number' ? status : undefined;
 }
 
-/** The store the bot searches for product questions: set, and still one of the Allowed websites */
-function productStore(settings: {
-  productPlatform: ProductStore['platform'] | null;
-  productStore: string | null;
-  allowedOrigins: string[];
-}): ProductStore | null {
+/**
+ * The store the bot searches for product questions: set, and still one of the Allowed
+ * websites; its prices written as the shop's business profile writes them
+ */
+function productStore(
+  settings: {
+    productPlatform: ProductStore['platform'] | null;
+    productStore: string | null;
+    allowedOrigins: string[];
+  },
+  profile: { locale: string; currency: string } | null,
+): ProductStore | null {
   const { productPlatform, productStore: origin, allowedOrigins } = settings;
   return productPlatform && origin && allowedOrigins.includes(origin)
-    ? { platform: productPlatform, origin }
+    ? {
+        platform: productPlatform,
+        origin,
+        locale: profileLocale(profile),
+        currency: profile?.currency ?? DEFAULT_CURRENCY,
+      }
     : null;
 }
 

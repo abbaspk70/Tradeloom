@@ -50,7 +50,12 @@ import type { FoundFact } from '../src/answers/knowledge-search';
 import type { ChatKnowledgeSource } from '@prisma/client';
 import { systemPrompt } from '../src/answers/chat-prompt';
 import { webPageFacts } from '../src/knowledge/facts';
-import { ProductSearch, productsText } from '../src/answers/product-search';
+import {
+  ProductSearch,
+  productsText,
+  shopPrice,
+  storeSearchPageUrl,
+} from '../src/answers/product-search';
 import type { Product, ProductStore } from '../src/answers/product-search';
 
 interface Case {
@@ -103,6 +108,8 @@ const cases = (
 const SAMPLE_STORE: ProductStore = {
   platform: 'shopify',
   origin: 'https://store.example',
+  locale: 'sv-SE',
+  currency: 'SEK',
 };
 const sampleProducts: Product[] = productsFile
   ? (JSON.parse(readFileSync(productsFile, 'utf8')) as Product[])
@@ -115,7 +122,14 @@ class SampleProductSearch extends ProductSearch {
     const found = sampleProducts.filter((product) =>
       words.every((word) => product.title.toLowerCase().includes(word)),
     );
-    return Promise.resolve(productsText(found.slice(0, 5), query));
+    // Prices as the real search writes them ("249 kr")
+    const products = found.slice(0, 5).map((product) => ({
+      ...product,
+      price: product.price && shopPrice(product.price, SAMPLE_STORE),
+    }));
+    return Promise.resolve(
+      productsText(products, query, storeSearchPageUrl(SAMPLE_STORE, query)),
+    );
   }
 }
 
@@ -234,6 +248,8 @@ function checks(
   for (const pattern of item.exclude)
     if (new RegExp(pattern, 'i').test(text))
       failed.push(`exclude /${pattern}/`);
+  // Links are written as [words](address): the chat shows the words (chatbot.md § 11)
+  if (/(?<!\]\()https?:\/\//.test(text)) failed.push('bare link');
   if (item.hand_off !== null && answer.handOff !== item.hand_off) {
     failed.push(
       item.hand_off ? 'contact form not shown' : 'contact form shown',

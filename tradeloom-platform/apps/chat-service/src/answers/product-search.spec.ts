@@ -4,16 +4,22 @@ import {
   plainText,
   productSearchUrl,
   productsText,
+  shopPrice,
+  storeSearchPageUrl,
 } from './product-search';
 import type { ProductStore } from './product-search';
 
 const shopify: ProductStore = {
   platform: 'shopify',
   origin: 'https://shop.example',
+  locale: 'sv-SE',
+  currency: 'SEK',
 };
 const woo: ProductStore = {
   platform: 'woocommerce',
   origin: 'https://woo.example',
+  locale: 'en-GB',
+  currency: 'SEK',
 };
 
 describe('productSearchUrl', () => {
@@ -23,6 +29,15 @@ describe('productSearchUrl', () => {
     );
     expect(productSearchUrl(woo, 'skal')).toBe(
       'https://woo.example/wp-json/wc/store/v1/products?search=skal&per_page=5',
+    );
+  });
+
+  it('links the store’s own results page for the same words', () => {
+    expect(storeSearchPageUrl(shopify, 'skal iphone')).toBe(
+      'https://shop.example/search?q=skal%20iphone&type=product',
+    );
+    expect(storeSearchPageUrl(woo, 'skal')).toBe(
+      'https://woo.example/?s=skal&post_type=product',
     );
   });
 });
@@ -52,13 +67,13 @@ describe('parseProducts', () => {
     expect(parseProducts(shopify, body)).toEqual([
       {
         title: 'Samsung Laddare USB-C 15W',
-        price: '359.00',
+        price: '359\u00a0kr',
         inStock: true,
         url: 'https://shop.example/products/samsung-laddare',
       },
       {
         title: 'Kabel & adapter',
-        price: '129.00',
+        price: '129\u00a0kr',
         inStock: false,
         url: null,
       },
@@ -81,7 +96,7 @@ describe('parseProducts', () => {
     expect(parseProducts(woo, body)).toEqual([
       {
         title: 'iPhone 15 skal – svart',
-        price: '199.00 SEK',
+        price: 'SEK\u00a0199',
         inStock: true,
         url: 'https://woo.example/produkt/iphone-15-skal/',
       },
@@ -99,6 +114,12 @@ describe('parseProducts', () => {
 });
 
 describe('helpers', () => {
+  it('writes a store’s price as the shop writes its prices', () => {
+    expect(shopPrice('1299.00', shopify)).toBe('1\u00a0299\u00a0kr');
+    expect(shopPrice('249.50', shopify)).toBe('249,50\u00a0kr');
+    expect(shopPrice('från 99', shopify)).toBe('från 99');
+  });
+
   it('counts minor units on the digits', () => {
     expect(fromMinorUnits('35900', 2)).toBe('359.00');
     expect(fromMinorUnits('5', 2)).toBe('0.05');
@@ -115,10 +136,15 @@ describe('helpers', () => {
   it('writes the products for the bot, or what to do when none were found', () => {
     expect(
       productsText(
-        [{ title: 'Laddare', price: '359.00', inStock: null, url: null }],
+        [{ title: 'Laddare', price: '359 kr', inStock: null, url: null }],
         'laddare',
+        'https://shop.example/search?q=laddare&type=product',
       ),
-    ).toContain('- Laddare | 359.00 | stock not shown | no page');
-    expect(productsText([], 'laddare')).toContain('found no products');
+    ).toMatch(
+      /- Laddare \| 359 kr \| stock not shown \| no page\nAll the store's results for these words: https:\/\/shop\.example\/search\?q=laddare&type=product$/,
+    );
+    expect(productsText([], 'laddare', 'https://x')).toContain(
+      'found no products',
+    );
   });
 });

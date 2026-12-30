@@ -92,7 +92,7 @@ src/
 | `OAUTH_CLIENT_REGISTER` / `_CLIENT_GET` | Register a client (redirect URIs https, or http on localhost) / read one (404) |
 | `OAUTH_AUTHORIZE` | The signed-in person's Allow or Deny: a code (hash stored) or `error=access_denied`, as the redirect URL; an unregistered redirect is a 400, never a redirect |
 | `OAUTH_TOKEN` | Code + PKCE verifier → a connection (`ApiToken` row, access token 1 h, refresh token 30 days); refresh rotates both. Refusals are 400 `invalid_grant: …` |
-| `OAUTH_REVOKE` / `OAUTH_TOKEN_INFO` | Revoke a connection by either token / scopes and expiry of the calling token (the connector's bearer check) |
+| `OAUTH_REVOKE` / `OAUTH_TOKEN_INFO` | Revoke a connection by either token / scopes, expiry and the shop's plan `features` of the calling token (the connector's bearer check; it offers the plan's tools) |
 | `TEAM_MEMBER_ROLE` / `_MEMBER_REMOVE` | Change a role or remove a member (never the owner; nobody removes themselves). Removing deletes the user: sessions, API tokens and reset links go with it |
 
 ## Security Notes

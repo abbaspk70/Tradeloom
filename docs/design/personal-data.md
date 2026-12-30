@@ -66,6 +66,7 @@ For the people Tradeloom decides about (team members, the owner): Settings → P
 | `TradeInRequestDevice` | the devices, their condition answers and prices | The offer | The shop's team | With its request | Deleted with the request; nothing personal stays after erasing |
 | `ChatConversation`, `ChatMessage` | what the visitor wrote and the bot's answers, thumbs, times | Answering, the shop reading its conversations, unanswered questions | The shop's admins (Conversations, Unanswered) | **The shop's choice of 30, 90 (default) or 180 days** after the last message, or after its lead's last status change | Deleted daily (`ChatRetentionWorker`); the shop deletes one on a visitor's request (Conversations → Delete) |
 | `ChatLead` | the visitor's name, email, phone, question, the time that suits them, the agreed time, the location | The shop contacting the visitor, bookings | The shop's team (Leads) | With its conversation | Deleted with its conversation |
+| `ChatChangeSet`, `ChatDraft` (content-agent.md 2f) | questions and answers and services the content agent drafted for the bot; no personal data by design (the connector's instructions forbid copying a visitor's name, email or phone from an unanswered question) | The shop approving changes to what the bot says | The shop's admins (Drafts → Chat) | While the shop exists, as the other change sets | Deleted with the shop |
 | `ChatUsage`, `ChatMonth` | counts only | The allowance, statistics | The shop's admins, the operator | A year | Deleted daily after 12 months |
 | `EmailMessage` | the kind of email, the record it is about, status; **no recipient, no text** | Send again, the record's email list | The shop's team | While the shop exists | Nothing personal to erase |
 | `Subscription` | the Stripe customer and subscription ids | Billing | The shop's admins, the operator | While the shop exists | The shop deleted |
@@ -100,6 +101,7 @@ is used for building and testing only (root CLAUDE.md → Live data vs the local
 | Stripe | the shop's name and the paying admin's email; card and invoice details entered at Stripe | Payments |
 | Shopify (the shop's own store) | nothing personal from Tradeloom; the store sends a trade-in customer's details and, when signed in, their customer id | The trade-in page on the store |
 | Cloudinary | product and page images; no personal data | Images |
+| The app a shop's person connects as the content agent (Claude or another MCP app, through the connector; the shop's own choice and account) | what its tools read: the shop's records and, for admins of a shop with `chat`, the text of the questions visitors asked that the bot could not answer (`chat_unanswered_questions`: the words only, no conversation, lead or contact form; since 2026-12-30) | The shop keeping its content and its bot's answers up to date |
 
 Each service's own retention and location go into the processing agreement from its current
 terms (to check when B7 is written).

@@ -60,6 +60,8 @@ export const ChatKnowledgeSourceValues = ['service', 'location', 'business', 'tr
 
 export const ChatWebPageStatusValues = ['waiting', 'read', 'failed'] as const;
 
+export const ChatDraftActionValues = ['createQuestion', 'updateQuestion', 'deleteQuestion', 'createService', 'updateService', 'deleteService'] as const;
+
 export const ChatChannelValues = ['widget', 'try'] as const;
 
 export const ChatMessageRoleValues = ['user', 'assistant'] as const;
@@ -940,6 +942,39 @@ export const ChatQuestionRecordSchema = z.object({
   updatedAt: z.iso.datetime(),
 });
 export type ChatQuestionRecord = z.infer<typeof ChatQuestionRecordSchema>;
+
+export const ChatChangeSetRecordSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  summary: z.string(),
+  status: z.enum(ContentChangeSetStatusValues),
+  createdByUserId: z.string(),
+  createdByApiTokenId: z.string().nullable(),
+  decidedByUserId: z.string().nullable(),
+  decidedAt: z.iso.datetime().nullable(),
+  error: z.string().nullable(),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+  tenantId: z.string(),
+});
+export type ChatChangeSetRecord = z.infer<typeof ChatChangeSetRecordSchema>;
+
+export const ChatDraftRecordSchema = z.object({
+  id: z.string(),
+  position: z.number().int(),
+  action: z.enum(ChatDraftActionValues),
+  targetId: z.string(),
+  before: z.json().nullable(),
+  payload: z.json(),
+  status: z.enum(ContentDraftStatusValues),
+  error: z.string().nullable(),
+  warnings: z.array(z.string()),
+  appliedAt: z.iso.datetime().nullable(),
+  createdAt: z.iso.datetime(),
+  changeSetId: z.string(),
+  tenantId: z.string(),
+});
+export type ChatDraftRecord = z.infer<typeof ChatDraftRecordSchema>;
 
 export const ChatKnowledgeRecordSchema = z.object({
   id: z.string(),

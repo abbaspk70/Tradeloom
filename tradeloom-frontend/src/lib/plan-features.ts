@@ -3,10 +3,15 @@ import type { TenantFeature } from '@tradeloom/contracts';
 // Which feature of a shop's plan each screen belongs to (docs/design/chatbot.md § 1).
 // The gateway refuses the routes anyway; this keeps the sidebar and the pages from
 // offering what the plan lacks. Screens not listed (Dashboard, Settings, the owner area) are
-// in every plan. Longest prefix first: a trade-in draft is trade-in, other drafts catalog.
-const SCREEN_FEATURES: [prefix: string, feature: TenantFeature][] = [
+// in every plan. A screen with several features is open with any of them. Longest prefix
+// first: a trade-in draft is trade-in, a chat draft chat, other drafts catalog; the Drafts
+// list is a catalog's or a chat's.
+const SCREEN_FEATURES: [prefix: string, features: TenantFeature | TenantFeature[]][] = [
   ['/content-drafts/trade-in', 'trade_in'],
-  ['/content-drafts', 'catalog'],
+  ['/content-drafts/chat', 'chat'],
+  ['/content-drafts/services', 'catalog'],
+  ['/content-drafts/entities', 'catalog'],
+  ['/content-drafts', ['catalog', 'chat']],
   ['/entities', 'catalog'],
   ['/entity-types', 'catalog'],
   ['/entity-variants', 'catalog'],
@@ -22,16 +27,16 @@ const SCREEN_FEATURES: [prefix: string, feature: TenantFeature][] = [
   ['/chat', 'chat'],
 ];
 
-/** The feature a screen needs, or null when every plan has it */
-export function featureOfPath(pathname: string): TenantFeature | null {
+/** The features a screen needs (any of them), or null when every plan has it */
+export function featuresOfPath(pathname: string): TenantFeature[] | null {
   const match = SCREEN_FEATURES.find(
     ([prefix]) => pathname === prefix || pathname.startsWith(prefix + '/'),
   );
-  return match ? match[1] : null;
+  return match ? [match[1]].flat() : null;
 }
 
-/** Whether the shop's plan opens this screen */
-export function planAllows(features: readonly TenantFeature[], pathname: string): boolean {
-  const feature = featureOfPath(pathname);
-  return feature === null || features.includes(feature);
+/** Whether the shop's plan opens this screen (an address's query is not part of it) */
+export function planAllows(features: readonly TenantFeature[], href: string): boolean {
+  const needed = featuresOfPath(href.split('?')[0]);
+  return needed === null || needed.some((feature) => features.includes(feature));
 }

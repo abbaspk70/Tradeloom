@@ -1352,12 +1352,13 @@
   },
   "drafts": {
     "title": "Drafts",
-    "description": "Change sets drafted by the content agent: pages, services with their prices and texts, new entities, and trade-in prices and pages. Nothing changes in Tradeloom or the store until an admin approves a set.",
+    "description": "Change sets drafted by the content agent: pages, services with their prices and texts, new entities, trade-in prices and pages, and the chatbot’s questions and answers. Nothing changes in Tradeloom or the store until an admin approves a set.",
     "kinds": {
       "pages": "Pages",
       "services": "Services",
       "entities": "Entities",
-      "trade-in": "Trade-in"
+      "trade-in": "Trade-in",
+      "chat": "Chat"
     },
     "status": "Status",
     "emptyTitle": "No change sets",
@@ -1562,6 +1563,43 @@
       "saveFailed": "The draft could not be saved",
       "notNumber": "{field}: not a number",
       "notJson": "{field}: not valid JSON"
+    },
+    "chat": {
+      "kind": "Chat",
+      "confirmApprove": "Save {included} of {total} chat drafts? The chatbot answers from them at once.",
+      "confirmReject": "Reject this change set? Nothing changes.",
+      "questions": "{count, plural, one {# question and answer} other {# questions and answers}}",
+      "services": "{count, plural, one {# service} other {# services}}",
+      "changedSince": "{count, plural, one {# question or service changed or was removed after drafting: approving skips it.} other {# questions or services changed or were removed after drafting: approving skips them.}}",
+      "atOnce": "Approved drafts are saved as on the Chat screen, and the chatbot answers from them at once",
+      "draft": "Draft",
+      "nowDrafted": "Now → drafted",
+      "include": "Include {name}",
+      "none": "(none)",
+      "yes": "Yes",
+      "no": "No",
+      "changedRow": "Changed or removed after drafting: skipped when approved",
+      "actions": {
+        "createQuestion": "New question",
+        "updateQuestion": "Changed question",
+        "deleteQuestion": "Question removed",
+        "createService": "New service",
+        "updateService": "Changed service",
+        "deleteService": "Service removed"
+      },
+      "fields": {
+        "question": "Question",
+        "answer": "Answer",
+        "name": "Name",
+        "category": "Category",
+        "price": "Price",
+        "priceIsFrom": "From price",
+        "priceTo": "Price up to",
+        "duration": "Time",
+        "description": "Description",
+        "link": "Page",
+        "bookingLink": "Booking link"
+      }
     }
   },
   "chat": {
@@ -2178,6 +2216,10 @@
     "tradeInPricesChanged": "The device’s trade-in prices changed after drafting",
     "tradeInTextsChanged": "The device’s trade-in page texts changed after drafting",
     "tradeInTemplatesChanged": "The trade-in page templates changed after drafting",
+    "recordDeleted": "It was removed after this draft was made",
+    "sameQuestionExists": "The bot already has this question: “{question}”",
+    "sameServiceExists": "A service named “{name}” exists",
+    "chatQuestionsFull": "The bot has {count} of {max} questions: approving needs room for {adding} more",
     "unexpected": "Something went wrong on our side"
   },
   "importMessages": {
@@ -3188,12 +3230,13 @@
     },
     "apiTokens": {
       "scopes": {
-        "content:read": "Read pages, entities and services",
+        "content:read": "Read pages, entities, services and the chatbot’s questions",
         "pages:draft": "Draft page changes (nothing changes until an admin approves them)",
         "entities:draft": "Draft new entities",
         "services:draft": "Draft service, service type and option changes, without prices",
         "prices:draft": "Draft price and campaign changes too (needs services)",
-        "tradein:draft": "Draft trade-in prices and page texts"
+        "tradein:draft": "Draft trade-in prices and page texts",
+        "chat:draft": "Draft the chatbot’s questions and answers and its services"
       },
       "state": {
         "revoked": "Revoked",
@@ -3501,12 +3544,13 @@
   },
   "connectClaude": {
     "scope": {
-      "content:read": "Read your pages, entities, services and the store’s product counts",
+      "content:read": "Read your pages, entities, services, the store’s product counts and the chatbot’s questions (also those it could not answer)",
       "pages:draft": "Draft page changes (new pages, texts, order, collection rules)",
       "entities:draft": "Draft new entities (name, parent, type, image, attribute values)",
       "services:draft": "Draft service changes (texts, availability, times, custom fields; service types and options)",
       "prices:draft": "Draft price and campaign changes too",
-      "tradein:draft": "Draft trade-in prices (what you pay per device and size) and trade-in page texts"
+      "tradein:draft": "Draft trade-in prices (what you pay per device and size) and trade-in page texts",
+      "chat:draft": "Draft the chatbot’s questions and answers and its own services"
     },
     "incomplete": "This sign-in link is incomplete. Start connecting from Claude again.",
     "unknownApp": "The app asking to connect is unknown",

@@ -155,6 +155,10 @@ export type TradeInChangeSet = Contracts.TradeInChangeSet;
 export type TradeInChangeSetSummary = Contracts.TradeInChangeSetSummary;
 export type TradeInChangeSetPageQuery = Partial<Contracts.TradeInChangeSetQuery>;
 export type TradeInDraft = Contracts.TradeInDraft;
+export type ChatChangeSet = Contracts.ChatChangeSet;
+export type ChatChangeSetSummary = Contracts.ChatChangeSetSummary;
+export type ChatChangeSetPageQuery = Partial<Contracts.ChatChangeSetQuery>;
+export type ChatDraft = Contracts.ChatDraft;
 
 export type CustomField = Contracts.CustomFieldResponse;
 export type CustomFieldUsage = Contracts.CustomFieldUsage;

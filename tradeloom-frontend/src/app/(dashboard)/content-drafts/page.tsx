@@ -6,8 +6,9 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'use-intl';
 import { ContentChangeSetStatusValues } from '@tradeloom/contracts';
 import { useAuth } from '@/contexts/AuthContext';
-import { contentDraftApi, entityDraftApi, serviceDraftApi, tradeInDraftApi } from '@/lib/api';
+import { chatDraftApi, contentDraftApi, entityDraftApi, serviceDraftApi, tradeInDraftApi } from '@/lib/api';
 import type {
+  ChatChangeSetSummary,
   ContentChangeSetSummary,
   EntityChangeSetSummary,
   PageMeta,
@@ -20,10 +21,15 @@ import { useLocaleTag } from '@/i18n/use-locale-tag';
 import { SHOP_TIME_ZONE } from '@/lib/shop-time';
 
 type StatusFilter = (typeof ContentChangeSetStatusValues)[number] | '';
-/** Page sets (node-service), service sets (service-service), entity and trade-in sets (entity-service) are listed apart */
-type Kind = 'pages' | 'services' | 'entities' | 'trade-in';
-const KINDS: Kind[] = ['pages', 'services', 'entities', 'trade-in'];
-const kindOf = (param: string | null): Kind => KINDS.find((option) => option === param) ?? 'pages';
+/**
+ * Page sets (node-service), service sets (service-service), entity and trade-in sets
+ * (entity-service) and chat sets (chat-service) are listed apart
+ */
+type Kind = 'pages' | 'services' | 'entities' | 'trade-in' | 'chat';
+const KINDS: Kind[] = ['pages', 'services', 'entities', 'trade-in', 'chat'];
+/** The kind asked for when the shop has it, else its first (a chat-only shop's is chat) */
+const kindOf = (param: string | null, kinds: Kind[]): Kind =>
+  kinds.find((option) => option === param) ?? kinds[0] ?? 'pages';
 const listPath = (kind: Kind) => (kind === 'pages' ? '/content-drafts' : `/content-drafts?kind=${kind}`);
 const setPath = (kind: Kind, id: string) =>
   kind === 'pages' ? `/content-drafts/${id}` : `/content-drafts/${kind}/${id}`;
@@ -33,6 +39,7 @@ function pageOf(kind: Kind, token: string, query: { page: number; limit: number;
   if (kind === 'services') return serviceDraftApi.getPage(token, filter);
   if (kind === 'entities') return entityDraftApi.getPage(token, filter);
   if (kind === 'trade-in') return tradeInDraftApi.getPage(token, filter);
+  if (kind === 'chat') return chatDraftApi.getPage(token, filter);
   return contentDraftApi.getPage(token, filter);
 }
 
@@ -51,14 +58,28 @@ function ContentDrafts() {
   const tc = useTranslations('common');
   const localeTag = useLocaleTag();
   const { getToken, user } = useAuth();
-  // Trade-in sets only for shops whose plan has trade-in
-  const kinds = KINDS.filter((option) => option !== 'trade-in' || user?.features.includes('trade_in'));
+  // Only the kinds the shop's plan has; chat sets for admins, whose the Chat screens are
+  const features = user?.features ?? [];
+  const isAdmin = user?.role === 'TENANT_ADMIN' || user?.role === 'SUPER_ADMIN';
+  const kinds = KINDS.filter((option) =>
+    option === 'trade-in'
+      ? features.includes('trade_in')
+      : option === 'chat'
+        ? features.includes('chat') && isAdmin
+        : features.includes('catalog'),
+  );
   const router = useRouter();
-  const kind = kindOf(useSearchParams().get('kind'));
+  const kind = kindOf(useSearchParams().get('kind'), kinds);
   const [status, setStatus] = useState<StatusFilter>('pending');
   const [page, setPage] = useState(1);
   const [result, setResult] = useState<{
-    data: (ContentChangeSetSummary | ServiceChangeSetSummary | EntityChangeSetSummary | TradeInChangeSetSummary)[];
+    data: (
+      | ContentChangeSetSummary
+      | ServiceChangeSetSummary
+      | EntityChangeSetSummary
+      | TradeInChangeSetSummary
+      | ChatChangeSetSummary
+    )[];
     meta: PageMeta;
   } | null>(null);
   const [error, setError] = useState('');

@@ -6,7 +6,9 @@ import {
 } from '@modelcontextprotocol/sdk/server/auth/router.js';
 import { requireBearerAuth } from '@modelcontextprotocol/sdk/server/auth/middleware/bearerAuth.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
-import { API_TOKEN_SCOPES } from '@tradeloom/contracts';
+import { z } from 'zod';
+import { API_TOKEN_SCOPES, TenantFeatureSchema } from '@tradeloom/contracts';
+import type { TenantFeature } from '@tradeloom/contracts';
 import { TradeloomApi } from '../api';
 import { createServer } from '../server';
 import { requestIp, TradeloomOAuthProvider } from './oauth-provider';
@@ -69,8 +71,11 @@ export function createHostedApp(config: HostedConfig) {
       { apiUrl: config.apiUrl, token: req.auth!.token, forwardedFor: req.ip },
       config.fetchImpl,
     );
-    // Only the tools the connection's scopes allow
-    const server = createServer(api, req.auth!.scopes);
+    // Only the tools of the shop's plan that the connection's scopes allow
+    const server = createServer(api, {
+      scopes: req.auth!.scopes,
+      features: featuresOf(req.auth!.extra),
+    });
     const transport = new StreamableHTTPServerTransport({
       sessionIdGenerator: undefined,
     });
@@ -110,4 +115,12 @@ export function createHostedApp(config: HostedConfig) {
   app.delete('/mcp', notAllowed);
 
   return app;
+}
+
+/** The plan features verifyAccessToken put on the request (absent from an older gateway) */
+function featuresOf(
+  extra: Record<string, unknown> | undefined,
+): TenantFeature[] | undefined {
+  const parsed = z.array(TenantFeatureSchema).safeParse(extra?.features);
+  return parsed.success ? parsed.data : undefined;
 }

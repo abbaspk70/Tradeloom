@@ -63,6 +63,9 @@ import type {
   EntityChangeSetQuery,
   ApproveEntityChangeSetDto,
   CreateTradeInDraftsDto,
+  CreateChatDraftsDto,
+  ChatChangeSetQuery,
+  ApproveChatChangeSetDto,
   TradeInChangeSetQuery,
   ApproveTradeInChangeSetDto,
   ApiTokenScope,
@@ -1247,6 +1250,30 @@ export interface MessagePayloads {
   [MESSAGE_PATTERNS.CHAT_KEY_LIST]: { tenantId: string };
   [MESSAGE_PATTERNS.CHAT_KEY_CREATE]: { tenantId: string };
   [MESSAGE_PATTERNS.CHAT_KEY_REVOKE]: { tenantId: string; id: string };
+  [MESSAGE_PATTERNS.CHAT_DRAFTS_CREATE]: {
+    tenantId: string;
+    userId: string;
+    apiTokenId: string | null;
+    dto: CreateChatDraftsDto;
+  };
+  [MESSAGE_PATTERNS.CHAT_CHANGE_SET_FIND_ALL]: {
+    tenantId: string;
+  } & ChatChangeSetQuery;
+  [MESSAGE_PATTERNS.CHAT_CHANGE_SET_FIND_ONE]: {
+    tenantId: string;
+    id: string;
+  };
+  [MESSAGE_PATTERNS.CHAT_CHANGE_SET_APPROVE]: {
+    tenantId: string;
+    id: string;
+    userId: string;
+    dto: ApproveChatChangeSetDto;
+  };
+  [MESSAGE_PATTERNS.CHAT_CHANGE_SET_REJECT]: {
+    tenantId: string;
+    id: string;
+    userId: string;
+  };
   [MESSAGE_PATTERNS.CHAT_QUESTION_LIST]: { tenantId: string };
   [MESSAGE_PATTERNS.CHAT_QUESTION_CREATE]: {
     tenantId: string;

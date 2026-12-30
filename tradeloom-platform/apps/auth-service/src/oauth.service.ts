@@ -268,7 +268,12 @@ export class OAuthService {
   ): Promise<OAuthTokenInfo> {
     const row = await this.prisma.apiToken.findFirst({
       where: { id: apiTokenId, tenantId },
-      select: { scopes: true, expiresAt: true, oauthClientId: true },
+      select: {
+        scopes: true,
+        expiresAt: true,
+        oauthClientId: true,
+        tenant: { select: { features: true } },
+      },
     });
     if (!row) {
       throw new NotFoundException('Unknown token');
@@ -277,6 +282,7 @@ export class OAuthService {
       scopes: parseScopes(row.scopes),
       expiresAt: row.expiresAt.toISOString(),
       clientId: row.oauthClientId,
+      features: row.tenant.features,
     };
   }
 }

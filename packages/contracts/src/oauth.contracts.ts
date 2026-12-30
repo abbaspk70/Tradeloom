@@ -4,6 +4,7 @@ import {
   ApiTokenScopeSchema,
   ApiTokenScopesSchema,
 } from './api-token.contracts';
+import { TenantFeatureValues } from './records.generated';
 
 // The hosted connector's sign-in (OAuth 2.1, docs/design/content-agent.md 4a). The
 // connector speaks OAuth to Claude; these are the calls it, and the consent page,
@@ -108,6 +109,8 @@ export const OAuthTokenInfoSchema = z.object({
   scopes: z.array(ApiTokenScopeSchema),
   expiresAt: z.iso.datetime(),
   clientId: z.string().nullable(),
+  // The shop's plan, so the connector offers only the tools it has (absent from an older gateway)
+  features: z.array(z.enum(TenantFeatureValues)).optional(),
 });
 export type OAuthTokenInfo = z.infer<typeof OAuthTokenInfoSchema>;
 

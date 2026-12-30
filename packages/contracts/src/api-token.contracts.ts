@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { CONTRACT_MESSAGES } from './contract-messages.contracts';
-import { ApiTokenRecordSchema } from './records.generated';
+import { ApiTokenRecordSchema, TenantFeatureValues } from './records.generated';
+
+type TenantFeature = (typeof TenantFeatureValues)[number];
 
 // Personal access tokens: an API client (the content agent's connector) acts as the
 // token's user, limited to its scopes. See docs/design/content-agent.md.
@@ -15,9 +17,30 @@ export const API_TOKEN_SCOPES = [
   'services:draft',
   'prices:draft',
   'tradein:draft',
+  'chat:draft',
 ] as const;
 export const ApiTokenScopeSchema = z.enum(API_TOKEN_SCOPES);
 export type ApiTokenScope = z.infer<typeof ApiTokenScopeSchema>;
+
+/** The plan feature a draft scope's drafts belong to; reading is in every plan */
+const SCOPE_FEATURE: Record<ApiTokenScope, TenantFeature | null> = {
+  'content:read': null,
+  'pages:draft': 'catalog',
+  'entities:draft': 'catalog',
+  'services:draft': 'catalog',
+  'prices:draft': 'catalog',
+  'tradein:draft': 'trade_in',
+  'chat:draft': 'chat',
+};
+
+/** The scopes a shop's plan has a use for (the token form and Claude's consent page offer only these) */
+export const scopesForPlan = (
+  features: readonly TenantFeature[],
+): ApiTokenScope[] =>
+  API_TOKEN_SCOPES.filter((scope) => {
+    const feature = SCOPE_FEATURE[scope];
+    return feature === null || features.includes(feature);
+  });
 
 /** Scopes that only count together with another */
 const SCOPE_NEEDS: Partial<Record<ApiTokenScope, ApiTokenScope>> = {

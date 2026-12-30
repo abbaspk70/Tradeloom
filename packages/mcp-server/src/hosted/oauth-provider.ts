@@ -181,6 +181,8 @@ export class TradeloomOAuthProvider implements OAuthServerProvider {
         clientId: info.clientId ?? 'personal-access-token',
         scopes: info.scopes,
         expiresAt: Math.floor(new Date(info.expiresAt).getTime() / 1000),
+        // The shop's plan: createServer offers only its tools
+        extra: { features: info.features },
       };
     } catch (error) {
       if (

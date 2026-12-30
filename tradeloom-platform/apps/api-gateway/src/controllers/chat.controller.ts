@@ -39,6 +39,7 @@ import type {
   AddChatSitemapDto,
   UpdateChatWebPageDto,
 } from '@app/shared';
+import { ApiTokenScopes } from '../decorators/api-token-scopes.decorator';
 import { CurrentUser } from '../decorators/current-user.decorator';
 import { ADMIN_ROLES, Roles } from '../decorators/roles.decorator';
 import { RequiresFeature } from '../decorators/requires-feature.decorator';
@@ -47,7 +48,9 @@ import { ZodBody, ZodQuery } from '../decorators/zod.decorator';
 /**
  * The shop's chatbot: settings, public keys, the knowledge copy, the website's conversations and
  * the questions it could not answer (chat-service, docs/design/chatbot.md).
- * Admins of shops whose plan has `chat`; never API tokens.
+ * Admins of shops whose plan has `chat`. API tokens only on the three reads the content
+ * agent drafts from (questions, services, unanswered questions; content:read); its drafts
+ * are /chat-drafts.
  */
 @RequiresFeature('chat')
 @Roles(...ADMIN_ROLES)
@@ -114,6 +117,7 @@ export class ChatController {
   }
 
   // The shop's own questions and answers: each one a fact the bot answers from
+  @ApiTokenScopes('content:read')
   @Get('questions')
   async listQuestions(@CurrentUser() user: AuthenticatedUser) {
     return sendMessage(this.chatClient, MESSAGE_PATTERNS.CHAT_QUESTION_LIST, {
@@ -146,6 +150,7 @@ export class ChatController {
   }
 
   // A chat-only shop's own services with prices: each one a fact while the plan has no `catalog`
+  @ApiTokenScopes('content:read')
   @Get('services')
   async listSimpleServices(@CurrentUser() user: AuthenticatedUser) {
     return sendMessage(
@@ -344,6 +349,7 @@ export class ChatController {
     );
   }
 
+  @ApiTokenScopes('content:read')
   @Get('unanswered')
   async unanswered(@CurrentUser() user: AuthenticatedUser) {
     return sendMessage(this.chatClient, MESSAGE_PATTERNS.CHAT_UNANSWERED, {

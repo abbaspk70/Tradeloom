@@ -297,5 +297,21 @@ describe('OAuthService', () => {
         expect.objectContaining({ where: { id: 'tok1', tenantId: 't2' } }),
       );
     });
+
+    it('tells the connector the shop’s plan', async () => {
+      const expiresAt = new Date('2027-01-01T00:00:00.000Z');
+      prisma.apiToken.findFirst.mockResolvedValue({
+        scopes: ['content:read', 'chat:draft'],
+        expiresAt,
+        oauthClientId: null,
+        tenant: { features: ['chat'] },
+      });
+      await expect(service.tokenInfo('t2', 'tok1')).resolves.toEqual({
+        scopes: ['content:read', 'chat:draft'],
+        expiresAt: expiresAt.toISOString(),
+        clientId: null,
+        features: ['chat'],
+      });
+    });
   });
 });

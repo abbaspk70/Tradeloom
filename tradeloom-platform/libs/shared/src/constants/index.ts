@@ -54,6 +54,11 @@ export const MESSAGE_PATTERNS = {
   CHAT_WIDGET_MESSAGE: 'chat.widget_message',
   CHAT_WIDGET_LEAD: 'chat.widget_lead',
   CHAT_WIDGET_FEEDBACK: 'chat.widget_feedback',
+  CHAT_DRAFTS_CREATE: 'chat_drafts.create',
+  CHAT_CHANGE_SET_FIND_ALL: 'chat_change_set.find_all',
+  CHAT_CHANGE_SET_FIND_ONE: 'chat_change_set.find_one',
+  CHAT_CHANGE_SET_APPROVE: 'chat_change_set.approve',
+  CHAT_CHANGE_SET_REJECT: 'chat_change_set.reject',
 
   // Email patterns (notification-service)
   EMAIL_LIST_FOR: 'email.list_for',

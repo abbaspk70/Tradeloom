@@ -3,6 +3,7 @@ import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { TradeloomApi } from './api';
 import { createServer } from './server';
+import type { Caller } from './server';
 
 // The tool tests' harness: a real MCP client over an in-memory transport, the API
 // faked at fetch
@@ -30,7 +31,7 @@ export type Route = (
   | { status?: number; json: unknown; headers?: Record<string, string> }
   | undefined;
 
-export async function connect(route: Route) {
+export async function connect(route: Route, caller: Caller = {}) {
   const calls: Call[] = [];
   const fakeFetch = (async (
     input: string | URL | Request,
@@ -55,6 +56,7 @@ export async function connect(route: Route) {
   }) as typeof fetch;
   const server = createServer(
     new TradeloomApi({ apiUrl: API, token: TOKEN }, fakeFetch),
+    caller,
   );
   const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
   await server.connect(serverSide);

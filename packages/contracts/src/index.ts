@@ -33,6 +33,7 @@ export * from './content.contracts';
 export * from './service-draft.contracts';
 export * from './entity-draft.contracts';
 export * from './trade-in-draft.contracts';
+export * from './chat-draft.contracts';
 export * from './records.generated';
 export * from './placeholders';
 export * from './chat-faq';

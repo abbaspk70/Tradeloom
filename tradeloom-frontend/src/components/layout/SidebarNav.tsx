@@ -6,7 +6,8 @@ import { usePathname } from 'next/navigation';
 import { useTranslations } from 'use-intl';
 import type { Messages } from '@/i18n/messages';
 import { useAuth } from '@/contexts/AuthContext';
-import { chatApi, contentDraftApi, entityDraftApi, serviceDraftApi, tradeInDraftApi } from '@/lib/api';
+import { chatApi, chatDraftApi, contentDraftApi, entityDraftApi, serviceDraftApi, tradeInDraftApi } from '@/lib/api';
+import type { TenantFeature } from '@tradeloom/contracts';
 import { LEADS_CHANGED_EVENT } from '@/components/chat/chat-lead';
 import { planAllows } from '@/lib/plan-features';
 
@@ -76,6 +77,8 @@ interface NavPage {
   badge?: Badge;
   // Shown to admins only, within a section Staff also see
   adminOnly?: boolean;
+  // Hidden when the shop's plan has this feature (chat-only shops' Drafts, which a full shop has under Pages)
+  hiddenWith?: TenantFeature;
 }
 
 type Badge = 'pendingDrafts' | 'newLeads';
@@ -137,6 +140,7 @@ const SECTIONS: NavSection[] = [
       { label: 'conversations', href: '/chat/conversations', adminOnly: true },
       { label: 'unanswered', href: '/chat/unanswered', adminOnly: true },
       { label: 'leads', href: '/chat/leads', badge: 'newLeads' },
+      { label: 'drafts', href: '/content-drafts?kind=chat', badge: 'pendingDrafts', adminOnly: true, hiddenWith: 'catalog' },
     ],
   },
   {
@@ -160,7 +164,11 @@ const SECTIONS: NavSection[] = [
   },
 ];
 
-const isOn = (pathname: string, href: string) => pathname === href || pathname.startsWith(href + '/');
+// An address's query is not part of where it goes (/content-drafts?kind=chat is /content-drafts)
+const isOn = (pathname: string, href: string) => {
+  const path = href.split('?')[0];
+  return pathname === path || pathname.startsWith(path + '/');
+};
 
 // The section's page the address is on: the longest match, so /chat/leads is not also /chat
 const currentPage = (pathname: string, pages: NavPage[]) =>
@@ -200,22 +208,32 @@ function useNewLeads(pathname: string, hasChat: boolean): number {
 }
 
 /**
- * Change sets (pages, services, entities and trade-in prices) waiting for an admin's
- * approval, looked up again on every navigation; only the kinds the shop's plan has.
+ * Change sets (pages, services, entities, trade-in prices, the chat's questions and services)
+ * waiting for an admin's approval, looked up again on every navigation; only the kinds the
+ * shop's plan has, and chat sets only for admins (the Chat screens are theirs).
  */
-function usePendingDrafts(pathname: string, hasCatalog: boolean, hasTradeIn: boolean): number {
+function usePendingDrafts(pathname: string, features: readonly TenantFeature[], isAdmin: boolean): number {
   const { getToken } = useAuth();
   const [count, setCount] = useState(0);
+  const hasCatalog = features.includes('catalog');
+  const hasTradeIn = features.includes('trade_in');
+  const hasChat = features.includes('chat') && isAdmin;
+  const any = hasCatalog || hasChat;
   useEffect(() => {
     const token = getToken();
-    if (!token || !hasCatalog) return;
+    if (!token || !any) return;
     let cancelled = false;
     const waiting = { status: 'pending' as const, limit: 1 };
     Promise.all([
-      contentDraftApi.getPage(token, waiting),
-      serviceDraftApi.getPage(token, waiting),
-      entityDraftApi.getPage(token, waiting),
-      ...(hasTradeIn ? [tradeInDraftApi.getPage(token, waiting)] : []),
+      ...(hasCatalog
+        ? [
+            contentDraftApi.getPage(token, waiting),
+            serviceDraftApi.getPage(token, waiting),
+            entityDraftApi.getPage(token, waiting),
+            ...(hasTradeIn ? [tradeInDraftApi.getPage(token, waiting)] : []),
+          ]
+        : []),
+      ...(hasChat ? [chatDraftApi.getPage(token, waiting)] : []),
     ])
       .then((pages) => {
         if (!cancelled) setCount(pages.reduce((sum, page) => sum + page.meta.total, 0));
@@ -225,8 +243,8 @@ function usePendingDrafts(pathname: string, hasCatalog: boolean, hasTradeIn: boo
     return () => {
       cancelled = true;
     };
-  }, [getToken, pathname, hasCatalog, hasTradeIn]);
-  return hasCatalog ? count : 0;
+  }, [getToken, pathname, any, hasCatalog, hasTradeIn, hasChat]);
+  return any ? count : 0;
 }
 
 export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
@@ -234,10 +252,10 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
   const { user } = useAuth();
   const features = user?.features ?? [];
-  const pendingDrafts = usePendingDrafts(pathname, features.includes('catalog'), features.includes('trade_in'));
+  const isAdmin = user?.role === 'TENANT_ADMIN' || user?.role === 'SUPER_ADMIN';
+  const pendingDrafts = usePendingDrafts(pathname, features, isAdmin);
   const newLeads = useNewLeads(pathname, features.includes('chat'));
   const badges: Record<Badge, number> = { pendingDrafts, newLeads };
-  const isAdmin = user?.role === 'TENANT_ADMIN' || user?.role === 'SUPER_ADMIN';
   const isPlatformOwner = user?.role === 'SUPER_ADMIN';
   // A section shows when the role may see it and the shop's plan has its screens; within
   // it, only the pages the role may see
@@ -247,7 +265,12 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
       (isPlatformOwner || !section.platformOnly) &&
       planAllows(features, section.pages[0].href),
   )
-    .map((section) => ({ ...section, pages: section.pages.filter((page) => isAdmin || !page.adminOnly) }))
+    .map((section) => ({
+      ...section,
+      pages: section.pages.filter(
+        (page) => (isAdmin || !page.adminOnly) && !(page.hiddenWith && features.includes(page.hiddenWith)),
+      ),
+    }))
     .filter((section) => section.pages.length > 0);
 
   return (

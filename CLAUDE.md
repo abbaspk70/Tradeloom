@@ -18,7 +18,7 @@ package.json             # npm workspaces root (one package-lock.json); npm run 
 .dockerignore            # Docker build context is the repo root
 packages/
   contracts/             # @tradeloom/contracts: Zod request schemas + z.infer types, used by backend and frontend
-  mcp-server/            # @tradeloom/mcp-server: the content agent's MCP connector: stdio (personal access token) and hosted at /mcp (OAuth sign-in, src/hosted/); see its README
+  mcp-server/            # @tradeloom/mcp-server: the content agent's MCP connector: stdio (personal access token) and hosted at /mcp (OAuth sign-in, src/hosted/); offers the tools and instructions of the shop's plan (content-agent.md 4b); see its README
 tradeloom-platform/           # Backend monorepo
   apps/
     api-gateway/         # Port 4000 — only HTTP entry point; JWT + tenant guards; TCP clients to all services

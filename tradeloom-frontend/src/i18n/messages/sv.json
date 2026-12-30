@@ -1352,12 +1352,13 @@
   },
   "drafts": {
     "title": "Utkast",
-    "description": "Förslag som innehållsassistenten har skrivit: sidor, tjänster med priser och texter, nya objekt samt inbytespriser och inbytessidor. Inget ändras i Tradeloom eller butiken förrän en administratör godkänner ett förslag.",
+    "description": "Förslag som innehållsassistenten har skrivit: sidor, tjänster med priser och texter, nya objekt, inbytespriser och inbytessidor samt chattens frågor och svar. Inget ändras i Tradeloom eller butiken förrän en administratör godkänner ett förslag.",
     "kinds": {
       "pages": "Sidor",
       "services": "Tjänster",
       "entities": "Objekt",
-      "trade-in": "Inbyte"
+      "trade-in": "Inbyte",
+      "chat": "Chatt"
     },
     "status": "Status",
     "emptyTitle": "Inga förslag",
@@ -1562,6 +1563,43 @@
       "saveFailed": "Utkastet kunde inte sparas",
       "notNumber": "{field}: inte ett tal",
       "notJson": "{field}: inte giltig JSON"
+    },
+    "chat": {
+      "kind": "Chatt",
+      "confirmApprove": "Spara {included} av {total} chattutkast? Chatten svarar utifrån dem direkt.",
+      "confirmReject": "Avvisa förslaget? Inget ändras.",
+      "questions": "{count, plural, one {# fråga och svar} other {# frågor och svar}}",
+      "services": "{count, plural, one {# tjänst} other {# tjänster}}",
+      "changedSince": "{count, plural, one {# fråga eller tjänst ändrades eller togs bort efter att utkastet gjordes: den hoppas över vid godkännandet.} other {# frågor eller tjänster ändrades eller togs bort efter att utkastet gjordes: de hoppas över vid godkännandet.}}",
+      "atOnce": "Godkända utkast sparas som på Chatt-sidan, och chatten svarar utifrån dem direkt",
+      "draft": "Utkast",
+      "nowDrafted": "Nu → utkast",
+      "include": "Ta med {name}",
+      "none": "(inget)",
+      "yes": "Ja",
+      "no": "Nej",
+      "changedRow": "Ändrad eller borttagen efter att utkastet gjordes: hoppas över vid godkännandet",
+      "actions": {
+        "createQuestion": "Ny fråga",
+        "updateQuestion": "Ändrad fråga",
+        "deleteQuestion": "Fråga tas bort",
+        "createService": "Ny tjänst",
+        "updateService": "Ändrad tjänst",
+        "deleteService": "Tjänst tas bort"
+      },
+      "fields": {
+        "question": "Fråga",
+        "answer": "Svar",
+        "name": "Namn",
+        "category": "Kategori",
+        "price": "Pris",
+        "priceIsFrom": "Från-pris",
+        "priceTo": "Pris upp till",
+        "duration": "Tid",
+        "description": "Beskrivning",
+        "link": "Sida",
+        "bookingLink": "Bokningslänk"
+      }
     }
   },
   "chat": {
@@ -2178,6 +2216,10 @@
     "tradeInPricesChanged": "Enhetens inbytespriser ändrades efter att utkastet gjordes",
     "tradeInTextsChanged": "Enhetens texter på inbytessidan ändrades efter att utkastet gjordes",
     "tradeInTemplatesChanged": "Mallarna för inbytessidan ändrades efter att utkastet gjordes",
+    "recordDeleted": "Den togs bort efter att utkastet gjordes",
+    "sameQuestionExists": "Chatten har redan den här frågan: ”{question}”",
+    "sameServiceExists": "Det finns redan en tjänst som heter ”{name}”",
+    "chatQuestionsFull": "Chatten har {count} av {max} frågor: att godkänna kräver plats för {adding} till",
     "unexpected": "Något gick fel hos oss"
   },
   "importMessages": {
@@ -3188,12 +3230,13 @@
     },
     "apiTokens": {
       "scopes": {
-        "content:read": "Läsa sidor, objekt och tjänster",
+        "content:read": "Läsa sidor, objekt, tjänster och chattens frågor",
         "pages:draft": "Föreslå ändringar av sidor (inget ändras förrän en administratör godkänner dem)",
         "entities:draft": "Föreslå nya objekt",
         "services:draft": "Föreslå ändringar av tjänster, tjänstetyper och alternativ, utan priser",
         "prices:draft": "Föreslå även ändringar av priser och kampanjer (kräver tjänster)",
-        "tradein:draft": "Föreslå inbytespriser och sidtexter"
+        "tradein:draft": "Föreslå inbytespriser och sidtexter",
+        "chat:draft": "Föreslå chattens frågor och svar och dess tjänster"
       },
       "state": {
         "revoked": "Återkallad",
@@ -3501,12 +3544,13 @@
   },
   "connectClaude": {
     "scope": {
-      "content:read": "Läsa dina sidor, objekt, tjänster och butikens produktantal",
+      "content:read": "Läsa dina sidor, objekt, tjänster, butikens produktantal och chattens frågor (även de den inte kunde svara på)",
       "pages:draft": "Skriva utkast till sidändringar (nya sidor, texter, ordning, kollektionsregler)",
       "entities:draft": "Skriva utkast till nya objekt (namn, överordnat, typ, bild, egenskapsvärden)",
       "services:draft": "Skriva utkast till tjänsteändringar (texter, tillgänglighet, tider, egna fält; tjänstetyper och alternativ)",
       "prices:draft": "Även skriva utkast till pris- och kampanjändringar",
-      "tradein:draft": "Skriva utkast till inbytespriser (vad du betalar per enhet och storlek) och inbytessidornas texter"
+      "tradein:draft": "Skriva utkast till inbytespriser (vad du betalar per enhet och storlek) och inbytessidornas texter",
+      "chat:draft": "Skriva utkast till chattens frågor och svar och dess egna tjänster"
     },
     "incomplete": "Inloggningslänken är ofullständig. Börja ansluta från Claude igen.",
     "unknownApp": "Appen som vill ansluta är okänd",

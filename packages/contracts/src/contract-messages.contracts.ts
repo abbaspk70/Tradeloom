@@ -249,6 +249,11 @@ export const DRAFT_MESSAGES = {
   tradeInTextsChanged:
     'The device’s trade-in page texts changed after drafting',
   tradeInTemplatesChanged: 'The trade-in page templates changed after drafting',
+  recordDeleted: 'The record was deleted after this draft was made',
+  sameQuestionExists: 'The bot already has this question: "{question}"',
+  sameServiceExists: 'A service named "{name}" exists',
+  chatQuestionsFull:
+    'The bot has {count} of {max} questions: approving needs room for {adding} more',
   unexpected: 'Unexpected error; see the service log',
 } as const;
 

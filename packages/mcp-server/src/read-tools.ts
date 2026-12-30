@@ -41,7 +41,12 @@ async function inBatches<T, R>(
   return results;
 }
 
-export function registerReadTools(server: McpServer, api: TradeloomApi): void {
+/** The tools every plan has, then those of the plan's catalog and store sync */
+export function registerReadTools(
+  server: McpServer,
+  api: TradeloomApi,
+  has: { catalog: boolean; storeSync: boolean },
+): void {
   server.registerTool(
     'get_guidelines',
     {
@@ -68,6 +73,16 @@ export function registerReadTools(server: McpServer, api: TradeloomApi): void {
       }),
   );
 
+  if (has.catalog) registerPageReadTools(server, api, has.storeSync);
+  if (has.storeSync) registerStoreReadTools(server, api);
+}
+
+/** Pages, devices and page change sets (catalog); a page's store state only with store sync */
+function registerPageReadTools(
+  server: McpServer,
+  api: TradeloomApi,
+  storeSync: boolean,
+): void {
   server.registerTool(
     'list_page_groups_and_types',
     {
@@ -134,14 +149,13 @@ export function registerReadTools(server: McpServer, api: TradeloomApi): void {
             sort: 'position',
             limit: 100,
           }),
-          api.get(
-            SyncResourcePageResponseSchema,
-            '/integrations/sync-resources',
-            {
-              resourceType: 'node',
-              resourceId: id,
-            },
-          ),
+          storeSync
+            ? api.get(
+                SyncResourcePageResponseSchema,
+                '/integrations/sync-resources',
+                { resourceType: 'node', resourceId: id },
+              )
+            : null,
         ]);
         const parentPath: { id: string; name: string }[] = [];
         let parentId = page.parentId;
@@ -160,7 +174,7 @@ export function registerReadTools(server: McpServer, api: TradeloomApi): void {
             total: children.meta.total,
             pages: children.data.map(pageSummary),
           },
-          store: sync.data.map((resource) => ({
+          store: sync?.data.map((resource) => ({
             provider: resource.provider,
             targetType: resource.targetType,
             syncStatus: resource.syncStatus,
@@ -265,6 +279,48 @@ export function registerReadTools(server: McpServer, api: TradeloomApi): void {
   );
 
   server.registerTool(
+    'get_change_set',
+    {
+      title: 'Get a change set',
+      description:
+        "A change set's status and each draft's outcome (pending, applied, stale, failed with its error, left out, queued), with warnings.",
+      inputSchema: { id: z.guid() },
+      annotations: READ_ONLY,
+    },
+    ({ id }) =>
+      guarded(async () => {
+        const set = await api.get(
+          ContentChangeSetSchema,
+          `/content-drafts/${id}`,
+        );
+        return asJson({
+          id: set.id,
+          title: set.title,
+          status: set.status,
+          error: set.error,
+          decidedAt: set.decidedAt,
+          drafts: set.drafts.map((draft) => ({
+            position: draft.position,
+            action: draft.action,
+            key: draft.key,
+            page:
+              draft.view.pageName ??
+              (draft.payload.action === 'createNode'
+                ? draft.payload.node.name
+                : null),
+            nodeId: draft.nodeId,
+            status: draft.status,
+            error: draft.error,
+            warnings: draft.warnings,
+          })),
+        });
+      }),
+  );
+}
+
+/** The store's product counts and menu (store sync) */
+function registerStoreReadTools(server: McpServer, api: TradeloomApi): void {
+  server.registerTool(
     'store_product_counts',
     {
       title: 'Store product counts',
@@ -329,45 +385,6 @@ export function registerReadTools(server: McpServer, api: TradeloomApi): void {
         // The whole new menu is long; the differences are what a reviewer reads
         const { items: _items, ...changes } = preview;
         return asJson(changes);
-      }),
-  );
-
-  server.registerTool(
-    'get_change_set',
-    {
-      title: 'Get a change set',
-      description:
-        "A change set's status and each draft's outcome (pending, applied, stale, failed with its error, left out, queued), with warnings.",
-      inputSchema: { id: z.guid() },
-      annotations: READ_ONLY,
-    },
-    ({ id }) =>
-      guarded(async () => {
-        const set = await api.get(
-          ContentChangeSetSchema,
-          `/content-drafts/${id}`,
-        );
-        return asJson({
-          id: set.id,
-          title: set.title,
-          status: set.status,
-          error: set.error,
-          decidedAt: set.decidedAt,
-          drafts: set.drafts.map((draft) => ({
-            position: draft.position,
-            action: draft.action,
-            key: draft.key,
-            page:
-              draft.view.pageName ??
-              (draft.payload.action === 'createNode'
-                ? draft.payload.node.name
-                : null),
-            nodeId: draft.nodeId,
-            status: draft.status,
-            error: draft.error,
-            warnings: draft.warnings,
-          })),
-        });
       }),
   );
 }

@@ -5,6 +5,7 @@ import type {
   ContentChangeSetPageQuery,
   EntityChangeSetPageQuery,
   TradeInChangeSetPageQuery,
+  ChatChangeSetPageQuery,
   SaveContentGuidelinesData,
   ServiceChangeSetPageQuery,
 } from '@/types';
@@ -130,6 +131,27 @@ export const tradeInDraftApi = {
 
   reject: (token: string, id: string) =>
     fetchParsed(Contracts.TradeInChangeSetSchema, `/trade-in-drafts/${id}/reject`, { method: 'POST', token }),
+};
+
+// Change sets of the chatbot's questions and answers and a chat-only shop's own services;
+// saved when an admin approves
+export const chatDraftApi = {
+  getPage: (token: string, query: ChatChangeSetPageQuery = {}) =>
+    fetchParsed(Contracts.ChatChangeSetPageSchema, `/chat-drafts${toQueryString(query)}`, { token }),
+
+  getOne: (token: string, id: string) =>
+    fetchParsed(Contracts.ChatChangeSetSchema, `/chat-drafts/${id}`, { token }),
+
+  /** Saves the set's drafts in order, leaving out those excluded; a set changed since seenUpdatedAt is a 409 */
+  approve: (token: string, id: string, excludeDraftIds: string[], seenUpdatedAt: string) =>
+    fetchParsed(Contracts.ChatChangeSetSchema, `/chat-drafts/${id}/approve`, {
+      method: 'POST',
+      token,
+      body: JSON.stringify({ excludeDraftIds, seenUpdatedAt }),
+    }),
+
+  reject: (token: string, id: string) =>
+    fetchParsed(Contracts.ChatChangeSetSchema, `/chat-drafts/${id}/reject`, { method: 'POST', token }),
 };
 
 // The shop's rules for content the agent writes, and the SEO text lengths drafts are checked against

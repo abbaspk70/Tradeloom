@@ -100,6 +100,8 @@ model Tenant {
   chatKeys              ChatKey[]
   chatQuestions         ChatQuestion[]
   chatSimpleServices    ChatSimpleService[]
+  chatChangeSets        ChatChangeSet[]
+  chatDrafts            ChatDraft[]
   chatWebPages          ChatWebPage[]
   chatKnowledge         ChatKnowledge[]
   chatConversations     ChatConversation[]
@@ -1844,6 +1846,65 @@ model ChatQuestion {
   updatedAt DateTime @updatedAt
 
   @@index([tenantId, createdAt])
+}
+
+// Changes to the bot's questions and answers and a chat-only shop's own services, drafted
+// by an API client (the content agent) and saved only when an admin approves the set
+// (docs/design/content-agent.md, design 2f). chat-service owns them
+model ChatChangeSet {
+  id                  String                 @id @default(uuid())
+  title               String
+  summary             String
+  status              ContentChangeSetStatus @default(pending)
+  createdByUserId     String
+  createdByApiTokenId String?
+  decidedByUserId     String?
+  decidedAt           DateTime?
+  error               String?
+  createdAt           DateTime               @default(now())
+  updatedAt           DateTime               @updatedAt
+
+  tenantId String
+  tenant   Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  drafts   ChatDraft[]
+
+  @@index([tenantId, status, createdAt])
+}
+
+// One chat draft: a question or service created, changed or removed. targetId: the
+// question's or service's id, for a new one "new:" and its text or name (drafting it
+// again replaces the draft). before: the question or service when drafted (null for a
+// new one); changed since, the draft is stale
+model ChatDraft {
+  id        String             @id @default(uuid())
+  position  Int
+  action    ChatDraftAction
+  targetId  String
+  before    Json?
+  payload   Json
+  status    ContentDraftStatus @default(pending)
+  error     String?
+  warnings  String[]
+  appliedAt DateTime?
+  createdAt DateTime           @default(now())
+
+  changeSetId String
+  changeSet   ChatChangeSet @relation(fields: [changeSetId], references: [id], onDelete: Cascade)
+  tenantId    String
+  tenant      Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([changeSetId, action, targetId])
+  @@index([changeSetId, position])
+  @@index([tenantId])
+}
+
+enum ChatDraftAction {
+  createQuestion
+  updateQuestion
+  deleteQuestion
+  createService
+  updateService
+  deleteService
 }
 
 // chat-service's copy of what the shop's bot may say: one row per fact, rebuilt from

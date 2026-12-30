@@ -2,6 +2,8 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { EmailOutboxModule, HealthController, PrismaModule } from '@app/shared';
 import { ChatController } from './chat.controller';
+import { ChatDraftController } from './drafts/chat-draft.controller';
+import { ChatDraftService } from './drafts/chat-draft.service';
 import { ChatKeyService } from './chat-key.service';
 import { ChatQuestionService } from './knowledge/chat-question.service';
 import { ChatSimpleServices } from './knowledge/chat-simple-services';
@@ -33,7 +35,7 @@ import { WidgetAccessService } from './widget/widget-access.service';
     PrismaModule,
     EmailOutboxModule,
   ],
-  controllers: [HealthController, ChatController],
+  controllers: [HealthController, ChatController, ChatDraftController],
   providers: [
     ChatSettingsService,
     ChatKeyService,
@@ -48,6 +50,7 @@ import { WidgetAccessService } from './widget/widget-access.service';
     WidgetAccessService,
     ChatLeadService,
     ChatQuestionService,
+    ChatDraftService,
     ChatSimpleServices,
     ChatWebPages,
     ChatPageQueue,

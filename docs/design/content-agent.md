@@ -49,6 +49,7 @@ Decided 2026-12-09 (limiting Claude first): `content:draft` is split, so a token
 | `services:draft` | service change sets (`POST /service-drafts`) without price fields |
 | `prices:draft` | a service draft's `price`, `priceIsFrom`, `campaignPrice`, `campaignStartsAt`, `campaignEndsAt` (`SERVICE_PRICE_FIELDS`); only together with `services:draft` |
 | `tradein:draft` | trade-in change sets (`POST /trade-in-drafts`: prices, design 2d; page texts, design 2e; added 2026-12-09, not ticked by default on the consent page, not given to existing tokens) |
+| `chat:draft` | chat change sets (`POST /chat-drafts`: the bot's questions and answers and a chat-only shop's own services, design 2f; added 2026-12-30, not given to existing tokens) |
 
 - The gateway checks `pages:draft` / `services:draft` per route; the price fields are inside the body, so the gateway passes the token's scopes to service-service, which refuses price fields without `prices:draft` (403 naming the drafts and fields) before reading anything. A signed-in person drafts everything, as before.
 - Existing tokens and connections with `content:draft` get all three (migration `20261209090000_split_draft_scopes`): nobody loses what they had.
@@ -151,6 +152,18 @@ The trade-in pages' texts join the trade-in change sets (the user's request, 202
 - **Screen:** Drafts → Trade-in; a text draft shows each field now → drafted as plain text, the FAQ as two lists.
 - **Agent:** `get_trade_in_page_templates` and `get_trade_in_page` (`GET /trade-in/page-templates`, `GET /trade-in/pages/:entityId`, opened to `content:read`), `draft_trade_in_page_texts`, `draft_trade_in_page_templates` (scope `tradein:draft`). Instruction 19: read the templates first, prefer a template change over many devices' identical own texts, show a template or FAQ change before drafting it.
 
+### 2f. The chatbot's questions and services (step 11, decided and built 2026-12-30)
+
+The user's request (2026-12-30: "update the FAQ about shipping" could not be done from Claude, as the connector had no chat tools). The bot's own questions and answers (`ChatQuestion`) and a chat-only shop's own services (`ChatSimpleService`) join the drafts; chat-service owns them, so it owns their change sets too (`ChatChangeSet`, `ChatDraft`, migration `20261230150000_chat_drafts`), in the same model as the others.
+
+- **Actions:** `createQuestion`, `updateQuestion`, `deleteQuestion`, `createService`, `updateService`, `deleteService`. A draft carries the whole question (question, answer) or the whole service, as the Chat screen saves it; a service field left out is emptied (priceIsFrom: no), as a CSV row is. `targetId` = the question's or service's id, for a new one `new:` and its text or name (case and spacing ignored), so drafting it again in a pending set replaces the draft. `before` = the record when drafted (null for a new one).
+- **Checks** (400): a change or removal names a question or service of the shop (scoped by `tenantId`), once per request; a service draft only for a shop with `chat` without `catalog` (a shop with the catalog answers from its real services; checked in chat-service, not only by the connector hiding the tool); the screen's limits (`SaveChatQuestionSchema`, `SaveChatSimpleServiceSchema`). Warnings: the bot already has the same question, a service of the same name exists, approving would pass the 100 questions.
+- **Approve** (admins): in order through `ChatQuestionService` and `ChatSimpleServices` (their limits; the bot's fact in the same transaction, so the bot answers from it at once); skipped as `stale` when the record changed (`recordEdited`) or was removed (`recordDeleted`) since drafting; a failure (the question limit) stops the set. Pending sets older than 30 days are rejected when the list is read.
+- **Roles:** admins only, as the Chat screens are: `/chat-drafts` and the three reads the agent uses (`GET /chat/questions`, `/chat/services`, `/chat/unanswered`, opened to `content:read`) stay `ADMIN_ROLES`; a Staff person's connection is refused (403). Approve and reject carry no scope.
+- **Screen:** Drafts → Chat (`/content-drafts?kind=chat`, the set page `/content-drafts/chat/:id`): each question or service, new, changed or removed, its fields now → drafted as plain text. A chat-only shop has no Pages section, so its Drafts is under Chat (admins), with the waiting count.
+- **Agent:** `list_chat_questions`, `chat_unanswered_questions` (groups of what visitors asked, words only: never copied into a draft with a name, email or phone), `get_chat_change_set`, `draft_chat_questions` (new, changed and removed in one call); for a shop with `chat` without `catalog` also `list_chat_services` and `draft_chat_services` (a shop with the catalog answers from its real services). Instructions: read first, facts only from the person or the shop's data, show each question and answer before drafting, the visitors' language.
+- **Not included:** Try it (each answer costs the shop's allowance), the web pages and leads (personal data); see chatbot.md step 5.
+
 ### 3. Read endpoints the agent needs
 
 Most exist (`GET /nodes/tree`, `GET /nodes/:id`, `GET /entities`, `GET /entities/tree`). Missing:
@@ -204,6 +217,16 @@ All write tools add to one change set per conversation (`change_set_id` returned
 - before changing a page's name, texts or SEO fields, read its parent, children and siblings: each page targets its own search phrase (a child more specific than its parent, siblings not competing), and a change that would duplicate another page's main phrase, SEO title or opening is flagged instead of drafted (added 2026-12-09); which phrase each level owns is the shop's guidelines;
 - in the summary, say which guideline or example each kind of draft follows.
 
+### 4b. Tools by plan (built 2026-12-30)
+
+Before, every shop got all 32 tools and one set of instructions written for a full shop; a chat-only shop's agent saw page, device and store tools that the gateway refused (403). Now the connector reads the shop's plan and offers only its parts (one connector for every plan, decided 2026-12-30: one sign-in and token per shop, the agent can combine areas, and a plan change only adds or removes tools):
+
+- `GET /oauth/token-info` also returns the shop's `features` (optional: an older gateway sends none). The hosted connector reads it with every request (`verifyAccessToken`, passed on in `AuthInfo.extra`); the stdio connector once at start (a failed lookup offers every tool, as before; the API refuses anyway).
+- `createServer(api, { scopes, features })`: page, device and service tools with `catalog` (a page's store state only with `store_sync`), `store_product_counts` and `preview_menu` with `store_sync`, trade-in tools with `trade_in`, chat tools with `chat` (its services only without `catalog`); the draft tools of those by scope as before. `get_guidelines` is in every plan.
+- The instructions are built for the plan (`instructionsFor`): a full shop's rules, the trade-in rules, the chat rules, each only with its feature; a chat-only shop gets its own opening.
+- The consent page and Settings → API tokens offer only the scopes the plan has a use for (`scopesForPlan`, contracts).
+- A connection made before this keeps working; the app sees the new tool list when it reconnects.
+
 ### 4a. Hosted connector for tenants (step 6)
 
 The stdio connector suits the shop's own team: each person needs Node.js, the connector file and a token pasted into Claude's configuration. Tenants of a deployed Tradeloom get the same connector hosted instead: one container behind Tradeloom's own HTTPS address (`https://<domain>/mcp`), added in Claude (claude.ai, desktop, mobile or Claude Code) as a custom connector by URL; the tenant's user logs in to Tradeloom and approves, and Claude receives a token without anyone copying one. Model use stays on the tenant's own Claude plan.
@@ -240,6 +263,7 @@ Done after step 5, so tenants get tools and drafts real use has already tested; 
 8. New repairs and new devices (design 2c): 8a new repairs in the service sets, 8b entity drafts in entity-service.
 9. Trade-in base prices (design 2d).
 10. Trade-in page texts (design 2e).
+11. The chatbot's questions and services (design 2f), and tools by plan (design 4b).
 
 Each step is useful alone: the menu preview and page search help the screens, tokens allow other scripts to use the API properly.
 
@@ -289,6 +313,7 @@ Each step is useful alone: the menu preview and page search help the screens, to
 - 2026-12-14: entity drafts change an existing entity's image and alt text (`updateEntity`, the user's request): enum value and `EntityDraft.baseUpdatedAt` (migration `20261214120000_entity_update_drafts`), checks and stale skip in entity-service, the set screen shows now → drafted, connector tool `draft_entity_updates` (same `entities:draft` scope) and `find_devices` shows each device's image and alt text. Page images stay manual (drafts never set them).
 - 2026-12-16: entity update drafts carry attribute values (`changes.attributes`, the user's request): checks and warnings in entity-service, approval through `replaceEntityAttributes` (shared with the CSV import, `entity-attribute-links.ts`); attribute value writes (screens, import, drafts) now mark the entity edited; the set screen shows each drafted attribute now → drafted; connector `draft_entity_updates` takes `attributes`. No migration.
 - 2026-12-18: step 10 built (trade-in page texts, design 2e, the user's request): `TradeInDraft` actions `setTradeInPageText` and `setTradeInPageTemplates` (migration `20261218120000_trade_in_page_drafts`), checks and warnings in `trade-in/drafts/trade-in-page-diff.ts`, approval through `TradeInPageService`; `GET /trade-in/page-templates` and `GET /trade-in/pages/:entityId` opened to `content:read`; the set page shows texts now → drafted; connector `get_trade_in_page_templates`, `get_trade_in_page`, `draft_trade_in_page_texts`, `draft_trade_in_page_templates` (32 tools), instruction 19.
+- 2026-12-30: step 11 built (design 2f, 4b, the user's request): `ChatChangeSet`, `ChatDraft` (migration `20261230150000_chat_drafts`); chat-service `drafts/` (checks, approval through `ChatQuestionService` / `ChatSimpleServices`, stale when changed or removed); gateway `/chat-drafts` and the three chat reads opened to `content:read` (admins); scope `chat:draft`; token info with the plan's features; the connector's tools and instructions by plan (`chat-tools.ts`: 5 tools, 7 for a chat-only shop); Drafts → Chat and its set page; the sidebar's Drafts under Chat for a chat-only shop; scopes offered by plan.
 
 ## Templates and the agent's texts (decided 2026-12-29)
 
@@ -313,4 +338,4 @@ job:
 
 ## Later: the chat's content (idea, 2026-12-25)
 
-Tools for the chatbot's knowledge (unanswered questions, the shop's questions and answers as drafts, Try it, web pages, chat-only services) are noted as an idea in [chatbot.md](chatbot.md), step 5, "The chat's content in the connector". Not designed yet; to be worked out before building.
+Built 2026-12-30 for the unanswered questions, the shop's questions and answers and a chat-only shop's services (design 2f). Still an idea in [chatbot.md](chatbot.md), step 5: Try it and the web pages.

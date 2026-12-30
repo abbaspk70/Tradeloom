@@ -3,7 +3,8 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslations } from 'use-intl';
 import { useLocaleTag } from '@/i18n/use-locale-tag';
-import { API_TOKEN_MAX_DAYS, API_TOKEN_SCOPES, toggleScope, type ApiTokenScope } from '@tradeloom/contracts';
+import { API_TOKEN_MAX_DAYS, scopesForPlan, toggleScope, type ApiTokenScope } from '@tradeloom/contracts';
+import { useAuth } from '@/contexts/AuthContext';
 import { apiTokenApi } from '@/lib/api';
 import type { ApiToken } from '@/types';
 import { Button, Card, CardHeader, Modal } from '@/components/ui';
@@ -173,6 +174,9 @@ function CreateApiTokenModal({
   onCreated: (token: string) => void;
 }) {
   const [name, setName] = useState('');
+  const { user } = useAuth();
+  // Only the drafts the shop's plan has a use for
+  const offered = scopesForPlan(user?.features ?? []);
   const t = useTranslations('settings.apiTokens');
   const tc = useTranslations('common');
   const [scopes, setScopes] = useState<ApiTokenScope[]>(['content:read']);
@@ -222,7 +226,7 @@ function CreateApiTokenModal({
         <fieldset>
           <legend className="block text-sm font-medium text-gray-700 mb-1">{t('scopesColumn')}</legend>
           <div className="space-y-2">
-            {API_TOKEN_SCOPES.map((scope) => (
+            {offered.map((scope) => (
               <label key={scope} className="flex items-start gap-2 text-sm text-gray-700">
                 <input
                   type="checkbox"

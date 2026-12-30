@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'use-intl';
-import { API_TOKEN_SCOPES, OAUTH_REFRESH_TOKEN_DAYS, toggleScope, type ApiTokenScope } from '@tradeloom/contracts';
+import { API_TOKEN_SCOPES, OAUTH_REFRESH_TOKEN_DAYS, scopesForPlan, toggleScope, type ApiTokenScope } from '@tradeloom/contracts';
 import { useAuth } from '@/contexts/AuthContext';
 import { oauthApi, ApiError } from '@/lib/api';
 import type { OAuthClient } from '@/types';
@@ -71,6 +71,10 @@ function ConnectClaude() {
     };
   }, [complete, request.clientId, t]);
 
+  // Only the drafts the shop's plan has a use for (a chat-only shop is never asked about pages)
+  const offered = scopesForPlan(user?.features ?? []);
+  const granted = scopes.filter((scope) => offered.includes(scope));
+
   const answer = async (approved: boolean) => {
     const token = getToken();
     if (!token) return;
@@ -83,7 +87,7 @@ function ConnectClaude() {
         codeChallenge: request.codeChallenge,
         state: request.state,
         resource: request.resource,
-        scopes: scopes.length > 0 ? scopes : ['content:read'],
+        scopes: granted.length > 0 ? granted : ['content:read'],
         approved,
       });
       window.location.assign(redirectUrl);
@@ -114,7 +118,7 @@ function ConnectClaude() {
               </p>
             </div>
             <div className="space-y-3">
-              {API_TOKEN_SCOPES.map((scope) => (
+              {offered.map((scope) => (
                 <label
                   key={scope}
                   className={`flex items-start gap-3 text-sm text-gray-800 ${scope === 'prices:draft' ? 'ml-6' : ''}`}
@@ -122,7 +126,7 @@ function ConnectClaude() {
                   <input
                     type="checkbox"
                     className="mt-0.5"
-                    checked={scopes.includes(scope)}
+                    checked={granted.includes(scope)}
                     disabled={scope === 'content:read'}
                     onChange={() => toggle(scope)}
                   />

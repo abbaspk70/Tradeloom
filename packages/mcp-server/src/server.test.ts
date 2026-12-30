@@ -38,6 +38,8 @@ describe('tradeloom MCP server', () => {
     const { tools } = await client.listTools();
     const byName = new Map(tools.map((tool) => [tool.name, tool]));
     expect([...byName.keys()].sort()).toEqual([
+      'chat_unanswered_questions',
+      'draft_chat_questions',
       'draft_collection_rules',
       'draft_entity_updates',
       'draft_new_entities',
@@ -55,6 +57,7 @@ describe('tradeloom MCP server', () => {
       'find_pages',
       'find_services',
       'get_change_set',
+      'get_chat_change_set',
       'get_entity_change_set',
       'get_guidelines',
       'get_page',
@@ -64,6 +67,7 @@ describe('tradeloom MCP server', () => {
       'get_trade_in_page',
       'get_trade_in_page_templates',
       'get_trade_in_prices',
+      'list_chat_questions',
       'list_entity_types_and_attributes',
       'list_page_groups_and_types',
       'list_service_types',

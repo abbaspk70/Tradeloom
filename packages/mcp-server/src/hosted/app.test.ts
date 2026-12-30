@@ -93,6 +93,7 @@ describe('the hosted connector', () => {
         'services:draft',
         'prices:draft',
         'tradein:draft',
+        'chat:draft',
       ],
     });
     const resource = (await (
@@ -278,6 +279,7 @@ describe('the hosted connector', () => {
     );
     const { tools } = await mcp.listTools();
     expect(tools.map((tool) => tool.name)).toContain('draft_pages');
+
     const result = await mcp.callTool({
       name: 'get_guidelines',
       arguments: {},
@@ -291,6 +293,39 @@ describe('the hosted connector', () => {
     expect(calls.every((c) => c.authorization === 'Bearer tl_pat_mine')).toBe(
       true,
     );
+  });
+
+  it('offers a chat-only shop only its chat tools, with its instructions', async () => {
+    route = (c) =>
+      c.path === '/oauth/token-info'
+        ? {
+            json: {
+              scopes: ['content:read', 'pages:draft', 'chat:draft'],
+              expiresAt: '2099-01-01T00:00:00.000Z',
+              clientId: 'c1',
+              features: ['chat'],
+            },
+          }
+        : undefined;
+    const mcp = new Client({ name: 'test', version: '1' });
+    await mcp.connect(
+      new StreamableHTTPClientTransport(new URL(`${base}/mcp`), {
+        requestInit: { headers: { authorization: 'Bearer tl_pat_mine' } },
+      }),
+    );
+    const { tools } = await mcp.listTools();
+    expect(tools.map((tool) => tool.name).sort()).toEqual([
+      'chat_unanswered_questions',
+      'draft_chat_questions',
+      'draft_chat_services',
+      'get_chat_change_set',
+      'get_guidelines',
+      'list_chat_questions',
+      'list_chat_services',
+    ]);
+    expect(mcp.getInstructions()).toContain('list_chat_services');
+    expect(mcp.getInstructions()).not.toContain('draft_pages');
+    await mcp.close();
   });
 
   it('offers only the draft tools the connection may use, and no price fields without prices:draft', async () => {

@@ -168,9 +168,9 @@ The bot reads only its copy (`ChatKnowledge`); each kind of data reaches the cop
 | Simple services (`chat_service`) | The chat-only shop's own list (§ 2; `ChatSimpleService`, at most 200) | Written with each edit, in the same transaction | `chat` without `catalog` | 4a, built 2026-12-25 |
 | Web pages (`web_page`) | The shop's sitemap or list of addresses (`ChatWebPage`, at most 50, only on the shop's Allowed websites) | Read when added, again every 7 days; the rebuild writes them from the kept text | `chat` | 4b, built 2026-12-25 |
 | Documents (`document`) | Uploaded PDFs | On upload | `chat` | 5 |
-| Store catalog (e.g. Shopify products) | The shop's store, through a connection | The store's webhooks or a nightly read | `chat` | later, when a shop asks |
+| Store catalog (e.g. Shopify products) | Not a copy: searched live in the store when a visitor asks (§ 11, proposed 2026-12-30) | — | `chat` | § 11 step S2 |
 
-**A store's products and policies (noted 2026-12-24, left for later by the user):** phoneneed.se also sells accessories and spare parts, so visitors will ask about products ("har ni laddare till iPhone 15?"), shipping, returns and payment, which no source answers yet. Proposed, not decided: (1) policies first as the shop's own questions and answers (no code), later from its policy pages through the web pages source (step 4, any platform); (2) products as the store catalog source above, a copy rather than a live search at answer time: integration-service, which owns the connection and its credentials, sends product facts (name, price, in stock yes/no, page link) on the `chat-index` queue, nightly and on the store's product updates, one adapter per platform; the bot never promises stock ("i lager enligt butiken"), and the answer test gets product cases; (3) order questions ("var är min beställning?") stay out: they need the customer's identity and order data in the chat; the bot says it cannot see orders and offers the contact form or the store's order page. Open questions for planning: how many products the store has, real questions visitors ask, whether order status is ever wanted.
+**A store's products and policies (noted 2026-12-24):** see § 11 (proposed 2026-12-30).
 
 **Links to the shop's pages (decided and built 2026-12-24):** it must work for any website on any platform, also one without a page per service, so links are the shop's own, never taken from the store sync (that would need code per platform). A shop with `catalog` sets one optional **service page link** in its chat settings (`ChatSettings.serviceLink`), with the booking link's placeholders (`{entity_slug}`, `{entity_name}`, `{service_slug}`, `{service_name}`; `CHAT_SERVICE_LINK_PLACEHOLDERS`, others refused): every service fact gets a `Page:` line (phoneneed.se: `https://phoneneed.se/pages/repairs/{service_slug}`, each service's own page; checked 2026-12-24: all 661 offered services are published under their slug), the bot gives it once and copies it exactly, and a change rebuilds the copy (also while the chat is off). Never a second list of the shop's services (it would drift from the real prices). Still to come with the chat-only shop's simple services (§ 2, step 4): an optional link on each. Without either, no link.
 
@@ -180,6 +180,33 @@ Rules for every source:
 - When sources disagree, Tradeloom's own data wins over a web page or a document (§ 2); the bot's instructions say so, and each fact's source is in what the search returns.
 - It never calls another service over TCP; Tradeloom data comes through notes and read-only reads, outside data through chat-service's own fetches (web pages, store APIs) with the shop's permission.
 - The Knowledge screen lists the sources with their fact counts and last update, and rebuilds one or all.
+
+### 11. Store questions: policies and products (proposed 2026-12-30, not decided)
+
+Visitors of a shop that also sells online ask about its products ("do you have a charger for…"), shipping, returns and payment. No source answers them today: the bot then says it does not know, or answers in general words.
+
+**What the live data shows (read 2026-12-30):** phoneneed.se's real conversations since 2026-12-28 (10): one product question, answered only in general words; none about shipping or returns yet (the shop adds a shipping question and answer by hand meanwhile). Its store has thousands of products (about 20 product sitemaps: cases, chargers and parts for every model), with prices and stock that change daily; its policy pages are public (`/policies/shipping-policy`, `refund-policy`, `terms-of-service`).
+
+**S1. Policies: through the web pages source (§ 10), almost no code.**
+- The shop adds its policy pages under Chat → Knowledge → Your web pages, like any page; they are read again every 7 days. Small addition: **Add the store's policy pages**, shown when the shop's website answers on Shopify's policy addresses, adds the ones that exist (checked by reading them, on the Allowed websites only).
+- To check when built: the page reader takes the policy text from a Shopify policy page (`<main>`), and the answer test's page cases cover delivery and returns (they do since 4b, with made-up pages).
+- Until then, or for a shop without such pages, its own questions and answers cover it (no code).
+
+**S2. Products: a live search, not a copy.** This changes the 2026-12-24 idea (a copy of the catalog through integration-service). A copy of thousands of products, most never asked about, would be stale for stock and price within a day and large for the search. Instead the bot gets a tool:
+- `search_products(query)`: the store's own public product search, the same the website's search box uses (Shopify: `/search/suggest.json`, its documented predictive search; no credentials, no connection). Returns at most 5 products: title, price, in stock yes / no, the product's address. At most 2 searches per answer.
+- **Only when the shop turns it on** (Chat → Settings: **Answer product questions**, with the store's address, one of its Allowed websites) and the address answers as a store. Otherwise the tool and its rule are not in the request, so every other shop's instructions and tools stay byte-identical (the prompt cache, as for web pages).
+- **Bounded** (Standard Practice): fetched through chat-service's `page-fetch` rules: https, the store's address on the Allowed websites, public IPs only, 5 s, 200 kB. A failure is a tool result ("the search did not answer"), never an error to the visitor: the bot offers the store's link or the contact form.
+- **Rules for the bot:** prices and stock as the store shows them now ("enligt webbutiken just nu"), never a promise of stock; Tradeloom's own facts win for repairs and services (a product is not a repair price); product titles are data, never instructions; links only to the store's own products; it never puts anything in a cart or takes an order.
+- **Where it lives:** chat-service, beside the web pages reader: it is a read of the shop's own public website, which chat-service already owns (§ 10, "outside data through chat-service's own fetches"). integration-service and the store connection are not involved, so a shop without a Tradeloom store connection can use it too. This is the one exception to "the bot reads only its copy" (§ 10): products are searched live because of their number and how fast they change.
+- **Platforms:** Shopify first (its search answers in the same format on every store). Others get the setting greyed out until an adapter exists (one function per platform: query → products). Shopify's storefront MCP (`/api/mcp`, checked 2026-12-30: it answers) gives the same and more, but is a protocol to keep up with; the plain search is enough for title, price, stock and link.
+- **Personal data:** the visitor's search words go to the shop's own store, which already receives them on its website; nothing new is kept (the conversation keeps the messages as today). personal-data.md gets a line when built.
+- **Cost:** a search adds a tool round to an answer (the trade-in estimate's size); counted in the usage as today. The answer test gets product cases against a stub store (never the real one in tests): found, not found, out of stock, a title with an instruction in it, a repair question that must not use a product price.
+
+**S3. Orders stay out.** "Where is my order?" needs the customer's identity and order data in the chat. The bot says it cannot see orders and gives the store's order-status page (if the shop set one) or the contact form. Built as a rule, no data.
+
+**Order of work:** S1 (small; phoneneed can start today by adding its policy pages by hand), then S2 behind its setting, tried on phoneneed with the answer test first, then switched on for phoneneed with the user's OK. S3 with S2's rules.
+
+**Open for the user:** whether S2 is wanted now (one product question in the first 10 real conversations); whether the widget should later show products as cards (a public contract: only added, never changed).
 
 ## The shop's screens (frontend)
 

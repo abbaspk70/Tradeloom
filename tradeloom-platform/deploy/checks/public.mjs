@@ -1,5 +1,6 @@
 // Live, without a sign-in: health, the pages, security headers, the widget script on another
-// site, framing refused. Optional: node public.mjs /api/new/route … (each must answer 401).
+// site, framing refused. Optional: node public.mjs /api/new/route PUT:/api/other … (each must
+// answer 401; a route without a method is tried with GET and POST, METHOD: tries only that one).
 import http from 'node:http';
 import { SITE, ok, done, launch, watch } from './lib.mjs';
 
@@ -9,9 +10,12 @@ ok('/api/health: 200', (await status('/api/health')) === 200);
 const pages = ['/', '/login', '/signup', '/dashboard', '/chat', '/chat/leads', '/settings'];
 const pageStatus = await Promise.all(pages.map((path) => status(path)));
 ok('pages: 200', pageStatus.every((s) => s === 200), pages.map((p, i) => `${p} ${pageStatus[i]}`).join(', '));
-for (const route of process.argv.slice(2)) {
-  const [get, post] = [await status(route), await status(route, 'POST')];
-  ok(`${route}: 401 without a sign-in`, get === 401 || post === 401, `GET ${get}, POST ${post}`);
+for (const arg of process.argv.slice(2)) {
+  const named = /^(GET|POST|PUT|PATCH|DELETE):(\/.*)$/i.exec(arg);
+  const route = named ? named[2] : arg;
+  const methods = named ? [named[1].toUpperCase()] : ['GET', 'POST'];
+  const answers = await Promise.all(methods.map((method) => status(route, method)));
+  ok(`${arg}: 401 without a sign-in`, answers.includes(401), methods.map((m, i) => `${m} ${answers[i]}`).join(', '));
 }
 
 // Headers (root CLAUDE.md → Standard Practice)

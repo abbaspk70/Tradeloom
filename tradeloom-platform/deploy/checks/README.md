@@ -5,7 +5,7 @@ Browser checks of the live site after a deploy (docs/deploy.md → Updating, and
 the server, and change nothing in the shop's data. Run from the repository root:
 
 ```bash
-node tradeloom-platform/deploy/checks/public.mjs [/api/new/route …]   # no sign-in
+node tradeloom-platform/deploy/checks/public.mjs [/api/new/route PUT:/api/other …]   # no sign-in; METHOD: for a PUT, PATCH or DELETE route
 node tradeloom-platform/deploy/checks/shop-widget.mjs ["text"]       # the live shop's website
 node tradeloom-platform/deploy/checks/signed-in.mjs [--upload]       # as the test shop
 ```

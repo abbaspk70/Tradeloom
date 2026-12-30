@@ -60,7 +60,7 @@ export const ChatKnowledgeSourceValues = ['service', 'location', 'business', 'tr
 
 export const ChatWebPageStatusValues = ['waiting', 'read', 'failed'] as const;
 
-export const ChatDraftActionValues = ['createQuestion', 'updateQuestion', 'deleteQuestion', 'createService', 'updateService', 'deleteService'] as const;
+export const ChatDraftActionValues = ['createQuestion', 'updateQuestion', 'deleteQuestion', 'createService', 'updateService', 'deleteService', 'addWebPage', 'updateWebPage', 'deleteWebPage'] as const;
 
 export const ChatChannelValues = ['widget', 'try'] as const;
 

@@ -10,10 +10,12 @@ import {
   ChatDraftBeforeSchema,
   ChatDraftInputSchema,
   MAX_CHAT_QUESTIONS,
+  MAX_CHAT_WEB_PAGES,
   PrismaService,
   apiError,
   applyDraftsInOrder,
   chatDraftTarget,
+  chatPageAddress,
   draftMessage,
   pageArgs,
   sameChatText,
@@ -25,6 +27,7 @@ import type {
   ChatDraftInput,
   ChatQuestionFields,
   ChatServiceFields,
+  ChatWebPageFields,
   CreateChatDraftsDto,
   DraftOutcome,
 } from '@app/shared';
@@ -33,15 +36,18 @@ import {
   ChatSimpleServices,
   hasSimpleServices,
 } from '../knowledge/chat-simple-services';
+import { ChatWebPages } from '../knowledge/chat-web-pages';
 import {
   draftView,
   draftedFields,
   questionFields,
   sameFields,
   serviceFields,
+  webPageFields,
 } from './chat-draft-diff';
+import type { ChatDraftFields } from './chat-draft-diff';
 
-type Fields = ChatQuestionFields | ChatServiceFields;
+type Fields = ChatDraftFields;
 
 /** Pending change sets older than this are rejected (as the other sets are) */
 const PENDING_DAYS = 30;
@@ -56,10 +62,13 @@ export interface Drafter {
   apiTokenId: string | null;
 }
 
-/** The shop's questions and services now, by id */
+/** The shop's questions, services and web pages now, by id */
 interface Current {
   questions: Map<string, ChatQuestionFields>;
   services: Map<string, ChatServiceFields>;
+  webPages: Map<string, ChatWebPageFields>;
+  // The shop's Allowed websites: a page is added only on one of them
+  allowedOrigins: Set<string>;
   // A shop with the catalog answers from its services, not from its own list
   hasSimpleServices: boolean;
 }
@@ -80,6 +89,7 @@ export class ChatDraftService {
     private readonly prisma: PrismaService,
     private readonly questions: ChatQuestionService,
     private readonly services: ChatSimpleServices,
+    private readonly webPages: ChatWebPages,
   ) {}
 
   async create(tenantId: string, drafter: Drafter, dto: CreateChatDraftsDto) {
@@ -188,6 +198,12 @@ export class ChatDraftService {
     const adding = count('createQuestion');
     const room =
       MAX_CHAT_QUESTIONS - current.questions.size + count('deleteQuestion');
+    const addingPages = count('addWebPage');
+    const pageRoom =
+      MAX_CHAT_WEB_PAGES - current.webPages.size + count('deleteWebPage');
+    const pageAddresses = new Set(
+      [...current.webPages.values()].map((page) => page.url),
+    );
 
     const checked: {
       input: ChatDraftInput;
@@ -251,6 +267,33 @@ export class ChatDraftService {
             errors.push(
               `drafts[${index}]: service ${input.serviceId} not found`,
             );
+          }
+          break;
+        case 'addWebPage': {
+          const address = chatPageAddress(input.url);
+          if (!current.allowedOrigins.has(new URL(address).origin)) {
+            errors.push(
+              `drafts[${index}]: ${address} is not on the shop's Allowed websites (Chat → Settings)`,
+            );
+          } else if (pageAddresses.has(address)) {
+            errors.push(`drafts[${index}]: ${address} is already in the list`);
+          }
+          if (addingPages > pageRoom) {
+            warnings.push(
+              draftMessage('chatWebPagesFull', {
+                count: String(current.webPages.size),
+                max: String(MAX_CHAT_WEB_PAGES),
+                adding: String(addingPages),
+              }),
+            );
+          }
+          break;
+        }
+        case 'updateWebPage':
+        case 'deleteWebPage':
+          before = current.webPages.get(input.pageId) ?? null;
+          if (!before) {
+            errors.push(`drafts[${index}]: web page ${input.pageId} not found`);
           }
           break;
       }
@@ -413,7 +456,7 @@ export class ChatDraftService {
         };
       }
     }
-    const fields = draftedFields(payload);
+    const fields = draftedFields(payload, before);
     switch (payload.action) {
       case 'createQuestion':
         await this.questions.create(tenantId, fields as ChatQuestionFields);
@@ -441,20 +484,61 @@ export class ChatDraftService {
       case 'deleteService':
         await this.services.delete(tenantId, payload.serviceId);
         break;
+      case 'addWebPage':
+        return this.addWebPage(tenantId, payload.url);
+      case 'updateWebPage':
+        await this.webPages.update(tenantId, payload.pageId, payload.included);
+        break;
+      case 'deleteWebPage':
+        await this.webPages.delete(tenantId, payload.pageId);
+        break;
     }
     return { status: 'applied' };
   }
 
+  /**
+   * Adds a page as the screen does (read at once). Added meanwhile: stale; no longer on the
+   * Allowed websites or over the limit: the set stops, as at the question limit
+   */
+  private async addWebPage(
+    tenantId: string,
+    url: string,
+  ): Promise<DraftOutcome> {
+    const result = await this.webPages.add(tenantId, [url]);
+    if (result.added > 0) return { status: 'applied' };
+    const skip = result.skipped[0];
+    if (skip?.code === 'listed') {
+      return { status: 'stale', error: draftMessage('webPageListed') };
+    }
+    throw new BadRequestException(
+      skip?.code === 'notAllowed'
+        ? draftMessage('webPageNotAllowed')
+        : (skip?.reason ?? draftMessage('unexpected')),
+    );
+  }
+
   private async current(tenantId: string): Promise<Current> {
-    const [questions, services, tenant] = await Promise.all([
-      this.prisma.chatQuestion.findMany({ where: { tenantId } }),
-      this.prisma.chatSimpleService.findMany({ where: { tenantId } }),
-      this.prisma.tenant.findUnique({
-        where: { id: tenantId },
-        select: { features: true },
-      }),
-    ]);
+    const [questions, services, webPages, settings, tenant] = await Promise.all(
+      [
+        this.prisma.chatQuestion.findMany({ where: { tenantId } }),
+        this.prisma.chatSimpleService.findMany({ where: { tenantId } }),
+        this.prisma.chatWebPage.findMany({
+          where: { tenantId },
+          select: { id: true, url: true, included: true },
+        }),
+        this.prisma.chatSettings.findUnique({
+          where: { tenantId },
+          select: { allowedOrigins: true },
+        }),
+        this.prisma.tenant.findUnique({
+          where: { id: tenantId },
+          select: { features: true },
+        }),
+      ],
+    );
     return {
+      webPages: new Map(webPages.map((row) => [row.id, webPageFields(row)])),
+      allowedOrigins: new Set(settings?.allowedOrigins ?? []),
       hasSimpleServices: hasSimpleServices(tenant?.features ?? []),
       questions: new Map(questions.map((row) => [row.id, questionFields(row)])),
       services: new Map(services.map((row) => [row.id, serviceFields(row)])),
@@ -508,6 +592,7 @@ function nowOf(draft: ChatDraftInput, current: Current): Fields | null {
   switch (draft.action) {
     case 'createQuestion':
     case 'createService':
+    case 'addWebPage':
       return null;
     case 'updateQuestion':
     case 'deleteQuestion':
@@ -515,6 +600,9 @@ function nowOf(draft: ChatDraftInput, current: Current): Fields | null {
     case 'updateService':
     case 'deleteService':
       return current.services.get(draft.serviceId) ?? null;
+    case 'updateWebPage':
+    case 'deleteWebPage':
+      return current.webPages.get(draft.pageId) ?? null;
   }
 }
 

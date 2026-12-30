@@ -314,15 +314,19 @@ describe('the hosted connector', () => {
       }),
     );
     const { tools } = await mcp.listTools();
-    expect(tools.map((tool) => tool.name).sort()).toEqual([
-      'chat_unanswered_questions',
-      'draft_chat_questions',
-      'draft_chat_services',
-      'get_chat_change_set',
-      'get_guidelines',
-      'list_chat_questions',
-      'list_chat_services',
-    ]);
+    expect(tools.map((tool) => tool.name).sort()).toEqual(
+      [
+        'chat_unanswered_questions',
+        'draft_chat_questions',
+        'draft_chat_services',
+        'get_chat_change_set',
+        'get_guidelines',
+        'draft_chat_web_pages',
+        'list_chat_questions',
+        'list_chat_services',
+        'list_chat_web_pages',
+      ].sort(),
+    );
     expect(mcp.getInstructions()).toContain('list_chat_services');
     expect(mcp.getInstructions()).not.toContain('draft_pages');
     await mcp.close();

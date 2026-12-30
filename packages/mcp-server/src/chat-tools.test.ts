@@ -37,7 +37,9 @@ const setOf = (drafts: Record<string, unknown>[]) => ({
     view: {
       kind: String(payload.action).endsWith('Question')
         ? 'question'
-        : 'service',
+        : String(payload.action).endsWith('Service')
+          ? 'service'
+          : 'webPage',
       name: 'x',
       fields: [],
       changedSince: false,
@@ -76,6 +78,7 @@ describe('the plan decides the tools', () => {
       'get_guidelines',
       'list_chat_questions',
       'list_chat_services',
+      'list_chat_web_pages',
     ]);
   });
 
@@ -207,6 +210,52 @@ describe('chat tools', () => {
         },
       ],
     });
+  });
+
+  it('drafts web pages to add, tick, untick and remove', async () => {
+    const { call, calls } = await connect(
+      (c) =>
+        at$(c, 'POST', '/chat-drafts')
+          ? {
+              json: setOf(
+                (c.body as { drafts: Record<string, unknown>[] }).drafts,
+              ),
+            }
+          : undefined,
+      { features: ['chat', 'catalog'] },
+    );
+    const result = await call('draft_chat_web_pages', {
+      changeSetId: SET,
+      add: ['https://shop.example/policies/refund-policy'],
+      tick: [id(20)],
+      untick: [id(21)],
+      remove: [id(22)],
+    });
+    expect(result.isError).toBe(false);
+    expect(calls[0].body).toEqual({
+      changeSetId: SET,
+      drafts: [
+        {
+          action: 'addWebPage',
+          url: 'https://shop.example/policies/refund-policy',
+        },
+        { action: 'updateWebPage', pageId: id(20), included: true },
+        { action: 'updateWebPage', pageId: id(21), included: false },
+        { action: 'deleteWebPage', pageId: id(22) },
+      ],
+    });
+  });
+
+  it('refuses a page address that is not https', async () => {
+    const { call, calls } = await connect(() => undefined, {
+      features: ['chat'],
+    });
+    const result = await call('draft_chat_web_pages', {
+      changeSetId: SET,
+      add: ['http://shop.example/terms'],
+    });
+    expect(result.isError).toBe(true);
+    expect(calls).toHaveLength(0);
   });
 
   it('shows unanswered questions as groups of examples', async () => {

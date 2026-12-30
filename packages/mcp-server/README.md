@@ -91,6 +91,8 @@ The token stays in that local configuration; never put it in the repo. Revoke it
 | `list_chat_services` | a chat-only shop's own services with prices (admins; only without `catalog`) | `GET /chat/services` |
 | `draft_chat_questions` | new, changed and removed questions and answers (needs `chat:draft`) | `POST /chat-drafts` |
 | `draft_chat_services` | new, changed and removed services, each whole (needs `chat:draft`; only without `catalog`) | `POST /chat-drafts` |
+| `list_chat_web_pages` | the shop's web pages the chatbot reads: address, title, ticked, read or failed (admins) | `GET /chat/pages` |
+| `draft_chat_web_pages` | pages to add (on the Allowed websites), tick, untick or remove (needs `chat:draft`) | `POST /chat-drafts` |
 | `get_chat_change_set` | a chat set's outcome, fields now → drafted | `GET /chat-drafts/:id` |
 
 **Tools by plan** (docs/design/content-agent.md 4b): the connector offers only the parts of Tradeloom the shop's plan has. Page, device and service tools need `catalog` (`get_page` shows the store state only with `store_sync`), `store_product_counts` and `preview_menu` `store_sync`, the trade-in tools `trade_in`, the chat tools `chat`; `get_guidelines` is in every plan. The plan comes from `GET /oauth/token-info` (`features`): the hosted connector reads it with every request, the stdio connector once at start (a failed lookup offers every tool). The instructions are built for the plan too (`instructionsFor`).

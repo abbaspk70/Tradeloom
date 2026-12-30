@@ -48,8 +48,8 @@ import { ZodBody, ZodQuery } from '../decorators/zod.decorator';
 /**
  * The shop's chatbot: settings, public keys, the knowledge copy, the website's conversations and
  * the questions it could not answer (chat-service, docs/design/chatbot.md).
- * Admins of shops whose plan has `chat`. API tokens only on the three reads the content
- * agent drafts from (questions, services, unanswered questions; content:read); its drafts
+ * Admins of shops whose plan has `chat`. API tokens only on the four reads the content
+ * agent drafts from (questions, services, web pages, unanswered questions; content:read); its drafts
  * are /chat-drafts.
  */
 @RequiresFeature('chat')
@@ -211,8 +211,10 @@ export class ChatController {
     );
   }
 
-  // Pages of the shop's own website the bot reads (on its website addresses only)
+  // Pages of the shop's own website the bot reads (on its website addresses only); the
+  // content agent reads the list to draft pages (design 2f)
   @Get('pages')
+  @ApiTokenScopes('content:read')
   async listWebPages(@CurrentUser() user: AuthenticatedUser) {
     return sendMessage(this.chatClient, MESSAGE_PATTERNS.CHAT_WEB_PAGE_LIST, {
       tenantId: user.tenantId,

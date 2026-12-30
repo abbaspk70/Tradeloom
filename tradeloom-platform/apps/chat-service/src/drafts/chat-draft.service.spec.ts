@@ -4,6 +4,7 @@ import type { PrismaService } from '@app/shared';
 import { Prisma } from '@prisma/client';
 import type { ChatQuestionService } from '../knowledge/chat-question.service';
 import type { ChatSimpleServices } from '../knowledge/chat-simple-services';
+import type { ChatWebPages } from '../knowledge/chat-web-pages';
 import { ChatDraftService } from './chat-draft.service';
 
 const T = 't1';
@@ -12,6 +13,8 @@ const id = (n: number) =>
 const DROP_IN = id(1);
 const OTHER_TENANTS = id(2);
 const SCREEN = id(10);
+const SHIPPING_PAGE = id(20);
+const SITE = 'https://shop.example';
 
 /** Prisma.DbNull is stored as SQL null */
 const stored = (value: unknown) => (value === Prisma.DbNull ? null : value);
@@ -54,6 +57,14 @@ function setup(features: string[] = ['chat']) {
       bookingLink: null,
     },
   ];
+  const webPages: Row[] = [
+    {
+      id: SHIPPING_PAGE,
+      tenantId: T,
+      url: `${SITE}/policies/shipping-policy`,
+      included: true,
+    },
+  ];
   const sets: (Row & { status: string; updatedAt: Date })[] = [];
   let drafts: (Row & { position: number; status: string })[] = [];
   let n = 100;
@@ -61,6 +72,14 @@ function setup(features: string[] = ['chat']) {
   const prisma = {
     chatQuestion: { findMany: jest.fn(scoped(() => questions)) },
     chatSimpleService: { findMany: jest.fn(scoped(() => services)) },
+    chatWebPage: { findMany: jest.fn(scoped(() => webPages)) },
+    chatSettings: {
+      findUnique: jest.fn(({ where }: { where: { tenantId: string } }) =>
+        Promise.resolve(
+          where.tenantId === T ? { allowedOrigins: [SITE] } : null,
+        ),
+      ),
+    },
     tenant: {
       findUnique: jest.fn(({ where }: { where: { id: string } }) =>
         Promise.resolve(where.id === T ? { features } : null),
@@ -171,12 +190,32 @@ function setup(features: string[] = ['chat']) {
     update: jest.fn(() => Promise.resolve({})),
     delete: jest.fn(() => Promise.resolve({ success: true })),
   };
+  const pageService = {
+    add: jest.fn(() =>
+      Promise.resolve({
+        added: 1,
+        skipped: [] as { url: string; reason: string; code?: string }[],
+        moreSkipped: 0,
+      }),
+    ),
+    update: jest.fn(() => Promise.resolve({})),
+    delete: jest.fn(() => Promise.resolve({ success: true })),
+  };
   const service = new ChatDraftService(
     prisma as unknown as PrismaService,
     questionService as unknown as ChatQuestionService,
     serviceService as unknown as ChatSimpleServices,
+    pageService as unknown as ChatWebPages,
   );
-  return { service, questions, services, questionService, serviceService };
+  return {
+    service,
+    questions,
+    services,
+    webPages,
+    questionService,
+    serviceService,
+    pageService,
+  };
 }
 
 const drafter = { userId: 'u1', apiTokenId: 'tok1' };
@@ -356,6 +395,113 @@ describe('ChatDraftService', () => {
         seenUpdatedAt: '2026-12-29T10:00:00.000Z',
       }),
     ).rejects.toThrow(ConflictException);
+  });
+
+  it('drafts web pages only on the shop’s Allowed websites, once', async () => {
+    const { service } = setup();
+    const set = await service.create(
+      T,
+      drafter,
+      body([
+        { action: 'addWebPage', url: `${SITE}/policies/refund-policy#top` },
+        { action: 'updateWebPage', pageId: SHIPPING_PAGE, included: false },
+      ]),
+    );
+    expect(set.drafts.map((draft) => draft.view)).toEqual([
+      {
+        kind: 'webPage',
+        name: `${SITE}/policies/refund-policy`,
+        fields: [
+          {
+            field: 'url',
+            before: null,
+            after: `${SITE}/policies/refund-policy`,
+          },
+          { field: 'included', before: null, after: true },
+        ],
+        changedSince: false,
+      },
+      {
+        kind: 'webPage',
+        name: `${SITE}/policies/shipping-policy`,
+        fields: [{ field: 'included', before: true, after: false }],
+        changedSince: false,
+      },
+    ]);
+    for (const url of [
+      'https://elsewhere.example/policies',
+      `${SITE}/policies/shipping-policy`,
+    ]) {
+      await expect(
+        service.create(T, drafter, body([{ action: 'addWebPage', url }])),
+      ).rejects.toThrow(BadRequestException);
+    }
+    // Another shop's page
+    await expect(
+      service.create(
+        't2',
+        drafter,
+        body([{ action: 'deleteWebPage', pageId: SHIPPING_PAGE }]),
+      ),
+    ).rejects.toThrow(BadRequestException);
+  });
+
+  it('adds, ticks and removes pages through the web pages’ saves', async () => {
+    const { service, pageService, webPages } = setup();
+    const set = await service.create(
+      T,
+      drafter,
+      body([
+        { action: 'addWebPage', url: `${SITE}/policies/refund-policy` },
+        { action: 'updateWebPage', pageId: SHIPPING_PAGE, included: false },
+      ]),
+    );
+    const done = await service.approve(T, set.id, 'admin1', {
+      excludeDraftIds: [],
+      seenUpdatedAt: set.updatedAt.toISOString(),
+    });
+    expect(done.status).toBe('applied');
+    expect(pageService.add).toHaveBeenCalledWith(T, [
+      `${SITE}/policies/refund-policy`,
+    ]);
+    expect(pageService.update).toHaveBeenCalledWith(T, SHIPPING_PAGE, false);
+
+    // Unticked on the screen meanwhile: the removal is stale
+    const removal = await service.create(
+      T,
+      drafter,
+      body([{ action: 'deleteWebPage', pageId: SHIPPING_PAGE }]),
+    );
+    webPages[0].included = false;
+    const skipped = await service.approve(T, removal.id, 'admin1', {
+      excludeDraftIds: [],
+      seenUpdatedAt: removal.updatedAt.toISOString(),
+    });
+    expect(skipped.drafts[0].status).toBe('stale');
+    expect(pageService.delete).not.toHaveBeenCalled();
+  });
+
+  it('skips a page added on the screen after drafting', async () => {
+    const { service, pageService } = setup();
+    pageService.add.mockResolvedValueOnce({
+      added: 0,
+      skipped: [
+        { url: `${SITE}/terms`, reason: 'Already in the list', code: 'listed' },
+      ],
+      moreSkipped: 0,
+    });
+    const set = await service.create(
+      T,
+      drafter,
+      body([{ action: 'addWebPage', url: `${SITE}/terms` }]),
+    );
+    const done = await service.approve(T, set.id, 'admin1', {
+      excludeDraftIds: [],
+      seenUpdatedAt: set.updatedAt.toISOString(),
+    });
+    expect(done.drafts.map((draft) => [draft.status, draft.error])).toEqual([
+      ['stale', draftMessage('webPageListed')],
+    ]);
   });
 
   it('finds no set of another shop', async () => {

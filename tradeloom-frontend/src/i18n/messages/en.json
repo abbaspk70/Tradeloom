@@ -1570,7 +1570,8 @@
       "confirmReject": "Reject this change set? Nothing changes.",
       "questions": "{count, plural, one {# question and answer} other {# questions and answers}}",
       "services": "{count, plural, one {# service} other {# services}}",
-      "changedSince": "{count, plural, one {# question or service changed or was removed after drafting: approving skips it.} other {# questions or services changed or were removed after drafting: approving skips them.}}",
+      "webPages": "{count, plural, one {# web page} other {# web pages}}",
+      "changedSince": "{count, plural, one {# draft’s question, service or page changed or was removed after drafting: approving skips it.} other {# drafts’ questions, services or pages changed or were removed after drafting: approving skips them.}}",
       "atOnce": "Approved drafts are saved as on the Chat screen, and the chatbot answers from them at once",
       "draft": "Draft",
       "nowDrafted": "Now → drafted",
@@ -1585,7 +1586,10 @@
         "deleteQuestion": "Question removed",
         "createService": "New service",
         "updateService": "Changed service",
-        "deleteService": "Service removed"
+        "deleteService": "Service removed",
+        "addWebPage": "New web page",
+        "updateWebPage": "Web page ticked or unticked",
+        "deleteWebPage": "Web page removed"
       },
       "fields": {
         "question": "Question",
@@ -1598,7 +1602,9 @@
         "duration": "Time",
         "description": "Description",
         "link": "Page",
-        "bookingLink": "Booking link"
+        "bookingLink": "Booking link",
+        "url": "Address",
+        "included": "The bot reads it"
       }
     }
   },
@@ -2220,6 +2226,9 @@
     "sameQuestionExists": "The bot already has this question: “{question}”",
     "sameServiceExists": "A service named “{name}” exists",
     "chatQuestionsFull": "The bot has {count} of {max} questions: approving needs room for {adding} more",
+    "webPageListed": "The page was added to the list after this draft was made",
+    "webPageNotAllowed": "Not one of the shop’s website addresses (Chat → Settings → Allowed websites)",
+    "chatWebPagesFull": "The bot has {count} of {max} web pages: approving needs room for {adding} more",
     "unexpected": "Something went wrong on our side"
   },
   "importMessages": {

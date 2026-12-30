@@ -396,7 +396,7 @@ export const ChatSimpleServiceListResponseSchema = z.array(
  * the shop's website addresses (Settings → allowedOrigins), read at once and again weekly
  */
 export const MAX_CHAT_WEB_PAGES = 50;
-const WebPageUrlSchema = z.url({ protocol: /^https$/ }).max(500);
+export const WebPageUrlSchema = z.url({ protocol: /^https$/ }).max(500);
 
 /** POST /chat/pages: addresses to add (one already in the list is skipped) */
 export const AddChatWebPagesSchema = z.strictObject({

@@ -1,12 +1,25 @@
-import type { ChatQuestion, ChatSimpleService } from '@prisma/client';
+import type {
+  ChatQuestion,
+  ChatSimpleService,
+  ChatWebPage,
+} from '@prisma/client';
+import { chatPageAddress } from '@app/shared';
 import type {
   ChatDraftInput,
   ChatDraftView,
   ChatQuestionFields,
   ChatServiceFields,
+  ChatWebPageFields,
 } from '@app/shared';
 
-type Fields = ChatQuestionFields | ChatServiceFields;
+export type ChatDraftFields =
+  ChatQuestionFields | ChatServiceFields | ChatWebPageFields;
+type Fields = ChatDraftFields;
+type FieldKey =
+  keyof ChatQuestionFields | keyof ChatServiceFields | keyof ChatWebPageFields;
+type FieldValue = string | number | boolean | null;
+const valueOf = (fields: Fields, key: FieldKey): FieldValue =>
+  (fields as Record<string, FieldValue>)[key] ?? null;
 
 /** A question as a draft keeps it */
 export const questionFields = (row: ChatQuestion): ChatQuestionFields => ({
@@ -27,11 +40,23 @@ export const serviceFields = (row: ChatSimpleService): ChatServiceFields => ({
   bookingLink: row.bookingLink,
 });
 
+/** A web page as a draft keeps it (its title changes with every read, so it is not compared) */
+export const webPageFields = (
+  row: Pick<ChatWebPage, 'url' | 'included'>,
+): ChatWebPageFields => ({
+  url: row.url,
+  included: row.included,
+});
+
 /**
- * What a draft makes of the question or service; null for a removal. A drafted service is
- * the whole service: a field left out is empty (priceIsFrom: no), as a CSV row's is
+ * What a draft makes of the question, service or page; null for a removal. A drafted service
+ * is the whole service: a field left out is empty (priceIsFrom: no), as a CSV row's is. A
+ * page's tick keeps the page's address (`before`)
  */
-export function draftedFields(draft: ChatDraftInput): Fields | null {
+export function draftedFields(
+  draft: ChatDraftInput,
+  before: Fields | null = null,
+): Fields | null {
   switch (draft.action) {
     case 'createQuestion':
     case 'updateQuestion':
@@ -51,20 +76,39 @@ export function draftedFields(draft: ChatDraftInput): Fields | null {
         bookingLink: service.bookingLink ?? null,
       };
     }
+    case 'addWebPage':
+      return { url: chatPageAddress(draft.url), included: true };
+    case 'updateWebPage':
+      return {
+        url: before && 'url' in before ? before.url : '',
+        included: draft.included,
+      };
     case 'deleteQuestion':
     case 'deleteService':
+    case 'deleteWebPage':
       return null;
   }
 }
 
-const isQuestionDraft = (draft: ChatDraftInput) =>
-  draft.action.endsWith('Question');
+const kindOf = (draft: ChatDraftInput): ChatDraftView['kind'] =>
+  draft.action.endsWith('Question')
+    ? 'question'
+    : draft.action.endsWith('Service')
+      ? 'service'
+      : 'webPage';
+
+const nameOf = (fields: Fields): string =>
+  'question' in fields
+    ? fields.question
+    : 'name' in fields
+      ? fields.name
+      : fields.url;
 
 /** Whether two field sets are the same (a stale check: the record as drafted against now) */
 export function sameFields(before: Fields | null, now: Fields | null): boolean {
   if (before === null || now === null) return before === now;
-  const keys = Object.keys(before) as (keyof Fields)[];
-  return keys.every((key) => before[key] === now[key]);
+  const keys = Object.keys(before) as FieldKey[];
+  return keys.every((key) => valueOf(before, key) === valueOf(now, key));
 }
 
 /**
@@ -76,14 +120,14 @@ export function draftView(
   before: Fields | null,
   changedSince: boolean,
 ): ChatDraftView {
-  const after = draftedFields(draft);
+  const after = draftedFields(draft, before);
   const shown = (after ?? before)!;
-  const keys = Object.keys(shown) as (keyof Fields)[];
+  const keys = Object.keys(shown) as FieldKey[];
   const fields = keys
     .map((field) => ({
       field,
-      before: before?.[field] ?? null,
-      after: after?.[field] ?? null,
+      before: before ? valueOf(before, field) : null,
+      after: after ? valueOf(after, field) : null,
     }))
     .filter((row) =>
       before && after
@@ -93,8 +137,8 @@ export function draftView(
     // "No" for priceIsFrom on a new or removed service says nothing
     .filter((row) => (before && after) || (row.before ?? row.after) !== false);
   return {
-    kind: isQuestionDraft(draft) ? 'question' : 'service',
-    name: 'question' in shown ? shown.question : shown.name,
+    kind: kindOf(draft),
+    name: nameOf(shown),
     fields,
     changedSince,
   };

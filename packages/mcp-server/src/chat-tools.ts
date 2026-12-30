@@ -8,17 +8,21 @@ import {
   ChatQuestionListResponseSchema,
   ChatSimpleServiceListResponseSchema,
   ChatUnansweredResponseSchema,
+  ChatWebPageListResponseSchema,
   CreateChatDraftsSchema,
   MAX_CHAT_QUESTIONS,
+  MAX_CHAT_WEB_PAGES,
   SaveChatQuestionSchema,
   SaveChatSimpleServiceSchema,
+  WebPageUrlSchema,
 } from '@tradeloom/contracts';
 import type { ChatChangeSet, ChatDraftInput } from '@tradeloom/contracts';
 import type { TradeloomApi } from './api';
 import { asJson, guarded } from './format';
 
 // The shop's chatbot (docs/design/content-agent.md, design 2f): its questions and
-// answers, a chat-only shop's own services, and the questions it could not answer.
+// answers, a chat-only shop's own services, the web pages it reads, and the questions it
+// could not answer.
 // Admins only, as the Chat screens are.
 
 const READ_ONLY = { readOnlyHint: true, openWorldHint: false } as const;
@@ -76,7 +80,7 @@ async function postDrafts(
     status: set.status,
     draftsInSet: set.drafts.length,
     drafts: draftsOf(set),
-    next: 'Pass changeSetId to further chat draft calls (questions and services share a set). Nothing changes until an admin approves the set in Tradeloom → Drafts (Chat); the bot answers from it right after.',
+    next: 'Pass changeSetId to further chat draft calls (questions, services and web pages share a set). Nothing changes until an admin approves the set in Tradeloom → Drafts (Chat); the bot answers from it right after.',
   });
 }
 
@@ -158,11 +162,41 @@ export function registerChatTools(
   }
 
   server.registerTool(
+    'list_chat_web_pages',
+    {
+      title: 'The web pages the chatbot reads',
+      description: `Pages of the shop's own website the chatbot reads (e.g. shipping, returns, terms), at most ${MAX_CHAT_WEB_PAGES}: address, title, ticked (the bot reads it) or not, and whether the last read worked (status read, waiting or failed with the reason). Only addresses on the shop's Allowed websites (Chat → Settings) can be added. Read the list before drafting pages.`,
+      annotations: READ_ONLY,
+    },
+    () =>
+      guarded(async () => {
+        const pages = await api.get(
+          ChatWebPageListResponseSchema,
+          '/chat/pages',
+        );
+        return asJson({
+          count: pages.length,
+          max: MAX_CHAT_WEB_PAGES,
+          pages: pages.map((page) => ({
+            id: page.id,
+            url: page.url,
+            title: page.title,
+            ticked: page.included,
+            status: page.status,
+            error: page.error,
+            parts: page.parts,
+            readAt: page.readAt,
+          })),
+        });
+      }),
+  );
+
+  server.registerTool(
     'get_chat_change_set',
     {
       title: 'Get a chat change set',
       description:
-        "A chat change set's status and each draft's outcome (pending, applied, stale: the question or service changed or was removed after drafting, failed with its error, left out), with its fields now → drafted and warnings.",
+        "A chat change set's status and each draft's outcome (pending, applied, stale: the question, service or page changed or was removed after drafting, failed with its error, left out), with its fields now → drafted and warnings.",
       inputSchema: { id: z.guid() },
       annotations: READ_ONLY,
     },
@@ -223,6 +257,60 @@ export function registerChatTools(
           ...remove.map((questionId): ChatDraftInput => ({
             action: 'deleteQuestion',
             questionId,
+          })),
+        ]),
+      ),
+  );
+
+  server.registerTool(
+    'draft_chat_web_pages',
+    {
+      title: 'Draft the web pages the chatbot reads',
+      description: `Draft pages of the shop's own website for the chatbot to read (add: https addresses on the shop's Allowed websites, not yet in list_chat_web_pages), pages to tick or untick (tick / untick: page ids; unticked stays in the list, out of the bot's knowledge) and removals (remove: page ids). Good pages hold lasting facts visitors ask about: shipping, returns, warranty, payment, terms, about the shop. Not product or collection pages (prices and stock change; at most ${MAX_CHAT_WEB_PAGES} pages). Nothing changes until an admin approves the set; an added page is read right after and its text shows under Chat → Knowledge.`,
+      inputSchema: {
+        ...setFields,
+        add: z
+          .array(WebPageUrlSchema)
+          .max(MAX_CHAT_WEB_PAGES)
+          .default([])
+          .describe('Addresses to add'),
+        tick: z
+          .array(z.uuid())
+          .max(MAX_CHAT_WEB_PAGES)
+          .default([])
+          .describe('Pages in the list for the bot to read again'),
+        untick: z
+          .array(z.uuid())
+          .max(MAX_CHAT_WEB_PAGES)
+          .default([])
+          .describe(
+            'Pages to keep in the list but leave out of the bot’s knowledge',
+          ),
+        remove: z
+          .array(z.uuid())
+          .max(MAX_CHAT_WEB_PAGES)
+          .default([])
+          .describe('Pages to remove, by id'),
+      },
+      annotations: DRAFTING,
+    },
+    ({ add, tick, untick, remove, ...fields }) =>
+      guarded(() =>
+        postDrafts(api, fields, [
+          ...add.map((url): ChatDraftInput => ({ action: 'addWebPage', url })),
+          ...tick.map((pageId): ChatDraftInput => ({
+            action: 'updateWebPage',
+            pageId,
+            included: true,
+          })),
+          ...untick.map((pageId): ChatDraftInput => ({
+            action: 'updateWebPage',
+            pageId,
+            included: false,
+          })),
+          ...remove.map((pageId): ChatDraftInput => ({
+            action: 'deleteWebPage',
+            pageId,
           })),
         ]),
       ),

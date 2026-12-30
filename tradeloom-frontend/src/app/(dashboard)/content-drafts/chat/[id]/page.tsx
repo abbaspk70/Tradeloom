@@ -16,8 +16,8 @@ import { draftText } from '@/lib/api/error-text';
 const BACK = '/content-drafts?kind=chat';
 
 /**
- * One chat change set: the bot's questions and answers and a chat-only shop's own services,
- * each new, changed or removed, its fields now → drafted. Admins untick drafts to leave them
+ * One chat change set: the bot's questions and answers, a chat-only shop's own services and
+ * the web pages the bot reads, each new, changed or removed, its fields now → drafted. Admins untick drafts to leave them
  * out and approve or reject; approved drafts are saved as on the Chat screen and the bot
  * answers from them at once.
  */
@@ -105,7 +105,7 @@ export default function ChatChangeSetPage() {
 
   const canDecide = changeSet.status === 'pending';
   const changedSince = changeSet.drafts.filter((draft) => draft.view.changedSince);
-  const count = (kind: 'question' | 'service') =>
+  const count = (kind: ChatDraft['view']['kind']) =>
     changeSet.drafts.filter((draft) => draft.view.kind === kind).length;
 
   return (
@@ -156,6 +156,7 @@ export default function ChatChangeSetPage() {
           {[
             count('question') > 0 && t('chat.questions', { count: count('question') }),
             count('service') > 0 && t('chat.services', { count: count('service') }),
+            count('webPage') > 0 && t('chat.webPages', { count: count('webPage') }),
           ]
             .filter(Boolean)
             .join(' · ')}

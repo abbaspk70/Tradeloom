@@ -40,6 +40,7 @@ describe('tradeloom MCP server', () => {
     expect([...byName.keys()].sort()).toEqual([
       'chat_unanswered_questions',
       'draft_chat_questions',
+      'draft_chat_web_pages',
       'draft_collection_rules',
       'draft_entity_updates',
       'draft_new_entities',
@@ -68,6 +69,7 @@ describe('tradeloom MCP server', () => {
       'get_trade_in_page_templates',
       'get_trade_in_prices',
       'list_chat_questions',
+      'list_chat_web_pages',
       'list_entity_types_and_attributes',
       'list_page_groups_and_types',
       'list_service_types',

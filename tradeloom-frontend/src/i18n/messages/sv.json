@@ -1570,7 +1570,8 @@
       "confirmReject": "Avvisa förslaget? Inget ändras.",
       "questions": "{count, plural, one {# fråga och svar} other {# frågor och svar}}",
       "services": "{count, plural, one {# tjänst} other {# tjänster}}",
-      "changedSince": "{count, plural, one {# fråga eller tjänst ändrades eller togs bort efter att utkastet gjordes: den hoppas över vid godkännandet.} other {# frågor eller tjänster ändrades eller togs bort efter att utkastet gjordes: de hoppas över vid godkännandet.}}",
+      "webPages": "{count, plural, one {# webbsida} other {# webbsidor}}",
+      "changedSince": "{count, plural, one {# utkasts fråga, tjänst eller sida ändrades eller togs bort efter att utkastet gjordes: det hoppas över vid godkännandet.} other {# utkasts frågor, tjänster eller sidor ändrades eller togs bort efter att utkasten gjordes: de hoppas över vid godkännandet.}}",
       "atOnce": "Godkända utkast sparas som på Chatt-sidan, och chatten svarar utifrån dem direkt",
       "draft": "Utkast",
       "nowDrafted": "Nu → utkast",
@@ -1585,7 +1586,10 @@
         "deleteQuestion": "Fråga tas bort",
         "createService": "Ny tjänst",
         "updateService": "Ändrad tjänst",
-        "deleteService": "Tjänst tas bort"
+        "deleteService": "Tjänst tas bort",
+        "addWebPage": "Ny webbsida",
+        "updateWebPage": "Webbsida bockas i eller ur",
+        "deleteWebPage": "Webbsida tas bort"
       },
       "fields": {
         "question": "Fråga",
@@ -1598,7 +1602,9 @@
         "duration": "Tid",
         "description": "Beskrivning",
         "link": "Sida",
-        "bookingLink": "Bokningslänk"
+        "bookingLink": "Bokningslänk",
+        "url": "Adress",
+        "included": "Chatten läser den"
       }
     }
   },
@@ -2220,6 +2226,9 @@
     "sameQuestionExists": "Chatten har redan den här frågan: ”{question}”",
     "sameServiceExists": "Det finns redan en tjänst som heter ”{name}”",
     "chatQuestionsFull": "Chatten har {count} av {max} frågor: att godkänna kräver plats för {adding} till",
+    "webPageListed": "Sidan lades till i listan efter att utkastet gjordes",
+    "webPageNotAllowed": "Inte en av butikens webbplatsadresser (Chatt → Inställningar → Tillåtna webbplatser)",
+    "chatWebPagesFull": "Chatten har {count} av {max} webbsidor: att godkänna kräver plats för {adding} till",
     "unexpected": "Något gick fel hos oss"
   },
   "importMessages": {

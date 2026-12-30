@@ -1905,6 +1905,9 @@ enum ChatDraftAction {
   createService
   updateService
   deleteService
+  addWebPage
+  updateWebPage
+  deleteWebPage
 }
 
 // chat-service's copy of what the shop's bot may say: one row per fact, rebuilt from

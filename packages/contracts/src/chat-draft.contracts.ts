@@ -9,12 +9,13 @@ import { PageQuerySchema, paginatedResponse } from './common.contracts';
 import {
   SaveChatQuestionSchema,
   SaveChatSimpleServiceSchema,
+  WebPageUrlSchema,
 } from './chat.contracts';
 
-// The bot's questions and answers and a chat-only shop's own services, drafted by an API
-// client (the content agent) and saved only when an admin approves the set
-// (docs/design/content-agent.md, design 2f). A draft carries the whole question or
-// service, as the Chat screen saves it.
+// The bot's questions and answers, a chat-only shop's own services and the web pages it
+// reads, drafted by an API client (the content agent) and saved only when an admin approves
+// the set (docs/design/content-agent.md, design 2f). A draft carries the whole question or
+// service, as the Chat screen saves it; a web page is added, ticked or unticked, or removed.
 
 export const CreateChatQuestionDraftSchema = z.strictObject({
   action: z.literal('createQuestion'),
@@ -43,6 +44,21 @@ export const DeleteChatServiceDraftSchema = z.strictObject({
   serviceId: z.uuid(),
 });
 
+export const AddChatWebPageDraftSchema = z.strictObject({
+  action: z.literal('addWebPage'),
+  url: WebPageUrlSchema,
+});
+export const UpdateChatWebPageDraftSchema = z.strictObject({
+  action: z.literal('updateWebPage'),
+  pageId: z.uuid(),
+  // Ticked: the bot reads it; unticked: kept in the list, out of the bot's knowledge
+  included: z.boolean(),
+});
+export const DeleteChatWebPageDraftSchema = z.strictObject({
+  action: z.literal('deleteWebPage'),
+  pageId: z.uuid(),
+});
+
 export const ChatDraftInputSchema = z.discriminatedUnion('action', [
   CreateChatQuestionDraftSchema,
   UpdateChatQuestionDraftSchema,
@@ -50,8 +66,18 @@ export const ChatDraftInputSchema = z.discriminatedUnion('action', [
   CreateChatServiceDraftSchema,
   UpdateChatServiceDraftSchema,
   DeleteChatServiceDraftSchema,
+  AddChatWebPageDraftSchema,
+  UpdateChatWebPageDraftSchema,
+  DeleteChatWebPageDraftSchema,
 ]);
 export type ChatDraftInput = z.infer<typeof ChatDraftInputSchema>;
+
+/** A web page's address as the list keeps it: without its #part */
+export function chatPageAddress(url: string): string {
+  const parsed = new URL(url);
+  parsed.hash = '';
+  return parsed.toString();
+}
 
 /** Text compared ignoring case and spacing (a question's or service's sameness) */
 export const sameChatText = (text: string) =>
@@ -73,6 +99,11 @@ export function chatDraftTarget(draft: ChatDraftInput): string {
     case 'updateService':
     case 'deleteService':
       return draft.serviceId;
+    case 'addWebPage':
+      return `new:${chatPageAddress(draft.url)}`;
+    case 'updateWebPage':
+    case 'deleteWebPage':
+      return draft.pageId;
   }
 }
 
@@ -97,15 +128,26 @@ export const ChatServiceFieldsSchema = z.object({
 });
 export type ChatServiceFields = z.infer<typeof ChatServiceFieldsSchema>;
 
+/** A web page when drafted (a change's or removal's `before`) */
+export const ChatWebPageFieldsSchema = z.object({
+  url: z.string(),
+  included: z.boolean(),
+});
+export type ChatWebPageFields = z.infer<typeof ChatWebPageFieldsSchema>;
+
 export const ChatDraftBeforeSchema = z
-  .union([ChatQuestionFieldsSchema, ChatServiceFieldsSchema])
+  .union([
+    ChatQuestionFieldsSchema,
+    ChatServiceFieldsSchema,
+    ChatWebPageFieldsSchema,
+  ])
   .nullable();
 
 export const CHAT_DRAFTS_PER_REQUEST = 100;
 
 // POST /chat-drafts: a new change set (title and summary), or more drafts for a pending
-// one (changeSetId; a title or summary given replaces the set's). A draft for a question
-// or service the set has (same action) replaces it
+// one (changeSetId; a title or summary given replaces the set's). A draft for a question,
+// service or page the set has (same action) replaces it
 export const CreateChatDraftsSchema = z
   .strictObject({
     changeSetId: z.guid().optional(),
@@ -142,8 +184,8 @@ const ChatFieldValueSchema = z
 
 /** A draft as shown: each field now → drafted; a new record has nothing before, a removal nothing after */
 export const ChatDraftViewSchema = z.object({
-  kind: z.enum(['question', 'service']),
-  /** The question or the service's name (as drafted; a removal's as it was) */
+  kind: z.enum(['question', 'service', 'webPage']),
+  /** The question, the service's name or the page's address (as drafted; a removal's as it was) */
   name: z.string(),
   fields: z.array(
     z.object({
@@ -152,7 +194,7 @@ export const ChatDraftViewSchema = z.object({
       after: ChatFieldValueSchema,
     }),
   ),
-  /** The question or service changed or went after drafting: approving skips the draft as stale */
+  /** The question, service or page changed or went after drafting: approving skips the draft as stale */
   changedSince: z.boolean(),
 });
 export type ChatDraftView = z.infer<typeof ChatDraftViewSchema>;

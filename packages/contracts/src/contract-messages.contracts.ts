@@ -254,6 +254,11 @@ export const DRAFT_MESSAGES = {
   sameServiceExists: 'A service named "{name}" exists',
   chatQuestionsFull:
     'The bot has {count} of {max} questions: approving needs room for {adding} more',
+  webPageListed: 'The page was added to the list after this draft was made',
+  webPageNotAllowed:
+    'Not one of the shop’s website addresses (Chat → Settings → Allowed websites)',
+  chatWebPagesFull:
+    'The bot has {count} of {max} web pages: approving needs room for {adding} more',
   unexpected: 'Unexpected error; see the service log',
 } as const;
 

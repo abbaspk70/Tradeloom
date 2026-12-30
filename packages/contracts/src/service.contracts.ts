@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CONTRACT_MESSAGES } from './contract-messages.contracts';
 import {
   ImageUrlSchema,
   jsonObject,
@@ -41,7 +42,7 @@ export type FaqItem = z.infer<typeof FaqItemSchema>;
 // listed first. A type has at least one; while it has one, it may be unnamed
 export const ServiceOptionKeySchema = z
   .string()
-  .regex(/^[a-z0-9][a-z0-9_-]{0,49}$/, 'Lowercase letters, digits, - and _');
+  .regex(/^[a-z0-9][a-z0-9_-]{0,49}$/, CONTRACT_MESSAGES.optionKey);
 export const SERVICE_OPTIONS_MAX = 50;
 export const ServiceOptionInputSchema = z.strictObject({
   // An existing option; without, a new one
@@ -59,7 +60,7 @@ export const ServiceOptionInputSchema = z.strictObject({
 export type ServiceOptionInput = z.infer<typeof ServiceOptionInputSchema>;
 export const ServiceOptionsSchema = z
   .array(ServiceOptionInputSchema)
-  .min(1, 'A service type needs at least one option')
+  .min(1, CONTRACT_MESSAGES.atLeastOneOption)
   .max(SERVICE_OPTIONS_MAX)
   .refine(
     (options) =>
@@ -283,14 +284,14 @@ export const BulkCampaignSchema = z.discriminatedUnion('mode', [
       price: CampaignPriceSchema,
       ...CampaignWindowShape,
     })
-    .refine(endsAfterStart, 'The campaign must end after it starts'),
+    .refine(endsAfterStart, CONTRACT_MESSAGES.campaignEnds),
   z
     .strictObject({
       mode: z.literal('percentOff'),
       percent: z.number().int().min(1).max(90),
       ...CampaignWindowShape,
     })
-    .refine(endsAfterStart, 'The campaign must end after it starts'),
+    .refine(endsAfterStart, CONTRACT_MESSAGES.campaignEnds),
   z.strictObject({ mode: z.literal('clear') }),
 ]);
 export type BulkCampaignDto = z.infer<typeof BulkCampaignSchema>;
@@ -306,7 +307,7 @@ export const BulkUpdateServicesSchema = z.strictObject({
       campaign: BulkCampaignSchema.optional(),
     })
     .refine((data) => Object.values(data).some((v) => v !== undefined), {
-      message: 'Nothing to change',
+      message: CONTRACT_MESSAGES.nothingToChange,
     }),
 });
 export type BulkUpdateServicesDto = z.infer<typeof BulkUpdateServicesSchema>;

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CONTRACT_MESSAGES } from './contract-messages.contracts';
 import { SlugSchema } from './auth.contracts';
 import { optionalNotNull } from './common.contracts';
 
@@ -22,7 +23,7 @@ const TimeSchema = z
 export const OpeningPeriodSchema = z
   .strictObject({ opens: TimeSchema, closes: TimeSchema })
   .refine((period) => period.opens < period.closes, {
-    message: 'A period closes after it opens',
+    message: CONTRACT_MESSAGES.periodCloses,
   });
 export type OpeningPeriod = z.infer<typeof OpeningPeriodSchema>;
 
@@ -43,7 +44,7 @@ const ShopLocationFields = {
   district: z.string().trim().max(100).nullish(),
   postalCode: z.string().trim().min(1).max(20),
   city: z.string().trim().min(1).max(100),
-  country: z.string().regex(/^[A-Z]{2}$/, 'A two-letter country code, e.g. SE'),
+  country: z.string().regex(/^[A-Z]{2}$/, CONTRACT_MESSAGES.countryCode),
   latitude: z.number().min(-90).max(90).nullish(),
   longitude: z.number().min(-180).max(180).nullish(),
   phone: z.string().trim().min(1).max(50).nullish(),

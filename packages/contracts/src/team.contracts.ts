@@ -1,9 +1,6 @@
 import { z } from 'zod';
 import { EmailSchema, PASSWORD_MIN_LENGTH } from './auth.contracts';
-import {
-  TeamInviteRecordSchema,
-  UserRecordSchema,
-} from './records.generated';
+import { TeamInviteRecordSchema, UserRecordSchema } from './records.generated';
 
 // The shop's people: members and invitations (docs/design/team-members.md).
 

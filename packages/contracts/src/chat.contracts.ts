@@ -1,5 +1,9 @@
 import { z } from 'zod';
 import {
+  CONTRACT_MESSAGES,
+  contractMessage,
+} from './contract-messages.contracts';
+import {
   PageQuerySchema,
   optionalNotNull,
   paginatedResponse,
@@ -44,7 +48,7 @@ export const ChatOriginSchema = z
     (value) =>
       /^https:\/\/[a-z0-9.-]+(:\d{1,5})?$/.test(value) ||
       /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/.test(value),
-    { message: 'A website address like https://www.example.com (no path)' },
+    { message: CONTRACT_MESSAGES.websiteOrigin },
   );
 
 /** Days a conversation is kept after its last message (docs/design/chatbot.md § 7) */
@@ -76,14 +80,16 @@ const chatLinkSchema = (placeholders: readonly string[]) =>
     .string()
     .trim()
     .max(500)
-    .regex(/^https:\/\/[^\s/]+\S*$/, 'An address starting with https://')
+    .regex(/^https:\/\/[^\s/]+\S*$/, CONTRACT_MESSAGES.httpsAddress)
     .refine(
       (value) =>
         [...value.matchAll(/\{([^}]*)\}/g)].every((match) =>
           placeholders.includes(match[1]),
         ),
       {
-        message: `Only ${placeholders.map((name) => `{${name}}`).join(', ')}`,
+        message: contractMessage('onlyPlaceholders', {
+          names: placeholders.map((name) => `{${name}}`).join(', '),
+        }),
       },
     );
 
@@ -149,12 +155,12 @@ export const ChatTeaserDelaySchema = z
   .number()
   .int()
   .refine((seconds) => seconds === 0 || (seconds >= 3 && seconds <= 60), {
-    message: '0 (never) or 3 to 60 seconds',
+    message: CONTRACT_MESSAGES.teaserDelay,
   });
 
 const ChatColorSchema = z
   .string()
-  .regex(/^#[0-9a-fA-F]{6}$/, 'A colour like #2563eb');
+  .regex(/^#[0-9a-fA-F]{6}$/, CONTRACT_MESSAGES.colour);
 const ChatMarginSchema = z.number().int().min(0).max(200);
 
 /**
@@ -182,14 +188,14 @@ export const ChatLookSchema = z.strictObject({
     .array(z.string().trim().min(1).max(80))
     .max(MAX_CHAT_SUGGESTIONS)
     .refine((items) => new Set(items).size === items.length, {
-      message: 'Each question once',
+      message: CONTRACT_MESSAGES.eachQuestionOnce,
     }),
   teaserDelay: ChatTeaserDelaySchema,
   hiddenPaths: z
     .array(ChatPathSchema)
     .max(MAX_CHAT_HIDDEN_PATHS)
     .refine((paths) => new Set(paths).size === paths.length, {
-      message: 'Each path once',
+      message: CONTRACT_MESSAGES.eachPathOnce,
     }),
 });
 export type ChatLookDto = z.infer<typeof ChatLookSchema>;
@@ -203,7 +209,7 @@ export const SaveChatSettingsSchema = z.strictObject({
     .array(ChatOriginSchema)
     .max(10)
     .refine((origins) => new Set(origins).size === origins.length, {
-      message: 'Each website once',
+      message: CONTRACT_MESSAGES.eachWebsiteOnce,
     }),
   handOffEmail: z.email().max(200).nullish(),
   // Email the visitor a confirmation when they send the contact form with an address; absent keeps it
@@ -318,13 +324,13 @@ export const SaveChatSimpleServiceSchema = z
       ctx.addIssue({
         code: 'custom',
         path: ['priceTo'],
-        message: 'must be above the price',
+        message: CONTRACT_MESSAGES.aboveThePrice,
       });
     } else if (service.priceIsFrom) {
       ctx.addIssue({
         code: 'custom',
         path: ['priceTo'],
-        message: 'cannot go with a from price',
+        message: CONTRACT_MESSAGES.notWithFromPrice,
       });
     }
   });
@@ -515,7 +521,7 @@ export type ChatStatisticsResponse = z.infer<
 /** A chat key as the snippet carries it */
 export const ChatKeySchema = z
   .string()
-  .regex(/^tl_chat_[A-Za-z0-9_-]{20,40}$/, 'Not a chat key');
+  .regex(/^tl_chat_[A-Za-z0-9_-]{20,40}$/, CONTRACT_MESSAGES.chatKey);
 
 /** GET /chat/widget/config?key= */
 export const ChatWidgetConfigQuerySchema = z.object({ key: ChatKeySchema });
@@ -597,7 +603,7 @@ export const ChatWidgetLeadSchema = z
     locationId: z.uuid().nullish(),
   })
   .refine((lead) => !!lead.email || !!lead.phone, {
-    message: 'An email address or a phone number',
+    message: CONTRACT_MESSAGES.emailOrPhone,
     path: ['email'],
   });
 export type ChatWidgetLeadDto = z.infer<typeof ChatWidgetLeadSchema>;

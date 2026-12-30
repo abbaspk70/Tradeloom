@@ -116,9 +116,11 @@ too, and reworded while their screens are moved, not in a separate pass first.
    (`z.config`, `I18nProvider`); the web pages' skip reasons carry a code
    (`CHAT_WEB_PAGE_SKIP_CODES`). Still English: the catalogue, integration, owner-area,
    OAuth and delete-impact errors (their screens move in steps 5 and 6, and get codes then);
-   the gateway's validation messages (`message[]` of a 400, which a moved screen's own
-   checks catch first); the custom messages in the contracts' schemas ("Each question once",
-   "An address starting with https://"), which the forms show as Zod gives them; the
+   ~~the gateway's validation messages and the custom messages in the contracts' schemas
+   ("Each question once")~~ (fixed 2026-12-30: every schema's own message is a key of
+   `CONTRACT_MESSAGES`, English for the API and the connector; the dashboard shows
+   `contractMessages.<key>` in the reader's language, in a form's checks (`fieldErrors`)
+   and in a 400's field errors (`errorText`); Zod's built-in ones by `z.config`); the
    chat-only services' CSV row errors; the widget's errors (the visitor never sees an API
    message).
 5. The catalogue screens (Chat Pro): entities, pages, services, service types. In four parts:

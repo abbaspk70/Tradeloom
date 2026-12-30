@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CONTRACT_MESSAGES } from './contract-messages.contracts';
 import {
   ContentChangeSetStatusValues,
   ServiceChangeSetRecordSchema,
@@ -18,7 +19,7 @@ import {
 // changes what an existing service is (its entity, type, option, name or slug).
 
 const atLeastOne = (changes: object) => Object.keys(changes).length > 0;
-const NAME_A_CHANGE = 'Name at least one change';
+const NAME_A_CHANGE = CONTRACT_MESSAGES.atLeastOneChange;
 
 /** What a draft may change on a service (a repair); sku fills or corrects the store's product code */
 export const ServiceDraftChangesSchema = UpdateServiceSchema.pick({
@@ -190,7 +191,7 @@ export const CreateServiceDraftsSchema = z
       .max(SERVICE_DRAFTS_PER_REQUEST),
   })
   .refine((body) => body.changeSetId || (body.title && body.summary), {
-    message: 'A new change set needs a title and a summary',
+    message: CONTRACT_MESSAGES.changeSetNeedsTitle,
   });
 export type CreateServiceDraftsDto = z.infer<typeof CreateServiceDraftsSchema>;
 

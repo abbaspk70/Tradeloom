@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CONTRACT_MESSAGES } from './contract-messages.contracts';
 import {
   ContentChangeSetStatusValues,
   TradeInChangeSetRecordSchema,
@@ -45,7 +46,7 @@ export const SetTradeInPageTextDraftSchema = z
     ...SaveTradeInPageTextSchema.shape,
   })
   .refine(hasAField(TRADE_IN_PAGE_TEXT_FIELDS), {
-    message: 'Give at least one of description, seoTitle, seoDescription',
+    message: CONTRACT_MESSAGES.tradeInPageField,
   });
 export type SetTradeInPageTextDraft = z.infer<
   typeof SetTradeInPageTextDraftSchema
@@ -132,7 +133,7 @@ export const CreateTradeInDraftsSchema = z
       .max(TRADE_IN_DRAFTS_PER_REQUEST),
   })
   .refine((body) => body.changeSetId || (body.title && body.summary), {
-    message: 'A new change set needs a title and a summary',
+    message: CONTRACT_MESSAGES.changeSetNeedsTitle,
   });
 export type CreateTradeInDraftsDto = z.infer<typeof CreateTradeInDraftsSchema>;
 

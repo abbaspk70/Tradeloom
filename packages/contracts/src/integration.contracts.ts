@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CONTRACT_MESSAGES } from './contract-messages.contracts';
 import { MatchPolicyValues } from './records.generated';
 import {
   jsonObject,
@@ -146,7 +147,7 @@ export const ShopifyProductCountQuerySchema = z
     productType: z.string().trim().min(1).max(255).optional(),
   })
   .refine((query) => query.tag || query.productType, {
-    message: 'Give a tag, a product type or both',
+    message: CONTRACT_MESSAGES.tagOrProductType,
   });
 export type ShopifyProductCountQuery = z.infer<
   typeof ShopifyProductCountQuerySchema
@@ -341,7 +342,7 @@ export const CreateMappingSetSchema = z
       set.targetType !== 'collection' ||
       set.resourceType === COLLECTION_SOURCE_TYPE,
     {
-      message: 'Only nodes can sync to collections',
+      message: CONTRACT_MESSAGES.onlyNodesToCollections,
       path: ['targetType'],
     },
   );

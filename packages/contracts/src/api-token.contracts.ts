@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CONTRACT_MESSAGES } from './contract-messages.contracts';
 import { ApiTokenRecordSchema } from './records.generated';
 
 // Personal access tokens: an API client (the content agent's connector) acts as the
@@ -28,7 +29,7 @@ export const ApiTokenScopesSchema = z
   .array(ApiTokenScopeSchema)
   .min(1)
   .refine((scopes) => new Set(scopes).size === scopes.length, {
-    message: 'Scopes must not repeat',
+    message: CONTRACT_MESSAGES.scopesRepeat,
   })
   .refine(
     (scopes) =>
@@ -36,7 +37,7 @@ export const ApiTokenScopesSchema = z
         const needed = SCOPE_NEEDS[scope];
         return !needed || scopes.includes(needed);
       }),
-    { message: 'prices:draft needs services:draft' },
+    { message: CONTRACT_MESSAGES.pricesNeedServices },
   );
 
 /** Ticks or unticks a scope on a form, keeping the list valid (prices go with services) */

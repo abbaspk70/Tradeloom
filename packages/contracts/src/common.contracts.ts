@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CONTRACT_MESSAGES } from './contract-messages.contracts';
 import {
   LogLevelValues,
   ProviderValues,
@@ -144,6 +145,6 @@ export const CurrencySchema = z
   .string()
   .trim()
   .toUpperCase()
-  .regex(/^[A-Z]{3}$/, 'A three-letter currency code, e.g. SEK');
+  .regex(/^[A-Z]{3}$/, CONTRACT_MESSAGES.currencyCode);
 // A shop's currency until its business profile says otherwise
 export const DEFAULT_CURRENCY = 'SEK';

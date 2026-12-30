@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CONTRACT_MESSAGES } from './contract-messages.contracts';
 import {
   ContentChangeSetStatusValues,
   EntityChangeSetRecordSchema,
@@ -65,7 +66,7 @@ export const EntityDraftChangesSchema = UpdateEntitySchema.pick({
     ({ attributes, ...fields }) =>
       Object.values(fields).some((value) => value !== undefined) ||
       Object.keys(attributes ?? {}).length > 0,
-    { message: 'Name at least one change' },
+    { message: CONTRACT_MESSAGES.atLeastOneChange },
   );
 
 export const UpdateEntityDraftSchema = z.strictObject({
@@ -97,7 +98,7 @@ export const CreateEntityDraftsSchema = z
       .max(ENTITY_DRAFTS_PER_REQUEST),
   })
   .refine((body) => body.changeSetId || (body.title && body.summary), {
-    message: 'A new change set needs a title and a summary',
+    message: CONTRACT_MESSAGES.changeSetNeedsTitle,
   });
 export type CreateEntityDraftsDto = z.infer<typeof CreateEntityDraftsSchema>;
 

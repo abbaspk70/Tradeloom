@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CONTRACT_MESSAGES } from './contract-messages.contracts';
 import {
   ContentChangeSetRecordSchema,
   ContentChangeSetStatusValues,
@@ -54,7 +55,7 @@ export const DRAFT_REF_PREFIX = 'draft:';
 /** A createNode draft's name for the page it creates, unique in its change set. */
 export const DraftKeySchema = z
   .string()
-  .regex(DRAFT_KEY, 'Letters, digits, - and _ only, up to 50');
+  .regex(DRAFT_KEY, CONTRACT_MESSAGES.draftKey);
 
 /** An existing page's id, or "draft:<key>": the page a createNode draft of the set creates. */
 export const NodeRefSchema = z.union([
@@ -82,7 +83,7 @@ export const UpdateNodeDraftSchema = z.strictObject({
   nodeId: z.guid(),
   changes: UpdateNodeSchema.omit({ image: true, position: true }).refine(
     (changes) => Object.keys(changes).length > 0,
-    'Name at least one change',
+    CONTRACT_MESSAGES.atLeastOneChange,
   ),
 });
 
@@ -131,7 +132,7 @@ export const CreateContentDraftsSchema = z
       .max(CONTENT_DRAFTS_PER_REQUEST),
   })
   .refine((body) => body.changeSetId || (body.title && body.summary), {
-    message: 'A new change set needs a title and a summary',
+    message: CONTRACT_MESSAGES.changeSetNeedsTitle,
   });
 export type CreateContentDraftsDto = z.infer<typeof CreateContentDraftsSchema>;
 

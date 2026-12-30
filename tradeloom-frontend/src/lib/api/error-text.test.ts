@@ -1,13 +1,36 @@
 import { describe, expect, it } from 'vitest';
 import { createTranslator } from 'use-intl';
-import { API_ERRORS, placeholdersIn } from '@tradeloom/contracts';
+import { API_ERRORS, CONTRACT_MESSAGES, contractMessage, placeholdersIn } from '@tradeloom/contracts';
 import { MESSAGES } from '@/i18n/messages';
 import { icuArguments } from '@/i18n/icu-arguments';
-import { errorCode, errorText, type ErrorTranslate } from './error-text';
+import { contractText, errorCode, errorText, type ContractTranslate, type ErrorTranslate } from './error-text';
 
 const translator = (locale: 'sv' | 'en') =>
   createTranslator({ locale, messages: MESSAGES[locale], namespace: 'apiErrors' }) as ErrorTranslate;
 const sv = translator('sv');
+const svContract = createTranslator({ locale: 'sv', messages: MESSAGES.sv, namespace: 'contractMessages' }) as ContractTranslate;
+
+describe('contractText', () => {
+  it('shows a contract message in the reader’s language, with its values', () => {
+    expect(contractText(CONTRACT_MESSAGES.eachQuestionOnce, svContract)).toBe('Varje fråga bara en gång');
+    expect(contractText(contractMessage('onlyPlaceholders', { names: '{entity}, {price}' }), svContract)).toBe('Bara {entity}, {price}');
+  });
+
+  it('leaves any other text as it is', () => {
+    expect(contractText('Something else', svContract)).toBe('Something else');
+  });
+
+  it('turns a validation answer into its messages, unknown ones with their field', () => {
+    const body = {
+      message: ['links: Each website once', 'name: Too small'],
+      errors: [
+        { field: 'links', message: CONTRACT_MESSAGES.eachWebsiteOnce },
+        { field: 'name', message: 'Too small' },
+      ],
+    };
+    expect(errorText({ status: 400, body }, sv, svContract)).toBe('Varje webbplats bara en gång; name: Too small');
+  });
+});
 
 describe('errorText', () => {
   it('shows a known code in the reader’s language, with its values', () => {
@@ -66,6 +89,20 @@ describe('the apiErrors messages', () => {
         const used = icuArguments(text).filter((name) => !name.startsWith('<'));
         const known = placeholdersIn(english);
         return used.filter((name) => !known.includes(name)).map((name) => `${language}: ${code} uses {${name}}`);
+      });
+    });
+    expect(problems).toEqual([]);
+  });
+
+  it('have a text for every contract message in every language, using only its values', () => {
+    const problems = Object.entries(MESSAGES).flatMap(([language, messages]) => {
+      const texts = (messages as unknown as Tree).contractMessages as Record<string, string>;
+      return Object.entries(CONTRACT_MESSAGES).flatMap(([key, english]) => {
+        const text = texts[key];
+        if (typeof text !== 'string') return [`${language}: ${key} missing`];
+        const used = icuArguments(text).filter((name) => !name.startsWith('<'));
+        const known = placeholdersIn(english);
+        return used.filter((name) => !known.includes(name)).map((name) => `${language}: ${key} uses {${name}}`);
       });
     });
     expect(problems).toEqual([]);

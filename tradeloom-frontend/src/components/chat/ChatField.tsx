@@ -1,3 +1,5 @@
+import { contractText } from '@/lib/api/error-text';
+
 export const chatInputClass =
   'mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500';
 
@@ -13,12 +15,12 @@ export function ChatField({ label, hint, error, children }: { label: string; hin
   );
 }
 
-/** The first message of each field's validation issues, by its top-level field name */
+/** The first message of each field's validation issues, by its top-level field name, in the reader's language */
 export function fieldErrors(issues: { path: PropertyKey[]; message: string }[]): Record<string, string> {
   const found: Record<string, string> = {};
   for (const issue of issues) {
     const field = String(issue.path[0] ?? 'form');
-    found[field] ??= issue.message;
+    found[field] ??= contractText(issue.message);
   }
   return found;
 }

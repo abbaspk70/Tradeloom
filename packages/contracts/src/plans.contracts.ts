@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CONTRACT_MESSAGES } from './contract-messages.contracts';
 import {
   BillingCurrencyValues,
   BillingIntervalValues,
@@ -48,13 +49,13 @@ export const DEFAULT_PLAN_KEY = 'tradeloom';
 export const PlanKeySchema = z
   .string()
   .trim()
-  .regex(/^[a-z][a-z0-9_]{1,39}$/, 'Lower-case letters, digits and _ (2–40)');
+  .regex(/^[a-z][a-z0-9_]{1,39}$/, CONTRACT_MESSAGES.planKey);
 
 const FeatureListSchema = z
   .array(TenantFeatureSchema)
   .max(TenantFeatureValues.length)
   .refine((features) => new Set(features).size === features.length, {
-    message: 'Each feature once',
+    message: CONTRACT_MESSAGES.eachFeatureOnce,
   });
 
 /** Minor units (öre, cents), excl. VAT */
@@ -78,7 +79,7 @@ const PriceListSchema = z
   .min(1)
   .max(MAX_PRICES)
   .refine(onePerCurrencyAndInterval, {
-    message: 'One price per currency and interval',
+    message: CONTRACT_MESSAGES.onePricePerCurrency,
   });
 
 /** A shop's own prices: any of the plan's, or none */
@@ -86,7 +87,7 @@ const OwnPriceListSchema = z
   .array(PlanPriceInputSchema)
   .max(MAX_PRICES)
   .refine(onePerCurrencyAndInterval, {
-    message: 'One price per currency and interval',
+    message: CONTRACT_MESSAGES.onePricePerCurrency,
   });
 
 /** PUT /owner/plans/:key: what changes for every shop on it at once (features, messages) and its name */
@@ -116,7 +117,7 @@ export const ReorderPlansSchema = z.strictObject({
     .min(1)
     .max(50)
     .refine((keys) => new Set(keys).size === keys.length, {
-      message: 'Each plan once',
+      message: CONTRACT_MESSAGES.eachPlanOnce,
     }),
 });
 export type ReorderPlansDto = z.infer<typeof ReorderPlansSchema>;

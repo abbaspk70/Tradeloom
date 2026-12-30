@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CONTRACT_MESSAGES } from './contract-messages.contracts';
 import { CurrencySchema } from './common.contracts';
 
 // The languages the labels sent to a store come in (warranty, repair time,
@@ -21,7 +22,7 @@ export const SaveBusinessProfileSchema = z.strictObject({
     .string()
     .trim()
     .max(500)
-    .regex(/^https?:\/\/\S+$/, 'Must start with http:// or https://')
+    .regex(/^https?:\/\/\S+$/, CONTRACT_MESSAGES.httpAddress)
     .nullish(),
   locale: LocaleSchema,
   // Every price the shop sends to a store is in it

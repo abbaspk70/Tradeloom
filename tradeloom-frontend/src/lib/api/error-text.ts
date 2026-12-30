@@ -1,4 +1,11 @@
-import { isApiErrorCode, type ApiErrorCode, type ApiErrorValues } from '@tradeloom/contracts';
+import {
+  isApiErrorCode,
+  readContractMessage,
+  type ApiErrorCode,
+  type ApiErrorValues,
+  type ContractMessageKey,
+  type ContractMessageValues,
+} from '@tradeloom/contracts';
 
 // The text an API error shows in the reader's language (docs/design/languages.md, step 4):
 // a known code's message (`apiErrors.<code>`), else the API's own (English) message. The
@@ -13,6 +20,36 @@ let translate: ErrorTranslate | null = null;
 
 export function setErrorTranslator(next: ErrorTranslate): void {
   translate = next;
+}
+
+/** A message of the `contractMessages` namespace with its values */
+export type ContractTranslate = (key: ContractMessageKey, values?: ContractMessageValues) => string;
+
+let translateContract: ContractTranslate | null = null;
+
+export function setContractTranslator(next: ContractTranslate): void {
+  translateContract = next;
+}
+
+/** A contract's own validation message (CONTRACT_MESSAGES) in the reader's language; any other text as it is */
+export function contractText(message: string, tr: ContractTranslate | null = translateContract): string {
+  const known = tr ? readContractMessage(message) : null;
+  return known && tr ? tr(known.key, known.values) : message;
+}
+
+/** A validation answer's field errors ({ field, message }), each known message translated */
+function validationText(body: unknown, tr: ContractTranslate | null): string | null {
+  if (typeof body !== 'object' || body === null) return null;
+  const { errors } = body as { errors?: unknown };
+  if (!Array.isArray(errors) || errors.length === 0) return null;
+  const texts = errors.map((entry: unknown) => {
+    const { field, message } = (entry ?? {}) as { field?: unknown; message?: unknown };
+    const text = String(message ?? '');
+    const translated = contractText(text, tr);
+    if (translated !== text) return translated;
+    return typeof field === 'string' && field ? `${field}: ${text}` : text;
+  });
+  return texts.join('; ');
 }
 
 /** What the API answered: its status, body and the request's correlation id */
@@ -44,7 +81,11 @@ export function errorCode(body: unknown): { code?: ApiErrorCode; values?: ApiErr
  * general sentence with its reference (the logs' correlation id); a rate limit as a general
  * sentence; otherwise the API's message (screens not moved yet: English)
  */
-export function errorText(answer: ErrorAnswer, tr: ErrorTranslate | null = translate): string {
+export function errorText(
+  answer: ErrorAnswer,
+  tr: ErrorTranslate | null = translate,
+  trContract: ContractTranslate | null = translateContract,
+): string {
   const { code, values } = errorCode(answer.body);
   const ref = answer.correlationId;
   if (answer.status >= 500 && (!code || code === 'serverError')) {
@@ -54,5 +95,9 @@ export function errorText(answer: ErrorAnswer, tr: ErrorTranslate | null = trans
   }
   if (code && tr) return tr(code, values);
   if (answer.status === 429 && tr) return tr('tooManyRequestsGeneric');
+  if (answer.status === 400) {
+    const validation = validationText(answer.body, trContract);
+    if (validation) return validation;
+  }
   return apiMessage(answer.body) ?? (tr ? tr('unknown') : 'An error occurred');
 }

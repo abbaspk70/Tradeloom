@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CONTRACT_MESSAGES } from './contract-messages.contracts';
 import { EmailSchema } from './auth.contracts';
 import { PageQuerySchema, paginatedResponse } from './common.contracts';
 import {
@@ -65,7 +66,7 @@ export const TradeInPayoutInputSchema = z.discriminatedUnion('method', [
     swishNumber: z
       .string()
       .trim()
-      .regex(/^\+?[0-9 -]{8,20}$/, 'A Swish number has 8 to 15 digits'),
+      .regex(/^\+?[0-9 -]{8,20}$/, CONTRACT_MESSAGES.swishNumber),
   }),
   z.strictObject({
     method: z.literal('bank_transfer'),
@@ -76,7 +77,7 @@ export const TradeInPayoutInputSchema = z.discriminatedUnion('method', [
     accountNumber: z
       .string()
       .trim()
-      .regex(/^[0-9 -]{5,20}$/, 'An account number has 5 to 15 digits'),
+      .regex(/^[0-9 -]{5,20}$/, CONTRACT_MESSAGES.accountNumber),
   }),
   z.strictObject({ method: z.literal('store_credit') }),
 ]);
@@ -89,13 +90,13 @@ export const CreateTradeInRequestSchema = z.strictObject({
     phone: z
       .string()
       .trim()
-      .regex(/^\+?[0-9 -]{6,20}$/, 'Enter a phone number'),
+      .regex(/^\+?[0-9 -]{6,20}$/, CONTRACT_MESSAGES.phoneNumber),
     // Where the prepaid shipping label is made out from
     street: Text(200),
     postalCode: z
       .string()
       .trim()
-      .regex(/^[0-9 ]{3,10}$/, 'Enter a postal code'),
+      .regex(/^[0-9 ]{3,10}$/, CONTRACT_MESSAGES.postalCode),
     city: Text(100),
   }),
   payout: TradeInPayoutInputSchema,

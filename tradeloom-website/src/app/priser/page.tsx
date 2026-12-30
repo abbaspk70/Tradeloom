@@ -1,10 +1,9 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { Faq } from '@/components/Faq';
 import { PlanCards } from '@/components/PlanCards';
 import { loadPlans } from '@/lib/plans';
 import { BRAND, signupUrl } from '@/lib/site';
-
-export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: `Priser: ${BRAND}`,
@@ -60,7 +59,11 @@ export default async function PricingPage() {
             <strong className="text-stone-900">Fler svar?</strong> Köp till fler svar direkt i kontrollpanelen när du behöver.
           </p>
           <p className="mt-3 md:mt-0">
-            <strong className="text-stone-900">Har du en webbutik?</strong> Vi kan också hålla dina priser och sidor i butiken uppdaterade. Hör av dig så berättar vi mer.
+            <strong className="text-stone-900">Har du en webbutik?</strong> Vi kan också hålla dina priser och sidor i butiken uppdaterade.{' '}
+            <Link href="/kontakt" className="font-medium text-teal-800 underline">
+              Hör av dig
+            </Link>{' '}
+            så berättar vi mer.
           </p>
         </div>
       </section>

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import Script from 'next/script';
 import './globals.css';
 import { SiteFooter } from '@/components/SiteFooter';
@@ -12,7 +13,11 @@ export const metadata: Metadata = {
   ...(PREVIEW && { robots: { index: false, follow: false } }),
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+// Reading the request renders each page per request: a page built ahead would have no nonce,
+// and the Content-Security-Policy (src/proxy.ts) would block its scripts. The prices stay
+// cached for an hour (loadPlans).
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const nonce = (await headers()).get('x-nonce') ?? undefined;
   return (
     <html lang="sv">
       <body className="flex min-h-screen flex-col bg-stone-50 text-stone-900 antialiased">
@@ -25,7 +30,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         </main>
         <SiteFooter />
         {/* Our own chat (a chat-only shop of ours) answers questions about the product */}
-        {CHAT_KEY && <Script src={`${APP_URL}/chat-widget.js`} data-key={CHAT_KEY} strategy="afterInteractive" />}
+        {CHAT_KEY && <Script src={`${APP_URL}/chat-widget.js`} data-key={CHAT_KEY} strategy="afterInteractive" nonce={nonce} />}
       </body>
     </html>
   );

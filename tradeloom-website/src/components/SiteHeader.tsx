@@ -20,8 +20,14 @@ export function SiteHeader() {
           <Link href="/#sa-fungerar-det" className="hidden text-stone-600 hover:text-stone-900 sm:inline">
             Så fungerar det
           </Link>
+          <Link href="/verkstader" className="hidden text-stone-600 hover:text-stone-900 md:inline">
+            För verkstäder
+          </Link>
           <Link href="/priser" className="text-stone-600 hover:text-stone-900">
             Priser
+          </Link>
+          <Link href="/kontakt" className="hidden text-stone-600 hover:text-stone-900 md:inline">
+            Kontakt
           </Link>
           <a href={LOGIN_URL} className="hidden text-stone-600 hover:text-stone-900 sm:inline">
             Logga in

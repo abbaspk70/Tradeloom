@@ -1,4 +1,4 @@
-// Live, without a sign-in: health, the pages, security headers, the widget script on another
+// Live, without a sign-in: health, the pages, the website's review copy, security headers, the widget script on another
 // site, framing refused. Optional: node public.mjs /api/new/route PUT:/api/other … (each must
 // answer 401; a route without a method is tried with GET and POST, METHOD: tries only that one).
 import http from 'node:http';
@@ -43,6 +43,15 @@ try {
   const seen = watch(page);
   for (const path of ['/login', '/signup', '/forgot-password']) await page.goto(SITE + path, { waitUntil: 'networkidle0', timeout: 60000 });
   ok('login, signup, forgot-password: nothing blocked', seen.blocked.length === 0, seen.blocked.join(' / '));
+  // The website's review copy (go-to-market.md → M1): its own nonce policy, nothing blocked
+  const websitePages = ['/preview', '/preview/priser', '/preview/verkstader', '/preview/kontakt'];
+  const websiteStatus = [];
+  for (const path of websitePages) {
+    const response = await page.goto(SITE + path, { waitUntil: 'networkidle0', timeout: 60000 });
+    const policy = response.headers()['content-security-policy'] ?? '';
+    websiteStatus.push(response.status() === 200 && /script-src[^;]*'nonce-/.test(policy) && !/script-src[^;]*unsafe-inline/.test(policy) ? 'ok' : `${path} ${response.status()}`);
+  }
+  ok('website: 200 with a nonce policy, nothing blocked', websiteStatus.every((s) => s === 'ok') && seen.blocked.length === 0, [...websiteStatus.filter((s) => s !== 'ok'), ...seen.blocked].join(' / '));
   const shop = await browser.newPage();
   await shop.goto(`${otherSite}/`, { waitUntil: 'networkidle0', timeout: 60000 });
   ok('another site loads and runs the widget script', await shop.evaluate(() => window.__tradeloomChat === true));

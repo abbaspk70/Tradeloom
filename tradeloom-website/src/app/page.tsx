@@ -5,9 +5,6 @@ import { PlanCards } from '@/components/PlanCards';
 import { loadPlans } from '@/lib/plans';
 import { BRAND, signupUrl } from '@/lib/site';
 
-// Built ahead and refreshed hourly (the prices follow the Plans screen)
-export const revalidate = 3600;
-
 const STEPS = [
   {
     title: 'Lägg in dina priser och sidor',
@@ -77,7 +74,9 @@ export default async function HomePage() {
     <>
       <section className="mx-auto grid max-w-6xl items-center gap-12 px-6 pb-20 pt-16 md:grid-cols-[1.15fr_1fr] md:pt-24">
         <div>
-          <p className="mb-4 inline-block rounded-full bg-teal-100 px-3 py-1 text-xs font-medium text-teal-800">För reparationsverkstäder</p>
+          <Link href="/verkstader" className="mb-4 inline-block rounded-full bg-teal-100 px-3 py-1 text-xs font-medium text-teal-800 hover:bg-teal-200">
+            För reparationsverkstäder
+          </Link>
           <h1 className="text-4xl font-semibold leading-tight tracking-tight text-stone-900 md:text-5xl">
             Chatten som svarar på kundernas frågor, även när du inte hinner.
           </h1>

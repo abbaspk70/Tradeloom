@@ -13,6 +13,9 @@ export const API_URL = (process.env.WEBSITE_API_URL || `${APP_URL}/api`).replace
 /** Our own chat on the website (a chat-only shop of ours); without it the page shows an example */
 export const CHAT_KEY = process.env.NEXT_PUBLIC_CHAT_KEY || '';
 
+/** The address the contact page gives (the company's, once it has one); empty: only the chat */
+export const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL || '';
+
 /** The review copy (/preview on the app's address): kept out of search engines */
 export const PREVIEW = process.env.NEXT_PUBLIC_WEBSITE_PREVIEW === 'true';
 

@@ -84,15 +84,22 @@ answer test on their data (paid, with the user's agreement).
     name is one setting (`NEXT_PUBLIC_BRAND_NAME`), the placeholder until the name is decided.
   - *Review copy (2026-12-29)*: https://tradeloom.srv1136771.hstgr.cloud/preview, built with
     `WEBSITE_BASE_PATH=/preview` (image `website`, compose service `website`, Caddy route with
-    `X-Robots-Tag: noindex`); the pages' own policy has `'unsafe-inline'` scripts until the nonce or
-    hashes are decided.
+    `X-Robots-Tag: noindex`). Since 2026-12-30 its pages send a Content-Security-Policy with a
+    nonce per request (`src/proxy.ts`, as the dashboard; no `'unsafe-inline'` scripts): hashes
+    were no option, since Next.js's inline scripts carry each page's prices. So the pages are
+    rendered per request; the plans stay cached for an hour.
   - *Draft built 2026-12-28*: home and pricing in `tradeloom-website/` (dev on port 4013), prices
     from the live `GET /plans`; our own bot when `NEXT_PUBLIC_CHAT_KEY` is set, else an example
-    conversation. Still open before it goes live: the brand and domain, the texts' proof
-    (phoneneed.se's numbers, with its agreement), our own chat-only shop and its key, the legal
-    pages (M2), the repair-shop page, the site's security headers (static pages need script
-    hashes or `'unsafe-inline'`: decide with the deploy), its Docker image, compose service and
-    Caddy route, English.
+    conversation. Built 2026-12-30: the repair-shop page (`/verkstader`: prices per model,
+    booking requests the shop confirms, several shops, unanswered questions, the visitor's
+    language, the weekly email; a web shop → contact), the contact page (`/kontakt`: our own
+    chat, opened by a `data-chat-open` button, and an address from `NEXT_PUBLIC_CONTACT_EMAIL`;
+    no form of our own, so no personal data on the site), the security headers (above), the
+    image's build arguments for our chat key and the contact address. Still open before it goes
+    live: the brand and domain, the texts' proof (phoneneed.se's numbers, with its agreement),
+    our own chat-only shop and its key (`NEXT_PUBLIC_CHAT_KEY`), the contact address
+    (`NEXT_PUBLIC_CONTACT_EMAIL`, the company's: without it and without the chat the contact page
+    has nothing to offer), the legal pages (M2). English later.
 - **M2 Legal pages**: terms, privacy policy and the processing agreement (chatbot.md 4e, B7),
   linked from the website and signup.
 - **M3 Demo-prep tool** in the owner area: the operator enters a prospect's website address,

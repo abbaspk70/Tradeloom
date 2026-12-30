@@ -3,8 +3,11 @@
 #   docker build -f tradeloom-website/Dockerfile -t tradeloom-website .
 # Built by GitHub Actions (docker-bake.hcl, target website). WEBSITE_BASE_PATH is fixed at
 # build time: /preview for the review copy on the app's address (deploy/Caddyfile).
-# The pages are built ahead with the plans' prices from the live GET /plans (public); at run
-# time they are refreshed hourly from the gateway inside the network (WEBSITE_API_URL).
+# The pages are rendered per request (each response its own Content-Security-Policy nonce,
+# src/proxy.ts); the plans' prices come from the gateway inside the network (WEBSITE_API_URL)
+# and are kept for an hour. NEXT_PUBLIC_CONTACT_EMAIL (the contact page's address) is read at
+# build time; without it the contact page offers only the chat. NEXT_PUBLIC_CHAT_KEY: our own
+# chat on every page (a chat-only shop of ours; the key is public, it is in every page).
 
 FROM node:22-alpine AS builder
 
@@ -23,8 +26,12 @@ COPY tradeloom-website tradeloom-website
 
 ARG WEBSITE_BASE_PATH=
 ARG NEXT_PUBLIC_WEBSITE_PREVIEW=
+ARG NEXT_PUBLIC_CONTACT_EMAIL=
+ARG NEXT_PUBLIC_CHAT_KEY=
 ENV WEBSITE_BASE_PATH=${WEBSITE_BASE_PATH} \
     NEXT_PUBLIC_WEBSITE_PREVIEW=${NEXT_PUBLIC_WEBSITE_PREVIEW} \
+    NEXT_PUBLIC_CONTACT_EMAIL=${NEXT_PUBLIC_CONTACT_EMAIL} \
+    NEXT_PUBLIC_CHAT_KEY=${NEXT_PUBLIC_CHAT_KEY} \
     NEXT_TELEMETRY_DISABLED=1
 
 WORKDIR /app/tradeloom-website

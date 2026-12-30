@@ -1715,6 +1715,11 @@ model ChatSettings {
   // Where a device's trade-in (selling it to the shop) is made on the shop's website,
   // with {entity_slug} / {entity_name}; the Page of every trade-in fact
   tradeInLink      String?
+  // Product questions (docs/design/chatbot.md § 11, S2): the bot searches the shop's online
+  // store live (its public product search); off while null. The store is one of
+  // allowedOrigins
+  productPlatform  ChatProductPlatform?
+  productStore     String?
   // The widget's colour (#rrggbb)
   color            String   @default("#2563eb")
   // The widget's look (Chat → Look): a line under the bot's name, the shop's logo in the
@@ -1802,6 +1807,12 @@ model ChatSimpleService {
 }
 
 // Whether a web page's text is in the bot's knowledge yet
+/// The online store platforms whose public product search the bot can use (chatbot.md § 11)
+enum ChatProductPlatform {
+  shopify
+  woocommerce
+}
+
 enum ChatWebPageStatus {
   waiting
   read

@@ -96,6 +96,20 @@ export const publicLookup: LookupFunction = (hostname, options, callback) => {
 
 export type FetchedPage = { url: string; contentType: string; body: string };
 
+/** How long a read may take and how much it may read */
+export type ReadLimits = { timeoutMs: number; maxBytes: number };
+const PAGE_LIMITS: ReadLimits = {
+  timeoutMs: READ_TIMEOUT_MS,
+  maxBytes: MAX_PAGE_BYTES,
+};
+
+type Accept = 'html' | 'xml' | 'json';
+const ACCEPT_HEADERS: Record<Accept, string> = {
+  html: 'text/html,application/xhtml+xml',
+  xml: 'application/xml,text/xml',
+  json: 'application/json',
+};
+
 /**
  * Reads an address: `allowed` says whether an origin is one of the shop's website
  * addresses, checked for the address and every redirect
@@ -103,12 +117,13 @@ export type FetchedPage = { url: string; contentType: string; body: string };
 export async function fetchPage(
   url: string,
   allowed: (origin: string) => boolean,
-  accept: 'html' | 'xml',
+  accept: Accept,
+  limits: ReadLimits = PAGE_LIMITS,
 ): Promise<FetchedPage> {
   let current = new URL(url);
   for (let hop = 0; ; hop++) {
     checkAddress(current, allowed);
-    const response = await get(current, accept);
+    const response = await get(current, accept, limits.timeoutMs);
     const status = response.statusCode ?? 0;
     if (status >= 300 && status < 400 && response.headers.location) {
       response.resume();
@@ -130,16 +145,20 @@ export async function fetchPage(
     const fits =
       accept === 'html'
         ? kind === 'text/html' || kind === 'application/xhtml+xml'
-        : kind.endsWith('/xml') || kind === 'text/plain' || kind === '';
+        : accept === 'json'
+          ? kind === 'application/json' || kind.endsWith('+json')
+          : kind.endsWith('/xml') || kind === 'text/plain' || kind === '';
     if (!fits) {
       response.resume();
       throw new PageReadError(
         accept === 'html'
           ? `Not a web page (${kind || 'no content type'})`
-          : `Not a sitemap (${kind})`,
+          : accept === 'json'
+            ? `Not a search answer (${kind || 'no content type'})`
+            : `Not a sitemap (${kind})`,
       );
     }
-    const body = await readBody(response, contentType);
+    const body = await readBody(response, contentType, limits);
     return { url: current.toString(), contentType: kind, body };
   }
 }
@@ -163,18 +182,19 @@ function checkAddress(url: URL, allowed: (origin: string) => boolean) {
   }
 }
 
-function get(url: URL, accept: 'html' | 'xml'): Promise<IncomingMessage> {
+function get(
+  url: URL,
+  accept: Accept,
+  timeoutMs: number,
+): Promise<IncomingMessage> {
   return new Promise((resolve, reject) => {
     const req = request(url, {
       method: 'GET',
       lookup: publicLookup,
-      timeout: READ_TIMEOUT_MS,
+      timeout: timeoutMs,
       headers: {
         'user-agent': USER_AGENT,
-        accept:
-          accept === 'html'
-            ? 'text/html,application/xhtml+xml'
-            : 'application/xml,text/xml',
+        accept: ACCEPT_HEADERS[accept],
         'accept-encoding': 'identity',
       },
     });
@@ -201,6 +221,7 @@ function get(url: URL, accept: 'html' | 'xml'): Promise<IncomingMessage> {
 function readBody(
   response: IncomingMessage,
   contentType: string,
+  limits: ReadLimits,
 ): Promise<string> {
   return new Promise((resolve, reject) => {
     const chunks: Buffer[] = [];
@@ -210,12 +231,16 @@ function readBody(
         response.destroy(
           new PageReadError('The page took too long to read', true),
         ),
-      READ_TIMEOUT_MS,
+      limits.timeoutMs,
     );
     response.on('data', (chunk: Buffer) => {
       size += chunk.length;
-      if (size > MAX_PAGE_BYTES) {
-        response.destroy(new PageReadError('The page is larger than 2 MB'));
+      if (size > limits.maxBytes) {
+        response.destroy(
+          new PageReadError(
+            `The page is larger than ${sizeText(limits.maxBytes)}`,
+          ),
+        );
         return;
       }
       chunks.push(chunk);
@@ -273,3 +298,9 @@ function readFailure(error: NodeJS.ErrnoException): string {
         : 'The website could not be reached';
   }
 }
+
+// A size limit as the shop reads it: "2 MB", "200 kB"
+const sizeText = (bytes: number) =>
+  bytes >= 1024 * 1024
+    ? `${Math.round(bytes / 1024 / 1024)} MB`
+    : `${Math.round(bytes / 1024)} kB`;

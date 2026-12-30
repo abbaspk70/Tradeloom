@@ -16,6 +16,7 @@ export const CONTRACT_MESSAGES = {
   eachQuestionOnce: 'Each question once',
   eachPathOnce: 'Each path once',
   eachWebsiteOnce: 'Each website once',
+  productStoreAllowed: 'The store must be one of your Allowed websites',
   aboveThePrice: 'must be above the price',
   notWithFromPrice: 'cannot go with a from price',
   chatKey: 'Not a chat key',

@@ -20,6 +20,7 @@ import {
   ChatWebPageRecordSchema,
   ChatSettingsRecordSchema,
   ChatFeedbackValues,
+  ChatProductPlatformValues,
 } from './records.generated';
 
 // The shop's chatbot on its own website (docs/design/chatbot.md). Settings and keys are
@@ -198,30 +199,42 @@ export const ChatLookSchema = z.strictObject({
 export type ChatLookDto = z.infer<typeof ChatLookSchema>;
 
 /** PUT /chat/settings: everything but the look (ChatLookSchema) */
-export const SaveChatSettingsSchema = z.strictObject({
-  enabled: z.boolean(),
-  tone: z.string().trim().max(300),
-  language: ChatLanguageSchema,
-  allowedOrigins: z
-    .array(ChatOriginSchema)
-    .max(10)
-    .refine((origins) => new Set(origins).size === origins.length, {
-      message: CONTRACT_MESSAGES.eachWebsiteOnce,
-    }),
-  handOffEmail: z.email().max(200).nullish(),
-  // Email the visitor a confirmation when they send the contact form with an address; absent keeps it
-  visitorCopy: z.boolean().optional(),
-  // Email the shop's admins last week's summary every Monday; absent keeps it
-  weeklySummary: z.boolean().optional(),
-  privacyUrl: z
-    .url({ protocol: /^https$/ })
-    .max(500)
-    .nullish(),
-  conversationDays: ChatConversationDaysSchema,
-  serviceLink: ChatServiceLinkSchema.nullish(),
-  // Absent keeps it (older clients); null clears it
-  tradeInLink: ChatTradeInLinkSchema.nullish(),
-});
+export const SaveChatSettingsSchema = z
+  .strictObject({
+    enabled: z.boolean(),
+    tone: z.string().trim().max(300),
+    language: ChatLanguageSchema,
+    allowedOrigins: z
+      .array(ChatOriginSchema)
+      .max(10)
+      .refine((origins) => new Set(origins).size === origins.length, {
+        message: CONTRACT_MESSAGES.eachWebsiteOnce,
+      }),
+    handOffEmail: z.email().max(200).nullish(),
+    // Email the visitor a confirmation when they send the contact form with an address; absent keeps it
+    visitorCopy: z.boolean().optional(),
+    // Email the shop's admins last week's summary every Monday; absent keeps it
+    weeklySummary: z.boolean().optional(),
+    privacyUrl: z
+      .url({ protocol: /^https$/ })
+      .max(500)
+      .nullish(),
+    conversationDays: ChatConversationDaysSchema,
+    serviceLink: ChatServiceLinkSchema.nullish(),
+    // Absent keeps it (older clients); null clears it
+    tradeInLink: ChatTradeInLinkSchema.nullish(),
+    // Product questions (chatbot.md § 11, S2): the store's platform and address, one of
+    // allowedOrigins; null switches it off; absent keeps both (older clients)
+    productPlatform: z.enum(ChatProductPlatformValues).nullish(),
+    productStore: ChatOriginSchema.nullish(),
+  })
+  .refine(
+    (settings) =>
+      !settings.productPlatform ||
+      (!!settings.productStore &&
+        settings.allowedOrigins.includes(settings.productStore)),
+    { message: CONTRACT_MESSAGES.productStoreAllowed, path: ['productStore'] },
+  );
 export type SaveChatSettingsDto = z.infer<typeof SaveChatSettingsSchema>;
 
 /** GET /chat/settings: the saved settings, or the defaults before the first save */

@@ -33,6 +33,8 @@ import {
   TradeInEstimateDataSchema,
   tradeInEstimate,
 } from './trade-in-estimate';
+import { MAX_PRODUCT_SEARCHES, ProductSearch } from './product-search';
+import type { ProductStore } from './product-search';
 
 export type Usage = {
   inputTokens: number;
@@ -81,6 +83,7 @@ export class ChatAnswerService {
     private readonly settings: ChatSettingsService,
     private readonly search: KnowledgeSearch,
     private readonly claude: ClaudeClient,
+    private readonly products: ProductSearch,
   ) {}
 
   /** The shop's plan (features, monthly allowance) and what its instructions need; 403 without `chat` */
@@ -110,6 +113,7 @@ export class ChatAnswerService {
       tone: settings.tone,
       hasTradeIn: tenant.features.includes('trade_in'),
       hasPages,
+      products: productStore(settings),
       language: languageName(settings.language),
       basics,
     };
@@ -137,7 +141,8 @@ export class ChatAnswerService {
     model: string = CHAT_MODEL,
   ): Promise<Answer> {
     const system = systemPrompt(shop, shopDate());
-    const tools = chatTools(shop.hasTradeIn, shop.hasPages);
+    const tools = chatTools(shop.hasTradeIn, shop.hasPages, !!shop.products);
+    let productSearches = 0;
     const usage: Usage = {
       inputTokens: 0,
       cacheReadTokens: 0,
@@ -218,6 +223,22 @@ export class ChatAnswerService {
             type: 'tool_result',
             tool_use_id: call.id,
             content: await this.estimate(tenantId, call.input),
+          });
+        } else if (call.name === 'search_products' && shop.products) {
+          const input = readInput(call.input);
+          productSearches++;
+          const found =
+            productSearches > MAX_PRODUCT_SEARCHES
+              ? "No more product searches for this message: answer with what the searches found, or give the store's address."
+              : await this.products.search(
+                  tenantId,
+                  shop.products,
+                  input.query ?? '',
+                );
+          results.push({
+            type: 'tool_result',
+            tool_use_id: call.id,
+            content: `${found}\n\n${replyIn(input.language)}`,
           });
         } else if (call.name === 'search_knowledge') {
           const input = readInput(call.input);
@@ -333,6 +354,18 @@ function apiStatus(error: unknown): number | undefined {
   if (!(error instanceof Anthropic.APIError)) return undefined;
   const status: unknown = (error as { status?: unknown }).status;
   return typeof status === 'number' ? status : undefined;
+}
+
+/** The store the bot searches for product questions: set, and still one of the Allowed websites */
+function productStore(settings: {
+  productPlatform: ProductStore['platform'] | null;
+  productStore: string | null;
+  allowedOrigins: string[];
+}): ProductStore | null {
+  const { productPlatform, productStore: origin, allowedOrigins } = settings;
+  return productPlatform && origin && allowedOrigins.includes(origin)
+    ? { platform: productPlatform, origin }
+    : null;
 }
 
 // The shop's language as the instructions name it ("sv" → "Swedish")

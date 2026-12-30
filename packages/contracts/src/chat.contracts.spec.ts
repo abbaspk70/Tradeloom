@@ -163,6 +163,23 @@ describe("the visitor's thumbs", () => {
 });
 
 describe('SaveChatSettingsSchema', () => {
+  it('takes product questions only with a store among the Allowed websites', () => {
+    const withStore = (productStore: string | null) =>
+      SaveChatSettingsSchema.safeParse({
+        ...valid,
+        allowedOrigins: ['https://phoneneed.se'],
+        productPlatform: 'shopify',
+        productStore,
+      });
+    expect(withStore('https://PhoneNeed.se/').success).toBe(true);
+    expect(withStore('https://elsewhere.example').success).toBe(false);
+    expect(withStore(null).success).toBe(false);
+    expect(
+      SaveChatSettingsSchema.safeParse({ ...valid, productPlatform: null })
+        .success,
+    ).toBe(true);
+  });
+
   it('takes valid settings; origins without the trailing slash, lower case', () => {
     const parsed = SaveChatSettingsSchema.parse({
       ...valid,

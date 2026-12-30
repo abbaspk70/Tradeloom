@@ -14,6 +14,7 @@ import { ChatSettingsService } from './chat-settings.service';
 import { ChatIndexService } from './knowledge/chat-index.service';
 import { ChatIndexWorker } from './knowledge/chat-index.worker';
 import { ChatAnswerService } from './answers/chat-answer.service';
+import { ProductSearch } from './answers/product-search';
 import { ChatFeedbackService } from './widget/chat-feedback.service';
 import { ChatReplyService } from './answers/chat-reply.service';
 import { ChatRetentionWorker } from './answers/chat-retention.worker';
@@ -44,6 +45,7 @@ import { WidgetAccessService } from './widget/widget-access.service';
     ChatReplyService,
     ChatFeedbackService,
     ChatAnswerService,
+    ProductSearch,
     ChatRetentionWorker,
     ClaudeClient,
     KnowledgeSearch,

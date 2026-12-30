@@ -14,10 +14,11 @@ the person paying has agreed to the run. Tests in `npm run test` never call the 
 |---|---|
 | `cases.py` | The questions, their correct answers and the fixed checks, written as data. Builds `cases.json` and `cases.md` (for review) from the shop's knowledge copy, so every expected price is taken from the live data by fact title. |
 | `run-eval.ts` | The runner: each case through `ChatAnswerService` (nothing is stored: no conversation, no usage), then fixed checks (prices, times, patterns, contact form) and a judge (Claude Opus 5.5: correct, grounded, language, clear). |
+| `products.json` | Sample products of a made-up store (store.example) for `--products`: a charger, an out-of-stock case, a Swedish-named screen protector, a spare part priced below the repair, a title with an instruction in it. Committed: no live data. |
 | `web-pages.json` | Sample pages of a made-up shop (example.se) for `--pages`: delivery, returns, an old price list that disagrees with the real prices, a page with an instruction hidden in it. Committed: no live data. |
 | `build.mjs` | Bundles the runner into `dist/run-eval.cjs` for the chat-service container (npm packages stay external). |
 
-With `--pages web-pages.json` (copy it with the other files) the runner adds the sample pages to every search and writes the instructions for a shop with web pages; the cases tagged `pages` run only then. The cases tagged `estimate` (the trade-in estimate tool, step 5a) need the live copy rebuilt by a chat-service with that step (their trade-in facts list the questions); their expected figures are worked out in `cases.py` from the base prices and the shop's answer percentages of 2026-12-25.
+With `--products products.json` the shop gets product questions switched on and `search_products` answers from the file (a stub: never a real store); the cases tagged `products` run only then. With `--pages web-pages.json` (copy it with the other files) the runner adds the sample pages to every search and writes the instructions for a shop with web pages; the cases tagged `pages` run only then. The cases tagged `estimate` (the trade-in estimate tool, step 5a) need the live copy rebuilt by a chat-service with that step (their trade-in facts list the questions); their expected figures are worked out in `cases.py` from the base prices and the shop's answer percentages of 2026-12-25.
 
 ## Running it (phoneneed.se)
 

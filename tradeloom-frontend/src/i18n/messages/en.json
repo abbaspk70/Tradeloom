@@ -1789,7 +1789,12 @@
       "serviceLink": "Service page link",
       "serviceLinkHint": "Where a visitor reads about a service on your website; the bot gives it with its answer. Placeholders filled per service: {placeholders}. Empty: no link.",
       "tradeInLink": "Trade-in page link",
-      "tradeInLinkHint": "Where a visitor sells a device to you on your website. The bot can estimate what you pay from your trade-in questions; the sale itself is made on this page, never in the chat. Placeholders filled per device: {placeholders}. Empty: no link."
+      "tradeInLinkHint": "Where a visitor sells a device to you on your website. The bot can estimate what you pay from your trade-in questions; the sale itself is made on this page, never in the chat. Placeholders filled per device: {placeholders}. Empty: no link.",
+      "productPlatform": "Product questions",
+      "productPlatformHint": "The bot searches your online store when a visitor asks about products you sell (price, stock, link), as your store’s search box does. Prices and stock as the store shows them; it never takes an order.",
+      "productOff": "Off",
+      "productStore": "Your online store",
+      "productStoreHint": "One of your Allowed websites, where the store is."
     },
     "look": {
       "loadFailed": "The chat settings could not be loaded",
@@ -2132,6 +2137,7 @@
     "eachQuestionOnce": "Each question only once",
     "eachPathOnce": "Each path only once",
     "eachWebsiteOnce": "Each website only once",
+    "productStoreAllowed": "The store must be one of your Allowed websites",
     "aboveThePrice": "must be above the price",
     "notWithFromPrice": "cannot go with a from price",
     "chatKey": "Not a chat key",

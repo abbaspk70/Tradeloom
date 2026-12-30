@@ -58,6 +58,8 @@ export const EmailStatusValues = ['queued', 'sent', 'failed'] as const;
 
 export const ChatKnowledgeSourceValues = ['service', 'location', 'business', 'trade_in', 'faq', 'chat_service', 'web_page', 'service_type_faq', 'trade_in_faq'] as const;
 
+export const ChatProductPlatformValues = ['shopify', 'woocommerce'] as const;
+
 export const ChatWebPageStatusValues = ['waiting', 'read', 'failed'] as const;
 
 export const ChatDraftActionValues = ['createQuestion', 'updateQuestion', 'deleteQuestion', 'createService', 'updateService', 'deleteService', 'addWebPage', 'updateWebPage', 'deleteWebPage'] as const;
@@ -875,6 +877,8 @@ export const ChatSettingsRecordSchema = z.object({
   privacyUrl: z.string().nullable(),
   serviceLink: z.string().nullable(),
   tradeInLink: z.string().nullable(),
+  productPlatform: z.enum(ChatProductPlatformValues).nullable(),
+  productStore: z.string().nullable(),
   color: z.string(),
   subtitle: z.string(),
   logoUrl: z.string().nullable(),

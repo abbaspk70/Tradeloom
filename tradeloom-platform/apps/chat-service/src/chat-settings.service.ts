@@ -38,6 +38,8 @@ export const DEFAULT_CHAT_SETTINGS: ChatSettingsResponse = {
   conversationDays: 90,
   serviceLink: null,
   tradeInLink: null,
+  productPlatform: null,
+  productStore: null,
 };
 
 /** The shop's chat settings (docs/design/chatbot.md § 5): one row per shop */
@@ -59,13 +61,19 @@ export class ChatSettingsService {
     tenantId: string,
     dto: SaveChatSettingsDto,
   ): Promise<ChatSettingsResponse> {
+    const { productPlatform, productStore, ...rest } = dto;
     const data = {
-      ...dto,
+      ...rest,
       handOffEmail: dto.handOffEmail ?? null,
       privacyUrl: dto.privacyUrl ?? null,
       serviceLink: dto.serviceLink ?? null,
       // Absent keeps the saved one (a client from before the setting); null clears it
       tradeInLink: dto.tradeInLink === undefined ? undefined : dto.tradeInLink,
+      // Absent keeps both (a client from before product questions); off clears the store
+      ...(productPlatform !== undefined && {
+        productPlatform,
+        productStore: productPlatform ? (productStore ?? null) : null,
+      }),
     };
     const before = await this.prisma.chatSettings.findUnique({
       where: { tenantId },
@@ -134,5 +142,7 @@ function toResponse(row: ChatSettings): ChatSettingsResponse {
     conversationDays: row.conversationDays as ChatConversationDays,
     serviceLink: row.serviceLink,
     tradeInLink: row.tradeInLink,
+    productPlatform: row.productPlatform,
+    productStore: row.productStore,
   };
 }

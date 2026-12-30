@@ -1789,7 +1789,12 @@
       "serviceLink": "Länk till tjänstesidan",
       "serviceLinkHint": "Där en besökare läser om en tjänst på din webbplats; boten ger länken med sitt svar. Platshållare som fylls i per tjänst: {placeholders}. Tomt: ingen länk.",
       "tradeInLink": "Länk till inbytessidan",
-      "tradeInLinkHint": "Där en besökare säljer en enhet till dig på din webbplats. Boten kan räkna ut ett prisförslag utifrån dina inbytesfrågor; själva försäljningen görs på den sidan, aldrig i chatten. Platshållare som fylls i per enhet: {placeholders}. Tomt: ingen länk."
+      "tradeInLinkHint": "Där en besökare säljer en enhet till dig på din webbplats. Boten kan räkna ut ett prisförslag utifrån dina inbytesfrågor; själva försäljningen görs på den sidan, aldrig i chatten. Platshållare som fylls i per enhet: {placeholders}. Tomt: ingen länk.",
+      "productPlatform": "Produktfrågor",
+      "productPlatformHint": "Boten söker i din webbutik när en besökare frågar om produkter du säljer (pris, lager, länk), som butikens sökruta gör. Priser och lager som butiken visar dem; den tar aldrig emot en beställning.",
+      "productOff": "Av",
+      "productStore": "Din webbutik",
+      "productStoreHint": "En av dina tillåtna webbplatser, där butiken finns."
     },
     "look": {
       "loadFailed": "Chattens inställningar kunde inte laddas",
@@ -2132,6 +2137,7 @@
     "eachQuestionOnce": "Varje fråga bara en gång",
     "eachPathOnce": "Varje sökväg bara en gång",
     "eachWebsiteOnce": "Varje webbplats bara en gång",
+    "productStoreAllowed": "Butiken måste vara en av dina tillåtna webbplatser",
     "aboveThePrice": "måste vara högre än priset",
     "notWithFromPrice": "går inte ihop med ett från-pris",
     "chatKey": "Inte en chattnyckel",

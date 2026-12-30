@@ -101,6 +101,7 @@ is used for building and testing only (root CLAUDE.md → Live data vs the local
 | Stripe | the shop's name and the paying admin's email; card and invoice details entered at Stripe | Payments |
 | Shopify (the shop's own store) | nothing personal from Tradeloom; the store sends a trade-in customer's details and, when signed in, their customer id | The trade-in page on the store |
 | Cloudinary | product and page images; no personal data | Images |
+| The shop's own online store (Shopify or WooCommerce; only when the shop switches on product questions, chatbot.md § 11) | the words the bot searches for, taken from a visitor's product question (a product type and model; the bot is told to search with product words, never a name or contact detail); nothing is kept by Tradeloom beyond the conversation as today | Product questions in the chat |
 | The app a shop's person connects as the content agent (Claude or another MCP app, through the connector; the shop's own choice and account) | what its tools read: the shop's records and, for admins of a shop with `chat`, the text of the questions visitors asked that the bot could not answer (`chat_unanswered_questions`: the words only, no conversation, lead or contact form; since 2026-12-30) | The shop keeping its content and its bot's answers up to date |
 
 Each service's own retention and location go into the processing agreement from its current

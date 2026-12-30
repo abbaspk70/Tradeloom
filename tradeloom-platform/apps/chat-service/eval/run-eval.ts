@@ -5,7 +5,7 @@
  *
  *   node run-eval.cjs --tenant <id> --variant baseline --model claude-haiku-5-5 [--reps 2]
  *                     [--only id,id] [--cases cases.json] [--out out] [--concurrency 4]
- *                     [--pages web-pages.json] [--judge none]
+ *                     [--pages web-pages.json] [--products products.json] [--judge none]
  *
  * --judge none: fixed checks only, no judge model (the answers are graded afterwards by
  * reading results.jsonl, e.g. in a Claude Code session); grade fields other than
@@ -13,6 +13,10 @@
  *
  * --pages: sample web pages (step 4b) added to every search as web_page facts, and the
  * instructions written for a shop with pages; the cases tagged `pages` run only with it.
+ *
+ * --products: sample products of a made-up store (chatbot.md § 11, S2): the shop gets
+ * product questions switched on and search_products answers from the file, never a real
+ * store; the cases tagged `products` run only with it.
  *
  * Writes <out>/<variant>/results.jsonl (one row per case and rep, as each finishes),
  * traces/<id>_rep<k>.json and errors.jsonl (attempts that produced nothing to grade).
@@ -46,6 +50,8 @@ import type { FoundFact } from '../src/answers/knowledge-search';
 import type { ChatKnowledgeSource } from '@prisma/client';
 import { systemPrompt } from '../src/answers/chat-prompt';
 import { webPageFacts } from '../src/knowledge/facts';
+import { ProductSearch, productsText } from '../src/answers/product-search';
+import type { Product, ProductStore } from '../src/answers/product-search';
 
 interface Case {
   id: string;
@@ -84,12 +90,34 @@ const concurrency = Number(arg('concurrency', '4'));
 const only = args.get('only')?.split(',');
 const out = join(arg('out', 'out'), variant);
 const pagesFile = args.get('pages');
+const productsFile = args.get('products');
 const judging = arg('judge', 'opus') !== 'none';
 const cases = (
   JSON.parse(readFileSync(arg('cases', 'cases.json'), 'utf8')) as Case[]
 )
   .filter((item) => !only || only.includes(item.id))
-  .filter((item) => pagesFile || !item.tags.includes('pages'));
+  .filter((item) => pagesFile || !item.tags.includes('pages'))
+  .filter((item) => productsFile || !item.tags.includes('products'));
+
+// The sample store: search_products answers from its products (never a real store)
+const SAMPLE_STORE: ProductStore = {
+  platform: 'shopify',
+  origin: 'https://store.example',
+};
+const sampleProducts: Product[] = productsFile
+  ? (JSON.parse(readFileSync(productsFile, 'utf8')) as Product[])
+  : [];
+
+/** Products whose title has every word searched for, as a store's search would */
+class SampleProductSearch extends ProductSearch {
+  search(_tenant: string, _store: ProductStore, query: string) {
+    const words = searchWords(query);
+    const found = sampleProducts.filter((product) =>
+      words.every((word) => product.title.toLowerCase().includes(word)),
+    );
+    return Promise.resolve(productsText(found.slice(0, 5), query));
+  }
+}
 
 // The sample pages as the bot's facts would be (the live shop has none)
 const pageFacts: FoundFact[] = pagesFile
@@ -167,6 +195,7 @@ const answers = new ChatAnswerService(
   } as never),
   new SearchWithPages(prisma),
   new ClaudeClient(env),
+  new SampleProductSearch(),
 );
 const judgeClient = new Anthropic({
   apiKey: env.getOrThrow('ANTHROPIC_API_KEY'),
@@ -321,6 +350,7 @@ function traceOf(messages: Anthropic.MessageParam[]): Turn[] {
 async function runCase(item: Case, rep: number): Promise<void> {
   const started = Date.now();
   const shop = await answers.shop(tenantId);
+  if (productsFile) shop.prompt.products = SAMPLE_STORE;
   const history: { role: 'user' | 'assistant'; text: string }[] = [];
   let usage: Answer['usage'] = {
     inputTokens: 0,

@@ -25,6 +25,8 @@ interface Form {
   serviceLink: string;
   tradeInLink: string;
   conversationDays: ChatConversationDays;
+  productPlatform: '' | 'shopify' | 'woocommerce';
+  productStore: string;
 }
 
 const toForm = (settings: ChatSettings): Form => ({
@@ -39,6 +41,8 @@ const toForm = (settings: ChatSettings): Form => ({
   serviceLink: settings.serviceLink ?? '',
   tradeInLink: settings.tradeInLink ?? '',
   conversationDays: settings.conversationDays,
+  productPlatform: settings.productPlatform ?? '',
+  productStore: settings.productStore ?? '',
 });
 
 /**
@@ -98,6 +102,8 @@ export function ChatSettingsTab({ getToken, onError }: { getToken: () => string 
       serviceLink: form.serviceLink.trim() || null,
       tradeInLink: form.tradeInLink.trim() || null,
       conversationDays: form.conversationDays,
+      productPlatform: form.productPlatform || null,
+      productStore: form.productPlatform ? form.productStore || null : null,
     });
     if (!parsed.success) {
       setErrors(fieldErrors(parsed.error.issues));
@@ -113,6 +119,17 @@ export function ChatSettingsTab({ getToken, onError }: { getToken: () => string 
       })
       .catch((err: unknown) => onError(err instanceof Error ? err.message : t('saveFailed')))
       .finally(() => setIsSaving(false));
+  };
+
+  const origins = originsFromText(form.origins);
+  const choosePlatform = (platform: Form['productPlatform']) => {
+    setForm({
+      ...form,
+      productPlatform: platform,
+      // The first Allowed website, until the shop picks another
+      productStore: platform && !form.productStore ? (origins[0] ?? '') : form.productStore,
+    });
+    setSavedAt(null);
   };
 
   const usedShare = usage ? Math.min(100, Math.round((usage.messages / usage.allowance) * 100)) : 0;
@@ -270,6 +287,33 @@ export function ChatSettingsTab({ getToken, onError }: { getToken: () => string 
                 />
               </Field>
             </div>
+          )}
+          <Field label={t('productPlatform')} hint={t('productPlatformHint')} error={errors.productPlatform}>
+            <select
+              className={inputClass}
+              value={form.productPlatform}
+              onChange={(e) => choosePlatform(e.target.value as Form['productPlatform'])}
+            >
+              <option value="">{t('productOff')}</option>
+              <option value="shopify">Shopify</option>
+              <option value="woocommerce">WooCommerce</option>
+            </select>
+          </Field>
+          {form.productPlatform && (
+            <Field label={t('productStore')} hint={t('productStoreHint')} error={errors.productStore}>
+              <select
+                className={inputClass}
+                value={form.productStore}
+                onChange={(e) => set('productStore', e.target.value)}
+              >
+                {!origins.includes(form.productStore) && <option value={form.productStore}>{form.productStore || '—'}</option>}
+                {origins.map((origin) => (
+                  <option key={origin} value={origin}>
+                    {origin}
+                  </option>
+                ))}
+              </select>
+            </Field>
           )}
         </div>
         <div className="mt-6 flex items-center gap-3">

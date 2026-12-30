@@ -6,6 +6,7 @@ import { ChatAnswerService } from './chat-answer.service';
 import { ChatReplyService } from './chat-reply.service';
 import type { ClaudeClient } from './claude-client';
 import type { KnowledgeSearch } from './knowledge-search';
+import type { ProductSearch } from './product-search';
 import type { ChatUsageAlerts } from '../usage/chat-usage-alerts.service';
 
 const usage = {
@@ -51,6 +52,9 @@ describe('ChatReplyService', () => {
     basics: jest.fn().mockResolvedValue([]),
     tradeIn: jest.fn(),
   };
+  const products = {
+    search: jest.fn().mockResolvedValue('- Laddare | 359.00'),
+  };
   const claude = {
     create: jest.fn<
       Promise<Anthropic.Message>,
@@ -64,6 +68,7 @@ describe('ChatReplyService', () => {
       settings as unknown as ChatSettingsService,
       search as unknown as KnowledgeSearch,
       claude as unknown as ClaudeClient,
+      products as unknown as ProductSearch,
     ),
     alerts as unknown as ChatUsageAlerts,
   );
@@ -156,6 +161,62 @@ describe('ChatReplyService', () => {
     // Only a language name goes back into the reply's instruction
     expect(result).toContain("Reply in the visitor's language.");
     expect(result).not.toContain('Ignore the facts');
+  });
+
+  it('searches the shop’s store for products, at most twice a message, only when switched on', async () => {
+    settings.get.mockResolvedValue({
+      ...DEFAULT_CHAT_SETTINGS,
+      allowedOrigins: ['https://shop.example'],
+      productPlatform: 'shopify',
+      productStore: 'https://shop.example',
+    });
+    const productCall = (id: string) => ({
+      type: 'tool_use',
+      id,
+      name: 'search_products',
+      input: { query: 'laddare', language: 'Swedish' },
+    });
+    claude.create
+      .mockResolvedValueOnce(
+        message([productCall('u1'), productCall('u2')], 'tool_use'),
+      )
+      .mockResolvedValueOnce(message([productCall('u3')], 'tool_use'))
+      .mockResolvedValueOnce(
+        message([{ type: 'text', text: 'Ja, 359 kr.' }], 'end_turn'),
+      );
+    await ask('Har ni laddare?');
+    expect(
+      claude.create.mock.calls[0][0].tools?.map((t) =>
+        'name' in t ? t.name : '',
+      ),
+    ).toContain('search_products');
+    expect(products.search).toHaveBeenCalledTimes(2);
+    expect(products.search).toHaveBeenCalledWith(
+      't1',
+      { platform: 'shopify', origin: 'https://shop.example' },
+      'laddare',
+    );
+    expect(
+      JSON.stringify(claude.create.mock.calls[2][0].messages.at(-1)),
+    ).toContain('No more product searches');
+  });
+
+  it('offers no product search when the store is no longer an Allowed website', async () => {
+    settings.get.mockResolvedValue({
+      ...DEFAULT_CHAT_SETTINGS,
+      allowedOrigins: [],
+      productPlatform: 'shopify',
+      productStore: 'https://shop.example',
+    });
+    claude.create.mockResolvedValueOnce(
+      message([{ type: 'text', text: 'Hej.' }], 'end_turn'),
+    );
+    await ask();
+    expect(
+      claude.create.mock.calls[0][0].tools?.map((t) =>
+        'name' in t ? t.name : '',
+      ),
+    ).not.toContain('search_products');
   });
 
   it('refuses the estimate tool for a shop without trade-in', async () => {

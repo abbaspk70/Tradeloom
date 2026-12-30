@@ -1,9 +1,12 @@
 import {
   CONTRACT_MESSAGES,
+  DRAFT_MESSAGES,
   IMPORT_MESSAGES,
+  draftMessage,
   contractMessage,
   importMessage,
   readContractMessage,
+  readDraftMessage,
   readImportMessage,
 } from './contract-messages.contracts';
 import { ChatLookSchema } from './chat.contracts';
@@ -73,5 +76,20 @@ describe('import messages', () => {
         handleName: 'slug',
       },
     });
+  });
+});
+
+describe('draft messages', () => {
+  it('reads every warning and reason back to its key and values', () => {
+    for (const [key, text] of Object.entries(DRAFT_MESSAGES)) {
+      const names = [...text.matchAll(/\{(\w+)\}/g)].map((match) => match[1]);
+      const values = Object.fromEntries(
+        names.map((name) => [name, `v-${name}`]),
+      );
+      const read = readDraftMessage(
+        draftMessage(key as keyof typeof DRAFT_MESSAGES, values),
+      );
+      expect(read).toEqual({ key, values });
+    }
   });
 });

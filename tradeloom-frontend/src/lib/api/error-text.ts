@@ -3,6 +3,7 @@ import {
   IMPORT_RECORD_KINDS,
   isApiErrorCode,
   readContractMessage,
+  readDraftMessage,
   readImportMessage,
   templateReader,
   type ApiErrorCode,
@@ -75,6 +76,29 @@ export function importErrorText(
   const api = trApi ? readApiErrorText(text) : null;
   if (api && trApi) return trApi(api.key, api.values);
   return contractText(text, trContract);
+}
+
+let translateDraft: ImportTranslate | null = null;
+
+export function setDraftTranslator(next: ImportTranslate): void {
+  translateDraft = next;
+}
+
+// The page text fields a trade-in draft's warning names ({field}); others shown as sent
+const DRAFT_FIELDS = new Set(['description', 'seoTitle', 'seoDescription', 'descriptionTemplate', 'seoTitleTemplate', 'seoDescriptionTemplate', 'faq']);
+
+/**
+ * A draft's warning or a skipped draft's reason (stored English, DRAFT_MESSAGES) in the
+ * reader's language, its field name too; else an API error's or a contract's message, else as it is
+ */
+export function draftText(text: string, tr: ImportTranslate | null = translateDraft): string {
+  const known = tr ? readDraftMessage(text) : null;
+  if (known && tr) {
+    const values = { ...known.values };
+    if (values.field !== undefined && DRAFT_FIELDS.has(values.field)) values.field = tr(`fields.${values.field}`);
+    return tr(known.key, values);
+  }
+  return importErrorText(text);
 }
 
 /** A validation answer's field errors ({ field, message }), each known message translated */

@@ -16,6 +16,7 @@ import {
   pageArgs,
   toPage,
   apiError,
+  draftMessage,
 } from '@app/shared';
 import type {
   ApproveContentChangeSetDto,
@@ -425,7 +426,7 @@ export class ContentDraftService {
         if (before.getTime() !== draft.baseUpdatedAt?.getTime()) {
           return {
             status: 'stale',
-            error: 'The page was edited after this draft was made',
+            error: draftMessage('pageEdited'),
           };
         }
         await this.nodeService.update(tenantId, payload.nodeId, {

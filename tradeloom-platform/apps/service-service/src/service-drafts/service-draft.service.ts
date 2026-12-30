@@ -21,6 +21,7 @@ import {
   serviceOptionsArgs,
   toPage,
   apiError,
+  draftMessage,
 } from '@app/shared';
 import type {
   ApiTokenScope,
@@ -400,7 +401,7 @@ export class ServiceDraftService {
     if (before.getTime() !== draft.baseUpdatedAt?.getTime()) {
       return {
         status: 'stale',
-        error: 'The record was edited after this draft was made',
+        error: draftMessage('recordEdited'),
       };
     }
     switch (payload.action) {
@@ -443,7 +444,7 @@ export class ServiceDraftService {
     if (holder) {
       return {
         status: 'stale',
-        error: `"${holder}" was created for this combination after this draft was made`,
+        error: draftMessage('combinationTaken', { holder }),
       };
     }
     const described = describe(draft);

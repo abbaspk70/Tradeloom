@@ -1,5 +1,10 @@
 import { Prisma } from '@prisma/client';
-import { DRAFT_REF_PREFIX, PrismaService, toSlug } from '@app/shared';
+import {
+  DRAFT_REF_PREFIX,
+  PrismaService,
+  toSlug,
+  draftMessage,
+} from '@app/shared';
 import type {
   ContentDraftInput,
   CreateNodeDraft,
@@ -262,7 +267,10 @@ function seoWarnings(
   const warnings: string[] = [];
   if (texts.seoTitle && texts.seoTitle.length > limits.seoTitleMax) {
     warnings.push(
-      `SEO title is ${texts.seoTitle.length} characters (guideline: ${limits.seoTitleMax})`,
+      draftMessage('seoTitleLong', {
+        length: String(texts.seoTitle.length),
+        max: String(limits.seoTitleMax),
+      }),
     );
   }
   if (
@@ -270,7 +278,10 @@ function seoWarnings(
     texts.seoDescription.length > limits.seoDescriptionMax
   ) {
     warnings.push(
-      `SEO description is ${texts.seoDescription.length} characters (guideline: ${limits.seoDescriptionMax})`,
+      draftMessage('seoDescriptionLong', {
+        length: String(texts.seoDescription.length),
+        max: String(limits.seoDescriptionMax),
+      }),
     );
   }
   return warnings;

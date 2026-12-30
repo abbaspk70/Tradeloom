@@ -4,6 +4,7 @@ import {
   TRADE_IN_PLACEHOLDERS,
   htmlOrNull,
   placeholdersIn,
+  draftMessage,
 } from '@app/shared';
 import type {
   FaqItem,
@@ -62,11 +63,15 @@ const unknownPlaceholders = (text: string | null): string[] =>
 function textWarnings(rows: TextRow[]): string[] {
   const warnings: string[] = [];
   for (const row of rows) {
-    if (row.before === row.after) warnings.push(`${row.field} unchanged`);
+    if (row.before === row.after)
+      warnings.push(draftMessage('fieldUnchanged', { field: row.field }));
     const unknown = unknownPlaceholders(row.after);
     if (unknown.length > 0) {
       warnings.push(
-        `${row.field}: unknown placeholder ${unknown.map((name) => `{${name}}`).join(', ')} (shown as written)`,
+        draftMessage('unknownPlaceholder', {
+          field: row.field,
+          names: unknown.map((name) => `{${name}}`).join(', '),
+        }),
       );
     }
   }
@@ -81,15 +86,11 @@ export function pageTextWarnings(
   const warnings = textWarnings(rows);
   for (const row of rows) {
     if (row.after === null && row.before !== null) {
-      warnings.push(
-        `${row.field}: the device's own text removed, the template applies`,
-      );
+      warnings.push(draftMessage('ownTextRemoved', { field: row.field }));
     }
   }
   if (!device.priced) {
-    warnings.push(
-      'The device has no trade-in price: its page reaches the store only once it has one',
-    );
+    warnings.push(draftMessage('noTradeInPrice'));
   }
   return warnings;
 }
@@ -101,21 +102,30 @@ export function templateWarnings(
   pricedDevices: number,
 ): string[] {
   const warnings = [
-    `Changes the trade-in page of every device without its own text (${pricedDevices} priced ${pricedDevices === 1 ? 'device' : 'devices'})`,
+    pricedDevices === 1
+      ? draftMessage('everyTradeInPageOne')
+      : draftMessage('everyTradeInPage', { count: String(pricedDevices) }),
     ...textWarnings(rows),
   ];
   if (faq) {
-    if (sameFaq(faq.before, faq.after)) warnings.push('faq unchanged');
+    if (sameFaq(faq.before, faq.after))
+      warnings.push(draftMessage('fieldUnchanged', { field: 'faq' }));
     const kept = new Set(faq.after.map((item) => item.question.trim()));
     const removed = faq.before.filter(
       (item) => !kept.has(item.question.trim()),
     );
     if (removed.length > 0) {
       warnings.push(
-        `faq: ${removed.length} ${removed.length === 1 ? 'question' : 'questions'} removed (${removed
-          .slice(0, 3)
-          .map((item) => `"${item.question}"`)
-          .join(', ')}${removed.length > 3 ? ', …' : ''})`,
+        draftMessage(
+          removed.length === 1 ? 'faqQuestionRemoved' : 'faqQuestionsRemoved',
+          {
+            count: String(removed.length),
+            questions: `${removed
+              .slice(0, 3)
+              .map((item) => `"${item.question}"`)
+              .join(', ')}${removed.length > 3 ? ', …' : ''}`,
+          },
+        ),
       );
     }
     const unknown = [
@@ -128,7 +138,10 @@ export function templateWarnings(
     ];
     if (unknown.length > 0) {
       warnings.push(
-        `faq: unknown placeholder ${unknown.map((name) => `{${name}}`).join(', ')} (shown as written)`,
+        draftMessage('unknownPlaceholder', {
+          field: 'faq',
+          names: unknown.map((name) => `{${name}}`).join(', '),
+        }),
       );
     }
   }

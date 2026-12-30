@@ -1,3 +1,4 @@
+import { draftMessage } from '@tradeloom/contracts';
 import { HttpException, type Logger } from '@nestjs/common';
 import { getErrorMessage, getErrorStack } from './error-message';
 
@@ -36,7 +37,7 @@ export async function applyDraftsInOrder<
       const message =
         error instanceof HttpException
           ? getErrorMessage(error)
-          : 'Unexpected error; see the service log';
+          : draftMessage('unexpected');
       if (!(error instanceof HttpException)) {
         logger.error(
           `Draft ${draft.id} failed: ${getErrorMessage(error)}`,

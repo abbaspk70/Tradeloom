@@ -12,6 +12,7 @@ import type { ContentChangeSet, ContentDraft } from '@/types';
 import { Button, Card, PageHeader } from '@/components/ui';
 import { DraftRow, SetStatusBadge } from '@/components/content-drafts/DraftRow';
 import { groupDrafts, rulesByPage } from '@/components/content-drafts/draft-groups';
+import { draftText } from '@/lib/api/error-text';
 
 /**
  * One change set: its drafts by kind (new pages, changes, orders, collection rules),
@@ -174,7 +175,7 @@ export default function ContentChangeSetPage() {
           {warningCount > 0 && <span className="ml-2 text-yellow-700">· {t('set.warnings', { count: warningCount })}</span>}
         </p>
         {changeSet.error && (
-          <p className="mt-3 rounded bg-red-50 border border-red-200 px-3 py-2 text-sm text-red-700">{changeSet.error}</p>
+          <p className="mt-3 rounded bg-red-50 border border-red-200 px-3 py-2 text-sm text-red-700">{draftText(changeSet.error)}</p>
         )}
         {isPending && (
           <p className="mt-3 text-xs text-gray-500">

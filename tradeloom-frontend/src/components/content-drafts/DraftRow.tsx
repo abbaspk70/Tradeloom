@@ -4,6 +4,7 @@ import { useTranslations } from 'use-intl';
 import type { ContentChangeSet, ContentDraft } from '@/types';
 import { DraftChangesEditor } from './DraftChangesEditor';
 import { ruleText } from './draft-groups';
+import { draftText } from '@/lib/api/error-text';
 
 type SetStatus = ContentChangeSet['status'];
 type DraftStatus = ContentDraft['status'];
@@ -292,13 +293,13 @@ export function DraftRow({
       {draft.warnings.length > 0 && (
         <ul className="mx-4 mb-2 ml-16 rounded bg-yellow-50 border border-yellow-200 px-3 py-2 text-sm text-yellow-800 list-disc list-inside">
           {draft.warnings.map((warning) => (
-            <li key={warning}>{warning}</li>
+            <li key={warning}>{draftText(warning)}</li>
           ))}
         </ul>
       )}
       {draft.error && (
         <p className="mx-4 mb-2 ml-16 rounded bg-red-50 border border-red-200 px-3 py-2 text-sm text-red-700">
-          {draft.error}
+          {draftText(draft.error)}
         </p>
       )}
     </div>

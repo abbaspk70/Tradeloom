@@ -11,6 +11,7 @@ import { ApiError, entityDraftApi } from '@/lib/api';
 import type { EntityChangeSet, EntityDraft } from '@/types';
 import { Button, Card, PageHeader, Thumbnail } from '@/components/ui';
 import { DraftStatusBadge, SetStatusBadge } from '@/components/content-drafts/DraftRow';
+import { draftText } from '@/lib/api/error-text';
 
 /**
  * One entity change set: new entities, each with where it goes, its type, image and
@@ -166,7 +167,7 @@ export default function EntityChangeSetPage() {
         </p>
         {changeSet.error && (
           <p className="mt-3 rounded bg-red-50 border border-red-200 px-3 py-2 text-sm text-red-700">
-            {changeSet.error}
+            {draftText(changeSet.error)}
           </p>
         )}
         {warned.length > 0 && (
@@ -270,7 +271,7 @@ function DraftCells({
       {children}
       <td className="py-2 pr-4">
         <DraftStatusBadge status={draft.status} />
-        {draft.error && <p className="mt-1 text-xs text-red-700">{draft.error}</p>}
+        {draft.error && <p className="mt-1 text-xs text-red-700">{draftText(draft.error)}</p>}
       </td>
     </tr>
   );
@@ -281,7 +282,7 @@ function Warnings({ warnings }: { warnings: string[] }) {
     <>
       {warnings.map((warning) => (
         <p key={warning} className="mt-1 text-yellow-700">
-          ⚠ {warning}
+          ⚠ {draftText(warning)}
         </p>
       ))}
     </>

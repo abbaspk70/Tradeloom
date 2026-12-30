@@ -4,6 +4,7 @@ import {
   PrismaService,
   getErrorMessage,
   serviceDraftTargetId,
+  draftMessage,
 } from '@app/shared';
 import type {
   CustomFieldChanges,
@@ -179,10 +180,10 @@ export async function checkServiceDrafts(
         problems.push(...campaignProblems(draft.fields));
         customFieldProblem({}, draft.fields.customFields, 'service');
         if (draft.fields.price == null) {
-          warnings.push('No price: not offered in the store until one is set');
+          warnings.push(draftMessage('noPrice'));
         }
         if (draft.fields.isActive === false) {
-          warnings.push('Created switched off: not in the store');
+          warnings.push(draftMessage('createdOff'));
         }
         warnings.push(...seoWarnings(draft.fields, limits));
         break;
@@ -298,26 +299,30 @@ function serviceWarnings(
   if (changes.price !== undefined) {
     const before = service.price == null ? null : Number(service.price);
     if (changes.price === null && before !== null) {
-      warnings.push(`Removes the price (now ${before})`);
+      warnings.push(draftMessage('priceRemoved', { before: String(before) }));
     } else if (before && changes.price !== null) {
       const percent = ((changes.price - before) / before) * 100;
       if (Math.abs(percent) > PRICE_CHANGE_WARNING_PERCENT) {
         warnings.push(
-          `Price ${before} → ${changes.price} (${percent > 0 ? '+' : ''}${Math.round(percent)} %)`,
+          draftMessage('priceChange', {
+            before: String(before),
+            after: String(changes.price),
+            percent: `${percent > 0 ? '+' : ''}${Math.round(percent)}`,
+          }),
         );
       }
     }
   }
   if (changes.isActive === false && service.isActive) {
-    warnings.push('Switches the service off: it leaves the store');
+    warnings.push(draftMessage('switchesOff'));
   }
   // Filling an empty SKU is routine; replacing one may break what the store or
   // stock keeping matches on
   if (changes.sku !== undefined && service.sku && changes.sku !== service.sku) {
     warnings.push(
       changes.sku
-        ? `Changes the SKU (now ${service.sku})`
-        : `Removes the SKU (now ${service.sku})`,
+        ? draftMessage('skuChanged', { sku: service.sku })
+        : draftMessage('skuRemoved', { sku: service.sku }),
     );
   }
   warnings.push(...seoWarnings(changes, limits));
@@ -331,7 +336,10 @@ function seoWarnings(
   const warnings: string[] = [];
   if (texts.seoTitle && texts.seoTitle.length > limits.seoTitleMax) {
     warnings.push(
-      `SEO title is ${texts.seoTitle.length} characters (guideline: ${limits.seoTitleMax})`,
+      draftMessage('seoTitleLong', {
+        length: String(texts.seoTitle.length),
+        max: String(limits.seoTitleMax),
+      }),
     );
   }
   if (
@@ -339,7 +347,10 @@ function seoWarnings(
     texts.seoDescription.length > limits.seoDescriptionMax
   ) {
     warnings.push(
-      `SEO description is ${texts.seoDescription.length} characters (guideline: ${limits.seoDescriptionMax})`,
+      draftMessage('seoDescriptionLong', {
+        length: String(texts.seoDescription.length),
+        max: String(limits.seoDescriptionMax),
+      }),
     );
   }
   return warnings;

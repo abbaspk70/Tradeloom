@@ -1,5 +1,9 @@
 import { Prisma } from '@prisma/client';
-import { ATTRIBUTE_PLACEHOLDER_PREFIX, placeholdersIn } from '@app/shared';
+import {
+  ATTRIBUTE_PLACEHOLDER_PREFIX,
+  placeholdersIn,
+  draftMessage,
+} from '@app/shared';
 import type { PrismaService } from '@app/shared';
 import type { CheckedServiceDraft } from './service-draft-checks';
 
@@ -58,7 +62,10 @@ async function gapWarning(
   attribute: { id: string; name: string } | undefined,
 ): Promise<string | null> {
   if (!attribute) {
-    return `{attribute.${key}}: the shop has no attribute "${key}", so the text gets it empty`;
+    return draftMessage('noSuchAttribute', {
+      placeholder: `{attribute.${key}}`,
+      key,
+    });
   }
   const { input } = draft;
   const owner: Prisma.ServiceWhereInput =
@@ -79,6 +86,9 @@ async function gapWarning(
     },
   });
   if (missing === 0) return null;
-  const of = input.action === 'updateServiceType' ? 'type' : 'part type';
-  return `${missing} ${missing === 1 ? 'repair' : 'repairs'} of this ${of} ${missing === 1 ? 'has a device' : 'have devices'} without ${attribute.name}: their text gets it empty`;
+  const ofType = input.action === 'updateServiceType';
+  const values = { count: String(missing), attribute: attribute.name };
+  if (missing === 1)
+    return draftMessage(ofType ? 'gapOneOfType' : 'gapOneOfOption', values);
+  return draftMessage(ofType ? 'gapManyOfType' : 'gapManyOfOption', values);
 }

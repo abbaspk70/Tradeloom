@@ -19,6 +19,7 @@ import {
   tradeInDeviceIds,
   tradeInDraftTarget,
   apiError,
+  draftMessage,
 } from '@app/shared';
 import type {
   ApproveTradeInChangeSetDto,
@@ -510,7 +511,7 @@ export class TradeInDraftService {
     if (!samePrices(before, now ?? [])) {
       return {
         status: 'stale',
-        error: 'The device’s trade-in prices changed after drafting',
+        error: draftMessage('tradeInPricesChanged'),
       };
     }
     await this.prices.save(tenantId, entityId, { prices });
@@ -528,7 +529,7 @@ export class TradeInDraftService {
     if (!sameOwnTexts(before, now, draft)) {
       return {
         status: 'stale',
-        error: 'The device’s trade-in page texts changed after drafting',
+        error: draftMessage('tradeInTextsChanged'),
       };
     }
     // The texts the draft leaves out stay as they are
@@ -551,7 +552,7 @@ export class TradeInDraftService {
     if (!sameTemplates(before, now, draft)) {
       return {
         status: 'stale',
-        error: 'The trade-in page templates changed after drafting',
+        error: draftMessage('tradeInTemplatesChanged'),
       };
     }
     // saveTemplates changes only the fields given

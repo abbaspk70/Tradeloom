@@ -12,6 +12,7 @@ import type { TradeInChangeSet, TradeInDraft } from '@/types';
 import { Button, Card, PageHeader } from '@/components/ui';
 import { DraftStatusBadge, SetStatusBadge } from '@/components/content-drafts/DraftRow';
 import { priceText, tradeInTotals } from '@/components/content-drafts/trade-in-draft-summary';
+import { draftText } from '@/lib/api/error-text';
 
 /**
  * One trade-in change set: per device its prices per size or its own page texts, and
@@ -176,7 +177,7 @@ export default function TradeInChangeSetPage() {
         <p className="mt-3 text-sm font-medium text-gray-900">{totalsText()}</p>
         {changeSet.error && (
           <p className="mt-3 rounded bg-red-50 border border-red-200 px-3 py-2 text-sm text-red-700">
-            {changeSet.error}
+            {draftText(changeSet.error)}
           </p>
         )}
         {changedSince.length > 0 && (
@@ -268,7 +269,7 @@ function TradeInDraftRow({
         {view.parentPath.length > 0 && <p className="text-xs text-gray-500">{view.parentPath.join(' › ')}</p>}
         {draft.warnings.map((warning) => (
           <p key={warning} className="mt-1 text-yellow-700">
-            ⚠ {warning}
+            ⚠ {draftText(warning)}
           </p>
         ))}
         {view.changedSince && (
@@ -284,7 +285,7 @@ function TradeInDraftRow({
       </td>
       <td className="py-2 pr-4">
         <DraftStatusBadge status={draft.status} />
-        {draft.error && <p className="mt-1 text-xs text-red-700">{draft.error}</p>}
+        {draft.error && <p className="mt-1 text-xs text-red-700">{draftText(draft.error)}</p>}
       </td>
     </tr>
   );

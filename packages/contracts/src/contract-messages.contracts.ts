@@ -172,3 +172,76 @@ export function importMessage(
 
 /** Which row error a text is, with its values */
 export const readImportMessage = templateReader(IMPORT_MESSAGES);
+
+// What the drafts' checks warn of, and why an approval skipped or stopped at a draft
+// (stored with the draft; the connector reads the same English). The dashboard shows
+// `draftMessages.<key>` in the reader's language; a stored text reads back as long as
+// its template stays. A new warning or reason is a template here, never a literal.
+export const DRAFT_MESSAGES = {
+  seoTitleLong: 'SEO title is {length} characters (guideline: {max})',
+  seoDescriptionLong:
+    'SEO description is {length} characters (guideline: {max})',
+  pricesRemovedFor: 'Removes the price for {sizes}',
+  sizePriceChange: '{size}: {before} → {after} ({percent}%)',
+  fieldUnchanged: '{field} unchanged',
+  unknownPlaceholder: '{field}: unknown placeholder {names} (shown as written)',
+  ownTextRemoved:
+    "{field}: the device's own text removed, the template applies",
+  noTradeInPrice:
+    'The device has no trade-in price: its page reaches the store only once it has one',
+  everyTradeInPageOne:
+    'Changes the trade-in page of every device without its own text (1 priced device)',
+  everyTradeInPage:
+    'Changes the trade-in page of every device without its own text ({count} priced devices)',
+  faqQuestionRemoved: 'faq: 1 question removed ({questions})',
+  faqQuestionsRemoved: 'faq: {count} questions removed ({questions})',
+  noImage: 'No image: the store shows none until one is set',
+  onlyOneOfType: '{parent} has no other {type}',
+  onlyOneEntity: '{parent} has no other entity of this type',
+  sameImage: 'The image is the one the entity has now',
+  sameAltText: 'The alt text is the one the entity has now',
+  newValues: 'Creates new values: {values}',
+  sameAttributeValues: '{attribute}: the values the entity has now',
+  attributeRemoved: 'Removes {attribute} (now {values})',
+  attributeReplaced: 'Replaces {attribute} (now {values})',
+  noPrice: 'No price: not offered in the store until one is set',
+  createdOff: 'Created switched off: not in the store',
+  priceRemoved: 'Removes the price (now {before})',
+  priceChange: 'Price {before} → {after} ({percent} %)',
+  switchesOff: 'Switches the service off: it leaves the store',
+  skuChanged: 'Changes the SKU (now {sku})',
+  skuRemoved: 'Removes the SKU (now {sku})',
+  noSuchAttribute:
+    '{placeholder}: the shop has no attribute "{key}", so the text gets it empty',
+  gapOneOfType:
+    '1 repair of this type has a device without {attribute}: their text gets it empty',
+  gapManyOfType:
+    '{count} repairs of this type have devices without {attribute}: their text gets it empty',
+  gapOneOfOption:
+    '1 repair of this part type has a device without {attribute}: their text gets it empty',
+  gapManyOfOption:
+    '{count} repairs of this part type have devices without {attribute}: their text gets it empty',
+  entityEdited: 'The entity was edited after this draft was made',
+  pageEdited: 'The page was edited after this draft was made',
+  recordEdited: 'The record was edited after this draft was made',
+  combinationTaken:
+    '"{holder}" was created for this combination after this draft was made',
+  tradeInPricesChanged: 'The device’s trade-in prices changed after drafting',
+  tradeInTextsChanged:
+    'The device’s trade-in page texts changed after drafting',
+  tradeInTemplatesChanged: 'The trade-in page templates changed after drafting',
+  unexpected: 'Unexpected error; see the service log',
+} as const;
+
+export type DraftMessageKey = keyof typeof DRAFT_MESSAGES;
+
+/** A draft's warning or reason with its {name} values filled in */
+export function draftMessage(
+  key: DraftMessageKey,
+  values: ContractMessageValues = {},
+): string {
+  return fillTemplate(DRAFT_MESSAGES[key], values);
+}
+
+/** Which warning or reason a stored text is, with its values */
+export const readDraftMessage = templateReader(DRAFT_MESSAGES);

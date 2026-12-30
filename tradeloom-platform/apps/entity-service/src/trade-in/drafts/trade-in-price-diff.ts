@@ -1,3 +1,4 @@
+import { draftMessage } from '@app/shared';
 import type { TradeInDraftView, TradeInPriceList } from '@app/shared';
 
 /** A change of more than this share of the old price gets a warning */
@@ -58,7 +59,9 @@ export function priceWarnings(rows: TradeInDraftView['rows']): string[] {
   );
   if (removed.length > 0) {
     warnings.push(
-      `Removes the price for ${removed.map((row) => label(row.size)).join(', ')}`,
+      draftMessage('pricesRemovedFor', {
+        sizes: removed.map((row) => label(row.size)).join(', '),
+      }),
     );
   }
   for (const row of rows) {
@@ -67,7 +70,12 @@ export function priceWarnings(rows: TradeInDraftView['rows']): string[] {
     if (Math.abs(change) > LARGE_CHANGE) {
       const percent = Math.round(change * 100);
       warnings.push(
-        `${label(row.size)}: ${row.before} → ${row.after} (${percent > 0 ? '+' : ''}${percent}%)`,
+        draftMessage('sizePriceChange', {
+          size: label(row.size),
+          before: String(row.before),
+          after: String(row.after),
+          percent: `${percent > 0 ? '+' : ''}${percent}`,
+        }),
       );
     }
   }

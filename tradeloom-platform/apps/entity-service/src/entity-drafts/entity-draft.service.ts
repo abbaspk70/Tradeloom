@@ -16,6 +16,7 @@ import {
   pageArgs,
   toPage,
   apiError,
+  draftMessage,
 } from '@app/shared';
 import type {
   ApproveEntityChangeSetDto,
@@ -346,7 +347,7 @@ export class EntityDraftService {
     if (entity.updatedAt.getTime() !== baseUpdatedAt?.getTime()) {
       return {
         status: 'stale',
-        error: 'The entity was edited after this draft was made',
+        error: draftMessage('entityEdited'),
         entityId: draft.entityId,
       };
     }

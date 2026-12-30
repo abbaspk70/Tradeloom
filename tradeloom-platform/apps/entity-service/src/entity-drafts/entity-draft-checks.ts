@@ -1,4 +1,4 @@
-import { PrismaService } from '@app/shared';
+import { PrismaService, draftMessage } from '@app/shared';
 import type { CreateEntityDraft, EntityDraftInput } from '@app/shared';
 import {
   draftSlug,
@@ -108,7 +108,7 @@ export async function checkEntityDrafts(
     drafted.add(slug);
 
     if (!draft.entity.image) {
-      warnings.push('No image: the store shows none until one is set');
+      warnings.push(draftMessage('noImage'));
     }
     warnings.push(...newValueWarnings(described.attributes));
     const { parentId, entityTypeId } = draft.entity;
@@ -119,7 +119,14 @@ export async function checkEntityDrafts(
       !siblingTypes.has(`${parentId}:${entityTypeId}`)
     ) {
       warnings.push(
-        `${described.parentName} has no other ${described.entityTypeLabel ?? 'entity of this type'}`,
+        described.entityTypeLabel
+          ? draftMessage('onlyOneOfType', {
+              parent: described.parentName ?? '',
+              type: described.entityTypeLabel,
+            })
+          : draftMessage('onlyOneEntity', {
+              parent: described.parentName ?? '',
+            }),
       );
     }
 
@@ -146,13 +153,13 @@ function unchangedWarnings(
 ): string[] {
   const warnings: string[] = [];
   if (changes.image !== undefined && changes.image === current.image) {
-    warnings.push('The image is the one the entity has now');
+    warnings.push(draftMessage('sameImage'));
   }
   if (
     changes.imageAltText !== undefined &&
     (changes.imageAltText?.trim() || null) === current.imageAltText
   ) {
-    warnings.push('The alt text is the one the entity has now');
+    warnings.push(draftMessage('sameAltText'));
   }
   return warnings;
 }
@@ -165,7 +172,7 @@ function newValueWarnings(attributes: ResolvedAttribute[]): string[] {
       .map((value) => `${attribute.name} ${value.label}`),
   );
   return newValues.length > 0
-    ? [`Creates new values: ${newValues.join(', ')}`]
+    ? [draftMessage('newValues', { values: newValues.join(', ') })]
     : [];
 }
 
@@ -187,11 +194,23 @@ function attributeChangeWarnings(
       nowSet.size === nextSet.size &&
       [...nowSet].every((label) => nextSet.has(label))
     ) {
-      return [`${attribute.name}: the values the entity has now`];
+      return [
+        draftMessage('sameAttributeValues', { attribute: attribute.name }),
+      ];
     }
     if (now.length === 0) return [];
     return next.length === 0
-      ? [`Removes ${attribute.name} (now ${now.join(', ')})`]
-      : [`Replaces ${attribute.name} (now ${now.join(', ')})`];
+      ? [
+          draftMessage('attributeRemoved', {
+            attribute: attribute.name,
+            values: now.join(', '),
+          }),
+        ]
+      : [
+          draftMessage('attributeReplaced', {
+            attribute: attribute.name,
+            values: now.join(', '),
+          }),
+        ];
   });
 }

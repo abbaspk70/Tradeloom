@@ -7,6 +7,7 @@ import zodEnglish from 'zod/v4/locales/en.js';
 import zodSwedish from 'zod/v4/locales/sv.js';
 import {
   setContractTranslator,
+  setDraftTranslator,
   setErrorTranslator,
   setImportTranslator,
   type ContractTranslate,
@@ -28,6 +29,7 @@ export function I18nProvider({ locale, messages, children }: { locale: UiLanguag
     setErrorTranslator(translate as ErrorTranslate);
     setContractTranslator(createTranslator({ locale, messages, namespace: 'contractMessages' }) as ContractTranslate);
     setImportTranslator(createTranslator({ locale, messages, namespace: 'importMessages' }) as ImportTranslate);
+    setDraftTranslator(createTranslator({ locale, messages, namespace: 'draftMessages' }) as ImportTranslate);
     z.config(locale === 'sv' ? zodSwedish() : zodEnglish());
   }, [locale, messages]);
   return (

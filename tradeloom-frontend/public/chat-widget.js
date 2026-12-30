@@ -20,6 +20,10 @@
  * bubble also waits while Shopify's Customer Privacy API says the visitor has not chosen
  * yet. Checked twice a second and on Shopify's visitorConsentCollected event.
  *
+ * The page's own links and buttons can open the chat: any element with data-chat-open
+ * (<a href="#" data-chat-open>Chatta med oss</a>) opens the window instead of following
+ * its link.
+ *
  * data-preview: the dashboard's Look tab (Chat → Look) shows the widget in a sandboxed
  * frame. It then asks nothing of the API: the look comes from the parent window by
  * postMessage ({ type: "tradeloom-chat-preview", config }), every message is answered
@@ -933,6 +937,13 @@
     closeButton.addEventListener("click", function () {
       setOpen(false);
       button.focus();
+    });
+    // The page's own "Chatta med oss" links and buttons (data-chat-open) open the window
+    document.addEventListener("click", function (event) {
+      var opener = event.target && event.target.closest ? event.target.closest("[data-chat-open]") : null;
+      if (!opener) return;
+      event.preventDefault();
+      setOpen(true);
     });
     panel.addEventListener("keydown", function (event) {
       if (event.key === "Escape") {

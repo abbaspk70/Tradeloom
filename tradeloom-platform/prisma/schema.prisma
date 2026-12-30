@@ -1295,6 +1295,9 @@ model MappingSet {
   fieldMappings FieldMapping[]
 
   @@unique([tenantId, provider, resourceType, targetType, targetSubtype])
+  // The index above lets any number of sets without a subtype through (Postgres counts
+  // nulls as distinct): one set per target without one
+  @@unique([tenantId, provider, resourceType, targetType], map: "MappingSet_no_subtype_key", where: raw("\"targetSubtype\" IS NULL"))
   @@index([tenantId])
   @@index([tenantId, provider])
 }

@@ -1924,6 +1924,15 @@
       "bookingLink": "Bokningslänk",
       "bookingLinkHint": "Valfritt (https): där tjänsten bokas, t.ex. dess sida i ditt bokningssystem. Utan en ger boten bokningslänken i din företagsprofil, eller tar emot en bokningsförfrågan.",
       "import": {
+        "problems": {
+          "noServiceColumn": "Filen behöver en kolumn Service (första raden namnger kolumnerna)",
+          "noServices": "Filen har inga tjänster",
+          "notANumber": "Rad {row}: priset ”{value}” är inte ett tal som 499 eller 499,50",
+          "notYesNo": "Rad {row}: From price ”{value}” är inte ja eller nej",
+          "needsHttps": "Rad {row}: {column} måste vara en hel adress som börjar med https://",
+          "isEmpty": "Rad {row}: {column} är tom",
+          "invalid": "Rad {row}: {column}: {message}"
+        },
         "readFailed": "Filen kunde inte läsas",
         "confirmRemove": "{count, plural, one {Ta bort en tjänst som inte finns i filen? Boten slutar ange den direkt.} other {Ta bort # tjänster som inte finns i filen? Boten slutar ange dem direkt.}}",
         "title": "Importera tjänster från en CSV-fil",

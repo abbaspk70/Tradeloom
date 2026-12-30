@@ -6,7 +6,8 @@ import { chatApi, ApiError } from '@/lib/api';
 import { parseCSV } from '@/lib/csv';
 import type { ChatSimpleServiceImportResult, SaveChatSimpleServiceData } from '@/types';
 import { Button, Modal } from '@/components/ui';
-import { SIMPLE_SERVICE_COLUMNS, readSimpleServiceCsv } from './simple-service-csv';
+import { SIMPLE_SERVICE_COLUMNS, readSimpleServiceCsv, type SimpleServiceCsvProblem } from './simple-service-csv';
+import { contractText } from '@/lib/api/error-text';
 
 
 type Step =
@@ -44,6 +45,23 @@ export function ChatSimpleServicesImportModal({
   const failed = (err: unknown) =>
     setStep({ kind: 'errors', errors: [err instanceof ApiError || err instanceof Error ? err.message : t('readFailed')] });
 
+  // A problem in the file in the reader's language
+  const problemText = (found: SimpleServiceCsvProblem): string => {
+    switch (found.problem) {
+      case 'noServiceColumn':
+      case 'noServices':
+        return t(`problems.${found.problem}`);
+      case 'notANumber':
+      case 'notYesNo':
+        return t(`problems.${found.problem}`, { row: found.row, value: found.value });
+      case 'needsHttps':
+      case 'isEmpty':
+        return t(`problems.${found.problem}`, { row: found.row, column: found.column });
+      case 'invalid':
+        return t('problems.invalid', { row: found.row, column: found.column, message: contractText(found.message) });
+    }
+  };
+
   // The server's dry run: what the file would add, change and (when asked) remove
   const preview = async (rows: SaveChatSimpleServiceData[], remove: boolean) => {
     const token = getToken();
@@ -63,7 +81,7 @@ export function ChatSimpleServicesImportModal({
     if (!file) return;
     try {
       const { rows, errors } = readSimpleServiceCsv(parseCSV(await file.text()));
-      if (errors.length > 0) setStep({ kind: 'errors', errors });
+      if (errors.length > 0) setStep({ kind: 'errors', errors: errors.map(problemText) });
       else await preview(rows, removeMissing);
     } catch (err) {
       failed(err);

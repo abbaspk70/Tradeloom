@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { CONTRACT_MESSAGES } from '@tradeloom/contracts';
 import { readSimpleServiceCsv, simpleServiceCsv } from './simple-service-csv';
 
 const service = {
@@ -74,7 +75,7 @@ describe('readSimpleServiceCsv', () => {
     expect(result.rows).toEqual([
       { name: 'Skärmbyte', category: 'Skärm', price: 500, priceIsFrom: false, priceTo: 900, duration: null, description: null, link: null, bookingLink: null },
     ]);
-    expect(result.errors).toEqual(['Row 3: Price to must be above the price']);
+    expect(result.errors).toEqual([{ problem: 'invalid', row: 3, column: 'Price to', message: CONTRACT_MESSAGES.aboveThePrice }]);
   });
 
   it('names the spreadsheet row of each error', () => {
@@ -87,17 +88,17 @@ describe('readSimpleServiceCsv', () => {
       ['D', '100', '', ''],
     ]);
     expect(result.errors).toEqual([
-      'Row 2: the price “cheap” is not a number like 499 or 499,50',
-      'Row 3: From price “maybe” is not yes or no',
-      'Row 4: Service is empty',
-      'Row 5: Link must be a full https:// address',
+      { problem: 'notANumber', row: 2, value: 'cheap' },
+      { problem: 'notYesNo', row: 3, value: 'maybe' },
+      { problem: 'isEmpty', row: 4, column: 'Service' },
+      { problem: 'needsHttps', row: 5, column: 'Link' },
     ]);
     expect(result.rows.map((row) => row.name)).toEqual(['D']);
   });
 
   it('needs a Service column and at least one service', () => {
-    expect(readSimpleServiceCsv([['Price'], ['100']]).errors[0]).toMatch(/needs a Service column/);
-    expect(readSimpleServiceCsv([['Service']]).errors).toEqual(['The file has no services']);
+    expect(readSimpleServiceCsv([['Price'], ['100']]).errors).toEqual([{ problem: 'noServiceColumn' }]);
+    expect(readSimpleServiceCsv([['Service']]).errors).toEqual([{ problem: 'noServices' }]);
   });
 });
 
@@ -109,6 +110,6 @@ describe('readSimpleServiceCsv: a booking link', () => {
       ['Felsökning', 'http://boka.example/fel'],
     ]);
     expect(result.rows[0].bookingLink).toBe('https://boka.example/dack');
-    expect(result.errors).toEqual(['Row 3: Booking link must be a full https:// address']);
+    expect(result.errors).toEqual([{ problem: 'needsHttps', row: 3, column: 'Booking link' }]);
   });
 });

@@ -120,8 +120,9 @@ too, and reworded while their screens are moved, not in a separate pass first.
    ("Each question once")~~ (fixed 2026-12-30: every schema's own message is a key of
    `CONTRACT_MESSAGES`, English for the API and the connector; the dashboard shows
    `contractMessages.<key>` in the reader's language, in a form's checks (`fieldErrors`)
-   and in a 400's field errors (`errorText`); Zod's built-in ones by `z.config`); the
-   chat-only services' CSV row errors; the widget's errors (the visitor never sees an API
+   and in a 400's field errors (`errorText`); Zod's built-in ones by `z.config`); ~~the
+   chat-only services' CSV row errors~~ (fixed 2026-12-30: `readSimpleServiceCsv` returns
+   problem keys with the row and the file's column, `chat.simpleServices.import.problems`); the widget's errors (the visitor never sees an API
    message).
 5. The catalogue screens (Chat Pro): entities, pages, services, service types. In four parts:
    5a Entities, 5b Pages, 5c Services and service types, 5d Drafts. **5a built 2026-12-29**:

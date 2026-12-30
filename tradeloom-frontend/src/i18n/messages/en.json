@@ -1924,6 +1924,15 @@
       "bookingLink": "Booking link",
       "bookingLinkHint": "Optional (https): where to book this service, e.g. its page in your booking system. Without one the bot gives the booking link on your business profile, or takes a booking request.",
       "import": {
+        "problems": {
+          "noServiceColumn": "The file needs a Service column (the first line names the columns)",
+          "noServices": "The file has no services",
+          "notANumber": "Row {row}: the price “{value}” is not a number like 499 or 499,50",
+          "notYesNo": "Row {row}: From price “{value}” is not yes or no",
+          "needsHttps": "Row {row}: {column} must be a full https:// address",
+          "isEmpty": "Row {row}: {column} is empty",
+          "invalid": "Row {row}: {column}: {message}"
+        },
         "readFailed": "The file could not be read",
         "confirmRemove": "{count, plural, one {Remove one service that the file does not name? The bot stops quoting it at once.} other {Remove # services that the file does not name? The bot stops quoting them at once.}}",
         "title": "Import services from a CSV file",

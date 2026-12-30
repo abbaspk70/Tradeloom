@@ -66,7 +66,18 @@ export function simpleServiceCsv(services: ChatSimpleService[], decimalComma: bo
   };
 }
 
-export type SimpleServiceCsvResult = { rows: SaveChatSimpleServiceData[]; errors: string[] };
+/**
+ * A problem with the file, as a message key of `chat.simpleServices.import.problems` and its
+ * values; `column` is the file's own header (the CSV's headers are English in every
+ * language), `message` a schema's message (shown through contractText)
+ */
+export type SimpleServiceCsvProblem =
+  | { problem: 'noServiceColumn' | 'noServices' }
+  | { problem: 'notANumber' | 'notYesNo'; row: number; value: string }
+  | { problem: 'needsHttps' | 'isEmpty'; row: number; column: string }
+  | { problem: 'invalid'; row: number; column: string; message: string };
+
+export type SimpleServiceCsvResult = { rows: SaveChatSimpleServiceData[]; errors: SimpleServiceCsvProblem[] };
 
 /**
  * A parsed CSV table (parseCSV: header first) as the import's rows, each checked with the
@@ -76,10 +87,10 @@ export function readSimpleServiceCsv(table: string[][]): SimpleServiceCsvResult 
   const [header = [], ...lines] = table;
   const columns = header.map(columnOf);
   if (!columns.includes('name')) {
-    return { rows: [], errors: ['The file needs a Service column (the first line names the columns)'] };
+    return { rows: [], errors: [{ problem: 'noServiceColumn' }] };
   }
   const rows: SaveChatSimpleServiceData[] = [];
-  const errors: string[] = [];
+  const errors: SimpleServiceCsvProblem[] = [];
   lines.forEach((cells, index) => {
     const rowNumber = index + 2;
     if (cells.every((cell) => cell.trim() === '')) return;
@@ -91,12 +102,12 @@ export function readSimpleServiceCsv(table: string[][]): SimpleServiceCsvResult 
     const priceTo = parsePrice(cell('priceTo'));
     if (price === undefined || priceTo === undefined) {
       const typed = price === undefined ? cell('price') : cell('priceTo');
-      errors.push(`Row ${rowNumber}: the price “${typed}” is not a number like 499 or 499,50`);
+      errors.push({ problem: 'notANumber', row: rowNumber, value: typed });
       return;
     }
     const from = cell('priceIsFrom').toLowerCase();
     if (!YES.includes(from) && !NO.includes(from)) {
-      errors.push(`Row ${rowNumber}: From price “${cell('priceIsFrom')}” is not yes or no`);
+      errors.push({ problem: 'notYesNo', row: rowNumber, value: cell('priceIsFrom') });
       return;
     }
     const data: SaveChatSimpleServiceData = {
@@ -114,13 +125,14 @@ export function readSimpleServiceCsv(table: string[][]): SimpleServiceCsvResult 
     const checked = SaveChatSimpleServiceSchema.safeParse(data);
     if (!checked.success) {
       const issue = checked.error.issues[0];
-      const field = SIMPLE_SERVICE_COLUMNS.find((column) => column.key === issue.path[0])?.label ?? 'A value';
-      const why = issue.path[0] === 'link' || issue.path[0] === 'bookingLink' ? 'must be a full https:// address' : issue.code === 'too_small' ? 'is empty' : issue.message;
-      errors.push(`Row ${rowNumber}: ${field} ${why}`);
+      const column = SIMPLE_SERVICE_COLUMNS.find((entry) => entry.key === issue.path[0])?.label ?? 'Service';
+      if (issue.path[0] === 'link' || issue.path[0] === 'bookingLink') errors.push({ problem: 'needsHttps', row: rowNumber, column });
+      else if (issue.code === 'too_small') errors.push({ problem: 'isEmpty', row: rowNumber, column });
+      else errors.push({ problem: 'invalid', row: rowNumber, column, message: issue.message });
       return;
     }
     rows.push(data);
   });
-  if (rows.length === 0 && errors.length === 0) errors.push('The file has no services');
+  if (rows.length === 0 && errors.length === 0) errors.push({ problem: 'noServices' });
   return { rows, errors };
 }

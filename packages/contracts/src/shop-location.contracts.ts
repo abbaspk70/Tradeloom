@@ -17,7 +17,7 @@ export type Weekday = (typeof WEEKDAYS)[number];
 
 const TimeSchema = z
   .string()
-  .regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Use HH:MM, e.g. 10:00');
+  .regex(/^([01]\d|2[0-3]):[0-5]\d$/, CONTRACT_MESSAGES.timeOfDay);
 
 // One stretch of a day the location is open; "24:00" is not a time, so close at 23:59
 export const OpeningPeriodSchema = z

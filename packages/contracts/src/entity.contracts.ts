@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CONTRACT_MESSAGES } from './contract-messages.contracts';
 import {
   jsonObject,
   optionalNotNull,
@@ -106,10 +107,7 @@ export type EntityAttributeValuesQuery = z.infer<
 export const ATTRIBUTE_KEY_PATTERN = /^[a-z][a-z0-9_]*$/;
 const AttributeKeySchema = z
   .string()
-  .regex(
-    ATTRIBUTE_KEY_PATTERN,
-    'Use lower-case letters, digits and underscores, starting with a letter (e.g. device_category)',
-  );
+  .regex(ATTRIBUTE_KEY_PATTERN, CONTRACT_MESSAGES.attributeKey);
 
 export const CreateEntityAttributeSchema = z.strictObject({
   key: AttributeKeySchema,

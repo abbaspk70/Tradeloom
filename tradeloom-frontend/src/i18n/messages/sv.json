@@ -2111,7 +2111,22 @@
     "swishNumber": "Ett Swishnummer har 8 till 15 siffror",
     "accountNumber": "Ett kontonummer har 5 till 15 siffror",
     "phoneNumber": "Ange ett telefonnummer",
-    "postalCode": "Ange ett postnummer"
+    "postalCode": "Ange ett postnummer",
+    "attributeKey": "Små bokstäver, siffror och understreck, och börja med en bokstav (t.ex. device_category)",
+    "timeOfDay": "Skriv TT:MM, t.ex. 10:00",
+    "fieldPath": "En fältsökväg med punkter mellan delarna",
+    "optionsNeedNames": "Med fler än ett alternativ behöver varje alternativ ett namn",
+    "optionNamesRepeat": "Två alternativ har samma namn",
+    "namePatternNeeds": "Namnmönstret behöver {placeholder}",
+    "namePatternPlaceholders": "Ett namnmönster kan använda {names}",
+    "serviceTypeOrEntity": "Välj en tjänstetyp eller ett objekt",
+    "customFieldKey": "Små bokstäver, siffror och _, och börja med en bokstav",
+    "pageRef": "Ett sid-id, eller draft: och en nyckel",
+    "clearingNumber": "Ett clearingnummer har 4 eller 5 siffror",
+    "redirectUri": "Omdirigeringsadresser måste vara https (eller http på localhost), utan fragment",
+    "pathPattern": "En sökväg som börjar med /, t.ex. /checkout, eller /cart* för varje sökväg som börjar så",
+    "aPhoneNumber": "Ett telefonnummer",
+    "tradeInTemplateField": "Ange minst en av beskrivningsmallen, mallen för SEO-rubrik, mallen för SEO-beskrivning och vanliga frågor"
   },
   "draftMessages": {
     "fields": {

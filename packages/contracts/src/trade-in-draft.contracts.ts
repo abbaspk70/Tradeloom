@@ -69,8 +69,7 @@ export const SetTradeInPageTemplatesDraftSchema = z
     faq: FaqSchema.optional(),
   })
   .refine(hasAField(TRADE_IN_PAGE_TEMPLATE_FIELDS), {
-    message:
-      'Give at least one of descriptionTemplate, seoTitleTemplate, seoDescriptionTemplate, faq',
+    message: CONTRACT_MESSAGES.tradeInTemplateField,
   });
 export type SetTradeInPageTemplatesDraft = z.infer<
   typeof SetTradeInPageTemplatesDraftSchema

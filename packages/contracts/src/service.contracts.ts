@@ -1,5 +1,8 @@
 import { z } from 'zod';
-import { CONTRACT_MESSAGES } from './contract-messages.contracts';
+import {
+  CONTRACT_MESSAGES,
+  contractMessage,
+} from './contract-messages.contracts';
 import {
   ImageUrlSchema,
   jsonObject,
@@ -65,14 +68,14 @@ export const ServiceOptionsSchema = z
   .refine(
     (options) =>
       options.length === 1 || options.every((option) => option.label),
-    'With more than one option, every option needs a name',
+    CONTRACT_MESSAGES.optionsNeedNames,
   )
   .refine((options) => {
     const labels = options.flatMap((option) =>
       option.label ? [option.label.toLowerCase()] : [],
     );
     return new Set(labels).size === labels.length;
-  }, 'Two options have the same name');
+  }, CONTRACT_MESSAGES.optionNamesRepeat);
 
 // How a type names its services; {entity_name} keeps names (and slugs) apart per device
 export const ServiceNamePatternSchema = z
@@ -81,14 +84,16 @@ export const ServiceNamePatternSchema = z
   .max(200)
   .refine(
     (pattern) => placeholdersIn(pattern).includes('entity_name'),
-    'The name pattern needs {entity_name}',
+    contractMessage('namePatternNeeds', { placeholder: '{entity_name}' }),
   )
   .refine(
     (pattern) =>
       placeholdersIn(pattern).every((name) =>
         (SERVICE_NAME_PLACEHOLDERS as readonly string[]).includes(name),
       ),
-    `A name pattern can use ${SERVICE_NAME_PLACEHOLDERS.map((name) => `{${name}}`).join(', ')}`,
+    contractMessage('namePatternPlaceholders', {
+      names: SERVICE_NAME_PLACEHOLDERS.map((name) => `{${name}}`).join(', '),
+    }),
   );
 
 export const DescriptionSchemaSchema = z.strictObject({
@@ -353,7 +358,7 @@ export const RenameServicesSchema = z
   })
   .refine(
     (scope) => scope.serviceTemplateId || scope.entityId,
-    'Name a service type or an entity',
+    CONTRACT_MESSAGES.serviceTypeOrEntity,
   );
 export type RenameServicesDto = z.infer<typeof RenameServicesSchema>;
 

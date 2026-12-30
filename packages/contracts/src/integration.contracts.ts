@@ -237,7 +237,7 @@ export const SyncMenuBodySchema = z.strictObject({
     .string()
     .regex(
       /^[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*$/,
-      'Must be a dot-separated field path',
+      CONTRACT_MESSAGES.fieldPath,
     )
     .max(100)
     .optional(),

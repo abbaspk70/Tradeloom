@@ -73,7 +73,7 @@ export const TradeInPayoutInputSchema = z.discriminatedUnion('method', [
     clearingNumber: z
       .string()
       .trim()
-      .regex(/^[0-9]{4}(-?[0-9])?$/, 'A clearing number has 4 or 5 digits'),
+      .regex(/^[0-9]{4}(-?[0-9])?$/, CONTRACT_MESSAGES.clearingNumber),
     accountNumber: z
       .string()
       .trim()

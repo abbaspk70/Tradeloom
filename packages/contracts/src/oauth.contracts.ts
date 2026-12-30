@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CONTRACT_MESSAGES } from './contract-messages.contracts';
 import {
   ApiTokenScopeSchema,
   ApiTokenScopesSchema,
@@ -32,8 +33,7 @@ const RedirectUriSchema = z
       }
     },
     {
-      message:
-        'Redirect URIs must be https (or http on localhost), without a fragment',
+      message: CONTRACT_MESSAGES.redirectUri,
     },
   );
 

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CONTRACT_MESSAGES } from './contract-messages.contracts';
 import { optionalNotNull } from './common.contracts';
 import {
   CustomFieldRecordSchema,
@@ -13,10 +14,7 @@ import {
 
 export const CustomFieldKeySchema = z
   .string()
-  .regex(
-    /^[a-z][a-z0-9_]{0,49}$/,
-    'Use lowercase letters, digits and _, starting with a letter',
-  );
+  .regex(/^[a-z][a-z0-9_]{0,49}$/, CONTRACT_MESSAGES.customFieldKey);
 
 export const CUSTOM_FIELD_TEXT_MAX = 5000;
 export const CUSTOM_FIELD_LIST_MAX = 50;

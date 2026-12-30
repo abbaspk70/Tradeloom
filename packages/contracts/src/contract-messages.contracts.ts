@@ -41,6 +41,25 @@ export const CONTRACT_MESSAGES = {
   accountNumber: 'An account number has 5 to 15 digits',
   phoneNumber: 'Enter a phone number',
   postalCode: 'Enter a postal code',
+  attributeKey:
+    'Use lower-case letters, digits and underscores, starting with a letter (e.g. device_category)',
+  timeOfDay: 'Use HH:MM, e.g. 10:00',
+  fieldPath: 'Must be a dot-separated field path',
+  optionsNeedNames: 'With more than one option, every option needs a name',
+  optionNamesRepeat: 'Two options have the same name',
+  namePatternNeeds: 'The name pattern needs {placeholder}',
+  namePatternPlaceholders: 'A name pattern can use {names}',
+  serviceTypeOrEntity: 'Name a service type or an entity',
+  customFieldKey: 'Use lowercase letters, digits and _, starting with a letter',
+  pageRef: 'A page id or "draft:<key>"',
+  clearingNumber: 'A clearing number has 4 or 5 digits',
+  redirectUri:
+    'Redirect URIs must be https (or http on localhost), without a fragment',
+  pathPattern:
+    'A path starting with /, e.g. /checkout, or /cart* for every path starting so',
+  aPhoneNumber: 'A phone number',
+  tradeInTemplateField:
+    'Give at least one of descriptionTemplate, seoTitleTemplate, seoDescriptionTemplate, faq',
 } as const;
 
 export type ContractMessageKey = keyof typeof CONTRACT_MESSAGES;

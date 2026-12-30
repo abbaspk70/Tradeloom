@@ -145,10 +145,7 @@ export const ChatPathSchema = z
   .string()
   .trim()
   .max(200)
-  .regex(
-    /^\/[^\s*?#]*\*?$/,
-    'A path starting with /, e.g. /checkout, or /cart* for every path starting so',
-  );
+  .regex(/^\/[^\s*?#]*\*?$/, CONTRACT_MESSAGES.pathPattern);
 
 /** 0: no greeting bubble; else the seconds before it appears beside the button */
 export const ChatTeaserDelaySchema = z
@@ -594,7 +591,7 @@ export const ChatWidgetLeadSchema = z
     phone: z
       .string()
       .trim()
-      .regex(/^\+?[0-9 ()-]{5,30}$/, 'A phone number')
+      .regex(/^\+?[0-9 ()-]{5,30}$/, CONTRACT_MESSAGES.aPhoneNumber)
       .nullish(),
     question: z.string().trim().min(1).max(CHAT_MESSAGE_MAX_LENGTH),
     // A booking request's time that suits the visitor, in their words ("tisdag em")

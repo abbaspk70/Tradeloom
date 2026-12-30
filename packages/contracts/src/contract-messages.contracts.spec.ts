@@ -9,9 +9,69 @@ import {
   readDraftMessage,
   readImportMessage,
 } from './contract-messages.contracts';
+import { readdirSync, readFileSync } from 'fs';
+import { join } from 'path';
+import ts from 'typescript';
 import { ChatLookSchema } from './chat.contracts';
 
+// A text given as a check's message: `.regex(…, 'Use …')`, `.refine(…, { message: 'Use …' })`
+const CHECKS = new Set([
+  'regex',
+  'refine',
+  'superRefine',
+  'min',
+  'max',
+  'length',
+  'startsWith',
+]);
+const isText = (node: ts.Node) =>
+  ts.isStringLiteral(node) ||
+  ts.isNoSubstitutionTemplateLiteral(node) ||
+  ts.isTemplateExpression(node);
+
+function literalMessages(file: string): string[] {
+  const source = ts.createSourceFile(
+    file,
+    readFileSync(file, 'utf8'),
+    ts.ScriptTarget.Latest,
+  );
+  const found: string[] = [];
+  const visit = (node: ts.Node) => {
+    if (
+      ts.isCallExpression(node) &&
+      ts.isPropertyAccessExpression(node.expression) &&
+      CHECKS.has(node.expression.name.text)
+    ) {
+      for (const argument of node.arguments.slice(1)) {
+        const message = ts.isObjectLiteralExpression(argument)
+          ? argument.properties.find(
+              (property): property is ts.PropertyAssignment =>
+                ts.isPropertyAssignment(property) &&
+                property.name.getText(source) === 'message',
+            )?.initializer
+          : argument;
+        if (message && isText(message)) found.push(message.getText(source));
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+  return found;
+}
+
 describe('contract messages', () => {
+  it('no schema gives its own message as a literal', () => {
+    const literals = readdirSync(__dirname)
+      .filter((file) => file.endsWith('.contracts.ts'))
+      .filter((file) => file !== 'contract-messages.contracts.ts')
+      .flatMap((file) =>
+        literalMessages(join(__dirname, file)).map(
+          (text) => `${file}: ${text}`,
+        ),
+      );
+    expect(literals).toEqual([]);
+  });
+
   it('reads every message back to its key', () => {
     for (const [key, text] of Object.entries(CONTRACT_MESSAGES)) {
       const filled = contractMessage(key as keyof typeof CONTRACT_MESSAGES, {

@@ -64,7 +64,7 @@ export const NodeRefSchema = z.union([
     .string()
     .regex(
       new RegExp(`^${DRAFT_REF_PREFIX}[A-Za-z0-9_-]{1,50}$`),
-      'A page id or "draft:<key>"',
+      CONTRACT_MESSAGES.pageRef,
     ),
 ]);
 

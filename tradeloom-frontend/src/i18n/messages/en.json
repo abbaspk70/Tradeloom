@@ -2111,7 +2111,22 @@
     "swishNumber": "A Swish number has 8 to 15 digits",
     "accountNumber": "An account number has 5 to 15 digits",
     "phoneNumber": "Enter a phone number",
-    "postalCode": "Enter a postal code"
+    "postalCode": "Enter a postal code",
+    "attributeKey": "Lower-case letters, digits and underscores, starting with a letter (e.g. device_category)",
+    "timeOfDay": "Use HH:MM, e.g. 10:00",
+    "fieldPath": "A field path with dots between the parts",
+    "optionsNeedNames": "With more than one option, every option needs a name",
+    "optionNamesRepeat": "Two options have the same name",
+    "namePatternNeeds": "The name pattern needs {placeholder}",
+    "namePatternPlaceholders": "A name pattern can use {names}",
+    "serviceTypeOrEntity": "Choose a service type or an entity",
+    "customFieldKey": "Lower-case letters, digits and _, starting with a letter",
+    "pageRef": "A page id, or draft: and a key",
+    "clearingNumber": "A clearing number has 4 or 5 digits",
+    "redirectUri": "Redirect addresses must be https (or http on localhost), without a fragment",
+    "pathPattern": "A path starting with /, e.g. /checkout, or /cart* for every path that starts so",
+    "aPhoneNumber": "A phone number",
+    "tradeInTemplateField": "Give at least one of the description template, the SEO title template, the SEO description template and the FAQ"
   },
   "draftMessages": {
     "fields": {

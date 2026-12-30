@@ -1,6 +1,6 @@
 # The dashboard's languages
 
-Noted 2026-12-29 (Known Debt → Dashboard language). Status: **step 1 built 2026-12-29**, step 2 built 2026-12-29 (2a the Chat screens, 2b Settings), step 3 built 2026-12-29 (Tradeloom's emails to the shop), step 4 built 2026-12-29 (error codes), step 5a built 2026-12-29 (Entities), step 5b built 2026-12-29 (Pages), step 5c built 2026-12-29 (Services), step 5d built 2026-12-29 (Drafts), step 6a built 2026-12-29 (Trade-in, Connect Claude), step 6b built 2026-12-29 (Integrations: connections and syncs), step 6c built 2026-12-29 (field mappings, target settings), step 6d built 2026-12-29 (collection rules, synced collections, Menu Sync, unused files): every step built, not deployed.
+Noted 2026-12-29 (Known Debt → Dashboard language). Status: **step 1 built 2026-12-29**, step 2 built 2026-12-29 (2a the Chat screens, 2b Settings), step 3 built 2026-12-29 (Tradeloom's emails to the shop), step 4 built 2026-12-29 (error codes), step 5a built 2026-12-29 (Entities), step 5b built 2026-12-29 (Pages), step 5c built 2026-12-29 (Services), step 5d built 2026-12-29 (Drafts), step 6a built 2026-12-29 (Trade-in, Connect Claude), step 6b built 2026-12-29 (Integrations: connections and syncs), step 6c built 2026-12-29 (field mappings, target settings), step 6d built 2026-12-29 (collection rules, synced collections, Menu Sync, unused files): every step built, live 2026-12-30 (3448fa1).
 
 ## Problem
 

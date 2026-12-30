@@ -1,6 +1,6 @@
 # Team members: several people per shop
 
-Status: approved 2026-12-08 (Staff edits directly; integrations admin-only). **Built 2026-12-08**, not deployed.
+Status: approved 2026-12-08 (Staff edits directly; integrations admin-only). **Built 2026-12-08**, live (the Team tab on the server).
 
 ## Why
 

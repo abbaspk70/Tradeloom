@@ -1,6 +1,6 @@
 # Observability on the live server: alerts, uptime, log search
 
-**Status:** O1 done 2026-12-23; O3 decided 2026-12-30 (both checks) and the GitHub Actions check built 2026-12-30 (`.github/workflows/uptime.yml`), UptimeRobot waiting for the user's account; O2 and O6 decided and built 2026-12-30 (Tradeloom's own alert emails, see **How O2 and O6 are built**), not deployed, off until `ALERT_EMAIL` is set in the server's `.env`; O4, O5 open · **Effort:** M (O1 S, O2–O4 S each, O5 M)
+**Status:** O1 done 2026-12-23; O3 decided 2026-12-30 (both checks) and the GitHub Actions check built 2026-12-30 (`.github/workflows/uptime.yml`), UptimeRobot waiting for the user's account; O2 and O6 decided, built and live 2026-12-30 (Tradeloom's own alert emails, see **How O2 and O6 are built**), off until `ALERT_EMAIL` is set in the server's `.env`; O4, O5 open · **Effort:** M (O1 S, O2–O4 S each, O5 M)
 
 ## Today (what already works)
 

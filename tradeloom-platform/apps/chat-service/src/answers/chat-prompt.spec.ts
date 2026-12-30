@@ -110,6 +110,8 @@ describe('handOffResult', () => {
       '"Vi lagar vattenskador; priset sätts efter en kontroll."',
     );
     expect(told).toMatch(/form below\. Reply in Swedish\.$/);
+    // A complaint opens with sorry: the result is read last and set the reply's start
+    expect(told).toContain('sorry to hear it');
     expect(handOffResult('  ', null)).toContain(
       'Start with what the facts you found say',
     );

@@ -100,13 +100,19 @@ export class KnowledgeSearch {
   }
 
   /**
-   * The shop's business, locations and own questions and answers for the instructions,
-   * up to BASICS_MAX_CHARS (more stay searchable only); a fixed order, as the prompt
-   * cache needs
+   * The shop's business, locations, own questions and answers and its trade-in pages'
+   * questions and answers (only a `trade_in` shop has them) for the instructions, up to
+   * BASICS_MAX_CHARS (more stay searchable only); a fixed order, as the prompt cache
+   * needs. The trade-in answers are there because a search of kind trade_in also matches
+   * every device's price fact (their questions say "skada", "skick", "kontroll"), which
+   * pushed "Vad händer om slutpriset blir lägre?" out of the results (answer test v18)
    */
   async basics(tenantId: string): Promise<FoundFact[]> {
     const facts = await this.prisma.chatKnowledge.findMany({
-      where: { tenantId, sourceType: { in: ['business', 'location', 'faq'] } },
+      where: {
+        tenantId,
+        sourceType: { in: ['business', 'location', 'faq', 'trade_in_faq'] },
+      },
       orderBy: [{ sourceType: 'asc' }, { title: 'asc' }, { id: 'asc' }],
       select: { sourceType: true, title: true, body: true },
       take: BASIC_FACTS,

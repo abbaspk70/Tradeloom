@@ -1,4 +1,5 @@
-import { sourcesOf } from './knowledge-search';
+import type { PrismaService } from '@app/shared';
+import { KnowledgeSearch, sourcesOf } from './knowledge-search';
 
 describe('sourcesOf', () => {
   it('counts a chat-only shop’s own services as services, so the tools are the same for every plan', () => {
@@ -12,5 +13,30 @@ describe('sourcesOf', () => {
     // The trade-in FAQ is found with the trade-in prices too
     expect(sourcesOf('trade_in')).toEqual(['trade_in', 'trade_in_faq']);
     expect(sourcesOf('location')).toEqual(['location']);
+  });
+});
+
+describe('KnowledgeSearch.basics', () => {
+  it('puts the trade-in pages’ answers in the instructions with the shop’s own, for one shop', async () => {
+    const findMany = jest.fn().mockResolvedValue([
+      { sourceType: 'faq', title: 'Drop-in?', body: 'Ja.' },
+      {
+        sourceType: 'trade_in_faq',
+        title: 'Trade-in: Vad händer om slutpriset blir lägre?',
+        body: 'Vi kontaktar dig.',
+      },
+    ]);
+    const search = new KnowledgeSearch({
+      chatKnowledge: { findMany },
+    } as unknown as PrismaService);
+    expect(await search.basics('t1')).toHaveLength(2);
+    expect(findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          tenantId: 't1',
+          sourceType: { in: ['business', 'location', 'faq', 'trade_in_faq'] },
+        },
+      }),
+    );
   });
 });

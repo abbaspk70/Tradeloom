@@ -27,10 +27,26 @@ x-redis-env: &redis-env
 x-log-env: &log-env
   LOG_FORMAT: ${LOG_FORMAT:-text}
 
+# Docker healthcheck of a TCP service (docs/tech-debt/observability.md O4): asks the
+# service itself for MESSAGE_PATTERNS.HEALTH_CHECK on its own port (the *_SERVICE_HOST
+# set to 0.0.0.0 names it), 2 s timeout; healthy only on {"status":"ok"} (services with
+# a database run SELECT 1). Nest's TCP framing: <length>#<json>
+x-service-healthcheck: &service-healthcheck
+  test:
+    - CMD
+    - node
+    - -e
+    - 'const net=require("net");const own=Object.entries(process.env).find(function(e){return e[0].endsWith("_SERVICE_HOST")&&e[1]==="0.0.0.0"});if(!own)process.exit(1);const port=Number(process.env[own[0].slice(0,-4)+"PORT"]);const msg=JSON.stringify({pattern:"health.check",data:{},id:"healthcheck"});const socket=net.connect(port,"127.0.0.1");let got="";socket.setTimeout(2000,function(){process.exit(1)});socket.on("connect",function(){socket.write(Buffer.byteLength(msg)+"#"+msg)});socket.on("data",function(d){got+=d;if(got.indexOf("isDisposed")<0)return;socket.destroy();process.exit(got.indexOf("\"status\":\"ok\"")>=0?0:1)});socket.on("error",function(){process.exit(1)});'
+  interval: 30s
+  timeout: 5s
+  retries: 3
+  start_period: 30s
+
 x-service-defaults: &service-defaults
   networks:
     - tradeloom-network
   restart: unless-stopped
+  healthcheck: *service-healthcheck
 
 x-needs-db: &needs-db
   postgres:

@@ -128,7 +128,7 @@ checks, log search): [tech-debt/observability.md](tech-debt/observability.md).
   or all services `logs --since=30m`. Rotated at 10 MB × 3 per container: look soon after a problem.
 - **One request across services**: a 5xx on screen shows `(ref <id>)`;
   `docker compose -f docker-compose.yml -f docker-compose.prod.yml logs --since=2h | grep <id>`.
-- **Health**: `https://tradeloom.srv1136771.hstgr.cloud/api/health` (503 names the service down); `docker ps`.
+- **Health**: `https://tradeloom.srv1136771.hstgr.cloud/api/health` (503 names the service down); `docker ps` (every service shows `healthy` or `unhealthy`: its own healthcheck asks it for `health.check` every 30 s; `docker inspect -f '{{json .State.Health}}' <container>` shows the last answers).
 - **Data**: read-only `psql` in `tradeloom-postgres` (wrap in `BEGIN READ ONLY; … ROLLBACK;`); the
   Integrations screens (sync jobs, logs, sync resources) show what reached the store and why a write failed.
 - **Stepping through code**: reproduce on the Mac or the throwaway stack with similar data; if the

@@ -1,6 +1,6 @@
 # Observability on the live server: alerts, uptime, log search
 
-**Status:** O1 done 2026-12-23; O3 decided 2026-12-30 (both checks) and the GitHub Actions check built 2026-12-30 (`.github/workflows/uptime.yml`), UptimeRobot waiting for the user's account; O2 and O6 decided, built and live 2026-12-30 (Tradeloom's own alert emails, see **How O2 and O6 are built**), off until `ALERT_EMAIL` is set in the server's `.env`; O4, O5 open · **Effort:** M (O1 S, O2–O4 S each, O5 M)
+**Status:** O1 done 2026-12-23; O3 decided 2026-12-30 (both checks) and the GitHub Actions check built 2026-12-30 (`.github/workflows/uptime.yml`), UptimeRobot waiting for the user's account; O2 and O6 decided, built and live 2026-12-30 (Tradeloom's own alert emails, see **How O2 and O6 are built**), off until `ALERT_EMAIL` is set in the server's `.env`; O4 built 2026-12-30 (every TCP service's own healthcheck); O5 open · **Effort:** M (O1 S, O2–O4 S each, O5 M)
 
 ## Today (what already works)
 
@@ -51,6 +51,7 @@ Option B, no third party: a small `AlertService` in `@app/shared` that queues an
 
 - Add a `healthcheck` to the shared service anchor in `docker-compose.yml` that asks the service itself (a tiny `node -e` script sending `MESSAGE_PATTERNS.HEALTH_CHECK` over TCP to its own port, 2 s timeout), so `docker ps` shows `unhealthy` and the gateway can `depends_on: condition: service_healthy`.
 - Docker does not restart an unhealthy container by itself; together with O3 the alert says which one.
+- **Built 2026-12-30**: `x-service-healthcheck` in `docker-compose.yml`, part of `x-service-defaults`, so all ten TCP services have it (the gateway keeps its `wget` of `/api/health`, Postgres and Redis their own). The `node -e` script finds the service's own port from the `*_SERVICE_HOST` set to `0.0.0.0`, sends `health.check` in Nest's TCP framing (`<length>#<json>`) and is healthy only on `"status":"ok"`; every 30 s, 3 failures, 30 s to start. Checked on the throwaway stack: every service healthy; with Postgres stopped the services with a database turned `unhealthy` within two minutes (image-service, without one, stayed healthy) and healthy again once it was back. Not done: the gateway's `depends_on: condition: service_healthy` (a slow service would hold the whole start; `/api/health` already names it). While the database is down each check's failed `SELECT 1` also reaches the alert email (O2, at most one an hour per kind).
 
 ### O5 — central log search (M)
 

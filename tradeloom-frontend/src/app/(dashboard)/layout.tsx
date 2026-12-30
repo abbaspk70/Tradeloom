@@ -7,6 +7,7 @@ import { switchUiLanguage } from '@/i18n/use-ui-language';
 import { useAuth } from '@/contexts/AuthContext';
 import { BillingBanner } from '@/components/layout/BillingBanner';
 import { SidebarNav } from '@/components/layout/SidebarNav';
+import { SidebarLanguage } from '@/components/layout/SidebarLanguage';
 import { EmptyState } from '@/components/ui';
 import { useEscapeKey } from '@/components/ui/use-escape-key';
 import { planAllows } from '@/lib/plan-features';
@@ -92,6 +93,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           </button>
         </div>
         <SidebarNav onNavigate={() => setSidebarOpen(false)} />
+        <div className="border-t border-gray-800 pb-4">
+          <SidebarLanguage />
+        </div>
       </aside>
 
       {/* Desktop sidebar */}
@@ -128,6 +132,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               <LogoutIcon />
               <span className="ml-3">{t('signOut')}</span>
             </button>
+            <SidebarLanguage />
           </div>
         </div>
       </aside>

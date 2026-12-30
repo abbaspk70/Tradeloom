@@ -28,6 +28,23 @@ REGISTRY=ghcr.io/abbaspk70/tradeloom
 APPS="tenant-service auth-service entity-service node-service image-service service-service integration-service notification-service chat-service billing-service api-gateway frontend mcp-server website"
 
 step() { echo; echo "== $*"; }
+
+# One update at a time: a second one while this runs left every container `Created`
+# on 2026-12-24 (docs/deploy.md → Updating)
+exec 9>/tmp/tradeloom-update.lock
+flock -n 9 || { echo "UPDATE FAILED: another update is running; nothing was changed" >&2; exit 1; }
+
+# `up -d`, and once more if it fails: a failed start can leave the old containers stopped
+# and a half-made one named <id>_tradeloom-… in the way (the site down, not on the old
+# version). That one never ran: it is removed before the second try.
+start() {
+  $COMPOSE up -d "$@" && return 0
+  echo "start failed: removing half-made containers and trying once more in 10 s"
+  docker ps -a --filter status=created --format '{{.ID}} {{.Names}}' |
+    grep -E ' [0-9a-f]{12}_tradeloom-' | cut -d' ' -f1 | xargs -r docker rm || true
+  sleep 10
+  $COMPOSE up -d "$@"
+}
 fail() { echo; echo "UPDATE FAILED: $*" >&2; exit 1; }
 
 # The deployed commit lives in .env (TRADELOOM_TAG): the images to keep and to go back to
@@ -102,7 +119,7 @@ if [ $# -gt 0 ]; then
   tag_deployed $APPS || fail "naming the images; back: deploy/update.sh $PREVIOUS"
   save_tag "$TAG"
   # shellcheck disable=SC2086
-  $COMPOSE up -d --no-deps $APPS || fail "start; back: deploy/update.sh $PREVIOUS"
+  start --no-deps $APPS || fail "start; back: deploy/update.sh $PREVIOUS"
 
   step "4/4 Health"
   wait_healthy
@@ -141,7 +158,7 @@ step "5/6 Migrations, then restart the services whose image changed"
 # shellcheck disable=SC2086
 tag_deployed migrate $APPS || fail "naming the images; the code is at $AFTER (back to the previous images: deploy/update.sh $PREVIOUS)"
 save_tag "$TAG"
-$COMPOSE up -d || fail "start; the code is at $AFTER (back to the previous images: deploy/update.sh $PREVIOUS)"
+start || fail "start; the code is at $AFTER (back to the previous images: deploy/update.sh $PREVIOUS)"
 # The Caddyfile is a bind-mounted file: a merge replaces it, and the running proxy keeps
 # the old one until its container is recreated (a second's pause for the site)
 if [ "$BEFORE" != "$AFTER" ] && git -C "$REPO" diff --name-only "$BEFORE" "$AFTER" | grep -q '^tradeloom-platform/deploy/Caddyfile$'; then

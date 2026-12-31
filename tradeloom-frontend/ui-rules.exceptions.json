@@ -5,10 +5,6 @@
       "button": 1,
       "colour": 5
     },
-    "src/app/(dashboard)/chat/leads/page.tsx": {
-      "button": 1,
-      "colour": 5
-    },
     "src/app/(dashboard)/chat/page.tsx": {
       "button": 2,
       "colour": 10
@@ -199,9 +195,6 @@
       "table": 1,
       "colour": 15
     },
-    "src/components/chat/ConversationMessages.tsx": {
-      "colour": 15
-    },
     "src/components/chat/ConversationModal.tsx": {
       "button": 1,
       "colour": 10
@@ -211,19 +204,6 @@
       "table": 1,
       "button": 1,
       "colour": 22
-    },
-    "src/components/chat/LeadBookingForm.tsx": {
-      "field": 4,
-      "colour": 4
-    },
-    "src/components/chat/LeadModal.tsx": {
-      "colour": 16
-    },
-    "src/components/chat/LeadsList.tsx": {
-      "field": 1,
-      "table": 1,
-      "button": 1,
-      "colour": 21
     },
     "src/components/chat/UnansweredQuestions.tsx": {
       "button": 1,

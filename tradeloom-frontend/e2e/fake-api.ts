@@ -29,8 +29,8 @@ export interface FakeShop {
 
 export const TENANT_ID = 'tenant-e2e';
 
-/** A test's own answer: a status and a body (already the contract's shape) */
-export type FakeRoute = (body: unknown) => { status?: number; body?: unknown };
+/** A test's own answer to a request's body and address: a status and a body (already the contract's shape) */
+export type FakeRoute = (body: unknown, url: URL) => { status?: number; body?: unknown };
 
 /** An API error as the gateway sends it, with its code (API_ERRORS) */
 export const apiErrorBody = (status: number, code: string, message: string) => ({ statusCode: status, message, error: 'Error', code });
@@ -107,7 +107,7 @@ export async function fakeApi(browserPage: Page, shop: FakeShop | null, extra: R
     if (own) {
       const body: unknown = request.postData() ? request.postDataJSON() : null;
       sent.push({ route: key, body });
-      const reply = own(body);
+      const reply = own(body, url);
       await route.fulfill({ status: reply.status ?? 200, contentType: 'application/json', body: JSON.stringify(reply.body === undefined ? {} : reply.body) });
       return;
     }

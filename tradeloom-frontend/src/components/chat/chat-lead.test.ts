@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { leadContactLinks, leadReasonKey, locationName } from './chat-lead';
+import { LEAD_STATUS_TONES, leadContactLinks, leadReasonKey, locationName } from './chat-lead';
 
 describe('leadReasonKey', () => {
   it('names the known reasons and the form opened without one', () => {
@@ -35,5 +35,11 @@ describe('locationName', () => {
     expect(locationName(locations, 'b')).toBe('Södermalm');
     expect(locationName(locations, null)).toBeNull();
     expect(locationName(locations, 'removed')).toBeNull();
+  });
+});
+
+describe('LEAD_STATUS_TONES', () => {
+  it('marks the new ones for attention and the booked ones as bookings', () => {
+    expect(LEAD_STATUS_TONES).toEqual({ new: 'attention', contacted: 'accent', booked: 'booking', closed: 'neutral' });
   });
 });

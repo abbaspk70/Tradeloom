@@ -1,4 +1,15 @@
+import type { BadgeTone } from '@/components/ui/badge';
 import type { ChatLeadListItem, ChatLeadStatus, ShopLocation } from '@/types';
+
+/** A lead's status as a badge's tone (ui-rules.md → 7): new waits for the shop, booked has a time */
+export const LEAD_STATUS_TONES: Record<ChatLeadStatus, BadgeTone> = {
+  new: 'attention',
+  contacted: 'accent',
+  booked: 'booking',
+  closed: 'neutral',
+};
+
+// The old Conversations screen's colours, until it moves (dashboard-redesign.md step 4)
 
 export const LEAD_STATUS_COLORS: Record<ChatLeadStatus, string> = {
   new: 'bg-amber-100 text-amber-800',

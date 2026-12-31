@@ -11,7 +11,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useLocaleTag } from '@/i18n/use-locale-tag';
 import type { Viewer } from '@/lib/permissions';
 import { timeAgo } from './time-ago';
-import { HOME_LEADS, useMarkContacted, useWaitingLeads } from './use-home-data';
+import { useSetLeadStatus } from '@/components/leads/use-leads';
+import { HOME_LEADS, useWaitingLeads } from './use-home-data';
 
 /**
  * Väntar på dig (dashboard-redesign.md → Directions, A): the customers who left their details
@@ -21,7 +22,7 @@ export function WaitingLeads({ viewer }: { viewer: Viewer }) {
   const t = useTranslations('home.waiting');
   const localeTag = useLocaleTag();
   const leads = useWaitingLeads(viewer);
-  const markContacted = useMarkContacted();
+  const markContacted = useSetLeadStatus();
   const now = new Date();
   const total = leads.data?.meta.total ?? 0;
 
@@ -95,9 +96,9 @@ export function WaitingLeads({ viewer }: { viewer: Viewer }) {
                   <Button
                     size="sm"
                     variant="secondary"
-                    loading={markContacted.isPending && markContacted.variables === lead.id}
+                    loading={markContacted.isPending && markContacted.variables?.id === lead.id}
                     disabled={markContacted.isPending}
-                    onClick={() => markContacted.mutate(lead.id)}
+                    onClick={() => markContacted.mutate({ id: lead.id, status: 'contacted' })}
                     aria-label={t('markContactedName', { name: lead.name })}
                   >
                     {t('markContacted')}

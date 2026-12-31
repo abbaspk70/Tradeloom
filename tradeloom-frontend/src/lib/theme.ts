@@ -13,6 +13,8 @@ export const THEMED_SCREENS: readonly string[] = [
   '/connect-claude',
   // The dashboard home (step 4b)
   '/dashboard',
+  // Leads (step 4c)
+  '/chat/leads',
 ];
 
 export const THEME_STORAGE_KEY = 'theme';

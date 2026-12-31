@@ -1,38 +1,23 @@
 'use client';
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useTranslations } from 'use-intl';
-import { LEADS_CHANGED_EVENT } from '@/components/chat/chat-lead';
+import { useQuery } from '@tanstack/react-query';
 import { chatSetupSteps } from '@/components/chat/chat-setup';
-import { toast } from '@/components/ui/toast';
-import { useAuth } from '@/contexts/AuthContext';
 import { billingApi, businessProfileApi, chatApi, locationApi } from '@/lib/api';
 import { can, type Viewer } from '@/lib/permissions';
 import { tenantKey } from '@/lib/query/keys';
+import { useTenantApi } from '@/lib/query/use-tenant-api';
 
 // The home's reads (foundation 1): each through TanStack Query, keyed in the shop's own space,
-// read only when the person may (the gateway refuses the rest anyway). A changed lead
-// invalidates every 'leads' query and tells the frame's count (LEADS_CHANGED_EVENT).
+// read only when the person may (the gateway refuses the rest anyway). A lead's status
+// is changed through the Leads screen's hooks (components/leads/use-leads.ts).
 
 /** How many waiting customers the home lists; the rest are on the Leads screen */
 export const HOME_LEADS = 5;
 /** How many of the questions the bot could not answer the home shows */
 export const HOME_UNANSWERED = 3;
 
-function useTenant() {
-  const { user, getToken } = useAuth();
-  const tenantId = user?.tenantId ?? '';
-  /** The call with the token, or an error when signed out meanwhile (the query shows its error state) */
-  const withToken = <T,>(call: (token: string) => Promise<T>) => () => {
-    const token = getToken();
-    if (!token) return Promise.reject(new Error('Not signed in'));
-    return call(token);
-  };
-  return { tenantId, withToken };
-}
-
 export function useWaitingLeads(viewer: Viewer | null) {
-  const { tenantId, withToken } = useTenant();
+  const { tenantId, withToken } = useTenantApi();
   return useQuery({
     queryKey: tenantKey(tenantId, 'leads', 'home'),
     queryFn: withToken((token) => chatApi.getLeads(token, { status: 'new', limit: HOME_LEADS })),
@@ -42,7 +27,7 @@ export function useWaitingLeads(viewer: Viewer | null) {
 }
 
 export function useUnansweredQuestions(viewer: Viewer | null) {
-  const { tenantId, withToken } = useTenant();
+  const { tenantId, withToken } = useTenantApi();
   return useQuery({
     queryKey: tenantKey(tenantId, 'unanswered'),
     queryFn: withToken((token) => chatApi.getUnanswered(token)),
@@ -51,7 +36,7 @@ export function useUnansweredQuestions(viewer: Viewer | null) {
 }
 
 export function useChatStatistics(viewer: Viewer | null) {
-  const { tenantId, withToken } = useTenant();
+  const { tenantId, withToken } = useTenantApi();
   return useQuery({
     queryKey: tenantKey(tenantId, 'chat', 'statistics'),
     queryFn: withToken((token) => chatApi.getStatistics(token)),
@@ -61,7 +46,7 @@ export function useChatStatistics(viewer: Viewer | null) {
 
 /** The chat's checklist (the same steps as before, chat-setup.ts), for admins */
 export function useChatSetupSteps(viewer: Viewer | null) {
-  const { tenantId, withToken } = useTenant();
+  const { tenantId, withToken } = useTenantApi();
   return useQuery({
     queryKey: tenantKey(tenantId, 'chat', 'setup'),
     queryFn: withToken(async (token) => {
@@ -88,28 +73,11 @@ export function useChatSetupSteps(viewer: Viewer | null) {
 
 /** Whether the shop's plan has ended (contact forms only), for admins; Staff are not told here */
 export function usePlanEnded(viewer: Viewer | null) {
-  const { tenantId, withToken } = useTenant();
+  const { tenantId, withToken } = useTenantApi();
   const billing = useQuery({
     queryKey: tenantKey(tenantId, 'billing'),
     queryFn: withToken((token) => billingApi.get(token)),
     enabled: !!viewer && !!tenantId && can(viewer, 'billing.manage'),
   });
   return { ended: billing.data?.state === 'ended', isLoading: billing.isLoading };
-}
-
-/** Marks a waiting customer contacted: the home's list, the Leads screen and the frame's count update together */
-export function useMarkContacted() {
-  const { tenantId, withToken } = useTenant();
-  const queryClient = useQueryClient();
-  const t = useTranslations('home');
-  return useMutation({
-    mutationFn: (leadId: string) => withToken((token) => chatApi.updateLead(token, leadId, { status: 'contacted' }))(),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: tenantKey(tenantId, 'leads') });
-      void queryClient.invalidateQueries({ queryKey: tenantKey(tenantId, 'chat', 'statistics') });
-      window.dispatchEvent(new Event(LEADS_CHANGED_EVENT));
-      toast.success(t('markedContacted'));
-    },
-    onError: (error) => toast.error(error instanceof Error ? error.message : t('markFailed')),
-  });
 }

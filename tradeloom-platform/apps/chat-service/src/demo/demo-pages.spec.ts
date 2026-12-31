@@ -45,16 +45,19 @@ describe('demo pages', () => {
       '/sitemap_products_1.xml',
       '/sitemap_agentic_discovery.xml',
     ]);
+    // teknikpunkten.se: its model pages are a theme's own kind, read before the blog's posts
     expect(
       orderDemoSitemaps([
         'https://w.se/product-sitemap.xml',
         'https://w.se/post-sitemap.xml',
+        'https://w.se/device-sitemap.xml',
         'https://w.se/product_cat-sitemap.xml',
         'https://w.se/page-sitemap.xml',
       ]).map((url) => new URL(url).pathname),
     ).toEqual([
       '/page-sitemap.xml',
       '/product_cat-sitemap.xml',
+      '/device-sitemap.xml',
       '/post-sitemap.xml',
       '/product-sitemap.xml',
     ]);
@@ -73,6 +76,32 @@ describe('demo pages', () => {
       'https://g.se/',
       'https://g.se/kontakt/',
       'https://g.se/laga/iphone/8/',
+    ]);
+  });
+
+  it('reads articles and guides after the shop’s other pages, and keeps the sitemaps’ order', () => {
+    // lagamobil.se: guides at every depth; teknikpunkten.se: posts at the top level, listed
+    // after the model pages because their sitemap is read last
+    expect(
+      pickDemoPages([
+        'https://l.se/guider/iphone/laddar-inte/',
+        'https://l.se/guider/',
+        'https://l.se/blogg/',
+        'https://l.se/reparationer/apple/',
+        'https://l.se/kontakt/',
+        'https://l.se/laga-iphone-13-stockholm/',
+        'https://l.se/iphone-blir-varm/',
+        'https://l.se/',
+      ]),
+    ).toEqual([
+      'https://l.se/',
+      'https://l.se/kontakt/',
+      'https://l.se/laga-iphone-13-stockholm/',
+      'https://l.se/iphone-blir-varm/',
+      'https://l.se/reparationer/apple/',
+      'https://l.se/guider/',
+      'https://l.se/blogg/',
+      'https://l.se/guider/iphone/laddar-inte/',
     ]);
   });
 

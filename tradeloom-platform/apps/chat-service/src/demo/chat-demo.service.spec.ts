@@ -94,47 +94,41 @@ describe('ChatDemoService', () => {
     expect(prisma.chatSettings.update).not.toHaveBeenCalled();
   });
 
-  it('drops product and cart pages read before', async () => {
-    prisma.chatWebPage.findMany.mockImplementation(
-      ({ where }: { where: { status?: string } }) =>
-        Promise.resolve(
-          where.status
-            ? []
-            : [
-                { id: 'p1', url: 'https://www.example.se/products/a' },
-                { id: 'p2', url: 'https://www.example.se/om-oss' },
-                { id: 'p3', url: 'https://www.example.se/cart' },
-              ],
-        ),
-    );
+  it('deletes pages it would not choose now and reads the others again', async () => {
+    prisma.chatWebPage.findMany.mockResolvedValue([
+      { id: 'p1', url: 'https://www.example.se/products/a' },
+      { id: 'p2', url: 'https://www.example.se/om-oss' },
+      { id: 'p3', url: 'https://www.example.se/blogg/nyhet' },
+    ]);
     webPages.sitemapPages.mockResolvedValue({
-      pages: ['https://www.example.se/'],
+      pages: ['https://www.example.se/', 'https://www.example.se/om-oss'],
       sitemaps: [],
     });
-    webPages.add.mockResolvedValue({ added: 0 });
+    webPages.add.mockResolvedValue({ added: 1 });
     await service.readSite('t9');
+    expect(prisma.chatWebPage.findMany).toHaveBeenCalledWith({
+      where: { tenantId: 't9' },
+      select: { id: true, url: true },
+    });
     expect(webPages.delete.mock.calls).toEqual([
       ['t9', 'p1'],
       ['t9', 'p3'],
     ]);
+    expect(webPages.readAgain.mock.calls).toEqual([['t9', 'p2']]);
   });
 
-  it('reads failed pages again (a redirect refused before)', async () => {
-    prisma.chatWebPage.findMany.mockImplementation(
-      ({ where }: { where: { status?: string } }) =>
-        Promise.resolve(where.status ? [{ id: 'p1' }] : []),
-    );
+  it('chooses at most the page limit', async () => {
     webPages.sitemapPages.mockResolvedValue({
-      pages: ['https://www.example.se/'],
+      pages: Array.from(
+        { length: 60 },
+        (_, n) => `https://www.example.se/sida-${n}/`,
+      ),
       sitemaps: [],
     });
-    webPages.add.mockResolvedValue({ added: 0 });
+    webPages.add.mockResolvedValue({ added: 50 });
     await service.readSite('t9');
-    expect(prisma.chatWebPage.findMany).toHaveBeenCalledWith({
-      where: { tenantId: 't9', status: 'failed' },
-      select: { id: true },
-    });
-    expect(webPages.readAgain).toHaveBeenCalledWith('t9', 'p1');
+    const [[, chosen]] = webPages.add.mock.calls as [string, string[]][];
+    expect(chosen).toHaveLength(50);
   });
 
   it('allows the www. twin both ways', () => {
@@ -149,6 +143,10 @@ describe('ChatDemoService', () => {
   });
 
   it('reads the home page when there is no sitemap', async () => {
+    prisma.chatWebPage.findMany.mockResolvedValue([
+      { id: 'p1', url: 'https://www.example.se/cart' },
+      { id: 'p2', url: 'https://www.example.se/om-oss' },
+    ]);
     webPages.sitemapPages.mockRejectedValue(new BadRequestException('empty'));
     webPages.add.mockResolvedValue({ added: 1 });
     await expect(service.readSite('t9')).resolves.toEqual({
@@ -159,6 +157,9 @@ describe('ChatDemoService', () => {
     expect(webPages.add).toHaveBeenCalledWith('t9', [
       'https://www.example.se/',
     ]);
+    // Without a sitemap the pages read before stay, except those a demo never reads
+    expect(webPages.delete.mock.calls).toEqual([['t9', 'p1']]);
+    expect(webPages.readAgain.mock.calls).toEqual([['t9', 'p2']]);
   });
 
   it('never reaches a shop that is not a demo', async () => {

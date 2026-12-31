@@ -22,9 +22,10 @@ export function isDemoPage(url: string): boolean {
 }
 
 /**
- * A sitemap index's children, the shop's own pages first and its products last (Shopify:
- * sitemap_pages, _collections, _blogs, _products; Yoast and WordPress: page-, category-,
- * post-, product-sitemap)
+ * A sitemap index's children, the shop's own pages first, then its other content (a theme's
+ * own kinds such as `device-sitemap`, often a page per model with its prices), blog posts and
+ * its products last (Shopify: sitemap_pages, _collections, _blogs, _products; Yoast and
+ * WordPress: page-, category-, post-, product-sitemap)
  */
 export function orderDemoSitemaps(sitemaps: string[]): string[] {
   const rank = (url: string) => {
@@ -34,18 +35,29 @@ export function orderDemoSitemaps(sitemaps: string[]): string[] {
     if (/product(?!_cat|-cat|_tag|-tag)/.test(name)) return 4;
     if (/page/.test(name)) return 0;
     if (/collection|categor|product_cat|product-cat/.test(name)) return 1;
-    if (/blog|post|article/.test(name)) return 2;
-    return 3;
+    if (/blog|post|article/.test(name)) return 3;
+    return 2;
   };
   return [...sitemaps].sort((a, b) => rank(a) - rank(b));
 }
 
-/** The pages a demo reads, the home page first, then shorter addresses (sections before details) */
+/** Articles, guides and news: help and stories, read after what the shop offers and charges */
+const ARTICLE_PATH =
+  /^\/(blogg?|blogs?|guider?|guides?|nyheter|news|artiklar|articles?|tips)(\/|$)/i;
+
+/**
+ * The pages a demo reads, in order: the home page first, articles and guides last, shorter
+ * addresses before longer (sections before details); otherwise in the sitemaps' order, so a
+ * blog's posts (its sitemap read last) come after the shop's pages at the same depth
+ */
 export function pickDemoPages(pages: string[]): string[] {
-  const depth = (url: string) =>
-    new URL(url).pathname.split('/').filter(Boolean).length;
+  const rank = (url: string) => {
+    const { pathname } = new URL(url);
+    const depth = pathname.split('/').filter(Boolean).length;
+    return depth === 0 ? 0 : (ARTICLE_PATH.test(pathname) ? 1000 : 0) + depth;
+  };
   return [...new Set(pages.filter(isDemoPage))].sort(
-    (a, b) => depth(a) - depth(b),
+    (a, b) => rank(a) - rank(b),
   );
 }
 

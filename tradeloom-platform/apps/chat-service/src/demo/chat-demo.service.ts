@@ -1,6 +1,11 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import type { ChatProductPlatform } from '@prisma/client';
-import { PrismaService, apiError, getErrorMessage } from '@app/shared';
+import {
+  MAX_CHAT_WEB_PAGES,
+  PrismaService,
+  apiError,
+  getErrorMessage,
+} from '@app/shared';
 import type {
   ChatReplyResponse,
   ChatWebPageResponse,
@@ -8,6 +13,7 @@ import type {
 } from '@app/shared';
 import { ChatReplyService } from '../answers/chat-reply.service';
 import { ChatWebPages } from '../knowledge/chat-web-pages';
+import { pageAddress } from '../knowledge/page-text';
 import {
   isDemoPage,
   orderDemoSitemaps,
@@ -43,8 +49,6 @@ export class ChatDemoService {
       create: { tenantId, allowedOrigins, language: 'sv' },
       update: { allowedOrigins },
     });
-    await this.dropUnwantedPages(tenantId);
-    await this.readFailedAgain(tenantId);
     let sitemap: { pages: string[]; sitemaps: string[] };
     try {
       sitemap = await this.webPages.sitemapPages(
@@ -59,15 +63,19 @@ export class ChatDemoService {
         tenantId,
         error: getErrorMessage(error),
       });
+      await this.keepPages(tenantId, (url) => isDemoPage(url));
       const { added } = await this.webPages.add(tenantId, [`${origin}/`]);
       return { added, fromSitemap: false, store: null };
     }
     const store = await this.searchStore(tenantId, sitemap, allowedOrigins);
     const picked = pickDemoPages(sitemap.pages);
-    const { added } = await this.webPages.add(
-      tenantId,
-      picked.length ? picked : [`${origin}/`],
+    const chosen = (picked.length ? picked : [`${origin}/`]).slice(
+      0,
+      MAX_CHAT_WEB_PAGES,
     );
+    const keep = new Set(chosen.map(pageAddress));
+    await this.keepPages(tenantId, (url) => keep.has(url));
+    const { added } = await this.webPages.add(tenantId, chosen);
     return { added, fromSitemap: true, store };
   }
 
@@ -84,14 +92,23 @@ export class ChatDemoService {
     return this.replies.reply(tenantId, { channel: 'try', ...input });
   }
 
-  /** Product pages and pages without anything to learn, read before demos chose their pages */
-  private async dropUnwantedPages(tenantId: string): Promise<void> {
+  /**
+   * Pages read before that the demo would not choose now (a product page, a blog post where a
+   * model page now goes) are deleted, so the new choice has room; the others are read again
+   * (failed ones, and text read before the reader changed)
+   */
+  private async keepPages(
+    tenantId: string,
+    wanted: (url: string) => boolean,
+  ): Promise<void> {
     const pages = await this.prisma.chatWebPage.findMany({
       where: { tenantId },
       select: { id: true, url: true },
     });
-    for (const page of pages.filter((row) => !isDemoPage(row.url))) {
-      await this.webPages.delete(tenantId, page.id);
+    for (const page of pages) {
+      await (wanted(page.url)
+        ? this.webPages.readAgain(tenantId, page.id)
+        : this.webPages.delete(tenantId, page.id));
     }
   }
 
@@ -112,15 +129,6 @@ export class ChatDemoService {
       data: { productPlatform: platform, productStore: storeOrigin },
     });
     return platform;
-  }
-
-  /** Pages that could not be read (a redirect refused before, a site down) are read again */
-  private async readFailedAgain(tenantId: string): Promise<void> {
-    const failed = await this.prisma.chatWebPage.findMany({
-      where: { tenantId, status: 'failed' },
-      select: { id: true },
-    });
-    for (const page of failed) await this.webPages.readAgain(tenantId, page.id);
   }
 
   private async demoOrigin(tenantId: string): Promise<string> {

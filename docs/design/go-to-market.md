@@ -137,9 +137,9 @@ answer test on their data (paid, with the user's agreement).
     `20261231180000_demo_shops`, never offered, 409 `demoPlanMissing` if deleted); billing-service
     gets `demo_created` and makes its subscription `free` on the Demo plan. chat-service
     (`ChatDemoService`) makes the website and its `www.` twin the chat's Allowed websites (a site
-    redirects one to the other; chat off, Swedish) and reads its sitemap (`/sitemap.xml`, at most 50 pages), else the home page. Since 2026-12-31 the 50 pages are the shop's own (the sitemap's pages, collections and posts before its products; product, cart, checkout and account pages and files left out, home page first, then shorter addresses), and for a Shopify or WooCommerce store (found from its sitemap) the live product search (chatbot.md § 11) is switched on, so the bot answers product questions from the store instead of product pages; the first pilot store's 50 slots had gone to old spare-part pages. The demo's screen
+    redirects one to the other; chat off, Swedish) and reads its sitemap (`/sitemap.xml`, at most 50 pages), else the home page. Since 2026-12-31 the 50 pages are the shop's own (the sitemap's pages, collections and other kinds (a theme's model pages) before its posts and products; product, cart, checkout and account pages and files left out, home page first, articles and guides last, then shorter addresses), and for a Shopify or WooCommerce store (found from its sitemap) the live product search (chatbot.md § 11) is switched on, so the bot answers product questions from the store instead of product pages; the first pilot store's 50 slots had gone to old spare-part pages. The demo's screen
     lists the pages with their state, has Try it (the shop's own Try it card on the demo's route)
-    and Read the site again (which also reads failed pages again). **Hand over** (an offered plan, the owner's email and name) replaces
+    and Read the site again (which deletes the pages it would not choose now and reads the others again). **Hand over** (an offered plan, the owner's email and name) replaces
     any open invitation with a `team_invite` as Admin and tells billing-service the plan
     (`demo_plan_chosen`: the subscription waits `pending` on it, the demo keeps the Demo plan's
     features); accepting the invitation clears `demoUntil` in the same transaction, makes the
@@ -167,8 +167,8 @@ answer test on their data (paid, with the user's agreement).
     - **Guides crowd out repair pages.** lagamobil.se's 50 slots: the brand repair-price pages,
       FAQ, price guarantee and contact are in, but about 30 go to troubleshooting guides
       (`/guider/…`, `/blogg/`), sorted with the repair pages by address depth, so model pages
-      deeper down may be left out. Fix if wanted: rank guide and blog addresses after the other
-      pages in `pickDemoPages` (small).
+      deeper down may be left out. Fixed 2026-12-31: articles and guides (`/blogg/`, `/guider/`,
+      `/nyheter/`, …) are read after the shop's other pages.
     - **Prices inside a booking app.** lagamobil.se's price per model
       (`/reparationer/?selected=repairs/Apple/iPhone-17-Pro-Max`) is drawn by JavaScript in an
       iframe from its booking site (boka.lagamobil.se, a WordPress booking plugin loading the
@@ -179,12 +179,13 @@ answer test on their data (paid, with the user's agreement).
     - **Old prices read as a price range.** teknikpunkten.se shows each repair with its price
       and the old price struck through (a `line-through` class, not `<del>`); the page reader
       keeps both as plain text, so the bot answered "back glass 1 250 kr, up to 1 750 kr" where
-      the price is 1 250 kr. Fix: the page reader marks struck-through text (`<del>`, `<s>`,
-      `<strike>`, a `line-through` class) as the old price (small).
+      the price is 1 250 kr. Fixed 2026-12-31: the page reader (every shop's web pages) marks
+      struck-through text (`<del>`, `<s>`, `<strike>`, a `line-through` class) as
+      `[struck through, no longer valid: …]`.
     - **Model pages ranked after blog posts.** Its 76 model pages are in a custom sitemap
       (`device-sitemap.xml`), which `orderDemoSitemaps` ranks after the 17 blog posts, so 49
-      models were left out (iPhone 11, 13 Pro, 14, 15 Pro Max, …). Fix: blog posts and guide
-      addresses last, other sitemaps before them (small; with the lagamobil item above).
+      models were left out (iPhone 11, 13 Pro, 14, 15 Pro Max, …). Fixed 2026-12-31: other
+      sitemaps before the blog's; with 76 models the 50 slots still hold only some of them.
 
 ### Soon after
 

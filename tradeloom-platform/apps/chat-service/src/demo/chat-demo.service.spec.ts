@@ -2,14 +2,20 @@ import { BadRequestException, NotFoundException } from '@nestjs/common';
 import type { PrismaService } from '@app/shared';
 import type { ChatReplyService } from '../answers/chat-reply.service';
 import type { ChatWebPages } from '../knowledge/chat-web-pages';
-import { ChatDemoService } from './chat-demo.service';
+import { ChatDemoService, withWwwTwin } from './chat-demo.service';
 
 describe('ChatDemoService', () => {
   const prisma = {
     tenant: { findFirst: jest.fn() },
     chatSettings: { upsert: jest.fn() },
+    chatWebPage: { findMany: jest.fn() },
   };
-  const webPages = { addSitemap: jest.fn(), add: jest.fn(), list: jest.fn() };
+  const webPages = {
+    addSitemap: jest.fn(),
+    add: jest.fn(),
+    list: jest.fn(),
+    readAgain: jest.fn(),
+  };
   const replies = { reply: jest.fn() };
   const service = new ChatDemoService(
     prisma as unknown as PrismaService,
@@ -22,6 +28,7 @@ describe('ChatDemoService', () => {
     prisma.tenant.findFirst.mockResolvedValue({
       domain: 'https://www.example.se',
     });
+    prisma.chatWebPage.findMany.mockResolvedValue([]);
   });
 
   it('allows only the demo’s website and reads its sitemap', async () => {
@@ -38,15 +45,39 @@ describe('ChatDemoService', () => {
       where: { tenantId: 't9' },
       create: {
         tenantId: 't9',
-        allowedOrigins: ['https://www.example.se'],
+        allowedOrigins: ['https://www.example.se', 'https://example.se'],
         language: 'sv',
       },
-      update: { allowedOrigins: ['https://www.example.se'] },
+      update: {
+        allowedOrigins: ['https://www.example.se', 'https://example.se'],
+      },
     });
     expect(webPages.addSitemap).toHaveBeenCalledWith(
       't9',
       'https://www.example.se/sitemap.xml',
     );
+  });
+
+  it('reads failed pages again (a redirect refused before)', async () => {
+    prisma.chatWebPage.findMany.mockResolvedValue([{ id: 'p1' }]);
+    webPages.addSitemap.mockResolvedValue({ added: 0 });
+    await service.readSite('t9');
+    expect(prisma.chatWebPage.findMany).toHaveBeenCalledWith({
+      where: { tenantId: 't9', status: 'failed' },
+      select: { id: true },
+    });
+    expect(webPages.readAgain).toHaveBeenCalledWith('t9', 'p1');
+  });
+
+  it('allows the www. twin both ways', () => {
+    expect(withWwwTwin('https://phonecare.se')).toEqual([
+      'https://phonecare.se',
+      'https://www.phonecare.se',
+    ]);
+    expect(withWwwTwin('https://www.phonecare.se')).toEqual([
+      'https://www.phonecare.se',
+      'https://phonecare.se',
+    ]);
   });
 
   it('reads the home page when there is no sitemap', async () => {

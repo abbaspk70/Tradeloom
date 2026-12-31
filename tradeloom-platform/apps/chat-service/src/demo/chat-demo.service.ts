@@ -27,12 +27,16 @@ export class ChatDemoService {
 
   async readSite(tenantId: string): Promise<DemoSiteRead> {
     const origin = await this.demoOrigin(tenantId);
-    // The widget stays off (it is never put on the prospect's site); the bot speaks Swedish
+    // Both the address typed and its www. twin: most sites redirect one to the other, and the
+    // reader follows a redirect only to an allowed website. The widget stays off (it is never
+    // put on the prospect's site); the bot speaks Swedish
+    const allowedOrigins = withWwwTwin(origin);
     await this.prisma.chatSettings.upsert({
       where: { tenantId },
-      create: { tenantId, allowedOrigins: [origin], language: 'sv' },
-      update: { allowedOrigins: [origin] },
+      create: { tenantId, allowedOrigins, language: 'sv' },
+      update: { allowedOrigins },
     });
+    await this.readFailedAgain(tenantId);
     try {
       const { added } = await this.webPages.addSitemap(
         tenantId,
@@ -64,6 +68,15 @@ export class ChatDemoService {
     return this.replies.reply(tenantId, { channel: 'try', ...input });
   }
 
+  /** Pages that could not be read (a redirect refused before, a site down) are read again */
+  private async readFailedAgain(tenantId: string): Promise<void> {
+    const failed = await this.prisma.chatWebPage.findMany({
+      where: { tenantId, status: 'failed' },
+      select: { id: true },
+    });
+    for (const page of failed) await this.webPages.readAgain(tenantId, page.id);
+  }
+
   private async demoOrigin(tenantId: string): Promise<string> {
     const tenant = await this.prisma.tenant.findFirst({
       where: { id: tenantId, demoUntil: { not: null } },
@@ -72,4 +85,12 @@ export class ChatDemoService {
     if (!tenant?.domain) throw new NotFoundException(apiError('demoNotFound'));
     return new URL(tenant.domain).origin;
   }
+}
+
+/** https://example.se → [https://example.se, https://www.example.se], and the other way round */
+export function withWwwTwin(origin: string): string[] {
+  const url = new URL(origin);
+  const host = url.hostname;
+  const twin = host.startsWith('www.') ? host.slice(4) : `www.${host}`;
+  return [origin, `${url.protocol}//${twin}${url.port ? `:${url.port}` : ''}`];
 }

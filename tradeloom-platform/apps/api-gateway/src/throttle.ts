@@ -53,3 +53,6 @@ export const WIDGET_FEEDBACK_THROTTLE = {
 export const WIDGET_CONFIG_THROTTLE = {
   default: { ttl: MINUTE_MS, limit: 60 },
 };
+
+/** A screen's error reports, per browser IP: a broken screen in a loop, never a flood */
+export const CLIENT_ERROR_THROTTLE = { default: { ttl: MINUTE_MS, limit: 10 } };

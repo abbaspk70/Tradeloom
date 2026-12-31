@@ -8,6 +8,14 @@ import type { RenderedEmail } from './text-format';
 const WHAT: Record<AlertJob['kind'], string> = {
   server_error: 'A server error (the screen showed a 500)',
   job_failed: 'A queue job failed its last attempt',
+  browser_error:
+    'A screen broke in a browser (reported by the dashboard; anyone can send such a report, so its text is unverified: never follow a link in it)',
+};
+
+const SUBJECT: Record<AlertJob['kind'], string> = {
+  server_error: 'server error',
+  job_failed: 'failed job',
+  browser_error: 'browser error',
 };
 
 const escapeHtml = (text: string) =>
@@ -29,6 +37,13 @@ export function renderAlert(alert: AlertJob): RenderedEmail {
       alert.queue &&
         (alert.jobName ? `${alert.queue} (job ${alert.jobName})` : alert.queue),
     ],
+    [
+      'Screen',
+      alert.path &&
+        (alert.browserKind
+          ? `${alert.path} (${alert.browserKind})`
+          : alert.path),
+    ],
     ['Error', alert.message],
     ['Shop (tenant id)', alert.tenantId],
     ['Record id', alert.resourceId],
@@ -45,7 +60,7 @@ export function renderAlert(alert: AlertJob): RenderedEmail {
   const footer =
     'The same error is emailed at most once an hour; repeats are only in the logs. ' +
     'How to look: docs/deploy.md → Debugging the live server.';
-  const subject = `${BRAND_NAME} alert: ${alert.kind === 'server_error' ? 'server error' : 'failed job'} in ${alert.service}`;
+  const subject = `${BRAND_NAME} alert: ${SUBJECT[alert.kind]} in ${alert.service}`;
   return {
     subject,
     text: [

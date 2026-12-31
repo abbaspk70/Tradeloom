@@ -23,6 +23,8 @@ export type UserResponse = z.infer<typeof UserResponseSchema>;
 // /auth/me: the user and what their shop's plan gives (docs/design/chatbot.md § 1)
 export const CurrentUserResponseSchema = UserResponseSchema.extend({
   features: z.array(z.enum(TenantFeatureValues)),
+  /** The shop's name, shown in the frame where a shop switcher would go */
+  tenantName: z.string().optional(),
 });
 export type CurrentUserResponse = z.infer<typeof CurrentUserResponseSchema>;
 

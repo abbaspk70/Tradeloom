@@ -8,6 +8,7 @@ export * from './plans.contracts';
 export * from './owner.contracts';
 export * from './retention.contracts';
 export * from './operator.contracts';
+export * from './client-errors.contracts';
 export * from './oauth.contracts';
 export * from './tenant.contracts';
 export * from './business-profile.contracts';

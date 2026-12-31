@@ -57,4 +57,19 @@ describe('renderAlert', () => {
     expect(email.html).toContain('Shopify said &lt;no&gt;');
     expect(email.html).not.toContain('<no>');
   });
+
+  it('names the screen and how it broke for a browser error', () => {
+    const email = renderAlert({
+      kind: 'browser_error',
+      service: 'dashboard',
+      message: 'Cannot read properties of undefined',
+      path: '/chat/leads',
+      browserKind: 'render',
+      at: '2026-12-30T14:05:09.000Z',
+    });
+    expect(email.subject).toContain('browser error in dashboard');
+    expect(email.text).toContain('Screen: /chat/leads (render)');
+    expect(email.text).toContain('unverified');
+    expect(email.text).not.toContain('Queue');
+  });
 });

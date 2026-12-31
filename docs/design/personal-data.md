@@ -83,6 +83,7 @@ is used for building and testing only (root CLAUDE.md → Live data vs the local
 |---|---|---|
 | Redis: `email` queue jobs | the recipient's address and name, the email's text | Deleted once sent; a failed one after 7 days (`EMAIL_JOB_OPTIONS`) |
 | Redis: `alert` queue jobs, the operator's alert emails (`ALERT_EMAIL`, docs/tech-debt/observability.md O2, O6) | service, queue, error text with addresses removed, tenant, record and correlation ids; no names, addresses or request data. The operator's own address only in the server's `.env` | Sent jobs 2 hours (one email per kind of error and hour), failed ones 7 days; the emails in the operator's mailbox |
+| Browser error reports (`POST /client-errors`, a `browser_error` alert; dashboard-redesign.md gap 4) | the error's text cleaned twice (in the browser and the gateway: query strings, email addresses, ids and long numbers removed, web addresses cut to their path, 300 characters at most) and the screen's path (letters, digits, `-` and `_` only; ids, long numbers and anything else replaced); no tenant, user or request data. The gateway's log line holds only the kind and path | As the `alert` queue above |
 | Redis: other queues | record ids, catalogue data; no personal data | Completed jobs a day, failed sync jobs until cleared |
 | Service logs (Docker) | no personal data (rule 8: error messages through `getErrorMessage`, events as ids and counts) | Rotated, 3 × 10 MB per container |
 | Caddy | no access log is written | — |

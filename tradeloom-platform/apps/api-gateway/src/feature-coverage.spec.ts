@@ -21,6 +21,7 @@ const EVERY_PLAN = new Set([
   // Public, the signup page's plans and Tradeloom's company details
   'PlanController',
   'CompanyController',
+  'ClientErrorsController',
   // Settings → Billing: a shop whose subscription ended must still be able to pay
   'BillingController',
   // Public, Stripe's webhooks (signature checked by billing-service)

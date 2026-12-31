@@ -14,7 +14,7 @@ export const ALERT_JOB_OPTIONS = {
   removeOnFail: { age: 7 * 24 * 60 * 60 },
 };
 
-export type AlertKind = 'server_error' | 'job_failed';
+export type AlertKind = 'server_error' | 'job_failed' | 'browser_error';
 
 export interface AlertJob {
   kind: AlertKind;
@@ -29,6 +29,9 @@ export interface AlertJob {
   tenantId?: string;
   resourceId?: string;
   correlationId?: string;
+  /** browser_error: the screen's path (no query, ids taken out) and how it broke */
+  path?: string;
+  browserKind?: string;
   /** ISO time it was raised */
   at: string;
 }

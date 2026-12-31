@@ -34,7 +34,10 @@ function queue(): Queue<AlertJob> {
  * BullMQ refuses ids with a colon.
  */
 export function alertJobId(
-  alert: Pick<AlertJob, 'kind' | 'service' | 'message' | 'queue' | 'at'>,
+  alert: Pick<
+    AlertJob,
+    'kind' | 'service' | 'message' | 'queue' | 'path' | 'at'
+  >,
 ): string {
   const shape = alert.message
     .replace(
@@ -43,7 +46,7 @@ export function alertJobId(
     )
     .replace(/\d+/g, '#');
   const fingerprint = createHash('sha256')
-    .update(`${alert.queue ?? ''}\n${shape}`)
+    .update(`${alert.queue ?? ''}\n${alert.path ?? ''}\n${shape}`)
     .digest('hex')
     .slice(0, 16);
   // The UTC hour (2026-12-30T14): a window for repeats, not a calendar rule
@@ -61,7 +64,13 @@ export function raiseAlert(
   error: unknown,
   details: Pick<
     AlertJob,
-    'queue' | 'jobName' | 'tenantId' | 'resourceId' | 'correlationId'
+    | 'queue'
+    | 'jobName'
+    | 'tenantId'
+    | 'resourceId'
+    | 'correlationId'
+    | 'path'
+    | 'browserKind'
   > = {},
 ): void {
   const alert: AlertJob = {

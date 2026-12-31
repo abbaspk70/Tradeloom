@@ -25,7 +25,7 @@ Handles all authentication concerns: user registration, login, JWT issuance, tok
 
 - User registration (creates User + Tenant atomically); the shop waits for a super admin's approval (`SignupReviewService`, docs/design/signup-approval.md), or, with approval by hand off, for its owner to confirm the email: the confirmation approves it (`approveOnConfirmedEmail`) and `tenant_approved` starts the trial
 - Shop access (`tenant-access.ts`): a shop waiting for approval, rejected or deactivated gets no session (`signIn`, 403) and its tokens stop working (`validateToken`, API tokens, OAuth)
-- Shop plans: `Tenant.features` is passed on with every validated token and API token (the gateway's `@RequiresFeature` check) and with `/auth/me`; the operator sets it (`SignupReviewService.setFeatures`, docs/design/chatbot.md § 1)
+- Shop plans: `Tenant.features` is passed on with every validated token and API token (the gateway's `@RequiresFeature` check) and with `/auth/me` (which also names the shop, `tenantName`, for the dashboard frame); the operator sets it (`SignupReviewService.setFeatures`, docs/design/chatbot.md § 1)
 - Login — validates credentials, returns `accessToken` + `refreshToken`
 - Token refresh — accepts a valid refresh token, issues new token pair
 - Password reset — generates reset token, queues the email (Redis: the `email` queue), validates it, updates password

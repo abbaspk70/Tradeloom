@@ -309,15 +309,17 @@ export class AuthService {
     return this.signIn(refreshToken.user);
   }
 
-  /** /auth/me: the user and what their shop's plan gives */
+  /** /auth/me: the user, their shop's name (the dashboard's frame) and what its plan gives */
   async getUser(
     userId: string,
     tenantId: string,
-  ): Promise<Omit<User, 'password'> & { features: TenantFeature[] }> {
+  ): Promise<
+    Omit<User, 'password'> & { features: TenantFeature[]; tenantName: string }
+  > {
     const user = await this.prisma.user.findFirst({
       where: { id: userId, tenantId },
       omit: { password: true },
-      include: { tenant: { select: { features: true } } },
+      include: { tenant: { select: { features: true, name: true } } },
     });
 
     if (!user) {
@@ -325,7 +327,7 @@ export class AuthService {
     }
 
     const { tenant, ...rest } = user;
-    return { ...rest, features: tenant.features };
+    return { ...rest, features: tenant.features, tenantName: tenant.name };
   }
 
   // Password Reset: Generate reset token

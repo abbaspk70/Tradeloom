@@ -106,6 +106,7 @@
       helpful: "Helpful",
       notHelpful: "Not helpful",
       closeTeaser: "Close the message",
+      messages: "Messages",
       previewAnswer:
         "This is an example of an answer. Prices are shown in **bold**, and lists like this:\n\n- 12 months' warranty\n- Ready the same day",
     },
@@ -142,6 +143,7 @@
       helpful: "Bra svar",
       notHelpful: "Inte bra svar",
       closeTeaser: "Stäng meddelandet",
+      messages: "Meddelanden",
       previewAnswer:
         "Det här är ett exempel på ett svar. Priser visas i **fetstil**, och listor så här:\n\n- 12 månaders garanti\n- Klart samma dag",
     },
@@ -521,6 +523,7 @@
           ".note{font-size:11px;color:#555;padding:6px 14px;border-bottom:1px solid #eee}" +
           ".note a{color:#555}" +
           ".log{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px}" +
+          ".log:focus-visible{outline:2px solid " + color + ";outline-offset:-2px}" +
           ".msg{max-width:85%;padding:8px 11px;border-radius:12px;overflow-wrap:anywhere}" +
           ".msg a{color:inherit;text-decoration:underline}" +
           ".msg p{margin:0}" +
@@ -599,7 +602,8 @@
         }),
       );
     }
-    var log = el("div", { class: "log", "aria-live": "polite" });
+    // A scrollable region a keyboard can reach (WCAG 2.1.1), named for screen readers
+    var log = el("div", { class: "log", role: "log", "aria-live": "polite", "aria-label": t.messages, tabindex: "0" });
 
     // The header's left side: the shop's logo (if any), the bot's name and the line under it
     function who() {

@@ -1,0 +1,682 @@
+{
+  "_about": "Screens not yet moved to components/ui and the theme (docs/design/ui-rules.md → The check). Counts may only go down: lower or remove an entry when a screen moves; never add one.",
+  "files": {
+    "src/app/(auth)/accept-invite/page.tsx": {
+      "field": 2,
+      "button": 1,
+      "colour": 23
+    },
+    "src/app/(auth)/connect-claude/page.tsx": {
+      "field": 1,
+      "button": 2,
+      "colour": 17
+    },
+    "src/app/(auth)/forgot-password/page.tsx": {
+      "field": 1,
+      "button": 1,
+      "colour": 22
+    },
+    "src/app/(auth)/login/page.tsx": {
+      "field": 2,
+      "button": 1,
+      "colour": 24
+    },
+    "src/app/(auth)/reset-password/page.tsx": {
+      "field": 2,
+      "button": 1,
+      "colour": 26
+    },
+    "src/app/(auth)/signup/page.tsx": {
+      "field": 8,
+      "button": 1,
+      "colour": 61
+    },
+    "src/app/(auth)/verify-email/page.tsx": {
+      "colour": 12
+    },
+    "src/app/(dashboard)/chat/conversations/page.tsx": {
+      "button": 1,
+      "colour": 5
+    },
+    "src/app/(dashboard)/chat/leads/page.tsx": {
+      "button": 1,
+      "colour": 5
+    },
+    "src/app/(dashboard)/chat/page.tsx": {
+      "button": 2,
+      "colour": 10
+    },
+    "src/app/(dashboard)/chat/unanswered/page.tsx": {
+      "button": 1,
+      "colour": 5
+    },
+    "src/app/(dashboard)/content-drafts/[id]/page.tsx": {
+      "button": 3,
+      "colour": 26
+    },
+    "src/app/(dashboard)/content-drafts/chat/[id]/page.tsx": {
+      "field": 1,
+      "table": 1,
+      "colour": 35
+    },
+    "src/app/(dashboard)/content-drafts/entities/[id]/page.tsx": {
+      "field": 1,
+      "table": 1,
+      "colour": 47
+    },
+    "src/app/(dashboard)/content-drafts/page.tsx": {
+      "field": 1,
+      "table": 1,
+      "button": 1,
+      "colour": 20
+    },
+    "src/app/(dashboard)/content-drafts/services/[id]/page.tsx": {
+      "field": 1,
+      "table": 1,
+      "button": 1,
+      "colour": 38
+    },
+    "src/app/(dashboard)/content-drafts/trade-in/[id]/page.tsx": {
+      "field": 1,
+      "table": 2,
+      "colour": 51
+    },
+    "src/app/(dashboard)/custom-fields/page.tsx": {
+      "field": 4,
+      "button": 3,
+      "colour": 27
+    },
+    "src/app/(dashboard)/dashboard/page.tsx": {
+      "colour": 33
+    },
+    "src/app/(dashboard)/entities/page.tsx": {
+      "button": 2,
+      "colour": 21
+    },
+    "src/app/(dashboard)/entity-attributes/page.tsx": {
+      "field": 9,
+      "button": 5,
+      "colour": 51
+    },
+    "src/app/(dashboard)/entity-types/page.tsx": {
+      "field": 3,
+      "button": 3,
+      "colour": 26
+    },
+    "src/app/(dashboard)/entity-variants/page.tsx": {
+      "field": 4,
+      "button": 4,
+      "colour": 39
+    },
+    "src/app/(dashboard)/integrations/page.tsx": {
+      "button": 1,
+      "colour": 12
+    },
+    "src/app/(dashboard)/integrations/shopify/[connectionId]/page.tsx": {
+      "button": 1,
+      "colour": 24
+    },
+    "src/app/(dashboard)/layout.tsx": {
+      "button": 3,
+      "overlay": 1,
+      "colour": 25
+    },
+    "src/app/(dashboard)/node-groups/page.tsx": {
+      "field": 2,
+      "button": 3,
+      "colour": 52
+    },
+    "src/app/(dashboard)/node-types/page.tsx": {
+      "field": 3,
+      "button": 3,
+      "colour": 26
+    },
+    "src/app/(dashboard)/nodes/page.tsx": {
+      "button": 2,
+      "colour": 19
+    },
+    "src/app/(dashboard)/owner/billing/page.tsx": {
+      "field": 1,
+      "table": 2,
+      "colour": 61
+    },
+    "src/app/(dashboard)/owner/plans/page.tsx": {
+      "field": 10,
+      "table": 2,
+      "button": 11,
+      "colour": 87
+    },
+    "src/app/(dashboard)/owner/shops/page.tsx": {
+      "field": 2,
+      "table": 1,
+      "button": 2,
+      "colour": 34
+    },
+    "src/app/(dashboard)/owner/signups/page.tsx": {
+      "table": 1,
+      "button": 4,
+      "colour": 34
+    },
+    "src/app/(dashboard)/service-templates/page.tsx": {
+      "field": 12,
+      "table": 1,
+      "button": 5,
+      "overlay": 1,
+      "colour": 107
+    },
+    "src/app/(dashboard)/services/coverage/page.tsx": {
+      "field": 5,
+      "button": 4,
+      "colour": 28
+    },
+    "src/app/(dashboard)/services/page.tsx": {
+      "button": 9,
+      "colour": 37
+    },
+    "src/app/(dashboard)/settings/page.tsx": {
+      "field": 6,
+      "button": 1,
+      "colour": 42
+    },
+    "src/app/(dashboard)/trade-in/page.tsx": {
+      "button": 2,
+      "colour": 11
+    },
+    "src/app/layout.tsx": {
+      "colour": 1
+    },
+    "src/app/page.tsx": {
+      "colour": 1
+    },
+    "src/components/auth/EmailConfirmBanner.tsx": {
+      "colour": 3
+    },
+    "src/components/auth/LanguageSwitch.tsx": {
+      "button": 1,
+      "colour": 3
+    },
+    "src/components/auth/ResendConfirmation.tsx": {
+      "field": 1,
+      "button": 1,
+      "colour": 7
+    },
+    "src/components/chat/ChatField.tsx": {
+      "colour": 6
+    },
+    "src/components/chat/ChatKnowledgeTab.tsx": {
+      "table": 1,
+      "colour": 11
+    },
+    "src/components/chat/ChatLookTab.tsx": {
+      "field": 13,
+      "button": 1,
+      "colour": 27
+    },
+    "src/components/chat/ChatQuestionsCard.tsx": {
+      "field": 2,
+      "button": 1,
+      "colour": 18
+    },
+    "src/components/chat/ChatSettingsTab.tsx": {
+      "field": 13,
+      "colour": 23
+    },
+    "src/components/chat/ChatSharedFaqCard.tsx": {
+      "colour": 12
+    },
+    "src/components/chat/ChatSimpleServicesCard.tsx": {
+      "field": 9,
+      "table": 1,
+      "button": 1,
+      "colour": 36
+    },
+    "src/components/chat/ChatSimpleServicesImportModal.tsx": {
+      "field": 2,
+      "table": 1,
+      "colour": 16
+    },
+    "src/components/chat/ChatTryTab.tsx": {
+      "field": 1,
+      "colour": 13
+    },
+    "src/components/chat/ChatUsageTab.tsx": {
+      "table": 1,
+      "colour": 12
+    },
+    "src/components/chat/ChatWebPagesCard.tsx": {
+      "field": 3,
+      "table": 1,
+      "colour": 23
+    },
+    "src/components/chat/ChatWebsiteTab.tsx": {
+      "table": 1,
+      "colour": 15
+    },
+    "src/components/chat/ConversationMessages.tsx": {
+      "colour": 15
+    },
+    "src/components/chat/ConversationModal.tsx": {
+      "button": 1,
+      "colour": 10
+    },
+    "src/components/chat/ConversationsList.tsx": {
+      "field": 1,
+      "table": 1,
+      "button": 1,
+      "colour": 22
+    },
+    "src/components/chat/LeadBookingForm.tsx": {
+      "field": 4,
+      "colour": 4
+    },
+    "src/components/chat/LeadModal.tsx": {
+      "colour": 16
+    },
+    "src/components/chat/LeadsList.tsx": {
+      "field": 1,
+      "table": 1,
+      "button": 1,
+      "colour": 21
+    },
+    "src/components/chat/UnansweredQuestions.tsx": {
+      "button": 1,
+      "colour": 7
+    },
+    "src/components/chat/chat-lead.ts": {
+      "colour": 8
+    },
+    "src/components/chat/chat-usage.ts": {
+      "colour": 3
+    },
+    "src/components/company/CompanyFooter.tsx": {
+      "colour": 6
+    },
+    "src/components/company/SignupTerms.tsx": {
+      "colour": 3
+    },
+    "src/components/content-drafts/DraftChangesEditor.tsx": {
+      "field": 3,
+      "button": 1,
+      "colour": 13
+    },
+    "src/components/content-drafts/DraftRow.tsx": {
+      "field": 1,
+      "table": 1,
+      "button": 2,
+      "colour": 53
+    },
+    "src/components/custom-fields/CustomFieldInputs.tsx": {
+      "field": 4,
+      "colour": 4
+    },
+    "src/components/dashboard/SetupChecklist.tsx": {
+      "colour": 13
+    },
+    "src/components/entities/EntityDetails.tsx": {
+      "colour": 23
+    },
+    "src/components/entities/EntityForm.tsx": {
+      "field": 5,
+      "colour": 32
+    },
+    "src/components/entities/EntityTreeView.tsx": {
+      "field": 1,
+      "button": 5,
+      "colour": 28
+    },
+    "src/components/entities/EntityVariantManager.tsx": {
+      "field": 2,
+      "button": 3,
+      "colour": 25
+    },
+    "src/components/entity-attributes/AttributeImportModal.tsx": {
+      "colour": 13
+    },
+    "src/components/entity-attributes/AttributeValueManager.tsx": {
+      "field": 3,
+      "button": 3,
+      "colour": 27
+    },
+    "src/components/import-export/ColumnSelector.tsx": {
+      "field": 1,
+      "button": 2,
+      "colour": 17
+    },
+    "src/components/import-export/ExportTab.tsx": {
+      "field": 2,
+      "colour": 14
+    },
+    "src/components/import-export/ImageCopyFailures.tsx": {
+      "button": 3,
+      "colour": 6
+    },
+    "src/components/import-export/ImportExportDrawer.tsx": {
+      "button": 3,
+      "overlay": 1,
+      "colour": 15
+    },
+    "src/components/import-export/ImportTab.tsx": {
+      "field": 1,
+      "table": 1,
+      "button": 1,
+      "colour": 51
+    },
+    "src/components/integrations/CollectionRuleOverrideForm.tsx": {
+      "field": 6,
+      "button": 2,
+      "colour": 38
+    },
+    "src/components/integrations/CollectionRuleOverrideList.tsx": {
+      "button": 2,
+      "colour": 21
+    },
+    "src/components/integrations/CollectionRuleTemplateForm.tsx": {
+      "field": 9,
+      "button": 2,
+      "overlay": 1,
+      "colour": 23
+    },
+    "src/components/integrations/CollectionRuleTemplateList.tsx": {
+      "button": 2,
+      "colour": 20
+    },
+    "src/components/integrations/CollectionRules.tsx": {
+      "button": 1,
+      "colour": 6
+    },
+    "src/components/integrations/ConnectionForm.tsx": {
+      "field": 4,
+      "colour": 22
+    },
+    "src/components/integrations/ConnectionList.tsx": {
+      "colour": 25
+    },
+    "src/components/integrations/FieldMappingEditor.tsx": {
+      "colour": 15
+    },
+    "src/components/integrations/FieldMappingRow.tsx": {
+      "field": 5,
+      "button": 2,
+      "colour": 24
+    },
+    "src/components/integrations/IntegrationLogList.tsx": {
+      "field": 1,
+      "colour": 19
+    },
+    "src/components/integrations/ManualSync.tsx": {
+      "field": 1,
+      "colour": 7
+    },
+    "src/components/integrations/ManualUnsync.tsx": {
+      "field": 7,
+      "button": 2,
+      "colour": 84
+    },
+    "src/components/integrations/MappingConfigList.tsx": {
+      "table": 1,
+      "colour": 39
+    },
+    "src/components/integrations/MappingPreview.tsx": {
+      "field": 1,
+      "table": 1,
+      "button": 3,
+      "colour": 30
+    },
+    "src/components/integrations/MappingSetForm.tsx": {
+      "field": 6,
+      "colour": 33
+    },
+    "src/components/integrations/MenuSync.tsx": {
+      "field": 4,
+      "colour": 48
+    },
+    "src/components/integrations/MenuSyncPreview.tsx": {
+      "colour": 11
+    },
+    "src/components/integrations/NodeTypeFilterPicker.tsx": {
+      "button": 1,
+      "colour": 15
+    },
+    "src/components/integrations/QueueMonitor.tsx": {
+      "field": 1,
+      "button": 5,
+      "colour": 35
+    },
+    "src/components/integrations/SalesChannelConfig.tsx": {
+      "field": 2,
+      "colour": 32
+    },
+    "src/components/integrations/SyncJobList.tsx": {
+      "field": 1,
+      "table": 1,
+      "colour": 39
+    },
+    "src/components/integrations/SyncTargetConfigList.tsx": {
+      "field": 6,
+      "table": 1,
+      "button": 1,
+      "colour": 44
+    },
+    "src/components/integrations/SyncedCollectionList.tsx": {
+      "colour": 25
+    },
+    "src/components/integrations/TemplateCheck.tsx": {
+      "table": 1,
+      "colour": 20
+    },
+    "src/components/integrations/UnmappedTargetFields.tsx": {
+      "button": 2,
+      "colour": 14
+    },
+    "src/components/integrations/UnusedImageFiles.tsx": {
+      "field": 2,
+      "colour": 15
+    },
+    "src/components/layout/BillingBanner.tsx": {
+      "colour": 9
+    },
+    "src/components/layout/SidebarLanguage.tsx": {
+      "button": 1,
+      "colour": 5
+    },
+    "src/components/layout/SidebarNav.tsx": {
+      "colour": 16
+    },
+    "src/components/nodes/NodeDetails.tsx": {
+      "colour": 42
+    },
+    "src/components/nodes/NodeForm.tsx": {
+      "field": 12,
+      "button": 3,
+      "colour": 27
+    },
+    "src/components/nodes/NodeTreeView.tsx": {
+      "field": 1,
+      "button": 5,
+      "colour": 32
+    },
+    "src/components/owner/CompanyDetailsCard.tsx": {
+      "field": 2,
+      "colour": 8
+    },
+    "src/components/owner/RetentionSettingsCard.tsx": {
+      "field": 1,
+      "table": 1,
+      "button": 1,
+      "colour": 23
+    },
+    "src/components/owner/ShopPlanModal.tsx": {
+      "field": 7,
+      "button": 2,
+      "colour": 29
+    },
+    "src/components/services/BulkEditServicesModal.tsx": {
+      "field": 10,
+      "colour": 20
+    },
+    "src/components/services/CoverageEntityTable.tsx": {
+      "table": 1,
+      "colour": 16
+    },
+    "src/components/services/GenerateServiceModal.tsx": {
+      "field": 6,
+      "button": 2,
+      "colour": 36
+    },
+    "src/components/services/RenameServicesModal.tsx": {
+      "field": 1,
+      "table": 1,
+      "button": 2,
+      "colour": 16
+    },
+    "src/components/services/ServiceFilters.tsx": {
+      "field": 1,
+      "button": 1,
+      "colour": 9
+    },
+    "src/components/services/ServiceForm.tsx": {
+      "field": 16,
+      "button": 6,
+      "overlay": 1,
+      "colour": 139
+    },
+    "src/components/services/ServiceOptionsEditor.tsx": {
+      "field": 7,
+      "button": 5,
+      "colour": 23
+    },
+    "src/components/services/ServiceTable.tsx": {
+      "field": 2,
+      "table": 1,
+      "button": 3,
+      "colour": 54
+    },
+    "src/components/services/campaign.ts": {
+      "field": 1
+    },
+    "src/components/services/icons.tsx": {
+      "colour": 1
+    },
+    "src/components/settings/ApiTokensTab.tsx": {
+      "field": 3,
+      "table": 1,
+      "colour": 39
+    },
+    "src/components/settings/BillingTab.tsx": {
+      "button": 1,
+      "colour": 32
+    },
+    "src/components/settings/BusinessProfileForm.tsx": {
+      "field": 7,
+      "colour": 24
+    },
+    "src/components/settings/ContentGuidelinesTab.tsx": {
+      "field": 3,
+      "colour": 17
+    },
+    "src/components/settings/EmailTemplatesTab.tsx": {
+      "field": 2,
+      "button": 2,
+      "colour": 37
+    },
+    "src/components/settings/ImageStorageTab.tsx": {
+      "field": 2,
+      "colour": 9
+    },
+    "src/components/settings/LanguageCard.tsx": {
+      "field": 1,
+      "colour": 4
+    },
+    "src/components/settings/LocationsTab.tsx": {
+      "field": 5,
+      "button": 2,
+      "colour": 27
+    },
+    "src/components/settings/MyDataCard.tsx": {
+      "field": 1,
+      "colour": 10
+    },
+    "src/components/settings/TeamTab.tsx": {
+      "field": 5,
+      "table": 2,
+      "colour": 38
+    },
+    "src/components/trade-in/BasePricesTab.tsx": {
+      "field": 2,
+      "table": 1,
+      "colour": 13
+    },
+    "src/components/trade-in/EntityChips.tsx": {
+      "button": 1,
+      "colour": 4
+    },
+    "src/components/trade-in/PagesTab.tsx": {
+      "field": 4,
+      "colour": 21
+    },
+    "src/components/trade-in/PreviewTab.tsx": {
+      "field": 3,
+      "colour": 22
+    },
+    "src/components/trade-in/QuestionFormModal.tsx": {
+      "field": 8,
+      "button": 4,
+      "colour": 21
+    },
+    "src/components/trade-in/QuestionsTab.tsx": {
+      "field": 1,
+      "button": 4,
+      "colour": 16
+    },
+    "src/components/trade-in/RequestEmails.tsx": {
+      "colour": 7
+    },
+    "src/components/trade-in/RequestModal.tsx": {
+      "field": 6,
+      "colour": 31
+    },
+    "src/components/trade-in/RequestsTab.tsx": {
+      "field": 2,
+      "table": 1,
+      "colour": 13
+    },
+    "src/components/trade-in/trade-in-request.ts": {
+      "colour": 12
+    },
+    "src/components/ui/Button.tsx": {
+      "colour": 16
+    },
+    "src/components/ui/Card.tsx": {
+      "colour": 3
+    },
+    "src/components/ui/EmptyState.tsx": {
+      "colour": 3
+    },
+    "src/components/ui/FaqEditor.tsx": {
+      "colour": 15
+    },
+    "src/components/ui/ImageInput.tsx": {
+      "colour": 16
+    },
+    "src/components/ui/Modal.tsx": {
+      "colour": 6
+    },
+    "src/components/ui/PageHeader.tsx": {
+      "colour": 2
+    },
+    "src/components/ui/Pagination.tsx": {
+      "colour": 1
+    },
+    "src/components/ui/RichTextEditor.tsx": {
+      "colour": 15
+    },
+    "src/components/ui/SearchableSelect.tsx": {
+      "colour": 27
+    },
+    "src/lib/ui-rules.ts": {
+      "field": 3,
+      "table": 2,
+      "button": 2
+    }
+  }
+}

@@ -1,6 +1,6 @@
 # Dashboard redesign
 
-**Status:** decided 2026-12-31, not built. Direction chosen the same day: A's look and home, B's signup (below).
+**Status:** decided 2026-12-31; step 1 (the UI rules and their check) built the same day. Direction chosen the same day: A's look and home, B's signup (below).
 
 ## Problem
 
@@ -17,7 +17,7 @@ The user's view (2026-12-31) is that the dashboard looks old-fashioned, and that
 1. **No second app.** The new design is built inside `tradeloom-frontend` and replaces the old screens one at a time, each at the same address. This keeps the API layer (`src/lib/api`, `fetchParsed` with the contracts), sign-in, plan features, the message files, `safeHtml`, the CSP and the tests. A parallel app would need every backend change, error code and translation made twice, until it also covered the catalog and sync screens.
 2. **shadcn/ui** (copied component code on Radix primitives, themed with CSS variables on Tailwind 4), with **react-hook-form** and the Zod resolver (forms validated by the same contracts as the gateway), **TanStack Table** for tables and **sonner** for toasts. Each package follows Standard Practice → Dependencies (exact version, at least two weeks old, `npm audit` first).
 3. **Order** (with the gaps below: the widget's neutral names first; permissions, error reports and screen tests with the frame and the gallery; the cookie sign-in with the domain):
-   1. Hard UI rules (`docs/design/ui-rules.md`, to write): theme colours, spacing, type scale, forms, tables, statuses, overlays, empty, loading and error states, and wording. A build check fails on a raw `<input>`, `<table>` or colour class outside `components/ui`; old screens are listed as exceptions, and the list only shrinks.
+   1. Hard UI rules ([ui-rules.md](ui-rules.md), **written 2026-12-31**): theme colours, spacing, type scale, forms, tables, statuses, overlays, empty, loading and error states, and wording. A check (`src/lib/ui-rules.test.ts`, in `npm run test`) fails on a raw field, `<table>`, `<button>`, home-made overlay or colour class outside `components/ui` (colours inside it too); the old screens are listed with their counts in `ui-rules.exceptions.json`, and the list only shrinks. **Built 2026-12-31.**
    2. The missing components.
    3. The new frame (sidebar or top menu, header, page layout).
    4. The screens a chat-only pilot sees: signup and login, the dashboard, Chat, Leads, Conversations, Unanswered questions, Settings (profile, team, billing). Each one is checked in a browser in Swedish and English, on desktop and phone.

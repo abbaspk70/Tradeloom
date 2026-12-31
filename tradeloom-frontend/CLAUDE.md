@@ -26,6 +26,10 @@ Vitest (`vitest.config.mts`) tests pure helpers only, no components: `*.test.ts`
 
 Helpers that need a browser (DOM) put `// @vitest-environment jsdom` at the top of their test (`safe-html.test.ts`).
 
+### UI rules
+
+New and moved screens follow [docs/design/ui-rules.md](../docs/design/ui-rules.md): components from `components/ui` only, theme colour names only (light and dark), the type scale, one form pattern, `DataTable` lists with their state in the address, statuses as badges with words, Radix overlays, the empty, loading and error states, and the wording rules. `src/lib/ui-rules.test.ts` counts raw `<input>`/`<select>`/`<textarea>`, `<table>`, `<button>`, `fixed inset-0` overlays (outside `components/ui`) and palette, white, black or arbitrary colour classes (everywhere) in every file, against `ui-rules.exceptions.json` (the old screens' counts): more fails, and fewer fails until the entry is lowered or removed in the same change. Never add an entry or raise a count.
+
 ### Stored HTML
 
 HTML that comes from data (a page's `descriptionHtml`, a service type's template, anything imported, synced or written by the content agent) is rendered only through `safeHtml(html)` (`src/lib/safe-html.ts`, DOMPurify): `dangerouslySetInnerHTML={{ __html: safeHtml(x) }}`, never the raw value. It keeps formatting, links and images and removes scripts, event handlers, `javascript:` links, frames, forms and styles. The data itself is stored as it came (the store gets what the shop wrote).

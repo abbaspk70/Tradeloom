@@ -1,11 +1,9 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { useTranslations } from 'use-intl';
 import { Page } from '@/components/frame/Page';
-import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { useAuth } from '@/contexts/AuthContext';
 import { useListState } from '@/lib/use-list-state';
 import { ChatKnowledgeTab } from './ChatKnowledgeTab';
 import { ChatLookTab } from './ChatLookTab';
@@ -65,28 +63,7 @@ function TabPanel({ id }: { id: TabId }) {
       return <ChatUsageTab />;
     case 'look':
       return <ChatLookTab />;
-    default:
-      return <OldTab id={id} />;
+    case 'knowledge':
+      return <ChatKnowledgeTab />;
   }
-}
-
-/** Knowledge until it moves (step 4e, part 3): the token and an error line */
-function OldTab({ id }: { id: 'knowledge' }) {
-  const t = useTranslations('common');
-  const { getToken } = useAuth();
-  const [error, setError] = useState<string | null>(null);
-  const onError = useCallback((message: string) => setError(message), []);
-  return (
-    <div className="flex flex-col gap-4">
-      {error && (
-        <div role="alert" className="flex items-center justify-between gap-3 rounded-lg bg-destructive-soft px-4 py-3 text-sm text-destructive">
-          {error}
-          <Button size="sm" variant="ghost" onClick={() => setError(null)}>
-            {t('dismiss')}
-          </Button>
-        </div>
-      )}
-      {id === 'knowledge' && <ChatKnowledgeTab getToken={getToken} onError={onError} />}
-    </div>
-  );
 }

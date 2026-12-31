@@ -16,11 +16,19 @@ export function withContract<Form extends z.ZodObject, Request>(
   toRequest: (form: z.infer<Form>) => Request,
   fieldOf: (requestKey: string) => string = (key) => key,
 ) {
-  return formSchema.superRefine((form, ctx) => {
-    const checked = contract.safeParse(toRequest(form));
-    if (checked.success) return;
-    for (const issue of checked.error.issues) {
-      ctx.addIssue({ code: 'custom', path: [fieldOf(String(issue.path[0] ?? ''))], message: contractText(issue.message) });
-    }
-  });
+  return formSchema.superRefine((form, ctx) => addContractIssues(contract, toRequest(form), ctx, fieldOf));
+}
+
+/** The contract's issues on a request, each on its form field: for a form whose own check comes first (a price typed as text) */
+export function addContractIssues(
+  contract: z.ZodType,
+  request: unknown,
+  ctx: z.RefinementCtx,
+  fieldOf: (requestKey: string) => string = (key) => key,
+) {
+  const checked = contract.safeParse(request);
+  if (checked.success) return;
+  for (const issue of checked.error.issues) {
+    ctx.addIssue({ code: 'custom', path: [fieldOf(String(issue.path[0] ?? ''))], message: contractText(issue.message) });
+  }
 }

@@ -13,11 +13,9 @@ export const THEMED_SCREENS: readonly string[] = [
   '/connect-claude',
   // The dashboard home (step 4b)
   '/dashboard',
-  // Leads (step 4c)
-  '/chat/leads',
-  // Conversations and Unanswered questions (step 4d)
-  '/chat/conversations',
-  '/chat/unanswered',
+  // The Chat screens and the pages under it: Leads (step 4c), Conversations and Unanswered
+  // questions (step 4d), the Chatbot screen (step 4e)
+  '/chat',
 ];
 
 export const THEME_STORAGE_KEY = 'theme';

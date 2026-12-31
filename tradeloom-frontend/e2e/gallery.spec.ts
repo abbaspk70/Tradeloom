@@ -85,9 +85,9 @@ test('the theme switch changes the theme and keeps it after a reload', async ({ 
 });
 
 test('a screen not yet moved stays light when the device is dark', async ({ page }) => {
-  await fakeApi(page, { user: { role: 'TENANT_ADMIN', features: ['chat'] } });
+  await fakeApi(page, { user: { role: 'TENANT_ADMIN', features: ['chat', 'trade_in'] } });
   await page.emulateMedia({ colorScheme: 'dark' });
-  await page.goto('/chat');
+  await page.goto('/trade-in');
   await expect(page.locator('#main')).toBeVisible();
   await expect(page.locator('html')).toHaveClass('light');
 });

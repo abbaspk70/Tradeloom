@@ -78,7 +78,7 @@ export function FormItem({ label, description, optional = false, layout = 'stack
     </Label>
   );
   return (
-    <div data-slot="form-item" className={cn('grid gap-1.5 font-sans', className)}>
+    <div data-slot="form-item" className={cn('grid content-start gap-1.5 font-sans', className)}>
       {layout === 'inline' ? (
         <div className="flex items-center gap-2">
           {control}

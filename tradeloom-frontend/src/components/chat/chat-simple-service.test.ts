@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EMPTY_SIMPLE_SERVICE, byCategory, parsePrice, simplePrice, simpleServiceData } from './chat-simple-service';
+import { EMPTY_SIMPLE_SERVICE, byCategory, parsePrice, simplePrice, simpleServiceData, simpleServiceFormSchema } from './chat-simple-service';
 
 describe('parsePrice', () => {
   it('reads prices as shops type them', () => {
@@ -72,5 +72,22 @@ describe('byCategory', () => {
       ['Batteri', [3]],
       [null, [1]],
     ]);
+  });
+});
+
+describe('simpleServiceFormSchema', () => {
+  const schema = simpleServiceFormSchema((error) => error);
+  const fields = (form: typeof EMPTY_SIMPLE_SERVICE) => schema.safeParse(form).error?.issues.map((issue) => [issue.path[0], issue.message]);
+
+  it('accepts a service and puts each problem on its field', () => {
+    expect(schema.safeParse({ ...EMPTY_SIMPLE_SERVICE, name: 'Däckbyte', price: '499' }).success).toBe(true);
+    expect(fields({ ...EMPTY_SIMPLE_SERVICE, name: 'X', price: 'gratis' })).toEqual([['price', 'priceUnreadable']]);
+    expect(fields({ ...EMPTY_SIMPLE_SERVICE, name: 'X', price: '500', priceTo: 'mycket' })).toEqual([['priceTo', 'priceUnreadable']]);
+    expect(fields({ ...EMPTY_SIMPLE_SERVICE, name: 'X', price: '900', priceTo: '500' })).toEqual([['priceTo', 'rangeInvalid']]);
+  });
+
+  it('checks the rest with the contract', () => {
+    const issues = fields({ ...EMPTY_SIMPLE_SERVICE, name: ' ', link: 'http://example.se/a' });
+    expect(new Set(issues?.map(([field]) => field))).toEqual(new Set(['name', 'link']));
   });
 });

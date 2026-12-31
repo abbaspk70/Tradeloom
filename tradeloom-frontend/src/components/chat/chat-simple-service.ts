@@ -1,3 +1,6 @@
+import { SaveChatSimpleServiceSchema } from '@tradeloom/contracts';
+import { z } from 'zod';
+import { addContractIssues } from '@/lib/form-contract';
 import type { ChatSimpleService, SaveChatSimpleServiceData } from '@/types';
 
 /** The service form's fields, as typed */
@@ -73,6 +76,35 @@ export function simpleServiceData(form: SimpleServiceForm): { data: SaveChatSimp
     },
   };
 }
+
+/**
+ * The service form's schema (ui-rules.md → 5): the typed prices are read first (their own
+ * messages, `priceError` gives the reader's text), then the request is checked by the
+ * contract the gateway uses, each issue on its field
+ */
+export const simpleServiceFormSchema = (priceError: (error: SimplePriceError) => string) =>
+  z
+    .object({
+      name: z.string(),
+      category: z.string(),
+      price: z.string(),
+      priceIsFrom: z.boolean(),
+      priceTo: z.string(),
+      duration: z.string(),
+      description: z.string(),
+      link: z.string(),
+      bookingLink: z.string(),
+    } satisfies Record<keyof SimpleServiceForm, z.ZodType>)
+    .superRefine((form, ctx) => {
+      const checked = simpleServiceData(form);
+      if ('error' in checked) {
+        // An unreadable price is on the field that has it; a wrong range on "to"
+        const field = checked.error === 'priceUnreadable' && parsePrice(form.price) === undefined ? 'price' : 'priceTo';
+        ctx.addIssue({ code: 'custom', path: [field], message: priceError(checked.error) });
+        return;
+      }
+      addContractIssues(SaveChatSimpleServiceSchema, checked.data, ctx);
+    });
 
 /**
  * How the list shows a price ("from 499", "500–900", "499" or after a look): a message key

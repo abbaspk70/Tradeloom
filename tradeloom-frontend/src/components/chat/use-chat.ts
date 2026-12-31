@@ -1,16 +1,29 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { ChatLookData, ChatSettings, ChatTryMessageData, SaveChatSettingsData } from '@/types';
-import { chatApi } from '@/lib/api';
+import type { TenantFeature } from '@tradeloom/contracts';
+import type {
+  ChatLookData,
+  ChatSettings,
+  ChatTryMessageData,
+  ChatWebPage,
+  ImportChatSimpleServicesData,
+  SaveChatQuestionData,
+  SaveChatSimpleServiceData,
+  SaveChatSettingsData,
+} from '@/types';
+import { chatApi, serviceTemplateApi, tradeInApi } from '@/lib/api';
 import { tenantKey } from '@/lib/query/keys';
 import { useTenantApi } from '@/lib/query/use-tenant-api';
+import { serviceTypeFaqRows, tradeInFaqRows } from './chat-shared-faq';
 
 // The Chatbot screen's reads and changes (ui-rules.md → 10). Every key starts with 'chat', so a
 // change to the settings or the keys also refreshes the home's setup path and month
 // ('chat', 'setup' / 'statistics').
 
 const CHAT = 'chat';
+// How often the web pages are read again while one waits to be read
+const WEB_PAGES_POLL_MS = 3000;
 
 export function useChatSettings() {
   const { tenantId, withToken } = useTenantApi();
@@ -68,5 +81,124 @@ export function useTryMessage() {
     onSettled: () => {
       for (const part of ['usage', 'statistics']) void queryClient.invalidateQueries({ queryKey: tenantKey(tenantId, CHAT, part) });
     },
+  });
+}
+
+/** What the bot knows: its facts counted per kind */
+export function useChatKnowledge() {
+  const { tenantId, withToken } = useTenantApi();
+  return useQuery({ queryKey: tenantKey(tenantId, CHAT, 'knowledge'), queryFn: withToken(chatApi.getKnowledge), enabled: !!tenantId });
+}
+
+/**
+ * A change to what the bot knows (a question, a service, a web page, Rebuild): every read of
+ * the chat but its settings reads again, so the counts and the home's setup path follow
+ */
+function useKnowledgeChange<V, R>(change: (token: string, variables: V) => Promise<R>) {
+  const { tenantId, withToken } = useTenantApi();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (variables: V) => withToken((token) => change(token, variables))(),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: tenantKey(tenantId, CHAT), predicate: (query) => query.queryKey[3] !== 'settings' }),
+  });
+}
+
+export const useRebuildKnowledge = () => useKnowledgeChange<void, unknown>((token) => chatApi.rebuildKnowledge(token));
+
+export function useChatQuestions() {
+  const { tenantId, withToken } = useTenantApi();
+  return useQuery({ queryKey: tenantKey(tenantId, CHAT, 'questions'), queryFn: withToken(chatApi.getQuestions), enabled: !!tenantId });
+}
+
+/** Adds a question (`id` null) or changes one */
+export const useSaveChatQuestion = () =>
+  useKnowledgeChange((token, { id, data }: { id: string | null; data: SaveChatQuestionData }) =>
+    id ? chatApi.updateQuestion(token, id, data) : chatApi.createQuestion(token, data),
+  );
+export const useDeleteChatQuestion = () => useKnowledgeChange((token, id: string) => chatApi.deleteQuestion(token, id));
+
+/** A chat-only shop's own services */
+export function useSimpleServices() {
+  const { tenantId, withToken } = useTenantApi();
+  return useQuery({ queryKey: tenantKey(tenantId, CHAT, 'simpleServices'), queryFn: withToken(chatApi.getSimpleServices), enabled: !!tenantId });
+}
+
+export const useSaveSimpleService = () =>
+  useKnowledgeChange((token, { id, data }: { id: string | null; data: SaveChatSimpleServiceData }) =>
+    id ? chatApi.updateSimpleService(token, id, data) : chatApi.createSimpleService(token, data),
+  );
+export const useDeleteSimpleService = () => useKnowledgeChange((token, id: string) => chatApi.deleteSimpleService(token, id));
+
+/** Import CSV: a dry run changes nothing, so only the real import reads the chat again */
+export function useImportSimpleServices() {
+  const { tenantId, withToken } = useTenantApi();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (data: ImportChatSimpleServicesData) => withToken((token) => chatApi.importSimpleServices(token, data))(),
+    onSuccess: (_, data) => {
+      if (!data.dryRun) void queryClient.invalidateQueries({ queryKey: tenantKey(tenantId, CHAT), predicate: (query) => query.queryKey[3] !== 'settings' });
+    },
+  });
+}
+
+const isWaiting = (page: ChatWebPage) => page.status === 'waiting';
+
+/**
+ * The shop's web pages, read again every few seconds while one waits to be read; when the
+ * last one has been read, the counts of what the bot knows read again too
+ */
+export function useChatWebPages() {
+  const { tenantId, withToken } = useTenantApi();
+  const queryClient = useQueryClient();
+  const queryKey = tenantKey(tenantId, CHAT, 'webPages');
+  return useQuery({
+    queryKey,
+    queryFn: withToken<ChatWebPage[]>(async (token) => {
+      const before = queryClient.getQueryData<ChatWebPage[]>(queryKey);
+      const pages = await chatApi.getWebPages(token);
+      if (before?.some(isWaiting) && !pages.some(isWaiting)) {
+        void queryClient.invalidateQueries({ queryKey: tenantKey(tenantId, CHAT, 'knowledge') });
+      }
+      return pages;
+    }),
+    refetchInterval: (query) => (query.state.data?.some(isWaiting) ? WEB_PAGES_POLL_MS : false),
+    enabled: !!tenantId,
+  });
+}
+
+export const useAddWebPages = () => useKnowledgeChange((token, urls: string[]) => chatApi.addWebPages(token, urls));
+export const useAddSitemap = () => useKnowledgeChange((token, url: string) => chatApi.addSitemap(token, url));
+
+/** One page: ticked or unticked, read again or removed */
+export type WebPageChange = { id: string } & ({ action: 'include'; included: boolean } | { action: 'read' } | { action: 'remove' });
+export const useChangeWebPage = () =>
+  useKnowledgeChange((token, change: WebPageChange): Promise<unknown> => {
+    switch (change.action) {
+      case 'include':
+        return chatApi.setWebPageIncluded(token, change.id, change.included);
+      case 'read':
+        return chatApi.readWebPage(token, change.id);
+      case 'remove':
+        return chatApi.deleteWebPage(token, change.id);
+    }
+  });
+
+/**
+ * The FAQ entries of the service types (catalog) and the trade-in pages (trade_in) the bot
+ * answers from, each marked used or left out; null for a part the plan lacks
+ */
+export function useSharedFaqSources(features: readonly TenantFeature[]) {
+  const { tenantId, withToken } = useTenantApi();
+  const hasCatalog = features.includes('catalog');
+  const hasTradeIn = features.includes('trade_in');
+  return useQuery({
+    queryKey: tenantKey(tenantId, CHAT, 'sharedFaq', hasCatalog, hasTradeIn),
+    queryFn: withToken((token) =>
+      Promise.all([
+        hasCatalog ? serviceTemplateApi.getAll(token).then(serviceTypeFaqRows) : null,
+        hasTradeIn ? tradeInApi.getPageTemplates(token).then((templates) => tradeInFaqRows(templates.faq)) : null,
+      ]).then(([serviceTypes, tradeIn]) => ({ serviceTypes, tradeIn })),
+    ),
+    enabled: !!tenantId && (hasCatalog || hasTradeIn),
   });
 }

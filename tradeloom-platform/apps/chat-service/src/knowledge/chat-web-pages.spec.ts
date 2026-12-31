@@ -2,7 +2,7 @@ import { BadRequestException, NotFoundException } from '@nestjs/common';
 import type { PrismaService } from '@app/shared';
 import type { ChatPageQueue } from './chat-page-queue';
 import { ChatWebPages } from './chat-web-pages';
-import { PageReadError, fetchPage } from './page-fetch';
+import { PageReadError, SITEMAP_LIMITS, fetchPage } from './page-fetch';
 
 jest.mock('./page-fetch', () => {
   const actual: Record<string, unknown> = jest.requireActual('./page-fetch');
@@ -160,6 +160,30 @@ describe('ChatWebPages', () => {
         false,
       ]);
       expect(result.added).toBe(1);
+      // A sitemap made on request may take longer than a page
+      expect(fetched.mock.calls[0][3]).toBe(SITEMAP_LIMITS);
+    });
+
+    it('leaves out a child sitemap that cannot be read, not the others’ pages', async () => {
+      fetched
+        .mockResolvedValueOnce({
+          url: 'https://a.se/sitemap.xml',
+          contentType: 'application/xml',
+          body: '<sitemapindex><sitemap><loc>https://a.se/slow.xml</loc></sitemap><sitemap><loc>https://a.se/pages.xml</loc></sitemap></sitemapindex>',
+        })
+        .mockRejectedValueOnce(
+          new PageReadError('The website did not answer in time', true),
+        )
+        .mockResolvedValueOnce({
+          url: 'https://a.se/pages.xml',
+          contentType: 'application/xml',
+          body: '<urlset><url><loc>https://a.se/om</loc></url></urlset>',
+        });
+      prisma.chatWebPage.findMany.mockResolvedValue([]);
+      prisma.chatWebPage.createManyAndReturn.mockResolvedValue([{ id: 'p1' }]);
+      await expect(
+        pages.addSitemap('t1', 'https://a.se/sitemap.xml'),
+      ).resolves.toMatchObject({ added: 1 });
     });
 
     it('answers 400 with the reason when the sitemap cannot be read', async () => {

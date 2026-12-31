@@ -38,7 +38,7 @@ src/
     chat-index.worker.ts   # BullMQ Worker on CHAT_INDEX_QUEUE (concurrency 1, runInJobContext); requestRebuild
     chat-web-pages.ts      # The shop's web pages: list, add (at most MAX_CHAT_WEB_PAGES, on its Allowed websites), add from a sitemap, tick, read again, delete; read (the worker) stores the text and the web_page facts in one transaction; queueDue (weekly)
     chat-page-queue.ts     # The chat-pages queue (one read per page and minute); chat-pages.worker.ts runs it (3 at a time) and the daily job
-    page-fetch.ts          # The only outside reads: https, the shop's origins on every redirect, public IPs only (publicLookup, IP literals), 10 s, 2 MB (a JSON read for product searches with its own limits); PageReadError (shown to the shop; `passing` keeps the last text)
+    page-fetch.ts          # The only outside reads: https, the shop's origins on every redirect, public IPs only (publicLookup, IP literals), 10 s (sitemaps 30 s), 2 MB (a JSON read for product searches with its own limits); PageReadError (shown to the shop; `passing` keeps the last text)
     page-text.ts           # Pure: a page's title and text (main content, no scripts or frame), textParts (1,200 characters, at most 20), sitemapUrls
   demo/                    # ChatDemoService: a demo shop's website, pages and Try it, only while the tenant is a demo; demo-pages.ts (pure): which pages a demo reads, the sitemap order, the store's platform (specs)
   drafts/                  # The content agent's chat change sets (docs/design/content-agent.md 2f)

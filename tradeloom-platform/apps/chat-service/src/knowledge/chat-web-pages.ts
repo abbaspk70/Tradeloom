@@ -5,7 +5,12 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import type { ChatWebPage, Prisma } from '@prisma/client';
-import { MAX_CHAT_WEB_PAGES, PrismaService, apiError } from '@app/shared';
+import {
+  MAX_CHAT_WEB_PAGES,
+  PrismaService,
+  apiError,
+  getErrorMessage,
+} from '@app/shared';
 import type {
   ChatWebPageSkipCode,
   ChatWebPageResponse,
@@ -13,7 +18,7 @@ import type {
 } from '@app/shared';
 import { ChatPageQueue } from './chat-page-queue';
 import { webPageFacts } from './facts';
-import { PageReadError, fetchPage } from './page-fetch';
+import { PageReadError, SITEMAP_LIMITS, fetchPage } from './page-fetch';
 import {
   MAX_CHILD_SITEMAPS,
   MAX_PARTS,
@@ -153,7 +158,17 @@ export class ChatWebPages {
     )) {
       if (pages.length >= MAX_SITEMAP_URLS) break;
       // A child that cannot be read leaves out its pages, not the others'
-      const read = await this.readSitemap(child, isAllowed).catch(() => null);
+      const read = await this.readSitemap(child, isAllowed).catch(
+        (error: unknown) => {
+          this.logger.warn({
+            event: 'chat_child_sitemap_unread',
+            tenantId,
+            sitemap: child,
+            error: getErrorMessage(error),
+          });
+          return null;
+        },
+      );
       pages.push(...(read?.pages ?? []));
     }
     const valid = pages.filter(isHttpsUrl).slice(0, MAX_SITEMAP_URLS);
@@ -308,7 +323,7 @@ export class ChatWebPages {
     allowed: (origin: string) => boolean,
   ): Promise<{ pages: string[]; sitemaps: string[] }> {
     try {
-      const fetched = await fetchPage(url, allowed, 'xml');
+      const fetched = await fetchPage(url, allowed, 'xml', SITEMAP_LIMITS);
       return sitemapUrls(fetched.body);
     } catch (error) {
       if (error instanceof PageReadError) {

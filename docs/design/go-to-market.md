@@ -199,8 +199,9 @@ answer test on their data (paid, with the user's agreement).
       on request by Yoast) takes 14 s from the server, over the reader's 10 s, and a child
       sitemap that cannot be read is left out silently: the demo read no home page and no
       `/priser/`, only category and tag pages, and answered "what kind of business do you have"
-      with "my information doesn't describe it". Fix (small): a longer limit for sitemaps, and
-      a demo always reads its home page.
+      with "my information doesn't describe it". Fixed 2027-01-01: a sitemap may take 30 s, a
+      child sitemap that cannot be read is logged (`chat_child_sitemap_unread`), and a demo
+      always reads its home page.
     - **No description of the shop.** A demo has no business profile, so "what do you do",
       "which services" and "do you have a shop in Stockholm" depend on a search hit (phonia.se,
       bikepath.se answered wrong first and corrected themselves). Fix: the home page's first part

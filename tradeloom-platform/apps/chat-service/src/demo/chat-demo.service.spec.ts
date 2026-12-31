@@ -117,6 +117,23 @@ describe('ChatDemoService', () => {
     expect(webPages.readAgain.mock.calls).toEqual([['t9', 'p2']]);
   });
 
+  it('reads the home page also when the sitemaps leave it out', async () => {
+    webPages.sitemapPages.mockResolvedValue({
+      pages: [
+        'https://www.example.se/category/tips/',
+        'https://www.example.se/produkt-tagg/batteri/',
+      ],
+      sitemaps: [],
+    });
+    webPages.add.mockResolvedValue({ added: 3 });
+    await service.readSite('t9');
+    expect(webPages.add).toHaveBeenCalledWith('t9', [
+      'https://www.example.se/',
+      'https://www.example.se/category/tips/',
+      'https://www.example.se/produkt-tagg/batteri/',
+    ]);
+  });
+
   it('chooses at most the page limit', async () => {
     webPages.sitemapPages.mockResolvedValue({
       pages: Array.from(

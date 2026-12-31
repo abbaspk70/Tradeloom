@@ -68,8 +68,11 @@ export class ChatDemoService {
       return { added, fromSitemap: false, store: null };
     }
     const store = await this.searchStore(tenantId, sitemap, allowedOrigins);
+    // The home page always, also when the sitemap leaves it out or one of its sitemaps
+    // could not be read: it says what the shop is
     const picked = pickDemoPages(sitemap.pages);
-    const chosen = (picked.length ? picked : [`${origin}/`]).slice(
+    const hasHome = picked.some((url) => new URL(url).pathname === '/');
+    const chosen = (hasHome ? picked : [`${origin}/`, ...picked]).slice(
       0,
       MAX_CHAT_WEB_PAGES,
     );

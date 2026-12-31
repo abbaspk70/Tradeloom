@@ -11,6 +11,11 @@ import type { LookupFunction } from 'node:net';
 // address actually connected to, after DNS), few redirects, a time and size limit.
 
 export const READ_TIMEOUT_MS = 10_000;
+/**
+ * A sitemap's wait: WordPress plugins (Yoast) make one on request, and a shop's list of a few
+ * hundred pages took 14 s
+ */
+export const SITEMAP_TIMEOUT_MS = 30_000;
 export const MAX_PAGE_BYTES = 2 * 1024 * 1024;
 export const MAX_REDIRECTS = 3;
 const USER_AGENT = `${BRAND_NAME}Chat/1.0 (reads the shop's own pages for its website chat)`;
@@ -100,6 +105,10 @@ export type FetchedPage = { url: string; contentType: string; body: string };
 export type ReadLimits = { timeoutMs: number; maxBytes: number };
 const PAGE_LIMITS: ReadLimits = {
   timeoutMs: READ_TIMEOUT_MS,
+  maxBytes: MAX_PAGE_BYTES,
+};
+export const SITEMAP_LIMITS: ReadLimits = {
+  timeoutMs: SITEMAP_TIMEOUT_MS,
   maxBytes: MAX_PAGE_BYTES,
 };
 

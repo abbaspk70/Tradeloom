@@ -3,6 +3,7 @@
 import { Check, ChevronDown } from 'lucide-react';
 import { Select as SelectPrimitive } from 'radix-ui';
 import * as React from 'react';
+import { useNonce } from '@/contexts/NonceContext';
 import { cn } from '@/lib/cn';
 import { useFormControl } from './form';
 import { floatingClasses } from './overlay';
@@ -32,6 +33,8 @@ export function SelectTrigger({ className, children, ...props }: React.Component
 }
 
 export function SelectContent({ className, children, position = 'popper', ...props }: React.ComponentProps<typeof SelectPrimitive.Content>) {
+  // The viewport writes a <style> hiding its scrollbar; the CSP lets it in only with the nonce
+  const nonce = useNonce();
   return (
     <SelectPrimitive.Portal>
       <SelectPrimitive.Content
@@ -39,7 +42,7 @@ export function SelectContent({ className, children, position = 'popper', ...pro
         className={cn(floatingClasses, 'relative max-h-(--radix-select-content-available-height) min-w-(--radix-select-trigger-width) overflow-hidden', position === 'popper' && 'translate-y-1', className)}
         {...props}
       >
-        <SelectPrimitive.Viewport className="p-1">{children}</SelectPrimitive.Viewport>
+        <SelectPrimitive.Viewport nonce={nonce} className="p-1">{children}</SelectPrimitive.Viewport>
       </SelectPrimitive.Content>
     </SelectPrimitive.Portal>
   );

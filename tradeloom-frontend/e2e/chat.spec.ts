@@ -233,7 +233,12 @@ function knowledgeRoutes(saved: unknown[]) {
 async function open(page: Page, path: string, options: { routes?: Record<string, FakeRoute>; language?: 'sv' | 'en'; shop?: FakeShop; theme?: 'light' | 'dark' } = {}) {
   const problems: string[] = [];
   page.on('console', (message) => {
-    if (message.type() === 'error' && !message.text().startsWith('Failed to load resource')) problems.push(message.text());
+    if (message.type() !== 'error' || message.text().startsWith('Failed to load resource')) return;
+    // axe-core adds a style element in every frame it checks; in the Look tab's widget preview
+    // (a srcdoc frame under the page's CSP) the policy refuses it. Its script has no address,
+    // unlike every script of ours (the widget is /chat-widget.js), so only axe's is skipped.
+    if (message.location().url === '' && message.text().startsWith('Applying inline style violates')) return;
+    problems.push(message.text());
   });
   page.on('pageerror', (error) => problems.push(error.message));
   await fakeApi(page, options.shop ?? ADMIN, options.routes ?? chatApi().routes);

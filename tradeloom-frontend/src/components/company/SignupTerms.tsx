@@ -3,7 +3,7 @@
 import { useTranslations } from 'use-intl';
 import { useCompany } from './use-company';
 
-const linkClass = 'font-medium text-blue-600 hover:text-blue-500 underline';
+const linkClass = 'font-medium text-accent-foreground underline underline-offset-2';
 
 /** Above the signup button: the terms the new account accepts and the privacy policy, once they are set */
 export function SignupTerms() {
@@ -12,7 +12,7 @@ export function SignupTerms() {
   if (!company?.termsUrl && !company?.privacyUrl) return null;
   const external = { target: '_blank', rel: 'noopener noreferrer' };
   return (
-    <p className="text-xs text-gray-600">
+    <p className="text-xs text-muted-foreground">
       {company.termsUrl &&
         t.rich('acceptTerms', {
           terms: (chunks) => (

@@ -1,124 +1,84 @@
 'use client';
 
-import { useState } from 'react';
-import { useTranslations } from 'use-intl';
+import { zodResolver } from '@hookform/resolvers/zod';
 import Link from 'next/link';
+import { useMemo, useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { useTranslations } from 'use-intl';
+import { AuthCard } from '@/components/auth/AuthCard';
+import { loginFormSchema, type LoginForm } from '@/components/auth/auth-forms';
+import { ResendConfirmation } from '@/components/auth/ResendConfirmation';
+import { apiErrorText, useAuthFormMessages } from '@/components/auth/use-auth-form-messages';
+import { Button } from '@/components/ui/button';
+import { Form, FormError, FormField, FormItem } from '@/components/ui/form';
+import { Input } from '@/components/ui/input';
 import { useAuth } from '@/contexts/AuthContext';
 import { ApiError } from '@/lib/api';
-import { ResendConfirmation } from '@/components/auth/ResendConfirmation';
 
 export default function LoginPage() {
   const t = useTranslations('auth.login');
   const tc = useTranslations('common');
   const { login } = useAuth();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const messages = useAuthFormMessages();
+  const schema = useMemo(() => loginFormSchema(messages), [messages]);
+  const form = useForm<LoginForm>({ resolver: zodResolver(schema), defaultValues: { email: '', password: '' } });
   const [error, setError] = useState('');
   // A shop that opens once its owner confirms the email: offer the link again
   const [confirmFirst, setConfirmFirst] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const onSubmit = form.handleSubmit(async ({ email, password }) => {
     setError('');
     setConfirmFirst(false);
-    setIsLoading(true);
-
     try {
       // Back to where sign-in was asked for (e.g. connecting Claude), never another site
       await login(email, password, new URLSearchParams(window.location.search).get('next'));
     } catch (err) {
-      console.error('Login error:', err);
-      if (err instanceof ApiError) {
-        setError(err.message);
-        setConfirmFirst(err.code === 'confirmEmailFirst');
-      } else if (err instanceof Error) {
-        setError(err.message || tc('unexpectedError'));
-      } else {
-        setError(tc('unexpectedError'));
-      }
-    } finally {
-      setIsLoading(false);
+      setError(apiErrorText(err, tc('unexpectedError')));
+      setConfirmFirst(err instanceof ApiError && err.code === 'confirmEmailFirst');
     }
-  };
+  });
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-md w-full space-y-8">
-        <div>
-          <h1 className="mt-6 text-center text-3xl font-extrabold text-gray-900">
-            {t('title')}
-          </h1>
-          <p className="mt-2 text-center text-sm text-gray-600">
-            {t.rich('orSignUp', {
-              link: (chunks) => (
-                <Link href="/signup" className="font-medium text-blue-600 hover:text-blue-500">
-                  {chunks}
-                </Link>
-              ),
-            })}
-          </p>
-        </div>
-
-        <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
-          {error && (
-            <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded">
-              {error}
-            </div>
-          )}
-
-          <div className="rounded-md shadow-sm -space-y-px">
-            <div>
-              <label htmlFor="email" className="sr-only">{tc('email')}</label>
-              <input
-                id="email"
-                name="email"
-                type="email"
-                autoComplete="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-t-md focus:outline-none focus:ring-blue-500 focus:border-blue-500 focus:z-10 sm:text-sm"
-                placeholder={tc('email')}
-              />
-            </div>
-            <div>
-              <label htmlFor="password" className="sr-only">{tc('password')}</label>
-              <input
-                id="password"
-                name="password"
-                type="password"
-                autoComplete="current-password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-b-md focus:outline-none focus:ring-blue-500 focus:border-blue-500 focus:z-10 sm:text-sm"
-                placeholder={tc('password')}
-              />
-            </div>
-          </div>
-
-          <div className="flex items-center justify-end">
-            <Link href="/forgot-password" className="text-sm text-blue-600 hover:text-blue-500">
-              {t('forgotPassword')}
-            </Link>
-          </div>
-
-          <button
-            type="submit"
-            disabled={isLoading}
-            className="group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {isLoading ? t('signingIn') : t('signIn')}
-          </button>
+    <AuthCard
+      title={t('title')}
+      description={t.rich('orSignUp', {
+        link: (chunks) => (
+          <Link href="/signup" className="font-medium text-accent-foreground underline-offset-4 hover:underline">
+            {chunks}
+          </Link>
+        ),
+      })}
+    >
+      <Form {...form}>
+        <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
+          <FormField
+            control={form.control}
+            name="email"
+            render={({ field }) => (
+              <FormItem label={tc('email')}>
+                <Input type="email" autoComplete="email" {...field} />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="password"
+            render={({ field }) => (
+              <FormItem label={tc('password')}>
+                <Input type="password" autoComplete="current-password" {...field} />
+              </FormItem>
+            )}
+          />
+          <Link href="/forgot-password" className="-mt-1 self-end text-sm text-accent-foreground underline-offset-4 hover:underline">
+            {t('forgotPassword')}
+          </Link>
+          <FormError>{error}</FormError>
+          <Button type="submit" size="lg" loading={form.formState.isSubmitting}>
+            {t('signIn')}
+          </Button>
         </form>
-        {error && confirmFirst && (
-          <div className="text-center">
-            <ResendConfirmation email={email} />
-          </div>
-        )}
-      </div>
-    </div>
+      </Form>
+      {confirmFirst && <ResendConfirmation email={form.getValues('email')} />}
+    </AuthCard>
   );
 }
-

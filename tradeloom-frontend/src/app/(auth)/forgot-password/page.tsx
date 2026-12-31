@@ -1,106 +1,79 @@
 'use client';
 
-import { useState } from 'react';
-import { useTranslations } from 'use-intl';
+import { zodResolver } from '@hookform/resolvers/zod';
 import Link from 'next/link';
-import { authApi, ApiError } from '@/lib/api';
+import { useMemo, useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { useTranslations } from 'use-intl';
+import { AuthCard, AuthFootnote, AuthNotice } from '@/components/auth/AuthCard';
+import { emailFormSchema, type EmailForm } from '@/components/auth/auth-forms';
+import { apiErrorText, useAuthFormMessages } from '@/components/auth/use-auth-form-messages';
+import { Button } from '@/components/ui/button';
+import { Form, FormError, FormField, FormItem } from '@/components/ui/form';
+import { Input } from '@/components/ui/input';
+import { authApi } from '@/lib/api';
+
+const footLink = 'font-medium text-accent-foreground underline-offset-4 hover:underline';
 
 export default function ForgotPasswordPage() {
   const t = useTranslations('auth.forgotPassword');
   const tc = useTranslations('common');
-  const [email, setEmail] = useState('');
+  const messages = useAuthFormMessages();
+  const schema = useMemo(() => emailFormSchema(messages), [messages]);
+  const form = useForm<EmailForm>({ resolver: zodResolver(schema), defaultValues: { email: '' } });
   const [error, setError] = useState('');
-  const [success, setSuccess] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
+  const [sent, setSent] = useState(false);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const onSubmit = form.handleSubmit(async ({ email }) => {
     setError('');
-    setIsLoading(true);
-
     try {
       await authApi.forgotPassword(email);
-      setSuccess(true);
+      setSent(true);
     } catch (err) {
-      if (err instanceof ApiError) {
-        setError(err.message);
-      } else {
-        setError(tc('unexpectedError'));
-      }
-    } finally {
-      setIsLoading(false);
+      setError(apiErrorText(err, tc('unexpectedError')));
     }
-  };
+  });
 
-  if (success) {
+  if (sent) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-md w-full space-y-8 text-center">
-          <div className="bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded">
-            <h1 className="text-lg font-medium">{t('sentTitle')}</h1>
-            <p className="mt-2 text-sm">
-              {t('sentText')}
-            </p>
-          </div>
-          <Link href="/login" className="text-blue-600 hover:text-blue-500">
-            {t('backToSignIn')}
-          </Link>
-        </div>
-      </div>
+      <AuthNotice
+        tone="success"
+        title={t('sentTitle')}
+        actions={
+          <Button asChild variant="outline">
+            <Link href="/login">{t('backToSignIn')}</Link>
+          </Button>
+        }
+      >
+        <p>{t('sentText')}</p>
+      </AuthNotice>
     );
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-md w-full space-y-8">
-        <div>
-          <h1 className="mt-6 text-center text-3xl font-extrabold text-gray-900">
-            {t('title')}
-          </h1>
-          <p className="mt-2 text-center text-sm text-gray-600">
-            {t('intro')}
-          </p>
-        </div>
-
-        <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
-          {error && (
-            <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded">
-              {error}
-            </div>
-          )}
-
-          <div>
-            <label htmlFor="email" className="block text-sm font-medium text-gray-700">
-              {tc('email')}
-            </label>
-            <input
-              id="email"
-              name="email"
-              type="email"
-              autoComplete="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
-            />
-          </div>
-
-          <button
-            type="submit"
-            disabled={isLoading}
-            className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {isLoading ? tc('sending') : t('send')}
-          </button>
-
-          <div className="text-center">
-            <Link href="/login" className="text-sm text-blue-600 hover:text-blue-500">
-              {t('backToSignIn')}
-            </Link>
-          </div>
+    <AuthCard title={t('title')} description={t('intro')}>
+      <Form {...form}>
+        <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
+          <FormField
+            control={form.control}
+            name="email"
+            render={({ field }) => (
+              <FormItem label={tc('email')}>
+                <Input type="email" autoComplete="email" {...field} />
+              </FormItem>
+            )}
+          />
+          <FormError>{error}</FormError>
+          <Button type="submit" size="lg" loading={form.formState.isSubmitting}>
+            {t('send')}
+          </Button>
         </form>
-      </div>
-    </div>
+      </Form>
+      <AuthFootnote>
+        <Link href="/login" className={footLink}>
+          {t('backToSignIn')}
+        </Link>
+      </AuthFootnote>
+    </AuthCard>
   );
 }
-

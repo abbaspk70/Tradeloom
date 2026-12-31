@@ -9,7 +9,7 @@ import { useCompany } from './use-company';
  * privacy, processing agreement, support): under the sign-in pages and in the menu's foot.
  * Each part shows only once it is set in the owner area; before that, nothing.
  */
-export function CompanyFooter({ tone }: { tone: 'light' | 'theme' }) {
+export function CompanyFooter() {
   const t = useTranslations('company');
   const company = useCompany();
   if (!company) return null;
@@ -20,16 +20,13 @@ export function CompanyFooter({ tone }: { tone: 'light' | 'theme' }) {
   ].filter((fact): fact is string => !!fact);
   const links = companyLinks(company);
   if (!facts.length && !links.length) return null;
-  // light: the sign-in pages (not moved yet); theme: the frame's foot, in the theme's colours
-  const muted = tone === 'theme' ? 'text-muted-foreground' : 'text-gray-500';
-  const link = tone === 'theme' ? 'text-muted-foreground hover:text-foreground underline' : 'text-gray-600 hover:text-gray-900 underline';
   return (
-    <div className={`space-y-1 text-xs ${muted}`}>
+    <div className="space-y-1 font-sans text-xs text-muted-foreground">
       {facts.length > 0 && <p>{facts.join(' · ')}</p>}
       {links.length > 0 && (
         <nav aria-label={t('links')} className="flex flex-wrap gap-x-3 gap-y-1">
           {links.map(({ text, href }) => (
-            <a key={text} href={href} className={link} {...(href.startsWith('mailto:') ? {} : { target: '_blank', rel: 'noopener noreferrer' })}>
+            <a key={text} href={href} className="underline underline-offset-2 hover:text-foreground" {...(href.startsWith('mailto:') ? {} : { target: '_blank', rel: 'noopener noreferrer' })}>
               {t(text)}
             </a>
           ))}

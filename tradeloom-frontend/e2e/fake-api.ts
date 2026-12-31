@@ -29,6 +29,19 @@ export interface FakeShop {
 
 export const TENANT_ID = 'tenant-e2e';
 
+/** A test's own answer: a status and a body (already the contract's shape) */
+export type FakeRoute = (body: unknown) => { status?: number; body?: unknown };
+
+/** An API error as the gateway sends it, with its code (API_ERRORS) */
+export const apiErrorBody = (status: number, code: string, message: string) => ({ statusCode: status, message, error: 'Error', code });
+
+export interface FakeApi {
+  /** Error reports the browser sent */
+  reports: unknown[];
+  /** Every request the fake answered from a test's own routes, with its body */
+  sent: { route: string; body: unknown }[];
+}
+
 export const PLANS: OfferedPlan[] = [
   { key: 'chat', name: 'Chat', features: ['chat'], monthlyMessages: 1000, prices: [] },
   { key: 'chat_pro', name: 'Chat Pro', features: ['chat', 'catalog'], monthlyMessages: 3000, prices: [] },
@@ -37,15 +50,20 @@ export const PLANS: OfferedPlan[] = [
 const page = (total: number) => ({ data: [], meta: { total, page: 1, limit: 1, totalPages: total ? total : 0 } });
 const answer = <S extends z.ZodType>(schema: S, value: unknown) => schema.parse(value);
 
-/** Signs the browser in as the shop's person and answers the API from contract-checked fixtures; returns the error reports sent */
-export async function fakeApi(browserPage: Page, shop: FakeShop): Promise<{ reports: unknown[] }> {
+/**
+ * Answers the API from contract-checked fixtures, signed in as the shop's person (or signed
+ * out with `null`); `extra` adds a test's own routes ('POST /auth/signup')
+ */
+export async function fakeApi(browserPage: Page, shop: FakeShop | null, extra: Record<string, FakeRoute> = {}): Promise<FakeApi> {
   const reports: unknown[] = [];
+  const sent: FakeApi['sent'] = [];
+  const signedIn = shop ?? { user: { role: 'USER' as const, features: [] } };
   const user = answer(CurrentUserResponseSchema, {
     id: 'user-e2e',
     email: 'person@example.test',
     firstName: 'Alva',
     lastName: 'Berg',
-    isOwner: shop.user.role === 'TENANT_ADMIN',
+    isOwner: signedIn.user.role === 'TENANT_ADMIN',
     isActive: true,
     lastLoginAt: null,
     emailVerifiedAt: '2026-12-01T10:00:00.000Z',
@@ -54,14 +72,14 @@ export async function fakeApi(browserPage: Page, shop: FakeShop): Promise<{ repo
     updatedAt: '2026-12-01T10:00:00.000Z',
     tenantId: TENANT_ID,
     tenantName: 'Mobilfixarna',
-    ...shop.user,
+    ...signedIn.user,
   });
-  const drafts = shop.pendingDrafts ?? 0;
+  const drafts = shop?.pendingDrafts ?? 0;
   const routes: Record<string, () => unknown> = {
-    'GET /auth/me': () => user,
-    'GET /plans': () => answer(OfferedPlanListSchema, shop.plans ?? PLANS),
+    ...(shop ? { 'GET /auth/me': () => user } : {}),
+    'GET /plans': () => answer(OfferedPlanListSchema, shop?.plans ?? PLANS),
     'GET /company': () => answer(OperatorProfileSchema, EMPTY_OPERATOR_PROFILE),
-    'GET /chat/leads': () => answer(ChatLeadPageSchema, page(shop.newLeads ?? 0)),
+    'GET /chat/leads': () => answer(ChatLeadPageSchema, page(shop?.newLeads ?? 0)),
     'GET /chat-drafts': () => answer(ChatChangeSetPageSchema, page(drafts)),
     'GET /content-drafts': () => answer(ContentChangeSetPageSchema, page(0)),
     'GET /service-drafts': () => answer(ServiceChangeSetPageSchema, page(0)),
@@ -69,10 +87,12 @@ export async function fakeApi(browserPage: Page, shop: FakeShop): Promise<{ repo
     'GET /trade-in-drafts': () => answer(TradeInChangeSetPageSchema, page(0)),
   };
 
-  await browserPage.addInitScript((tenantId) => {
-    localStorage.setItem('auth_tokens', JSON.stringify({ accessToken: 'e2e-access', refreshToken: 'e2e-refresh', expiresIn: 900 }));
-    localStorage.setItem('tenant_id', tenantId);
-  }, TENANT_ID);
+  if (shop) {
+    await browserPage.addInitScript((tenantId) => {
+      localStorage.setItem('auth_tokens', JSON.stringify({ accessToken: 'e2e-access', refreshToken: 'e2e-refresh', expiresIn: 900 }));
+      localStorage.setItem('tenant_id', tenantId);
+    }, TENANT_ID);
+  }
 
   await browserPage.route(/\/api\//, async (route, request: Request) => {
     const url = new URL(request.url());
@@ -82,12 +102,21 @@ export async function fakeApi(browserPage: Page, shop: FakeShop): Promise<{ repo
       await route.fulfill({ status: 204 });
       return;
     }
-    const handler = routes[`${request.method()} ${path}`];
+    const key = `${request.method()} ${path}`;
+    const own = extra[key];
+    if (own) {
+      const body: unknown = request.postData() ? request.postDataJSON() : null;
+      sent.push({ route: key, body });
+      const reply = own(body);
+      await route.fulfill({ status: reply.status ?? 200, contentType: 'application/json', body: JSON.stringify(reply.body ?? {}) });
+      return;
+    }
+    const handler = routes[key];
     if (!handler) {
       await route.fulfill({ status: 404, contentType: 'application/json', body: JSON.stringify({ statusCode: 404, message: `Not in the fake API: ${request.method()} ${path}` }) });
       return;
     }
     await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(handler()) });
   });
-  return { reports };
+  return { reports, sent };
 }

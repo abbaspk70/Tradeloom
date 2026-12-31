@@ -1,7 +1,17 @@
 // Dark mode (docs/design/dashboard-redesign.md → Decisions 4): only screens built on the
 // theme follow the person's choice (light, dark, as the device); the others stay light
 // until they move. A moved screen's address goes into THEMED_SCREENS.
-export const THEMED_SCREENS: readonly string[] = ['/dev/ui'];
+export const THEMED_SCREENS: readonly string[] = [
+  '/dev/ui',
+  // The pages before sign-in (step 4a)
+  '/login',
+  '/signup',
+  '/forgot-password',
+  '/reset-password',
+  '/verify-email',
+  '/accept-invite',
+  '/connect-claude',
+];
 
 export const THEME_STORAGE_KEY = 'theme';
 export const THEME_CHOICES = ['light', 'dark', 'system'] as const;

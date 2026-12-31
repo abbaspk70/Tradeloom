@@ -60,7 +60,7 @@ export function FrameFoot({ onNavigate }: { onNavigate?: () => void }) {
         </Button>
       </div>
       <div className="px-3">
-        <CompanyFooter tone="theme" />
+        <CompanyFooter />
       </div>
     </div>
   );

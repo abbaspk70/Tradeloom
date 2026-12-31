@@ -53,9 +53,9 @@ src/
     layout.tsx                  # Root layout — wraps all pages
     page.tsx                    # Root redirect → /login or /dashboard
     globals.css                 # Global Tailwind styles
-    (auth)/                     # Public routes — no auth required
+    (auth)/                     # Public routes — no auth required. Moved (step 4a, light and dark, THEMED_SCREENS): layout.tsx is the shell (the product's name, LanguageSwitch, CompanyFooter, QueryProvider); each page an AuthCard or, for a result, an AuthNotice (components/auth/AuthCard.tsx); forms from components/auth/auth-forms.ts (form schemas with their messages from useAuthFormMessages, toSignupRequest, signupErrorStep; tested); screen tests e2e/auth.spec.ts
       login/page.tsx            # ?next= (a path on this site only, safeNextPath in src/lib/next-path.ts) is where a successful login goes
-      signup/page.tsx           # The plan first (the offered plans from GET /plans, plansApi, with their prices in kr; components/auth/signup-plan.ts, tested; ?plan= chooses one, anything else Tradeloom), then the person and the shop
+      signup/page.tsx           # Three steps (SignupSteps): the plan (SignupPlanStep: the offered plans from GET /plans as cards, prices in the reader's language; components/auth/signup-plan.ts, tested; ?plan= chooses one, anything else Tradeloom), the person (NewPasswordFields: the length rule at the field), the company's name (no address of its own: the API makes it); an API error goes back to its step's field (a taken email to the account step)
       forgot-password/page.tsx
       verify-email/page.tsx     # The confirm email's link (?token=, docs/design/onboarding.md OB1): confirms at once, token dropped from the address bar; a failed link offers Send again (components/auth/ResendConfirmation)
       reset-password/page.tsx   # The reset email's link (?token=): token read once and dropped from the address bar, new password twice

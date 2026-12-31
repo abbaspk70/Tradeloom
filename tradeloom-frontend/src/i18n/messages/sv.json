@@ -87,6 +87,14 @@
       "askAgain": "Be företagets administratör att skicka den igen.",
       "goToSignIn": "Till inloggningen"
     },
+    "form": {
+      "emailInvalid": "Skriv en e-postadress, till exempel namn@exempel.se",
+      "passwordMissing": "Skriv ditt lösenord",
+      "passwordTooShort": "Lösenordet är för kort",
+      "firstNameMissing": "Skriv ditt förnamn",
+      "lastNameMissing": "Skriv ditt efternamn",
+      "companyMissing": "Skriv företagets namn"
+    },
     "signup": {
       "title": "Skapa ditt konto",
       "haveAccount": "Har du redan ett konto? <link>Logga in</link>",
@@ -99,8 +107,21 @@
       "firstName": "Förnamn",
       "lastName": "Efternamn",
       "companyName": "Företagets namn",
-      "companySlug": "Företagets kortnamn (i adresser)",
-      "companySlugHint": "Endast små bokstäver, siffror och bindestreck",
+      "companyNameHelp": "Som dina kunder känner det. Du kan ändra det senare.",
+      "stepOf": "Steg {step} av {total}",
+      "steps": {
+        "plan": "Paket",
+        "account": "Ditt konto",
+        "company": "Företaget"
+      },
+      "stepsLabel": "Stegen i registreringen",
+      "planIntro": "Välj det som passar dig nu. Du kan byta paket senare.",
+      "accountIntro": "Du loggar in med den här e-postadressen och lösenordet.",
+      "companyIntro": "Sista steget: företaget kontot gäller.",
+      "planMissing": "Välj ett paket för att fortsätta",
+      "next": "Fortsätt",
+      "back": "Tillbaka",
+      "stepDone": "klart",
       "submit": "Skapa konto",
       "creating": "Skapar ditt konto…",
       "thanksTitle": "Tack för din registrering",

@@ -2,6 +2,9 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'use-intl';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { authApi, ApiError } from '@/lib/api';
 
 /**
@@ -30,29 +33,28 @@ export function ResendConfirmation({ email }: { email?: string }) {
   };
 
   if (state === 'sent') {
-    return <p className="text-sm text-gray-700">{t('sent')}</p>;
+    return (
+      <p role="status" className="text-sm text-muted-foreground">
+        {t('sent')}
+      </p>
+    );
   }
   return (
-    <form onSubmit={send} className="flex flex-wrap items-center justify-center gap-2 text-sm">
+    <form onSubmit={send} className="flex w-full flex-col gap-3">
       {!email && (
-        <input
-          type="email"
-          required
-          aria-label={t('yourEmail')}
-          placeholder={t('yourEmail')}
-          value={address}
-          onChange={(e) => setAddress(e.target.value)}
-          className="px-3 py-1.5 border border-gray-300 rounded-md"
-        />
+        <div className="grid gap-1.5">
+          <Label htmlFor="resend-email">{t('yourEmail')}</Label>
+          <Input id="resend-email" type="email" autoComplete="email" required value={address} onChange={(e) => setAddress(e.target.value)} />
+        </div>
       )}
-      <button
-        type="submit"
-        disabled={state === 'sending'}
-        className="px-3 py-1.5 rounded-md border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 disabled:opacity-50"
-      >
-        {state === 'sending' ? tc('sending') : t('send')}
-      </button>
-      {error && <p className="w-full text-red-600">{error}</p>}
+      <Button type="submit" variant="outline" loading={state === 'sending'}>
+        {t('send')}
+      </Button>
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
     </form>
   );
 }

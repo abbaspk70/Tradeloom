@@ -87,6 +87,14 @@
       "askAgain": "Ask the shop’s admin to send it again.",
       "goToSignIn": "Go to sign in"
     },
+    "form": {
+      "emailInvalid": "Enter an email address, such as name@example.com",
+      "passwordMissing": "Enter your password",
+      "passwordTooShort": "The password is too short",
+      "firstNameMissing": "Enter your first name",
+      "lastNameMissing": "Enter your last name",
+      "companyMissing": "Enter the company’s name"
+    },
     "signup": {
       "title": "Create your account",
       "haveAccount": "Already have an account? <link>Sign in</link>",
@@ -99,8 +107,21 @@
       "firstName": "First name",
       "lastName": "Last name",
       "companyName": "Company name",
-      "companySlug": "Company short name (in addresses)",
-      "companySlugHint": "Lower-case letters, digits and hyphens only",
+      "companyNameHelp": "As your customers know it. You can change it later.",
+      "stepOf": "Step {step} of {total}",
+      "steps": {
+        "plan": "Package",
+        "account": "Your account",
+        "company": "Your company"
+      },
+      "stepsLabel": "Signup steps",
+      "planIntro": "Choose what suits you now. You can change package later.",
+      "accountIntro": "You sign in with this email address and password.",
+      "companyIntro": "Last step: the company the account is for.",
+      "planMissing": "Choose a package to continue",
+      "next": "Continue",
+      "back": "Back",
+      "stepDone": "done",
       "submit": "Create account",
       "creating": "Creating your account…",
       "thanksTitle": "Thanks for signing up",

@@ -1,39 +1,6 @@
 {
   "_about": "Screens not yet moved to components/ui and the theme (docs/design/ui-rules.md → The check). Counts may only go down: lower or remove an entry when a screen moves; never add one.",
   "files": {
-    "src/app/(auth)/accept-invite/page.tsx": {
-      "field": 2,
-      "button": 1,
-      "colour": 23
-    },
-    "src/app/(auth)/connect-claude/page.tsx": {
-      "field": 1,
-      "button": 2,
-      "colour": 17
-    },
-    "src/app/(auth)/forgot-password/page.tsx": {
-      "field": 1,
-      "button": 1,
-      "colour": 22
-    },
-    "src/app/(auth)/login/page.tsx": {
-      "field": 2,
-      "button": 1,
-      "colour": 24
-    },
-    "src/app/(auth)/reset-password/page.tsx": {
-      "field": 2,
-      "button": 1,
-      "colour": 26
-    },
-    "src/app/(auth)/signup/page.tsx": {
-      "field": 8,
-      "button": 1,
-      "colour": 61
-    },
-    "src/app/(auth)/verify-email/page.tsx": {
-      "colour": 12
-    },
     "src/app/(dashboard)/chat/conversations/page.tsx": {
       "button": 1,
       "colour": 5
@@ -186,15 +153,6 @@
     "src/components/auth/EmailConfirmBanner.tsx": {
       "colour": 3
     },
-    "src/components/auth/LanguageSwitch.tsx": {
-      "button": 1,
-      "colour": 3
-    },
-    "src/components/auth/ResendConfirmation.tsx": {
-      "field": 1,
-      "button": 1,
-      "colour": 7
-    },
     "src/components/chat/ChatField.tsx": {
       "colour": 6
     },
@@ -281,12 +239,6 @@
       "colour": 8
     },
     "src/components/chat/chat-usage.ts": {
-      "colour": 3
-    },
-    "src/components/company/CompanyFooter.tsx": {
-      "colour": 3
-    },
-    "src/components/company/SignupTerms.tsx": {
       "colour": 3
     },
     "src/components/content-drafts/DraftChangesEditor.tsx": {

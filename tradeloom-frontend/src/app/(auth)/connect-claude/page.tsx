@@ -5,7 +5,13 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'use-intl';
 import { API_TOKEN_SCOPES, OAUTH_REFRESH_TOKEN_DAYS, scopesForPlan, toggleScope, type ApiTokenScope } from '@tradeloom/contracts';
 import { useAuth } from '@/contexts/AuthContext';
+import { Loader2 } from 'lucide-react';
+import { AuthCard, AuthNotice } from '@/components/auth/AuthCard';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Label } from '@/components/ui/label';
 import { oauthApi, ApiError } from '@/lib/api';
+import { cn } from '@/lib/cn';
 import type { OAuthClient } from '@/types';
 
 /**
@@ -99,65 +105,49 @@ function ConnectClaude() {
 
   const toggle = (scope: ApiTokenScope) => setScopes((current) => toggleScope(current, scope));
 
+  if (error) {
+    return (
+      <AuthNotice tone="error" title={t('cannotConnect')}>
+        <p>{error}</p>
+      </AuthNotice>
+    );
+  }
+  if (!client || !user) {
+    return (
+      <p role="status" className="flex items-center gap-2 self-center text-sm text-muted-foreground">
+        <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+        {tc('loading')}
+      </p>
+    );
+  }
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-md w-full space-y-6">
-        {error ? (
-          <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded">
-            <h1 className="text-lg font-medium">{t('cannotConnect')}</h1>
-            <p className="mt-2 text-sm">{error}</p>
+    <AuthCard title={t('title', { app: client.clientName })} description={t('asks', { app: client.clientName, email: user.email })}>
+      <fieldset className="flex flex-col gap-3">
+        <legend className="sr-only">{t('title', { app: client.clientName })}</legend>
+        {offered.map((scope) => (
+          <div key={scope} className={cn('flex items-start gap-3', scope === 'prices:draft' && 'ml-7')}>
+            <Checkbox
+              id={`scope-${scope}`}
+              className="mt-0.5"
+              checked={granted.includes(scope)}
+              disabled={scope === 'content:read'}
+              onCheckedChange={() => toggle(scope)}
+            />
+            <Label htmlFor={`scope-${scope}`} className="font-normal leading-snug">
+              {t(`scope.${scope}`)}
+            </Label>
           </div>
-        ) : !client || !user ? (
-          <p className="text-center text-sm text-gray-500">{tc('loading')}</p>
-        ) : (
-          <div className="bg-white shadow rounded-lg p-6 space-y-5">
-            <div>
-              <h1 className="text-2xl font-extrabold text-gray-900">{t('title', { app: client.clientName })}</h1>
-              <p className="mt-2 text-sm text-gray-600">
-                {t('asks', { app: client.clientName, email: user.email })}
-              </p>
-            </div>
-            <div className="space-y-3">
-              {offered.map((scope) => (
-                <label
-                  key={scope}
-                  className={`flex items-start gap-3 text-sm text-gray-800 ${scope === 'prices:draft' ? 'ml-6' : ''}`}
-                >
-                  <input
-                    type="checkbox"
-                    className="mt-0.5"
-                    checked={granted.includes(scope)}
-                    disabled={scope === 'content:read'}
-                    onChange={() => toggle(scope)}
-                  />
-                  <span>{t(`scope.${scope}`)}</span>
-                </label>
-              ))}
-            </div>
-            <p className="text-xs text-gray-500">
-              {t('rules', { days: OAUTH_REFRESH_TOKEN_DAYS })}
-            </p>
-            <div className="flex gap-3">
-              <button
-                type="button"
-                disabled={isSending}
-                onClick={() => void answer(true)}
-                className="flex-1 py-2 px-4 rounded-md text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50"
-              >
-                {t('allow')}
-              </button>
-              <button
-                type="button"
-                disabled={isSending}
-                onClick={() => void answer(false)}
-                className="flex-1 py-2 px-4 rounded-md text-sm font-medium text-gray-700 bg-white border border-gray-300 hover:bg-gray-50 disabled:opacity-50"
-              >
-                {t('deny')}
-              </button>
-            </div>
-          </div>
-        )}
+        ))}
+      </fieldset>
+      <p className="text-xs text-muted-foreground">{t('rules', { days: OAUTH_REFRESH_TOKEN_DAYS })}</p>
+      <div className="flex flex-col gap-3 sm:flex-row">
+        <Button className="sm:flex-1" size="lg" loading={isSending} onClick={() => void answer(true)}>
+          {t('allow')}
+        </Button>
+        <Button className="sm:flex-1" size="lg" variant="outline" disabled={isSending} onClick={() => void answer(false)}>
+          {t('deny')}
+        </Button>
       </div>
-    </div>
+    </AuthCard>
   );
 }

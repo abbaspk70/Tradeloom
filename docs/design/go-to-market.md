@@ -176,6 +176,15 @@ answer test on their data (paid, with the user's agreement).
       sees no prices. Only 5 of its 108 facts carry prices (the FAQ's "from 999 kr", water damage
       899 kr, the battery page's table per model). Reading it would need a browser that runs the
       page's scripts or a reader for that booking plugin; option C above covers it too.
+    - **Old prices read as a price range.** teknikpunkten.se shows each repair with its price
+      and the old price struck through (a `line-through` class, not `<del>`); the page reader
+      keeps both as plain text, so the bot answered "back glass 1 250 kr, up to 1 750 kr" where
+      the price is 1 250 kr. Fix: the page reader marks struck-through text (`<del>`, `<s>`,
+      `<strike>`, a `line-through` class) as the old price (small).
+    - **Model pages ranked after blog posts.** Its 76 model pages are in a custom sitemap
+      (`device-sitemap.xml`), which `orderDemoSitemaps` ranks after the 17 blog posts, so 49
+      models were left out (iPhone 11, 13 Pro, 14, 15 Pro Max, …). Fix: blog posts and guide
+      addresses last, other sitemaps before them (small; with the lagamobil item above).
 
 ### Soon after
 

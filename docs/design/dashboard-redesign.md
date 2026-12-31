@@ -1,6 +1,6 @@
 # Dashboard redesign
 
-**Status:** decided 2026-12-31, not built. The direction (the look) is still to be chosen from three mockups.
+**Status:** decided 2026-12-31, not built. Direction chosen the same day: A's look and home, B's signup (below).
 
 ## Problem
 
@@ -42,4 +42,20 @@ Three directions, each with the signup page and a chat-only shop's dashboard hom
 - **B, Lugn:** green-grey and pine, Albert Sans, a top menu of four items. Home is the setup path, with the current step open and a box to try the bot. Signup is three steps (plan, account, company), starting with plan cards.
 - **C, Signal:** navy sidebar and orange, Bricolage Grotesque headings. Home leads with the week's result and the latest conversation in full, ending in its lead. Signup is a large headline over one form.
 
-Proposed: A's home with B's signup. To be decided by the user, then shown in light and dark before building.
+**Chosen (2026-12-31): A's look and home, with B's signup in steps (plan, account, company) in A's colours**, mocked up in light and dark. The theme's starting values (to become shadcn/ui's CSS variables; contrast at least 4.5:1 for text):
+
+| Role | Light | Dark |
+|---|---|---|
+| Background | `#F5F6F8` | `#131A22` |
+| Surface (cards, sidebar) | `#FFFFFF` | `#1A232D` |
+| Line | `#E3E6EB` | `#2A3542` |
+| Field border | `#CBD1D9` | `#3A4757` |
+| Text | `#18202B` | `#E6EAEF` |
+| Muted text | `#5B6573` | `#9AA5B1` |
+| Accent (links, active item) | `#0E6E66` | `#6FDCCD` |
+| Accent background | `#E3F1EF` | `#173A37` |
+| Primary button / its text | `#0E6E66` / `#FFFFFF` | `#5ED3C4` / `#082A26` |
+| Attention (new leads) / its text | `#B45309` / `#FFFFFF` | `#F2A93B` / `#2A1A03` |
+| Booking label / its text | `#FCEFD9` / `#9A4A06` | `#3D2A10` / `#F7C483` |
+
+Typeface: Instrument Sans (400–700), self-hosted through `next/font`. Corners 8 px (fields, buttons), 12 px (cards). The sidebar keeps the screens a shop has; a chat-only shop's home is "Väntar på dig" first.

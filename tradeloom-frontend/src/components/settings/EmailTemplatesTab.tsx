@@ -1,291 +1,308 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { EMAIL_BODY_MAX_LENGTH, EMAIL_PLACEHOLDERS, EMAIL_SUBJECT_MAX_LENGTH } from '@tradeloom/contracts';
+import { useMemo, useRef, useState } from 'react';
+import { useForm } from 'react-hook-form';
 import { useTranslations } from 'use-intl';
 import {
-  EMAIL_BODY_MAX_LENGTH,
-  EMAIL_PLACEHOLDERS,
-  EMAIL_SUBJECT_MAX_LENGTH,
-  unknownPlaceholders,
-} from '@tradeloom/contracts';
-import { emailTemplateApi } from '@/lib/api';
-import type { EmailKind, EmailPreview, EmailTemplate } from '@/types';
-import { Button, Card, CardHeader } from '@/components/legacy';
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Form, FormError, FormField, FormItem } from '@/components/ui/form';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { LoadFailed } from '@/components/ui/load-failed';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Textarea } from '@/components/ui/textarea';
+import { toast } from '@/components/ui/toast';
 import { useLocaleTag } from '@/i18n/use-locale-tag';
-import { placeholderMessage } from './email-placeholders';
-
-const inputClass =
-  'block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm disabled:bg-gray-50 disabled:text-gray-600';
-
-const errorText = (err: unknown, fallback: string) => (err instanceof Error ? err.message : fallback);
+import { useLeaveGuard } from '@/lib/use-leave-guard';
+import type { EmailKind, EmailPreview, EmailTemplate } from '@/types';
+import { emailFormSchema, insertPlaceholder, placeholderMessage, type EmailForm } from './email-placeholders';
+import { useEmailPreview, useEmailTemplates, useSaveEmailTemplate } from './use-settings-tools';
 
 /**
- * The texts of the emails Tradeloom sends for the shop: one subject and text per email,
- * with placeholders. Tradeloom keeps the layout, the shop's name on top and the footer
- * (Business profile). Admins change them; everyone can preview.
+ * The texts of the emails Tradeloom sends for the shop: one subject and text per email, with
+ * placeholders. Tradeloom keeps the layout, the shop's name on top and the footer (Business).
+ * Admins change them; everyone can preview.
  */
-export function EmailTemplatesTab({
-  getToken,
-  canEdit,
-}: {
-  getToken: () => string | null;
+export function EmailTemplatesTab({ canEdit }: { canEdit: boolean }) {
+  const t = useTranslations('settings.emails');
+  const templates = useEmailTemplates();
+  const [chosen, setChosen] = useState<EmailKind | null>(null);
+  const list = templates.data;
+  const current = list?.find((template) => template.kind === chosen) ?? list?.[0];
+
+  return (
+    <Card className="max-w-3xl">
+      <CardHeader>
+        <CardTitle>{t('title')}</CardTitle>
+        <CardDescription>{t('description')}</CardDescription>
+      </CardHeader>
+      {templates.isError && !list ? (
+        <LoadFailed message={t('loadFailed')} onRetry={() => void templates.refetch()} />
+      ) : !list || !current ? (
+        <Skeleton className="h-[36rem]" aria-hidden="true" />
+      ) : (
+        // A new form for another email, and once a save or reset changes this one
+        <EmailEditor key={`${current.kind}-${current.updatedAt ?? 'default'}`} template={current} templates={list} onChoose={setChosen} canEdit={canEdit} />
+      )}
+    </Card>
+  );
+}
+
+interface EmailEditorProps {
+  template: EmailTemplate;
+  templates: EmailTemplate[];
+  onChoose: (kind: EmailKind) => void;
   canEdit: boolean;
-}) {
+}
+
+function EmailEditor({ template, templates, onChoose, canEdit }: EmailEditorProps) {
   const t = useTranslations('settings.emails');
   const tc = useTranslations('common');
   const locale = useLocaleTag();
-  const [templates, setTemplates] = useState<EmailTemplate[]>([]);
-  const [kind, setKind] = useState<EmailKind | null>(null);
-  const [form, setForm] = useState({ subject: '', body: '' });
-  const [preview, setPreview] = useState<EmailPreview | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [busy, setBusy] = useState<'save' | 'reset' | 'preview' | null>(null);
-  const [message, setMessage] = useState({ type: '', text: '' });
-  const bodyRef = useRef<HTMLTextAreaElement>(null);
+  const { kind } = template;
+  const schema = useMemo(() => emailFormSchema(kind, (names) => t('unknown', { names })), [kind, t]);
+  const form = useForm<EmailForm>({ resolver: zodResolver(schema), mode: 'onChange', defaultValues: { subject: template.subject, body: template.body } });
+  const save = useSaveEmailTemplate();
+  const preview = useEmailPreview();
+  const [shown, setShown] = useState<EmailPreview | null>(null);
+  const [leavingFor, setLeavingFor] = useState<EmailKind | null>(null);
+  const [resetting, setResetting] = useState(false);
+  const [error, setError] = useState('');
+  const bodyRef = useRef<HTMLTextAreaElement | null>(null);
+  const unsaved = form.formState.isDirty;
+  useLeaveGuard(unsaved);
 
-  const current = templates.find((template) => template.kind === kind) ?? null;
-  const isDirty = !!current && (form.subject !== current.subject || form.body !== current.body);
-  const unknown = kind ? unknownPlaceholders(kind, `${form.subject}\n${form.body}`) : [];
-
-  const show = (template: EmailTemplate) => {
-    setKind(template.kind);
-    setForm({ subject: template.subject, body: template.body });
-    setPreview(null);
+  const choose = (next: string) => {
+    if (next === kind) return;
+    if (unsaved) setLeavingFor(next as EmailKind);
+    else onChoose(next as EmailKind);
   };
 
-  useEffect(() => {
-    const token = getToken();
-    if (!token) return;
-    let cancelled = false;
-    emailTemplateApi
-      .getAll(token)
-      .then((list) => {
-        if (cancelled) return;
-        setTemplates(list);
-        if (list[0]) show(list[0]);
-      })
-      .catch((err: unknown) => {
-        if (!cancelled) setMessage({ type: 'error', text: errorText(err, t('loadFailed')) });
-      })
-      .finally(() => {
-        if (!cancelled) setIsLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [getToken, t]);
-
-  const choose = (template: EmailTemplate) => {
-    if (template.kind === kind) return;
-    if (isDirty && !window.confirm(t('confirmLeave'))) return;
-    setMessage({ type: '', text: '' });
-    show(template);
-  };
-
-  const replaceTemplate = (saved: EmailTemplate) => {
-    setTemplates((list) => list.map((template) => (template.kind === saved.kind ? saved : template)));
-    show(saved);
-  };
-
-  const run = async (action: 'save' | 'reset' | 'preview') => {
-    const token = getToken();
-    if (!token || !kind) return;
-    if (action === 'reset' && !window.confirm(t('confirmReset'))) {
-      return;
-    }
-    setBusy(action);
-    setMessage({ type: '', text: '' });
+  const submit = form.handleSubmit(async (values) => {
+    setError('');
     try {
-      if (action === 'preview') {
-        setPreview(await emailTemplateApi.preview(token, kind, form));
-      } else if (action === 'save') {
-        replaceTemplate(await emailTemplateApi.save(token, kind, form));
-        setMessage({ type: 'success', text: t('saved') });
-      } else {
-        replaceTemplate(await emailTemplateApi.reset(token, kind));
-        setMessage({ type: 'success', text: t('resetDone') });
-      }
+      // The saved text replaces the form (its key is the text's updatedAt)
+      await save.mutateAsync({ kind, data: values });
+      toast.success(t('saved'));
     } catch (err) {
-      setMessage({ type: 'error', text: errorText(err, t('failed')) });
-    } finally {
-      setBusy(null);
+      setError(err instanceof Error ? err.message : t('failed'));
     }
-  };
+  });
 
-  // A placeholder goes in at the cursor of the text
+  const showPreview = form.handleSubmit(async (values) => {
+    setError('');
+    try {
+      setShown(await preview.mutateAsync({ kind, data: values }));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t('failed'));
+    }
+  });
+
+  const reset = () =>
+    save.mutate(
+      { kind, data: null },
+      {
+        onSuccess: () => {
+          setResetting(false);
+          toast.success(t('resetDone'));
+        },
+        onError: (err) => toast.error(err instanceof Error ? err.message : t('failed')),
+      },
+    );
+
+  // A placeholder goes in at the text's cursor, which stays after it
   const insert = (name: string) => {
     const textarea = bodyRef.current;
-    const placeholder = `{${name}}`;
-    const start = textarea?.selectionStart ?? form.body.length;
-    const end = textarea?.selectionEnd ?? form.body.length;
-    setForm({ ...form, body: form.body.slice(0, start) + placeholder + form.body.slice(end) });
+    const body = form.getValues('body');
+    const next = insertPlaceholder(body, textarea?.selectionStart ?? body.length, textarea?.selectionEnd ?? body.length, name);
+    form.setValue('body', next.text, { shouldDirty: true, shouldValidate: true });
     requestAnimationFrame(() => {
       textarea?.focus();
-      textarea?.setSelectionRange(start + placeholder.length, start + placeholder.length);
+      textarea?.setSelectionRange(next.cursor, next.cursor);
     });
   };
 
+  const placeholders = Object.keys(EMAIL_PLACEHOLDERS[kind]);
+
   return (
-    <Card>
-      <CardHeader
-        title={t('title')}
-        description={t('description')}
-      />
-
-      {message.text && (
-        <div
-          className={`mb-4 px-4 py-3 rounded-lg text-sm ${
-            message.type === 'success'
-              ? 'bg-green-50 text-green-700 border border-green-200'
-              : 'bg-red-50 text-red-700 border border-red-200'
-          }`}
-        >
-          {message.text}
-        </div>
-      )}
-
-      {isLoading ? (
-        <p className="text-sm text-gray-500">{tc('loading')}</p>
-      ) : (
-        kind &&
-        current && (
-          <div className="space-y-4">
-            <div className="flex flex-wrap gap-2" role="tablist" aria-label={t('title')}>
-              {templates.map((template) => (
-                <button
-                  key={template.kind}
-                  type="button"
-                  role="tab"
-                  aria-selected={template.kind === kind}
-                  onClick={() => choose(template)}
-                  className={`px-3 py-1.5 text-sm rounded-lg border ${
-                    template.kind === kind
-                      ? 'bg-blue-50 border-blue-300 text-blue-700'
-                      : 'border-gray-300 text-gray-600 hover:bg-gray-50'
-                  }`}
-                >
-                  {t(`kinds.${template.kind}`)}
-                </button>
+    <div className="flex flex-col gap-5">
+      <div className="grid gap-1.5">
+        <Label htmlFor="email-kind">{t('chooseEmail')}</Label>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <Select value={kind} onValueChange={choose}>
+            <SelectTrigger id="email-kind" className="sm:w-80">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {templates.map((item) => (
+                <SelectItem key={item.kind} value={item.kind}>
+                  {t(`kinds.${item.kind}`)}
+                </SelectItem>
               ))}
-            </div>
+            </SelectContent>
+          </Select>
+          <p className="flex items-center gap-2 text-xs text-muted-foreground">
+            <Badge tone={template.isDefault ? 'neutral' : 'accent'}>{template.isDefault ? t('defaultBadge') : t('ownBadge')}</Badge>
+            {template.isDefault ? t('defaultText') : t('ownText', { time: template.updatedAt ? new Date(template.updatedAt).toLocaleString(locale) : '' })}
+          </p>
+        </div>
+      </div>
 
-            <p className="text-xs text-gray-500">
-              {current.isDefault
-                ? t('defaultText')
-                : t('ownText', { time: current.updatedAt ? new Date(current.updatedAt).toLocaleString(locale) : '' })}
-              {isDirty && ` ${t('unsaved')}`}
-            </p>
-
-            <div>
-              <label htmlFor="email-subject" className="block text-sm font-medium text-gray-700 mb-1">
-                {t('subject')}
-              </label>
-              <input
-                id="email-subject"
-                type="text"
-                maxLength={EMAIL_SUBJECT_MAX_LENGTH}
-                value={form.subject}
-                disabled={!canEdit}
-                onChange={(e) => setForm({ ...form, subject: e.target.value })}
-                className={inputClass}
-              />
-            </div>
-
-            <div>
-              <label htmlFor="email-body" className="block text-sm font-medium text-gray-700 mb-1">
-                {t('text')}
-              </label>
-              <textarea
-                id="email-body"
-                ref={bodyRef}
-                rows={16}
-                maxLength={EMAIL_BODY_MAX_LENGTH}
-                value={form.body}
-                disabled={!canEdit}
-                onChange={(e) => setForm({ ...form, body: e.target.value })}
-                className={`${inputClass} font-mono`}
-              />
-              <p className="mt-1 text-xs text-gray-500">
-                {t.rich('formatHint', {
-                  heading: '## ',
-                  one: '1.',
-                  two: '2.',
-                  bold: '**text**',
-                  code: (chunks) => <code>{chunks}</code>,
-                })}
-              </p>
-            </div>
-
-            <div>
-              <p className="text-sm font-medium text-gray-700 mb-1">{t('placeholders')}</p>
-              <div className="flex flex-wrap gap-2">
-                {Object.keys(EMAIL_PLACEHOLDERS[kind]).map((name) => (
-                  <button
-                    key={name}
-                    type="button"
-                    title={t(placeholderMessage(kind, name) as Parameters<typeof t>[0])}
-                    disabled={!canEdit}
-                    onClick={() => insert(name)}
-                    className="px-2 py-1 text-xs font-mono rounded border border-gray-300 bg-gray-50 text-gray-700 hover:bg-gray-100 disabled:cursor-default disabled:hover:bg-gray-50"
-                  >
-                    {`{${name}}`}
-                  </button>
-                ))}
-              </div>
-              <p className="mt-1 text-xs text-gray-500">
-                {canEdit ? t('placeholdersHintEdit') : t('placeholdersHint')}
-              </p>
-              {unknown.length > 0 && (
-                <p className="mt-1 text-sm text-red-600">
-                  {t('unknown', { names: unknown.map((name) => `{${name}}`).join(', ') })}
-                </p>
+      <Form {...form}>
+        <form onSubmit={submit} noValidate className="flex flex-col gap-5">
+          <fieldset disabled={!canEdit} className="flex flex-col gap-5">
+            <FormField
+              control={form.control}
+              name="subject"
+              render={({ field }) => (
+                <FormItem label={t('subject')}>
+                  <Input maxLength={EMAIL_SUBJECT_MAX_LENGTH} {...field} />
+                </FormItem>
               )}
-            </div>
-
-            <div className="flex flex-wrap gap-2 pt-2">
-              {canEdit && (
-                <Button
-                  onClick={() => run('save')}
-                  isLoading={busy === 'save'}
-                  disabled={busy !== null || !isDirty || unknown.length > 0}
+            />
+            <FormField
+              control={form.control}
+              name="body"
+              render={({ field }) => (
+                <FormItem
+                  label={t('text')}
+                  description={t.rich('formatHint', {
+                    heading: '## ',
+                    one: '1.',
+                    two: '2.',
+                    bold: '**text**',
+                    code: (chunks) => <code className="rounded bg-muted px-1 text-foreground">{chunks}</code>,
+                  })}
                 >
-                  {tc('save')}
-                </Button>
+                  <Textarea
+                    rows={16}
+                    maxLength={EMAIL_BODY_MAX_LENGTH}
+                    className="font-mono text-sm"
+                    {...field}
+                    ref={(element) => {
+                      field.ref(element);
+                      bodyRef.current = element;
+                    }}
+                  />
+                </FormItem>
               )}
-              <Button
-                variant="secondary"
-                onClick={() => run('preview')}
-                isLoading={busy === 'preview'}
-                disabled={busy !== null || unknown.length > 0}
-              >
-                {t('preview')}
+            />
+          </fieldset>
+
+          <section aria-labelledby="email-placeholders" className="flex flex-col gap-2">
+            <h3 id="email-placeholders" className="text-sm font-medium">
+              {t('placeholders')}
+            </h3>
+            <p className="text-xs text-muted-foreground">{canEdit ? t('placeholdersHintEdit') : t('placeholdersHint')}</p>
+            <ul className="grid gap-2 sm:grid-cols-2">
+              {placeholders.map((name) => (
+                <li key={name} className="flex items-start gap-2 text-sm">
+                  {canEdit ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="shrink-0 font-mono text-xs"
+                      aria-label={t('insertPlaceholder', { placeholder: `{${name}}` })}
+                      onClick={() => insert(name)}
+                    >
+                      {`{${name}}`}
+                    </Button>
+                  ) : (
+                    <code className="shrink-0 rounded bg-muted px-1.5 py-0.5 font-mono text-xs">{`{${name}}`}</code>
+                  )}
+                  <span className="pt-1 text-xs text-muted-foreground">{t(placeholderMessage(kind, name) as Parameters<typeof t>[0])}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <FormError>{error}</FormError>
+          <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-end">
+            {unsaved && <p className="text-sm text-muted-foreground sm:mr-auto">{t('unsaved')}</p>}
+            {canEdit && !template.isDefault && (
+              <Button type="button" variant="ghost" onClick={() => setResetting(true)}>
+                {t('reset')}
               </Button>
-              {canEdit && !current.isDefault && (
-                <Button
-                  variant="ghost"
-                  onClick={() => run('reset')}
-                  isLoading={busy === 'reset'}
-                  disabled={busy !== null}
-                >
-                  {t('reset')}
-                </Button>
-              )}
-            </div>
-            {!canEdit && <p className="text-sm text-gray-500">{t('adminsOnly')}</p>}
-
-            {preview && (
-              <div className="border border-gray-200 rounded-lg overflow-hidden">
-                <p className="px-4 py-2 text-sm bg-gray-50 border-b border-gray-200">
-                  <span className="text-gray-500">{t('subjectLabel')}</span> <span className="font-medium">{preview.subject}</span>
-                  <span className="ml-2 text-xs text-gray-500">{t('previewNote')}</span>
-                </p>
-                {/* sandbox: the email's HTML runs no script and opens nothing */}
-                <iframe title={t('previewTitle')} sandbox="" srcDoc={preview.html} className="w-full h-[820px] bg-white" />
-              </div>
+            )}
+            <Button type="button" variant="outline" loading={preview.isPending} onClick={() => void showPreview()}>
+              {t('preview')}
+            </Button>
+            {canEdit && (
+              <Button type="submit" loading={save.isPending && !resetting}>
+                {tc('save')}
+              </Button>
             )}
           </div>
-        )
+          {!canEdit && <p className="text-sm text-muted-foreground">{t('adminsOnly')}</p>}
+        </form>
+      </Form>
+
+      {shown && (
+        <section aria-labelledby="email-preview" className="overflow-hidden rounded-lg border border-border">
+          <div className="flex flex-wrap items-baseline gap-x-2 border-b border-border bg-muted px-4 py-2 text-sm">
+            <h3 id="email-preview" className="sr-only">
+              {t('previewTitle')}
+            </h3>
+            <span className="text-muted-foreground">{t('subjectLabel')}</span>
+            <span className="font-medium">{shown.subject}</span>
+            <span className="text-xs text-muted-foreground">{t('previewNote')}</span>
+          </div>
+          {/* sandbox: the email's HTML runs no script and opens nothing; it brings its own background */}
+          <iframe title={t('previewTitle')} sandbox="" srcDoc={shown.html} className="h-[820px] w-full" />
+        </section>
       )}
-    </Card>
+
+      <AlertDialog open={leavingFor !== null} onOpenChange={(open) => !open && setLeavingFor(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t('leaveTitle')}</AlertDialogTitle>
+            <AlertDialogDescription>{t('confirmLeave')}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t('stay')}</AlertDialogCancel>
+            <AlertDialogAction destructive onClick={() => leavingFor && onChoose(leavingFor)}>
+              {t('leave')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={resetting} onOpenChange={(open) => !save.isPending && setResetting(open)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t('resetTitle')}</AlertDialogTitle>
+            <AlertDialogDescription>{t('confirmReset')}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={save.isPending}>{tc('cancel')}</AlertDialogCancel>
+            <AlertDialogAction
+              destructive
+              disabled={save.isPending}
+              onClick={(event) => {
+                event.preventDefault();
+                reset();
+              }}
+            >
+              {t('reset')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
   );
 }

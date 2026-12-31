@@ -1,61 +1,79 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import { ImageOff, RefreshCw, Trash2 } from 'lucide-react';
+import { useState } from 'react';
 import { useTranslations } from 'use-intl';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { Button } from '@/components/ui/button';
+import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
+import { EmptyState } from '@/components/ui/empty-state';
+import { Label } from '@/components/ui/label';
+import { LoadFailed } from '@/components/ui/load-failed';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Thumbnail } from '@/components/ui/thumbnail';
+import { toast } from '@/components/ui/toast';
 import { useLocaleTag } from '@/i18n/use-locale-tag';
-import type { DeleteUnusedStoredImagesResult, UnusedStoredImages } from '@tradeloom/contracts';
-import { imageApi } from '@/lib/api';
-import { Button, Card, CardHeader, Thumbnail } from '@/components/legacy';
-
-// The API deletes up to 100 images per request
-const DELETE_CHUNK = 100;
-
-const kilobytes = (bytes: number) => `${Math.max(1, Math.round(bytes / 1024))} kB`;
+import type { UnusedStoredImages } from '@tradeloom/contracts';
+import { useDeleteUnusedImages, useUnusedImages } from './use-settings-tools';
 
 /**
- * Images in the shop's image storage (Cloudinary) that no entity, page, node group
- * or service type uses: uploads in forms that were cancelled, images replaced before
- * they were removed automatically. Nothing is deleted until the user selects images
- * and confirms; the store keeps its own copies, so it is not affected.
+ * Images in the shop's image storage (Cloudinary) that no entity, page, node group or service
+ * type uses: uploads in forms that were cancelled, images replaced before they were removed
+ * automatically. Nothing is deleted until an admin selects images and confirms; the store keeps
+ * its own copies, so it is not affected. Staff see the list (the gateway lets only admins delete).
  */
-export function ImageStorageTab({ getToken }: { getToken: () => string | null }) {
+export function ImageStorageTab({ canEdit }: { canEdit: boolean }) {
   const t = useTranslations('settings.images');
-  const tc = useTranslations('common');
+  const report = useUnusedImages();
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{t('title')}</CardTitle>
+        <Button size="sm" variant="outline" loading={report.isFetching} onClick={() => void report.refetch()}>
+          <RefreshCw aria-hidden="true" />
+          {t('refresh')}
+        </Button>
+        <CardDescription>{t('description')}</CardDescription>
+      </CardHeader>
+      {report.isError && !report.data ? (
+        <LoadFailed message={t('loadFailed')} onRetry={() => void report.refetch()} />
+      ) : !report.data ? (
+        <Skeleton className="h-48" aria-hidden="true" />
+      ) : report.data.images.length === 0 ? (
+        <EmptyState icon={ImageOff} title={t('noneTitle')}>
+          {t('inUseText', { count: report.data.inUse })}
+          {report.data.recent > 0 && ` ${t('recentNotOffered', { count: report.data.recent })}`}
+        </EmptyState>
+      ) : (
+        // A new list (after a delete or Refresh) starts with nothing selected
+        <ImageList key={report.dataUpdatedAt} report={report.data} canEdit={canEdit} />
+      )}
+    </Card>
+  );
+}
+
+function ImageList({ report, canEdit }: { report: UnusedStoredImages; canEdit: boolean }) {
+  const t = useTranslations('settings.images');
   const locale = useLocaleTag();
-  const [report, setReport] = useState<UnusedStoredImages | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [reload, setReload] = useState(0);
-  const [loadedKey, setLoadedKey] = useState(-1);
-  const [error, setError] = useState('');
-  const [isDeleting, setIsDeleting] = useState(false);
-  const [result, setResult] = useState<DeleteUnusedStoredImagesResult | null>(null);
-  const isLoading = loadedKey !== reload;
-
-  useEffect(() => {
-    const token = getToken();
-    if (!token) return;
-    let cancelled = false;
-    imageApi
-      .unusedStored(token)
-      .then((data) => {
-        if (cancelled) return;
-        setReport(data);
-        setSelected(new Set());
-        setError('');
-      })
-      .catch((err: unknown) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : t('loadFailed'));
-      })
-      .finally(() => {
-        if (!cancelled) setLoadedKey(reload);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [getToken, reload, t]);
-
-  const images = report?.images ?? [];
+  const [asking, setAsking] = useState(false);
+  const remove = useDeleteUnusedImages();
+  const { images } = report;
+  const kilobytes = (bytes: number) => t('kilobytes', { size: Math.max(1, Math.round(bytes / 1024)).toLocaleString(locale) });
   const selectedBytes = images.filter((image) => selected.has(image.publicId)).reduce((sum, image) => sum + image.bytes, 0);
+  const allSelected = selected.size === images.length;
+
   const toggle = (publicId: string) =>
     setSelected((current) => {
       const next = new Set(current);
@@ -64,94 +82,88 @@ export function ImageStorageTab({ getToken }: { getToken: () => string | null })
       return next;
     });
 
-  const deleteSelected = async () => {
-    const token = getToken();
-    const ids = [...selected];
-    if (!token || ids.length === 0) return;
-    if (!window.confirm(t('confirmDelete', { count: ids.length }))) {
-      return;
-    }
-    setIsDeleting(true);
-    setError('');
-    const total: DeleteUnusedStoredImagesResult = { deleted: 0, skipped: 0, failed: [] };
-    try {
-      for (let start = 0; start < ids.length; start += DELETE_CHUNK) {
-        const part = await imageApi.deleteUnusedStored(token, ids.slice(start, start + DELETE_CHUNK));
-        total.deleted += part.deleted;
-        total.skipped += part.skipped;
-        total.failed.push(...part.failed);
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : t('deleteFailed'));
-    } finally {
-      setResult(total);
-      setIsDeleting(false);
-      setReload((n) => n + 1);
-    }
-  };
+  const deleteSelected = () =>
+    remove.mutate([...selected], {
+      onSuccess: (result) => {
+        setAsking(false);
+        toast.success(result.skipped ? t('deletedSkipped', { count: result.deleted, skipped: result.skipped }) : t('deletedCount', { count: result.deleted }));
+        if (result.failed.length) toast.error(t('failedCount', { count: result.failed.length }));
+      },
+      onError: (error) => toast.error(error instanceof Error ? error.message : t('deleteFailed')),
+    });
+
+  const counts = (
+    <>
+      {t('counts', { unused: images.length, inUse: report.inUse })}
+      {report.recent > 0 && t('recentShort', { count: report.recent })}
+    </>
+  );
 
   return (
-    <Card>
-      <CardHeader
-        title={t('title')}
-        description={t('description')}
-        actions={
-          <Button variant="secondary" onClick={() => setReload((n) => n + 1)} disabled={isLoading}>
-            {t('refresh')}
-          </Button>
-        }
-      />
-      <div className="space-y-4">
-        {error && <p className="text-sm text-red-600">{error}</p>}
-        {result && (
-          <p className="text-sm text-gray-700">
-            {t('deleted', { count: result.deleted })}
-            {result.skipped > 0 && t('skipped', { count: result.skipped })}
-            {result.failed.length > 0 &&
-              t('failed', { count: result.failed.length, list: result.failed.map((f) => `${f.publicId} (${f.error})`).join('; ') })}
-            .
-          </p>
-        )}
-        {isLoading && !report ? (
-          <p className="text-sm text-gray-500">{tc('loading')}</p>
-        ) : !report ? null : images.length === 0 ? (
-          <p className="text-sm text-gray-500">
-            {t('noneUnused', { inUse: report.inUse })}
-            {report.recent > 0 && t('recentNotOffered', { count: report.recent })}
-          </p>
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        {canEdit ? (
+          <div className="flex items-center gap-2">
+            <Checkbox
+              id="unused-images-all"
+              checked={allSelected ? true : selected.size ? 'indeterminate' : false}
+              onCheckedChange={() => setSelected(allSelected ? new Set() : new Set(images.map((image) => image.publicId)))}
+            />
+            <Label htmlFor="unused-images-all" className="font-normal">
+              {t('selectAll')} <span className="text-muted-foreground">({counts})</span>
+            </Label>
+          </div>
         ) : (
-          <>
-            <div className="flex items-center justify-between text-sm">
-              <label className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={selected.size === images.length}
-                  onChange={(e) => setSelected(e.target.checked ? new Set(images.map((i) => i.publicId)) : new Set())}
-                />
-                {t('counts', { unused: images.length, inUse: report.inUse })}
-                {report.recent > 0 && t('recentShort', { count: report.recent })}
-              </label>
-              <Button variant="danger" onClick={deleteSelected} disabled={selected.size === 0 || isDeleting}>
-                {isDeleting ? t('deleting') : selected.size ? t('deleteSize', { count: selected.size, size: kilobytes(selectedBytes) }) : t('deleteNone')}
-              </Button>
-            </div>
-            <ul className="divide-y divide-gray-200 border border-gray-200 rounded-lg max-h-[32rem] overflow-y-auto">
-              {images.map((image) => (
-                <li key={image.publicId} className="px-4 py-2 flex items-center gap-3 text-sm">
-                  <input type="checkbox" checked={selected.has(image.publicId)} onChange={() => toggle(image.publicId)} />
-                  <Thumbnail src={image.url} alt="" size={32} className="w-8 h-8 rounded object-cover bg-gray-100" />
-                  <a href={image.url} target="_blank" rel="noopener noreferrer" className="truncate text-blue-700 hover:underline">
-                    {image.publicId.split('/').slice(1).join('/')}
-                  </a>
-                  <span className="ml-auto shrink-0 text-xs text-gray-500">
-                    {kilobytes(image.bytes)} · {new Date(image.createdAt).toLocaleDateString(locale)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </>
+          <p className="text-sm text-muted-foreground">{counts}</p>
+        )}
+        {canEdit && (
+          <Button variant="destructive" size="sm" disabled={selected.size === 0} onClick={() => setAsking(true)}>
+            <Trash2 aria-hidden="true" />
+            {selected.size ? t('deleteSize', { count: selected.size, size: kilobytes(selectedBytes) }) : t('deleteSelected')}
+          </Button>
         )}
       </div>
-    </Card>
+      <ul className="max-h-[32rem] divide-y divide-border overflow-y-auto rounded-lg border border-border">
+        {images.map((image) => {
+          const name = image.publicId.split('/').slice(1).join('/');
+          const id = `unused-image-${image.publicId}`;
+          return (
+            <li key={image.publicId} className="flex items-center gap-3 px-3 py-2 text-sm">
+              {canEdit && <Checkbox id={id} checked={selected.has(image.publicId)} onCheckedChange={() => toggle(image.publicId)} aria-label={t('selectImage', { name })} />}
+              <Thumbnail src={image.url} alt="" size={32} className="size-8 shrink-0 rounded object-cover" />
+              <a href={image.url} target="_blank" rel="noopener noreferrer" className="min-w-0 truncate text-accent-foreground underline-offset-4 hover:underline">
+                {name}
+              </a>
+              <span className="ml-auto shrink-0 text-xs text-muted-foreground">
+                {kilobytes(image.bytes)}, {new Date(image.createdAt).toLocaleDateString(locale)}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      {!canEdit && <p className="text-sm text-muted-foreground">{t('adminsOnly')}</p>}
+
+      <AlertDialog open={asking} onOpenChange={(open) => !remove.isPending && setAsking(open)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t('deleteTitle')}</AlertDialogTitle>
+            <AlertDialogDescription>{t('confirmDelete', { count: selected.size })}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={remove.isPending}>{t('keep')}</AlertDialogCancel>
+            <AlertDialogAction
+              destructive
+              disabled={remove.isPending}
+              onClick={(event) => {
+                event.preventDefault();
+                deleteSelected();
+              }}
+            >
+              {t('deleteCount', { count: selected.size })}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
   );
 }

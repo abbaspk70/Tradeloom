@@ -9,7 +9,6 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { TabsContent } from '@/components/ui/tabs';
 import { useViewer } from '@/components/frame/use-frame-data';
-import { useAuth } from '@/contexts/AuthContext';
 import { cn } from '@/lib/cn';
 import { can, type Action } from '@/lib/permissions';
 import { useListState } from '@/lib/use-list-state';
@@ -56,7 +55,6 @@ function tabLabel(id: TabId, isAdmin: boolean): keyof Messages['settings']['tabs
  */
 export function SettingsScreen() {
   const t = useTranslations('settings');
-  const { getToken } = useAuth();
   const viewer = useViewer();
   const isAdmin = !!viewer && can(viewer, 'settings.edit');
   const { state, change } = useListState(SETTINGS_SCREEN);
@@ -117,7 +115,7 @@ export function SettingsScreen() {
         <div className="min-w-0">
           {tabs.map((id) => (
             <TabsContent key={id} value={id} forceMount hidden={id !== tab}>
-              {opened.has(id) && <TabPanel id={id} isAdmin={isAdmin} getToken={getToken} returned={returned} />}
+              {opened.has(id) && <TabPanel id={id} isAdmin={isAdmin} returned={returned} />}
             </TabsContent>
           ))}
         </div>
@@ -152,12 +150,10 @@ function TabGroup({ title, ids, label }: { title: string; ids: TabId[]; label: (
 function TabPanel({
   id,
   isAdmin,
-  getToken,
   returned,
 }: {
   id: TabId;
   isAdmin: boolean;
-  getToken: () => string | null;
   returned: { checkout: boolean; pack: boolean };
 }) {
   switch (id) {
@@ -175,12 +171,11 @@ function TabPanel({
       return <LocationsTab canEdit={isAdmin} />;
     case 'content-guidelines':
       return <ContentGuidelinesTab canEdit={isAdmin} />;
-    // Not moved yet (dashboard-redesign.md step 4f, part 3): the token and their own errors
     case 'emails':
-      return <EmailTemplatesTab getToken={getToken} canEdit={isAdmin} />;
+      return <EmailTemplatesTab canEdit={isAdmin} />;
     case 'images':
-      return <ImageStorageTab getToken={getToken} />;
+      return <ImageStorageTab canEdit={isAdmin} />;
     case 'api-tokens':
-      return <ApiTokensTab getToken={getToken} mine={!isAdmin} />;
+      return <ApiTokensTab mine={!isAdmin} />;
   }
 }

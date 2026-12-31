@@ -1,7 +1,16 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import {
+  ApiTokenListSchema,
+  ApiTokenSchema,
   BillingRedirectSchema,
+  CreatedApiTokenSchema,
+  DeleteUnusedStoredImagesResultSchema,
+  EmailPreviewSchema,
+  EmailTemplateListSchema,
+  EmailTemplateSchema,
+  SaveEmailTemplateSchema,
+  UnusedStoredImagesSchema,
   BusinessProfileSchema,
   ContentGuidelinesSchema,
   SaveBusinessProfileSchema,
@@ -14,7 +23,9 @@ import {
   TeamMemberSchema,
   TeamSchema,
   UserResponseSchema,
+  type ApiToken,
   type BusinessProfile,
+  type EmailTemplate,
   type ShopBilling,
   type ShopLocation,
   type TeamInvite,
@@ -24,8 +35,9 @@ import { apiErrorBody, fakeApi, type FakeRoute, type FakeShop } from './fake-api
 
 // Settings, part 1 (docs/design/dashboard-redesign.md → Order, step 4f) against the fake API:
 // the tab in the address and grouped beside the page (a list on a phone), Team and Billing for
-// admins only, Profile, Security, Team and Billing on the new components, and axe in Swedish
-// and English. /settings stays light until its other tabs have moved.
+// admins only, every tab on the new components (Business, Locations and Content guidelines in
+// part 2; Emails, Image storage and API tokens in part 3), Staff reading what only admins change,
+// and axe in Swedish and English, light and dark.
 
 const ADMIN: FakeShop = { user: { role: 'TENANT_ADMIN', features: ['chat'] } };
 const STAFF: FakeShop = { user: { role: 'USER', features: ['chat'], isOwner: false } };
@@ -263,13 +275,116 @@ function shopApi(options: { profile?: BusinessProfile | null; locations?: ShopLo
   return routes;
 }
 
-async function open(page: Page, path: string, options: { shop?: FakeShop; routes?: Record<string, FakeRoute>; language?: 'sv' | 'en' } = {}) {
+const EMAILS: EmailTemplate[] = EmailTemplateListSchema.parse([
+  { kind: 'trade_in_request_received', subject: 'Vi har tagit emot ärende {number}', body: 'Hej {first_name}!\n\nTack för din förfrågan.', isDefault: true, updatedAt: null },
+  { kind: 'chat_lead_received', subject: 'Tack, {lead_name}', body: 'Vi hör av oss snart.', isDefault: false, updatedAt: '2026-12-20T09:00:00.000Z' },
+]);
+
+/** The email texts over a list the tests change */
+function emailApi() {
+  let emails = EMAILS.map((row) => ({ ...row }));
+  const saved = (kind: string, row: Partial<EmailTemplate>) => {
+    emails = emails.map((current) => (current.kind === kind ? EmailTemplateSchema.parse({ ...current, ...row }) : current));
+    return { body: emails.find((current) => current.kind === kind) };
+  };
+  const routes: Record<string, FakeRoute> = {
+    'GET /email-templates': () => ({ body: emails }),
+    'PUT /email-templates/trade_in_request_received': (body) =>
+      saved('trade_in_request_received', { ...SaveEmailTemplateSchema.parse(body), isDefault: false, updatedAt: '2026-12-31T10:00:00.000Z' }),
+    'DELETE /email-templates/chat_lead_received': () => saved('chat_lead_received', { subject: 'Tack för din förfrågan', body: 'Standard.', isDefault: true, updatedAt: null }),
+    'POST /email-templates/trade_in_request_received/preview': (body) => {
+      const { subject } = SaveEmailTemplateSchema.parse(body);
+      return { body: EmailPreviewSchema.parse({ subject: subject.replace('{number}', '1001'), html: '<body style="background:#f5f5f5"><p>Hej Anna!</p></body>', text: 'Hej Anna!' }) };
+    },
+  };
+  return routes;
+}
+
+const IMAGE_HOST = 'https://images.example.test';
+const UNUSED = UnusedStoredImagesSchema.parse({
+  images: [
+    { publicId: 'tenant-e2e/old-banner', url: `${IMAGE_HOST}/old-banner.png`, createdAt: '2026-12-01T10:00:00.000Z', bytes: 204_800 },
+    { publicId: 'tenant-e2e/cancelled-upload', url: `${IMAGE_HOST}/cancelled-upload.png`, createdAt: '2026-12-10T10:00:00.000Z', bytes: 51_200 },
+  ],
+  inUse: 12,
+  recent: 1,
+});
+
+/** The unused images: a delete removes the chosen ones */
+function imageApi(report = UNUSED) {
+  let images = report.images;
+  const routes: Record<string, FakeRoute> = {
+    'GET /images/unused': () => ({ body: UnusedStoredImagesSchema.parse({ ...report, images }) }),
+    'POST /images/unused/delete': (body) => {
+      const { publicIds } = body as { publicIds: string[] };
+      images = images.filter((image) => !publicIds.includes(image.publicId));
+      return { body: DeleteUnusedStoredImagesResultSchema.parse({ deleted: publicIds.length, skipped: 0, failed: [] }) };
+    },
+  };
+  return routes;
+}
+
+const apiToken = (fields: Partial<ApiToken> & Pick<ApiToken, 'id' | 'name'>): ApiToken =>
+  ApiTokenSchema.parse({
+    prefix: `tl_pat_${fields.id}`,
+    scopes: ['content:read'],
+    expiresAt: '2099-01-30T10:00:00.000Z',
+    lastUsedAt: null,
+    revokedAt: null,
+    createdAt: '2026-12-01T10:00:00.000Z',
+    tenantId: 'tenant-e2e',
+    userId: 'user-e2e',
+    oauthClientId: null,
+    refreshExpiresAt: null,
+    ...fields,
+  });
+
+const TOKENS: ApiToken[] = [
+  apiToken({ id: 'tok1', name: 'Innehållsassistenten', scopes: ['content:read', 'chat:draft'], lastUsedAt: '2026-12-30T10:00:00.000Z' }),
+  apiToken({ id: 'tok2', name: 'Gammal dator', expiresAt: '2026-12-01T10:00:00.000Z' }),
+];
+
+/** The tokens: the shop's (admins) and the person's own (mine) */
+function tokenApi(tokens = TOKENS) {
+  let list = tokens.map((row) => ({ ...row }));
+  const revoke = (id: string) => {
+    list = list.map((row) => (row.id === id ? { ...row, revokedAt: '2026-12-31T10:00:00.000Z' } : row));
+    return { body: SuccessResponseSchema.parse({ success: true }) };
+  };
+  const routes: Record<string, FakeRoute> = {
+    'GET /auth/api-tokens': () => ({ body: ApiTokenListSchema.parse(list) }),
+    'GET /auth/api-tokens/mine': () => ({ body: ApiTokenListSchema.parse(list) }),
+    'POST /auth/api-tokens': (body) => {
+      const data = body as Pick<ApiToken, 'name' | 'scopes'>;
+      const created = apiToken({ id: 'tok3', name: data.name, scopes: data.scopes });
+      list = [created, ...list];
+      return { body: CreatedApiTokenSchema.parse({ token: 'tl_pat_tok3_secret-value', apiToken: created }) };
+    },
+    'DELETE /auth/api-tokens/tok1': () => revoke('tok1'),
+    'DELETE /auth/api-tokens/mine/tok1': () => revoke('tok1'),
+  };
+  return routes;
+}
+
+async function open(page: Page, path: string, options: { shop?: FakeShop; routes?: Record<string, FakeRoute>; language?: 'sv' | 'en'; theme?: 'light' | 'dark' } = {}) {
   const problems: string[] = [];
   page.on('console', (message) => {
     if (message.type() === 'error' && !message.text().startsWith('Failed to load resource')) problems.push(message.text());
   });
   page.on('pageerror', (error) => problems.push(error.message));
-  const api = await fakeApi(page, options.shop ?? ADMIN, { ...profileApi, ...shopApi(), ...teamApi(), ...billingApi(TRIAL), ...options.routes });
+  const api = await fakeApi(page, options.shop ?? ADMIN, {
+    ...profileApi,
+    ...shopApi(),
+    ...teamApi(),
+    ...billingApi(TRIAL),
+    ...emailApi(),
+    ...imageApi(),
+    ...tokenApi(),
+    ...options.routes,
+  });
+  // The image storage's thumbnails, without the network
+  await page.route(`${IMAGE_HOST}/**`, (route) => route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"/>' }));
+  await page.emulateMedia({ colorScheme: options.theme ?? 'light' });
   await page.context().addCookies([{ name: 'tl_lang', value: options.language ?? 'sv', url: 'http://127.0.0.1:4010' }]);
   await page.goto(path);
   await expect(page.locator('h1')).toBeVisible();
@@ -590,6 +705,162 @@ test('Content guidelines: counts the characters, checks the limits, saves number
   await expect(page.getByText('11 / 20 000 tecken · sparade', { exact: false })).toBeVisible();
 });
 
+test('Emails: choose an email, add a placeholder at the cursor, refuse an unknown one, save and preview', async ({ page }) => {
+  const { sent, problems } = await open(page, '/settings?tab=emails');
+  const body = page.getByLabel('Text', { exact: true });
+  await expect(page.getByLabel('Ämne')).toHaveValue('Vi har tagit emot ärende {number}');
+  await expect(page.locator('#main').getByText('Standardtext', { exact: true })).toBeVisible();
+  await expect(page.getByText('Ärendenumret, t.ex. 1001')).toBeVisible();
+
+  await body.fill('Hej !');
+  await body.evaluate((element: HTMLTextAreaElement) => element.setSelectionRange(4, 4));
+  await page.getByRole('button', { name: 'Lägg till {first_name} i texten' }).click();
+  await expect(body).toHaveValue('Hej {first_name}!');
+  await expect(page.getByText('Ändringar som inte är sparade.')).toBeVisible();
+
+  await body.fill('Hej {lead_name}');
+  await expect(page.getByText('Det här mejlet har inte {lead_name}; det kan inte sparas så här.')).toBeVisible();
+  await page.getByRole('button', { name: 'Spara', exact: true }).click();
+  expect(sent.some((request) => request.route.startsWith('PUT /email-templates'))).toBe(false);
+
+  await body.fill('Hej {first_name}, tack!');
+  await page.getByRole('button', { name: 'Förhandsvisa' }).click();
+  await expect(page.getByText('Vi har tagit emot ärende 1001')).toBeVisible();
+  // Read from its attribute: a script looking inside the sandboxed frame would be refused
+  await expect(page.locator('iframe[title="Förhandsvisning av mejlet"]')).toHaveAttribute('srcdoc', /Hej Anna!/);
+
+  await page.getByRole('button', { name: 'Spara', exact: true }).click();
+  await expect(toast(page, 'Texten är sparad; nästa mejl använder den')).toBeVisible();
+  expect(sent.find((request) => request.route === 'PUT /email-templates/trade_in_request_received')?.body).toEqual({
+    subject: 'Vi har tagit emot ärende {number}',
+    body: 'Hej {first_name}, tack!',
+  });
+  await expect(page.locator('#main').getByText('Egen text', { exact: true })).toBeVisible();
+  expect(problems).toEqual([]);
+});
+
+test('Emails: leaving unsaved changes and going back to the default text both ask first', async ({ page }) => {
+  const { sent } = await open(page, '/settings?tab=emails');
+  await page.getByLabel('Ämne').fill('Ändrat ämne');
+  await page.getByRole('combobox', { name: 'Mejl' }).click();
+  await page.getByRole('option', { name: 'Chatt: bekräftelse till besökaren' }).click();
+  const question = page.getByRole('alertdialog');
+  await expect(question.getByRole('heading', { name: 'Lämna det här mejlet?' })).toBeVisible();
+  await question.getByRole('button', { name: 'Stanna kvar' }).click();
+  await expect(page.getByLabel('Ämne')).toHaveValue('Ändrat ämne');
+
+  await page.getByRole('combobox', { name: 'Mejl' }).click();
+  await page.getByRole('option', { name: 'Chatt: bekräftelse till besökaren' }).click();
+  await question.getByRole('button', { name: 'Lämna utan att spara' }).click();
+  await expect(page.getByLabel('Ämne')).toHaveValue('Tack, {lead_name}');
+
+  await page.getByRole('button', { name: 'Återställ standardtexten' }).click();
+  await expect(question.getByRole('heading', { name: 'Använda standardtexten?' })).toBeVisible();
+  await question.getByRole('button', { name: 'Återställ standardtexten' }).click();
+  await expect(toast(page, 'Tillbaka till standardtexten')).toBeVisible();
+  expect(sent.some((request) => request.route === 'DELETE /email-templates/chat_lead_received')).toBe(true);
+  await expect(page.getByLabel('Ämne')).toHaveValue('Tack för din förfrågan');
+  await expect(page.getByRole('button', { name: 'Återställ standardtexten' })).toHaveCount(0);
+});
+
+test('Image storage: select images and delete them after a question', async ({ page }) => {
+  const { sent, problems } = await open(page, '/settings?tab=images');
+  await expect(page.getByRole('link', { name: 'old-banner' })).toBeVisible();
+  await expect(page.getByText('2 oanvända, 12 används, 1 från det senaste dygnet visas inte än')).toBeVisible();
+  await page.getByRole('checkbox', { name: 'Välj old-banner' }).click();
+  await page.getByRole('button', { name: 'Ta bort 1 (200 kB)' }).click();
+  const question = page.getByRole('alertdialog');
+  await expect(question.getByText('1 bild tas bort från din bildlagring.', { exact: false })).toBeVisible();
+  await question.getByRole('button', { name: 'Ta bort 1 bild' }).click();
+  await expect(toast(page, '1 bild borttagen')).toBeVisible();
+  expect(sent.find((request) => request.route === 'POST /images/unused/delete')?.body).toEqual({ publicIds: ['tenant-e2e/old-banner'] });
+  await expect(page.getByRole('link', { name: 'old-banner' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Ta bort valda' })).toBeDisabled();
+  expect(problems).toEqual([]);
+});
+
+test('Image storage: none unused says how many are in use', async ({ page }) => {
+  await open(page, '/settings?tab=images', { routes: imageApi(UnusedStoredImagesSchema.parse({ images: [], inUse: 12, recent: 0 })) });
+  await expect(page.getByText('Inga oanvända bilder')).toBeVisible();
+  await expect(page.getByText('12 sparade bilder används.')).toBeVisible();
+});
+
+test('API tokens: the state as a badge, a new token shown once with Copy, revoke after a question', async ({ page, context, isMobile }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  const { sent, problems } = await open(page, '/settings?tab=api-tokens');
+  const table = page.locator('#main table');
+  await expect(table.getByText('Innehållsassistenten')).toBeVisible();
+  await expect(table.getByText('Aktiv', { exact: true })).toBeVisible();
+  await expect(table.getByText('Utgången', { exact: true })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Ny nyckel' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Upphör efter (dagar)').fill('120');
+  await dialog.getByRole('button', { name: 'Skapa nyckel' }).click();
+  await expect(dialog.getByLabel('Namn')).toHaveAttribute('aria-invalid', 'true');
+  expect(sent.some((request) => request.route === 'POST /auth/api-tokens')).toBe(false);
+  await dialog.getByLabel('Namn').fill('Min dator');
+  await dialog.getByLabel('Upphör efter (dagar)').fill('14');
+  await dialog.getByRole('button', { name: 'Skapa nyckel' }).click();
+  await expect(dialog.getByRole('heading', { name: 'Din nya nyckel' })).toBeVisible();
+  await expect(dialog.getByLabel('Nyckel')).toHaveValue('tl_pat_tok3_secret-value');
+  expect(sent.find((request) => request.route === 'POST /auth/api-tokens')?.body).toEqual({ name: 'Min dator', scopes: ['content:read'], expiresInDays: 14 });
+  await dialog.getByRole('button', { name: 'Kopiera' }).click();
+  await expect(toast(page, 'Nyckeln kopierades')).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('tl_pat_tok3_secret-value');
+  await dialog.getByRole('button', { name: 'Klar' }).click();
+  await expect(table.getByText('Min dator')).toBeVisible();
+
+  await visible(page, 'Återkalla Innehållsassistenten').click();
+  const question = page.getByRole('alertdialog');
+  await expect(question.getByText('Program som använder ”Innehållsassistenten” slutar fungera direkt.', { exact: false })).toBeVisible();
+  await question.getByRole('button', { name: 'Återkalla' }).click();
+  await expect(toast(page, 'Innehållsassistenten återkallad').first()).toBeVisible();
+  expect(sent.some((request) => request.route === 'DELETE /auth/api-tokens/tok1')).toBe(true);
+  await expect(table.getByText('Återkallad', { exact: true })).toBeVisible();
+  if (isMobile) await expect(table.getByText('Upphör 2099-01-30', { exact: false }).first()).toBeVisible();
+  expect(problems).toEqual([]);
+});
+
+test('Staff: the emails read-only with Preview, the images without Delete, their own connected apps', async ({ page }) => {
+  const { sent } = await open(page, '/settings?tab=emails', { shop: STAFF });
+  await expect(page.getByLabel('Ämne')).toBeDisabled();
+  await expect(page.getByText('Bara administratörer kan ändra e-posttexterna.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Spara', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Lägg till \{/ })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Förhandsvisa' }).click();
+  await expect(page.getByText('Vi har tagit emot ärende 1001')).toBeVisible();
+
+  await page.goto('/settings?tab=images');
+  await expect(page.getByRole('link', { name: 'old-banner' })).toBeVisible();
+  await expect(page.locator('#main').getByRole('checkbox')).toHaveCount(0);
+  await expect(page.getByText('Bara administratörer kan ta bort bilder.')).toBeVisible();
+
+  await page.goto('/settings?tab=api-tokens');
+  await expect(page.getByRole('heading', { name: 'Anslutna appar' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Ny nyckel' })).toHaveCount(0);
+  await visible(page, 'Återkalla Innehållsassistenten').click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Återkalla' }).click();
+  await expect(toast(page, 'Innehållsassistenten återkallad').first()).toBeVisible();
+  expect(sent.some((request) => request.route === 'DELETE /auth/api-tokens/mine/tok1')).toBe(true);
+});
+
+test('Settings follows a dark device', async ({ page }) => {
+  await open(page, '/settings?tab=business', { theme: 'dark' });
+  await expect(page.locator('html')).toHaveClass('dark');
+});
+
+for (const language of ['sv', 'en'] as const) {
+  test(`the new token dialog passes axe, ${language}`, async ({ page }) => {
+    const { problems } = await open(page, '/settings?tab=api-tokens', { language });
+    await page.getByRole('button', { name: language === 'sv' ? 'Ny nyckel' : 'New token' }).click();
+    await expect(page.getByRole('dialog').getByRole('checkbox').first()).toBeVisible();
+    await page.waitForTimeout(400);
+    await expectNoAxeViolations(page, '[role=dialog]');
+    expect(problems).toEqual([]);
+  });
+}
+
 for (const language of ['sv', 'en'] as const) {
   test(`the location form passes axe, ${language}`, async ({ page }) => {
     const { problems } = await open(page, '/settings?tab=locations', { language });
@@ -601,10 +872,16 @@ for (const language of ['sv', 'en'] as const) {
   });
 }
 
-for (const language of ['sv', 'en'] as const) {
-  for (const tab of ['business', 'locations', 'content-guidelines', 'profile', 'security', 'team', 'billing'] as const) {
-    test(`Settings → ${tab} passes axe, ${language}`, async ({ page }) => {
-      const { problems } = await open(page, `/settings?tab=${tab}`, { language, routes: tab === 'billing' ? billingApi(PAYING) : {} });
+const AXE_RUNS = [
+  { language: 'sv', theme: 'light' },
+  { language: 'en', theme: 'light' },
+  { language: 'sv', theme: 'dark' },
+] as const;
+
+for (const { language, theme } of AXE_RUNS) {
+  for (const tab of ['business', 'locations', 'emails', 'content-guidelines', 'images', 'profile', 'security', 'team', 'billing', 'api-tokens'] as const) {
+    test(`Settings → ${tab} passes axe, ${language}, ${theme}`, async ({ page }) => {
+      const { problems } = await open(page, `/settings?tab=${tab}`, { language, theme, routes: tab === 'billing' ? billingApi(PAYING) : {} });
       await expect(page.locator('#main [role=tabpanel]:not([hidden]) [data-slot=card]').first()).toBeVisible();
       await expect(page.locator('#main [aria-hidden=true][data-slot=skeleton]')).toHaveCount(0);
       await expectNoAxeViolations(page);

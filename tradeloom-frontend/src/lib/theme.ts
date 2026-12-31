@@ -16,6 +16,8 @@ export const THEMED_SCREENS: readonly string[] = [
   // The Chat screens and the pages under it: Leads (step 4c), Conversations and Unanswered
   // questions (step 4d), the Chatbot screen (step 4e)
   '/chat',
+  // Settings, every tab (step 4f)
+  '/settings',
 ];
 
 export const THEME_STORAGE_KEY = 'theme';

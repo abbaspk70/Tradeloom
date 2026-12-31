@@ -304,9 +304,6 @@
       "field": 2,
       "colour": 15
     },
-    "src/components/layout/BillingBanner.tsx": {
-      "colour": 9
-    },
     "src/components/nodes/NodeDetails.tsx": {
       "colour": 42
     },
@@ -381,20 +378,6 @@
     },
     "src/components/services/icons.tsx": {
       "colour": 1
-    },
-    "src/components/settings/ApiTokensTab.tsx": {
-      "field": 3,
-      "table": 1,
-      "colour": 39
-    },
-    "src/components/settings/EmailTemplatesTab.tsx": {
-      "field": 2,
-      "button": 2,
-      "colour": 37
-    },
-    "src/components/settings/ImageStorageTab.tsx": {
-      "field": 2,
-      "colour": 9
     },
     "src/components/trade-in/BasePricesTab.tsx": {
       "field": 2,

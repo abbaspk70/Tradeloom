@@ -1,17 +1,9 @@
 {
   "_about": "Screens not yet moved to components/ui and the theme (docs/design/ui-rules.md → The check). Counts may only go down: lower or remove an entry when a screen moves; never add one.",
   "files": {
-    "src/app/(dashboard)/chat/conversations/page.tsx": {
-      "button": 1,
-      "colour": 5
-    },
     "src/app/(dashboard)/chat/page.tsx": {
       "button": 2,
       "colour": 10
-    },
-    "src/app/(dashboard)/chat/unanswered/page.tsx": {
-      "button": 1,
-      "colour": 5
     },
     "src/app/(dashboard)/content-drafts/[id]/page.tsx": {
       "button": 3,
@@ -194,23 +186,6 @@
     "src/components/chat/ChatWebsiteTab.tsx": {
       "table": 1,
       "colour": 15
-    },
-    "src/components/chat/ConversationModal.tsx": {
-      "button": 1,
-      "colour": 10
-    },
-    "src/components/chat/ConversationsList.tsx": {
-      "field": 1,
-      "table": 1,
-      "button": 1,
-      "colour": 22
-    },
-    "src/components/chat/UnansweredQuestions.tsx": {
-      "button": 1,
-      "colour": 7
-    },
-    "src/components/chat/chat-lead.ts": {
-      "colour": 8
     },
     "src/components/chat/chat-usage.ts": {
       "colour": 3

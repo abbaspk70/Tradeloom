@@ -9,15 +9,6 @@ export const LEAD_STATUS_TONES: Record<ChatLeadStatus, BadgeTone> = {
   closed: 'neutral',
 };
 
-// The old Conversations screen's colours, until it moves (dashboard-redesign.md step 4)
-
-export const LEAD_STATUS_COLORS: Record<ChatLeadStatus, string> = {
-  new: 'bg-amber-100 text-amber-800',
-  contacted: 'bg-blue-100 text-blue-800',
-  booked: 'bg-green-100 text-green-800',
-  closed: 'bg-gray-100 text-gray-600',
-};
-
 // Why the bot showed the contact form (the hand_off tool's reasons, chat-service); the
 // labels are the messages `leads.reason.<key>`
 const REASONS = ['not_in_facts', 'visitor_asked', 'booking', 'other'] as const;

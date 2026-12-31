@@ -15,6 +15,9 @@ export const THEMED_SCREENS: readonly string[] = [
   '/dashboard',
   // Leads (step 4c)
   '/chat/leads',
+  // Conversations and Unanswered questions (step 4d)
+  '/chat/conversations',
+  '/chat/unanswered',
 ];
 
 export const THEME_STORAGE_KEY = 'theme';

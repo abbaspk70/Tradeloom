@@ -62,7 +62,7 @@ Cheap while the screens are rewritten, expensive afterwards. They go into `ui-ru
 
    The state is computed in one helper with a test, never in the page's markup.
 7. **One theme package for the dashboard and the website.**
-   - The colours (light and dark), the typeface and the corner radii go in a small workspace package (`packages/theme`: CSS variables and the Tailwind 4 `@theme`), imported by `tradeloom-frontend` and `tradeloom-website`.
+   - The colours (light and dark), the typeface and the corner radii go in a small workspace package (`packages/brand`: CSS variables and the Tailwind 4 `@theme`, with the product name and logo, see *Product values*), imported by `tradeloom-frontend` and `tradeloom-website`.
    - The chat widget's default colours come from it too; a shop still sets its own.
 8. **Room for more than one shop per person.** A user has one shop today (`User.tenantId`). Web agencies (go-to-market phase 2) would manage several. Not built now, but:
    - the frame keeps the shop's name where a shop switcher would go;
@@ -91,7 +91,7 @@ Values about Tradeloom itself that will change (the name is not decided, the com
 
 | Value | Today | Where it goes |
 |---|---|---|
-| Product name and logo | "Tradeloom" in 21 frontend files and the message files, 36 backend files (emails, alerts), the website | A constant and a logo component in the shared package of foundation 7 (`packages/theme` becomes `packages/brand`: theme, name, logo), used by the frontend, the website and notification-service; messages take `{brand}` |
+| Product name and logo | "Tradeloom" in 21 frontend files and the message files, 36 backend files (emails, alerts), the website | A constant and a logo component in the shared package of foundation 7 (`packages/brand`: theme, name, logo), used by the frontend, the website and notification-service; messages take `{brand}` |
 | Addresses: the app, the website, help (OB5), the status page | `APP_URL` env, the website's fallback to the server's address | Config (env), with the same names in every app; no fallback to a real address in code |
 | Support and sender email | The SMTP settings | Config; shown in the frame's help link and the email footers |
 | Company details: legal name, organisation and VAT number, address, terms, privacy policy, processing agreement | None (B7) | Operator settings on the owner area (like Billing settings), shown in the signup page's foot, the email footers and the website; empty until the company exists, and a missing value hides its line |

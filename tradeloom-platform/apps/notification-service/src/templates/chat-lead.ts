@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '@tradeloom/brand';
 import type { EmailData } from '@app/shared';
 import type { Shop } from '../shop.service';
 import type { EmailText, EmailValues } from './text-format';
@@ -18,7 +19,7 @@ Frågan: {question}
 
 {conversation}
 
-Se förfrågan i Tradeloom: {lead_link}`,
+Se förfrågan i ${BRAND_NAME}: {lead_link}`,
 };
 
 // The visitor's copy (docs/design/chatbot.md § 8), when the shop switched it on. It repeats

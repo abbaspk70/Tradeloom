@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '@tradeloom/brand';
 import type { TradeloomLanguage } from './tradeloom';
 
 // Tradeloom's own emails in Swedish (docs/design/languages.md, step 3; terms from
@@ -9,8 +10,8 @@ export const TRADELOOM_SV: TradeloomLanguage = {
   locale: 'sv-SE',
   texts: {
     password_reset: {
-      subject: 'Återställ ditt lösenord till Tradeloom',
-      body: `Någon har bett om att få återställa lösenordet till ditt Tradeloom-konto ({email}).
+      subject: `Återställ ditt lösenord till ${BRAND_NAME}`,
+      body: `Någon har bett om att få återställa lösenordet till ditt ${BRAND_NAME}-konto ({email}).
 
 Återställ det här: {reset_link}
 
@@ -19,10 +20,10 @@ Länken fungerar en gång, i 1 timme.
 Om det inte var du kan du strunta i det här mejlet; ditt lösenord är kvar som det är.`,
     },
     team_invite: {
-      subject: '{inviter_name} har bjudit in dig till {shop_name} i Tradeloom',
+      subject: `{inviter_name} har bjudit in dig till {shop_name} i ${BRAND_NAME}`,
       body: `Hej {first_name}!
 
-{inviter_name} har bjudit in dig att arbeta med {shop_name} i Tradeloom.
+{inviter_name} har bjudit in dig att arbeta med {shop_name} i ${BRAND_NAME}.
 
 Tacka ja och välj ditt lösenord här: {invite_link}
 
@@ -31,32 +32,32 @@ Länken fungerar en gång, i 7 dagar.
 Om du inte väntade dig det här kan du strunta i mejlet.`,
     },
     signup_review_alert: {
-      subject: 'Ny registrering i Tradeloom: {shop_name}',
-      body: `{owner_name} ({owner_email}) har registrerat {shop_name} i Tradeloom, paket {plan}.
+      subject: `Ny registrering i ${BRAND_NAME}: {shop_name}`,
+      body: `{owner_name} ({owner_email}) har registrerat {shop_name} i ${BRAND_NAME}, paket {plan}.
 
 {what_now} {signups_link}`,
     },
     signup_approved: {
-      subject: 'Ditt Tradeloom-konto är godkänt',
+      subject: `Ditt ${BRAND_NAME}-konto är godkänt`,
       body: `Hej {first_name}!
 
-{shop_name} är godkänt i Tradeloom. Logga in här: {login_link}`,
+{shop_name} är godkänt i ${BRAND_NAME}. Logga in här: {login_link}`,
     },
     signup_received: {
-      subject: 'Vi har fått din registrering av {shop_name} i Tradeloom',
+      subject: `Vi har fått din registrering av {shop_name} i ${BRAND_NAME}`,
       body: `Hej {first_name}!
 
-Tack för att du registrerade {shop_name} i Tradeloom. {next_step}
+Tack för att du registrerade {shop_name} i ${BRAND_NAME}. {next_step}
 
 Länken fungerar en gång, i 7 dagar.
 
 Om du inte har registrerat dig kan du strunta i det här mejlet.`,
     },
     email_confirm: {
-      subject: 'Bekräfta din e-postadress för Tradeloom',
+      subject: `Bekräfta din e-postadress för ${BRAND_NAME}`,
       body: `Hej {first_name}!
 
-Bekräfta e-postadressen till ditt Tradeloom-konto här: {confirm_link}
+Bekräfta e-postadressen till ditt ${BRAND_NAME}-konto här: {confirm_link}
 
 Länken fungerar en gång, i 7 dagar.
 
@@ -88,15 +89,15 @@ Se förfrågningarna: {leads_link}
 Du får det här mejlet varje måndag när chatten har haft besökare. Vill du inte ha det stänger du av Veckosammanfattning under Chatt → Inställningar: {settings_link}`,
     },
     billing_trial_ending: {
-      subject: '{shop_name}: din provperiod i Tradeloom slutar {ends_on}',
+      subject: `{shop_name}: din provperiod i ${BRAND_NAME} slutar {ends_on}`,
       body: `Din provperiod av {plan_name} för {shop_name} slutar {ends_on}.
 
 Välj ett paket så fortsätter allt att fungera: {billing_link}
 
-Utan paket sparar Tradeloom ditt företags uppgifter, men skärmarna stängs och chatten på din webbplats tar bara emot förfrågningar (som skickas till dig via e-post) tills du väljer ett.`,
+Utan paket sparar ${BRAND_NAME} ditt företags uppgifter, men skärmarna stängs och chatten på din webbplats tar bara emot förfrågningar (som skickas till dig via e-post) tills du väljer ett.`,
     },
     billing_payment_failed: {
-      subject: '{shop_name}: vi kunde inte dra betalningen för Tradeloom',
+      subject: `{shop_name}: vi kunde inte dra betalningen för ${BRAND_NAME}`,
       body: `Betalningen för {plan_name} för {shop_name} misslyckades.
 
 Uppdatera ditt kort under Hantera betalning: {billing_link}
@@ -104,7 +105,7 @@ Uppdatera ditt kort under Hantera betalning: {billing_link}
 Ditt paket fortsätter att fungera i {grace_days} dagar. Misslyckas betalningen fortfarande då avslutas paketet; ditt företags uppgifter sparas.`,
     },
     billing_access_ended: {
-      subject: '{shop_name}: ditt paket i Tradeloom har avslutats',
+      subject: `{shop_name}: ditt paket i ${BRAND_NAME} har avslutats`,
       body: `{why}
 
 {data_kept} Om ditt paket hade chatten tar chatten på din webbplats nu bara emot förfrågningar, som skickas till dig via e-post, utan att svara på frågor.
@@ -158,8 +159,8 @@ Vill du byta paket eller avsluta innan dess gör du det under Abonnemang: {billi
         `Paketet ${plan} för ${shop} sades upp och har nu avslutats.`,
     },
     dataKeptUntil: (day) =>
-      `Tradeloom sparar ditt företags uppgifter till ${day}; sedan tas företaget och dess uppgifter bort.`,
-    dataKept: 'Tradeloom sparar ditt företags uppgifter.',
+      `${BRAND_NAME} sparar ditt företags uppgifter till ${day}; sedan tas företaget och dess uppgifter bort.`,
+    dataKept: `${BRAND_NAME} sparar ditt företags uppgifter.`,
     interval: { month: 'månad', year: 'år' },
     opensOnConfirm: (link) =>
       `Ditt företag öppnar, med sin gratis provperiod, så snart du bekräftar din e-postadress här: ${link}`,

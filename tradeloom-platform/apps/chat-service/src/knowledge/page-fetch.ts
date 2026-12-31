@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '@tradeloom/brand';
 import { request } from 'node:https';
 import type { IncomingMessage } from 'node:http';
 import { lookup as dnsLookup } from 'node:dns';
@@ -12,8 +13,7 @@ import type { LookupFunction } from 'node:net';
 export const READ_TIMEOUT_MS = 10_000;
 export const MAX_PAGE_BYTES = 2 * 1024 * 1024;
 export const MAX_REDIRECTS = 3;
-const USER_AGENT =
-  "TradeloomChat/1.0 (reads the shop's own pages for its website chat)";
+const USER_AGENT = `${BRAND_NAME}Chat/1.0 (reads the shop's own pages for its website chat)`;
 
 /**
  * A read that failed for a reason the shop can act on; the message is shown to it. `passing`:

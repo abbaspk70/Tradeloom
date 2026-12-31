@@ -1092,6 +1092,21 @@ export const PlanPriceRecordSchema = z.object({
 });
 export type PlanPriceRecord = z.infer<typeof PlanPriceRecordSchema>;
 
+export const OperatorProfileRecordSchema = z.object({
+  id: z.number().int(),
+  legalName: z.string().nullable(),
+  orgNumber: z.string().nullable(),
+  vatNumber: z.string().nullable(),
+  address: z.string().nullable(),
+  supportEmail: z.string().nullable(),
+  websiteUrl: z.string().nullable(),
+  termsUrl: z.string().nullable(),
+  privacyUrl: z.string().nullable(),
+  dpaUrl: z.string().nullable(),
+  updatedAt: z.iso.datetime(),
+});
+export type OperatorProfileRecord = z.infer<typeof OperatorProfileRecordSchema>;
+
 export const RetentionSettingsRecordSchema = z.object({
   id: z.number().int(),
   rejectedSignupDays: z.number().int().nullable(),

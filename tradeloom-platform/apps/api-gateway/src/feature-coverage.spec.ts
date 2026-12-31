@@ -18,8 +18,9 @@ const EVERY_PLAN = new Set([
   'SignupReviewController',
   // The owner area: super admins only (docs/design/billing.md § 1)
   'OwnerController',
-  // Public, the signup page's plans
+  // Public, the signup page's plans and Tradeloom's company details
   'PlanController',
+  'CompanyController',
   // Settings → Billing: a shop whose subscription ended must still be able to pay
   'BillingController',
   // Public, Stripe's webhooks (signature checked by billing-service)

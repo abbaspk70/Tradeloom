@@ -275,6 +275,8 @@ export type BillingSettings = Contracts.BillingSettings;
 export type SaveBillingSettingsData = z.input<typeof Contracts.SaveBillingSettingsSchema>;
 export type RetentionSettings = Contracts.RetentionSettings;
 export type SaveRetentionSettingsData = z.input<typeof Contracts.SaveRetentionSettingsSchema>;
+export type OperatorProfile = Contracts.OperatorProfile;
+export type SaveOperatorProfileData = z.input<typeof Contracts.SaveOperatorProfileSchema>;
 export type UpcomingShopDeletion = Contracts.UpcomingShopDeletion;
 export type PaymentsMode = Contracts.PaymentsMode;
 // Settings → Billing (docs/design/billing.md § 7)

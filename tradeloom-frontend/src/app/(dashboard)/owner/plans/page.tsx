@@ -1,5 +1,6 @@
 'use client';
 
+import { BRAND_NAME } from '@tradeloom/brand';
 import { useCallback, useEffect, useState } from 'react';
 import { TENANT_FEATURE_LABELS, TenantFeatureValues } from '@tradeloom/contracts';
 import { useAuth } from '@/contexts/AuthContext';
@@ -50,7 +51,7 @@ export default function PlansPage() {
   }, [getToken, fetchPlans]);
 
   if (user && user.role !== 'SUPER_ADMIN') {
-    return <EmptyState title="Not available" description="Plans are for Tradeloom's operator." />;
+    return <EmptyState title="Not available" description={`Plans are for ${BRAND_NAME}'s operator.`} />;
   }
 
   const run = async (action: (token: string) => Promise<unknown>, done: string) => {

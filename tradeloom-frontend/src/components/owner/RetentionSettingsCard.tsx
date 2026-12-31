@@ -1,5 +1,6 @@
 'use client';
 
+import { BRAND_NAME } from '@tradeloom/brand';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { ownerApi } from '@/lib/api';
@@ -73,7 +74,7 @@ export function RetentionSettingsCard() {
     <Card>
       <h2 className="text-base font-semibold text-gray-900">Data retention</h2>
       <p className="mt-1 text-sm text-gray-600">
-        How long Tradeloom keeps data no one needs any more. Leave a field empty to keep it for good. A change
+        How long {BRAND_NAME} keeps data no one needs any more. Leave a field empty to keep it for good. A change
         counts 24 hours after saving, so the list below shows what it will delete before anything goes.
       </p>
       {!form || !settings ? (

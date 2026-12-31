@@ -7,6 +7,12 @@ import {
 } from '@app/shared';
 
 /** The shop an email is sent for: sender name, Reply-To, footer, language and currency */
+/** Tradeloom's own contacts, from its company details (owner area) */
+export interface OperatorContacts {
+  website: string | null;
+  email: string | null;
+}
+
 export interface Shop {
   name: string;
   email: string | null;
@@ -19,9 +25,9 @@ export interface Shop {
 }
 
 /**
- * Reads the tenant's business profile and locations (tenant-service's tables), never
- * writes them: the one read across domains this service has (docs/design/emails.md,
- * its boundary).
+ * Reads the tenant's business profile and locations, and Tradeloom's own company details
+ * for its own emails (tenant-service's tables), never writes them: the reads across
+ * domains this service has (docs/design/emails.md, its boundary).
  */
 @Injectable()
 export class ShopService {
@@ -33,6 +39,18 @@ export class ShopService {
       this.loadAddress(tenantId),
     ]);
     return { ...shop, address };
+  }
+
+  /** Tradeloom's website and support address for its own emails' footer (null until set) */
+  async operatorContacts(): Promise<OperatorContacts> {
+    const profile = await this.prisma.operatorProfile.findUnique({
+      where: { id: 1 },
+      select: { websiteUrl: true, supportEmail: true },
+    });
+    return {
+      website: profile?.websiteUrl ?? null,
+      email: profile?.supportEmail ?? null,
+    };
   }
 
   /** The business profile's language (Swedish without a profile) */

@@ -1,4 +1,4 @@
-import { OfferedPlanListSchema, type OfferedPlan, type PlanPrice } from '@tradeloom/contracts';
+import { DEFAULT_CURRENCY, OfferedPlanListSchema, type OfferedPlan, type PlanPrice } from '@tradeloom/contracts';
 import { API_URL } from './site';
 
 /** The plans the website sells: the offered ones without the store connection (that one is sold by talking to us) */
@@ -8,7 +8,7 @@ export function websitePlans(plans: OfferedPlan[]): OfferedPlan[] {
 
 /** The plan's price in kronor for the interval, or null when it has none */
 export function sekPrice(plan: OfferedPlan, interval: PlanPrice['interval']): number | null {
-  return plan.prices.find((price) => price.currency === 'SEK' && price.interval === interval)?.amount ?? null;
+  return plan.prices.find((price) => price.currency === DEFAULT_CURRENCY && price.interval === interval)?.amount ?? null;
 }
 
 /** Whole kronor as Swedes write them ("4 950 kr"); amounts are öre */

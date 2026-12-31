@@ -10,6 +10,7 @@ WORKDIR /app
 
 COPY package.json package-lock.json ./
 COPY packages/contracts/package.json packages/contracts/
+COPY packages/brand/package.json packages/brand/
 COPY packages/mcp-server/package.json packages/mcp-server/
 COPY tradeloom-platform/package.json tradeloom-platform/
 COPY tradeloom-frontend/package.json tradeloom-frontend/

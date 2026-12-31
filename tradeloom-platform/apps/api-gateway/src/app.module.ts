@@ -13,6 +13,7 @@ import { TeamController } from './controllers/team.controller';
 import { SignupReviewController } from './controllers/signup-review.controller';
 import { OwnerController } from './controllers/owner.controller';
 import { PlanController } from './controllers/plan.controller';
+import { CompanyController } from './controllers/company.controller';
 import { BillingController } from './controllers/billing.controller';
 import { StripeWebhookController } from './controllers/stripe-webhook.controller';
 import { OAuthController } from './controllers/oauth.controller';
@@ -114,6 +115,7 @@ const tcpClient = (
     SignupReviewController,
     OwnerController,
     PlanController,
+    CompanyController,
     BillingController,
     StripeWebhookController,
     ChatController,

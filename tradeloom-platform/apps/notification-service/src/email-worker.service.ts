@@ -9,6 +9,7 @@ import { ConfigService } from '@nestjs/config';
 import { Queue, UnrecoverableError, Worker, type Job } from 'bullmq';
 import {
   EMAIL_QUEUE,
+  FAILED_EMAIL_KEPT_SECONDS,
   EMAIL_RECIPIENT,
   REDIS_CONFIG,
   getErrorMessage,
@@ -138,11 +139,13 @@ export class EmailWorkerService implements OnModuleInit, OnModuleDestroy {
     email: EmailJob,
   ): Promise<{ shop: Shop; text: EmailText }> {
     if (isTradeloomEmail(email.kind)) {
-      const language =
+      const [language, contacts] = await Promise.all([
         email.language ??
-        languageOfLocale(await this.shops.locale(email.tenantId));
+          this.shops.locale(email.tenantId).then(languageOfLocale),
+        this.shops.operatorContacts(),
+      ]);
       return {
-        shop: tradeloomSender(language),
+        shop: tradeloomSender(language, contacts),
         text: TRADELOOM_LANGUAGES[language].texts[email.kind],
       };
     }
@@ -158,7 +161,11 @@ export class EmailWorkerService implements OnModuleInit, OnModuleDestroy {
     const jobId = await this.log.failedJobId(tenantId, id);
     const job = await this.queue.getJob(jobId);
     if (!job || !(await job.isFailed())) {
-      throw new ConflictException(apiError('emailTooOld'));
+      throw new ConflictException(
+        apiError('emailTooOld', {
+          days: FAILED_EMAIL_KEPT_SECONDS / (24 * 60 * 60),
+        }),
+      );
     }
     await this.log.requeued(tenantId, id);
     await job.retry('failed');

@@ -1,5 +1,5 @@
 # The frontend image: Next.js standalone server on port 4010.
-# The build context is the repo root (npm workspaces: root lockfile + packages/contracts):
+# The build context is the repo root (npm workspaces: root lockfile + packages/contracts and packages/brand):
 #   docker build -f tradeloom-frontend/Dockerfile -t tradeloom-frontend .
 # docker-compose.prod.yml builds it. NEXT_PUBLIC_API_URL is fixed at build time;
 # the default /api means "the gateway on the same address", routed by the reverse proxy,
@@ -11,6 +11,7 @@ WORKDIR /app
 
 COPY package.json package-lock.json ./
 COPY packages/contracts/package.json packages/contracts/
+COPY packages/brand/package.json packages/brand/
 COPY tradeloom-platform/package.json tradeloom-platform/
 COPY tradeloom-frontend/package.json tradeloom-frontend/
 COPY tradeloom-website/package.json tradeloom-website/
@@ -18,6 +19,7 @@ COPY tradeloom-website/package.json tradeloom-website/
 RUN npm ci -w tradeloom-frontend
 
 COPY packages/contracts packages/contracts
+COPY packages/brand packages/brand
 COPY tradeloom-frontend tradeloom-frontend
 
 ARG NEXT_PUBLIC_API_URL=/api

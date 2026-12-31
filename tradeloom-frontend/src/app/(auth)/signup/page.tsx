@@ -4,7 +4,7 @@ import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'use-intl';
-import { PASSWORD_MIN_LENGTH } from '@tradeloom/contracts';
+import { DEFAULT_CURRENCY, PASSWORD_MIN_LENGTH } from '@tradeloom/contracts';
 import { planFromParam, planIncludes } from '@/components/auth/signup-plan';
 import { useAuth } from '@/contexts/AuthContext';
 import { ApiError, plansApi } from '@/lib/api';
@@ -13,6 +13,7 @@ import { UI_LOCALE_TAGS } from '@/i18n/language';
 import type { OfferedPlan } from '@/types';
 import { slugifyWithLocale } from 'simply-slugy';
 import { ResendConfirmation } from '@/components/auth/ResendConfirmation';
+import { SignupTerms } from '@/components/company/SignupTerms';
 
 // useSearchParams needs a Suspense boundary for the static build
 export default function SignupPage() {
@@ -177,8 +178,8 @@ function SignupForm() {
               {!plans && !plansError && <p className="text-sm text-gray-500">{t('loadingPlans')}</p>}
               {plans?.map((option) => {
                 const price = (interval: 'month' | 'year') => {
-                  const found = option.prices.find((p) => p.currency === 'SEK' && p.interval === interval);
-                  return found ? formatAmount(found.amount, 'SEK', localeTag) : null;
+                  const found = option.prices.find((p) => p.currency === DEFAULT_CURRENCY && p.interval === interval);
+                  return found ? formatAmount(found.amount, DEFAULT_CURRENCY, localeTag) : null;
                 };
                 const monthly = price('month');
                 const yearly = price('year');
@@ -254,9 +255,10 @@ function SignupForm() {
 
             <div>
               <label htmlFor="password" className="block text-sm font-medium text-gray-700">{tc('password')}</label>
-              <input id="password" name="password" type="password" required value={formData.password}
-                onChange={handleChange}
+              <input id="password" name="password" type="password" required minLength={PASSWORD_MIN_LENGTH} value={formData.password}
+                onChange={handleChange} aria-describedby="password-rule"
                 className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" />
+              <p id="password-rule" className="mt-1 text-xs text-gray-500">{tc('passwordMinLength', { count: PASSWORD_MIN_LENGTH })}</p>
             </div>
 
             <div>
@@ -266,6 +268,8 @@ function SignupForm() {
                 className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm" />
             </div>
           </div>
+
+          <SignupTerms />
 
           <button type="submit" disabled={isLoading || !plan}
             className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed">

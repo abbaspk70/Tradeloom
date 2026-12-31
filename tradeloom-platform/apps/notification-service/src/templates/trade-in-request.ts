@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '@tradeloom/brand';
 import { formatMoney } from '@app/shared';
 import type {
   EmailData,
@@ -44,7 +45,7 @@ export const REQUEST_ALERT_TEXT: EmailText = {
 
 Utbetalning: {payout_method}
 
-Öppna förfrågan i Tradeloom: {request_link}
+Öppna förfrågan i ${BRAND_NAME}: {request_link}
 
 Skicka fraktsedeln till kunden.`,
 };

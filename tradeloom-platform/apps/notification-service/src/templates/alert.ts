@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '@tradeloom/brand';
 import { SHOP_TIME_ZONE, type AlertJob } from '@app/shared';
 import type { RenderedEmail } from './text-format';
 
@@ -44,7 +45,7 @@ export function renderAlert(alert: AlertJob): RenderedEmail {
   const footer =
     'The same error is emailed at most once an hour; repeats are only in the logs. ' +
     'How to look: docs/deploy.md → Debugging the live server.';
-  const subject = `Tradeloom alert: ${alert.kind === 'server_error' ? 'server error' : 'failed job'} in ${alert.service}`;
+  const subject = `${BRAND_NAME} alert: ${alert.kind === 'server_error' ? 'server error' : 'failed job'} in ${alert.service}`;
   return {
     subject,
     text: [

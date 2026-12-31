@@ -1,5 +1,6 @@
 'use client';
 
+import { BRAND_NAME } from '@tradeloom/brand';
 import { useEffect, useState } from 'react';
 import {
   SUBSCRIPTION_STATE_LABELS,
@@ -75,7 +76,7 @@ export default function ShopsPage() {
   }, [getToken, approval, state, search, page, requestKey]);
 
   if (user && user.role !== 'SUPER_ADMIN') {
-    return <EmptyState title="Not available" description="Shops are for Tradeloom's operator." />;
+    return <EmptyState title="Not available" description={`Shops are for ${BRAND_NAME}'s operator.`} />;
   }
 
   const filters: { value: TenantApproval | ''; label: string }[] = [
@@ -87,7 +88,7 @@ export default function ShopsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Shops"
-        description="Every shop on Tradeloom: its plan, its people and how much of the chat it used this month."
+        description={`Every shop on ${BRAND_NAME}: its plan, its people and how much of the chat it used this month.`}
       />
 
       <Card>

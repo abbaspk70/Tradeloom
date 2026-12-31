@@ -1,11 +1,12 @@
-import { SHOP_TIME_ZONE } from '@app/shared';
+import { BRAND_NAME } from '@tradeloom/brand';
+import { DEFAULT_CURRENCY, SHOP_TIME_ZONE } from '@app/shared';
 import type {
   EmailData,
   Locale,
   TradeloomEmailKind,
   UiLanguage,
 } from '@app/shared';
-import type { Shop } from '../shop.service';
+import type { OperatorContacts, Shop } from '../shop.service';
 import type { EmailText, EmailValues } from './text-format';
 import { TRADELOOM_EN } from './tradeloom-en';
 import { TRADELOOM_SV } from './tradeloom-sv';
@@ -57,14 +58,21 @@ export const TRADELOOM_LANGUAGES: Record<UiLanguage, TradeloomLanguage> = {
 export const languageOfLocale = (locale: Locale): UiLanguage =>
   locale.startsWith('en') ? 'en' : 'sv';
 
-/** Tradeloom as the sender, in a language: its name on top and in the footer, no Reply-To */
-export const tradeloomSender = (language: UiLanguage): Shop => ({
-  name: 'Tradeloom',
-  email: null,
-  website: null,
+/**
+ * Tradeloom as the sender, in a language: its name on top and in the footer with its
+ * website and support address (its company details, when set); replies go to that
+ * address (none before it is set)
+ */
+export const tradeloomSender = (
+  language: UiLanguage,
+  contacts: OperatorContacts,
+): Shop => ({
+  name: BRAND_NAME,
+  email: contacts.email,
+  website: contacts.website,
   phone: null,
   locale: TRADELOOM_LANGUAGES[language].locale,
-  currency: 'SEK',
+  currency: DEFAULT_CURRENCY,
   address: null,
 });
 

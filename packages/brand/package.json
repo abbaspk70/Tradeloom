@@ -1,0 +1,14 @@
+{
+  "name": "@tradeloom/brand",
+  "version": "0.0.1",
+  "private": true,
+  "description": "The product's name, shared by the dashboard, the website and the emails (docs/design/dashboard-redesign.md → Product values)",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  }
+}

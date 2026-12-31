@@ -78,6 +78,7 @@
     "@nestjs/throttler": "6.7.1",
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
+    "@tradeloom/brand": "*",
     "@tradeloom/contracts": "*",
     "bcryptjs": "3.0.3",
     "bullmq": "5.81.5",
@@ -141,7 +142,8 @@
     "roots": [
       "<rootDir>/apps",
       "<rootDir>/libs",
-      "<rootDir>/../packages/contracts/src"
+      "<rootDir>/../packages/contracts/src",
+      "<rootDir>/../packages/brand/src"
     ],
     "testRegex": ".*\\.spec\\.ts$",
     "transform": {

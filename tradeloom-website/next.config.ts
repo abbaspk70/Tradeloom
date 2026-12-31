@@ -23,8 +23,8 @@ const nextConfig: NextConfig = {
   // tracing from the repo root takes the hoisted workspace dependencies along
   output: "standalone",
   outputFileTracingRoot: path.join(__dirname, ".."),
-  // @tradeloom/contracts is an npm workspace package that ships TypeScript source
-  transpilePackages: ["@tradeloom/contracts"],
+  // @tradeloom/contracts and @tradeloom/brand are npm workspace packages that ship TypeScript source
+  transpilePackages: ["@tradeloom/contracts", "@tradeloom/brand"],
   turbopack: {
     root: path.join(__dirname, ".."),
   },

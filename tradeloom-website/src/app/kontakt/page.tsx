@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
-import { BRAND, CHAT_KEY, CONTACT_EMAIL, PREVIEW, signupUrl } from '@/lib/site';
+import { loadCompany } from '@/lib/company';
+import { BRAND, CHAT_KEY, PREVIEW, signupUrl } from '@/lib/site';
 
 export const metadata: Metadata = {
   title: `Kontakt: ${BRAND}`,
@@ -22,9 +23,10 @@ const REASONS = [
 ];
 
 // Our own chat takes the visitor's details as a lead (its contact form); the address is the
-// company's once it has one (NEXT_PUBLIC_CONTACT_EMAIL). No form of our own: no cookies, no
-// personal data on this site.
-export default function ContactPage() {
+// company's support address once it is set (the owner area's company details). No form of
+// our own: no cookies, no personal data on this site.
+export default async function ContactPage() {
+  const contactEmail = (await loadCompany()).supportEmail;
   return (
     <>
       <section className="mx-auto max-w-4xl px-6 pb-12 pt-16 text-center">
@@ -45,18 +47,18 @@ export default function ContactPage() {
             </button>
           </div>
         )}
-        {CONTACT_EMAIL && (
+        {contactEmail && (
           <div className="rounded-3xl border border-stone-200 bg-white p-6">
             <h2 className="text-lg font-semibold">E-post</h2>
             <p className="mt-2 text-sm leading-relaxed text-stone-600">Skriv vad det gäller, så svarar vi på mejlen.</p>
-            <a href={`mailto:${CONTACT_EMAIL}`} className="mt-5 inline-block font-medium text-teal-800 underline">
-              {CONTACT_EMAIL}
+            <a href={`mailto:${contactEmail}`} className="mt-5 inline-block font-medium text-teal-800 underline">
+              {contactEmail}
             </a>
           </div>
         )}
-        {!CHAT_KEY && !CONTACT_EMAIL && PREVIEW && (
+        {!CHAT_KEY && !contactEmail && PREVIEW && (
           <p className="rounded-3xl border border-dashed border-stone-300 p-6 text-sm text-stone-600 md:col-span-2">
-            Granskningskopia: här visas chatten (NEXT_PUBLIC_CHAT_KEY) och e-postadressen (NEXT_PUBLIC_CONTACT_EMAIL) när de är satta.
+            Granskningskopia: här visas chatten (NEXT_PUBLIC_CHAT_KEY) och e-postadressen (företagsuppgifterna i ägarytan) när de är satta.
           </p>
         )}
       </section>

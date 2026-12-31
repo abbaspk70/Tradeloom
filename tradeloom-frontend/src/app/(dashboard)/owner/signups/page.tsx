@@ -1,5 +1,6 @@
 'use client';
 
+import { BRAND_NAME } from '@tradeloom/brand';
 import { useEffect, useState } from 'react';
 import { TENANT_APPROVAL_LABELS, TenantApprovalValues } from '@tradeloom/contracts';
 import { useAuth } from '@/contexts/AuthContext';
@@ -87,14 +88,14 @@ export default function SignupsPage() {
   };
 
   if (user && user.role !== 'SUPER_ADMIN') {
-    return <EmptyState title="Not available" description="Signups are for Tradeloom's operator." />;
+    return <EmptyState title="Not available" description={`Signups are for ${BRAND_NAME}'s operator.`} />;
   }
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Signups"
-        description="Shops that signed up on Tradeloom. Nobody of a waiting or rejected shop can sign in; approving lets the owner in and emails them."
+        description={`Shops that signed up on ${BRAND_NAME}. Nobody of a waiting or rejected shop can sign in; approving lets the owner in and emails them.`}
       />
 
       {byHand === false && (

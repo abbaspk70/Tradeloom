@@ -2168,6 +2168,26 @@ model PlanPrice {
   @@index([tenantId])
 }
 
+// Tradeloom's own company details (id 1; docs/design/dashboard-redesign.md → Product values),
+// edited on the owner area's Billing screen; tenant-service owns it, notification-service
+// reads it for the footer of Tradeloom's own emails. Public: GET /company gives every field
+// to the signup page and the website. Empty until the company exists; an empty one is not shown.
+model OperatorProfile {
+  id           Int      @id @default(1)
+  legalName    String?
+  orgNumber    String?
+  vatNumber    String?
+  // The postal address, one line each
+  address      String?
+  supportEmail String?
+  websiteUrl   String?
+  termsUrl     String?
+  privacyUrl   String?
+  // The processing agreement (personuppgiftsbiträdesavtal) shops sign with the terms
+  dpaUrl       String?
+  updatedAt    DateTime @updatedAt
+}
+
 // The one row of the operator's retention periods (id 1; docs/design/personal-data.md),
 // edited on the owner area's Shops screen; tenant-service owns it, entity-service and
 // billing-service read it. Null: never. A change takes effect RETENTION_CHANGE_DELAY_HOURS

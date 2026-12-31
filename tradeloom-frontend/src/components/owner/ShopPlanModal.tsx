@@ -1,5 +1,6 @@
 'use client';
 
+import { BRAND_NAME } from '@tradeloom/brand';
 import { useEffect, useState } from 'react';
 import { TENANT_FEATURE_LABELS, TenantFeatureValues } from '@tradeloom/contracts';
 import { useAuth } from '@/contexts/AuthContext';
@@ -115,7 +116,7 @@ export function ShopPlanModal({
           <label className="flex items-start gap-2">
             <input type="checkbox" className="mt-1" checked={free} onChange={(event) => setFree(event.target.checked)} />
             <span>
-              <span className="text-gray-900">Free, given by Tradeloom</span>
+              <span className="text-gray-900">Free, given by {BRAND_NAME}</span>
               <span className="block text-xs text-gray-500">
                 The shop keeps the plan without paying. Not for a shop paying through Stripe: it cancels in Settings → Billing first.
               </span>

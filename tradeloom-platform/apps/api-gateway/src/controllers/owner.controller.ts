@@ -20,6 +20,7 @@ import {
   SaveBillingSettingsSchema,
   SavePlanSchema,
   SaveRetentionSettingsSchema,
+  SaveOperatorProfileSchema,
   SetPlanPricesSchema,
   SetShopPlanSchema,
   UserRole,
@@ -34,6 +35,7 @@ import type {
   SaveBillingSettingsDto,
   SavePlanDto,
   SaveRetentionSettingsDto,
+  SaveOperatorProfileDto,
   SetPlanPricesDto,
   SetShopPlanDto,
 } from '@app/shared';
@@ -204,6 +206,18 @@ export class OwnerController {
     return sendMessage(
       this.tenantClient,
       MESSAGE_PATTERNS.RETENTION_SETTINGS_SAVE,
+      dto,
+    );
+  }
+
+  /** Tradeloom's own company details; read through the public GET /company */
+  @Put('company')
+  async saveCompany(
+    @ZodBody(SaveOperatorProfileSchema) dto: SaveOperatorProfileDto,
+  ) {
+    return sendMessage(
+      this.tenantClient,
+      MESSAGE_PATTERNS.OPERATOR_PROFILE_SAVE,
       dto,
     );
   }

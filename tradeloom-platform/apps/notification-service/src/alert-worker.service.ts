@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '@tradeloom/brand';
 import {
   Injectable,
   Logger,
@@ -79,7 +80,7 @@ export class AlertWorkerService implements OnModuleInit, OnModuleDestroy {
     }
     await this.sender.deliver({
       ...renderAlert(alert),
-      fromName: 'Tradeloom alerts',
+      fromName: `${BRAND_NAME} alerts`,
       to: this.to,
     });
     this.logger.log({

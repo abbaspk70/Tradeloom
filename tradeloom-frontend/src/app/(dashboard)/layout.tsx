@@ -1,5 +1,6 @@
 'use client';
 
+import { BRAND_NAME } from '@tradeloom/brand';
 import { useEffect, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'use-intl';
@@ -8,6 +9,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { BillingBanner } from '@/components/layout/BillingBanner';
 import { SidebarNav } from '@/components/layout/SidebarNav';
 import { SidebarLanguage } from '@/components/layout/SidebarLanguage';
+import { CompanyFooter } from '@/components/company/CompanyFooter';
 import { EmptyState } from '@/components/ui';
 import { useEscapeKey } from '@/components/ui/use-escape-key';
 import { planAllows } from '@/lib/plan-features';
@@ -87,7 +89,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         }`}
       >
         <div className="flex items-center justify-between h-16 px-4 bg-gray-800">
-          <span className="text-xl font-bold text-white">Tradeloom</span>
+          <span className="text-xl font-bold text-white">{BRAND_NAME}</span>
           <button type="button" onClick={() => setSidebarOpen(false)} aria-label={t('closeMenu')} className="text-gray-400 hover:text-white">
             <CloseIcon />
           </button>
@@ -95,6 +97,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         <SidebarNav onNavigate={() => setSidebarOpen(false)} />
         <div className="border-t border-gray-800 pb-4">
           <SidebarLanguage />
+          <div className="px-4 pt-2">
+            <CompanyFooter tone="dark" />
+          </div>
         </div>
       </aside>
 
@@ -103,7 +108,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         <div className="flex flex-col flex-grow bg-gray-900 overflow-y-auto">
           {/* Logo */}
           <div className="flex items-center h-16 px-4 bg-gray-800">
-            <span className="text-xl font-bold text-white">Tradeloom</span>
+            <span className="text-xl font-bold text-white">{BRAND_NAME}</span>
           </div>
 
           {/* Navigation */}
@@ -133,6 +138,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               <span className="ml-3">{t('signOut')}</span>
             </button>
             <SidebarLanguage />
+            <div className="px-4 pt-2">
+              <CompanyFooter tone="dark" />
+            </div>
           </div>
         </div>
       </aside>
@@ -149,7 +157,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           >
             <MenuIcon />
           </button>
-          <span className="text-lg font-semibold text-gray-900">Tradeloom</span>
+          <span className="text-lg font-semibold text-gray-900">{BRAND_NAME}</span>
         </header>
 
         {/* Page content */}

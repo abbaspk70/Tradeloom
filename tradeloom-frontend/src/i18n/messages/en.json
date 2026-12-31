@@ -117,7 +117,7 @@
     "sidebar": "Sidebar",
     "signOut": "Sign out",
     "notInPlanTitle": "Not in your package",
-    "notInPlanText": "This part of Tradeloom is not included in your shop’s package."
+    "notInPlanText": "This part of {brand} is not included in your shop’s package."
   },
   "nav": {
     "main": "Main",
@@ -145,7 +145,7 @@
     "leads": "Leads",
     "integrations": "Integrations",
     "settings": "Settings",
-    "tradeloom": "Tradeloom",
+    "tradeloom": "{brand}",
     "signups": "Signups",
     "shops": "Shops",
     "plans": "Plans",
@@ -154,7 +154,7 @@
   "billingBanner": {
     "trial": "Your free trial of {plan} {days, plural, =0 {ends today} one {ends tomorrow} other {ends in # days}}. Choose a package to keep it.",
     "pastDue": "Your last payment failed. Update your card to keep your package.",
-    "ended": "Your {plan} package has ended. Choose a package to use Tradeloom again.",
+    "ended": "Your {plan} package has ended. Choose a package to use {brand} again.",
     "choosePlan": "Choose a package",
     "updatePayment": "Update payment"
   },
@@ -267,7 +267,7 @@
     "noEntities": "No entities yet"
   },
   "roles": {
-    "SUPER_ADMIN": "Tradeloom operator",
+    "SUPER_ADMIN": "{brand} operator",
     "TENANT_ADMIN": "Admin",
     "USER": "Staff"
   },
@@ -281,7 +281,7 @@
     "saved": "Your profile is saved.",
     "saveFailed": "Your profile could not be saved.",
     "languageTitle": "Language",
-    "languageText": "The language Tradeloom is shown in for you, on every device you sign in on.",
+    "languageText": "The language {brand} is shown in for you, on every device you sign in on.",
     "language": "Language",
     "asBrowser": "As my browser"
   },
@@ -324,11 +324,11 @@
     "shopGone": "This company no longer exists.",
     "linkUsedOrExpired": "This link is used or expired.",
     "platformOwnerNotDeletable": "The platform owner’s account cannot be deleted here",
-    "ownerGoesWithShop": "Your account goes with the company: end the plan in Settings → Billing, or write to Tradeloom",
+    "ownerGoesWithShop": "Your account goes with the company: end the plan in Settings → Billing, or write to {brand}",
     "wrongPassword": "The password is wrong",
     "apiTokenLimit": "At most {max} API tokens work at once; revoke one first",
     "apiTokenNotFound": "The API token was not found or is already revoked",
-    "hasAccount": "This email address already has a Tradeloom account",
+    "hasAccount": "This email address already has a {brand} account",
     "alreadyInvited": "This email address is already invited; use Send again",
     "inviteJustSent": "The invitation was just sent; wait a minute before sending it again",
     "inviteNotFound": "The invitation was not found",
@@ -352,7 +352,7 @@
     "unknownPlaceholders": "Unknown placeholders: {names}",
     "emailNotFound": "The email was not found",
     "onlyFailedResend": "Only a failed email can be sent again",
-    "emailTooOld": "This email is too old to send again (failed emails are kept 7 days)",
+    "emailTooOld": "This email is too old to send again (failed emails are kept {days} days)",
     "imageUploadsNotSetUp": "Image uploads are not set up",
     "imageStorageNotSetUp": "Image storage is not set up",
     "chatKeyLimit": "At most {max} chat keys work at once: revoke one first",
@@ -878,7 +878,7 @@
   },
   "pages": {
     "title": "Pages",
-    "description": "The pages Tradeloom sends to your store, in a tree",
+    "description": "The pages {brand} sends to your store, in a tree",
     "new": "New page",
     "emptyTitle": "No pages yet",
     "emptyText": "Start by creating your first page",
@@ -1352,7 +1352,7 @@
   },
   "drafts": {
     "title": "Drafts",
-    "description": "Change sets drafted by the content agent: pages, services with their prices and texts, new entities, trade-in prices and pages, and the chatbot’s questions and answers. Nothing changes in Tradeloom or the store until an admin approves a set.",
+    "description": "Change sets drafted by the content agent: pages, services with their prices and texts, new entities, trade-in prices and pages, and the chatbot’s questions and answers. Nothing changes in {brand} or the store until an admin approves a set.",
     "kinds": {
       "pages": "Pages",
       "services": "Services",
@@ -1708,7 +1708,7 @@
       "loadFailed": "What the bot knows could not be loaded",
       "rebuildFailed": "Reading everything again could not be started",
       "title": "What the bot knows",
-      "descriptionCatalog": "The bot answers only from these facts, copied from your data in Tradeloom. A change to a service, location or price reaches the bot within seconds.",
+      "descriptionCatalog": "The bot answers only from these facts, copied from your data in {brand}. A change to a service, location or price reaches the bot within seconds.",
       "descriptionChatOnly": "The bot answers only from these facts: your services, questions and web pages below, and your business profile and locations under Settings. A change reaches the bot within seconds.",
       "refresh": "Refresh",
       "rebuild": "Rebuild",
@@ -2124,6 +2124,17 @@
     "asked": "asked {count, plural, one {# time} other {# times}}, last {time}",
     "newestShown": "The newest {count} are shown."
   },
+  "company": {
+    "links": "{brand}: terms and contact",
+    "terms": "Terms",
+    "privacy": "Privacy policy",
+    "dpa": "Data processing agreement",
+    "support": "Contact us",
+    "orgNumber": "Company reg. no. {number}",
+    "vatNumber": "VAT no. {number}",
+    "acceptTerms": "By creating an account you accept {brand}’s <terms>terms</terms>.",
+    "readPrivacy": "How we handle personal data: <privacy>privacy policy</privacy>."
+  },
   "contractMessages": {
     "scopesRepeat": "Each right only once",
     "pricesNeedServices": "Drafting prices needs drafting services too",
@@ -2352,7 +2363,7 @@
         },
         "client_id": {
           "label": "Client ID",
-          "description": "Dev Dashboard app: Settings → Client credentials. Tradeloom fetches the app’s 24-hour access token itself and renews it."
+          "description": "Dev Dashboard app: Settings → Client credentials. {brand} fetches the app’s 24-hour access token itself and renews it."
         },
         "client_secret": {
           "label": "Client secret",
@@ -2360,7 +2371,7 @@
         },
         "app_proxy_secret": {
           "label": "App proxy secret",
-          "description": "Client secret of the Dev Dashboard app whose app proxy sends storefront requests (e.g. trade-in) to Tradeloom. Leave empty when it is the same app as above: its client secret is used."
+          "description": "Client secret of the Dev Dashboard app whose app proxy sends storefront requests (e.g. trade-in) to {brand}. Leave empty when it is the same app as above: its client secret is used."
         }
       },
       "woocommerce": {
@@ -2478,7 +2489,7 @@
     },
     "unsync": {
       "title": "Manual unsync",
-      "intro": "Removes records from the store without deleting them in Tradeloom: their sync record is cleared and, if you choose, the store’s copy is deleted.",
+      "intro": "Removes records from the store without deleting them in {brand}: their sync record is cleared and, if you choose, the store’s copy is deleted.",
       "resourceType": "Kind of record",
       "allTypes": "All kinds",
       "provider": "Platform",
@@ -2501,8 +2512,8 @@
       "confirmOne": "Unsync this {type} from <strong>{provider}</strong>?",
       "confirmMany": "{count, plural, one {Unsync the selected record?} other {Unsync the # selected records?}}",
       "deleteFromStore": "Delete it in the store too",
-      "deleteFromStoreHint": "Ticked, the store’s copy is deleted as well. Unticked, only Tradeloom’s sync record is cleared.",
-      "staysInStore": "The store keeps its copy. Delete it there yourself, or it stays without a link to Tradeloom.",
+      "deleteFromStoreHint": "Ticked, the store’s copy is deleted as well. Unticked, only {brand}’s sync record is cleared.",
+      "staysInStore": "The store keeps its copy. Delete it there yourself, or it stays without a link to {brand}.",
       "oneDone": "The record was unsynced",
       "oneFailed": "The record could not be unsynced",
       "manyDone": "{count, plural, one {# record unsynced} other {# records unsynced}}",
@@ -2517,10 +2528,10 @@
       "confirmClear": "Clear every sync record of <strong>{type}</strong>?",
       "confirmClearFrom": "Clear every sync record of <strong>{type}</strong> in <strong>{provider}</strong>?",
       "whatItDoes": "What this does:",
-      "removesRecords": "Removes Tradeloom’s sync records",
+      "removesRecords": "Removes {brand}’s sync records",
       "keepsStore": "Deletes <strong>nothing</strong> in the store",
       "syncsAsNew": "The records sync again as new ones",
-      "duplicates": "<strong>Note:</strong> a sync after clearing may create duplicates in the store, since Tradeloom no longer knows what it synced before.",
+      "duplicates": "<strong>Note:</strong> a sync after clearing may create duplicates in the store, since {brand} no longer knows what it synced before.",
       "cleared": "{count, plural, =0 {No sync records to clear} one {# sync record cleared; the store keeps its data} other {# sync records cleared; the store keeps its data}}",
       "clearFailed": "The sync records could not be cleared"
     },
@@ -2583,7 +2594,7 @@
     },
     "list": {
       "none": "No mapping sets",
-      "noneHint": "Create a mapping set to decide which store field each Tradeloom field fills",
+      "noneHint": "Create a mapping set to decide which store field each {brand} field fills",
       "provider": "Platform",
       "resourceType": "From",
       "targetType": "To",
@@ -2604,7 +2615,7 @@
       "active": "Active",
       "inactive": "Inactive",
       "provider": "Platform",
-      "sourceType": "From (Tradeloom)",
+      "sourceType": "From ({brand})",
       "targetType": "To (the store)",
       "dynamic": "(store types)",
       "withMetafields": "(+ metafields)",
@@ -2638,9 +2649,9 @@
       "title": "Field mappings",
       "add": "+ Add field",
       "none": "No field mappings yet",
-      "noneHint": "Add a field to fill a store field with a Tradeloom field",
+      "noneHint": "Add a field to fill a store field with a {brand} field",
       "loading": "Loading the fields…",
-      "source": "Tradeloom field",
+      "source": "{brand} field",
       "target": "Store field",
       "transformer": "Conversion",
       "standardFields": "Standard fields",
@@ -2654,7 +2665,7 @@
       "disable": "Switch the row off",
       "enable": "Switch the row on",
       "remove": "Remove the row",
-      "sourceFor": "Tradeloom field for {target}",
+      "sourceFor": "{brand} field for {target}",
       "targetOf": "Store field",
       "transformerFor": "Conversion for {target}",
       "config": "Conversion settings",
@@ -2825,7 +2836,7 @@
       "chooseType": "Choose a type…",
       "keyPlaceholder": "e.g. a service type’s key",
       "conditions": "Conditions",
-      "sourceField": "Tradeloom field",
+      "sourceField": "{brand} field",
       "chooseField": "Choose a field…",
       "valueTemplate": "Value (write {token} where the field’s value goes)",
       "valuePlaceholder": "e.g. device:{token}"
@@ -2951,7 +2962,7 @@
     },
     "unusedFiles": {
       "title": "Unused image files",
-      "intro": "Images Tradeloom uploaded to Shopify Files that no entity, page, page group or service type uses any more (replaced or removed images, deleted records). Files you uploaded in Shopify yourself are never listed.",
+      "intro": "Images {brand} uploaded to Shopify Files that no entity, page, page group or service type uses any more (replaced or removed images, deleted records). Files you uploaded in Shopify yourself are never listed.",
       "refresh": "Refresh",
       "loadFailed": "The list could not be loaded",
       "deleteFailed": "The files could not be deleted",
@@ -3063,7 +3074,7 @@
       "cancelled": "The invitation was cancelled.",
       "cancelFailed": "The invitation could not be cancelled",
       "title": "Team",
-      "description": "The people who work with this shop in Tradeloom. Each signs in with their own email and password.",
+      "description": "The people who work with this shop in {brand}. Each signs in with their own email and password.",
       "invite": "Invite",
       "name": "Name",
       "role": "Role",
@@ -3100,7 +3111,7 @@
       "paying": "Paying",
       "status": {
         "pending": "Waiting for approval",
-        "free": "Free, given by Tradeloom",
+        "free": "Free, given by {brand}",
         "trial": "Trial",
         "trialThenPaying": "Trial until {date}, then {paying}",
         "freeTrial": "Free trial",
@@ -3109,7 +3120,7 @@
         "activeEnds": "{paying} · ends on {date}",
         "activeRenews": "{paying} · renews on {date}",
         "pastDue": "The last payment failed: update your card under Manage billing",
-        "ended": "Ended: choose a plan to use Tradeloom again"
+        "ended": "Ended: choose a plan to use {brand} again"
       },
       "testMode": "Stripe test mode: no real money is charged.",
       "manage": "Manage billing",
@@ -3144,12 +3155,12 @@
     "emails": {
       "loadFailed": "The email texts could not be loaded",
       "confirmLeave": "Leave this email without saving your changes?",
-      "confirmReset": "Use Tradeloom’s default text again? Your own text for this email is deleted.",
+      "confirmReset": "Use {brand}’s default text again? Your own text for this email is deleted.",
       "saved": "Email text saved; the next emails use it",
       "resetDone": "Back to the default text",
       "failed": "That did not work",
       "title": "Emails",
-      "description": "The texts of the emails Tradeloom sends for your shop. Tradeloom adds your shop’s name on top and your business profile’s contact details at the bottom.",
+      "description": "The texts of the emails {brand} sends for your shop. {brand} adds your shop’s name on top and your business profile’s contact details at the bottom.",
       "kinds": {
         "trade_in_request_received": "Confirmation to the customer",
         "trade_in_request_alert": "Alert to the shop",
@@ -3163,7 +3174,7 @@
         "chat_lead_received": "Chat: confirmation to the visitor",
         "chat_booking_confirmed": "Chat: booking confirmed"
       },
-      "defaultText": "Tradeloom’s default text.",
+      "defaultText": "{brand}’s default text.",
       "ownText": "Your own text, saved {time}.",
       "unsaved": "Unsaved changes.",
       "subject": "Subject",
@@ -3190,7 +3201,7 @@
         "first_name": "The customer’s first name",
         "customer_name": "The customer’s full name",
         "final_total": "The final price for all devices, after the check",
-        "request_link": "The link to the trade-in requests in Tradeloom",
+        "request_link": "The link to the trade-in requests in {brand}",
         "price_changes": "One line per device: name, storage, offer → final price",
         "customer_note": "The request’s “Note to the customer”; nothing when it is empty",
         "payout_info": "A sentence on when the money arrives: bank transfer 1–2 banking days, store credit a separate email; nothing for Swish",
@@ -3199,7 +3210,7 @@
         "lead_contact": "The email address and/or phone number they gave",
         "question": "What they want help with, with the time that suits them and the location they chose",
         "conversation": "The conversation with the chat so far, one line per message",
-        "lead_link": "The link to the chat leads in Tradeloom",
+        "lead_link": "The link to the chat leads in {brand}",
         "booked_time": "The time you agreed, as you wrote it in Confirm booking",
         "shop_note": "Your note to the visitor; nothing when it is empty"
       },
@@ -3263,7 +3274,7 @@
       "revokeFailed": "The token could not be revoked",
       "createFailed": "The token could not be created",
       "appsTitle": "Connected apps",
-      "appsDescription": "Apps you connected to Tradeloom, such as Claude, act as you with the rights you approved. Revoke one to disconnect it at once.",
+      "appsDescription": "Apps you connected to {brand}, such as Claude, act as you with the rights you approved. Revoke one to disconnect it at once.",
       "title": "API tokens",
       "description": "Tokens let an API client, such as the content agent, act as you with limited rights. Treat a token like a password.",
       "new": "New token",
@@ -3290,11 +3301,11 @@
       "downloadFailed": "Could not download your data",
       "deleteFailed": "Could not delete your account",
       "title": "Your data",
-      "description": "What Tradeloom keeps about you, and deleting your account",
+      "description": "What {brand} keeps about you, and deleting your account",
       "downloadText": "Download your account details, your sign-in sessions and your API tokens and connected apps as a file. The shop’s own records are not in it: they belong to the shop.",
       "download": "Download my data",
       "deleteTitle": "Delete my account",
-      "ownerText": "You signed the shop up, so your account goes with the shop. To end it, end the plan in Settings → Billing; the shop and its data are then deleted after the period Tradeloom keeps ended shops.",
+      "ownerText": "You signed the shop up, so your account goes with the shop. To end it, end the plan in Settings → Billing; the shop and its data are then deleted after the period {brand} keeps ended shops.",
       "platformOwner": "The platform owner’s account cannot be deleted here.",
       "deleteText": "You are signed out at once and can no longer sign in to this shop. Your sessions, API tokens and connected apps are deleted with the account. The shop keeps what you made in it.",
       "enterPassword": "Enter your password to delete your account. This cannot be undone.",
@@ -3355,7 +3366,7 @@
       "pickup": "Collected in the shop"
     },
     "requests": {
-      "intro": "Sale baskets customers send from the store. The offer is what Tradeloom calculated when the request arrived; set each device’s final price after checking it. Name, contact, address and payout details are erased 3 months after a request is paid or returned.",
+      "intro": "Sale baskets customers send from the store. The offer is what {brand} calculated when the request arrived; set each device’s final price after checking it. Name, contact, address and payout details are erased 3 months after a request is paid or returned.",
       "searchPlaceholder": "Number, name, email or phone",
       "search": "Search requests",
       "status": "Status",
@@ -3572,8 +3583,8 @@
     "sendFailed": "The answer could not be sent",
     "cannotConnect": "Claude cannot be connected",
     "title": "Connect {app}",
-    "asks": "{app} asks to work in Tradeloom as you ({email}). It may:",
-    "rules": "Drafts wait for an admin to approve them in Tradeloom → Drafts; nothing changes until then. It cannot approve drafts, delete, sync or change settings. The connection is listed under Settings → API tokens, where an admin can revoke it; unused for {days} days, it ends by itself.",
+    "asks": "{app} asks to work in {brand} as you ({email}). It may:",
+    "rules": "Drafts wait for an admin to approve them in {brand} → Drafts; nothing changes until then. It cannot approve drafts, delete, sync or change settings. The connection is listed under Settings → API tokens, where an admin can revoke it; unused for {days} days, it ends by itself.",
     "allow": "Allow",
     "deny": "Deny"
   }

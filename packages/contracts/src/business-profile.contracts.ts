@@ -9,7 +9,7 @@ export const LocaleSchema = z.enum(LOCALES);
 export type Locale = z.infer<typeof LocaleSchema>;
 export const DEFAULT_LOCALE: Locale = 'sv-SE';
 
-const HttpUrlSchema = z.url({ protocol: /^https?$/ }).max(500);
+export const HttpUrlSchema = z.url({ protocol: /^https?$/ }).max(500);
 
 // PUT /business-profile: the whole profile (created on the first save)
 export const SaveBusinessProfileSchema = z.strictObject({

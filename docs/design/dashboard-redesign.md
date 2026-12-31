@@ -85,21 +85,20 @@ Today's sidebar (`SidebarNav.tsx`) follows the order the features were built: Da
 - **The phone's bottom bar** is built from the same definition: the first three daily items and Mer.
 - **Addresses do not change**, only positions: bookmarks, email links and the weekly summary keep working. The shop's people get a one-line note in the dashboard when the new frame arrives.
 
-### Product values (decided 2026-12-31)
+### Product values (decided and built 2026-12-31)
 
 Values about Tradeloom itself that will change (the name is not decided, the company does not exist yet, the domain is temporary) are written once and read everywhere, never typed into a screen, message, email or page:
 
-| Value | Today | Where it goes |
+| Value | Where it lives (built 2026-12-31) | Read by |
 |---|---|---|
-| Product name and logo | "Tradeloom" in 21 frontend files and the message files, 36 backend files (emails, alerts), the website | A constant and a logo component in the shared package of foundation 7 (`packages/brand`: theme, name, logo), used by the frontend, the website and notification-service; messages take `{brand}` |
-| Addresses: the app, the website, help (OB5), the status page | `APP_URL` env, the website's fallback to the server's address | Config (env), with the same names in every app; no fallback to a real address in code |
-| Support and sender email | The SMTP settings | Config; shown in the frame's help link and the email footers |
-| Company details: legal name, organisation and VAT number, address, terms, privacy policy, processing agreement | None (B7) | Operator settings on the owner area (like Billing settings), shown in the signup page's foot, the email footers and the website; empty until the company exists, and a missing value hides its line |
-| Plans: names, prices, allowances, what each includes | From `GET /plans` on signup; the mockups' "Chatt 495 kr" is data | Always from the API, never a plan name or price in a message |
-| Market defaults: currency, language, time zone, "exkl. moms" | `'SEK'` fixed in signup and owner screens, `SHOP_TIME_ZONE` | One market constant beside `SHOP_TIME_ZONE` until a second market exists; a screen asks it, never `'SEK'` |
-| Rules shown to the user: password, upload sizes, key and list limits | Written in messages beside the contract | Values from `@tradeloom/contracts` passed into the message (`{min}` characters), so the shown rule and the checked rule are one |
+| Product name | `BRAND_NAME` in `packages/brand` (`@tradeloom/brand`, the workspace package the theme will join, foundation 7); dashboard messages write `{brand}`, filled in once when they load (`withBrand`; a test fails on the name written out) | The dashboard, the website (was `NEXT_PUBLIC_BRAND_NAME`), Tradeloom's own emails and alerts, the chat's page reader |
+| Company details: legal name, organisation and VAT number, postal address, support email, website, terms, privacy policy, processing agreement | `OperatorProfile` (one row, tenant-service), edited in Owner → Billing → Company details, public through `GET /company`; every field empty until the company exists, and an empty one is left out | The sign-in pages' foot and the sidebar's foot (company line and links), the signup page ("By creating an account you accept the terms", privacy), the website's footer and contact page (was `NEXT_PUBLIC_CONTACT_EMAIL`), the footer and Reply-To of Tradeloom's own emails (website, support address) |
+| The app's address | `APP_URL` (env) in the services; the website's `NEXT_PUBLIC_APP_URL` still falls back to the server's address in code, changed with the domain | Links in emails, the website's signup links |
+| Plans: names, prices, allowances, features | Always from the API (`GET /plans`); the mockups' "Chatt 495 kr" is data | Signup, the website, Billing |
+| Market defaults | `DEFAULT_CURRENCY` (contracts) beside `SHOP_TIME_ZONE`, until a second market exists; signup, the website and Tradeloom's emails use it (the owner screens list SEK and EUR prices by name, on purpose) | Every screen showing a price |
+| Rules shown to the user | The number from the contract that checks it: the password rule at signup's field (`PASSWORD_MIN_LENGTH`), the days a failed email can be sent again (`FAILED_EMAIL_KEPT_SECONDS`, `{days}` in `emailTooOld`) | — |
 
-Not product values: a shop's own settings (already data) and the theme colours (foundation 7).
+Not yet: a help address and a status page (none exist; they join the company details when they do); a logo (the frame shows the name until there is one). Not product values: a shop's own settings (already data) and the theme colours (foundation 7).
 
 **Later, not blocking:** notifications for new leads (browser push, the dashboard installed on the phone; needs a service worker and a CSP change); counting where pilots get stuck (our own events, nothing to a third party; personal-data.md first); keyboard shortcuts and a command menu; help in the app (OB5: the page layout keeps a place for a help link). A component gallery (`/dev/ui`, every component in light and dark) comes with the components, as where they are reviewed.
 

@@ -8,7 +8,7 @@ import {
 } from './tradeloom';
 
 const APP = 'https://app.example.test';
-const sv = tradeloomSender('sv');
+const sv = tradeloomSender('sv', { website: null, email: null });
 const SV = TRADELOOM_LANGUAGES.sv.texts;
 const plain = (text: string) => text.replace(/[\u00a0\u202f]/g, ' ');
 

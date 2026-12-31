@@ -1,3 +1,4 @@
+import { BRAND_NAME } from "@tradeloom/brand";
 import type { Metadata } from "next";
 import { cookies, headers } from "next/headers";
 import { Geist, Geist_Mono } from "next/font/google";
@@ -19,7 +20,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Tradeloom",
+  title: BRAND_NAME,
   description: "Products, content and services, synced to your stores",
 };
 

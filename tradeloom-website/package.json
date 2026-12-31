@@ -10,6 +10,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@tradeloom/brand": "*",
     "@tradeloom/contracts": "*",
     "next": "16.4.5",
     "react": "19.2.1",

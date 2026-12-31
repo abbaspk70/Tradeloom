@@ -1,5 +1,6 @@
 'use client';
 
+import { BRAND_NAME } from '@tradeloom/brand';
 import { useEffect, useState } from 'react';
 import { SUBSCRIPTION_STATE_LABELS } from '@tradeloom/contracts';
 import { useAuth } from '@/contexts/AuthContext';
@@ -7,6 +8,7 @@ import { ownerApi } from '@/lib/api';
 import type { OwnerBilling, OwnerPayingShop, PageMeta } from '@/types';
 import { Card, EmptyState, PageHeader, Pagination } from '@/components/ui';
 import { formatAmount } from '@/lib/plan-prices';
+import { CompanyDetailsCard } from '@/components/owner/CompanyDetailsCard';
 import {
   dateText,
   incomeTotals,
@@ -44,7 +46,7 @@ export default function OwnerBillingPage() {
   }, [getToken]);
 
   if (user && user.role !== 'SUPER_ADMIN') {
-    return <EmptyState title="Not available" description="Billing is for Tradeloom's operator." />;
+    return <EmptyState title="Not available" description={`Billing is for ${BRAND_NAME}'s operator.`} />;
   }
 
   return (
@@ -73,6 +75,7 @@ export default function OwnerBillingPage() {
           <Paying />
         </>
       )}
+      <CompanyDetailsCard />
     </div>
   );
 }

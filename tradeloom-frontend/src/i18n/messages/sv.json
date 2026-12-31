@@ -117,7 +117,7 @@
     "sidebar": "Sidomeny",
     "signOut": "Logga ut",
     "notInPlanTitle": "Ingår inte i ditt paket",
-    "notInPlanText": "Den här delen av Tradeloom ingår inte i ditt företags paket."
+    "notInPlanText": "Den här delen av {brand} ingår inte i ditt företags paket."
   },
   "nav": {
     "main": "Huvudmeny",
@@ -145,7 +145,7 @@
     "leads": "Förfrågningar",
     "integrations": "Integrationer",
     "settings": "Inställningar",
-    "tradeloom": "Tradeloom",
+    "tradeloom": "{brand}",
     "signups": "Signups",
     "shops": "Shops",
     "plans": "Plans",
@@ -154,7 +154,7 @@
   "billingBanner": {
     "trial": "Din gratis provperiod av {plan} {days, plural, =0 {slutar i dag} one {slutar i morgon} other {slutar om # dagar}}. Välj ett paket för att behålla det.",
     "pastDue": "Din senaste betalning misslyckades. Uppdatera ditt kort för att behålla ditt paket.",
-    "ended": "Ditt paket {plan} har avslutats. Välj ett paket för att använda Tradeloom igen.",
+    "ended": "Ditt paket {plan} har avslutats. Välj ett paket för att använda {brand} igen.",
     "choosePlan": "Välj ett paket",
     "updatePayment": "Uppdatera betalningen"
   },
@@ -267,7 +267,7 @@
     "noEntities": "Inga objekt än"
   },
   "roles": {
-    "SUPER_ADMIN": "Tradeloom-operatör",
+    "SUPER_ADMIN": "{brand}-operatör",
     "TENANT_ADMIN": "Administratör",
     "USER": "Personal"
   },
@@ -281,7 +281,7 @@
     "saved": "Din profil är sparad.",
     "saveFailed": "Din profil kunde inte sparas.",
     "languageTitle": "Språk",
-    "languageText": "Språket Tradeloom visas på för dig, på alla enheter du loggar in på.",
+    "languageText": "Språket {brand} visas på för dig, på alla enheter du loggar in på.",
     "language": "Språk",
     "asBrowser": "Som min webbläsare"
   },
@@ -324,11 +324,11 @@
     "shopGone": "Företaget finns inte längre.",
     "linkUsedOrExpired": "Länken är använd eller har gått ut.",
     "platformOwnerNotDeletable": "Plattformsägarens konto kan inte tas bort här",
-    "ownerGoesWithShop": "Ditt konto försvinner med företaget: avsluta paketet under Inställningar → Abonnemang, eller skriv till Tradeloom",
+    "ownerGoesWithShop": "Ditt konto försvinner med företaget: avsluta paketet under Inställningar → Abonnemang, eller skriv till {brand}",
     "wrongPassword": "Lösenordet är fel",
     "apiTokenLimit": "Högst {max} API-nycklar fungerar samtidigt; återkalla en först",
     "apiTokenNotFound": "API-nyckeln hittades inte eller är redan återkallad",
-    "hasAccount": "Den här e-postadressen har redan ett Tradeloom-konto",
+    "hasAccount": "Den här e-postadressen har redan ett {brand}-konto",
     "alreadyInvited": "Den här e-postadressen är redan inbjuden; använd Skicka igen",
     "inviteJustSent": "Inbjudan skickades nyss; vänta en minut innan du skickar den igen",
     "inviteNotFound": "Inbjudan hittades inte",
@@ -352,7 +352,7 @@
     "unknownPlaceholders": "Okända platshållare: {names}",
     "emailNotFound": "Mejlet hittades inte",
     "onlyFailedResend": "Bara ett mejl som misslyckades kan skickas igen",
-    "emailTooOld": "Mejlet är för gammalt för att skickas igen (misslyckade mejl sparas i 7 dagar)",
+    "emailTooOld": "Mejlet är för gammalt för att skickas igen (misslyckade mejl sparas i {days} dagar)",
     "imageUploadsNotSetUp": "Bilduppladdning är inte inställd",
     "imageStorageNotSetUp": "Bildlagringen är inte inställd",
     "chatKeyLimit": "Högst {max} chattnycklar fungerar samtidigt: återkalla en först",
@@ -878,7 +878,7 @@
   },
   "pages": {
     "title": "Sidor",
-    "description": "Sidorna Tradeloom skickar till din butik, i ett träd",
+    "description": "Sidorna {brand} skickar till din butik, i ett träd",
     "new": "Ny sida",
     "emptyTitle": "Inga sidor än",
     "emptyText": "Börja med att skapa din första sida",
@@ -1352,7 +1352,7 @@
   },
   "drafts": {
     "title": "Utkast",
-    "description": "Förslag som innehållsassistenten har skrivit: sidor, tjänster med priser och texter, nya objekt, inbytespriser och inbytessidor samt chattens frågor och svar. Inget ändras i Tradeloom eller butiken förrän en administratör godkänner ett förslag.",
+    "description": "Förslag som innehållsassistenten har skrivit: sidor, tjänster med priser och texter, nya objekt, inbytespriser och inbytessidor samt chattens frågor och svar. Inget ändras i {brand} eller butiken förrän en administratör godkänner ett förslag.",
     "kinds": {
       "pages": "Sidor",
       "services": "Tjänster",
@@ -1708,7 +1708,7 @@
       "loadFailed": "Det boten vet kunde inte laddas",
       "rebuildFailed": "Inläsningen kunde inte startas",
       "title": "Det boten vet",
-      "descriptionCatalog": "Boten svarar bara utifrån dessa fakta, kopierade från dina uppgifter i Tradeloom. En ändring av en tjänst, plats eller ett pris når boten inom några sekunder.",
+      "descriptionCatalog": "Boten svarar bara utifrån dessa fakta, kopierade från dina uppgifter i {brand}. En ändring av en tjänst, plats eller ett pris når boten inom några sekunder.",
       "descriptionChatOnly": "Boten svarar bara utifrån dessa fakta: dina tjänster, frågor och webbsidor nedan samt din företagsprofil och dina platser under Inställningar. En ändring når boten inom några sekunder.",
       "refresh": "Uppdatera",
       "rebuild": "Läs in på nytt",
@@ -2124,6 +2124,17 @@
     "asked": "ställd {count, plural, one {# gång} other {# gånger}}, senast {time}",
     "newestShown": "De {count} senaste visas."
   },
+  "company": {
+    "links": "{brand}: villkor och kontakt",
+    "terms": "Villkor",
+    "privacy": "Integritetspolicy",
+    "dpa": "Personuppgiftsbiträdesavtal",
+    "support": "Kontakta oss",
+    "orgNumber": "Org.nr {number}",
+    "vatNumber": "Momsreg.nr {number}",
+    "acceptTerms": "Genom att skapa ett konto godkänner du {brand}s <terms>villkor</terms>.",
+    "readPrivacy": "Så behandlar vi personuppgifter: <privacy>integritetspolicy</privacy>."
+  },
   "contractMessages": {
     "scopesRepeat": "Varje rättighet bara en gång",
     "pricesNeedServices": "Prisutkast kräver också tjänsteutkast",
@@ -2352,7 +2363,7 @@
         },
         "client_id": {
           "label": "Klient-ID",
-          "description": "App från Dev Dashboard: Settings → Client credentials. Tradeloom hämtar appens åtkomsttoken (giltig 24 timmar) själv och förnyar den."
+          "description": "App från Dev Dashboard: Settings → Client credentials. {brand} hämtar appens åtkomsttoken (giltig 24 timmar) själv och förnyar den."
         },
         "client_secret": {
           "label": "Klienthemlighet",
@@ -2360,7 +2371,7 @@
         },
         "app_proxy_secret": {
           "label": "Hemlighet för appproxy",
-          "description": "Klienthemligheten för den app i Dev Dashboard vars appproxy skickar webbutikens förfrågningar (t.ex. inbyte) till Tradeloom. Lämna tomt om det är samma app som ovan: dess klienthemlighet används."
+          "description": "Klienthemligheten för den app i Dev Dashboard vars appproxy skickar webbutikens förfrågningar (t.ex. inbyte) till {brand}. Lämna tomt om det är samma app som ovan: dess klienthemlighet används."
         }
       },
       "woocommerce": {
@@ -2478,7 +2489,7 @@
     },
     "unsync": {
       "title": "Manuell avsynkning",
-      "intro": "Tar bort poster från webbutiken utan att ta bort dem i Tradeloom: synkposten rensas och, om du vill, tas webbutikens kopia bort.",
+      "intro": "Tar bort poster från webbutiken utan att ta bort dem i {brand}: synkposten rensas och, om du vill, tas webbutikens kopia bort.",
       "resourceType": "Typ av post",
       "allTypes": "Alla typer",
       "provider": "Plattform",
@@ -2501,8 +2512,8 @@
       "confirmOne": "Avsynka den här posten ({type}) från <strong>{provider}</strong>?",
       "confirmMany": "{count, plural, one {Avsynka den markerade posten?} other {Avsynka de # markerade posterna?}}",
       "deleteFromStore": "Ta bort den i webbutiken också",
-      "deleteFromStoreHint": "Markerat tas webbutikens kopia också bort. Avmarkerat rensas bara Tradeloom-synkposten.",
-      "staysInStore": "Webbutiken behåller sin kopia. Ta bort den där själv, annars blir den kvar utan koppling till Tradeloom.",
+      "deleteFromStoreHint": "Markerat tas webbutikens kopia också bort. Avmarkerat rensas bara {brand}-synkposten.",
+      "staysInStore": "Webbutiken behåller sin kopia. Ta bort den där själv, annars blir den kvar utan koppling till {brand}.",
       "oneDone": "Posten avsynkades",
       "oneFailed": "Posten kunde inte avsynkas",
       "manyDone": "{count, plural, one {# post avsynkad} other {# poster avsynkade}}",
@@ -2517,10 +2528,10 @@
       "confirmClear": "Rensa alla synkposter för <strong>{type}</strong>?",
       "confirmClearFrom": "Rensa alla synkposter för <strong>{type}</strong> i <strong>{provider}</strong>?",
       "whatItDoes": "Det här händer:",
-      "removesRecords": "Tradeloom-synkposterna tas bort",
+      "removesRecords": "{brand}-synkposterna tas bort",
       "keepsStore": "Ingenting tas bort <strong>i webbutiken</strong>",
       "syncsAsNew": "Posterna synkas igen som nya",
-      "duplicates": "<strong>Obs!</strong> En synk efter rensningen kan skapa dubbletter i webbutiken, eftersom Tradeloom inte längre vet vad som synkats tidigare.",
+      "duplicates": "<strong>Obs!</strong> En synk efter rensningen kan skapa dubbletter i webbutiken, eftersom {brand} inte längre vet vad som synkats tidigare.",
       "cleared": "{count, plural, =0 {Inga synkposter att rensa} one {# synkpost rensad; webbutiken behåller sina data} other {# synkposter rensade; webbutiken behåller sina data}}",
       "clearFailed": "Synkposterna kunde inte rensas"
     },
@@ -2583,7 +2594,7 @@
     },
     "list": {
       "none": "Inga fältkopplingar",
-      "noneHint": "Skapa fältkopplingar för att bestämma vilket webbutiksfält varje Tradeloom-fält fyller",
+      "noneHint": "Skapa fältkopplingar för att bestämma vilket webbutiksfält varje {brand}-fält fyller",
       "provider": "Plattform",
       "resourceType": "Från",
       "targetType": "Till",
@@ -2604,7 +2615,7 @@
       "active": "Aktiv",
       "inactive": "Inaktiv",
       "provider": "Plattform",
-      "sourceType": "Från (Tradeloom)",
+      "sourceType": "Från ({brand})",
       "targetType": "Till (webbutiken)",
       "dynamic": "(webbutikens typer)",
       "withMetafields": "(+ metafält)",
@@ -2638,9 +2649,9 @@
       "title": "Fältkopplingar",
       "add": "+ Lägg till fält",
       "none": "Inga fältkopplingar ännu",
-      "noneHint": "Lägg till ett fält för att fylla ett webbutiksfält med ett Tradeloom-fält",
+      "noneHint": "Lägg till ett fält för att fylla ett webbutiksfält med ett {brand}-fält",
       "loading": "Läser in fälten…",
-      "source": "Tradeloom-fält",
+      "source": "{brand}-fält",
       "target": "Webbutiksfält",
       "transformer": "Omvandling",
       "standardFields": "Standardfält",
@@ -2654,7 +2665,7 @@
       "disable": "Stäng av raden",
       "enable": "Slå på raden",
       "remove": "Ta bort raden",
-      "sourceFor": "Tradeloom-fält för {target}",
+      "sourceFor": "{brand}-fält för {target}",
       "targetOf": "Webbutiksfält",
       "transformerFor": "Omvandling för {target}",
       "config": "Inställningar för omvandlingen",
@@ -2825,7 +2836,7 @@
       "chooseType": "Välj en typ…",
       "keyPlaceholder": "t.ex. en tjänstetyps nyckel",
       "conditions": "Villkor",
-      "sourceField": "Tradeloom-fält",
+      "sourceField": "{brand}-fält",
       "chooseField": "Välj ett fält…",
       "valueTemplate": "Värde (skriv {token} där fältets värde ska stå)",
       "valuePlaceholder": "t.ex. device:{token}"
@@ -2951,7 +2962,7 @@
     },
     "unusedFiles": {
       "title": "Oanvända bildfiler",
-      "intro": "Bilder som Tradeloom har laddat upp till Filer i Shopify och som inget objekt, ingen sida, sidgrupp eller tjänstetyp använder längre (ersatta eller borttagna bilder, borttagna poster). Filer som du själv har laddat upp i Shopify visas aldrig.",
+      "intro": "Bilder som {brand} har laddat upp till Filer i Shopify och som inget objekt, ingen sida, sidgrupp eller tjänstetyp använder längre (ersatta eller borttagna bilder, borttagna poster). Filer som du själv har laddat upp i Shopify visas aldrig.",
       "refresh": "Uppdatera",
       "loadFailed": "Listan kunde inte läsas in",
       "deleteFailed": "Filerna kunde inte tas bort",
@@ -3063,7 +3074,7 @@
       "cancelled": "Inbjudan avbröts.",
       "cancelFailed": "Inbjudan kunde inte avbrytas",
       "title": "Team",
-      "description": "De som arbetar med ditt företag i Tradeloom. Var och en loggar in med sin egen e-postadress och sitt eget lösenord.",
+      "description": "De som arbetar med ditt företag i {brand}. Var och en loggar in med sin egen e-postadress och sitt eget lösenord.",
       "invite": "Bjud in",
       "name": "Namn",
       "role": "Roll",
@@ -3100,7 +3111,7 @@
       "paying": "Betalar",
       "status": {
         "pending": "Väntar på godkännande",
-        "free": "Gratis, från Tradeloom",
+        "free": "Gratis, från {brand}",
         "trial": "Provperiod",
         "trialThenPaying": "Provperiod till {date}, sedan {paying}",
         "freeTrial": "Gratis provperiod",
@@ -3109,7 +3120,7 @@
         "activeEnds": "{paying} · avslutas {date}",
         "activeRenews": "{paying} · förnyas {date}",
         "pastDue": "Den senaste betalningen misslyckades: uppdatera ditt kort under Hantera betalning",
-        "ended": "Avslutat: välj ett paket för att använda Tradeloom igen"
+        "ended": "Avslutat: välj ett paket för att använda {brand} igen"
       },
       "testMode": "Stripes testläge: inga riktiga pengar dras.",
       "manage": "Hantera betalning",
@@ -3144,12 +3155,12 @@
     "emails": {
       "loadFailed": "E-posttexterna kunde inte laddas",
       "confirmLeave": "Lämna det här mejlet utan att spara dina ändringar?",
-      "confirmReset": "Använda Tradeloom-standardtexten igen? Din egen text för det här mejlet tas bort.",
+      "confirmReset": "Använda {brand}-standardtexten igen? Din egen text för det här mejlet tas bort.",
       "saved": "Texten är sparad; nästa mejl använder den",
       "resetDone": "Tillbaka till standardtexten",
       "failed": "Det gick inte",
       "title": "E-postmallar",
-      "description": "Texterna i de mejl som Tradeloom skickar för ditt företag. Tradeloom lägger till ditt företags namn överst och företagsprofilens kontaktuppgifter längst ner.",
+      "description": "Texterna i de mejl som {brand} skickar för ditt företag. {brand} lägger till ditt företags namn överst och företagsprofilens kontaktuppgifter längst ner.",
       "kinds": {
         "trade_in_request_received": "Bekräftelse till kunden",
         "trade_in_request_alert": "Avisering till företaget",
@@ -3163,7 +3174,7 @@
         "chat_lead_received": "Chatt: bekräftelse till besökaren",
         "chat_booking_confirmed": "Chatt: bokning bekräftad"
       },
-      "defaultText": "Tradeloom-standardtext.",
+      "defaultText": "{brand}-standardtext.",
       "ownText": "Din egen text, sparad {time}.",
       "unsaved": "Ändringar som inte är sparade.",
       "subject": "Ämne",
@@ -3190,7 +3201,7 @@
         "first_name": "Kundens förnamn",
         "customer_name": "Kundens hela namn",
         "final_total": "Slutpriset för alla enheter, efter kontrollen",
-        "request_link": "Länken till inbytesärendena i Tradeloom",
+        "request_link": "Länken till inbytesärendena i {brand}",
         "price_changes": "En rad per enhet: namn, lagring, erbjudande → slutpris",
         "customer_note": "Ärendets ”Meddelande till kunden”; inget när det är tomt",
         "payout_info": "En mening om när pengarna kommer: banköverföring 1–2 bankdagar, tillgodokvitto ett eget mejl; inget för Swish",
@@ -3199,7 +3210,7 @@
         "lead_contact": "E-postadressen och/eller telefonnumret besökaren angav",
         "question": "Vad besökaren vill ha hjälp med, med tiden som passar och platsen hen valde",
         "conversation": "Konversationen med chatten hittills, en rad per meddelande",
-        "lead_link": "Länken till chattens förfrågningar i Tradeloom",
+        "lead_link": "Länken till chattens förfrågningar i {brand}",
         "booked_time": "Tiden ni kom överens om, som du skrev den under Bekräfta bokningen",
         "shop_note": "Ditt meddelande till besökaren; inget när det är tomt"
       },
@@ -3263,7 +3274,7 @@
       "revokeFailed": "Nyckeln kunde inte återkallas",
       "createFailed": "Nyckeln kunde inte skapas",
       "appsTitle": "Anslutna appar",
-      "appsDescription": "Appar du har anslutit till Tradeloom, till exempel Claude, agerar som du med de rättigheter du godkände. Återkalla en för att koppla bort den direkt.",
+      "appsDescription": "Appar du har anslutit till {brand}, till exempel Claude, agerar som du med de rättigheter du godkände. Återkalla en för att koppla bort den direkt.",
       "title": "API-nycklar",
       "description": "Med en nyckel kan ett program, till exempel innehållsassistenten, agera som du med begränsade rättigheter. Behandla en nyckel som ett lösenord.",
       "new": "Ny nyckel",
@@ -3290,11 +3301,11 @@
       "downloadFailed": "Dina uppgifter kunde inte laddas ner",
       "deleteFailed": "Ditt konto kunde inte tas bort",
       "title": "Dina uppgifter",
-      "description": "Vad Tradeloom sparar om dig, och att ta bort ditt konto",
+      "description": "Vad {brand} sparar om dig, och att ta bort ditt konto",
       "downloadText": "Ladda ner dina kontouppgifter, dina inloggningar och dina API-nycklar och anslutna appar som en fil. Företagets egna uppgifter finns inte med: de tillhör företaget.",
       "download": "Ladda ner mina uppgifter",
       "deleteTitle": "Ta bort mitt konto",
-      "ownerText": "Du registrerade företaget, så ditt konto försvinner tillsammans med företaget. Avsluta paketet under Inställningar → Abonnemang; företaget och dess uppgifter tas sedan bort efter den tid Tradeloom sparar avslutade företag.",
+      "ownerText": "Du registrerade företaget, så ditt konto försvinner tillsammans med företaget. Avsluta paketet under Inställningar → Abonnemang; företaget och dess uppgifter tas sedan bort efter den tid {brand} sparar avslutade företag.",
       "platformOwner": "Plattformsägarens konto kan inte tas bort här.",
       "deleteText": "Du loggas ut direkt och kan inte längre logga in i det här företaget. Dina inloggningar, API-nycklar och anslutna appar tas bort med kontot. Företaget behåller det du har gjort i det.",
       "enterPassword": "Ange ditt lösenord för att ta bort ditt konto. Det går inte att ångra.",
@@ -3355,7 +3366,7 @@
       "pickup": "Hämtas i butiken"
     },
     "requests": {
-      "intro": "Försäljningskorgar som kunderna skickar från butiken. Prisförslaget är vad Tradeloom räknade ut när ärendet kom in; ange varje enhets slutpris efter kontrollen. Namn, kontaktuppgifter, adress och utbetalningsuppgifter raderas 3 månader efter att ett ärende är betalt eller returnerat.",
+      "intro": "Försäljningskorgar som kunderna skickar från butiken. Prisförslaget är vad {brand} räknade ut när ärendet kom in; ange varje enhets slutpris efter kontrollen. Namn, kontaktuppgifter, adress och utbetalningsuppgifter raderas 3 månader efter att ett ärende är betalt eller returnerat.",
       "searchPlaceholder": "Nummer, namn, e-post eller telefon",
       "search": "Sök ärenden",
       "status": "Status",
@@ -3572,8 +3583,8 @@
     "sendFailed": "Svaret kunde inte skickas",
     "cannotConnect": "Claude kan inte anslutas",
     "title": "Anslut {app}",
-    "asks": "{app} vill arbeta i Tradeloom som du ({email}). Den får:",
-    "rules": "Utkast väntar på att en administratör godkänner dem i Tradeloom → Utkast; inget ändras innan dess. Den kan inte godkänna utkast, ta bort, synka eller ändra inställningar. Anslutningen visas under Inställningar → API-nycklar, där en administratör kan återkalla den; oanvänd i {days} dagar upphör den av sig själv.",
+    "asks": "{app} vill arbeta i {brand} som du ({email}). Den får:",
+    "rules": "Utkast väntar på att en administratör godkänner dem i {brand} → Utkast; inget ändras innan dess. Den kan inte godkänna utkast, ta bort, synka eller ändra inställningar. Anslutningen visas under Inställningar → API-nycklar, där en administratör kan återkalla den; oanvänd i {days} dagar upphör den av sig själv.",
     "allow": "Tillåt",
     "deny": "Neka"
   }

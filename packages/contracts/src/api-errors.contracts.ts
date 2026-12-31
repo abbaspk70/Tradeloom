@@ -90,7 +90,7 @@ export const API_ERRORS = {
   emailNotFound: 'Email not found',
   onlyFailedResend: 'Only a failed email can be sent again',
   emailTooOld:
-    'This email is too old to send again (failed emails are kept 7 days)',
+    'This email is too old to send again (failed emails are kept {days} days)',
   imageUploadsNotSetUp:
     'Image uploads are not set up (no Cloudinary account configured)',
   imageStorageNotSetUp: 'Image storage is not set up',

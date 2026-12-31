@@ -8,6 +8,8 @@ import { ContentGuidelinesService } from './content-guidelines.service';
 import { BusinessProfileService } from './business-profile.service';
 import { ShopLocationController } from './shop-location.controller';
 import { ShopLocationService } from './shop-location.service';
+import { OperatorProfileController } from './operator/operator-profile.controller';
+import { OperatorProfileService } from './operator/operator-profile.service';
 import { ShopRetentionController } from './retention/shop-retention.controller';
 import { ShopRetentionService } from './retention/shop-retention.service';
 import { ShopRetentionWorker } from './retention/shop-retention.worker';
@@ -27,6 +29,7 @@ import { ShopRetentionWorker } from './retention/shop-retention.worker';
     BusinessProfileController,
     ShopLocationController,
     ShopRetentionController,
+    OperatorProfileController,
   ],
   providers: [
     TenantService,
@@ -34,6 +37,7 @@ import { ShopRetentionWorker } from './retention/shop-retention.worker';
     ContentGuidelinesService,
     ShopLocationService,
     ShopRetentionService,
+    OperatorProfileService,
     ShopRetentionWorker,
   ],
 })

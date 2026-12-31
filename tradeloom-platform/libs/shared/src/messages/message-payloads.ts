@@ -34,6 +34,7 @@ import type {
   ReorderPlansDto,
   SaveBillingSettingsDto,
   SaveRetentionSettingsDto,
+  SaveOperatorProfileDto,
   StartCheckoutDto,
   ChangePaidPlanDto,
   SetShopPlanDto,
@@ -934,6 +935,8 @@ export interface MessagePayloads {
   [MESSAGE_PATTERNS.TENANT_DELETE]: { id: string };
   [MESSAGE_PATTERNS.RETENTION_SETTINGS_GET]: Record<string, never>;
   [MESSAGE_PATTERNS.RETENTION_SETTINGS_SAVE]: SaveRetentionSettingsDto;
+  [MESSAGE_PATTERNS.OPERATOR_PROFILE_GET]: Record<string, never>;
+  [MESSAGE_PATTERNS.OPERATOR_PROFILE_SAVE]: SaveOperatorProfileDto;
   [MESSAGE_PATTERNS.BUSINESS_PROFILE_GET]: { tenantId: string };
   [MESSAGE_PATTERNS.BUSINESS_PROFILE_SAVE]: {
     tenantId: string;

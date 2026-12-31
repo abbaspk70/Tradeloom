@@ -140,6 +140,9 @@ export const MESSAGE_PATTERNS = {
   // The operator's retention periods (owner area, docs/design/personal-data.md)
   RETENTION_SETTINGS_GET: 'tenant.retention_settings.get',
   RETENTION_SETTINGS_SAVE: 'tenant.retention_settings.save',
+  // Tradeloom's own company details (owner area; public through GET /company)
+  OPERATOR_PROFILE_GET: 'tenant.operator_profile.get',
+  OPERATOR_PROFILE_SAVE: 'tenant.operator_profile.save',
   BUSINESS_PROFILE_GET: 'business_profile.get',
   BUSINESS_PROFILE_SAVE: 'business_profile.save',
   SHOP_LOCATION_FIND_ALL: 'shop_location.find_all',

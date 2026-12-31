@@ -8,7 +8,7 @@ import { firstName } from './trade-in-request';
 import { TRADELOOM_LANGUAGES, tradeloomSender, weekName } from './tradeloom';
 
 const TRADELOOM_TEXTS = TRADELOOM_LANGUAGES.en.texts;
-const TRADELOOM_SENDER = tradeloomSender('en');
+const TRADELOOM_SENDER = tradeloomSender('en', { website: null, email: null });
 
 const shop: Shop = {
   name: 'PhoneNeed',

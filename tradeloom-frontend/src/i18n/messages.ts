@@ -1,3 +1,4 @@
+import { BRAND_NAME, BRAND_PLACEHOLDER } from '@tradeloom/brand';
 import type { UiLanguage } from '@tradeloom/contracts';
 import en from './messages/en.json';
 import sv from './messages/sv.json';
@@ -9,7 +10,25 @@ import sv from './messages/sv.json';
  */
 export type Messages = typeof en;
 
-export const MESSAGES: Record<UiLanguage, Messages> = { en, sv };
+type Tree = { [key: string]: string | Tree };
+
+/**
+ * The messages with the product's name filled in: the files write it as `{brand}`
+ * (@tradeloom/brand), so a rename is one change and no screen passes it as a value
+ */
+export function withBrand<T extends Tree>(tree: T, name: string = BRAND_NAME): T {
+  return Object.fromEntries(
+    Object.entries(tree).map(([key, value]) => [
+      key,
+      typeof value === 'string' ? value.replaceAll(BRAND_PLACEHOLDER, name) : withBrand(value, name),
+    ]),
+  ) as T;
+}
+
+/** The files as written, `{brand}` unfilled (the tests compare these) */
+export const MESSAGE_FILES: Record<UiLanguage, Messages> = { en, sv };
+
+export const MESSAGES: Record<UiLanguage, Messages> = { en: withBrand(en), sv: withBrand(sv) };
 
 declare module 'use-intl' {
   interface AppConfig {

@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '@tradeloom/brand';
 import {
   BadRequestException,
   Injectable,
@@ -12,7 +13,7 @@ import type { DeleteAccountDto, MyDataResponse } from '@app/shared';
 const MY_DATA_NOTES = [
   'Your password is kept only as a one-way hash and is not included.',
   "The shop's own records (its catalogue, pages, chat conversations, leads and trade-in requests) belong to the shop, not to you; your name is not stored with them, only your user id where you changed or approved something.",
-  'Tradeloom keeps no copy of the emails sent to you, only that one was sent.',
+  `${BRAND_NAME} keeps no copy of the emails sent to you, only that one was sent.`,
 ];
 
 /**

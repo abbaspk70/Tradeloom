@@ -1,5 +1,5 @@
 # Single image definition for every backend service.
-# The build context is the repo root (npm workspaces: root lockfile + packages/contracts).
+# The build context is the repo root (npm workspaces: root lockfile + packages/contracts and packages/brand).
 # Pick the service with the APP build arg, e.g. from the repo root:
 #   docker build -f tradeloom-platform/Dockerfile --build-arg APP=entity-service -t tradeloom-entity-service .
 # docker-compose.yml builds all of them from this file; the builder stage is
@@ -12,6 +12,7 @@ WORKDIR /app
 
 COPY package.json package-lock.json ./
 COPY packages/contracts/package.json packages/contracts/
+COPY packages/brand/package.json packages/brand/
 COPY tradeloom-platform/package.json tradeloom-platform/
 COPY tradeloom-frontend/package.json tradeloom-frontend/
 COPY tradeloom-website/package.json tradeloom-website/
@@ -22,6 +23,7 @@ FROM manifests AS builder
 RUN npm ci -w tradeloom-platform
 
 COPY packages/contracts packages/contracts
+COPY packages/brand packages/brand
 COPY tradeloom-platform tradeloom-platform
 
 WORKDIR /app/tradeloom-platform

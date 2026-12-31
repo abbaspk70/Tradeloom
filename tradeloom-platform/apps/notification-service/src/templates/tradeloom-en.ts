@@ -1,3 +1,4 @@
+import { BRAND_NAME } from '@tradeloom/brand';
 import type { TradeloomLanguage } from './tradeloom';
 
 // Tradeloom's own emails in English (docs/design/languages.md, step 3). The Swedish file
@@ -7,8 +8,8 @@ export const TRADELOOM_EN: TradeloomLanguage = {
   locale: 'en-GB',
   texts: {
     password_reset: {
-      subject: 'Reset your Tradeloom password',
-      body: `Someone asked to reset the password of your Tradeloom account ({email}).
+      subject: `Reset your ${BRAND_NAME} password`,
+      body: `Someone asked to reset the password of your ${BRAND_NAME} account ({email}).
 
 Reset it here: {reset_link}
 
@@ -17,10 +18,10 @@ The link works once, for 1 hour.
 If it was not you, ignore this email; your password stays as it is.`,
     },
     team_invite: {
-      subject: '{inviter_name} invited you to {shop_name} on Tradeloom',
+      subject: `{inviter_name} invited you to {shop_name} on ${BRAND_NAME}`,
       body: `Hi {first_name},
 
-{inviter_name} invited you to work with {shop_name} on Tradeloom.
+{inviter_name} invited you to work with {shop_name} on ${BRAND_NAME}.
 
 Accept the invitation and choose your password here: {invite_link}
 
@@ -29,32 +30,32 @@ The link works once, for 7 days.
 If you did not expect this, ignore this email.`,
     },
     signup_review_alert: {
-      subject: 'New Tradeloom signup: {shop_name}',
-      body: `{owner_name} ({owner_email}) signed up {shop_name} on Tradeloom, plan {plan}.
+      subject: `New ${BRAND_NAME} signup: {shop_name}`,
+      body: `{owner_name} ({owner_email}) signed up {shop_name} on ${BRAND_NAME}, plan {plan}.
 
 {what_now} {signups_link}`,
     },
     signup_approved: {
-      subject: 'Your Tradeloom account is approved',
+      subject: `Your ${BRAND_NAME} account is approved`,
       body: `Hi {first_name},
 
-{shop_name} is approved on Tradeloom. Sign in here: {login_link}`,
+{shop_name} is approved on ${BRAND_NAME}. Sign in here: {login_link}`,
     },
     signup_received: {
-      subject: 'We got your Tradeloom signup for {shop_name}',
+      subject: `We got your ${BRAND_NAME} signup for {shop_name}`,
       body: `Hi {first_name},
 
-Thank you for signing up {shop_name} on Tradeloom. {next_step}
+Thank you for signing up {shop_name} on ${BRAND_NAME}. {next_step}
 
 The link works once, for 7 days.
 
 If you did not sign up, ignore this email.`,
     },
     email_confirm: {
-      subject: 'Confirm your email for Tradeloom',
+      subject: `Confirm your email for ${BRAND_NAME}`,
       body: `Hi {first_name},
 
-Please confirm the email address of your Tradeloom account here: {confirm_link}
+Please confirm the email address of your ${BRAND_NAME} account here: {confirm_link}
 
 The link works once, for 7 days.
 
@@ -86,15 +87,15 @@ See the leads: {leads_link}
 You get this email every Monday when your chat had visitors. To stop it, turn off Weekly summary under Chat → Settings: {settings_link}`,
     },
     billing_trial_ending: {
-      subject: '{shop_name}: your Tradeloom trial ends on {ends_on}',
+      subject: `{shop_name}: your ${BRAND_NAME} trial ends on {ends_on}`,
       body: `Your trial of {plan_name} for {shop_name} ends on {ends_on}.
 
 Choose a plan to keep everything working: {billing_link}
 
-Without a plan, Tradeloom keeps your shop's data, but its screens stop and the chat on your website only takes contact requests (sent to you by email) until you choose one.`,
+Without a plan, ${BRAND_NAME} keeps your shop's data, but its screens stop and the chat on your website only takes contact requests (sent to you by email) until you choose one.`,
     },
     billing_payment_failed: {
-      subject: "{shop_name}: we couldn't take your Tradeloom payment",
+      subject: `{shop_name}: we couldn't take your ${BRAND_NAME} payment`,
       body: `The payment for {plan_name} for {shop_name} failed.
 
 Update your card under Manage billing: {billing_link}
@@ -102,7 +103,7 @@ Update your card under Manage billing: {billing_link}
 Your plan keeps working for {grace_days} days. If the payment still fails then, the plan ends; your shop's data is kept.`,
     },
     billing_access_ended: {
-      subject: '{shop_name}: your Tradeloom plan has ended',
+      subject: `{shop_name}: your ${BRAND_NAME} plan has ended`,
       body: `{why}
 
 {data_kept} If your plan had the chat, the chat on your website now only takes contact requests, sent to you by email, without answering questions.
@@ -156,8 +157,8 @@ To change plan or cancel before then, go to Billing: {billing_link}`,
         `The ${plan} plan for ${shop} was cancelled and has now ended.`,
     },
     dataKeptUntil: (day) =>
-      `Tradeloom keeps your shop's data until ${day}; then the shop and its data are deleted.`,
-    dataKept: "Tradeloom keeps your shop's data.",
+      `${BRAND_NAME} keeps your shop's data until ${day}; then the shop and its data are deleted.`,
+    dataKept: `${BRAND_NAME} keeps your shop's data.`,
     interval: { month: 'month', year: 'year' },
     opensOnConfirm: (link) =>
       `Your shop opens, with its free trial, as soon as you confirm your email address here: ${link}`,

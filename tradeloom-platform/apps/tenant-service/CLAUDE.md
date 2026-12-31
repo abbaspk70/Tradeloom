@@ -14,10 +14,10 @@ Manages tenant (organisation) profiles. Each tenant is created automatically dur
 
 | | |
 |---|---|
-| **Owns** | The shop's own details: `Tenant`'s name, slug and settings (`TENANT_*`), `BusinessProfile`, `ShopLocation`, `ContentGuidelines`; the operator's `RetentionSettings` (one row) and deleting whole shops by them (docs/design/personal-data.md) |
+| **Owns** | The shop's own details: `Tenant`'s name, slug and settings (`TENANT_*`), `BusinessProfile`, `ShopLocation`, `ContentGuidelines`; the operator's `RetentionSettings` (one row) and deleting whole shops by them (docs/design/personal-data.md); Tradeloom's own company details `OperatorProfile` (one row, empty until the company exists; docs/design/dashboard-redesign.md → Product values) |
 | **Takes in** | TCP from the gateway only |
 | **Reads, never writes** | `Tenant.approval` and `reviewedAt` (auth-service's), `Subscription.state` and `endedAt` (billing-service's), `User.role` (never the operator's own shop): which shops the retention periods delete. Deleting the tenant takes every row of the shop with it (the database's cascades) |
-| **Answers (TCP)** | `TENANT_*` (the gateway checks tenant-id paths with `assertCanAccessTenant`), `SHOP_LOCATION_*`, `BUSINESS_PROFILE_*`, `CONTENT_GUIDELINES_*`, `RETENTION_SETTINGS_GET` / `_SAVE` (the owner area) |
+| **Answers (TCP)** | `TENANT_*` (the gateway checks tenant-id paths with `assertCanAccessTenant`), `SHOP_LOCATION_*`, `BUSINESS_PROFILE_*`, `CONTENT_GUIDELINES_*`, `RETENTION_SETTINGS_GET` / `_SAVE` (the owner area), `OPERATOR_PROFILE_GET` (public `GET /company`) / `_SAVE` (`PUT /owner/company`) |
 | **Calls** | After the write commits: `EventBusService.publishLocationEvent` (`sync-location`, and a note on `chat-index`) for location changes, `publishLookupChange` (`businessProfile`) when the profile is saved. No TCP calls |
 | **Never** | Creates a shop or its people (auth-service, at signup); sets a shop's approval (auth-service) or its features, plan and chat allowance (billing-service); calls another service. Others read its tables read-only: notification-service (profile, first location), chat-service (profile, locations), integration-service (source data), node- and service-service (content guidelines) |
 

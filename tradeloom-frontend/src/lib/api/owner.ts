@@ -7,6 +7,7 @@ import type {
   PlanPriceInput,
   SaveBillingSettingsData,
   SaveRetentionSettingsData,
+  SaveOperatorProfileData,
   SavePlanData,
   SetShopPlanData,
 } from '@/types';
@@ -83,6 +84,18 @@ export const ownerApi = {
       token,
       body: json(data),
     }),
+
+  saveCompany: (token: string, data: SaveOperatorProfileData) =>
+    fetchParsed(Contracts.OperatorProfileSchema, '/owner/company', {
+      method: 'PUT',
+      token,
+      body: json(data),
+    }),
+};
+
+// Tradeloom's own company details (public: the sign-in pages' foot, the sidebar, the owner area)
+export const companyApi = {
+  get: () => fetchParsed(Contracts.OperatorProfileSchema, '/company'),
 };
 
 // The plans new shops can choose (public: the signup page)

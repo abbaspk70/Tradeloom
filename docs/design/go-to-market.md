@@ -152,6 +152,23 @@ answer test on their data (paid, with the user's agreement).
   - Still open: the warning to the operator a few days before a demo is deleted (the list shows
     the days left instead); a lost `demo_plan_chosen` or `tenant_approved` event leaves the
     accepted shop on the Demo plan until the operator changes its plan on the Shops screen.
+  - Still open, seen on the first three demos (2026-12-31):
+    - **Repair prices held as store product options.** gigamex.se (WooCommerce, no products for
+      sale, only repairs) has one product per model at 0 kr whose real prices are add-on options
+      on the model's page (Skärmbyte G-Basic +1 690 kr … G-Original +4 190 kr, Backstycke
+      +1 899 kr). The live product search sees 0 kr, the page reader drops form option labels,
+      and the prompt says a product price is never a repair price, so "what does an iPhone 15 Pro
+      screen cost" gets no price. Options: (A) when a search hit is such a repair product (0 kr
+      with options), read its page live and answer with the options (about a day; a prompt
+      change, so the paid answer test is run again on the server, with the user's OK); (B) keep
+      option labels in the page reader, so the model pages read as knowledge give the prices
+      (half a day; only the 50 pages read); (C) a CSV price import on the demo's screen (the
+      operator types or copies the prices). Not chosen yet.
+    - **Guides crowd out repair pages.** lagamobil.se's 50 slots: the brand repair-price pages,
+      FAQ, price guarantee and contact are in, but about 30 go to troubleshooting guides
+      (`/guider/…`, `/blogg/`), sorted with the repair pages by address depth, so model pages
+      deeper down may be left out. Fix if wanted: rank guide and blog addresses after the other
+      pages in `pickDemoPages` (small).
 
 ### Soon after
 

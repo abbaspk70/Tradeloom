@@ -26,8 +26,15 @@
  *
  * data-preview: the dashboard's Look tab (Chat → Look) shows the widget in a sandboxed
  * frame. It then asks nothing of the API: the look comes from the parent window by
- * postMessage ({ type: "tradeloom-chat-preview", config }), every message is answered
+ * postMessage ({ type: "chat-widget-preview", config }), every message is answered
  * with an example, and nothing is stored or sent.
+ *
+ * Its names on the shop's page carry no brand (docs/design/dashboard-redesign.md → Gaps found
+ * in review 1): the host element <chat-widget id="chat-widget">, the sessionStorage keys
+ * "chat-widget:<key>…" and the guard window.__chatWidget. Until 2026-12-31 they were
+ * tradeloom-chat / __tradeloomChat: the old guard is still honoured and set (an older copy of
+ * this script on the same page must not start a second chat), and a conversation stored under
+ * the old key is carried over once.
  */
 (function () {
   "use strict";
@@ -35,7 +42,8 @@
   var script =
     document.currentScript ||
     document.querySelector('script[src*="chat-widget.js"][data-key]');
-  if (!script || window.__tradeloomChat) return;
+  if (!script || window.__chatWidget || window.__tradeloomChat) return;
+  window.__chatWidget = true;
   window.__tradeloomChat = true;
 
   var key = script.getAttribute("data-key") || "";
@@ -43,8 +51,9 @@
   var api = (
     script.getAttribute("data-api") || new URL(script.src).origin + "/api"
   ).replace(/\/$/, "");
-  var storageKey = "tradeloom-chat:" + key;
+  var storageKey = "chat-widget:" + key;
   var logKey = storageKey + ":log";
+  carryOverStorage("tradeloom-chat:" + key, storageKey);
   // The button's icons (Chat → Look, CHAT_LAUNCHER_ICONS in @tradeloom/contracts): one path
   // each in a 24 × 24 box, holes by the even-odd rule; the robot when the config names none.
   // The dashboard's Look tab keeps the same paths (chat-launcher-icons.ts, a test compares).
@@ -272,6 +281,22 @@
       });
   }
 
+  // A conversation stored under the old names (before 2026-12-31) moves to the new ones once:
+  // the id, the messages shown and whether the greeting bubble was seen
+  function carryOverStorage(oldBase, newBase) {
+    if (preview) return;
+    try {
+      ["", ":log", ":teaser"].forEach(function (suffix) {
+        var old = sessionStorage.getItem(oldBase + suffix);
+        if (old === null) return;
+        if (sessionStorage.getItem(newBase + suffix) === null) sessionStorage.setItem(newBase + suffix, old);
+        sessionStorage.removeItem(oldBase + suffix);
+      });
+    } catch {
+      /* private mode: nothing was stored */
+    }
+  }
+
   function readConversation() {
     if (preview) return null;
     try {
@@ -369,11 +394,13 @@
     var shown = null;
     window.addEventListener("message", function (event) {
       if (event.source !== window.parent || !event.data) return;
-      if (event.data.type !== "tradeloom-chat-preview" || !event.data.config) return;
+      // The old name too: a dashboard tab opened before the rename still sends it
+      var type = event.data.type;
+      if ((type !== "chat-widget-preview" && type !== "tradeloom-chat-preview") || !event.data.config) return;
       if (shown) shown.remove();
       shown = start(event.data.config);
     });
-    window.parent.postMessage({ type: "tradeloom-chat-preview-ready" }, "*");
+    window.parent.postMessage({ type: "chat-widget-preview-ready" }, "*");
   } else {
     request("GET", "config?key=" + encodeURIComponent(key)).then(
       function (result) {
@@ -417,7 +444,7 @@
     var found = document.querySelectorAll(BLOCKERS);
     for (var i = 0; i < found.length; i++) {
       var node = found[i];
-      if (node.id === "tradeloom-chat") continue;
+      if (node.id === "chat-widget") continue;
       var box = node.getBoundingClientRect();
       if (box.width < 1 || box.height < 1) continue;
       if (box.right <= zone.left || box.left >= zone.right || box.bottom <= zone.top || box.top >= zone.bottom) continue;
@@ -468,7 +495,7 @@
     // those: Shopify's Dawn and the themes built on it have div:empty { display: none }.
     // So the host is its own element, not a div, and its display is set inline and
     // !important, which no theme rule overrides.
-    var host = el("tradeloom-chat", { id: "tradeloom-chat" });
+    var host = el("chat-widget", { id: "chat-widget" });
     host.style.setProperty("display", "block", "important");
     var root = host.attachShadow({ mode: "open" });
     // The nonce of this script tag, for a page whose Content-Security-Policy lets style

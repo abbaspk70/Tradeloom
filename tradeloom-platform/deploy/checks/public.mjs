@@ -54,7 +54,7 @@ try {
   ok('website: 200 with a nonce policy, nothing blocked', websiteStatus.every((s) => s === 'ok') && seen.blocked.length === 0, [...websiteStatus.filter((s) => s !== 'ok'), ...seen.blocked].join(' / '));
   const shop = await browser.newPage();
   await shop.goto(`${otherSite}/`, { waitUntil: 'networkidle0', timeout: 60000 });
-  ok('another site loads and runs the widget script', await shop.evaluate(() => window.__tradeloomChat === true));
+  ok('another site loads and runs the widget script', await shop.evaluate(() => window.__chatWidget === true));
   await shop.goto(`${otherSite}/frame`, { waitUntil: 'networkidle0', timeout: 60000 });
   const framed = shop.frames().find((f) => f.url().startsWith(SITE));
   const framedText = framed ? await framed.evaluate(() => document.body?.innerText ?? '').catch(() => '') : '';

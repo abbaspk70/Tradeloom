@@ -93,7 +93,7 @@ export function ChatLookTab({ getToken, onError }: { getToken: () => string | nu
   // The widget in the frame says when it is ready; it gets the look then and on every change
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
-      if (event.source === frame.current?.contentWindow && event.data?.type === 'tradeloom-chat-preview-ready') {
+      if (event.source === frame.current?.contentWindow && event.data?.type === 'chat-widget-preview-ready') {
         setPreviewReady((count) => count + 1);
       }
     };
@@ -104,7 +104,7 @@ export function ChatLookTab({ getToken, onError }: { getToken: () => string | nu
   useEffect(() => {
     if (!form || !settings || !previewReady) return;
     frame.current?.contentWindow?.postMessage(
-      { type: 'tradeloom-chat-preview', config: lookPreviewConfig(form, settings) },
+      { type: 'chat-widget-preview', config: lookPreviewConfig(form, settings) },
       '*',
     );
   }, [form, settings, previewReady]);

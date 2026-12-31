@@ -12,15 +12,15 @@ try {
   page.on('pageerror', (e) => errors.push(String(e)));
   await page.goto(SHOP_SITE, { waitUntil: 'networkidle2', timeout: 60000 });
   const shown = await page
-    .waitForFunction(() => !!document.querySelector('#tradeloom-chat')?.shadowRoot?.querySelector('.button'), { timeout: 20000 })
+    .waitForFunction(() => !!document.querySelector('#chat-widget')?.shadowRoot?.querySelector('.button'), { timeout: 20000 })
     .then(() => true, () => false);
   ok('the chat button is on the shop’s site', shown);
   const script = await page.evaluate(() => [...document.scripts].map((s) => s.src).find((s) => s.includes('chat-widget.js')) ?? null);
   if (shown) {
-    await page.evaluate(() => document.querySelector('#tradeloom-chat').shadowRoot.querySelector('.button').click());
+    await page.evaluate(() => document.querySelector('#chat-widget').shadowRoot.querySelector('.button').click());
     await new Promise((r) => setTimeout(r, 1500));
     const state = await page.evaluate(() => {
-      const root = document.querySelector('#tradeloom-chat').shadowRoot;
+      const root = document.querySelector('#chat-widget').shadowRoot;
       const logo = root.querySelector('.head img');
       return {
         open: root.querySelector('.panel').classList.contains('open'),

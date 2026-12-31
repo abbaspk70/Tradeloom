@@ -177,7 +177,7 @@ describe('SignupReviewService', () => {
     });
     expect(prisma.tenant.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { approval: 'pending' },
+        where: { approval: 'pending', demoUntil: null },
         orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
         skip: 0,
         take: 50,

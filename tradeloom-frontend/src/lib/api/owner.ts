@@ -1,7 +1,10 @@
 import * as Contracts from '@tradeloom/contracts';
 import { fetchParsed, toQueryString } from './client';
 import type {
+  ChatTryMessageData,
+  CreateDemoData,
   CreatePlanData,
+  HandOverDemoData,
   OwnerPayingPageQuery,
   OwnerShopsPageQuery,
   PlanPriceInput,
@@ -91,6 +94,32 @@ export const ownerApi = {
       token,
       body: json(data),
     }),
+};
+
+// Demo shops (docs/design/go-to-market.md → M3): super admins only
+export const demosApi = {
+  list: (token: string) => fetchParsed(Contracts.DemoListSchema, '/owner/demos', { token }),
+
+  /** Makes the demo and reads its website (site null: the read failed, Read the site again) */
+  create: (token: string, data: CreateDemoData) =>
+    fetchParsed(Contracts.CreatedDemoSchema, '/owner/demos', { method: 'POST', token, body: json(data) }),
+
+  readSite: (token: string, tenantId: string) =>
+    fetchParsed(Contracts.DemoSiteReadSchema, `/owner/demos/${tenantId}/read-site`, { method: 'POST', token }),
+
+  pages: (token: string, tenantId: string) =>
+    fetchParsed(Contracts.ChatWebPageListResponseSchema, `/owner/demos/${tenantId}/pages`, { token }),
+
+  /** The demo's Try it, counted in its Demo plan's messages */
+  tryMessage: (token: string, tenantId: string, data: ChatTryMessageData) =>
+    fetchParsed(Contracts.ChatReplyResponseSchema, `/owner/demos/${tenantId}/try`, { method: 'POST', token, body: json(data) }),
+
+  /** Invites the owner; the plan starts when they accept */
+  handOver: (token: string, tenantId: string, data: HandOverDemoData) =>
+    fetchParsed(Contracts.DemoSchema, `/owner/demos/${tenantId}/hand-over`, { method: 'POST', token, body: json(data) }),
+
+  delete: (token: string, tenantId: string) =>
+    fetchParsed(Contracts.SuccessResponseSchema, `/owner/demos/${tenantId}`, { method: 'DELETE', token }),
 };
 
 // Tradeloom's own company details (public: the sign-in pages' foot, the sidebar, the owner area)

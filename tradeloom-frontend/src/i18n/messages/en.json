@@ -198,6 +198,7 @@
     "tradeloom": "{brand}",
     "signups": "Signups",
     "shops": "Shops",
+    "demos": "Demos",
     "plans": "Plans",
     "billing": "Billing"
   },
@@ -366,6 +367,10 @@
     "wrongPassword": "The password is wrong",
     "apiTokenLimit": "At most {max} API tokens work at once; revoke one first",
     "apiTokenNotFound": "The API token was not found or is already revoked",
+    "demoLimit": "At most {max} demos at once; delete one first",
+    "demoPlanMissing": "The Demo plan is missing; add a plan with the key demo on the Plans screen",
+    "demoNotFound": "Demo not found",
+    "planNotOfferedForHandOver": "Hand over with a plan new shops can choose",
     "hasAccount": "This email address already has a {brand} account",
     "alreadyInvited": "This email address is already invited; use Send again",
     "inviteJustSent": "The invitation was just sent; wait a minute before sending it again",

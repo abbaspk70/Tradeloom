@@ -123,7 +123,8 @@ export class OwnerShopsService {
 }
 
 function shopsWhere(query: OwnerShopsQuery): Prisma.TenantWhereInput {
-  const where: Prisma.TenantWhereInput = {};
+  // Demos have their own list (go-to-market.md M3) until handed over
+  const where: Prisma.TenantWhereInput = { demoUntil: null };
   if (query.approval) where.approval = query.approval;
   if (query.state) where.subscription = { state: query.state };
   if (query.search) {

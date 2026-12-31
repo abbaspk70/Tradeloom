@@ -14,11 +14,11 @@ Handles all authentication concerns: user registration, login, JWT issuance, tok
 
 | | |
 |---|---|
-| **Owns** | The shop's people and sign-in: `User`, `RefreshToken`, `PasswordResetToken`, `EmailVerificationToken`, `ApiToken`, `TeamInvite`, `OAuthClient`, `OAuthAuthorizationCode`; issuing and validating JWTs. Signup creates the `Tenant` row (with the chosen plan's features and messages) in the same transaction as its first user, and the operator's approval or rejection sets its approval state |
+| **Owns** | The shop's people and sign-in: `User`, `RefreshToken`, `PasswordResetToken`, `EmailVerificationToken`, `ApiToken`, `TeamInvite`, `OAuthClient`, `OAuthAuthorizationCode`; issuing and validating JWTs. Signup creates the `Tenant` row (with the chosen plan's features and messages) in the same transaction as its first user, and the operator's approval or rejection sets its approval state; demo shops (`DemoService`, go-to-market.md M3): making them (`Tenant` approved, no people, `demoUntil`), listing them and handing them over; accepting a demo's invitation clears `demoUntil` |
 | **Takes in** | TCP from the gateway only |
 | **Reads, never writes** | `Plan` (billing-service's: the offered plans at signup); `BillingSettings.approveSignupsByHand` (billing-service's: whether a signup waits for the operator or for its owner's confirmed email, at signup, sign-in and confirmation); the shop's `Tenant` row for access (approved, active, `features`) on every sign-in and token check |
-| **Answers (TCP)** | `AUTH_*` (signup, login, refresh, `AUTH_VALIDATE_TOKEN` for every gateway request, `AUTH_VALIDATE_API_TOKEN`, passwords, email confirmation, profile, the person's own data), `AUTH_API_TOKEN_*`, `TEAM_*`, `SIGNUP_REVIEW_*`, `OAUTH_*` |
-| **Calls** | After the write commits: emails through `EmailOutbox` (`password_reset`, `team_invite`, the signup emails, `email_confirm`, `signup_review_alert`) and `tenant_signed_up` / `tenant_approved` on the `billing-events` queue. No TCP calls |
+| **Answers (TCP)** | `DEMO_LIST` / `DEMO_CREATE` / `DEMO_HAND_OVER` (super admins, at the gateway), `AUTH_*` (signup, login, refresh, `AUTH_VALIDATE_TOKEN` for every gateway request, `AUTH_VALIDATE_API_TOKEN`, passwords, email confirmation, profile, the person's own data), `AUTH_API_TOKEN_*`, `TEAM_*`, `SIGNUP_REVIEW_*`, `OAUTH_*` |
+| **Calls** | After the write commits: emails through `EmailOutbox` (`password_reset`, `team_invite`, the signup emails, `email_confirm`, `signup_review_alert`) and `tenant_signed_up` / `tenant_approved` / `demo_created` / `demo_plan_chosen` on the `billing-events` queue. No TCP calls |
 | **Never** | Changes a shop's plan, features or allowance after signup (billing-service); edits the shop's profile, locations or settings (tenant-service); stores a token unhashed; logs an address, a password or a token |
 
 ## Responsibilities
@@ -50,6 +50,7 @@ src/
   oauth.controller.ts / oauth.service.ts  # Claude's hosted connector: clients, codes, tokens (spec: oauth.service.spec.ts)
   email-verification.service.ts  # The confirm link: send (one per user, replaced), verify, Send again (spec: email-verification.service.spec.ts)
   signup-review.controller.ts / signup-review.service.ts  # Signups waiting for approval, the review emails; approve queues `tenant_approved` on `billing-events` (spec: signup-review.service.spec.ts). Signup reads the chosen `Plan` (offered only), creates the tenant with its features and messages and queues `tenant_signed_up`; plans, subscriptions and the Shops list are billing-service's
+  demo.controller.ts / demo.service.ts  # Demo shops: create (at most MAX_ACTIVE_DEMOS, the Demo plan's features), list (with the open hand-over), handOver (an offered plan; replaces an open invitation, TeamService.invite as Admin) (spec: demo.service.spec.ts)
   tenant-access.ts     # Whether a shop's people may sign in: approved and active (spec: tenant-access.spec.ts)
   main.ts              # Bootstrap — listens on TCP port 4002
 ```
@@ -73,6 +74,7 @@ src/
 | Pattern | Description |
 |---|---|
 | `AUTH_SIGNUP` | Create tenant (pending, with the features of the plan asked for: `plan`, absent = every feature; its `slug` from `companyName` with `toSlug`, numbered `-2`, `-3`, … when taken (`firstFreeSlug`), or the `companySlug` an older page sends, 409 when taken) + admin user, email every super admin (`signup_review_alert`, naming the plan), answer `{ status: 'pending', waitsFor: 'approval' | 'email' }`; with `SIGNUP_AUTO_APPROVE=true` (test stacks; pinned false on the server) approved at once with tokens |
+| `DEMO_LIST` / `_CREATE` / `_HAND_OVER` | Super admins (at the gateway): the demos with their open hand-over; make one (409 `demoLimit` at 20, `demoPlanMissing`); hand one over (404 `demoNotFound`, 400 `planNotOfferedForHandOver`) |
 | `SIGNUP_REVIEW_LIST` / `_APPROVE` / `_REJECT` / `_SET_FEATURES` | Super admins (at the gateway): signups by approval with their plan, paginated; approve (waiting or rejected; emails the owner `signup_approved` once) or reject (waiting only, 409 otherwise); set the shop's whole list of features (any state); never the reviewer's own shop (400) |
 | `OWNER_SHOP_LIST` | Super admins (at the gateway): every shop, newest first, paginated, `search` and `approval`; read-only, the one list across shops (docs/design/billing.md § 1) |
 | `AUTH_LOGIN` | Check credentials, return tokens |
@@ -88,7 +90,7 @@ src/
 | `AUTH_VALIDATE_API_TOKEN` | Resolve a personal access token to user, tenant, role and scopes, or null (the gateway's `JwtAuthGuard`) |
 | `AUTH_API_TOKEN_CREATE` / `_FIND_ALL` / `_REVOKE` | The tenant's tokens; create returns the token once |
 | `TEAM_LIST` / `_INVITE` / `_INVITE_RESEND` / `_INVITE_CANCEL` | The tenant's members and invitations (admins, at the gateway) |
-| `TEAM_INVITE_INFO` / `_INVITE_ACCEPT` | Public: whose invitation a link is; accept it (creates the user with the invitation's role, deletes the invitation in the same transaction, signs in) |
+| `TEAM_INVITE_INFO` / `_INVITE_ACCEPT` | Public: whose invitation a link is; accept it (creates the user with the invitation's role, deletes the invitation in the same transaction, signs in). A demo's invitation also clears `demoUntil` in that transaction, makes the person the owner and then queues `tenant_approved` |
 | `OAUTH_CLIENT_REGISTER` / `_CLIENT_GET` | Register a client (redirect URIs https, or http on localhost) / read one (404) |
 | `OAUTH_AUTHORIZE` | The signed-in person's Allow or Deny: a code (hash stored) or `error=access_denied`, as the redirect URL; an unregistered redirect is a 400, never a redirect |
 | `OAUTH_TOKEN` | Code + PKCE verifier → a connection (`ApiToken` row, access token 1 h, refresh token 30 days); refresh rotates both. Refusals are 400 `invalid_grant: …` |

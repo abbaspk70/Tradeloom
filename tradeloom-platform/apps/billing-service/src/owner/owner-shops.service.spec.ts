@@ -132,7 +132,7 @@ describe('OwnerShopsService', () => {
   it('filters by the subscription state', async () => {
     await service.list({ ...query, state: 'ended' }, NOW);
     expect(prisma.tenant.count).toHaveBeenCalledWith({
-      where: { subscription: { state: 'ended' } },
+      where: { demoUntil: null, subscription: { state: 'ended' } },
     });
   });
 
@@ -141,6 +141,7 @@ describe('OwnerShopsService', () => {
     const contains = { contains: 'fix', mode: 'insensitive' };
     expect(prisma.tenant.count).toHaveBeenCalledWith({
       where: {
+        demoUntil: null,
         approval: 'pending',
         OR: [
           { name: contains },

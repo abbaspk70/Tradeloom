@@ -5,7 +5,12 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
-import type { EmailJob, EmailOutbox, PrismaService } from '@app/shared';
+import type {
+  BillingEvents,
+  EmailJob,
+  EmailOutbox,
+  PrismaService,
+} from '@app/shared';
 import type { AuthService } from './auth.service';
 import { TeamService } from './team.service';
 import { hashToken } from './token-hash';
@@ -44,15 +49,17 @@ describe('TeamService', () => {
       update: jest.fn(),
       deleteMany: jest.fn(),
     },
-    tenant: { findUnique: jest.fn() },
+    tenant: { findUnique: jest.fn(), updateMany: jest.fn() },
     $transaction: jest.fn(),
   };
   const emails = { queue: jest.fn() };
   const auth = { signIn: jest.fn() };
+  const billing = { publish: jest.fn() };
   const service = new TeamService(
     prisma as unknown as PrismaService,
     emails as unknown as EmailOutbox,
     auth as unknown as AuthService,
+    billing as unknown as BillingEvents,
   );
 
   beforeEach(() => {
@@ -63,6 +70,8 @@ describe('TeamService', () => {
         : Promise.all(arg as Promise<unknown>[]),
     );
     prisma.tenant.findUnique.mockResolvedValue({ name: 'PhoneNeed' });
+    // Not a demo
+    prisma.tenant.updateMany.mockResolvedValue({ count: 0 });
     prisma.user.findFirst.mockResolvedValue({
       firstName: 'Ali',
       lastName: 'A',
@@ -228,6 +237,47 @@ describe('TeamService', () => {
       expect(bcrypt.compareSync('secret123', data.password)).toBe(true);
     });
 
+    it('makes a demo’s person its owner, ends the demo and starts the plan after the commit', async () => {
+      prisma.teamInvite.findUnique.mockResolvedValue({
+        ...invite,
+        role: 'TENANT_ADMIN',
+      });
+      prisma.teamInvite.deleteMany.mockResolvedValue({ count: 1 });
+      prisma.tenant.updateMany.mockResolvedValue({ count: 1 });
+      prisma.user.create.mockImplementation(({ data }: { data: object }) =>
+        Promise.resolve({ id: 'u2', ...data }),
+      );
+      auth.signIn.mockResolvedValue({ accessToken: 'a' });
+
+      await service.accept({ token: 'tok', password: 'secret123' });
+      expect(prisma.tenant.updateMany).toHaveBeenCalledWith({
+        where: { id: 't1', demoUntil: { not: null }, users: { none: {} } },
+        data: { demoUntil: null },
+      });
+      expect(prisma.user.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          isOwner: true,
+          role: 'TENANT_ADMIN',
+        }) as unknown,
+      });
+      expect(billing.publish).toHaveBeenCalledWith({
+        kind: 'tenant_approved',
+        tenantId: 't1',
+      });
+    });
+
+    it('still signs in when the plan’s event cannot be queued', async () => {
+      prisma.teamInvite.findUnique.mockResolvedValue(invite);
+      prisma.teamInvite.deleteMany.mockResolvedValue({ count: 1 });
+      prisma.tenant.updateMany.mockResolvedValue({ count: 1 });
+      prisma.user.create.mockResolvedValue({ id: 'u2', tenantId: 't1' });
+      billing.publish.mockRejectedValue(new Error('redis down'));
+      auth.signIn.mockResolvedValue({ accessToken: 'a' });
+      await expect(
+        service.accept({ token: 'tok', password: 'secret123' }),
+      ).resolves.toEqual({ accessToken: 'a' });
+    });
+
     it('creates one account when two requests use the link', async () => {
       prisma.teamInvite.findUnique.mockResolvedValue(invite);
       prisma.teamInvite.deleteMany.mockResolvedValue({ count: 0 });
@@ -235,6 +285,7 @@ describe('TeamService', () => {
         service.accept({ token: 'tok', password: 'secret123' }),
       ).rejects.toThrow(BadRequestException);
       expect(prisma.user.create).not.toHaveBeenCalled();
+      expect(billing.publish).not.toHaveBeenCalled();
     });
 
     it('refuses an unknown or expired link', async () => {

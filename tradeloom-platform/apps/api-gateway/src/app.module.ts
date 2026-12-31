@@ -12,6 +12,7 @@ import { ApiTokenController } from './controllers/api-token.controller';
 import { TeamController } from './controllers/team.controller';
 import { SignupReviewController } from './controllers/signup-review.controller';
 import { OwnerController } from './controllers/owner.controller';
+import { OwnerDemosController } from './controllers/owner-demos.controller';
 import { PlanController } from './controllers/plan.controller';
 import { ClientErrorsController } from './controllers/client-errors.controller';
 import { CompanyController } from './controllers/company.controller';
@@ -115,6 +116,7 @@ const tcpClient = (
     TeamController,
     SignupReviewController,
     OwnerController,
+    OwnerDemosController,
     PlanController,
     CompanyController,
     ClientErrorsController,

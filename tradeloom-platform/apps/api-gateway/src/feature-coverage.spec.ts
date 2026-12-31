@@ -18,6 +18,7 @@ const EVERY_PLAN = new Set([
   'SignupReviewController',
   // The owner area: super admins only (docs/design/billing.md § 1)
   'OwnerController',
+  'OwnerDemosController',
   // Public, the signup page's plans and Tradeloom's company details
   'PlanController',
   'CompanyController',

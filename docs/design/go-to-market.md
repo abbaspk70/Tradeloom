@@ -129,6 +129,29 @@ answer test on their data (paid, with the user's agreement).
     the Shops screen's numbers and the statistics.
   - To check after the first pilots: the demos' Claude cost in their usage statistics, and
     whether 50 answers are enough for a sales conversation.
+  - **Built 2026-12-31** (owner area → Demos, `/owner/demos`; English like the rest of the owner
+    area): New demo takes the website (https) and an optional name (empty: the host without
+    `www.`) and makes the shop in auth-service (`DemoService`: approved, no people,
+    `demoUntil` = now + `DEMO_DAYS` (30), the Demo plan's features and messages; at most
+    `MAX_ACTIVE_DEMOS` (20), 409 `demoLimit`; the plan `demo` is made by the migration
+    `20261231180000_demo_shops`, never offered, 409 `demoPlanMissing` if deleted); billing-service
+    gets `demo_created` and makes its subscription `free` on the Demo plan. chat-service
+    (`ChatDemoService`) makes the website the chat's one Allowed website (chat off, Swedish) and
+    reads its sitemap (`/sitemap.xml`, at most 50 pages), else the home page. The demo's screen
+    lists the pages with their state, has Try it (the shop's own Try it card on the demo's route)
+    and Read the site again. **Hand over** (an offered plan, the owner's email and name) replaces
+    any open invitation with a `team_invite` as Admin and tells billing-service the plan
+    (`demo_plan_chosen`: the subscription waits `pending` on it, the demo keeps the Demo plan's
+    features); accepting the invitation clears `demoUntil` in the same transaction, makes the
+    person the shop's owner and queues `tenant_approved`, which starts the plan (trial while
+    payments are on) as for an approved signup. **Delete** asks first; tenant-service deletes the
+    shop (cascades). tenant-service's retention worker (every 6 hours) deletes demos past
+    `demoUntil` without an open invitation. Demos are left out of the Signups and Shops lists and
+    the Billing screen's state counts until handed over. Every demo route checks the shop is a
+    demo (404 `demoNotFound` otherwise), so they never reach a real shop.
+  - Still open: the warning to the operator a few days before a demo is deleted (the list shows
+    the days left instead); a lost `demo_plan_chosen` or `tenant_approved` event leaves the
+    accepted shop on the Demo plan until the operator changes its plan on the Shops screen.
 
 ### Soon after
 

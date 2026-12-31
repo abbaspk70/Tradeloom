@@ -20,6 +20,8 @@ import { MyAccountService } from './my-account.service';
 import { SignupReviewController } from './signup-review.controller';
 import { SignupReviewService } from './signup-review.service';
 import { EmailVerificationService } from './email-verification.service';
+import { DemoController } from './demo.controller';
+import { DemoService } from './demo.service';
 
 @Module({
   imports: [
@@ -49,6 +51,7 @@ import { EmailVerificationService } from './email-verification.service';
     TeamController,
     OAuthController,
     SignupReviewController,
+    DemoController,
   ],
   providers: [
     EmailVerificationService,
@@ -59,6 +62,7 @@ import { EmailVerificationService } from './email-verification.service';
     TeamInviteCleanup,
     OAuthService,
     SignupReviewService,
+    DemoService,
   ],
 })
 export class AuthModule {}

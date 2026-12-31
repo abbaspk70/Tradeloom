@@ -169,7 +169,11 @@ export class SignupReviewService {
   }
 
   async list(query: SignupReviewQuery): Promise<SignupReviewPage> {
-    const where: Prisma.TenantWhereInput = { approval: query.approval };
+    // Demos are approved when made and listed on their own (go-to-market.md M3)
+    const where: Prisma.TenantWhereInput = {
+      approval: query.approval,
+      demoUntil: null,
+    };
     const [rows, total] = await this.prisma.$transaction([
       this.prisma.tenant.findMany({
         where,

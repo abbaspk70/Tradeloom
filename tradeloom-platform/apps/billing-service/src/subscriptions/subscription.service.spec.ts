@@ -138,6 +138,42 @@ describe('SubscriptionService', () => {
     });
   });
 
+  describe('demos', () => {
+    it('makes a demo free on the Demo plan', async () => {
+      prisma.subscription.findUnique.mockResolvedValue(null);
+      prisma.tenant.findUniqueOrThrow.mockResolvedValue({
+        approval: 'approved',
+        features: ['chat'],
+      });
+      await service.demoCreated('t1');
+      expect(prisma.subscription.upsert).toHaveBeenCalledWith({
+        where: { tenantId: 't1' },
+        create: { tenantId: 't1', planKey: 'demo', state: 'free' },
+        update: {},
+      });
+    });
+
+    it('holds the hand-over’s plan pending, only while the shop is a demo', async () => {
+      prisma.subscription.findUnique.mockResolvedValue({
+        tenantId: 't1',
+        planKey: 'demo',
+        state: 'free',
+        ...noDeal,
+      });
+      prisma.subscription.updateMany.mockResolvedValue({ count: 1 });
+      await service.demoPlanChosen('t1', 'chat');
+      expect(prisma.subscription.updateMany).toHaveBeenCalledWith({
+        where: { tenantId: 't1', tenant: { is: { demoUntil: { not: null } } } },
+        data: { planKey: 'chat', state: 'pending' },
+      });
+    });
+
+    it('ignores a plan deleted since the hand-over', async () => {
+      await service.demoPlanChosen('t1', 'gone');
+      expect(prisma.subscription.updateMany).not.toHaveBeenCalled();
+    });
+  });
+
   describe('approved', () => {
     const pending = {
       tenantId: 't1',

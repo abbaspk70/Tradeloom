@@ -28,7 +28,7 @@ describe('buildMenu', () => {
   });
 
   it('the platform owner also gets the owner group', () => {
-    expect(ids({ role: 'SUPER_ADMIN', features: ['chat', 'catalog', 'store_sync', 'trade_in'] }).at(-1)).toBe('owner: signups shops plans billing');
+    expect(ids({ role: 'SUPER_ADMIN', features: ['chat', 'catalog', 'store_sync', 'trade_in'] }).at(-1)).toBe('owner: signups shops demos plans billing');
   });
 });
 

@@ -91,6 +91,7 @@ export const TenantRecordSchema = z.object({
   features: z.array(z.enum(TenantFeatureValues)),
   chatMessages: z.number().int(),
   chatContactOnly: z.boolean(),
+  demoUntil: z.iso.datetime().nullable(),
   settings: z.json().nullable(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),

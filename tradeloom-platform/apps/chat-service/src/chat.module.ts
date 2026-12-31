@@ -8,6 +8,8 @@ import { ChatKeyService } from './chat-key.service';
 import { ChatQuestionService } from './knowledge/chat-question.service';
 import { ChatSimpleServices } from './knowledge/chat-simple-services';
 import { ChatWebPages } from './knowledge/chat-web-pages';
+import { ChatDemoController } from './demo/chat-demo.controller';
+import { ChatDemoService } from './demo/chat-demo.service';
 import { ChatPageQueue } from './knowledge/chat-page-queue';
 import { ChatPagesWorker } from './knowledge/chat-pages.worker';
 import { ChatSettingsService } from './chat-settings.service';
@@ -36,7 +38,12 @@ import { WidgetAccessService } from './widget/widget-access.service';
     PrismaModule,
     EmailOutboxModule,
   ],
-  controllers: [HealthController, ChatController, ChatDraftController],
+  controllers: [
+    HealthController,
+    ChatController,
+    ChatDraftController,
+    ChatDemoController,
+  ],
   providers: [
     ChatSettingsService,
     ChatKeyService,
@@ -55,6 +62,7 @@ import { WidgetAccessService } from './widget/widget-access.service';
     ChatDraftService,
     ChatSimpleServices,
     ChatWebPages,
+    ChatDemoService,
     ChatPageQueue,
     ChatPagesWorker,
     ChatConversationService,

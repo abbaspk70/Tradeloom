@@ -1,0 +1,134 @@
+import {
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Inject,
+  Logger,
+  Param,
+  ParseUUIDPipe,
+  Post,
+} from '@nestjs/common';
+import { ClientProxy } from '@nestjs/microservices';
+import {
+  ChatTryMessageSchema,
+  CreateDemoSchema,
+  HandOverDemoSchema,
+  MESSAGE_PATTERNS,
+  SERVICES,
+  UserRole,
+  getErrorMessage,
+  sendMessage,
+} from '@app/shared';
+import type {
+  AuthenticatedUser,
+  ChatTryMessageDto,
+  CreateDemoDto,
+  CreatedDemo,
+  DemoSiteRead,
+  HandOverDemoDto,
+} from '@app/shared';
+import { CurrentUser } from '../decorators/current-user.decorator';
+import { Roles } from '../decorators/roles.decorator';
+import { ZodBody } from '../decorators/zod.decorator';
+
+/**
+ * Demo shops (docs/design/go-to-market.md → M3), the owner area's: auth-service makes,
+ * lists and hands them over, chat-service reads their website and answers Try it, and
+ * tenant-service deletes them. Every route names a demo; the services refuse a shop that
+ * is not one (404), so these routes never reach a real shop.
+ */
+@Controller('owner/demos')
+@Roles(UserRole.SUPER_ADMIN)
+export class OwnerDemosController {
+  private readonly logger = new Logger(OwnerDemosController.name);
+
+  constructor(
+    @Inject(SERVICES.AUTH) private readonly authClient: ClientProxy,
+    @Inject(SERVICES.CHAT) private readonly chatClient: ClientProxy,
+    @Inject(SERVICES.TENANT) private readonly tenantClient: ClientProxy,
+  ) {}
+
+  @Get()
+  async list() {
+    return sendMessage(this.authClient, MESSAGE_PATTERNS.DEMO_LIST, {});
+  }
+
+  /** Makes the demo, then reads its website; a failed read leaves the demo (Read again) */
+  @Post()
+  async create(
+    @ZodBody(CreateDemoSchema) dto: CreateDemoDto,
+  ): Promise<CreatedDemo> {
+    const demo = await sendMessage(
+      this.authClient,
+      MESSAGE_PATTERNS.DEMO_CREATE,
+      dto,
+    );
+    let site: DemoSiteRead | null = null;
+    try {
+      site = await sendMessage(
+        this.chatClient,
+        MESSAGE_PATTERNS.CHAT_DEMO_READ_SITE,
+        { tenantId: demo.tenantId },
+      );
+    } catch (error) {
+      this.logger.warn({
+        event: 'demo_site_read_failed',
+        tenantId: demo.tenantId,
+        error: getErrorMessage(error),
+      });
+    }
+    return { demo, site };
+  }
+
+  @Post(':tenantId/read-site')
+  @HttpCode(HttpStatus.OK)
+  async readSite(@Param('tenantId', ParseUUIDPipe) tenantId: string) {
+    return sendMessage(this.chatClient, MESSAGE_PATTERNS.CHAT_DEMO_READ_SITE, {
+      tenantId,
+    });
+  }
+
+  @Get(':tenantId/pages')
+  async pages(@Param('tenantId', ParseUUIDPipe) tenantId: string) {
+    return sendMessage(this.chatClient, MESSAGE_PATTERNS.CHAT_DEMO_PAGES, {
+      tenantId,
+    });
+  }
+
+  /** The demo's Try it (counted in its Demo plan's messages) */
+  @Post(':tenantId/try')
+  @HttpCode(HttpStatus.OK)
+  async tryMessage(
+    @Param('tenantId', ParseUUIDPipe) tenantId: string,
+    @ZodBody(ChatTryMessageSchema) dto: ChatTryMessageDto,
+  ) {
+    return sendMessage(this.chatClient, MESSAGE_PATTERNS.CHAT_DEMO_TRY, {
+      tenantId,
+      conversationId: dto.conversationId,
+      message: dto.message,
+    });
+  }
+
+  @Post(':tenantId/hand-over')
+  @HttpCode(HttpStatus.OK)
+  async handOver(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('tenantId', ParseUUIDPipe) tenantId: string,
+    @ZodBody(HandOverDemoSchema) dto: HandOverDemoDto,
+  ) {
+    return sendMessage(this.authClient, MESSAGE_PATTERNS.DEMO_HAND_OVER, {
+      tenantId,
+      operatorId: user.userId,
+      dto,
+    });
+  }
+
+  @Delete(':tenantId')
+  async delete(@Param('tenantId', ParseUUIDPipe) tenantId: string) {
+    return sendMessage(this.tenantClient, MESSAGE_PATTERNS.DEMO_DELETE, {
+      tenantId,
+    });
+  }
+}

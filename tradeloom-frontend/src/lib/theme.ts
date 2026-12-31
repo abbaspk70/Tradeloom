@@ -18,6 +18,7 @@ export const THEMED_SCREENS: readonly string[] = [
   '/chat',
   // Settings, every tab (step 4f)
   '/settings',
+  '/owner/demos',
 ];
 
 export const THEME_STORAGE_KEY = 'theme';

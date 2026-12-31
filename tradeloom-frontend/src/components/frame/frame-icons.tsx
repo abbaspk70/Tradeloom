@@ -12,6 +12,7 @@ import {
   NotebookPen,
   Package,
   Plug,
+  Presentation,
   Repeat,
   Settings,
   Store,
@@ -35,6 +36,7 @@ export const MENU_ICONS: Record<MenuIcon, LucideIcon> = {
   settings: Settings,
   signups: UserPlus,
   shops: Store,
+  demos: Presentation,
   plans: Layers,
   billing: CreditCard,
 };

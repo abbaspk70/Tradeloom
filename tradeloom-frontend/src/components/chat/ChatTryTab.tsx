@@ -11,6 +11,8 @@ import { cn } from '@/lib/cn';
 import { BotReply } from './BotReply';
 import { useTryMessage } from './use-chat';
 
+type TryMessage = ReturnType<typeof useTryMessage>;
+
 interface Line {
   kind: 'visitor' | 'bot' | 'note' | 'error';
   text: string;
@@ -20,14 +22,16 @@ interface Line {
  * Try it (docs/design/chatbot.md, screens): the shop asks its own bot inside Tradeloom, answered
  * exactly as on the website (switched on or not), so it can test before pasting the line. Every
  * answer counts in the month's usage. Where the website would show the contact form, a note
- * says so.
+ * says so. The owner area's demos use it with their own `ask`.
  */
-export function ChatTryTab() {
+export function ChatTryTab({ ask: askOther }: { ask?: TryMessage } = {}) {
   const t = useTranslations('chat.try');
   const [lines, setLines] = useState<Line[]>([]);
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [message, setMessage] = useState('');
-  const ask = useTryMessage();
+  const own = useTryMessage();
+  // Another shop's bot (the owner area's demos) asks through its own route
+  const ask = askOther ?? own;
   const logRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {

@@ -9,10 +9,12 @@ import * as bcrypt from 'bcryptjs';
 import { randomBytes } from 'crypto';
 import { Prisma } from '@prisma/client';
 import {
+  BillingEvents,
   EmailOutbox,
   PrismaService,
   TEAM_INVITE_DAYS,
   getErrorMessage,
+  getErrorStack,
   apiError,
 } from '@app/shared';
 import type {
@@ -67,6 +69,7 @@ export class TeamService {
     private readonly prisma: PrismaService,
     private readonly emails: EmailOutbox,
     private readonly auth: AuthService,
+    private readonly billing: BillingEvents,
   ) {}
 
   async list(tenantId: string) {
@@ -196,45 +199,62 @@ export class TeamService {
     const invite = await this.validInvite(dto.token);
     const password = await bcrypt.hash(dto.password, 10);
 
-    const user = await this.prisma.$transaction(async (tx) => {
-      // Claim the invitation first: of two requests with the link, one creates the account
-      const { count } = await tx.teamInvite.deleteMany({
-        where: { id: invite.id, tokenHash: invite.tokenHash },
-      });
-      if (count === 0) {
-        throw new BadRequestException(apiError('inviteInvalid'));
-      }
-      try {
-        return await tx.user.create({
-          data: {
-            tenantId: invite.tenantId,
-            email: invite.email,
-            password,
-            firstName: invite.firstName,
-            lastName: invite.lastName,
-            role: invite.role,
-            // Accepting signs the person in
-            lastLoginAt: new Date(),
-            // The invitation came by email (docs/design/onboarding.md OB1)
-            emailVerifiedAt: new Date(),
-          },
+    const { created: user, handedOver } = await this.prisma.$transaction(
+      async (tx) => {
+        // Claim the invitation first: of two requests with the link, one creates the account
+        const { count } = await tx.teamInvite.deleteMany({
+          where: { id: invite.id, tokenHash: invite.tokenHash },
         });
-      } catch (error) {
-        // The address got an account meanwhile (another shop's invitation, a signup)
-        if (
-          error instanceof Prisma.PrismaClientKnownRequestError &&
-          error.code === 'P2002'
-        ) {
-          throw new ConflictException(apiError('hasAccount'));
+        if (count === 0) {
+          throw new BadRequestException(apiError('inviteInvalid'));
         }
-        throw error;
-      }
-    });
+        // A demo's hand-over (go-to-market.md M3): the person becomes its owner and the
+        // shop stops being a demo
+        const handedOver = await tx.tenant.updateMany({
+          where: {
+            id: invite.tenantId,
+            demoUntil: { not: null },
+            // A demo has nobody yet: its first person becomes the owner
+            users: { none: {} },
+          },
+          data: { demoUntil: null },
+        });
+        try {
+          const created = await tx.user.create({
+            data: {
+              tenantId: invite.tenantId,
+              email: invite.email,
+              password,
+              firstName: invite.firstName,
+              lastName: invite.lastName,
+              role: invite.role,
+              // Accepting signs the person in
+              lastLoginAt: new Date(),
+              // The invitation came by email (docs/design/onboarding.md OB1)
+              emailVerifiedAt: new Date(),
+              // A demo's first person is its owner
+              ...(handedOver.count > 0 && { isOwner: true }),
+            },
+          });
+          return { created, handedOver: handedOver.count > 0 };
+        } catch (error) {
+          // The address got an account meanwhile (another shop's invitation, a signup)
+          if (
+            error instanceof Prisma.PrismaClientKnownRequestError &&
+            error.code === 'P2002'
+          ) {
+            throw new ConflictException(apiError('hasAccount'));
+          }
+          throw error;
+        }
+      },
+    );
     this.logger.log({
-      event: 'team_invite_accepted',
+      event: handedOver ? 'demo_accepted' : 'team_invite_accepted',
       tenantId: user.tenantId,
       userId: user.id,
     });
+    if (handedOver) await this.startPlan(user.tenantId);
     return this.auth.signIn(user);
   }
 
@@ -324,6 +344,26 @@ export class TeamService {
    * After the invitation is saved. A queue that cannot be reached is logged and the
    * invitation kept: the admin sees it listed and can send it again.
    */
+  /**
+   * billing-service starts the plan the hand-over chose, like an approved signup's. After
+   * the commit; a lost event leaves the shop on the Demo plan until the operator changes it
+   * on the Shops screen.
+   */
+  private async startPlan(tenantId: string): Promise<void> {
+    try {
+      await this.billing.publish({ kind: 'tenant_approved', tenantId });
+    } catch (error) {
+      this.logger.error(
+        {
+          event: 'billing_demo_accept_event_failed',
+          tenantId,
+          error: getErrorMessage(error),
+        },
+        getErrorStack(error),
+      );
+    }
+  }
+
   private async queueEmail(
     tenantId: string,
     actorUserId: string,

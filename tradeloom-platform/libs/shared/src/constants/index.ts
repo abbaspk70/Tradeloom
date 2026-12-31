@@ -100,6 +100,14 @@ export const MESSAGE_PATTERNS = {
   SIGNUP_REVIEW_LIST: 'auth.signup_review.list',
   SIGNUP_REVIEW_APPROVE: 'auth.signup_review.approve',
   SIGNUP_REVIEW_REJECT: 'auth.signup_review.reject',
+  // Demo shops for prospects (docs/design/go-to-market.md M3): the owner area only
+  DEMO_LIST: 'auth.demo.list',
+  DEMO_CREATE: 'auth.demo.create',
+  DEMO_HAND_OVER: 'auth.demo.hand_over',
+  DEMO_DELETE: 'tenant.demo.delete',
+  CHAT_DEMO_READ_SITE: 'chat.demo.read_site',
+  CHAT_DEMO_PAGES: 'chat.demo.pages',
+  CHAT_DEMO_TRY: 'chat.demo.try',
   // Billing (billing-service, docs/design/billing.md). The public plan list; the rest is
   // the owner area (§ 1): super admins only, across every shop
   PLAN_LIST_OFFERED: 'billing.plan.list_offered',

@@ -45,6 +45,10 @@ model Tenant {
   // without answers, so its customers still reach it. Written by billing-service with the
   // features; true only when the plan or the shop's own deal had the chat
   chatContactOnly Boolean         @default(false)
+  // A demo shop for a prospect (docs/design/go-to-market.md M3): made by the operator, no
+  // people until handed over, never billed, left out of the Shops screen's numbers; deleted
+  // after this time (tenant-service) unless handed over, which clears it
+  demoUntil       DateTime?
   settings        Json?
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
@@ -119,6 +123,8 @@ model Tenant {
   syncTargetConfigs          SyncTargetConfig[]
   collectionRuleSetTemplates CollectionRuleSetTemplate[]
   collectionRuleOverrides    CollectionRuleOverride[]
+
+  @@index([demoUntil])
 }
 
 // What the shop is, the same for all its locations: its name and contacts in repairs'

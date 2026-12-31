@@ -13,6 +13,8 @@ import { OperatorProfileService } from './operator/operator-profile.service';
 import { ShopRetentionController } from './retention/shop-retention.controller';
 import { ShopRetentionService } from './retention/shop-retention.service';
 import { ShopRetentionWorker } from './retention/shop-retention.worker';
+import { DemoShopsController } from './demos/demo-shops.controller';
+import { DemoShopsService } from './demos/demo-shops.service';
 
 @Module({
   imports: [
@@ -30,6 +32,7 @@ import { ShopRetentionWorker } from './retention/shop-retention.worker';
     ShopLocationController,
     ShopRetentionController,
     OperatorProfileController,
+    DemoShopsController,
   ],
   providers: [
     TenantService,
@@ -39,6 +42,7 @@ import { ShopRetentionWorker } from './retention/shop-retention.worker';
     ShopRetentionService,
     OperatorProfileService,
     ShopRetentionWorker,
+    DemoShopsService,
   ],
 })
 export class TenantModule {}

@@ -23,6 +23,7 @@ export type MenuIcon =
   | 'settings'
   | 'signups'
   | 'shops'
+  | 'demos'
   | 'plans'
   | 'billing';
 export type MenuBadge = 'newLeads' | 'pendingDrafts';
@@ -111,6 +112,7 @@ const GROUPS: GroupDef[] = [
     items: [
       { id: 'signups', label: 'signups', href: '/owner/signups', icon: 'signups', action: 'owner.view' },
       { id: 'shops', label: 'shops', href: '/owner/shops', icon: 'shops', action: 'owner.view' },
+      { id: 'demos', label: 'demos', href: '/owner/demos', icon: 'demos', action: 'owner.view' },
       { id: 'plans', label: 'plans', href: '/owner/plans', icon: 'plans', action: 'owner.view' },
       { id: 'billing', label: 'billing', href: '/owner/billing', icon: 'billing', action: 'owner.view' },
     ],

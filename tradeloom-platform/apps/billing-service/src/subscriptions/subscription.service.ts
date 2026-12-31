@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import {
   DEFAULT_PLAN_KEY,
+  DEMO_PLAN_KEY,
   PrismaService,
   afterMonths,
   retentionTakesEffectAt,
@@ -75,6 +76,46 @@ export class SubscriptionService {
       event: 'subscription_created',
       tenantId,
       planKey: created.planKey,
+    });
+  }
+
+  /**
+   * auth-service's `demo_created` (docs/design/go-to-market.md M3): the demo's subscription,
+   * free on the Demo plan, so it is never billed. auth-service gave the shop the plan's
+   * features and allowance when it made it.
+   */
+  async demoCreated(tenantId: string): Promise<void> {
+    const subscription = await this.ensure(tenantId, DEMO_PLAN_KEY);
+    this.logger.log({
+      event: 'demo_subscription_created',
+      tenantId,
+      planKey: subscription.planKey,
+      state: subscription.state,
+    });
+  }
+
+  /**
+   * auth-service's `demo_plan_chosen`: the plan the prospect gets once they accept the
+   * hand-over, pending until then (the demo keeps the Demo plan's features). Their
+   * acceptance's `tenant_approved` starts it like any approved signup, trial included.
+   * Only while the shop is still a demo.
+   */
+  async demoPlanChosen(tenantId: string, planKey: string): Promise<void> {
+    const plan = await this.prisma.plan.findUnique({ where: { key: planKey } });
+    if (!plan) {
+      // Checked at the hand-over; deleted in between. The operator chooses on Shops later
+      this.logger.warn({ event: 'demo_plan_missing', tenantId, planKey });
+      return;
+    }
+    await this.ensure(tenantId, DEMO_PLAN_KEY);
+    const { count } = await this.prisma.subscription.updateMany({
+      where: { tenantId, tenant: { is: { demoUntil: { not: null } } } },
+      data: { planKey, state: 'pending' },
+    });
+    this.logger.log({
+      event: count ? 'demo_plan_chosen' : 'demo_plan_chosen_not_a_demo',
+      tenantId,
+      planKey,
     });
   }
 

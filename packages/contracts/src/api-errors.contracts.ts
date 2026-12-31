@@ -57,6 +57,14 @@ export const API_ERRORS = {
   apiTokenLimit: 'At most {max} active API tokens; revoke one first',
   apiTokenNotFound: 'API token not found or already revoked',
 
+  // Demo shops (the owner area)
+  demoLimit: 'At most {max} demos at once; delete one first',
+  demoPlanMissing:
+    'The Demo plan is missing; add a plan with the key demo on the Plans screen',
+  demoNotFound: 'Demo not found',
+  planNotOfferedForHandOver:
+    'Hand over with a plan new shops can choose (offered on the Plans screen)',
+
   // Team
   hasAccount: 'This email already has a Tradeloom account',
   alreadyInvited: 'This email is already invited; use Send again',

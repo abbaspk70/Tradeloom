@@ -260,6 +260,13 @@ export type OwnerBilling = Contracts.OwnerBilling;
 export type PriceMoves = Contracts.PriceMoves;
 export type OwnerPayingShop = Contracts.OwnerPayingShop;
 export type OwnerPayingPageQuery = Partial<Contracts.OwnerPayingQuery>;
+
+// The owner area's Demos screen (super admins; docs/design/go-to-market.md → M3)
+export type Demo = Contracts.Demo;
+export type CreatedDemo = Contracts.CreatedDemo;
+export type DemoSiteRead = Contracts.DemoSiteRead;
+export type CreateDemoData = z.input<typeof Contracts.CreateDemoSchema>;
+export type HandOverDemoData = z.input<typeof Contracts.HandOverDemoSchema>;
 export type ShopPlan = Contracts.ShopPlan;
 export type ShopDeal = Contracts.ShopDeal;
 

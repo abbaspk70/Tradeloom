@@ -15,8 +15,8 @@ import type { BillingEvent } from '@app/shared';
 import { SubscriptionService } from './subscription.service';
 
 /**
- * auth-service's billing events (docs/design/billing.md § 4), one at a time so a shop's
- * signup is handled before its approval. A failed job is retried (DEFAULT_JOB_OPTIONS).
+ * auth-service's billing events (docs/design/billing.md § 4; demos: go-to-market.md M3), one
+ * at a time so a shop's signup is handled before its approval. A failed job is retried (DEFAULT_JOB_OPTIONS).
  */
 @Injectable()
 export class BillingEventsWorker implements OnModuleInit, OnModuleDestroy {
@@ -55,6 +55,10 @@ export class BillingEventsWorker implements OnModuleInit, OnModuleDestroy {
         return this.subscriptions.signedUp(event.tenantId, event.plan);
       case 'tenant_approved':
         return this.subscriptions.approved(event.tenantId);
+      case 'demo_created':
+        return this.subscriptions.demoCreated(event.tenantId);
+      case 'demo_plan_chosen':
+        return this.subscriptions.demoPlanChosen(event.tenantId, event.plan);
       default:
         this.logger.warn({ event: 'billing_event_unknown', name: job.name });
     }

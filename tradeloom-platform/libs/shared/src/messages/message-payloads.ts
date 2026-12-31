@@ -21,6 +21,8 @@ import type {
   ChangePasswordDto,
   DeleteAccountDto,
   CreateApiTokenDto,
+  CreateDemoDto,
+  HandOverDemoDto,
   InviteMemberDto,
   InviteTokenDto,
   AcceptInviteDto,
@@ -149,6 +151,8 @@ import type {
   EntityTypeRecord,
   NodeTypeRecord,
   TenantRecord,
+  Demo,
+  DemoSiteRead,
 } from '@tradeloom/contracts';
 import type {
   CreateCustomFieldDto,
@@ -1156,6 +1160,23 @@ export interface MessagePayloads {
     reviewerId: string;
     reviewerTenantId: string;
   };
+  // Demo shops (super admins, at the gateway). No tenantId on list and create: the operator
+  // acts across shops; the rest name the demo, refused (404) for a shop that is not one
+  [MESSAGE_PATTERNS.DEMO_LIST]: Record<string, never>;
+  [MESSAGE_PATTERNS.DEMO_CREATE]: CreateDemoDto;
+  [MESSAGE_PATTERNS.DEMO_HAND_OVER]: {
+    tenantId: string;
+    operatorId: string;
+    dto: HandOverDemoDto;
+  };
+  [MESSAGE_PATTERNS.DEMO_DELETE]: { tenantId: string };
+  [MESSAGE_PATTERNS.CHAT_DEMO_READ_SITE]: { tenantId: string };
+  [MESSAGE_PATTERNS.CHAT_DEMO_PAGES]: { tenantId: string };
+  [MESSAGE_PATTERNS.CHAT_DEMO_TRY]: {
+    tenantId: string;
+    conversationId?: string | null;
+    message: string;
+  };
   // Billing (billing-service). No tenantId: platform data, or the owner area's cross-shop
   // reads and writes (super admins, at the gateway)
   [MESSAGE_PATTERNS.PLAN_LIST_OFFERED]: Record<string, never>;
@@ -1410,6 +1431,10 @@ export interface MessageResults {
   [MESSAGE_PATTERNS.AUTH_VALIDATE_TOKEN]: ValidatedToken | null;
   [MESSAGE_PATTERNS.AUTH_VALIDATE_API_TOKEN]: ApiTokenPrincipal | null;
   [MESSAGE_PATTERNS.TENANT_FIND_ONE]: TenantRecord;
+  // The gateway reads the demo's id to read its site next
+  [MESSAGE_PATTERNS.DEMO_CREATE]: Demo;
+  // ...and returns what reading it queued with the demo
+  [MESSAGE_PATTERNS.CHAT_DEMO_READ_SITE]: DemoSiteRead;
   [MESSAGE_PATTERNS.TENANT_FIND_BY_SLUG]: TenantRecord;
   [MESSAGE_PATTERNS.ENTITY_TYPE_FIND_ALL]: EntityTypeRecord[];
   [MESSAGE_PATTERNS.NODE_TYPE_FIND_ALL]: NodeTypeRecord[];

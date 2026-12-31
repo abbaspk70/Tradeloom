@@ -69,7 +69,12 @@ export class OwnerBillingService {
       await Promise.all([
         this.incomeRows(firstIncomeMonth(now)),
         this.recurringRows(),
-        this.prisma.subscription.groupBy({ by: ['state'], _count: true }),
+        this.prisma.subscription.groupBy({
+          by: ['state'],
+          // Demos are not shops yet (go-to-market.md M3)
+          where: { tenant: { is: { demoUntil: null } } },
+          _count: true,
+        }),
         this.prisma.subscription.findMany({
           where: { state: 'past_due' },
           select: { ...billingShopSelect, pastDueSince: true },

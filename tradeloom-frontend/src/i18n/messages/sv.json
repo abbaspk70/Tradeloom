@@ -198,6 +198,7 @@
     "tradeloom": "{brand}",
     "signups": "Signups",
     "shops": "Shops",
+    "demos": "Demos",
     "plans": "Plans",
     "billing": "Billing"
   },
@@ -366,6 +367,10 @@
     "wrongPassword": "Lösenordet är fel",
     "apiTokenLimit": "Högst {max} API-nycklar fungerar samtidigt; återkalla en först",
     "apiTokenNotFound": "API-nyckeln hittades inte eller är redan återkallad",
+    "demoLimit": "Högst {max} demor samtidigt; ta bort en först",
+    "demoPlanMissing": "Demopaketet saknas; lägg till ett paket med nyckeln demo under Paket",
+    "demoNotFound": "Demon hittades inte",
+    "planNotOfferedForHandOver": "Lämna över med ett paket som nya företag kan välja",
     "hasAccount": "Den här e-postadressen har redan ett {brand}-konto",
     "alreadyInvited": "Den här e-postadressen är redan inbjuden; använd Skicka igen",
     "inviteJustSent": "Inbjudan skickades nyss; vänta en minut innan du skickar den igen",

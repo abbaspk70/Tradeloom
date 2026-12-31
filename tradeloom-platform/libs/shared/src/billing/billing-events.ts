@@ -10,7 +10,11 @@ export const BILLING_EVENTS_QUEUE = 'billing-events';
 
 export type BillingEvent =
   | { kind: 'tenant_signed_up'; tenantId: string; plan: string }
-  | { kind: 'tenant_approved'; tenantId: string };
+  | { kind: 'tenant_approved'; tenantId: string }
+  // A demo shop was made (free on the Demo plan) / handed over with the plan it gets
+  // when its owner accepts (go-to-market.md M3)
+  | { kind: 'demo_created'; tenantId: string }
+  | { kind: 'demo_plan_chosen'; tenantId: string; plan: string };
 
 @Injectable()
 export class BillingEvents implements OnModuleDestroy {

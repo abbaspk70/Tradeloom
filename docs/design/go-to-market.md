@@ -169,6 +169,13 @@ answer test on their data (paid, with the user's agreement).
       (`/guider/…`, `/blogg/`), sorted with the repair pages by address depth, so model pages
       deeper down may be left out. Fix if wanted: rank guide and blog addresses after the other
       pages in `pickDemoPages` (small).
+    - **Prices inside a booking app.** lagamobil.se's price per model
+      (`/reparationer/?selected=repairs/Apple/iPhone-17-Pro-Max`) is drawn by JavaScript in an
+      iframe from its booking site (boka.lagamobil.se, a WordPress booking plugin loading the
+      repairs through `admin-ajax.php`); the HTML holds only the model menu, so the page reader
+      sees no prices. Only 5 of its 108 facts carry prices (the FAQ's "from 999 kr", water damage
+      899 kr, the battery page's table per model). Reading it would need a browser that runs the
+      page's scripts or a reader for that booking plugin; option C above covers it too.
 
 ### Soon after
 

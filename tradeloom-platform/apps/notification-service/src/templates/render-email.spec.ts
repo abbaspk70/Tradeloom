@@ -479,6 +479,28 @@ describe('the chat lead email', () => {
     expect(email.text).not.toContain('Tid som passar');
   });
 
+  it('links to the lead itself on the Leads screen', () => {
+    const email = renderEmail(
+      {
+        kind: 'chat_lead_alert',
+        data: {
+          name: 'Anna',
+          email: 'anna@example.com',
+          phone: null,
+          question: 'Kan ni i dag?',
+          conversation: [],
+          leadId: '5f0c1d2e-3a4b-4c5d-8e6f-7a8b9c0d1e2f',
+        },
+      },
+      DEFAULT_TEXTS.chat_lead_alert,
+      shop,
+      'https://app.example',
+    );
+    expect(email.text).toContain(
+      'https://app.example/chat/leads?lead=5f0c1d2e-3a4b-4c5d-8e6f-7a8b9c0d1e2f',
+    );
+  });
+
   it('adds a booking request’s time to the question, also in a shop’s own text', () => {
     const email = renderEmail(
       {

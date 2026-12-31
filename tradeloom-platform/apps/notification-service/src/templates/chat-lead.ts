@@ -102,7 +102,10 @@ export const chatLeadValues = (
           `${SPEAKERS[message.role]}: ${replyAsText(message.text).replace(/\s+/g, ' ').trim()}`,
       )
       .join('\n') || '–',
-  lead_link: `${appUrl}/chat/leads`,
+  // The lead itself on the Leads screen; the list for a job queued before the id was sent
+  lead_link: lead.leadId
+    ? `${appUrl}/chat/leads?lead=${encodeURIComponent(lead.leadId)}`
+    : `${appUrl}/chat/leads`,
   shop_name: shop.name,
 });
 

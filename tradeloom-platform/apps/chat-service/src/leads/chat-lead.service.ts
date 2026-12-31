@@ -154,6 +154,7 @@ export class ChatLeadService {
         preferredTime: dto.preferredTime || null,
         location: dto.location,
         conversation: messages.reverse(),
+        leadId,
       },
       ref: { resourceType: 'chat_lead', resourceId: leadId },
     });

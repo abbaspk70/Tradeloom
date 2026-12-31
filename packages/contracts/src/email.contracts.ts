@@ -135,7 +135,7 @@ export const EMAIL_PLACEHOLDERS: Record<EmailKind, Record<string, string>> = {
     question:
       'What they want help with, with the time that suits them and the location they chose',
     conversation: 'The conversation with the chat so far, one line per message',
-    lead_link: 'The link to the chat leads in Tradeloom',
+    lead_link: 'The link to the lead in Tradeloom',
     shop_name: "The shop's name (business profile)",
   },
   // Nothing the visitor typed: anyone can enter someone else's address in the form

@@ -100,6 +100,7 @@ describe('ChatLeadService', () => {
           { role: 'user', text: 'Lagar ni tvättmaskiner?' },
           { role: 'assistant', text: 'Fråga butiken.' },
         ],
+        leadId: 'l1',
       },
       ref: { resourceType: 'chat_lead', resourceId: 'l1' },
     });

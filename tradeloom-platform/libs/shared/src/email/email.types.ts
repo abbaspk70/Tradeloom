@@ -57,6 +57,8 @@ export interface EmailData {
     // The location the visitor chose (its name); absent in jobs queued before locations
     location?: string | null;
     conversation: { role: 'user' | 'assistant'; text: string }[];
+    // The lead, so the email links to it (/chat/leads?lead=…); absent in jobs queued before
+    leadId?: string;
   };
   /**
    * To the visitor who sent the contact form with an email address, when the shop switched it on.

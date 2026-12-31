@@ -1650,8 +1650,9 @@
     }
   },
   "chat": {
-    "title": "Chat",
+    "title": "Chatbot",
     "description": "A chatbot on your own website that answers visitors from your services, prices, locations and opening hours, and passes them to you with a contact form when it cannot help.",
+    "tryAgain": "Try again",
     "tabs": {
       "settings": "Settings",
       "look": "Look",
@@ -1688,7 +1689,8 @@
       "extraNote": "The allowance includes extra messages bought this month. <link>Buy extra messages</link>",
       "lastTwelve": "The last twelve months",
       "month": "Month",
-      "tableNote": "Plain numbers without any text, kept a year. Hover a column’s name for what it counts.",
+      "tableNote": "Plain numbers without any text, kept a year.",
+      "whatCounts": "What the columns count",
       "columns": {
         "answered": {
           "label": "Answered",
@@ -1726,7 +1728,7 @@
       "addTitle": "Add the chat to your website",
       "addDescription": "Paste this line into every page of your website, just before {tag} (on Shopify: the theme’s theme.liquid). The chat appears when it is switched on and the website is one of the allowed ones in Settings.",
       "copy": "Copy",
-      "copied": "Copied",
+      "copied": "The line was copied",
       "keyFirst": "Make a chat key first; the line is built from it.",
       "createFailed": "The key could not be made",
       "makeKey": "Make a key",
@@ -1741,7 +1743,12 @@
       "revokedAt": "Revoked {date}",
       "workingInLine": "Working, in the line above",
       "working": "Working",
-      "confirmRevoke": "Revoke this key? Websites with a line using it stop showing the chat at once.",
+      "confirmRevokeTitle": "Revoke the key?",
+      "confirmRevoke": "Websites with a line using it stop showing the chat at once. It cannot be undone.",
+      "cancel": "Cancel",
+      "keyMade": "The key was made",
+      "revoked": "The key was revoked",
+      "line": "The line to paste",
       "revokeFailed": "The key could not be revoked",
       "revoke": "Revoke"
     },
@@ -1800,6 +1807,16 @@
       }
     },
     "settings": {
+      "sections": {
+        "leads": "Contact forms",
+        "leadsDescription": "Where a visitor’s contact form goes, and how long conversations are kept.",
+        "links": "Links in the answers",
+        "linksDescription": "Pages on your website the bot links to.",
+        "products": "Product questions"
+      },
+      "save": "Save changes",
+      "savedToast": "The chat settings were saved",
+      "unsaved": "You have unsaved changes.",
       "loadFailed": "The chat settings could not be loaded",
       "saveFailed": "The chat settings could not be saved",
       "answeredThisMonth": "Answered this month: <strong>{answered}</strong> of {allowance} messages",
@@ -1813,7 +1830,7 @@
       "swedish": "Swedish",
       "english": "English",
       "tone": "Tone",
-      "toneHint": "Optional, e.g. “friendly and short, use du”.",
+      "toneHint": "E.g. “friendly and short, use du”.",
       "keepFor": "Keep conversations for",
       "keepForHint": "Then they are deleted, with their contact forms.",
       "days": "{days} days",
@@ -1831,8 +1848,9 @@
       "serviceLinkHint": "Where a visitor reads about a service on your website; the bot gives it with its answer. Placeholders filled per service: {placeholders}. Empty: no link.",
       "tradeInLink": "Trade-in page link",
       "tradeInLinkHint": "Where a visitor sells a device to you on your website. The bot can estimate what you pay from your trade-in questions; the sale itself is made on this page, never in the chat. Placeholders filled per device: {placeholders}. Empty: no link.",
-      "productPlatform": "Product questions",
-      "productPlatformHint": "The bot searches your online store when a visitor asks about products you sell (price, stock, link), as your store’s search box does. Prices and stock as the store shows them; it never takes an order.",
+      "productPlatform": "Your online store’s platform",
+      "productPlatformHint": "Off: the bot does not search for products.",
+      "productsDescription": "The bot searches your online store when a visitor asks about products you sell (price, stock, link), as your store’s search box does. Prices and stock as the store shows them; it never takes an order.",
       "productOff": "Off",
       "productStore": "Your online store",
       "productStoreHint": "One of your Allowed websites, where the store is."

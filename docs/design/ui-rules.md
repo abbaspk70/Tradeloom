@@ -65,12 +65,13 @@ Colours are only the theme's names, as Tailwind classes (`bg-background`, `text-
 - One pattern, as `components/owner/company-form.ts` (gap 7):
   - a form schema of strings (what the fields hold) beside `toForm(record)` and `toRequest(form)`, in a `*-form.ts` with a test;
   - `react-hook-form` with the Zod resolver on the form schema; the request is the contract's type (`z.input<typeof XSchema>`) and is checked by the contract before it is sent.
-  - Every check of the form schema names its message from the messages (`z.string().trim().min(1, t('nameMissing'))`, saying what to do), never Zod's default text ("För lite(t): förväntade string att ha >=1 tecken").
+    - A settings form whose fields are a contract's may instead add the contract's own check with `withContract(formSchema, Contract, toRequest, fieldOf)` (`src/lib/form-contract.ts`): each of the contract's issues goes to its field, in the reader's language (Chat → Settings, `chat-settings-form.ts`).
+- Every check of the form schema names its message from the messages (`z.string().trim().min(1, t('nameMissing'))`, saying what to do), never Zod's default text ("För lite(t): förväntade string att ha >=1 tecken").
 - Every field is a `FormField` whose `render` returns a `FormItem` with a visible `label` around the one control (`layout="inline"` for a checkbox or switch); `FormItem` joins the help text and the error to the control and shows the error under it. A placeholder is an example, never the label. Help text and the error sit under the field and are joined to it with `aria-describedby`; an invalid field has `aria-invalid`.
 - Optional fields say so ("valfritt"); required ones are not starred.
 - A rule the user must follow is shown at the field, with its number from the contract (`PASSWORD_MIN_LENGTH`; Standard Practice → Product values).
 - Errors: the field's own message under it; an API error with a code (`apiErrors.<code>`) under the field it is about, else above the buttons. A 5xx shows `(ref <correlation id>)`.
-- The submit button names what happens ("Spara ändringar", "Skicka inbjudan"), is disabled and shows its spinner while saving, and the success toast repeats its verb ("Ändringarna sparades"). A form with unsaved changes asks before the page is left.
+- The submit button names what happens ("Spara ändringar", "Skicka inbjudan"), is disabled and shows its spinner while saving, and the success toast repeats its verb ("Ändringarna sparades"). A form with unsaved changes asks before the page is left (`useLeaveGuard(form.formState.isDirty)`, `src/lib/use-leave-guard.ts`: the browser's own question on closing, reloading or another address; links inside the dashboard do not ask yet, as Next.js has no event before a client navigation) and says it has unsaved changes beside its button.
 - Numbers, prices and dates are typed in the reader's language (comma decimals in Swedish) and turned into the request in `toRequest`.
 
 ## 6. Tables and lists

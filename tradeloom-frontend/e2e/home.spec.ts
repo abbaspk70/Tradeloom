@@ -14,6 +14,7 @@ import {
   ShopLocationListSchema,
   type ChatLeadListItem,
 } from '@tradeloom/contracts';
+import { CHAT_SETTINGS, chatMonth } from './chat-fixtures';
 import { fakeApi, type FakeRoute, type FakeShop } from './fake-api';
 
 // The dashboard home (docs/design/dashboard-redesign.md → Order, step 4b) against the fake API:
@@ -59,47 +60,6 @@ const LEADS: ChatLeadListItem[] = [
   },
 ];
 
-const SETTINGS = {
-  enabled: true,
-  botName: 'Mobilfixarna',
-  greeting: 'Hej! Vad kan jag hjälpa till med?',
-  tone: 'friendly',
-  language: 'sv',
-  allowedOrigins: ['https://mobilfixarna.example'],
-  handOffEmail: null,
-  visitorCopy: true,
-  weeklySummary: true,
-  privacyUrl: null,
-  serviceLink: null,
-  tradeInLink: null,
-  productPlatform: null,
-  productStore: null,
-  color: '#2f6f5e',
-  subtitle: '',
-  logoUrl: null,
-  position: 'right',
-  sideMargin: 20,
-  bottomMargin: 20,
-  launcherLabel: '',
-  launcherIcon: 'robot',
-  suggestions: [],
-  teaserDelay: 0,
-  hiddenPaths: [],
-  conversationDays: 90,
-};
-
-const month = (value: string, numbers: Partial<Record<'answered' | 'conversations' | 'leads' | 'leadsContacted', number>> = {}) => ({
-  month: value,
-  answered: 0,
-  conversations: 0,
-  notAnswered: 0,
-  handedOff: 0,
-  overAllowance: 0,
-  leads: 0,
-  leadsContacted: 0,
-  ...numbers,
-});
-
 const BILLING = {
   payments: 'off',
   plan: { key: 'chat', name: 'Chat' },
@@ -139,13 +99,13 @@ function homeRoutes({ live, leads = LEADS }: { live: boolean; leads?: ChatLeadLi
     }),
     'GET /chat/statistics': ok(ChatStatisticsResponseSchema, {
       allowance: 1000,
-      months: [month('2026-12', { answered: live ? 214 : 4, conversations: live ? 61 : 0, leads: 9, leadsContacted: 7 }), month('2026-11')],
+      months: [chatMonth('2026-12', { answered: live ? 214 : 4, conversations: live ? 61 : 0, leads: 9, leadsContacted: 7 }), chatMonth('2026-11')],
     }),
     // No business details yet: an open step on a running home, the current one while setting up
     'GET /business-profile': ok(BusinessProfileResponseSchema, null),
     'GET /locations': ok(ShopLocationListSchema, []),
     'GET /chat/knowledge': ok(ChatKnowledgeSummaryResponseSchema, { total: 12, bySource: { ...Object.fromEntries(CHAT_KNOWLEDGE_SOURCES.map((source) => [source, 0])), chat_service: 8, faq: 4 }, updatedAt: minutesAgo(600) }),
-    'GET /chat/settings': ok(ChatSettingsResponseSchema, SETTINGS),
+    'GET /chat/settings': ok(ChatSettingsResponseSchema, CHAT_SETTINGS),
     'GET /chat/conversations': ok(ChatConversationPageSchema, conversations(live ? 61 : 0)),
     'GET /billing': ok(ShopBillingSchema, BILLING),
   };

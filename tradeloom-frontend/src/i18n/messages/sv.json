@@ -1650,8 +1650,9 @@
     }
   },
   "chat": {
-    "title": "Chatt",
+    "title": "Chattbot",
     "description": "En chattbot på din egen webbplats som svarar besökare utifrån dina tjänster, priser, platser och öppettider, och skickar dem vidare till dig med ett kontaktformulär när den inte kan hjälpa.",
+    "tryAgain": "Försök igen",
     "tabs": {
       "settings": "Inställningar",
       "look": "Utseende",
@@ -1688,7 +1689,8 @@
       "extraNote": "Meddelandena per månad räknar med extra meddelanden som köpts denna månad. <link>Köp extra meddelanden</link>",
       "lastTwelve": "De senaste tolv månaderna",
       "month": "Månad",
-      "tableNote": "Bara siffror utan text, sparas ett år. Håll muspekaren över en kolumns namn för att se vad den räknar.",
+      "tableNote": "Bara siffror utan text, sparas ett år.",
+      "whatCounts": "Vad kolumnerna räknar",
       "columns": {
         "answered": {
           "label": "Besvarade",
@@ -1726,7 +1728,7 @@
       "addTitle": "Lägg till chatten på din webbplats",
       "addDescription": "Klistra in den här raden på varje sida på din webbplats, precis före {tag} (på Shopify: temats theme.liquid). Chatten visas när den är påslagen och webbplatsen är en av de tillåtna under Inställningar.",
       "copy": "Kopiera",
-      "copied": "Kopierad",
+      "copied": "Raden kopierades",
       "keyFirst": "Skapa en chattnyckel först; raden byggs av den.",
       "createFailed": "Nyckeln kunde inte skapas",
       "makeKey": "Skapa en nyckel",
@@ -1741,7 +1743,12 @@
       "revokedAt": "Återkallad {date}",
       "workingInLine": "Fungerar, i raden ovan",
       "working": "Fungerar",
-      "confirmRevoke": "Återkalla nyckeln? Webbplatser med en rad som använder den slutar visa chatten direkt.",
+      "confirmRevokeTitle": "Återkalla nyckeln?",
+      "confirmRevoke": "Webbplatser med en rad som använder den slutar visa chatten direkt. Det går inte att ångra.",
+      "cancel": "Avbryt",
+      "keyMade": "Nyckeln skapades",
+      "revoked": "Nyckeln återkallades",
+      "line": "Raden att klistra in",
       "revokeFailed": "Nyckeln kunde inte återkallas",
       "revoke": "Återkalla"
     },
@@ -1800,6 +1807,16 @@
       }
     },
     "settings": {
+      "sections": {
+        "leads": "Kontaktformulär",
+        "leadsDescription": "Vart en besökares kontaktformulär går, och hur länge konversationerna sparas.",
+        "links": "Länkar i svaren",
+        "linksDescription": "Sidor på din webbplats som boten länkar till.",
+        "products": "Produktfrågor"
+      },
+      "save": "Spara ändringar",
+      "savedToast": "Chattens inställningar sparades",
+      "unsaved": "Du har ändringar som inte är sparade.",
       "loadFailed": "Chattens inställningar kunde inte laddas",
       "saveFailed": "Chattens inställningar kunde inte sparas",
       "answeredThisMonth": "Besvarade denna månad: <strong>{answered}</strong> av {allowance} meddelanden",
@@ -1813,7 +1830,7 @@
       "swedish": "Svenska",
       "english": "Engelska",
       "tone": "Ton",
-      "toneHint": "Valfritt, t.ex. ”vänlig och kort, säg du”.",
+      "toneHint": "T.ex. ”vänlig och kort, säg du”.",
       "keepFor": "Spara konversationer i",
       "keepForHint": "Sedan tas de bort, med sina kontaktformulär.",
       "days": "{days} dagar",
@@ -1831,8 +1848,9 @@
       "serviceLinkHint": "Där en besökare läser om en tjänst på din webbplats; boten ger länken med sitt svar. Platshållare som fylls i per tjänst: {placeholders}. Tomt: ingen länk.",
       "tradeInLink": "Länk till inbytessidan",
       "tradeInLinkHint": "Där en besökare säljer en enhet till dig på din webbplats. Boten kan räkna ut ett prisförslag utifrån dina inbytesfrågor; själva försäljningen görs på den sidan, aldrig i chatten. Platshållare som fylls i per enhet: {placeholders}. Tomt: ingen länk.",
-      "productPlatform": "Produktfrågor",
-      "productPlatformHint": "Boten söker i din webbutik när en besökare frågar om produkter du säljer (pris, lager, länk), som butikens sökruta gör. Priser och lager som butiken visar dem; den tar aldrig emot en beställning.",
+      "productPlatform": "Din webbutiks plattform",
+      "productPlatformHint": "Av: boten söker inte efter produkter.",
+      "productsDescription": "Boten söker i din webbutik när en besökare frågar om produkter du säljer (pris, lager, länk), som butikens sökruta gör. Priser och lager som butiken visar dem; den tar aldrig emot en beställning.",
       "productOff": "Av",
       "productStore": "Din webbutik",
       "productStoreHint": "En av dina tillåtna webbplatser, där butiken finns."

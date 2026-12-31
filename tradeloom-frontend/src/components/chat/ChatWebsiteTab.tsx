@@ -1,157 +1,205 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { useTranslations } from 'use-intl';
 import { MAX_ACTIVE_CHAT_KEYS } from '@tradeloom/contracts';
+import { Copy, KeyRound, Plus } from 'lucide-react';
+import { useState } from 'react';
+import { useTranslations } from 'use-intl';
 import { useLocaleTag } from '@/i18n/use-locale-tag';
-import { API_URL, chatApi } from '@/lib/api';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { EmptyState } from '@/components/ui/empty-state';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { toast } from '@/components/ui/toast';
+import { API_URL } from '@/lib/api';
 import { chatSnippet } from '@/lib/chat-snippet';
 import type { ChatKey } from '@/types';
-import { Button, Card, CardHeader } from '@/components/legacy';
+import { useChangeChatKey, useChatKeys } from './use-chat';
 
 /**
- * The line to paste into the shop's website and the chat keys behind it (docs/design/
- * chatbot.md § 5). A key is public, it is in every page; a new one replaces an old one
- * by pasting the new line, then revoking the old key.
+ * The line to paste into the shop's website and the chat keys behind it (docs/design/chatbot.md
+ * § 5). A key is public, it is in every page; a new one replaces an old one by pasting the new
+ * line, then revoking the old key.
  */
-export function ChatWebsiteTab({ getToken, onError }: { getToken: () => string | null; onError: (message: string) => void }) {
-  const t = useTranslations('chat.website');
-  const tc = useTranslations('common');
-  const locale = useLocaleTag();
-  const formatDate = (iso: string) => new Date(iso).toLocaleDateString(locale);
-  const [keys, setKeys] = useState<ChatKey[] | null>(null);
-  const [reload, setReload] = useState(0);
-  const [busy, setBusy] = useState(false);
-  const [copied, setCopied] = useState(false);
+export function ChatWebsiteTab() {
+  const t = useTranslations('chat');
+  const keys = useChatKeys();
+  const change = useChangeChatKey();
 
-  useEffect(() => {
-    const token = getToken();
-    if (!token) return;
-    let cancelled = false;
-    chatApi
-      .getKeys(token)
-      .then((list) => {
-        if (!cancelled) setKeys(list);
-      })
-      .catch((err: unknown) => {
-        if (!cancelled) onError(err instanceof Error ? err.message : t('loadFailed'));
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [getToken, onError, reload, t]);
+  if (keys.isError && !keys.data) {
+    return (
+      <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg bg-destructive-soft px-4 py-3 text-sm text-destructive">
+        {t('website.loadFailed')}
+        <Button size="sm" variant="outline" onClick={() => void keys.refetch()}>
+          {t('tryAgain')}
+        </Button>
+      </div>
+    );
+  }
+  if (!keys.data) {
+    return (
+      <div className="flex flex-col gap-4" aria-hidden="true">
+        <Skeleton className="h-40" />
+        <Skeleton className="h-40" />
+      </div>
+    );
+  }
 
-  const run = (action: (token: string) => Promise<unknown>, failure: string) => {
-    const token = getToken();
-    if (!token) return;
-    setBusy(true);
-    action(token)
-      .then(() => setReload((n) => n + 1))
-      .catch((err: unknown) => onError(err instanceof Error ? err.message : failure))
-      .finally(() => setBusy(false));
-  };
-
-  if (!keys) return <p className="text-sm text-gray-500">{tc('loading')}</p>;
-
-  const working = keys.filter((key) => !key.revokedAt);
+  const working = keys.data.filter((key) => !key.revokedAt);
   const newest = working[0];
-  const snippet = newest ? chatSnippet(window.location.origin, API_URL, newest.key) : null;
-
-  const copy = () => {
-    if (!snippet) return;
-    navigator.clipboard
-      .writeText(snippet)
-      .then(() => setCopied(true))
-      .catch(() => onError(t('copyFailed')));
-  };
+  const makeKey = () =>
+    change.mutate(null, {
+      onSuccess: () => toast.success(t('website.keyMade')),
+      onError: (error) => toast.error(error instanceof Error ? error.message : t('website.createFailed')),
+    });
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-6">
       <Card>
-        <CardHeader
-          title={t('addTitle')}
-          description={t('addDescription', { tag: '</body>' })}
-        />
-        {snippet ? (
-          <div className="mt-4 space-y-2">
-            <pre className="whitespace-pre-wrap break-all rounded-md bg-gray-900 p-4 text-xs text-gray-100">{snippet}</pre>
-            <div className="flex items-center gap-3">
-              <Button size="sm" onClick={copy}>
-                {t('copy')}
-              </Button>
-              {copied && <span className="text-sm text-green-700">{t('copied')}</span>}
-            </div>
-          </div>
+        <CardHeader>
+          <CardTitle>{t('website.addTitle')}</CardTitle>
+          <CardDescription>{t('website.addDescription', { tag: '</body>' })}</CardDescription>
+        </CardHeader>
+        {newest ? (
+          <Snippet keyValue={newest.key} />
         ) : (
-          <div className="mt-4 flex items-center gap-3">
-            <p className="text-sm text-gray-600">{t('keyFirst')}</p>
-            <Button size="sm" disabled={busy} onClick={() => run(chatApi.createKey, t('createFailed'))}>
-              {t('makeKey')}
-            </Button>
-          </div>
+          <EmptyState
+            icon={KeyRound}
+            title={t('website.keyFirst')}
+            action={
+              <Button onClick={makeKey} loading={change.isPending}>
+                {t('website.makeKey')}
+              </Button>
+            }
+          />
         )}
       </Card>
 
-      <Card>
-        <CardHeader
-          title={t('keysTitle')}
-          description={t('keysDescription', { max: MAX_ACTIVE_CHAT_KEYS })}
-          actions={
-            working.length > 0 && working.length < MAX_ACTIVE_CHAT_KEYS ? (
-              <Button size="sm" variant="secondary" disabled={busy} onClick={() => run(chatApi.createKey, t('createFailed'))}>
-                {t('newKey')}
+      {keys.data.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>{t('website.keysTitle')}</CardTitle>
+            {working.length > 0 && working.length < MAX_ACTIVE_CHAT_KEYS && (
+              <Button variant="outline" onClick={makeKey} loading={change.isPending}>
+                <Plus aria-hidden="true" />
+                {t('website.newKey')}
               </Button>
-            ) : undefined
-          }
-        />
-        {keys.length === 0 ? (
-          <p className="mt-4 text-sm text-gray-500">{t('noKeys')}</p>
-        ) : (
-          <table className="mt-4 min-w-full divide-y divide-gray-200 text-sm">
-            <thead>
-              <tr className="text-left text-xs uppercase text-gray-500">
-                <th className="py-2 pr-4">{t('key')}</th>
-                <th className="py-2 pr-4">{t('made')}</th>
-                <th className="py-2 pr-4">{t('state')}</th>
-                <th className="py-2"><span className="sr-only">{t('actions')}</span></th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
-              {keys.map((key) => (
-                <tr key={key.id}>
-                  <td className="py-2 pr-4 font-mono text-xs">{key.key}</td>
-                  <td className="py-2 pr-4">{formatDate(key.createdAt)}</td>
-                  <td className="py-2 pr-4">
-                    {key.revokedAt ? (
-                      <span className="rounded bg-gray-100 px-2 py-0.5 text-xs text-gray-600">{t('revokedAt', { date: formatDate(key.revokedAt) })}</span>
-                    ) : key.id === newest?.id ? (
-                      <span className="rounded bg-green-50 px-2 py-0.5 text-xs text-green-700">{t('workingInLine')}</span>
-                    ) : (
-                      <span className="rounded bg-green-50 px-2 py-0.5 text-xs text-green-700">{t('working')}</span>
-                    )}
-                  </td>
-                  <td className="py-2 text-right">
-                    {!key.revokedAt && (
-                      <Button
-                        size="sm"
-                        variant="danger"
-                        disabled={busy}
-                        onClick={() => {
-                          if (confirm(t('confirmRevoke'))) {
-                            run((token) => chatApi.revokeKey(token, key.id), t('revokeFailed'));
-                          }
-                        }}
-                      >
-                        {t('revoke')}
-                      </Button>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </Card>
+            )}
+            <CardDescription>{t('website.keysDescription', { max: MAX_ACTIVE_CHAT_KEYS })}</CardDescription>
+          </CardHeader>
+          <KeyTable keys={keys.data} newestId={newest?.id} />
+        </Card>
+      )}
     </div>
+  );
+}
+
+function Snippet({ keyValue }: { keyValue: string }) {
+  const t = useTranslations('chat.website');
+  const snippet = chatSnippet(window.location.origin, API_URL, keyValue);
+  const copy = () =>
+    navigator.clipboard
+      .writeText(snippet)
+      .then(() => toast.success(t('copied')))
+      .catch(() => toast.error(t('copyFailed')));
+  return (
+    <div className="flex flex-col gap-3">
+      <pre aria-label={t('line')} className="rounded-lg border border-border bg-muted p-4 font-mono text-xs break-all whitespace-pre-wrap text-foreground">
+        {snippet}
+      </pre>
+      <Button variant="outline" className="w-fit" onClick={copy}>
+        <Copy aria-hidden="true" />
+        {t('copy')}
+      </Button>
+    </div>
+  );
+}
+
+function KeyTable({ keys, newestId }: { keys: ChatKey[]; newestId: string | undefined }) {
+  const t = useTranslations('chat.website');
+  const locale = useLocaleTag();
+  const date = (iso: string) => new Date(iso).toLocaleDateString(locale);
+  return (
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>{t('key')}</TableHead>
+          <TableHead>{t('made')}</TableHead>
+          <TableHead>{t('state')}</TableHead>
+          <TableHead>
+            <span className="sr-only">{t('actions')}</span>
+          </TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {keys.map((key) => (
+          <TableRow key={key.id}>
+            <TableCell className="font-mono text-xs break-all">{key.key}</TableCell>
+            <TableCell className="whitespace-nowrap">{date(key.createdAt)}</TableCell>
+            <TableCell>
+              {key.revokedAt ? (
+                <Badge tone="neutral">{t('revokedAt', { date: date(key.revokedAt) })}</Badge>
+              ) : (
+                <Badge tone="success">{key.id === newestId ? t('workingInLine') : t('working')}</Badge>
+              )}
+            </TableCell>
+            <TableCell className="text-right">{!key.revokedAt && <RevokeKey id={key.id} />}</TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  );
+}
+
+function RevokeKey({ id }: { id: string }) {
+  const t = useTranslations('chat.website');
+  const change = useChangeChatKey();
+  const [open, setOpen] = useState(false);
+  return (
+    <AlertDialog open={open} onOpenChange={setOpen}>
+      <AlertDialogTrigger asChild>
+        <Button size="sm" variant="outline" className="text-destructive">
+          {t('revoke')}
+        </Button>
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{t('confirmRevokeTitle')}</AlertDialogTitle>
+          <AlertDialogDescription>{t('confirmRevoke')}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={change.isPending}>{t('cancel')}</AlertDialogCancel>
+          <AlertDialogAction
+            destructive
+            disabled={change.isPending}
+            onClick={(event) => {
+              // Closes when the key is revoked, not on the click
+              event.preventDefault();
+              change.mutate(id, {
+                onSuccess: () => {
+                  setOpen(false);
+                  toast.success(t('revoked'));
+                },
+                onError: (error) => toast.error(error instanceof Error ? error.message : t('revokeFailed')),
+              });
+            }}
+          >
+            {t('revoke')}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

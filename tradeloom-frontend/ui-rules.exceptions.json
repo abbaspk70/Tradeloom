@@ -1,10 +1,6 @@
 {
   "_about": "Screens not yet moved to components/ui and the theme (docs/design/ui-rules.md → The check). Counts may only go down: lower or remove an entry when a screen moves; never add one.",
   "files": {
-    "src/app/(dashboard)/chat/page.tsx": {
-      "button": 2,
-      "colour": 10
-    },
     "src/app/(dashboard)/content-drafts/[id]/page.tsx": {
       "button": 3,
       "colour": 26
@@ -152,10 +148,6 @@
       "button": 1,
       "colour": 18
     },
-    "src/components/chat/ChatSettingsTab.tsx": {
-      "field": 13,
-      "colour": 23
-    },
     "src/components/chat/ChatSharedFaqCard.tsx": {
       "colour": 12
     },
@@ -170,22 +162,10 @@
       "table": 1,
       "colour": 16
     },
-    "src/components/chat/ChatTryTab.tsx": {
-      "field": 1,
-      "colour": 13
-    },
-    "src/components/chat/ChatUsageTab.tsx": {
-      "table": 1,
-      "colour": 12
-    },
     "src/components/chat/ChatWebPagesCard.tsx": {
       "field": 3,
       "table": 1,
       "colour": 23
-    },
-    "src/components/chat/ChatWebsiteTab.tsx": {
-      "table": 1,
-      "colour": 15
     },
     "src/components/chat/chat-usage.ts": {
       "colour": 3
